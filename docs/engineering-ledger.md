@@ -1000,3 +1000,34 @@ corresponding entry.
 - **Rollback:** Revert only this fixture repair if it causes an unrelated
   regression; do not weaken the Git-directory equality check or erase the
   failed-run receipt.
+
+## 2026-08-05 — M0-008 hosted acceptance and completion transition
+
+- **Status:** Exact implementation head
+  `47106af5a71d63e2973e670e426c0263aa46cdf3` passed every push and
+  pull-request workflow on draft PR #4. This evidence-only change moves M0-008
+  from `TODO` to `DONE`; it changes only the graph, report, and this append-only
+  receipt. The resulting transition head must pass the same checks before
+  merge.
+- **Push receipts:** Protobuf `30957719324`, root toolchain `30957719339`,
+  database `30957719343`, four-language golden event `30957719348`, and local
+  Compose `30957719361` all succeeded on the exact accepted head.
+- **Pull-request receipts:** Database `30957721487`, Protobuf `30957721541`,
+  four-language golden event `30957721543`, root toolchain `30957721568`, and
+  local Compose `30957721592` all succeeded on the same head. The two hosted
+  Compose lifecycles completed in 5m32s and 6m03s; the two root gates completed
+  in 8m26s and 6m21s.
+- **Failure recovery proof:** Earlier exact-head runs at `8a9a07d` failed on an
+  environment-dependent no-op mutation. The accepted head passed that same
+  static gate in normal GitHub clones before both full hosted lifecycle runs,
+  proving the repair rather than bypassing the control.
+- **Completion decision:** Local arm64 lifecycle evidence, hosted Ubuntu x86_64
+  lifecycle evidence, adversarial mutation/reset controls, root tests, immutable
+  source locks, and exact push/PR receipts now satisfy M0-008. Hosted ARM,
+  clean-cache publication, and multiarchitecture release artifacts remain
+  explicitly unclaimed and stay with M0-011/M12-006 rather than blocking this
+  local-development task.
+- **Remaining operational receipts:** Revalidate this evidence-only completion
+  head, merge PR #4 only with a clean review/check state, then append the merge
+  SHA and all post-merge workflow results. Do not rewrite the diagnostic or
+  failed-run history above.

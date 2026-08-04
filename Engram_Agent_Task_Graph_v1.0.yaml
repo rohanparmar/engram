@@ -396,7 +396,7 @@ tasks:
   workstream: WS-I
   title: Create the local Docker Compose environment
   objective: Provide a one-command local stack shell.
-  status: TODO
+  status: DONE
   priority: P0
   depends_on:
   - M0-001
