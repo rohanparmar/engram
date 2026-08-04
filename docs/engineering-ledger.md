@@ -676,3 +676,35 @@ corresponding entry.
   If verification regresses before commit, restore from the retained named
   stash instead of reconstructing fixture bytes or conflict resolutions by
   hand.
+
+## 2026-08-05 — M0-005 initial CI PostgreSQL readiness correction
+
+- **Trigger:** Signed implementation commit
+  `946246e36938a3d032608824d33aaef08b338b16` opened draft PR
+  [#3](https://github.com/rohanparmar/engram/pull/3). PR-event
+  `toolchain-locks` run
+  [30945820848](https://github.com/rohanparmar/engram/actions/runs/30945820848)
+  failed in the root test after validating the database image on
+  `linux/amd64`; the first `createdb` could not find the PostgreSQL Unix socket.
+- **Root cause:** `tests/database_migrations.sh` accepted one successful
+  socket-default `pg_isready` probe. The Docker Official PostgreSQL entrypoint
+  exposes a temporary Unix-socket-only bootstrap postmaster, stops it after
+  initialization, and then launches the final server. CI landed between those
+  processes. This was a real M0-007 harness race exposed by the M0-005 root
+  integration gate, not a golden-event semantic failure.
+- **Repair and rejected choices:** Readiness now requires
+  `127.0.0.1:5432`, which the temporary bootstrap postmaster does not expose,
+  and the migration-safety selftest pins that boundary. A blind rerun and an
+  arbitrary sleep were rejected because both preserve the race and provide no
+  evidence that the final postmaster accepted the probe.
+- **Local evidence:** Shell syntax, the migration source/history selftest, and
+  the complete native database migration/security suite pass after the repair.
+  The suite still validates PostgreSQL 18.4, PostGIS 3.6.4, pgvector 0.8.6,
+  schema version 3, and every prior negative/concurrency/snapshot/RLS/atomicity
+  control.
+- **Status, edge, and rollback guidance:** M0-005 remains `TODO`; the repair
+  requires a signed follow-up commit and all exact-head workflows must turn
+  green before completion. Future container readiness must target the same
+  network endpoint clients use and distinguish bootstrap from steady state.
+  Reverting only the follow-up commit restores the race and is not an
+  acceptable forward fix; task rollback remains reverting the full M0-005 PR.
