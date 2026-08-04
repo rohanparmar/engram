@@ -29,3 +29,5 @@ fn generated_binding_rejects_truncated_frozen_event() {
     let truncated = &GOLDEN_WIRE[..GOLDEN_WIRE.len() - 1];
     assert!(EventEnvelope::decode(truncated).is_err());
 }
+
+fn deliberately_broken_format( )->u32{1}
