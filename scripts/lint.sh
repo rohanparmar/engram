@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo_root"
+
+bash -n scripts/*.sh tests/*.sh
+shellcheck scripts/*.sh tests/*.sh
+just --fmt --check
+python3 -c 'import pathlib, tomllib; tomllib.loads(pathlib.Path("pyproject.toml").read_text())'
+node -e 'JSON.parse(require("node:fs").readFileSync("package.json", "utf8")); JSON.parse(require("node:fs").readFileSync("colcon.meta", "utf8"));'
+./tests/repository_structure.sh
+git diff --check
+
+printf 'Static checks completed.\n'

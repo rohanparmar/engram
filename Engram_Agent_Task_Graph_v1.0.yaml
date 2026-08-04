@@ -111,7 +111,7 @@ tasks:
   workstream: WS-A
   title: Create the monorepo skeleton
   objective: Create the canonical repository layout and root developer commands.
-  status: TODO
+  status: DONE
   priority: P0
   depends_on: []
   can_parallelize_after_dependencies: false

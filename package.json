@@ -1,0 +1,14 @@
+{
+  "name": "@engram/workspace",
+  "version": "0.0.0",
+  "private": true,
+  "description": "TypeScript workspace for the Engram Inspector and SDK",
+  "scripts": {
+    "format": "bash scripts/format.sh",
+    "lint": "bash scripts/lint.sh",
+    "test": "bash scripts/test.sh"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
