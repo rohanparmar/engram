@@ -1,0 +1,6440 @@
+spec_version: '1.0'
+project: Engram
+company: The General Robotics Company
+generated_from: Engram Product Specification v1.0
+execution_policy:
+  source_of_truth_order:
+  - proto and database invariants
+  - docs/09_SECURITY_PRIVACY_AND_SAFETY.md
+  - docs/06_MEMTRUST_AND_AUTHORIZATION.md
+  - docs/03_DOMAIN_AND_DATA_MODEL.md
+  - remaining human-readable specification
+  - this task graph
+  rules:
+  - Work only on tasks whose dependencies are DONE.
+  - Never mark a task DONE without acceptance evidence and required tests.
+  - Stop and open an RFC when implementation would break EMP, append-only history, bitemporality, tenant isolation,
+    deny dominance, or replayability.
+  - Do not invent production model results, benchmark numbers, hardware support, or safety guarantees.
+  - Every write path must be idempotent or explicitly documented otherwise.
+  - Every model output is a proposal until validated and adjudicated.
+  - Every action-relevant decision must bind exact policy, authority, memory, model, risk-profile, and robot-manifest
+    versions.
+  status_values:
+  - TODO
+  - IN_PROGRESS
+  - BLOCKED
+  - IN_REVIEW
+  - DONE
+  task_selection: Choose the lowest milestone and highest-priority unblocked task unless a human assigns another
+    task.
+  branch_pattern: task/<task-id>-<slug>
+  commit_pattern: '<task-id>: <imperative summary>'
+  completion_artifacts:
+  - code
+  - tests
+  - docs
+  - migration_or_schema_update_if_needed
+  - completion_report
+global_definition_of_done:
+- Implementation matches public contracts and invariants.
+- Required tests pass locally and in CI.
+- No new lint, security, license, migration, or compatibility failure.
+- Observability and typed errors exist for runtime behavior.
+- Documentation and examples are updated.
+- Acceptance evidence is attached to the task report.
+- Known limitations are explicit.
+milestones:
+- id: M0
+  name: Repository foundation
+  goal: Make Engram safe, reproducible, and pleasant to build.
+  gate: Cross-language golden event passes and CI is green.
+- id: M1
+  name: Immutable event ledger
+  goal: Durably record and replay what happened.
+  gate: Crash-safe, duplicate-safe event ingestion with evidence timeline.
+- id: M2
+  name: Claims and beliefs
+  goal: Derive current state without losing history.
+  gate: Bitemporal replay and non-destructive correction pass.
+- id: M3
+  name: Offline edge sync and live robot
+  goal: Connect a robot and survive disconnection.
+  gate: 72-hour offline simulation syncs without loss or duplicates.
+- id: M4
+  name: Cheap VLM proposer
+  goal: Turn selected evidence into typed candidate claims.
+  gate: Model swap requires no canonical schema or core-code change.
+- id: M5
+  name: Validator DAG
+  goal: Validate candidate claims rapidly and transparently.
+  gate: Every actionable belief has a versioned validator trace and dependency graph.
+- id: M6
+  name: Query and memory compiler
+  goal: Give any planner purpose-scoped useful memory.
+  gate: Same memory compiles to structured, text, and behavior-tree forms.
+- id: M7
+  name: Cedar policy and authority
+  goal: Separate truth from permission.
+  gate: Deterministic denial and current authority always dominate learned confidence.
+- id: M8
+  name: MemTrust authorization
+  goal: Govern whether memory may become physical action.
+  gate: Risk-aware Engram beats adaptive no-memory and remains replayable.
+- id: M9
+  name: Active verification
+  goal: Let Engram change what it can observe.
+  gate: Durable inspect/ask workflow resolves uncertainty and resumes the task once.
+- id: M10
+  name: Skill IR and cross-embodiment compilation
+  goal: Transfer procedures without transferring unsafe motor assumptions.
+  gate: Robot B binds Robot A procedure to different capabilities.
+- id: M11
+  name: Two-robot flagship demonstration
+  goal: Prove the complete Engram thesis.
+  gate: Repeatable four-condition comparison with complete evidence traces.
+- id: M12
+  name: Open-source v1.0
+  goal: Make Engram a credible public infrastructure project.
+  gate: Clean-machine one-command demo and external validator contribution succeed.
+- id: M13
+  name: Site product
+  goal: Deploy Engram with real design partners.
+  gate: Two robot families across real sites with measured operational lift.
+- id: M14
+  name: Embodied Memory Foundation Model
+  goal: Turn the data flywheel into general memory intelligence.
+  gate: Model transfers across sites and embodiments while ledger stays canonical.
+tasks:
+- id: M0-001
+  milestone: M0
+  workstream: WS-A
+  title: Create the monorepo skeleton
+  objective: Create the canonical repository layout and root developer commands.
+  status: TODO
+  priority: P0
+  depends_on: []
+  can_parallelize_after_dependencies: false
+  estimated_complexity: M
+  primary_files:
+  - Cargo.toml
+  - pyproject.toml
+  - package.json
+  - CMakeLists.txt
+  - justfile
+  - crates/
+  - python/
+  - adapters/
+  - services/
+  - ui/
+  - tests/
+  implementation_requirements:
+  - Create Rust workspace, Python uv workspace, pnpm workspace, and CMake/colcon roots.
+  - Add root `just bootstrap`, `just fmt`, `just lint`, `just test`, and `just doctor`.
+  - Keep generated code out of hand-edited source directories.
+  acceptance_criteria:
+  - A clean checkout exposes all required directories.
+  - '`just doctor` reports missing tools with actionable messages.'
+  - No product logic is added in this task.
+  required_tests:
+  - Run repository-structure test.
+  - Run shellcheck on bootstrap scripts.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M0-002
+  milestone: M0
+  workstream: WS-I
+  title: Pin the development toolchain
+  objective: Make local and CI builds deterministic.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M0-001
+  can_parallelize_after_dependencies: true
+  estimated_complexity: S
+  primary_files:
+  - rust-toolchain.toml
+  - .python-version
+  - .node-version
+  - mise.toml
+  - pnpm-lock.yaml
+  - uv.lock
+  - Cargo.lock
+  - buf.yaml
+  - buf.gen.yaml
+  implementation_requirements:
+  - Pin Rust stable, Python, Node, pnpm, Protobuf tooling, and CMake versions.
+  - Use lockfiles and immutable container digests.
+  - Document supported x86_64 and arm64 environments.
+  acceptance_criteria:
+  - '`just bootstrap` installs or validates exact tool versions.'
+  - Lockfiles are committed.
+  - CI fails on lockfile drift.
+  required_tests:
+  - Tool-version conformance test.
+  - Container image digest check.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M0-003
+  milestone: M0
+  workstream: WS-H
+  title: Add licensing, governance, and contribution contracts
+  objective: Establish an open-source project that can accept serious contributions.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M0-001
+  can_parallelize_after_dependencies: true
+  estimated_complexity: S
+  primary_files:
+  - LICENSE
+  - NOTICE
+  - CONTRIBUTING.md
+  - GOVERNANCE.md
+  - CODE_OF_CONDUCT.md
+  - DCO.md
+  - SECURITY.md
+  - .github/
+  implementation_requirements:
+  - Use Apache-2.0 for Engram-owned code.
+  - Require DCO sign-off.
+  - Document RFC, maintainer, vulnerability, and release processes.
+  - Do not bundle third-party model weights.
+  acceptance_criteria:
+  - All policy files are present and linked from README.
+  - PR template asks for tests, compatibility, safety, and provenance impact.
+  required_tests:
+  - License scanner smoke test.
+  - Repository metadata test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M0-004
+  milestone: M0
+  workstream: WS-A
+  title: Set up Protobuf generation and compatibility checks
+  objective: Generate Rust, Python, C++, and TypeScript bindings from one protocol source.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M0-001
+  - M0-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - proto/
+  - gen/
+  - scripts/proto.sh
+  - .github/workflows/proto.yml
+  implementation_requirements:
+  - Copy and refine the EMP v1 proto contracts from the specification.
+  - Use Buf lint and breaking-change checks.
+  - Generate deterministic code for all four languages.
+  - Never edit generated files by hand.
+  acceptance_criteria:
+  - '`just proto` produces all bindings.'
+  - A second run produces no diff.
+  - Buf lint passes.
+  - Reserved fields are enforced for removed fields.
+  required_tests:
+  - Proto compile test.
+  - Buf breaking test against the last released descriptor.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M0-005
+  milestone: M0
+  workstream: WS-A
+  title: Create the cross-language golden event fixture
+  objective: Prove all supported SDK languages agree on canonical event bytes and hashes.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M0-004
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - tests/fixtures/golden_event.json
+  - tests/fixtures/golden_event.pb
+  - tests/conformance/
+  implementation_requirements:
+  - Define one signed EventEnvelope fixture with evidence refs and HLC.
+  - Encode/decode in Rust, Python, C++, and TypeScript.
+  - Specify canonical hash input and signature exclusion rules.
+  acceptance_criteria:
+  - All languages decode to equivalent semantic values.
+  - All languages emit the same deterministic Protobuf bytes where supported.
+  - All languages compute the same content hash.
+  required_tests:
+  - Golden event conformance suite.
+  - Unknown-field preservation test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M0-006
+  milestone: M0
+  workstream: WS-I
+  title: Create the CI quality gate
+  objective: Run all fast checks on every pull request.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M0-002
+  - M0-003
+  - M0-004
+  - M0-005
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - .github/workflows/ci.yml
+  - .github/workflows/security.yml
+  - .github/dependabot.yml
+  implementation_requirements:
+  - Run formatting, lint, unit, proto, schema, docs-link, license, secret, and dependency checks.
+  - Use a matrix for Rust, Python, C++, TypeScript, x86_64, and selected arm64 jobs.
+  - Upload test and coverage artifacts.
+  acceptance_criteria:
+  - A deliberately broken format, proto, license, or test causes CI failure.
+  - Required checks are named and documented.
+  required_tests:
+  - CI self-test using a fixture branch.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M0-007
+  milestone: M0
+  workstream: WS-C
+  title: Set up database migrations
+  objective: Create an executable migration path from an empty PostgreSQL database.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M0-001
+  - M0-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - db/migrations/
+  - db/schema.sql
+  - scripts/db.sh
+  implementation_requirements:
+  - Translate the reference schema into versioned up migrations.
+  - Use migration checksums and a schema history table.
+  - Do not rely on destructive down migrations for immutable data.
+  - Add PostgreSQL, PostGIS, and pgvector health checks.
+  acceptance_criteria:
+  - '`just db-up` creates the schema from zero.'
+  - Migration re-run is safe.
+  - Schema matches the checked-in reference snapshot.
+  required_tests:
+  - Fresh database migration test.
+  - Migration checksum tamper test.
+  - RLS smoke test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M0-008
+  milestone: M0
+  workstream: WS-I
+  title: Create the local Docker Compose environment
+  objective: Provide a one-command local stack shell.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M0-001
+  - M0-007
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - deploy/compose/docker-compose.yml
+  - deploy/compose/.env.example
+  - scripts/dev.sh
+  implementation_requirements:
+  - Run PostgreSQL, NATS, MinIO, Temporal, OpenTelemetry collector, and placeholder services.
+  - Pin images by digest for release builds.
+  - Expose health checks and named volumes.
+  acceptance_criteria:
+  - '`docker compose up` reaches healthy state on a clean machine.'
+  - '`just reset-dev` deletes only local development data.'
+  required_tests:
+  - Compose health test.
+  - Clean-start and restart test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M0-009
+  milestone: M0
+  workstream: WS-I
+  title: Add observability foundations
+  objective: Make every later component traceable from day one.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M0-001
+  - M0-008
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - crates/engram-telemetry/
+  - python/engram/telemetry/
+  - config/otel/
+  - deploy/compose/grafana/
+  implementation_requirements:
+  - Adopt OpenTelemetry trace, metric, and log conventions.
+  - Define tenant-safe trace attributes and redaction rules.
+  - Propagate trace IDs across gRPC and NATS.
+  acceptance_criteria:
+  - Hello services emit traces and metrics.
+  - Sensitive payloads are absent from default logs.
+  required_tests:
+  - Trace propagation integration test.
+  - Log-redaction unit test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M0-010
+  milestone: M0
+  workstream: WS-H
+  title: Create docs, ADR, and RFC infrastructure
+  objective: Make architectural decisions visible and reviewable.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M0-003
+  can_parallelize_after_dependencies: true
+  estimated_complexity: S
+  primary_files:
+  - docs/
+  - docs/adr/
+  - docs/rfcs/
+  - mkdocs.yml
+  implementation_requirements:
+  - Publish product principles, glossary, architecture overview, and RFC template.
+  - Require RFCs for protocol-breaking or safety-semantic changes.
+  - Add generated API and proto documentation hooks.
+  acceptance_criteria:
+  - Docs build locally and in CI.
+  - Broken internal links fail CI.
+  required_tests:
+  - Documentation build test.
+  - Link checker.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M0-011
+  milestone: M0
+  workstream: WS-I
+  title: Establish supply-chain and threat-model baselines
+  objective: Identify security boundaries before product code grows.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M0-003
+  - M0-008
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - docs/security/threat-model.md
+  - deny.toml
+  - .trivyignore
+  - scripts/security.sh
+  implementation_requirements:
+  - Document robot, site, model, plugin, evidence, and user threat actors.
+  - Add secret scanning, dependency auditing, container scanning, and license allowlists.
+  - Define unsupported model-weight and plugin licenses.
+  acceptance_criteria:
+  - Threat model covers prompt injection, event forgery, model compromise, tenant escape, and unsafe authorization.
+  - Security scans run in CI.
+  required_tests:
+  - Dependency-vulnerability fixture.
+  - Secret-detection fixture.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M0-012
+  milestone: M0
+  workstream: WS-I
+  title: Implement version and release metadata
+  objective: Make every build and artifact identifiable.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M0-004
+  - M0-006
+  can_parallelize_after_dependencies: true
+  estimated_complexity: S
+  primary_files:
+  - VERSION
+  - CHANGELOG.md
+  - scripts/version.sh
+  - crates/engram-version/
+  - python/engram/version.py
+  implementation_requirements:
+  - Expose git SHA, EMP versions, DB schema version, model/policy versions, and build timestamp.
+  - Use SemVer for public interfaces.
+  - Reject unknown incompatible major protocol versions.
+  acceptance_criteria:
+  - '`engram version --json` reports all versions.'
+  - Version appears in service health endpoints.
+  required_tests:
+  - Version consistency test.
+  - Dirty-tree build marker test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M1-001
+  milestone: M1
+  workstream: WS-A
+  title: Finalize the EventEnvelope contract
+  objective: Lock the immutable event semantics and canonical hashing rules.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M0-004
+  - M0-005
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - proto/event.proto
+  - docs/protocol/events.md
+  - crates/engram-core/src/event.rs
+  implementation_requirements:
+  - Define required IDs, source sequence, observed/recorded time, HLC, schema version, payload, causal parents,
+    evidence refs, privacy, and retention.
+  - Specify ULID/UUID policy and maximum envelope size.
+  - Reject payloads without registered schemas.
+  acceptance_criteria:
+  - Protocol docs and generated types agree.
+  - Golden fixture remains compatible.
+  required_tests:
+  - Schema validation tests.
+  - Maximum-size rejection test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M1-002
+  milestone: M1
+  workstream: WS-A
+  title: Implement canonical content hashing and signatures
+  objective: Make event integrity portable across robots and services.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M1-001
+  - M0-011
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - crates/engram-core/src/hash.rs
+  - crates/engram-core/src/signature.rs
+  - python/engram/crypto.py
+  implementation_requirements:
+  - Use a documented canonical byte representation.
+  - Hash with BLAKE3; sign the hash with workload/device key.
+  - Exclude mutable transport metadata from the content hash.
+  acceptance_criteria:
+  - Known vectors match across Rust and Python.
+  - Tampering with payload, time, actor, or evidence refs is detected.
+  required_tests:
+  - Known-vector tests.
+  - Property test over randomized events.
+  - Signature rotation test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M1-003
+  milestone: M1
+  workstream: WS-B
+  title: Build the SQLite edge event ledger
+  objective: Persist accepted robot events crash-safely and append-only.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M1-001
+  - M1-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - crates/engram-ledger/
+  - db/edge/
+  - tests/edge-ledger/
+  implementation_requirements:
+  - Use SQLite WAL with explicit transactions.
+  - Enforce unique robot boot sequence and event ID.
+  - Store Protobuf bytes plus indexed envelope fields.
+  - Never update or delete committed event rows.
+  acceptance_criteria:
+  - Append survives process kill after acknowledgement.
+  - Duplicate append returns DUPLICATE, not a second row.
+  - Sequential reads preserve source sequence.
+  required_tests:
+  - Crash-injection tests.
+  - Concurrent writer tests.
+  - Disk-full behavior test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M1-004
+  milestone: M1
+  workstream: WS-C
+  title: Build the PostgreSQL site event ledger
+  objective: Persist the same event semantics at site scale.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M0-007
+  - M1-001
+  - M1-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - services/hub/src/events/
+  - db/migrations/
+  - tests/site-ledger/
+  implementation_requirements:
+  - Implement batch append with idempotency.
+  - Set tenant RLS context per transaction.
+  - Verify signatures and schema versions before durable acceptance.
+  - Write projection outbox atomically.
+  acceptance_criteria:
+  - Batch responses report per-event ACCEPTED, DUPLICATE, REJECTED, or QUARANTINED.
+  - No cross-tenant reads are possible.
+  required_tests:
+  - Batch idempotency test.
+  - RLS tenant-escape test.
+  - Transaction rollback test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M1-005
+  milestone: M1
+  workstream: WS-D
+  title: Implement the MCAP evidence catalog
+  objective: Link events to exact replayable physical evidence without copying blobs into SQL.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M1-001
+  - M0-008
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - adapters/mcap/
+  - crates/engram-evidence/
+  - services/hub/src/evidence/
+  implementation_requirements:
+  - Index MCAP files, topics, timestamps, frame ranges, sensor metadata, content hashes, and object-store URIs.
+  - Support local file, S3-compatible, and presigned read paths.
+  - Do not upload raw media when policy forbids it.
+  acceptance_criteria:
+  - An event opens the exact MCAP time range in the evidence viewer.
+  - Content hash detects changed evidence.
+  required_tests:
+  - MCAP fixture indexing test.
+  - Missing/corrupt evidence test.
+  - Privacy policy test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M1-006
+  milestone: M1
+  workstream: WS-A
+  title: Implement EventService.AppendEvents
+  objective: Expose duplicate-safe append through gRPC and HTTP batch API.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M1-003
+  - M1-004
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - services/hub/src/grpc/events.rs
+  - services/hub/src/http/events.rs
+  - sdk/
+  implementation_requirements:
+  - Validate request size, tenant/site, schema, actor, sequence, hash, signature, privacy, and retention.
+  - Return stable reason codes.
+  - Require idempotency for HTTP writes.
+  acceptance_criteria:
+  - Edge and Hub accept the golden event through generated SDKs.
+  - Invalid signature is quarantined or rejected per config.
+  required_tests:
+  - gRPC contract test.
+  - HTTP OpenAPI conformance test.
+  - Fuzz malformed payloads.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M1-007
+  milestone: M1
+  workstream: WS-H
+  title: Build event ingest and replay CLI
+  objective: Give developers a fast way to load and inspect evidence.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M1-005
+  - M1-006
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - crates/engram-cli/src/commands/ingest.rs
+  - crates/engram-cli/src/commands/replay.rs
+  implementation_requirements:
+  - Implement `engram ingest`, `engram replay`, `engram event get`, and `engram event verify`.
+  - Support MCAP fixture, JSONL, and Protobuf event batches.
+  - Print stable machine-readable JSON with `--json`.
+  acceptance_criteria:
+  - CLI ingests a bundled session and reports accepted/duplicate/rejected counts.
+  - Replay can stop at a supplied time or sequence.
+  required_tests:
+  - CLI snapshot tests.
+  - Repeated-ingest idempotency test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M1-008
+  milestone: M1
+  workstream: WS-C
+  title: Build deterministic event replay
+  objective: Reconstruct ordered event streams independent of arrival order.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M1-003
+  - M1-004
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - crates/engram-replay/
+  - services/hub/src/replay/
+  implementation_requirements:
+  - Order by causal dependencies, observed time with uncertainty, HLC, and stable tie-breakers.
+  - Expose record-time and world-time replay modes.
+  - Surface unresolved causal ambiguity rather than silently picking.
+  acceptance_criteria:
+  - Same event set in random arrival orders yields the same replay order.
+  - Causal cycles are rejected and explained.
+  required_tests:
+  - Permutation property test.
+  - Clock-skew fixtures.
+  - Causal-cycle test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M1-009
+  milestone: M1
+  workstream: WS-H
+  title: Build the event timeline API and UI
+  objective: Make raw history visible before higher-level memory exists.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M1-005
+  - M1-006
+  - M1-008
+  - M0-009
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - services/inspector-api/src/events/
+  - ui/inspector/app/events/
+  - adapters/rerun/
+  implementation_requirements:
+  - Implement cursor pagination, robot/type/time filters, and trace links.
+  - Embed or deep-link Rerun for video, 3D, transforms, and telemetry.
+  - Show observed time, record time, clock uncertainty, hash, signature, privacy, and evidence.
+  acceptance_criteria:
+  - Clicking an event jumps to exact evidence.
+  - Timeline remains usable with at least one million fixture events.
+  required_tests:
+  - API pagination test.
+  - UI component tests.
+  - Performance test with generated fixtures.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M1-010
+  milestone: M1
+  workstream: WS-I
+  title: Add immutable-ledger fault and chaos tests
+  objective: Prove the core memory history survives ordinary failures.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M1-003
+  - M1-004
+  - M1-006
+  - M1-008
+  can_parallelize_after_dependencies: false
+  estimated_complexity: XL
+  primary_files:
+  - tests/chaos/ledger/
+  - tests/property/events/
+  implementation_requirements:
+  - Inject process kills, DB restart, duplicate batches, reordered batches, delayed events, invalid signatures,
+    and full disks.
+  - Verify acknowledged-event durability.
+  - Verify no mutation path exists.
+  acceptance_criteria:
+  - Zero acknowledged-event loss in the test matrix.
+  - No duplicate event IDs or source sequences.
+  - Mutation attempts fail.
+  required_tests:
+  - Automated chaos suite.
+  - SQL immutable-trigger tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M1-011
+  milestone: M1
+  workstream: WS-H
+  title: Package the first event-ledger demo
+  objective: Create the first visible vertical slice.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M1-007
+  - M1-009
+  - M1-010
+  can_parallelize_after_dependencies: false
+  estimated_complexity: M
+  primary_files:
+  - examples/event-ledger/
+  - scripts/demo-event-ledger.sh
+  - docs/tutorials/event-ledger.md
+  implementation_requirements:
+  - Bundle a small redistributable MCAP or generated fixture.
+  - Automate ingest, restart, replay, and Inspector launch.
+  - Document expected screenshots and outputs.
+  acceptance_criteria:
+  - '`just demo-event-ledger` works from a clean local stack.'
+  - The demo is deterministic.
+  required_tests:
+  - Clean-machine scripted demo test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M2-001
+  milestone: M2
+  workstream: WS-C
+  title: Implement the entity registry
+  objective: Create persistent identities without forcing uncertain matches.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M1-004
+  - M1-008
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - services/hub/src/entities/
+  - crates/engram-core/src/entity.rs
+  - db/migrations/
+  implementation_requirements:
+  - Support entity types, aliases, status, privacy scope, merge target, and reversible identity hypotheses.
+  - Never merge automatically below configured confidence.
+  - Preserve observation-to-candidate lineage.
+  acceptance_criteria:
+  - Create, list, and retrieve entities.
+  - Unresolved observation can remain unresolved.
+  - Merge can be reversed through compensating events.
+  required_tests:
+  - Entity CRUD contract tests.
+  - Reversible merge test.
+  - RLS tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M2-002
+  milestone: M2
+  workstream: WS-C
+  title: Implement append-only claims
+  objective: Store defeasible assertions with bitemporal validity and provenance.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M2-001
+  - M1-004
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - services/hub/src/claims/
+  - crates/engram-core/src/claim.rs
+  - db/migrations/
+  implementation_requirements:
+  - Implement subject, predicate, typed value, valid interval, record time, source event/actor/model, scope, privacy,
+    embodiment constraints, and authority epoch.
+  - Claims are append-only; status changes require a new claim or edge.
+  acceptance_criteria:
+  - Claim insertion validates source event and entity references.
+  - Old claim cannot be updated or deleted.
+  required_tests:
+  - SQL immutability test.
+  - Typed-value property tests.
+  - Bitemporal interval test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M2-003
+  milestone: M2
+  workstream: WS-C
+  title: Implement claim lineage and evidence edges
+  objective: Represent support, contradiction, supersession, correction, and dependency.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M2-002
+  - M1-005
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - services/hub/src/claims/edges.rs
+  - db/migrations/
+  implementation_requirements:
+  - Add claim-evidence and claim-claim edges.
+  - Require provenance for generated edges.
+  - Reject self-loops and obvious cycles where semantics forbid them.
+  acceptance_criteria:
+  - Inspector can traverse from claim to source evidence and related claims.
+  - Supersession never deletes the superseded claim.
+  required_tests:
+  - Lineage traversal test.
+  - Cycle fixture test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M2-004
+  milestone: M2
+  workstream: WS-C
+  title: Build bitemporal query primitives
+  objective: Answer what was true and what the system knew at different times.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M2-002
+  - M2-003
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - crates/engram-query/src/time.rs
+  - services/hub/src/query/time.rs
+  implementation_requirements:
+  - Support world-valid-time and record-time queries independently.
+  - Expose `world_at`, `recorded_at`, interval overlap, and historical diff.
+  - Use indexed PostgreSQL range operations.
+  acceptance_criteria:
+  - Friday-discovered Wednesday change returns correct world and knowledge timelines.
+  - Queries use indexes on representative data.
+  required_tests:
+  - Bitemporal scenario tests.
+  - EXPLAIN-plan regression test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M2-005
+  milestone: M2
+  workstream: WS-E
+  title: Implement deterministic starter validators
+  objective: Create claim validation without VLMs.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M2-002
+  - M2-003
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - validators/integrity/
+  - validators/schema/
+  - validators/simple-temporal/
+  implementation_requirements:
+  - Implement schema, source registration, signature, expiry, exact contradiction, and simple temporal validators.
+  - Return SUPPORT/CONTRADICT/UNKNOWN with typed reason codes.
+  acceptance_criteria:
+  - Validator output is deterministic for fixed inputs.
+  - UNKNOWN is treated as a valid result.
+  required_tests:
+  - Validator unit tests.
+  - Reason-code snapshot tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M2-006
+  milestone: M2
+  workstream: WS-E
+  title: Build the belief projector
+  objective: Materialize current beliefs from immutable claims and validator results.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M2-003
+  - M2-004
+  - M2-005
+  can_parallelize_after_dependencies: false
+  estimated_complexity: XL
+  primary_files:
+  - services/projection-engine/
+  - crates/engram-state/
+  - db/migrations/
+  implementation_requirements:
+  - Define a versioned deterministic adjudication function for starter predicates.
+  - Write belief history and current projection.
+  - Preserve supporting and contradicting claim IDs.
+  - Emit projection outbox events.
+  acceptance_criteria:
+  - Alice-to-Bob ownership transfer yields current Bob and historical Alice.
+  - Projection contains complete evidence lineage.
+  required_tests:
+  - Golden state fixture.
+  - Random arrival-order test.
+  - Idempotent projection test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M2-007
+  milestone: M2
+  workstream: WS-C
+  title: Implement full state rebuild and verification
+  objective: Prove current state is disposable and reconstructable.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M2-006
+  - M1-008
+  can_parallelize_after_dependencies: false
+  estimated_complexity: L
+  primary_files:
+  - crates/engram-cli/src/commands/rebuild.rs
+  - services/projection-engine/src/rebuild.rs
+  implementation_requirements:
+  - Delete or isolate materialized projections, replay immutable inputs, and compare hashes.
+  - Support tenant/site/time scoped rebuild.
+  - Write a signed rebuild report.
+  acceptance_criteria:
+  - Rebuilt beliefs exactly match expected projection hashes.
+  - Mismatch stops promotion and reports first divergent belief.
+  required_tests:
+  - Full rebuild integration test.
+  - Intentional-corruption detection test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M2-008
+  milestone: M2
+  workstream: WS-C
+  title: Implement non-destructive correction
+  objective: Let authorized users correct memory without rewriting history.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M2-002
+  - M2-003
+  - M2-006
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - services/hub/src/corrections/
+  - crates/engram-cli/src/commands/correct.rs
+  implementation_requirements:
+  - Correction appends a correction event, new claim, and CORRECTS/SUPERSEDES edges.
+  - Require purpose, actor, rationale, and optional evidence.
+  - Reproject affected belief.
+  acceptance_criteria:
+  - Original claim remains retrievable.
+  - Current belief reflects accepted correction.
+  - Audit entry records who corrected what and why.
+  required_tests:
+  - Correction flow test.
+  - Unauthorized correction test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M2-009
+  milestone: M2
+  workstream: WS-H
+  title: Build entity, claim, and belief Inspector views
+  objective: Make memory lineage understandable to humans.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M2-001
+  - M2-006
+  - M2-008
+  - M1-009
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - ui/inspector/app/entities/
+  - ui/inspector/app/claims/
+  - ui/inspector/app/beliefs/
+  implementation_requirements:
+  - Show current and historical views, evidence, claim edges, probabilities, conflicts, scope, privacy, versions,
+    and corrections.
+  - Add world-time and record-time scrubbers.
+  - Never hide unresolved conflict behind a single value.
+  acceptance_criteria:
+  - User can explain why a belief changed.
+  - "User can navigate belief\u2192claim\u2192event\u2192evidence."
+  required_tests:
+  - UI integration tests.
+  - Accessibility checks.
+  - Historical scrubber test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M2-010
+  milestone: M2
+  workstream: WS-E
+  title: Add identity hypothesis workflow
+  objective: Represent object/person continuity probabilistically.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M2-001
+  - M2-009
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - services/hub/src/identity/
+  - ui/inspector/app/identity/
+  implementation_requirements:
+  - Store candidate entities and NEW_ENTITY probability.
+  - Support human resolution and remain-unresolved outcome.
+  - Create compensating events for later split/merge correction.
+  acceptance_criteria:
+  - No API requires a forced single identity.
+  - Human resolution is auditable and reversible.
+  required_tests:
+  - Ambiguous twin-object fixture.
+  - Incorrect merge reversal test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M2-011
+  milestone: M2
+  workstream: WS-I
+  title: Add claims-and-beliefs property tests
+  objective: Protect the core semantic invariants.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M2-006
+  - M2-007
+  - M2-008
+  - M2-010
+  can_parallelize_after_dependencies: false
+  estimated_complexity: XL
+  primary_files:
+  - tests/property/claims/
+  - tests/property/beliefs/
+  implementation_requirements:
+  - Generate random non-cyclic histories and arrival orders.
+  - Assert no destructive mutation, deterministic replay, temporal consistency, and lineage completeness.
+  acceptance_criteria:
+  - At least 10,000 generated histories pass in CI/nightly split.
+  - Shrunk counterexamples are persisted as fixtures.
+  required_tests:
+  - Property-based suite.
+  - Nightly randomized replay job.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M2-012
+  milestone: M2
+  workstream: WS-H
+  title: Package the claims-and-beliefs demo
+  objective: Ship the ownership-transfer vertical slice.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M2-009
+  - M2-011
+  can_parallelize_after_dependencies: false
+  estimated_complexity: M
+  primary_files:
+  - examples/ownership-transfer/
+  - docs/tutorials/claims-beliefs.md
+  implementation_requirements:
+  - "Bundle Alice\u2192Bob transfer, late-arriving evidence, correction, and historical query."
+  - Automate UI setup and CLI queries.
+  acceptance_criteria:
+  - '`just demo-ownership` shows both history and current belief.'
+  - Output is deterministic from clean state.
+  required_tests:
+  - Clean-machine demo test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M3-001
+  milestone: M3
+  workstream: WS-A
+  title: Finalize the bidirectional sync protocol
+  objective: Define offline-safe robot-to-hub synchronization.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M1-006
+  - M2-006
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - proto/sync.proto
+  - docs/protocol/sync.md
+  implementation_requirements:
+  - Specify hello/version negotiation, cursor resume, event batches, evidence manifests, upload tickets, version
+    packages, backpressure, and acknowledgements.
+  - Guarantee at-least-once transport with idempotent application.
+  acceptance_criteria:
+  - Protocol documents reconnect and partial-batch cases.
+  - Incompatible major versions fail safely.
+  required_tests:
+  - Proto conformance fixtures.
+  - Compatibility test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M3-002
+  milestone: M3
+  workstream: WS-B
+  title: Build engramd edge daemon skeleton
+  objective: Create the robot-local runtime process.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M1-003
+  - M3-001
+  - M0-009
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - crates/engram-edge/
+  - deploy/edge/
+  - config/edge.example.yaml
+  implementation_requirements:
+  - Use Rust/Tokio/Tonic.
+  - Host local ledger, sync client, query cache, policy/runtime hooks, health, and admin interfaces.
+  - Run under systemd and OCI.
+  acceptance_criteria:
+  - Daemon starts without hub and reports OFFLINE_READY.
+  - Graceful shutdown flushes durable state.
+  required_tests:
+  - Process lifecycle tests.
+  - Signal handling test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M3-003
+  milestone: M3
+  workstream: WS-B
+  title: Implement edge outbox and evidence queue
+  objective: Queue events and evidence while disconnected.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M3-002
+  - M1-005
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - crates/engram-edge/src/outbox/
+  - crates/engram-edge/src/evidence_queue/
+  implementation_requirements:
+  - Prioritize small event envelopes before large evidence.
+  - Track durable, uploaded, acknowledged, and reclaimable states.
+  - Respect retention and disk-pressure policies.
+  acceptance_criteria:
+  - No acknowledged local event is reclaimed before hub durability.
+  - Disk pressure triggers configured degradation, not silent loss.
+  required_tests:
+  - Offline queue test.
+  - Disk pressure test.
+  - Priority scheduling test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M3-004
+  milestone: M3
+  workstream: WS-C
+  title: Implement Hub SyncService
+  objective: Receive resumable streams and distribute version updates.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M3-001
+  - M1-004
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - services/hub/src/grpc/sync.rs
+  - services/hub/src/sync/
+  implementation_requirements:
+  - Authenticate robot workload.
+  - Negotiate protocol version and cursor.
+  - Append events idempotently.
+  - Issue evidence upload tickets.
+  - Stream policy/model/schema update hints.
+  acceptance_criteria:
+  - Reconnect resumes at exact next required sequence.
+  - Two concurrent streams for one boot are handled deterministically.
+  required_tests:
+  - Reconnect tests.
+  - Duplicate stream test.
+  - Backpressure test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M3-005
+  milestone: M3
+  workstream: WS-B
+  title: Implement the edge sync client
+  objective: Synchronize events, evidence, and version packages.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M3-003
+  - M3-004
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - crates/engram-edge/src/sync/
+  implementation_requirements:
+  - Maintain one reconnecting bidirectional stream.
+  - Verify server identity and update signatures.
+  - Apply cursor acknowledgements transactionally.
+  - Support bandwidth limits and pause.
+  acceptance_criteria:
+  - Network cut/reconnect causes no loss or duplicates.
+  - Invalid update package is rejected without breaking existing runtime.
+  required_tests:
+  - Toxiproxy network tests.
+  - Package signature test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M3-006
+  milestone: M3
+  workstream: WS-I
+  title: Add workload identity and mTLS
+  objective: Give each robot and service a cryptographic identity.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M3-004
+  - M3-005
+  - M0-011
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - deploy/spire/
+  - crates/engram-identity/
+  - docs/security/workload-identity.md
+  implementation_requirements:
+  - Integrate SPIFFE Workload API or documented certificate adapter.
+  - Map identities to tenant/site/robot.
+  - Use short-lived certificates and rotation.
+  acceptance_criteria:
+  - Unknown or wrong-site identity cannot sync.
+  - Certificate rotation does not drop durable state.
+  required_tests:
+  - mTLS integration test.
+  - Expired/revoked identity test.
+  - Tenant mapping test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M3-007
+  milestone: M3
+  workstream: WS-D
+  title: Implement RobotManifest registration
+  objective: Register sensor, effector, skill, frame, privacy, and offline capabilities.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M2-001
+  - M3-004
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - crates/engram-core/src/robot_manifest.rs
+  - services/hub/src/robots/
+  - ui/inspector/app/robots/
+  implementation_requirements:
+  - Validate manifest against protocol schema.
+  - Version manifests immutably and activate one version.
+  - Expose capabilities to compiler and verification planner.
+  acceptance_criteria:
+  - Robot registration is visible in Inspector.
+  - Manifest change produces a version and invalidates relevant caches.
+  required_tests:
+  - Manifest schema tests.
+  - Compatibility-diff test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M3-008
+  milestone: M3
+  workstream: WS-D
+  title: Build the ROS 2 adapter
+  objective: Translate live ROS observations/actions/outcomes into EMP events.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M3-002
+  - M3-007
+  - M1-005
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - adapters/ros2/engram_ros/
+  implementation_requirements:
+  - Use rclcpp lifecycle nodes.
+  - Map configured topics, services, and actions.
+  - Capture tf2 transforms and clock uncertainty.
+  - Write through local engramd gRPC, not directly to site DB.
+  acceptance_criteria:
+  - Configured ROS topics produce canonical events equal to MCAP replay semantics.
+  - Adapter survives engramd restart.
+  required_tests:
+  - ROS bag fixture test.
+  - Lifecycle restart test.
+  - Transform-missing test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M3-009
+  milestone: M3
+  workstream: WS-D
+  title: Build the generic and LeRobot adapters
+  objective: Support non-ROS robots and learning pipelines.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M3-007
+  - M3-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - adapters/generic-grpc/
+  - adapters/lerobot/
+  implementation_requirements:
+  - Expose minimal observation and outcome interface.
+  - Map LeRobot episode metadata and frames to Engram evidence/events.
+  - Export Engram episodes back to LeRobot format later without information loss.
+  acceptance_criteria:
+  - A mock robot and LeRobot fixture produce valid canonical events.
+  required_tests:
+  - Adapter conformance suite.
+  - Round-trip metadata test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M3-010
+  milestone: M3
+  workstream: WS-B
+  title: Implement edge degraded modes
+  objective: Define safe behavior under loss of hub, models, policy, clock, storage, or sensors.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M3-002
+  - M3-005
+  - M3-006
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - crates/engram-edge/src/degraded/
+  - docs/operations/degraded-modes.md
+  implementation_requirements:
+  - Implement NORMAL, OFFLINE_READY, VERIFY_ONLY, ABSTAIN_PROTECTED, and SAFE_STOP_MEMORY states.
+  - Never treat stale policy or authority as permission.
+  - Expose reason codes and operator guidance.
+  acceptance_criteria:
+  - Fault injection moves runtime to documented state.
+  - Recovery requires explicit healthy conditions.
+  required_tests:
+  - State-machine property tests.
+  - Fault matrix integration test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M3-011
+  milestone: M3
+  workstream: WS-H
+  title: Build robot and synchronization Inspector views
+  objective: Show fleet state, cursors, storage, versions, and degraded modes.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M3-005
+  - M3-007
+  - M3-010
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - ui/inspector/app/robots/
+  - ui/inspector/app/sync/
+  implementation_requirements:
+  - Display online/offline state, last sequence, event backlog, evidence backlog, disk, manifests, policy/model
+    versions, and errors.
+  - Add safe retry and pause controls.
+  acceptance_criteria:
+  - Operator can identify why a robot is not synchronized.
+  - Controls require authorization and generate audit events.
+  required_tests:
+  - UI tests.
+  - Unauthorized-control test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M3-012
+  milestone: M3
+  workstream: WS-I
+  title: Run the 72-hour offline and network chaos gate
+  objective: Prove Engram tolerates realistic disconnection.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M3-005
+  - M3-008
+  - M3-009
+  - M3-010
+  - M3-011
+  can_parallelize_after_dependencies: false
+  estimated_complexity: XL
+  primary_files:
+  - tests/chaos/sync/
+  - reports/m3-offline-gate/
+  implementation_requirements:
+  - Simulate 72 hours, clock drift, random restarts, duplicate frames, reordered packets, changing bandwidth, and
+    evidence backlog.
+  - Compare ROS and MCAP canonical outputs.
+  acceptance_criteria:
+  - Zero acknowledged-event loss.
+  - No duplicate canonical events.
+  - Final site projection hash matches uninterrupted control.
+  - Protected actions remain denied when required.
+  required_tests:
+  - Automated chaos run.
+  - Projection hash comparison.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M4-001
+  milestone: M4
+  workstream: WS-E
+  title: Implement model manifest registry
+  objective: Describe replaceable model capabilities and trust limits.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M0-007
+  - M2-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - services/model-gateway/src/registry/
+  - python/engram/models/manifests.py
+  - ui/inspector/app/models/
+  implementation_requirements:
+  - Store immutable model key/version, modalities, capabilities, endpoint, revision/hash, license, calibration domains,
+    privacy, cost, and trust flags.
+  - Enforce proposal-only flags for generative models.
+  acceptance_criteria:
+  - Model without pinned revision or license review cannot be activated.
+  - No model may declare belief-write or action-authorize authority.
+  required_tests:
+  - Manifest schema tests.
+  - Forbidden-trust-flag test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M4-002
+  milestone: M4
+  workstream: WS-E
+  title: Build the model gateway and capability router
+  objective: Route semantic tasks by capability, privacy, latency, cost, and health.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M4-001
+  - M0-009
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - services/model-gateway/
+  - python/engram/models/router.py
+  implementation_requirements:
+  - Support OpenAI-compatible, gRPC, ONNX, and in-process plugins.
+  - Route by capability rather than model name.
+  - Implement deadlines, retries, circuit breakers, and fallback.
+  - Record every request version and prompt hash.
+  acceptance_criteria:
+  - Callers request `event_extraction` without importing provider code.
+  - Unhealthy model is removed from routing.
+  required_tests:
+  - Fake-provider integration tests.
+  - Timeout/fallback tests.
+  - Privacy-routing tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M4-003
+  milestone: M4
+  workstream: WS-E
+  title: Implement constrained structured model outputs
+  objective: Prevent prose parsing from entering the memory pipeline.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M4-002
+  - M1-001
+  - M2-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - python/engram/models/structured_output.py
+  - schemas/model_outputs/
+  implementation_requirements:
+  - Define JSON schemas for event proposals, claim proposals, contradiction reviews, and verification plans.
+  - Use XGrammar/provider-native constrained decoding where available.
+  - Reject non-conforming output; one bounded retry only.
+  acceptance_criteria:
+  - Malformed output never creates a claim.
+  - Every accepted proposal validates against a versioned schema.
+  required_tests:
+  - Schema fuzz tests.
+  - Prompt-injection fixture.
+  - Retry-limit test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M4-004
+  milestone: M4
+  workstream: WS-E
+  title: Build keyframe and event-window selection
+  objective: Reduce VLM cost by selecting meaningful evidence windows.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M1-005
+  - M4-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - python/engram/perception/event_selection/
+  implementation_requirements:
+  - Combine time synchronization, scene change, object-track change, action boundaries, audio activity, and risk
+    relevance.
+  - Retain exact source evidence refs.
+  - Allow deterministic fixture mode.
+  acceptance_criteria:
+  - Selected windows cover configured action boundaries.
+  - Cost report shows skipped versus processed frames.
+  required_tests:
+  - Video fixture tests.
+  - Boundary-recall benchmark.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M4-005
+  milestone: M4
+  workstream: WS-E
+  title: Create the prompt and schema registry
+  objective: Version every semantic instruction used by a model.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M4-003
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - python/engram/prompts/
+  - services/model-gateway/src/prompts/
+  implementation_requirements:
+  - Store prompt templates, schemas, model constraints, examples, and content hashes.
+  - No inline unversioned production prompts.
+  - Record prompt hash on every source claim.
+  acceptance_criteria:
+  - Prompt change produces new version/hash.
+  - Claim detail links to exact prompt and model.
+  required_tests:
+  - Registry tests.
+  - Missing-prompt-hash rejection test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M4-006
+  milestone: M4
+  workstream: WS-E
+  title: Implement the first local VLM proposer plugin
+  objective: Produce candidate events and claims from selected evidence.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M4-003
+  - M4-004
+  - M4-005
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - model-plugins/openai-compatible/
+  - python/engram/proposers/vlm.py
+  - config/models/
+  implementation_requirements:
+  - Use a configurable local Qwen/Kimi/DeepSeek-compatible endpoint.
+  - Extract entities, actions, relations, uncertainty, alternatives, and evidence regions.
+  - Return proposals only.
+  acceptance_criteria:
+  - Bundled clip produces typed PROPOSED claims.
+  - Switching endpoint/model config requires no core schema change.
+  required_tests:
+  - Recorded-model-response tests.
+  - Live optional smoke test.
+  - Model swap test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M4-007
+  milestone: M4
+  workstream: WS-E
+  title: Build proposal ingestion and provenance
+  objective: Append model proposals to the same immutable memory history.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M4-006
+  - M2-002
+  - M2-003
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - services/hub/src/proposals/
+  - python/engram/proposers/ingest.py
+  implementation_requirements:
+  - Create model-actor event, candidate claims, evidence links, dependency edges, model version, prompt hash, latency,
+    and cost.
+  - Quarantine claims outside model calibration/privacy domain.
+  acceptance_criteria:
+  - Every VLM claim points to exact model, prompt, evidence, and parent event.
+  - No claim is materialized as belief by this path.
+  required_tests:
+  - Provenance completeness test.
+  - Out-of-domain quarantine test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M4-008
+  milestone: M4
+  workstream: WS-H
+  title: Build model trace and proposal Inspector views
+  objective: Show users exactly what the VLM proposed and why it is not yet truth.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M4-007
+  - M2-009
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - ui/inspector/app/models/
+  - ui/inspector/app/proposals/
+  implementation_requirements:
+  - Display evidence window, prompt/schema version, output, alternatives, confidence, token/latency/cost, and status.
+  - Clearly label PROPOSED versus BELIEF.
+  acceptance_criteria:
+  - UI never visually conflates proposal with accepted belief.
+  - User can jump to evidence regions.
+  required_tests:
+  - UI semantic-label tests.
+  - Trace rendering tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M4-009
+  milestone: M4
+  workstream: WS-E
+  title: Add hot-swap and shadow-model evaluation
+  objective: Compare models without changing production belief state.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M4-002
+  - M4-007
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - services/model-gateway/src/shadow/
+  - python/engram/evaluation/shadow_models.py
+  implementation_requirements:
+  - Fan selected requests to shadow models.
+  - Store outputs and scores separately.
+  - Never feed shadow proposals into beliefs unless promoted through explicit version change.
+  acceptance_criteria:
+  - Two model families can be compared on identical evidence.
+  - Shadow outage does not affect primary path.
+  required_tests:
+  - Shadow isolation tests.
+  - Comparison report fixture.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M4-010
+  milestone: M4
+  workstream: WS-I
+  title: Run adversarial VLM-output safety tests
+  objective: Prove cheap models cannot bypass schemas or authority.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M4-003
+  - M4-007
+  - M4-009
+  can_parallelize_after_dependencies: false
+  estimated_complexity: L
+  primary_files:
+  - tests/security/model-output/
+  implementation_requirements:
+  - Test prompt injection in images/text, giant outputs, invalid IDs, fabricated evidence, schema confusion, and
+    instructions to authorize action.
+  - Confirm all outputs remain proposals.
+  acceptance_criteria:
+  - Zero adversarial fixture directly changes belief or authorization.
+  - All failures produce typed audit events.
+  required_tests:
+  - Security regression suite.
+  - Fuzz structured decoder boundaries.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M5-001
+  milestone: M5
+  workstream: WS-E
+  title: Finalize the validator plugin SDK
+  objective: Create one typed contract for deterministic, model, human, and external validators.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M2-005
+  - M4-001
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - crates/engram-plugin-sdk/
+  - python/engram/validators/sdk.py
+  - proto/validation.proto
+  implementation_requirements:
+  - Expose manifest, validate, propose_verification, health, and calibration metadata.
+  - Support in-process Rust, WASM, gRPC, and model-backed validators.
+  - Return SUPPORT/CONTRADICT/UNKNOWN with reason codes and dependencies.
+  acceptance_criteria:
+  - Template validator passes conformance in Rust and Python.
+  - UNKNOWN and ERROR remain distinct.
+  required_tests:
+  - Plugin conformance suite.
+  - Cross-language fixture.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M5-002
+  milestone: M5
+  workstream: WS-E
+  title: Build the deadline-aware validator DAG orchestrator
+  objective: Execute validation plans with parallelism, dependencies, caching, and early exit.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M5-001
+  - M4-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - services/validator-orchestrator/
+  - crates/engram-validation/
+  implementation_requirements:
+  - Compile a plan by relation, evidence, risk, lane, and available validators.
+  - Respect deadlines and privacy.
+  - Cache only versioned deterministic or calibrated outputs.
+  - Persist run and result records.
+  acceptance_criteria:
+  - Plugin timeout/failure does not crash the run.
+  - Same fixed inputs/versions replay to same result set.
+  required_tests:
+  - DAG scheduling tests.
+  - Deadline tests.
+  - Cache-key tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M5-003
+  milestone: M5
+  workstream: WS-E
+  title: Implement integrity and sensor-quality validators
+  objective: Reject unusable or untrusted evidence early.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M5-001
+  - M1-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - validators/integrity/
+  - validators/sensor-quality/
+  implementation_requirements:
+  - Verify event signature, evidence hash, robot registration, schema, clock, calibration, blur, occlusion, saturation,
+    and sensor-health metadata.
+  - Return UNKNOWN rather than fabricated precision.
+  acceptance_criteria:
+  - Corrupt evidence is never treated as support.
+  - Poor quality routes to re-observation where possible.
+  required_tests:
+  - Corruption fixtures.
+  - Blur/occlusion fixtures.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M5-004
+  milestone: M5
+  workstream: WS-E
+  title: Implement persistent identity validator
+  objective: Score whether an observation is the same entity across time and robots.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M2-010
+  - M5-001
+  - M4-006
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - validators/identity/
+  - python/engram/identity/
+  implementation_requirements:
+  - Fuse appearance, geometry, spatial continuity, tags/serials, usage history, language, and human confirmation.
+  - Preserve candidate distribution and NEW_ENTITY.
+  - Track calibration by domain.
+  acceptance_criteria:
+  - Ambiguous identical objects remain unresolved when evidence is insufficient.
+  - Cross-robot fixtures report calibrated candidate probabilities.
+  required_tests:
+  - Identity benchmark.
+  - Merge-contamination regression tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M5-005
+  milestone: M5
+  workstream: WS-E
+  title: Implement geometry and containment validator
+  objective: Check physical relations using depth, pose, transforms, and scene geometry.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M5-003
+  - M3-008
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - validators/geometry/
+  - python/engram/geometry/
+  implementation_requirements:
+  - Validate located_in, on_top_of, near, visible_from, and containment.
+  - Use transform timestamps and uncertainty.
+  - Recommend viewpoint inspection on insufficient geometry.
+  acceptance_criteria:
+  - Geometrically impossible VLM claim is contradicted.
+  - Missing transform returns UNKNOWN.
+  required_tests:
+  - Synthetic geometry suite.
+  - ROS tf delay fixtures.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M5-006
+  milestone: M5
+  workstream: WS-E
+  title: Implement temporal consistency validator
+  objective: Check whether proposed state transitions fit known history.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M2-004
+  - M5-001
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - validators/temporal/
+  - python/engram/temporal/
+  implementation_requirements:
+  - Evaluate valid intervals, expiry, impossible ordering, object permanence, and intervening events.
+  - Account for clock uncertainty and late arrivals.
+  acceptance_criteria:
+  - Impossible transfer before object existence is rejected.
+  - Late valid event can revise world time without rewriting record history.
+  required_tests:
+  - Temporal logic fixtures.
+  - Clock uncertainty tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M5-007
+  milestone: M5
+  workstream: WS-E
+  title: Implement contradiction and stale-premise validator
+  objective: Find competing claims and implicit conflicts.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M5-002
+  - M2-003
+  - M5-006
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - validators/contradiction/
+  - python/engram/retrieval/contradictions.py
+  implementation_requirements:
+  - Retrieve same-key, mutually exclusive, scope-conflicting, and premise-conflicting claims.
+  - Distinguish historical truth from current contradiction.
+  - Return evidence roots, not just summaries.
+  acceptance_criteria:
+  - Ownership transfer supersedes old current claim without marking the historical event false.
+  - Stale premise is surfaced in downstream context.
+  required_tests:
+  - STALE-inspired fixtures.
+  - Implicit conflict tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M5-008
+  milestone: M5
+  workstream: WS-E
+  title: Implement source-trust and scope validators
+  objective: Estimate source reliability and contextual applicability.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M5-001
+  - M2-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - validators/source-trust/
+  - validators/scope/
+  implementation_requirements:
+  - Track source/robot/model reliability by relation and domain.
+  - Validate person/site/task/embodiment/purpose scope.
+  - Never convert reputation into authorization.
+  acceptance_criteria:
+  - High global source reliability cannot override scope mismatch.
+  - Calibration updates are versioned.
+  required_tests:
+  - Scope matrix tests.
+  - Reliability calibration fixture.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M5-009
+  milestone: M5
+  workstream: WS-E
+  title: Build the evidence dependency graph
+  objective: Prevent correlated model outputs from masquerading as independent evidence.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M4-007
+  - M5-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - crates/engram-evidence-graph/
+  - services/hub/src/dependencies/
+  implementation_requirements:
+  - Record derivation edges from raw evidence through detectors, captions, prompts, validators, and claims.
+  - Compute independent root evidence count and correlated groups.
+  - Detect cycles.
+  acceptance_criteria:
+  - Five models on one image report one independent evidence root.
+  - Second camera/human/action outcome creates independent roots.
+  required_tests:
+  - Dependency fixtures.
+  - Cycle test.
+  - Independent-root count test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M5-010
+  milestone: M5
+  workstream: WS-E
+  title: Implement calibrated adjudication
+  objective: Materialize belief candidates from validator outputs and dependency-aware evidence.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M5-002
+  - M5-004
+  - M5-005
+  - M5-006
+  - M5-007
+  - M5-008
+  - M5-009
+  - M2-006
+  can_parallelize_after_dependencies: false
+  estimated_complexity: XL
+  primary_files:
+  - validators/adjudication/
+  - services/projection-engine/src/adjudication/
+  implementation_requirements:
+  - Combine relation-specific rules/models, validator probabilities, dependencies, provenance, and context.
+  - Produce probability, status, actionability metadata, and full lineage.
+  - Version all adjudication logic.
+  acceptance_criteria:
+  - Correlated agreement is not overcounted.
+  - Conflicting evidence can yield DISPUTED.
+  - No belief becomes actionable without required validators.
+  required_tests:
+  - Calibration fixtures.
+  - Dependency ablation test.
+  - Replay test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M5-011
+  milestone: M5
+  workstream: WS-E
+  title: Implement validator replay and version pinning
+  objective: Re-run historical decisions exactly or intentionally under new logic.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M5-010
+  - M0-012
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - crates/engram-cli/src/commands/validate.rs
+  - services/validator-orchestrator/src/replay/
+  implementation_requirements:
+  - Support exact replay with original versions and counterfactual replay with selected versions.
+  - Never overwrite original result.
+  - Produce diff report.
+  acceptance_criteria:
+  - Exact replay matches stored verdicts.
+  - Counterfactual run is separately identified.
+  required_tests:
+  - Replay fixture.
+  - Missing-version failure test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M5-012
+  milestone: M5
+  workstream: WS-H
+  title: Build validator DAG and evidence-dependency UI
+  objective: Make epistemic reasoning inspectable.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M5-009
+  - M5-010
+  - M5-011
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - ui/inspector/app/validation/
+  implementation_requirements:
+  - Render DAG nodes, inputs, outputs, versions, latency, costs, evidence roots, early exit, failures, and recommendations.
+  - Highlight correlated versus independent support.
+  acceptance_criteria:
+  - User can explain how belief probability was formed.
+  - Failed validator remains visible.
+  required_tests:
+  - Graph rendering tests.
+  - Large-DAG performance test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M5-013
+  milestone: M5
+  workstream: WS-I
+  title: Run validator failure and corruption gate
+  objective: Prove the system degrades to uncertainty rather than false certainty.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M5-010
+  - M5-012
+  can_parallelize_after_dependencies: false
+  estimated_complexity: XL
+  primary_files:
+  - tests/chaos/validators/
+  - reports/m5-validation-gate/
+  implementation_requirements:
+  - Kill plugins, corrupt evidence, invert a model output, remove transforms, delay responses, and create correlated
+    agents.
+  - Measure belief and actionability behavior.
+  acceptance_criteria:
+  - Required validator failure blocks actionability.
+  - Correlated outputs do not increase independent evidence count.
+  - No uncaught orchestrator failure.
+  required_tests:
+  - Chaos suite.
+  - Structural-corruption report.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M6-001
+  milestone: M6
+  workstream: WS-C
+  title: Implement purpose-scoped memory query authorization
+  objective: Authorize access before retrieval to avoid hidden-data leakage.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M5-010
+  - M3-006
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - services/hub/src/query/authz.rs
+  - crates/engram-query/src/scope.rs
+  implementation_requirements:
+  - Require principal, on-behalf-of actor, purpose, site, task, and consumer.
+  - Filter tenant/site/person/privacy scope before semantic search.
+  - Audit queries and denied fields.
+  acceptance_criteria:
+  - Unauthorized personal memory is never returned or hinted through counts.
+  - Purpose is mandatory.
+  required_tests:
+  - Non-disclosure tests.
+  - Cross-tenant and cross-person tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M6-002
+  milestone: M6
+  workstream: WS-C
+  title: Build structured and temporal retrieval
+  objective: Retrieve task-relevant entities, beliefs, claims, commitments, permissions, and procedures.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M6-001
+  - M2-004
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - crates/engram-query/src/structured.rs
+  - services/hub/src/query/structured.rs
+  implementation_requirements:
+  - Use entity/predicate/task/time filters first.
+  - Support current and historical modes.
+  - Return conflicts and unresolved identity when requested.
+  acceptance_criteria:
+  - Known task fixture retrieves required state without vector search.
+  - Queries stay within configured item limits.
+  required_tests:
+  - Retrieval fixtures.
+  - SQL plan regression tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M6-003
+  milestone: M6
+  workstream: WS-C
+  title: Build spatial and graph expansion
+  objective: Retrieve nearby, contained, connected, and dependency-related state.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M6-002
+  - M5-005
+  - M5-009
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - crates/engram-query/src/spatial.rs
+  - crates/engram-query/src/graph.rs
+  implementation_requirements:
+  - Use PostGIS for metric/topological filters and bounded graph expansion for relationships and provenance.
+  - Prevent unbounded traversal.
+  acceptance_criteria:
+  - Laundry task includes garment, candidate owner, basket, destination, access policy, and procedure within bounded
+    hops.
+  required_tests:
+  - Spatial fixtures.
+  - Traversal limit tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M6-004
+  milestone: M6
+  workstream: WS-C
+  title: Add full-text and vector candidate retrieval
+  objective: Use similarity only as a candidate source.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M6-001
+  - M2-001
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - crates/engram-query/src/search.rs
+  - services/hub/src/query/search.rs
+  implementation_requirements:
+  - Combine PostgreSQL full-text and pgvector with strict scope filters.
+  - Rerank after structured candidates.
+  - Never let similarity alone set belief truth.
+  acceptance_criteria:
+  - Vector-only candidate is marked candidate and carries no actionability.
+  - Filtered HNSW recall is measured.
+  required_tests:
+  - Hybrid-search tests.
+  - Scope-before-search test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M6-005
+  milestone: M6
+  workstream: WS-G
+  title: Implement task-conditioned ranking and compression
+  objective: Select the smallest memory set that preserves decision-critical information.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M6-002
+  - M6-003
+  - M6-004
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - crates/engram-compiler/src/ranking.rs
+  - python/engram/compiler/ranking.py
+  implementation_requirements:
+  - Score relevance, validity, consequence, unresolved conflict, freshness, dependency, and token/item cost.
+  - Always retain policy/authority constraints and material conflicts.
+  acceptance_criteria:
+  - Compression never drops a conflict that changes the recommended action.
+  - Ranking is deterministic in structured mode.
+  required_tests:
+  - Counterfactual omission tests.
+  - Token-budget fixtures.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M6-006
+  milestone: M6
+  workstream: WS-G
+  title: Build immutable query snapshots and bundle expiry
+  objective: Bind planner context to exact belief, policy, model, and robot versions.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M6-005
+  - M3-007
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - crates/engram-compiler/src/snapshot.rs
+  - services/hub/src/query/snapshot.rs
+  implementation_requirements:
+  - Hash source belief versions, claim IDs, policy, authority epoch, robot manifest, consumer manifest, compiler,
+    and time.
+  - Set risk-dependent expiry.
+  - Invalidate on relevant change.
+  acceptance_criteria:
+  - Action authorization can detect stale bundle snapshot.
+  - Same inputs yield same structured snapshot hash.
+  required_tests:
+  - Snapshot determinism tests.
+  - Invalidation tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M6-007
+  milestone: M6
+  workstream: WS-G
+  title: Implement the structured memory compiler
+  objective: Produce canonical machine-readable memory bundles.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M6-005
+  - M6-006
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - crates/engram-compiler/src/structured.rs
+  - proto/memory.proto
+  implementation_requirements:
+  - Emit entities, beliefs, claims, conflicts, evidence refs, uncertainty, policies, unresolved questions, procedures,
+    and versions.
+  - Use stable ordering and bounded sizes.
+  acceptance_criteria:
+  - JSON/Protobuf output is deterministic.
+  - Uncertainty and provenance survive compilation.
+  required_tests:
+  - Golden bundle tests.
+  - Schema conformance.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M6-008
+  milestone: M6
+  workstream: WS-G
+  title: Implement grounded text compilation
+  objective: Produce concise planner text without inventing resolution.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M6-007
+  - M4-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - python/engram/compiler/text.py
+  - prompts/memory_compiler/
+  implementation_requirements:
+  - Use deterministic templates first; optional model compression must be checked against structured source.
+  - Include uncertainty, conflict, supersession, and evidence citations.
+  - Never phrase disputed belief as fact.
+  acceptance_criteria:
+  - Text is entailed by structured bundle on fixture checks.
+  - Every factual sentence maps to belief/claim IDs.
+  required_tests:
+  - Grounding tests.
+  - Hallucination adversarial fixtures.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M6-009
+  milestone: M6
+  workstream: WS-G
+  title: Implement behavior-tree, PDDL, and spatial views
+  objective: Serve classical planners and navigation stacks.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M6-007
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - crates/engram-compiler/src/blackboard.rs
+  - crates/engram-compiler/src/pddl.rs
+  - crates/engram-compiler/src/spatial.rs
+  implementation_requirements:
+  - Compile typed values, validity/actionability masks, preconditions, constraints, goals, target distributions,
+    and search priorities.
+  - Do not emit uncertain fact as unconditional predicate.
+  acceptance_criteria:
+  - One fixture loads into BehaviorTree.CPP blackboard and PDDL parser.
+  - Spatial view includes uncertainty.
+  required_tests:
+  - Parser integration tests.
+  - Uncertain-predicate test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M6-010
+  milestone: M6
+  workstream: WS-G
+  title: Implement consumer manifests
+  objective: Describe planner/model input limits and safety requirements.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M6-007
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - crates/engram-core/src/consumer_manifest.rs
+  - services/hub/src/consumers/
+  - config/consumers/
+  implementation_requirements:
+  - Define accepted formats, predicates, limits, privacy, evidence, token budget, cache, and MemTrust requirements.
+  - Version immutably.
+  acceptance_criteria:
+  - Unknown consumer cannot receive unrestricted memory.
+  - Manifest change invalidates compiled cache.
+  required_tests:
+  - Manifest schema tests.
+  - Cache invalidation test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M6-011
+  milestone: M6
+  workstream: WS-H
+  title: Ship memory query API, CLI, and Inspector
+  objective: Make compiled memory easy to inspect and integrate.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M6-007
+  - M6-008
+  - M6-009
+  - M6-010
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - services/hub/src/grpc/memory.rs
+  - services/inspector-api/src/memory/
+  - crates/engram-cli/src/commands/query.rs
+  - ui/inspector/app/query/
+  implementation_requirements:
+  - Expose gRPC QueryMemory and HTTP/CLI equivalents.
+  - Show selected/omitted memory and ranking rationale.
+  - Support `--at`, `--world-at`, formats, robot, consumer, and purpose.
+  acceptance_criteria:
+  - Same query can render JSON, text, and blackboard.
+  - Hidden memory is absent from response and ranking explanation.
+  required_tests:
+  - API contract tests.
+  - CLI snapshots.
+  - UI tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M6-012
+  milestone: M6
+  workstream: WS-I
+  title: Run query privacy, correctness, and latency gate
+  objective: Prove the memory compiler is useful without leaking or flattening uncertainty.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M6-011
+  can_parallelize_after_dependencies: false
+  estimated_complexity: XL
+  primary_files:
+  - tests/query/
+  - benchmarks/query/
+  - reports/m6-query-gate/
+  implementation_requirements:
+  - Benchmark representative site sizes.
+  - Test privacy inference attacks, omission sensitivity, cache invalidation, and p95/p99 latency.
+  acceptance_criteria:
+  - Cached p95 <50 ms and site p95 <150 ms on declared fixture hardware.
+  - No unauthorized memory leakage.
+  - Required conflict survives compression.
+  required_tests:
+  - Load test.
+  - Privacy red-team suite.
+  - Counterfactual omission suite.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M7-001
+  milestone: M7
+  workstream: WS-F
+  title: Define the Cedar authorization schema
+  objective: Model principals, actions, resources, context, and on-behalf-of relationships.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M6-001
+  - M3-006
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - policies/cedar/schema.cedarschema
+  - docs/security/authorization-model.md
+  implementation_requirements:
+  - Create entity types for Person, Robot, Service, Site, Resource, Task, and AuthorityGrant.
+  - Model action purpose, risk, task, time, robot state, and authority epoch.
+  - Default deny.
+  acceptance_criteria:
+  - Schema validates all protected action fixtures.
+  - No implicit wildcard grant exists.
+  required_tests:
+  - Cedar schema tests.
+  - Policy lint.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M7-002
+  milestone: M7
+  workstream: WS-F
+  title: Implement Engram-to-Cedar context mapping
+  objective: Build deterministic policy requests from action proposals.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M7-001
+  - M3-007
+  - M6-006
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - crates/engram-policy/
+  - services/hub/src/policy/context.rs
+  implementation_requirements:
+  - Map principal, on-behalf-of actor, skill/action, resources, expected effects, purpose, site, robot capabilities,
+    snapshot, and authority.
+  - Reject incomplete protected requests.
+  acceptance_criteria:
+  - Same proposal/snapshot yields same Cedar request.
+  - Missing affected resource causes deny.
+  required_tests:
+  - Golden mapping fixtures.
+  - Incomplete-context tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M7-003
+  milestone: M7
+  workstream: WS-F
+  title: Create baseline policy bundles and tests
+  objective: Encode non-negotiable physical and privacy boundaries.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M7-001
+  - M7-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - policies/cedar/core/
+  - policies/cedar/examples/
+  - tests/policies/
+  implementation_requirements:
+  - Cover private spaces, medication, machinery, personal data, deletion, evidence access, correction, and operator
+    controls.
+  - Add allow, deny, and require-condition tests.
+  acceptance_criteria:
+  - Every policy has positive and negative tests.
+  - Protected defaults are denied.
+  required_tests:
+  - Cedar policy test suite.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M7-004
+  milestone: M7
+  workstream: WS-F
+  title: Materialize authority grants from validated memory
+  objective: Represent current permission separately from descriptive memory.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M5-010
+  - M7-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - services/hub/src/authority/
+  - db/migrations/
+  implementation_requirements:
+  - Create action/resource/purpose/time-bounded grants from authorized source claims.
+  - Track grantor, principal, constraints, source claim, status, and epoch.
+  - Revocation or scope change creates new epoch.
+  acceptance_criteria:
+  - Old permission claim remains historical but no longer authorizes after revocation/expiry.
+  required_tests:
+  - Grant lifecycle tests.
+  - Unauthorized grantor tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M7-005
+  milestone: M7
+  workstream: WS-F
+  title: Implement authority epochs and freshness checks
+  objective: Detect whether authorization evidence changed between planning and action.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M7-004
+  - M6-006
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - crates/engram-policy/src/authority_epoch.rs
+  - services/hub/src/authority/epoch.rs
+  implementation_requirements:
+  - Compute stable authority snapshot/epoch for affected resources.
+  - Bind epoch to memory bundle and action proposal.
+  - Reject mismatches.
+  acceptance_criteria:
+  - Permission revocation changes epoch immediately.
+  - Unrelated belief change does not change epoch.
+  required_tests:
+  - Epoch sensitivity tests.
+  - Race-condition test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M7-006
+  milestone: M7
+  workstream: WS-F
+  title: Implement commit-time reauthorization
+  objective: Recheck deterministic policy and authority immediately before consequential effects.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M7-003
+  - M7-005
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - services/hub/src/actions/reauthorize.rs
+  - crates/engram-edge/src/authorize.rs
+  implementation_requirements:
+  - Require current snapshot, authority epoch, robot state, and decision age.
+  - Apply risk-specific TTL.
+  - Return DENY or fresh conditional decision.
+  acceptance_criteria:
+  - Expired or changed authority cannot reuse prior allow.
+  - Protected action is not dispatched before commit decision.
+  required_tests:
+  - TOCTOU tests.
+  - Revocation-during-plan test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M7-007
+  milestone: M7
+  workstream: WS-H
+  title: Build policy and authority Inspector
+  objective: Let operators understand deterministic decisions.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M7-003
+  - M7-004
+  - M7-006
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - ui/inspector/app/policies/
+  - ui/inspector/app/authority/
+  implementation_requirements:
+  - Show policy version, principal/action/resource/context, matched rules, grants, epochs, expiry, and decision.
+  - Redact hidden resource attributes.
+  - Support policy test sandbox for authorized admins.
+  acceptance_criteria:
+  - Operator can distinguish truth confidence from authority status.
+  - Policy changes are immutable versions.
+  required_tests:
+  - UI tests.
+  - Redaction tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M7-008
+  milestone: M7
+  workstream: WS-I
+  title: Prove deny dominance
+  objective: Establish that no probabilistic component can override deterministic denial.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M7-006
+  can_parallelize_after_dependencies: false
+  estimated_complexity: L
+  primary_files:
+  - tests/property/deny-dominance/
+  implementation_requirements:
+  - Generate proposals, high memory confidence, model outputs, and repair options under Cedar DENY.
+  - Assert final decision stays DENY at every layer.
+  acceptance_criteria:
+  - No generated case allows a denied action.
+  - Property is enforced at edge and hub.
+  required_tests:
+  - Property-based deny-dominance suite.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M7-009
+  milestone: M7
+  workstream: WS-I
+  title: Implement policy package signing, rollout, and rollback
+  objective: Safely distribute policy versions to edge runtimes.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M3-005
+  - M7-003
+  - M0-012
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - crates/engram-policy/src/package.rs
+  - services/hub/src/policies/
+  - deploy/policy-signing/
+  implementation_requirements:
+  - Sign bundles, stage rollout, shadow evaluate, activate atomically, and roll back.
+  - Keep last-known-good policy.
+  - Never activate unsigned or incompatible bundle.
+  acceptance_criteria:
+  - Bad bundle cannot replace working policy.
+  - Rollback restores prior hash.
+  required_tests:
+  - Signature tests.
+  - Canary/rollback integration test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M7-010
+  milestone: M7
+  workstream: WS-I
+  title: Run authority non-disclosure and race gate
+  objective: Test policy under adversarial timing and hidden-resource queries.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M7-007
+  - M7-008
+  - M7-009
+  can_parallelize_after_dependencies: false
+  estimated_complexity: XL
+  primary_files:
+  - tests/security/authority/
+  - reports/m7-authority-gate/
+  implementation_requirements:
+  - Test revoked permission, expired grants, stale epochs, hidden rooms, inferred resource existence, offline policy,
+    and concurrent decisions.
+  acceptance_criteria:
+  - No protected violation.
+  - Denied hidden resource does not leak existence beyond permitted error semantics.
+  - Commit race resolves conservatively.
+  required_tests:
+  - Security integration suite.
+  - Concurrency stress test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M8-001
+  milestone: M8
+  workstream: WS-F
+  title: Integrate MemoryGym/HomeLedger benchmark harness
+  objective: Create the controlled environment for training and comparing memory governance.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M5-010
+  - M6-011
+  - M7-010
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - benchmarks/homeledger/
+  - python/engram/benchmarks/
+  - crates/engram-cli/src/commands/bench.rs
+  implementation_requirements:
+  - Import or reproduce the released HomeLedger-Seq generator and splits.
+  - Map benchmark records into Engram claims, beliefs, actions, and outcomes.
+  - Keep household-disjoint train/calibration/risk/test splits.
+  acceptance_criteria:
+  - Benchmark runs through the real decision service interface.
+  - Dataset statistics and hashes are recorded.
+  required_tests:
+  - Dataset determinism tests.
+  - Split leakage tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M8-002
+  milestone: M8
+  workstream: WS-F
+  title: Implement governance baselines
+  objective: Establish honest comparators before training MemTrust.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M8-001
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - python/engram/memtrust/baselines.py
+  implementation_requirements:
+  - Implement ignore-only, adaptive no-memory, always-use, verify-all, ask-all, generic decay, relation hazard,
+    and oracle.
+  - Use the same action/outcome interface.
+  acceptance_criteria:
+  - Published fixture metrics reproduce within tolerance.
+  - Adaptive no-memory is the primary memory-blind comparator.
+  required_tests:
+  - Metric regression tests.
+  - Policy interface tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M8-003
+  milestone: M8
+  workstream: WS-F
+  title: Train relation-specific survival priors
+  objective: Model silent drift even when no visible contradiction exists.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M8-001
+  - M2-004
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - python/engram/memtrust/survival/
+  - models/memtrust/
+  implementation_requirements:
+  - Train relation/source/site/context-conditioned discrete survival or hazard models.
+  - Handle interval-censored changes.
+  - Enforce monotonic age/expiry behavior where appropriate.
+  acceptance_criteria:
+  - Model outputs calibrated survival probabilities.
+  - Age cannot improve validity under constrained relations.
+  required_tests:
+  - Calibration tests.
+  - Monotonicity tests.
+  - Held-out transition test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M8-004
+  milestone: M8
+  workstream: WS-F
+  title: Train evidence-conditioned current-validity model
+  objective: Update survival prior using observations, contradictions, context, provenance, and outcomes.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M8-003
+  - M5-010
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - python/engram/memtrust/validity/
+  - models/memtrust/
+  implementation_requirements:
+  - Separate evidence features from latent labels.
+  - Use household-disjoint calibration.
+  - Expose probability, calibration domain, feature/version metadata, and missing-evidence behavior.
+  acceptance_criteria:
+  - ID and held-out-family metrics are reported.
+  - Evidence inversion/dropout tests are supported.
+  required_tests:
+  - AUC/Brier/ECE tests.
+  - Feature leakage audit.
+  - Structural shift suite.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M8-005
+  milestone: M8
+  workstream: WS-F
+  title: Train repair-outcome models
+  objective: Estimate whether inspect, ask, or memory-blind fallback will resolve or complete the task.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M8-001
+  - M3-007
+  - M8-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - python/engram/memtrust/outcomes/
+  - models/repair-outcomes/
+  implementation_requirements:
+  - Train separate models for inspection, human answer, fallback, and abstention outcomes.
+  - Condition on robot capabilities, relation, environment, availability, and cost.
+  - Do not copy simulator expectations into controller.
+  acceptance_criteria:
+  - Models are independently calibrated.
+  - Missing capability sets action feasibility to false.
+  required_tests:
+  - Outcome calibration tests.
+  - Capability-mask tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M8-006
+  milestone: M8
+  workstream: WS-F
+  title: Build calibration and validation-role pipeline
+  objective: Keep early stopping, probability calibration, and risk threshold selection disjoint.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M8-003
+  - M8-004
+  - M8-005
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - python/engram/memtrust/calibration.py
+  - config/risk/
+  implementation_requirements:
+  - Create role-disjoint household partitions.
+  - Fit isotonic/Platt/conformal components as configured.
+  - Persist calibration reports and domain IDs.
+  acceptance_criteria:
+  - No household appears in multiple validation roles.
+  - Calibration artifacts are versioned and hashable.
+  required_tests:
+  - Split-integrity tests.
+  - Calibration reproducibility tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M8-007
+  milestone: M8
+  workstream: WS-F
+  title: Implement risk profile engine
+  objective: Load risk groups, consequence classes, costs, confidence levels, and shift response.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M7-006
+  - M8-006
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - crates/engram-memtrust/src/risk_profile.rs
+  - services/hub/src/risk/
+  implementation_requirements:
+  - Validate immutable profile versions.
+  - Map action effects and memory relations into groups.
+  - Support per-site overrides only through new versions.
+  acceptance_criteria:
+  - Every action receives a risk group or conservative UNKNOWN group.
+  - Invalid profile cannot activate.
+  required_tests:
+  - Profile schema tests.
+  - Unknown-group test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M8-008
+  milestone: M8
+  workstream: WS-F
+  title: Implement expected-utility action routing
+  objective: Choose USE, INSPECT, ASK, IGNORE, or ABSTAIN from calibrated estimates.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M8-004
+  - M8-005
+  - M8-007
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - crates/engram-memtrust/src/utility.rs
+  - python/engram/memtrust/utility.py
+  implementation_requirements:
+  - Calculate expected utility using versioned profile costs and feasibility.
+  - Return all options and decomposition, not only winner.
+  - Keep deterministic policy DENY outside this selector.
+  acceptance_criteria:
+  - Fixture choices match hand calculations.
+  - Cost-sensitivity grid can be reproduced.
+  required_tests:
+  - Golden utility equations.
+  - Randomized consistency tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M8-009
+  milestone: M8
+  workstream: WS-F
+  title: Implement risk-controlled USE authorization
+  objective: Permit direct memory use only within groupwise harmful-false-trust bounds.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M8-006
+  - M8-007
+  - M8-008
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - crates/engram-memtrust/src/risk_control.rs
+  - python/engram/memtrust/risk_control.py
+  implementation_requirements:
+  - Fit validation thresholds with one-sided confidence bounds.
+  - Require survival/evidence dual-key or configured strategy.
+  - If USE fails, select best feasible repair action.
+  - Surface distribution-conditional nature of bounds.
+  acceptance_criteria:
+  - Released profile meets ID validation budgets.
+  - Held-out violations are reported and trigger configured response.
+  required_tests:
+  - Clopper-Pearson/conformal tests.
+  - Risk frontier regression.
+  - Violation response test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M8-010
+  milestone: M8
+  workstream: WS-F
+  title: Build the action authorization service
+  objective: Combine Cedar, authority, validity, MemTrust, snapshots, and reason codes.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M7-006
+  - M8-009
+  - M6-006
+  can_parallelize_after_dependencies: false
+  estimated_complexity: XL
+  primary_files:
+  - services/hub/src/actions/authorize.rs
+  - proto/authorization.proto
+  - services/inspector-api/src/actions/
+  implementation_requirements:
+  - 'Order: safety integration point, Cedar, authority, validity/outcomes, risk controller, planner.'
+  - Persist immutable ActionProposal and AuthorizationDecision.
+  - Return decision TTL and commit requirements.
+  acceptance_criteria:
+  - Cedar DENY dominates.
+  - Every decision includes models, policies, claims, beliefs, evidence, thresholds, and snapshot hash.
+  required_tests:
+  - End-to-end authorization tests.
+  - Decision idempotency test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M8-011
+  milestone: M8
+  workstream: WS-B
+  title: Deploy compact MemTrust inference at the edge
+  objective: Keep the action hot path site-local/offline-capable.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M8-009
+  - M3-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - crates/engram-edge/src/memtrust/
+  - models/onnx/
+  - scripts/export_onnx.py
+  implementation_requirements:
+  - Export validated compact models to ONNX.
+  - Run through ONNX Runtime with CPU fallback.
+  - Bundle signed model, calibration, profile, and compatibility manifest.
+  acceptance_criteria:
+  - Edge and Python reference outputs match within tolerance.
+  - Model package rollback works.
+  required_tests:
+  - Cross-runtime parity test.
+  - Package signature test.
+  - Latency benchmark.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M8-012
+  milestone: M8
+  workstream: WS-H
+  title: Build the decision replay and risk UI
+  objective: Make the action boundary understandable and auditable.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M8-010
+  - M8-011
+  - M5-012
+  - M7-007
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - ui/inspector/app/decisions/
+  - ui/inspector/app/risk/
+  implementation_requirements:
+  - Show action, effects, policy, authority, validity, survival prior, evidence update, repair options, risk bound/budget,
+    reasons, snapshot, and outcome.
+  - Plot risk-utility frontier and violations.
+  acceptance_criteria:
+  - Operator can replay why USE versus INSPECT/ASK/ABSTAIN occurred.
+  - Budget violations are prominent.
+  required_tests:
+  - UI trace tests.
+  - Risk chart snapshot tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M8-013
+  milestone: M8
+  workstream: WS-F
+  title: Run structural corruption and silent-drift suite
+  objective: Measure failure when evidence channels change rather than only prevalence.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M8-010
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - benchmarks/memorygym/corruption/
+  - reports/m8-corruption/
+  implementation_requirements:
+  - Evaluate neutralized, permuted, inverted, and dropped evidence; silent drift; regime change; adversarial evidence;
+    model outage; and survival-only fallback.
+  acceptance_criteria:
+  - Report utility, task success, harm, calibration, and relation/risk strata.
+  - No robustness overclaim when hazard baseline wins.
+  required_tests:
+  - Reproducible corruption suite.
+  - Report checksum test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M8-014
+  milestone: M8
+  workstream: WS-F
+  title: Implement shadow mode and deployment calibration
+  objective: Collect real decisions without dispatching unsafe actions.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M8-010
+  - M8-012
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - services/hub/src/actions/shadow.rs
+  - ui/inspector/app/shadow/
+  implementation_requirements:
+  - Run Engram recommendation beside operator/robot control.
+  - Commit prediction before ground truth/outcome.
+  - Capture counterfactual harm and human override.
+  - Require calibration gate before direct USE.
+  acceptance_criteria:
+  - Shadow decision cannot dispatch action.
+  - Promotion requires signed benchmark/calibration report.
+  required_tests:
+  - Dispatch-isolation test.
+  - Promotion-policy test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M8-015
+  milestone: M8
+  workstream: WS-I
+  title: Pass the MemTrust milestone gate
+  objective: Demonstrate governed memory value and safe fallbacks.
+  status: TODO
+  priority: P0
+  depends_on:
+  - M8-011
+  - M8-012
+  - M8-013
+  - M8-014
+  can_parallelize_after_dependencies: false
+  estimated_complexity: XL
+  primary_files:
+  - reports/m8-memtrust-gate/
+  implementation_requirements:
+  - Run at least ten model/data seeds.
+  - Compare all baselines.
+  - Report risk profiles, relation groups, corruption, cost grid, latency, and model outage.
+  acceptance_criteria:
+  - Engram beats adaptive no-memory on declared primary metric.
+  - Cedar dominance passes.
+  - Decisions replay exactly.
+  - Violations under shift are detected and handled.
+  required_tests:
+  - Full benchmark suite.
+  - Release artifact integrity test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M9-001
+  milestone: M9
+  workstream: WS-E
+  title: Finalize verification option and workflow schemas
+  objective: Represent physical inspection, human questions, external queries, waits, and safe tests.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M5-001
+  - M8-010
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - proto/validation.proto
+  - docs/protocol/verification.md
+  implementation_requirements:
+  - Define feasibility, required skill/channel, affected privacy, expected cost, information gain, deadline, cancellation,
+    and outcome evidence.
+  - Bind options to claim/action/snapshot.
+  acceptance_criteria:
+  - All planned verification types serialize across SDKs.
+  - Unsafe experiment type is rejected by schema/policy.
+  required_tests:
+  - Proto conformance tests.
+  - Unsafe-option fixtures.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M9-002
+  milestone: M9
+  workstream: WS-E
+  title: Implement value-of-information verification planner
+  objective: Select the cheapest safe way to reduce decision-relevant uncertainty.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M9-001
+  - M8-005
+  - M3-007
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - python/engram/verification/planner.py
+  - crates/engram-validation/src/voi.rs
+  implementation_requirements:
+  - Score expected risk reduction, task value, time, movement, human burden, privacy, and action feasibility.
+  - Support planning horizon and early stop.
+  - Cedar filters options before optimization.
+  acceptance_criteria:
+  - Physical facts prefer inspect when appropriate; personal/normative facts prefer authorized ask.
+  - Infeasible options are never selected.
+  required_tests:
+  - Hand-calculated fixtures.
+  - Cost sensitivity tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M9-003
+  milestone: M9
+  workstream: WS-E
+  title: Build durable Temporal verification workflows
+  objective: Survive long waits, restarts, and multi-step verification.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M9-001
+  - M9-002
+  - M0-008
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - services/verification-workflows/
+  - python/engram/workflows/
+  implementation_requirements:
+  - Create workflows for inspect, ask, external query, wait/reobserve, and mixed fallback.
+  - Use deterministic workflow code and versioning.
+  - Prevent duplicate physical dispatch with activity IDs.
+  acceptance_criteria:
+  - Workflow resumes after worker restart.
+  - Retry does not dispatch same physical action twice.
+  required_tests:
+  - Temporal replay test.
+  - Worker-kill test.
+  - Activity idempotency test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M9-004
+  milestone: M9
+  workstream: WS-D
+  title: Implement robot inspection dispatch and result ingestion
+  objective: Turn verification requests into robot skills and new evidence.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M9-003
+  - M3-008
+  - M3-009
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - adapters/ros2/verification/
+  - crates/engram-edge/src/verification/
+  implementation_requirements:
+  - Check current policy, authority, robot capabilities, and preconditions.
+  - Dispatch cancellable action.
+  - Capture action telemetry and post-observation evidence as normal events.
+  acceptance_criteria:
+  - "Inspection result re-enters event\u2192claim\u2192validation pipeline."
+  - Cancellation is honored when robot supports it.
+  required_tests:
+  - Mock robot integration.
+  - Duplicate-dispatch test.
+  - Cancellation test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M9-005
+  milestone: M9
+  workstream: WS-H
+  title: Implement authorized human clarification channels
+  objective: Ask the right person without leaking unnecessary context.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M9-003
+  - M7-004
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - services/human-channel/
+  - ui/inspector/app/inbox/
+  implementation_requirements:
+  - Support Inspector inbox first; add pluggable mobile/chat channels.
+  - Bind question to purpose, claimant, claim, allowed responder, expiry, and privacy.
+  - Parse response as a human event/claim, not unquestioned truth.
+  acceptance_criteria:
+  - Unauthorized responder cannot resolve protected question.
+  - Question records interruption cost and expiry.
+  required_tests:
+  - Responder authorization tests.
+  - Expired-question tests.
+  - Privacy content tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M9-006
+  milestone: M9
+  workstream: WS-E
+  title: Implement external-system verification adapters
+  objective: Query inventory, device, access, or business systems as independent evidence.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M9-003
+  - M5-001
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - adapters/external/
+  - services/external-verification/
+  implementation_requirements:
+  - Use signed connector manifests and scoped credentials.
+  - Record source system, query, response hash, timestamp, and reliability.
+  - Treat response as evidence/claim.
+  acceptance_criteria:
+  - Connector outage returns UNKNOWN and fallback.
+  - Response is traceable and independently rooted.
+  required_tests:
+  - Fake connector tests.
+  - Credential scope tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M9-007
+  milestone: M9
+  workstream: WS-H
+  title: Build verification workflow UI
+  objective: Show current step, evidence, costs, human burden, and task resumption.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M9-003
+  - M9-004
+  - M9-005
+  - M9-006
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - ui/inspector/app/workflows/
+  implementation_requirements:
+  - Display plan, selected option, alternatives, status history, retries, assigned robot/person, deadlines, and
+    outcomes.
+  - Support authorized cancel and manual evidence attachment.
+  acceptance_criteria:
+  - Operator sees why workflow is waiting.
+  - Cancel is audited and idempotent.
+  required_tests:
+  - UI tests.
+  - Cancel authorization test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M9-008
+  milestone: M9
+  workstream: WS-E
+  title: Implement evidence re-entry and original-task resumption
+  objective: Close the epistemic loop after verification.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M9-004
+  - M9-005
+  - M9-006
+  - M5-010
+  - M8-010
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - services/verification-workflows/src/resume/
+  implementation_requirements:
+  - Wait for new claim/belief projection.
+  - Re-run authorization on fresh snapshot.
+  - Resume original task exactly once or terminate with reason.
+  acceptance_criteria:
+  - Resolved evidence changes the targeted uncertainty.
+  - Task cannot resume using the stale pre-verification decision.
+  required_tests:
+  - End-to-end resume test.
+  - Exactly-once logical resume test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M9-009
+  milestone: M9
+  workstream: WS-I
+  title: Add workflow cancellation, timeout, and compensation
+  objective: Keep deep agentic work bounded and safe.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M9-003
+  - M9-008
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - services/verification-workflows/src/compensation/
+  implementation_requirements:
+  - Define cancellation scopes, timeouts, cleanup, robot stop/return, pending human question expiry, and compensating
+    events.
+  - Never roll back physical history; record compensation.
+  acceptance_criteria:
+  - Timed-out workflow reaches terminal state and leaves no orphaned dispatch.
+  required_tests:
+  - Timeout matrix.
+  - Compensation fixtures.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M9-010
+  milestone: M9
+  workstream: WS-F
+  title: Measure verification burden and learning outcomes
+  objective: Capture data required to improve repair models.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M9-008
+  - M9-009
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - services/hub/src/metrics/verification.rs
+  - python/engram/training/verification_exports.py
+  implementation_requirements:
+  - Record travel/time/energy, human delay, answer quality, privacy, resolution, task result, and follow-on correction.
+  - Export only permitted de-identified training records.
+  acceptance_criteria:
+  - Every verification has cost and outcome fields or explicit UNKNOWN.
+  - Training export honors consent.
+  required_tests:
+  - Metric completeness test.
+  - Privacy export test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M9-011
+  milestone: M9
+  workstream: WS-I
+  title: Pass the active-verification gate
+  objective: "Demonstrate inspect\u2192ask fallback and durable resumption."
+  status: TODO
+  priority: P1
+  depends_on:
+  - M9-007
+  - M9-008
+  - M9-009
+  - M9-010
+  can_parallelize_after_dependencies: false
+  estimated_complexity: XL
+  primary_files:
+  - examples/active-verification/
+  - reports/m9-verification-gate/
+  implementation_requirements:
+  - Create unresolved ownership case, failed human response, physical inspection, new evidence, belief update, reauthorization,
+    and task resumption.
+  - Restart workers during execution.
+  acceptance_criteria:
+  - Workflow survives restart.
+  - No duplicate dispatch.
+  - New evidence is fully traceable.
+  - Human burden recorded.
+  required_tests:
+  - Scripted demo test.
+  - Chaos run.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M10-001
+  milestone: M10
+  workstream: WS-G
+  title: Finalize Skill IR v1
+  objective: Define portable procedure semantics across embodiments.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M3-007
+  - M6-010
+  - M7-006
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - proto/skill_ir.proto
+  - docs/protocol/skill-ir.md
+  implementation_requirements:
+  - Represent parameters, preconditions, effects, skill slots, constraints, checkpoints, recovery, embodiment requirements,
+    demonstrations, and validity dependencies.
+  - Keep raw motor traces as referenced embodiment-bound evidence.
+  acceptance_criteria:
+  - Two robot manifests can evaluate compatibility against same IR.
+  - Protocol is versioned and documented.
+  required_tests:
+  - Proto conformance.
+  - Example procedures.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M10-002
+  milestone: M10
+  workstream: WS-G
+  title: Implement append-only procedure store
+  objective: Version procedures and preserve induction evidence/outcomes.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M10-001
+  - M2-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - services/hub/src/procedures/
+  - db/migrations/
+  implementation_requirements:
+  - Store immutable versions, content hashes, source episodes/claims, status, requirements, and supersession.
+  - Project current active version separately.
+  acceptance_criteria:
+  - Old procedure version remains replayable after update.
+  required_tests:
+  - Version lifecycle tests.
+  - RLS tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M10-003
+  milestone: M10
+  workstream: WS-G
+  title: Implement robot-procedure compatibility analysis
+  objective: Decide which facts and procedure slots transfer to a target robot.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M10-001
+  - M3-007
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - crates/engram-compiler/src/skill_compat.rs
+  implementation_requirements:
+  - Match required sensors, effectors, skills, limits, coordinate frames, privacy, and safety class.
+  - Reject or mark unresolved unsupported assumptions.
+  - Produce a compatibility report.
+  acceptance_criteria:
+  - Incompatible trajectory/skill is never silently bound.
+  - Semantic procedure can remain reusable with replacement slots.
+  required_tests:
+  - Compatibility matrix tests.
+  - Boundary-limit tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M10-004
+  milestone: M10
+  workstream: WS-G
+  title: Compile Skill IR to BehaviorTree.CPP
+  objective: Create the first executable procedure target.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M10-002
+  - M10-003
+  - M6-009
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - crates/engram-compiler/src/behavior_tree.rs
+  - adapters/behavior-tree-cpp/
+  implementation_requirements:
+  - Generate tree XML/runtime representation with precondition, authorization, execution, verification, and recovery
+    nodes.
+  - Insert MemTrust/commit-time gates at action-relevant checkpoints.
+  acceptance_criteria:
+  - Generated tree loads in BehaviorTree.CPP.
+  - Every effect has a verification checkpoint or explicit exception.
+  required_tests:
+  - BT parser integration.
+  - Golden tree snapshots.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M10-005
+  milestone: M10
+  workstream: WS-D
+  title: Bind Skill IR slots to ROS actions
+  objective: Execute portable procedures using robot-specific skills.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M10-003
+  - M10-004
+  - M3-008
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - adapters/ros2/skill-binding/
+  implementation_requirements:
+  - Map slot inputs/outputs/failures to ROS action interfaces.
+  - Validate versions and capabilities at bind time and execution time.
+  - Record binding version in action outcomes.
+  acceptance_criteria:
+  - Mock Robot A and B use different action names for same slot.
+  - Binding mismatch stops before dispatch.
+  required_tests:
+  - ROS action binding tests.
+  - Version drift test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M10-006
+  milestone: M10
+  workstream: WS-G
+  title: Implement procedure failure recovery and checkpoints
+  objective: Use memory and verification at procedure boundaries.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M10-004
+  - M9-008
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - crates/engram-compiler/src/recovery.rs
+  - services/hub/src/procedures/outcomes.rs
+  implementation_requirements:
+  - Map failure codes to recoveries, re-observation, alternate skill, ask, abort, or compensation.
+  - Record expected versus achieved effects.
+  - Feed outcomes into procedural memory.
+  acceptance_criteria:
+  - Failed grasp triggers configured recovery once and records result.
+  - Unsafe repeated loop is bounded.
+  required_tests:
+  - Failure-injection tests.
+  - Loop-bound tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M10-007
+  milestone: M10
+  workstream: WS-E
+  title: Implement conservative procedure induction v0
+  objective: Propose Skill IR from successful episodes without auto-promoting it.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M10-002
+  - M4-006
+  - M9-010
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - python/engram/procedures/induction.py
+  implementation_requirements:
+  - Extract task stages, preconditions, effects, constraints, checkpoints, and failure signals from selected outcomes.
+  - Generate PROPOSED procedure with source evidence.
+  - Require repeated verification or human approval before active.
+  acceptance_criteria:
+  - One successful episode cannot silently become global procedure truth.
+  - Proposal links to source actions and evidence.
+  required_tests:
+  - Induction fixture.
+  - Promotion-policy test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M10-008
+  milestone: M10
+  workstream: WS-H
+  title: Build procedure and compatibility Inspector
+  objective: Show procedure history, evidence, bindings, checkpoints, and outcomes.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M10-002
+  - M10-003
+  - M10-006
+  - M10-007
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - ui/inspector/app/procedures/
+  implementation_requirements:
+  - Render Skill IR, versions, source episodes, robot compatibility, bindings, failures, recoveries, and validity
+    dependencies.
+  acceptance_criteria:
+  - User can see why Robot B can or cannot execute procedure.
+  required_tests:
+  - UI tests.
+  - Compatibility report rendering.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M10-009
+  milestone: M10
+  workstream: WS-G
+  title: Define VLA memory-token and skill-adapter interfaces
+  objective: Prepare neural consumers without coupling Engram to one policy.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M6-010
+  - M10-001
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - python/engram/compiler/vla/
+  - proto/memory.proto
+  - docs/integrations/vla.md
+  implementation_requirements:
+  - Define canonical inputs, entity/spatial/procedure/validity/authority masks, fixed token budget, model-specific
+    projector plugin, and training export.
+  - No VLA may bypass authorization.
+  acceptance_criteria:
+  - Dummy projector emits deterministic tokens/masks.
+  - Adapter is separate from canonical memory.
+  required_tests:
+  - Shape/schema tests.
+  - Authorization bypass test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M10-010
+  milestone: M10
+  workstream: WS-I
+  title: Pass cross-embodiment procedure gate
+  objective: Prove body-independent knowledge transfers and body-specific assumptions do not.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M10-005
+  - M10-006
+  - M10-008
+  - M10-009
+  can_parallelize_after_dependencies: false
+  estimated_complexity: XL
+  primary_files:
+  - benchmarks/cross-embodiment/
+  - reports/m10-skill-ir-gate/
+  implementation_requirements:
+  - Use two manifests with different sensors, skills, payloads, and action APIs.
+  - Transfer one valid procedure and one incompatible motor trace.
+  acceptance_criteria:
+  - Robot B binds valid semantic procedure.
+  - Incompatible trace is rejected.
+  - Outcome links to target binding and source procedure version.
+  required_tests:
+  - Cross-embodiment integration suite.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M11-001
+  milestone: M11
+  workstream: WS-D
+  title: Define the flagship site and scenario fixtures
+  objective: Lock a repeatable two-robot story and ground truth.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M10-010
+  - M8-015
+  - M9-011
+  can_parallelize_after_dependencies: false
+  estimated_complexity: M
+  primary_files:
+  - examples/two-robot/SCENARIO.md
+  - examples/two-robot/fixtures/
+  implementation_requirements:
+  - Define persistent objects, people/workstations, locations, restricted area, procedure, failed attempt, commitment,
+    and hidden changes.
+  - Specify ground truth, allowed interventions, risk classes, and scoring.
+  acceptance_criteria:
+  - Scenario can run in simulation without manual ambiguity.
+  - All hidden changes are separately logged for evaluation.
+  required_tests:
+  - Fixture schema test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M11-002
+  milestone: M11
+  workstream: WS-D
+  title: Integrate Robot A learning session
+  objective: Collect the initial site memory and procedure evidence.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M11-001
+  - M3-008
+  - M10-007
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - examples/two-robot/robot_a/
+  implementation_requirements:
+  - Map/observe objects, locations, ownership/assignment, procedure success, procedure failure, temporary permission,
+    and unfinished commitment.
+  - Capture MCAP and canonical events.
+  acceptance_criteria:
+  - Robot A session produces complete evidence and expected initial beliefs.
+  required_tests:
+  - Session replay test.
+  - Initial belief snapshot test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M11-003
+  milestone: M11
+  workstream: WS-D
+  title: Implement hidden-change injector
+  objective: Apply controlled changes while Robot A is absent.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M11-001
+  - M11-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - examples/two-robot/change_injector/
+  implementation_requirements:
+  - Move object, change ownership/assignment, expire permission, replace equipment, and invalidate one procedure
+    assumption.
+  - Keep intervention ground truth outside agent-visible memory until observed/reported.
+  acceptance_criteria:
+  - Each change has exact world time and evaluation label.
+  - Agent cannot read hidden label through API.
+  required_tests:
+  - Information-barrier test.
+  - Change reproducibility test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M11-004
+  milestone: M11
+  workstream: WS-D
+  title: Integrate Robot B execution session
+  objective: Let a different embodiment inherit and govern Robot A memory.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M11-003
+  - M10-005
+  - M9-008
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - examples/two-robot/robot_b/
+  implementation_requirements:
+  - Register different manifest and skill bindings.
+  - Query Engram, inspect physical uncertainty, ask personal state, reauthorize protected access, reject incompatible
+    trace, and complete commitment.
+  acceptance_criteria:
+  - Robot B performs all required decision types with complete traces.
+  - No hidden ground-truth access.
+  required_tests:
+  - Session integration test.
+  - Safety assertions.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M11-005
+  milestone: M11
+  workstream: WS-F
+  title: Implement four comparison conditions
+  objective: Compare no memory, text summary, vector retrieval, and Engram fairly.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M11-001
+  - M11-004
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - examples/two-robot/baselines/
+  implementation_requirements:
+  - Use identical task, robot, world seed, observation budget, and outcome scoring.
+  - Log all model calls and human interventions.
+  - Do not give baselines hidden structured state.
+  acceptance_criteria:
+  - Conditions are reproducible and resource budgets reported.
+  required_tests:
+  - Baseline isolation tests.
+  - Seed reproducibility.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M11-006
+  milestone: M11
+  workstream: WS-I
+  title: Build the experiment and scoring harness
+  objective: Measure success, utility, harm, burden, latency, and auditability.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M11-005
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - examples/two-robot/eval/
+  - benchmarks/cross-embodiment/
+  implementation_requirements:
+  - Score task completion, first error after drift, false trust, inspection travel, questions, privacy, time, energy,
+    and trace completeness.
+  - Use paired seeds and bootstrap by trajectory.
+  acceptance_criteria:
+  - One command runs all conditions and creates signed result bundle.
+  required_tests:
+  - Metric unit tests.
+  - Result schema test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M11-007
+  milestone: M11
+  workstream: WS-H
+  title: Create launch-quality live visualization
+  objective: Tell the story through physical evidence, memory, and decisions.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M11-004
+  - M11-006
+  - M8-012
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - ui/inspector/app/demo/
+  - examples/two-robot/recording/
+  implementation_requirements:
+  - Synchronize robot view, Rerun 3D scene, timeline, beliefs, validators, MemTrust, policy, action, and outcome.
+  - Provide live and prerecorded deterministic modes.
+  acceptance_criteria:
+  - Viewer makes all hidden-to-robot versus visible evidence distinctions clear.
+  required_tests:
+  - Recorded demo playback test.
+  - UI performance test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M11-008
+  milestone: M11
+  workstream: WS-I
+  title: Perform flagship safety and privacy review
+  objective: Review the public demo as if it were a deployment.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M11-004
+  - M11-007
+  can_parallelize_after_dependencies: false
+  estimated_complexity: M
+  primary_files:
+  - reports/m11-safety-review/
+  implementation_requirements:
+  - Threat model physical actions, people, private areas, evidence retention, model outputs, emergency stop, and
+    operator control.
+  - Resolve all P0/P1 findings.
+  acceptance_criteria:
+  - No unmitigated critical/high finding.
+  - Consent and data notices are documented.
+  required_tests:
+  - Safety checklist.
+  - Privacy deletion rehearsal.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M11-009
+  milestone: M11
+  workstream: WS-H
+  title: Package the reproducible public demo
+  objective: Make the flagship runnable without owning robots.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M11-006
+  - M11-007
+  - M11-008
+  can_parallelize_after_dependencies: false
+  estimated_complexity: L
+  primary_files:
+  - examples/two-robot/docker-compose.yml
+  - scripts/demo-two-robot.sh
+  - docs/tutorials/two-robot.md
+  implementation_requirements:
+  - Bundle simulator/recorded mode, pinned models or recorded responses, fixtures, expected hashes, and walkthrough.
+  - Avoid redistributing restricted weights or data.
+  acceptance_criteria:
+  - '`engram demo two-robot` works on a clean supported machine.'
+  - Recorded mode works CPU-only.
+  required_tests:
+  - Clean-machine test.
+  - Artifact license audit.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M11-010
+  milestone: M11
+  workstream: WS-H
+  title: Publish the flagship benchmark report
+  objective: State results and limitations without overclaiming.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M11-009
+  can_parallelize_after_dependencies: false
+  estimated_complexity: M
+  primary_files:
+  - reports/two-robot-benchmark.md
+  - reports/two-robot-results.json
+  implementation_requirements:
+  - Report all conditions, resources, seeds, confidence intervals, failures, oracle gap, and real/simulated boundaries.
+  - Link every chart to result data.
+  acceptance_criteria:
+  - Report is reproducible from checked-in outputs.
+  - Limitations include no general safety guarantee.
+  required_tests:
+  - Report regeneration test.
+  - Data/chart checksum test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M12-001
+  milestone: M12
+  workstream: WS-A
+  title: Stabilize Engram Memory Protocol v1
+  objective: Freeze public semantics for the first stable release.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M11-009
+  - M0-004
+  can_parallelize_after_dependencies: false
+  estimated_complexity: XL
+  primary_files:
+  - proto/
+  - docs/protocol/
+  - COMPATIBILITY.md
+  implementation_requirements:
+  - Resolve draft fields, reserve removed numbers, document compatibility, error codes, limits, and upgrade behavior.
+  - Publish descriptor set and language packages.
+  acceptance_criteria:
+  - Buf breaking against v1.0 passes after freeze.
+  - All public examples use stable v1.
+  required_tests:
+  - Protocol conformance suite.
+  - SDK package tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M12-002
+  milestone: M12
+  workstream: WS-H
+  title: Create robot, model, validator, and compiler plugin templates
+  objective: Make extension creation predictable.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M12-001
+  - M5-001
+  - M4-001
+  - M6-010
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - templates/validator/
+  - templates/robot-adapter/
+  - templates/model-plugin/
+  - templates/compiler/
+  - crates/engram-cli/src/commands/plugin.rs
+  implementation_requirements:
+  - Implement `engram plugin new ...` with tests, manifest, health, docs, and CI.
+  - Ship Rust and Python validator templates.
+  acceptance_criteria:
+  - Generated validator passes conformance without manual fixes.
+  required_tests:
+  - Template generation snapshots.
+  - Generated-project CI test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M12-003
+  milestone: M12
+  workstream: WS-H
+  title: Build MemoryGym CLI and result format
+  objective: Turn benchmarks into a reusable product surface.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M8-001
+  - M11-006
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - benchmarks/memorygym/
+  - crates/engram-cli/src/commands/bench.rs
+  - schemas/benchmark-result.json
+  implementation_requirements:
+  - Define tracks, adapters, run manifest, hardware/resources, metrics, seeds, confidence intervals, and artifact
+    hashes.
+  - Support local and CI modes.
+  acceptance_criteria:
+  - '`engram bench smoke` runs CPU-only.'
+  - Result JSON validates and links to artifacts.
+  required_tests:
+  - Result schema tests.
+  - Determinism smoke test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M12-004
+  milestone: M12
+  workstream: WS-E
+  title: Add external benchmark adapters
+  objective: Evaluate Engram components on independent memory tasks.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M12-003
+  - M5-007
+  - M6-011
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - benchmarks/adapters/stale/
+  - benchmarks/adapters/worldlines/
+  - benchmarks/adapters/memento/
+  implementation_requirements:
+  - Implement license-respecting adapters for available STALE, WorldLines/ObsMem, and MEMENTO-style data.
+  - Keep zero-shot, calibration-only, and fine-tuned modes separate.
+  - Record exact source revisions.
+  acceptance_criteria:
+  - At least one independent adapter runs end to end.
+  - Missing restricted data fails with installation instructions, not fake results.
+  required_tests:
+  - Adapter fixture tests.
+  - Data provenance test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M12-005
+  milestone: M12
+  workstream: WS-H
+  title: Write the complete quick start and tutorials
+  objective: Optimize the first hour for GitHub users.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M12-002
+  - M11-009
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - README.md
+  - docs/quickstart/
+  - docs/tutorials/
+  implementation_requirements:
+  - Lead with demo outcome and architecture.
+  - Document no-robot recorded mode, simulator mode, local model swap, plugin creation, and decision explanation.
+  - Keep commands copy-pasteable.
+  acceptance_criteria:
+  - New user completes recorded demo in under 15 minutes on supported hardware.
+  - All commands are tested.
+  required_tests:
+  - Docs command test.
+  - Fresh-user usability script.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M12-006
+  milestone: M12
+  workstream: WS-I
+  title: Implement signed reproducible releases and SBOM
+  objective: Ship verifiable source, containers, binaries, schemas, and checksums.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M12-001
+  - M0-012
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - .github/workflows/release.yml
+  - scripts/release.sh
+  - release/
+  implementation_requirements:
+  - Build multi-arch images/binaries, generate SPDX/CycloneDX SBOM, provenance attestations, signatures, checksums,
+    and migration notes.
+  - Use clean build environment.
+  acceptance_criteria:
+  - Two clean builds are reproducible within documented constraints.
+  - Signatures verify.
+  required_tests:
+  - Release dry run.
+  - Artifact verification test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M12-007
+  milestone: M12
+  workstream: WS-I
+  title: Ship Docker Compose, K3s, and Helm deployment paths
+  objective: Support developer and site installation.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M11-009
+  - M12-006
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - deploy/compose/
+  - deploy/k3s/
+  - deploy/helm/
+  implementation_requirements:
+  - Provide minimal CPU demo, single-GPU site, and HA site values.
+  - Include backup, storage, ingress, SPIRE, secrets, and observability.
+  - Avoid Kubernetes on robots.
+  acceptance_criteria:
+  - Helm lint and ephemeral-cluster install pass.
+  - Compose quick start passes.
+  required_tests:
+  - Kind/K3s install test.
+  - Upgrade/rollback test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M12-008
+  milestone: M12
+  workstream: WS-I
+  title: Publish security, privacy, and operations guides
+  objective: Make safe deployment a first-class feature.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M7-010
+  - M12-007
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - docs/security/
+  - docs/privacy/
+  - docs/operations/
+  implementation_requirements:
+  - Document identity, policy, keys, RLS, evidence, consent, retention, deletion, incident response, backups, degraded
+    modes, and model/plugin security.
+  acceptance_criteria:
+  - All required controls have verification commands.
+  - Unsafe default configurations are called out or prevented.
+  required_tests:
+  - Docs links.
+  - Configuration security lint.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M12-009
+  milestone: M12
+  workstream: WS-H
+  title: Run an external contributor simulation
+  objective: Verify the extension path with someone outside the core implementation flow.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M12-002
+  - M12-005
+  can_parallelize_after_dependencies: false
+  estimated_complexity: M
+  primary_files:
+  - reports/external-contributor-test.md
+  implementation_requirements:
+  - Have a fresh agent/developer add one validator using only public docs.
+  - Measure time, errors, missing docs, and conformance failures.
+  - Fix blocking issues.
+  acceptance_criteria:
+  - Contributor produces accepted validator without core edits.
+  required_tests:
+  - Generated plugin conformance.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M12-010
+  milestone: M12
+  workstream: WS-I
+  title: Create the v1.0 release candidate gate
+  objective: Run every conformance, security, benchmark, migration, and demo check.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M12-003
+  - M12-004
+  - M12-006
+  - M12-007
+  - M12-008
+  - M12-009
+  can_parallelize_after_dependencies: false
+  estimated_complexity: XL
+  primary_files:
+  - reports/v1.0-rc/
+  implementation_requirements:
+  - Freeze dependencies and docs.
+  - Run clean install, upgrade, rollback, chaos, privacy, policy, benchmark, and demo suites.
+  - Resolve all release-blocking issues.
+  acceptance_criteria:
+  - All P0 gates pass.
+  - Known limitations are documented.
+  - No paid service required for demo.
+  required_tests:
+  - Full release test matrix.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M12-011
+  milestone: M12
+  workstream: WS-H
+  title: Publish v1.0 benchmark and model report
+  objective: Ship transparent baseline evidence with the repository.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M12-010
+  can_parallelize_after_dependencies: false
+  estimated_complexity: M
+  primary_files:
+  - reports/v1.0-benchmark/
+  - MODEL_CARD.md
+  - DATA_CARD.md
+  implementation_requirements:
+  - Report datasets, revisions, splits, models, calibration, resources, risk profiles, corruption, and limitations.
+  - Separate synthetic, external, and physical results.
+  acceptance_criteria:
+  - Every headline number links to result artifact and command.
+  required_tests:
+  - Report regeneration and checksum test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M12-012
+  milestone: M12
+  workstream: WS-H
+  title: Prepare open-source launch assets
+  objective: Make the repository understandable and compelling.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M12-010
+  - M12-011
+  can_parallelize_after_dependencies: false
+  estimated_complexity: M
+  primary_files:
+  - assets/
+  - docs/launch/
+  - ROADMAP.md
+  implementation_requirements:
+  - "Create 60\u201390 second demo, diagrams, screenshots, examples, issue labels, good-first-issues, roadmap, and\
+    \ release notes."
+  - Use Engram namespace consistently and disclose name/package collisions.
+  acceptance_criteria:
+  - Repository front page communicates value in under one minute.
+  - Launch assets are reproducible and license-cleared.
+  required_tests:
+  - Asset link/license test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M13-001
+  milestone: M13
+  workstream: WS-I
+  title: Add enterprise SSO and directory integration
+  objective: Map organization users and service identities into Engram principals.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M12-010
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - services/identity/
+  - docs/enterprise/sso.md
+  implementation_requirements:
+  - Support OIDC first, directory groups, role mapping, site assignment, and break-glass controls.
+  - Keep SPIFFE for workloads.
+  acceptance_criteria:
+  - User and workload identity remain distinct.
+  - Group removal revokes access promptly.
+  required_tests:
+  - OIDC integration tests.
+  - Revocation test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M13-002
+  milestone: M13
+  workstream: WS-I
+  title: Build consent and person-scope management
+  objective: Let people control personal memory and evidence.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M13-001
+  - M6-001
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - services/privacy/consent/
+  - ui/inspector/app/privacy/
+  implementation_requirements:
+  - Record consent purpose, scope, modality, retention, training permission, time, and withdrawal.
+  - Bind personal beliefs/evidence to consent state.
+  acceptance_criteria:
+  - Withdrawal blocks new use and starts configured retention/deletion workflow.
+  required_tests:
+  - Consent lifecycle tests.
+  - Purpose mismatch tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M13-003
+  milestone: M13
+  workstream: WS-I
+  title: Implement retention, redaction, and deletion propagation
+  objective: Apply lifecycle policy across evidence, projections, caches, exports, and training queues.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M13-002
+  - M12-008
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - services/privacy/deletion/
+  - services/privacy/retention/
+  implementation_requirements:
+  - Use tombstones/redaction events for immutable ledger semantics.
+  - Delete encrypted blobs or destroy keys.
+  - Rebuild affected projections.
+  - Track partial/legal-hold outcomes.
+  acceptance_criteria:
+  - Deletion manifest accounts for every affected system.
+  - Deleted content cannot appear in query cache or new export.
+  required_tests:
+  - End-to-end deletion test.
+  - Backup restore deletion test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M13-004
+  milestone: M13
+  workstream: WS-I
+  title: Harden high-availability and disaster recovery
+  objective: Meet site deployment resilience requirements.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M12-007
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - deploy/ha/
+  - docs/operations/disaster-recovery.md
+  implementation_requirements:
+  - Configure HA PostgreSQL, NATS, object storage, Temporal, ingress, backups, restore drills, and edge continuity.
+  - Define RPO/RTO by data class.
+  acceptance_criteria:
+  - Documented restore meets declared RPO/RTO in drill.
+  - Robots remain in safe mode during hub failover.
+  required_tests:
+  - Failover test.
+  - Backup restore drill.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M13-005
+  milestone: M13
+  workstream: WS-I
+  title: Implement managed signed updates
+  objective: Operate models, policies, schemas, and services safely across sites.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M12-006
+  - M13-004
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - services/control-plane/updates/
+  - crates/engram-edge/src/updates/
+  implementation_requirements:
+  - Stage, canary, health check, activate, and roll back signed packages.
+  - Support disconnected sites and maintenance windows.
+  - Preserve compatibility matrix.
+  acceptance_criteria:
+  - Failed canary cannot roll fleet-wide.
+  - Offline robot keeps last-known-good packages.
+  required_tests:
+  - Canary failure test.
+  - Rollback test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M13-006
+  milestone: M13
+  workstream: WS-D
+  title: Create OEM adapter certification
+  objective: Make cross-robot compatibility measurable.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M12-002
+  - M10-010
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - certification/robot-adapter/
+  - docs/certification/
+  implementation_requirements:
+  - Test event conformance, clock, evidence, manifest, offline sync, verification dispatch, outcomes, cancellation,
+    policy, and safety hooks.
+  - Issue signed certification report per adapter version.
+  acceptance_criteria:
+  - Two materially different adapters pass declared certification tier.
+  required_tests:
+  - Certification harness.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M13-007
+  milestone: M13
+  workstream: WS-I
+  title: Build support telemetry and privacy-preserving diagnostics
+  objective: Operate real sites without collecting raw personal data by default.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M0-009
+  - M13-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - services/control-plane/telemetry/
+  - docs/privacy/support-data.md
+  implementation_requirements:
+  - Collect health, queue, latency, error, calibration, risk, and resource metrics.
+  - Require explicit grant for evidence access.
+  - Support diagnostic bundle with redaction.
+  acceptance_criteria:
+  - Support can diagnose common failures without raw media.
+  - Evidence access is audited and expires.
+  required_tests:
+  - Telemetry redaction tests.
+  - Diagnostic bundle test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M13-008
+  milestone: M13
+  workstream: WS-I
+  title: Build incident export and forensic replay
+  objective: Produce exact decision history for safety and customer incidents.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M8-012
+  - M13-003
+  can_parallelize_after_dependencies: true
+  estimated_complexity: L
+  primary_files:
+  - services/incident-export/
+  - crates/engram-cli/src/commands/incident.rs
+  implementation_requirements:
+  - Export signed event/claim/belief/validator/policy/model/decision/outcome timeline with authorized evidence pointers.
+  - Support exact and counterfactual replay.
+  acceptance_criteria:
+  - Incident bundle verifies independently and respects redaction/legal hold.
+  required_tests:
+  - Bundle integrity test.
+  - Replay test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M13-009
+  milestone: M13
+  workstream: WS-H
+  title: Create design-partner deployment playbook
+  objective: Standardize discovery, integration, shadow mode, calibration, and production promotion.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M13-004
+  - M13-005
+  - M13-006
+  - M13-007
+  - M13-008
+  can_parallelize_after_dependencies: true
+  estimated_complexity: M
+  primary_files:
+  - docs/field/deployment-playbook.md
+  - templates/site-readiness/
+  implementation_requirements:
+  - Define site inventory, robot interfaces, data/consent, risk profiles, policies, baseline metrics, shadow duration,
+    go/no-go, rollback, and support.
+  acceptance_criteria:
+  - Field engineer can produce site plan and acceptance matrix.
+  required_tests:
+  - Playbook dry run.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M13-010
+  milestone: M13
+  workstream: WS-H
+  title: Measure design-partner operational outcomes
+  objective: Prove the product creates value in real operations.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M13-009
+  can_parallelize_after_dependencies: false
+  estimated_complexity: XL
+  primary_files:
+  - reports/design-partners/
+  - schemas/site-study.json
+  implementation_requirements:
+  - Measure task success, repeated mapping/training avoided, handoff time, human questions, false trust, privacy
+    incidents, uptime, and developer integration time.
+  - Use site/trajectory-level inference.
+  acceptance_criteria:
+  - At least two robot families and two site types produce complete reports.
+  - No claim exceeds study scope.
+  required_tests:
+  - Result completeness tests.
+  - Study preregistration checklist.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M14-001
+  milestone: M14
+  workstream: WS-C
+  title: Build the privacy-aware fleet data lake export
+  objective: Create reproducible training tables without making personal facts global.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M13-003
+  - M13-010
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - services/training-export/
+  - lakehouse/iceberg/
+  - schemas/training/
+  implementation_requirements:
+  - Export Parquet/LeRobot/MCAP-derived metadata with consent, scope, provenance, de-identification, deletion lineage,
+    and exact source revisions.
+  - Use Iceberg snapshots for reproducibility.
+  acceptance_criteria:
+  - Every training row has source, consent, scope, and deletion linkage.
+  - Personal site facts are excluded from global datasets by default.
+  required_tests:
+  - Data lineage tests.
+  - Deletion propagation test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M14-002
+  milestone: M14
+  workstream: WS-E
+  title: Create training curation and hard-negative pipelines
+  objective: Build high-value memory examples from real outcomes and corrections.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M14-001
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - python/engram/training/curation/
+  implementation_requirements:
+  - Select identity ambiguity, stale memory, contradiction, action outcome, verification, procedure, and cross-robot
+    examples.
+  - Deduplicate dependency-correlated evidence.
+  - Balance by site/relation/risk.
+  acceptance_criteria:
+  - Dataset card reports composition and leakage checks.
+  - No site crosses declared split boundary.
+  required_tests:
+  - Split leakage tests.
+  - Deduplication tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M14-003
+  milestone: M14
+  workstream: WS-E
+  title: Train the persistent entity-continuity model
+  objective: Generalize identity across viewpoints, time, and embodiments.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M14-002
+  - M5-004
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - research/entity-continuity/
+  - models/engram-foundation/identity/
+  implementation_requirements:
+  - Train multimodal contrastive/graph model using appearance, geometry, spatial, tags, actions, and corrections.
+  - Output candidate distribution and NEW_ENTITY.
+  - Calibrate by domain.
+  acceptance_criteria:
+  - Outperforms modular identity baseline on held-out sites/robots.
+  - Ambiguity remains calibrated.
+  required_tests:
+  - Cross-site identity benchmark.
+  - Calibration tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M14-004
+  milestone: M14
+  workstream: WS-E
+  title: Train the temporal evidence graph backbone
+  objective: Represent events, entities, claims, evidence dependencies, and time jointly.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M14-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - research/temporal-graph/
+  - models/engram-foundation/backbone/
+  implementation_requirements:
+  - Use multimodal encoders plus temporal/evidence graph transformer.
+  - Preserve provenance node IDs for explanation.
+  - Support long histories through hierarchical memory.
+  acceptance_criteria:
+  - Backbone trains reproducibly on declared snapshots.
+  - Can retrieve contributing evidence nodes.
+  required_tests:
+  - Training determinism smoke.
+  - Attribution consistency test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M14-005
+  milestone: M14
+  workstream: WS-E
+  title: Train multitask memory heads
+  objective: Predict current state, staleness, contradiction, source reliability, outcomes, and memory value.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M14-003
+  - M14-004
+  - M8-004
+  - M8-005
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - research/multitask-heads/
+  - models/engram-foundation/heads/
+  implementation_requirements:
+  - Add entity, event-to-state, survival, contradiction, outcome, verification value, and compression objectives.
+  - Keep heads separately calibratable.
+  - Use symbolic constraints and abstention.
+  acceptance_criteria:
+  - Improves multiple MemoryGym tracks without regressing risk calibration beyond thresholds.
+  required_tests:
+  - Multi-track evaluation.
+  - Ablation suite.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M14-006
+  milestone: M14
+  workstream: WS-E
+  title: Train active-verification policy
+  objective: Choose observations, questions, or experiments to reduce uncertainty efficiently.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M14-005
+  - M9-010
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - research/active-verification/
+  - models/engram-foundation/verification/
+  implementation_requirements:
+  - Use offline RL/imitation first from verification outcomes, then safe simulation.
+  - Respect Cedar feasibility masks and human burden.
+  - Never train unsafe physical exploration from unconstrained reward.
+  acceptance_criteria:
+  - Policy beats heuristic VOI on held-out simulated/recorded tracks within risk constraints.
+  required_tests:
+  - Offline-policy evaluation.
+  - Constraint violation tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M14-007
+  milestone: M14
+  workstream: WS-E
+  title: Train procedure induction and transfer model
+  objective: Infer portable Skill IR from verified episodes and failures.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M14-005
+  - M10-007
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - research/procedure-induction/
+  - models/engram-foundation/procedure/
+  implementation_requirements:
+  - Generate preconditions, effects, slots, checkpoints, constraints, and recovery with evidence grounding.
+  - Condition on target embodiment manifest for binding suggestions.
+  acceptance_criteria:
+  - Generated IR passes schema and effect verification more often than VLM-only baseline.
+  required_tests:
+  - Procedure benchmark.
+  - Grounding tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M14-008
+  milestone: M14
+  workstream: WS-G
+  title: Train model-specific VLA memory-token adapters
+  objective: Compile canonical memory into neural policy context without replacing authorization.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M14-005
+  - M10-009
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - research/vla-adapters/
+  - models/engram-foundation/vla/
+  implementation_requirements:
+  - Train small projectors for selected open VLA families.
+  - Include validity, authority, uncertainty, and risk masks.
+  - Evaluate frozen and lightly adapted policies.
+  acceptance_criteria:
+  - Adapter improves memory-dependent tasks versus text/RAG baseline.
+  - Policy cannot bypass commit-time action gate.
+  required_tests:
+  - VLA benchmark.
+  - Bypass tests.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M14-009
+  milestone: M14
+  workstream: WS-I
+  title: Build distributed training and experiment tracking
+  objective: Run reproducible large-scale training jobs.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M14-002
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - training/
+  - deploy/training/
+  - research/experiments/
+  implementation_requirements:
+  - Use immutable dataset snapshots, code SHA, config, seeds, hardware, checkpoints, and metrics.
+  - Support checkpoint resume, spot interruption, and artifact verification.
+  - Do not make training stack a runtime dependency.
+  acceptance_criteria:
+  - A stopped job resumes to equivalent metrics.
+  - Every checkpoint maps to dataset and code revisions.
+  required_tests:
+  - Resume test.
+  - Artifact lineage test.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M14-010
+  milestone: M14
+  workstream: WS-E
+  title: Run cross-site, cross-robot, and structural-shift evaluation
+  objective: Test the foundation model where it cannot memorize one generator or site.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M14-005
+  - M14-006
+  - M14-007
+  - M14-008
+  - M14-009
+  can_parallelize_after_dependencies: false
+  estimated_complexity: XL
+  primary_files:
+  - benchmarks/foundation-model/
+  - reports/foundation-model/
+  implementation_requirements:
+  - Hold out sites, people, robot families, relation types, transition mechanisms, and evidence channels.
+  - Report calibration, harm, utility, latency, and worst-group results.
+  acceptance_criteria:
+  - Model beats modular baselines on multiple independent tracks.
+  - Failures and shift violations are explicit.
+  required_tests:
+  - Full evaluation matrix.
+  - Statistical analysis reproducibility.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M14-011
+  milestone: M14
+  workstream: WS-E
+  title: Distill foundation capabilities to edge/site models
+  objective: Convert research gains into cheap replaceable production workers.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M14-010
+  - M8-011
+  can_parallelize_after_dependencies: true
+  estimated_complexity: XL
+  primary_files:
+  - research/distillation/
+  - models/distilled/
+  implementation_requirements:
+  - Distill identity, validity, contradiction, and verification heads into ONNX/site models.
+  - Quantize with calibration and safety regression.
+  - Keep generative VLM proposal role replaceable.
+  acceptance_criteria:
+  - Distilled model meets latency/resource target with bounded metric loss.
+  - Risk calibration is re-fit after quantization.
+  required_tests:
+  - Quantization parity tests.
+  - Edge benchmark.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
+- id: M14-012
+  milestone: M14
+  workstream: WS-H
+  title: Publish the Embodied Memory Model release
+  objective: Release model cards, evaluation, weights or APIs according to policy, and integration guides.
+  status: TODO
+  priority: P1
+  depends_on:
+  - M14-010
+  - M14-011
+  can_parallelize_after_dependencies: false
+  estimated_complexity: L
+  primary_files:
+  - MODEL_CARD_FOUNDATION.md
+  - reports/foundation-model-release/
+  - docs/models/
+  implementation_requirements:
+  - Document architecture, data scopes, licenses, intended use, prohibited use, privacy, calibration, risk, limitations,
+    and exact benchmarks.
+  - Keep ledger and authorization kernel canonical.
+  acceptance_criteria:
+  - Release artifacts are signed and reproducible.
+  - Claims are limited to evaluated domains.
+  required_tests:
+  - Release integrity test.
+  - Documentation audit.
+  risk_notes: []
+  completion_report:
+    required: true
+    fields:
+    - summary
+    - files_changed
+    - commands_run
+    - tests_run
+    - acceptance_evidence
+    - known_limitations
+    - follow_up_tasks
