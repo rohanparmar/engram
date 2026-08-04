@@ -1,0 +1,8 @@
+# Local-development settings adapted from temporalio/docker-compose's
+# dynamicconfig/development-sql.yaml. These values are not production policy.
+limit.maxIDLength:
+  - value: 255
+    constraints: {}
+system.forceSearchAttributesCacheRefreshOnRead:
+  - value: true
+    constraints: {}

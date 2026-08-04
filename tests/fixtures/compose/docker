@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+: "${ENGRAM_FAKE_DOCKER_LOG:?ENGRAM_FAKE_DOCKER_LOG is required}"
+printf '%q ' "$@" >> "$ENGRAM_FAKE_DOCKER_LOG"
+printf '\n' >> "$ENGRAM_FAKE_DOCKER_LOG"
+
+mode="${ENGRAM_FAKE_DOCKER_MODE:-clean}"
+project="${ENGRAM_DEV_PROJECT:-engram-dev}"
+canonical_compose="${ENGRAM_FAKE_CANONICAL_COMPOSE:-}"
+
+if [[ "${ENGRAM_FAKE_DOCKER_ASSERT_CANONICAL_ENV:-0}" == 1 \
+    && "${1:-}" == compose ]]; then
+  expected_environment="$project|${ENGRAM_POSTGRES_PORT:-}|${ENGRAM_NATS_PORT:-}|${ENGRAM_NATS_MONITOR_PORT:-}|${ENGRAM_MINIO_PORT:-}|${ENGRAM_TEMPORAL_PORT:-}|${ENGRAM_OTEL_GRPC_PORT:-}|${ENGRAM_OTEL_HTTP_PORT:-}|${ENGRAM_OTEL_HEALTH_PORT:-}|${ENGRAM_HUB_PORT:-}|${ENGRAM_MODEL_GATEWAY_PORT:-}|${ENGRAM_INSPECTOR_PORT:-}|${ENGRAM_POSTGRES_PASSWORD:-}|${ENGRAM_MINIO_ROOT_USER:-}|${ENGRAM_MINIO_ROOT_PASSWORD:-}|${ENGRAM_DATABASE_IMAGE:-}|${ENGRAM_DATABASE_MIGRATOR_IMAGE:-}|${ENGRAM_OTEL_IMAGE:-}|${COMPOSE_DISABLE_ENV_FILE:-}|${COMPOSE_ENV_FILES:-}"
+  canonical_environment="$project|5432|4222|8222|9000|7233|4317|4318|13133|8081|8082|3000|engram-local-postgres|engram-local-minio|engram-local-minio-password|engram-db:m0-008-local|engram-db-migrator:m0-008-local|engram-otel-collector:m0-008-local|1|"
+  [[ "$expected_environment" == "$canonical_environment" ]] || {
+    printf 'fake Docker received a noncanonical wrapper environment: %s\n' \
+      "$expected_environment" >&2
+    exit 91
+  }
+fi
+
+if [[ "${1:-}" == context && "${2:-}" == show ]]; then
+  printf '%s\n' fake-local
+  exit 0
+fi
+if [[ "${1:-}" == context && "${2:-}" == inspect ]]; then
+  printf '%s\n' "${ENGRAM_FAKE_DOCKER_ENDPOINT:-unix:///var/run/docker.sock}"
+  exit 0
+fi
+
+if [[ " $* " == *" compose "* && " $* " == *" config "* \
+    && " $* " == *" --volumes "* ]]; then
+  printf '%s\n' database_data minio_data nats_data
+  exit 0
+fi
+
+if [[ "${1:-}" == volume && "${2:-}" == ls ]]; then
+  if [[ "$mode" == unexpected-volume ]]; then
+    printf '%s\n' "${project}_foreign"
+  fi
+  exit 0
+fi
+
+if [[ "${1:-}" == volume && "${2:-}" == inspect ]]; then
+  name="${!#}"
+  if [[ "$name" == "${project}_database_data" ]]; then
+    case "$mode" in
+      bad-volume-label)
+        [[ " $* " != *" --format "* ]] || \
+          printf '%s\n' 'local|foreign-stack|local-development-only|foreign|database_data'
+        exit 0
+        ;;
+      foreign-volume-attachment)
+        [[ " $* " != *" --format "* ]] || \
+          printf '%s\n' "local|local-compose|local-development-only|$project|database_data"
+        exit 0
+        ;;
+    esac
+  fi
+  exit 1
+fi
+
+if [[ "${1:-}" == network && "${2:-}" == ls ]]; then
+  if [[ "$mode" == unexpected-network ]]; then
+    printf '%s\n' "${project}_foreign"
+  fi
+  exit 0
+fi
+
+if [[ "${1:-}" == network && "${2:-}" == inspect ]]; then
+  name="${!#}"
+  if [[ "$name" == "${project}_engram-local" ]]; then
+    case "$mode" in
+      bad-network-label)
+        if [[ " $* " == *".Containers"* ]]; then
+          :
+        elif [[ " $* " == *" --format "* ]]; then
+          printf '%s\n' 'bridge|foreign-stack|local-development-only|foreign|engram-local'
+        fi
+        exit 0
+        ;;
+      foreign-network-attachment)
+        if [[ " $* " == *".Containers"* ]]; then
+          printf '%s\n' foreign-container
+        elif [[ " $* " == *" --format "* ]]; then
+          printf '%s\n' "bridge|local-compose|local-development-only|$project|engram-local"
+        fi
+        exit 0
+        ;;
+    esac
+  fi
+  exit 1
+fi
+
+if [[ "${1:-}" == ps ]]; then
+  if [[ " $* " == *" label=com.docker.compose.project=$project "* ]]; then
+    case "$mode" in
+      unexpected-container|unexpected-mount)
+        printf '%s\n' project-container
+        ;;
+    esac
+  elif [[ " $* " == *" volume=${project}_database_data "* \
+      && "$mode" == foreign-volume-attachment ]]; then
+    printf '%s\n' foreign-container
+  fi
+  exit 0
+fi
+
+if [[ "${1:-}" == inspect ]]; then
+  if [[ "$mode" == unexpected-container ]]; then
+    printf '%s\n' "foreign-service|$canonical_compose|$project|local-compose"
+  elif [[ "$mode" == unexpected-mount ]]; then
+    if [[ " $* " == *".Config.Labels"* ]]; then
+      printf '%s\n' "database|$canonical_compose|$project|local-compose"
+    elif [[ " $* " == *".Mounts"* ]]; then
+      printf '%s\n' anonymous-volume
+    fi
+  fi
+  exit 0
+fi

@@ -44,6 +44,15 @@ Engram database image and runs the destructive acceptance suite only inside a
 throwaway container. See [`db/README.md`](db/README.md) before operating on an
 existing database.
 
+The complete localhost-only infrastructure stack starts with `just dev` and is
+checked with `just dev-health`. It includes PostgreSQL, NATS JetStream, MinIO,
+Temporal, and the OpenTelemetry Collector; Engram application services remain
+honest `NOT_IMPLEMENTED` placeholders. `just dev-down` preserves named data.
+`just reset-dev` permanently deletes only the validated local Compose project's
+PostgreSQL/Temporal, NATS, and MinIO volumes. Read the
+[`local development stack guide`](docs/local-development.md) before resetting
+data or operating from a linked worktree.
+
 The first bootstrap needs Git plus either Docker or curl. Supported hosts,
 architecture boundaries, the ROS Python split, and the controlled upgrade
 process are documented in

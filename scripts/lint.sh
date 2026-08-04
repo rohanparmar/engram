@@ -4,8 +4,12 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-bash -n scripts/*.sh tests/*.sh
-shellcheck scripts/*.sh tests/*.sh
+compose_shell_scripts=(
+  deploy/compose/migrator/run.sh
+  deploy/compose/temporal/setup-postgres.sh
+)
+bash -n scripts/*.sh tests/*.sh "${compose_shell_scripts[@]}"
+shellcheck scripts/*.sh tests/*.sh "${compose_shell_scripts[@]}"
 just --fmt --check
 python3 -c 'import pathlib, tomllib; tomllib.loads(pathlib.Path("pyproject.toml").read_text())'
 python3 -c 'import ast, pathlib; [ast.parse(path.read_text()) for root in (pathlib.Path("scripts"), pathlib.Path("tests")) for path in root.rglob("*.py")]'
@@ -20,6 +24,8 @@ python3 tests/toolchain_conformance.py
 ./scripts/proto.sh lint
 ./scripts/db.sh verify-source
 ./tests/migration_safety_selftest.sh
+python3 tests/compose_contracts.py
+./tests/dev_reset_scope.sh
 ./scripts/conformance.sh lint
 git diff HEAD --check
 
