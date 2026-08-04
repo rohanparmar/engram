@@ -1,0 +1,34 @@
+name: golden-event-conformance
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  golden-event:
+    name: four-language-golden-event
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Bootstrap exact tools and validate locks
+        run: ./scripts/bootstrap.sh
+
+      - name: Run static conformance checks
+        run: ./scripts/mise.sh exec -- just conformance-lint
+
+      - name: Run four-language golden event gate
+        run: ./scripts/mise.sh exec -- just conformance
+
+      - name: Reject fixture and lock drift
+        run: |
+          git diff --exit-code -- \
+            Cargo.lock uv.lock pnpm-lock.yaml \
+            tests/fixtures tests/conformance/cpp/dependencies.lock.json

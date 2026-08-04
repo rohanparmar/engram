@@ -7,6 +7,11 @@ license = "Apache-2.0"
 dependencies = []
 
 [dependency-groups]
+conformance = [
+  "blake3==1.0.9",
+  "cryptography==50.0.0",
+  "protobuf==7.35.1",
+]
 docs = [
   "mkdocs==1.6.1",
 ]

@@ -1,0 +1,75 @@
+{
+  "causal_parent_ids": [
+    "AZiavAAAcACAAAAAAAAABw==",
+    "AZiavAAAcACAAAAAAAAACA=="
+  ],
+  "clock_uncertainty_ms": 37,
+  "content_hash": "fAYCOXS74eYIzLQW/XN0VH8RhDrS4Icm93yEpu5cwno=",
+  "event_id": "AZiavAAAcACAAAAAAAAAAQ==",
+  "event_type": "engram.evidence.image.observed",
+  "evidence_refs": [
+    {
+      "channel_or_topic": "/camera/front/image_raw",
+      "coordinate_frame": "camera_front_optical",
+      "end_time": "2026-08-04T14:30:01.123456789Z",
+      "evidence_id": "AZiavAAAcACAAAAAAAAACQ==",
+      "frame_end": "42",
+      "frame_start": "0",
+      "region_2d": {
+        "height": 0.375,
+        "width": 0.5,
+        "x": 0.125,
+        "y": 0.25
+      },
+      "start_time": "2026-08-04T14:30:00.123456789Z"
+    },
+    {
+      "channel_or_topic": "/microphone/front/audio",
+      "coordinate_frame": "microphone_front",
+      "end_time": "2026-08-04T14:30:02.100Z",
+      "evidence_id": "AZiavAAAcACAAAAAAAAACg==",
+      "start_time": "2026-08-04T14:30:00.100Z",
+      "transcript_span": "sample:1200-1840"
+    }
+  ],
+  "hlc": {
+    "logical_counter": 7,
+    "node_id": "ZWRnZS1h",
+    "physical_time_ms": "1785853800123",
+    "source_clock_uncertainty_ms": 37
+  },
+  "observed_at": "2026-08-04T14:30:00.123456789Z",
+  "payload": {
+    "@type": "type.googleapis.com/engram.v1.EvidenceObject",
+    "byte_size": "9007199254740995",
+    "created_at": "2026-08-04T14:30:00.123456789Z",
+    "encrypted": true,
+    "evidence_id": "AZiavAAAcACAAAAAAAAACQ==",
+    "key_reference": "AZiavAAAcACAAAAAAAAACw==",
+    "kind": "EVIDENCE_KIND_IMAGE",
+    "mime_type": "image/jpeg",
+    "privacy_class": "PRIVACY_CLASS_SENSITIVE_PERSONAL",
+    "retention_class": "RETENTION_CLASS_TASK_WINDOW",
+    "sha256": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "site_id": "AZiavAAAcACAAAAAAAAAAw==",
+    "source_actor_id": "AZiavAAAcACAAAAAAAAABA==",
+    "uri": "mcap://site-fixture/camera/front/000042"
+  },
+  "privacy_class": "PRIVACY_CLASS_SENSITIVE_PERSONAL",
+  "recorded_at": "2026-08-04T14:30:02.223456789Z",
+  "retention_class": "RETENTION_CLASS_TASK_WINDOW",
+  "robot_boot_id": "AZiavAAAcACAAAAAAAAABg==",
+  "robot_id": "AZiavAAAcACAAAAAAAAABQ==",
+  "schema_version": "draft-0001",
+  "signature": {
+    "algorithm": "Ed25519",
+    "key_id": "bDEEEmj0cWCcefXy28w45A==",
+    "signed_at": "2026-08-04T14:30:02.223456789Z",
+    "value": "oqufz3W9nmK3z26J2IyPLGLFUV0f5MmXa28VklO7ZmlljL9pXGkRoctvdBJ22+4HSo6TBTYstR53tiRaODKiBw=="
+  },
+  "site_id": "AZiavAAAcACAAAAAAAAAAw==",
+  "source_actor_id": "AZiavAAAcACAAAAAAAAABA==",
+  "source_sequence": "9007199254740993",
+  "tenant_id": "AZiavAAAcACAAAAAAAAAAg==",
+  "trace_id": "ECEyQ1RldoeYqbrL3O3+Dw=="
+}

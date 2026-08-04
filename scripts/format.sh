@@ -4,7 +4,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-if find crates -type f -name '*.rs' -print -quit | grep -q .; then
+if find crates tests/conformance/rust -type f -name '*.rs' -print -quit | grep -q .; then
   cargo fmt --all
 fi
 

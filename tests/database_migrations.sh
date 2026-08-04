@@ -243,7 +243,15 @@ docker run \
 
 ready=0
 for _attempt in $(seq 1 60); do
-  if docker exec "$container" pg_isready --username postgres --dbname postgres \
+  # The official image starts a temporary Unix-socket-only server while it
+  # initializes the data directory, then stops it before launching the final
+  # TCP-listening server. A socket-only readiness probe can therefore succeed
+  # during that handoff and race the first createdb call.
+  if docker exec "$container" pg_isready \
+      --host 127.0.0.1 \
+      --port 5432 \
+      --username postgres \
+      --dbname postgres \
       >/dev/null 2>&1; then
     ready=1
     break
