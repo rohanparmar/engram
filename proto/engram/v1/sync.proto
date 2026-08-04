@@ -1,0 +1,202 @@
+syntax = "proto3";
+
+package engram.v1;
+
+import "engram/v1/common.proto";
+import "engram/v1/event.proto";
+import "engram/v1/robot_manifest.proto";
+import "google/protobuf/timestamp.proto";
+
+// Bootstrap draft reconstructed from the prose specification; not released v1.
+
+enum Compression {
+  COMPRESSION_UNSPECIFIED = 0;
+  COMPRESSION_NONE = 1;
+  COMPRESSION_GZIP = 2;
+  COMPRESSION_ZSTD = 3;
+}
+
+enum EventAppendStatus {
+  EVENT_APPEND_STATUS_UNSPECIFIED = 0;
+  EVENT_APPEND_STATUS_ACCEPTED = 1;
+  EVENT_APPEND_STATUS_DUPLICATE = 2;
+  EVENT_APPEND_STATUS_REJECTED = 3;
+  EVENT_APPEND_STATUS_QUARANTINED = 4;
+  EVENT_APPEND_STATUS_RETRYABLE_ERROR = 5;
+}
+
+enum BackpressureDirective {
+  BACKPRESSURE_DIRECTIVE_UNSPECIFIED = 0;
+  BACKPRESSURE_DIRECTIVE_REDUCE_BATCH_SIZE = 1;
+  BACKPRESSURE_DIRECTIVE_PAUSE_EVIDENCE_UPLOAD = 2;
+  BACKPRESSURE_DIRECTIVE_METADATA_ONLY = 3;
+  BACKPRESSURE_DIRECTIVE_RETAIN_SELECTED_LOCALLY = 4;
+  BACKPRESSURE_DIRECTIVE_DROP_POLICY_PERMITTED_PAYLOADS = 5;
+}
+
+message EventAppendResult {
+  bytes event_id = 1;
+  EventAppendStatus status = 2;
+  ErrorDetail error = 3;
+}
+
+message AppendEventsRequest {
+  RequestContext context = 1;
+  bytes robot_boot_id = 2;
+  repeated EventEnvelope events = 3;
+  Compression compression = 4;
+  bytes batch_hash = 5;
+}
+
+message AppendEventsResponse {
+  repeated EventAppendResult results = 1;
+  uint64 highest_durable_source_sequence = 2;
+  repeated ArtifactVersion update_hints = 3;
+  google.protobuf.Timestamp server_time = 4;
+}
+
+message SyncHello {
+  RobotManifest robot_manifest = 1;
+  bytes robot_boot_id = 2;
+  repeated string supported_protocol_versions = 3;
+  uint64 last_acknowledged_source_sequence = 4;
+  repeated ArtifactVersion local_artifact_versions = 5;
+  uint64 available_disk_bytes = 6;
+  string network_class = 7;
+  HybridLogicalClock clock_estimate = 8;
+}
+
+message SyncHelloAck {
+  string selected_protocol_version = 1;
+  uint64 next_required_source_sequence = 2;
+  repeated ArtifactVersion site_artifact_versions = 3;
+  repeated string upload_priorities = 4;
+  uint32 maximum_event_batch_size = 5;
+  uint64 maximum_evidence_batch_bytes = 6;
+  HybridLogicalClock clock_estimate = 7;
+}
+
+message SyncEventBatch {
+  bytes batch_id = 1;
+  repeated EventEnvelope events = 2;
+  Compression compression = 3;
+  bytes batch_hash = 4;
+}
+
+message SyncEventAck {
+  bytes batch_id = 1;
+  repeated EventAppendResult results = 2;
+  uint64 highest_durable_source_sequence = 3;
+}
+
+message EvidenceManifest {
+  repeated EvidenceObject evidence = 1;
+  bytes manifest_hash = 2;
+}
+
+message EvidenceUploadTicket {
+  bytes evidence_id = 1;
+  string upload_uri = 2;
+  google.protobuf.Timestamp expires_at = 3;
+  uint64 maximum_bytes = 4;
+  repeated string required_headers = 5;
+}
+
+message SnapshotRequest {
+  bytes snapshot_id = 1;
+  repeated string projection_names = 2;
+  bytes resume_cursor = 3;
+}
+
+message SnapshotChunk {
+  bytes snapshot_id = 1;
+  uint64 chunk_index = 2;
+  bytes payload = 3;
+  bytes payload_hash = 4;
+  bool final_chunk = 5;
+}
+
+message PolicyUpdate {
+  ArtifactVersion artifact = 1;
+  string download_uri = 2;
+  Signature signature = 3;
+  bool apply_immediately = 4;
+}
+
+message ModelUpdate {
+  ArtifactVersion artifact = 1;
+  string download_uri = 2;
+  Signature signature = 3;
+  bool apply_immediately = 4;
+}
+
+message RiskProfileUpdate {
+  ArtifactVersion artifact = 1;
+  string download_uri = 2;
+  Signature signature = 3;
+  bool apply_immediately = 4;
+}
+
+message SchemaUpdate {
+  ArtifactVersion artifact = 1;
+  string download_uri = 2;
+  Signature signature = 3;
+  bool apply_immediately = 4;
+}
+
+message SyncTombstone {
+  bytes deleted_object_id = 1;
+  google.protobuf.Timestamp deleted_at = 2;
+  bytes authority_id = 3;
+  string reason = 4;
+  repeated bytes affected_derived_artifact_ids = 5;
+  string completion_state = 6;
+}
+
+message SyncHeartbeat {
+  google.protobuf.Timestamp sent_at = 1;
+  HybridLogicalClock clock = 2;
+  uint64 last_local_source_sequence = 3;
+  uint64 last_acknowledged_source_sequence = 4;
+}
+
+message SyncBackpressure {
+  BackpressureDirective directive = 1;
+  uint32 recommended_batch_size = 2;
+  uint64 retry_after_ms = 3;
+  string safe_reason = 4;
+}
+
+message SyncError {
+  ErrorDetail detail = 1;
+  bool stream_terminal = 2;
+}
+
+message SyncGoodbye {
+  string safe_reason = 1;
+  bool clean_shutdown = 2;
+}
+
+message SyncMessage {
+  bytes message_id = 1;
+  bytes trace_id = 2;
+  oneof body {
+    SyncHello hello = 3;
+    SyncHelloAck hello_ack = 4;
+    SyncEventBatch event_batch = 5;
+    SyncEventAck event_ack = 6;
+    EvidenceManifest evidence_manifest = 7;
+    EvidenceUploadTicket evidence_upload_ticket = 8;
+    SnapshotRequest snapshot_request = 9;
+    SnapshotChunk snapshot_chunk = 10;
+    PolicyUpdate policy_update = 11;
+    ModelUpdate model_update = 12;
+    RiskProfileUpdate risk_profile_update = 13;
+    SchemaUpdate schema_update = 14;
+    SyncTombstone tombstone = 15;
+    SyncHeartbeat heartbeat = 16;
+    SyncBackpressure backpressure = 17;
+    SyncError error = 18;
+    SyncGoodbye goodbye = 19;
+  }
+}

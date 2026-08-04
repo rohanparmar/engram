@@ -1,0 +1,181 @@
+syntax = "proto3";
+
+package engram.v1;
+
+import "engram/v1/claim.proto";
+import "engram/v1/common.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// Bootstrap draft reconstructed from the prose specification; not released v1.
+
+enum ValidatorImplementationType {
+  VALIDATOR_IMPLEMENTATION_TYPE_UNSPECIFIED = 0;
+  VALIDATOR_IMPLEMENTATION_TYPE_NATIVE = 1;
+  VALIDATOR_IMPLEMENTATION_TYPE_WASM = 2;
+  VALIDATOR_IMPLEMENTATION_TYPE_CONTAINER = 3;
+  VALIDATOR_IMPLEMENTATION_TYPE_REMOTE_SERVICE = 4;
+  VALIDATOR_IMPLEMENTATION_TYPE_HUMAN_WORKFLOW = 5;
+}
+
+enum ValidationRunStatus {
+  VALIDATION_RUN_STATUS_UNSPECIFIED = 0;
+  VALIDATION_RUN_STATUS_PENDING = 1;
+  VALIDATION_RUN_STATUS_RUNNING = 2;
+  VALIDATION_RUN_STATUS_COMPLETED = 3;
+  VALIDATION_RUN_STATUS_FAILED = 4;
+  VALIDATION_RUN_STATUS_CANCELLED = 5;
+  VALIDATION_RUN_STATUS_TIMED_OUT = 6;
+}
+
+enum ValidatorVerdictKind {
+  VALIDATOR_VERDICT_KIND_UNSPECIFIED = 0;
+  VALIDATOR_VERDICT_KIND_SUPPORT = 1;
+  VALIDATOR_VERDICT_KIND_CONTRADICT = 2;
+  VALIDATOR_VERDICT_KIND_UNKNOWN = 3;
+  VALIDATOR_VERDICT_KIND_ERROR = 4;
+}
+
+enum ValidationWorkflowStatus {
+  VALIDATION_WORKFLOW_STATUS_UNSPECIFIED = 0;
+  VALIDATION_WORKFLOW_STATUS_QUEUED = 1;
+  VALIDATION_WORKFLOW_STATUS_RUNNING = 2;
+  VALIDATION_WORKFLOW_STATUS_WAITING_FOR_EVIDENCE = 3;
+  VALIDATION_WORKFLOW_STATUS_WAITING_FOR_HUMAN = 4;
+  VALIDATION_WORKFLOW_STATUS_COMPLETED = 5;
+  VALIDATION_WORKFLOW_STATUS_FAILED = 6;
+  VALIDATION_WORKFLOW_STATUS_CANCELLED = 7;
+}
+
+message ValidatorManifest {
+  bytes validator_id = 1;
+  string version = 2;
+  ValidatorImplementationType implementation_type = 3;
+  repeated string supported_predicates = 4;
+  repeated string supported_modalities = 5;
+  repeated string required_inputs = 6;
+  uint64 estimated_latency_ms = 7;
+  double estimated_cost = 8;
+  repeated string hardware_requirements = 9;
+  repeated PrivacyClass allowed_privacy_classes = 10;
+  string calibration_domain = 11;
+  repeated string failure_modes = 12;
+  string license = 13;
+  bytes manifest_hash = 14;
+  Signature signature = 15;
+}
+
+message ValidationRun {
+  bytes run_id = 1;
+  bytes validator_id = 2;
+  string validator_version = 3;
+  bytes claim_id = 4;
+  google.protobuf.Timestamp started_at = 5;
+  google.protobuf.Timestamp completed_at = 6;
+  bytes input_hash = 7;
+  ValidationRunStatus status = 8;
+  bytes trace_id = 9;
+  ResourceUsage resource_usage = 10;
+}
+
+message ValidatorVerdict {
+  ValidatorVerdictKind verdict = 1;
+  double support_probability = 2;
+  double contradict_probability = 3;
+  double unknown_probability = 4;
+  repeated string reason_codes = 5;
+  repeated EvidenceReference evidence_refs = 6;
+  repeated bytes dependency_refs = 7;
+  string recommended_verification = 8;
+  ArtifactVersion calibration_profile = 9;
+  Signature signature = 10;
+}
+
+message ProposedClaim {
+  Claim claim = 1;
+  repeated EvidenceReference evidence_refs = 2;
+  bytes input_hash = 3;
+  bytes prompt_hash = 4;
+}
+
+message ProposeClaimsRequest {
+  RequestContext context = 1;
+  repeated EvidenceReference evidence_refs = 2;
+  repeated string predicates = 3;
+  Scope scope = 4;
+  uint64 latency_budget_ms = 5;
+}
+
+message ProposeClaimsResponse {
+  repeated ProposedClaim proposed_claims = 1;
+  ArtifactVersion proposer_version = 2;
+  repeated string warnings = 3;
+}
+
+message ValidateClaimRequest {
+  RequestContext context = 1;
+  Claim claim = 2;
+  repeated EvidenceReference evidence_refs = 3;
+  repeated bytes preferred_validator_ids = 4;
+  uint64 latency_budget_ms = 5;
+}
+
+message ValidateClaimResponse {
+  ValidationRun run = 1;
+  ValidatorVerdict verdict = 2;
+}
+
+message StartDeepValidationRequest {
+  RequestContext context = 1;
+  bytes claim_id = 2;
+  repeated string required_verification_modes = 3;
+  uint64 deadline_ms = 4;
+}
+
+message GetValidationWorkflowRequest {
+  RequestContext context = 1;
+  bytes workflow_id = 2;
+}
+
+message ValidationWorkflow {
+  bytes workflow_id = 1;
+  bytes claim_id = 2;
+  ValidationWorkflowStatus status = 3;
+  repeated ValidationRun runs = 4;
+  repeated string pending_requirements = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+  ErrorDetail error = 8;
+}
+
+message GetValidatorManifestRequest {
+  RequestContext context = 1;
+}
+
+message ValidatorRequest {
+  RequestContext context = 1;
+  Claim claim = 2;
+  repeated EvidenceReference evidence_refs = 3;
+  google.protobuf.Struct allowed_memory_context = 4;
+}
+
+message ValidatorResult {
+  ValidationRun run = 1;
+  ValidatorVerdict verdict = 2;
+}
+
+message VerificationPlanningRequest {
+  RequestContext context = 1;
+  Claim claim = 2;
+  ValidatorVerdict current_verdict = 3;
+  repeated string available_sensors = 4;
+  repeated string available_skills = 5;
+}
+
+message VerificationPlanningResponse {
+  // Provisional bootstrap plan surface. M5 owns the typed verification DAG.
+  repeated string recommended_steps = 1;
+  repeated string required_modalities = 2;
+  uint64 estimated_latency_ms = 3;
+  double estimated_cost = 4;
+}

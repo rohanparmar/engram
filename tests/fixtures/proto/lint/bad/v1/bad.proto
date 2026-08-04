@@ -1,0 +1,7 @@
+syntax = "proto3";
+
+package bad;
+
+message badly_named_message {
+  string BadField = 1;
+}

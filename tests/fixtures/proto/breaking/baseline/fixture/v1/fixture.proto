@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package fixture.v1;
+
+enum FixtureMode {
+  FIXTURE_MODE_UNSPECIFIED = 0;
+  FIXTURE_MODE_ACTIVE = 1;
+  FIXTURE_MODE_REMOVED = 2;
+}
+
+message FixtureRecord {
+  string id = 1;
+  string removed_field = 2;
+}

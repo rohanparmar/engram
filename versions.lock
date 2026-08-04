@@ -25,6 +25,86 @@ colcon_common_extensions = "0.3.0"
 [package_integrity]
 pnpm = "sha512-mm8zCpW2ZEbqCI+vFSFAWooB8H/ecSTMmVjf7VLUu0NnN+ZbCPhfN7Rvy6N1CSVYrFEmK4FoRLIvY0Bu0Wa/7g=="
 
+[proto_generators.prost]
+remote = "buf.build/community/neoeinstein-prost"
+version = "v0.5.0"
+revision = 2
+output = "gen/rust"
+digest = "sha256:91c09c3b17bc777861dbae84667a5331742e2c9b73ac212a1135b102fef11ced"
+upstream_commit = "6915e08b082a15feb260062fe82d049edc0eadd6"
+source = "https://github.com/neoeinstein/protoc-gen-prost/releases/tag/protoc-gen-prost-v0.5.0"
+license = "Apache-2.0"
+
+[proto_generators.tonic]
+remote = "buf.build/community/neoeinstein-tonic"
+version = "v0.5.0"
+revision = 4
+output = "gen/rust"
+digest = "sha256:6513a77db3fd7d8ea984356d1849489e377f0d6b921f6f17f7382271d7f9c40c"
+upstream_commit = "6915e08b082a15feb260062fe82d049edc0eadd6"
+source = "https://github.com/neoeinstein/protoc-gen-prost/releases/tag/protoc-gen-tonic-v0.5.0"
+license = "Apache-2.0"
+
+[proto_generators.python]
+remote = "buf.build/protocolbuffers/python"
+version = "v35.1"
+revision = 1
+output = "gen/python"
+digest = "sha256:eaf9163dcf56764de2236cac5279e3ff726ecaed3c825ad8e4c311d788dba001"
+upstream_commit = "35cd01f9fe9afbeea38cc7b979a3b6bfcde82c03"
+source = "https://github.com/protocolbuffers/protobuf/releases/tag/v35.1"
+license = "BSD-3-Clause"
+
+[proto_generators.python_types]
+remote = "buf.build/protocolbuffers/pyi"
+version = "v35.1"
+revision = 1
+output = "gen/python"
+digest = "sha256:1cb29ea5d60502372e1745612eeddd599bd8ba6f1efcf000be2cbe0b9ac7d81e"
+upstream_commit = "35cd01f9fe9afbeea38cc7b979a3b6bfcde82c03"
+source = "https://github.com/protocolbuffers/protobuf/releases/tag/v35.1"
+license = "BSD-3-Clause"
+
+[proto_generators.python_grpc]
+remote = "buf.build/grpc/python"
+version = "v1.83.0"
+revision = 1
+output = "gen/python"
+digest = "sha256:5f4a0cc184d8b44c1aff8e52355a7ec2c3b87ed501711528f6f6978a02efd8c0"
+upstream_commit = "c876f4da50f7da2f331888b88b2a7243514139fe"
+source = "https://github.com/grpc/grpc/releases/tag/v1.83.0"
+license = "Apache-2.0"
+
+[proto_generators.cpp]
+remote = "buf.build/protocolbuffers/cpp"
+version = "v35.1"
+revision = 1
+output = "gen/cpp"
+digest = "sha256:87d34b5ad4ecfd6e91759c93e262a3d3ab24d9d616dcd0ed815f3c5735b9ccb1"
+upstream_commit = "35cd01f9fe9afbeea38cc7b979a3b6bfcde82c03"
+source = "https://github.com/protocolbuffers/protobuf/releases/tag/v35.1"
+license = "BSD-3-Clause"
+
+[proto_generators.cpp_grpc]
+remote = "buf.build/grpc/cpp"
+version = "v1.83.0"
+revision = 1
+output = "gen/cpp"
+digest = "sha256:525c3cde3d23ba666186acef65fdc2d4e667270c2c4fcd156849f9eb9d906e0d"
+upstream_commit = "c876f4da50f7da2f331888b88b2a7243514139fe"
+source = "https://github.com/grpc/grpc/releases/tag/v1.83.0"
+license = "Apache-2.0"
+
+[proto_generators.typescript]
+remote = "buf.build/bufbuild/es"
+version = "v2.13.0"
+revision = 1
+output = "gen/typescript"
+digest = "sha256:3c4ec10e01ddf56094f83506595f7ae6c98d236b7a1e3c0ae35be527392a5593"
+upstream_commit = "0648534fac5eed9a2775807c0ade241de425f244"
+source = "https://github.com/bufbuild/protobuf-es/releases/tag/v2.13.0"
+license = "Apache-2.0"
+
 [bootstrap.mise]
 version = "2026.8.1"
 

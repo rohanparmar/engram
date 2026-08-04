@@ -21,5 +21,7 @@ if find adapters -type f \( -name '*.cc' -o -name '*.cpp' -o -name '*.h' -o -nam
     | xargs -0 clang-format -i
 fi
 
-git diff HEAD --check
+# Generator-owned bytes may contain upstream formatting that must remain exact.
+# The proto hash/idempotence gates own whitespace and drift below gen/.
+git diff HEAD --check -- . ':(exclude)gen/**'
 printf 'Formatting checks completed.\n'

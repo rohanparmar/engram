@@ -1,0 +1,3 @@
+# Intentionally fake generated-code boundary fixture.
+class EscapedGeneratedCode:
+    pass

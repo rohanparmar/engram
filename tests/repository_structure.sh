@@ -31,11 +31,15 @@ scripts/mise.sh
 scripts/check-lockfiles.sh
 scripts/check-container-digests.sh
 scripts/docs.sh
+scripts/proto.sh
 scripts/check_docs_links.py
 scripts/generate_docs_reference.py
 tests/docs_build.sh
 tests/docs_link_selftest.py
 tests/docs_reference_selftest.py
+tests/proto_contracts.py
+tests/proto_contracts_selftest.py
+tests/proto_negative.sh
 docs/engineering-ledger.md
 docs/repository-layout.md
 docs/supported-platforms.md
@@ -110,7 +114,7 @@ grep -Fq '[tool.uv.workspace]' pyproject.toml || failure=1
 grep -Fq 'ui/*' pnpm-workspace.yaml || failure=1
 grep -Fq 'CMAKE_CXX_STANDARD 20' CMakeLists.txt || failure=1
 
-for recipe in bootstrap fmt lint test doctor toolchain-check lock-check container-digest-check docs docs-check docs-serve; do
+for recipe in bootstrap fmt lint test doctor toolchain-check lock-check container-digest-check docs docs-check docs-serve proto proto-lint proto-build proto-breaking proto-check; do
   if ! grep -Eq "^${recipe}:" justfile; then
     printf 'missing just recipe: %s\n' "$recipe" >&2
     failure=1

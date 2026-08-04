@@ -49,3 +49,23 @@ docs-check:
 # Serve the documentation on localhost only.
 docs-serve:
     ./scripts/mise.sh exec -- ./scripts/docs.sh serve
+
+# Regenerate all four language bindings from the canonical EMP source.
+proto:
+    ./scripts/mise.sh exec -- ./scripts/proto.sh generate
+
+# Run Buf STANDARD lint plus source and immutable-generator policy checks.
+proto-lint:
+    ./scripts/mise.sh exec -- ./scripts/proto.sh lint
+
+# Compile the source with Buf and protoc and validate descriptor semantics.
+proto-build:
+    ./scripts/mise.sh exec -- ./scripts/proto.sh build
+
+# Compare the source with the immutable base branch's accepted descriptor.
+proto-breaking:
+    ./scripts/mise.sh exec -- ./scripts/proto.sh breaking
+
+# Run generation, compile, compatibility, boundary, and negative controls.
+proto-check:
+    ./scripts/mise.sh exec -- ./scripts/proto.sh check

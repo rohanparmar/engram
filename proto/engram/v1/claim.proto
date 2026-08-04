@@ -1,0 +1,78 @@
+syntax = "proto3";
+
+package engram.v1;
+
+import "engram/v1/common.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// Bootstrap draft reconstructed from the prose specification; not released v1.
+
+enum ProposerType {
+  PROPOSER_TYPE_UNSPECIFIED = 0;
+  PROPOSER_TYPE_HUMAN = 1;
+  PROPOSER_TYPE_ROBOT = 2;
+  PROPOSER_TYPE_MODEL = 3;
+  PROPOSER_TYPE_SERVICE = 4;
+  PROPOSER_TYPE_EXTERNAL_SYSTEM = 5;
+}
+
+enum ClaimStatus {
+  CLAIM_STATUS_UNSPECIFIED = 0;
+  CLAIM_STATUS_RAW = 1;
+  CLAIM_STATUS_PROPOSED = 2;
+  CLAIM_STATUS_PROVISIONAL = 3;
+  CLAIM_STATUS_CORROBORATED = 4;
+  CLAIM_STATUS_DISPUTED = 5;
+  CLAIM_STATUS_REJECTED = 6;
+  CLAIM_STATUS_STALE = 7;
+  CLAIM_STATUS_SUPERSEDED = 8;
+  CLAIM_STATUS_REDACTED = 9;
+}
+
+enum ClaimEdgeType {
+  CLAIM_EDGE_TYPE_UNSPECIFIED = 0;
+  CLAIM_EDGE_TYPE_SUPPORTS = 1;
+  CLAIM_EDGE_TYPE_CONTRADICTS = 2;
+  CLAIM_EDGE_TYPE_SUPERSEDES = 3;
+  CLAIM_EDGE_TYPE_DERIVED_FROM = 4;
+  CLAIM_EDGE_TYPE_DEPENDS_ON = 5;
+  CLAIM_EDGE_TYPE_SAME_PROPOSITION_AS = 6;
+  CLAIM_EDGE_TYPE_NARROWS_SCOPE_OF = 7;
+}
+
+// Claim is immutable; corrections create a new claim plus relationship edges.
+message Claim {
+  bytes claim_id = 1;
+  bytes site_id = 2;
+  bytes subject_entity_id = 3;
+  string predicate = 4;
+  ScalarValue object = 5;
+  string unit = 6;
+  TimeInterval valid_time = 7;
+  google.protobuf.Timestamp recorded_at = 8;
+  bytes source_event_id = 9;
+  bytes proposed_by_actor_id = 10;
+  ProposerType proposer_type = 11;
+  string proposer_version = 12;
+  double initial_confidence = 13;
+  Scope scope = 14;
+  PrivacyClass privacy_class = 15;
+  ClaimStatus status = 16;
+  google.protobuf.Struct metadata = 17;
+}
+
+message ClaimEdge {
+  bytes edge_id = 1;
+  bytes source_claim_id = 2;
+  bytes target_claim_id = 3;
+  ClaimEdgeType edge_type = 4;
+  bytes source_event_id = 5;
+  google.protobuf.Timestamp recorded_at = 6;
+  google.protobuf.Struct metadata = 7;
+}
+
+message ClaimSet {
+  repeated Claim claims = 1;
+  repeated ClaimEdge edges = 2;
+}

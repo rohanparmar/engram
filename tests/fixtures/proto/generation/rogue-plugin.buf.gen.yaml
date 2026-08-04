@@ -1,0 +1,33 @@
+version: v2
+clean: true
+plugins:
+  - protoc_builtin: cpp
+    out: .
+  - remote: buf.build/community/neoeinstein-prost:v0.5.0
+    revision: 2
+    out: gen/rust
+    opt:
+      - btree_map=.
+  - remote: buf.build/community/neoeinstein-tonic:v0.5.0
+    revision: 4
+    out: gen/rust
+  - remote: buf.build/protocolbuffers/python:v35.1
+    revision: 1
+    out: gen/python
+  - remote: buf.build/protocolbuffers/pyi:v35.1
+    revision: 1
+    out: gen/python
+  - remote: buf.build/grpc/python:v1.83.0
+    revision: 1
+    out: gen/python
+  - remote: buf.build/protocolbuffers/cpp:v35.1
+    revision: 1
+    out: gen/cpp
+  - remote: buf.build/grpc/cpp:v1.83.0
+    revision: 1
+    out: gen/cpp
+  - remote: buf.build/bufbuild/es:v2.13.0
+    revision: 1
+    out: gen/typescript
+    opt:
+      - target=ts
