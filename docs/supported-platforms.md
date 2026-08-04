@@ -6,11 +6,16 @@ bootstrap and root gates run on that architecture.
 
 | Host | Architecture | Status | Runtime boundary |
 |---|---|---|---|
-| Linux | x86_64 | Supported | Core tools; Ubuntu 26.04 is the canonical ROS host. |
-| Linux | arm64 | Supported | Core tools; Ubuntu 26.04 is the canonical ROS host. |
+| glibc Linux | x86_64 | Supported | CI uses Ubuntu 24.04; Ubuntu 26.04 is the canonical ROS host. |
+| glibc Linux | arm64 | Supported | Locked binaries exist; Ubuntu 26.04 is the canonical ROS host. |
 | macOS | x86_64 | Supported for core work | Run ROS Lyrical in the Linux environment. |
 | macOS | arm64 | Supported for core work | Run ROS Lyrical in the Linux environment. |
 | Windows | any | Unsupported | Use a supported Linux environment. |
+
+Alpine and other musl-based Linux distributions are not supported by this lock;
+the Node and managed Python entries resolve GNU/glibc artifacts. Linux arm64 is
+locked and its devcontainer image builds, but native root-gate CI remains a
+required M0-006 backfill before the milestone can claim full arm64 validation.
 
 `mise.lock` records resolution metadata for the four supported host targets.
 `versions.lock` is the cross-language authority for exact versions, bootstrap
@@ -23,8 +28,10 @@ fails if a duplicate differs.
 Run `./scripts/bootstrap.sh` on a first checkout, or `just bootstrap` when a
 compatible `just` executable is already available. The bootstrap needs Git and
 either Docker or curl, stores mise and all managed tools under the ignored
-repository `.cache/` directory, checks the mise asset SHA-256 before executing
-it, and runs lock and version validation. It does not use Homebrew, `sudo`, a
+repository `.cache/mise/<platform>/` directory, checks the mise asset SHA-256
+before executing it, and runs lock and version validation. Platform-specific
+roots prevent bind-mounted macOS tools from being mistaken for Linux tools in
+the devcontainer. Bootstrap does not use Homebrew, `sudo`, a
 global npm prefix, or shell-profile edits.
 
 The devcontainer starts from the exact multi-architecture mise image recorded

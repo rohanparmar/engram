@@ -2,45 +2,7 @@ name: toolchain-locks
 
 on:
   push:
-    paths:
-      - ".github/workflows/toolchain-locks.yml"
-      - ".devcontainer/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "pyproject.toml"
-      - "uv.lock"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "mise.toml"
-      - "mise.lock"
-      - "versions.lock"
-      - "rust-toolchain.toml"
-      - ".python-version"
-      - ".node-version"
-      - "buf.yaml"
-      - "buf.gen.yaml"
-      - "scripts/**"
-      - "tests/**"
   pull_request:
-    paths:
-      - ".github/workflows/toolchain-locks.yml"
-      - ".devcontainer/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "pyproject.toml"
-      - "uv.lock"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "mise.toml"
-      - "mise.lock"
-      - "versions.lock"
-      - "rust-toolchain.toml"
-      - ".python-version"
-      - ".node-version"
-      - "buf.yaml"
-      - "buf.gen.yaml"
-      - "scripts/**"
-      - "tests/**"
 
 permissions:
   contents: read

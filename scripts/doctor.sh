@@ -24,14 +24,23 @@ else
 fi
 
 if [ "$failure" -eq 0 ]; then
-  if "$script_dir/mise.sh" exec -- python tests/toolchain_conformance.py --installed; then
+  mise_root="$(ENGRAM_MISE_NO_DOWNLOAD=1 "$script_dir/mise.sh" --print-root)"
+  receipt="$mise_root/engram-toolchain.env"
+  if [ ! -f "$receipt" ]; then
+    printf '[missing] Toolchain receipt is absent; run ./scripts/bootstrap.sh.\n' >&2
+    failure=1
+  fi
+fi
+
+if [ "$failure" -eq 0 ]; then
+  # shellcheck disable=SC1090
+  source "$receipt"
+  if COREPACK_ENABLE_NETWORK=0 python tests/toolchain_conformance.py --installed; then
     printf '[ok] every managed tool matches versions.lock.\n'
   else
     printf '[mismatch] Managed tools are missing or do not match; run ./scripts/bootstrap.sh.\n' >&2
     failure=1
   fi
-else
-  python3 tests/toolchain_conformance.py || failure=1
 fi
 
 if command -v docker >/dev/null 2>&1; then

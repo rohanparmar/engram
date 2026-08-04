@@ -1,10 +1,11 @@
 {
-  "name": "Engram Ubuntu 26.04 foundation",
+  "name": "Engram core toolchain",
   "build": {
     "dockerfile": "Dockerfile",
-    "context": ".."
+    "context": "."
   },
   "workspaceFolder": "/workspaces/engram",
   "postCreateCommand": "./scripts/bootstrap.sh",
-  "remoteUser": "root"
+  "remoteUser": "engram",
+  "updateRemoteUserUID": true
 }

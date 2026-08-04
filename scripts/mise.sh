@@ -8,7 +8,6 @@ mise_version="2026.8.1"
 mise_release="https://github.com/jdx/mise/releases/download/v${mise_version}"
 mise_bootstrap_image="docker.io/jdxcode/mise:2026.8.1@sha256:b2297770273f71e685b8056e3b07bfda4ffc35f0fb62e0339b3cdc1e5766e2fe"
 cache_root="${ENGRAM_TOOL_CACHE_DIR:-$repo_root/.cache/engram-tools}"
-mise_root="${ENGRAM_MISE_ROOT:-$repo_root/.cache/mise}"
 
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64)
@@ -36,6 +35,7 @@ esac
 
 asset="mise-v${mise_version}-${platform}"
 mise_bin="$cache_root/$asset"
+mise_root="${ENGRAM_MISE_ROOT:-$repo_root/.cache/mise/$platform}"
 
 sha256_file() {
   if command -v sha256sum >/dev/null 2>&1; then
@@ -104,12 +104,18 @@ export MISE_STATE_DIR="$mise_root/state"
 export MISE_CONFIG_DIR="$mise_root/config"
 export MISE_JOBS="${MISE_JOBS:-4}"
 export ENGRAM_MISE_BIN="$mise_bin"
+export ENGRAM_MISE_ROOT="$mise_root"
 export RUSTUP_HOME="$mise_root/rustup"
 export CARGO_HOME="$mise_root/cargo"
 export COREPACK_HOME="$mise_root/corepack"
 
 if [ "${1:-}" = "--print-path" ]; then
   printf '%s\n' "$mise_bin"
+  exit 0
+fi
+
+if [ "${1:-}" = "--print-root" ]; then
+  printf '%s\n' "$mise_root"
   exit 0
 fi
 

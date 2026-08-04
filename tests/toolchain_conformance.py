@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -157,6 +158,16 @@ def main() -> int:
                 equal(f"installed {name}", command_version(command, pattern), expected[name])
             except (OSError, RuntimeError) as error:
                 failures.append(str(error))
+
+            managed_root = os.environ.get("ENGRAM_MISE_ROOT")
+            executable = shutil.which(command[0])
+            if not managed_root:
+                failures.append("ENGRAM_MISE_ROOT is not set by scripts/mise.sh")
+            elif executable:
+                try:
+                    Path(executable).resolve().relative_to(Path(managed_root).resolve())
+                except ValueError:
+                    failures.append(f"installed {name} resolved outside ENGRAM_MISE_ROOT")
 
         for command in (["cargo", "--version"], ["rustfmt", "--version"], ["cargo", "clippy", "--version"]):
             completed = subprocess.run(command, check=False, capture_output=True, text=True)
