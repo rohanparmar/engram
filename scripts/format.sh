@@ -21,5 +21,7 @@ if find adapters -type f \( -name '*.cc' -o -name '*.cpp' -o -name '*.h' -o -nam
     | xargs -0 clang-format -i
 fi
 
+python3 scripts/ci_format.py --write
+
 git diff HEAD --check
 printf 'Formatting checks completed.\n'

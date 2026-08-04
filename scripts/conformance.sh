@@ -85,7 +85,8 @@ static_checks() {
   python3 -m py_compile \
     tests/conformance/fetch_cpp_dependencies.py \
     tests/conformance/fetch_cpp_dependencies_selftest.py \
-    tests/conformance/python/golden_event.py
+    tests/conformance/python/golden_event.py \
+    tests/conformance/python/test_golden_event_unit.py
   python3 tests/conformance/fetch_cpp_dependencies_selftest.py
   ./tests/conformance_shell_selftest.sh
   cargo fmt --all --check
@@ -96,12 +97,83 @@ static_checks() {
   printf 'Golden conformance static checks passed.\n'
 }
 
+run_cpp_unit() {
+  prepare_cpp_dependencies
+  cpp_build_dir="${ENGRAM_CPP_BUILD_DIR:-$cache_root/cpp-build}"
+  coverage_enabled="${ENGRAM_CPP_COVERAGE:-0}"
+  coverage_report_dir="${ENGRAM_CPP_COVERAGE_REPORT_DIR:-}"
+  if [[ "$coverage_enabled" == "1" ]]; then
+    if [[ -z "$coverage_report_dir" ]]; then
+      printf 'ENGRAM_CPP_COVERAGE_REPORT_DIR is required for coverage.\n' >&2
+      exit 1
+    fi
+    mkdir -p "$coverage_report_dir" "$cpp_build_dir"
+    find "$cpp_build_dir" -type f \
+      \( -name '*.gcda' -o -name 'cpp-*.profraw' -o -name 'coverage.profdata' \) \
+      -delete
+  fi
+  cmake -S . -B "$cpp_build_dir" \
+    -DENGRAM_BUILD_GOLDEN_CONFORMANCE=ON \
+    -DENGRAM_ENABLE_UNIT_COVERAGE="$coverage_enabled" \
+    -DENGRAM_CPP_DEPENDENCY_ROOT="$cpp_dependency_root/sources" \
+    -DCMAKE_BUILD_TYPE=Debug
+  cmake --build "$cpp_build_dir" --target engram_golden_event_unit \
+    --parallel "${ENGRAM_CONFORMANCE_BUILD_JOBS:-4}"
+  if [[ "$coverage_enabled" == "1" ]]; then
+    LLVM_PROFILE_FILE="$cpp_build_dir/cpp-%p.profraw" \
+      ctest --test-dir "$cpp_build_dir" --output-on-failure \
+        -R '^engram_golden_event_unit$'
+    cpp_binary="$cpp_build_dir/tests/conformance/cpp/engram_golden_event_unit"
+    cpp_source="$repo_root/tests/conformance/cpp/golden_event_unit.cpp"
+    profraw_files=("$cpp_build_dir"/cpp-*.profraw)
+    if [[ -e "${profraw_files[0]}" ]]; then
+      if [[ "$(uname -s)" == "Darwin" ]]; then
+        llvm_profdata=(xcrun llvm-profdata)
+        llvm_cov=(xcrun llvm-cov)
+      else
+        llvm_profdata=(llvm-profdata)
+        llvm_cov=(llvm-cov)
+      fi
+      "${llvm_profdata[@]}" merge -sparse "${profraw_files[@]}" \
+        -o "$cpp_build_dir/coverage.profdata"
+      "${llvm_cov[@]}" report "$cpp_binary" \
+        --instr-profile="$cpp_build_dir/coverage.profdata" \
+        --sources "$cpp_source" | tee "$coverage_report_dir/coverage.txt"
+      "${llvm_cov[@]}" export --format=lcov "$cpp_binary" \
+        --instr-profile="$cpp_build_dir/coverage.profdata" \
+        --sources "$cpp_source" > "$coverage_report_dir/coverage.data"
+    else
+      object_dir="$cpp_build_dir/tests/conformance/cpp/CMakeFiles/engram_golden_event_unit.dir"
+      (
+        cd "$coverage_report_dir"
+        gcov -b -c -o "$object_dir" "$cpp_source"
+      ) | tee "$coverage_report_dir/coverage.txt"
+      gcov_file="$(find "$coverage_report_dir" -maxdepth 1 -type f \
+        -name '*golden_event_unit.cpp.gcov' -print -quit)"
+      if [[ -z "$gcov_file" ]]; then
+        printf 'C++ coverage did not produce golden_event_unit.cpp.gcov.\n' >&2
+        exit 1
+      fi
+      mv "$gcov_file" "$coverage_report_dir/coverage.data"
+    fi
+  else
+    ctest --test-dir "$cpp_build_dir" --output-on-failure \
+      -R '^engram_golden_event_unit$'
+  fi
+}
+
 run_suite() {
   mkdir -p "$cache_root/python" "$cache_root/rust" \
     "$cache_root/typescript" "$cache_root/cpp"
 
   verify_fixture_generation
   prepare_cpp_dependencies
+
+  uv run --frozen --group conformance python -m unittest discover \
+    -s tests/conformance/python -p 'test_*.py'
+  cargo test --workspace --locked --all-targets
+  pnpm install --frozen-lockfile --ignore-scripts
+  pnpm --filter @engram/golden-conformance run test
 
   uv run --frozen --group conformance python \
     tests/conformance/python/golden_event.py runtime \
@@ -110,7 +182,6 @@ run_suite() {
   cargo run --quiet --locked -p engram-golden-conformance -- \
     --fixture-dir "$fixture_dir" --output-dir "$cache_root/rust"
 
-  pnpm install --frozen-lockfile --ignore-scripts
   pnpm --filter @engram/golden-conformance run check
   pnpm --filter @engram/golden-conformance run runtime \
     --fixture-dir "$fixture_dir" --output-dir "$cache_root/typescript"
@@ -119,8 +190,11 @@ run_suite() {
     -DENGRAM_BUILD_GOLDEN_CONFORMANCE=ON \
     -DENGRAM_CPP_DEPENDENCY_ROOT="$cpp_dependency_root/sources" \
     -DCMAKE_BUILD_TYPE=Release
-  cmake --build "$cache_root/cpp-build" --target engram_golden_conformance \
+  cmake --build "$cache_root/cpp-build" \
+    --target engram_golden_conformance engram_golden_event_unit \
     --parallel "${ENGRAM_CONFORMANCE_BUILD_JOBS:-4}"
+  ctest --test-dir "$cache_root/cpp-build" --output-on-failure \
+    -R '^engram_golden_event_unit$'
   "$cache_root/cpp-build/tests/conformance/cpp/engram_golden_conformance" \
     --fixture-dir "$fixture_dir" --output-dir "$cache_root/cpp"
 
@@ -162,11 +236,14 @@ case "$mode" in
   lint)
     static_checks
     ;;
+  cpp-unit)
+    run_cpp_unit
+    ;;
   check)
     run_suite
     ;;
   *)
-    printf 'Usage: %s {fixtures-check|fixtures-generate|lint|check}\n' "$0" >&2
+    printf 'Usage: %s {fixtures-check|fixtures-generate|lint|cpp-unit|check}\n' "$0" >&2
     exit 2
     ;;
 esac

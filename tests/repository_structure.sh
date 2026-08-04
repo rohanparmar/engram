@@ -17,6 +17,15 @@ pnpm-workspace.yaml
 mise.toml
 mise.lock
 versions.lock
+.clang-format
+.github/dependabot.yml
+.github/workflows/ci.yml
+.github/workflows/security.yml
+config/README.md
+config/actions.lock.json
+config/ci-source-gaps.json
+config/license-policy.json
+config/required-checks.json
 buf.yaml
 buf.gen.yaml
 CMakeLists.txt
@@ -39,6 +48,17 @@ scripts/check_migration_sources.py
 scripts/conformance.sh
 scripts/check_docs_links.py
 scripts/generate_docs_reference.py
+scripts/check_ci_workflows.py
+scripts/check_dependency_licenses.py
+scripts/check_secrets.py
+scripts/ci_contracts.sh
+scripts/ci_format.py
+scripts/ci_language_tests.sh
+scripts/ci_report_manifest.py
+scripts/ci_security.sh
+scripts/ci_selftest.sh
+scripts/osv-scanner.sh
+scripts/resolve_ci_base.py
 tests/database_migrations.sh
 tests/database_security.sql
 tests/database_catalog_fingerprint.sql
@@ -49,11 +69,23 @@ tests/docs_reference_selftest.py
 tests/proto_contracts.py
 tests/proto_contracts_selftest.py
 tests/proto_negative.sh
+tests/ci_acceptance_selftest.py
+tests/ci_base_selftest.py
+tests/ci_fixture_branch_selftest.py
+tests/ci_security_selftest.py
+tests/ci_workflow_selftest.py
 tests/conformance_shell_selftest.sh
 tests/conformance/python/golden_event.py
+tests/conformance/python/test_golden_event_unit.py
 tests/conformance/rust/Cargo.toml
+tests/conformance/rust/tests/golden_event_unit.rs
 tests/conformance/typescript/package.json
+tests/conformance/typescript/src/golden_event.test.ts
 tests/conformance/cpp/CMakeLists.txt
+tests/conformance/cpp/golden_event_unit.cpp
+tests/fixtures/ci/broken_format.rs.txt
+tests/fixtures/ci/broken_test.py.txt
+tests/fixtures/ci/disallowed-license.json
 tests/fixtures/golden_event.pb
 tests/fixtures/golden_event.json
 tests/fixtures/manifest.sha256
@@ -66,6 +98,8 @@ docs/architecture.md
 docs/database.md
 docs/glossary.md
 docs/decisions.md
+docs/ci.md
+docs/task-reports/M0-006.md
 docs/adr/README.md
 docs/adr/0000-template.md
 docs/reference/index.md
@@ -141,12 +175,17 @@ grep -Fq '[tool.uv.workspace]' pyproject.toml || failure=1
 grep -Fq 'ui/*' pnpm-workspace.yaml || failure=1
 grep -Fq 'CMAKE_CXX_STANDARD 20' CMakeLists.txt || failure=1
 
-for recipe in bootstrap fmt lint test doctor toolchain-check lock-check container-digest-check docs docs-check docs-serve proto proto-lint proto-build proto-breaking proto-check db-verify db-up db-status db-health db-schema-check db-test golden-fixtures golden-fixtures-check conformance-lint conformance conformance-offline; do
+for recipe in bootstrap fmt lint test doctor toolchain-check lock-check container-digest-check docs docs-check docs-serve proto proto-lint proto-build proto-breaking proto-check db-verify db-up db-status db-health db-schema-check db-test golden-fixtures golden-fixtures-check conformance-lint conformance conformance-offline ci-format-check ci-contracts ci-unit-rust ci-unit-python ci-unit-typescript ci-unit-cpp ci-unit ci-selftest ci-secrets ci-licenses dependency-scan ci-security-policy ci-fast-local ci-check; do
   if ! grep -Eq "^${recipe}:" justfile; then
     printf 'missing just recipe: %s\n' "$recipe" >&2
     failure=1
   fi
 done
+
+grep -Eq '^ci-secrets-history base:' justfile || {
+  printf 'missing parameterized just recipe: ci-secrets-history\n' >&2
+  failure=1
+}
 
 if [ "$failure" -ne 0 ]; then
   printf 'Repository structure check failed.\n' >&2

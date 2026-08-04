@@ -7,6 +7,11 @@ license = "Apache-2.0"
 dependencies = []
 
 [dependency-groups]
+ci = [
+  "clang-format==20.1.8",
+  "coverage==7.10.4",
+  "ruff==0.12.8",
+]
 conformance = [
   "blake3==1.0.9",
   "cryptography==50.0.0",

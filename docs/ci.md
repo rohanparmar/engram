@@ -1,0 +1,163 @@
+# CI quality gates
+
+Engram's repository-owned CI contract runs on every pull request and on pushes
+to `main`. Required workflows have no path filters, pull-request type filters,
+scheduled/dispatch triggers, or `pull_request_target` boundary. Each workflow
+has read-only repository permissions, cancels an obsolete run for the same
+branch or pull request, checks out full history without persisting credentials,
+and resolves an immutable ancestor before a history-sensitive check.
+
+`config/required-checks.json` is the checked-in desired contract. It does not
+change or prove GitHub branch-protection settings. A maintainer must configure
+and verify those settings separately after the named checks have run on a
+committed branch.
+
+## Stable required contexts
+
+| Context | Workflow | Purpose |
+|---|---|---|
+| `ci-quality-gate` | `ci.yml` | Formatting, lint, contracts, docs, and all native unit-matrix jobs |
+| `security-supply-chain` | `security.yml` | Secret/license policy and the networked OSV dependency query |
+| `locked-toolchain` | `toolchain-locks.yml` | Existing exact toolchain, root lint/test, and lock gate |
+| `protobuf-contracts` | `proto.yml` | Existing EMP schema, compatibility, and generated-output gate |
+| `database-migrations` | `database.yml` | Existing migration history and database acceptance gate |
+| `four-language-golden-event` | `conformance.yml` | Existing four-runtime signed-event interoperability gate |
+
+The exact set, count, workflow path, job ID, owner, and exposed job name are
+validated independently of the mutable JSON manifest. Matrix job names are
+diagnostic contexts, not substitutes for the two M0-006 sentinels.
+
+## Fast quality matrix
+
+The language matrix contains Rust, Python, TypeScript, and C++ on both
+`ubuntu-24.04` (`x86_64`) and GitHub's native `ubuntu-24.04-arm` runner. The
+language entrypoint checks `uname` before testing, so an emulated or mislabeled
+runner cannot satisfy the architecture assertion.
+
+Each language runs a real generated-binding unit boundary:
+
+- Rust uses `rustc` instrumentation plus the exact toolchain's locked
+  `llvm-tools-preview` component and exports text and LCOV evidence.
+- Python runs `unittest` through `coverage.py` and exports text and XML.
+- TypeScript runs Node's native test runner and experimental coverage report.
+- C++ builds the generated binding with CMake, runs CTest, and exports LLVM or
+  gcov instrumentation evidence for the unit source.
+
+Every successful matrix entry writes only a bounded report directory below
+`.cache/ci/reports/`. `ci_report_manifest.py` recursively rejects every
+unexpected file, directory, or symlink, requires the exact nonempty top-level
+file set, checks language-specific coverage markers, records sizes and SHA-256
+digests, and verifies the manifest again in a separate always-run workflow step
+before upload. Missing, stale, nested, extra, symlinked, oversized, or modified
+evidence fails the job.
+
+The contracts job formats every Git-visible Python, TypeScript/JavaScript, C,
+C++, and workspace Rust source. Generated bindings remain generator-owned.
+Changed JSON/YAML configuration is also formatted. The job installs the frozen
+pnpm graph without lifecycle scripts before Prettier, then runs repository
+lint, DCO, schema/migration source checks, strict docs/link checks, Protobuf
+build checks, workflow contracts, and hostile selftests.
+
+## Security policy
+
+The policy job scans the current Git-visible tree, commit message, and added
+text of every commit after the immutable event base. This catches a secret in a
+commit message or one introduced and later deleted within a pull request while
+allowing a deletion-only remediation of a secret that existed at the base. The
+high-confidence rules cover private keys and prefixed GitHub, npm, GitLab, AWS,
+Google, Slack, Stripe, and OpenAI credentials plus assigned entropy. The scanner
+reports only rule, commit or path, and line; matched values are never emitted.
+
+This is not a universal secret detector. Binary/non-UTF-8 files, encoded or
+obfuscated material, and future token formats outside the explicit rules are a
+recorded M0-011 gap in `config/ci-source-gaps.json`.
+
+Resolved Cargo, Python, pnpm, locked C++ source, and Buf-generator metadata is
+checked against `config/license-policy.json`. SPDX expressions are parsed with
+a strict full-string grammar; missing, malformed, custom, unknown, or denied
+licenses fail closed. This is an executable intake policy, not legal advice.
+
+The dependency job downloads the OSV-Scanner asset named in `versions.lock`,
+verifies its exact byte size and SHA-256 on every invocation, and recursively
+scans repository lockfiles. It is intentionally networked and required by
+`security-supply-chain`.
+
+M0-006 does not claim a complete SBOM, signed provenance, transitive C++
+vulnerability mapping, malware analysis, container threat policy, or release
+attestation. Those remain M0-011 work. `config/ci-source-gaps.json` also records
+that no executable benchmark contract exists; CI does not advertise an echo or
+synthetic benchmark as a smoke test.
+
+## Action and cache boundary
+
+Every third-party action is pinned by a full commit SHA and must match
+`config/actions.lock.json`. Cache keys include operating system, architecture,
+and committed lock hashes. Only `.cache/engram-tools` and
+`.cache/conformance/cpp-deps` are restored: the mise bootstrap binary and C++
+archives are checksum-verified again before use. Installed `.cache/mise`
+executables are deliberately not restored from Actions cache.
+
+Artifacts are limited to `.cache/ci/`, reject missing files, exclude hidden
+files, and expire after seven days. Only a language report whose independent
+manifest-verification step succeeded can reach the upload action. Contract and
+security working reports are intentionally not uploaded because they do not
+have the same exact-file manifest boundary. Workflows have exactly
+`contents: read`; a job-level permission override or extra write permission
+fails the repository contract test.
+
+## DCO and dependency-update bots
+
+There is no bot-name or email bypass. A bot-looking author is forgeable, and a
+Dependabot support-address trailer does not match the commit author/committer,
+so the DCO gate rejects that commit. After reviewing the exact dependency diff,
+a maintainer can certify the submission with their own identity:
+
+```bash
+git switch <dependency-update-branch>
+git show --stat --oneline HEAD
+git commit --amend --no-edit -s
+```
+
+The amended commit retains the dependency bot as author, records the maintainer
+as committer, and adds the maintainer's own sign-off. If the bot branch is not
+writable, cherry-pick the reviewed commit with `-s` onto a maintainer branch and
+replace the pull request. Never exempt a commit solely because its author text
+looks automated.
+
+The repository-side Dependabot sentinel requires exactly Cargo, uv, npm, and
+GitHub Actions update entries rooted at `/`. GitHub's
+[supported-ecosystems reference](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories)
+currently documents pnpm support only through major 10, while Engram pins pnpm
+11.20.0. Therefore the npm entry is desired automation, not a verified pnpm 11
+update receipt. Until support catches up, use `pnpm outdated`, update reviewed
+packages explicitly, regenerate the lock with the pinned pnpm, and run the full
+quality/security gates.
+
+## Local commands and evidence limits
+
+```bash
+just ci-format-check
+just ci-contracts
+just ci-unit
+just ci-security-policy
+just ci-fast-local
+just dependency-scan
+just ci-secrets
+just ci-secrets-history <full-ancestor-sha>
+```
+
+`ci-fast-local` (and its compatibility alias `ci-check`) is only the fast,
+host-native M0-006 subset. It does not replace the four inherited required
+workflows, hosted x86/ARM matrix evidence, or the separately networked OSV
+query. `ci-secrets` scans the current tree; the history form requires an
+explicit immutable ancestor.
+
+The fixture-branch selftest creates four temporary Git branches and proves the
+real format, Protobuf, license-policy, and language-unit entrypoints reject
+their respective hostile changes. That is local wiring evidence, not a hosted
+pull-request receipt.
+
+Before M0-006 can be marked complete, record exact committed-head runs for both
+native Linux architectures, download/verify the uploaded artifacts, verify the
+six required contexts in GitHub protection/ruleset state, and run a hosted
+fixture-branch pull request. Until then, the task graph remains `TODO`.

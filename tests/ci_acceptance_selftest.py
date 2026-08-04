@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Prove the acceptance negatives fail through the real underlying tools."""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+FORMAT_SPEC = importlib.util.spec_from_file_location("ci_format", ROOT / "scripts/ci_format.py")
+assert FORMAT_SPEC is not None and FORMAT_SPEC.loader is not None
+CI_FORMAT = importlib.util.module_from_spec(FORMAT_SPEC)
+FORMAT_SPEC.loader.exec_module(CI_FORMAT)
+
+
+class CiAcceptanceSelfTest(unittest.TestCase):
+    def test_whole_repository_sources_are_formatter_inputs(self) -> None:
+        all_paths = CI_FORMAT.visible_paths()
+        python_paths, prettier_paths, cpp_paths = CI_FORMAT.formatter_inputs(all_paths, set())
+        self.assertIn("scripts/check_docs_links.py", python_paths)
+        self.assertIn("tests/conformance/typescript/src/runner.ts", prettier_paths)
+        self.assertIn("tests/conformance/cpp/runner.cpp", cpp_paths)
+
+    def test_broken_format_is_rejected_by_rustfmt(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            fixture = Path(temporary) / "broken.rs"
+            shutil.copy2(ROOT / "tests/fixtures/ci/broken_format.rs.txt", fixture)
+            completed = subprocess.run(
+                ["rustfmt", "--check", str(fixture)],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("deliberately_broken_format", completed.stdout + completed.stderr)
+
+    def test_broken_proto_is_rejected_by_buf_lint(self) -> None:
+        completed = subprocess.run(
+            ["buf", "lint", "tests/fixtures/proto/lint"],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(completed.returncode, 0)
+        diagnostic = completed.stdout + completed.stderr
+        self.assertIn('Field name "BadField"', diagnostic)
+        self.assertIn("lower_snake_case", diagnostic)
+
+    def test_disallowed_license_reaches_policy_gate(self) -> None:
+        completed = subprocess.run(
+            [
+                "python3",
+                "scripts/check_dependency_licenses.py",
+                "--inventory-file",
+                "tests/fixtures/ci/disallowed-license.json",
+            ],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("denied license token GPL-3.0-only", completed.stderr)
+
+    def test_broken_unit_test_reaches_unittest_runner(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            fixture = Path(temporary) / "test_broken.py"
+            shutil.copy2(ROOT / "tests/fixtures/ci/broken_test.py.txt", fixture)
+            completed = subprocess.run(
+                ["python3", "-m", "unittest", "discover", "-s", temporary],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("FAIL: test_failure_reaches_the_runner", completed.stderr)
+
+    def test_tampered_coverage_report_fails_manifest_verification(self) -> None:
+        boundary = ROOT / ".cache/ci/reports"
+        boundary.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=boundary) as temporary:
+            report = Path(temporary)
+            (report / "platform.txt").write_text(
+                "kernel=fixture\nmachine=fixture\nlanguage=rust\narchitecture_assertion=local\n",
+                encoding="utf-8",
+            )
+            (report / "test.log").write_text("2 passed\n", encoding="utf-8")
+            (report / "coverage.txt").write_text(
+                "golden_event_unit.rs 100%\nTOTAL 100%\n", encoding="utf-8"
+            )
+            (report / "coverage.lcov").write_text(
+                "SF:golden_event_unit.rs\nDA:1,1\nend_of_record\n", encoding="utf-8"
+            )
+            write = subprocess.run(
+                [
+                    "python3",
+                    "scripts/ci_report_manifest.py",
+                    "write",
+                    "--report-dir",
+                    str(report),
+                    "--language",
+                    "rust",
+                    "--architecture",
+                    "local",
+                ],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(write.returncode, 0, write.stderr)
+            with (report / "coverage.txt").open("a", encoding="utf-8") as handle:
+                handle.write("tampered\n")
+            verify = subprocess.run(
+                [
+                    "python3",
+                    "scripts/ci_report_manifest.py",
+                    "verify",
+                    "--report-dir",
+                    str(report),
+                    "--language",
+                    "rust",
+                    "--architecture",
+                    "local",
+                ],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+        self.assertNotEqual(verify.returncode, 0)
+        self.assertIn("sizes, or SHA-256 hashes differ", verify.stderr)
+
+    def test_nested_report_entry_fails_manifest_verification(self) -> None:
+        boundary = ROOT / ".cache/ci/reports"
+        boundary.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=boundary) as temporary:
+            report = Path(temporary)
+            (report / "platform.txt").write_text(
+                "kernel=fixture\nmachine=fixture\nlanguage=rust\narchitecture_assertion=local\n",
+                encoding="utf-8",
+            )
+            (report / "test.log").write_text("2 passed\n", encoding="utf-8")
+            (report / "coverage.txt").write_text(
+                "golden_event_unit.rs 100%\nTOTAL 100%\n", encoding="utf-8"
+            )
+            (report / "coverage.lcov").write_text(
+                "SF:golden_event_unit.rs\nDA:1,1\nend_of_record\n", encoding="utf-8"
+            )
+            nested = report / "unexpected"
+            nested.mkdir()
+            (nested / "oversized-bypass.bin").write_bytes(b"hostile")
+            completed = subprocess.run(
+                [
+                    "python3",
+                    "scripts/ci_report_manifest.py",
+                    "write",
+                    "--report-dir",
+                    str(report),
+                    "--language",
+                    "rust",
+                    "--architecture",
+                    "local",
+                ],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("unexpected=['unexpected']", completed.stderr)
+
+    def test_oversized_manifest_fails_before_upload(self) -> None:
+        boundary = ROOT / ".cache/ci/reports"
+        boundary.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=boundary) as temporary:
+            report = Path(temporary)
+            (report / "platform.txt").write_text(
+                "kernel=fixture\nmachine=fixture\nlanguage=rust\narchitecture_assertion=local\n",
+                encoding="utf-8",
+            )
+            (report / "test.log").write_text("2 passed\n", encoding="utf-8")
+            (report / "coverage.txt").write_text(
+                "golden_event_unit.rs 100%\nTOTAL 100%\n", encoding="utf-8"
+            )
+            (report / "coverage.lcov").write_text(
+                "SF:golden_event_unit.rs\nDA:1,1\nend_of_record\n", encoding="utf-8"
+            )
+            write = subprocess.run(
+                [
+                    "python3",
+                    "scripts/ci_report_manifest.py",
+                    "write",
+                    "--report-dir",
+                    str(report),
+                    "--language",
+                    "rust",
+                    "--architecture",
+                    "local",
+                ],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(write.returncode, 0, write.stderr)
+            (report / "manifest.json").write_bytes(b" " * (64 * 1024 + 1))
+            verify = subprocess.run(
+                [
+                    "python3",
+                    "scripts/ci_report_manifest.py",
+                    "verify",
+                    "--report-dir",
+                    str(report),
+                    "--language",
+                    "rust",
+                    "--architecture",
+                    "local",
+                ],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+        self.assertNotEqual(verify.returncode, 0)
+        self.assertIn("report manifest has invalid size", verify.stderr)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--quiet", action="store_true")
+    arguments = parser.parse_args()
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(CiAcceptanceSelfTest)
+    result = unittest.TextTestRunner(verbosity=1 if arguments.quiet else 2).run(suite)
+    return 0 if result.wasSuccessful() else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

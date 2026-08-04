@@ -30,11 +30,7 @@ def _is_identifier_start(character: str) -> bool:
 
 
 def _is_identifier_part(character: str) -> bool:
-    return (
-        character in {"_", "$"}
-        or character.isalnum()
-        or ord(character) >= 128
-    )
+    return character in {"_", "$"} or character.isalnum() or ord(character) >= 128
 
 
 def _transaction_diagnostic(tokens: list[Token]) -> SourcePolicyError | None:
@@ -50,25 +46,13 @@ def _transaction_diagnostic(tokens: list[Token]) -> SourcePolicyError | None:
         "SAVEPOINT",
     }
     if first in forbidden_single:
-        return SourcePolicyError(
-            tokens[0].line, "migration-owned transaction control is forbidden"
-        )
+        return SourcePolicyError(tokens[0].line, "migration-owned transaction control is forbidden")
     if first == "END" and (len(values) == 1 or values[1] in {"WORK", "TRANSACTION"}):
-        return SourcePolicyError(
-            tokens[0].line, "migration-owned transaction control is forbidden"
-        )
-    if (
-        first in {"START", "PREPARE"}
-        and len(values) >= 2
-        and values[1] == "TRANSACTION"
-    ):
-        return SourcePolicyError(
-            tokens[0].line, "migration-owned transaction control is forbidden"
-        )
+        return SourcePolicyError(tokens[0].line, "migration-owned transaction control is forbidden")
+    if first in {"START", "PREPARE"} and len(values) >= 2 and values[1] == "TRANSACTION":
+        return SourcePolicyError(tokens[0].line, "migration-owned transaction control is forbidden")
     if first == "RELEASE" and len(values) >= 2:
-        return SourcePolicyError(
-            tokens[0].line, "migration-owned transaction control is forbidden"
-        )
+        return SourcePolicyError(tokens[0].line, "migration-owned transaction control is forbidden")
     if first == "SET" and len(values) >= 2:
         transaction_index = 1
         if values[transaction_index] in {"LOCAL", "SESSION"}:
@@ -82,9 +66,7 @@ def _transaction_diagnostic(tokens: list[Token]) -> SourcePolicyError | None:
         and len(values) >= 5
         and values[1:5] == ["SESSION", "CHARACTERISTICS", "AS", "TRANSACTION"]
     ):
-        return SourcePolicyError(
-            tokens[0].line, "migration-owned transaction control is forbidden"
-        )
+        return SourcePolicyError(tokens[0].line, "migration-owned transaction control is forbidden")
     return None
 
 

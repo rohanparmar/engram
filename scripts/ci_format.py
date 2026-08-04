@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Check every Git-visible source plus changed repository data/config files."""
+
+from __future__ import annotations
+
+import argparse
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+
+ROOT = Path(__file__).resolve().parents[1]
+EXCLUDED_PREFIXES = ("gen/", ".cache/", ".venv/", "node_modules/")
+
+
+def git_lines(*arguments: str, check: bool = True) -> list[str]:
+    completed = subprocess.run(
+        ["git", *arguments],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if check and completed.returncode != 0:
+        diagnostic = completed.stderr.strip() or completed.stdout.strip()
+        raise RuntimeError(f"git {' '.join(arguments)} failed: {diagnostic}")
+    return [line for line in completed.stdout.splitlines() if line]
+
+
+def comparison_base() -> str:
+    requested = os.environ.get("ENGRAM_CI_BASE_REF", "")
+    if requested:
+        return requested
+    for reference in ("origin/main", "main", "HEAD"):
+        if (
+            subprocess.run(
+                ["git", "rev-parse", "--verify", "--quiet", f"{reference}^{{commit}}"],
+                cwd=ROOT,
+                check=False,
+                stdout=subprocess.DEVNULL,
+            ).returncode
+            == 0
+        ):
+            return git_lines("merge-base", "HEAD", reference)[0]
+    raise RuntimeError("format gate requires a Git comparison commit")
+
+
+def candidate_paths() -> set[str]:
+    base = comparison_base()
+    paths = set(git_lines("diff", "--name-only", "--diff-filter=ACMR", f"{base}..HEAD"))
+    paths.update(git_lines("diff", "--name-only", "--diff-filter=ACMR"))
+    paths.update(git_lines("diff", "--cached", "--name-only", "--diff-filter=ACMR"))
+    paths.update(git_lines("ls-files", "--others", "--exclude-standard"))
+    return {
+        path for path in paths if (ROOT / path).is_file() and not path.startswith(EXCLUDED_PREFIXES)
+    }
+
+
+def visible_paths() -> set[str]:
+    paths = set(git_lines("ls-files", "--cached", "--others", "--exclude-standard"))
+    return {
+        path for path in paths if (ROOT / path).is_file() and not path.startswith(EXCLUDED_PREFIXES)
+    }
+
+
+def formatter_inputs(
+    all_paths: set[str], changed_paths: set[str]
+) -> tuple[list[str], list[str], list[str]]:
+    python_paths = sorted(path for path in all_paths if path.endswith(".py"))
+    prettier_paths = sorted(
+        path
+        for path in all_paths
+        if Path(path).suffix.lower() in {".js", ".jsx", ".ts", ".tsx"}
+        or (path in changed_paths and Path(path).suffix.lower() in {".json", ".yaml", ".yml"})
+    )
+    prettier_paths = [
+        path
+        for path in prettier_paths
+        if path not in {"pnpm-lock.yaml", "tests/conformance/cpp/dependencies.lock.json"}
+    ]
+    cpp_paths = sorted(
+        path
+        for path in all_paths
+        if Path(path).suffix.lower() in {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx"}
+    )
+    return python_paths, prettier_paths, cpp_paths
+
+
+def run(command: list[str]) -> None:
+    subprocess.run(command, cwd=ROOT, check=True)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--write", action="store_true")
+    arguments = parser.parse_args()
+    try:
+        changed_paths = candidate_paths()
+        all_paths = visible_paths()
+        python_paths, prettier_paths, cpp_paths = formatter_inputs(all_paths, changed_paths)
+        rust_command = ["cargo", "fmt", "--all"]
+        if not arguments.write:
+            rust_command.append("--check")
+        run(rust_command)
+
+        if python_paths:
+            ruff_command = ["uv", "run", "--frozen", "--group", "ci", "ruff", "format"]
+            if not arguments.write:
+                ruff_command.append("--check")
+            run([*ruff_command, *python_paths])
+
+        if prettier_paths:
+            run(["pnpm", "install", "--frozen-lockfile", "--ignore-scripts"])
+            prettier_mode = "--write" if arguments.write else "--check"
+            run(["pnpm", "exec", "prettier", prettier_mode, *prettier_paths])
+
+        if cpp_paths:
+            clang_mode = ["-i"] if arguments.write else ["--dry-run", "--Werror"]
+            run(["uv", "run", "--frozen", "--group", "ci", "clang-format", *clang_mode, *cpp_paths])
+
+        run(["git", "diff", "--check"])
+        run(["git", "diff", "--cached", "--check"])
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+        print(f"CI format gate failed: {error}", file=sys.stderr)
+        return 1
+    mode = "write" if arguments.write else "check"
+    print(f"CI candidate format {mode} passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -62,6 +62,7 @@ nav:
       - Protocol contracts: reference/protocol.md
       - API contracts: reference/api.md
   - Engineering:
+      - CI quality gates: ci.md
       - Repository layout: repository-layout.md
       - Supported platforms: supported-platforms.md
       - Engineering ledger: engineering-ledger.md

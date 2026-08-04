@@ -170,6 +170,34 @@ postgis_revision = "e174f9c3c7576f6a4eba6f98f5f7cf0f13cfeb3a"
 pgvector_tag = "v0.8.6"
 pgvector_revision = "8ee86c96f0fd72390f890aa8a336fda6d3ab4c6c"
 
+[security.osv_scanner]
+version = "2.3.8"
+source = "https://github.com/google/osv-scanner/releases/tag/v2.3.8"
+license = "Apache-2.0"
+
+[security.osv_scanner.assets.darwin_amd64]
+name = "osv-scanner_darwin_amd64"
+sha256 = "b8a80a9f14ca4c0cd0fc2d351b28f740da9e6a5b18385ac9f9d083360b5b504e"
+bytes = 56621648
+
+[security.osv_scanner.assets.darwin_arm64]
+name = "osv-scanner_darwin_arm64"
+sha256 = "a8cd6507b06239f463a7642430cfd2d154882f150f6e30cdc0653e28dfc34216"
+bytes = 53233074
+
+[security.osv_scanner.assets.linux_amd64]
+name = "osv-scanner_linux_amd64"
+sha256 = "bc98e15319ed0d515e3f9235287ba53cdc5535d576d24fd573978ecfe9ab92dc"
+bytes = 58335394
+
+[security.osv_scanner.assets.linux_arm64]
+name = "osv-scanner_linux_arm64"
+sha256 = "8158b18edd2d03b1a30d905ca91b032bc62262167be8f206c27114f08823e27c"
+bytes = 54460578
+
+[ci.coverage]
+rust_component = "llvm-tools-preview"
+
 [sources]
 mise = "https://github.com/jdx/mise/releases/tag/v2026.8.1"
 rust = "https://blog.rust-lang.org/2026/07/16/Rust-1.97.1/"
@@ -189,3 +217,4 @@ postgres = "https://github.com/docker-library/postgres/tree/d71f5241e97ebf5c6e6e
 postgresql = "https://git.postgresql.org/gitweb/?p=postgresql.git;a=tag;h=refs/tags/REL_18_4"
 postgis = "https://github.com/postgis/postgis/releases/tag/3.6.4"
 pgvector = "https://github.com/pgvector/pgvector/releases/tag/v0.8.6"
+osv_scanner = "https://github.com/google/osv-scanner/releases/tag/v2.3.8"

@@ -5,6 +5,12 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/.." && pwd)"
 cd "$repo_root"
 
+lock_paths=(Cargo.lock uv.lock pnpm-lock.yaml mise.lock versions.lock)
+before_hashes=()
+for path in "${lock_paths[@]}"; do
+  before_hashes+=("$(git hash-object --no-filters -- "$path")")
+done
+
 "$script_dir/mise.sh" exec -- cargo generate-lockfile --locked
 "$script_dir/mise.sh" exec -- uv lock --check
 "$script_dir/mise.sh" exec -- pnpm install --frozen-lockfile --lockfile-only --ignore-scripts
@@ -17,7 +23,17 @@ fi
 "$script_dir/mise.sh" lock \
   --platform linux-x64,linux-arm64,macos-x64,macos-arm64 --yes
 
-git diff --exit-code -- \
-  Cargo.lock uv.lock pnpm-lock.yaml mise.lock versions.lock
+failure=0
+for index in "${!lock_paths[@]}"; do
+  path="${lock_paths[$index]}"
+  after_hash="$(git hash-object --no-filters -- "$path")"
+  if [[ "$after_hash" != "${before_hashes[$index]}" ]]; then
+    printf 'lockfile regeneration changed candidate bytes: %s\n' "$path" >&2
+    failure=1
+  fi
+done
+if [[ "$failure" != "0" ]]; then
+  exit 1
+fi
 
 printf 'Lockfile drift check passed.\n'

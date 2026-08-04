@@ -2,6 +2,8 @@ if(NOT DEFINED ENGRAM_CPP_DEPENDENCY_ROOT)
   message(FATAL_ERROR "ENGRAM_CPP_DEPENDENCY_ROOT must name the verified source cache")
 endif()
 
+option(ENGRAM_ENABLE_UNIT_COVERAGE "Instrument the C++ golden-event unit target" OFF)
+
 get_filename_component(ENGRAM_CPP_DEPENDENCY_ROOT
   "${ENGRAM_CPP_DEPENDENCY_ROOT}" REALPATH BASE_DIR "${CMAKE_SOURCE_DIR}")
 
@@ -85,3 +87,35 @@ add_test(NAME engram_golden_conformance
   COMMAND engram_golden_conformance
     --fixture-dir "${CMAKE_SOURCE_DIR}/tests/fixtures"
     --output-dir "${CMAKE_CURRENT_BINARY_DIR}/ctest-output")
+
+add_executable(engram_golden_event_unit golden_event_unit.cpp)
+target_include_directories(engram_golden_event_unit SYSTEM PRIVATE
+  "${CMAKE_SOURCE_DIR}/gen/cpp"
+  "${ENGRAM_CPP_DEPENDENCY_ROOT}/abseil-cpp"
+  "${ENGRAM_CPP_DEPENDENCY_ROOT}/protobuf/src"
+  "${ENGRAM_CPP_DEPENDENCY_ROOT}/protobuf/third_party/utf8_range")
+target_link_libraries(engram_golden_event_unit PRIVATE engram_conformance_proto)
+target_compile_definitions(engram_golden_event_unit PRIVATE
+  ENGRAM_GOLDEN_FIXTURE_PATH="${CMAKE_SOURCE_DIR}/tests/fixtures/golden_event.pb")
+if(MSVC)
+  target_compile_options(engram_golden_event_unit PRIVATE /W4 /WX)
+else()
+  target_compile_options(engram_golden_event_unit PRIVATE
+    -Wall -Wextra -Wpedantic -Werror
+    $<$<CXX_COMPILER_ID:AppleClang,Clang>:-Wno-nullability-extension>)
+endif()
+if(ENGRAM_ENABLE_UNIT_COVERAGE)
+  if(CMAKE_CXX_COMPILER_ID MATCHES "AppleClang|Clang")
+    target_compile_options(engram_golden_event_unit PRIVATE
+      -O0 -g -fprofile-instr-generate -fcoverage-mapping)
+    target_link_options(engram_golden_event_unit PRIVATE -fprofile-instr-generate)
+  elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    target_compile_options(engram_golden_event_unit PRIVATE -O0 -g --coverage)
+    target_link_options(engram_golden_event_unit PRIVATE --coverage)
+  else()
+    message(FATAL_ERROR
+      "ENGRAM_ENABLE_UNIT_COVERAGE requires Clang, AppleClang, or GNU C++")
+  endif()
+endif()
+
+add_test(NAME engram_golden_event_unit COMMAND engram_golden_event_unit)

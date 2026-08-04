@@ -80,16 +80,16 @@ def scan_dockerfiles(root: Path = ROOT) -> list[str]:
             image = parts[image_index]
             if image not in aliases and image != "scratch":
                 if "@" not in image or not DIGEST.fullmatch(image.rsplit("@", 1)[1]):
-                    failures.append(f"{dockerfile.relative_to(root)}:{number}: mutable FROM {image}")
+                    failures.append(
+                        f"{dockerfile.relative_to(root)}:{number}: mutable FROM {image}"
+                    )
             upper = [part.upper() for part in parts]
             if "AS" in upper:
                 aliases.add(parts[upper.index("AS") + 1])
     return failures
 
 
-def verify_database_dockerfile(
-    versions: dict[str, object], root: Path = ROOT
-) -> list[str]:
+def verify_database_dockerfile(versions: dict[str, object], root: Path = ROOT) -> list[str]:
     dockerfile = root / "db/container/Dockerfile"
     source = dockerfile.read_text()
     failures: list[str] = []
@@ -100,9 +100,7 @@ def verify_database_dockerfile(
         failures.append("database Dockerfile base differs from versions.lock")
 
     packages = versions["database"]["packages"]
-    expected_packages = [
-        str(packages[key]) for key in ("postgis", "postgis_scripts", "pgvector")
-    ]
+    expected_packages = [str(packages[key]) for key in ("postgis", "postgis_scripts", "pgvector")]
     run_values = [value for keyword, value in instructions if keyword == "RUN"]
     executable = " ; ".join(run_values)
     if "#" in executable:
@@ -123,9 +121,7 @@ def verify_database_dockerfile(
             inventory_patterns[0], "apt-cache package inventory", failures
         )
         if inventory_packages != expected_packages:
-            failures.append(
-                "database Dockerfile apt-cache inventory differs from locked packages"
-            )
+            failures.append("database Dockerfile apt-cache inventory differs from locked packages")
 
     install_patterns = re.findall(
         r"\bapt-get\s+install\s+--yes\s+--no-install-recommends\s+"
@@ -133,8 +129,7 @@ def verify_database_dockerfile(
         executable,
         flags=re.DOTALL,
     )
-    if len(re.findall(r"\bapt-get\s+install\b", executable)) != 1 \
-            or len(install_patterns) != 1:
+    if len(re.findall(r"\bapt-get\s+install\b", executable)) != 1 or len(install_patterns) != 1:
         failures.append(
             "database Dockerfile must have one executable exact-package apt-get install"
         )
@@ -143,9 +138,7 @@ def verify_database_dockerfile(
             install_patterns[0], "apt-get install package list", failures
         )
         if installed_packages != expected_packages:
-            failures.append(
-                "database Dockerfile apt-get install differs from locked packages"
-            )
+            failures.append("database Dockerfile apt-get install differs from locked packages")
 
     target_names = [package.partition("=")[0] for package in expected_packages]
     for package_name in target_names:
@@ -154,9 +147,7 @@ def verify_database_dockerfile(
             rf"(?![A-Za-z0-9_.+-]|=)"
         )
         if unpinned.search(executable):
-            failures.append(
-                f"database Dockerfile uses unpinned executable package {package_name}"
-            )
+            failures.append(f"database Dockerfile uses unpinned executable package {package_name}")
     if re.search(r"^\s*ARG\s+", source, re.MULTILINE | re.IGNORECASE):
         failures.append("database build locks must not be caller-overridable arguments")
     if re.search(r"\bapt(?:-get)?\s+(?:dist-)?upgrade\b", source, re.IGNORECASE):
@@ -181,9 +172,7 @@ def verify_remote(name: str, container: dict[str, object]) -> list[str]:
     failures: list[str] = []
     actual_index = hashlib.sha256(completed.stdout).hexdigest()
     if actual_index != container["index_digest"]:
-        failures.append(
-            f"{name} index: expected {container['index_digest']}, got {actual_index}"
-        )
+        failures.append(f"{name} index: expected {container['index_digest']}, got {actual_index}")
     try:
         manifest = json.loads(completed.stdout)
     except json.JSONDecodeError as error:
@@ -200,7 +189,9 @@ def verify_remote(name: str, container: dict[str, object]) -> list[str]:
     expected = container["platform_digests"]
     for key in ("linux_amd64", "linux_arm64"):
         if discovered.get(key) != expected[key]:
-            failures.append(f"{name} {key}: expected {expected[key]}, got {discovered.get(key, 'missing')}")
+            failures.append(
+                f"{name} {key}: expected {expected[key]}, got {discovered.get(key, 'missing')}"
+            )
     return failures
 
 

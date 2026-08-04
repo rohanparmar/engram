@@ -748,3 +748,55 @@ corresponding entry.
   frozen vector and all negative expectations through the compatibility/RFC
   process; never weaken the TCP steady-state readiness boundary back to a
   socket-only or sleep-based guess.
+
+## 2026-08-05 — M0-006 repository-owned CI quality-gate candidate
+
+- **Scope and status:** Added an uncommitted repository candidate for M0-006 on
+  accepted base `216dbeca7cf83b10de0ce2902275a449573c493b`. The task graph
+  remains `TODO`: there is no candidate commit, GitHub run, uploaded-artifact
+  receipt, hostile hosted pull request, or branch-protection/ruleset readback.
+- **Decision D-0030:** Preserve the four accepted required contexts and add two
+  stable sentinels, `ci-quality-gate` and `security-supply-chain`. Repository
+  validation binds the exact six context/workflow/job/owner mappings, exact
+  pull-request plus main-push triggers, read-only permissions, full immutable
+  checkout, action SHAs, job commands, sentinel dependencies/results, and
+  architecture matrix. The checked-in contract is desired state, never evidence
+  that GitHub settings already require it.
+- **Decision D-0031:** Run generated-binding unit boundaries for Rust, Python,
+  TypeScript, and C++ on native Linux x86_64 and ARM64 runners. Each entry emits
+  genuine instrumented coverage and a bounded SHA-256 manifest; validation
+  recursively rejects missing, nested, extra, symlinked, oversized, or modified
+  report entries before upload. Local Darwin ARM64 results prove entrypoint
+  behavior but do not substitute for either hosted Linux architecture receipt.
+- **Decision D-0032:** Scan the current Git-visible text tree plus every
+  contribution commit message and added hunk after an immutable ancestor.
+  High-confidence findings are redacted and fail closed; intermediate secrets
+  remain visible even if later deleted, while deletion-only remediation of a
+  base-side secret is allowed. Resolved lock inventories must satisfy strict
+  SPDX policy, and the required dependency job uses an exact size/SHA-pinned
+  OSV-Scanner binary.
+- **Decision D-0033:** Configure exact Cargo, uv, npm, and GitHub Actions
+  Dependabot update entries at repository root without weakening DCO. GitHub's
+  documented pnpm support currently stops at major 10 while Engram pins pnpm
+  11.20.0, so targeted maintainer updates remain the honest path until a live
+  supported receipt exists.
+- **Source gaps and rejected alternatives:** No echo-only benchmark was added;
+  the benchmark directory lacks an executable, corpus, threshold, and result
+  contract. Binary/non-UTF-8, encoded, obfuscated, and unknown future secret
+  formats are not advertised as covered. Complete SBOM, signed provenance,
+  malware/container policy, and transitive C++ vulnerability depth remain
+  M0-011. Floating actions/tools, broad caches, bot-identity DCO bypasses,
+  self-selected comparison bases, emulated architecture claims, and synthetic
+  coverage were rejected because they cannot produce auditable gate evidence.
+- **Local evidence and remaining gate:** Hostile local controls reject broken
+  formatting, Protobuf, license, and unit-test branches plus workflow-command,
+  sentinel, matrix, cache, action, trigger, permission, secret-history, SPDX,
+  and report-boundary attacks. Exact final command receipts belong in the
+  M0-006 task report. Completion still requires a signed candidate head, all six
+  exact hosted contexts including both Linux architectures and the networked
+  OSV query, downloaded artifact verification, hosted hostile-branch evidence,
+  and live required-check configuration readback.
+- **Rollback:** Revert the eventual candidate commit and remove only ignored
+  reproducible caches/build output. This candidate changes no GitHub setting,
+  deployment, database, credential, user data, released artifact, or physical
+  state.

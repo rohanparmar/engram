@@ -26,6 +26,7 @@ FILES = (
     "versions.lock",
     ".devcontainer/Dockerfile",
     "scripts/bootstrap.sh",
+    "scripts/ci_language_tests.sh",
     "scripts/mise.sh",
 )
 

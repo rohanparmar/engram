@@ -1,0 +1,10 @@
+import unittest
+
+
+class DeliberatelyBrokenTest(unittest.TestCase):
+    def test_failure_reaches_the_runner(self) -> None:
+        self.assertEqual("expected", "broken")
+
+
+if __name__ == "__main__":
+    unittest.main()

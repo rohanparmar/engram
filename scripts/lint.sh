@@ -16,6 +16,8 @@ python3 tests/toolchain_conformance.py
 ./tests/dco_signoff.sh
 ./tests/license_scanner_smoke.sh
 ./tests/repository_metadata.sh
+python3 scripts/check_ci_workflows.py
+python3 scripts/check_secrets.py
 ./scripts/docs.sh links
 ./scripts/proto.sh lint
 ./scripts/db.sh verify-source

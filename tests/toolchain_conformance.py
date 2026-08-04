@@ -133,6 +133,32 @@ def main() -> int:
         if corepack_step not in bootstrap_script:
             failures.append(f"bootstrap omits exact pnpm setup: {corepack_step}")
 
+    ci_language_script = (ROOT / "scripts/ci_language_tests.sh").read_text()
+    if versions.get("ci", {}).get("coverage", {}).get("rust_component") != ("llvm-tools-preview"):
+        failures.append("Rust coverage component is not pinned to llvm-tools-preview")
+    if "rust_component" not in ci_language_script or "rustup component add" not in (
+        ci_language_script
+    ):
+        failures.append("Rust coverage gate does not install its locked llvm-tools component")
+
+    osv = versions.get("security", {}).get("osv_scanner", {})
+    osv_assets = osv.get("assets", {})
+    expected_osv_assets = {
+        "darwin_amd64",
+        "darwin_arm64",
+        "linux_amd64",
+        "linux_arm64",
+    }
+    if osv.get("version") != "2.3.8" or set(osv_assets) != expected_osv_assets:
+        failures.append("OSV scanner version or four-platform asset set is incomplete")
+    for platform, asset in osv_assets.items():
+        if not re.fullmatch(r"[0-9a-f]{64}", str(asset.get("sha256", ""))):
+            failures.append(f"OSV scanner SHA-256 is invalid for {platform}")
+        if not isinstance(asset.get("bytes"), int) or asset["bytes"] <= 1_000_000:
+            failures.append(f"OSV scanner byte size is invalid for {platform}")
+        if not str(asset.get("name", "")).startswith("osv-scanner_"):
+            failures.append(f"OSV scanner asset name is invalid for {platform}")
+
     buf_config = (ROOT / "buf.yaml").read_text()
     buf_generation = (ROOT / "buf.gen.yaml").read_text()
     if "version: v2" not in buf_config or "path: proto" not in buf_config:
@@ -174,7 +200,11 @@ def main() -> int:
                 except ValueError:
                     failures.append(f"installed {name} resolved outside ENGRAM_MISE_ROOT")
 
-        for command in (["cargo", "--version"], ["rustfmt", "--version"], ["cargo", "clippy", "--version"]):
+        for command in (
+            ["cargo", "--version"],
+            ["rustfmt", "--version"],
+            ["cargo", "clippy", "--version"],
+        ):
             completed = subprocess.run(command, check=False, capture_output=True, text=True)
             if completed.returncode != 0:
                 failures.append(f"required Rust component failed: {' '.join(command)}")

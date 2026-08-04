@@ -113,3 +113,61 @@ conformance:
 # Re-run conformance using only the already verified C++ source cache.
 conformance-offline:
     ENGRAM_CONFORMANCE_OFFLINE=1 ./scripts/mise.sh exec -- ./scripts/conformance.sh check
+
+# Check formatters on product trees and every Git-visible candidate source.
+ci-format-check:
+    ./scripts/mise.sh exec -- python3 scripts/ci_format.py
+
+# Run lint, schema, docs, workflow-contract, and negative fixture checks.
+ci-contracts:
+    ./scripts/mise.sh exec -- ./scripts/ci_contracts.sh
+
+# Run the genuine Rust generated-binding unit tests.
+ci-unit-rust:
+    ./scripts/mise.sh exec -- ./scripts/ci_language_tests.sh rust local
+
+# Run the genuine Python generated-binding unit tests with coverage.
+ci-unit-python:
+    ./scripts/mise.sh exec -- ./scripts/ci_language_tests.sh python local
+
+# Run the genuine TypeScript generated-binding unit tests with coverage.
+ci-unit-typescript:
+    ./scripts/mise.sh exec -- ./scripts/ci_language_tests.sh typescript local
+
+# Run the genuine C++ generated-binding unit test through CTest.
+ci-unit-cpp:
+    ./scripts/mise.sh exec -- ./scripts/ci_language_tests.sh cpp local
+
+# Run all four per-language unit gates locally.
+ci-unit: ci-unit-rust ci-unit-python ci-unit-typescript ci-unit-cpp
+
+# Prove hostile workflow/base/security and acceptance fixtures fail closed.
+ci-selftest:
+    ./scripts/mise.sh exec -- ./scripts/ci_selftest.sh
+
+# Scan the current Git-visible tree for high-confidence secrets.
+ci-secrets:
+    ./scripts/mise.sh exec -- python3 scripts/check_secrets.py
+
+# Scan the current tree plus an explicit immutable ancestor contribution range.
+ci-secrets-history base:
+    ./scripts/mise.sh exec -- python3 scripts/check_secrets.py --base-ref "{{ base }}"
+
+# Inventory resolved Rust/Python/Node/C++/Buf licenses against policy.
+ci-licenses:
+    ./scripts/mise.sh exec -- ./scripts/ci_security.sh licenses
+
+# Run the checksum-pinned OSV dependency vulnerability scanner (networked).
+dependency-scan:
+    ./scripts/mise.sh exec -- ./scripts/ci_security.sh dependencies
+
+# Run locally reproducible secret and dependency-license policy.
+ci-security-policy:
+    ./scripts/mise.sh exec -- ./scripts/ci_security.sh policy
+
+# Run only the fast, host-native M0-006 subset; this omits inherited required
+# workflows, hosted multiarch proof, and the separately networked OSV query.
+ci-fast-local: ci-format-check ci-contracts ci-unit ci-security-policy
+
+# Compatibility alias for the explicitly limited fast local subset above.
+ci-check: ci-fast-local
