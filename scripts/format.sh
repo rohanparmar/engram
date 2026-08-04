@@ -21,5 +21,5 @@ if find adapters -type f \( -name '*.cc' -o -name '*.cpp' -o -name '*.h' -o -nam
     | xargs -0 clang-format -i
 fi
 
-git diff --check
+git diff HEAD --check
 printf 'Formatting checks completed.\n'
