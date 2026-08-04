@@ -206,11 +206,24 @@ assert_service_volume() {
   expected_name="$2"
   destination="$3"
   container="$(compose ps --all --quiet "$service" | tr -d '\r')"
+  [[ "$container" =~ ^[0-9a-f]{64}$ ]] \
+    || fail "$service did not resolve to one full container ID: $container"
   actual="$(
-    docker inspect --format \
-      '{{range .Mounts}}{{if eq .Type "volume"}}{{println .Name "|" .Destination}}{{end}}{{end}}' \
-      "$container" | tr -d '\r' | sed 's/ | /|/' | LC_ALL=C sort
-  )"
+    docker inspect "$container" | python3 -c '
+import json
+import sys
+
+document = json.load(sys.stdin)
+if len(document) != 1:
+    raise SystemExit("expected exactly one inspected container")
+mounts = sorted(
+    "{}|{}".format(item.get("Name", ""), item.get("Destination", ""))
+    for item in document[0].get("Mounts", [])
+    if item.get("Type") == "volume"
+)
+print("\n".join(mounts))
+'
+  )" || fail "$service mount inspection did not produce valid Docker JSON"
   [[ "$actual" == "$expected_name|$destination" ]] \
     || fail "$service volume mounts differ from $expected_name|$destination: $actual"
   labels="$(

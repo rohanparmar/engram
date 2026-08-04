@@ -113,6 +113,13 @@ def validate_lifecycle_source(source: str) -> list[str]:
         failures.append("lifecycle must validate the local endpoint through the guarded wrapper")
     if "--env-file /dev/null" not in source:
         failures.append("lifecycle raw Compose calls must use an explicit empty env file")
+    if not re.search(
+        r'docker inspect "\$container" \| python3 -c .*?'
+        r"document = json[.]load\(sys[.]stdin\)",
+        source,
+        flags=re.DOTALL,
+    ):
+        failures.append("lifecycle mount assertions must parse the Docker JSON model")
     if "compose down --volumes" in source or re.search(
         r'docker\s+volume\s+rm\s+"\$(?:collision_volume|outside_volume)"',
         source,
@@ -175,6 +182,11 @@ def run_lifecycle_source_selftests(source: str) -> None:
             "implicit Compose env file",
             source.replace("--env-file /dev/null", "", 1),
             "explicit empty env file",
+        ),
+        (
+            "text-only Docker mount inspection",
+            source.replace("document = json.load(sys.stdin)", "document = []", 1),
+            "Docker JSON model",
         ),
         (
             "unguarded cleanup fallback",

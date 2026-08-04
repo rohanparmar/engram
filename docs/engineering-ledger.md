@@ -790,9 +790,9 @@ corresponding entry.
 - **Static evidence:** Bash syntax and ShellCheck pass over root and Compose
   shell sources, and the full toolchain-managed `scripts/lint.sh` gate passes.
   `tests/compose_contracts.py` passes with 15 adversarial rendered-model
-  mutations plus five lifecycle-source safety mutations covering nonce,
-  endpoint guard, implicit env files, unguarded fallback, and name-only deletion
-  regressions.
+  mutations plus six lifecycle-source safety mutations covering nonce, endpoint
+  guard, implicit env files, structural Docker inspection, unguarded fallback,
+  and name-only deletion regressions.
   `tests/dev_reset_scope.sh` passes ownership, attachment, endpoint, port, and
   project-name negatives. Repository structure, scoped whitespace, static
   container locks, and fresh remote index/amd64/arm64 digest resolution pass.
@@ -896,9 +896,32 @@ corresponding entry.
   `./scripts/mise.sh exec -- ./scripts/test.sh` then passed toolchain and lock
   negatives, documentation build, the full Protobuf contract gate, clean
   PostgreSQL migration/invariant integration, 15 rendered Compose mutations,
-  five lifecycle-source safety mutations, reset ownership/attachment/endpoint/
+  six lifecycle-source safety mutations, reset ownership/attachment/endpoint/
   port negatives, and Python/Rust/TypeScript/C++ golden-event conformance.
 - **Decision guidance:** Treat this as code-level regression evidence only.
   Do not infer that Docker Compose clean start, retained-volume restart,
   destructive reset, Temporal namespace persistence, or Linux architecture
   execution works until their dedicated lifecycle and CI receipts are green.
+
+## 2026-08-05 — M0-008 committed lifecycle diagnostic correction
+
+- **Status:** Signed candidate `5dc017bb26cfbe2126fd079b60f0c7457e6a4a6f`
+  built and reached a healthy 13-service stack, including canonical database
+  health, but did not complete the lifecycle. M0-008 remains `TODO`.
+- **Diagnostic evidence:** The run failed while comparing the database volume
+  mount. Docker's conditional Go template emitted a leading blank line before
+  the correct `volume|destination` value. The earlier PTY diagnostic failed the
+  same mount-text boundary because of a carriage return; the synchronized
+  candidate entry's reference to Git `HEAD` equality was imprecise and is
+  superseded by this correction. Neither run is acceptance evidence.
+- **Cleanup receipt:** The EXIT path used only the guarded project reset. A
+  post-run inventory found no `engram-dev-m0008-*` containers, volumes, or
+  networks; no unguarded fallback ran.
+- **Decision D-0035:** Parse the full `docker inspect` JSON with Python and
+  compare the sorted volume-mount model. Do not normalize ad hoc terminal or Go
+  template whitespace for structural Docker assertions. Require one full
+  container ID before inspection and fail closed on malformed JSON or extra
+  mounts.
+- **Pending:** Commit the JSON inspection repair and rerun the complete
+  clean-start/restart/reset lifecycle. A healthy startup alone does not prove
+  persistence, failure detection, reset scope, or clean recreation.
