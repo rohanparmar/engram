@@ -1,0 +1,897 @@
+spec_version: '1.0'
+project: Engram
+requirement_count: 57
+rules:
+- A requirement is not complete until all acceptance criteria have evidence.
+- Implementation task completion does not automatically complete a requirement.
+- A public requirement change requires documentation, test, and compatibility review.
+- P0 requirements gate the relevant milestone and stable release.
+requirements:
+- id: FR-EVT-001
+  title: Append immutable events
+  priority: P0
+  category: Events
+  release_target: v1.0
+  requirement: The system shall append client-identified events to edge and site ledgers without allowing in-place
+    mutation.
+  acceptance_criteria:
+  - Accepted events remain readable after crash/restart.
+  - UPDATE and DELETE paths are rejected.
+  - Duplicate event ID or boot sequence is reported as duplicate.
+  implementation_tasks:
+  - M1-001
+  - M1-003
+  - M1-004
+  - M1-006
+  - M1-010
+  verification:
+  - ledger crash tests
+  - SQL immutability tests
+  - idempotency tests
+  status: SPECIFIED
+- id: FR-EVT-002
+  title: Link events to evidence and causal parents
+  priority: P0
+  category: Events
+  release_target: v1.0
+  requirement: The system shall link every relevant event to raw evidence references and causal parent events.
+  acceptance_criteria:
+  - Event detail resolves exact evidence segment.
+  - Causal edges are queryable and cycle-checked.
+  implementation_tasks:
+  - M1-005
+  - M1-009
+  - M2-003
+  verification:
+  - MCAP evidence fixture
+  - causal cycle tests
+  status: SPECIFIED
+- id: FR-EVT-003
+  title: Deterministic event replay
+  priority: P0
+  category: Events
+  release_target: v1.0
+  requirement: The system shall replay an identical event set deterministically despite arrival-order differences.
+  acceptance_criteria:
+  - Random permutations yield identical replay hash.
+  - Ambiguous order is surfaced explicitly.
+  implementation_tasks:
+  - M1-008
+  - M1-010
+  verification:
+  - permutation property tests
+  - clock-skew tests
+  status: SPECIFIED
+- id: FR-CLM-001
+  title: Separate claims from beliefs
+  priority: P0
+  category: Claims
+  release_target: v1.0
+  requirement: The system shall store candidate claims separately from materialized beliefs.
+  acceptance_criteria:
+  - A VLM proposal creates PROPOSED claim only.
+  - Belief appears only after adjudication.
+  implementation_tasks:
+  - M2-002
+  - M4-007
+  - M5-010
+  verification:
+  - proposal isolation test
+  - adjudication test
+  status: SPECIFIED
+- id: FR-CLM-002
+  title: Bitemporal claims
+  priority: P0
+  category: Claims
+  release_target: v1.0
+  requirement: Each durable claim shall carry world-valid time and system record time.
+  acceptance_criteria:
+  - Late-arriving change can revise world history while preserving what was known earlier.
+  implementation_tasks:
+  - M2-002
+  - M2-004
+  verification:
+  - bitemporal scenario tests
+  status: SPECIFIED
+- id: FR-CLM-003
+  title: Preserve superseded and contradicted claims
+  priority: P0
+  category: Claims
+  release_target: v1.0
+  requirement: Supersession, contradiction, and correction shall create lineage rather than delete history.
+  acceptance_criteria:
+  - Original claim remains queryable after correction.
+  - Current belief changes through new history.
+  implementation_tasks:
+  - M2-003
+  - M2-008
+  verification:
+  - correction flow tests
+  - lineage traversal
+  status: SPECIFIED
+- id: FR-ID-001
+  title: Persistent entity identities
+  priority: P0
+  category: Identity
+  release_target: v1.0
+  requirement: The system shall maintain persistent identifiers for people, robots, objects, places, containers,
+    tasks, skills, and procedures.
+  acceptance_criteria:
+  - Same resolved entity retains ID across observations and robots.
+  implementation_tasks:
+  - M2-001
+  - M5-004
+  verification:
+  - identity continuity benchmark
+  status: SPECIFIED
+- id: FR-ID-002
+  title: Unresolved identity hypotheses
+  priority: P0
+  category: Identity
+  release_target: v1.0
+  requirement: The system shall permit a probability distribution over known entities and NEW_ENTITY without forcing
+    resolution.
+  acceptance_criteria:
+  - Ambiguous fixture remains UNRESOLVED.
+  - Downstream compilation preserves ambiguity.
+  implementation_tasks:
+  - M2-010
+  - M5-004
+  verification:
+  - twin-object test
+  - unresolved compilation test
+  status: SPECIFIED
+- id: FR-ID-003
+  title: Reversible merges and splits
+  priority: P1
+  category: Identity
+  release_target: v1.0
+  requirement: Entity merges and splits shall be reversible through compensating history.
+  acceptance_criteria:
+  - Incorrect merge can be reversed without deleting prior events.
+  implementation_tasks:
+  - M2-001
+  - M2-010
+  verification:
+  - merge reversal test
+  status: SPECIFIED
+- id: FR-VAL-001
+  title: Typed validator DAGs
+  priority: P0
+  category: Validation
+  release_target: v1.0
+  requirement: The system shall execute typed, deadline-aware validator DAGs with explicit failure and unknown states.
+  acceptance_criteria:
+  - Required validators and dependencies are persisted.
+  - Plugin timeout degrades to typed result.
+  implementation_tasks:
+  - M5-001
+  - M5-002
+  - M5-013
+  verification:
+  - DAG scheduling tests
+  - plugin failure chaos
+  status: SPECIFIED
+- id: FR-VAL-002
+  title: Evidence dependency graph
+  priority: P0
+  category: Validation
+  release_target: v1.0
+  requirement: The system shall record derivation dependencies and distinguish correlated outputs from independent
+    evidence.
+  acceptance_criteria:
+  - Five models on one frame report one independent root.
+  implementation_tasks:
+  - M5-009
+  - M5-010
+  verification:
+  - independent-root test
+  status: SPECIFIED
+- id: FR-VAL-003
+  title: Version all epistemic logic
+  priority: P0
+  category: Validation
+  release_target: v1.0
+  requirement: Validator code, model, prompt, schema, and calibration versions shall be recorded for replay.
+  acceptance_criteria:
+  - Exact historical replay uses original versions.
+  implementation_tasks:
+  - M4-005
+  - M5-011
+  verification:
+  - validator replay test
+  status: SPECIFIED
+- id: FR-VAL-004
+  title: Propose active verification
+  priority: P1
+  category: Validation
+  release_target: v1.0
+  requirement: The system shall propose physical inspection, human clarification, external query, waiting, or safe
+    testing when uncertainty matters.
+  acceptance_criteria:
+  - At least one feasible option includes expected cost and information gain.
+  implementation_tasks:
+  - M9-001
+  - M9-002
+  verification:
+  - VOI fixtures
+  status: SPECIFIED
+- id: FR-BLF-001
+  title: Materialize current beliefs
+  priority: P0
+  category: Beliefs
+  release_target: v1.0
+  requirement: The system shall materialize current beliefs from claims, validation results, evidence dependencies,
+    scope, and adjudication logic.
+  acceptance_criteria:
+  - Belief includes probability, status, lineage, scope, and version.
+  implementation_tasks:
+  - M2-006
+  - M5-010
+  verification:
+  - golden state fixtures
+  status: SPECIFIED
+- id: FR-BLF-002
+  title: Rebuild beliefs from history
+  priority: P0
+  category: Beliefs
+  release_target: v1.0
+  requirement: All materialized beliefs shall be reconstructable from immutable events, claims, and versioned logic.
+  acceptance_criteria:
+  - Clean rebuild matches projection hash.
+  implementation_tasks:
+  - M2-007
+  - M2-011
+  verification:
+  - full rebuild test
+  status: SPECIFIED
+- id: FR-QRY-001
+  title: Multidimensional memory query
+  priority: P0
+  category: Query
+  release_target: v1.0
+  requirement: The system shall query memory by entity, task, time, space, scope, graph relation, full text, and
+    semantic similarity.
+  acceptance_criteria:
+  - Representative task retrieves required structured and spatial context.
+  implementation_tasks:
+  - M6-001
+  - M6-002
+  - M6-003
+  - M6-004
+  verification:
+  - retrieval fixtures
+  - query performance test
+  status: SPECIFIED
+- id: FR-QRY-002
+  title: Return uncertainty and evidence
+  priority: P0
+  category: Query
+  release_target: v1.0
+  requirement: Every returned action-relevant belief shall retain uncertainty, conflicts, scope, versions, and evidence
+    lineage.
+  acceptance_criteria:
+  - Compiled bundle never silently flattens disputed state.
+  implementation_tasks:
+  - M6-005
+  - M6-007
+  - M6-008
+  verification:
+  - counterfactual omission tests
+  status: SPECIFIED
+- id: FR-AUT-001
+  title: Deterministic policy before MemTrust
+  priority: P0
+  category: Authorization
+  release_target: v1.0
+  requirement: The system shall apply hardware safety integration, Cedar policy, and current authority before probabilistic
+    memory governance.
+  acceptance_criteria:
+  - Cedar DENY always produces final DENY.
+  implementation_tasks:
+  - M7-001
+  - M7-002
+  - M7-003
+  - M7-008
+  - M8-010
+  verification:
+  - deny dominance property suite
+  status: SPECIFIED
+- id: FR-AUT-002
+  title: Memory-use decision vocabulary
+  priority: P0
+  category: Authorization
+  release_target: v1.0
+  requirement: The system shall return USE, INSPECT, ASK, IGNORE, ABSTAIN, or DENY with reasons and alternatives.
+  acceptance_criteria:
+  - All decision types serialize and appear in decision records.
+  implementation_tasks:
+  - M8-008
+  - M8-009
+  - M8-010
+  verification:
+  - authorization fixtures
+  status: SPECIFIED
+- id: FR-AUT-003
+  title: Commit-time reauthorization
+  priority: P0
+  category: Authorization
+  release_target: v1.0
+  requirement: Protected physical effects shall be reauthorized against current policy, authority epoch, robot state,
+    and snapshot immediately before dispatch.
+  acceptance_criteria:
+  - Revocation between plan and commit prevents dispatch.
+  implementation_tasks:
+  - M7-005
+  - M7-006
+  verification:
+  - TOCTOU tests
+  status: SPECIFIED
+- id: FR-AUT-004
+  title: Store complete decision inputs
+  priority: P0
+  category: Authorization
+  release_target: v1.0
+  requirement: Every consequential authorization decision shall record exact claims, beliefs, evidence, policy,
+    authority, model, risk, manifest, and snapshot versions.
+  acceptance_criteria:
+  - Decision replay reconstructs original result.
+  implementation_tasks:
+  - M8-010
+  - M8-012
+  verification:
+  - decision replay test
+  status: SPECIFIED
+- id: FR-OUT-001
+  title: Record outcomes and postconditions
+  priority: P0
+  category: Outcomes
+  release_target: v1.0
+  requirement: The system shall append action execution, achieved/failed effects, telemetry evidence, corrections,
+    and utility components.
+  acceptance_criteria:
+  - Action outcome re-enters normal memory pipeline.
+  implementation_tasks:
+  - M8-010
+  - M9-004
+  - M9-008
+  - M10-006
+  verification:
+  - outcome integration tests
+  status: SPECIFIED
+- id: FR-ROB-001
+  title: Robot capability manifests
+  priority: P0
+  category: Robotics
+  release_target: v1.0
+  requirement: The system shall register immutable, versioned robot sensor, effector, skill, frame, privacy, and
+    offline capabilities.
+  acceptance_criteria:
+  - Manifest version change invalidates dependent cache/binding.
+  implementation_tasks:
+  - M3-007
+  - M10-003
+  verification:
+  - manifest compatibility tests
+  status: SPECIFIED
+- id: FR-ROB-002
+  title: ROS 2 and generic adapters
+  priority: P0
+  category: Robotics
+  release_target: v1.0
+  requirement: The system shall support ROS 2, generic gRPC, MCAP replay, and LeRobot adapter paths.
+  acceptance_criteria:
+  - ROS and MCAP fixtures produce equivalent canonical events.
+  implementation_tasks:
+  - M3-008
+  - M3-009
+  - M3-012
+  verification:
+  - adapter conformance suite
+  status: SPECIFIED
+- id: FR-SYN-001
+  title: Idempotent offline synchronization
+  priority: P0
+  category: Synchronization
+  release_target: v1.0
+  requirement: The edge shall queue and synchronize events/evidence after disconnection using resumable cursors
+    and idempotent application.
+  acceptance_criteria:
+  - 72-hour simulation completes without acknowledged-event loss or duplicates.
+  implementation_tasks:
+  - M3-001
+  - M3-003
+  - M3-004
+  - M3-005
+  - M3-012
+  verification:
+  - network chaos suite
+  status: SPECIFIED
+- id: FR-SYN-002
+  title: Preserve concurrent conflicts
+  priority: P0
+  category: Synchronization
+  release_target: v1.0
+  requirement: Concurrent and delayed observations shall coexist and be adjudicated; last write shall not automatically
+    become truth.
+  acceptance_criteria:
+  - Reordered conflicting observations yield same projection.
+  implementation_tasks:
+  - M1-008
+  - M2-006
+  - M3-012
+  verification:
+  - arrival-order property tests
+  status: SPECIFIED
+- id: FR-CMP-001
+  title: Compile core memory representations
+  priority: P0
+  category: Compiler
+  release_target: v1.0
+  requirement: The system shall compile one canonical memory snapshot into structured, grounded text, and behavior-tree
+    blackboard forms.
+  acceptance_criteria:
+  - Same query returns all three forms with preserved uncertainty.
+  implementation_tasks:
+  - M6-007
+  - M6-008
+  - M6-009
+  - M6-011
+  verification:
+  - golden bundle tests
+  status: SPECIFIED
+- id: FR-CMP-002
+  title: Compile advanced representations
+  priority: P1
+  category: Compiler
+  release_target: v1.0
+  requirement: The system shall support PDDL, spatial subgraph, Skill IR binding, and VLA-token adapter interfaces.
+  acceptance_criteria:
+  - Dummy consumers parse each representation.
+  implementation_tasks:
+  - M6-009
+  - M10-004
+  - M10-009
+  verification:
+  - parser/shape tests
+  status: SPECIFIED
+- id: FR-SKL-001
+  title: Portable Skill IR
+  priority: P1
+  category: Procedures
+  release_target: v1.0
+  requirement: The system shall store portable, versioned procedures with preconditions, effects, slots, constraints,
+    checkpoints, recovery, and embodiment requirements.
+  acceptance_criteria:
+  - Different robots bind the same semantic procedure safely.
+  implementation_tasks:
+  - M10-001
+  - M10-002
+  - M10-003
+  - M10-010
+  verification:
+  - cross-embodiment test
+  status: SPECIFIED
+- id: FR-UI-001
+  title: Explain beliefs and decisions
+  priority: P0
+  category: Inspector
+  release_target: v1.0
+  requirement: The Inspector shall explain current/history, evidence, conflicts, validators, policies, authority,
+    risk, action, and outcome.
+  acceptance_criteria:
+  - "User can navigate belief\u2192claim\u2192event\u2192evidence and replay decision."
+  implementation_tasks:
+  - M1-009
+  - M2-009
+  - M5-012
+  - M8-012
+  verification:
+  - UI integration tests
+  status: SPECIFIED
+- id: FR-UI-002
+  title: Authorized correction and deletion
+  priority: P0
+  category: Inspector
+  release_target: v1.0
+  requirement: Authorized people shall be able to correct memory and initiate privacy-preserving deletion/redaction
+    workflows.
+  acceptance_criteria:
+  - Correction is non-destructive and deletion manifest completes.
+  implementation_tasks:
+  - M2-008
+  - M13-002
+  - M13-003
+  verification:
+  - correction and deletion tests
+  status: SPECIFIED
+- id: FR-CLI-001
+  title: Complete developer CLI
+  priority: P0
+  category: Developer Experience
+  release_target: v1.0
+  requirement: The CLI shall provide init, demo, ingest, query, explain, validate, authorize, replay, diff, inspect,
+    plugin, and bench commands.
+  acceptance_criteria:
+  - Commands have JSON mode and tested help/examples.
+  implementation_tasks:
+  - M1-007
+  - M6-011
+  - M12-002
+  - M12-003
+  - M12-005
+  verification:
+  - CLI snapshot tests
+  status: SPECIFIED
+- id: FR-SEC-001
+  title: Enforce scopes
+  priority: P0
+  category: Security
+  release_target: v1.0
+  requirement: The system shall enforce tenant, site, person, purpose, privacy, and resource scopes before retrieval
+    and action.
+  acceptance_criteria:
+  - Cross-scope access and inference are denied.
+  implementation_tasks:
+  - M0-007
+  - M6-001
+  - M7-010
+  verification:
+  - RLS and non-disclosure tests
+  status: SPECIFIED
+- id: FR-SEC-002
+  title: Encrypt traffic and evidence
+  priority: P0
+  category: Security
+  release_target: v1.0
+  requirement: Robot/service traffic and sensitive evidence shall be encrypted with managed short-lived identities
+    and keys.
+  acceptance_criteria:
+  - mTLS required; evidence access URLs are short lived and audited.
+  implementation_tasks:
+  - M3-006
+  - M13-003
+  verification:
+  - mTLS tests
+  - key/URL expiry tests
+  status: SPECIFIED
+- id: FR-SEC-003
+  title: Complete audit logs
+  priority: P0
+  category: Security
+  release_target: v1.0
+  requirement: The system shall create immutable audit entries for access, correction, deletion, policy, model,
+    workflow, and action decisions.
+  acceptance_criteria:
+  - Incident export reconstructs complete authorized history.
+  implementation_tasks:
+  - M7-007
+  - M8-012
+  - M13-008
+  verification:
+  - audit chain tests
+  status: SPECIFIED
+- id: FR-EXP-001
+  title: Memory-annotated LeRobot export
+  priority: P1
+  category: Data Export
+  release_target: v1.0
+  requirement: The system shall export consented episodes with memory retrieval, validation, decisions, and outcomes
+    into LeRobot/Parquet/MP4 form.
+  acceptance_criteria:
+  - Round-trip metadata and deletion lineage validate.
+  implementation_tasks:
+  - M3-009
+  - M14-001
+  verification:
+  - export round-trip test
+  status: SPECIFIED
+- id: FR-BEN-001
+  title: MemoryGym benchmark suite
+  priority: P0
+  category: Benchmarks
+  release_target: v1.0
+  requirement: The system shall benchmark identity, state, staleness, validation, active verification, risk, corruption,
+    transfer, latency, and auditability.
+  acceptance_criteria:
+  - CPU smoke track and complete result schema pass.
+  implementation_tasks:
+  - M8-001
+  - M12-003
+  - M12-004
+  verification:
+  - benchmark determinism tests
+  status: SPECIFIED
+- id: NFR-REL-001
+  title: Acknowledged event durability
+  priority: P0
+  category: Reliability
+  release_target: v1.0
+  requirement: An event acknowledged as durable shall not be lost under tested process, host, or network failures.
+  acceptance_criteria:
+  - Zero acknowledged-event loss in chaos matrix.
+  implementation_tasks:
+  - M1-010
+  - M3-012
+  verification:
+  - ledger and sync chaos
+  status: SPECIFIED
+- id: NFR-REL-002
+  title: Deterministic replay
+  priority: P0
+  category: Reliability
+  release_target: v1.0
+  requirement: Canonical projections and decisions shall be replayable from immutable history and versioned artifacts.
+  acceptance_criteria:
+  - Replay hashes match; divergence is detected.
+  implementation_tasks:
+  - M2-007
+  - M5-011
+  - M8-012
+  verification:
+  - replay suites
+  status: SPECIFIED
+- id: NFR-OFF-001
+  title: Offline operation
+  priority: P0
+  category: Edge
+  release_target: v1.0
+  requirement: The edge shall preserve local memory and conservative authorization during configured hub disconnection.
+  acceptance_criteria:
+  - 72-hour declared simulation passes.
+  implementation_tasks:
+  - M3-002
+  - M3-010
+  - M3-012
+  verification:
+  - offline chaos
+  status: SPECIFIED
+- id: NFR-LAT-001
+  title: Local policy latency
+  priority: P0
+  category: Performance
+  release_target: v1.0
+  requirement: Cached deterministic local policy evaluation should meet p99 below 10 ms on declared reference hardware.
+  acceptance_criteria:
+  - Published benchmark meets target or documents variance.
+  implementation_tasks:
+  - M7-002
+  - M12-011
+  verification:
+  - latency benchmark
+  status: SPECIFIED
+- id: NFR-LAT-002
+  title: Local MemTrust latency
+  priority: P0
+  category: Performance
+  release_target: v1.0
+  requirement: Compact edge MemTrust inference should meet p99 below 25 ms on declared reference hardware.
+  acceptance_criteria:
+  - ONNX benchmark and parity report pass.
+  implementation_tasks:
+  - M8-011
+  - M8-015
+  verification:
+  - edge latency benchmark
+  status: SPECIFIED
+- id: NFR-LAT-003
+  title: Memory query latency
+  priority: P0
+  category: Performance
+  release_target: v1.0
+  requirement: Cached memory query should meet p95 below 50 ms and site query p95 below 150 ms on declared fixture.
+  acceptance_criteria:
+  - M6 gate report meets or explicitly revises target.
+  implementation_tasks:
+  - M6-012
+  verification:
+  - load test
+  status: SPECIFIED
+- id: NFR-SEC-001
+  title: Tenant isolation
+  priority: P0
+  category: Security
+  release_target: v1.0
+  requirement: Ordinary services shall operate under forced RLS and never use owner/superuser credentials.
+  acceptance_criteria:
+  - Cross-tenant test returns no data.
+  implementation_tasks:
+  - M0-007
+  - M1-004
+  - M6-001
+  verification:
+  - RLS penetration tests
+  status: SPECIFIED
+- id: NFR-SEC-002
+  title: Signed runtime artifacts
+  priority: P0
+  category: Security
+  release_target: v1.0
+  requirement: Policy, model, schema, plugin, and release packages shall be signed and hash-verified before activation.
+  acceptance_criteria:
+  - Tampered package cannot activate.
+  implementation_tasks:
+  - M3-005
+  - M7-009
+  - M12-006
+  verification:
+  - signature tests
+  status: SPECIFIED
+- id: NFR-PRV-001
+  title: Site-local raw evidence default
+  priority: P0
+  category: Privacy
+  release_target: v1.0
+  requirement: Raw personal video/audio shall remain within the site by default.
+  acceptance_criteria:
+  - Config and policy block off-site upload without explicit approval.
+  implementation_tasks:
+  - M1-005
+  - M13-002
+  verification:
+  - privacy routing tests
+  status: SPECIFIED
+- id: NFR-PRV-002
+  title: Deletion propagation
+  priority: P0
+  category: Privacy
+  release_target: v1.0
+  requirement: Approved deletion/redaction shall propagate to blobs, projections, caches, exports, and training
+    queues while preserving lawful audit metadata.
+  acceptance_criteria:
+  - Deletion manifest accounts for all systems.
+  implementation_tasks:
+  - M13-003
+  verification:
+  - end-to-end deletion test
+  status: SPECIFIED
+- id: NFR-CMP-001
+  title: Protocol compatibility
+  priority: P0
+  category: Compatibility
+  release_target: v1.0
+  requirement: Public EMP minor versions shall remain backward compatible; incompatible major versions fail safely.
+  acceptance_criteria:
+  - Buf breaking and version negotiation tests pass.
+  implementation_tasks:
+  - M0-004
+  - M3-001
+  - M12-001
+  verification:
+  - compatibility tests
+  status: SPECIFIED
+- id: NFR-OBS-001
+  title: End-to-end traceability
+  priority: P0
+  category: Observability
+  release_target: v1.0
+  requirement: Every consequential request shall carry a trace ID across edge, sync, hub, validators, policy, decision,
+    workflow, and outcome.
+  acceptance_criteria:
+  - Inspector and incident export can follow one trace.
+  implementation_tasks:
+  - M0-009
+  - M8-012
+  - M13-008
+  verification:
+  - trace propagation test
+  status: SPECIFIED
+- id: NFR-DX-001
+  title: One-command recorded demo
+  priority: P0
+  category: Developer Experience
+  release_target: v1.0
+  requirement: A user without a robot or paid cloud shall be able to run a deterministic recorded demo.
+  acceptance_criteria:
+  - Clean supported machine completes quick start in target time.
+  implementation_tasks:
+  - M11-009
+  - M12-005
+  - M12-010
+  verification:
+  - clean-machine test
+  status: SPECIFIED
+- id: NFR-ML-001
+  title: Probability calibration
+  priority: P0
+  category: ML Quality
+  release_target: v1.0
+  requirement: Validity and repair models shall report calibration by domain and held-out group, not only ranking
+    accuracy.
+  acceptance_criteria:
+  - AUC, Brier, ECE, and risk bounds are reported.
+  implementation_tasks:
+  - M8-004
+  - M8-005
+  - M8-006
+  - M8-015
+  verification:
+  - calibration suite
+  status: SPECIFIED
+- id: NFR-ML-002
+  title: Structural-shift testing
+  priority: P0
+  category: ML Quality
+  release_target: v1.0
+  requirement: The system shall test evidence neutralization, permutation, inversion, dropout, silent drift, regime
+    change, and adversarial evidence.
+  acceptance_criteria:
+  - Shift report and fallback behavior are published.
+  implementation_tasks:
+  - M8-013
+  - M8-015
+  verification:
+  - corruption suite
+  status: SPECIFIED
+- id: NFR-SAF-001
+  title: No learned grant of authority
+  priority: P0
+  category: Safety
+  release_target: v1.0
+  requirement: No learned model shall grant permission or override deterministic denial.
+  acceptance_criteria:
+  - Property holds for randomized decisions and model outputs.
+  implementation_tasks:
+  - M7-008
+  - M8-010
+  verification:
+  - deny dominance suite
+  status: SPECIFIED
+- id: NFR-SAF-002
+  title: Degraded-mode conservatism
+  priority: P0
+  category: Safety
+  release_target: v1.0
+  requirement: Missing or stale policy, authority, required model, calibration, or evidence shall cause configured
+    verify/abstain/deny behavior.
+  acceptance_criteria:
+  - Fault matrix reaches documented state.
+  implementation_tasks:
+  - M3-010
+  - M8-011
+  verification:
+  - degraded-mode tests
+  status: SPECIFIED
+- id: NFR-OSS-001
+  title: Open usable core
+  priority: P0
+  category: Open Source
+  release_target: v1.0
+  requirement: The Apache-2.0 core shall run useful local demos without proprietary hosted dependencies.
+  acceptance_criteria:
+  - v1 release quick start passes with open or recorded components.
+  implementation_tasks:
+  - M12-005
+  - M12-010
+  - M12-012
+  verification:
+  - release clean-machine test
+  status: SPECIFIED
+- id: NFR-OPS-001
+  title: Backup and restore
+  priority: P1
+  category: Operations
+  release_target: v1.0
+  requirement: Site deployments shall have declared RPO/RTO, backup verification, and restore drills.
+  acceptance_criteria:
+  - Restore drill meets declared targets.
+  implementation_tasks:
+  - M13-004
+  verification:
+  - DR drill
+  status: SPECIFIED
+- id: NFR-SCL-001
+  title: Million-event Inspector fixture
+  priority: P1
+  category: Scale
+  release_target: v1.0
+  requirement: The event timeline and core queries shall remain usable on at least one million fixture events on
+    declared hardware.
+  acceptance_criteria:
+  - Pagination and target latency remain within report.
+  implementation_tasks:
+  - M1-009
+  - M6-012
+  verification:
+  - scale benchmark
+  status: SPECIFIED
