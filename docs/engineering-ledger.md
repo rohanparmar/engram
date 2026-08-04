@@ -749,33 +749,338 @@ corresponding entry.
   process; never weaken the TCP steady-state readiness boundary back to a
   socket-only or sleep-based guess.
 
+## 2026-08-05 — M0-005 final merge and post-merge receipt
+
+- **Final status:** PR [#3](https://github.com/rohanparmar/engram/pull/3)
+  merged at `2026-08-04T20:29:27Z` as
+  `216dbeca7cf83b10de0ce2902275a449573c493b`. This is the accepted `main`
+  boundary for the completed M0-005 golden-event task.
+- **Post-merge evidence:** Runs
+  [30948100942](https://github.com/rohanparmar/engram/actions/runs/30948100942)
+  (`protobuf-contracts`),
+  [30948096914](https://github.com/rohanparmar/engram/actions/runs/30948096914)
+  (`database-migrations`),
+  [30948097051](https://github.com/rohanparmar/engram/actions/runs/30948097051)
+  (`toolchain-locks`), and
+  [30948096775](https://github.com/rohanparmar/engram/actions/runs/30948096775)
+  (`golden-event-conformance`) all completed successfully on that merge.
+- **Recovery boundary:** Dedicated synchronization stash object
+  `25a08db49c86a6b4a958231525c0648f05c02501` was retained through merge and
+  dropped only after all four post-merge workflows were green. No M0-008
+  runtime or CI result is implied by this M0-005 receipt.
+
+## 2026-08-05 — M0-008 local Compose synchronized candidate
+
+- **Status:** Candidate implementation and static adversarial review are
+  complete; destructive final lifecycle, root gates, branch CI, merge, and
+  post-merge receipts remain pending. M0-008 stays `TODO`. Detailed evidence and
+  limitations are in [`task-reports/M0-008.md`](task-reports/M0-008.md).
+- **Checkpoint and base:** Candidate checkpoint
+  `3aacd65b3480eddeec4ed9a91d59bd0021e91d3a` was reconciled with accepted
+  `origin/main` merge `216dbeca7cf83b10de0ce2902275a449573c493b` by signed
+  union merge `7e96262744126578750b7d08287a8a79bfc25a26`. The accepted
+  base is now an ancestor; migration-history and DCO checks pass. This clears a
+  prerequisite but is not a runtime acceptance receipt.
+- **Candidate scope:** The stack contains PostgreSQL 18.4, NATS JetStream,
+  MinIO, PostgreSQL-backed Temporal, the OpenTelemetry Collector, and four
+  exact `NOT_IMPLEMENTED` placeholders. Every host publication is a literal
+  `127.0.0.1` binding on one internal bridge. PostgreSQL, NATS, and MinIO use the
+  exact three Compose-owned development volumes; Temporal persistence shares
+  the PostgreSQL volume.
+- **Static evidence:** Bash syntax and ShellCheck pass over root and Compose
+  shell sources, and the full toolchain-managed `scripts/lint.sh` gate passes.
+  `tests/compose_contracts.py` passes with 15 adversarial rendered-model
+  mutations plus six lifecycle-source safety mutations covering nonce, endpoint
+  guard, implicit env files, structural Docker inspection, unguarded fallback,
+  and name-only deletion regressions.
+  `tests/dev_reset_scope.sh` passes ownership, attachment, endpoint, port, and
+  project-name negatives. Repository structure, scoped whitespace, static
+  container locks, and fresh remote index/amd64/arm64 digest resolution pass.
+  The first synchronized lifecycle diagnostic failed at host/container Git
+  `HEAD` equality because Compose PTY output retained a carriage return. Output
+  normalization is repaired, but that failed attempt is not acceptance
+  evidence. The clean lifecycle rerun and integrated root test commands remain
+  pending on the final bytes.
+- **Decision D-0030:** Keep one local-only Compose topology with literal
+  localhost publications and an internal bridge. Direct third-party services
+  and all Dockerfile bases use immutable index digests with both Linux amd64 and
+  arm64 children recorded. The three `engram-*:m0-008-local` names are native
+  local build outputs, not published release or multiarchitecture digests.
+- **Decision D-0031:** Reuse M0-007's physical `scripts/db.sh up` and `health`
+  paths through read-only repository/Git mounts. The wrapper resolves both a
+  normal clone and linked worktree, selects the checkout-specific Git directory,
+  binds expected `HEAD`, and fails before migration on mismatch. No SQL or
+  Compose-specific health source is copied.
+- **Decision D-0032:** Mount PostgreSQL storage at the upstream parent
+  `/var/lib/postgresql` while retaining the locked child `PGDATA`. Destructive
+  reset accepts only `engram-dev` or a bounded `engram-dev-*` namespace and a
+  local Unix-socket daemon, then verifies exact driver,
+  stack/data/project/logical labels,
+  canonical containers and config, named-volume attachments, network endpoints,
+  and resource allowlists before `compose down --volumes`. It never performs a
+  global prune.
+- **Decision D-0033:** Represent future Engram Hub, model gateway, inspector,
+  and Temporal worker shapes with hardened machine-readable placeholders. Their
+  exact receipts bind M1-006, M4-002, M2-009, and M9-003 respectively and say
+  `implemented: false` / `NOT_IMPLEMENTED`; container health cannot be presented
+  as application behavior.
+- **Decision D-0034:** Create and upgrade Temporal's primary and visibility
+  schemas only after canonical Engram migration completes. Temporal metadata is
+  durable in PostgreSQL, so the lifecycle owns a real namespace receipt across
+  retained-volume restart and its absence after project reset. NATS and MinIO
+  mounts receive independent persistence/reset probes.
+- **Fixed adversarial edges:** The first candidate could read the main
+  checkout's `HEAD` from a linked worktree, allocate an anonymous PostgreSQL
+  parent volume, route placeholders to stale task IDs, validate only a weak
+  migration-row count, omit exact dependency conditions, leave Temporal sample
+  provenance floating, and delete based mostly on rendered names. Repairs add
+  host/container Git parity and a mismatch negative, parent-volume runtime
+  inspection, exact placeholder/DAG checks, canonical database-health tamper and
+  restore, TCP readiness instead of bootstrap-socket readiness, immutable
+  upstream revision, canonical port parsing, pre-mutation local-endpoint refusal,
+  explicit empty Compose env files with exported validated values, random test
+  namespaces with ownership-guarded cleanup, exact collision labels, and foreign
+  volume/network attachment refusal. The Hub receipt now binds
+  M1-006, and mixed derived-image license labels are `NOASSERTION`. The lifecycle
+  is designed to prove Temporal namespace ordering, retained restart, reset, and
+  clean recreation; those runtime claims await a clean rerun. Deploy-owned shell
+  files now participate in syntax, ShellCheck, and repository-structure gates.
+- **Rejected alternatives:** Rejected copied migration SQL or a Compose-only
+  health query; common-Git-directory `HEAD` assumptions; a nested-only
+  PostgreSQL volume; host networking or wildcard publications; external or
+  ephemeral Temporal persistence; tag-only third-party images; invented
+  application APIs; remote destructive Docker operation; broad volume prune;
+  name-only deletion; and a sleep/start-order dependency graph. These weaken
+  source authority, persistence, locality, provenance, or fail-closed reset.
+- **Security and operations:** The topology is trusted-localhost development
+  infrastructure with simple development credentials, no TLS, NATS auth,
+  production MinIO policy, backup, HA, durable telemetry backend, or production
+  data boundary. Source and Git mounts are read-only; no Docker socket is
+  mounted; placeholders are read-only, unprivileged, and capability-free. Raw
+  Compose bypasses wrapper endpoint/input checks, so linked worktrees and normal
+  operation must use `just dev`/`scripts/dev.sh`. Derived image aggregate OCI
+  license labels are `NOASSERTION`: the database/migrator and collector images
+  contain mixed upstream components, so Apache-2.0 alone would overclaim. Direct
+  license files remain authoritative; complete SBOM/license conclusions stay in
+  M0-011/M12-006.
+- **Known limitations and performance:** Clean start pulls digest-locked inputs
+  and builds three native local images; registry, rolling Debian/PGDG package
+  resolution, and build time dominate. Exact direct packages are locked, but
+  the database build is not offline-hermetic. Final synchronized lifecycle
+  duration, amd64 CI execution, root gates, and branch workflows are pending.
+  The stack does not create an application Temporal namespace, MinIO bucket,
+  NATS account, real worker, backup, sizing limit, or release artifact. Runtime
+  probes prove volume bytes and a real Temporal namespace, not production
+  durability or workload performance.
+- **Pending acceptance:** Run
+  `ENGRAM_COMPOSE_INTEGRATION=1 ./tests/compose_lifecycle.sh`, `just compose-test`,
+  `just fmt`, `just lint`, and `just test` on the final synchronized tree; record
+  exact push and pull-request workflow receipts; keep the graph `TODO` until all
+  required gates are green; then append evidence/merge/post-merge receipts rather
+  than rewriting this candidate entry.
+- **Rollback and follow-up:** Export any needed local volume data, run the
+  bounded reset only after ownership validation, and revert the M0-008 commits.
+  No hosted or production state exists. M0-009 owns application observability;
+  M0-011/M12-006 own deeper supply-chain and release publication; M1/M2/M4/M9
+  owners replace placeholders without weakening locality, dependency health,
+  canonical database checks, digest provenance, or reset boundaries.
+
+## 2026-08-05 — M0-008 pre-lifecycle root-gate receipt
+
+- **Status:** The synchronized candidate passes the complete local static and
+  foundation gates. M0-008 remains `TODO`: this receipt does not replace the
+  required clean lifecycle or Linux branch-CI evidence.
+- **Commands and evidence:** `./scripts/mise.sh exec -- ./scripts/lint.sh`
+  passed the repository policy, documentation, protocol, migration-history,
+  Compose, reset-scope, digest, and conformance static checks.
+  `./scripts/mise.sh exec -- ./scripts/test.sh` then passed toolchain and lock
+  negatives, documentation build, the full Protobuf contract gate, clean
+  PostgreSQL migration/invariant integration, 15 rendered Compose mutations,
+  six lifecycle-source safety mutations, reset ownership/attachment/endpoint/
+  port negatives, and Python/Rust/TypeScript/C++ golden-event conformance.
+- **Decision guidance:** Treat this as code-level regression evidence only.
+  Do not infer that Docker Compose clean start, retained-volume restart,
+  destructive reset, Temporal namespace persistence, or Linux architecture
+  execution works until their dedicated lifecycle and CI receipts are green.
+
+## 2026-08-05 — M0-008 committed lifecycle diagnostic correction
+
+- **Status:** Signed candidate `5dc017bb26cfbe2126fd079b60f0c7457e6a4a6f`
+  built and reached a healthy 13-service stack, including canonical database
+  health, but did not complete the lifecycle. M0-008 remains `TODO`.
+- **Diagnostic evidence:** The run failed while comparing the database volume
+  mount. Docker's conditional Go template emitted a leading blank line before
+  the correct `volume|destination` value. The earlier PTY diagnostic failed the
+  same mount-text boundary because of a carriage return; the synchronized
+  candidate entry's reference to Git `HEAD` equality was imprecise and is
+  superseded by this correction. Neither run is acceptance evidence.
+- **Cleanup receipt:** The EXIT path used only the guarded project reset. A
+  post-run inventory found no `engram-dev-m0008-*` containers, volumes, or
+  networks; no unguarded fallback ran.
+- **Decision D-0035:** Parse the full `docker inspect` JSON with Python and
+  compare the sorted volume-mount model. Do not normalize ad hoc terminal or Go
+  template whitespace for structural Docker assertions. Require one full
+  container ID before inspection and fail closed on malformed JSON or extra
+  mounts.
+- **Pending:** Commit the JSON inspection repair and rerun the complete
+  clean-start/restart/reset lifecycle. A healthy startup alone does not prove
+  persistence, failure detection, reset scope, or clean recreation.
+
+## 2026-08-05 — M0-008 local lifecycle acceptance receipt
+
+- **Status:** The complete lifecycle passed on signed commit
+  `987d37f26415e6d7959ab3f15213a8264b997633`. This closes local runtime
+  acceptance only. M0-008 remains `TODO` until clean Linux branch CI, merge,
+  and post-merge receipts are green.
+- **Command:**
+  `ENGRAM_COMPOSE_INTEGRATION=1 COMPOSE_ANSI=never ./tests/compose_lifecycle.sh`
+  exited zero without a PTY.
+- **Runtime evidence:** A unique 96-bit-nonce project built the three derived
+  images, started all 13 services, completed all three one-shots, passed every
+  functional endpoint and the canonical M0-007 database health check, proved
+  host/container Git `HEAD` parity, and rejected an intentional HEAD mismatch.
+  Migration receipt tampering failed health and restoring the checksum recovered
+  it.
+- **Persistence and failure evidence:** PostgreSQL row data, a real Temporal
+  namespace, and independent NATS/MinIO files survived container/network
+  recreation with volumes retained. Stopping NATS made the wrapper health gate
+  fail; restarting it restored health.
+- **Reset evidence:** The guarded reset removed exactly the three owned data
+  volumes while a labeled outside control volume and its bytes survived. An
+  exact-name non-Compose collision caused refusal without mutation. Clean
+  recreation contained none of the prior PostgreSQL, Temporal, NATS, or MinIO
+  probes. The final reset removed every project resource, and the EXIT trap
+  removed its owned outside control; post-run container/volume/network queries
+  were empty.
+- **Aggregate evidence:**
+  `COMPOSE_ANSI=never ./scripts/mise.sh exec -- just compose-test` exited zero
+  on the same final code bytes. One invocation passed all 15 rendered-model
+  mutation controls, all 6 lifecycle-source mutation controls, reset-scope
+  negatives, and the complete destructive lifecycle.
+- **Environment:** Docker Desktop's `desktop-linux` builder on this macOS arm64
+  host produced native Linux arm64 runtime evidence. Exact-head branch CI can
+  prove hosted Linux x86_64 only. Hosted ARM, a clean registry-cache build, and
+  a published multiarchitecture release remain explicitly unclaimed here and
+  belong to their owning follow-ups, including M0-011 and M12-006.
+- **Next:** Run final lightweight gates, push the branch, open a draft PR, and
+  require exact-head Linux workflow success before changing the graph from
+  `TODO`.
+
+## 2026-08-05 — M0-008 hosted normal-clone mutation repair
+
+- **Trigger:** Draft PR #4 opened at
+  `8a9a07d5a08c77d6ed68d77d4b1c49c2e82fff24`. Push/PR `local-compose`
+  runs `30955338863` and `30955382850`, plus the root-gate runs
+  `30955338843` and `30955382823`, failed on the same Compose mutation
+  self-test in a standard GitHub clone.
+- **Failure and root cause:** The `wrong worktree Git directory` control always
+  replaced `GIT_DIR` with `/git-common`. That is invalid in a linked worktree,
+  so local review caught the intended validation failure, but `/git-common` is
+  the correct directory in a normal clone. The hosted mutation therefore made
+  no change and the self-test correctly rejected its own ineffective fixture.
+- **Decision:** Choose the wrong directory relative to the rendered baseline:
+  use a synthetic linked-worktree path when the checkout uses `/git-common`,
+  and use `/git-common` when the checkout uses a linked-worktree path. The
+  mutation is now observably different in both layouts. The shared mutation
+  harness also rejects any future no-op mutation before validation, while the
+  production validator remains unchanged and fail closed.
+- **Edge case and impact:** This was a portability defect in an adversarial test,
+  not acceptance of an unsafe Compose model and not a runtime-stack failure.
+  Both dedicated and inherited root workflows exposed the same source. Future
+  environment-sensitive mutations must derive a value unequal to the rendered
+  baseline rather than assuming the agent's checkout layout.
+- **Local proof:** `python3 tests/compose_contracts.py` passes all 15 model
+  mutations and all 6 lifecycle-source mutations in both the linked worktree and
+  a disposable normal `.git` clone of the signed repair. Full `just lint` and
+  `just test` also pass. The destructive lifecycle was not rerun because the
+  repair changes only the mutation harness and evidence docs; its signed
+  `987d37f` receipt remains the runtime evidence. Hosted normal-clone proof, the
+  remaining exact-head workflows, merge, and post-merge receipts are pending,
+  so M0-008 remains `TODO`.
+- **Rollback:** Revert only this fixture repair if it causes an unrelated
+  regression; do not weaken the Git-directory equality check or erase the
+  failed-run receipt.
+
+## 2026-08-05 — M0-008 hosted acceptance and completion transition
+
+- **Status:** Exact implementation head
+  `47106af5a71d63e2973e670e426c0263aa46cdf3` passed every push and
+  pull-request workflow on draft PR #4. This evidence-only change moves M0-008
+  from `TODO` to `DONE`; it changes only the graph, report, and this append-only
+  receipt. The resulting transition head must pass the same checks before
+  merge.
+- **Push receipts:** Protobuf `30957719324`, root toolchain `30957719339`,
+  database `30957719343`, four-language golden event `30957719348`, and local
+  Compose `30957719361` all succeeded on the exact accepted head.
+- **Pull-request receipts:** Database `30957721487`, Protobuf `30957721541`,
+  four-language golden event `30957721543`, root toolchain `30957721568`, and
+  local Compose `30957721592` all succeeded on the same head. The two hosted
+  Compose lifecycles completed in 5m32s and 6m03s; the two root gates completed
+  in 8m26s and 6m21s.
+- **Failure recovery proof:** Earlier exact-head runs at `8a9a07d` failed on an
+  environment-dependent no-op mutation. The accepted head passed that same
+  static gate in normal GitHub clones before both full hosted lifecycle runs,
+  proving the repair rather than bypassing the control.
+- **Completion decision:** Local arm64 lifecycle evidence, hosted Ubuntu x86_64
+  lifecycle evidence, adversarial mutation/reset controls, root tests, immutable
+  source locks, and exact push/PR receipts now satisfy M0-008. Hosted ARM,
+  clean-cache publication, and multiarchitecture release artifacts remain
+  explicitly unclaimed and stay with M0-011/M12-006 rather than blocking this
+  local-development task.
+- **Remaining operational receipts:** Revalidate this evidence-only completion
+  head, merge PR #4 only with a clean review/check state, then append the merge
+  SHA and all post-merge workflow results. Do not rewrite the diagnostic or
+  failed-run history above.
+
+## 2026-08-05 — M0-008 merge and post-merge workflow receipt
+
+- **Merge:** Draft PR [#4](https://github.com/rohanparmar/engram/pull/4)
+  merged to `main` as `b81e2c9e028e5d535b35aeb4ecb32c58ca62c7b0`.
+  This preserves the accepted M0-008 `DONE` transition and its complete
+  diagnostic, lifecycle, mutation-repair, and hosted-acceptance history above.
+- **Exact merge-head evidence:** Push runs
+  [30958956307](https://github.com/rohanparmar/engram/actions/runs/30958956307)
+  (`protobuf-contracts`),
+  [30958956315](https://github.com/rohanparmar/engram/actions/runs/30958956315)
+  (`database-migrations`),
+  [30958956234](https://github.com/rohanparmar/engram/actions/runs/30958956234)
+  (`toolchain-locks`),
+  [30958956241](https://github.com/rohanparmar/engram/actions/runs/30958956241)
+  (`golden-event-conformance`), and
+  [30958956279](https://github.com/rohanparmar/engram/actions/runs/30958956279)
+  (`local-compose`) all completed successfully on exact SHA
+  `b81e2c9e028e5d535b35aeb4ecb32c58ca62c7b0`.
+- **Scope:** These are M0-008 post-merge receipts, not M0-006 evidence. No
+  Compose resource, production service, deployment, database, credential, or
+  user data was mutated while appending this ledger record.
+
 ## 2026-08-05 — M0-006 repository-owned CI quality-gate candidate
 
 - **Scope and status:** Added an uncommitted repository candidate for M0-006 on
   accepted base `216dbeca7cf83b10de0ce2902275a449573c493b`. The task graph
   remains `TODO`: there is no candidate commit, GitHub run, uploaded-artifact
   receipt, hostile hosted pull request, or branch-protection/ruleset readback.
-- **Decision D-0030:** Preserve the four accepted required contexts and add two
+- **Decision D-0036:** Preserve the four accepted required contexts and add two
   stable sentinels, `ci-quality-gate` and `security-supply-chain`. Repository
   validation binds the exact six context/workflow/job/owner mappings, exact
   pull-request plus main-push triggers, read-only permissions, full immutable
   checkout, action SHAs, job commands, sentinel dependencies/results, and
   architecture matrix. The checked-in contract is desired state, never evidence
   that GitHub settings already require it.
-- **Decision D-0031:** Run generated-binding unit boundaries for Rust, Python,
+- **Decision D-0037:** Run generated-binding unit boundaries for Rust, Python,
   TypeScript, and C++ on native Linux x86_64 and ARM64 runners. Each entry emits
   genuine instrumented coverage and a bounded SHA-256 manifest; validation
   recursively rejects missing, nested, extra, symlinked, oversized, or modified
   report entries before upload. Local Darwin ARM64 results prove entrypoint
   behavior but do not substitute for either hosted Linux architecture receipt.
-- **Decision D-0032:** Scan the current Git-visible text tree plus every
+- **Decision D-0038:** Scan the current Git-visible text tree plus every
   contribution commit message and added hunk after an immutable ancestor.
   High-confidence findings are redacted and fail closed; intermediate secrets
   remain visible even if later deleted, while deletion-only remediation of a
   base-side secret is allowed. Resolved lock inventories must satisfy strict
   SPDX policy, and the required dependency job uses an exact size/SHA-pinned
   OSV-Scanner binary.
-- **Decision D-0033:** Configure exact Cargo, uv, npm, and GitHub Actions
+- **Decision D-0039:** Configure exact Cargo, uv, npm, and GitHub Actions
   Dependabot update entries at repository root without weakening DCO. GitHub's
   documented pnpm support currently stops at major 10 while Engram pins pnpm
   11.20.0, so targeted maintainer updates remain the honest path until a live
@@ -832,7 +1137,7 @@ corresponding entry.
   endpoint including parents returned `[]`, and GraphQL returned zero branch
   protection rules. Live `main` therefore enforces none of the six documented
   contexts. No setting or ruleset was changed.
-- **Decision D-0034:** Treat the six-context manifest as authoritative for
+- **Decision D-0040:** Treat the six-context manifest as authoritative for
   stable names and workflow identity, not as a false claim about server-side
   enforcement. Zero live protection is a material operational hardening gap,
   but it is not an explicit M0-006 acceptance blocker: the graph requires bad

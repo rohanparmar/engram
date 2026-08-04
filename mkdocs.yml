@@ -65,5 +65,6 @@ nav:
       - CI quality gates: ci.md
       - Repository layout: repository-layout.md
       - Supported platforms: supported-platforms.md
+      - Local development stack: local-development.md
       - Engineering ledger: engineering-ledger.md
       - Task reports: task-reports/README.md
