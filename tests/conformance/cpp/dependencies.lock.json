@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "archives": [
+    {
+      "name": "abseil-cpp",
+      "version": "20250512.1",
+      "url": "https://github.com/abseil/abseil-cpp/releases/download/20250512.1/abseil-cpp-20250512.1.tar.gz",
+      "sha256": "9b7a064305e9fd94d124ffa6cc358592eb42b5da588fb4e07d09254aa40086db",
+      "archive_bytes": 2221441,
+      "extracted_bytes": 10443253,
+      "member_count": 1606,
+      "root_directory": "abseil-cpp-20250512.1",
+      "license": "Apache-2.0",
+      "source": "https://github.com/abseil/abseil-cpp/releases/tag/20250512.1"
+    },
+    {
+      "name": "blake3",
+      "version": "1.8.5",
+      "url": "https://static.crates.io/crates/blake3/blake3-1.8.5.crate",
+      "sha256": "0aa83c34e62843d924f905e0f5c866eb1dd6545fc4d719e803d9ba6030371fce",
+      "archive_bytes": 209089,
+      "extracted_bytes": 1649178,
+      "member_count": 80,
+      "root_directory": "blake3-1.8.5",
+      "license": "CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception",
+      "source": "https://crates.io/crates/blake3/1.8.5"
+    },
+    {
+      "name": "monocypher",
+      "version": "4.0.3",
+      "url": "https://github.com/LoupVaillant/Monocypher/releases/download/4.0.3/monocypher-4.0.3.tar.gz",
+      "sha256": "8cc9bc341a66249016db9bd70e9142d8d0aef9945973744b1ac05dbc55d8ee66",
+      "archive_bytes": 940390,
+      "extracted_bytes": 2260301,
+      "member_count": 151,
+      "root_directory": "monocypher-4.0.3",
+      "license": "BSD-2-Clause OR CC0-1.0",
+      "source": "https://github.com/LoupVaillant/Monocypher/releases/tag/4.0.3"
+    },
+    {
+      "name": "protobuf",
+      "version": "35.1",
+      "url": "https://github.com/protocolbuffers/protobuf/releases/download/v35.1/protobuf-35.1.tar.gz",
+      "sha256": "f0b6838e7522a8da96126d487068c959bc624926368f3024ac8fd03abd0a1ac4",
+      "archive_bytes": 7146181,
+      "extracted_bytes": 46994081,
+      "member_count": 3850,
+      "root_directory": "protobuf-35.1",
+      "license": "BSD-3-Clause",
+      "source": "https://github.com/protocolbuffers/protobuf/releases/tag/v35.1"
+    }
+  ]
+}

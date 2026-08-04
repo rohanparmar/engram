@@ -1,0 +1,23 @@
+{
+  "name": "@engram/golden-conformance",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "check": "tsc --noEmit -p tsconfig.json",
+    "runtime": "tsx src/runner.ts"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "2.13.0",
+    "@noble/hashes": "2.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=24.19.0 <25"
+  }
+}

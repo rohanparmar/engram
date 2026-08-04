@@ -18,5 +18,6 @@ python3 tests/container_digest_selftest.py
 ./scripts/proto.sh check
 ./tests/migration_safety_selftest.sh
 ./tests/database_migrations.sh
+./scripts/conformance.sh check
 
 printf 'Foundation test gate completed.\n'

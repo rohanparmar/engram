@@ -1,0 +1,15 @@
+{
+  "golden_event_nonfinite_region3d.pb": "PROFILE_VIOLATION",
+  "golden_event_tampered_actor.pb": "HASH_MISMATCH",
+  "golden_event_tampered_evidence.pb": "HASH_MISMATCH",
+  "golden_event_tampered_hash.pb": "HASH_MISMATCH",
+  "golden_event_tampered_payload.pb": "HASH_MISMATCH",
+  "golden_event_tampered_signature.pb": "SIGNATURE_INVALID",
+  "golden_event_tampered_signature_metadata.pb": "SIGNATURE_INVALID",
+  "golden_event_tampered_time.pb": "HASH_MISMATCH",
+  "golden_event_truncated.pb": "DECODE_ERROR",
+  "golden_event_unknown_any_payload.pb": "NON_CANONICAL_OR_UNKNOWN_FIELDS",
+  "golden_event_unknown_nested.pb": "NON_CANONICAL_OR_UNKNOWN_FIELDS",
+  "golden_event_unknown_top_level.pb": "NON_CANONICAL_OR_UNKNOWN_FIELDS",
+  "golden_event_wrong_any_type.pb": "UNSUPPORTED_PAYLOAD"
+}

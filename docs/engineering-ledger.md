@@ -529,3 +529,150 @@ corresponding entry.
   evidence-commit, final-CI, and merge SHA receipt in the next ledger-bearing
   task branch; rollback remains a Git revert because no shared runtime state
   was created.
+
+## 2026-08-05 — M0-007 final CI and merge receipt
+
+- **Status:** Merged. PR [#2](https://github.com/rohanparmar/engram/pull/2)
+  completed the M0-007 review boundary with final evidence commit
+  `bec1b1629207ece4f3d3c2ec5aafd7893a0c8b7f` and merge SHA
+  `20aba3e2d7a56a7a5a4710ce8109f09d939054b7`.
+- **Final CI evidence:** The evidence commit passed push / pull-request runs
+  [30944859515](https://github.com/rohanparmar/engram/actions/runs/30944859515) /
+  [30944866418](https://github.com/rohanparmar/engram/actions/runs/30944866418)
+  (`database-migrations`),
+  [30944859578](https://github.com/rohanparmar/engram/actions/runs/30944859578) /
+  [30944866422](https://github.com/rohanparmar/engram/actions/runs/30944866422)
+  (`protobuf-contracts`), and
+  [30944859421](https://github.com/rohanparmar/engram/actions/runs/30944859421) /
+  [30944867809](https://github.com/rohanparmar/engram/actions/runs/30944867809)
+  (`toolchain-locks`).
+- **Post-merge evidence:** Runs
+  [30945063603](https://github.com/rohanparmar/engram/actions/runs/30945063603)
+  (`protobuf-contracts`),
+  [30945063617](https://github.com/rohanparmar/engram/actions/runs/30945063617)
+  (`database-migrations`), and
+  [30945063629](https://github.com/rohanparmar/engram/actions/runs/30945063629)
+  (`toolchain-locks`) completed successfully on the exact `main` merge SHA.
+
+## 2026-08-05 — M0-005 cross-language golden event candidate
+
+- **Status:** Implementation and local acceptance complete; branch CI pending.
+  The task graph remains `TODO` until the draft PR's checks are green. Detailed
+  evidence is in [`task-reports/M0-005.md`](task-reports/M0-005.md).
+- **Branch:** `task/M0-005-cross-language-golden-event`
+- **Completion candidate:** Added the durable `engram-golden-event-v1` signed
+  vector, independent Python/Rust/TypeScript/C++ construction and verification,
+  exact canonical hash/signature rules, 13 negative wires, immutable-original
+  unknown forwarding, exact runtime locks, secured C++ source fetching, root
+  gates, CTest, documentation, and all-push/PR CI.
+- **Local evidence:** Fixture generation and all SHA-256 receipts are
+  byte-idempotent. `just conformance-lint`, `just conformance`,
+  `just conformance-offline`, C++ CTest, `just fmt`, `just lint`, and `just test`
+  pass. All four runtimes emit the same 901-byte event, 757-byte canonical
+  content, semantic projection, BLAKE3-256 content hash, Ed25519 signature, and
+  losslessly forwarded unknown bytes. The 912-byte Region3D negative is bound by
+  SHA-256 `1f7553d1532db92031c7308b95df588827b6f02e2560fc8e4ed9e5d0cc9654f8`;
+  all four 13-case receipts equal SHA-256
+  `f23548bf051d6c816eff3df2e9d0772e9819744c4b8f4fda4ef06cf7d5463859`.
+  Branch CI is deliberately not claimed yet.
+- **Decision D-0025:** Freeze the vector identifier as
+  `engram-golden-event-v1`, while EMP remains `DRAFT_NOT_RELEASED`. The vector is
+  durable compatibility evidence, not disposable M0 scaffolding and not proof
+  that general EMP v1 semantics are released. M1 must preserve it or use the
+  compatibility/RFC process.
+- **Decision D-0026:** For this profile, canonical hash content is the
+  deterministic known-only, map-free, Struct-absent event with `content_hash`
+  empty and `signature` absent. Domain-separate and uint64-length-prefix that
+  content before BLAKE3-256. Sign a second domain-separated, fixed-width
+  length-prefixed preimage containing content hash, algorithm, key ID, and
+  signed time with pure RFC 8032 Ed25519. `recorded_at` remains signed content
+  for this edge-durable vector; Hub receipt-time semantics remain M1 work.
+- **Decision D-0027:** Canonical verification rejects unknown-bearing or
+  noncanonical outer, nested, and Any-payload wire. Lossless relays retain
+  immutable original bytes and expose only a detached typed view. Typed
+  decode/re-encode is never the forwarding path; a mutation creates a new
+  envelope and invalidates use of the original forwarding identity.
+- **Decision D-0028:** Runtime dependencies are exact direct pins with committed
+  ecosystem locks. C++ uses Protobuf 35.1 with its matching Abseil 20250512.1,
+  portable BLAKE3 1.8.5 C, and Monocypher 4.0.3's optional SHA-512 RFC 8032 API.
+  The HTTPS allowlisted fetcher verifies archive/expanded sizes, member count,
+  root, SHA-256, paths, links, special files, and cache boundaries before local
+  build. Cold network and unsigned-upstream provenance remain explicitly
+  bounded M0-011 debt.
+- **Decision D-0029:** Commit both binary and semantic oracles plus an exact
+  SHA-256 manifest, but require every runtime to construct the typed event
+  independently and compare all outputs. Python generates the fixture; it is
+  not a sole trusted implementation. Standard BLAKE3/RFC vectors, 13 signed
+  event negatives, exact per-runtime executed-case receipts, secure-extraction
+  and cache-containment negatives, root integration, and Linux CI prevent a
+  shared mistaken helper or manifest-only addition from manufacturing
+  agreement.
+- **Rejected alternatives:** Rejected treating deterministic Protobuf as a
+  universal canonical format, including signature metadata in content identity,
+  accepting opaque Any bytes without inner validation, trusting typed
+  re-encoding for unknown forwarding, using Monocypher's incompatible BLAKE2b
+  EdDSA API, floating runtime/source dependencies, or calling the fixture a
+  released EMP contract. Each would weaken compatibility, cryptographic
+  specificity, losslessness, provenance, or the M0-004 source-gap boundary.
+- **Edge cases:** Frame zero and absent frames coexist; uint64 values exceed
+  JavaScript's safe integer; Any unknowns require an inner re-encode; signature
+  time tampering leaves the content hash stable but invalidates the signature;
+  Prost drops the frozen outer unknown on typed re-encode while the other three
+  runtimes currently retain it. Only immutable-original forwarding is asserted.
+  Generated TypeScript lives under the root package boundary, so the root owns
+  ESM mode and the exact Protobuf runtime; copying generated code into the test
+  package would test the wrong artifact. Conformance cache paths resolve
+  physically below canonical repository `.cache`, rejecting `..` and symlinks.
+  Adversarial review produced a correctly rehashed and resigned 912-byte event
+  with Region3D `min_x_m = NaN` that the first candidate accepted. The repaired
+  validators inspect all six min/max x/y/z coordinates; the committed negative
+  binds the cross-runtime regression, and each runner locally exercises NaN,
+  positive infinity, and negative infinity in every coordinate.
+- **Security and operations:** The RFC 8032 seed is labelled public test data,
+  never a credential. No production key, service, database, evidence, user
+  data, deployment, hosted site, released protocol, or physical effect was
+  created. Cold C++ compilation dominates runtime; verified local caches support
+  a proven offline repeat without becoming source authority.
+- **Known limitations:** One frozen profile is not production validation,
+  canonicalization, key management, or protocol release. General maps/Structs,
+  timestamps and Hub receipt ownership, trust/key rotation, broader platform
+  CI, signed provenance, SBOM, licenses, vulnerabilities, malware, and secret
+  policy remain open in their owning tasks.
+- **Future guidance:** M0-006 retains the full named four-runtime gate; M0-011
+  owns supply-chain hardening; M1-001 owns general event/time/canonical rules;
+  M1-002 owns production hashes, signatures, trust, and key lifecycle. Never
+  reuse the public test seed. Every generalized rule needs independent positive
+  and negative vectors, and every relay retains original bytes until mutation.
+- **Rollback:** Revert the candidate commits and remove only ignored local
+  build/dependency caches. External CI/PR audit history remains; no runtime or
+  product state needs recovery.
+
+## 2026-08-05 — M0-005 synchronization onto the accepted database base
+
+- **Base transition:** Preserved the frozen staged M0-005 candidate in the
+  named recoverable stash `M0-005 frozen candidate before M0-007 integration`,
+  fast-forwarded the task branch to accepted `main` merge
+  `20aba3e2d7a56a7a5a4710ce8109f09d939054b7`, and reapplied the candidate. The
+  stash remains retained until the synchronized implementation commit is
+  independently verified.
+- **Conflict scope:** Exactly the six forecast text files overlapped:
+  `docs/engineering-ledger.md`, `justfile`, `mkdocs.yml`, `scripts/lint.sh`,
+  `scripts/test.sh`, and `tests/repository_structure.sh`. Resolution preserved
+  the append-only D-0020 through D-0029 order, Database before Protocol docs,
+  and the union of every database and conformance recipe, source-policy check,
+  structure requirement, and root gate. No fixture, generated binding,
+  migration, runtime lock, or binary artifact conflicted.
+- **Integrated local evidence:** `just fmt`, `just lint`, and full `just test`
+  passed on the synchronized staged tree. The root test used immutable base
+  `20aba3e2d7a56a7a5a4710ce8109f09d939054b7`, passed the complete native
+  M0-007 PostgreSQL/PostGIS/pgvector migration and security suite, then passed
+  Python/Rust/TypeScript/C++ golden-event conformance. `just
+  conformance-offline` and CTest `engram_golden_conformance` also passed; both
+  cached and unstaged diff checks must remain clean before commit.
+- **Status and future guidance:** M0-005 remains `TODO` until the synchronized
+  signed implementation commit and its exact branch CI receipts exist. Future
+  parallel task integration must preserve accepted ledger order and take the
+  union of root gates rather than choosing either side of an append conflict.
+  If verification regresses before commit, restore from the retained named
+  stash instead of reconstructing fixture bytes or conflict resolutions by
+  hand.

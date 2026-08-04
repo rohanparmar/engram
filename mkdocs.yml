@@ -47,6 +47,8 @@ nav:
       - Glossary: glossary.md
   - Architecture: architecture.md
   - Database: database.md
+  - Protocol:
+      - Draft golden event: protocol/golden-event.md
   - Decisions:
       - Decision process: decisions.md
       - ADRs:
