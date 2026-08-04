@@ -1,0 +1,36 @@
+# Rust
+/target/
+
+# Python
+/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# JavaScript / TypeScript
+node_modules/
+.next/
+coverage/
+
+# CMake / colcon
+/build/
+/install/
+/log/
+CMakeFiles/
+CMakeCache.txt
+
+# Local runtime state and secrets
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+
+# Editors and operating systems
+.DS_Store
+.idea/
+.vscode/
+*.swp

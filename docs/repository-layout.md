@@ -1,0 +1,33 @@
+# Repository layout
+
+Engram starts as a modular monorepo. Directories communicate ownership and
+language boundaries before they contain product logic.
+
+| Path | Ownership |
+|---|---|
+| `crates/` | Rust edge kernel and deterministic core runtime |
+| `python/` | Python model workers, validation, training, and evaluation |
+| `adapters/` | Robot-specific adapters, including the C++ ROS 2 boundary |
+| `services/` | Site deployables around the modular core |
+| `ui/` | Next.js Inspector applications |
+| `sdk/` | Public consumer and plugin SDKs |
+| `proto/` | Hand-edited canonical EMP Protobuf sources |
+| `db/` | Hand-edited database migrations and policies |
+| `api/` | Hand-edited HTTP/OpenAPI contracts |
+| `config/` | Hand-edited schemas and safe defaults |
+| `gen/` | Generated Rust, Python, C++, and TypeScript artifacts only |
+| `validators/` | Validator plugins and manifests |
+| `model-plugins/` | Capability-scoped model adapters |
+| `benchmarks/` | MemoryGym tracks, fixtures, and result schemas |
+| `examples/` | Runnable examples and recorded demos |
+| `deploy/` | Local orchestration and later site deployment assets |
+| `tests/` | Cross-language, contract, integration, and acceptance tests |
+| `specs/` | Versioned public protocol and semantic specifications |
+| `docs/` | Architecture, operations, decisions, and task evidence |
+
+Generated files must be produced under `gen/<language>/`. They must never be
+hand-edited or mixed into `crates/`, `python/`, `adapters/`, `sdk/`, or `ui/`.
+
+The root `justfile` is the stable developer interface. Language-specific tools
+may change behind it only when the corresponding task updates tests and the
+engineering ledger.
