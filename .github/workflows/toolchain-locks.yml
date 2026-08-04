@@ -1,0 +1,35 @@
+name: toolchain-locks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  locked-toolchain:
+    name: locked-toolchain
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Bootstrap exact tools and validate locks
+        run: ./scripts/bootstrap.sh
+
+      - name: Run root static and test gates
+        run: |
+          ./scripts/mise.sh exec -- just lint
+          ./scripts/mise.sh exec -- just test
+
+      - name: Resolve immutable multiarch container indexes
+        env:
+          ENGRAM_VERIFY_REMOTE_DIGESTS: "1"
+        run: ./scripts/check-container-digests.sh
+
+      - name: Reject generated lockfile changes
+        run: git diff --exit-code -- Cargo.lock uv.lock pnpm-lock.yaml mise.lock versions.lock

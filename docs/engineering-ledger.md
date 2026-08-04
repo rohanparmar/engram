@@ -147,3 +147,67 @@ corresponding entry.
 - **Evidence:** Re-ran all root, DCO, license, metadata, shell, YAML, canonical
   license, and whitespace gates after conflict resolution and after the merge
   commit.
+
+## 2026-08-04 — M0-002 pin the development toolchain
+
+- **Status:** Task-local complete under D-0005; acceptance evidence is recorded
+  in [`task-reports/M0-002.md`](task-reports/M0-002.md). M0 remains open until
+  the broad M0-006 matrix backfills milestone evidence.
+- **Branch:** `task/M0-002-pin-toolchain`
+- **Completion:** Pinned the cross-language toolchain, committed Cargo/uv/pnpm
+  and four-platform mise locks, added a checksum-verified bootstrap, created an
+  immutable multiarch core devcontainer, documented platform/ROS boundaries,
+  and made exact version, lock drift, and container digest checks executable
+  locally and in GitHub Actions.
+- **Evidence:** `just bootstrap`, `just doctor`, `just fmt`, `just lint`,
+  `just test`, the remote digest gate, negative drift fixtures, and an amd64 +
+  arm64 devcontainer build passed. GitHub clean-checkout run
+  [30928689723](https://github.com/rohanparmar/engram/actions/runs/30928689723)
+  passed the exact bootstrap, all root gates, remote index/child digest checks,
+  and the final generated-lock diff at commit `0ca89b1`.
+- **Decision D-0009:** `versions.lock` is the reviewed cross-language authority;
+  native manifests own their ecosystem pins, and `mise.lock` owns resolved
+  artifact URLs/checksums for Linux/macOS on x86_64/arm64. Equality and negative
+  fixture tests fail closed when the duplicated pins or dependency locks drift.
+- **Decision D-0010:** Managed state is repository-local and platform-scoped at
+  `.cache/mise/<platform>/`. Bootstrap writes a local environment receipt only
+  after validation. Doctor reads that receipt with Corepack networking disabled
+  and verifies every executable resolves inside the platform root, so it cannot
+  auto-install tools or cross-load Mach-O binaries inside Linux.
+- **Decision D-0011:** The core devcontainer uses the immutable, non-root,
+  multiarch mise image; it does not pretend to be the ROS environment. ROS 2
+  Lyrical remains bounded to the separately locked Ubuntu 26.04 image and system
+  Python 3.14, while Engram Python remains isolated at 3.12.13.
+- **Decision D-0012:** The task-local `toolchain-locks` workflow runs on every
+  push and pull request rather than relying on a fragile manifest path list.
+  M0-006 will consolidate it into the complete named quality-gate matrix without
+  weakening these checks.
+- **Compatibility choice:** CMake 4.2.3 was selected instead of the newer 4.4
+  line because it matches Ubuntu 26.04's baseline and is the safer pre-ROS
+  compatibility point. Any upgrade requires an actual Lyrical/ament smoke test.
+- **Edge cases:** Corepack requires the npm SRI converted from base64 to semver
+  build-metadata hex; the original base64 form is invalid. Empty workspaces also
+  require Cargo `generate-lockfile --locked` and Buf config validation until
+  M0-004 adds real packages and Protobuf files.
+- **Operational note:** An early isolation probe installed exact Rust 1.97.1
+  into the user's pre-existing rustup home before the wrapper set local
+  `RUSTUP_HOME`/`CARGO_HOME`. It was left intact to avoid deleting potentially
+  shared user state. The final bootstrap never uses it. The superseded 2.2 GB
+  shared cache was deleted; only the corrected platform cache remains.
+- **Known limitations:** Rust's mise backend records the exact compiler version
+  but does not emit artifact URLs in `mise.lock`; rustup uses HTTPS and verifies
+  manifest/component checksums, but does not validate download signatures.
+  Native root-gate evidence exists for
+  macOS arm64 and Linux x86_64; Linux arm64 has locked artifacts and a successful
+  image build but awaits the M0-006 runner. `buf.gen.yaml` intentionally has no
+  plugins until M0-004 owns their exact versions and revisions.
+- **Future guidance:** M0-004 must replace the empty Buf plugin list with locked
+  generators and run real schema lint/generation. M0-006 must retain this
+  workflow's frozen-lock and digest semantics, add selected native arm64 jobs,
+  and set an explicit DCO base. ROS tasks must never mix Python 3.14 system
+  packages with the uv 3.12 workspace. M0-011 must revisit the remaining rustup
+  installer/provenance boundary as part of the full supply-chain threat model.
+- **Rollback:** Revert the M0-002 commits and remove only the ignored
+  `.cache/engram-tools/` and `.cache/mise/` task caches if disk recovery is
+  desired. Historical GitHub Actions runs remain as external audit records; no
+  product data, service, credential, database, or runtime resource was created.

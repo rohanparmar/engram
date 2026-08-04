@@ -1,0 +1,11 @@
+{
+  "name": "Engram core toolchain",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": "."
+  },
+  "workspaceFolder": "/workspaces/engram",
+  "postCreateCommand": "./scripts/bootstrap.sh",
+  "remoteUser": "engram",
+  "updateRemoteUserUID": true
+}

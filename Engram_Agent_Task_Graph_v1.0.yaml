@@ -155,7 +155,7 @@ tasks:
   workstream: WS-I
   title: Pin the development toolchain
   objective: Make local and CI builds deterministic.
-  status: TODO
+  status: DONE
   priority: P0
   depends_on:
   - M0-001
