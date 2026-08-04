@@ -24,17 +24,18 @@ ln -s "$fixture" "$fake_bin/docker"
 PATH="$fake_bin:$PATH" \
 ENGRAM_FAKE_DOCKER_LOG="$log" \
 ENGRAM_FAKE_CANONICAL_COMPOSE="$repo_root/deploy/compose/docker-compose.yml" \
+ENGRAM_FAKE_DOCKER_ASSERT_CANONICAL_ENV=1 \
 ENGRAM_DEV_PROJECT=engram-dev-reset-scope \
 COMPOSE_FILE=/tmp/foreign-compose.yml \
 COMPOSE_PROJECT_NAME=foreign-project \
   "$repo_root/scripts/dev.sh" reset >/dev/null
 
 grep -Fq \
-  "compose --project-name engram-dev-reset-scope --file $repo_root/deploy/compose/docker-compose.yml config --volumes" \
+  "compose --env-file /dev/null --project-name engram-dev-reset-scope --file $repo_root/deploy/compose/docker-compose.yml config --volumes" \
   "$log" \
   || fail "reset did not inventory the canonical Compose volume set"
 grep -Fq \
-  "compose --project-name engram-dev-reset-scope --file $repo_root/deploy/compose/docker-compose.yml down --volumes --remove-orphans" \
+  "compose --env-file /dev/null --project-name engram-dev-reset-scope --file $repo_root/deploy/compose/docker-compose.yml down --volumes --remove-orphans" \
   "$log" \
   || fail "reset did not target the exact validated Compose project"
 if grep -Eq '(^| )volume (rm|prune)( |$)' "$log"; then
@@ -95,6 +96,37 @@ if grep -Fq ' down ' "$log"; then
   fail "reset mutated the project before rejecting remote DOCKER_HOST"
 fi
 
+expect_input_refusal() {
+  local expected="$1"
+  shift
+  : > "$log"
+  if env \
+      PATH="$fake_bin:$PATH" \
+      ENGRAM_FAKE_DOCKER_LOG="$log" \
+      ENGRAM_FAKE_CANONICAL_COMPOSE="$repo_root/deploy/compose/docker-compose.yml" \
+      ENGRAM_DEV_PROJECT=engram-dev-reset-scope \
+      "$@" \
+      "$repo_root/scripts/dev.sh" reset >/dev/null 2>&1; then
+    fail "reset accepted unsafe port configuration: $expected"
+  fi
+  if grep -Fq ' down ' "$log"; then
+    fail "reset mutated the project before rejecting port configuration: $expected"
+  fi
+}
+
+expect_input_refusal 'leading-zero PostgreSQL port' ENGRAM_POSTGRES_PORT=05432
+expect_input_refusal 'out-of-range PostgreSQL port' ENGRAM_POSTGRES_PORT=65536
+expect_input_refusal \
+  'duplicate canonical host ports' \
+  ENGRAM_POSTGRES_PORT=5432 \
+  ENGRAM_NATS_PORT=5432
+expect_input_refusal \
+  'alternate Compose environment file' \
+  COMPOSE_ENV_FILES="$scratch/hostile.env"
+expect_input_refusal \
+  'malformed local image reference' \
+  'ENGRAM_DATABASE_IMAGE=registry.example/engram db:latest'
+
 for unsafe in \
   production \
   engram \
@@ -119,4 +151,4 @@ if PATH="$fake_bin:$PATH" \
 fi
 
 printf '%s\n' \
-  'Reset scope, ownership, attachment, endpoint, and project-name negatives passed.'
+  'Reset scope, ownership, attachment, endpoint, input, and project-name negatives passed.'

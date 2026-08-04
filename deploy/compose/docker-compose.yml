@@ -51,7 +51,10 @@ services:
       # nested PGDATA path causes Docker to allocate an untracked parent volume.
       - database_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready --username postgres --dbname engram"]
+      # The upstream image starts a temporary bootstrap postmaster on a Unix
+      # socket. TCP readiness proves that the final steady-state postmaster is
+      # accepting connections before the migration one-shot can run.
+      test: ["CMD-SHELL", "pg_isready --host 127.0.0.1 --port 5432 --username postgres --dbname engram"]
       interval: 5s
       timeout: 3s
       retries: 30

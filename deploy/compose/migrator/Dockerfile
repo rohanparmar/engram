@@ -15,4 +15,4 @@ ENV ENGRAM_PSQL_BIN=/engram/bin/psql \
 LABEL org.opencontainers.image.title="Engram local migration runner" \
       org.opencontainers.image.description="Pinned Git, Python, and PostgreSQL client for canonical migrations" \
       org.opencontainers.image.source="https://github.com/generalrobotics/engram" \
-      org.opencontainers.image.licenses="Apache-2.0"
+      org.opencontainers.image.licenses="NOASSERTION"

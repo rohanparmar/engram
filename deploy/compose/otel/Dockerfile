@@ -9,4 +9,4 @@ USER 10001:10001
 LABEL org.opencontainers.image.title="Engram local OpenTelemetry Collector" \
       org.opencontainers.image.description="Digest-locked collector with a local HTTP health probe" \
       org.opencontainers.image.source="https://github.com/generalrobotics/engram" \
-      org.opencontainers.image.licenses="Apache-2.0"
+      org.opencontainers.image.licenses="NOASSERTION"

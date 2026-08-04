@@ -53,11 +53,40 @@ validate_ports() {
     name="${names[$index]}"
     value="${!name-}"
     [[ -n "$value" ]] || value="${defaults[$index]}"
-    [[ "$value" =~ ^[0-9]+$ && "$value" -ge 1 && "$value" -le 65535 ]] \
-      || fail "$name must be an integer from 1 through 65535"
+    [[ "$value" =~ ^[1-9][0-9]{0,4}$ ]] \
+      || fail "$name must be a canonical integer from 1 through 65535"
+    (( 10#$value <= 65535 )) \
+      || fail "$name must be a canonical integer from 1 through 65535"
     [[ "$seen_ports" != *" $value "* ]] \
       || fail "$name duplicates host port $value"
     seen_ports+="$value "
+    printf -v "$name" '%s' "$value"
+    export "${name?}"
+  done
+}
+
+validate_local_images() {
+  local index name value
+  local -a names=(
+    ENGRAM_DATABASE_IMAGE
+    ENGRAM_DATABASE_MIGRATOR_IMAGE
+    ENGRAM_OTEL_IMAGE
+  )
+  local -a defaults=(
+    engram-db:m0-008-local
+    engram-db-migrator:m0-008-local
+    engram-otel-collector:m0-008-local
+  )
+
+  for index in "${!names[@]}"; do
+    name="${names[$index]}"
+    value="${!name-}"
+    [[ -n "$value" ]] || value="${defaults[$index]}"
+    [[ "$value" =~ ^[a-z0-9][a-z0-9._/-]*:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ \
+        && "$value" != *//* ]] \
+      || fail "$name must be a tagged local Docker image reference"
+    printf -v "$name" '%s' "$value"
+    export "${name?}"
   done
 }
 
@@ -79,24 +108,33 @@ validate_local_docker_daemon() {
 }
 
 preflight() {
+  local minio_password minio_user postgres_password
   command -v docker >/dev/null 2>&1 || fail "Docker with the Compose plugin is required"
-  validate_local_docker_daemon
-  docker info >/dev/null 2>&1 || fail "the Docker daemon is not reachable"
-  docker compose version >/dev/null 2>&1 || fail "the Docker Compose plugin is required"
-  [[ -f "$compose_file" ]] || fail "missing canonical Compose file: $compose_file"
+  [[ -z "${COMPOSE_ENV_FILES:-}" ]] \
+    || fail "COMPOSE_ENV_FILES is unsupported; export reviewed ENGRAM_* overrides instead"
+  export COMPOSE_DISABLE_ENV_FILE=1
 
   validate_project
   validate_ports
-  validate_scalar ENGRAM_POSTGRES_PASSWORD \
-    "${ENGRAM_POSTGRES_PASSWORD:-engram-local-postgres}"
-  validate_scalar ENGRAM_MINIO_ROOT_USER \
-    "${ENGRAM_MINIO_ROOT_USER:-engram-local-minio}"
-  validate_scalar ENGRAM_MINIO_ROOT_PASSWORD \
-    "${ENGRAM_MINIO_ROOT_PASSWORD:-engram-local-minio-password}"
+  postgres_password="${ENGRAM_POSTGRES_PASSWORD:-engram-local-postgres}"
+  minio_user="${ENGRAM_MINIO_ROOT_USER:-engram-local-minio}"
+  minio_password="${ENGRAM_MINIO_ROOT_PASSWORD:-engram-local-minio-password}"
+  validate_scalar ENGRAM_POSTGRES_PASSWORD "$postgres_password"
+  validate_scalar ENGRAM_MINIO_ROOT_USER "$minio_user"
+  validate_scalar ENGRAM_MINIO_ROOT_PASSWORD "$minio_password"
+  export ENGRAM_POSTGRES_PASSWORD="$postgres_password"
+  export ENGRAM_MINIO_ROOT_USER="$minio_user"
+  export ENGRAM_MINIO_ROOT_PASSWORD="$minio_password"
+  validate_local_images
   [[ "$wait_timeout" =~ ^[0-9]+$ \
       && "$wait_timeout" -ge 30 \
       && "$wait_timeout" -le 1800 ]] \
     || fail "ENGRAM_DEV_WAIT_TIMEOUT must be an integer from 30 through 1800"
+
+  validate_local_docker_daemon
+  docker info >/dev/null 2>&1 || fail "the Docker daemon is not reachable"
+  docker compose version >/dev/null 2>&1 || fail "the Docker Compose plugin is required"
+  [[ -f "$compose_file" ]] || fail "missing canonical Compose file: $compose_file"
 
   git_common_dir="$(
     git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null
@@ -136,6 +174,7 @@ preflight() {
 
 compose() {
   docker compose \
+    --env-file /dev/null \
     --project-name "$project" \
     --file "$compose_file" \
     "$@"
@@ -365,7 +404,7 @@ health() {
     || fail "OpenTelemetry Collector health endpoint failed"
 
   for service in \
-    engram-hub:M1-001 \
+    engram-hub:M1-006 \
     engram-model-gateway:M4-002 \
     engram-inspector:M2-009 \
     engram-temporal-worker:M9-003; do

@@ -18,8 +18,9 @@ placeholders, not product runtimes.
   is not installed.
 
 The first start may pull the digest-locked third-party images and build three
-repository-local images. It therefore needs registry access unless those inputs
-are already present in the local Docker cache.
+repository-local images. It therefore needs registry access, plus Debian/PGDG
+package-repository access for a cold database-image build, unless all required
+inputs and build layers are already present in the local Docker cache.
 
 ## Start and inspect the stack
 
@@ -75,7 +76,7 @@ internal Compose network; no service is exposed on a LAN-facing host address.
 | OTLP gRPC | `127.0.0.1:4317` | none | OpenTelemetry ingest with local debug export |
 | OTLP HTTP | `127.0.0.1:4318` | none | OpenTelemetry ingest with local debug export |
 | Collector health | `http://127.0.0.1:13133` | none | OpenTelemetry Collector health |
-| Engram Hub placeholder | `http://127.0.0.1:8081` | none | `NOT_IMPLEMENTED`; owned by M1-001 |
+| Engram Hub placeholder | `http://127.0.0.1:8081` | none | `NOT_IMPLEMENTED`; owned by M1-006 |
 | Model gateway placeholder | `http://127.0.0.1:8082` | none | `NOT_IMPLEMENTED`; owned by M4-002 |
 | Inspector placeholder | `http://127.0.0.1:3000` | none | `NOT_IMPLEMENTED`; owned by M2-009 |
 | Temporal worker placeholder | internal port `8080` only | none | `NOT_IMPLEMENTED`; owned by M9-003 |
@@ -105,9 +106,12 @@ namespace explicitly before running a future workflow client.
 
 ## Configuration
 
-The wrapper reads overrides from the calling shell. All defaults are in
-`deploy/compose/.env.example`; a raw Compose invocation from `deploy/compose/`
-may copy that file to `.env`.
+The wrapper reads overrides only from the calling shell, validates and exports
+the complete resolved set, and invokes Compose with an explicit empty env file.
+It ignores a default `.env` and rejects `COMPOSE_ENV_FILES`, preventing an env
+file from changing values after validation. Compose service, credential, port,
+and local-image defaults are in `deploy/compose/.env.example`; an intentionally
+raw Compose invocation from `deploy/compose/` may copy that file to `.env`.
 
 | Variable | Default |
 |---|---:|
@@ -123,11 +127,15 @@ may copy that file to `.env`.
 | `ENGRAM_MODEL_GATEWAY_PORT` | `8082` |
 | `ENGRAM_INSPECTOR_PORT` | `3000` |
 
-Every port must be unique and between 1 and 65535. Local PostgreSQL and MinIO
+Every port must be a unique canonical decimal integer from 1 through 65535;
+leading-zero forms such as `05432` are rejected. Local PostgreSQL and MinIO
 credentials may also be overridden, but the wrapper restricts their values to
 ASCII letters, digits, underscore, and hyphen so they remain safe across shell,
 URL, and Temporal tooling boundaries. These credentials are local defaults, not
 secrets suitable for a shared or production environment.
+
+`ENGRAM_DEV_WAIT_TIMEOUT` controls the Compose wait in seconds. It defaults to
+`300` and must be an integer from 30 through 1800.
 
 For parallel acceptance runs, `ENGRAM_DEV_PROJECT` may be `engram-dev` or an
 `engram-dev-<suffix>` namespace. Other project names are rejected. Normal
@@ -220,3 +228,9 @@ recorded in `versions.lock`, including amd64 and arm64 child manifests. The
 three `engram-*:m0-008-local` images are mutable names for native local build
 outputs. M0-008 does not publish them, assign release digests, or claim a
 multiarchitecture Engram release image.
+
+The derived images carry aggregate OCI license metadata of `NOASSERTION`. The
+database and migrator combine PostgreSQL and operating-system components; the
+collector image combines the Apache-licensed collector with BusyBox. Component
+license files remain authoritative, and this task does not claim that an OCI
+label is a complete license conclusion or SBOM.

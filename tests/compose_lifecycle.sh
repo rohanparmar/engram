@@ -13,16 +13,24 @@ command -v docker >/dev/null 2>&1 || {
   printf '%s\n' 'Compose lifecycle test requires Docker.' >&2
   exit 1
 }
-docker info >/dev/null 2>&1 || {
-  printf '%s\n' 'Compose lifecycle test cannot reach the Docker daemon.' >&2
+command -v python3 >/dev/null 2>&1 || {
+  printf '%s\n' 'Compose lifecycle test requires Python 3 for a random run nonce.' >&2
   exit 1
 }
 
-project="engram-dev-m0008-$((PPID % 100000))-$(($$ % 100000))"
-outside_volume="engram-m0-008-outside-$((PPID % 100000))-$(($$ % 100000))"
+run_id="$(python3 -c 'import secrets; print(secrets.token_hex(12))')"
+[[ "$run_id" =~ ^[0-9a-f]{24}$ ]] || {
+  printf '%s\n' 'Compose lifecycle test could not generate a safe run nonce.' >&2
+  exit 1
+}
+project="engram-dev-m0008-$run_id"
+outside_volume="engram-m0-008-outside-$run_id"
 collision_volume="${project}_database_data"
-temporal_namespace="engram-compose-lifecycle-$((PPID % 100000))-$(($$ % 100000))"
+temporal_namespace="engram-compose-lifecycle-$run_id"
 compose_file="$repo_root/deploy/compose/docker-compose.yml"
+local_docker_validated=0
+outside_volume_created=0
+collision_volume_created=0
 export ENGRAM_DEV_PROJECT="$project"
 export ENGRAM_DEV_WAIT_TIMEOUT=600
 export ENGRAM_GIT_COMMON_DIR
@@ -82,24 +90,107 @@ export ENGRAM_INSPECTOR_PORT="${selected_ports[10]}"
 
 compose() {
   docker compose \
+    --env-file /dev/null \
     --project-name "$project" \
     --file "$compose_file" \
     "$@"
 }
 
+fail() {
+  printf 'Compose lifecycle test failed: %s\n' "$*" >&2
+  if [[ "$local_docker_validated" == 1 ]]; then
+    compose ps --all >&2 || true
+    compose logs --tail 100 >&2 || true
+  fi
+  exit 1
+}
+
+remove_owned_test_volume() {
+  local labels name purpose
+  name="$1"
+  purpose="$2"
+  if ! docker volume inspect "$name" >/dev/null 2>&1; then
+    return 0
+  fi
+  labels="$(
+    docker volume inspect --format \
+      '{{index .Labels "io.engram.test-run"}}|{{index .Labels "io.engram.test-purpose"}}' \
+      "$name"
+  )" || return 1
+  [[ "$labels" == "$run_id|$purpose" ]] || return 1
+  docker volume rm "$name" >/dev/null
+}
+
 cleanup() {
-  "$repo_root/scripts/dev.sh" reset >/dev/null 2>&1 || \
-    compose down --volumes --remove-orphans >/dev/null 2>&1 || true
-  docker volume rm "$collision_volume" >/dev/null 2>&1 || true
-  docker volume rm "$outside_volume" >/dev/null 2>&1 || true
+  local status=$?
+  trap - EXIT
+  set +e
+  if [[ "$local_docker_validated" != 1 ]]; then
+    exit "$status"
+  fi
+
+  if [[ "$collision_volume_created" == 1 ]]; then
+    if remove_owned_test_volume "$collision_volume" collision; then
+      collision_volume_created=0
+    else
+      printf 'Compose lifecycle cleanup retained unverified collision volume %s.\n' \
+        "$collision_volume" >&2
+    fi
+  fi
+
+  if ! "$repo_root/scripts/dev.sh" reset >/dev/null 2>&1; then
+    printf 'Compose lifecycle cleanup retained project %s because guarded reset refused it.\n' \
+      "$project" >&2
+  fi
+
+  if [[ "$outside_volume_created" == 1 ]]; then
+    if remove_owned_test_volume "$outside_volume" outside-control; then
+      outside_volume_created=0
+    else
+      printf 'Compose lifecycle cleanup retained unverified outside volume %s.\n' \
+        "$outside_volume" >&2
+    fi
+  fi
+  exit "$status"
 }
 trap cleanup EXIT
 
-fail() {
-  printf 'Compose lifecycle test failed: %s\n' "$*" >&2
-  compose ps --all >&2 || true
-  compose logs --tail 100 >&2 || true
-  exit 1
+assert_run_namespace_absent() {
+  local actual name
+  actual="$(
+    docker ps --all \
+      --filter "label=com.docker.compose.project=$project" \
+      --format '{{.ID}}'
+  )"
+  [[ -z "$actual" ]] \
+    || fail "random project namespace already has containers: $project"
+  actual="$(
+    docker volume ls \
+      --filter "label=com.docker.compose.project=$project" \
+      --format '{{.Name}}'
+  )"
+  [[ -z "$actual" ]] \
+    || fail "random project namespace already has volumes: $project"
+  actual="$(
+    docker network ls \
+      --filter "label=com.docker.compose.project=$project" \
+      --format '{{.Name}}'
+  )"
+  [[ -z "$actual" ]] \
+    || fail "random project namespace already has networks: $project"
+
+  for name in \
+    "${project}_database_data" \
+    "${project}_minio_data" \
+    "${project}_nats_data" \
+    "$outside_volume"; do
+    if docker volume inspect "$name" >/dev/null 2>&1; then
+      fail "random test volume name already exists: $name"
+    fi
+  done
+  if docker network inspect "${project}_engram-local" >/dev/null 2>&1; then
+    fail "random test network name already exists: ${project}_engram-local"
+  fi
 }
 
 expect_volume_absent() {
@@ -114,18 +205,18 @@ assert_service_volume() {
   service="$1"
   expected_name="$2"
   destination="$3"
-  container="$(compose ps --all --quiet "$service")"
+  container="$(compose ps --all --quiet "$service" | tr -d '\r')"
   actual="$(
     docker inspect --format \
       '{{range .Mounts}}{{if eq .Type "volume"}}{{println .Name "|" .Destination}}{{end}}{{end}}' \
-      "$container" | sed 's/ | /|/' | LC_ALL=C sort
+      "$container" | tr -d '\r' | sed 's/ | /|/' | LC_ALL=C sort
   )"
   [[ "$actual" == "$expected_name|$destination" ]] \
     || fail "$service volume mounts differ from $expected_name|$destination: $actual"
   labels="$(
     docker volume inspect --format \
       '{{.Driver}}|{{index .Labels "io.engram.stack"}}|{{index .Labels "io.engram.data-scope"}}|{{index .Labels "com.docker.compose.project"}}|{{index .Labels "com.docker.compose.volume"}}' \
-      "$expected_name"
+      "$expected_name" | tr -d '\r'
   )"
   [[ "$labels" == "local|local-compose|local-development-only|$project|${expected_name#"${project}"_}" ]] \
     || fail "$expected_name has incorrect ownership labels: $labels"
@@ -136,7 +227,7 @@ assert_project_volumes() {
   actual="$(
     docker volume ls \
       --filter "label=com.docker.compose.project=$project" \
-      --format '{{.Name}}' | LC_ALL=C sort
+      --format '{{.Name}}' | tr -d '\r' | LC_ALL=C sort
   )"
   expected="$(
     printf '%s\n' \
@@ -156,7 +247,7 @@ assert_git_head_parity() {
   local container_head
   container_head="$(
     compose run --rm --no-deps --entrypoint git database-migrate \
-      -C /workspace rev-parse --verify HEAD
+      -C /workspace rev-parse --verify HEAD | tr -d '\r'
   )"
   [[ "$container_head" == "$ENGRAM_EXPECTED_HEAD" ]] \
     || fail "container HEAD $container_head != host HEAD $ENGRAM_EXPECTED_HEAD"
@@ -213,7 +304,13 @@ temporal_namespace_exists() {
       --namespace "$temporal_namespace" >/dev/null 2>&1
 }
 
-cleanup
+if ! "$repo_root/scripts/dev.sh" config >/dev/null; then
+  printf '%s\n' \
+    'Compose lifecycle test refused the active Docker endpoint or configuration.' >&2
+  exit 1
+fi
+local_docker_validated=1
+assert_run_namespace_absent
 
 # Exercise the task graph's literal clean-machine command surface before using
 # the convenience wrapper. The explicit project name makes the test parallel-safe.
@@ -268,7 +365,11 @@ compose up --detach --wait --wait-timeout 120 >/dev/null
 "$repo_root/scripts/dev.sh" health
 assert_project_volumes
 
-docker volume create "$outside_volume" >/dev/null
+outside_volume_created=1
+docker volume create \
+  --label "io.engram.test-run=$run_id" \
+  --label io.engram.test-purpose=outside-control \
+  "$outside_volume" >/dev/null
 docker run --rm \
   --volume "$outside_volume:/outside" \
   docker.io/library/busybox:1.37.0-uclibc@sha256:8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84 \
@@ -286,13 +387,19 @@ docker run --rm \
   test -f /outside/must-survive-reset \
   || fail "reset modified data outside its Compose project"
 
-docker volume create "$collision_volume" >/dev/null
+collision_volume_created=1
+docker volume create \
+  --label "io.engram.test-run=$run_id" \
+  --label io.engram.test-purpose=collision \
+  "$collision_volume" >/dev/null
 if "$repo_root/scripts/dev.sh" reset >/dev/null 2>&1; then
-  fail "reset accepted an unlabeled exact-name project volume collision"
+  fail "reset accepted a non-Compose exact-name project volume collision"
 fi
 docker volume inspect "$collision_volume" >/dev/null \
-  || fail "reset mutated the unlabeled collision before refusing it"
-docker volume rm "$collision_volume" >/dev/null
+  || fail "reset mutated the non-Compose collision before refusing it"
+remove_owned_test_volume "$collision_volume" collision \
+  || fail "test could not verify and remove its own collision volume"
+collision_volume_created=0
 
 "$repo_root/scripts/dev.sh" up
 "$repo_root/scripts/dev.sh" health

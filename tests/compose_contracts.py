@@ -16,6 +16,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPOSE = ROOT / "deploy/compose/docker-compose.yml"
+LIFECYCLE = ROOT / "tests/compose_lifecycle.sh"
 VERSIONS = ROOT / "versions.lock"
 PROJECT = "engram-dev-contract"
 
@@ -54,7 +55,7 @@ PLACEHOLDERS = {
     "engram-temporal-worker",
 }
 PLACEHOLDER_TASKS = {
-    "engram-hub": "M1-001",
+    "engram-hub": "M1-006",
     "engram-inspector": "M2-009",
     "engram-model-gateway": "M4-002",
     "engram-temporal-worker": "M9-003",
@@ -98,6 +99,106 @@ LOCKED_SERVICE_IMAGES = {
 }
 
 
+def validate_lifecycle_source(source: str) -> list[str]:
+    """Lock the destructive lifecycle harness to its fail-closed boundaries."""
+    failures: list[str] = []
+    if "secrets.token_hex(12)" not in source:
+        failures.append("lifecycle project names require a cryptographic run nonce")
+    if not re.search(
+        r'if ! "\$repo_root/scripts/dev[.]sh" config >/dev/null; then.*?'
+        r"local_docker_validated=1",
+        source,
+        flags=re.DOTALL,
+    ):
+        failures.append("lifecycle must validate the local endpoint through the guarded wrapper")
+    if "--env-file /dev/null" not in source:
+        failures.append("lifecycle raw Compose calls must use an explicit empty env file")
+    if "compose down --volumes" in source or re.search(
+        r'docker\s+volume\s+rm\s+"\$(?:collision_volume|outside_volume)"',
+        source,
+    ):
+        failures.append("lifecycle contains an unguarded destructive cleanup fallback")
+
+    ownership_helper = re.search(
+        r"^remove_owned_test_volume\(\) \{\n(?P<body>.*?)^\}\n",
+        source,
+        flags=re.MULTILINE | re.DOTALL,
+    )
+    if ownership_helper is None or not all(
+        required in ownership_helper.group("body")
+        for required in (
+            "io.engram.test-run",
+            "io.engram.test-purpose",
+            '[[ "$labels" == "$run_id|$purpose" ]] || return 1',
+        )
+    ):
+        failures.append("lifecycle test-volume deletion must recheck exact run ownership")
+
+    cleanup = re.search(
+        r"^cleanup\(\) \{\n(?P<body>.*?)^\}\n",
+        source,
+        flags=re.MULTILINE | re.DOTALL,
+    )
+    if cleanup is None:
+        failures.append("lifecycle is missing its scoped EXIT cleanup")
+    else:
+        body = cleanup.group("body")
+        collision = body.find('remove_owned_test_volume "$collision_volume" collision')
+        guarded_reset = body.find('"$repo_root/scripts/dev.sh" reset')
+        outside = body.find(
+            'remove_owned_test_volume "$outside_volume" outside-control'
+        )
+        if (
+            '[[ "$local_docker_validated" != 1 ]]' not in body
+            or min(collision, guarded_reset, outside) < 0
+            or not collision < guarded_reset < outside
+        ):
+            failures.append(
+                "lifecycle cleanup must guard locality, remove its collision, use scoped reset, then remove its control"
+            )
+    return failures
+
+
+def run_lifecycle_source_selftests(source: str) -> None:
+    cases = [
+        (
+            "predictable namespace",
+            source.replace("secrets.token_hex(12)", "str(os.getpid())"),
+            "cryptographic run nonce",
+        ),
+        (
+            "endpoint guard bypass",
+            source.replace('"$repo_root/scripts/dev.sh" config', "compose config"),
+            "guarded wrapper",
+        ),
+        (
+            "implicit Compose env file",
+            source.replace("--env-file /dev/null", "", 1),
+            "explicit empty env file",
+        ),
+        (
+            "unguarded cleanup fallback",
+            source + "\ncompose down --volumes --remove-orphans\n",
+            "unguarded destructive cleanup",
+        ),
+        (
+            "name-only test-volume deletion",
+            source.replace(
+                '[[ "$labels" == "$run_id|$purpose" ]] || return 1',
+                '[[ -n "$labels" ]] || return 1',
+            ),
+            "recheck exact run ownership",
+        ),
+    ]
+    for label, candidate, expected in cases:
+        failures = validate_lifecycle_source(candidate)
+        if not any(expected in failure for failure in failures):
+            raise AssertionError(
+                f"{label} did not fail with {expected!r}: {failures}"
+            )
+    print(f"Compose lifecycle safety negative controls passed ({len(cases)} cases).")
+
+
 def load_versions() -> dict[str, Any]:
     with VERSIONS.open("rb") as handle:
         return tomllib.load(handle)
@@ -105,6 +206,11 @@ def load_versions() -> dict[str, Any]:
 
 def render_compose() -> dict[str, Any]:
     environment = os.environ.copy()
+    for key in list(environment):
+        if key.startswith("ENGRAM_"):
+            environment.pop(key)
+    environment.pop("COMPOSE_ENV_FILES", None)
+    environment["COMPOSE_DISABLE_ENV_FILE"] = "1"
     git_common = subprocess.run(
         ["git", "-C", str(ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"],
         check=True,
@@ -141,6 +247,8 @@ def render_compose() -> dict[str, Any]:
         [
             "docker",
             "compose",
+            "--env-file",
+            "/dev/null",
             "--project-name",
             PROJECT,
             "--file",
@@ -205,6 +313,14 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         "target"
     ) != "/var/lib/postgresql":
         failures.append("database named volume must cover the upstream parent VOLUME")
+    expected_database_health = [
+        "CMD-SHELL",
+        "pg_isready --host 127.0.0.1 --port 5432 --username postgres --dbname engram",
+    ]
+    if database.get("healthcheck", {}).get("test") != expected_database_health:
+        failures.append(
+            "database health must wait for the final TCP postmaster on 127.0.0.1:5432"
+        )
 
     migrator = services.get("database-migrate", {})
     migrator_build = migrator.get("build", {})
@@ -381,6 +497,15 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         failures.append("published host_ip values must be literal 127.0.0.1")
     if "OpenAI Sites" in raw or "openai/hosting" in raw:
         failures.append("local Compose source must not contain a hosted Sites path")
+    for dockerfile_path in (
+        ROOT / "deploy/compose/migrator/Dockerfile",
+        ROOT / "deploy/compose/otel/Dockerfile",
+    ):
+        dockerfile = dockerfile_path.read_text()
+        if 'org.opencontainers.image.licenses="NOASSERTION"' not in dockerfile:
+            failures.append(
+                f"{dockerfile_path.relative_to(ROOT)} must not overclaim its mixed aggregate license"
+            )
     dev_script = (ROOT / "scripts/dev.sh").read_text()
     normalized_dev_script = dev_script.replace("\\\n", " ")
     if not re.search(
@@ -496,6 +621,18 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
             ),
             "missing the local stack ownership label",
         ),
+        (
+            "bootstrap socket readiness",
+            lambda item: item["services"]["database"]["healthcheck"].update(
+                {
+                    "test": [
+                        "CMD-SHELL",
+                        "pg_isready --username postgres --dbname engram",
+                    ]
+                }
+            ),
+            "final TCP postmaster",
+        ),
     ]
     for label, mutate, expected in cases:
         expect_mutation_failure(model, versions, label, mutate, expected)
@@ -506,16 +643,19 @@ def main() -> int:
     try:
         versions = load_versions()
         model = render_compose()
+        lifecycle_source = LIFECYCLE.read_text()
     except (OSError, subprocess.CalledProcessError, json.JSONDecodeError) as error:
         print(f"FAIL: unable to render Compose model: {error}", file=sys.stderr)
         return 1
 
     failures = validate(model, versions)
+    failures.extend(validate_lifecycle_source(lifecycle_source))
     if failures:
         for failure in failures:
             print(f"FAIL: {failure}", file=sys.stderr)
         return 1
     run_selftests(model, versions)
+    run_lifecycle_source_selftests(lifecycle_source)
     print("Compose contract checks passed.")
     return 0
 

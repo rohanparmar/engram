@@ -748,3 +748,157 @@ corresponding entry.
   frozen vector and all negative expectations through the compatibility/RFC
   process; never weaken the TCP steady-state readiness boundary back to a
   socket-only or sleep-based guess.
+
+## 2026-08-05 — M0-005 final merge and post-merge receipt
+
+- **Final status:** PR [#3](https://github.com/rohanparmar/engram/pull/3)
+  merged at `2026-08-04T20:29:27Z` as
+  `216dbeca7cf83b10de0ce2902275a449573c493b`. This is the accepted `main`
+  boundary for the completed M0-005 golden-event task.
+- **Post-merge evidence:** Runs
+  [30948100942](https://github.com/rohanparmar/engram/actions/runs/30948100942)
+  (`protobuf-contracts`),
+  [30948096914](https://github.com/rohanparmar/engram/actions/runs/30948096914)
+  (`database-migrations`),
+  [30948097051](https://github.com/rohanparmar/engram/actions/runs/30948097051)
+  (`toolchain-locks`), and
+  [30948096775](https://github.com/rohanparmar/engram/actions/runs/30948096775)
+  (`golden-event-conformance`) all completed successfully on that merge.
+- **Recovery boundary:** Dedicated synchronization stash object
+  `25a08db49c86a6b4a958231525c0648f05c02501` was retained through merge and
+  dropped only after all four post-merge workflows were green. No M0-008
+  runtime or CI result is implied by this M0-005 receipt.
+
+## 2026-08-05 — M0-008 local Compose synchronized candidate
+
+- **Status:** Candidate implementation and static adversarial review are
+  complete; destructive final lifecycle, root gates, branch CI, merge, and
+  post-merge receipts remain pending. M0-008 stays `TODO`. Detailed evidence and
+  limitations are in [`task-reports/M0-008.md`](task-reports/M0-008.md).
+- **Checkpoint and base:** Candidate checkpoint
+  `3aacd65b3480eddeec4ed9a91d59bd0021e91d3a` was reconciled with accepted
+  `origin/main` merge `216dbeca7cf83b10de0ce2902275a449573c493b` by signed
+  union merge `7e96262744126578750b7d08287a8a79bfc25a26`. The accepted
+  base is now an ancestor; migration-history and DCO checks pass. This clears a
+  prerequisite but is not a runtime acceptance receipt.
+- **Candidate scope:** The stack contains PostgreSQL 18.4, NATS JetStream,
+  MinIO, PostgreSQL-backed Temporal, the OpenTelemetry Collector, and four
+  exact `NOT_IMPLEMENTED` placeholders. Every host publication is a literal
+  `127.0.0.1` binding on one internal bridge. PostgreSQL, NATS, and MinIO use the
+  exact three Compose-owned development volumes; Temporal persistence shares
+  the PostgreSQL volume.
+- **Static evidence:** Bash syntax and ShellCheck pass over root and Compose
+  shell sources, and the full toolchain-managed `scripts/lint.sh` gate passes.
+  `tests/compose_contracts.py` passes with 15 adversarial rendered-model
+  mutations plus five lifecycle-source safety mutations covering nonce,
+  endpoint guard, implicit env files, unguarded fallback, and name-only deletion
+  regressions.
+  `tests/dev_reset_scope.sh` passes ownership, attachment, endpoint, port, and
+  project-name negatives. Repository structure, scoped whitespace, static
+  container locks, and fresh remote index/amd64/arm64 digest resolution pass.
+  The first synchronized lifecycle diagnostic failed at host/container Git
+  `HEAD` equality because Compose PTY output retained a carriage return. Output
+  normalization is repaired, but that failed attempt is not acceptance
+  evidence. The clean lifecycle rerun and integrated root test commands remain
+  pending on the final bytes.
+- **Decision D-0030:** Keep one local-only Compose topology with literal
+  localhost publications and an internal bridge. Direct third-party services
+  and all Dockerfile bases use immutable index digests with both Linux amd64 and
+  arm64 children recorded. The three `engram-*:m0-008-local` names are native
+  local build outputs, not published release or multiarchitecture digests.
+- **Decision D-0031:** Reuse M0-007's physical `scripts/db.sh up` and `health`
+  paths through read-only repository/Git mounts. The wrapper resolves both a
+  normal clone and linked worktree, selects the checkout-specific Git directory,
+  binds expected `HEAD`, and fails before migration on mismatch. No SQL or
+  Compose-specific health source is copied.
+- **Decision D-0032:** Mount PostgreSQL storage at the upstream parent
+  `/var/lib/postgresql` while retaining the locked child `PGDATA`. Destructive
+  reset accepts only `engram-dev` or a bounded `engram-dev-*` namespace and a
+  local Unix-socket daemon, then verifies exact driver,
+  stack/data/project/logical labels,
+  canonical containers and config, named-volume attachments, network endpoints,
+  and resource allowlists before `compose down --volumes`. It never performs a
+  global prune.
+- **Decision D-0033:** Represent future Engram Hub, model gateway, inspector,
+  and Temporal worker shapes with hardened machine-readable placeholders. Their
+  exact receipts bind M1-006, M4-002, M2-009, and M9-003 respectively and say
+  `implemented: false` / `NOT_IMPLEMENTED`; container health cannot be presented
+  as application behavior.
+- **Decision D-0034:** Create and upgrade Temporal's primary and visibility
+  schemas only after canonical Engram migration completes. Temporal metadata is
+  durable in PostgreSQL, so the lifecycle owns a real namespace receipt across
+  retained-volume restart and its absence after project reset. NATS and MinIO
+  mounts receive independent persistence/reset probes.
+- **Fixed adversarial edges:** The first candidate could read the main
+  checkout's `HEAD` from a linked worktree, allocate an anonymous PostgreSQL
+  parent volume, route placeholders to stale task IDs, validate only a weak
+  migration-row count, omit exact dependency conditions, leave Temporal sample
+  provenance floating, and delete based mostly on rendered names. Repairs add
+  host/container Git parity and a mismatch negative, parent-volume runtime
+  inspection, exact placeholder/DAG checks, canonical database-health tamper and
+  restore, TCP readiness instead of bootstrap-socket readiness, immutable
+  upstream revision, canonical port parsing, pre-mutation local-endpoint refusal,
+  explicit empty Compose env files with exported validated values, random test
+  namespaces with ownership-guarded cleanup, exact collision labels, and foreign
+  volume/network attachment refusal. The Hub receipt now binds
+  M1-006, and mixed derived-image license labels are `NOASSERTION`. The lifecycle
+  is designed to prove Temporal namespace ordering, retained restart, reset, and
+  clean recreation; those runtime claims await a clean rerun. Deploy-owned shell
+  files now participate in syntax, ShellCheck, and repository-structure gates.
+- **Rejected alternatives:** Rejected copied migration SQL or a Compose-only
+  health query; common-Git-directory `HEAD` assumptions; a nested-only
+  PostgreSQL volume; host networking or wildcard publications; external or
+  ephemeral Temporal persistence; tag-only third-party images; invented
+  application APIs; remote destructive Docker operation; broad volume prune;
+  name-only deletion; and a sleep/start-order dependency graph. These weaken
+  source authority, persistence, locality, provenance, or fail-closed reset.
+- **Security and operations:** The topology is trusted-localhost development
+  infrastructure with simple development credentials, no TLS, NATS auth,
+  production MinIO policy, backup, HA, durable telemetry backend, or production
+  data boundary. Source and Git mounts are read-only; no Docker socket is
+  mounted; placeholders are read-only, unprivileged, and capability-free. Raw
+  Compose bypasses wrapper endpoint/input checks, so linked worktrees and normal
+  operation must use `just dev`/`scripts/dev.sh`. Derived image aggregate OCI
+  license labels are `NOASSERTION`: the database/migrator and collector images
+  contain mixed upstream components, so Apache-2.0 alone would overclaim. Direct
+  license files remain authoritative; complete SBOM/license conclusions stay in
+  M0-011/M12-006.
+- **Known limitations and performance:** Clean start pulls digest-locked inputs
+  and builds three native local images; registry, rolling Debian/PGDG package
+  resolution, and build time dominate. Exact direct packages are locked, but
+  the database build is not offline-hermetic. Final synchronized lifecycle
+  duration, amd64 CI execution, root gates, and branch workflows are pending.
+  The stack does not create an application Temporal namespace, MinIO bucket,
+  NATS account, real worker, backup, sizing limit, or release artifact. Runtime
+  probes prove volume bytes and a real Temporal namespace, not production
+  durability or workload performance.
+- **Pending acceptance:** Run
+  `ENGRAM_COMPOSE_INTEGRATION=1 ./tests/compose_lifecycle.sh`, `just compose-test`,
+  `just fmt`, `just lint`, and `just test` on the final synchronized tree; record
+  exact push and pull-request workflow receipts; keep the graph `TODO` until all
+  required gates are green; then append evidence/merge/post-merge receipts rather
+  than rewriting this candidate entry.
+- **Rollback and follow-up:** Export any needed local volume data, run the
+  bounded reset only after ownership validation, and revert the M0-008 commits.
+  No hosted or production state exists. M0-009 owns application observability;
+  M0-011/M12-006 own deeper supply-chain and release publication; M1/M2/M4/M9
+  owners replace placeholders without weakening locality, dependency health,
+  canonical database checks, digest provenance, or reset boundaries.
+
+## 2026-08-05 — M0-008 pre-lifecycle root-gate receipt
+
+- **Status:** The synchronized candidate passes the complete local static and
+  foundation gates. M0-008 remains `TODO`: this receipt does not replace the
+  required clean lifecycle or Linux branch-CI evidence.
+- **Commands and evidence:** `./scripts/mise.sh exec -- ./scripts/lint.sh`
+  passed the repository policy, documentation, protocol, migration-history,
+  Compose, reset-scope, digest, and conformance static checks.
+  `./scripts/mise.sh exec -- ./scripts/test.sh` then passed toolchain and lock
+  negatives, documentation build, the full Protobuf contract gate, clean
+  PostgreSQL migration/invariant integration, 15 rendered Compose mutations,
+  five lifecycle-source safety mutations, reset ownership/attachment/endpoint/
+  port negatives, and Python/Rust/TypeScript/C++ golden-event conformance.
+- **Decision guidance:** Treat this as code-level regression evidence only.
+  Do not infer that Docker Compose clean start, retained-volume restart,
+  destructive reset, Temporal namespace persistence, or Linux architecture
+  execution works until their dedicated lifecycle and CI receipts are green.
