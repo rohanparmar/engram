@@ -1,0 +1,59 @@
+site_name: Engram
+site_description: Evidence-grounded memory, validation, and authorization for Physical AI
+repo_name: generalrobotics/engram
+repo_url: https://github.com/generalrobotics/engram
+edit_uri: edit/main/docs/
+docs_dir: docs
+site_dir: .cache/docs/site
+strict: true
+
+theme:
+  name: mkdocs
+
+plugins:
+  - search
+
+hooks:
+  - scripts/generate_docs_reference.py
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+
+validation:
+  nav:
+    omitted_files: info
+    not_found: warn
+    absolute_links: warn
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
+
+nav:
+  - Home: index.md
+  - Product:
+      - Principles: product-principles.md
+      - Glossary: glossary.md
+  - Architecture: architecture.md
+  - Decisions:
+      - Decision process: decisions.md
+      - ADRs:
+          - ADR process: adr/README.md
+          - ADR template: adr/0000-template.md
+      - RFCs:
+          - RFC process: rfcs/README.md
+          - RFC template: rfcs/0000-template.md
+  - Generated reference:
+      - Overview: reference/index.md
+      - Protocol contracts: reference/protocol.md
+      - API contracts: reference/api.md
+  - Engineering:
+      - Repository layout: repository-layout.md
+      - Supported platforms: supported-platforms.md
+      - Engineering ledger: engineering-ledger.md
+      - Task reports: task-reports/README.md

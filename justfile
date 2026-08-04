@@ -37,3 +37,15 @@ container-digest-check:
 # Resolve locked image indexes and verify their amd64 and arm64 children.
 container-digest-check-remote:
     ENGRAM_VERIFY_REMOTE_DIGESTS=1 ./scripts/check-container-digests.sh
+
+# Build the strict local documentation site.
+docs:
+    ./scripts/mise.sh exec -- ./scripts/docs.sh build
+
+# Prove the docs build and that broken links fail closed.
+docs-check:
+    ./scripts/mise.sh exec -- ./scripts/docs.sh check
+
+# Serve the documentation on localhost only.
+docs-serve:
+    ./scripts/mise.sh exec -- ./scripts/docs.sh serve

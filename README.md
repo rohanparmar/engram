@@ -33,6 +33,10 @@ installs only locked tool versions into `.cache/`, and validates every native
 lockfile. Once bootstrapped, the `just` recipes automatically execute inside
 that managed environment; no global language toolchain is used.
 
+Documentation is built locally with `just docs`, validated with
+`just docs-check`, and served only on `127.0.0.1` with `just docs-serve`.
+The generated site is written below the ignored `.cache/docs/` boundary.
+
 The first bootstrap needs Git plus either Docker or curl. Supported hosts,
 architecture boundaries, the ROS Python split, and the controlled upgrade
 process are documented in
