@@ -5,7 +5,7 @@ members = []
 [workspace.package]
 edition = "2021"
 license = "Apache-2.0"
-repository = "https://github.com/rohanparmar/engram"
+repository = "https://github.com/generalrobotics/engram"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

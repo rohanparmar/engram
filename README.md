@@ -26,8 +26,9 @@ just test
 ```
 
 `just doctor` is intentionally safe to run before the toolchain is installed:
-it lists every detected or missing prerequisite and gives a local installation
-hint. `just bootstrap` is strict and stops until the required tools are present.
+it lists the foundation tools currently checked by the repository and gives a
+local installation hint for each missing tool. `just bootstrap` is strict and
+stops until the required tools are present.
 
 ## Source specification
 
