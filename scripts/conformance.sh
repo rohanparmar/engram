@@ -144,9 +144,14 @@ run_cpp_unit() {
         --sources "$cpp_source" > "$coverage_report_dir/coverage.data"
     else
       object_dir="$cpp_build_dir/tests/conformance/cpp/CMakeFiles/engram_golden_event_unit.dir"
+      object_file="$object_dir/golden_event_unit.cpp.o"
+      if [[ ! -f "$object_file" ]]; then
+        printf 'C++ coverage object is missing: %s.\n' "$object_file" >&2
+        exit 1
+      fi
       (
         cd "$coverage_report_dir"
-        gcov -b -c -o "$object_dir" "$cpp_source"
+        gcov -b -c -o "$object_file" "$cpp_source"
       ) | tee "$coverage_report_dir/coverage.txt"
       gcov_file="$(find "$coverage_report_dir" -maxdepth 1 -type f \
         -name '*golden_event_unit.cpp.gcov' -print -quit)"

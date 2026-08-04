@@ -177,7 +177,7 @@ BASE_JOB_CONTRACTS = {
 M0_JOB_CONTRACTS = {
     ".github/workflows/ci.yml": {
         "contracts": (
-            "run: pnpm install --frozen-lockfile --ignore-scripts",
+            "run: ./scripts/mise.sh exec -- pnpm install --frozen-lockfile --ignore-scripts",
             "run: ./scripts/mise.sh exec -- just ci-format-check",
             "run: ./scripts/mise.sh exec -- just ci-contracts",
         ),

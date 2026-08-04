@@ -57,7 +57,7 @@ jobs:
         run: ./scripts/bootstrap.sh
 
       - name: Install frozen formatter dependencies without lifecycle scripts
-        run: pnpm install --frozen-lockfile --ignore-scripts
+        run: ./scripts/mise.sh exec -- pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Check candidate formatting
         run: ./scripts/mise.sh exec -- just ci-format-check

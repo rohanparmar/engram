@@ -42,6 +42,13 @@ class FixtureBranchSelfTest(unittest.TestCase):
         cls.git("commit", "-q", "-s", "-m", "fixture baseline")
         cls.base = cls.git("rev-parse", "HEAD", capture=True).strip()
         cls.shared_environment = os.environ.copy()
+        for variable in (
+            "ENGRAM_CI_BASE_REF",
+            "DCO_BASE_REF",
+            "ENGRAM_PROTO_BASE_REF",
+            "ENGRAM_MIGRATION_BASE_REF",
+        ):
+            cls.shared_environment.pop(variable, None)
         cls.shared_environment.update(
             {
                 "ENGRAM_TOOL_CACHE_DIR": str(ROOT / ".cache/engram-tools"),
