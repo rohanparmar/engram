@@ -1,0 +1,234 @@
+syntax = "proto3";
+
+package engram.v1;
+
+import "engram/v1/claim.proto";
+import "engram/v1/common.proto";
+import "engram/v1/entity.proto";
+import "engram/v1/validation.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// Bootstrap draft reconstructed from the prose specification; not released v1.
+
+enum BeliefStatus {
+  BELIEF_STATUS_UNSPECIFIED = 0;
+  BELIEF_STATUS_UNKNOWN = 1;
+  BELIEF_STATUS_PROVISIONAL = 2;
+  BELIEF_STATUS_CORROBORATED = 3;
+  BELIEF_STATUS_DISPUTED = 4;
+  BELIEF_STATUS_STALE = 5;
+  BELIEF_STATUS_SUPERSEDED = 6;
+  BELIEF_STATUS_REDACTED = 7;
+}
+
+enum MemoryOutputFormat {
+  MEMORY_OUTPUT_FORMAT_UNSPECIFIED = 0;
+  MEMORY_OUTPUT_FORMAT_STRUCTURED = 1;
+  MEMORY_OUTPUT_FORMAT_TEXT = 2;
+  MEMORY_OUTPUT_FORMAT_BEHAVIOR_TREE_BLACKBOARD = 3;
+  MEMORY_OUTPUT_FORMAT_PDDL_FACTS = 4;
+  MEMORY_OUTPUT_FORMAT_SPATIAL_SUBGRAPH = 5;
+  MEMORY_OUTPUT_FORMAT_SKILL_BINDINGS = 6;
+  MEMORY_OUTPUT_FORMAT_VLA_TOKENS = 7;
+  MEMORY_OUTPUT_FORMAT_HUMAN_EXPLANATION = 8;
+}
+
+enum DeletionMode {
+  DELETION_MODE_UNSPECIFIED = 0;
+  DELETION_MODE_DELETE_PAYLOAD = 1;
+  DELETION_MODE_CRYPTO_SHRED = 2;
+  DELETION_MODE_REDACT_FIELDS = 3;
+  DELETION_MODE_REVOKE_ACCESS = 4;
+  DELETION_MODE_DELETE_DERIVATIVES = 5;
+  DELETION_MODE_FULL_ALLOWED_SCOPE = 6;
+}
+
+enum DeletionWorkflowState {
+  DELETION_WORKFLOW_STATE_UNSPECIFIED = 0;
+  DELETION_WORKFLOW_STATE_ACCEPTED = 1;
+  DELETION_WORKFLOW_STATE_BLOCKED = 2;
+  DELETION_WORKFLOW_STATE_IN_PROGRESS = 3;
+  DELETION_WORKFLOW_STATE_WAITING_FOR_REPLICA = 4;
+  DELETION_WORKFLOW_STATE_COMPLETED = 5;
+  DELETION_WORKFLOW_STATE_PARTIALLY_COMPLETED = 6;
+  DELETION_WORKFLOW_STATE_FAILED = 7;
+}
+
+enum CommitmentStatus {
+  COMMITMENT_STATUS_UNSPECIFIED = 0;
+  COMMITMENT_STATUS_OPEN = 1;
+  COMMITMENT_STATUS_IN_PROGRESS = 2;
+  COMMITMENT_STATUS_BLOCKED = 3;
+  COMMITMENT_STATUS_COMPLETED = 4;
+  COMMITMENT_STATUS_CANCELLED = 5;
+  COMMITMENT_STATUS_EXPIRED = 6;
+  COMMITMENT_STATUS_TRANSFERRED = 7;
+}
+
+// RequestedEffect describes intended change without conflating it with an
+// authorization decision or an observed outcome.
+message RequestedEffect {
+  bytes resource_entity_id = 1;
+  string predicate = 2;
+  ScalarValue desired_value = 3;
+}
+
+// Commitment records social and operational intent, not merely a task row.
+message Commitment {
+  bytes commitment_id = 1;
+  bytes requested_by_actor_id = 2;
+  bytes assigned_to_actor_id = 3;
+  bytes beneficiary_entity_id = 4;
+  string purpose = 5;
+  RequestedEffect requested_effect = 6;
+  google.protobuf.Timestamp deadline = 7;
+  uint32 priority = 8;
+  CommitmentStatus status = 9;
+  bytes created_event_id = 10;
+  bytes completion_event_id = 11;
+  bytes cancel_event_id = 12;
+  Scope scope = 13;
+}
+
+message Belief {
+  bytes belief_id = 1;
+  bytes site_id = 2;
+  bytes subject_entity_id = 3;
+  string predicate = 4;
+  ScalarValue selected_value = 5;
+  repeated ScalarValue alternative_values = 6;
+  double probability = 7;
+  BeliefStatus status = 8;
+  TimeInterval valid_time = 9;
+  google.protobuf.Timestamp computed_at = 10;
+  ArtifactVersion projection_version = 11;
+  ArtifactVersion adjudicator_version = 12;
+  repeated bytes supporting_claim_ids = 13;
+  repeated bytes contradicting_claim_ids = 14;
+  uint32 independent_evidence_count = 15;
+  repeated bytes dominant_evidence_roots = 16;
+  Scope scope = 17;
+  PrivacyClass privacy_class = 18;
+  google.protobuf.Struct actionability_summary = 19;
+}
+
+message TimeScope {
+  TimeInterval world_valid_time = 1;
+  google.protobuf.Timestamp recorded_as_of = 2;
+}
+
+message SpatialScope {
+  repeated bytes place_entity_ids = 1;
+  Region3D region = 2;
+}
+
+message QueryMemoryRequest {
+  RequestContext context = 1;
+  string task_description = 2;
+  bytes task_id = 3;
+  repeated bytes entity_hints = 4;
+  TimeScope time_scope = 5;
+  SpatialScope spatial_scope = 6;
+  ArtifactVersion risk_profile = 7;
+  repeated MemoryOutputFormat output_formats = 8;
+  uint64 latency_budget_ms = 9;
+  uint32 max_evidence_count = 10;
+  uint32 max_token_budget = 11;
+  bool include_disputed_claims = 12;
+  bool include_historical_state = 13;
+  PrivacyContext privacy_context = 14;
+  bool include_claims = 15;
+}
+
+message MemoryConflict {
+  bytes conflict_id = 1;
+  repeated bytes claim_ids = 2;
+  string summary = 3;
+  repeated string safe_resolution_options = 4;
+}
+
+message MemoryUnknown {
+  string subject = 1;
+  string predicate = 2;
+  string reason = 3;
+  string recommended_verification = 4;
+}
+
+message ScopeDecision {
+  bytes object_id = 1;
+  bool included = 2;
+  string safe_reason = 3;
+}
+
+message CompiledView {
+  MemoryOutputFormat format = 1;
+  bytes content = 2;
+  string mime_type = 3;
+  bytes content_hash = 4;
+}
+
+message MemoryBundle {
+  bytes query_id = 1;
+  repeated Entity relevant_entities = 2;
+  repeated Belief beliefs = 3;
+  repeated Claim claims = 4;
+  repeated EvidenceReference evidence_citations = 5;
+  repeated MemoryConflict conflicts = 6;
+  repeated MemoryUnknown unknowns = 7;
+  repeated ScopeDecision scope_decisions = 8;
+  repeated CompiledView compiled_views = 9;
+  VerificationPlanningResponse recommended_verification = 10;
+  google.protobuf.Timestamp expires_at = 11;
+  ArtifactVersion projection_version = 12;
+  repeated ArtifactVersion model_versions = 13;
+  bytes snapshot_version = 14;
+}
+
+message CorrectionAssertion {
+  bytes subject_entity_id = 1;
+  string predicate = 2;
+  ScalarValue corrected_value = 3;
+}
+
+message CorrectMemoryRequest {
+  RequestContext context = 1;
+  repeated bytes target_claim_ids = 2;
+  repeated bytes target_belief_ids = 3;
+  CorrectionAssertion correction = 4;
+  Scope scope = 5;
+  TimeInterval valid_time = 6;
+  repeated EvidenceReference evidence_refs = 7;
+  string reason = 8;
+}
+
+message CorrectMemoryResponse {
+  bytes correction_event_id = 1;
+  repeated bytes new_claim_ids = 2;
+  repeated bytes superseded_claim_ids = 3;
+  ValidationWorkflow validation_workflow = 4;
+  string estimated_propagation_status = 5;
+}
+
+message ForgetRequest {
+  RequestContext context = 1;
+  string target_type = 2;
+  repeated bytes target_ids = 3;
+  Scope scope = 4;
+  string reason = 5;
+  DeletionMode deletion_mode = 6;
+  bool legal_hold_acknowledgement = 7;
+}
+
+message BlockedDeletionItem {
+  bytes target_id = 1;
+  string safe_reason = 2;
+}
+
+message ForgetResponse {
+  bytes deletion_request_id = 1;
+  Scope accepted_scope = 2;
+  repeated BlockedDeletionItem blocked_items = 3;
+  DeletionWorkflowState workflow_state = 4;
+  string completion_estimate = 5;
+}

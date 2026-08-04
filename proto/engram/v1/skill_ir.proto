@@ -1,0 +1,100 @@
+syntax = "proto3";
+
+package engram.v1;
+
+import "engram/v1/common.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/struct.proto";
+
+// Bootstrap draft reconstructed from the prose specification; not released v1.
+
+enum SkillSlotKind {
+  SKILL_SLOT_KIND_UNSPECIFIED = 0;
+  SKILL_SLOT_KIND_SENSOR = 1;
+  SKILL_SLOT_KIND_EFFECTOR = 2;
+  SKILL_SLOT_KIND_PERCEPTION = 3;
+  SKILL_SLOT_KIND_PLANNER = 4;
+  SKILL_SLOT_KIND_VERIFICATION = 5;
+  SKILL_SLOT_KIND_HUMAN_APPROVAL = 6;
+}
+
+message ProcedureParameter {
+  string name = 1;
+  string type_url = 2;
+  bool required = 3;
+  ScalarValue default_value = 4;
+  string description = 5;
+}
+
+message Condition {
+  string expression_language = 1;
+  string expression = 2;
+  repeated bytes supporting_belief_ids = 3;
+  repeated bytes supporting_claim_ids = 4;
+}
+
+message DesiredEffect {
+  string predicate = 1;
+  ScalarValue expected_value = 2;
+  string verification_method = 3;
+}
+
+message SkillSlot {
+  string slot_name = 1;
+  SkillSlotKind kind = 2;
+  repeated string required_capabilities = 3;
+  repeated string compatible_skill_names = 4;
+  google.protobuf.Struct binding_constraints = 5;
+}
+
+message ProcedureCheckpoint {
+  string checkpoint_id = 1;
+  string description = 2;
+  repeated Condition required_conditions = 3;
+  repeated DesiredEffect expected_effects = 4;
+  bool authorization_recheck_required = 5;
+}
+
+message FailureRecovery {
+  repeated string failure_codes = 1;
+  string recovery_procedure_ref = 2;
+  bool human_escalation_required = 3;
+  bool safe_stop_required = 4;
+}
+
+message EmbodimentRequirement {
+  string capability = 1;
+  ScalarValue minimum = 2;
+  ScalarValue maximum = 3;
+  string unit = 4;
+}
+
+// ProcedureVersion is immutable; a new version supersedes an older one.
+message ProcedureVersion {
+  bytes procedure_id = 1;
+  string version = 2;
+  string goal = 3;
+  repeated ProcedureParameter parameters = 4;
+  repeated Condition preconditions = 5;
+  repeated DesiredEffect desired_effects = 6;
+  repeated Condition constraints = 7;
+  repeated SkillSlot skill_slots = 8;
+  repeated ProcedureCheckpoint checkpoints = 9;
+  repeated FailureRecovery failure_recovery = 10;
+  repeated EmbodimentRequirement embodiment_requirements = 11;
+  repeated EvidenceReference demonstration_refs = 12;
+  repeated bytes source_outcome_ids = 13;
+  google.protobuf.Struct success_statistics = 14;
+  repeated Condition validity_conditions = 15;
+  bytes supersedes_procedure_version_id = 16;
+  bytes content_hash = 17;
+}
+
+message SkillInvocation {
+  bytes skill_invocation_id = 1;
+  bytes procedure_id = 2;
+  string procedure_version = 3;
+  string skill_name = 4;
+  google.protobuf.Struct parameters = 5;
+  google.protobuf.Duration timeout = 6;
+}

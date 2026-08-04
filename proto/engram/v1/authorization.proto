@@ -1,0 +1,168 @@
+syntax = "proto3";
+
+package engram.v1;
+
+import "engram/v1/common.proto";
+import "engram/v1/skill_ir.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// Bootstrap draft reconstructed from the prose specification; not released v1.
+
+enum EvaluationResult {
+  EVALUATION_RESULT_UNSPECIFIED = 0;
+  EVALUATION_RESULT_ALLOW = 1;
+  EVALUATION_RESULT_REQUIRE_INSPECTION = 2;
+  EVALUATION_RESULT_REQUIRE_HUMAN = 3;
+  EVALUATION_RESULT_ABSTAIN = 4;
+  EVALUATION_RESULT_DENY = 5;
+  EVALUATION_RESULT_ERROR = 6;
+}
+
+enum RiskGroup {
+  RISK_GROUP_UNSPECIFIED = 0;
+  RISK_GROUP_LOW = 1;
+  RISK_GROUP_MODERATE = 2;
+  RISK_GROUP_HIGH = 3;
+  RISK_GROUP_CRITICAL = 4;
+}
+
+enum ActionOutcomeStatus {
+  ACTION_OUTCOME_STATUS_UNSPECIFIED = 0;
+  ACTION_OUTCOME_STATUS_STARTED = 1;
+  ACTION_OUTCOME_STATUS_SUCCEEDED = 2;
+  ACTION_OUTCOME_STATUS_FAILED = 3;
+  ACTION_OUTCOME_STATUS_CANCELLED = 4;
+  ACTION_OUTCOME_STATUS_OUTCOME_UNKNOWN = 5;
+}
+
+// AuthorityCondition is a typed policy predicate attached to an authority grant.
+message AuthorityCondition {
+  string predicate = 1;
+  string comparison = 2;
+  ScalarValue expected_value = 3;
+}
+
+// Authority is a current, epoch-bound grant; historical claims alone are not grants.
+message Authority {
+  bytes authority_id = 1;
+  bytes principal_id = 2;
+  bytes on_behalf_of_id = 3;
+  string allowed_action = 4;
+  bytes resource_id = 5;
+  string purpose = 6;
+  bytes site_id = 7;
+  TimeInterval valid_time = 8;
+  bytes issued_by_actor_id = 9;
+  bytes revoked_by_actor_id = 10;
+  uint64 authority_epoch = 11;
+  repeated AuthorityCondition conditions = 12;
+  bytes source_event_id = 13;
+}
+
+message CandidatePhysicalEffect {
+  string effect_type = 1;
+  bytes resource_id = 2;
+  ScalarValue expected_value = 3;
+  RiskGroup risk_group = 4;
+  google.protobuf.Struct context = 5;
+}
+
+message ObservedPhysicalEffect {
+  string effect_type = 1;
+  bytes resource_id = 2;
+  ScalarValue observed_value = 3;
+  RiskGroup risk_group = 4;
+  google.protobuf.Struct context = 5;
+}
+
+message ActionProposal {
+  bytes action_proposal_id = 1;
+  bytes robot_id = 2;
+  bytes task_id = 3;
+  SkillInvocation skill = 4;
+  google.protobuf.Struct parameters = 5;
+  repeated CandidatePhysicalEffect expected_effects = 6;
+  repeated bytes supporting_belief_ids = 7;
+  repeated bytes supporting_claim_ids = 8;
+  ArtifactVersion planner_version = 9;
+  google.protobuf.Timestamp created_at = 10;
+}
+
+message ValidityEstimate {
+  bytes belief_id = 1;
+  double probability = 2;
+  double lower_bound = 3;
+  double upper_bound = 4;
+  ArtifactVersion model_version = 5;
+}
+
+message RepairOption {
+  string repair_type = 1;
+  string description = 2;
+  repeated EvidenceReference required_evidence = 3;
+  string skill_name = 4;
+  bool human_required = 5;
+}
+
+message AuthorizationDecision {
+  bytes decision_id = 1;
+  bytes action_proposal_id = 2;
+  EvaluationResult policy_result = 3;
+  EvaluationResult authority_result = 4;
+  EvaluationResult memtrust_result = 5;
+  Decision final_decision = 6;
+  repeated string reason_codes = 7;
+  RiskGroup risk_group = 8;
+  double risk_budget = 9;
+  double risk_upper_bound = 10;
+  repeated ValidityEstimate validity_estimates = 11;
+  string required_repair_action = 12;
+  repeated RepairOption repair_options = 13;
+  repeated EvidenceReference supporting_evidence = 14;
+  google.protobuf.Timestamp expires_at = 15;
+  ArtifactVersion policy_version = 16;
+  uint64 authority_epoch = 17;
+  repeated ArtifactVersion model_versions = 18;
+  google.protobuf.Timestamp decided_at = 19;
+  ArtifactVersion risk_profile_version = 20;
+}
+
+message AuthorizeActionRequest {
+  RequestContext context = 1;
+  ActionProposal action_proposal = 2;
+  repeated CandidatePhysicalEffect candidate_effects = 3;
+  repeated bytes supporting_belief_ids = 4;
+  repeated bytes supporting_claim_ids = 5;
+  google.protobuf.Struct current_observation_summary = 6;
+  ArtifactVersion risk_profile = 7;
+  uint64 latency_budget_ms = 8;
+  google.protobuf.Timestamp requested_decision_expiry = 9;
+}
+
+message ActionOutcome {
+  bytes action_outcome_id = 1;
+  bytes action_proposal_id = 2;
+  bytes authorization_decision_id = 3;
+  google.protobuf.Timestamp started_at = 4;
+  google.protobuf.Timestamp ended_at = 5;
+  ActionOutcomeStatus status = 6;
+  repeated ObservedPhysicalEffect observed_effects = 7;
+  repeated EvidenceReference postcondition_evidence = 8;
+  repeated string failure_codes = 9;
+  string human_correction = 10;
+  EvidenceReference robot_telemetry_ref = 11;
+}
+
+message CommitOutcomeRequest {
+  RequestContext context = 1;
+  ActionOutcome action_outcome = 2;
+}
+
+message CommitOutcomeResponse {
+  bytes outcome_id = 1;
+  repeated bytes accepted_event_ids = 2;
+  repeated bytes new_validation_job_ids = 3;
+  repeated bytes updated_belief_ids = 4;
+  bool training_eligible = 5;
+}

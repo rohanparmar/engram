@@ -1,0 +1,5 @@
+version: v2
+clean: true
+plugins:
+  - remote: buf.build/example/unpinned
+    out: gen/rust

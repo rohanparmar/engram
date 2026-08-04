@@ -1,0 +1,109 @@
+syntax = "proto3";
+
+package engram.v1;
+
+import "engram/v1/common.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// Bootstrap draft reconstructed from the prose specification; not released v1.
+
+enum CapabilityStatus {
+  CAPABILITY_STATUS_UNSPECIFIED = 0;
+  CAPABILITY_STATUS_AVAILABLE = 1;
+  CAPABILITY_STATUS_DEGRADED = 2;
+  CAPABILITY_STATUS_UNAVAILABLE = 3;
+  CAPABILITY_STATUS_REVOKED = 4;
+}
+
+message SensorCapability {
+  string capability_id = 1;
+  string modality = 2;
+  repeated string coordinate_frames = 3;
+  google.protobuf.Struct limits = 4;
+  PrivacyClass maximum_privacy_class = 5;
+  CapabilityStatus status = 6;
+}
+
+message EffectorCapability {
+  string capability_id = 1;
+  string effector_type = 2;
+  repeated string coordinate_frames = 3;
+  google.protobuf.Struct limits = 4;
+  repeated string protected_effect_classes = 5;
+  CapabilityStatus status = 6;
+}
+
+message SkillCapability {
+  string skill_name = 1;
+  repeated string versions = 2;
+  repeated bytes procedure_ids = 3;
+  string adapter_id = 4;
+  bytes certificate_id = 5;
+  CapabilityStatus status = 6;
+}
+
+message CoordinateFrameDefinition {
+  string frame_id = 1;
+  string parent_frame_id = 2;
+  SpatialPose transform_from_parent = 3;
+  bytes transform_evidence_id = 4;
+}
+
+message NetworkCapability {
+  bool public_cloud_available = 1;
+  bool site_network_available = 2;
+  uint64 estimated_upstream_bytes_per_second = 3;
+  uint64 estimated_downstream_bytes_per_second = 4;
+  repeated string supported_transports = 5;
+}
+
+message SafetyProfile {
+  string profile_id = 1;
+  string version = 2;
+  repeated string protected_effect_classes = 3;
+  repeated string hard_stop_conditions = 4;
+  bytes content_hash = 5;
+}
+
+// RobotManifest is versioned and signed in hardened deployments.
+message RobotManifest {
+  bytes robot_id = 1;
+  string manifest_version = 2;
+  string embodiment_family = 3;
+  repeated ArtifactVersion software_versions = 4;
+  repeated SensorCapability sensor_capabilities = 5;
+  repeated EffectorCapability effector_capabilities = 6;
+  repeated SkillCapability skills = 7;
+  repeated CoordinateFrameDefinition coordinate_frames = 8;
+  google.protobuf.Struct payload_and_reach_limits = 9;
+  repeated PrivacyClass supported_privacy_classes = 10;
+  repeated string local_model_capabilities = 11;
+  NetworkCapability network_capabilities = 12;
+  SafetyProfile safety_profile = 13;
+  google.protobuf.Timestamp issued_at = 14;
+  Signature signature = 15;
+  bytes content_hash = 16;
+}
+
+message RegisterRobotRequest {
+  RequestContext context = 1;
+  RobotManifest robot_manifest = 2;
+  string adapter_version = 3;
+  bytes site_assignment_id = 4;
+  bytes attestation = 5;
+  bytes public_key = 6;
+  string requested_protocol_version = 7;
+}
+
+message RegisterRobotResponse {
+  bytes robot_id = 1;
+  string accepted_protocol_version = 2;
+  google.protobuf.Struct site_configuration = 3;
+  ArtifactVersion policy_bundle_version = 4;
+  ArtifactVersion risk_profile_version = 5;
+  repeated ArtifactVersion model_package_references = 6;
+  bytes sync_cursor = 7;
+  google.protobuf.Timestamp server_time = 8;
+  uint32 server_clock_uncertainty_ms = 9;
+}

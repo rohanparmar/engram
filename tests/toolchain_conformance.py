@@ -137,8 +137,13 @@ def main() -> int:
     buf_generation = (ROOT / "buf.gen.yaml").read_text()
     if "version: v2" not in buf_config or "path: proto" not in buf_config:
         failures.append("buf.yaml does not declare the v2 proto module")
-    if "version: v2" not in buf_generation or "plugins: []" not in buf_generation:
-        failures.append("buf.gen.yaml must defer generators with an explicit empty list")
+    if (
+        "version: v2" not in buf_generation
+        or "clean: true" not in buf_generation
+        or "revision:" not in buf_generation
+        or "plugins: []" in buf_generation
+    ):
+        failures.append("buf.gen.yaml must use pinned, revision-locked generators")
 
     if args.installed:
         commands = {

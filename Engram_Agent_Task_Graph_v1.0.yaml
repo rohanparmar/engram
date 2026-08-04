@@ -240,7 +240,7 @@ tasks:
   workstream: WS-A
   title: Set up Protobuf generation and compatibility checks
   objective: Generate Rust, Python, C++, and TypeScript bindings from one protocol source.
-  status: TODO
+  status: DONE
   priority: P0
   depends_on:
   - M0-001

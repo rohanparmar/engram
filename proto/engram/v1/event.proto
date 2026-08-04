@@ -1,0 +1,79 @@
+syntax = "proto3";
+
+package engram.v1;
+
+import "engram/v1/common.proto";
+import "google/protobuf/any.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// Bootstrap draft reconstructed from the prose specification; not released v1.
+
+enum EvidenceKind {
+  EVIDENCE_KIND_UNSPECIFIED = 0;
+  EVIDENCE_KIND_MCAP = 1;
+  EVIDENCE_KIND_IMAGE = 2;
+  EVIDENCE_KIND_VIDEO_CLIP = 3;
+  EVIDENCE_KIND_AUDIO_CLIP = 4;
+  EVIDENCE_KIND_TRANSCRIPT = 5;
+  EVIDENCE_KIND_POINT_CLOUD = 6;
+  EVIDENCE_KIND_TELEMETRY = 7;
+  EVIDENCE_KIND_DOCUMENT = 8;
+  EVIDENCE_KIND_EXTERNAL_RECORD = 9;
+  EVIDENCE_KIND_MODEL_ARTIFACT = 10;
+  EVIDENCE_KIND_HUMAN_ATTESTATION = 11;
+}
+
+message EvidenceObject {
+  bytes evidence_id = 1;
+  bytes site_id = 2;
+  EvidenceKind kind = 3;
+  string uri = 4;
+  string mime_type = 5;
+  uint64 byte_size = 6;
+  bytes sha256 = 7;
+  google.protobuf.Timestamp created_at = 8;
+  bool encrypted = 9;
+  bytes key_reference = 10;
+  RetentionClass retention_class = 11;
+  PrivacyClass privacy_class = 12;
+  bytes source_actor_id = 13;
+  google.protobuf.Struct metadata = 14;
+}
+
+// EventEnvelope is immutable after acceptance by the Hub.
+message EventEnvelope {
+  bytes event_id = 1;
+  bytes tenant_id = 2;
+  bytes site_id = 3;
+  bytes source_actor_id = 4;
+  bytes robot_id = 5;
+  bytes robot_boot_id = 6;
+  uint64 source_sequence = 7;
+  google.protobuf.Timestamp observed_at = 8;
+  google.protobuf.Timestamp recorded_at = 9;
+  uint32 clock_uncertainty_ms = 10;
+  HybridLogicalClock hlc = 11;
+  string event_type = 12;
+  string schema_version = 13;
+  google.protobuf.Any payload = 14;
+  repeated bytes causal_parent_ids = 15;
+  repeated EvidenceReference evidence_refs = 16;
+  bytes trace_id = 17;
+  bytes content_hash = 18;
+  Signature signature = 19;
+  PrivacyClass privacy_class = 20;
+  RetentionClass retention_class = 21;
+}
+
+message SchemaRegistryEntry {
+  string type_url = 1;
+  string schema_version = 2;
+  string owner = 3;
+  string compatibility_mode = 4;
+  PrivacyClass privacy_class_default = 5;
+  RetentionClass retention_class_default = 6;
+  repeated bytes validator_ids = 7;
+  string projection_handler = 8;
+  bytes descriptor_hash = 9;
+}

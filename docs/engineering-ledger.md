@@ -270,3 +270,81 @@ corresponding entry.
   and `.cache/docs/` task outputs if desired. Historical GitHub Actions runs
   remain as external audit records; no hosted site, product runtime, credential,
   database, user data, or physical state was created.
+
+## 2026-08-04 — M0-004 EMP Protobuf contracts and compatibility gates
+
+- **Status:** Task-local complete under D-0005; acceptance evidence is recorded
+  in [`task-reports/M0-004.md`](task-reports/M0-004.md). M0 remains open until
+  the broad M0-006 quality matrix backfills milestone evidence.
+- **Branch and PR:** `task/M0-004-protobuf`; draft PR
+  [#1](https://github.com/rohanparmar/engram/pull/1).
+- **Completion:** Added the eleven prose-derived `engram.v1` sources, exact
+  five-service RPC descriptors, 90 committed outputs across four languages,
+  eight version/revision-pinned generators, a byte-bound sequence-1 draft
+  descriptor, field-allocation policy, real positive/negative controls, root
+  recipes/gates, and an all-push/pull-request workflow.
+- **Evidence:** Clean `just proto-check`, `just fmt`, `just lint`, and `just
+  test` passed. Generated output has 90 SHA-256 receipts and is byte-idempotent.
+  GitHub runs
+  [30936569293](https://github.com/rohanparmar/engram/actions/runs/30936569293)
+  and
+  [30936569256](https://github.com/rohanparmar/engram/actions/runs/30936569256)
+  passed task-local and complete root gates at signed commit `513542a`.
+- **Decision D-0016:** The supplied prose is the only available contract source.
+  Preserve its package and public RPC shapes, but label every source and
+  descriptor `DRAFT_NOT_RELEASED`; never call this reconstruction recovered or
+  published stable v1. M12-001 alone may establish the first released baseline.
+- **Decision D-0017:** Draft descriptor history is append-only and every latest
+  entry is byte-bound to its exact recursive source receipt. Compatibility uses
+  the immutable target-base commit's latest accepted descriptor, never a
+  candidate-appended self-baseline. Removed fields and enum values reserve both
+  name and number; deleted files/messages/enums and renamed or renumbered pairs
+  fail closed. Sequence 1 has a one-time, explicit source-gap self-baseline.
+- **Decision D-0018:** Generation uses exactly eight hard-allowed BSR remotes
+  pinned by version and rebuild revision; `versions.lock` records BSR digest,
+  upstream commit, source, and license. Preflight confines `clean: true` to
+  `gen/{rust,python,cpp,typescript}` before Buf runs. Committed bytes plus a
+  90-file hash manifest are the consumer path; remote generation is not claimed
+  to be offline hermetic.
+- **Decision D-0019:** Preserve section-04's direct domain responses and shared
+  bidirectional `SyncMessage` envelope with per-RPC inline lint exceptions and
+  exact descriptor assertions. `Any` is limited to `EventEnvelope.payload`.
+  `Struct` at provisional core/context surfaces, string verification steps, and
+  deterministic serialization remain explicit draft debt rather than silently
+  acquiring stable-v1 semantics.
+- **Rejected alternatives:** Do not fabricate a released baseline, add
+  lint-only wrapper messages, compare a candidate to its own appended
+  descriptor, run local/floating/output-escaping generators, or pull four
+  runtime dependency stacks into M0-004. Each option either falsifies
+  provenance, weakens compatibility, changes the specified wire shape, expands
+  destructive generation scope, or crosses M0-005 ownership.
+- **Edge cases:** Enum reserved ranges are inclusive in descriptor JSON while
+  message ranges are half-open. Frame zero requires optional scalar presence.
+  Protobuf-ES represents 64-bit integers as `bigint`, with decimal strings in
+  ProtoJSON. Typed Prost does not retain arbitrary unknown fields on naïve
+  decode/re-encode. Upstream generated files include whitespace that must remain
+  byte-exact, so `.gitattributes` delegates `gen/**` drift to hash/idempotence
+  gates rather than generic whitespace normalization.
+- **Security and failure-closed notes:** Exact Buf `STANDARD`/`FILE` policy is
+  executable; local/builtin/extra generators, comment-spoofed clean settings,
+  output escapes, symlinks, generated files outside `gen/`, stale descriptor
+  binding, rewritten history, and candidate-vs-itself compatibility all have
+  negative controls. No released artifact, runtime dependency, secret, service,
+  database, user data, deployment, or physical effect was created.
+- **Known limitations:** Generated Rust/Python/TypeScript syntax and C++ include
+  structure are checked, but language runtime imports, builds/linkage, and
+  semantic round trips are not M0-004 acceptance evidence. Several `Struct`
+  fields remain typing debt. BSR generation requires network access.
+- **Future guidance:** M0-005 must own exact runtime dependencies, golden bytes,
+  cross-language conformance, canonical hashing, `bigint`, and unknown-field
+  behavior. M5 owns the typed verification DAG. M0-006 must retain the named
+  gate. M12-001 owns release/version negotiation and the first stable baseline.
+  Any future schema change appends evidence, preserves allocations, compares to
+  the immutable target base, and uses an RFC for public semantic breaks.
+- **Rollback:** Revert the M0-004 commits and remove only ignored local caches.
+  Historical CI and PR records remain external evidence; no runtime or external
+  product state needs repair.
+- **Merge guidance:** Leave draft PR #1 unmerged until its evidence commit is
+  green and a human accepts the source gap. Once merged, never rewrite sequence
+  1; future candidates append evidence and compare to the immutable target
+  base.

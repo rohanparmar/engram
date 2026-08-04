@@ -1,0 +1,3 @@
+# Preserve byte-exact upstream generator output. Hash and idempotence gates own
+# drift below gen/; generic whitespace normalization must never rewrite it.
+gen/** -whitespace

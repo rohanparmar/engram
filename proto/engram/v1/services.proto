@@ -1,0 +1,223 @@
+syntax = "proto3";
+
+package engram.v1;
+
+import "engram/v1/authorization.proto";
+import "engram/v1/common.proto";
+import "engram/v1/memory.proto";
+import "engram/v1/robot_manifest.proto";
+import "engram/v1/sync.proto";
+import "engram/v1/validation.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// Bootstrap draft reconstructed from the prose specification; not released v1.
+
+message PutPolicyBundleRequest {
+  RequestContext context = 1;
+  bytes policy_bundle = 2;
+  ArtifactVersion version = 3;
+  Signature signature = 4;
+}
+
+message PutPolicyBundleResponse {
+  ArtifactVersion accepted_version = 1;
+  bool activated = 2;
+}
+
+message ModelManifest {
+  bytes model_id = 1;
+  string version = 2;
+  string provider = 3;
+  repeated ModelCapability capabilities = 4;
+  repeated string modalities = 5;
+  google.protobuf.Struct context_limits = 6;
+  google.protobuf.Struct latency_profile = 7;
+  google.protobuf.Struct cost_profile = 8;
+  string serving_protocol = 9;
+  bool structured_output_supported = 10;
+  repeated PrivacyClass allowed_privacy_classes = 11;
+  repeated ArtifactVersion calibration_profiles = 12;
+  string license = 13;
+  string weight_location = 14;
+  repeated string allowed_roles = 15;
+  bytes content_hash = 16;
+}
+
+message PutModelManifestRequest {
+  RequestContext context = 1;
+  ModelManifest model_manifest = 2;
+}
+
+message PutModelManifestResponse {
+  bytes model_id = 1;
+  string accepted_version = 2;
+}
+
+message RiskProfile {
+  string profile_id = 1;
+  string version = 2;
+  google.protobuf.Struct policy = 3;
+  bytes content_hash = 4;
+}
+
+message PutRiskProfileRequest {
+  RequestContext context = 1;
+  RiskProfile risk_profile = 2;
+}
+
+message PutRiskProfileResponse {
+  ArtifactVersion accepted_version = 1;
+}
+
+message ListRobotsRequest {
+  RequestContext context = 1;
+  CursorPageRequest page = 2;
+}
+
+message ListRobotsResponse {
+  repeated RobotManifest robots = 1;
+  CursorPageResponse page = 2;
+}
+
+message GetHealthRequest {
+  RequestContext context = 1;
+}
+
+message ComponentHealth {
+  string component = 1;
+  string status = 2;
+  string safe_detail = 3;
+}
+
+message HealthReport {
+  string status = 1;
+  repeated ComponentHealth components = 2;
+  google.protobuf.Timestamp observed_at = 3;
+}
+
+enum ModelCapability {
+  MODEL_CAPABILITY_UNSPECIFIED = 0;
+  MODEL_CAPABILITY_EVENT_EXTRACTION = 1;
+  MODEL_CAPABILITY_CLAIM_PROPOSAL = 2;
+  MODEL_CAPABILITY_IDENTITY_REVIEW = 3;
+  MODEL_CAPABILITY_TEMPORAL_REASONING = 4;
+  MODEL_CAPABILITY_CONTRADICTION_ANALYSIS = 5;
+  MODEL_CAPABILITY_VIDEO_SUMMARY = 6;
+  MODEL_CAPABILITY_VERIFICATION_PLANNING = 7;
+  MODEL_CAPABILITY_EMBEDDING = 8;
+  MODEL_CAPABILITY_RERANKING = 9;
+  MODEL_CAPABILITY_VALIDITY_ESTIMATION = 10;
+  MODEL_CAPABILITY_OUTCOME_ESTIMATION = 11;
+  MODEL_CAPABILITY_MEMORY_COMPRESSION = 12;
+}
+
+message ModelInferenceRequest {
+  RequestContext context = 1;
+  ModelCapability capability = 2;
+  PrivacyClass privacy_class = 3;
+  bool must_run_locally = 4;
+  uint64 latency_budget_ms = 5;
+  double cost_budget = 6;
+  repeated EvidenceReference input_evidence_refs = 7;
+  bytes structured_output_schema = 8;
+  string prompt_template_version = 9;
+  repeated string preferred_model_families = 10;
+  repeated string excluded_model_families = 11;
+  string cache_policy = 12;
+}
+
+message ModelInferenceResponse {
+  ArtifactVersion model_version = 1;
+  bytes output = 2;
+  bool schema_valid = 3;
+  bytes input_hash = 4;
+  bytes prompt_hash = 5;
+  uint64 latency_ms = 6;
+  ResourceUsage usage = 7;
+  bool cache_hit = 8;
+  repeated string safety_flags = 9;
+}
+
+message BatchModelInferenceRequest {
+  RequestContext context = 1;
+  repeated ModelInferenceRequest requests = 2;
+}
+
+message BatchModelInferenceResponse {
+  repeated ModelInferenceResponse responses = 1;
+}
+
+message GetModelHealthRequest {
+  RequestContext context = 1;
+  bytes model_id = 2;
+  string model_version = 3;
+}
+
+message ModelHealth {
+  bytes model_id = 1;
+  string model_version = 2;
+  string status = 3;
+  google.protobuf.Timestamp observed_at = 4;
+  repeated string safe_warnings = 5;
+}
+
+service EngramMemoryService {
+  rpc RegisterRobot(RegisterRobotRequest) returns (RegisterRobotResponse);
+  rpc AppendEvents(AppendEventsRequest) returns (AppendEventsResponse);
+  // buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
+  // buf:lint:ignore RPC_REQUEST_STANDARD_NAME
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc Synchronize(stream SyncMessage) returns (stream SyncMessage);
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc QueryMemory(QueryMemoryRequest) returns (MemoryBundle);
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc AuthorizeAction(AuthorizeActionRequest) returns (AuthorizationDecision);
+  rpc CommitOutcome(CommitOutcomeRequest) returns (CommitOutcomeResponse);
+  rpc CorrectMemory(CorrectMemoryRequest) returns (CorrectMemoryResponse);
+  rpc Forget(ForgetRequest) returns (ForgetResponse);
+}
+
+service EngramValidationService {
+  rpc ProposeClaims(ProposeClaimsRequest) returns (ProposeClaimsResponse);
+  rpc ValidateClaim(ValidateClaimRequest) returns (ValidateClaimResponse);
+  // buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc StartDeepValidation(StartDeepValidationRequest) returns (ValidationWorkflow);
+  // buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc GetValidationWorkflow(GetValidationWorkflowRequest) returns (ValidationWorkflow);
+}
+
+service EngramAdminService {
+  rpc PutPolicyBundle(PutPolicyBundleRequest) returns (PutPolicyBundleResponse);
+  rpc PutModelManifest(PutModelManifestRequest) returns (PutModelManifestResponse);
+  rpc PutRiskProfile(PutRiskProfileRequest) returns (PutRiskProfileResponse);
+  rpc ListRobots(ListRobotsRequest) returns (ListRobotsResponse);
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc GetHealth(GetHealthRequest) returns (HealthReport);
+}
+
+service ValidatorPluginService {
+  // buf:lint:ignore RPC_REQUEST_STANDARD_NAME
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc GetManifest(GetValidatorManifestRequest) returns (ValidatorManifest);
+  // buf:lint:ignore RPC_REQUEST_STANDARD_NAME
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc Validate(ValidatorRequest) returns (ValidatorResult);
+  // buf:lint:ignore RPC_REQUEST_STANDARD_NAME
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc ProposeVerification(VerificationPlanningRequest)
+      returns (VerificationPlanningResponse);
+}
+
+service ModelGatewayService {
+  // buf:lint:ignore RPC_REQUEST_STANDARD_NAME
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc Infer(ModelInferenceRequest) returns (ModelInferenceResponse);
+  // buf:lint:ignore RPC_REQUEST_STANDARD_NAME
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc BatchInfer(BatchModelInferenceRequest) returns (BatchModelInferenceResponse);
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  rpc GetModelHealth(GetModelHealthRequest) returns (ModelHealth);
+}

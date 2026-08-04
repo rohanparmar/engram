@@ -1,0 +1,250 @@
+syntax = "proto3";
+
+package engram.v1;
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// Bootstrap draft for the Engram Memory Protocol (EMP).
+//
+// The original machine-readable contract bundle was not supplied. This file is
+// reconstructed from Engram_Product_Spec_v1.0.md sections 03 and 04. Package
+// name engram.v1 follows the prose specification, but this draft is neither a
+// recovered contract nor a published stable-v1 release.
+
+// PrivacyClass controls storage, routing, visibility, retention, and audit.
+enum PrivacyClass {
+  PRIVACY_CLASS_UNSPECIFIED = 0;
+  PRIVACY_CLASS_PUBLIC = 1;
+  PRIVACY_CLASS_SITE_INTERNAL = 2;
+  PRIVACY_CLASS_PERSONAL = 3;
+  PRIVACY_CLASS_SENSITIVE_PERSONAL = 4;
+  PRIVACY_CLASS_RESTRICTED_OPERATIONAL = 5;
+  PRIVACY_CLASS_SAFETY_CRITICAL = 6;
+}
+
+// RetentionClass selects the lifecycle policy for evidence and event payloads.
+enum RetentionClass {
+  RETENTION_CLASS_UNSPECIFIED = 0;
+  RETENTION_CLASS_EPHEMERAL_RING = 1;
+  RETENTION_CLASS_TASK_WINDOW = 2;
+  RETENTION_CLASS_INCIDENT = 3;
+  RETENTION_CLASS_TRAINING_OPT_IN = 4;
+  RETENTION_CLASS_AUDIT_REQUIRED = 5;
+  RETENTION_CLASS_LEGAL_HOLD = 6;
+  RETENTION_CLASS_DELETE_ON_COMPLETION = 7;
+}
+
+// Decision is the public memory-use decision vocabulary.
+enum Decision {
+  DECISION_UNSPECIFIED = 0;
+  DECISION_USE = 1;
+  DECISION_INSPECT = 2;
+  DECISION_ASK = 3;
+  DECISION_IGNORE = 4;
+  DECISION_ABSTAIN = 5;
+  DECISION_DENY = 6;
+}
+
+// EngramErrorCode is carried as structured detail alongside gRPC status codes.
+enum EngramErrorCode {
+  ENGRAM_ERROR_CODE_UNSPECIFIED = 0;
+  ENGRAM_ERROR_CODE_INVALID_ARGUMENT = 1;
+  ENGRAM_ERROR_CODE_UNSUPPORTED_SCHEMA = 2;
+  ENGRAM_ERROR_CODE_PROTOCOL_VERSION_MISMATCH = 3;
+  ENGRAM_ERROR_CODE_UNAUTHENTICATED = 4;
+  ENGRAM_ERROR_CODE_UNAUTHORIZED = 5;
+  ENGRAM_ERROR_CODE_SCOPE_DENIED = 6;
+  ENGRAM_ERROR_CODE_POLICY_DENIED = 7;
+  ENGRAM_ERROR_CODE_AUTHORITY_STALE = 8;
+  ENGRAM_ERROR_CODE_DECISION_EXPIRED = 9;
+  ENGRAM_ERROR_CODE_EVENT_DUPLICATE = 10;
+  ENGRAM_ERROR_CODE_SEQUENCE_GAP = 11;
+  ENGRAM_ERROR_CODE_HASH_MISMATCH = 12;
+  ENGRAM_ERROR_CODE_EVIDENCE_MISSING = 13;
+  ENGRAM_ERROR_CODE_MODEL_UNAVAILABLE = 14;
+  ENGRAM_ERROR_CODE_VALIDATOR_TIMEOUT = 15;
+  ENGRAM_ERROR_CODE_PROJECTION_STALE = 16;
+  ENGRAM_ERROR_CODE_SYNC_BACKPRESSURE = 17;
+  ENGRAM_ERROR_CODE_DEGRADED_MODE = 18;
+  ENGRAM_ERROR_CODE_LEGAL_HOLD = 19;
+  ENGRAM_ERROR_CODE_RETRYABLE = 20;
+  ENGRAM_ERROR_CODE_INTERNAL = 21;
+}
+
+// HybridLogicalClock orders distributed events without assuming perfect clocks.
+message HybridLogicalClock {
+  int64 physical_time_ms = 1;
+  uint32 logical_counter = 2;
+  bytes node_id = 3;
+  uint32 source_clock_uncertainty_ms = 4;
+}
+
+// TimeInterval is half-open [start, end); omitted end means open-ended.
+message TimeInterval {
+  google.protobuf.Timestamp start = 1;
+  google.protobuf.Timestamp end = 2;
+}
+
+// SpatialPose is a pose plus uncertainty in an explicitly named frame.
+message SpatialPose {
+  string coordinate_frame = 1;
+  double position_x_m = 2;
+  double position_y_m = 3;
+  double position_z_m = 4;
+  double orientation_x = 5;
+  double orientation_y = 6;
+  double orientation_z = 7;
+  double orientation_w = 8;
+  repeated double covariance = 9;
+  string transform_version = 10;
+}
+
+// Region2D identifies an image-space rectangle.
+message Region2D {
+  double x = 1;
+  double y = 2;
+  double width = 3;
+  double height = 4;
+}
+
+// Region3D identifies an axis-aligned metric volume in a coordinate frame.
+message Region3D {
+  string coordinate_frame = 1;
+  double min_x_m = 2;
+  double min_y_m = 3;
+  double min_z_m = 4;
+  double max_x_m = 5;
+  double max_y_m = 6;
+  double max_z_m = 7;
+}
+
+// Geometry carries the typed geometry surfaces currently defined by the prose.
+// New shape variants append fields here; opaque geometry belongs in evidence,
+// not in this core value carrier.
+message Geometry {
+  oneof shape {
+    Region2D region_2d = 1;
+    Region3D region_3d = 2;
+  }
+}
+
+// ScalarValue is the shared typed value carrier for claims and parameters.
+message ScalarValue {
+  oneof value {
+    bytes entity_id = 1;
+    string string_value = 2;
+    sint64 integer_value = 3;
+    double float_value = 4;
+    bool boolean_value = 5;
+    google.protobuf.Timestamp timestamp_value = 6;
+    google.protobuf.Duration duration_value = 7;
+    SpatialPose spatial_pose_value = 8;
+    google.protobuf.Struct json_value = 9;
+    bytes bytes_value = 10;
+    Geometry geometry_value = 11;
+  }
+}
+
+// Scope constrains where and why a record can be queried or acted upon.
+message Scope {
+  bytes tenant_id = 1;
+  bytes site_id = 2;
+  bytes organization_id = 3;
+  bytes household_id = 4;
+  bytes user_id = 5;
+  bytes robot_id = 6;
+  bytes task_id = 7;
+  string purpose = 8;
+  TimeInterval valid_time = 9;
+  repeated string visibility_groups = 10;
+  PrivacyClass privacy_class = 11;
+}
+
+// PrivacyContext makes the caller's query visibility boundary explicit.
+message PrivacyContext {
+  Scope allowed_scope = 1;
+  repeated PrivacyClass allowed_privacy_classes = 2;
+  repeated string allowed_visibility_groups = 3;
+  bytes policy_context_id = 4;
+}
+
+// RequestContext carries identity, scope, and trace continuity.
+message RequestContext {
+  bytes request_id = 1;
+  bytes trace_id = 2;
+  bytes span_id = 3;
+  bytes principal_id = 4;
+  bytes on_behalf_of_id = 5;
+  bytes tenant_id = 6;
+  bytes site_id = 7;
+  bytes robot_id = 8;
+  string purpose = 9;
+}
+
+// EvidenceReference points to all or part of an evidence artifact.
+message EvidenceReference {
+  bytes evidence_id = 1;
+  google.protobuf.Timestamp start_time = 2;
+  google.protobuf.Timestamp end_time = 3;
+  optional uint64 frame_start = 4;
+  optional uint64 frame_end = 5;
+  Region2D region_2d = 6;
+  Region3D region_3d = 7;
+  string coordinate_frame = 8;
+  string channel_or_topic = 9;
+  string transcript_span = 10;
+  google.protobuf.Struct metadata = 11;
+}
+
+// Signature records detached signature metadata without prescribing one scheme.
+message Signature {
+  string algorithm = 1;
+  bytes key_id = 2;
+  bytes value = 3;
+  google.protobuf.Timestamp signed_at = 4;
+}
+
+// ArtifactVersion identifies a policy, model, risk, schema, or projection build.
+message ArtifactVersion {
+  string name = 1;
+  string version = 2;
+  bytes content_hash = 3;
+}
+
+// ResourceUsage reports bounded evaluator or inference consumption.
+message ResourceUsage {
+  uint64 cpu_time_ms = 1;
+  uint64 accelerator_time_ms = 2;
+  uint64 memory_bytes_peak = 3;
+  uint64 input_bytes = 4;
+  uint64 output_bytes = 5;
+  uint64 input_tokens = 6;
+  uint64 output_tokens = 7;
+  double cost = 8;
+  string cost_currency = 9;
+}
+
+// ErrorDetail supplements transport status without exposing hidden objects.
+message ErrorDetail {
+  EngramErrorCode code = 1;
+  string human_safe_message = 2;
+  bool retryable = 3;
+  bytes trace_id = 4;
+  repeated bytes related_object_ids = 5;
+  string suggested_recovery = 6;
+}
+
+// CursorPageRequest requests a stable, expiring cursor window.
+message CursorPageRequest {
+  uint32 page_size = 1;
+  string cursor = 2;
+}
+
+// CursorPageResponse returns the continuation cursor and snapshot identity.
+message CursorPageResponse {
+  string next_cursor = 1;
+  bytes snapshot_version = 2;
+  google.protobuf.Timestamp expires_at = 3;
+}
