@@ -26,9 +26,12 @@ corresponding entry.
 - **Completion:** Added all six supplied Engram v1.0 specification artifacts;
   both YAML documents parsed successfully before commit; pushed the source
   branch and merged it into `main`.
-- **Decision D-0001:** Engram will be developed and run on localhost. Sites and
-  hosted-site scaffolding are explicitly out of scope. Work proceeds on
-  `task/<task-id>-<slug>` branches and verified milestones merge into `main`.
+- **Decision D-0001:** Engram will be developed and run on localhost. The
+  OpenAI Sites product, hosting workflow, and Sites-specific scaffold are out
+  of scope. Engram's own site-level Hub, Inspector, data-sovereignty boundary,
+  and later site-product milestones remain fully in scope and run locally
+  during development. Work proceeds on `task/<task-id>-<slug>` branches and
+  verified milestones merge into `main`.
 - **Why:** This follows the user's operating constraint and the product's
   local-first, no-mandatory-cloud invariant.
 - **Edge cases:** The supplied bundle is flattened rather than split into the
@@ -57,6 +60,12 @@ corresponding entry.
   The graph currently omits some dependencies between CI, schema, docs, and
   security tasks, and several demo/gate tasks are terminal sinks. Later work
   must not use those omissions to skip a milestone gate.
+- **Decision D-0005:** Tasks that necessarily precede M0-006 may reach
+  task-local `DONE` on complete local acceptance evidence so they can unlock
+  the CI task. M0-006 must then run those checks in CI and backfill the evidence;
+  any failure reopens the originating task. Milestone M0 cannot complete until
+  that CI evidence is green. This resolves the graph's bootstrap cycle without
+  weakening the global definition of done.
 - **Edge cases:** The current host still lacks Rust, pnpm, CMake, and colcon.
   `just doctor` reports each with a recovery hint; `just bootstrap` therefore
   fails closed until `M0-002` pins and installs the toolchain.
@@ -75,3 +84,17 @@ corresponding entry.
   product logic until their required foundations are merged.
 - **Rollback:** Revert the task merge. This slice contains repository structure
   and developer tooling only; it does not migrate or mutate product data.
+
+## 2026-08-04 — M0-001 review correction
+
+- **Status:** Complete
+- **Corrections:** Clarified D-0001 so “no Sites” cannot be misread as removing
+  Engram's own site runtime; aligned Cargo metadata with the locked target
+  namespace; narrowed the README's doctor claim; and made the pre-CI evidence
+  rule explicit in D-0005.
+- **Edge case:** A read-only uv probe created a 76 KB ignored `.venv` in the
+  main worktree. It was removed after inspection; it contained only activation
+  scripts and metadata and is fully recreatable.
+- **Future guidance:** M0-002 must replace presence-only workspace checks with
+  exact version and semantic manifest validation. M0-006 must provide the
+  deferred CI evidence for M0-001.
