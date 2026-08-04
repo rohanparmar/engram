@@ -925,3 +925,43 @@ corresponding entry.
 - **Pending:** Commit the JSON inspection repair and rerun the complete
   clean-start/restart/reset lifecycle. A healthy startup alone does not prove
   persistence, failure detection, reset scope, or clean recreation.
+
+## 2026-08-05 — M0-008 local lifecycle acceptance receipt
+
+- **Status:** The complete lifecycle passed on signed commit
+  `987d37f26415e6d7959ab3f15213a8264b997633`. This closes local runtime
+  acceptance only. M0-008 remains `TODO` until clean Linux branch CI, merge,
+  and post-merge receipts are green.
+- **Command:**
+  `ENGRAM_COMPOSE_INTEGRATION=1 COMPOSE_ANSI=never ./tests/compose_lifecycle.sh`
+  exited zero without a PTY.
+- **Runtime evidence:** A unique 96-bit-nonce project built the three derived
+  images, started all 13 services, completed all three one-shots, passed every
+  functional endpoint and the canonical M0-007 database health check, proved
+  host/container Git `HEAD` parity, and rejected an intentional HEAD mismatch.
+  Migration receipt tampering failed health and restoring the checksum recovered
+  it.
+- **Persistence and failure evidence:** PostgreSQL row data, a real Temporal
+  namespace, and independent NATS/MinIO files survived container/network
+  recreation with volumes retained. Stopping NATS made the wrapper health gate
+  fail; restarting it restored health.
+- **Reset evidence:** The guarded reset removed exactly the three owned data
+  volumes while a labeled outside control volume and its bytes survived. An
+  exact-name non-Compose collision caused refusal without mutation. Clean
+  recreation contained none of the prior PostgreSQL, Temporal, NATS, or MinIO
+  probes. The final reset removed every project resource, and the EXIT trap
+  removed its owned outside control; post-run container/volume/network queries
+  were empty.
+- **Aggregate evidence:**
+  `COMPOSE_ANSI=never ./scripts/mise.sh exec -- just compose-test` exited zero
+  on the same final code bytes. One invocation passed all 15 rendered-model
+  mutation controls, all 6 lifecycle-source mutation controls, reset-scope
+  negatives, and the complete destructive lifecycle.
+- **Environment:** Docker Desktop's `desktop-linux` builder on this macOS arm64
+  host produced native Linux arm64 runtime evidence. Exact-head branch CI can
+  prove hosted Linux x86_64 only. Hosted ARM, a clean registry-cache build, and
+  a published multiarchitecture release remain explicitly unclaimed here and
+  belong to their owning follow-ups, including M0-011 and M12-006.
+- **Next:** Run final lightweight gates, push the branch, open a draft PR, and
+  require exact-head Linux workflow success before changing the graph from
+  `TODO`.
