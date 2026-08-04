@@ -60,6 +60,25 @@ documentation. See [`docs/repository-layout.md`](docs/repository-layout.md).
 - Protected physical effects are reauthorized at commit time.
 - Every consequential decision is replayable.
 
+## Contributing and project policy
+
+Engram welcomes focused contributions that preserve its contracts and safety
+invariants. Start with [CONTRIBUTING.md](CONTRIBUTING.md), sign every commit under
+the [Developer Certificate of Origin](DCO.md), and use the public
+[governance](GOVERNANCE.md) and [RFC](docs/rfcs/README.md) processes for semantic
+or cross-cutting changes.
+
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Security policy and private vulnerability reporting](SECURITY.md)
+- [Apache-2.0 license](LICENSE)
+- [Attribution notice](NOTICE)
+- [GitHub issue templates](.github/ISSUE_TEMPLATE/)
+- [Pull request template](.github/pull_request_template.md)
+
+Engram does not bundle third-party model weights. Contributions involving code,
+dependencies, data, prompts, models, fixtures, or generated artifacts must record
+their source, license, version or digest, and redistribution terms.
+
 ## Status
 
 Task progress is authoritative in the task graph and its linked completion

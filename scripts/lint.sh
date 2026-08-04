@@ -10,6 +10,9 @@ just --fmt --check
 python3 -c 'import pathlib, tomllib; tomllib.loads(pathlib.Path("pyproject.toml").read_text())'
 node -e 'JSON.parse(require("node:fs").readFileSync("package.json", "utf8")); JSON.parse(require("node:fs").readFileSync("colcon.meta", "utf8"));'
 ./tests/repository_structure.sh
+./tests/dco_signoff.sh
+./tests/license_scanner_smoke.sh
+./tests/repository_metadata.sh
 git diff HEAD --check
 
 printf 'Static checks completed.\n'

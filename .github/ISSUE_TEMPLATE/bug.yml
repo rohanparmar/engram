@@ -1,0 +1,50 @@
+name: Bug report
+description: Report a reproducible defect that does not contain sensitive security details.
+title: "bug: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: Do not report vulnerabilities, credentials, personal evidence, or unsafe robot details here. Use the private security link instead.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What happened, and what should have happened?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: Commit SHA, tag, or branch
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Include deterministic steps and sanitized fixtures only.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence and logs
+      description: Remove secrets, personal data, site details, and credentials.
+  - type: textarea
+    id: impact
+    attributes:
+      label: Compatibility, safety, and provenance impact
+      description: Note affected contracts, physical or privacy risk, and fixture provenance.
+    validations:
+      required: true
+  - type: checkboxes
+    id: declaration
+    attributes:
+      label: Declaration
+      options:
+        - label: I removed secrets, private evidence, personal data, and unsafe physical instructions.
+          required: true
+        - label: This is not a vulnerability report.
+          required: true

@@ -1,0 +1,31 @@
+name: Benchmark contribution
+description: Contribute a reproducible MemoryGym fixture, track, or result.
+title: "benchmark: "
+labels: ["benchmark", "reproducibility"]
+body:
+  - type: textarea
+    id: claim
+    attributes:
+      label: Benchmark claim
+      description: State the exact hypothesis, baseline, metric, and declared hardware.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction commands and result schema
+    validations:
+      required: true
+  - type: textarea
+    id: provenance
+    attributes:
+      label: Dataset, fixture, model, and code provenance
+      description: Include source, license, version/digest, split, consent, transformations, and redistribution rights.
+    validations:
+      required: true
+  - type: textarea
+    id: limitations
+    attributes:
+      label: Limitations, variance, and negative results
+    validations:
+      required: true

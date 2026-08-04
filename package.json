@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "TypeScript workspace for the Engram Inspector and SDK",
+  "license": "Apache-2.0",
   "scripts": {
     "format": "bash scripts/format.sh",
     "lint": "bash scripts/lint.sh",

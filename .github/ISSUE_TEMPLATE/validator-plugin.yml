@@ -1,0 +1,38 @@
+name: Validator plugin proposal
+description: Propose or contribute a typed Engram validator plugin.
+title: "validator: "
+labels: ["validator", "plugin"]
+body:
+  - type: textarea
+    id: claim
+    attributes:
+      label: Claim type and validation question
+      description: What claim does this validator test, and what are UNKNOWN and failure states?
+    validations:
+      required: true
+  - type: textarea
+    id: inputs
+    attributes:
+      label: Inputs, outputs, dependencies, and deadlines
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence independence and calibration
+      description: Identify shared evidence roots, datasets, metrics, and known limits.
+    validations:
+      required: true
+  - type: textarea
+    id: provenance
+    attributes:
+      label: Code, model, prompt, and data provenance
+      description: Include source, license, version/digest, and redistribution terms.
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Tests and failure behavior
+    validations:
+      required: true

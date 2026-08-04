@@ -1,0 +1,39 @@
+name: Robot adapter proposal
+description: Propose or contribute a robot, ROS 2, gRPC, MCAP, or LeRobot adapter.
+title: "adapter: "
+labels: ["robot-adapter", "integration"]
+body:
+  - type: textarea
+    id: hardware
+    attributes:
+      label: Robot and supported interface
+      description: Identify hardware, software versions, sensors, effectors, frames, and offline capability.
+    validations:
+      required: true
+  - type: textarea
+    id: mapping
+    attributes:
+      label: Canonical event mapping
+      description: Describe timestamps, IDs, evidence references, units, frames, and causal parents.
+    validations:
+      required: true
+  - type: textarea
+    id: safety
+    attributes:
+      label: Safety, privacy, and degraded modes
+      description: Explain callback isolation, authority boundaries, loss/reconnect behavior, and safe failure.
+    validations:
+      required: true
+  - type: textarea
+    id: provenance
+    attributes:
+      label: Dependencies, fixtures, and provenance
+      description: Include licenses, sources, versions/digests, consent, and redistribution rights.
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Conformance tests
+    validations:
+      required: true

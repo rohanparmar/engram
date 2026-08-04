@@ -98,3 +98,52 @@ corresponding entry.
 - **Future guidance:** M0-002 must replace presence-only workspace checks with
   exact version and semantic manifest validation. M0-006 must provide the
   deferred CI evidence for M0-001.
+
+## 2026-08-04 — M0-003 licensing, governance, and contribution contracts
+
+- **Status:** Complete; acceptance evidence is recorded in
+  [`task-reports/M0-003.md`](task-reports/M0-003.md).
+- **Branch:** `task/M0-003-governance`
+- **Completion:** Added canonical Apache-2.0 licensing, NOTICE, verbatim DCO 1.1,
+  contribution/governance/conduct/security policies, public maintainership, an
+  RFC template, complete GitHub issue and PR templates, and executable DCO,
+  license, bundled-weight, and repository-metadata gates.
+- **Evidence:** `just fmt`, `just lint`, `just test`, the three task-specific
+  policy tests, ShellCheck, all eight GitHub YAML parses, and a byte comparison
+  against Apache's canonical license text passed. Signed implementation commit
+  `ddc807d` passes the DCO range check against `origin/main`.
+- **Decision D-0006:** Engram-owned code uses Apache-2.0 and contributions use
+  DCO 1.1 without a heavy CLA. Third-party model weights are external,
+  content-addressed artifacts unless a later reviewed distribution process
+  proves license, provenance, integrity, and redistribution rights.
+- **Decision D-0007:** Public semantic, protocol, locked-decision, and material
+  governance changes use Engram RFCs. Maintainer authority never bypasses tests,
+  review, DCO, safety rules, or required human approvals.
+- **Decision D-0008:** Governance contracts are executable repository metadata:
+  local root lint and test gates verify policy presence, links, required review
+  prompts, DCO sign-offs, and the no-bundled-weight boundary.
+- **Security:** Vulnerability reporting is private by default; issue forms warn
+  against public disclosure. No secrets, evidence, runtime, dependencies,
+  datasets, physical dispatch, or model weights were introduced.
+- **Known limitations:** GitHub settings and CI do not enforce these local gates
+  until M0-006. The license scan is a smoke test rather than a complete legal,
+  SBOM, malware, secret, or dependency-vulnerability review. The project starts
+  with one public maintainer and no production security-response SLA.
+- **Future guidance:** M0-006 must make the DCO/license/metadata checks required
+  PR gates; M0-011 must add full supply-chain and threat-model coverage; M0-012
+  must exercise the documented release process.
+- **Rollback:** Revert the M0-003 commits. They affect repository contracts and
+  local validation only and create no external or runtime state.
+
+## 2026-08-04 — M0-003 main synchronization correction
+
+- **Status:** Complete
+- **Correction:** Merged M0-001 review correction `a8903b3`, preserving its
+  D-0005 pre-CI evidence rule and the complete M0-003 ledger entry. The
+  branch-local M0-003 decision labels D-0005 through D-0007 are D-0006 through
+  D-0008 in the merged ledger so decision identifiers remain unique.
+- **Namespace alignment:** Updated vulnerability and governance links from the
+  development remote to the locked `generalrobotics/engram` target namespace.
+- **Evidence:** Re-ran all root, DCO, license, metadata, shell, YAML, canonical
+  license, and whitespace gates after conflict resolution and after the merge
+  commit.
