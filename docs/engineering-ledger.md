@@ -989,10 +989,14 @@ corresponding entry.
   Both dedicated and inherited root workflows exposed the same source. Future
   environment-sensitive mutations must derive a value unequal to the rendered
   baseline rather than assuming the agent's checkout layout.
-- **Local proof:** `python3 tests/compose_contracts.py` again passes all 15 model
-  mutations and all 6 lifecycle-source mutations in the linked worktree. Hosted
-  normal-clone proof, the remaining exact-head workflows, merge, and post-merge
-  receipts are pending, so M0-008 remains `TODO`.
+- **Local proof:** `python3 tests/compose_contracts.py` passes all 15 model
+  mutations and all 6 lifecycle-source mutations in both the linked worktree and
+  a disposable normal `.git` clone of the signed repair. Full `just lint` and
+  `just test` also pass. The destructive lifecycle was not rerun because the
+  repair changes only the mutation harness and evidence docs; its signed
+  `987d37f` receipt remains the runtime evidence. Hosted normal-clone proof, the
+  remaining exact-head workflows, merge, and post-merge receipts are pending,
+  so M0-008 remains `TODO`.
 - **Rollback:** Revert only this fixture repair if it causes an unrelated
   regression; do not weaken the Git-directory equality check or erase the
   failed-run receipt.
