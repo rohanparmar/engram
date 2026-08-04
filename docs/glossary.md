@@ -1,0 +1,31 @@
+# Glossary
+
+The terms below preserve the vocabulary used by the canonical specification.
+Implementations should not silently substitute weaker meanings.
+
+| Term | Meaning |
+|---|---|
+| Action proposal | A requested physical effect and its target, parameters, context, risk, and required authority. |
+| Authority | A current, scoped, and epoch-versioned right to perform or permit an action. Learned models cannot create it. |
+| Belief | Engram's current defeasible adjudication over claims, including probability, status, validity, lineage, and actionability. |
+| Claim | A proposed assertion about the world. It may be wrong, stale, disputed, or scoped. |
+| Decision | The recorded result governing use of memory, such as `USE`, `INSPECT`, `ASK`, `IGNORE`, `ABSTAIN`, or `DENY`. |
+| Edge | The robot-local Engram runtime responsible for durable capture, bounded query/policy behavior, offline operation, and synchronization. |
+| EMP | Engram Memory Protocol, the versioned Protobuf/gRPC contract between implementations. |
+| Entity | A durable identity hypothesis for a person, object, place, robot, organization, or other world participant. |
+| Event | An immutable record of what happened, including source, time, scope, payload, and evidence references. |
+| Evidence | Addressable support for an event or claim, such as an image region, audio span, pose, force trace, signature, or external record. |
+| Evidence reference | A content-hashed or trusted-external identifier plus metadata that points to evidence stored outside canonical relational state. |
+| HLC | Hybrid logical clock: physical milliseconds, logical counter, node identifier, and source clock uncertainty used for distributed ordering. |
+| Hub | The site-level source of truth and projection runtime for synchronized events, evidence metadata, entities, claims, beliefs, and decisions. |
+| MemTrust | The risk-aware memory-validity gate evaluated after deterministic policy and current authority. It does not grant permission. |
+| Projection | Rebuildable state derived from append-only history. A projection is not the canonical source event. |
+| Recorded time | When Engram learned or durably stored a fact. It is distinct from world-valid time. |
+| Scope | The tenant, site, user, robot, task, place, or other boundary within which data or authority applies. |
+| Skill IR | A portable procedure representation that separates semantic intent from embodiment-specific execution. |
+| Validator | A deterministic or model-backed worker that evaluates a claim and records a versioned verdict with evidence. |
+| World-valid time | The interval during which a claim applies to the physical world. |
+
+When a new public term changes protocol or safety semantics, use the
+[RFC process](rfcs/README.md). Purely local implementation terminology can use
+an [ADR](adr/README.md).

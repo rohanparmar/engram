@@ -211,3 +211,62 @@ corresponding entry.
   `.cache/engram-tools/` and `.cache/mise/` task caches if disk recovery is
   desired. Historical GitHub Actions runs remain as external audit records; no
   product data, service, credential, database, or runtime resource was created.
+
+## 2026-08-04 — M0-010 docs, ADR, and RFC infrastructure
+
+- **Status:** Task-local complete under D-0005; acceptance evidence is recorded
+  in [`task-reports/M0-010.md`](task-reports/M0-010.md). M0 remains open until
+  the broad M0-006 quality matrix backfills milestone evidence.
+- **Branch:** `task/M0-010-docs-infrastructure`
+- **Completion:** Added a strict local documentation site, product principles,
+  glossary, architecture overview, ADR process/template, explicit ADR/RFC/ledger
+  routing, virtual protocol/API inventories, localhost preview, repository-aware
+  link enforcement, and root-gate integration.
+- **Evidence:** `just docs`, `just docs-check`, `just fmt`, `just lint`, and
+  `just test` pass. Negative fixtures prove missing Markdown files, anchors,
+  canonical root documents, and raw-HTML targets fail closed. A live preview
+  served on `127.0.0.1:8010` and returned the Engram page without binding a
+  public interface. GitHub clean-checkout run
+  [30931835811](https://github.com/rohanparmar/engram/actions/runs/30931835811)
+  passed bootstrap, both root gates including docs, remote container resolution,
+  and lock drift at commit `6a2f3a8`.
+- **Decision D-0013:** Use exact MkDocs 1.6.1 as a docs-only uv dependency with
+  its built-in theme and a repository-owned `File.generated` hook. A trial of
+  the latest Material/gen-files combination emitted ecosystem migration warnings
+  and added an unnecessary fork dependency, so it was removed before commit.
+  MkDocs is sourced from PyPI, licensed BSD-2-Clause, and locked with artifact
+  hashes and all transitive dependencies in `uv.lock`.
+- **Decision D-0014:** Link validity has two layers. MkDocs strict validation
+  owns published document/anchor semantics; the repository-aware checker also
+  validates Markdown and raw-HTML targets, maps canonical GitHub source links
+  back to local root files, rejects repository escapes, and recognizes only the
+  two virtual reference pages created by the hook.
+- **Decision D-0015:** ADRs record internal implementation choices, RFCs own
+  public protocol, compatibility, safety, security, privacy, locked, and
+  governance semantics, and the engineering ledger owns append-only execution
+  evidence. No record type may bypass another record's gate.
+- **Edge cases:** `api/README.md` is scaffolding and is not advertised as a
+  machine contract. Recursive `proto/**/*.proto` discovery and a nested fixture
+  prove compatibility with M0-004. The preview watches `docs/`, `proto/`,
+  `api/`, and its generator hook. Port 8000 was already held by a pre-existing
+  Python process, so validation used the supported `ENGRAM_DOCS_PORT=8010`
+  override and did not disturb that process.
+- **Operational note:** Before the implementation lock was committed, the root
+  test correctly rejected the intentional `uv.lock` diff. It passed unchanged
+  after the implementation commit. Generated reference pages are in-memory
+  build inputs and never mutate `docs/`, `proto/`, `api/`, or `gen/`.
+- **Known limitations:** The generated reference is an honest declaration and
+  source inventory, not rich schema documentation. External Internet links are
+  not fetched; canonical repository links are checked against their local target
+  but may still be unavailable until `generalrobotics/engram` is published.
+  Full dependency-license, vulnerability, and SBOM enforcement remains M0-011.
+- **Future guidance:** M0-004 must keep canonical Protobuf below `proto/` and
+  generated language code below `gen/`; this hook will discover it recursively.
+  M0-006 must retain the docs build/link negatives as a named required check and
+  may upload the static site as a CI artifact without hosting it. Later API tasks
+  may enrich the generator from accepted descriptors/OpenAPI without committing
+  duplicate source docs.
+- **Rollback:** Revert the M0-010 commits and remove only the ignored `.venv/`
+  and `.cache/docs/` task outputs if desired. Historical GitHub Actions runs
+  remain as external audit records; no hosted site, product runtime, credential,
+  database, user data, or physical state was created.

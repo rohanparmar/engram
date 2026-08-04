@@ -14,5 +14,6 @@ python3 tests/container_digest_selftest.py
 ./scripts/check-container-digests.sh
 ./scripts/check-lockfiles.sh
 ./tests/lockfile_drift.sh
+./tests/docs_build.sh
 
 printf 'Foundation test gate completed.\n'
