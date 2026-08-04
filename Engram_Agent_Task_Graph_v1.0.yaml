@@ -356,7 +356,7 @@ tasks:
   workstream: WS-C
   title: Set up database migrations
   objective: Create an executable migration path from an empty PostgreSQL database.
-  status: TODO
+  status: DONE
   priority: P0
   depends_on:
   - M0-001

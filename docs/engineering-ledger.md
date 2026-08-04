@@ -495,3 +495,37 @@ corresponding entry.
   for the named database and existing root workflows. Change only M0-007 from
   `TODO` to `DONE` after those exact CI receipts are green, then rerun gates on
   the status/report receipt before merge.
+
+## 2026-08-05 — M0-007 signed implementation and initial CI receipt
+
+- **Task / branch:** `M0-007` / `task/M0-007-database-migrations`.
+- **Signed implementation:** Commit
+  `4b374600be3a54debfafaedf6d847138ae946eeb` contains the frozen 32-file
+  database foundation and carries the required DCO sign-off. PR
+  [#2](https://github.com/rohanparmar/engram/pull/2) is the review boundary.
+- **Push evidence:** Runs
+  [30944420740](https://github.com/rohanparmar/engram/actions/runs/30944420740)
+  (`database-migrations`),
+  [30944420724](https://github.com/rohanparmar/engram/actions/runs/30944420724)
+  (`protobuf-contracts`), and
+  [30944420829](https://github.com/rohanparmar/engram/actions/runs/30944420829)
+  (`toolchain-locks`) all completed successfully on that exact SHA.
+- **Pull-request evidence:** Runs
+  [30944453868](https://github.com/rohanparmar/engram/actions/runs/30944453868)
+  (`database-migrations`),
+  [30944453882](https://github.com/rohanparmar/engram/actions/runs/30944453882)
+  (`protobuf-contracts`), and
+  [30944453904](https://github.com/rohanparmar/engram/actions/runs/30944453904)
+  (`toolchain-locks`) also completed successfully on that exact SHA. GitHub
+  reported PR #2 `CLEAN` and mergeable after the six runs finished.
+- **Completion transition:** These receipts satisfy the candidate entry's
+  signed-commit and branch-CI condition, so only M0-007 changes from `TODO` to
+  `DONE`. This evidence-only graph/report/ledger update must pass local gates,
+  receive its own signed commit, and pass the same branch workflows before PR
+  #2 is made ready and merged.
+- **Merge and rollback guidance:** Do not rewrite D-0020 through D-0024 or any
+  accepted migration byte. If the evidence transition fails, keep the PR draft
+  and M0-007 unmerged until repaired. After a green merge, append the final
+  evidence-commit, final-CI, and merge SHA receipt in the next ledger-bearing
+  task branch; rollback remains a Git revert because no shared runtime state
+  was created.
