@@ -1,0 +1,5 @@
+version: v2
+clean: true
+# M0-004 owns language generator selection and immutable plugin revisions.
+# Keeping the list explicit and empty prevents an unpinned generator here.
+plugins: []

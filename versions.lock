@@ -1,0 +1,77 @@
+schema_version = 1
+reviewed_at = "2026-08-04"
+
+[tools]
+mise = "2026.8.1"
+rust = "1.97.1"
+python = "3.12.13"
+node = "24.19.0"
+pnpm = "11.20.0"
+uv = "0.12.1"
+protoc = "35.1"
+buf = "1.72.0"
+cmake = "4.2.3"
+just = "1.58.0"
+shellcheck = "0.11.0"
+
+[ros_boundary]
+distribution = "lyrical"
+host_os = "ubuntu-26.04"
+system_python = "3.14"
+workspace_python = "3.12.13"
+colcon_core = "0.21.0"
+colcon_common_extensions = "0.3.0"
+
+[package_integrity]
+pnpm = "sha512-mm8zCpW2ZEbqCI+vFSFAWooB8H/ecSTMmVjf7VLUu0NnN+ZbCPhfN7Rvy6N1CSVYrFEmK4FoRLIvY0Bu0Wa/7g=="
+
+[bootstrap.mise]
+version = "2026.8.1"
+
+[bootstrap.mise.assets.linux_x64]
+asset = "mise-v2026.8.1-linux-x64"
+sha256 = "961b1fcc78830e861ab887abd19d9b961478bcf252e37881fdd61c81388308d4"
+
+[bootstrap.mise.assets.linux_arm64]
+asset = "mise-v2026.8.1-linux-arm64"
+sha256 = "54f9e0b4c4085cde1c80e107671a0058d4b234f7d2fc6bd3b61ead68df6cfcef"
+
+[bootstrap.mise.assets.macos_x64]
+asset = "mise-v2026.8.1-macos-x64"
+sha256 = "c24548756f58e1e61850a4a003197c0681d0207c053809f669eac354d563c4a2"
+
+[bootstrap.mise.assets.macos_arm64]
+asset = "mise-v2026.8.1-macos-arm64"
+sha256 = "d49a88ec8a5eec6f9b5ad2f46bd450a381cb05105eee6f78d7a8ca86116af98d"
+
+[containers.ubuntu_26_04]
+reference = "docker.io/library/ubuntu:26.04@sha256:678c6550cc43645e08669028bc177f50be4e7c5b8cca677067b1914d4afc7a03"
+index_digest = "678c6550cc43645e08669028bc177f50be4e7c5b8cca677067b1914d4afc7a03"
+
+[containers.ubuntu_26_04.platform_digests]
+linux_amd64 = "7b202b0e2e0028c6250f5fcf41d04df492d145a1654c6995a6553f0c1f6f1960"
+linux_arm64 = "3fe5b610f5c41eeeb56c2995bd4afb4990ac5b80dc980e33f9251eaaa8013615"
+
+[containers.mise_bootstrap]
+reference = "docker.io/jdxcode/mise:2026.8.1@sha256:b2297770273f71e685b8056e3b07bfda4ffc35f0fb62e0339b3cdc1e5766e2fe"
+index_digest = "b2297770273f71e685b8056e3b07bfda4ffc35f0fb62e0339b3cdc1e5766e2fe"
+
+[containers.mise_bootstrap.platform_digests]
+linux_amd64 = "fc368a18acf15dfea8da0f837d16a020080ec2e3777902fd1a1ef23fea6e8712"
+linux_arm64 = "9b1ddbbcfc99a221922aee2b503cc013ccd1c31bdf7b892f439f0dfe9b867b1d"
+
+[sources]
+mise = "https://github.com/jdx/mise/releases/tag/v2026.8.1"
+rust = "https://blog.rust-lang.org/2026/07/16/Rust-1.97.1/"
+python = "https://www.python.org/downloads/release/python-31213/"
+node = "https://nodejs.org/dist/index.json"
+pnpm = "https://github.com/pnpm/pnpm/releases/tag/v11.20.0"
+uv = "https://github.com/astral-sh/uv/releases/tag/0.12.1"
+protoc = "https://github.com/protocolbuffers/protobuf/releases/tag/v35.1"
+buf = "https://github.com/bufbuild/buf/releases/tag/v1.72.0"
+cmake = "https://github.com/Kitware/CMake/releases/tag/v4.2.3"
+cmake_ubuntu_compatibility = "https://packages.ubuntu.com/resolute/cmake"
+just = "https://github.com/casey/just/releases/tag/1.58.0"
+shellcheck = "https://github.com/koalaman/shellcheck/releases/tag/v0.11.0"
+ros = "https://docs.ros.org/en/lyrical/Installation/Alternatives/Ubuntu-Install-Binary.html"
+ubuntu = "https://hub.docker.com/_/ubuntu"

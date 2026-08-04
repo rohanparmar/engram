@@ -18,6 +18,7 @@ Engram is built and run locally. There is no required hosted service or paid
 model.
 
 ```bash
+./scripts/bootstrap.sh   # first run when `just` is not installed yet
 just doctor
 just bootstrap
 just fmt
@@ -25,10 +26,17 @@ just lint
 just test
 ```
 
-`just doctor` is intentionally safe to run before the toolchain is installed:
-it lists the foundation tools currently checked by the repository and gives a
-local installation hint for each missing tool. `just bootstrap` is strict and
-stops until the required tools are present.
+`just doctor` is intentionally non-mutating. It reports whether the exact
+repository-managed tools are ready and points to the bootstrap command when
+they are not. `just bootstrap` downloads a checksum-verified mise binary,
+installs only locked tool versions into `.cache/`, and validates every native
+lockfile. Once bootstrapped, the `just` recipes automatically execute inside
+that managed environment; no global language toolchain is used.
+
+The first bootstrap needs Git plus either Docker or curl. Supported hosts,
+architecture boundaries, the ROS Python split, and the controlled upgrade
+process are documented in
+[`docs/supported-platforms.md`](docs/supported-platforms.md).
 
 ## Source specification
 

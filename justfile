@@ -8,16 +8,32 @@ bootstrap:
 
 # Format all source currently present in the workspace.
 fmt:
-    ./scripts/format.sh
+    ./scripts/mise.sh exec -- ./scripts/format.sh
 
 # Run static and repository-contract checks.
 lint:
-    ./scripts/lint.sh
+    ./scripts/mise.sh exec -- ./scripts/lint.sh
 
 # Run the current repository quality gate.
 test:
-    ./scripts/test.sh
+    ./scripts/mise.sh exec -- ./scripts/test.sh
 
 # Report tool availability without mutating the workstation.
 doctor:
     ./scripts/doctor.sh
+
+# Verify every installed tool against the cross-language version lock.
+toolchain-check:
+    ./scripts/mise.sh exec -- python tests/toolchain_conformance.py --installed
+
+# Prove native dependency manifests still agree with committed lockfiles.
+lock-check:
+    ./scripts/check-lockfiles.sh
+
+# Reject mutable container bases and validate committed digest syntax.
+container-digest-check:
+    ./scripts/check-container-digests.sh
+
+# Resolve locked image indexes and verify their amd64 and arm64 children.
+container-digest-check-remote:
+    ENGRAM_VERIFY_REMOTE_DIGESTS=1 ./scripts/check-container-digests.sh

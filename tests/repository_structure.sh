@@ -5,9 +5,20 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
 required_files='Cargo.toml
+Cargo.lock
+rust-toolchain.toml
 pyproject.toml
+uv.lock
+.python-version
 package.json
+pnpm-lock.yaml
 pnpm-workspace.yaml
+.node-version
+mise.toml
+mise.lock
+versions.lock
+buf.yaml
+buf.gen.yaml
 CMakeLists.txt
 colcon.meta
 justfile
@@ -16,8 +27,14 @@ scripts/doctor.sh
 scripts/format.sh
 scripts/lint.sh
 scripts/test.sh
+scripts/mise.sh
+scripts/check-lockfiles.sh
+scripts/check-container-digests.sh
 docs/engineering-ledger.md
-docs/repository-layout.md'
+docs/repository-layout.md
+docs/supported-platforms.md
+.devcontainer/Dockerfile
+.devcontainer/devcontainer.json'
 
 required_directories='adapters
 api
@@ -78,7 +95,7 @@ grep -Fq '[tool.uv.workspace]' pyproject.toml || failure=1
 grep -Fq 'ui/*' pnpm-workspace.yaml || failure=1
 grep -Fq 'CMAKE_CXX_STANDARD 20' CMakeLists.txt || failure=1
 
-for recipe in bootstrap fmt lint test doctor; do
+for recipe in bootstrap fmt lint test doctor toolchain-check lock-check container-digest-check; do
   if ! grep -Eq "^${recipe}:" justfile; then
     printf 'missing just recipe: %s\n' "$recipe" >&2
     failure=1

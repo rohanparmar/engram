@@ -1,0 +1,10 @@
+{
+  "name": "Engram Ubuntu 26.04 foundation",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "workspaceFolder": "/workspaces/engram",
+  "postCreateCommand": "./scripts/bootstrap.sh",
+  "remoteUser": "root"
+}
