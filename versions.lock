@@ -140,6 +140,36 @@ index_digest = "b2297770273f71e685b8056e3b07bfda4ffc35f0fb62e0339b3cdc1e5766e2fe
 linux_amd64 = "fc368a18acf15dfea8da0f837d16a020080ec2e3777902fd1a1ef23fea6e8712"
 linux_arm64 = "9b1ddbbcfc99a221922aee2b503cc013ccd1c31bdf7b892f439f0dfe9b867b1d"
 
+[containers.postgres_18_4]
+reference = "docker.io/library/postgres:18.4-trixie@sha256:3a82e1f56c8f0f5616a11103ac3d47e632c3938698946a7ad26da0df1334744a"
+index_digest = "3a82e1f56c8f0f5616a11103ac3d47e632c3938698946a7ad26da0df1334744a"
+
+[containers.postgres_18_4.platform_digests]
+linux_amd64 = "d93de42662696f278fb34354b06fdaa90ad7ca3106d6f72fbd01d16da006d2cf"
+linux_arm64 = "f1dd3522a7fde8bf8e505f42583ecdc00b4967a4b94d32ba1f890d118fe17335"
+
+[database]
+postgresql = "18.4"
+postgis = "3.6.4"
+pgvector = "0.8.6"
+postgresql_major = "18"
+debian_release = "trixie"
+pgdata = "/var/lib/postgresql/18/docker"
+
+[database.packages]
+postgis = "postgresql-18-postgis-3=3.6.4+dfsg-2.pgdg13+1"
+postgis_scripts = "postgresql-18-postgis-3-scripts=3.6.4+dfsg-2.pgdg13+1"
+pgvector = "postgresql-18-pgvector=0.8.6-1.pgdg13+1"
+
+[database.sources]
+docker_postgres_revision = "d71f5241e97ebf5c6e6e37e3043ab542132550f2"
+postgresql_tag = "REL_18_4"
+postgresql_revision = "f5cc81719e6da4cbdb1f797c48b693e91018153a"
+postgis_tag = "3.6.4"
+postgis_revision = "e174f9c3c7576f6a4eba6f98f5f7cf0f13cfeb3a"
+pgvector_tag = "v0.8.6"
+pgvector_revision = "8ee86c96f0fd72390f890aa8a336fda6d3ab4c6c"
+
 [sources]
 mise = "https://github.com/jdx/mise/releases/tag/v2026.8.1"
 rust = "https://blog.rust-lang.org/2026/07/16/Rust-1.97.1/"
@@ -155,3 +185,7 @@ just = "https://github.com/casey/just/releases/tag/1.58.0"
 shellcheck = "https://github.com/koalaman/shellcheck/releases/tag/v0.11.0"
 ros = "https://docs.ros.org/en/lyrical/Installation/Alternatives/Ubuntu-Install-Binary.html"
 ubuntu = "https://hub.docker.com/_/ubuntu"
+postgres = "https://github.com/docker-library/postgres/tree/d71f5241e97ebf5c6e6e37e3043ab542132550f2/18/trixie"
+postgresql = "https://git.postgresql.org/gitweb/?p=postgresql.git;a=tag;h=refs/tags/REL_18_4"
+postgis = "https://github.com/postgis/postgis/releases/tag/3.6.4"
+pgvector = "https://github.com/pgvector/pgvector/releases/tag/v0.8.6"

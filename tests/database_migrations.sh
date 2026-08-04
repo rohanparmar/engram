@@ -1,0 +1,575 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo_root"
+
+command -v docker >/dev/null 2>&1 || {
+  printf 'Database integration tests require Docker.\n' >&2
+  exit 1
+}
+
+mkdir -p "$repo_root/.cache"
+fixture_root="$(mktemp -d "$repo_root/.cache/database-migrations.XXXXXX")"
+container="engram-m0-007-db-$PPID-$$"
+image="${ENGRAM_DATABASE_TEST_IMAGE:-engram-db:m0-007-test}"
+psql_wrapper="$fixture_root/psql"
+pg_dump_wrapper="$fixture_root/pg_dump"
+forbidden_wrapper="$fixture_root/forbidden-psql"
+
+cleanup() {
+  docker rm --force "$container" >/dev/null 2>&1 || true
+  rm -rf "$fixture_root"
+}
+trap cleanup EXIT
+
+fail() {
+  printf 'Database integration test failed: %s\n' "$*" >&2
+  exit 1
+}
+
+sha256_file() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  else
+    shasum -a 256 "$1" | awk '{print $1}'
+  fi
+}
+
+database_url() {
+  printf 'postgresql://postgres:postgres@127.0.0.1:5432/%s' "$1"
+}
+
+create_database() {
+  docker exec "$container" createdb --username postgres "$1"
+}
+
+admin_query() {
+  local database="$1"
+  local query="$2"
+  docker exec "$container" psql \
+    --no-psqlrc \
+    --username postgres \
+    --dbname "$database" \
+    --set ON_ERROR_STOP=1 \
+    --tuples-only \
+    --no-align \
+    --command "$query"
+}
+
+admin_file() {
+  local database="$1"
+  local path="$2"
+  docker exec --interactive "$container" psql \
+    --no-psqlrc \
+    --quiet \
+    --username postgres \
+    --dbname "$database" \
+    --set ON_ERROR_STOP=1 < "$path"
+}
+
+run_database_command() {
+  local database="$1"
+  shift
+  ENGRAM_DATABASE_URL="$(database_url "$database")" \
+    ENGRAM_PSQL_BIN="$psql_wrapper" \
+    ENGRAM_PG_DUMP_BIN="$pg_dump_wrapper" \
+    ENGRAM_DB_TEST_CONTAINER="$container" \
+    "$repo_root/scripts/db.sh" "$@"
+}
+
+run_database_url() {
+  local connection_url="$1"
+  shift
+  ENGRAM_DATABASE_URL="$connection_url" \
+    ENGRAM_PSQL_BIN="$psql_wrapper" \
+    ENGRAM_PG_DUMP_BIN="$pg_dump_wrapper" \
+    ENGRAM_DB_TEST_CONTAINER="$container" \
+    "$repo_root/scripts/db.sh" "$@"
+}
+
+run_fixture_command() {
+  local database="$1"
+  local migrations="$2"
+  local fixture_repo
+  shift 2
+  fixture_repo="$(prepare_fixture_repo "$migrations")"
+  ENGRAM_DATABASE_URL="$(database_url "$database")" \
+    ENGRAM_PSQL_BIN="$psql_wrapper" \
+    ENGRAM_PG_DUMP_BIN="$pg_dump_wrapper" \
+    ENGRAM_DB_TEST_CONTAINER="$container" \
+    "$fixture_repo/scripts/db.sh" "$@"
+}
+
+expect_failure() {
+  local label="$1"
+  local expected="$2"
+  shift 2
+  local log="$fixture_root/${label}.log"
+  if "$@" > "$log" 2>&1; then
+    fail "$label unexpectedly succeeded"
+  fi
+  grep -Fq "$expected" "$log" \
+    || fail "$label failed without expected diagnostic: $expected"
+  printf 'Verified expected failure: %s\n' "$label"
+}
+
+copy_migrations() {
+  local destination="$1"
+  mkdir -p "$destination"
+  cp "$repo_root"/db/migrations/*.sql "$destination/"
+  cp "$repo_root/db/migrations/manifest.sha256" "$destination/"
+}
+
+rebuild_manifest() {
+  local migrations="$1"
+  local temporary="$migrations/manifest.sha256.new"
+  local path
+  : > "$temporary"
+  while IFS= read -r path; do
+    printf '%s  %s\n' "$(sha256_file "$path")" "$(basename "$path")" \
+      >> "$temporary"
+  done < <(find "$migrations" -maxdepth 1 -type f -name '*.sql' | LC_ALL=C sort)
+  mv "$temporary" "$migrations/manifest.sha256"
+}
+
+run_forbidden_fixture() {
+  local database="$1"
+  local migrations="$2"
+  local marker="$3"
+  local fixture_repo
+  fixture_repo="$(prepare_fixture_repo "$migrations")"
+  ENGRAM_DATABASE_URL="$(database_url "$database")" \
+    ENGRAM_PSQL_BIN="$forbidden_wrapper" \
+    ENGRAM_DB_TEST_FORBIDDEN_MARKER="$marker" \
+    "$fixture_repo/scripts/db.sh" up
+}
+
+prepare_fixture_repo() {
+  local migrations="$1"
+  local fixture_repo
+  fixture_repo="$(mktemp -d "$fixture_root/test-only-runner.XXXXXX")"
+  mkdir -p "$fixture_repo/scripts" "$fixture_repo/db/migrations"
+  cp \
+    "$repo_root/scripts/db.sh" \
+    "$repo_root/scripts/check-migration-history.sh" \
+    "$repo_root/scripts/check-migration-sources.sh" \
+    "$repo_root/scripts/check_migration_sources.py" \
+    "$fixture_repo/scripts/"
+  git -C "$fixture_repo" init --quiet
+  git -C "$fixture_repo" config user.name 'Engram database test'
+  git -C "$fixture_repo" config user.email 'database-test@example.invalid'
+  git -C "$fixture_repo" add scripts
+  git -C "$fixture_repo" commit --quiet -m 'test-only migration runner base'
+  git -C "$fixture_repo" update-ref refs/remotes/origin/main HEAD
+  cp "$migrations"/*.sql "$fixture_repo/db/migrations/"
+  cp "$migrations/manifest.sha256" "$fixture_repo/db/migrations/"
+  printf '%s\n' "$fixture_repo"
+}
+
+dump_reference_schema() {
+  local database="$1"
+  local destination="$2"
+  {
+    printf '%s\n' \
+      '-- Engram reference schema reconstructed from Engram_Product_Spec_v1.0.md.' \
+      '-- Generated from the committed migrations; protocol prose remains authoritative.'
+    ENGRAM_DB_TEST_CONTAINER="$container" "$pg_dump_wrapper" \
+      "$(database_url "$database")" \
+      --schema-only \
+      --no-security-labels \
+      --no-tablespaces \
+      --restrict-key=456cf34595a0c6d0102cd40c1c82953b2a1a6d00543afe59bce32313ceb121c8
+  } > "$destination"
+}
+
+# Wrapper variables must expand when the generated wrapper runs.
+# shellcheck disable=SC2016
+printf '%s\n' \
+  '#!/usr/bin/env bash' \
+  'set -euo pipefail' \
+  'input_file=' \
+  'declare -a arguments=()' \
+  'while (($#)); do' \
+  '  case "$1" in' \
+  '    --file)' \
+  '      input_file="$2"' \
+  '      shift 2' \
+  '      ;;' \
+  '    --file=*)' \
+  '      input_file="${1#--file=}"' \
+  '      shift' \
+  '      ;;' \
+  '    *)' \
+  '      arguments+=("$1")' \
+  '      shift' \
+  '      ;;' \
+  '  esac' \
+  'done' \
+  'if [[ -n "$input_file" ]]; then' \
+  '  docker exec --interactive "$ENGRAM_DB_TEST_CONTAINER" psql "${arguments[@]}" < "$input_file"' \
+  'else' \
+  '  docker exec --interactive "$ENGRAM_DB_TEST_CONTAINER" psql "${arguments[@]}"' \
+  'fi' > "$psql_wrapper"
+
+# shellcheck disable=SC2016
+printf '%s\n' \
+  '#!/usr/bin/env bash' \
+  'set -euo pipefail' \
+  'docker exec --interactive "$ENGRAM_DB_TEST_CONTAINER" pg_dump "$@"' \
+  > "$pg_dump_wrapper"
+
+# shellcheck disable=SC2016
+printf '%s\n' \
+  '#!/usr/bin/env bash' \
+  'set -euo pipefail' \
+  ': > "$ENGRAM_DB_TEST_FORBIDDEN_MARKER"' \
+  'exit 97' > "$forbidden_wrapper"
+chmod +x "$psql_wrapper" "$pg_dump_wrapper" "$forbidden_wrapper"
+
+docker build \
+  --pull=false \
+  --tag "$image" \
+  --file "$repo_root/db/container/Dockerfile" \
+  "$repo_root/db/container"
+
+docker run \
+  --detach \
+  --name "$container" \
+  --env POSTGRES_DB=postgres \
+  --env POSTGRES_PASSWORD=postgres \
+  --volume "$repo_root:$repo_root:ro" \
+  "$image" >/dev/null
+
+ready=0
+for _attempt in $(seq 1 60); do
+  if docker exec "$container" pg_isready --username postgres --dbname postgres \
+      >/dev/null 2>&1; then
+    ready=1
+    break
+  fi
+  sleep 1
+done
+[[ "$ready" -eq 1 ]] || fail "PostgreSQL did not become ready"
+
+image_architecture="$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")"
+case "$image_architecture" in
+  linux/amd64|linux/arm64) ;;
+  *) fail "unsupported local database image architecture: $image_architecture" ;;
+esac
+license_label="$(
+  docker image inspect \
+    --format '{{index .Config.Labels "org.opencontainers.image.licenses"}}' \
+    "$image"
+)"
+[[ "$license_label" == 'NOASSERTION' ]] \
+  || fail "unexpected OCI license aggregate: $license_label"
+
+direct_packages="$fixture_root/database-direct-packages.manifest"
+installed_packages="$fixture_root/database-installed-packages.manifest"
+docker exec "$container" \
+  cat /usr/share/doc/engram/database-direct-packages.manifest > "$direct_packages"
+docker exec "$container" \
+  cat /usr/share/doc/engram/database-installed-packages.manifest > "$installed_packages"
+
+[[ "$(grep -Ec '^Package: postgresql-18-(postgis-3|postgis-3-scripts|pgvector)$' "$direct_packages")" -eq 3 ]] \
+  || fail "direct package manifest does not name the three locked packages"
+[[ "$(grep -Ec '^SHA256: [0-9a-f]{64}$' "$direct_packages")" -eq 3 ]] \
+  || fail "direct package manifest does not contain three SHA-256 digests"
+[[ "$(grep -Ec '^Filename: .+[.]deb$' "$direct_packages")" -eq 3 ]] \
+  || fail "direct package manifest does not contain three Debian filenames"
+[[ "$(grep -Ec '^Architecture: (amd64|arm64|all)$' "$direct_packages")" -eq 3 ]] \
+  || fail "direct package manifest contains an unexpected architecture"
+[[ "$(grep -Ec '^Size: [0-9]+$' "$direct_packages")" -eq 3 ]] \
+  || fail "direct package manifest does not contain three package sizes"
+grep -Fq 'Version: 3.6.4+dfsg-2.pgdg13+1' "$direct_packages" \
+  || fail "PostGIS direct package version is not locked"
+grep -Fq 'Version: 0.8.6-1.pgdg13+1' "$direct_packages" \
+  || fail "pgvector direct package version is not locked"
+awk -F '\t' '$1 ~ /^postgresql-18-postgis-3(:|$)/ && $2 == "3.6.4+dfsg-2.pgdg13+1" { found = 1 } END { exit !found }' \
+  "$installed_packages" || fail "installed PostGIS package version is not locked"
+awk -F '\t' '$1 ~ /^postgresql-18-postgis-3-scripts(:|$)/ && $2 == "3.6.4+dfsg-2.pgdg13+1" { found = 1 } END { exit !found }' \
+  "$installed_packages" || fail "installed PostGIS scripts version is not locked"
+awk -F '\t' '$1 ~ /^postgresql-18-pgvector(:|$)/ && $2 == "0.8.6-1.pgdg13+1" { found = 1 } END { exit !found }' \
+  "$installed_packages" || fail "installed pgvector package version is not locked"
+printf 'Local database image validated on %s.\n' "$image_architecture"
+
+tamper_db=engram_tamper_preapply
+create_database "$tamper_db"
+
+tampered_migrations="$fixture_root/tampered-migrations"
+copy_migrations "$tampered_migrations"
+printf '\n-- checksum tamper fixture\n' >> "$tampered_migrations/0001_database_foundation.sql"
+marker="$fixture_root/tamper-contacted-db"
+expect_failure \
+  preapply-checksum-tamper \
+  'checksum mismatch before database access' \
+  run_forbidden_fixture "$tamper_db" "$tampered_migrations" "$marker"
+[[ ! -e "$marker" ]] || fail "checksum tamper contacted the database"
+[[ "$(admin_query "$tamper_db" "SELECT to_regclass('engram_meta.schema_migrations') IS NULL")" == 't' ]] \
+  || fail "checksum tamper mutated a fresh database"
+
+malformed_migrations="$fixture_root/malformed-migrations"
+copy_migrations "$malformed_migrations"
+printf 'not a manifest\n' > "$malformed_migrations/manifest.sha256"
+marker="$fixture_root/malformed-contacted-db"
+expect_failure \
+  malformed-manifest \
+  'malformed manifest line 1' \
+  run_forbidden_fixture "$tamper_db" "$malformed_migrations" "$marker"
+[[ ! -e "$marker" ]] || fail "malformed manifest contacted the database"
+
+unlisted_migrations="$fixture_root/unlisted-migrations"
+copy_migrations "$unlisted_migrations"
+printf 'SELECT 1;\n' > "$unlisted_migrations/0004_unlisted.sql"
+marker="$fixture_root/unlisted-contacted-db"
+expect_failure \
+  unlisted-migration \
+  'manifest and migration directory contain different SQL file sets' \
+  run_forbidden_fixture "$tamper_db" "$unlisted_migrations" "$marker"
+[[ ! -e "$marker" ]] || fail "unlisted migration contacted the database"
+
+unsafe_migrations="$fixture_root/unsafe-migrations"
+copy_migrations "$unsafe_migrations"
+printf '\nCOMMIT;\n' >> "$unsafe_migrations/0003_rls_privileges_and_immutability.sql"
+rebuild_manifest "$unsafe_migrations"
+marker="$fixture_root/unsafe-contacted-db"
+expect_failure \
+  unsafe-migration-source \
+  'migration-owned transaction control is forbidden' \
+  run_forbidden_fixture "$tamper_db" "$unsafe_migrations" "$marker"
+[[ ! -e "$marker" ]] || fail "unsafe migration source contacted the database"
+
+nonadmin_db=engram_nonadmin_preflight
+create_database "$nonadmin_db"
+admin_query postgres \
+  "CREATE ROLE engram_nonadmin LOGIN PASSWORD 'nonadmin' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS" \
+  >/dev/null
+expect_failure \
+  nonadmin-bootstrap-preflight \
+  'db-up requires a PostgreSQL superuser bootstrap session' \
+  run_database_url \
+    "postgresql://engram_nonadmin:nonadmin@127.0.0.1:5432/$nonadmin_db" up
+[[ "$(admin_query "$nonadmin_db" "SELECT to_regclass('engram_meta.schema_migrations') IS NULL")" == 't' ]] \
+  || fail "nonadmin bootstrap preflight mutated the database"
+docker exec "$container" dropdb --username postgres "$nonadmin_db"
+admin_query postgres "DROP ROLE engram_nonadmin" >/dev/null
+
+login_collision_db=engram_login_collision
+create_database "$login_collision_db"
+admin_query postgres \
+  "CREATE ROLE engram_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS" \
+  >/dev/null
+expect_failure \
+  login-role-collision \
+  'a pre-existing Engram role has unsafe attributes' \
+  run_database_command "$login_collision_db" up
+docker exec "$container" dropdb --username postgres "$login_collision_db"
+admin_query postgres "DROP ROLE engram_app" >/dev/null
+
+role_collision_db=engram_role_collision
+create_database "$role_collision_db"
+admin_query postgres \
+  "CREATE ROLE engram_role_escalator NOLOGIN; CREATE ROLE engram_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS; GRANT engram_role_escalator TO engram_app" \
+  >/dev/null
+expect_failure \
+  outbound-role-membership \
+  'an Engram capability role already participates in role membership' \
+  run_database_command "$role_collision_db" up
+docker exec "$container" dropdb --username postgres "$role_collision_db"
+admin_query postgres \
+  "REVOKE engram_role_escalator FROM engram_app; DROP ROLE engram_app; DROP ROLE engram_role_escalator" \
+  >/dev/null
+
+inbound_role_collision_db=engram_inbound_role_collision
+create_database "$inbound_role_collision_db"
+admin_query postgres \
+  "CREATE ROLE engram_service_probe NOLOGIN; CREATE ROLE engram_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS; GRANT engram_app TO engram_service_probe" \
+  >/dev/null
+expect_failure \
+  inbound-role-membership \
+  'an Engram capability role already participates in role membership' \
+  run_database_command "$inbound_role_collision_db" up
+docker exec "$container" dropdb --username postgres "$inbound_role_collision_db"
+admin_query postgres \
+  "REVOKE engram_app FROM engram_service_probe; DROP ROLE engram_service_probe; DROP ROLE engram_app" \
+  >/dev/null
+
+cross_bootstrap_one=engram_cross_bootstrap_one
+cross_bootstrap_two=engram_cross_bootstrap_two
+create_database "$cross_bootstrap_one"
+create_database "$cross_bootstrap_two"
+run_database_command "$cross_bootstrap_one" up \
+  > "$fixture_root/cross-bootstrap-one.log" 2>&1 &
+cross_first_pid=$!
+run_database_command "$cross_bootstrap_two" up \
+  > "$fixture_root/cross-bootstrap-two.log" 2>&1 &
+cross_second_pid=$!
+cross_first_status=0
+cross_second_status=0
+wait "$cross_first_pid" || cross_first_status=$?
+wait "$cross_second_pid" || cross_second_status=$?
+if [[ "$cross_first_status" -ne 0 ]]; then
+  sed 's/^/cross-database bootstrap one: /' \
+    "$fixture_root/cross-bootstrap-one.log" >&2
+  fail "first cross-database bootstrap failed with status $cross_first_status"
+fi
+if [[ "$cross_second_status" -ne 0 ]]; then
+  sed 's/^/cross-database bootstrap two: /' \
+    "$fixture_root/cross-bootstrap-two.log" >&2
+  fail "second cross-database bootstrap failed with status $cross_second_status"
+fi
+[[ "$(admin_query "$cross_bootstrap_one" 'SELECT count(*) FROM engram_meta.schema_migrations')" == '3' ]] \
+  || fail "first cross-database bootstrap did not apply all migrations"
+[[ "$(admin_query "$cross_bootstrap_two" 'SELECT count(*) FROM engram_meta.schema_migrations')" == '3' ]] \
+  || fail "second cross-database bootstrap did not apply all migrations"
+
+fresh_db=engram_fresh
+create_database "$fresh_db"
+run_database_command "$fresh_db" up
+history_before="$(
+  admin_query "$fresh_db" \
+    "SELECT jsonb_agg(to_jsonb(history) ORDER BY version) FROM engram_meta.schema_migrations AS history"
+)"
+run_database_command "$fresh_db" up
+history_after="$(
+  admin_query "$fresh_db" \
+    "SELECT jsonb_agg(to_jsonb(history) ORDER BY version) FROM engram_meta.schema_migrations AS history"
+)"
+[[ "$history_before" == "$history_after" ]] \
+  || fail "migration rerun changed schema history"
+run_database_command "$fresh_db" health
+run_database_command "$fresh_db" snapshot --check
+
+snapshot_db=engram_snapshot
+create_database "$snapshot_db"
+admin_file "$snapshot_db" "$repo_root/db/schema.sql"
+snapshot_dump="$fixture_root/snapshot-schema.sql"
+dump_reference_schema "$snapshot_db" "$snapshot_dump"
+if ! cmp -s "$repo_root/db/schema.sql" "$snapshot_dump"; then
+  diff -u "$repo_root/db/schema.sql" "$snapshot_dump" >&2 || true
+  fail "database restored from db/schema.sql does not reproduce the snapshot"
+fi
+
+migrated_catalog="$fixture_root/migrated-catalog.json"
+snapshot_catalog="$fixture_root/snapshot-catalog.json"
+admin_file "$fresh_db" "$repo_root/tests/database_catalog_fingerprint.sql" \
+  > "$migrated_catalog"
+admin_file "$snapshot_db" "$repo_root/tests/database_catalog_fingerprint.sql" \
+  > "$snapshot_catalog"
+if ! cmp -s "$migrated_catalog" "$snapshot_catalog"; then
+  diff -u "$migrated_catalog" "$snapshot_catalog" >&2 || true
+  fail "migration and reference-schema security catalogs differ"
+fi
+
+admin_file "$fresh_db" "$repo_root/tests/database_security.sql"
+
+override_migrations="$fixture_root/operational-override"
+mkdir -p "$override_migrations"
+printf 'CREATE TABLE public.environment_override_probe (id integer);\n' \
+  > "$override_migrations/0001_override.sql"
+printf '%s  0001_override.sql\n' \
+  "$(sha256_file "$override_migrations/0001_override.sql")" \
+  > "$override_migrations/manifest.sha256"
+override_db=engram_operational_override
+create_database "$override_db"
+ENGRAM_DB_MIGRATIONS_DIR="$override_migrations" \
+  ENGRAM_DB_MIGRATION_MANIFEST="$override_migrations/manifest.sha256" \
+  run_database_command "$override_db" up >/dev/null
+[[ "$(admin_query "$override_db" "SELECT to_regclass('public.environment_override_probe') IS NULL")" == 't' ]] \
+  || fail "operational db-up executed an environment-controlled migration path"
+[[ "$(admin_query "$override_db" 'SELECT count(*) FROM engram_meta.schema_migrations')" == '3' ]] \
+  || fail "operational db-up did not apply the canonical migration set"
+
+unexpected_db=engram_unexpected_history
+create_database "$unexpected_db"
+run_database_command "$unexpected_db" up >/dev/null
+admin_query "$unexpected_db" \
+  "INSERT INTO engram_meta.schema_migrations (version, name, checksum) VALUES (4, '0004_unexpected.sql', repeat('a', 64))" \
+  >/dev/null
+expect_failure \
+  unexpected-history \
+  'migration history contains an unexpected version, name, or checksum' \
+  run_database_command "$unexpected_db" up
+
+gap_db=engram_gap_history
+create_database "$gap_db"
+run_database_command "$gap_db" up >/dev/null
+admin_query "$gap_db" \
+  "ALTER TABLE engram_meta.schema_migrations DISABLE TRIGGER reject_schema_migration_history_mutation; DELETE FROM engram_meta.schema_migrations WHERE version = 2; ALTER TABLE engram_meta.schema_migrations ENABLE TRIGGER reject_schema_migration_history_mutation" >/dev/null
+[[ "$(admin_query "$gap_db" "SELECT tgenabled = 'O' FROM pg_trigger WHERE tgrelid = 'engram_meta.schema_migrations'::regclass AND tgname = 'reject_schema_migration_history_mutation'")" == 't' ]] \
+  || fail "gap-history fixture left the immutable-history trigger disabled"
+expect_failure \
+  gap-history \
+  'migration history is not a contiguous prefix' \
+  run_database_command "$gap_db" up
+
+checksum_db=engram_checksum_history
+create_database "$checksum_db"
+run_database_command "$checksum_db" up >/dev/null
+admin_query "$checksum_db" \
+  "ALTER TABLE engram_meta.schema_migrations DISABLE TRIGGER reject_schema_migration_history_mutation; UPDATE engram_meta.schema_migrations SET checksum = repeat('b', 64) WHERE version = 2; ALTER TABLE engram_meta.schema_migrations ENABLE TRIGGER reject_schema_migration_history_mutation" \
+  >/dev/null
+[[ "$(admin_query "$checksum_db" "SELECT tgenabled = 'O' FROM pg_trigger WHERE tgrelid = 'engram_meta.schema_migrations'::regclass AND tgname = 'reject_schema_migration_history_mutation'")" == 't' ]] \
+  || fail "checksum-history fixture left the immutable-history trigger disabled"
+expect_failure \
+  checksum-history \
+  'migration history contains an unexpected version, name, or checksum' \
+  run_database_command "$checksum_db" up
+
+concurrent_db=engram_concurrent
+create_database "$concurrent_db"
+run_database_command "$concurrent_db" up \
+  > "$fixture_root/concurrent-one.log" 2>&1 &
+first_pid=$!
+run_database_command "$concurrent_db" up \
+  > "$fixture_root/concurrent-two.log" 2>&1 &
+second_pid=$!
+first_status=0
+second_status=0
+wait "$first_pid" || first_status=$?
+wait "$second_pid" || second_status=$?
+if [[ "$first_status" -ne 0 ]]; then
+  sed 's/^/concurrent migrator one: /' "$fixture_root/concurrent-one.log" >&2
+  fail "first concurrent migrator failed with status $first_status"
+fi
+if [[ "$second_status" -ne 0 ]]; then
+  sed 's/^/concurrent migrator two: /' "$fixture_root/concurrent-two.log" >&2
+  fail "second concurrent migrator failed with status $second_status"
+fi
+[[ "$(admin_query "$concurrent_db" 'SELECT count(*) FROM engram_meta.schema_migrations')" == '3' ]] \
+  || fail "concurrent migrators did not produce exactly three history rows"
+
+failure_migrations="$fixture_root/failure-migrations"
+copy_migrations "$failure_migrations"
+printf '%s\n' \
+  'CREATE TABLE engram.failed_migration_atomicity_probe (id integer PRIMARY KEY);' \
+  'SELECT 1 / 0;' \
+  > "$failure_migrations/0004_failed_migration_atomicity.sql"
+rebuild_manifest "$failure_migrations"
+failure_db=engram_failed_migration
+create_database "$failure_db"
+expect_failure \
+  failed-migration-atomicity \
+  'division by zero' \
+  run_fixture_command "$failure_db" "$failure_migrations" up
+[[ "$(admin_query "$failure_db" "SELECT to_regclass('engram.failed_migration_atomicity_probe') IS NULL")" == 't' ]] \
+  || fail "failed migration left its schema mutation behind"
+[[ "$(admin_query "$failure_db" 'SELECT count(*) FROM engram_meta.schema_migrations')" == '3' ]] \
+  || fail "failed migration recorded a history receipt"
+
+printf '%s\n' \
+  'Database migration integration tests passed:' \
+  '- pre-database manifest and source-policy failures' \
+  '- non-superuser bootstrap rejection before database mutation' \
+  '- operational migration path ignores hostile environment overrides' \
+  '- pre-existing LOGIN role collision rejection without in-place normalization' \
+  '- pre-existing inbound and outbound capability-role membership rejection' \
+  '- concurrent first bootstrap in separate databases with cluster-global roles' \
+  '- fresh apply and no-op rerun' \
+  '- extension health and reference snapshot equality' \
+  '- migration/snapshot catalog equality in separate databases in one cluster' \
+  '- RLS, role, ACL, append-only, and invariant adversarial checks' \
+  '- unexpected, gap, and checksum-corrupted history rejection' \
+  '- same-database migrator serialization and failed-migration atomicity' \
+  "- native local image evidence: $image_architecture (not a published multiarch release)"

@@ -37,6 +37,13 @@ Documentation is built locally with `just docs`, validated with
 `just docs-check`, and served only on `127.0.0.1` with `just docs-serve`.
 The generated site is written below the ignored `.cache/docs/` boundary.
 
+The PostgreSQL schema is applied to an explicit local connection with
+`DATABASE_URL=... just db-up`; `just db-health` checks the exact migration
+history, extensions, roles, and RLS posture. `just db-test` builds the locked
+Engram database image and runs the destructive acceptance suite only inside a
+throwaway container. See [`db/README.md`](db/README.md) before operating on an
+existing database.
+
 The first bootstrap needs Git plus either Docker or curl. Supported hosts,
 architecture boundaries, the ROS Python split, and the controlled upgrade
 process are documented in

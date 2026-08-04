@@ -32,8 +32,16 @@ scripts/check-lockfiles.sh
 scripts/check-container-digests.sh
 scripts/docs.sh
 scripts/proto.sh
+scripts/db.sh
+scripts/check-migration-history.sh
+scripts/check-migration-sources.sh
+scripts/check_migration_sources.py
 scripts/check_docs_links.py
 scripts/generate_docs_reference.py
+tests/database_migrations.sh
+tests/database_security.sql
+tests/database_catalog_fingerprint.sql
+tests/migration_safety_selftest.sh
 tests/docs_build.sh
 tests/docs_link_selftest.py
 tests/docs_reference_selftest.py
@@ -46,6 +54,7 @@ docs/supported-platforms.md
 docs/index.md
 docs/product-principles.md
 docs/architecture.md
+docs/database.md
 docs/glossary.md
 docs/decisions.md
 docs/adr/README.md
@@ -53,7 +62,16 @@ docs/adr/0000-template.md
 docs/reference/index.md
 mkdocs.yml
 .devcontainer/Dockerfile
-.devcontainer/devcontainer.json'
+.devcontainer/devcontainer.json
+db/README.md
+db/health.sql
+db/schema.sql
+db/container/Dockerfile
+db/container/README.md
+db/migrations/manifest.sha256
+db/migrations/0001_database_foundation.sql
+db/migrations/0002_core_schema.sql
+db/migrations/0003_rls_privileges_and_immutability.sql'
 
 required_directories='adapters
 api
@@ -114,7 +132,7 @@ grep -Fq '[tool.uv.workspace]' pyproject.toml || failure=1
 grep -Fq 'ui/*' pnpm-workspace.yaml || failure=1
 grep -Fq 'CMAKE_CXX_STANDARD 20' CMakeLists.txt || failure=1
 
-for recipe in bootstrap fmt lint test doctor toolchain-check lock-check container-digest-check docs docs-check docs-serve proto proto-lint proto-build proto-breaking proto-check; do
+for recipe in bootstrap fmt lint test doctor toolchain-check lock-check container-digest-check docs docs-check docs-serve proto proto-lint proto-build proto-breaking proto-check db-verify db-up db-status db-health db-schema-check db-test; do
   if ! grep -Eq "^${recipe}:" justfile; then
     printf 'missing just recipe: %s\n' "$recipe" >&2
     failure=1

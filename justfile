@@ -69,3 +69,27 @@ proto-breaking:
 # Run generation, compile, compatibility, boundary, and negative controls.
 proto-check:
     ./scripts/mise.sh exec -- ./scripts/proto.sh check
+
+# Verify migration checksums, source policy, and append-only Git history.
+db-verify:
+    ./scripts/mise.sh exec -- ./scripts/db.sh verify-source
+
+# Apply all pending migrations to ENGRAM_DATABASE_URL or DATABASE_URL.
+db-up:
+    ./scripts/mise.sh exec -- ./scripts/db.sh up
+
+# Show the exact applied migration receipts.
+db-status:
+    ./scripts/mise.sh exec -- ./scripts/db.sh status
+
+# Exercise PostgreSQL, extensions, migration history, roles, and RLS health.
+db-health:
+    ./scripts/mise.sh exec -- ./scripts/db.sh health
+
+# Compare a migrated database with the committed deterministic schema snapshot.
+db-schema-check:
+    ./scripts/mise.sh exec -- ./scripts/db.sh snapshot --check
+
+# Run clean-database, tamper, concurrency, catalog, RLS, and atomicity tests.
+db-test:
+    ./scripts/mise.sh exec -- ./tests/database_migrations.sh
