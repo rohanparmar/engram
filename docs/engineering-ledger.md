@@ -965,3 +965,34 @@ corresponding entry.
 - **Next:** Run final lightweight gates, push the branch, open a draft PR, and
   require exact-head Linux workflow success before changing the graph from
   `TODO`.
+
+## 2026-08-05 — M0-008 hosted normal-clone mutation repair
+
+- **Trigger:** Draft PR #4 opened at
+  `8a9a07d5a08c77d6ed68d77d4b1c49c2e82fff24`. Push/PR `local-compose`
+  runs `30955338863` and `30955382850`, plus the root-gate runs
+  `30955338843` and `30955382823`, failed on the same Compose mutation
+  self-test in a standard GitHub clone.
+- **Failure and root cause:** The `wrong worktree Git directory` control always
+  replaced `GIT_DIR` with `/git-common`. That is invalid in a linked worktree,
+  so local review caught the intended validation failure, but `/git-common` is
+  the correct directory in a normal clone. The hosted mutation therefore made
+  no change and the self-test correctly rejected its own ineffective fixture.
+- **Decision:** Choose the wrong directory relative to the rendered baseline:
+  use a synthetic linked-worktree path when the checkout uses `/git-common`,
+  and use `/git-common` when the checkout uses a linked-worktree path. The
+  mutation is now observably different in both layouts. The shared mutation
+  harness also rejects any future no-op mutation before validation, while the
+  production validator remains unchanged and fail closed.
+- **Edge case and impact:** This was a portability defect in an adversarial test,
+  not acceptance of an unsafe Compose model and not a runtime-stack failure.
+  Both dedicated and inherited root workflows exposed the same source. Future
+  environment-sensitive mutations must derive a value unequal to the rendered
+  baseline rather than assuming the agent's checkout layout.
+- **Local proof:** `python3 tests/compose_contracts.py` again passes all 15 model
+  mutations and all 6 lifecycle-source mutations in the linked worktree. Hosted
+  normal-clone proof, the remaining exact-head workflows, merge, and post-merge
+  receipts are pending, so M0-008 remains `TODO`.
+- **Rollback:** Revert only this fixture repair if it causes an unrelated
+  regression; do not weaken the Git-directory equality check or erase the
+  failed-run receipt.

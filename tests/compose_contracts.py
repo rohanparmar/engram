@@ -538,9 +538,21 @@ def expect_mutation_failure(
 ) -> None:
     candidate = copy.deepcopy(baseline)
     mutate(candidate)
+    if candidate == baseline:
+        raise AssertionError(f"{label} mutation was a no-op")
     failures = validate(candidate, versions)
     if not any(expected in failure for failure in failures):
         raise AssertionError(f"{label} did not fail with {expected!r}: {failures}")
+
+
+def mutate_git_dir_to_wrong_checkout(item: dict[str, Any]) -> None:
+    """Choose a Git directory that differs in clones and linked worktrees."""
+    migration_env = item["services"]["database-migrate"]["environment"]
+    migration_env["GIT_DIR"] = (
+        "/git-common/worktrees/not-this-checkout"
+        if migration_env.get("GIT_DIR") == "/git-common"
+        else "/git-common"
+    )
 
 
 def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
@@ -581,9 +593,7 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
         ),
         (
             "wrong worktree Git directory",
-            lambda item: item["services"]["database-migrate"]["environment"].update(
-                {"GIT_DIR": "/git-common"}
-            ),
+            mutate_git_dir_to_wrong_checkout,
             "worktree HEAD",
         ),
         (
