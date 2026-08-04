@@ -1,0 +1,359 @@
+name: ${ENGRAM_DEV_PROJECT:-engram-dev}
+
+x-database-image: &database-image
+  image: ${ENGRAM_DATABASE_IMAGE:-engram-db:m0-008-local}
+  build:
+    context: ../../db/container
+    dockerfile: Dockerfile
+    pull: false
+
+x-placeholder: &placeholder
+  image: docker.io/library/busybox:1.37.0-uclibc@sha256:8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84
+  restart: unless-stopped
+  read_only: true
+  user: "65534:65534"
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  tmpfs:
+    - /tmp:size=1m,mode=1777
+  command: ["httpd", "-f", "-p", "8080", "-h", "/www"]
+  healthcheck:
+    test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:8080/healthz"]
+    interval: 5s
+    timeout: 3s
+    retries: 12
+    start_period: 2s
+  networks:
+    - engram-local
+  labels:
+    io.engram.stack: local-compose
+    io.engram.placeholder: "true"
+    io.engram.implementation-status: "NOT_IMPLEMENTED"
+
+services:
+  database:
+    <<: *database-image
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: engram
+      POSTGRES_PASSWORD: ${ENGRAM_POSTGRES_PASSWORD:-engram-local-postgres}
+      POSTGRES_USER: postgres
+      PGDATA: /var/lib/postgresql/18/docker
+    ports:
+      - target: 5432
+        published: ${ENGRAM_POSTGRES_PORT:-5432}
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      # Match the parent VOLUME declared by the upstream image. Mounting only a
+      # nested PGDATA path causes Docker to allocate an untracked parent volume.
+      - database_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --username postgres --dbname engram"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 15s
+    networks:
+      - engram-local
+    labels:
+      io.engram.stack: local-compose
+      io.engram.data-scope: local-development-only
+
+  database-migrate:
+    image: ${ENGRAM_DATABASE_MIGRATOR_IMAGE:-engram-db-migrator:m0-008-local}
+    build:
+      context: ./migrator
+      dockerfile: Dockerfile
+      pull: false
+    restart: "no"
+    entrypoint: ["/engram/bin/run-migration"]
+    command: ["/workspace/scripts/db.sh", "up"]
+    environment:
+      ENGRAM_DATABASE_URL: postgresql://postgres:${ENGRAM_POSTGRES_PASSWORD:-engram-local-postgres}@database:5432/engram
+      ENGRAM_EXPECTED_HEAD: ${ENGRAM_EXPECTED_HEAD:-}
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: /workspace
+      GIT_COMMON_DIR: /git-common
+      # The common-dir mount contains this worktree's actual Git directory.
+      # scripts/dev.sh derives the in-container path without rewriting HEAD.
+      GIT_DIR: ${ENGRAM_CONTAINER_GIT_DIR:-/git-common}
+      GIT_WORK_TREE: /workspace
+    volumes:
+      - type: bind
+        source: ../..
+        target: /workspace
+        read_only: true
+      - type: bind
+        source: ${ENGRAM_GIT_COMMON_DIR:-../../.git}
+        target: /git-common
+        read_only: true
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - engram-local
+    labels:
+      io.engram.stack: local-compose
+      io.engram.migration-source: canonical-db-runner
+
+  nats:
+    image: docker.io/library/nats:2.14.0-alpine@sha256:df3dbf7615519c64c1ecf5bff1811e0f1349e980e12cf8edac882a53cf3f9dd9
+    restart: unless-stopped
+    command: ["nats-server", "--config", "/etc/nats/nats-server.conf"]
+    ports:
+      - target: 4222
+        published: ${ENGRAM_NATS_PORT:-4222}
+        host_ip: 127.0.0.1
+        protocol: tcp
+      - target: 8222
+        published: ${ENGRAM_NATS_MONITOR_PORT:-8222}
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - nats_data:/data
+      - ./nats/nats-server.conf:/etc/nats/nats-server.conf:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          wget -q -O - 'http://127.0.0.1:8222/healthz?js-enabled-only=true'
+          | grep -q '"status":"ok"'
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    networks:
+      - engram-local
+    labels:
+      io.engram.stack: local-compose
+      io.engram.data-scope: local-development-only
+
+  minio-volume-init:
+    image: docker.io/library/busybox:1.37.0-uclibc@sha256:8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84
+    restart: "no"
+    user: "0:0"
+    network_mode: none
+    command: ["sh", "-eu", "-c", "chown 100:101 /data && chmod 0700 /data"]
+    volumes:
+      - minio_data:/data
+    labels:
+      io.engram.stack: local-compose
+
+  minio:
+    image: docker.io/alpine/minio:RELEASE.2025-10-15T17-29-55Z@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4
+    restart: unless-stopped
+    command: ["server", "/data", "--address", ":9000", "--console-address", ":9001"]
+    environment:
+      MINIO_BROWSER: "off"
+      MINIO_ROOT_PASSWORD: ${ENGRAM_MINIO_ROOT_PASSWORD:-engram-local-minio-password}
+      MINIO_ROOT_USER: ${ENGRAM_MINIO_ROOT_USER:-engram-local-minio}
+    ports:
+      - target: 9000
+        published: ${ENGRAM_MINIO_PORT:-9000}
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    depends_on:
+      minio-volume-init:
+        condition: service_completed_successfully
+    networks:
+      - engram-local
+    labels:
+      io.engram.stack: local-compose
+      io.engram.data-scope: local-development-only
+
+  temporal-schema:
+    image: docker.io/temporalio/admin-tools:1.31.2@sha256:dbc5fcd6ee8f0f4d808bf765af9a87dea9d8a283abfdcfbd2fc148496ba66107
+    restart: "no"
+    entrypoint: ["/bin/sh"]
+    command: ["/compose/temporal/setup-postgres.sh"]
+    environment:
+      DB_PORT: "5432"
+      POSTGRES_PWD: ${ENGRAM_POSTGRES_PASSWORD:-engram-local-postgres}
+      POSTGRES_SEEDS: database
+      POSTGRES_USER: postgres
+      SQL_PASSWORD: ${ENGRAM_POSTGRES_PASSWORD:-engram-local-postgres}
+    volumes:
+      - ./temporal:/compose/temporal:ro
+    depends_on:
+      database-migrate:
+        condition: service_completed_successfully
+    networks:
+      - engram-local
+    labels:
+      io.engram.stack: local-compose
+
+  temporal:
+    image: docker.io/temporalio/server:1.31.2@sha256:b5ecdb8282bededae2a10c36e8d862e27d0bc2d247fc73c5416025997ab4a1da
+    restart: unless-stopped
+    environment:
+      BIND_ON_IP: 0.0.0.0
+      DB: postgres12
+      DB_PORT: "5432"
+      DYNAMIC_CONFIG_FILE_PATH: /etc/temporal/config/dynamicconfig/engram-local.yaml
+      POSTGRES_PWD: ${ENGRAM_POSTGRES_PASSWORD:-engram-local-postgres}
+      POSTGRES_SEEDS: database
+      POSTGRES_USER: postgres
+    ports:
+      - target: 7233
+        published: ${ENGRAM_TEMPORAL_PORT:-7233}
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - ./temporal/dynamicconfig.yaml:/etc/temporal/config/dynamicconfig/engram-local.yaml:ro
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "7233"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 20s
+    depends_on:
+      temporal-schema:
+        condition: service_completed_successfully
+    networks:
+      - engram-local
+    labels:
+      io.engram.stack: local-compose
+
+  temporal-admin:
+    image: docker.io/temporalio/admin-tools:1.31.2@sha256:dbc5fcd6ee8f0f4d808bf765af9a87dea9d8a283abfdcfbd2fc148496ba66107
+    restart: unless-stopped
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "temporal:7233"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+    depends_on:
+      temporal:
+        condition: service_healthy
+    networks:
+      - engram-local
+    labels:
+      io.engram.stack: local-compose
+
+  otel-collector:
+    image: ${ENGRAM_OTEL_IMAGE:-engram-otel-collector:m0-008-local}
+    build:
+      context: ./otel
+      dockerfile: Dockerfile
+      pull: false
+    restart: unless-stopped
+    command: ["--config", "/etc/otelcol-contrib/engram-local.yaml"]
+    ports:
+      - target: 4317
+        published: ${ENGRAM_OTEL_GRPC_PORT:-4317}
+        host_ip: 127.0.0.1
+        protocol: tcp
+      - target: 4318
+        published: ${ENGRAM_OTEL_HTTP_PORT:-4318}
+        host_ip: 127.0.0.1
+        protocol: tcp
+      - target: 13133
+        published: ${ENGRAM_OTEL_HEALTH_PORT:-13133}
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - ./otel/collector.yaml:/etc/otelcol-contrib/engram-local.yaml:ro
+    healthcheck:
+      test: ["CMD", "/engram/bin/busybox", "wget", "--spider", "-q", "http://127.0.0.1:13133/"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    networks:
+      - engram-local
+    labels:
+      io.engram.stack: local-compose
+
+  engram-hub:
+    <<: *placeholder
+    ports:
+      - target: 8080
+        published: ${ENGRAM_HUB_PORT:-8081}
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - ./placeholders/engram-hub:/www:ro
+    depends_on:
+      database-migrate:
+        condition: service_completed_successfully
+      minio:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+      otel-collector:
+        condition: service_healthy
+      temporal-admin:
+        condition: service_healthy
+
+  engram-model-gateway:
+    <<: *placeholder
+    ports:
+      - target: 8080
+        published: ${ENGRAM_MODEL_GATEWAY_PORT:-8082}
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - ./placeholders/engram-model-gateway:/www:ro
+    depends_on:
+      otel-collector:
+        condition: service_healthy
+
+  engram-inspector:
+    <<: *placeholder
+    ports:
+      - target: 8080
+        published: ${ENGRAM_INSPECTOR_PORT:-3000}
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - ./placeholders/engram-inspector:/www:ro
+    depends_on:
+      engram-hub:
+        condition: service_healthy
+
+  engram-temporal-worker:
+    <<: *placeholder
+    volumes:
+      - ./placeholders/engram-temporal-worker:/www:ro
+    depends_on:
+      engram-hub:
+        condition: service_healthy
+      temporal-admin:
+        condition: service_healthy
+
+networks:
+  engram-local:
+    driver: bridge
+    internal: true
+    labels:
+      io.engram.stack: local-compose
+      io.engram.data-scope: local-development-only
+
+volumes:
+  database_data:
+    labels:
+      io.engram.stack: local-compose
+      io.engram.data-scope: local-development-only
+  minio_data:
+    labels:
+      io.engram.stack: local-compose
+      io.engram.data-scope: local-development-only
+  nats_data:
+    labels:
+      io.engram.stack: local-compose
+      io.engram.data-scope: local-development-only

@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+fixture="$repo_root/tests/fixtures/compose/docker"
+scratch="$(mktemp -d "${TMPDIR:-/tmp}/engram-reset-scope.XXXXXX")"
+fake_bin="$scratch/bin"
+log="$scratch/docker.log"
+
+cleanup() {
+  rm -rf "$scratch"
+}
+trap cleanup EXIT
+
+fail() {
+  printf 'Reset-scope test failed: %s\n' "$*" >&2
+  exit 1
+}
+
+mkdir -p "$fake_bin"
+ln -s "$fixture" "$fake_bin/docker"
+: > "$log"
+
+PATH="$fake_bin:$PATH" \
+ENGRAM_FAKE_DOCKER_LOG="$log" \
+ENGRAM_FAKE_CANONICAL_COMPOSE="$repo_root/deploy/compose/docker-compose.yml" \
+ENGRAM_DEV_PROJECT=engram-dev-reset-scope \
+COMPOSE_FILE=/tmp/foreign-compose.yml \
+COMPOSE_PROJECT_NAME=foreign-project \
+  "$repo_root/scripts/dev.sh" reset >/dev/null
+
+grep -Fq \
+  "compose --project-name engram-dev-reset-scope --file $repo_root/deploy/compose/docker-compose.yml config --volumes" \
+  "$log" \
+  || fail "reset did not inventory the canonical Compose volume set"
+grep -Fq \
+  "compose --project-name engram-dev-reset-scope --file $repo_root/deploy/compose/docker-compose.yml down --volumes --remove-orphans" \
+  "$log" \
+  || fail "reset did not target the exact validated Compose project"
+if grep -Eq '(^| )volume (rm|prune)( |$)' "$log"; then
+  fail "reset invoked a broad Docker volume deletion command"
+fi
+
+expect_ownership_refusal() {
+  local mode="$1"
+  : > "$log"
+  if PATH="$fake_bin:$PATH" \
+      ENGRAM_FAKE_DOCKER_LOG="$log" \
+      ENGRAM_FAKE_CANONICAL_COMPOSE="$repo_root/deploy/compose/docker-compose.yml" \
+      ENGRAM_FAKE_DOCKER_MODE="$mode" \
+      ENGRAM_DEV_PROJECT=engram-dev-reset-scope \
+      "$repo_root/scripts/dev.sh" reset >/dev/null 2>&1; then
+    fail "reset accepted unsafe ownership state: $mode"
+  fi
+  if grep -Fq ' down ' "$log"; then
+    fail "reset mutated the project before rejecting ownership state: $mode"
+  fi
+}
+
+for mode in \
+  unexpected-volume \
+  bad-volume-label \
+  foreign-volume-attachment \
+  unexpected-network \
+  bad-network-label \
+  foreign-network-attachment \
+  unexpected-container \
+  unexpected-mount; do
+  expect_ownership_refusal "$mode"
+done
+
+: > "$log"
+if PATH="$fake_bin:$PATH" \
+    ENGRAM_FAKE_DOCKER_LOG="$log" \
+    ENGRAM_FAKE_CANONICAL_COMPOSE="$repo_root/deploy/compose/docker-compose.yml" \
+    ENGRAM_FAKE_DOCKER_ENDPOINT=tcp://builder.example:2376 \
+    ENGRAM_DEV_PROJECT=engram-dev-reset-scope \
+    "$repo_root/scripts/dev.sh" reset >/dev/null 2>&1; then
+  fail "reset accepted a remote Docker context endpoint"
+fi
+if grep -Fq ' down ' "$log"; then
+  fail "reset mutated the project before rejecting the remote Docker endpoint"
+fi
+
+: > "$log"
+if PATH="$fake_bin:$PATH" \
+    ENGRAM_FAKE_DOCKER_LOG="$log" \
+    ENGRAM_FAKE_CANONICAL_COMPOSE="$repo_root/deploy/compose/docker-compose.yml" \
+    DOCKER_HOST=ssh://builder.example \
+    ENGRAM_DEV_PROJECT=engram-dev-reset-scope \
+    "$repo_root/scripts/dev.sh" reset >/dev/null 2>&1; then
+  fail "reset accepted a remote DOCKER_HOST override"
+fi
+if grep -Fq ' down ' "$log"; then
+  fail "reset mutated the project before rejecting remote DOCKER_HOST"
+fi
+
+for unsafe in \
+  production \
+  engram \
+  engram-dev--foreign \
+  'engram-dev-../foreign' \
+  'engram-dev-foreign_project'; do
+  if PATH="$fake_bin:$PATH" \
+      ENGRAM_FAKE_DOCKER_LOG="$log" \
+      ENGRAM_FAKE_CANONICAL_COMPOSE="$repo_root/deploy/compose/docker-compose.yml" \
+      ENGRAM_DEV_PROJECT="$unsafe" \
+      "$repo_root/scripts/dev.sh" reset >/dev/null 2>&1; then
+    fail "unsafe project namespace was accepted: $unsafe"
+  fi
+done
+
+if PATH="$fake_bin:$PATH" \
+    ENGRAM_FAKE_DOCKER_LOG="$log" \
+    ENGRAM_FAKE_CANONICAL_COMPOSE="$repo_root/deploy/compose/docker-compose.yml" \
+    ENGRAM_DEV_PROJECT=engram-dev-safe \
+    "$repo_root/scripts/dev.sh" reset unexpected >/dev/null 2>&1; then
+  fail "reset accepted passthrough arguments"
+fi
+
+printf '%s\n' \
+  'Reset scope, ownership, attachment, endpoint, and project-name negatives passed.'

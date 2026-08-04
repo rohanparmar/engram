@@ -93,3 +93,33 @@ db-schema-check:
 # Run clean-database, tamper, concurrency, catalog, RLS, and atomicity tests.
 db-test:
     ./scripts/mise.sh exec -- ./tests/database_migrations.sh
+
+# Build and start the complete localhost-only development stack.
+dev:
+    ./scripts/dev.sh up
+
+# Stop local containers while preserving PostgreSQL, NATS, and MinIO data.
+dev-down:
+    ./scripts/dev.sh down
+
+# Recreate the local stack while preserving named development data.
+dev-restart:
+    ./scripts/dev.sh restart
+
+# Prove every local infrastructure service and placeholder is healthy.
+dev-health:
+    ./scripts/dev.sh health
+
+# Show long-running and completed one-shot local services.
+dev-status:
+    ./scripts/dev.sh status
+
+# Delete only Engram's validated local Compose project and named data volumes.
+reset-dev:
+    ./scripts/dev.sh reset
+
+# Run static safety tests and the destructive throwaway Compose lifecycle suite.
+compose-test:
+    ./scripts/mise.sh exec -- python tests/compose_contracts.py
+    ./tests/dev_reset_scope.sh
+    ENGRAM_COMPOSE_INTEGRATION=1 ./tests/compose_lifecycle.sh

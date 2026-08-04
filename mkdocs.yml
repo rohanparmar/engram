@@ -47,6 +47,8 @@ nav:
       - Glossary: glossary.md
   - Architecture: architecture.md
   - Database: database.md
+  - Protocol:
+      - Draft golden event: protocol/golden-event.md
   - Decisions:
       - Decision process: decisions.md
       - ADRs:
@@ -62,5 +64,6 @@ nav:
   - Engineering:
       - Repository layout: repository-layout.md
       - Supported platforms: supported-platforms.md
+      - Local development stack: local-development.md
       - Engineering ledger: engineering-ledger.md
       - Task reports: task-reports/README.md
