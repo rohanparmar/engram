@@ -471,7 +471,7 @@ tasks:
   workstream: WS-H
   title: Create docs, ADR, and RFC infrastructure
   objective: Make architectural decisions visible and reviewable.
-  status: TODO
+  status: DONE
   priority: P0
   depends_on:
   - M0-003
