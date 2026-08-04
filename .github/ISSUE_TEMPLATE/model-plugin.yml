@@ -1,0 +1,40 @@
+name: Model plugin proposal
+description: Propose or contribute a capability-scoped model adapter without bundled weights.
+title: "model-plugin: "
+labels: ["model-plugin", "provenance"]
+body:
+  - type: textarea
+    id: capability
+    attributes:
+      label: Capability and structured output
+      description: What proposal capability is provided, and which schema constrains its output?
+    validations:
+      required: true
+  - type: textarea
+    id: artifact
+    attributes:
+      label: Model artifact and runtime
+      description: Give the external source, license, version or weight digest, runtime, and hardware assumptions. Do not attach weights.
+    validations:
+      required: true
+  - type: textarea
+    id: provenance
+    attributes:
+      label: Prompt, data, and calibration provenance
+      description: Include versions, sources, licenses, transformations, evaluation groups, and limitations.
+    validations:
+      required: true
+  - type: textarea
+    id: safety
+    attributes:
+      label: Failure, privacy, and safety behavior
+      description: Explain invalid output, timeout, sensitive evidence routing, and why the plugin cannot write beliefs or control robots.
+    validations:
+      required: true
+  - type: checkboxes
+    id: weights
+    attributes:
+      label: Weight policy
+      options:
+        - label: No third-party model weights are bundled with this proposal.
+          required: true

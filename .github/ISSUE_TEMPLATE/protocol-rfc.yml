@@ -1,0 +1,42 @@
+name: Protocol or semantic proposal
+description: Propose an EMP, domain-semantic, locked-decision, or governance RFC.
+title: "rfc: "
+labels: ["rfc", "needs-design"]
+body:
+  - type: markdown
+    attributes:
+      value: Read GOVERNANCE.md and prepare docs/rfcs/0000-template.md before implementation.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and evidence
+      description: What problem requires a public semantic or protocol decision?
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: Proposed design
+      description: Summarize the contract and link a draft RFC branch or pull request if available.
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility and migration
+      description: Cover old/new readers and writers, version negotiation, rollout, and rollback.
+    validations:
+      required: true
+  - type: textarea
+    id: safety
+    attributes:
+      label: Security, privacy, and safety
+      description: Cover authorization, scopes, evidence, physical effects, and human approvals.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and unresolved questions
+    validations:
+      required: true

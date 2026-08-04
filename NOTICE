@@ -1,0 +1,12 @@
+Engram
+Copyright 2026 Engram contributors
+
+This product includes software developed by the Engram project and its
+contributors.
+
+Engram-owned source code is licensed under the Apache License, Version 2.0.
+Third-party dependencies, datasets, model artifacts, and generated outputs retain
+their own licenses and attribution requirements. Their notices must be recorded
+before distribution.
+
+No third-party model weights are distributed in this repository.

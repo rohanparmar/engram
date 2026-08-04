@@ -1,0 +1,32 @@
+name: Documentation improvement
+description: Report unclear, missing, incorrect, or inaccessible documentation.
+title: "docs: "
+labels: ["documentation"]
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Document and location
+      placeholder: Path, heading, or URL
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is unclear, missing, incorrect, or inaccessible?
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Suggested improvement
+    validations:
+      required: true
+  - type: textarea
+    id: contract
+    attributes:
+      label: Contract, compatibility, or safety impact
+      description: Identify any normative behavior that could change; write None with rationale otherwise.
+    validations:
+      required: true
