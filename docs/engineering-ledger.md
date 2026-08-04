@@ -708,3 +708,43 @@ corresponding entry.
   network endpoint clients use and distinguish bootstrap from steady state.
   Reverting only the follow-up commit restores the race and is not an
   acceptable forward fix; task rollback remains reverting the full M0-005 PR.
+
+## 2026-08-05 — M0-005 repaired-head CI and completion receipt
+
+- **Task / PR:** `M0-005` / draft PR
+  [#3](https://github.com/rohanparmar/engram/pull/3), based on accepted M0-007
+  merge `20aba3e2d7a56a7a5a4710ce8109f09d939054b7`.
+- **Signed head:** Implementation commit
+  `946246e36938a3d032608824d33aaef08b338b16` plus readiness-repair commit
+  `8a6ba86c6fbd245c3899933fda5d03177580f968`; both carry DCO sign-off.
+- **Push evidence:** Runs
+  [30946421711](https://github.com/rohanparmar/engram/actions/runs/30946421711)
+  (`database-migrations`),
+  [30946420966](https://github.com/rohanparmar/engram/actions/runs/30946420966)
+  (`golden-event-conformance`),
+  [30946420903](https://github.com/rohanparmar/engram/actions/runs/30946420903)
+  (`protobuf-contracts`), and
+  [30946421144](https://github.com/rohanparmar/engram/actions/runs/30946421144)
+  (`toolchain-locks`) completed successfully on the exact repaired head.
+- **Pull-request evidence:** Runs
+  [30946417631](https://github.com/rohanparmar/engram/actions/runs/30946417631)
+  (`database-migrations`),
+  [30946418142](https://github.com/rohanparmar/engram/actions/runs/30946418142)
+  (`golden-event-conformance`),
+  [30946417625](https://github.com/rohanparmar/engram/actions/runs/30946417625)
+  (`protobuf-contracts`), and
+  [30946417551](https://github.com/rohanparmar/engram/actions/runs/30946417551)
+  (`toolchain-locks`) also completed successfully on that exact SHA. GitHub
+  reported PR #3 `CLEAN` and mergeable.
+- **Completion transition:** The exact Linux workflow that exposed the
+  bootstrap-socket race passed after the TCP readiness repair, and both
+  dedicated four-language jobs passed in 7m44s or less. These receipts satisfy
+  the candidate's signed-commit and branch-CI gate, so only M0-005 changes from
+  `TODO` to `DONE`.
+- **Merge and future guidance:** This graph/report/ledger transition requires a
+  signed evidence commit and the same exact-head workflows before PR #3 leaves
+  draft. After merge, append final evidence-commit, final-CI, merge-SHA, and
+  post-merge receipts in the next ledger-bearing task branch. Preserve the
+  frozen vector and all negative expectations through the compatibility/RFC
+  process; never weaken the TCP steady-state readiness boundary back to a
+  socket-only or sleep-based guess.

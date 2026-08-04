@@ -281,7 +281,7 @@ tasks:
   workstream: WS-A
   title: Create the cross-language golden event fixture
   objective: Prove all supported SDK languages agree on canonical event bytes and hashes.
-  status: TODO
+  status: DONE
   priority: P0
   depends_on:
   - M0-004
