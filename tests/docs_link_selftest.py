@@ -18,11 +18,22 @@ validation:
     not_found: warn
     anchors: warn
 """
+CHECKER = Path(__file__).resolve().parents[1] / "scripts" / "check_docs_links.py"
 
 
 def run_build(root: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, "-m", "mkdocs", "build", "--strict", "--clean", "-f", "mkdocs.yml"],
+        cwd=root,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+
+def run_repository_check(root: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(CHECKER), "--root", str(root), "docs"],
         cwd=root,
         check=False,
         capture_output=True,
@@ -59,5 +70,29 @@ with tempfile.TemporaryDirectory(prefix="engram-doc-links-") as temporary:
     valid = run_build(root)
     if valid.returncode != 0:
         raise SystemExit(f"strict docs build rejected a valid fixture:\n{valid.stderr}")
+
+    (root / "GOVERNANCE.md").write_text("# RFC process\n", encoding="utf-8")
+    (docs / "index.md").write_text(
+        "[governance](https://github.com/generalrobotics/engram/blob/main/"
+        "GOVERNANCE.md#rfc-process)\n",
+        encoding="utf-8",
+    )
+    repository_valid = run_repository_check(root)
+    if repository_valid.returncode != 0:
+        raise SystemExit(
+            "repository-aware checker rejected a valid canonical link:\n"
+            f"{repository_valid.stderr}"
+        )
+
+    (docs / "index.md").write_text(
+        "[bad root](https://github.com/generalrobotics/engram/blob/main/MISSING.md)\n",
+        encoding="utf-8",
+    )
+    if run_repository_check(root).returncode == 0:
+        raise SystemExit("repository-aware checker accepted a missing root document")
+
+    (docs / "index.md").write_text('<a href="missing.html">broken HTML</a>\n', encoding="utf-8")
+    if run_repository_check(root).returncode == 0:
+        raise SystemExit("repository-aware checker accepted a broken raw-HTML link")
 
 print("Documentation broken-link and anchor self-test passed.")

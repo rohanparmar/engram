@@ -8,7 +8,7 @@ bash -n scripts/*.sh tests/*.sh
 shellcheck scripts/*.sh tests/*.sh
 just --fmt --check
 python3 -c 'import pathlib, tomllib; tomllib.loads(pathlib.Path("pyproject.toml").read_text())'
-python3 -c 'import ast, pathlib; [ast.parse(pathlib.Path(path).read_text()) for path in ("scripts/generate_docs_reference.py", "tests/docs_link_selftest.py", "tests/docs_reference_selftest.py")]'
+python3 -c 'import ast, pathlib; [ast.parse(pathlib.Path(path).read_text()) for path in ("scripts/check_docs_links.py", "scripts/generate_docs_reference.py", "tests/docs_link_selftest.py", "tests/docs_reference_selftest.py")]'
 node -e 'JSON.parse(require("node:fs").readFileSync("package.json", "utf8")); JSON.parse(require("node:fs").readFileSync("colcon.meta", "utf8"));'
 python3 tests/toolchain_conformance.py
 ./scripts/check-container-digests.sh

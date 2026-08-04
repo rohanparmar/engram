@@ -14,6 +14,7 @@ build_docs() {
 }
 
 check_links() {
+  uv run --frozen --group docs python scripts/check_docs_links.py README.md docs
   uv run --frozen --group docs python tests/docs_reference_selftest.py
   uv run --frozen --group docs python tests/docs_link_selftest.py
   build_docs

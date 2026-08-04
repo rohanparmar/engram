@@ -31,6 +31,7 @@ scripts/mise.sh
 scripts/check-lockfiles.sh
 scripts/check-container-digests.sh
 scripts/docs.sh
+scripts/check_docs_links.py
 scripts/generate_docs_reference.py
 tests/docs_build.sh
 tests/docs_link_selftest.py

@@ -7,6 +7,12 @@ docs_dir: docs
 site_dir: .cache/docs/site
 strict: true
 
+watch:
+  - docs
+  - proto
+  - api
+  - scripts/generate_docs_reference.py
+
 theme:
   name: mkdocs
 

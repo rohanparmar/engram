@@ -29,7 +29,7 @@ def proto_sources() -> list[Path]:
 
 def api_sources() -> list[Path]:
     api_root = REPOSITORY_ROOT / "api"
-    supported = {".json", ".md", ".proto", ".yaml", ".yml"}
+    supported = {".json", ".proto", ".yaml", ".yml"}
     return sorted(
         path
         for path in api_root.rglob("*")
