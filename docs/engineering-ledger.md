@@ -800,3 +800,47 @@ corresponding entry.
   reproducible caches/build output. This candidate changes no GitHub setting,
   deployment, database, credential, user data, released artifact, or physical
   state.
+
+## 2026-08-05 — M0-006 hosted CI, hostile fixture, and settings readback
+
+- **Candidate receipt:** Draft PR
+  [#5](https://github.com/rohanparmar/engram/pull/5) reached signed implementation
+  head `2f86db73e55c79b8062709a1a3701319000220eb`. All 17 exact-head checks passed,
+  including the six documented contexts, the eight native Linux x86_64/ARM64
+  language jobs, secret/license policy, and the checksum-pinned networked OSV
+  query. Matrix run
+  [30957813483](https://github.com/rohanparmar/engram/actions/runs/30957813483)
+  uploaded exactly eight reports; every downloaded artifact independently
+  passed the committed bounded-manifest verifier.
+- **Hostile hosted receipt:** The repository-owned broken-format payload was
+  committed with DCO sign-off as
+  `fb8ac885a7b2b1b4f11b341e8d18607417e092b9` on preserved branch
+  `ci-fixture/m0-006-hosted-broken-format`. Evidence-only draft PR
+  [#6](https://github.com/rohanparmar/engram/pull/6) targeted the exact PR #5
+  head. In run
+  [30958774708](https://github.com/rohanparmar/engram/actions/runs/30958774708),
+  `format-lint-schema-docs` job
+  [92157812131](https://github.com/rohanparmar/engram/actions/runs/30958774708/job/92157812131)
+  rejected `deliberately_broken_format`; `ci-quality-gate` job
+  [92158904129](https://github.com/rohanparmar/engram/actions/runs/30958774708/job/92158904129)
+  then failed with `CONTRACTS_RESULT=failure` while the independent language
+  matrix succeeded. Root lint and conformance-lint guards rejected the same
+  marker. PR #6 closed unmerged at `2026-08-04T23:12:18Z`; no remote branch was
+  deleted and no workflow was weakened.
+- **Live settings truth:** At `2026-08-04T23:02:13Z`, the classic protection
+  endpoint returned HTTP 404 `Branch not protected`, the repository rulesets
+  endpoint including parents returned `[]`, and GraphQL returned zero branch
+  protection rules. Live `main` therefore enforces none of the six documented
+  contexts. No setting or ruleset was changed.
+- **Decision D-0034:** Treat the six-context manifest as authoritative for
+  stable names and workflow identity, not as a false claim about server-side
+  enforcement. Zero live protection is a material operational hardening gap,
+  but it is not an explicit M0-006 acceptance blocker: the graph requires bad
+  format/proto/license/test fixtures to fail CI and required checks to be named
+  and documented; it does not require branch protection. Enforcing the names
+  is a separate repository-settings action requiring user authority.
+- **Status and next evidence:** The task graph remains untouched at `TODO` by
+  explicit scope. This report-and-ledger commit must be DCO-signed, pushed, and
+  pass every exact-head PR #5 check before any separately authorized completion
+  transition. No merge, deployment, database, credential, user data, released
+  artifact, or physical state changed.
