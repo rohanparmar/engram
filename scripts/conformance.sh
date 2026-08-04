@@ -160,6 +160,7 @@ run_cpp_unit() {
         exit 1
       fi
       mv "$gcov_file" "$coverage_report_dir/coverage.data"
+      find "$coverage_report_dir" -maxdepth 1 -type f -name '*.gcov' -delete
     fi
   else
     ctest --test-dir "$cpp_build_dir" --output-on-failure \
