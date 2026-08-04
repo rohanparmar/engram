@@ -1149,3 +1149,29 @@ corresponding entry.
   pass every exact-head PR #5 check before any separately authorized completion
   transition. No merge, deployment, database, credential, user data, released
   artifact, or physical state changed.
+
+## 2026-08-05 — M0-006 synchronization onto accepted M0-008 main
+
+- **Base transition:** Signed merge
+  `8fca341204d00a88f2abe356fe7fe718149102b5` integrated accepted `main`
+  `b81e2c9e028e5d535b35aeb4ecb32c58ca62c7b0` into draft PR #5. This was a
+  feature-branch synchronization, not a merge of PR #5 or #6 to `main`.
+- **Deliberate union:** Accepted M0-005/M0-008 ledger history remains first,
+  followed by the verified M0-008 post-merge receipt and the M0-006 entries.
+  M0-008 retains `DONE`; M0-006 retains `TODO`. The repository-structure recipe
+  inventory is the union of Compose and CI gates, and `versions.lock` retains
+  both Compose sources and the checksum-pinned OSV scanner. M0-006 decision IDs
+  were renumbered D-0036 through D-0040 because accepted M0-008 owns D-0030
+  through D-0035.
+- **Cross-branch repairs:** The first combined format gate found only mechanical
+  Ruff drift in accepted `tests/compose_contracts.py`. The first combined
+  workflow contract found that `local-compose.yml` lacked main-only push scope,
+  cancellation concurrency, and credential-free checkout. Ruff formatting and
+  those three declarative hardenings preserve the Compose job while bringing it
+  under the repository-wide M0-006 policy.
+- **Integrated local evidence:** After repair, `just ci-format-check`, `just
+  ci-contracts`, `just lint`, and the full `just test` gate passed. The latter
+  includes all 57 CI adversarial/selftest cases, native database migration and
+  security integration, Compose source/reset controls, and four-language golden
+  conformance. Final DCO, secret, diff, and hosted exact-head receipts remain
+  required before handoff.
