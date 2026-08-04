@@ -18,8 +18,6 @@ python3 tests/toolchain_conformance.py
 ./tests/repository_metadata.sh
 ./scripts/docs.sh links
 ./scripts/proto.sh lint
-# Generator-owned bytes may contain upstream formatting that must remain exact.
-# The proto hash/idempotence gates own whitespace and drift below gen/.
-git diff HEAD --check -- . ':(exclude)gen/**'
+git diff HEAD --check
 
 printf 'Static checks completed.\n'
