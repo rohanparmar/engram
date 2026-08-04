@@ -18,6 +18,41 @@ ROOT = Path(__file__).resolve().parents[1]
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}$")
 
 
+def dockerfile_instructions(source: str) -> list[tuple[str, str]]:
+    """Return logical Dockerfile instructions, excluding comment-only lines."""
+    instructions: list[tuple[str, str]] = []
+    pending = ""
+    for raw in source.splitlines():
+        stripped = raw.lstrip()
+        if not pending and (not stripped or stripped.startswith("#")):
+            continue
+        continued = raw.rstrip().endswith("\\")
+        piece = raw.rstrip()
+        if continued:
+            piece = piece[:-1]
+        pending = f"{pending} {piece.strip()}".strip()
+        if continued:
+            continue
+        keyword, separator, value = pending.partition(" ")
+        if not separator:
+            instructions.append((keyword.upper(), ""))
+        else:
+            instructions.append((keyword.upper(), value.strip()))
+        pending = ""
+    if pending:
+        keyword, separator, value = pending.partition(" ")
+        instructions.append((keyword.upper(), value.strip() if separator else ""))
+    return instructions
+
+
+def shell_words(value: str, context: str, failures: list[str]) -> list[str]:
+    try:
+        return shlex.split(value, comments=False, posix=True)
+    except ValueError as error:
+        failures.append(f"database Dockerfile has malformed {context}: {error}")
+        return []
+
+
 def scan_dockerfiles(root: Path = ROOT) -> list[str]:
     failures: list[str] = []
     for dockerfile in root.rglob("Dockerfile*"):
@@ -26,6 +61,13 @@ def scan_dockerfiles(root: Path = ROOT) -> list[str]:
         aliases: set[str] = set()
         for number, raw in enumerate(dockerfile.read_text().splitlines(), start=1):
             line = raw.strip()
+            if line.lower().startswith("# syntax="):
+                frontend = line.split("=", 1)[1].strip()
+                if "@" not in frontend or not DIGEST.fullmatch(frontend.rsplit("@", 1)[1]):
+                    failures.append(
+                        f"{dockerfile.relative_to(root)}:{number}: mutable syntax frontend {frontend}"
+                    )
+                continue
             if not line.upper().startswith("FROM "):
                 continue
             parts = shlex.split(line)
@@ -42,6 +84,83 @@ def scan_dockerfiles(root: Path = ROOT) -> list[str]:
             upper = [part.upper() for part in parts]
             if "AS" in upper:
                 aliases.add(parts[upper.index("AS") + 1])
+    return failures
+
+
+def verify_database_dockerfile(
+    versions: dict[str, object], root: Path = ROOT
+) -> list[str]:
+    dockerfile = root / "db/container/Dockerfile"
+    source = dockerfile.read_text()
+    failures: list[str] = []
+    expected_base = str(versions["containers"]["postgres_18_4"]["reference"])
+    instructions = dockerfile_instructions(source)
+    from_values = [value for keyword, value in instructions if keyword == "FROM"]
+    if from_values != [expected_base]:
+        failures.append("database Dockerfile base differs from versions.lock")
+
+    packages = versions["database"]["packages"]
+    expected_packages = [
+        str(packages[key]) for key in ("postgis", "postgis_scripts", "pgvector")
+    ]
+    run_values = [value for keyword, value in instructions if keyword == "RUN"]
+    executable = " ; ".join(run_values)
+    if "#" in executable:
+        failures.append("database Dockerfile RUN instructions must not contain shell comments")
+
+    inventory_patterns = re.findall(
+        r"\bfor\s+package\s+in\s+(.*?)\s*;\s*do\s+"
+        r"apt-cache\s+show\s+\"\$package\"",
+        executable,
+        flags=re.DOTALL,
+    )
+    if len(inventory_patterns) != 1:
+        failures.append(
+            "database Dockerfile must have one executable locked-package apt-cache loop"
+        )
+    else:
+        inventory_packages = shell_words(
+            inventory_patterns[0], "apt-cache package inventory", failures
+        )
+        if inventory_packages != expected_packages:
+            failures.append(
+                "database Dockerfile apt-cache inventory differs from locked packages"
+            )
+
+    install_patterns = re.findall(
+        r"\bapt-get\s+install\s+--yes\s+--no-install-recommends\s+"
+        r"(.*?)\s*;\s*dpkg-query\b",
+        executable,
+        flags=re.DOTALL,
+    )
+    if len(re.findall(r"\bapt-get\s+install\b", executable)) != 1 \
+            or len(install_patterns) != 1:
+        failures.append(
+            "database Dockerfile must have one executable exact-package apt-get install"
+        )
+    else:
+        installed_packages = shell_words(
+            install_patterns[0], "apt-get install package list", failures
+        )
+        if installed_packages != expected_packages:
+            failures.append(
+                "database Dockerfile apt-get install differs from locked packages"
+            )
+
+    target_names = [package.partition("=")[0] for package in expected_packages]
+    for package_name in target_names:
+        unpinned = re.compile(
+            rf"(?<![A-Za-z0-9_.+-]){re.escape(package_name)}"
+            rf"(?![A-Za-z0-9_.+-]|=)"
+        )
+        if unpinned.search(executable):
+            failures.append(
+                f"database Dockerfile uses unpinned executable package {package_name}"
+            )
+    if re.search(r"^\s*ARG\s+", source, re.MULTILINE | re.IGNORECASE):
+        failures.append("database build locks must not be caller-overridable arguments")
+    if re.search(r"\bapt(?:-get)?\s+(?:dist-)?upgrade\b", source, re.IGNORECASE):
+        failures.append("database Dockerfile must not upgrade distribution packages")
     return failures
 
 
@@ -95,6 +214,7 @@ def main() -> int:
     containers = versions["containers"]
 
     failures = scan_dockerfiles()
+    failures.extend(verify_database_dockerfile(versions))
     for name, container in containers.items():
         reference = container["reference"]
         index_digest = container["index_digest"]

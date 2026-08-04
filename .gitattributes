@@ -1,3 +1,7 @@
 # Preserve byte-exact upstream generator output. Hash and idempotence gates own
 # drift below gen/; generic whitespace normalization must never rewrite it.
 gen/** -whitespace
+
+# Preserve the byte-exact pg_dump reference snapshot. Migration regeneration,
+# restore equality, and catalog-fingerprint gates own drift for this artifact.
+db/schema.sql -whitespace

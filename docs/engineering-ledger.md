@@ -348,3 +348,184 @@ corresponding entry.
   green and a human accepts the source gap. Once merged, never rewrite sequence
   1; future candidates append evidence and compare to the immutable target
   base.
+
+## 2026-08-04 — M0-004 merge receipt correction
+
+- **Status:** Merged. This append-only correction supersedes only the earlier
+  “draft PR #1 unmerged” status and merge guidance; D-0016 through D-0019 and
+  the recorded source gap remain unchanged.
+- **Receipt:** PR [#1](https://github.com/rohanparmar/engram/pull/1) merged into
+  `main` at `579b8f5429b9cdc317bba46c234a8d148d27e8ec` (`Merge
+  task/M0-004-protobuf`).
+- **Post-merge evidence:** Push runs
+  [30937225157](https://github.com/rohanparmar/engram/actions/runs/30937225157)
+  (`protobuf-contracts`) and
+  [30937225209](https://github.com/rohanparmar/engram/actions/runs/30937225209)
+  (`toolchain-locks`) completed successfully against that exact merge SHA.
+- **Accepted boundary:** Review accepted sequence 1 only as
+  `DRAFT_NOT_RELEASED` prose-bootstrap evidence. Merge did not make it a
+  released stable-v1 descriptor; M12-001 retains sole authority for the first
+  released baseline. Future candidates must preserve sequence 1 and compare
+  against the immutable accepted base.
+
+## 2026-08-05 — M0-007 PostgreSQL migrations and relational foundation
+
+- **Status:** Implementation frozen; local acceptance and independent
+  adversarial review are complete. The task graph remains `TODO` until signed
+  task commits and green branch CI provide the final receipt. Detailed evidence
+  is in [`task-reports/M0-007.md`](task-reports/M0-007.md).
+- **Branch:** `task/M0-007-database-migrations`
+- **Completion:** Added three forward-only migrations, exact checksums and
+  append-only history enforcement, an explicit superuser bootstrap path,
+  PostgreSQL 18.4/PostGIS 3.6.4/pgvector 0.8.6 health, 27 durable tables, forced
+  RLS on all 26 scoped tables, exact role/table/column privileges, immutable
+  lineage and delete/truncate guards, a deterministic schema snapshot, a
+  locked native test image, source/package receipts, root recipes/gates, and a
+  task-local CI workflow.
+- **Source gap:** No original machine-readable relational schema was supplied.
+  The SQL is an explicit reconstruction from `Engram_Product_Spec_v1.0.md`,
+  reviewed against M0-004's `DRAFT_NOT_RELEASED` EMP bootstrap. It is not a
+  published stable-v1 database contract and does not establish lossless EMP
+  wire compatibility.
+- **Local evidence:** `./scripts/db.sh verify-source`, the migration-safety
+  selftest, ShellCheck, `just lint`, and the complete native
+  `./tests/database_migrations.sh` path passed on the final implementation
+  bytes. The database harness reported PostgreSQL 18.4, PostGIS 3.6.4,
+  pgvector 0.8.6, schema 3, and `healthy`; it passed source/preflight, role,
+  concurrency, fresh/rerun, snapshot/catalog, RLS/ACL/immutability, corrupt-
+  history, checksum, and atomicity controls. An independent adversarial reviewer
+  reran the full database/static suite and found no executable blocker. Final
+  `just fmt`, `just lint`, and full integrated `just test` passed on the staged
+  tree; the integrated test took 29.936 seconds and both cached and unstaged
+  diff checks were clean. Signed-commit and branch-CI receipts remain pending.
+- **Decision D-0020:** Treat the prose as the only relational source and make
+  the source gap executable/documented. The schema is a conservative relational
+  projection with explicit implemented-field mappings and named deferrals; it
+  never claims a missing original schema, released stable v1, or wire-lossless
+  replay. Future public semantic changes require the appropriate RFC and an
+  append-only migration.
+- **Decision D-0021:** The canonical migration contract is forward-only plain
+  SQL plus a contiguous SHA-256 manifest, immutable-base Git comparison,
+  stateful source lexer, explicit superuser preflight, advisory lock, exact
+  applied-prefix validation, and atomic migration+receipt transactions.
+  Operational application resolves only the repository's physical migration
+  set; caller environment cannot substitute migration source. No destructive
+  down/reset path or mutable migration framework is introduced.
+- **Decision D-0022:** Bootstrap owns three cluster-global capability roles
+  (`engram_owner`, `engram_app`, `engram_readonly`) with exact safe
+  `NOLOGIN`/no-membership attributes. Unsafe collisions fail without in-place
+  normalization. Runtime protection uses forced RLS, restrictive trusted-
+  context guards, explicit permissive operation policies, and exact table and
+  column grants. The `engram.*` GUCs are transaction-local authorization
+  context, never authentication; trusted services own caller authentication,
+  constraint-error normalization, and transitive purpose narrowing.
+- **Decision D-0023:** Preserve immutable provenance rather than implying
+  fidelity through mutable or lossy links. Proposals pin exact immutable belief
+  history; evidence references target normalized segments; events, claims,
+  lineage, outcomes, procedure versions, audit rows, and migration receipts are
+  append-only/immutable as appropriate; only named current-belief projections
+  are rebuildable. Raw EMP envelope bytes, unknown fields, repeated ordering,
+  arbitrary nanoseconds, dominant-evidence graphs, authority grants, complete
+  validator/model/robot registries, and replay-complete action decisions remain
+  explicit future migrations.
+- **Decision D-0024:** The database runtime locks the Docker Official
+  PostgreSQL 18.4 Trixie index and both upstream child digests, exact PostGIS
+  and pgvector package versions, upstream source revisions, direct artifact
+  SHA-256 receipts, and the installed package inventory. Current execution
+  evidence is native `linux/arm64` only. The OCI aggregate license is
+  `NOASSERTION`; no Engram image was published and no amd64 or multiarch release
+  claim exists. Rolling-repository mirroring, complete SBOM/license/vulnerability
+  conclusions, clean dual-architecture builds, signing, and publication belong
+  to M0-011/M12-006.
+- **Rejected alternatives:** Fabricating a prior SQL baseline; linking decisions
+  to mutable `beliefs_current`; storing object-only evidence links that discard
+  selection semantics; auto-altering unsafe pre-existing roles; exposing a
+  LOGIN capability role; using owner bypass or broad grants; accepting ambient
+  migration paths; allowing migration-owned transaction control; destructive
+  down migrations; treating checksums as signatures; or calling locked upstream
+  children a published Engram multiarch release. Each would weaken provenance,
+  isolation, atomicity, or the honest task boundary.
+- **Edge cases:** Roles are cluster-global, so concurrent first bootstrap in
+  two databases catches duplicate safe creation and revalidates role state.
+  `schema.sql` omits roles and is not a standalone new-cluster bootstrap; its
+  restore/catalog comparison intentionally uses separate databases in one
+  cluster. The snapshot retains byte-exact upstream `pg_dump` whitespace under
+  a narrow `.gitattributes` rule; regeneration, restore equality, and catalog
+  fingerprints own its drift, so contributors must not hand-normalize it.
+  `FORCE RLS` also default-denies `engram_owner`. UUIDv7, unsigned
+  integer, half-open finite-start range, JSON object/array, proposal/decision/
+  outcome, and evidence-segment edge cases have positive and negative fixtures.
+  PostgreSQL microsecond/calendar time is not Protobuf nanosecond/Duration
+  fidelity; adapters must reject or explicitly canonicalize unsupported values.
+- **Security guidance:** An untrusted SQL client must never receive the
+  capability roles because it could choose its own GUC context. Services must
+  authenticate and authorize before `SET LOCAL`, use transaction pooling with
+  context reset, normalize foreign-key/unique errors that can reveal hidden-key
+  existence, and never assign a child/link a broader purpose than every parent
+  until M6/M7 adds transitive database enforcement. Future data migrations must
+  not assume object-owner RLS bypass.
+- **Operational and performance notes:** The runner holds one small advisory
+  lock only for migration application; M0-007 adds no runtime query/load SLA.
+  Exact PGDG versions remain subject to rolling-repository removal and
+  transitive resolution drift. `just db-test` deletes only its unique throwaway
+  container and fixture directory, but retains
+  `${ENGRAM_DATABASE_TEST_IMAGE:-engram-db:m0-007-test}` and Docker build-cache
+  layers. An operator override can replace an existing local tag; use a
+  disposable task tag when preservation matters.
+- **Known limitations:** Native arm64 is the only image runtime evidence;
+  standalone cross-cluster snapshot restoration, backups, rolling upgrades,
+  failover, load, query planning, complete supply-chain scanning/signing, and
+  image publication are unproved. GUC trust, RLS covert channels, per-row rather
+  than transitive purpose enforcement, raw wire/unknown-field/repeated-order
+  loss, and non-microsecond time remain explicit boundaries. M0-008 still owns
+  Compose/volumes/reset; M0-006 owns the consolidated CI matrix.
+- **Future guidance:** M0-005/M1 must specify canonical/raw EMP storage,
+  nanoseconds, unknown fields, ordering, hashes, and signatures. M0-008 must
+  build the local stack around canonical `db-up`. M0-011/M12-006 must add
+  mirror/SBOM/license/vulnerability/provenance/signature and native amd64+arm64
+  release evidence. Domain-task owners must implement every named schema
+  deferral with a new numbered migration and regenerate the snapshot; never
+  rewrite an accepted SQL file or manifest line.
+- **Rollback:** Revert the eventual M0-007 commits. No shared/production
+  database, credential, service, volume, published image, user data, deployment,
+  or physical effect was created. Remove a retained local test image/cache only
+  after resolving its exact tag/cache target; those bytes are recreatable.
+- **Merge guidance:** Freeze and stage the intended tree, pass root lint/test
+  and both whitespace checks, create signed commits, push the branch, and wait
+  for the named database and existing root workflows. Change only M0-007 from
+  `TODO` to `DONE` after those exact CI receipts are green, then rerun gates on
+  the status/report receipt before merge.
+
+## 2026-08-05 — M0-007 signed implementation and initial CI receipt
+
+- **Task / branch:** `M0-007` / `task/M0-007-database-migrations`.
+- **Signed implementation:** Commit
+  `4b374600be3a54debfafaedf6d847138ae946eeb` contains the frozen 32-file
+  database foundation and carries the required DCO sign-off. PR
+  [#2](https://github.com/rohanparmar/engram/pull/2) is the review boundary.
+- **Push evidence:** Runs
+  [30944420740](https://github.com/rohanparmar/engram/actions/runs/30944420740)
+  (`database-migrations`),
+  [30944420724](https://github.com/rohanparmar/engram/actions/runs/30944420724)
+  (`protobuf-contracts`), and
+  [30944420829](https://github.com/rohanparmar/engram/actions/runs/30944420829)
+  (`toolchain-locks`) all completed successfully on that exact SHA.
+- **Pull-request evidence:** Runs
+  [30944453868](https://github.com/rohanparmar/engram/actions/runs/30944453868)
+  (`database-migrations`),
+  [30944453882](https://github.com/rohanparmar/engram/actions/runs/30944453882)
+  (`protobuf-contracts`), and
+  [30944453904](https://github.com/rohanparmar/engram/actions/runs/30944453904)
+  (`toolchain-locks`) also completed successfully on that exact SHA. GitHub
+  reported PR #2 `CLEAN` and mergeable after the six runs finished.
+- **Completion transition:** These receipts satisfy the candidate entry's
+  signed-commit and branch-CI condition, so only M0-007 changes from `TODO` to
+  `DONE`. This evidence-only graph/report/ledger update must pass local gates,
+  receive its own signed commit, and pass the same branch workflows before PR
+  #2 is made ready and merged.
+- **Merge and rollback guidance:** Do not rewrite D-0020 through D-0024 or any
+  accepted migration byte. If the evidence transition fails, keep the PR draft
+  and M0-007 unmerged until repaired. After a green merge, append the final
+  evidence-commit, final-CI, and merge SHA receipt in the next ledger-bearing
+  task branch; rollback remains a Git revert because no shared runtime state
+  was created.

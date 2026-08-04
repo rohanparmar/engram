@@ -1,0 +1,53 @@
+name: database-migrations
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  database-migrations:
+    name: database-migrations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out complete migration history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Resolve immutable migration base
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            migration_base="$PR_BASE_SHA"
+          elif [[ -n "$PUSH_BEFORE_SHA" ]] && \
+            [[ ! "$PUSH_BEFORE_SHA" =~ ^0+$ ]]; then
+            migration_base="$PUSH_BEFORE_SHA"
+          else
+            migration_base="$(git merge-base "$GITHUB_SHA" "origin/$DEFAULT_BRANCH")"
+          fi
+          git cat-file -e "$migration_base^{commit}"
+          git merge-base --is-ancestor "$migration_base" "$GITHUB_SHA"
+          printf 'ENGRAM_MIGRATION_BASE_REF=%s\n' "$migration_base" >> "$GITHUB_ENV"
+
+      - name: Bootstrap exact tools and validate locks
+        run: ./scripts/bootstrap.sh
+
+      - name: Verify migration source and append-only history controls
+        run: |
+          ./scripts/mise.sh exec -- \
+            ./scripts/check-migration-history.sh "$ENGRAM_MIGRATION_BASE_REF"
+          ./scripts/mise.sh exec -- just db-verify
+          ./scripts/mise.sh exec -- ./tests/migration_safety_selftest.sh
+
+      # M0-006 will consolidate this task-local job with the root quality matrix.
+      # Until then the explicit duplicate keeps the database check independently named.
+      - name: Run clean PostgreSQL migration and security acceptance
+        run: ./scripts/mise.sh exec -- just db-test

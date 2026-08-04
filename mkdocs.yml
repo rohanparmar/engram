@@ -46,6 +46,7 @@ nav:
       - Principles: product-principles.md
       - Glossary: glossary.md
   - Architecture: architecture.md
+  - Database: database.md
   - Decisions:
       - Decision process: decisions.md
       - ADRs:

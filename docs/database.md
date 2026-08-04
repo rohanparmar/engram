@@ -1,0 +1,149 @@
+# Database foundation and schema map
+
+M0-007 creates a forward-only PostgreSQL 18 migration path and a relational
+foundation for Engram's durable nouns. The SQL was reconstructed explicitly
+from `Engram_Product_Spec_v1.0.md` and reviewed against the M0-004
+`DRAFT_NOT_RELEASED` Protobuf bootstrap. No prior machine-readable schema was
+available; this is an explicit prose-derived reconstruction and is not a
+published stable-v1 database contract.
+
+The protocol prose remains authoritative. Later task-owned fields below require
+new append-only migrations; their absence must not be interpreted as a product
+semantic decision.
+
+## Implemented durable fields
+
+Every scoped table adds `tenant_id`, `site_id`, and `purpose_scope` where needed
+for relational integrity and default-deny RLS. UUID public/durable identifiers
+use PostgreSQL 18 `uuidv7()` defaults where the database allocates them and
+version checks where callers supply them.
+
+| Durable noun | Normative field | Relational mapping and current invariant |
+|---|---|---|
+| Tenant | identity, status, name, creation | `tenants.tenant_id`, `status`, `display_name`, `created_at`; UUIDv7 and non-empty name. This is an internal tenancy root required by every scoped foreign key. |
+| Site | identity, tenant, name, purpose, lifecycle | `sites.site_id`, `tenant_id`, `display_name`, `purpose_scope`, `created_at`, `retired_at`; composite tenant/site key prevents cross-tenant references. |
+| Actor | identity, tenant/site, type, name, purpose, metadata | `actors.actor_id`, `tenant_id`, `site_id`, `actor_type`, `display_name`, `purpose_scope`, `metadata`, `created_at`; composite site ownership is enforced. Identity, tenant/site ownership, creation time, and actor type are immutable because reclassifying a historical HUMAN/ROBOT/SERVICE actor in place would corrupt attribution. |
+| Event | `event_id` | `events.event_id`; primary key, UUIDv7 check, immutable trigger. |
+| Event | `tenant_id`, `site_id`, `source_actor_id` | Same-named columns and composite site/actor foreign keys. |
+| Event | `robot_id`, `robot_boot_id`, `source_sequence` | Same-named columns; all three are present or absent together. Sequence is exact unsigned-64 `numeric(20,0)` in `[0, 2^64-1]`. A partial unique index enforces `(tenant_id, site_id, robot_id, robot_boot_id, source_sequence)`. |
+| Event | `observed_at`, `recorded_at`, `clock_uncertainty_ms` | Timestamp columns are a PostgreSQL microsecond-precision relational projection, not a lossless Protobuf Timestamp encoding; uncertainty preserves the draft unsigned-32 domain in `[0, 2^32-1]`, and record time defaults at durable insert. |
+| Event | `hlc` | `hlc_physical_ms` preserves the signed-64 physical value, `hlc_logical` preserves unsigned-32 `[0, 2^32-1]`, `hlc_node_id` stores non-empty opaque bytes, and `hlc_source_clock_uncertainty_ms` preserves the HLC's separate unsigned-32 uncertainty rather than conflating it with the envelope field. |
+| Event | `event_type`, `schema_version`, `payload` | Version is a non-empty string exactly as in the draft contract, while registered-type enforcement remains M1-001. `payload` is the non-empty opaque serialized bytes of the complete `google.protobuf.Any` submessage, not merely its embedded value bytes. |
+| Event | `causal_parent_ids` | `event_causal_parents`; both ends are same-tenant/site event foreign keys, self-cycles are rejected, and rows are immutable. The normalized bootstrap does not retain repeated-field ordinals. General cycle detection is M1-008. |
+| Event | `evidence_refs` | `event_evidence_segments`; same-tenant/site event and evidence-segment foreign keys, immutable. The normalized bootstrap does not retain repeated-field ordinals. |
+| Event | `trace_id`, `content_hash`, `signature` | Trace is exactly 16 bytes and hash exactly 32 when present. `signature` is the opaque serialized bytes of the complete draft `Signature` submessage. M0-007 does not retain raw envelope bytes or unknown fields and cannot claim canonical hash/signature replay; M0-005/M1 own that boundary. |
+| Event | `privacy_class`, `retention_class` | Enums on same-named columns with every prose value. |
+| Evidence object | `evidence_id`, `site_id`, `kind` | `evidence_objects` plus tenant scope; UUIDv7, site FK, and complete evidence-kind enum. |
+| Evidence object | `uri`, `mime_type`, `byte_size`, `sha256` | Same-named columns; non-empty address/type, exact unsigned-64 `numeric(20,0)` size, and exact 32-byte SHA-256. A trusted-external-ID alternative is not yet modeled. |
+| Evidence object | `created_at`, `encrypted`, `key_reference` | Same-named columns; key references are opaque bytes and encrypted rows require a non-null, non-empty reference. |
+| Evidence object | `retention_class`, `privacy_class`, `source_actor_id` | Same-named columns and same-tenant/site actor FK. The M0-004 draft's object-level `metadata` field is deferred to M1-005. |
+| Evidence segment | segment identity and `evidence_id` | `evidence_segments.evidence_segment_id` and `evidence_id`; UUIDv7 plus same-site evidence FK. |
+| Evidence segment | `start_time`, `end_time` | Same-named microsecond-precision timestamp-with-time-zone projections; end cannot precede start when both are present. They do not preserve arbitrary Protobuf nanoseconds. |
+| Evidence segment | `frame_start`, `frame_end` | Same-named exact unsigned-64 `numeric(20,0)` columns; end cannot precede start. |
+| Evidence segment | `region_2d`, `region_3d` | PostGIS geometry columns with GiST indexes. Typed coordinate-frame semantics are explicitly deferred below. |
+| Evidence segment | `coordinate_frame`, `channel_or_topic`, `transcript_span`, `metadata` | Same-named columns; the draft's opaque transcript-span string is preserved as non-empty text when present, and metadata must be a JSON object. |
+| Entity | `entity_id`, `entity_type`, `site_id` | `entities` plus tenant scope; UUIDv7, non-empty open type, and composite site FK. M2-001 owns the final protocol-enum reconciliation. |
+| Entity | `canonical_name`, `display_name`, `status` | Same-named columns and complete entity-status enum. |
+| Entity | `created_at`, `retired_at`, `metadata` | Same-named columns; retirement cannot precede creation and metadata must be an object. |
+| Entity | `privacy_scope` | `privacy_scope` non-empty text array plus `purpose_scope`. The richer typed Scope, visibility groups, and entity-level privacy class in the draft contract are M2-001 work. |
+| Entity alias | names, phrases, barcodes, RFID, serial/device/external/track IDs | `entity_aliases.alias_kind` and `alias_value` remain open non-empty values so all listed kinds fit without prematurely freezing an enum. |
+| Entity alias | scoped, versioned, valid interval, source | `tenant_id`, `site_id`, `purpose_scope`, `version`, `valid_time`, and `source_event_id`; same-site entity/event FKs and immutable rows. The interval must have a finite inclusive start and a finite exclusive end or no end, matching `[start,end)`. |
+| Claim | `claim_id`, `site_id`, `subject_entity_id`, `predicate` | `claims` plus tenant scope; UUIDv7, same-site subject FK, and non-empty namespaced predicate. Claims are immutable. |
+| Claim | `object_entity_id OR scalar_value` | Exactly one of entity FK, text, integer, finite float, boolean, timestamp, duration, PostGIS geometry, or extension JSON object must be non-null. The JSON arm matches `ScalarValue.json_value`/`Struct` and rejects arrays, scalars, and JSON null. Timestamp/duration are relational projections only; the draft bytes value and structured spatial-pose distribution require an M2-002 migration. |
+| Claim | `unit`, `valid_time`, `recorded_at` | Valid time has a finite inclusive start and a finite exclusive end or no end; record time defaults at insert, preserving relational bitemporality at PostgreSQL microsecond precision. |
+| Claim | `source_event_id`, `proposed_by_actor_id` | Same-site event and actor foreign keys. |
+| Claim | `proposer_type`, `proposer_version`, model provenance | Same-named proposer columns plus `model_id`, `input_hash`, and `prompt_hash`. A case-insensitive, whitespace-trimmed `MODEL` claim cannot exist without all three; both hashes are exactly 32 bytes. |
+| Claim | `initial_confidence`, `status`, `metadata` | Same-named columns; probability is within `[0,1]`, lifecycle enum is complete, and metadata is an object. |
+| Claim | `scope`, `privacy_class` | Scope is decomposed into tenant/site, organization, household, user, robot, task, purpose array, and optional time range; privacy uses the core enum. Visibility groups, embodiment constraints, and claim authority epoch are M2-002 work. |
+| Claim edge | support/contradiction/supersession/derivation/dependency/equivalence/scope narrowing | `claim_edges.from_claim_id`, `to_claim_id`, `edge_kind`, and `source_event_id`; enum complete, same-site FKs, self-edge rejected, immutable. Draft `edge_id`, `recorded_at`, and metadata are deferred to M2-003. |
+| Belief | `belief_id`, `site_id`, `subject_entity_id`, `predicate` | `beliefs_current` plus tenant scope and same-site entity FK. Projection values are mutable and the table is rebuildable, but identity, tenant/site, subject, and predicate cannot be rewritten in place. |
+| Belief | `selected_value`, `alternative_values` | JSON columns; alternatives must be an array. Final typed ScalarValue projection belongs to M2-006. |
+| Belief | `probability`, `status`, `valid_time`, `computed_at` | Same-named columns; bounded probability, complete status enum, and a finite-start `[start,end)` or `[start,)` valid range. Timestamp values remain microsecond relational projections. |
+| Belief | `projection_version`, `adjudicator_version` | Same-named non-empty version columns. Artifact content hashes are M2-006/M5-011 work. |
+| Belief | `supporting_claim_ids`, `contradicting_claim_ids` | Normalized `belief_current_claims` rows with a constrained `SUPPORTS` or `CONTRADICTS` relationship and same-site belief/claim FKs. |
+| Belief | `independent_evidence_count`, `dominant_evidence_roots` | The count preserves unsigned-32 `[0, 2^32-1]`. The denormalized root UUID array is deliberately omitted rather than accepting nullable or non-UUIDv7 elements and implying lineage; M5-009 owns normalized roots. |
+| Belief | `scope`, `privacy_class`, `actionability_summary` | Same decomposed scope columns as claims, core privacy enum, and object-shaped actionability JSON. |
+| Belief history | rebuild/history trigger points and input lineage | `belief_history` stores immutable JSON snapshots under a generated UUIDv7 history ID with a UUIDv7 belief ID, projection version, record time, and scope; `belief_history_claims` normalizes exact supporting/contradicting claim inputs. Validator/dependency inputs await M5-009/M5-011. |
+| Action proposal | `action_proposal_id`, `robot_id`, `task_id`, `skill` | Same-named columns plus tenant/site; UUIDv7 and same-site robot actor FK. |
+| Action proposal | `parameters`, `expected_effects`, `planner_version`, `created_at` | Same-named object/array/version/time columns with shape checks. Typed SkillInvocation/effect fields and artifact hash are M8-010/M10-002 work. |
+| Action proposal | `supporting_belief_ids`, `supporting_claim_ids` | Normalized immutable links use same-site foreign keys. Every belief input includes both its logical `belief_id` and an exact immutable `belief_history_id`, so a proposal does not pin or silently reread a mutable current projection; claim inputs point to immutable claims. |
+| Authorization decision | domain-model fields | `authorization_decisions` stores decision ID, exact proposal FK, distinct policy/authority/MemTrust evaluation results (`ALLOW`, inspection/human requirements, abstain, deny, or error), a separate final memory-use decision, reason codes, exact draft risk-group enum, risk budget/upper bound, array-shaped validity estimates, repair options, expiry, policy version, exact unsigned-64 authority epoch, array-shaped model versions, decision time, and purpose scope; probabilities and JSON container shapes are checked. Product-spec section 17's conceptual policy/MemTrust decisions map to the higher-priority EMP `*_result` fields; duplicate lossy decision columns are not created. |
+| Authorization decision | full replay record | Request snapshot, direct supporting evidence, validity/outcome/risk-profile artifact hashes, utilities, selected-action detail, repair action, and trace ID are not fabricated. M8-007 through M8-012 own an append migration for the complete section-06/draft-contract decision record. |
+| Action outcome | `action_outcome_id`, proposal, decision | `action_outcomes` plus tenant/site; a composite FK requires the decision to belong to that exact proposal, preventing proposal/decision substitution. Rows are insert-only and fully immutable, including status/effects/correction, so prior execution state cannot be overwritten. |
+| Action outcome | `started_at`, `ended_at`, `status` | Same-named columns; end cannot precede start and the draft-aligned enum is `STARTED`, `SUCCEEDED`, `FAILED`, `CANCELLED`, or explicit `OUTCOME_UNKNOWN`. |
+| Action outcome | `observed_effects`, `failure_codes`, `human_correction` | Same-named array/object/text columns. Typed physical effects are M8-010 work. |
+| Action outcome | `postcondition_evidence`, `robot_telemetry_ref` | `action_outcome_evidence.evidence_segment_id` normalizes each EvidenceReference and optional `robot_telemetry_evidence_segment_id` points to a same-site segment. An all-object reference uses a segment with omitted bounds; object-only links that discard selection metadata are not used. |
+| Commitment | all normative fields | `commitments` maps `commitment_id`, `requested_by`, `assigned_to`, `beneficiary`, `purpose`, `requested_effect`, `deadline`, unsigned-32 priority, `status`, creation/completion/cancel event IDs, decomposed scope, and `created_at`; actor, beneficiary-entity, and event FKs apply and terminal complete/cancel states require their event. Identity and request/origin fields cannot be rewritten; lifecycle fields have narrow update grants. |
+| Procedure version | identity/version/goal | `procedures.procedure_id`, non-empty string `version`, and `goal`; composite version key and immutable rows preserve the draft string domain. |
+| Procedure version | parameters, preconditions, desired effects, constraints, skill slots, checkpoints, recovery, embodiment, statistics, validity | Every repeated draft field is constrained to a JSON array; `success_statistics`/Struct is constrained to an object. The row also carries `source_event_id`, `created_at`, and purpose scope. Typed element validation belongs to M10-001/M10-002. |
+| Procedure version | `demonstration_refs`, `source_outcomes` | `procedure_demonstrations.evidence_segment_id` normalizes each EvidenceReference with an exact procedure-version and same-site segment FK; source outcomes use same-site outcome FKs. An all-object demonstration uses a segment with omitted bounds. Supersession ID and content hash are M10-002 work. |
+| Audit reference | actor/action/resource/purpose/decision/reasons/time/trace/hash | `audit_events` supplies append-only tenant/site-scoped audit references with generated UUIDv7 identity, actor FK, optional resource ID, exact trace/hash lengths, and purpose scope. It is not a deletion tombstone or full authorization replay record. |
+| Migration receipt | version/name/checksum/applier/server/time | `engram_meta.schema_migrations`; its positive integer `version` is an internal migration sequence, not a public durable-object identifier. History validation is contiguous and each receipt is atomic with its migration. |
+
+## Named deferrals for durable nouns
+
+These surfaces are intentionally absent rather than hidden in untyped catch-all
+rows.
+
+| Normative durable area | Current boundary | Owning future task and required migration |
+|---|---|---|
+| Canonical EMP envelope and time replay | Event payload/signature submessages are retained as opaque serialized bytes, but the normalized row omits raw envelope bytes, unknown fields, and repeated causal/evidence ordering. PostgreSQL `timestamptz`/`interval` have microsecond/calendar semantics while Protobuf Timestamp/Duration carry nanoseconds and Duration has no calendar months/days. Adapters must reject or explicitly canonicalize non-microsecond nanoseconds and must never accept interval calendar months/days as EMP Duration. | M0-005 and M1: specify raw/canonical envelope storage, unknown-field and ordinal preservation, exact nanosecond time/duration representation, hashes, and signature replay under an RFC before any lossless round-trip claim. |
+| Identity hypotheses | Entity/alias/status rows can represent unresolved entities, but there is no hypothesis, candidate-probability, evidence, resolution, or actor table. | M2-001 and M2-010: normalized hypotheses/candidates/evidence plus auditable resolution. |
+| Entity merge/split lineage | `MERGED`/`SPLIT` statuses exist, but source/target entities, evidence, actor, confidence, affected claims, and compensating split lineage are not stored. | M2-001 and M2-010: merge/split records bound to immutable events and reversible reprojection. |
+| Validator manifests | No validator registry is created; IDs, versions, implementation type, predicates/modalities, inputs, latency/cost/hardware/privacy/calibration/failure/license, hash, and signature are absent. | M2-005 and M5-001: immutable signed manifest registry and activation rules. |
+| Validator runs and verdicts | Run timing/input hash/status/trace/resource usage and verdict probabilities/reasons/evidence/dependencies/recommendation/calibration/signature are absent. | M5-002 and M5-011: run/verdict/workflow tables with replay and exact version pins. |
+| Evidence-dependency graph | Claim edges and belief-claim links preserve some lineage; the draft `dominant_evidence_roots` hint is omitted because an array cannot represent derived features, model outputs, validator verdicts, correlated groups, or cycles. | M5-009: typed dependency nodes/edges, normalized UUIDv7 root links, cycle rejection, and independent-root computation. |
+| Action-outcome transitions | M0-007 stores immutable final or point-in-time outcome snapshots and evidence links; it does not mutate a `STARTED` row into success/failure or invent a lifecycle-history protocol. | M8-010 with M9/M10 integration: append/event-sourced execution, effect, evidence, correction, and terminal transition records. |
+| Replay-complete proposal belief inputs | Proposal links no longer pin `beliefs_current`: each records logical belief plus an immutable history-row identity. The history payload is still opaque JSON without a typed schema, content hash, validator/dependency manifest, or proof that every projection update emitted a snapshot. | M2-006, M5-009, M5-011, and M8-007: typed/hash-bound belief snapshots, enforced history emission, dependency manifests, and replay-complete decision inputs. |
+| Coordinate frames, transforms, poses, tracks, and uncertainty | Evidence segments and claim geometry use PostGIS, but no frame/transform version/evidence, pose distribution, covariance, topology, or time-indexed scene tables exist. | M5-005 and M6-003: spatial-frame and transform lineage before cross-frame combination. |
+| Current authority grants | Decisions store the epoch they evaluated, but no current grant, principal/on-behalf-of, action/resource/purpose/time, issuer/revoker, conditions, source claim/event, or revocation state exists. Historical claims never become authority through this schema. | M7-001, M7-004, and M7-005: typed grants, current epoch materialization, freshness, and nondisclosure tests. |
+| Robot manifests | Actor rows identify robots but do not store immutable manifest versions, software/sensor/effector/skill/frame/payload/privacy/model/network/safety capabilities, content hash, or signature. | M3-007: versioned RobotManifest registry and active-version/cache invalidation. |
+| Model manifests | Model-derived claims must carry model/input/prompt provenance, but provider/capabilities/modalities/context/latency/cost/protocol/output/privacy/calibration/license/weights/allowed-role registry is absent. | M4-001: immutable manifest registry with proposal-only trust flags and no `belief_writer` role. |
+| Deletion requests and tombstones | Retention/privacy classes and append-only audit rows exist. All durable tables reject hard delete/truncate except the two explicitly rebuildable current-belief projection tables, but target/scope/mode/legal hold, authorization, affected artifacts, replica status, completion state, deletion time/authority/reason, and content-free tombstone are absent. | M13-003: controlled terminal deletion workflow, payload/key destruction receipts, propagation manifest, projection rebuild, and tombstones. |
+| Fully typed procedure/Skill IR semantics | Procedure JSON is durable but only shape-checked; it cannot enforce parameter, condition, effect, slot, checkpoint, recovery, embodiment, supersession, or content-hash semantics. | M10-001 and M10-002: typed validation, immutable supersession, and content-addressed versions. |
+| Schema registry | Event type/version is stored, but type URL, compatibility mode, defaults, validator IDs, projection handler, and descriptor hash registry is absent. | M1-001 and M1-004: final EventEnvelope/schema registry reconciliation by append migration. |
+| Structured signatures | Event signature is opaque bytes; evidence/claim/model/validator/robot signature algorithms, key IDs, signed times, and verification state are not modeled. A checksum is not a signature. | M1-002 plus M0-011/M12-006: canonical signing, key provenance, verification, SBOM/provenance, and release signatures. |
+| Complete action-decision replay | Proposal/decision/outcome coherence is enforced, but the complete section-06 decision request snapshot, artifact versions/hashes, utilities, evidence, trace, and commit-time reauthorization receipt are not present. | M7-006, M8-007 through M8-012: commit-time authorization and replay-complete append migrations. |
+| Polymorphic task/resource references | `action_proposals.task_id` and `audit_events.resource_id` preserve UUIDv7 syntax but cannot reference a single concrete table in this bootstrap. | M2/M8: add the authoritative task/resource registries and typed composite foreign keys; do not infer referents from UUID shape. |
+
+## Security and operational boundary
+
+RLS uses a restrictive context policy plus explicit permissive operation
+policies on all 26 scoped tables. Tests cover absent, partial, empty, malformed,
+wrong-tenant, same-tenant/wrong-site, wrong-purpose, valid, post-error, and
+transaction-pool-reset contexts for both app and readonly roles. They also prove
+PUBLIC/schema/DDL/REFERENCES/TRUNCATE restrictions, expected table-set equality,
+scoped ownership, owner default denial, column-level mutation capabilities, and
+append-only/immutable-lineage triggers.
+
+The `engram.*` GUCs are trusted context, not identity proof. Authentication and
+authorization must happen before a trusted service sets them with `SET LOCAL`.
+Foreign-key and unique-constraint errors may still disclose hidden-key
+existence; service APIs must normalize those errors.
+
+Purpose is checked independently on each row. Foreign keys prove tenant/site
+coherence but do not prove transitive purpose-scope closure between a parent and
+its links or children. Until M6/M7 adds normalized scope inheritance and
+enforcement, trusted writers must never assign a child/link a broader purpose
+than every referenced parent.
+
+`FORCE ROW LEVEL SECURITY` applies to `engram_owner`, so future data migrations
+cannot assume object-owner bypass. A reviewed, auditable migration boundary is
+required.
+
+## Snapshot and release evidence
+
+The checked-in snapshot is regenerated from migrations and restored to a
+separate empty database within the same PostgreSQL cluster. Roles are
+cluster-global and migration-owned, so that comparison deliberately reuses the
+roles created by the migration path. `schema.sql` alone is not a fresh-cluster
+bootstrap artifact.
+
+Local runtime acceptance currently proves only native `linux/arm64`. Both
+upstream base-child digests are locked, but there is no published Engram image
+or released multiarchitecture digest. Exact PGDG versions and direct package
+hash receipts improve auditability but rolling repositories can remove them;
+the build is not offline-hermetic. See the
+[container provenance boundary](https://github.com/generalrobotics/engram/blob/main/db/container/README.md)
+and the future
+M0-011/M12-006 supply-chain and signed-release gates.
