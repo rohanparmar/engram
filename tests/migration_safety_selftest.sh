@@ -6,6 +6,15 @@ mkdir -p "$repo_root/.cache"
 fixture_root="$(mktemp -d "$repo_root/.cache/migration-safety.XXXXXX")"
 trap 'rm -rf "$fixture_root"' EXIT
 
+grep -Fq -- '--host 127.0.0.1' "$repo_root/tests/database_migrations.sh" || {
+  printf 'Database readiness probe is not bound to the final TCP server.\n' >&2
+  exit 1
+}
+grep -Fq -- '--port 5432' "$repo_root/tests/database_migrations.sh" || {
+  printf 'Database readiness probe does not pin the PostgreSQL TCP port.\n' >&2
+  exit 1
+}
+
 sha256_file() {
   if command -v sha256sum >/dev/null 2>&1; then
     sha256sum "$1" | awk '{print $1}'

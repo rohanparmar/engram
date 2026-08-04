@@ -123,3 +123,23 @@ compose-test:
     ./scripts/mise.sh exec -- python tests/compose_contracts.py
     ./tests/dev_reset_scope.sh
     ENGRAM_COMPOSE_INTEGRATION=1 ./tests/compose_lifecycle.sh
+
+# Regenerate the committed signed EventEnvelope fixture.
+golden-fixtures:
+    ./scripts/mise.sh exec -- ./scripts/conformance.sh fixtures-generate
+
+# Prove fixture generation is byte-idempotent and manifest-bound.
+golden-fixtures-check:
+    ./scripts/mise.sh exec -- ./scripts/conformance.sh fixtures-check
+
+# Run static checks for all golden-event conformance implementations.
+conformance-lint:
+    ./scripts/mise.sh exec -- ./scripts/conformance.sh lint
+
+# Build and run the four-language signed golden-event suite.
+conformance:
+    ./scripts/mise.sh exec -- ./scripts/conformance.sh check
+
+# Re-run conformance using only the already verified C++ source cache.
+conformance-offline:
+    ENGRAM_CONFORMANCE_OFFLINE=1 ./scripts/mise.sh exec -- ./scripts/conformance.sh check

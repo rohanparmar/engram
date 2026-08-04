@@ -12,7 +12,7 @@ bash -n scripts/*.sh tests/*.sh "${compose_shell_scripts[@]}"
 shellcheck scripts/*.sh tests/*.sh "${compose_shell_scripts[@]}"
 just --fmt --check
 python3 -c 'import pathlib, tomllib; tomllib.loads(pathlib.Path("pyproject.toml").read_text())'
-python3 -c 'import ast, pathlib; [ast.parse(pathlib.Path(path).read_text()) for path in ("scripts/check_docs_links.py", "scripts/check_migration_sources.py", "scripts/generate_docs_reference.py", "tests/compose_contracts.py", "tests/docs_link_selftest.py", "tests/docs_reference_selftest.py", "tests/proto_contracts.py", "tests/proto_contracts_selftest.py")]'
+python3 -c 'import ast, pathlib; [ast.parse(path.read_text()) for root in (pathlib.Path("scripts"), pathlib.Path("tests")) for path in root.rglob("*.py")]'
 node -e 'JSON.parse(require("node:fs").readFileSync("package.json", "utf8")); JSON.parse(require("node:fs").readFileSync("colcon.meta", "utf8"));'
 python3 tests/toolchain_conformance.py
 ./scripts/check-container-digests.sh
@@ -26,6 +26,7 @@ python3 tests/toolchain_conformance.py
 ./tests/migration_safety_selftest.sh
 python3 tests/compose_contracts.py
 ./tests/dev_reset_scope.sh
+./scripts/conformance.sh lint
 git diff HEAD --check
 
 printf 'Static checks completed.\n'

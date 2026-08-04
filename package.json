@@ -2,8 +2,12 @@
   "name": "@engram/workspace",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "description": "TypeScript workspace for the Engram Inspector and SDK",
   "license": "Apache-2.0",
+  "dependencies": {
+    "@bufbuild/protobuf": "2.13.0"
+  },
   "scripts": {
     "format": "bash scripts/format.sh",
     "lint": "bash scripts/lint.sh",

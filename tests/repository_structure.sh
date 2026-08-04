@@ -37,6 +37,7 @@ scripts/dev.sh
 scripts/check-migration-history.sh
 scripts/check-migration-sources.sh
 scripts/check_migration_sources.py
+scripts/conformance.sh
 scripts/check_docs_links.py
 scripts/generate_docs_reference.py
 tests/database_migrations.sh
@@ -52,6 +53,14 @@ tests/docs_reference_selftest.py
 tests/proto_contracts.py
 tests/proto_contracts_selftest.py
 tests/proto_negative.sh
+tests/conformance_shell_selftest.sh
+tests/conformance/python/golden_event.py
+tests/conformance/rust/Cargo.toml
+tests/conformance/typescript/package.json
+tests/conformance/cpp/CMakeLists.txt
+tests/fixtures/golden_event.pb
+tests/fixtures/golden_event.json
+tests/fixtures/manifest.sha256
 docs/engineering-ledger.md
 docs/repository-layout.md
 docs/supported-platforms.md
@@ -145,7 +154,7 @@ grep -Fq '[tool.uv.workspace]' pyproject.toml || failure=1
 grep -Fq 'ui/*' pnpm-workspace.yaml || failure=1
 grep -Fq 'CMAKE_CXX_STANDARD 20' CMakeLists.txt || failure=1
 
-for recipe in bootstrap fmt lint test doctor toolchain-check lock-check container-digest-check docs docs-check docs-serve proto proto-lint proto-build proto-breaking proto-check db-verify db-up db-status db-health db-schema-check db-test dev dev-down dev-restart dev-health dev-status reset-dev compose-test; do
+for recipe in bootstrap fmt lint test doctor toolchain-check lock-check container-digest-check docs docs-check docs-serve proto proto-lint proto-build proto-breaking proto-check db-verify db-up db-status db-health db-schema-check db-test dev dev-down dev-restart dev-health dev-status reset-dev compose-test golden-fixtures golden-fixtures-check conformance-lint conformance conformance-offline; do
   if ! grep -Eq "^${recipe}:" justfile; then
     printf 'missing just recipe: %s\n' "$recipe" >&2
     failure=1
