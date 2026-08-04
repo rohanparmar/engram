@@ -198,7 +198,7 @@ tasks:
   workstream: WS-H
   title: Add licensing, governance, and contribution contracts
   objective: Establish an open-source project that can accept serious contributions.
-  status: TODO
+  status: DONE
   priority: P0
   depends_on:
   - M0-001
