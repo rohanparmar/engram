@@ -2744,3 +2744,27 @@ corresponding entry.
   security hardening, integration, root gates, and broad review. The repository
   Playwright wrapper currently lacks its `playwright-cli`; Playwright 1.62.1
   with installed Chrome supplied this slice's manual browser proof.
+
+## 2026-08-05 — Deterministic structured memory query-plan prototype
+
+- **Completion state:** New pure `engram-query` compiles validated current
+  Belief requests into stable PostgreSQL text plus typed ordered binds. M6-002,
+  M6-001, and M2-004 remain `TODO`; this is a planning seam, not retrieval or
+  authorization completion.
+- **Observed receipt:** Six public/process tests passed. Equivalent filter
+  orderings produced equal plans; hostile purpose/predicate strings stayed out
+  of SQL; current world time became a typed microsecond bind; scope and
+  configured item limits failed closed. The runnable demo emitted nine binds
+  against `$1` through `$9`, was byte-identical across two processes, and had
+  receipt SHA-256 `276e052b42cb43fcea2b20b8a2fff230ce590b443747506e35d0ae25f1bb2d45`.
+- **Decision guidance:** Keep authorization before execution explicit through
+  `PREAUTHORIZED_SCOPE`; never let untrusted request context set RLS identity.
+  Normalize only data values and construct SQL exclusively from fixed clauses.
+  Preserve deterministic subject/predicate/Belief ordering and a bound `LIMIT`.
+- **Edge cases and future work:** Historical requests without
+  `recorded_as_of` fail immediately; complete historical requests return
+  `HistoricalReadModelUnavailable` because the current generic history schema
+  lacks indexed subject/predicate/world-time fields. Complete M6-001 and M2-004
+  before replacing that error, then add the database adapter, real fixture/
+  `EXPLAIN` evidence, conflict/Claim retrieval, immutable snapshots, and later
+  structured/text/blackboard compilation. Broad hardening stays deferred.

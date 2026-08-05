@@ -6,6 +6,7 @@ members = [
   "crates/engram-core",
   "crates/engram-decision",
   "crates/engram-ledger",
+  "crates/engram-query",
   "crates/engram-state",
   "crates/engram-telemetry",
   "crates/engram-version",

@@ -550,6 +550,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "engram-query"
+version = "0.1.0-dev.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "uuid",
+]
+
+[[package]]
 name = "engram-state"
 version = "0.1.0-dev.0"
 dependencies = [
