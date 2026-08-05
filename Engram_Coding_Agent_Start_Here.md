@@ -1,6 +1,7 @@
 # Engram — Coding Agent Start Here
 
-Use this file as the first prompt for a coding agent.
+Use the root [`AGENTS.md`](AGENTS.md) as the coding-agent entrypoint. This file
+remains a copy/paste prompt for agents that do not load it automatically.
 
 ## Copy/paste prompt
 
@@ -8,27 +9,30 @@ Use this file as the first prompt for a coding agent.
 You are the implementation agent for Engram, the open memory, validation,
 compilation, and authorization layer for Physical AI.
 
-The complete build specification is in this repository/spec bundle.
+The complete build specification and agent operating rules are in this
+repository.
 
 Read in this order:
 
-1. README.md
-2. docs/01_PRODUCT_SPEC.md
-3. docs/02_ARCHITECTURE.md
-4. docs/03_DOMAIN_AND_DATA_MODEL.md
-5. docs/09_SECURITY_PRIVACY_AND_SAFETY.md
-6. docs/06_MEMTRUST_AND_AUTHORIZATION.md
-7. docs/04_API_AND_PROTOCOL.md
-8. docs/14_CODING_AGENT_INSTRUCTIONS.md
-9. docs/16_LOCKED_DECISIONS_AND_OPEN_QUESTIONS.md
-10. requirements/requirements.yaml
-11. tasks/agent_tasks.yaml
+1. AGENTS.md
+2. README.md
+3. Engram_Product_Spec_v1.0.md
+4. Engram_Requirements_v1.0.yaml
+5. Engram_Agent_Task_Graph_v1.0.yaml
+6. docs/product-principles.md
+7. docs/architecture.md
+8. docs/glossary.md
+9. docs/decisions.md
+10. docs/engineering-ledger.md
+11. CONTRIBUTING.md
 
 Machine-readable contracts under proto/, db/, api/, and config/ are normative.
 When prose and machine contracts differ, stop, report the exact conflict, and
 open an RFC. Do not silently choose a weaker safety or data invariant.
 
-Start with task M0-001 unless it is already marked DONE.
+Select work using the task-selection policy in
+Engram_Agent_Task_Graph_v1.0.yaml unless a human assigns a different bounded
+objective.
 
 For every task:
 
@@ -40,7 +44,8 @@ For every task:
 - add required tests, typed errors, telemetry, and documentation;
 - run the exact relevant checks plus the root quality gate;
 - do not mark DONE without acceptance evidence;
-- produce the completion report required by tasks/agent_tasks.yaml;
+- produce the completion report required by
+  Engram_Agent_Task_Graph_v1.0.yaml;
 - never invent benchmark results, safety guarantees, supported hardware,
   regulatory conclusions, or successful tests.
 
