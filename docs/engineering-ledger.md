@@ -2053,3 +2053,69 @@ corresponding entry.
   with a longer secret regex or infer network isolation from bridge names.
   Rollback reopens reviewed privacy and cleanup-proof gaps; it changes no remote
   state, production data, durable telemetry, credential, or deployment.
+
+## 2026-08-05 — M0 hosted closeout portability checkpoint
+
+- **Completion state and hosted receipt:** M0-009, M0-011, and M0-012 remain
+  `TODO`; the task graph is unchanged. Draft PR 18 first ran at exact head
+  `f0a44727dbe9e6490e87323613c1977af81f6d42`: 15 of 19 checks passed. The four
+  failures reduced to two causes and two dependent fan-in failures. Native
+  Linux database run `30982093231`, job `92228516538`, could not traverse a
+  root-owned mode-0700 temporary fixture directory; locked-toolchain run
+  `30982093103`, job `92228516194`, repeated that database test. Security run
+  `30982093205`, container job `92228516425`, rejected a valid Trivy 0.70 image
+  report whose uncompressed Docker archive omitted a compressed layer digest;
+  fan-in job `92228853078` consequently failed. All other hosted language,
+  schema, Compose, dependency, secret/license, and quality gates passed.
+- **Database portability repair:** Commits `979a680` and `bbfbf1c` arm cleanup
+  before fixture setup, give only the ephemeral root traversal permission
+  (`0711`), retain ordinary nested-directory/file read permissions, and prove
+  through a plain `docker exec` that the image's default non-root `postgres`
+  identity can read the exact mounted migration. Do not replace this with
+  `--user root`, a globally readable/listable fixture root, or an image `USER`
+  change: those would hide the production identity boundary. The full local
+  migration suite, including failed-migration atomicity, passes; early setup or
+  permission failure leaves no fixture residue.
+- **Decision D-0060 — bind portable image identity without inventing a
+  compressed-layer requirement:** Treat Trivy `Layers[*].Digest` as optional
+  because it is absent for valid uncompressed Docker archives, but require a
+  present value to be a canonical lowercase SHA-256 digest. Independently bind
+  the daemon image ID and the exact ordered RootFS diff-ID sequence across the
+  minimized inspect receipt, every Trivy report, and Trivy image config. Bind
+  the CycloneDX receipt to the same complete diff-ID inventory in canonical
+  sorted property order; do not mistake that property ordering for filesystem
+  layer ordering. Missing, malformed, reordered, dropped, forged, or divergent
+  identity evidence fails closed.
+- **Immutable scan-target decision and external-image edge case:** Commits
+  `678c994` and `381ec48` make repository builds emit an `--iidfile`, validate
+  and inspect only that immutable ID, and make an external exact
+  `tag@sha256:digest` pull prove that exact value appears in `RepoDigests`.
+  Runtime proof and all four Trivy reads use only the captured image ID. One
+  minimized inspect receipt carries ID, tags, digests, and RootFS; the final
+  verifier reuses the same canonical inspect validation and requires exact
+  cross-report tags/digests/reference equality. This closes mutable-tag TOCTOU,
+  final-verifier bypass, missing-receipt, and mismatched external-digest cases.
+- **Independent local evidence:** Review found no blocker in the two security
+  repairs. Nineteen hostile security tests, full CI self-tests, docs, Bash,
+  ShellCheck, workflow contracts, the ten-image/fifteen-service inventory, and
+  diff hygiene pass. Real Trivy 0.70 scans by immutable ID passed the current
+  verifier for a repository database image (123 inventory findings, zero
+  actionable findings, zero secrets, 247 SBOM components) and exact external
+  NATS (zero, zero, zero, 31). This is local review evidence, not a replacement
+  for the next exact-head native-Linux hosted wave.
+- **Integration cadence decision:** Keep signed, task-local commits and focused
+  local proof while independent features proceed in isolated worktrees. Run
+  the expensive hosted GitHub integration matrix at milestone seams or when a
+  GitHub-specific contract is the product boundary, not after every feature.
+  Batch these repairs, this ledger receipt, and exact-head validation into one
+  amended PR 18 push; inspect only the resulting wave rather than repeatedly
+  rerunning unchanged jobs.
+- **Open human choice, future guidance, and rollback:** M0-011 still requires an
+  explicit choice among a named, expiring localhost-only MinIO risk acceptance,
+  an RFC-backed maintained S3 replacement, or repository-owned patched images.
+  Never silently suppress or accept the actionable findings. A new hosted wave
+  may correctly advance past these portability defects and stop at that policy
+  decision. Reverting the four repair commits reopens native-Linux fixture and
+  image-receipt portability defects; it does not remove images, volumes,
+  credentials, remote data, deployments, or user data. No Sites, deployment,
+  production mutation, external data mutation, or release occurred here.
