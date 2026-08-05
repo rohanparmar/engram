@@ -51,6 +51,7 @@ nav:
   - Security:
       - Threat model and supply chain: security/threat-model.md
   - Protocol:
+      - Proposed event envelope: protocol/events.md
       - Draft golden event: protocol/golden-event.md
   - Decisions:
       - Decision process: decisions.md
@@ -60,6 +61,7 @@ nav:
       - RFCs:
           - RFC process: rfcs/README.md
           - RFC template: rfcs/0000-template.md
+          - Draft EventEnvelope admission: rfcs/0000-event-envelope-admission.md
   - Generated reference:
       - Overview: reference/index.md
       - Protocol contracts: reference/protocol.md

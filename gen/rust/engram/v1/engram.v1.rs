@@ -59,6 +59,8 @@ pub struct Region2D {
 /// Region3D identifies an axis-aligned metric volume in a coordinate frame.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Region3D {
+    /// Required, non-empty, and free of surrounding whitespace under the proposed
+    /// EventEnvelope schema-validation profile.
     #[prost(string, tag="1")]
     pub coordinate_frame: ::prost::alloc::string::String,
     #[prost(double, tag="2")]
@@ -203,6 +205,9 @@ pub struct EvidenceReference {
     pub region_2d: ::core::option::Option<Region2D>,
     #[prost(message, optional, tag="7")]
     pub region_3d: ::core::option::Option<Region3D>,
+    /// Optional and free of surrounding whitespace. When region_3d is present and
+    /// both fields name a frame, this value must exactly equal
+    /// region_3d.coordinate_frame under the proposed EventEnvelope profile.
     #[prost(string, tag="8")]
     pub coordinate_frame: ::prost::alloc::string::String,
     #[prost(string, tag="9")]
@@ -1557,9 +1562,15 @@ pub struct EvidenceObject {
     #[prost(message, optional, tag="14")]
     pub metadata: ::core::option::Option<::prost_types::Struct>,
 }
-/// EventEnvelope is immutable after acceptance by the Hub.
+/// EventEnvelope is immutable after acceptance by the Hub. Its decompressed
+/// serialized form is at most 1,048,576 octets, inclusive. Fields 1 through 17
+/// and 20 through 21 form the immutable content projection; content_hash and
+/// signature are excluded to avoid self-reference. Canonical byte encoding and
+/// integrity suites are profile-defined.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct EventEnvelope {
+    /// Public durable identifiers are raw 16-byte RFC 9562 UUIDv7 values. Human
+    /// prefixes such as "evt_" are presentation-only and never appear here.
     #[prost(bytes="vec", tag="1")]
     pub event_id: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes="vec", tag="2")]
@@ -1568,36 +1579,59 @@ pub struct EventEnvelope {
     pub site_id: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes="vec", tag="4")]
     pub source_actor_id: ::prost::alloc::vec::Vec<u8>,
+    /// robot_id, robot_boot_id, and source_sequence are all absent for non-robot
+    /// sources or all present for robot sources. Present IDs are raw UUIDv7 values.
     #[prost(bytes="vec", tag="5")]
     pub robot_id: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes="vec", tag="6")]
     pub robot_boot_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(uint64, tag="7")]
-    pub source_sequence: u64,
+    /// Monotonic within a robot boot/session. Presence is coupled to the robot
+    /// tuple; zero is a valid first value. Hub admission enforces monotonicity and
+    /// idempotency rather than message shape.
+    #[prost(uint64, optional, tag="7")]
+    pub source_sequence: ::core::option::Option<u64>,
+    /// The producer supplies observed_at. The component that first durably records
+    /// the event supplies recorded_at exactly once; later Hub receipt metadata must
+    /// not overwrite it. Both retain nanosecond precision on the wire.
     #[prost(message, optional, tag="8")]
     pub observed_at: ::core::option::Option<::prost_types::Timestamp>,
     #[prost(message, optional, tag="9")]
     pub recorded_at: ::core::option::Option<::prost_types::Timestamp>,
     #[prost(uint32, tag="10")]
     pub clock_uncertainty_ms: u32,
+    /// HLC node_id is a non-empty opaque node identifier, not a UUID requirement.
     #[prost(message, optional, tag="11")]
     pub hlc: ::core::option::Option<HybridLogicalClock>,
     #[prost(string, tag="12")]
     pub event_type: ::prost::alloc::string::String,
+    /// payload is accepted only when its exact
+    /// (event_type, type_url, schema_version) triple is registered and its bytes
+    /// pass that registration's bounded validator. Unknown schemas may be retained
+    /// in a quarantine path but are never accepted as a valid EventEnvelope.
     #[prost(string, tag="13")]
     pub schema_version: ::prost::alloc::string::String,
     #[prost(message, optional, tag="14")]
     pub payload: ::core::option::Option<::prost_types::Any>,
+    /// At most 256 UUIDv7 values in strict lexicographic order without duplicates.
+    /// Repeated field order is content-significant and therefore cannot be
+    /// normalized after integrity metadata is computed.
     #[prost(bytes="vec", repeated, tag="15")]
     pub causal_parent_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    /// At most 256 references. Across their metadata fields, at most 4,096 map or
+    /// list nodes and 32 recursive Struct/ListValue containers are admitted.
     #[prost(message, repeated, tag="16")]
     pub evidence_refs: ::prost::alloc::vec::Vec<EvidenceReference>,
+    /// trace_id is a non-zero 16-byte distributed trace identifier, not a UUID.
     #[prost(bytes="vec", tag="17")]
     pub trace_id: ::prost::alloc::vec::Vec<u8>,
+    /// Empty before hashing, otherwise exactly 32 bytes. M1-002 defines the suite.
     #[prost(bytes="vec", tag="18")]
     pub content_hash: ::prost::alloc::vec::Vec<u8>,
+    /// Optional or required according to the source/profile trust policy. A
+    /// present signature requires a present 32-byte content_hash.
     #[prost(message, optional, tag="19")]
     pub signature: ::core::option::Option<Signature>,
+    /// UNSPECIFIED and unknown numeric classifications are invalid at admission.
     #[prost(enumeration="PrivacyClass", tag="20")]
     pub privacy_class: i32,
     #[prost(enumeration="RetentionClass", tag="21")]
@@ -1623,6 +1657,12 @@ pub struct SchemaRegistryEntry {
     pub projection_handler: ::prost::alloc::string::String,
     #[prost(bytes="vec", tag="9")]
     pub descriptor_hash: ::prost::alloc::vec::Vec<u8>,
+    /// Exact semantic event type authorized to carry this payload schema. This is
+    /// part of the registry key; it is never inferred from type_url. The exact
+    /// (event_type, type_url, schema_version) triple must be unique: multiple
+    /// matching registrations fail closed before payload validation.
+    #[prost(string, tag="10")]
+    pub event_type: ::prost::alloc::string::String,
 }
 // Bootstrap draft reconstructed from the prose specification; not released v1.
 

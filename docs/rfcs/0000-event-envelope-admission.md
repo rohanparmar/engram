@@ -3,7 +3,7 @@
 - **Status:** Draft
 - **Authors:** Rohan Parmar (proposal owner)
 - **Created:** 2026-08-05
-- **Discussion:** Pending pull request; no discussion URL exists yet
+- **Discussion:** [rohanparmar/engram#7](https://github.com/rohanparmar/engram/pull/7)
 - **Supersedes:** None
 - **Superseded by:** None
 
@@ -16,6 +16,8 @@ This RFC proposes production admission semantics for the current unreleased
   checked before Protobuf decode;
 - raw RFC 9562 UUIDv7 for public durable object identifiers, while keeping trace
   and HLC node identifiers in distinct domains;
+- explicit `source_sequence` presence, coupled to the robot ID/boot tuple while
+  retaining zero as a valid first sequence;
 - producer, first-durable-recorder, and later Hub receipt-time ownership;
 - exact `(event_type, type_url, schema_version)` payload registration with a
   unique match, bounded payload validator, redacted diagnostics, and a separate
@@ -66,12 +68,16 @@ made public semantic choices while filling the gaps:
 4. it made event type part of an explicit three-part registry binding and
    required the registration to validate payload bytes;
 5. it narrowed unknown-schema behavior at canonical acceptance;
-6. it generalized the golden profile's content field membership; and
+6. it generalized the golden profile's content field membership;
 7. it assigned first-durable-recorder ownership to `recorded_at`;
 8. it made duplicate exact registry entries a fail-closed configuration error
-   and redacted schema-key strings from default error formatting; and
+   and redacted schema-key strings from every default debug/error surface;
 9. it made an outer evidence coordinate frame agree with a nested 3D frame when
-   both are present.
+   both are present;
+10. it coupled explicit `source_sequence` presence to the robot identity tuple;
+    and
+11. it defined surrounding whitespace as a fixed ASCII set rather than a
+    runtime-dependent Unicode trim operation.
 
 Those choices affect producers, relays, validators, ledgers, hashes, replay,
 and compatibility. Under `GOVERNANCE.md`, `CONTRIBUTING.md`, and
@@ -97,7 +103,9 @@ machine and prose sources:
   schema may authorize multiple semantic event types;
 - whether duplicate exact registry keys are invalid configuration and which
   evidence coordinate-frame field is authoritative when both are present;
-- how proto3 scalar absence for `source_sequence` differs from valid zero;
+- whether robot sequence presence is coupled to the robot identity tuple, and
+  whether generated APIs should expose explicit presence;
+- the portable definition of surrounding whitespace for protocol strings;
 - production signature-profile requirements and key lifecycle; and
 - a released EMP version-negotiation boundary.
 
@@ -159,8 +167,9 @@ ULIDs, text UUIDs, presentation prefixes such as `evt_`, arbitrary UUID
 versions, and personal-name-derived identifiers are invalid in those fields.
 Presentation prefixes remain a UI/log concern.
 
-`robot_id` and `robot_boot_id` are both empty for a non-robot source or both
-valid UUIDv7 values. Partial presence is invalid.
+`robot_id`, `robot_boot_id`, and `source_sequence` are all absent for a non-robot
+source. For a robot source, both IDs are valid UUIDv7 values and
+`source_sequence` is present. Any partial tuple is invalid.
 
 `trace_id` is a required non-zero 16-byte distributed-trace identifier and is
 not interpreted as a UUID. HLC `node_id` is required non-empty opaque bytes and
@@ -169,10 +178,10 @@ signature key IDs, and signature bytes remain in their own byte domains.
 
 ### 3. Source sequence and stateful idempotency
 
-`source_sequence` is an unsigned 64-bit value monotonic within a robot
-boot/session. Zero is a valid first value. The current proto3 scalar surface
-cannot distinguish omission from explicit zero without a generated-API change;
-M1-001 therefore performs no presence test.
+`source_sequence` is a proto3 `optional uint64` monotonic within a robot
+boot/session. Explicit zero is a valid first value and is distinct from absence.
+Stateless validation couples presence to `robot_id` and `robot_boot_id` as
+described above.
 
 Stateless envelope validation checks the robot tuple shape but cannot prove
 monotonicity. M1-003 and M1-004 must transactionally enforce unique `event_id`
@@ -209,7 +218,12 @@ equal.
 ### 5. Event type, schema version, and payload registry
 
 `event_type` and `schema_version` are required exact non-empty strings without
-surrounding whitespace. `payload` and its `Any.type_url` are required.
+surrounding ASCII whitespace. `payload` and its `Any.type_url` are required.
+For this Draft, surrounding whitespace is exactly ASCII HT (`U+0009`), LF
+(`U+000A`), VT (`U+000B`), FF (`U+000C`), CR (`U+000D`), or space (`U+0020`) at
+either edge. Non-ASCII code points, including NBSP and EM SPACE, are ordinary
+content and are never trimmed or normalized. Signature algorithm and coordinate
+frame strings use the same fixed boundary rule.
 
 Canonical ledger acceptance requires an exact registry match on:
 
@@ -274,13 +288,14 @@ selectors:
 - 2D and 3D regions are mutually exclusive;
 - all region coordinates are finite;
 - extents are non-negative/ordered; and
-- a 3D region names a non-empty coordinate frame without surrounding
+- a 3D region names a non-empty coordinate frame without surrounding ASCII
   whitespace.
 
 The outer `EvidenceReference.coordinate_frame` is optional and, when present,
-has no surrounding whitespace. A nested `Region3D.coordinate_frame` remains
-required. If both fields are non-empty, they must be byte-for-byte equal;
-admission rejects conflicting frame claims rather than choosing one silently.
+has no surrounding ASCII whitespace. A nested `Region3D.coordinate_frame`
+remains required. If both fields are non-empty, they must be byte-for-byte
+equal; admission rejects conflicting frame claims rather than choosing one
+silently.
 
 Across `evidence_refs[].metadata`, at most 4,096 map-entry/list-value nodes and
 32 recursively nested `Struct`/`ListValue` containers are admitted. The counts
@@ -343,20 +358,33 @@ integrity metadata cannot be reused.
 
 ### Wire and generated clients
 
-The proposal appends `SchemaRegistryEntry.event_type = 10` and changes no
-existing allocation. The candidate sequence-2 descriptor SHA-256 is:
+The proposal appends `SchemaRegistryEntry.event_type = 10` and changes
+`EventEnvelope.source_sequence = 7` from implicit proto3 scalar presence to
+explicit `optional` presence without changing its field number or wire type.
+The candidate sequence-2 descriptor SHA-256 is:
 
 ```text
-24d2e6ed294c7e612489a96ff03b72c6bc17bb16a4df69c4f59e205a8b415d5f
+03f834fee3f4a173207d4691211703efe8f15bffc46ff4aa9096ab9b465aa416
 ```
 
 The exact 11-file source-tree receipt is
-`3f445895968859362a0c4fcdd0056a496813cf4cdba95eefcc871fb0db010873`.
-All pinned language bindings regenerate for the additive registry field or
-comments. Older readers ignore field 10 and existing registry messages remain
-decodable, but an empty event-type binding is invalid under this proposal and
-requires migration before acceptance. The frozen 901-byte event and 757-byte
-content fixture contain no registry entry and remain byte-compatible.
+`13442e11f27e0f8a53f17c2f7b69826e586adfd0b44bcdebaa2ace3e668bc5aa`.
+All pinned language bindings regenerate for the additive registry field,
+explicit scalar presence, or comments. The source-sequence generated API changes
+to a presence-aware surface, but its varint wire encoding is unchanged. Older
+readers ignore field 10 and existing registry messages remain decodable, but an
+empty event-type binding is invalid under this proposal and requires migration
+before acceptance. The frozen 901-byte event and 757-byte content fixture
+already encode nonzero source sequence and remain byte-compatible.
+
+The repository's immutable-base Buf FILE policy classifies implicit-to-explicit
+scalar presence as a cardinality break even though the wire type is unchanged.
+The full `proto-check` therefore stops at that comparison against
+`678c99495c47923d3388eebcf3b800cba4485043`. Source/generator policy, descriptor
+build and binding, manifest history, syntax, byte-idempotence, reservation
+checks, and negative controls pass separately. Accepting the generated-API break
+or revising this proposal is an explicit RFC compatibility decision, not a gate
+to bypass.
 
 ### Behavioral compatibility
 
@@ -463,31 +491,35 @@ acceptance remains separate and requires:
 - exact event-type/payload-type/schema-version mismatch rejection and decoded
   payload schema failure;
 - required-ID and UUIDv7 negative tests;
-- robot tuple, timestamp, HLC, trace, classification, signature-shape, causal
-  ordering, evidence interval, geometry, and non-finite-value negatives;
+- robot/sequence presence tuple, timestamp, HLC, trace, classification,
+  signature-shape, causal ordering, evidence interval, geometry, and
+  non-finite-value negatives;
 - exactly-at-limit acceptance and over-limit rejection on raw wire before
   decode and on newly constructed typed events;
 - causal/evidence count plus aggregate metadata node/depth limit tests at and
   over the boundary, including registered payload-resource rejection;
 - direct unknown-group depth 32/33 coverage, a constrained-stack constructed
-  metadata regression, duplicate-registry rejection, redacted schema-key error
-  formatting, and coordinate-frame conflict rejection;
+  metadata regression, duplicate-registry rejection, borrowed-key and
+  registration debug redaction, fixed ASCII-boundary behavior, redacted
+  schema-key error formatting, and coordinate-frame conflict rejection;
 - unknown-field size accounting and lossless-forwarding tests;
 - generated-source idempotence and immutable descriptor-history checks;
 - cross-language M0-005 conformance; and
 - later M1-003/M1-004 transaction tests proving invalid/quarantined events do
   not advance durable source acknowledgement.
 
-The current M1-001 candidate contains 23 focused Rust tests covering the named
-error families, payload decoding, redacted diagnostics, raw-wire retention,
-immutable projection, registry ambiguity, coordinate frames, and resource
-boundaries. Focused Rust, strict Clippy, locked workspace, complete Protobuf,
-docs, root static/test, and Python/Rust/TypeScript/C++ conformance gates pass on
-the candidate synchronized to current `origin/main`. The uncommitted root test
-used the intended Cargo.lock in the index solely as its reproducibility baseline
-and verified unchanged pre/post bytes. These implementation results must be
-repeated on any later review head. Even complete implementation evidence cannot
-substitute for RFC acceptance.
+The current M1-001 port contains 26 focused Rust tests covering the named error
+families, payload decoding, redacted diagnostics, raw-wire retention, immutable
+projection, registry ambiguity, coordinate frames, and resource boundaries.
+Focused Rust tests, strict Clippy, locked workspace tests, docs, root lint, and
+four-language conformance pass on provisional closeout base
+`678c99495c47923d3388eebcf3b800cba4485043`. Cargo.lock, generated bindings,
+the generated manifest, and the sequence-2 descriptor reproduce byte-for-byte
+with the pinned tools. Every separable Protobuf stage passes, but the full gate
+correctly rejects the proposed implicit-to-explicit presence API change as
+described above. These results must be repeated after the final PR #18 head is
+integrated and on any later review head. Even complete implementation evidence
+cannot substitute for RFC acceptance.
 
 Operational implementations should emit tenant-safe metrics by stable error
 code for accepted, rejected, quarantined, oversized, malformed,
@@ -500,13 +532,20 @@ raw schema-key strings. M0-009 owns shared telemetry conventions.
 Replay validation must be able to show which admission profile, schema entry,
 integrity profile, and validator versions accepted an event. An unknown schema
 promotion records its original quarantine receipt and exact revalidation
-evidence.
+evidence. The current `SchemaRegistry` callback returns only success/failure and
+`SchemaValidatedEventEnvelope` deliberately carries no registry snapshot,
+descriptor hash, validator version, admission profile, or integrity profile.
+It is therefore a schema-stage value, not a durable admission receipt. The
+bounded receipt schema and identifier formats remain an implementation blocker
+that must be resolved in this RFC or explicitly assigned to an owning task
+before M1-001 can be accepted.
 
 ## Migration
 
 ### Governance and merge order
 
-1. Open this temporary-number RFC as a public pull request.
+1. Continue public review in
+   [pull request #7](https://github.com/rohanparmar/engram/pull/7).
 2. Have a maintainer assign the next permanent EMP-RFC number and required
    reviewers.
 3. Resolve all blocking questions and record an explicit maintainer decision.
@@ -631,11 +670,13 @@ Rejected in the proposal because the golden edge-durable vector already treats
 it as content and replay needs the first durable record time. A later Hub receipt
 is useful operational data but belongs outside immutable content.
 
-### Change `source_sequence` to proto3 `optional`
+### Keep implicit proto3 scalar presence for `source_sequence`
 
-Deferred because it changes generated APIs across all languages and requires a
-separate compatibility decision and fixture update plan. The proposal treats
-zero as valid and delegates stateful monotonicity to the ledgers.
+Rejected in the proposal because it collapses absent with explicit zero and
+permits a non-robot event to carry an indistinguishable sequence value. The
+unreleased Draft instead uses proto3 `optional`, couples presence to the robot
+tuple, and retains zero as a valid first sequence. The frozen fixture already
+encodes a nonzero sequence, so its bytes do not change.
 
 ## Unresolved questions
 
@@ -655,8 +696,8 @@ zero as valid and delegates stateful monotonicity to the ledgers.
    event-type/schema binding?
 6. Is first-durable-recorder ownership of `recorded_at` correct for every direct
    Hub, offline edge, relay, and imported-history path?
-7. Should the source-sequence field gain explicit presence in a future package,
-   or is zero-as-valid sufficient for the unreleased draft?
+7. Does the maintainer accept explicit source-sequence presence coupled to the
+   robot ID/boot tuple, with explicit zero remaining valid?
 8. Which signature fields are structurally required before M1-002 profile
    enforcement, and may an unsigned profile reach the canonical ledger?
 9. Which unknown/duplicate/map/`Struct`/floating-point behaviors will M1-002
@@ -667,15 +708,21 @@ zero as valid and delegates stateful monotonicity to the ledgers.
 11. Which protocol, compatibility, security, privacy, and ledger reviewers does
    the maintainer require, and is any explicit locked-decision human approval
    necessary beyond normal RFC acceptance?
-12. What permanent EMP-RFC number and public discussion URL should replace this
-    temporary proposal metadata?
+12. What permanent EMP-RFC number should replace the temporary number, and
+    should pull request #7 remain the canonical discussion URL?
+13. What bounded immutable receipt must identify the registry snapshot, exact
+    schema/descriptor, validator versions, admission profile, and integrity
+    profile for replay, and which task owns its persistence?
+14. Does the maintainer accept the fixed six-code-point ASCII boundary rule and
+    opaque non-ASCII content, or require a stricter ASCII grammar?
 
 ## Decision
 
-**Pending.** No maintainer decision, permanent RFC number, discussion pull
-request, required-reviewer set, review approval, or locked-decision human
-approval has been recorded. This Draft must not be described as accepted,
-implemented policy, task acceptance, or release authority.
+**Pending.** Public discussion exists in pull request #7, but no maintainer
+decision, permanent RFC number, required-reviewer set, review approval, or
+locked-decision human approval has been recorded. This Draft must not be
+described as accepted, implemented policy, task acceptance, or release
+authority.
 
 A non-conflicted maintainer must complete this section with status, date,
 reviewers, required human approval, rationale, resolved/deferred questions, and

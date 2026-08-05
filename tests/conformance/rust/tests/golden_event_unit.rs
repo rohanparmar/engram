@@ -15,7 +15,7 @@ const GOLDEN_WIRE: &[u8] = include_bytes!("../../../fixtures/golden_event.pb");
 #[test]
 fn generated_binding_decodes_frozen_event_without_scalar_presence_loss() {
     let event = EventEnvelope::decode(GOLDEN_WIRE).expect("frozen event must decode");
-    assert_eq!(event.source_sequence, 9_007_199_254_740_993);
+    assert_eq!(event.source_sequence, Some(9_007_199_254_740_993));
     assert_eq!(event.evidence_refs.len(), 2);
     assert_eq!(event.evidence_refs[0].frame_start, Some(0));
     assert_eq!(event.evidence_refs[0].frame_end, Some(42));
