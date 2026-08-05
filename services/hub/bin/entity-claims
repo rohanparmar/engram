@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat >&2 <<'USAGE'
+Usage:
+  entity-claims DATABASE_URL TENANT_ID SITE_ID ACTOR_ID PURPOSE entity-create ENTITY_ID ENTITY_TYPE STATUS DISPLAY_NAME PRIVACY_SCOPE
+  entity-claims DATABASE_URL TENANT_ID SITE_ID ACTOR_ID PURPOSE entity-list
+  entity-claims DATABASE_URL TENANT_ID SITE_ID ACTOR_ID PURPOSE entity-get ENTITY_ID
+  entity-claims DATABASE_URL TENANT_ID SITE_ID ACTOR_ID PURPOSE ownership-append CLAIM_ID SUBJECT_ID OWNER_ID VALID_FROM VALID_TO SOURCE_EVENT_ID PROPOSER_TYPE PROPOSER_VERSION CONFIDENCE PRIVACY_CLASS
+  entity-claims DATABASE_URL TENANT_ID SITE_ID ACTOR_ID PURPOSE ownership-list
+
+VALID_TO may be '-' for an open world-valid interval.
+USAGE
+  exit 64
+}
+
+[[ $# -ge 6 ]] || usage
+
+database_url="$1"
+tenant_id="$2"
+site_id="$3"
+actor_id="$4"
+purpose="$5"
+command="$6"
+shift 6
+
+[[ -n "$tenant_id" && -n "$site_id" && -n "$actor_id" && -n "$purpose" ]] \
+  || usage
+
+entity_create=0
+entity_list=0
+entity_get=0
+ownership_append=0
+ownership_list=0
+entity_id=
+entity_type=
+entity_status=
+display_name=
+privacy_scope=
+claim_id=
+subject_id=
+owner_id=
+valid_from=
+valid_to=
+source_event_id=
+proposer_type=
+proposer_version=
+confidence=
+privacy_class=
+
+case "$command" in
+  entity-create)
+    [[ $# -eq 5 ]] || usage
+    entity_create=1
+    entity_id="$1"
+    entity_type="$2"
+    entity_status="$3"
+    display_name="$4"
+    privacy_scope="$5"
+    [[ -n "$entity_type" && -n "$privacy_scope" ]] || usage
+    ;;
+  entity-list)
+    [[ $# -eq 0 ]] || usage
+    entity_list=1
+    ;;
+  entity-get)
+    [[ $# -eq 1 ]] || usage
+    entity_get=1
+    entity_id="$1"
+    ;;
+  ownership-append)
+    [[ $# -eq 10 ]] || usage
+    ownership_append=1
+    claim_id="$1"
+    subject_id="$2"
+    owner_id="$3"
+    valid_from="$4"
+    valid_to="$5"
+    source_event_id="$6"
+    proposer_type="$7"
+    proposer_version="$8"
+    confidence="$9"
+    privacy_class="${10}"
+    [[ -n "$proposer_type" && -n "$proposer_version" ]] || usage
+    ;;
+  ownership-list)
+    [[ $# -eq 0 ]] || usage
+    ownership_list=1
+    ;;
+  *)
+    usage
+    ;;
+esac
+
+psql_bin="${ENGRAM_PSQL_BIN:-psql}"
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+
+command -v "$psql_bin" >/dev/null 2>&1 || {
+  printf 'entity-claims requires psql (override with ENGRAM_PSQL_BIN).\n' >&2
+  exit 69
+}
+
+exec "$psql_bin" \
+  --no-psqlrc \
+  --quiet \
+  --tuples-only \
+  --no-align \
+  --field-separator '|' \
+  --set ON_ERROR_STOP=1 \
+  --set "tenant_id=$tenant_id" \
+  --set "site_id=$site_id" \
+  --set "actor_id=$actor_id" \
+  --set "purpose=$purpose" \
+  --set "entity_create=$entity_create" \
+  --set "entity_list=$entity_list" \
+  --set "entity_get=$entity_get" \
+  --set "ownership_append=$ownership_append" \
+  --set "ownership_list=$ownership_list" \
+  --set "entity_id=$entity_id" \
+  --set "entity_type=$entity_type" \
+  --set "entity_status=$entity_status" \
+  --set "display_name=$display_name" \
+  --set "privacy_scope=$privacy_scope" \
+  --set "claim_id=$claim_id" \
+  --set "subject_id=$subject_id" \
+  --set "owner_id=$owner_id" \
+  --set "valid_from=$valid_from" \
+  --set "valid_to=$valid_to" \
+  --set "source_event_id=$source_event_id" \
+  --set "proposer_type=$proposer_type" \
+  --set "proposer_version=$proposer_version" \
+  --set "confidence=$confidence" \
+  --set "privacy_class=$privacy_class" \
+  --dbname "$database_url" \
+  --file "$repo_root/services/hub/src/entities_claims.sql"

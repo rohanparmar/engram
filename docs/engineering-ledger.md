@@ -2387,3 +2387,32 @@ corresponding entry.
   and separate review agents remain open. Run those after the end-to-end
   product spine works; do not reinterpret this receipt as release, scale,
   security, or formal acceptance evidence.
+
+## 2026-08-05 — Functionality-first entity and ownership-claim prototype
+
+- **Completion and observed proof:** M2-001 and M2-002 remain `TODO`, but the
+  product spine now has one psql-backed command for scoped entity create/list/get
+  and immutable ownership-claim append/list. A fresh PostgreSQL 18 tracer
+  created an unresolved mug plus separate Alice and Bob entities, hid them
+  under a wrong purpose, appended `mug owned_by Alice`, and returned the source
+  Event, proposing Actor, proposer version, world-valid interval, database
+  record time, confidence, purpose, privacy, and status. PostgreSQL rejected
+  both Claim `UPDATE` and `DELETE`, and the row remained unchanged.
+- **Decision — reuse the accepted deep database module:** Existing UUIDv7,
+  same-site foreign keys, typed-value exactly-one check, bitemporal range,
+  forced RLS, grants, and append-only trigger already cover the working slice.
+  No migration, service framework, crate, second adapter, projector, or belief
+  table was added. The CLI fixes ownership to `owned_by` plus an Entity value,
+  so callers cannot accidentally encode ownership as an untyped scalar.
+- **Domain boundary:** Entity remains a durable identity hypothesis and may stay
+  `UNRESOLVED`; this prototype never guesses, merges, or selects a candidate.
+  Claim remains a defeasible assertion, not current truth. Listing immutable
+  Claims does not create a Belief or authorize an action. No glossary, ADR, RFC,
+  locked decision, or formal task status changed.
+- **Edge cases and guidance:** The DB time fields are microsecond relational
+  projections, not lossless EMP nanoseconds. Pipe output does not escape
+  arbitrary delimiters/newlines. Identity hypotheses, aliases, merge/split
+  compensation, embodiment/visibility/authority fields, all Claim value arms,
+  correction edges, normalized errors, authenticated role provisioning, and
+  scale/fault/security suites remain open. Add them before formal M2 completion
+  or any production/multi-tenant claim; do not route around Claim immutability.
