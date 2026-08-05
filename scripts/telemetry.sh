@@ -9,7 +9,7 @@ export PYTHONPATH="$repo_root/python${PYTHONPATH:+:$PYTHONPATH}"
 lint() {
   cargo fmt --all --check
   cargo clippy --locked -p engram-telemetry --all-targets --all-features -- -D warnings
-  uv run --frozen ruff check \
+  uv run --frozen --group ci ruff check \
     python/engram/telemetry \
     services/hello-telemetry/main.py \
     tests/telemetry_contracts.py

@@ -15,7 +15,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 
-from engram.telemetry.conventions import (
+from engram.telemetry.conventions import (  # noqa: E402 - bootstrap repository package path
     ALLOWED_ATTRIBUTE_KEYS,
     FORBIDDEN_KEY_FRAGMENTS,
     HELLO_DURATION,

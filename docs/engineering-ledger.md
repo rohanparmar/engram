@@ -1401,3 +1401,129 @@ corresponding entry.
 - **Rollback:** Revert only the M0-012 candidate and remove ignored local
   build/cache output if needed. No database, Compose volume, deployment, GitHub
   setting, credential, user data, released artifact, or physical state changed.
+
+## 2026-08-05 — M0 closeout integration and supply-chain baseline
+
+- **Status and source boundary:** Accepted M0-006 main is
+  `b0e1045c107eb739b4c23085e1af199e6b462232`. The isolated
+  `integration/m0-closeout-20260805` branch then preserved the independently
+  signed candidates as M0-009 commit
+  `28a29a2f2c354759d363dfc7d3c882ffebda8cde`, M0-012 commit
+  `366bd555bc8a8f34c6f869309de11567e97070d4`, and M0-011 commit
+  `d028bcbcc62d8fcf98bd8ad6fc3947c5cb9fe496`. All three graph tasks remain
+  `TODO`. Candidate-local receipts are not relabeled as combined-head,
+  exact-head hosted, merge, release, deployment, production, credential, or
+  robot evidence.
+- **Decision D-0043 — make authority boundaries explicit before product
+  expansion:** Treat physical observations, robot input, retrieved content,
+  models, plugins, operators, dependencies, build runners, and release channels
+  as separate trust domains. Evidence is data, never instruction or credential;
+  models and plugins may propose but never grant authority, mutate canonical
+  belief or policy, or dispatch physical action. Current deterministic
+  authorization, tenant/site/person/purpose scope, append-only provenance, and
+  certified hardware safety dominate learned confidence and availability.
+  Model weights and plugins remain unsupported until exact source, license,
+  digest, provenance, capabilities, isolation, compatibility, and human
+  approval are recorded.
+- **Decision D-0044 — keep policy, dependency, and container evidence
+  independent:** `security-supply-chain` has three fail-closed lanes. `policy`
+  scans the redacted Git tree/history, resolved SPDX inventory, and Cargo
+  source/license/bans policy. `dependency-vulnerabilities` scans committed
+  Cargo, uv, and pnpm locks and independently proves a real advisory-bearing
+  `urllib3==1.24.1` fixture. `container-security` rebuilds repository images.
+  Each image keeps five distinct outputs: complete high/critical inventory,
+  fix-available high/critical gate, independent all-severity secret gate,
+  exact-Dockerfile misconfiguration result, and CycloneDX SBOM. Scanner,
+  database, parser, invocation, report-shape, or sentinel failure is an error,
+  never an empty success.
+- **Decision D-0045 — bind container claims to an explicit inventory:** The M0
+  policy covers exactly the repository-built database, migration-runner, and
+  local OpenTelemetry collector images. This is not a wildcard claim about
+  future Dockerfiles or every third-party Compose image. Static inventory
+  equality requires every new deployable Dockerfile to add its runtime profile,
+  source build, vulnerability, secret, misconfiguration, immutable report
+  identity, and SBOM proof in the same change. Prefix-only artifact identity
+  and substring-vacuous matching are rejected.
+- **Decision D-0046 — prove current source becomes the non-root image scanned:**
+  Rebuild all three fixed local tags with `docker build --load --pull`; reject
+  prebuilt-image, `TRIVY_*`, Buildx/BuildKit, `DOCKER_BUILDKIT`, non-Unix
+  `DOCKER_HOST`, and remote active-context overrides. The migrator root context
+  starts excluded and re-allows only its Dockerfile and tracked wrapper inputs.
+  Every Trivy invocation ignores ambient cwd configuration. Database and
+  migrator images replace the shadowed base `gosu` binary with the tracked
+  postgres-only `setpriv` wrapper and default to `USER postgres`; the collector
+  defaults to UID/GID `10001`. Runtime proof must bind wrapper bytes, root to
+  UID-999 transition, root-target rejection, migrator entrypoint, and clients
+  before the exact vulnerability-only layer exclusion is used. The secret scan
+  receives no path exclusion.
+- **Decision D-0047 — contain the inherited PostgreSQL volume explicitly:** The
+  client-only migrator inherits parent image `VOLUME /var/lib/postgresql`.
+  Cover that unused path with a 65,536-byte Compose `tmpfs`; otherwise Docker
+  silently creates an anonymous volume outside the exact `database_data`,
+  `nats_data`, and `minio_data` ownership/reset contract. Anonymous
+  migrator-volume residue fails the lifecycle. A future base change must retain
+  this cover or deliberately revise and re-prove the complete volume model.
+- **Decision D-0048 — batch integration without deferring acceptance:** M0-006
+  landed separately because CI was its product boundary. M0-009, M0-011, and
+  M0-012 are integrated locally together so shared workflow, tool-lock,
+  `justfile`, Compose, documentation, and ledger conflicts are resolved once.
+  Run one complete frozen-head Docker/security suite and one exact-head hosted
+  closeout wave. Repeated PR runs for every local evidence edit waste time;
+  postponing all integration until the end of the project hides cross-feature
+  failures for too long. The ongoing cadence is signed task commits, local
+  parallel proof, milestone-seam integration, then one hosted acceptance gate.
+
+### Candidate receipts, edge cases, and rejected choices
+
+- The M0-009 candidate passed ten hostile telemetry mutations, seven Rust and
+  ten Python tests, configuration validation, and a complete 15-service local
+  observability lifecycle. Raw identity, unkeyed hashes, W3C baggage, arbitrary
+  log bodies, external telemetry export, a writable Grafana, a fourth named
+  volume, and weakening the internal service network were rejected.
+- The M0-012 candidate passed ten version contracts and seven Rust unit tests,
+  workspace tests, Clippy, docs, and four-language conformance. Application,
+  EMP, database, model, and policy versions stay independent. A build must have
+  a real exact Git identity or validated source-archive overrides; `UNKNOWN`,
+  malformed SemVer, incompatible majors, and unbounded build inputs fail
+  closed. Empty model and policy inventories remain honest empty lists.
+- The M0-011 candidate passed 15 security hostile tests, 30 workflow mutations,
+  exact current-source three-image rebuild/scan/SBOM proof, and the complete
+  Compose lifecycle. Treating unfixed findings as safe, combining vulnerability
+  and secret scans, active `.trivyignore` debt, floating scanners, installer
+  pipes, remote builders, broad build contexts, cached vulnerability databases,
+  synthetic dependency fixtures, and permissive license as activation authority
+  were rejected.
+- Preserve accepted M0-006 Python standalone release `20260728`, its four
+  checksums, provenance, and the explicit non-Python mise regeneration set.
+  Never resolve all mise tools during this closeout: doing so would silently
+  roll Python artifacts. Regenerate only the aggregate Cargo and uv locks after
+  their final combined manifests are fixed.
+- The root and Protobuf gates may contact the shared Buf registry. A genuine
+  `resource_exhausted` response is an external failure, not permission to weaken
+  generation, accept stale bytes, or tight-loop retries. Retry once after
+  meaningful cooldown or with an explicitly authorized token.
+
+### Completion guidance and future work
+
+- Before any graph transition, regenerate Cargo and uv locks, prove lock byte
+  idempotence, run cheap deterministic format/lint/hostile/version/telemetry
+  gates, then the full root, database, Compose lifecycle, policy, dependency,
+  vulnerable-fixture, three-image security, SBOM, and remote-digest gates on one
+  frozen commit. Record fresh scan IDs, counts, timestamps, database metadata,
+  resource-cleanup receipts, exact hosted run IDs, merge SHA, and post-merge
+  results; do not copy candidate counts forward as current.
+- Keep `local-compose` as a mandatory observed receipt even though the accepted
+  six-context repository required-check manifest does not make it a protected
+  context. Repository branch-protection/ruleset enforcement remains separately
+  authorized operational hardening debt.
+- Signed provenance, reproducible release attestations, registry admission,
+  production key lifecycle, malware analysis, model/package verification,
+  plugin sandboxing, multi-image SBOM publication, TLS/export policy, retention,
+  alerting, HA, backup, and site-specific safety/privacy approval remain later
+  work. Green M0 scans do not collapse those gaps into a security or production
+  claim.
+- Rollback only by reverting the eventual closeout changes and removing ignored
+  local build, scan, and report output when unused. Preserve Git, ledger, task
+  report, advisory, CI, pull-request, and incident history. Reverting a scanner
+  does not remediate an exposed secret or deployed vulnerable artifact; those
+  require containment, rotation, withdrawal, and incident-specific repair.

@@ -6,20 +6,13 @@
     "propagation": "https://www.w3.org/TR/trace-context/"
   },
   "resource": {
-    "required": [
-      "service.name",
-      "service.namespace",
-      "service.version"
-    ],
+    "required": ["service.name", "service.namespace", "service.version"],
     "service_namespace": "engram",
     "automatic_host_identity": false
   },
   "propagation": {
     "format": "w3c-trace-context",
-    "fields": [
-      "traceparent",
-      "tracestate"
-    ],
+    "fields": ["traceparent", "tracestate"],
     "baggage_enabled": false,
     "maximum_fields": 2,
     "maximum_total_bytes": 1024
@@ -107,9 +100,7 @@
       "reason_code",
       "event"
     ],
-    "optional": [
-      "robot_id"
-    ],
+    "optional": ["robot_id"],
     "identity_representation": "pseudonymized",
     "raw_message_field": false
   }

@@ -278,7 +278,11 @@ pedantic = "warn"
 """,
                 encoding="utf-8",
             )
-            run("cargo", "generate-lockfile", "--offline", cwd=root)
+            # A clean checkout must not inherit a warm Cargo cache from a prior
+            # workspace build. Resolve and fetch the exact temporary lock once,
+            # then keep every identity build below offline and locked.
+            run("cargo", "generate-lockfile", cwd=root)
+            run("cargo", "fetch", "--locked", cwd=root)
             run("git", "init", "--quiet", cwd=root)
             run("git", "add", ".", cwd=root)
             commit_environment = {
@@ -330,6 +334,28 @@ pedantic = "warn"
             # .git directory. Validated overrides must keep that build exact
             # instead of silently emitting an unknown identity.
             shutil.rmtree(root / ".git")
+            shutil.rmtree(root / "target")
+            unidentified_environment = dict(build_environment)
+            unidentified_environment.pop("ENGRAM_BUILD_GIT_SHA", None)
+            unidentified_environment.pop("ENGRAM_BUILD_GIT_DIRTY", None)
+            unidentified = run(
+                "cargo",
+                "check",
+                "--quiet",
+                "--offline",
+                "--locked",
+                "-p",
+                "engram-version",
+                cwd=root,
+                environment=unidentified_environment,
+                check=False,
+            )
+            self.assertNotEqual(unidentified.returncode, 0)
+            self.assertIn(
+                "git rev-parse --verify HEAD failed",
+                unidentified.stderr,
+            )
+
             archive_sha = "a" * 40
             archive_environment = {
                 **build_environment,
@@ -387,6 +413,23 @@ pedantic = "warn"
         self.assertEqual(malformed.returncode, 4)
         self.assertIn("ENGRAM_VERSION_METADATA_INVALID", malformed.stderr)
         self.assertNotIn("Traceback", malformed.stderr)
+
+        invalid_dirty_environment = {
+            **os.environ,
+            "ENGRAM_BUILD_GIT_SHA": run("git", "rev-parse", "HEAD").stdout.strip(),
+            "ENGRAM_BUILD_GIT_DIRTY": "false",
+            "SOURCE_DATE_EPOCH": "0",
+        }
+        invalid_dirty = run(
+            str(ROOT / "engram"),
+            "version",
+            "--json",
+            environment=invalid_dirty_environment,
+            check=False,
+        )
+        self.assertEqual(invalid_dirty.returncode, 4)
+        self.assertIn("ENGRAM_BUILD_GIT_DIRTY must be exactly 0 or 1", invalid_dirty.stderr)
+        self.assertNotIn("Traceback", invalid_dirty.stderr)
 
         invalid_timestamp_environment = {
             **os.environ,

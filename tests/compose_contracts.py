@@ -296,9 +296,7 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
     loopback = networks.get("engram-observability-loopback", {})
     if loopback.get("internal"):
         failures.append("observability loopback network must support localhost port publication")
-    if loopback.get("driver_opts") != {
-        "com.docker.network.bridge.host_binding_ipv4": "127.0.0.1"
-    }:
+    if loopback.get("driver_opts") != {"com.docker.network.bridge.host_binding_ipv4": "127.0.0.1"}:
         failures.append("observability publication must default to literal loopback")
 
     locked = versions["containers"]
@@ -376,9 +374,7 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         failures.append("prometheus must drop every Linux capability")
     if "no-new-privileges:true" not in prometheus.get("security_opt", []):
         failures.append("prometheus must prohibit privilege escalation")
-    prometheus_mounts = {
-        mount.get("target"): mount for mount in prometheus.get("volumes", [])
-    }
+    prometheus_mounts = {mount.get("target"): mount for mount in prometheus.get("volumes", [])}
     prometheus_config = prometheus_mounts.get("/etc/prometheus/prometheus.yml", {})
     if prometheus_config.get("type") != "bind" or not prometheus_config.get("read_only"):
         failures.append("prometheus must use the read-only repository scrape config")
@@ -395,8 +391,7 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
     ]:
         failures.append("prometheus must use the bounded local-only runtime flags")
     if any(
-        flag in prometheus_command
-        for flag in ("--web.enable-admin-api", "--web.enable-lifecycle")
+        flag in prometheus_command for flag in ("--web.enable-admin-api", "--web.enable-lifecycle")
     ):
         failures.append("prometheus administrative web mutation APIs must remain disabled")
 
@@ -439,12 +434,11 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         if actual_networks != expected_networks:
             failures.append(f"{service_name} crosses an unreviewed network boundary")
         if service_name in {"grafana", "otel-collector"}:
-            loopback_settings = service.get("networks", {}).get(
-                "engram-observability-loopback", {}
-            )
-            if loopback_settings.get("priority") != 1000 or loopback_settings.get(
-                "gw_priority"
-            ) != 1:
+            loopback_settings = service.get("networks", {}).get("engram-observability-loopback", {})
+            if (
+                loopback_settings.get("priority") != 1000
+                or loopback_settings.get("gw_priority") != 1
+            ):
                 failures.append(
                     f"{service_name} must select the loopback network for published ports"
                 )
@@ -776,9 +770,7 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
         ),
         (
             "prometheus admin API",
-            lambda item: item["services"]["prometheus"]["command"].append(
-                "--web.enable-admin-api"
-            ),
+            lambda item: item["services"]["prometheus"]["command"].append("--web.enable-admin-api"),
             "administrative web mutation APIs",
         ),
         (

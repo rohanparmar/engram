@@ -9,6 +9,7 @@ mkdir -p "$report_dir"
 
 {
   ./scripts/lint.sh
+  ./scripts/telemetry.sh test
   ./scripts/docs.sh check
   ./scripts/proto.sh build
   python3 scripts/check_ci_workflows.py

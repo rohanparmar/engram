@@ -274,12 +274,19 @@ dependencies = [
 
 [[package]]
 name = "engram-telemetry"
-version = "0.0.0"
+version = "0.1.0-dev.0"
 dependencies = [
  "blake3",
  "opentelemetry",
  "opentelemetry_sdk",
  "serde_json",
+]
+
+[[package]]
+name = "engram-version"
+version = "0.1.0-dev.0"
+dependencies = [
+ "semver",
 ]
 
 [[package]]
