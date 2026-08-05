@@ -10,17 +10,19 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
+from engram import collect_build_info
 from engram.telemetry import HelloSignals, SafeIdentity, run_hello_chain
 from engram.telemetry.conventions import HELLO_DURATION, HELLO_REQUESTS
 
 
 class HostileHelloIntegrationTest(unittest.TestCase):
     def setUp(self) -> None:
+        self.release_version = collect_build_info().release_version
         resource = Resource(
             attributes={
                 "service.name": "engram-hello",
                 "service.namespace": "engram",
-                "service.version": "0.0.0",
+                "service.version": self.release_version,
             }
         )
         self.span_exporter = InMemorySpanExporter()
@@ -44,6 +46,7 @@ class HostileHelloIntegrationTest(unittest.TestCase):
             tracer=self.tracer_provider.get_tracer("engram.telemetry.hello"),
             signals=HelloSignals(self.meter_provider.get_meter("engram.telemetry.hello")),
             identity=self.identity,
+            version=self.release_version,
         )
         spans = self.span_exporter.get_finished_spans()
         self.assertEqual(
@@ -85,6 +88,7 @@ class HostileHelloIntegrationTest(unittest.TestCase):
 
         logs = [json.loads(line) for line in receipt.log_lines]
         self.assertEqual({record["event"] for record in logs}, {"hello.started", "hello.completed"})
+        self.assertEqual({record["version"] for record in logs}, {self.release_version})
         self.assertEqual({record["trace_id"] for record in logs}, {f"{next(iter(trace_ids)):032x}"})
         self.assertTrue(all("message" not in record for record in logs))
 

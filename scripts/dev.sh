@@ -370,7 +370,8 @@ verify_completed_service() {
 }
 
 health() {
-  local migration_logs nats_health placeholder_receipt prometheus_target service task
+  local migration_logs nats_health placeholder_health placeholder_receipt prometheus_target
+  local placeholder_version release_version service task version_receipt
   local -a healthy_services=(
     database
     nats
@@ -428,6 +429,13 @@ health() {
     wget --spider -q 'http://127.0.0.1:3000/api/health' \
     || fail "Grafana health endpoint failed"
 
+  version_receipt="$("$repo_root/scripts/version.sh" version --json)" \
+    || fail "Engram version metadata is invalid"
+  release_version="$(
+    python3 -c 'import json, sys; print(json.load(sys.stdin)["release_version"])' \
+      <<< "$version_receipt"
+  )" || fail "Engram version receipt has no release_version"
+
   for service in \
     engram-hub:M1-006 \
     engram-model-gateway:M4-002 \
@@ -442,6 +450,20 @@ health() {
     [[ "$placeholder_receipt" == \
       "{\"service\":\"$service\",\"implemented\":false,\"status\":\"NOT_IMPLEMENTED\",\"task\":\"$task\"}" ]] \
       || fail "$service is not exposing its honest placeholder receipt"
+    placeholder_health="$(
+      compose exec --no-TTY "$service" \
+        wget -q -O - 'http://127.0.0.1:8080/healthz'
+    )" || fail "$service health endpoint failed"
+    [[ "$placeholder_health" == \
+      "{\"service\":\"$service\",\"healthy\":true,\"implemented\":false,\"status\":\"NOT_IMPLEMENTED\",\"task\":\"$task\",\"version\":\"$release_version\"}" ]] \
+      || fail "$service health endpoint has stale version metadata"
+    placeholder_version="$(
+      compose exec --no-TTY "$service" \
+        wget -q -O - 'http://127.0.0.1:8080/version'
+    )" || fail "$service version endpoint failed"
+    [[ "$placeholder_version" == \
+      "{\"service\":\"$service\",\"implemented\":false,\"release_version\":\"$release_version\"}" ]] \
+      || fail "$service version endpoint has stale release metadata"
   done
 
   printf '%s\n' 'Engram local Compose stack is healthy.'

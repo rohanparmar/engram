@@ -61,8 +61,8 @@ def run_hello_chain(
     tracer: Tracer,
     signals: HelloSignals,
     identity: SafeIdentity,
+    version: str,
     service: str = "engram-hello",
-    version: str = "0.0.0",
     log_emitter: Callable[[SafeJsonLog], None] | None = None,
 ) -> HelloReceipt:
     """Run a private in-process representation of gRPC -> NATS propagation."""

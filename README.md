@@ -24,6 +24,7 @@ just bootstrap
 just fmt
 just lint
 just test
+./engram version --json
 ```
 
 `just doctor` is intentionally non-mutating. It reports whether the exact
@@ -52,6 +53,12 @@ honest `NOT_IMPLEMENTED` placeholders. `just dev-down` preserves named data.
 PostgreSQL/Temporal, NATS, and MinIO volumes. Read the
 [`local development stack guide`](docs/local-development.md) before resetting
 data or operating from a linked worktree.
+
+`./engram version --json` reports the development release, exact checkout SHA
+and dirty marker, build timestamp, draft EMP compatibility, database schema,
+and active model/policy versions. The current empty model and policy inventories
+mean no such artifact is active; they are not missing or inferred values. See
+the [versioning contract](docs/versioning.md).
 
 The first bootstrap needs Git plus either Docker or curl. Supported hosts,
 architecture boundaries, the ROS Python split, and the controlled upgrade

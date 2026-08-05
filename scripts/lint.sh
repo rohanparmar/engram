@@ -15,6 +15,7 @@ python3 -c 'import pathlib, tomllib; tomllib.loads(pathlib.Path("pyproject.toml"
 python3 -c 'import ast, pathlib; [ast.parse(path.read_text()) for root in (pathlib.Path("scripts"), pathlib.Path("tests")) for path in root.rglob("*.py")]'
 node -e 'JSON.parse(require("node:fs").readFileSync("package.json", "utf8")); JSON.parse(require("node:fs").readFileSync("colcon.meta", "utf8"));'
 python3 tests/toolchain_conformance.py
+python3 tests/version_contracts.py --static
 ./scripts/check-container-digests.sh
 ./tests/repository_structure.sh
 ./tests/dco_signoff.sh

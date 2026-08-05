@@ -1,11 +1,12 @@
 [workspace]
 resolver = "2"
-members = ["crates/engram-telemetry", "tests/conformance/rust"]
+members = ["crates/engram-telemetry", "crates/engram-version", "tests/conformance/rust"]
 
 [workspace.package]
 edition = "2021"
 license = "Apache-2.0"
 repository = "https://github.com/generalrobotics/engram"
+version = "0.1.0-dev.0"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

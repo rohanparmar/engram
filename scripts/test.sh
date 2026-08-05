@@ -11,6 +11,7 @@ cd "$repo_root"
 ./scripts/ci_selftest.sh
 python3 tests/toolchain_conformance.py --installed
 python3 tests/toolchain_conformance_selftest.py
+python3 tests/version_contracts.py
 python3 tests/container_digest_selftest.py
 ./scripts/check-container-digests.sh
 ./scripts/check-lockfiles.sh

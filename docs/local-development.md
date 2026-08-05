@@ -38,7 +38,8 @@ health checks. Those checks include the canonical M0-007 database health
 contract: exact migration receipts, PostgreSQL and extension versions, role and
 membership safety, immutable migration history, forced RLS, and default-deny
 posture. They also exercise NATS JetStream, MinIO, Temporal cluster health, the
-OpenTelemetry Collector, and the exact placeholder receipts.
+OpenTelemetry Collector, and the exact placeholder root, health, and version
+receipts.
 The collector applies Engram's default redaction/attribute policy before export.
 Prometheus scrape/query health and Grafana health plus immutable local
 provisioning are checked separately.
@@ -99,8 +100,12 @@ boundary. Do not make `engram-local` non-internal as a workaround.
 | Temporal worker placeholder | internal port `8080` only | none | `NOT_IMPLEMENTED`; owned by M9-003 |
 
 The placeholder root documents return a machine-readable receipt with
-`implemented: false` and `status: NOT_IMPLEMENTED`. A healthy placeholder proves
-only that the local dependency shape and probe are available.
+`implemented: false` and `status: NOT_IMPLEMENTED`. `/healthz` repeats that
+boundary and includes the exact development release from `VERSION`; `/version`
+returns the same release without pretending the static placeholder has its own
+compiled build identity. A healthy placeholder proves only that the local
+dependency shape and probe are available. Real service implementations must
+embed the complete build identity described in the [versioning contract](versioning.md).
 
 ## Startup order and state
 

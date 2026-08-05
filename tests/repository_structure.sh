@@ -6,6 +6,8 @@ cd "$repo_root"
 
 required_files='Cargo.toml
 Cargo.lock
+VERSION
+CHANGELOG.md
 rust-toolchain.toml
 pyproject.toml
 uv.lock
@@ -17,6 +19,7 @@ pnpm-workspace.yaml
 mise.toml
 mise.lock
 versions.lock
+engram
 .clang-format
 .github/dependabot.yml
 .github/workflows/ci.yml
@@ -26,6 +29,7 @@ config/actions.lock.json
 config/ci-source-gaps.json
 config/license-policy.json
 config/required-checks.json
+config/version-metadata.toml
 buf.yaml
 buf.gen.yaml
 CMakeLists.txt
@@ -61,6 +65,7 @@ scripts/ci_security.sh
 scripts/ci_selftest.sh
 scripts/osv-scanner.sh
 scripts/resolve_ci_base.py
+scripts/version.sh
 tests/database_migrations.sh
 tests/database_security.sql
 tests/database_catalog_fingerprint.sql
@@ -80,6 +85,7 @@ tests/ci_base_selftest.py
 tests/ci_fixture_branch_selftest.py
 tests/ci_security_selftest.py
 tests/ci_workflow_selftest.py
+tests/version_contracts.py
 tests/conformance_shell_selftest.sh
 tests/conformance/python/golden_event.py
 tests/conformance/python/test_golden_event_unit.py
@@ -106,7 +112,9 @@ docs/database.md
 docs/glossary.md
 docs/decisions.md
 docs/ci.md
+docs/versioning.md
 docs/task-reports/M0-006.md
+docs/task-reports/M0-012.md
 docs/adr/README.md
 docs/adr/0000-template.md
 docs/reference/index.md
@@ -140,7 +148,14 @@ crates/engram-telemetry/src/lib.rs
 python/engram/telemetry/__init__.py
 services/hello-telemetry/main.py
 deploy/compose/temporal/dynamicconfig.yaml
-deploy/compose/temporal/setup-postgres.sh'
+deploy/compose/temporal/setup-postgres.sh
+crates/engram-version/Cargo.toml
+crates/engram-version/build.rs
+crates/engram-version/src/lib.rs
+crates/engram-version/src/main.rs
+python/engram/__init__.py
+python/engram/version.py
+python/engram/pyproject.toml'
 
 required_directories='adapters
 api
@@ -201,7 +216,7 @@ grep -Fq '[tool.uv.workspace]' pyproject.toml || failure=1
 grep -Fq 'ui/*' pnpm-workspace.yaml || failure=1
 grep -Fq 'CMAKE_CXX_STANDARD 20' CMakeLists.txt || failure=1
 
-for recipe in bootstrap fmt lint test doctor toolchain-check lock-check container-digest-check docs docs-check docs-serve proto proto-lint proto-build proto-breaking proto-check db-verify db-up db-status db-health db-schema-check db-test dev dev-down dev-restart dev-health dev-status reset-dev compose-test telemetry-test telemetry-hello golden-fixtures golden-fixtures-check conformance-lint conformance conformance-offline ci-format-check ci-contracts ci-unit-rust ci-unit-python ci-unit-typescript ci-unit-cpp ci-unit ci-selftest ci-secrets ci-licenses dependency-scan ci-security-policy ci-fast-local ci-check; do
+for recipe in bootstrap fmt lint test doctor version toolchain-check lock-check container-digest-check docs docs-check docs-serve proto proto-lint proto-build proto-breaking proto-check db-verify db-up db-status db-health db-schema-check db-test dev dev-down dev-restart dev-health dev-status reset-dev compose-test telemetry-test telemetry-hello golden-fixtures golden-fixtures-check conformance-lint conformance conformance-offline ci-format-check ci-contracts ci-unit-rust ci-unit-python ci-unit-typescript ci-unit-cpp ci-unit ci-selftest ci-secrets ci-licenses dependency-scan ci-security-policy ci-fast-local ci-check; do
   if ! grep -Eq "^${recipe}:" justfile; then
     printf 'missing just recipe: %s\n' "$recipe" >&2
     failure=1

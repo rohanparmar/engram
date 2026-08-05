@@ -22,6 +22,10 @@ test:
 doctor:
     ./scripts/doctor.sh
 
+# Report the complete source-checkout build identity as stable JSON.
+version:
+    ./scripts/mise.sh exec -- ./engram version --json
+
 # Verify every installed tool against the cross-language version lock.
 toolchain-check:
     ./scripts/mise.sh exec -- python tests/toolchain_conformance.py --installed

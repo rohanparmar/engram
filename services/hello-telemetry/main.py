@@ -6,6 +6,7 @@ from __future__ import annotations
 import os
 import sys
 
+from engram import collect_build_info
 from engram.telemetry import HelloSignals, OtlpHttpRuntime, SafeIdentity, run_hello_chain
 
 
@@ -22,9 +23,10 @@ def main() -> int:
         )
         return 2
 
+    release_version = collect_build_info().release_version
     runtime = OtlpHttpRuntime.create(
         service_name="engram-hello",
-        service_version="0.0.0",
+        service_version=release_version,
         collector_base_url=os.environ.get("ENGRAM_OTEL_HTTP_BASE_URL", "http://127.0.0.1:4318"),
     )
     try:
@@ -35,6 +37,7 @@ def main() -> int:
                 key=key,
                 site_id=os.environ.get("ENGRAM_HELLO_SITE_ID", "local-development"),
             ),
+            version=release_version,
             log_emitter=runtime.emit_log,
         )
     finally:

@@ -8,6 +8,10 @@
   resolved development and test dependencies.
 - `ci-source-gaps.json` names checks that cannot be truthfully implemented from
   current repository sources and the later task that owns each gap.
+- `version-metadata.toml` is the checked-in authority for release, draft EMP,
+  database-schema, and active model/policy version identities. `VERSION` and
+  public package manifests deliberately duplicate the release identifier; the
+  version consistency gate rejects drift.
 
 `scripts/check_ci_workflows.py` validates these files against workflow bytes;
 `scripts/check_dependency_licenses.py` enforces the license policy. Changes to

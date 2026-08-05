@@ -1,0 +1,109 @@
+# Version and build identity
+
+Engram separates the application release from the Engram Memory Protocol,
+database schema, and versioned model and policy artifacts. A release number is
+never used as a substitute for any of those independent compatibility or replay
+boundaries.
+
+## Inspect a checkout or build
+
+From a source checkout:
+
+```bash
+./engram version --json
+just version
+```
+
+The Rust binary exposes the same command after a build:
+
+```bash
+cargo run --locked -p engram-version -- version --json
+```
+
+The JSON object reports:
+
+- the SemVer application release and build identifier;
+- the complete Git object ID and whether the build source was dirty;
+- an RFC 3339 UTC build timestamp and its Unix-seconds value;
+- current and supported draft EMP versions, compatible major, and stability;
+- the latest expected database migration version; and
+- exact active model and policy version inventories.
+
+The current model and policy arrays are intentionally empty because M0 has not
+activated either artifact class. Empty is a source-grounded state, not an
+unknown value and not permission for a caller to infer a default.
+
+## Authorities and consistency
+
+[`VERSION`](https://github.com/generalrobotics/engram/blob/main/VERSION) owns the
+application identifier.
+[`config/version-metadata.toml`](https://github.com/generalrobotics/engram/blob/main/config/version-metadata.toml)
+owns the
+independent EMP, database, model, and policy identity fields. Cargo, Python, and
+Node package manifests duplicate the application version because their package
+managers require it. `tests/version_contracts.py` fails when those copies drift,
+when the database version differs from the append-only migration manifest, or
+when draft EMP metadata differs from the checked-in Protobuf package and draft
+baseline.
+
+`0.1.0-dev.0` is a SemVer development identifier. It is not evidence of a tag,
+published artifact, stable protocol, benchmark result, or completed release.
+The current `1.0.0-draft.1` EMP label describes the package-major compatibility
+boundary while retaining `DRAFT_NOT_RELEASED`. M12-001 alone owns stable EMP v1
+publication and the first released compatibility baseline.
+
+## Build metadata and reproducibility
+
+Rust `build.rs` embeds the current commit, dirty marker, and build timestamp.
+The source command calculates the same fields at invocation time. Release
+automation may set all of these validated inputs:
+
+| Variable | Meaning |
+|---|---|
+| `SOURCE_DATE_EPOCH` | Canonical non-negative UTC Unix seconds, bounded through year 9999 |
+| `ENGRAM_BUILD_GIT_SHA` | Exact 40- or 64-character lowercase Git object ID |
+| `ENGRAM_BUILD_GIT_DIRTY` | Exactly `0` for clean or `1` for dirty |
+
+Overrides exist for reproducible, source-archive builds. Malformed values fail
+closed. A release build must supply the exact Git values when `.git` metadata is
+unavailable; substituting `UNKNOWN` is forbidden. The build identifier appends
+`+g<12-char-sha>` and `.dirty` when applicable without changing the public
+release precedence.
+
+## Protocol compatibility
+
+Both the Rust and Python APIs parse strict SemVer and compare the peer major to
+the configured EMP compatibility major. Same-major versions pass this first
+boundary; malformed versions fail with `ENGRAM_PROTOCOL_VERSION_INVALID`, and
+unknown majors fail with `ENGRAM_PROTOCOL_VERSION_MISMATCH`:
+
+```bash
+./engram version --check-protocol 1.3.0
+./engram version --check-protocol 2.0.0  # exits nonzero
+```
+
+Major compatibility is necessary but not sufficient authorization to accept a
+schema, sync, model, or policy update. Later negotiation tasks must still apply
+their exact descriptor, capability, signature, and activation rules. This M0
+contract does not publish EMP or weaken the immutable draft-baseline policy.
+
+## Health endpoints
+
+The local Hub, model-gateway, Inspector, and Temporal-worker placeholders expose
+the release in `/healthz` and `/version`. They remain explicitly
+`NOT_IMPLEMENTED`; a static placeholder cannot claim a compiled Git SHA or
+timestamp. `scripts/dev.sh health` verifies those live receipts against
+`VERSION`.
+
+Every real service must embed the complete `engram_version::BuildInfo` version
+object in its health response and expose the same data at `/version`. A service
+must not derive live model/policy versions from the application release or
+silently replace an empty inventory with a guessed default.
+
+## Release guidance
+
+Changing `VERSION` is not a release by itself. Follow the governed release
+process: review the exact commit, changelog, compatibility and rollback impact,
+tests, security and license evidence, provenance, SBOM where applicable,
+artifact checksums, signatures, and required human approvals. Failed or rolled
+back publication remains auditable rather than being erased from history.

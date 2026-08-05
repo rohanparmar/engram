@@ -1348,3 +1348,56 @@ corresponding entry.
 - **Cleanup:** The final scoped resource audit found no
   `engram-dev-m0009-*` containers, volumes, or networks. No remote state was
   created.
+
+## 2026-08-05 — M0-012 release-metadata implementation candidate
+
+- **Scope and status:** Built the uncommitted M0-012 candidate on exact
+  provisional M0-006 head
+  `54ef3eda45dfd6919d6325732d39d7622829eaa2`. M0-012 remains `TODO`: its M0-006
+  dependency is not confirmed merged, live Compose and hosted exact-head
+  evidence are pending, and no commit, tag, artifact, publication, or release
+  was created.
+- **Implementation receipt:** `VERSION`, `CHANGELOG.md`, and strict static
+  metadata now identify application release `0.1.0-dev.0`, draft EMP
+  `1.0.0-draft.1`, database schema 3, and honestly empty model/policy
+  inventories. Cargo, Python, and Node manifests are bound by a consistency
+  test. Rust and dependency-free source CLIs expose exact SHA, dirty state,
+  timestamp, protocol and schema identities through `engram version --json`.
+  All four honest `NOT_IMPLEMENTED` service placeholders expose the release in
+  `/healthz` and `/version`.
+- **Decision guidance:** Keep application, EMP, database, model, and policy
+  versions independent. Do not infer an active artifact from an empty list, use
+  the application release as protocol negotiation, or describe this draft as a
+  stable EMP publication. Builds must contain an exact 40/64-character Git
+  object ID and dirty bit from Git or validated release overrides; `UNKNOWN`
+  identities were deliberately rejected. Static placeholders may report the
+  release only; real services must embed the complete compiled build object.
+  Global numbered decision IDs are intentionally deferred until the parallel
+  integration wave is synchronized, preventing ledger collisions.
+- **Edge cases and tests:** Strict SemVer rejects malformed and unknown majors
+  with typed codes and bounded diagnostics. Canonical `SOURCE_DATE_EPOCH`, SHA,
+  and dirty overrides enable a reproducible build from a source archive without
+  `.git`; malformed overrides fail closed. Real temporary repositories prove
+  clean-to-untracked-dirty transitions in the source path and the compiled Rust
+  path. Focused version tests passed 10/10; Rust tests passed 7/7; workspace
+  tests, Clippy with warnings denied, formatting, static lint, docs, repository
+  structure, secret policy, the 156-package license policy, and full Python,
+  Rust, TypeScript, and C++ golden-event conformance passed.
+- **Inherited gate blocker:** The exact base `mise.lock` resolves Python 3.12.13
+  standalone artifacts from rolling build `20260728` to `20260804` on Linux and
+  macOS, x64 and arm64, changing every artifact checksum. The aggregate
+  lockfile gate correctly fails. This candidate restored and preserves the base
+  lock verbatim; M0-006 owns a deterministic pinning repair. The root test gate
+  also contains remote Buf generation, whose shared endpoint has returned
+  `resource_exhausted`; neither boundary is recorded as green. Docker was left
+  untouched so M0-011 could finish its mandatory image/security lifecycle; one
+  coordinated live health receipt belongs on the frozen integration head.
+- **Future integration:** Repair/merge M0-006 first, then integrate the parallel
+  M0-009/M0-011/M0-012 candidates once and rerun every stricter gate on those
+  exact bytes. Exercise the release-bearing endpoints in a conflict-free live
+  Compose stack, obtain hosted exact-head receipts, and use a separate reviewed
+  evidence change for any `TODO` to `DONE` transition. M12-001 remains the owner
+  of stable EMP negotiation and publication.
+- **Rollback:** Revert only the M0-012 candidate and remove ignored local
+  build/cache output if needed. No database, Compose volume, deployment, GitHub
+  setting, credential, user data, released artifact, or physical state changed.
