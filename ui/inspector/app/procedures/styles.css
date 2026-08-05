@@ -1,0 +1,622 @@
+@import url("../decisions/styles.css");
+
+:root {
+  --procedure: #ffd37d;
+  --procedure-soft: rgba(255, 211, 125, 0.1);
+  --local: #72e5d1;
+  --incompatible: #ff867a;
+}
+
+body {
+  background:
+    radial-gradient(
+      circle at 8% 0%,
+      rgba(255, 211, 125, 0.14),
+      transparent 32rem
+    ),
+    radial-gradient(
+      circle at 100% 32%,
+      rgba(114, 229, 209, 0.07),
+      transparent 28rem
+    ),
+    linear-gradient(rgba(255, 211, 125, 0.024) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 211, 125, 0.024) 1px, transparent 1px),
+    var(--canvas);
+  background-size:
+    auto,
+    auto,
+    48px 48px,
+    48px 48px,
+    auto;
+}
+
+.procedure-shell .product-mark,
+.procedure-shell .kicker,
+.procedure-shell .eyebrow {
+  color: var(--procedure);
+}
+
+.procedure-shell h1 {
+  max-width: 980px;
+}
+
+.procedure-shell .inspector-nav a[aria-current="page"] {
+  border-color: rgba(255, 211, 125, 0.48);
+  background: rgba(255, 211, 125, 0.1);
+  color: var(--procedure);
+}
+
+.procedure-results-panel {
+  padding: 38px 0 64px;
+}
+
+.receipt-heading {
+  margin-bottom: 16px;
+}
+
+.procedure-receipt {
+  display: grid;
+  gap: 64px;
+  margin-top: 24px;
+}
+
+.transfer-summary,
+.payload-boundary,
+.semantic-grid > article,
+.source-gap,
+.robot-card,
+.guard-card,
+.checkpoint-recovery > article,
+.target-documents details,
+.failure-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(17, 20, 17, 0.95);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.19);
+}
+
+.transfer-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  overflow: hidden;
+  border-top: 3px solid var(--procedure);
+}
+
+.transfer-copy {
+  display: grid;
+  align-content: center;
+  gap: 10px;
+  padding: 32px;
+}
+
+.transfer-copy h2,
+.transfer-copy p {
+  margin: 0;
+}
+
+.transfer-copy h2 {
+  font-size: clamp(2rem, 4vw, 3.8rem);
+  letter-spacing: -0.055em;
+}
+
+.transfer-copy > p:last-child {
+  color: var(--muted);
+}
+
+.transfer-facts,
+.hash-receipts {
+  display: grid;
+  margin: 0;
+}
+
+.transfer-facts {
+  border-left: 1px solid var(--line);
+  background: #0c0f0c;
+}
+
+.transfer-facts > div,
+.hash-receipts > div {
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 19px 22px;
+}
+
+.transfer-facts > div:last-child,
+.hash-receipts > div:last-child {
+  border-bottom: 0;
+}
+
+.transfer-facts dd {
+  margin-top: 7px;
+  color: var(--procedure);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  font-weight: 900;
+}
+
+.payload-boundary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
+  overflow: hidden;
+  border-color: rgba(114, 229, 209, 0.34);
+}
+
+.payload-boundary > div {
+  display: grid;
+  align-content: center;
+  gap: 11px;
+  padding: 30px;
+  background: rgba(114, 229, 209, 0.055);
+}
+
+.payload-boundary h2,
+.payload-boundary p {
+  margin: 0;
+}
+
+.payload-boundary h2 {
+  font-size: clamp(1.8rem, 3vw, 3rem);
+}
+
+.payload-boundary > div > p:last-child {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.payload-verdict {
+  color: var(--local);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.payload-boundary > ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payload-boundary > ul li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding: 17px 20px;
+}
+
+.payload-boundary > ul li:last-child {
+  border-bottom: 0;
+}
+
+.payload-boundary > ul span {
+  color: var(--muted);
+}
+
+.payload-boundary > ul strong {
+  color: var(--local);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.67rem;
+  letter-spacing: 0.08em;
+}
+
+.semantic-section,
+.binding-section,
+.guard-section,
+.failure-section {
+  display: grid;
+  gap: 20px;
+}
+
+.semantic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.semantic-grid > article,
+.source-gap {
+  display: grid;
+  align-content: start;
+  gap: 13px;
+  min-width: 0;
+  padding: 22px;
+}
+
+.semantic-grid > article > span,
+.source-gap > strong,
+.omitted-slots > span,
+.checkpoint-recovery > article > span,
+.guard-card > span {
+  color: var(--procedure);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.67rem;
+  font-weight: 900;
+  letter-spacing: 0.09em;
+}
+
+.semantic-goal strong {
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: clamp(1.2rem, 2.2vw, 2rem);
+}
+
+.semantic-goal small,
+.source-gap small {
+  color: var(--faint);
+}
+
+.code-list,
+.constraint-list {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.constraint-list li {
+  display: grid;
+  gap: 7px;
+}
+
+.source-gap {
+  grid-column: 1 / -1;
+  border-left: 3px solid var(--procedure);
+  color: var(--muted);
+}
+
+.robot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.robot-card {
+  min-width: 0;
+  overflow: hidden;
+  border-top: 3px solid var(--local);
+}
+
+.robot-card > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px;
+}
+
+.robot-card > header h3,
+.robot-card > header p {
+  margin: 0;
+}
+
+.robot-card > header h3 {
+  margin: 5px 0 8px;
+  font-size: clamp(1.7rem, 3vw, 2.6rem);
+}
+
+.robot-card > header > div > p:last-child {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.compatibility-badge {
+  border: 1px solid var(--local);
+  border-radius: 999px;
+  padding: 8px 11px;
+  color: var(--local);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.hash-receipts {
+  grid-template-columns: 1fr;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: #0c0f0c;
+}
+
+.hash-receipts dd {
+  margin: 7px 0 0;
+}
+
+.binding-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.binding-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 13px;
+  border-bottom: 1px solid var(--line);
+  padding: 17px 20px;
+}
+
+.binding-index {
+  color: var(--procedure);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.66rem;
+  font-weight: 900;
+}
+
+.slot-effect,
+.local-skill {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.slot-effect > span,
+.local-skill > span {
+  color: var(--faint);
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.slot-effect strong,
+.local-skill strong {
+  overflow-wrap: anywhere;
+}
+
+.slot-effect code {
+  font-size: 0.64rem;
+}
+
+.local-skill small {
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.binding-arrow {
+  color: var(--local);
+}
+
+.omitted-slots {
+  display: grid;
+  gap: 9px;
+  padding: 18px 20px;
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.none-omitted {
+  margin-right: 6px;
+  color: var(--local);
+}
+
+.guard-grid,
+.checkpoint-recovery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.guard-card {
+  display: grid;
+  gap: 11px;
+  padding: 22px;
+  border-top: 3px solid var(--local);
+}
+
+.guard-card strong {
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: clamp(1rem, 2vw, 1.45rem);
+}
+
+.guard-card small {
+  color: var(--local);
+}
+
+.guard-card[data-present="false"] {
+  border-top-color: var(--incompatible);
+}
+
+.guard-card[data-present="false"] small {
+  color: var(--incompatible);
+}
+
+.checkpoint-recovery > article {
+  display: grid;
+  gap: 15px;
+  padding: 22px;
+}
+
+.checkpoint-recovery ol,
+.checkpoint-recovery ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checkpoint-recovery li {
+  display: grid;
+  gap: 7px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.checkpoint-recovery li > span:first-child,
+.checkpoint-recovery li > strong {
+  color: var(--muted);
+  font-size: 0.73rem;
+  text-transform: uppercase;
+}
+
+.recovery-arrow {
+  margin: 0 7px;
+  color: var(--procedure);
+}
+
+.target-documents {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.target-documents details {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.target-documents summary {
+  padding: 17px 20px;
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.target-documents summary:focus-visible {
+  outline: 2px solid var(--procedure);
+  outline-offset: -4px;
+}
+
+.target-documents pre {
+  overflow: auto;
+  max-height: 420px;
+  margin: 0;
+  border-top: 1px solid var(--line);
+  padding: 18px;
+  background: #090b09;
+  white-space: pre;
+}
+
+.failure-card {
+  overflow: hidden;
+  border-top: 3px solid var(--incompatible);
+}
+
+.failure-card > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.failure-card > header > div {
+  display: grid;
+  gap: 8px;
+}
+
+.failure-card > header span {
+  color: var(--incompatible);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.67rem;
+  font-weight: 900;
+}
+
+.failure-card > header strong {
+  font-size: 1.45rem;
+}
+
+.failure-card > ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.failure-card > ol li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+  padding: 15px 20px;
+}
+
+.failure-card > ol span {
+  color: var(--incompatible);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 900;
+}
+
+.failure-card > p {
+  margin: 0;
+  padding: 18px 20px;
+  background: rgba(255, 134, 122, 0.055);
+  color: var(--incompatible);
+}
+
+.procedure-provenance {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 22px 0 40px;
+  color: var(--faint);
+  font-size: 0.7rem;
+}
+
+.procedure-provenance > span {
+  color: var(--procedure);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.procedure-shell code {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1040px) {
+  .transfer-summary,
+  .payload-boundary,
+  .robot-grid,
+  .target-documents {
+    grid-template-columns: 1fr;
+  }
+
+  .transfer-facts {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .semantic-grid,
+  .guard-grid,
+  .checkpoint-recovery {
+    grid-template-columns: 1fr;
+  }
+
+  .source-gap {
+    grid-column: auto;
+  }
+
+  .transfer-copy,
+  .payload-boundary > div {
+    padding: 22px;
+  }
+
+  .binding-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .binding-arrow {
+    display: none;
+  }
+
+  .local-skill {
+    grid-column: 2;
+    border-top: 1px dashed var(--line);
+    padding-top: 9px;
+  }
+
+  .failure-card > header {
+    display: grid;
+  }
+}

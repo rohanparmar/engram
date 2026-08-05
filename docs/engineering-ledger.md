@@ -2927,3 +2927,31 @@ corresponding entry.
   discovery, query/compiler views, accessibility automation, richer empty and
   degraded states, and the intentionally deferred broad performance/security/
   release review only after the unified local demo is assembled.
+
+## 2026-08-05 — Procedure compatibility Inspector prototype
+
+- **Working capability:** A dependency-free Procedure reuse view renders the
+  exact `put_away_personal_item@7` demo receipt across compatible Robot A and
+  Robot B, their distinct local skills/binding hashes, portable semantics,
+  Memory/Authority conditions, checkpoints, recovery, validity, empty omitted-
+  slot receipts, and one separate typed incompatibility case. M10-008 and its
+  dependencies remain `TODO`.
+- **Observed receipt:** The captured JSON was semantically identical to the
+  serialized Skill IR demo at `770e1ea`. The new procedure contract plus all
+  existing Inspector contracts passed 5/5. The static page and JSON returned
+  HTTP 200; desktop and mobile Chrome captures showed both bindings and all
+  failure reasons without visible horizontal clipping, then were deleted.
+- **Decision and edge guidance:** One source hash may bind to different local
+  skill hashes, but controller gains, trajectories, calibration, and actuator
+  commands remain body-local. A binding is not execution, current Authority,
+  or an Outcome. Current Robot B is compatible; the four rejection reasons
+  belong to a clearly labeled reduced-manifest example. Exact empty omission
+  arrays stay empty rather than borrowing a different test fixture.
+- **Deferred work:** `BoundProcedure` omits source episodes, history,
+  embodiment requirements, stale evidence, failures, and outcomes; the view
+  exposes that gap rather than fabricating lineage. Add a canonical persisted
+  compatibility report, live read route, full frames/effectors/privacy/limits,
+  procedure history/replay/outcomes, automated accessibility/browser/scale
+  evidence, and deferred root/security/CI/review gates before formal M10-008.
+  The Playwright wrapper still lacks `playwright-cli`; Playwright with installed
+  Chrome supplied the visual smoke proof.
