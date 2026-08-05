@@ -7,6 +7,12 @@ product spine. Serve it locally from the repository root:
 python3 -m http.server 4173 --bind 127.0.0.1 --directory ui/inspector
 ```
 
+Open `http://127.0.0.1:4173/` for the product-spine overview. It maps the
+consequential loop from Event/Evidence through Claim/Belief, Decision/Outcome,
+and portable Procedure, links to every Inspector view, and probes the exact
+localhost `/healthz` receipt. The page labels these as working prototype
+capabilities while keeping formal roadmap and production readiness separate.
+
 Then open
 `http://127.0.0.1:4173/app/events/`, enter the Hub API base URL, and query a
 robot and boot UUID. The current Hub prototype exposes:
@@ -51,8 +57,8 @@ mapping. Configure the relative file separately; the Inspector never invents
 or rounds a locator.
 
 This is a localhost alpha, not formal `M1-009`, `M2-009`, or `M8-012`
-completion. Live decision API integration, replay, risk inputs/frontier/budget
-visualization, full entity/claim routes, record-time scrubbing, corrections,
-evidence traversal, type/time filters, million-event virtualization, and
-performance evidence remain deferred. The browser never invents Authority,
-risk, evidence, or execution fields that the API did not return.
+completion. Decision replay, risk inputs/frontier/budget visualization, full
+entity/claim routes, record-time scrubbing, corrections, evidence traversal,
+type/time filters, million-event virtualization, and performance evidence
+remain deferred. The browser never invents Authority, risk, evidence, or
+execution fields that the API did not return.
