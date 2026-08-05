@@ -8,6 +8,8 @@
 //! [`AppendOutcome::Accepted`] means only that the local transaction committed.
 //! Crash injection, concurrent writers, disk-full behavior, encryption,
 //! migrations, and release compatibility remain deferred; M1-003 stays TODO.
+//! Causal/world-time ordering and durable checkpoints remain deferred; M1-008
+//! stays TODO.
 
 use std::path::Path;
 
@@ -68,6 +70,15 @@ pub struct StoredEvent {
     pub source_sequence: u64,
     /// Exact validated `EventEnvelope` wire bytes.
     pub protobuf: Vec<u8>,
+}
+
+/// One deterministic source-sequence replay and its resumable receipt.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Replay {
+    /// Stored events, including their exact validated envelope bytes.
+    pub events: Vec<StoredEvent>,
+    /// Last emitted source sequence, or the supplied checkpoint when empty.
+    pub checkpoint: Option<u64>,
 }
 
 /// Result of one committed append attempt.
@@ -131,7 +142,7 @@ impl EdgeLedger {
         })
     }
 
-    /// Reads one boot session in ascending source-sequence order.
+    /// Replays one boot session after an exclusive source-sequence checkpoint.
     ///
     /// # Errors
     ///
@@ -141,30 +152,38 @@ impl EdgeLedger {
         &self,
         robot_id: &[u8],
         robot_boot_id: &[u8],
-    ) -> rusqlite::Result<Vec<StoredEvent>> {
+        resume_after: Option<u64>,
+    ) -> rusqlite::Result<Replay> {
         let mut statement = self.connection.prepare(
             "SELECT event_id, robot_id, robot_boot_id, source_sequence, protobuf
              FROM edge_events
              WHERE robot_id = ?1 AND robot_boot_id = ?2
+               AND (?3 IS NULL OR source_sequence > ?3)
              ORDER BY source_sequence ASC",
         )?;
 
-        let events = statement
-            .query_map(params![robot_id, robot_boot_id], |row| {
-                let encoded_sequence: String = row.get(3)?;
-                let source_sequence = encoded_sequence.parse().map_err(|error| {
-                    rusqlite::Error::FromSqlConversionFailure(3, Type::Text, Box::new(error))
-                })?;
-                Ok(StoredEvent {
-                    event_id: row.get(0)?,
-                    robot_id: row.get(1)?,
-                    robot_boot_id: row.get(2)?,
-                    source_sequence,
-                    protobuf: row.get(4)?,
-                })
-            })?
-            .collect();
-        events
+        let events: Vec<StoredEvent> = statement
+            .query_map(
+                params![robot_id, robot_boot_id, resume_after.map(encode_sequence)],
+                |row| {
+                    let encoded_sequence: String = row.get(3)?;
+                    let source_sequence = encoded_sequence.parse().map_err(|error| {
+                        rusqlite::Error::FromSqlConversionFailure(3, Type::Text, Box::new(error))
+                    })?;
+                    Ok(StoredEvent {
+                        event_id: row.get(0)?,
+                        robot_id: row.get(1)?,
+                        robot_boot_id: row.get(2)?,
+                        source_sequence,
+                        protobuf: row.get(4)?,
+                    })
+                },
+            )?
+            .collect::<rusqlite::Result<_>>()?;
+        let checkpoint = events
+            .last()
+            .map_or(resume_after, |event| Some(event.source_sequence));
+        Ok(Replay { events, checkpoint })
     }
 }
 
