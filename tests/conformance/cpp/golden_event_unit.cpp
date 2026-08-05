@@ -30,8 +30,7 @@ int main() {
   if (!event.ParseFromString(wire)) {
     return Fail("generated C++ binding could not decode frozen event");
   }
-  if (!event.has_source_sequence() ||
-      event.source_sequence() != UINT64_C(9007199254740993)) {
+  if (!event.has_source_sequence() || event.source_sequence() != UINT64_C(9007199254740993)) {
     return Fail("optional uint64 source sequence presence or precision was lost");
   }
   if (event.evidence_refs_size() != 2 || !event.evidence_refs(0).has_frame_start() ||
