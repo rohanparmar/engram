@@ -2165,3 +2165,35 @@ corresponding entry.
   requires fresh real receipts and hostile fixtures for every emitted form.
   Reverting this correction restores a false rejection on classic Docker; it
   changes no image, volume, credential, external data, deployment, or release.
+
+## 2026-08-05 — PR 18 portability proof complete; policy choice remains
+
+- **Hosted conclusion:** Exact remote head
+  `ad67d198e2e5fb00c468eab2711e509e169317f6` completed 17 of 19 checks
+  successfully. Security run `30986695324`, container job `92242991239`, is the
+  only root failure; fan-in job `92243701252` failed solely because of it. The
+  database, locked toolchain/root gate, local Compose lifecycle, four-language
+  conformance, protobuf, both architecture language matrices, dependency,
+  secret/license, and format/lint/schema/docs gates all passed. Live PR review
+  state has zero review threads and zero submitted reviews.
+- **What the red gate now proves:** All three repository-built images passed
+  immutable runtime, inventory, actionable vulnerability, all-severity secret,
+  Dockerfile, and CycloneDX validation on hosted classic Docker. Exact external
+  NATS and BusyBox receipts also passed. The next image, pinned MinIO on EOL
+  Alpine 3.20.8, produced actionable high/critical vulnerabilities and Trivy
+  correctly exited nonzero. No image-identity, layer, SBOM, report-shape,
+  database, or integration defect remains hidden behind that result.
+- **Remaining authority boundary:** M0-011 still needs an explicit human policy
+  choice for the documented five-image actionable set, beginning with MinIO.
+  The recommended bridge is a named 30-day localhost-only acceptance bound to
+  exact image digests and advisory IDs, with expiry/removal triggers and a
+  separate visible inventory so accepted findings are never hidden. The other
+  choices remain an RFC-backed maintained S3 replacement or repository-owned
+  patched images. No choice, owner, exception, ignore, suppression, or task
+  completion is inferred by this receipt.
+- **Cadence and next action:** Keep PR 18 draft and do not rerun the unchanged
+  matrix. This signed ledger receipt is intentionally local until the chosen
+  policy implementation creates a substantive next closeout head. Meanwhile,
+  signed M1 candidates may continue in isolated worktrees with focused proof.
+  The next hosted wave should batch the explicit policy change and any accepted
+  milestone-seam integration, not documentation-only churn.
