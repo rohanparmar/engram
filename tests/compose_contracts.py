@@ -121,6 +121,32 @@ def validate_lifecycle_source(source: str) -> list[str]:
         failures.append("lifecycle must validate the local endpoint through the guarded wrapper")
     if "--env-file /dev/null" not in source:
         failures.append("lifecycle raw Compose calls must use an explicit empty env file")
+    namespace_helper = re.search(
+        r"^assert_project_namespace_empty\(\) \{\n(?P<body>.*?)^\}\n",
+        source,
+        flags=re.MULTILINE | re.DOTALL,
+    )
+    if namespace_helper is None or not all(
+        required in namespace_helper.group("body")
+        for required in (
+            "docker ps --all",
+            "docker volume ls",
+            "docker network ls",
+            "label=com.docker.compose.project=$project",
+        )
+    ):
+        failures.append("lifecycle must prove zero project containers, volumes, and networks")
+    if (
+        source.count("assert_project_namespace_empty") != 3
+        or re.search(
+            r'"\$repo_root/scripts/dev[.]sh" reset\n'
+            r"(?:.*\n){0,4}assert_project_namespace_empty\n"
+            r'docker volume inspect "\$outside_volume"',
+            source,
+        )
+        is None
+    ):
+        failures.append("lifecycle final success must prove the project namespace is empty")
     if not re.search(
         r'docker inspect "\$container" \| python3 -c .*?'
         r"document = json[.]load\(sys[.]stdin\)",
@@ -206,6 +232,18 @@ def run_lifecycle_source_selftests(source: str) -> None:
                 '[[ -n "$labels" ]] || return 1',
             ),
             "recheck exact run ownership",
+        ),
+        (
+            "missing final namespace proof",
+            source.rsplit("assert_project_namespace_empty", 1)[0]
+            + "true # removed final namespace proof"
+            + source.rsplit("assert_project_namespace_empty", 1)[1],
+            "final success must prove",
+        ),
+        (
+            "container-only final proof",
+            source.replace("docker network ls", "docker container ls", 1),
+            "zero project containers, volumes, and networks",
         ),
     ]
     for label, candidate, expected in cases:

@@ -12,6 +12,20 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from opentelemetry.proto.collector.logs.v1.logs_service_pb2 import ExportLogsServiceResponse
+from opentelemetry.proto.collector.metrics.v1.metrics_service_pb2 import (
+    ExportMetricsServiceResponse,
+)
+from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import (
+    ExportTraceServiceResponse,
+)
+
+from collector_hostile_fixture import (
+    hostile_requests,
+    validate_hostile_requests,
+    validate_otlp_response,
+)
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 
@@ -27,6 +41,7 @@ from engram.telemetry.conventions import (  # noqa: E402 - bootstrap repository 
 
 CONVENTIONS = ROOT / "config/otel/conventions.json"
 COLLECTOR = ROOT / "deploy/compose/otel/collector.yaml"
+COLLECTOR_HOSTILE_FIXTURE = ROOT / "tests/collector_hostile_fixture.py"
 RUST_HELLO = ROOT / "crates/engram-telemetry/src/hello.rs"
 RUST_PROPAGATION = ROOT / "crates/engram-telemetry/src/propagation.rs"
 PYTHON_PROPAGATION = ROOT / "python/engram/telemetry/propagation.py"
@@ -110,6 +125,7 @@ def validate_policy(policy: dict[str, Any]) -> list[str]:
 def validate_sources(policy: dict[str, Any], sources: dict[str, str]) -> list[str]:
     failures: list[str] = []
     collector = sources["collector"]
+    collector_hostile_fixture = sources["collector_hostile_fixture"]
     rust_hello = sources["rust_hello"]
     rust_propagation = sources["rust_propagation"]
     python_propagation = sources["python_propagation"]
@@ -223,16 +239,111 @@ def validate_sources(policy: dict[str, Any], sources: dict[str, str]) -> list[st
 
     processor = "transform/engram_redact"
     for pipeline in ("logs", "metrics", "traces"):
-        pattern = rf"{pipeline}:\n(?:.*\n){{0,3}}\s+processors: \[[^\]]*{re.escape(processor)}"
+        pattern = (
+            rf"{pipeline}:\n(?:.*\n){{0,3}}\s+processors:\s*"
+            rf"\[[^\]]*{re.escape(processor)}"
+        )
         if re.search(pattern, collector) is None:
             failures.append(f"collector {pipeline} pipeline bypasses redaction")
+    for processor_name, label in (
+        ("filter/engram_reject", "filter"),
+        ("transform/engram_redact", "transform"),
+    ):
+        pattern = rf"{re.escape(processor_name)}:\n\s+error_mode: propagate(?:\n|$)"
+        if re.search(pattern, collector) is None:
+            failures.append(f"collector {label} errors must propagate fail closed")
+    trace_rejection_pattern = (
+        r"traces:\n(?:.*\n){0,3}\s+processors:\s*"
+        r"\[[^\]]*filter/engram_reject, transform/engram_redact"
+    )
+    if re.search(trace_rejection_pattern, collector) is None:
+        failures.append("collector traces pipeline bypasses linked-span rejection")
+    metric_rejection_pattern = (
+        r"metrics:\n(?:.*\n){0,3}\s+processors:\s*"
+        r"\[[^\]]*filter/engram_reject, transform/engram_redact"
+    )
+    if re.search(metric_rejection_pattern, collector) is None:
+        failures.append("collector metrics pipeline bypasses unreviewed-name rejection")
     if "exporters: [debug, prometheus]" not in collector:
         failures.append("collector metrics pipeline must feed the local Prometheus endpoint")
     if "endpoint: 0.0.0.0:8889" not in collector:
         failures.append("collector lacks its network-internal Prometheus endpoint")
-    for fragment in policy["attributes"]["forbidden_key_fragments"]:
-        if fragment not in collector:
-            failures.append(f"collector redaction misses sensitive fragment {fragment}")
+    prometheus_scope_pattern = r"prometheus:\n(?:\s+.*\n){0,4}\s+without_scope_info: true(?:\n|$)"
+    if re.search(prometheus_scope_pattern, collector) is None:
+        failures.append("collector Prometheus exporter must suppress OTLP scope metadata")
+    collector_boundary_fragments = (
+        'metric.name != "engram.hello.requests"',
+        "Len(span.links) > 0",
+        "not IsMatch(span.name,",
+        "keep_keys(resource.attributes, [])",
+        'set(resource.attributes["service.name"], "engram.telemetry")',
+        "keep_keys(scope.attributes, [])",
+        'set(scope.name, "engram.telemetry")',
+        'set(span.name, "engram.redacted")',
+        "keep_keys(span.attributes,",
+        'set(span.attributes["engram.operation"], "redacted")',
+        'set(span.trace_state, "")',
+        'set(span.status.message, "")',
+        "keep_keys(spanevent.attributes, [])",
+        'set(spanevent.name, "engram.telemetry")',
+        'set(metric.name, "engram.redacted")',
+        'set(metric.description, "")',
+        'set(metric.unit, "")',
+        "keep_keys(metric.metadata, [])",
+        "keep_keys(datapoint.attributes,",
+        "keep_keys(exemplar.filtered_attributes, [])",
+        "keep_keys(log.attributes, [])",
+        'set(log.event_name, "engram.telemetry")',
+        'set(log.severity_text, "")',
+        'set(log.body, "engram.telemetry.redacted")',
+        "verbosity: basic",
+        "without_scope_info: true",
+    )
+    if any(fragment not in collector for fragment in collector_boundary_fragments):
+        failures.append("collector lacks the strict all-surface normalization boundary")
+
+    fixture_fragments = (
+        "ExportTraceServiceRequest",
+        "ExportLogsServiceRequest",
+        "ExportMetricsServiceRequest",
+        'parsed.scheme != "http"',
+        'parsed.hostname != "127.0.0.1"',
+        "parsed.username is not None",
+        "urllib.request.ProxyHandler({})",
+        "NoRedirect()",
+        "LOOPBACK_OPENER.open(request, timeout=10)",
+        "EntityRef(",
+        "id_keys=[sentinel]",
+        "description_keys=[sentinel]",
+        'schema_url=f"https://invalid.example/{sentinel}"',
+        'trace_state=f"vendor={sentinel}"',
+        "status=Status(message=sentinel)",
+        "linked_span.links.add(",
+        "unlinked_span.events.add(",
+        'body=any_value({"password": sentinel, "nested": {"token": [sentinel]}})',
+        'filtered_attributes=[key_value(f"video.{sentinel}", sentinel)]',
+        'name="engram.hello.requests"',
+        "name=sentinel",
+        "spans=[linked_span, unlinked_span, unknown_span]",
+        "metrics=[allowed, unknown]",
+        "validate_hostile_requests(sentinel, *requests)",
+        "validate_otlp_response(response.read(), response_type, rejected_field, path)",
+    )
+    if any(fragment not in collector_hostile_fixture for fragment in fixture_fragments):
+        failures.append("collector hostile fixture no longer covers every OTLP string surface")
+    lifecycle_boundary_fragments = (
+        "tests/collector_hostile_fixture.py",
+        'collector_sentinel="HOSTILE-OTLP-$run_id"',
+        "[[ \"$collector_logs\" == *'Traces'*",
+        "*'\"spans\": 1'*",
+        '*\'"metrics": 1, "data points": 1\'*',
+        '"$collector_logs" != *"$collector_sentinel"*',
+        'engram_hello_requests_total{engram_result=""}',
+        '"$prometheus_query" != *"$collector_sentinel"*',
+        "assert_project_namespace_empty",
+    )
+    if any(fragment not in compose_lifecycle for fragment in lifecycle_boundary_fragments):
+        failures.append("Compose lifecycle lacks the hostile collector or zero-resource proof")
 
     if "url: http://prometheus:9090" not in datasource:
         failures.append("Grafana datasource must use the internal Prometheus query endpoint")
@@ -364,16 +475,132 @@ def run_negative_controls(policy: dict[str, Any], sources: dict[str, str]) -> No
 
     source_cases = [
         (
+            "collector filter ignores errors",
+            {
+                **sources,
+                "collector": sources["collector"].replace(
+                    "filter/engram_reject:\n    error_mode: propagate",
+                    "filter/engram_reject:\n    error_mode: ignore",
+                    1,
+                ),
+            },
+            "filter errors must propagate fail closed",
+        ),
+        (
+            "collector transform ignores errors",
+            {
+                **sources,
+                "collector": sources["collector"].replace(
+                    "transform/engram_redact:\n    error_mode: propagate",
+                    "transform/engram_redact:\n    error_mode: ignore",
+                    1,
+                ),
+            },
+            "transform errors must propagate fail closed",
+        ),
+        (
+            "collector Prometheus exports scope metadata",
+            {
+                **sources,
+                "collector": sources["collector"].replace(
+                    "without_scope_info: true", "without_scope_info: false", 1
+                ),
+            },
+            "suppress OTLP scope metadata",
+        ),
+        (
             "trace redaction bypass",
             {
                 **sources,
                 "collector": sources["collector"].replace(
-                    "processors: [memory_limiter, transform/engram_redact, batch]",
-                    "processors: [memory_limiter, batch]",
+                    "[memory_limiter, transform/engram_redact, batch]",
+                    "[memory_limiter, batch]",
                     1,
                 ),
             },
             "bypasses redaction",
+        ),
+        (
+            "trace linked-span rejection bypass",
+            {
+                **sources,
+                "collector": sources["collector"].replace(
+                    """    traces:
+      receivers: [otlp]
+      processors:
+        [memory_limiter, filter/engram_reject, transform/engram_redact, batch]""",
+                    """    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, transform/engram_redact, batch]""",
+                    1,
+                ),
+            },
+            "bypasses linked-span rejection",
+        ),
+        (
+            "metric unreviewed-name rejection bypass",
+            {
+                **sources,
+                "collector": sources["collector"].replace(
+                    """    metrics:
+      receivers: [otlp]
+      processors:
+        [memory_limiter, filter/engram_reject, transform/engram_redact, batch]""",
+                    """    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, transform/engram_redact, batch]""",
+                    1,
+                ),
+            },
+            "bypasses unreviewed-name rejection",
+        ),
+        (
+            "collector raw JSON body",
+            {
+                **sources,
+                "collector": sources["collector"].replace(
+                    'set(log.body, "engram.telemetry.redacted")',
+                    "set(log.body, log.body)",
+                    1,
+                ),
+            },
+            "all-surface normalization boundary",
+        ),
+        (
+            "collector tracestate leak",
+            {
+                **sources,
+                "collector": sources["collector"].replace(
+                    'set(span.trace_state, "")',
+                    "set(span.trace_state, span.trace_state)",
+                    1,
+                ),
+            },
+            "all-surface normalization boundary",
+        ),
+        (
+            "collector linked-span leak",
+            {
+                **sources,
+                "collector": sources["collector"].replace(
+                    "Len(span.links) > 0",
+                    "Len(span.links) < 0",
+                    1,
+                ),
+            },
+            "all-surface normalization boundary",
+        ),
+        (
+            "collector fixture bypass",
+            {
+                **sources,
+                "compose_lifecycle": sources["compose_lifecycle"].replace(
+                    "tests/collector_hostile_fixture.py",
+                    "tests/collector_fixture_bypassed.py",
+                    1,
+                ),
+            },
+            "hostile collector or zero-resource proof",
         ),
         (
             "editable datasource",
@@ -541,11 +768,118 @@ def run_negative_controls(policy: dict[str, Any], sources: dict[str, str]) -> No
     print(f"Telemetry hostile negative controls passed ({len(cases) + len(source_cases)} cases).")
 
 
+def run_collector_fixture_shape_controls() -> None:
+    sentinel = "HOSTILE-OTLP-0123456789abcdef01234567"
+
+    def only_surviving_span(traces: Any, _logs: Any, _metrics: Any) -> None:
+        scope = traces.resource_spans[0].scope_spans[0]
+        survivor = copy.deepcopy(scope.spans[1])
+        scope.ClearField("spans")
+        scope.spans.add().CopyFrom(survivor)
+
+    def only_allowed_metric(_traces: Any, _logs: Any, metrics: Any) -> None:
+        scope = metrics.resource_metrics[0].scope_metrics[0]
+        allowed = copy.deepcopy(scope.metrics[0])
+        scope.ClearField("metrics")
+        scope.metrics.add().CopyFrom(allowed)
+
+    def overlapping_link_rejection(traces: Any, _logs: Any, _metrics: Any) -> None:
+        traces.resource_spans[0].scope_spans[0].spans[0].name = sentinel
+
+    def missing_link(traces: Any, _logs: Any, _metrics: Any) -> None:
+        traces.resource_spans[0].scope_spans[0].spans[0].ClearField("links")
+
+    def repeated_span_id(traces: Any, _logs: Any, _metrics: Any) -> None:
+        traces.resource_spans[0].scope_spans[0].spans[2].span_id = b"\x55" * 8
+
+    def missing_entity_reference(traces: Any, _logs: Any, _metrics: Any) -> None:
+        traces.resource_spans[0].resource.ClearField("entity_refs")
+
+    def missing_log_record(_traces: Any, logs: Any, _metrics: Any) -> None:
+        logs.resource_logs[0].scope_logs[0].ClearField("log_records")
+
+    cases: list[tuple[str, Callable[[Any, Any, Any], None], str]] = [
+        ("no rejected spans", only_surviving_span, "exactly three spans"),
+        ("no rejected metric", only_allowed_metric, "exactly two metrics"),
+        ("overlapping link rejection", overlapping_link_rejection, "isolate link and name"),
+        ("missing linked-span control", missing_link, "exactly one linked span"),
+        ("repeated hostile span identity", repeated_span_id, "span IDs drifted"),
+        ("missing entity reference", missing_entity_reference, "entity reference"),
+        ("missing log record", missing_log_record, "exactly one record"),
+    ]
+    for label, mutate, expected in cases:
+        traces, logs, metrics = hostile_requests(sentinel)
+        mutate(traces, logs, metrics)
+        try:
+            validate_hostile_requests(sentinel, traces, logs, metrics)
+        except RuntimeError as error:
+            if expected not in str(error):
+                raise AssertionError(
+                    f"{label} failed with the wrong fixture error: {error}"
+                ) from error
+        else:
+            raise AssertionError(f"{label} did not invalidate the hostile fixture")
+    print(f"Collector fixture shape negative controls passed ({len(cases)} cases).")
+
+
+def run_collector_response_controls() -> None:
+    response_cases = (
+        (ExportTraceServiceResponse, "rejected_spans", "/v1/traces"),
+        (ExportLogsServiceResponse, "rejected_log_records", "/v1/logs"),
+        (ExportMetricsServiceResponse, "rejected_data_points", "/v1/metrics"),
+    )
+    for response_type, rejected_field, path in response_cases:
+        validate_otlp_response(b"", response_type, rejected_field, path)
+        response = response_type()
+        setattr(response.partial_success, rejected_field, 1)
+        try:
+            validate_otlp_response(
+                response.SerializeToString(), response_type, rejected_field, path
+            )
+        except RuntimeError as error:
+            if "partially rejected" not in str(error):
+                raise AssertionError(
+                    f"{path} partial response failed incorrectly: {error}"
+                ) from error
+        else:
+            raise AssertionError(f"{path} accepted a partial-success response")
+
+    warning = ExportTraceServiceResponse()
+    warning.partial_success.error_message = "hostile warning"
+    try:
+        validate_otlp_response(
+            warning.SerializeToString(),
+            ExportTraceServiceResponse,
+            "rejected_spans",
+            "/v1/traces",
+        )
+    except RuntimeError as error:
+        if "partially rejected" not in str(error):
+            raise AssertionError(f"OTLP warning failed incorrectly: {error}") from error
+    else:
+        raise AssertionError("collector fixture accepted an OTLP partial-success warning")
+
+    try:
+        validate_otlp_response(
+            b"\xff",
+            ExportTraceServiceResponse,
+            "rejected_spans",
+            "/v1/traces",
+        )
+    except RuntimeError as error:
+        if "malformed protobuf" not in str(error):
+            raise AssertionError(f"malformed OTLP response failed incorrectly: {error}") from error
+    else:
+        raise AssertionError("collector fixture accepted a malformed OTLP response")
+    print("Collector OTLP response negative controls passed (5 cases).")
+
+
 def main() -> int:
     try:
         policy = json.loads(CONVENTIONS.read_text())
         sources = {
             "collector": COLLECTOR.read_text(),
+            "collector_hostile_fixture": COLLECTOR_HOSTILE_FIXTURE.read_text(),
             "rust_hello": RUST_HELLO.read_text(),
             "rust_propagation": RUST_PROPAGATION.read_text(),
             "python_propagation": PYTHON_PROPAGATION.read_text(),
@@ -574,6 +908,8 @@ def main() -> int:
             print(f"FAIL: {failure}", file=sys.stderr)
         return 1
     run_negative_controls(policy, sources)
+    run_collector_fixture_shape_controls()
+    run_collector_response_controls()
     print("Telemetry contract checks passed.")
     return 0
 

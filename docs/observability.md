@@ -11,17 +11,17 @@ drift.
 
 ## Cross-service context
 
-Only W3C `traceparent` and `tracestate` cross gRPC and NATS boundaries. Engram
-does not propagate W3C baggage by default. Baggage is caller-controlled,
-crosses trust boundaries, and can silently become a personal-data leak or an
-unbounded-cardinality metric dimension.
+Only W3C `traceparent` crosses gRPC and NATS boundaries. Engram rejects
+`tracestate` and does not propagate W3C baggage. Both are caller-controlled,
+cross trust boundaries, and can silently become personal-data leaks or
+unbounded-cardinality metric dimensions.
 
 The transport helpers:
 
 - create a fresh trace-only carrier instead of copying request metadata;
 - ignore unrelated incoming metadata, including authorization and baggage;
-- reject duplicate mixed-case trace fields, binary values, malformed W3C
-  values, controls, and carriers over 1,024 bytes;
+- reject `tracestate`, duplicate mixed-case `traceparent`, binary values,
+  malformed W3C values, controls, and carriers over the exact byte budget;
 - extract into a fresh context so malformed input cannot inherit a process's
   ambient span.
 
@@ -80,16 +80,20 @@ reference the trace ID and a safe recovery action, while raw exceptions remain
 outside default logs.
 
 A recursive diagnostic redactor exists as defense in depth, but using it does
-not authorize logging raw personal content. The collector independently keeps
-only reviewed attributes and replaces common credential/payload patterns in log
-bodies before export.
+not authorize logging raw personal content. The collector does not attempt to
+recognize secrets with a regular expression. It canonicalizes resource
+attributes and instrumentation-scope fields, normalizes reviewed span and
+metric values, clears span `tracestate` and status messages, canonicalizes
+events, rejects linked spans, removes metric metadata and exemplar attributes,
+and replaces every log body with a fixed value before export.
 
 ## Local collector and Grafana
 
 The local collector receives OTLP/gRPC on `127.0.0.1:4317` and OTLP/HTTP on
 `127.0.0.1:4318`. It applies memory limiting, the Engram transform policy, and
-batching. Traces and logs use the debug exporter. Redacted metrics also reach an
-internal-only scrape endpoint at `otel-collector:8889`. An ephemeral,
+batching. Traces and logs use the value-blind `basic` debug exporter. Redacted
+metrics also reach an internal-only scrape endpoint at `otel-collector:8889`;
+that exporter disables instrumentation-scope labels. An ephemeral,
 distroless Prometheus process scrapes that endpoint and provides the query API
 at `prometheus:9090`; neither endpoint is published to the host.
 
@@ -107,11 +111,13 @@ host port bindings for containers attached only to an internal network. Both
 default host publication to literal `127.0.0.1`, and every port also has an
 explicit loopback `host_ip`. Prometheus remains internal-only.
 
-The separate NATS bridge prevents lateral reach to Grafana or the collector,
-but a non-internal Docker bridge gives the local broker an outbound route. That
-is an explicit Docker Desktop development tradeoff, not a production boundary:
-the broker is unauthenticated, the bridge must remain NATS-only, and this stack
-must never process production data or run on an untrusted host/network.
+The separate NATS bridge prevents NATS from joining the observability
+publication bridge; it does not prevent reachability over the intentionally
+shared internal `engram-local` service network. The non-internal NATS bridge
+also gives the local broker an outbound route. Those are explicit Docker
+Desktop development tradeoffs, not production boundaries: the broker is
+unauthenticated, publication-bridge membership must remain NATS-only, and this
+stack must never process production data or run on an untrusted host/network.
 
 Grafana, Prometheus, and the collector are development tools, not durable or
 production backends. Prometheus uses a bounded tmpfs TSDB with one-hour
@@ -149,3 +155,17 @@ tenant-authorized dashboards, and audit-log policy belong to their owning
 deployment/security tasks. Any proposal to add raw identity, enable baggage,
 export evidence content, or make telemetry action-authoritative needs explicit
 privacy/security review and may require an RFC; M0-009 does not authorize it.
+OTLP wrapper schema URLs and resource entity references are not
+transform-accessible in the pinned collector. The current privacy boundary
+therefore also requires `basic` debug output, Prometheus scope information
+disabled, and the pinned Prometheus exporter's verified omission of entity
+references. Detailed or external export requires a fresh hostile
+post-transform proof plus an upstream mechanism that clears or rejects those
+opaque fields.
+
+The raw hostile metric proof exercises Sum and Gauge number data points. The
+private hello also exercises ordinary histogram routing, but not with hostile
+attribute values. Exponential-histogram and summary data points remain outside
+this bounded proof; accepting them from an untrusted emitter requires equivalent
+hostile runtime coverage rather than assuming every pdata variant traverses the
+same implementation path.

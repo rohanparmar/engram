@@ -254,10 +254,11 @@ and Grafana also join the repository-owned observability loopback bridge so
 Docker Desktop realizes those two host publications; their reviewed config has
 no external exporter or data source. NATS alone joins a separate
 repository-owned loopback-publication bridge so its real broker socket can be
-tested from the host without giving it lateral access to those observability
-tools. That non-internal bridge provides NATS an outbound route, so the
-unauthenticated broker is a local-development-only tradeoff. The stack must not
-be exposed to an untrusted network or used for production data.
+tested from the host without joining their publication bridge. All three still
+share `engram-local`, so this topology does not claim east-west isolation among
+services. The non-internal NATS bridge also provides an outbound route, making
+the unauthenticated broker a local-development-only tradeoff. The stack must
+not be exposed to an untrusted network or used for production data.
 
 Third-party service images and every Dockerfile base are immutable digest pins
 recorded in `versions.lock`, including amd64 and arm64 child manifests. This now

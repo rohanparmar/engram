@@ -12,6 +12,13 @@ receivers:
 
 processors:
   batch: {}
+  filter/engram_reject:
+    error_mode: propagate
+    metric_conditions:
+      - metric.name != "engram.hello.requests" and metric.name != "engram.hello.duration"
+    trace_conditions:
+      - Len(span.links) > 0
+      - not IsMatch(span.name, "^(adapter\\.receive|edge\\.append|sync\\.upload|hub\\.persist|claim\\.propose|validator\\.run|belief\\.materialize|memory\\.query|memory\\.compile|policy\\.evaluate|memtrust\\.evaluate|action\\.execute|outcome\\.commit|hello\\.request|hello\\.grpc\\.client|hello\\.grpc\\.server|hello\\.nats\\.publish|hello\\.nats\\.consume)$")
   memory_limiter:
     check_interval: 1s
     limit_mib: 192
@@ -19,35 +26,95 @@ processors:
   transform/engram_redact:
     error_mode: propagate
     trace_statements:
+      - context: resource
+        statements:
+          - keep_keys(resource.attributes, [])
+          - set(resource.attributes["service.name"], "engram.telemetry")
+          - set(resource.attributes["service.namespace"], "engram")
+          - set(resource.attributes["service.version"], "redacted")
+      - context: scope
+        statements:
+          - keep_keys(scope.attributes, [])
+          - set(scope.name, "engram.telemetry")
+          - set(scope.version, "")
       - context: span
         statements:
+          - set(span.name, "engram.redacted") where not IsMatch(span.name, "^(adapter\\.receive|edge\\.append|sync\\.upload|hub\\.persist|claim\\.propose|validator\\.run|belief\\.materialize|memory\\.query|memory\\.compile|policy\\.evaluate|memtrust\\.evaluate|action\\.execute|outcome\\.commit|hello\\.request|hello\\.grpc\\.client|hello\\.grpc\\.server|hello\\.nats\\.publish|hello\\.nats\\.consume)$")
           - >-
-            keep_keys(attributes, ["engram.operation", "engram.result",
+            keep_keys(span.attributes, ["engram.operation", "engram.result",
             "engram.reason_code", "engram.site.id_hash", "engram.robot.id_hash",
             "engram.object.id_hashes", "error.type", "retry.safe", "rpc.method",
             "rpc.system.name", "messaging.destination.template",
             "messaging.operation.name", "messaging.operation.type",
             "messaging.system"])
+          - set(span.attributes["engram.operation"], "redacted") where span.attributes["engram.operation"] != nil
+          - set(span.attributes["engram.result"], "redacted") where span.attributes["engram.result"] != nil
+          - set(span.attributes["engram.reason_code"], "redacted") where span.attributes["engram.reason_code"] != nil
+          - set(span.attributes["engram.site.id_hash"], "redacted") where span.attributes["engram.site.id_hash"] != nil
+          - set(span.attributes["engram.robot.id_hash"], "redacted") where span.attributes["engram.robot.id_hash"] != nil
+          - set(span.attributes["engram.object.id_hashes"], "redacted") where span.attributes["engram.object.id_hashes"] != nil
+          - set(span.attributes["error.type"], "redacted") where span.attributes["error.type"] != nil
+          - set(span.attributes["retry.safe"], "redacted") where span.attributes["retry.safe"] != nil
+          - set(span.attributes["rpc.method"], "redacted") where span.attributes["rpc.method"] != nil
+          - set(span.attributes["rpc.system.name"], "redacted") where span.attributes["rpc.system.name"] != nil
+          - set(span.attributes["messaging.destination.template"], "redacted") where span.attributes["messaging.destination.template"] != nil
+          - set(span.attributes["messaging.operation.name"], "redacted") where span.attributes["messaging.operation.name"] != nil
+          - set(span.attributes["messaging.operation.type"], "redacted") where span.attributes["messaging.operation.type"] != nil
+          - set(span.attributes["messaging.system"], "redacted") where span.attributes["messaging.system"] != nil
+          - set(span.trace_state, "")
+          - set(span.status.message, "")
+      - context: spanevent
+        statements:
+          - keep_keys(spanevent.attributes, [])
+          - set(spanevent.name, "engram.telemetry")
     metric_statements:
+      - context: resource
+        statements:
+          - keep_keys(resource.attributes, [])
+          - set(resource.attributes["service.name"], "engram.telemetry")
+          - set(resource.attributes["service.namespace"], "engram")
+          - set(resource.attributes["service.version"], "redacted")
+      - context: scope
+        statements:
+          - keep_keys(scope.attributes, [])
+          - set(scope.name, "engram.telemetry")
+          - set(scope.version, "")
+      - context: metric
+        statements:
+          - set(metric.name, "engram.redacted") where metric.name != "engram.hello.requests" and metric.name != "engram.hello.duration"
+          - set(metric.description, "")
+          - set(metric.unit, "")
+          - keep_keys(metric.metadata, [])
       - context: datapoint
         statements:
           - >-
-            keep_keys(attributes, ["engram.operation", "engram.result",
+            keep_keys(datapoint.attributes, ["engram.operation", "engram.result",
             "rpc.system.name", "messaging.system"])
+          - set(datapoint.attributes["engram.operation"], "redacted") where datapoint.attributes["engram.operation"] != nil
+          - set(datapoint.attributes["engram.result"], "redacted") where datapoint.attributes["engram.result"] != nil
+          - set(datapoint.attributes["rpc.system.name"], "redacted") where datapoint.attributes["rpc.system.name"] != nil
+          - set(datapoint.attributes["messaging.system"], "redacted") where datapoint.attributes["messaging.system"] != nil
+      - context: exemplar
+        statements:
+          - keep_keys(exemplar.filtered_attributes, [])
     log_statements:
+      - context: resource
+        statements:
+          - keep_keys(resource.attributes, [])
+          - set(resource.attributes["service.name"], "engram.telemetry")
+          - set(resource.attributes["service.namespace"], "engram")
+          - set(resource.attributes["service.version"], "redacted")
+      - context: scope
+        statements:
+          - keep_keys(scope.attributes, [])
+          - set(scope.name, "engram.telemetry")
+          - set(scope.version, "")
       - context: log
         statements:
-          - >-
-            keep_keys(attributes, ["engram.operation", "engram.result",
-            "engram.reason_code", "engram.site.id_hash", "engram.robot.id_hash",
-            "engram.object.id_hashes", "error.type", "retry.safe", "rpc.method",
-            "rpc.system.name", "messaging.destination.template",
-            "messaging.operation.name", "messaging.operation.type",
-            "messaging.system"])
-          - >-
-            replace_pattern(body, "(?i)(authorization|cookie|credential|evidence|image|password|payload|prompt|secret|token|video)[=:][^\\s,;}]+", "[REDACTED]") where IsString(body)
-          - >-
-            replace_pattern(body, "(?i)bearer\\s+[^\\s,;}]+", "[REDACTED]") where IsString(body)
+          - keep_keys(log.attributes, [])
+          - set(log.event_name, "engram.telemetry")
+          - set(log.severity_text, "")
+          - set(log.body, "engram.telemetry.redacted")
 
 exporters:
   debug:
@@ -55,6 +122,7 @@ exporters:
   prometheus:
     endpoint: 0.0.0.0:8889
     enable_open_metrics: true
+    without_scope_info: true
 
 service:
   extensions:
@@ -66,9 +134,11 @@ service:
       exporters: [debug]
     metrics:
       receivers: [otlp]
-      processors: [memory_limiter, transform/engram_redact, batch]
+      processors:
+        [memory_limiter, filter/engram_reject, transform/engram_redact, batch]
       exporters: [debug, prometheus]
     traces:
       receivers: [otlp]
-      processors: [memory_limiter, transform/engram_redact, batch]
+      processors:
+        [memory_limiter, filter/engram_reject, transform/engram_redact, batch]
       exporters: [debug]

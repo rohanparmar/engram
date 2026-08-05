@@ -12,6 +12,7 @@ lint() {
   uv run --frozen --group ci ruff check \
     python/engram/telemetry \
     services/hello-telemetry/main.py \
+    tests/collector_hostile_fixture.py \
     tests/telemetry_contracts.py
   uv run --frozen python tests/telemetry_contracts.py
 }

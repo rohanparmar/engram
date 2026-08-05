@@ -33,7 +33,16 @@ The policy is intentionally narrow:
 - metrics accept only low-cardinality result and transport dimensions;
 - default structured logs expose pseudonyms, trace correlation, a stable event
   name, and a reason code, never arbitrary messages;
-- the collector repeats sensitive-key deletion as defense in depth.
+- the collector canonicalizes every transform-accessible string surface,
+  rejects linked spans and unreviewed signal names, keeps debug output
+  value-blind, and suppresses instrumentation-scope metadata at its Prometheus
+  exporter as defense in depth.
+
+OTLP wrapper schema URLs and resource entity references are not accessible to
+the pinned transform. The configured `basic` debug exporter hides them, and the
+Prometheus exporter disables scope information and does not map entity
+references. Detailed or external export is prohibited until an upstream
+clearing/rejection mechanism and a new hostile post-transform proof exist.
 
 Operational deployments may make this policy stricter. Weakening it, enabling
 baggage, adding raw identity, or exporting sensitive bodies requires explicit

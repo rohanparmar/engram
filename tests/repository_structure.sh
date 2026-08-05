@@ -82,6 +82,7 @@ tests/database_catalog_fingerprint.sql
 tests/migration_safety_selftest.sh
 tests/compose_contracts.py
 tests/compose_lifecycle.sh
+tests/collector_hostile_fixture.py
 tests/dev_reset_scope.sh
 tests/telemetry_contracts.py
 tests/docs_build.sh

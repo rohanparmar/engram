@@ -10,7 +10,8 @@ fi
 
 if find python services/hello-telemetry -type f -name '*.py' -print -quit | grep -q .; then
   uv run --frozen --group ci ruff format \
-    python services/hello-telemetry tests/telemetry_contracts.py
+    python services/hello-telemetry tests/collector_hostile_fixture.py \
+    tests/telemetry_contracts.py
 fi
 
 if find ui sdk -type f \( -name '*.ts' -o -name '*.tsx' \) -print -quit | grep -q .; then

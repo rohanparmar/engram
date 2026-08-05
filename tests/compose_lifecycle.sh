@@ -157,29 +157,34 @@ cleanup() {
 }
 trap cleanup EXIT
 
-assert_run_namespace_absent() {
-  local actual name
+assert_project_namespace_empty() {
+  local actual
   actual="$(
     docker ps --all \
       --filter "label=com.docker.compose.project=$project" \
       --format '{{.ID}}'
   )"
   [[ -z "$actual" ]] \
-    || fail "random project namespace already has containers: $project"
+    || fail "project namespace retains containers: $project"
   actual="$(
     docker volume ls \
       --filter "label=com.docker.compose.project=$project" \
       --format '{{.Name}}'
   )"
   [[ -z "$actual" ]] \
-    || fail "random project namespace already has volumes: $project"
+    || fail "project namespace retains volumes: $project"
   actual="$(
     docker network ls \
       --filter "label=com.docker.compose.project=$project" \
       --format '{{.Name}}'
   )"
   [[ -z "$actual" ]] \
-    || fail "random project namespace already has networks: $project"
+    || fail "project namespace retains networks: $project"
+}
+
+assert_run_namespace_absent() {
+  local name
+  assert_project_namespace_empty
 
   for name in \
     "${project}_database_data" \
@@ -390,9 +395,10 @@ for parent, child in zip(spans[:-1], spans[1:], strict=True):
 
 assert_telemetry_path() {
   local collector_logs datasource_receipt grafana_query hello_output prometheus_query
-  local telemetry_key telemetry_sentinel
+  local collector_sentinel telemetry_key telemetry_sentinel
   telemetry_key="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
   telemetry_sentinel="site-HOSTILE-OTLP-$run_id"
+  collector_sentinel="HOSTILE-OTLP-$run_id"
 
   hello_output="$(
     ENGRAM_TELEMETRY_PSEUDONYM_KEY_HEX="$telemetry_key" \
@@ -412,13 +418,44 @@ assert_telemetry_path() {
   printf '%s\n' "$hello_output" | validate_private_transport_receipt \
     || fail "private hello lacked a valid real gRPC/NATS transport receipt"
 
+  collector_logs=""
+  for _ in {1..50}; do
+    collector_logs="$(compose logs --no-color otel-collector)"
+    if [[ "$collector_logs" == *'"spans": 5'* \
+        && "$collector_logs" == *'"metrics": 2, "data points": 10'* \
+        && "$collector_logs" == *'"log records": 2'* ]]; then
+      break
+    fi
+    sleep 0.2
+  done
+  [[ "$collector_logs" == *'"spans": 5'* \
+      && "$collector_logs" == *'"metrics": 2, "data points": 10'* \
+      && "$collector_logs" == *'"log records": 2'* ]] \
+    || fail "collector did not flush the reviewed hello batch before the hostile fixture"
+
+  "$repo_root/scripts/mise.sh" exec -- \
+    uv run --frozen python tests/collector_hostile_fixture.py \
+      --endpoint "http://127.0.0.1:$ENGRAM_OTEL_HTTP_PORT" \
+      --sentinel "$collector_sentinel" \
+    || fail "collector rejected the hostile all-signal redaction fixture"
+
+  for _ in {1..50}; do
+    collector_logs="$(compose logs --no-color otel-collector)"
+    if [[ "$collector_logs" == *'"spans": 1'* \
+        && "$collector_logs" == *'"metrics": 1, "data points": 1'* \
+        && "$collector_logs" == *'"log records": 1'* ]]; then
+      break
+    fi
+    sleep 0.2
+  done
+
   prometheus_query=""
   for _ in {1..30}; do
     prometheus_query="$(
       compose exec --no-TTY prometheus \
         /bin/promtool query instant \
         http://127.0.0.1:9090 \
-        'engram_hello_requests_total'
+        'engram_hello_requests_total{engram_result=""}'
     )" || true
     if [[ "$prometheus_query" == *'engram_operation='* \
         && "$prometheus_query" == *'=> '* ]]; then
@@ -428,10 +465,12 @@ assert_telemetry_path() {
   done
   [[ "$prometheus_query" == *'engram_operation='* \
       && "$prometheus_query" == *'=> '* ]] \
-    || fail "Prometheus never returned the exported hello counter"
+    || fail "Prometheus never scraped the hostile fixture counter"
   [[ "$prometheus_query" != *"$telemetry_sentinel"* \
+      && "$prometheus_query" != *"$collector_sentinel"* \
+      && "$prometheus_query" != *'otel_scope_'* \
       && "$prometheus_query" != *"$telemetry_key"* ]] \
-    || fail "Prometheus exposed raw identity or the runtime key"
+    || fail "Prometheus exposed hostile scope/content data or the runtime key"
 
   datasource_receipt="$(
     python3 -c \
@@ -451,15 +490,22 @@ assert_telemetry_path() {
       && "$grafana_query" == *'"result"'* ]] \
     || fail "Grafana returned a malformed hello-metric query receipt"
   [[ "$grafana_query" != *"$telemetry_sentinel"* \
+      && "$grafana_query" != *"$collector_sentinel"* \
       && "$grafana_query" != *"$telemetry_key"* ]] \
     || fail "Grafana exposed raw identity or the runtime key"
 
   collector_logs="$(compose logs --no-color otel-collector)"
-  [[ "$collector_logs" == *'Traces'* && "$collector_logs" == *'Logs'* ]] \
-    || fail "collector debug exporter did not receive hello traces and logs"
+  [[ "$collector_logs" == *'Traces'* \
+      && "$collector_logs" == *'Logs'* \
+      && "$collector_logs" == *'Metrics'* \
+      && "$collector_logs" == *'"metrics": 1, "data points": 1'* \
+      && "$collector_logs" == *'"log records": 1'* \
+      && "$collector_logs" == *'"spans": 1'* ]] \
+    || fail "collector debug exporter lacked the isolated hostile signal receipts"
   [[ "$collector_logs" != *"$telemetry_sentinel"* \
+      && "$collector_logs" != *"$collector_sentinel"* \
       && "$collector_logs" != *"$telemetry_key"* ]] \
-    || fail "collector logs exposed raw identity or the runtime key"
+    || fail "collector logs exposed a hostile OTLP surface, raw identity, or runtime key"
 }
 
 if ! "$repo_root/scripts/dev.sh" config >/dev/null; then
@@ -585,11 +631,7 @@ fi
 for volume in database_data minio_data nats_data; do
   expect_volume_absent "${project}_${volume}"
 done
-if docker volume ls \
-    --filter "label=com.docker.compose.project=$project" \
-    --quiet | grep -q .; then
-  fail "final reset retained a project-owned volume"
-fi
+assert_project_namespace_empty
 docker volume inspect "$outside_volume" >/dev/null \
   || fail "final reset deleted the foreign control volume"
 

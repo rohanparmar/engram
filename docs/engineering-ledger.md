@@ -1990,3 +1990,66 @@ corresponding entry.
   Roll back only this D-0059 candidate if necessary; that reopens the four
   reviewed proof gaps and does not remove images, volumes, credentials, remote
   state, releases, deployments, or user data.
+
+## 2026-08-05 — M0 collector normalization and lifecycle proof
+
+- **Decision D-0058 — normalize transform-accessible OTLP strings and suppress
+  opaque metadata:** Independent closeout review proved that the collector's
+  attribute allowlist and credential-pattern replacements missed ordinary JSON
+  and nested log bodies, resource/scope metadata, span status/events/links and
+  `tracestate`, metric descriptors/metadata, and exemplar attributes. Replace
+  classification with fail-closed canonicalization: fixed resource/scope
+  values, rejection of unreviewed span/metric names, fixed retained attribute
+  values, cleared span state/status, fixed events, empty metric metadata and
+  exemplar attributes, and a constant log body/event/severity. Reject linked
+  spans before transformation. Independently require `error_mode: propagate`
+  for the filter and transform.
+- **Exporter and residual boundary:** OTLP wrapper schema URLs and resource
+  entity references are not accessible to the pinned transform. Keep debug at
+  value-blind `basic`, keep Prometheus internal-only, and set
+  `without_scope_info: true`; the pinned Prometheus implementation also omits
+  entity references. Detailed or external export is unauthorized until an
+  upstream clearing/rejection mechanism and a new hostile post-transform proof
+  exist. Application fixed-schema logging and allowlists remain primary, so
+  collector defense in depth never authorizes raw input.
+- **Executable hostile proof:** A raw-Protobuf fixture places one sentinel in
+  resource/scope attributes, both schema-URL wrappers, all four entity-reference
+  strings, span name/attributes/status/event/link/`tracestate`, nested log maps,
+  metric name/description/unit/metadata, datapoint attributes, and exemplar
+  attributes. An executable validator requires exactly three distinct spans,
+  two metrics, one log, isolated link-only and name-only rejection reasons, and
+  every surface before numeric-loopback transmission. Proxies and redirects are
+  disabled; each OTLP response is parsed and any nonzero or warning-bearing
+  partial success fails. The runtime exports exactly one span and one metric,
+  waits for the fixture-specific Prometheus series, and proves no scope label,
+  sentinel, or pseudonym key reaches the configured exporters.
+- **Bounded metric residual:** The raw hostile request covers Sum and Gauge
+  number data points. The private hello covers ordinary histogram routing but
+  not hostile histogram attributes. Exponential-histogram and summary pdata
+  variants remain unproven and require equivalent hostile runtime coverage
+  before an untrusted emitter may rely on them.
+- **Cleanup and topology clarification:** Final lifecycle success now asserts
+  zero project-labelled containers, volumes, and networks after guarded reset,
+  while the foreign control volume still exists. Separate NATS and
+  observability publication bridges limit non-internal bridge membership; they
+  do not prevent lateral reach over shared `engram-local`. Any real east-west
+  boundary requires separate service networks and authentication.
+- **Evidence and completion state:** The exact collector 0.158.0 image accepts
+  the configuration. An isolated exact-image runtime accepted all three hostile
+  signals, exported one of three input spans and one of two metrics, exposed no
+  scope labels, and emitted no sentinel. Twenty-six telemetry source/policy
+  mutations, seven fixture-shape negatives, five OTLP-response negatives,
+  twenty-three rendered Compose mutations, and eight lifecycle-source mutations
+  pass. Full guarded project
+  `engram-dev-m0009-c67f1afa614962b49402966e` passed the hostile telemetry proof,
+  retained-volume restart, failure detection/recovery, project-scoped reset,
+  foreign-volume preservation, clean recreation, and final reset. Independent
+  label queries found zero remaining project containers, volumes, networks,
+  test-control volumes, or standalone probe containers. M0-009 remains `TODO`;
+  this local repair does not claim exact committed-head aggregate or hosted
+  checks, merge, deployment, or graph completion.
+- **Future guidance and rollback:** Preserve raw-Protobuf coverage whenever an
+  OTLP surface or exporter changes. Do not replace whole-surface normalization
+  with a longer secret regex or infer network isolation from bridge names.
+  Rollback reopens reviewed privacy and cleanup-proof gaps; it changes no remote
+  state, production data, durable telemetry, credential, or deployment.
