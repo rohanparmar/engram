@@ -11,6 +11,11 @@ command -v docker >/dev/null 2>&1 || {
 
 mkdir -p "$repo_root/.cache"
 fixture_root="$(mktemp -d "$repo_root/.cache/database-migrations.XXXXXX")"
+# Native Linux bind mounts preserve the host directory traversal boundary. The
+# database image deliberately defaults to the non-root postgres user, so expose
+# only this disposable fixture root for traversal; its generated file modes
+# remain explicit below.
+chmod 0711 "$fixture_root"
 container="engram-m0-007-db-$PPID-$$"
 image="${ENGRAM_DATABASE_TEST_IMAGE:-engram-db:m0-007-test}"
 psql_wrapper="$fixture_root/psql"
@@ -26,6 +31,17 @@ trap cleanup EXIT
 fail() {
   printf 'Database integration test failed: %s\n' "$*" >&2
   exit 1
+}
+
+assert_container_default_user_can_read_fixture() {
+  local fixture_sql="$1"
+  if ! docker exec "$container" sh -eu -c '
+    [ "$(id -un)" = postgres ]
+    [ "$(id -u)" -ne 0 ]
+    [ -r "$1" ]
+  ' sh "$fixture_sql"; then
+    fail "database container default postgres user cannot read copied migration fixture"
+  fi
 }
 
 sha256_file() {
@@ -152,7 +168,11 @@ prepare_fixture_repo() {
   local migrations="$1"
   local fixture_repo
   fixture_repo="$(mktemp -d "$fixture_root/test-only-runner.XXXXXX")"
-  mkdir -p "$fixture_repo/scripts" "$fixture_repo/db/migrations"
+  chmod 0711 "$fixture_repo"
+  install -d -m 0755 \
+    "$fixture_repo/scripts" \
+    "$fixture_repo/db" \
+    "$fixture_repo/db/migrations"
   cp \
     "$repo_root/scripts/db.sh" \
     "$repo_root/scripts/check-migration-history.sh" \
@@ -165,8 +185,12 @@ prepare_fixture_repo() {
   git -C "$fixture_repo" add scripts
   git -C "$fixture_repo" commit --quiet -m 'test-only migration runner base'
   git -C "$fixture_repo" update-ref refs/remotes/origin/main HEAD
-  cp "$migrations"/*.sql "$fixture_repo/db/migrations/"
-  cp "$migrations/manifest.sha256" "$fixture_repo/db/migrations/"
+  install -m 0644 "$migrations"/*.sql "$fixture_repo/db/migrations/"
+  install -m 0644 \
+    "$migrations/manifest.sha256" \
+    "$fixture_repo/db/migrations/manifest.sha256"
+  assert_container_default_user_can_read_fixture \
+    "$fixture_repo/db/migrations/0001_database_foundation.sql"
   printf '%s\n' "$fixture_repo"
 }
 
