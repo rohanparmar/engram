@@ -66,6 +66,7 @@ fn structured_current_query_compiles_to_one_stable_parameterized_plan() {
 
     assert_eq!(first, second);
     assert_eq!(first.sql(), EXPECTED_CURRENT_SQL);
+    assert_eq!(first.sql().matches("  AND b.site_id = $2").count(), 1);
     assert_eq!(
         first.parameter_names(),
         [
