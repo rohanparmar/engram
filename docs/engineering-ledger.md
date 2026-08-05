@@ -2717,3 +2717,30 @@ corresponding entry.
   compiler, then package portable Skill IR and prove reuse across two robot
   profiles. Unify those tracks into one localhost product demo before spending
   the broad hardening budget.
+
+## 2026-08-05 — Action decision and tied-outcome Inspector prototype
+
+- **Working capability:** A dependency-free decision view now asks “Should this
+  robot act on this memory now?”, renders Safety → Policy → Authority → Memory
+  → Planner in fixed order, preserves exact proposal/decision/Belief/history/
+  Claim/version/hash/expiry lineage, and links from the event and ownership
+  views. `USE` alone enables outcome commit; every other result remains visibly
+  non-executable. M8-012 and its dependencies remain `TODO`.
+- **Observed receipt:** The new public-module contract passed together with the
+  ownership and event contracts (3/3). It covered Bob `USE` plus a tied
+  `SUCCEEDED` Outcome, disputed `INSPECT`, policy `DENY` with three explicit
+  lower `NOT_EVALUATED` stages, and a failed commit with no fabricated
+  Execution or Outcome. Empty and populated desktop/mobile Chrome captures were
+  inspected and deleted; the static view returned HTTP 200.
+- **Decision and edge guidance:** Evaluation is not execution, a Decision is
+  not an Authority grant, and an Outcome appears only after a successful
+  matching commit receipt. Exact identifiers, nanosecond timestamps, versions,
+  u64 epoch, and hashes stay strings. A higher-stage denial stops lower stages;
+  the browser never invents risk, evidence, Authority, or physical effects.
+- **Deferred work:** No live backend route, persistence/idempotency, replay, or
+  decision ledger was added. Formal M8-012 still needs the reviewed MemTrust
+  inputs, risk bound/budget, survival prior, evidence update, risk-utility
+  frontier and violation UI, risk snapshots, accessibility/browser automation,
+  security hardening, integration, root gates, and broad review. The repository
+  Playwright wrapper currently lacks its `playwright-cli`; Playwright 1.62.1
+  with installed Chrome supplied this slice's manual browser proof.
