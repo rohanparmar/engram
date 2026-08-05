@@ -98,6 +98,10 @@ impl ProcedureRuntime {
         }
     }
 
+    pub(crate) const fn supports_durable_reconciliation(&self) -> bool {
+        matches!(self, Self::ProcessFixture { .. })
+    }
+
     pub(crate) async fn execute_authorized(
         &self,
         request: ExecuteAuthorized<'_>,
@@ -130,6 +134,33 @@ impl ProcedureRuntime {
                 )?
                 .with_journal_path(journal_path.as_path())?;
                 adapter.execute_authorized(request).await
+            }
+        }
+    }
+
+    pub(crate) async fn reconcile_authorized(
+        &self,
+        request: ExecuteAuthorized<'_>,
+    ) -> Result<ProcedureRunReceipt, ExecutionError> {
+        match self {
+            Self::Simulator => Err(ExecutionError::ExecutionPending {
+                execution_id: request.execution.execution_id().as_str().to_owned(),
+            }),
+            Self::ProcessFixture {
+                program,
+                timeout,
+                journal_path,
+            } => {
+                let mut adapter = ProcessRobot::new(
+                    request.procedure.robot_id(),
+                    request.procedure.robot_manifest_version(),
+                    PROCESS_FIXTURE_ADAPTER_ID,
+                    PROCESS_FIXTURE_ADAPTER_VERSION,
+                    program.as_path(),
+                    *timeout,
+                )?
+                .with_journal_path(journal_path.as_path())?;
+                adapter.reconcile_authorized(request).await
             }
         }
     }
@@ -291,6 +322,12 @@ mod tests {
             runtime.capability(),
             "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT"
         );
+        assert!(runtime.supports_durable_reconciliation());
+    }
+
+    #[test]
+    fn simulator_does_not_claim_durable_reconciliation() {
+        assert!(!ProcedureRuntime::Simulator.supports_durable_reconciliation());
     }
 
     #[test]

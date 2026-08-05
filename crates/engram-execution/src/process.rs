@@ -17,6 +17,7 @@ use super::{
 pub const PROCESS_PROTOCOL_VERSION: &str = "engram.execution.process.v0";
 const PROCESS_REQUEST_DIGEST_DOMAIN: &[u8] = b"engram.execution.process.request.v0\0";
 const PROCESS_JOURNAL_PATH_ENV: &str = "ENGRAM_PROCESS_ADAPTER_JOURNAL_PATH";
+const PROCESS_RECONCILE_ONLY_ENV: &str = "ENGRAM_PROCESS_ADAPTER_RECONCILE_ONLY";
 
 const MAX_COMMAND_BYTES: usize = 1_048_576;
 const MAX_REPORT_BYTES: usize = 1_048_576;
@@ -246,6 +247,27 @@ impl ProcessRobot {
         &mut self,
         request: ExecuteAuthorized<'_>,
     ) -> Result<ProcedureRunReceipt, ExecutionError> {
+        self.run_authorized(request, false).await
+    }
+
+    /// Retrieves an already-reserved robot-local run without permitting a new start.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ExecutionError::ExecutionPending`] when no matching robot-local reservation or
+    /// terminal report exists. Target, identity, and report failures remain fail-closed.
+    pub async fn reconcile_authorized(
+        &mut self,
+        request: ExecuteAuthorized<'_>,
+    ) -> Result<ProcedureRunReceipt, ExecutionError> {
+        self.run_authorized(request, true).await
+    }
+
+    async fn run_authorized(
+        &mut self,
+        request: ExecuteAuthorized<'_>,
+        reconcile_only: bool,
+    ) -> Result<ProcedureRunReceipt, ExecutionError> {
         if !valid_idempotency_key(request.idempotency_key) {
             return Err(ExecutionError::InvalidConfiguration);
         }
@@ -280,6 +302,11 @@ impl ProcessRobot {
                     })
                 };
             }
+            if reconcile_only {
+                return Err(ExecutionError::ExecutionPending {
+                    execution_id: command.decision_execution_id,
+                });
+            }
         }
 
         let wire =
@@ -292,7 +319,7 @@ impl ProcessRobot {
             replayed: runtime_replayed,
             started_at_unix_millis,
             ended_at_unix_millis,
-        } = Self::interpret_reply(&command, self.run_process(&wire).await?)?;
+        } = Self::interpret_reply(&command, self.run_process(&wire, reconcile_only).await?)?;
         Self::validate_report_header(&command, &report)?;
         let evidence = validate_report_trace(request.procedure, &report)?;
         let receipt = ProcedureRunReceipt {
@@ -404,7 +431,11 @@ impl ProcessRobot {
         Ok(command)
     }
 
-    async fn run_process(&self, wire: &[u8]) -> Result<ProcessRunReply, ExecutionError> {
+    async fn run_process(
+        &self,
+        wire: &[u8],
+        reconcile_only: bool,
+    ) -> Result<ProcessRunReply, ExecutionError> {
         let mut command = Command::new(&self.program);
         command
             .stdin(Stdio::piped())
@@ -415,6 +446,11 @@ impl ProcessRobot {
             command.env(PROCESS_JOURNAL_PATH_ENV, path);
         } else {
             command.env_remove(PROCESS_JOURNAL_PATH_ENV);
+        }
+        if reconcile_only {
+            command.env(PROCESS_RECONCILE_ONLY_ENV, "1");
+        } else {
+            command.env_remove(PROCESS_RECONCILE_ONLY_ENV);
         }
         let mut child = command
             .spawn()

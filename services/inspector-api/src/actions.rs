@@ -297,6 +297,12 @@ struct StoredProcedureReservation {
     response_receipt: Option<Value>,
 }
 
+#[derive(Clone, Copy)]
+enum RuntimeInvocation {
+    Start,
+    Reconcile,
+}
+
 pub(crate) async fn evaluate_action(
     store: &OwnershipStore,
     procedure_runtime: &ProcedureRuntime,
@@ -635,6 +641,11 @@ pub(crate) async fn execute_procedure(
             transaction.commit().await?;
             return Ok(Some(response));
         }
+        if !procedure_runtime.supports_durable_reconciliation() {
+            let execution_id = existing.execution_id;
+            transaction.commit().await?;
+            return Err(ActionLoopError::ExecutionPending { execution_id });
+        }
         let stored = load_stored_evaluation(
             &transaction,
             store,
@@ -669,6 +680,7 @@ pub(crate) async fn execute_procedure(
             &bound,
             &stored,
             execution,
+            RuntimeInvocation::Reconcile,
             &request_hash,
             &lock_keys,
         )
@@ -771,6 +783,7 @@ pub(crate) async fn execute_procedure(
         &bound,
         &stored,
         execution,
+        RuntimeInvocation::Start,
         &request_hash,
         &lock_keys,
     )
@@ -861,19 +874,22 @@ async fn execute_and_finalize_procedure(
     bound: &BoundProcedure,
     stored: &StoredEvaluation,
     execution: ExecutionReceipt,
+    invocation: RuntimeInvocation,
     request_hash: &[u8],
     lock_keys: &[String],
 ) -> Result<ExecuteProcedureResponse, ActionLoopError> {
     let execution_id = input_execution_id(&execution)?;
     let fallback_started_at = whole_millisecond_now();
-    let run = procedure_runtime
-        .execute_authorized(ExecuteAuthorized {
-            idempotency_key: &input.idempotency_key,
-            execution: &execution,
-            procedure: bound,
-        })
-        .await
-        .map_err(|error| procedure_execution_error(error, execution_id))?;
+    let request = ExecuteAuthorized {
+        idempotency_key: &input.idempotency_key,
+        execution: &execution,
+        procedure: bound,
+    };
+    let run = match invocation {
+        RuntimeInvocation::Start => procedure_runtime.execute_authorized(request).await,
+        RuntimeInvocation::Reconcile => procedure_runtime.reconcile_authorized(request).await,
+    }
+    .map_err(|error| procedure_execution_error(error, execution_id))?;
     let fallback_ended_at = whole_millisecond_now();
     let (started_at, ended_at) =
         procedure_runtime_window(&run, fallback_started_at, fallback_ended_at)?;

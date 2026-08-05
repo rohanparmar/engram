@@ -3328,16 +3328,27 @@ corresponding entry.
   contained exactly three tied Proposals, Decisions, reservations, procedure
   receipts, and Outcomes. These independent counts prove no duplicate logical
   runtime work item and no second central Outcome.
+- **Review correction:** Post-implementation review found that reconciliation
+  of an existing receipt-less central reservation could invoke full
+  start-or-get. If its robot-local journal row was absent—especially for a
+  legacy central reservation created before the journal existed—that path could
+  authorize a duplicate simulated dispatch. The fix separates authority:
+  accepting a new central reservation is the only path allowed to `Start`, while
+  reconciliation is get-only and cannot insert or start. A simulator
+  receipt-less reservation and any process reservation without a matching
+  robot-local journal row now fail closed as retryable pending.
 - **Decisions and guidance:** Keep robot-local and central replay as independent
   facts. `runtime_replayed` describes provenance of the runtime terminal receipt;
   `replayed` describes provenance of Inspector's persisted response. Never infer
   physical success from either flag. Retain the exact command comparison in
   addition to its digest, return pending for a matching reservation without a
-  report, and conflict on key/Execution/digest/command drift. Keep the journal
-  path server-owned and outside client input. The runtime SQLite schema is an
-  implementation detail of the private fixture, not a public adapter contract;
-  production protocols should expose typed start/get/pending/conflict semantics
-  instead of depending on these tables.
+  report, and conflict on key/Execution/digest/command drift. Never use central
+  receipt absence alone as permission to start: only the transaction that newly
+  accepts the central reservation may grant `Start`; every later reconciliation
+  call is get-only. Keep the journal path server-owned and outside client input.
+  The runtime SQLite schema is an implementation detail of the private fixture,
+  not a public adapter contract; production protocols should expose typed
+  start/get/pending/conflict semantics instead of depending on these tables.
 - **Edge cases:** A crash after reservation but before terminal report remains
   pending and must not redispatch automatically. A crash after report commit but
   before reply is recoverable by exact retry. Runtime receipt recovery can occur
@@ -3347,13 +3358,31 @@ corresponding entry.
   different input, non-absolute journal path, absent journal parent, or partial
   process configuration fails closed. The retry invokes start-or-get again but
   does not create another reservation, terminal report, or simulated robot run.
+  A receipt-less simulator reservation cannot be reconstructed durably and
+  remains retryable pending. Likewise, a receipt-less central process
+  reservation with an empty, deleted, replaced, or legacy robot-local journal
+  cannot create the missing row during reconciliation; it remains pending for
+  explicit operator resolution.
+- **Dependency provenance:** The exact crates.io inputs are `blake3 1.8.5`
+  (`CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception`, repository
+  `https://github.com/BLAKE3-team/BLAKE3`, checksum
+  `0aa83c34e62843d924f905e0f5c866eb1dd6545fc4d719e803d9ba6030371fce`),
+  `rusqlite 0.37.0` (MIT, repository
+  `https://github.com/rusqlite/rusqlite`, checksum
+  `165ca6e57b20e1351573e3729b958bc62f0e48025386970b6e4d29e7a7e71f3f`), and
+  `libsqlite3-sys 0.35.0` (MIT, the same rusqlite repository, checksum
+  `133c182a6a2c87864fe97778797e46c7e999672690dc9fa3ee8e241aa4a9c13f`).
+  SQLite is bundled. All three packages already existed in the lockfile, so no
+  new lockfile packages were added. This is recorded package provenance, not a
+  legal review or independent upstream-authenticity claim.
 - **Validation:** `node --test ui/inspector/tests/*.test.mjs` passed all 20 UI
   contracts; `node --check ui/inspector/app/procedures/app.js`,
   `bash -n scripts/demo-ownership.sh`, Prettier checks for the owned UI/API
   documentation surface, and focused `git diff --check` passed.
-  `cargo test -p engram-execution` passed all 21 tests; its strict package
+  `cargo test -p engram-execution` passed all 24 tests (14 process-runtime and
+  10 simulator tests); its strict package
   clippy and format checks passed. `cargo check -p engram-inspector-api` passed,
-  and `cargo test -p engram-inspector-api` passed 12 unit tests plus one HTTP
+  and `cargo test -p engram-inspector-api` passed 13 unit tests plus one HTTP
   integration test. Strict Inspector clippy did not pass:
   `cargo clippy -p engram-inspector-api --all-targets --no-deps -- -D warnings`
   reported 41 repository warnings,
@@ -3366,11 +3395,11 @@ corresponding entry.
   `just test` passed its repository, CI, toolchain, and negative-fixture stages
   before reaching that same pre-existing version-contract failure. This slice
   changes neither version value.
-  With ports 18091/14191,
+  The corrected implementation was rerun with ports 18093/14193:
   `just demo-two-robot-process-pilot-smoke` ended with `smoke=PASS`, the exact
   503 → 200 → 200 recovery sequence, journal counts 3/3 and recovery-key counts
   1/1, and central Proposal/Decision/Outcome counts 3/3/3. With ports
-  18092/14192, `just demo-two-robot-pilot-smoke` independently ended with
+  18094/14194, `just demo-two-robot-pilot-smoke` independently ended with
   `smoke=PASS`, the original in-process capability, and the original two-run
   persistence counts.
 - **Future work and non-claims:** Add explicit cancellation and safe-stop,
@@ -3378,7 +3407,12 @@ corresponding entry.
   signed and expiring dispatch grants, accepted public EMP/gRPC protocol and
   conformance tests, real robot-local adapters, telemetry-grade independent
   verification, and operational journal migration/recovery policy. This slice
-  exercised a deterministic software fixture and private v0 JSON only. It did
+  may benefit from a private runtime provenance/window type that owns the replay
+  flag plus start/end timestamps before cancellation or streaming adds more
+  lifecycle state. Review treated the repeated field group as a judgment-only
+  Data Clumps smell, not a correctness defect or public-protocol commitment.
+  This slice exercised a deterministic software fixture and private v0 JSON
+  only. It did
   not dispatch a physical robot or exercise BehaviorTree.CPP, ROS 2, hardware,
   a production deployment, or production-safety evidence. Formal
   M3-002/M3-008/M3-009 and

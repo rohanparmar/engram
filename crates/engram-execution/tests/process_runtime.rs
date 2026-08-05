@@ -15,6 +15,7 @@ use engram_skill::{
     bind, BoundProcedure, Checkpoint, Constraint, EmbodimentRequirements, ExecutionTarget,
     Procedure, RobotManifest, SafetyClass, SemanticPredicate, SkillContract, SkillSlot,
 };
+use rusqlite::{params, Connection};
 
 const ADAPTER_ID: &str = "engram-sim/process-fixture";
 const ADAPTER_VERSION: &str = "v0";
@@ -261,7 +262,7 @@ async fn completed_runtime_reopens_as_a_replay_with_original_timestamps() {
         .await
         .expect("first dispatch completes");
     let replay = durable_adapter(Duration::from_secs(10), &journal)
-        .execute_authorized(ExecuteAuthorized {
+        .reconcile_authorized(ExecuteAuthorized {
             idempotency_key: "process-durable-replay",
             execution: &execution,
             procedure: &bound,
@@ -288,6 +289,42 @@ async fn completed_runtime_reopens_as_a_replay_with_original_timestamps() {
 }
 
 #[tokio::test]
+async fn reconciliation_without_a_robot_local_reservation_never_starts_work() {
+    let journal = TempJournal::new();
+    let bound = bound();
+    let execution = execution(
+        "01989abc-0000-7000-8000-000000000634",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    let pending = durable_adapter(Duration::from_secs(10), &journal)
+        .reconcile_authorized(ExecuteAuthorized {
+            idempotency_key: "process-reconcile-missing",
+            execution: &execution,
+            procedure: &bound,
+        })
+        .await
+        .expect_err("reconciliation cannot create a missing robot-local reservation");
+    assert_eq!(
+        pending,
+        ExecutionError::ExecutionPending {
+            execution_id: execution.execution_id().as_str().to_owned(),
+        }
+    );
+
+    let first_start = durable_adapter(Duration::from_secs(10), &journal)
+        .execute_authorized(ExecuteAuthorized {
+            idempotency_key: "process-reconcile-missing",
+            execution: &execution,
+            procedure: &bound,
+        })
+        .await
+        .expect("a later explicitly authorized start still creates the first local run");
+    assert!(!first_start.runtime_replayed());
+}
+
+#[tokio::test]
 async fn terminal_commit_survives_a_lost_process_reply() {
     let journal = TempJournal::new();
     let bound = bound();
@@ -306,7 +343,7 @@ async fn terminal_commit_survives_a_lost_process_reply() {
         .await
         .expect_err("first child exits after committing its terminal report");
     let recovered = durable_adapter(Duration::from_secs(10), &journal)
-        .execute_authorized(ExecuteAuthorized {
+        .reconcile_authorized(ExecuteAuthorized {
             idempotency_key: "process-exit-after-complete",
             execution: &execution,
             procedure: &bound,
@@ -343,7 +380,7 @@ async fn reserved_runtime_stays_pending_without_redispatch() {
 
     for _ in 0..2 {
         let retry_error = durable_adapter(Duration::from_secs(10), &journal)
-            .execute_authorized(ExecuteAuthorized {
+            .reconcile_authorized(ExecuteAuthorized {
                 idempotency_key: "process-exit-after-reserve",
                 execution: &execution,
                 procedure: &bound,
@@ -413,6 +450,116 @@ async fn journal_conflicts_across_process_instances_on_key_or_execution_identity
             idempotency_key: "process-alternate-key".to_owned(),
         }
     );
+}
+
+#[tokio::test]
+async fn journal_conflicts_when_only_the_stored_request_digest_drifts() {
+    let source_journal = TempJournal::new();
+    let target_journal = TempJournal::new();
+    let bound = bound();
+    let target_execution = execution(
+        "01989abc-0000-7000-8000-000000000635",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    durable_adapter(Duration::from_secs(10), &source_journal)
+        .execute_authorized(ExecuteAuthorized {
+            idempotency_key: "process-digest-only-conflict",
+            execution: &target_execution,
+            procedure: &bound,
+        })
+        .await
+        .expect("source journal captures the canonical request bytes");
+    let (request_json, started_at) = Connection::open(source_journal.path())
+        .expect("source journal opens")
+        .query_row(
+            "SELECT request_json, started_at_unix_millis
+             FROM process_run_reservations
+             WHERE idempotency_key = ?1",
+            ["process-digest-only-conflict"],
+            |row| Ok((row.get::<_, Vec<u8>>(0)?, row.get::<_, i64>(1)?)),
+        )
+        .expect("canonical reservation exists");
+
+    let seed_execution = execution(
+        "01989abc-0000-7000-8000-000000000636",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    durable_adapter(Duration::from_secs(10), &target_journal)
+        .execute_authorized(ExecuteAuthorized {
+            idempotency_key: "process-digest-schema-seed",
+            execution: &seed_execution,
+            procedure: &bound,
+        })
+        .await
+        .expect("target journal schema is initialized");
+    Connection::open(target_journal.path())
+        .expect("target journal opens")
+        .execute(
+            "INSERT INTO process_run_reservations (
+                 idempotency_key, execution_id, request_digest, request_json,
+                 started_at_unix_millis
+             ) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![
+                "process-digest-only-conflict",
+                target_execution.execution_id().as_str(),
+                "0".repeat(64),
+                request_json,
+                started_at,
+            ],
+        )
+        .expect("fixture inserts one row with only the digest column drifted");
+
+    let conflict = durable_adapter(Duration::from_secs(10), &target_journal)
+        .execute_authorized(ExecuteAuthorized {
+            idempotency_key: "process-digest-only-conflict",
+            execution: &target_execution,
+            procedure: &bound,
+        })
+        .await
+        .expect_err("digest-only drift conflicts before simulated work");
+    assert_eq!(
+        conflict,
+        ExecutionError::IdempotencyConflict {
+            idempotency_key: "process-digest-only-conflict".to_owned(),
+        }
+    );
+}
+
+#[tokio::test]
+async fn journal_reservations_and_reports_reject_update_and_delete() {
+    let journal = TempJournal::new();
+    let bound = bound();
+    let execution = execution(
+        "01989abc-0000-7000-8000-000000000637",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    durable_adapter(Duration::from_secs(10), &journal)
+        .execute_authorized(ExecuteAuthorized {
+            idempotency_key: "process-immutable-journal",
+            execution: &execution,
+            procedure: &bound,
+        })
+        .await
+        .expect("journaled run completes");
+    let connection = Connection::open(journal.path()).expect("journal opens");
+
+    let update = connection.execute(
+        "UPDATE process_run_reservations SET request_digest = ?1
+         WHERE idempotency_key = ?2",
+        params!["0".repeat(64), "process-immutable-journal"],
+    );
+    assert!(update.is_err(), "reservation update must be rejected");
+    let delete = connection.execute(
+        "DELETE FROM process_run_reports WHERE idempotency_key = ?1",
+        ["process-immutable-journal"],
+    );
+    assert!(delete.is_err(), "terminal report delete must be rejected");
 }
 
 #[tokio::test]

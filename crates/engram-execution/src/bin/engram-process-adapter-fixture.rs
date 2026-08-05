@@ -10,6 +10,7 @@ use engram_execution::{
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 
 const JOURNAL_PATH_ENV: &str = "ENGRAM_PROCESS_ADAPTER_JOURNAL_PATH";
+const RECONCILE_ONLY_ENV: &str = "ENGRAM_PROCESS_ADAPTER_RECONCILE_ONLY";
 
 const JOURNAL_SCHEMA: &str = r"
 PRAGMA foreign_keys = ON;
@@ -72,7 +73,11 @@ impl Journal {
         Ok(Self { connection })
     }
 
-    fn start_or_get(&mut self, request: &ProcessRunRequest) -> rusqlite::Result<StartOrGet> {
+    fn start_or_get(
+        &mut self,
+        request: &ProcessRunRequest,
+        allow_start: bool,
+    ) -> rusqlite::Result<StartOrGet> {
         let request_json = serde_json::to_vec(request).expect("request serializes");
         let transaction = self
             .connection
@@ -127,6 +132,13 @@ impl Journal {
                 }));
             }
             return Ok(StartOrGet::Reply(ProcessRunReply::Pending { execution_id }));
+        }
+
+        if !allow_start {
+            transaction.commit()?;
+            return Ok(StartOrGet::Reply(ProcessRunReply::Pending {
+                execution_id: request.decision_execution_id.clone(),
+            }));
         }
 
         let started_at_unix_millis = now_unix_millis();
@@ -302,21 +314,14 @@ fn simulate(request: &ProcessRunRequest) -> ProcessRunReport {
 fn main() {
     let request: ProcessRunRequest =
         serde_json::from_reader(io::stdin().lock()).expect("request is valid JSON");
-
-    if request.idempotency_key == "process-malformed" {
-        io::stdout()
-            .lock()
-            .write_all(b"{")
-            .expect("fixture writes malformed report");
-        return;
-    }
     assert!(request.request_digest_is_valid(), "request digest is exact");
 
+    let reconcile_only = std::env::var_os(RECONCILE_ONLY_ENV).is_some();
     let mut journal = std::env::var_os(JOURNAL_PATH_ENV)
         .map(|path| Journal::open(Path::new(&path)).expect("robot-local process journal opens"));
     let started_at_unix_millis = if let Some(journal) = &mut journal {
         match journal
-            .start_or_get(&request)
+            .start_or_get(&request, !reconcile_only)
             .expect("start-or-get transaction commits")
         {
             StartOrGet::Start {
@@ -328,9 +333,23 @@ fn main() {
                 return;
             }
         }
+    } else if reconcile_only {
+        let reply = ProcessRunReply::Pending {
+            execution_id: request.decision_execution_id.clone(),
+        };
+        serde_json::to_writer(io::stdout().lock(), &reply)
+            .expect("reconcile-only reply serializes");
+        return;
     } else {
         now_unix_millis()
     };
+    if request.idempotency_key == "process-malformed" {
+        io::stdout()
+            .lock()
+            .write_all(b"{")
+            .expect("fixture writes malformed report");
+        return;
+    }
     if request.idempotency_key == "process-exit-after-reserve" {
         std::process::exit(17);
     }
