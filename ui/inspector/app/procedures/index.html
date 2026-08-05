@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Inspect one portable Engram procedure across two robot-local skill bindings."
+    />
+    <title>Procedure reuse · Engram Inspector</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell procedure-shell">
+      <nav class="inspector-nav" aria-label="Inspector views">
+        <a href="../../">Product overview</a>
+        <a href="../events/">Event timeline</a>
+        <a href="../ownership/">Ownership trace</a>
+        <a href="../decisions/">Action decision</a>
+        <a href="./" aria-current="page">Procedure reuse</a>
+      </nav>
+
+      <header class="masthead">
+        <div>
+          <p class="product-mark">ENGRAM / PORTABLE PROCEDURAL MEMORY</p>
+          <h1>Can Robot B reuse the procedure—not Robot A’s body?</h1>
+          <p class="lede">
+            Inspect one semantic procedure, two deterministic robot-local
+            bindings, the checks that remain live, and the assumptions that fail
+            closed.
+          </p>
+        </div>
+        <span class="environment">EXACT DEMO RECEIPT</span>
+      </header>
+
+      <section class="procedure-results-panel" aria-labelledby="receipt-title">
+        <div class="section-heading receipt-heading">
+          <div>
+            <p class="kicker">01 / CROSS-EMBODIMENT RECEIPT</p>
+            <h2 id="receipt-title">What moved—and what stayed local?</h2>
+          </div>
+          <p>
+            Static output from the serialized <code>BoundProcedure</code> demo
+            contract. No backend or execution is implied.
+          </p>
+        </div>
+        <p
+          id="procedure-status"
+          class="status"
+          role="status"
+          aria-live="polite"
+        >
+          Loading the exact two-robot Skill IR receipt…
+        </p>
+        <div id="procedure-results">
+          <div class="state-card loading">
+            <strong>Loading procedure receipt</strong>
+            <span>Reading the checked-in deterministic demo artifact.</span>
+          </div>
+        </div>
+      </section>
+
+      <footer class="procedure-provenance">
+        <span>READ-ONLY SOURCE CONTRACT</span>
+        <code>engram-skill@770e1ea1e00b4607cc16954d352f0680823c36f2</code>
+      </footer>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

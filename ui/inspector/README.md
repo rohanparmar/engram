@@ -44,15 +44,37 @@ Commit controls are available only for `USE`; `INSPECT`, `ASK`, `ABSTAIN`, and
 `DENY` do not imply an Execution. An Outcome appears only after a successful
 commit whose receipt matches the evaluated proposal, decision, and snapshot.
 
+The portable-procedure view is available at
+`http://127.0.0.1:4173/app/procedures/`. It reads the checked-in exact JSON
+receipt emitted by the `engram-skill` two-robot demo at source commit
+`770e1ea1e00b4607cc16954d352f0680823c36f2`; it does not require or imply a
+backend. The view shows:
+
+- one `put_away_personal_item@7` semantic procedure and source hash;
+- compatible Robot A and Robot B manifests with distinct local skill bindings
+  and binding hashes;
+- portable preconditions, constraints, validity, Memory/Authority guards,
+  checkpoints, and recovery;
+- exact empty omitted-slot arrays and the fact that source episode references
+  are not serialized in `BoundProcedure`; and
+- a separate reduced-manifest failure example with the exact typed
+  incompatibility reasons.
+
+The transfer banner is intentionally explicit: controller gains, joint
+trajectories, calibration, and actuator commands stay robot-local. A successful
+binding is not an execution or Outcome.
+
 All sequence and nanosecond values stay as decimal strings. An event evidence
 reference can select its exact start time, but the current `EventEnvelope`
 reference does not carry an MCAP relative path or authoritative MCAP log-time
 mapping. Configure the relative file separately; the Inspector never invents
 or rounds a locator.
 
-This is a localhost alpha, not formal `M1-009`, `M2-009`, or `M8-012`
-completion. Live decision API integration, replay, risk inputs/frontier/budget
-visualization, full entity/claim routes, record-time scrubbing, corrections,
-evidence traversal, type/time filters, million-event virtualization, and
-performance evidence remain deferred. The browser never invents Authority,
-risk, evidence, or execution fields that the API did not return.
+This is a localhost alpha, not formal `M1-009`, `M2-009`, `M8-012`, or
+`M10-008` completion. Live procedure history/store integration, source-episode
+and Outcome linkage, full compatibility reports, decision API integration,
+replay, risk inputs/frontier/budget visualization, full entity/claim routes,
+record-time scrubbing, corrections, evidence traversal, type/time filters,
+million-event virtualization, and performance evidence remain deferred. The
+browser never invents Authority, risk, evidence, execution, or procedure
+lineage fields that its source contracts did not return.
