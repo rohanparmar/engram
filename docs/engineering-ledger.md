@@ -2223,3 +2223,33 @@ corresponding entry.
   and formal completion wait on M1-001. Revert only the two local M1 commits to
   discard the candidate; the accepted M0 closeout, database, containers,
   volumes, credentials, remote state, and user data are unaffected.
+
+## 2026-08-05 — Signed event to SQLite functionality prototype
+
+- **Working capability:** `engram-ledger-demo <sqlite-path>` loads the frozen
+  golden EventEnvelope bytes, performs bounded schema admission, verifies the
+  embedded Ed25519 signature with the fixture key, appends the original
+  Protobuf bytes through `EdgeLedger`, and reads the robot boot through the
+  public ledger interface. This is product-spine evidence, not formal M1 task
+  completion; every affected task remains `TODO`.
+- **Observed receipt:** On a new database the direct command printed
+  `append=ACCEPTED stored=1 source_sequence=9007199254740993`. A second process
+  invocation against the same database printed
+  `append=DUPLICATE stored=1 source_sequence=9007199254740993`. The value above
+  JavaScript's safe-integer limit remained exact and no second row appeared.
+- **Decisions and edges:** Preserve the original signed wire bytes as the
+  stored authority and keep schema validation and signature verification ahead
+  of durable append. The embedded RFC 8032 fixture key is deliberately a
+  prototype boundary, not a key registry, trust store, rotation policy, or
+  general admission profile. The command accepts exactly one database path and
+  fails before mutation on invalid arguments, validation, or verification.
+- **Focused proof:** The public binary integration test passed 1/1 after the
+  expected red state in which `CARGO_BIN_EXE_engram-ledger-demo` did not exist.
+  Formatting and two direct process executions passed through the already
+  pinned Rust 1.97.1 toolchain.
+- **Deferred work and trigger:** General key resolution, multiple schemas,
+  service/API admission, PostgreSQL parity, persisted validation receipts,
+  crash/concurrency/disk-full behavior, broad workspace gates, hosted CI,
+  security review, and formal Standards/Spec review remain open. Add them after
+  the localhost event-ledger product spine is usable end to end, before any
+  production, multi-tenant, or release claim.

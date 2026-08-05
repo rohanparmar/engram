@@ -294,6 +294,9 @@ dependencies = [
 name = "engram-ledger"
 version = "0.1.0-dev.0"
 dependencies = [
+ "ed25519-dalek",
+ "engram-core",
+ "prost",
  "rusqlite",
 ]
 
