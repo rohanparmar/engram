@@ -515,6 +515,9 @@ h1 span {
 .belief-card {
   --accent: var(--cyan);
 }
+.compiler-card {
+  --accent: var(--green);
+}
 .decision-card {
   --accent: var(--violet);
 }

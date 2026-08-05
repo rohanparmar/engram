@@ -2955,3 +2955,32 @@ corresponding entry.
   evidence, and deferred root/security/CI/review gates before formal M10-008.
   The Playwright wrapper still lacks `playwright-cli`; Playwright with installed
   Chrome supplied the visual smoke proof.
+
+## 2026-08-05 — Compiled-memory Inspector prototype
+
+- **Working capability:** The dependency-free `/app/compiler/` view sends the
+  exact seven-field memory compile request and explains one native
+  `CompiledMemory` across tied structured, planner-text, and behavior-tree
+  blackboard views. It exposes exact request scope, snapshot/version/expiry,
+  ConsumerManifest identity, masks, citations, omissions, conflicts, unknowns,
+  and recommended verification. Formal M6-011 remains `TODO`.
+- **Observed receipt:** Four new Node public-contract cases and all nine
+  Inspector cases passed. Desktop 1440×1000 and mobile 390×844 fixtures showed
+  the same `snapshot-v1`, all three views, blocked disputed/unknown memory, no
+  horizontal overflow, and no console/page errors. The renderer also consumed
+  the live PostgreSQL/API native receipt unchanged: 3 Beliefs, 1 conflict, 0
+  unknowns, 0 omissions, snapshot
+  `pg-current/blake3:f4d272a48576f303e2e122028256ad9d1824c50d0c89d4bba303d0e3c49dd29d`.
+- **Decision guidance:** Treat the submitted request and compiled response as
+  distinct receipts. The pure response does not echo tenant/site/principal
+  scope, so the UI states that gap instead of inventing it. A backend
+  `memory_actionable=true` cannot give `DISPUTED`, `UNKNOWN`, stale,
+  superseded, redacted, or non-current memory actionable presentation.
+- **Edge cases:** Canonical UUIDv7, explicit-offset RFC 3339 time, positive
+  integer bounds, all three format names, safe API URLs, native response
+  containers, and HTML escaping fail closed. Empty surfaces are explicit;
+  omission display never reconstructs hidden memory.
+- **Future guidance:** Complete gRPC/CLI parity and accepted M6 dependencies,
+  then add an authorized echoed scope receipt, broader predicate/manifests,
+  large-result virtualization, accessibility automation, and deferred privacy,
+  counterfactual, latency, security, CI, and release gates.
