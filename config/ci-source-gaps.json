@@ -10,15 +10,16 @@
     },
     {
       "id": "complete-supply-chain-policy",
-      "status": "DEFERRED_TO_M0_011",
-      "reason": "M0-006 scans committed ecosystem locks for vulnerabilities and inventories dependency licenses, but does not claim a complete SBOM, signed provenance, transitive C++ vulnerability mapping, malware analysis, or container threat policy.",
+      "status": "PARTIALLY_RESOLVED_BY_M0_011",
+      "reason": "M0-011 adds checksum-pinned cargo source/license policy, an advisory-bearing dependency fixture, per-image high/critical inventory and actionable gates, runtime privilege proof, Dockerfile misconfiguration scanning, and CycloneDX SBOMs for all three repository-built images. Signed provenance, reproducible release attestation, transitive C++ vulnerability mapping, malware analysis, and future-image publication remain later release/integration work.",
+      "ci_behavior": "Current repository policy, dependency locks, and the database, migration-runner, and OpenTelemetry images fail closed in security.yml. New deployable images must extend the explicit inventory and receive equivalent runtime/scan/SBOM proof in the same change.",
       "blocks_m0_006": false
     },
     {
       "id": "non-text-and-unknown-secret-formats",
-      "status": "DEFERRED_TO_M0_011",
-      "reason": "The M0-006 scanner covers bounded UTF-8 repository text, contribution commit messages, and added diff text with high-confidence token rules. It does not claim detection inside binary or non-UTF-8 files, encoded or obfuscated material, or future token formats that are absent from its explicit rules.",
-      "ci_behavior": "Text findings fail closed and are always redacted. Binary/non-UTF-8 and unknown-format coverage must be added with representative negative fixtures under the complete M0-011 secret and supply-chain policy.",
+      "status": "KNOWN_LIMITATION",
+      "reason": "The scanner covers bounded UTF-8 repository text, contribution commit messages, and added diff text with high-confidence token rules. It cannot truthfully guarantee detection inside binary or non-UTF-8 files, encoded or obfuscated material, or future token formats absent from its explicit rules.",
+      "ci_behavior": "Configured text findings fail closed and are always redacted; representative high-confidence hostile fixtures are required. Binary/non-UTF-8 and unknown-format material remains unsupported and requires artifact-specific scanners or review rather than a universal-detection claim.",
       "blocks_m0_006": false
     },
     {

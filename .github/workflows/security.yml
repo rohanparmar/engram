@@ -54,7 +54,7 @@ jobs:
         run: ./scripts/bootstrap.sh
 
       - name: Scan secrets and resolved dependency licenses
-        run: ./scripts/mise.sh exec -- ./scripts/ci_security.sh policy
+        run: ./scripts/mise.sh exec -- ./scripts/security.sh policy
 
   dependency-vulnerabilities:
     name: dependency-vulnerabilities
@@ -80,7 +80,36 @@ jobs:
         run: ./scripts/bootstrap.sh
 
       - name: Query OSV using checksum-pinned scanner
-        run: ./scripts/mise.sh exec -- ./scripts/ci_security.sh dependencies
+        run: ./scripts/mise.sh exec -- ./scripts/security.sh dependencies
+
+      - name: Prove a vulnerable dependency fails for an advisory-bearing result
+        run: ./scripts/mise.sh exec -- ./scripts/security.sh dependency-fixture
+
+  container-security:
+    name: container-security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository without credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Restore checksum-verified security tool archives
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cache/engram-tools
+            .cache/conformance/cpp-deps
+          key: engram-security-container-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.lock', 'versions.lock', 'Cargo.lock', 'uv.lock', 'pnpm-lock.yaml', 'tests/conformance/cpp/dependencies.lock.json') }}
+          enableCrossOsArchive: false
+
+      - name: Bootstrap exact tools and validate locks
+        run: ./scripts/bootstrap.sh
+
+      - name: Build, scan, and inventory every repository-built image
+        run: ./scripts/mise.sh exec -- ./scripts/security.sh container
 
   security-gate:
     name: security-supply-chain
@@ -88,13 +117,16 @@ jobs:
     needs:
       - policy
       - dependency-vulnerabilities
+      - container-security
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Require every security dependency
         env:
+          CONTAINER_RESULT: ${{ needs.container-security.result }}
           DEPENDENCY_RESULT: ${{ needs.dependency-vulnerabilities.result }}
           POLICY_RESULT: ${{ needs.policy.result }}
         run: |
           test "$POLICY_RESULT" = success
           test "$DEPENDENCY_RESULT" = success
+          test "$CONTAINER_RESULT" = success

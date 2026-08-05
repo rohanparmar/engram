@@ -3,7 +3,19 @@ set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/.." && pwd)"
-cache_root="${ENGRAM_SECURITY_TOOL_CACHE_DIR:-$repo_root/.cache/security-tools}"
+cache_root="${ENGRAM_SECURITY_TOOL_CACHE_DIR:-$repo_root/.cache/engram-tools/security/osv}"
+
+if [[ "${1:-}" == "scan" && "${2:-}" == "source" ]]; then
+  for argument in "$@"; do
+    case "$argument" in
+      --config | --config=*)
+        printf 'OSV source scans reject caller-supplied config overrides.\n' >&2
+        exit 2
+        ;;
+    esac
+  done
+  set -- scan source --config "$repo_root/config/osv-scanner.toml" "${@:3}"
+fi
 
 read_lock() {
   python3 - "$repo_root/versions.lock" "$1" <<'PY'

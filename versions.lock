@@ -245,6 +245,8 @@ otel_collector_contrib = "0.158.0"
 grafana = "13.1.2"
 prometheus = "3.13.1"
 busybox = "1.37.0-uclibc"
+migrator_git = "1:2.47.3-0+deb13u1"
+migrator_python = "3.13.5-1"
 
 [telemetry]
 opentelemetry_rust = "0.32.0"
@@ -299,6 +301,65 @@ name = "osv-scanner_linux_arm64"
 sha256 = "8158b18edd2d03b1a30d905ca91b032bc62262167be8f206c27114f08823e27c"
 bytes = 54460578
 
+[security.cargo_deny]
+version = "0.20.2"
+source = "https://github.com/EmbarkStudios/cargo-deny/releases/tag/0.20.2"
+license = "Apache-2.0 OR MIT"
+
+[security.cargo_deny.assets.darwin_amd64]
+name = "cargo-deny-0.20.2-x86_64-apple-darwin.tar.gz"
+sha256 = "248da7f581724e470071990c088ffc55c811981715f4cbdb258621fb79f8b7a6"
+bytes = 4731454
+member = "cargo-deny-0.20.2-x86_64-apple-darwin/cargo-deny"
+
+[security.cargo_deny.assets.darwin_arm64]
+name = "cargo-deny-0.20.2-aarch64-apple-darwin.tar.gz"
+sha256 = "fe67d82a10d8597a3549364cb733a3f9cc1bfff9031b7ae46384a9f2a72090c3"
+bytes = 4517865
+member = "cargo-deny-0.20.2-aarch64-apple-darwin/cargo-deny"
+
+[security.cargo_deny.assets.linux_amd64]
+name = "cargo-deny-0.20.2-x86_64-unknown-linux-musl.tar.gz"
+sha256 = "9f12ed4c49936e09b48bf862b595cde2fe64fcbd9d74dfacac6131ca824c8d5f"
+bytes = 4936832
+member = "cargo-deny-0.20.2-x86_64-unknown-linux-musl/cargo-deny"
+
+[security.cargo_deny.assets.linux_arm64]
+name = "cargo-deny-0.20.2-aarch64-unknown-linux-musl.tar.gz"
+sha256 = "995c82be0defc7a025cae49a2aa2644ce8245c9a3318fc4103907c6a285e8c7d"
+bytes = 4631618
+member = "cargo-deny-0.20.2-aarch64-unknown-linux-musl/cargo-deny"
+
+[security.trivy]
+version = "0.70.0"
+source = "https://github.com/aquasecurity/trivy/releases/tag/v0.70.0"
+license = "Apache-2.0"
+release_immutable = true
+
+[security.trivy.assets.darwin_amd64]
+name = "trivy_0.70.0_macOS-64bit.tar.gz"
+sha256 = "52d531452b19e7593da29366007d02a810e1e0080d02f9cf6a1afb46c35aaa93"
+bytes = 48723993
+member = "trivy"
+
+[security.trivy.assets.darwin_arm64]
+name = "trivy_0.70.0_macOS-ARM64.tar.gz"
+sha256 = "68e543c51dcc96e1c344053a4fde9660cf602c25565d9f09dc17dd41e13b838a"
+bytes = 45331240
+member = "trivy"
+
+[security.trivy.assets.linux_amd64]
+name = "trivy_0.70.0_Linux-64bit.tar.gz"
+sha256 = "8b4376d5d6befe5c24d503f10ff136d9e0c49f9127a4279fd110b727929a5aa9"
+bytes = 47748408
+member = "trivy"
+
+[security.trivy.assets.linux_arm64]
+name = "trivy_0.70.0_Linux-ARM64.tar.gz"
+sha256 = "2f6bb988b553a1bbac6bdd1ce890f5e412439564e17522b88a4541b4f364fc8d"
+bytes = 43159403
+member = "trivy"
+
 [ci.coverage]
 rust_component = "llvm-tools-preview"
 
@@ -335,3 +396,7 @@ opentelemetry_rust = "https://github.com/open-telemetry/opentelemetry-rust/relea
 opentelemetry_python = "https://github.com/open-telemetry/opentelemetry-python/releases/tag/v1.44.0"
 w3c_trace_context = "https://www.w3.org/TR/trace-context-2/"
 busybox_image = "https://github.com/docker-library/busybox/tree/70ce0fb98bee360bbcce132660d727bf6ce55a99"
+migrator_git = "https://packages.debian.org/trixie/git"
+migrator_python = "https://packages.debian.org/trixie/python3-minimal"
+cargo_deny = "https://github.com/EmbarkStudios/cargo-deny/releases/tag/0.20.2"
+trivy = "https://github.com/aquasecurity/trivy/releases/tag/v0.70.0"

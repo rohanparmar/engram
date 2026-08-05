@@ -1,0 +1,4 @@
+# Intentionally vulnerable public package coordinate used only in a disposable
+# negative test repository. The .fixture suffix prevents normal source scans
+# from treating this as an Engram dependency.
+urllib3==1.24.1

@@ -115,6 +115,31 @@ def main() -> int:
         ):
             raise AssertionError("rolling Python lock regeneration was not rejected")
 
+        shutil.copy2(ROOT / "scripts/check-lockfiles.sh", lock_script)
+        shutil.copy2(ROOT / "mise.lock", mise_lock)
+        shutil.copy2(ROOT / "versions.lock", versions_lock)
+
+        original_versions = versions_lock.read_text(encoding="utf-8")
+        versions_lock.write_text(
+            original_versions.replace(
+                '[security.trivy]\nversion = "0.70.0"',
+                '[security.trivy]\nversion = "0.69.5"',
+                1,
+            ),
+            encoding="utf-8",
+        )
+        affected = run_probe(probe_root)
+        if affected.returncode == 0 or "explicitly affected" not in affected.stderr:
+            raise AssertionError("affected Trivy release was not rejected")
+
+        versions_lock.write_text(
+            original_versions.replace('member = "trivy"', 'member = "../trivy"', 1),
+            encoding="utf-8",
+        )
+        traversal = run_probe(probe_root)
+        if traversal.returncode == 0 or "archive member is unsafe" not in traversal.stderr:
+            raise AssertionError("security-tool archive traversal was not rejected")
+
     print("Toolchain conformance negative fixtures passed.")
     return 0
 

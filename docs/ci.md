@@ -17,7 +17,7 @@ committed branch.
 | Context | Workflow | Purpose |
 |---|---|---|
 | `ci-quality-gate` | `ci.yml` | Formatting, lint, contracts, docs, and all native unit-matrix jobs |
-| `security-supply-chain` | `security.yml` | Secret/license policy and the networked OSV dependency query |
+| `security-supply-chain` | `security.yml` | Secret/license policy, networked OSV query, and three-image container scan/SBOM gate |
 | `locked-toolchain` | `toolchain-locks.yml` | Existing exact toolchain, root lint/test, and lock gate |
 | `protobuf-contracts` | `proto.yml` | Existing EMP schema, compatibility, and generated-output gate |
 | `database-migrations` | `database.yml` | Existing migration history and database acceptance gate |
@@ -80,18 +80,26 @@ Google, Slack, Stripe, and OpenAI credentials plus assigned entropy. The scanner
 reports only rule, commit or path, and line; matched values are never emitted.
 
 This is not a universal secret detector. Binary/non-UTF-8 files, encoded or
-obfuscated material, and future token formats outside the explicit rules are a
-recorded M0-011 gap in `config/ci-source-gaps.json`.
+obfuscated material, and future token formats outside the explicit rules remain
+a recorded known limitation in `config/ci-source-gaps.json`; artifact-specific
+scanners or review must cover those inputs.
 
-Resolved Cargo, Python, pnpm, locked C++ source, and Buf-generator metadata is
-checked against `config/license-policy.json`. SPDX expressions are parsed with
-a strict full-string grammar; missing, malformed, custom, unknown, or denied
-licenses fail closed. This is an executable intake policy, not legal advice.
+Resolved Cargo, Python, pnpm, locked C++ source, Buf-generator, and locked
+security-tool metadata is checked against `config/license-policy.json`. SPDX
+expressions are parsed with a strict full-string grammar; missing, malformed,
+custom, unknown, or denied licenses fail closed. Checksum-pinned cargo-deny
+independently enforces Cargo license, source-registry, Git-source, duplicate,
+and wildcard rules. This is an executable intake policy, not legal advice.
 
 The dependency job downloads the OSV-Scanner asset named in `versions.lock`,
 verifies its exact byte size and SHA-256 on every invocation, and recursively
 scans repository lockfiles. It is intentionally networked and required by
-`security-supply-chain`.
+`security-supply-chain`. The same job scans a disposable known-vulnerable lock
+and requires both a nonzero scanner result and a real advisory-bearing JSON
+report, preventing a broken invocation from masquerading as negative-fixture
+proof. Every source scan is forced through the comments-only
+`config/osv-scanner.toml`; caller and per-directory configs cannot add ignored
+vulnerabilities or package overrides.
 
 The lock-drift gate does not re-resolve the `core:python` artifact. Mise maps an
 exact Python semantic version to the newest dated Astral standalone build, so a
@@ -101,11 +109,29 @@ release and `tests/toolchain_conformance.py` binds every platform URL, checksum,
 flavor, and provenance entry in `mise.lock` to that authority. Updating the
 Python runtime therefore requires an explicit reviewed change to both pins.
 
-M0-006 does not claim a complete SBOM, signed provenance, transitive C++
-vulnerability mapping, malware analysis, container threat policy, or release
-attestation. Those remain M0-011 work. `config/ci-source-gaps.json` also records
-that no executable benchmark contract exists; CI does not advertise an echo or
-synthetic benchmark as a smoke test.
+The independent container job builds all three repository images—the database,
+migration runner, and local OpenTelemetry collector—proves each final non-root
+runtime (including the database's constrained privilege wrapper), and invokes
+the checksum-pinned Trivy release. It retains a high/critical inventory complete
+within the explicit policy scope per image, independently fails on fix-available
+high/critical vulnerabilities, fails on secret findings at every Trivy severity,
+fails on high/critical Dockerfile misconfigurations, and emits one CycloneDX
+SBOM per image. Unfixed distribution findings remain recorded rather than
+silently suppressed. The exact image inventory, runtime profiles, and single
+shadowed-base-layer exclusion are bound by
+`config/container-vulnerability-policy.json`; `.trivyignore` has no active
+entries and inline `trivy:ignore` comments are forbidden. Every invocation
+neutralizes cwd Trivy config, the secret scan binds the reviewed built-in-rule
+config, and acceptance rejects Trivy/Buildx/BuildKit environment overrides.
+Acceptance always rebuilds fixed local image tags from the current Dockerfiles
+through the validated active local context and requires `--load`; prebuilt and
+remote-builder overrides cannot satisfy source-level evidence.
+
+M0-011 still does not claim signed provenance, transitive C++ vulnerability
+mapping, malware analysis, reproducible release attestation, or production
+artifact approval. `config/ci-source-gaps.json` records those residual limits
+and the absence of an executable benchmark contract; CI does not advertise an
+echo or synthetic benchmark as a smoke test.
 
 ## Action and cache boundary
 
@@ -114,7 +140,10 @@ Every third-party action is pinned by a full commit SHA and must match
 and committed lock hashes. Only `.cache/engram-tools` and
 `.cache/conformance/cpp-deps` are restored: the mise bootstrap binary and C++
 archives are checksum-verified again before use. Installed `.cache/mise`
-executables are deliberately not restored from Actions cache.
+executables are deliberately not restored from Actions cache. Trivy's
+vulnerability database under `.cache/trivy` is also never restored by Actions;
+the first inventory scan must refresh it successfully and the subsequent scans
+reuse only that run-local verified cache.
 
 Artifacts are limited to `.cache/ci/`, reject missing files, exclude hidden
 files, and expire after seven days. Only a language report whose independent
@@ -161,6 +190,9 @@ just ci-unit
 just ci-security-policy
 just ci-fast-local
 just dependency-scan
+just dependency-vulnerability-fixture
+just container-security
+just security-all
 just ci-secrets
 just ci-secrets-history <full-ancestor-sha>
 ```
@@ -169,7 +201,12 @@ just ci-secrets-history <full-ancestor-sha>
 host-native M0-006 subset. It does not replace the four inherited required
 workflows, hosted x86/ARM matrix evidence, or the separately networked OSV
 query. `ci-secrets` scans the current tree; the history form requires an
-explicit immutable ancestor.
+explicit immutable ancestor. `security-all` is networked and requires Docker;
+it runs policy, dependency audit, the real vulnerable fixture, container
+runtime proof, actionable scans, and SBOM generation. Its container lane
+accepts only a local Unix-socket Docker daemon. The migration image's
+Dockerfile-specific allowlist context sends only its Dockerfile and two tracked
+wrapper sources, never the repository's ignored files or build caches.
 
 The fixture-branch selftest creates four temporary Git branches and proves the
 real format, Protobuf, license-policy, and language-unit entrypoints reject

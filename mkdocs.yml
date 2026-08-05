@@ -48,6 +48,8 @@ nav:
   - Architecture: architecture.md
   - Observability: observability.md
   - Database: database.md
+  - Security:
+      - Threat model and supply chain: security/threat-model.md
   - Protocol:
       - Draft golden event: protocol/golden-event.md
   - Decisions:

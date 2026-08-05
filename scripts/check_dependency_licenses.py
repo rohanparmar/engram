@@ -280,6 +280,31 @@ def generator_inventory(root: Path) -> list[dict[str, str]]:
     ]
 
 
+def security_tool_inventory(root: Path) -> list[dict[str, str]]:
+    with (root / "versions.lock").open("rb") as handle:
+        versions = tomllib.load(handle)
+    security = versions.get("security")
+    required = {"osv_scanner", "cargo_deny", "trivy"}
+    if not isinstance(security, dict) or not required.issubset(security):
+        raise LicensePolicyError(
+            "versions.lock has no complete OSV-Scanner/cargo-deny/Trivy inventory"
+        )
+    inventory: list[dict[str, str]] = []
+    for name in sorted(required):
+        entry = security[name]
+        if not isinstance(entry, dict):
+            raise LicensePolicyError(f"versions.lock security tool {name} is malformed")
+        inventory.append(
+            {
+                "ecosystem": "security-tool",
+                "name": name.replace("_", "-"),
+                "version": str(entry.get("version", "")),
+                "license": str(entry.get("license", "")),
+            }
+        )
+    return inventory
+
+
 def resolved_inventory(root: Path) -> list[dict[str, str]]:
     inventory = [
         *cargo_inventory(root),
@@ -287,6 +312,7 @@ def resolved_inventory(root: Path) -> list[dict[str, str]]:
         *node_inventory(root),
         *cpp_inventory(root),
         *generator_inventory(root),
+        *security_tool_inventory(root),
     ]
     unique = {
         (entry["ecosystem"], entry["name"], entry["version"], entry["license"]): entry
@@ -364,7 +390,10 @@ def main() -> int:
         "dependency_count": len(inventory),
         "failures": failures,
         "inventory": inventory,
-        "scope_limit": "Executable intake policy; not a legal opinion or complete M0-011 SBOM.",
+        "scope_limit": (
+            "Executable dependency and locked-tool intake policy; not a legal opinion. "
+            "Container contents are inventoried separately by the CycloneDX image SBOM."
+        ),
     }
     if arguments.output:
         output = arguments.output if arguments.output.is_absolute() else root / arguments.output

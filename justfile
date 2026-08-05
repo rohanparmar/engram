@@ -201,11 +201,23 @@ ci-licenses:
 
 # Run the checksum-pinned OSV dependency vulnerability scanner (networked).
 dependency-scan:
-    ./scripts/mise.sh exec -- ./scripts/ci_security.sh dependencies
+    ./scripts/mise.sh exec -- ./scripts/security.sh dependencies
 
-# Run locally reproducible secret and dependency-license policy.
+# Prove the dependency gate rejects a known-vulnerable disposable lockfile.
+dependency-vulnerability-fixture:
+    ./scripts/mise.sh exec -- ./scripts/security.sh dependency-fixture
+
+# Build and scan every repository-built image, validate runtime privilege, and emit SBOMs.
+container-security:
+    ./scripts/mise.sh exec -- ./scripts/security.sh container
+
+# Run locally reproducible secret, dependency-license, and Rust source policy.
 ci-security-policy:
-    ./scripts/mise.sh exec -- ./scripts/ci_security.sh policy
+    ./scripts/mise.sh exec -- ./scripts/security.sh policy
+
+# Run the complete networked M0-011 security baseline, including its hostile fixture.
+security-all:
+    ./scripts/mise.sh exec -- ./scripts/security.sh all
 
 # Run only the fast, host-native M0-006 subset; this omits inherited required
 # workflows, hosted multiarch proof, and the separately networked OSV query.

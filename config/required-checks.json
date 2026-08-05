@@ -43,7 +43,8 @@
     "format-lint-schema-docs",
     "unit-<language>-<architecture>",
     "secret-and-license-policy",
-    "dependency-vulnerabilities"
+    "dependency-vulnerabilities",
+    "container-security"
   ],
   "invariants": {
     "pull_request_target_forbidden": true,

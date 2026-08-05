@@ -20,6 +20,8 @@ mise.toml
 mise.lock
 versions.lock
 engram
+.trivyignore
+deny.toml
 .clang-format
 .github/dependabot.yml
 .github/workflows/ci.yml
@@ -27,9 +29,12 @@ engram
 config/README.md
 config/actions.lock.json
 config/ci-source-gaps.json
+config/container-vulnerability-policy.json
 config/license-policy.json
+config/osv-scanner.toml
 config/required-checks.json
 config/version-metadata.toml
+config/trivy-secret.yaml
 buf.yaml
 buf.gen.yaml
 CMakeLists.txt
@@ -64,6 +69,10 @@ scripts/ci_report_manifest.py
 scripts/ci_security.sh
 scripts/ci_selftest.sh
 scripts/osv-scanner.sh
+scripts/security.sh
+scripts/verify_container_runtime.py
+scripts/verify_container_scan_reports.py
+scripts/verify_vulnerability_fixture.py
 scripts/resolve_ci_base.py
 scripts/version.sh
 tests/database_migrations.sh
@@ -86,6 +95,7 @@ tests/ci_fixture_branch_selftest.py
 tests/ci_security_selftest.py
 tests/ci_workflow_selftest.py
 tests/version_contracts.py
+tests/security_baseline_selftest.py
 tests/conformance_shell_selftest.sh
 tests/conformance/python/golden_event.py
 tests/conformance/python/test_golden_event_unit.py
@@ -98,6 +108,7 @@ tests/conformance/cpp/golden_event_unit.cpp
 tests/fixtures/ci/broken_format.rs.txt
 tests/fixtures/ci/broken_test.py.txt
 tests/fixtures/ci/disallowed-license.json
+tests/fixtures/security/vulnerable-requirements.txt.fixture
 tests/fixtures/golden_event.pb
 tests/fixtures/golden_event.json
 tests/fixtures/manifest.sha256
@@ -113,7 +124,10 @@ docs/glossary.md
 docs/decisions.md
 docs/ci.md
 docs/versioning.md
+docs/security/threat-model.md
 docs/task-reports/M0-006.md
+docs/task-reports/M0-009.md
+docs/task-reports/M0-011.md
 docs/task-reports/M0-012.md
 docs/adr/README.md
 docs/adr/0000-template.md
@@ -126,6 +140,7 @@ db/health.sql
 db/schema.sql
 db/container/Dockerfile
 db/container/README.md
+db/container/gosu-wrapper.sh
 db/migrations/manifest.sha256
 db/migrations/0001_database_foundation.sql
 db/migrations/0002_core_schema.sql
@@ -134,6 +149,7 @@ deploy/compose/docker-compose.yml
 deploy/compose/.env.example
 deploy/compose/nats/nats-server.conf
 deploy/compose/migrator/Dockerfile
+deploy/compose/migrator/Dockerfile.dockerignore
 deploy/compose/migrator/run.sh
 deploy/compose/otel/Dockerfile
 deploy/compose/otel/collector.yaml
@@ -216,7 +232,7 @@ grep -Fq '[tool.uv.workspace]' pyproject.toml || failure=1
 grep -Fq 'ui/*' pnpm-workspace.yaml || failure=1
 grep -Fq 'CMAKE_CXX_STANDARD 20' CMakeLists.txt || failure=1
 
-for recipe in bootstrap fmt lint test doctor version toolchain-check lock-check container-digest-check docs docs-check docs-serve proto proto-lint proto-build proto-breaking proto-check db-verify db-up db-status db-health db-schema-check db-test dev dev-down dev-restart dev-health dev-status reset-dev compose-test telemetry-test telemetry-hello golden-fixtures golden-fixtures-check conformance-lint conformance conformance-offline ci-format-check ci-contracts ci-unit-rust ci-unit-python ci-unit-typescript ci-unit-cpp ci-unit ci-selftest ci-secrets ci-licenses dependency-scan ci-security-policy ci-fast-local ci-check; do
+for recipe in bootstrap fmt lint test doctor version toolchain-check lock-check container-digest-check docs docs-check docs-serve proto proto-lint proto-build proto-breaking proto-check db-verify db-up db-status db-health db-schema-check db-test dev dev-down dev-restart dev-health dev-status reset-dev compose-test telemetry-test telemetry-hello golden-fixtures golden-fixtures-check conformance-lint conformance conformance-offline ci-format-check ci-contracts ci-unit-rust ci-unit-python ci-unit-typescript ci-unit-cpp ci-unit ci-selftest ci-secrets ci-licenses dependency-scan dependency-vulnerability-fixture container-security ci-security-policy security-all ci-fast-local ci-check; do
   if ! grep -Eq "^${recipe}:" justfile; then
     printf 'missing just recipe: %s\n' "$recipe" >&2
     failure=1

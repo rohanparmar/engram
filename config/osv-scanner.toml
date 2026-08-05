@@ -1,0 +1,3 @@
+# Intentionally empty: Engram does not suppress OSV advisories or override
+# package vulnerability decisions. scripts/osv-scanner.sh binds this file for
+# every source scan so per-directory osv-scanner.toml files are never consumed.

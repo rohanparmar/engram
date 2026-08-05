@@ -229,6 +229,50 @@ def main() -> int:
         if not str(asset.get("name", "")).startswith("osv-scanner_"):
             failures.append(f"OSV scanner asset name is invalid for {platform}")
 
+    security = versions.get("security", {})
+    security_tool_contracts = {
+        "cargo_deny": {
+            "version": "0.20.2",
+            "asset_prefix": "cargo-deny-",
+            "affected": set(),
+        },
+        "trivy": {
+            "version": "0.70.0",
+            "asset_prefix": "trivy_",
+            "affected": {"0.69.4", "0.69.5", "0.69.6"},
+        },
+    }
+    for tool_name, contract in security_tool_contracts.items():
+        tool = security.get(tool_name, {})
+        version = str(tool.get("version", "")) if isinstance(tool, dict) else ""
+        if version != contract["version"]:
+            failures.append(
+                f"locked {tool_name} version must be {contract['version']}, got {version or 'missing'}"
+            )
+        if version in contract["affected"]:
+            failures.append(f"locked {tool_name} version is explicitly affected: {version}")
+        if not str(tool.get("source", "")).startswith("https://github.com/"):
+            failures.append(f"locked {tool_name} source must be an HTTPS GitHub release")
+        if not str(tool.get("license", "")).strip():
+            failures.append(f"locked {tool_name} license is absent")
+        assets = tool.get("assets", {}) if isinstance(tool, dict) else {}
+        if set(assets) != expected_osv_assets:
+            failures.append(f"{tool_name} four-platform asset set is incomplete")
+            continue
+        for platform, asset in assets.items():
+            name = str(asset.get("name", ""))
+            member = str(asset.get("member", ""))
+            if not name.startswith(str(contract["asset_prefix"])) or "/" in name or ".." in name:
+                failures.append(f"{tool_name} asset name is invalid for {platform}")
+            if not re.fullmatch(r"[0-9a-f]{64}", str(asset.get("sha256", ""))):
+                failures.append(f"{tool_name} SHA-256 is invalid for {platform}")
+            if not isinstance(asset.get("bytes"), int) or asset["bytes"] <= 1_000_000:
+                failures.append(f"{tool_name} byte size is invalid for {platform}")
+            if not member or member.startswith("/") or "../" in member:
+                failures.append(f"{tool_name} archive member is unsafe for {platform}")
+    if security.get("trivy", {}).get("release_immutable") is not True:
+        failures.append("Trivy lock must attest the immutable fixed release boundary")
+
     buf_config = (ROOT / "buf.yaml").read_text()
     buf_generation = (ROOT / "buf.gen.yaml").read_text()
     if "version: v2" not in buf_config or "path: proto" not in buf_config:

@@ -109,8 +109,11 @@ expect_failure() {
   if "$@" > "$log" 2>&1; then
     fail "$label unexpectedly succeeded"
   fi
-  grep -Fq "$expected" "$log" \
-    || fail "$label failed without expected diagnostic: $expected"
+  if ! grep -Fq "$expected" "$log"; then
+    printf '%s\n' "--- $label captured diagnostic ---" >&2
+    sed -n '1,120p' "$log" >&2
+    fail "$label failed without expected diagnostic: $expected"
+  fi
   printf 'Verified expected failure: %s\n' "$label"
 }
 

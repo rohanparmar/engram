@@ -174,7 +174,7 @@ BASE_JOB_CONTRACTS = {
     ".github/workflows/security.yml": ("policy", ("ENGRAM_CI_BASE_REF",)),
 }
 
-M0_JOB_CONTRACTS = {
+QUALITY_JOB_CONTRACTS = {
     ".github/workflows/ci.yml": {
         "contracts": (
             "run: ./scripts/mise.sh exec -- pnpm install --frozen-lockfile --ignore-scripts",
@@ -203,18 +203,23 @@ M0_JOB_CONTRACTS = {
         ),
     },
     ".github/workflows/security.yml": {
-        "policy": ("run: ./scripts/mise.sh exec -- ./scripts/ci_security.sh policy",),
+        "policy": ("run: ./scripts/mise.sh exec -- ./scripts/security.sh policy",),
         "dependency-vulnerabilities": (
-            "run: ./scripts/mise.sh exec -- ./scripts/ci_security.sh dependencies",
+            "run: ./scripts/mise.sh exec -- ./scripts/security.sh dependencies",
+            "run: ./scripts/mise.sh exec -- ./scripts/security.sh dependency-fixture",
         ),
+        "container-security": ("run: ./scripts/mise.sh exec -- ./scripts/security.sh container",),
         "security-gate": (
             "if: ${{ always() }}",
             "      - policy",
             "      - dependency-vulnerabilities",
+            "      - container-security",
+            "CONTAINER_RESULT: ${{ needs.container-security.result }}",
             "DEPENDENCY_RESULT: ${{ needs.dependency-vulnerabilities.result }}",
             "POLICY_RESULT: ${{ needs.policy.result }}",
             'test "$POLICY_RESULT" = success',
             'test "$DEPENDENCY_RESULT" = success',
+            'test "$CONTAINER_RESULT" = success',
         ),
     },
 }
@@ -543,12 +548,12 @@ def validate_workflow(path: Path, root: Path, action_locks: dict[str, dict]) -> 
             not has_contract_line(base_steps[0], fragment) for fragment in required_base_lines
         ):
             errors.append(f"{relative}: job {job_id!r} lost exact immutable base resolution wiring")
-    if relative in M0_JOB_CONTRACTS:
+    if relative in QUALITY_JOB_CONTRACTS:
         jobs = workflow_job_blocks(text)
-        expected_jobs = M0_JOB_CONTRACTS[relative]
+        expected_jobs = QUALITY_JOB_CONTRACTS[relative]
         if set(jobs) != set(expected_jobs):
             errors.append(
-                f"{relative}: exact M0-006 job set changed; "
+                f"{relative}: exact repository quality job set changed; "
                 f"expected={sorted(expected_jobs)}, actual={sorted(jobs)}"
             )
         for job_id, fragments in expected_jobs.items():

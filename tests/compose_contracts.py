@@ -345,8 +345,21 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
     migrator_build = migrator.get("build", {})
     if migrator.get("image") != "engram-db-migrator:m0-008-local":
         failures.append("database-migrate must use the canonical local migrator image")
-    if not str(migrator_build.get("context", "")).endswith("/deploy/compose/migrator"):
-        failures.append("database-migrate build context must be deploy/compose/migrator")
+    if Path(str(migrator_build.get("context", ""))).resolve() != ROOT.resolve():
+        failures.append("database-migrate build context must be the repository root")
+    if migrator_build.get("dockerfile") != "deploy/compose/migrator/Dockerfile":
+        failures.append("database-migrate must use deploy/compose/migrator/Dockerfile")
+    migrator_tmpfs = [
+        mount
+        for mount in migrator.get("volumes", [])
+        if mount.get("target") == "/var/lib/postgresql"
+    ]
+    if (
+        len(migrator_tmpfs) != 1
+        or migrator_tmpfs[0].get("type") != "tmpfs"
+        or migrator_tmpfs[0].get("tmpfs", {}).get("size") != "65536"
+    ):
+        failures.append("database-migrate must cover the inherited parent VOLUME with tmpfs")
 
     otel = services.get("otel-collector", {})
     if otel.get("image") != "engram-otel-collector:m0-008-local":
@@ -673,6 +686,19 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
             "upstream parent VOLUME",
         ),
         (
+            "missing migrator parent tmpfs",
+            lambda item: item["services"]["database-migrate"].update(
+                {
+                    "volumes": [
+                        mount
+                        for mount in item["services"]["database-migrate"]["volumes"]
+                        if mount.get("target") != "/var/lib/postgresql"
+                    ]
+                }
+            ),
+            "inherited parent VOLUME with tmpfs",
+        ),
+        (
             "placeholder overclaim",
             lambda item: item["services"]["engram-hub"]["labels"].update(
                 {"io.engram.placeholder": "false"}
@@ -681,9 +707,11 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
         ),
         (
             "writable source",
-            lambda item: item["services"]["database-migrate"]["volumes"][0].update(
-                {"read_only": False}
-            ),
+            lambda item: next(
+                mount
+                for mount in item["services"]["database-migrate"]["volumes"]
+                if mount.get("target") == "/workspace"
+            ).update({"read_only": False}),
             "writable bind mount",
         ),
         (
