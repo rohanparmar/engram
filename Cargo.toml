@@ -5,6 +5,7 @@ members = [
   "crates/engram-cli",
   "crates/engram-core",
   "crates/engram-ledger",
+  "crates/engram-state",
   "crates/engram-telemetry",
   "crates/engram-version",
   "tests/conformance/rust",

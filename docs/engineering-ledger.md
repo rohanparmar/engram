@@ -2387,3 +2387,47 @@ corresponding entry.
   and separate review agents remain open. Run those after the end-to-end
   product spine works; do not reinterpret this receipt as release, scale,
   security, or formal acceptance evidence.
+
+## 2026-08-05 — Deterministic ownership-transfer belief core prototype
+
+- **Working capability:** New pure Rust crate `engram-state` accepts immutable
+  typed `owned_by` claims, explicit new-claim-supersedes-old-claim lineage, and
+  an explicit world query time. It returns sorted validator receipts, current
+  belief, and chronological belief snapshots with supporting/contradicting
+  claim IDs plus projection/adjudicator versions. M2-003 through M2-006 and
+  M2-012 remain `TODO`; this prototype does not claim their DB, outbox, API, UI,
+  evidence-dependency, or complete validator acceptance.
+- **Observed receipt:** TDD first failed because the public projector seam did
+  not exist. The focused integration test then passed 1/1 and proved that an
+  Alice claim valid at world time 100 but recorded at 400 cannot overwrite a
+  Bob transfer valid at 200 and recorded at 300. Reversing the same input set
+  produced an equal projection and byte-identical JSON receipt. The same test
+  proved overlapping owners without transfer lineage yield `DISPUTED`, no
+  selected owner, and per-claim `UNKNOWN` conflict reasons. Package formatting
+  and all-target package check also passed with pinned Rust 1.97.1. The first
+  package-test invocation completed the executable test but could not start
+  doctests because the isolated direct-toolchain environment omitted
+  `RUSTDOC`; setting it to the same pinned toolchain's existing binary made the
+  full package test, including doctests, pass without a code change.
+- **Domain decisions:** `WorldTime` and `RecordedTime` are distinct exact-
+  nanosecond types; record time is lineage, never a truth tie-break. Valid time
+  is `[start,end)`. Explicit transfer lineage truncates the prior effective
+  interval without mutating or deleting its claim. The projector takes the
+  complete set, canonicalizes it, and never reads the wall clock. One owner is
+  only `PROVISIONAL`; this slice does not invent corroboration or evidence
+  independence.
+- **Edge cases and guidance:** Identical duplicate claims collapse idempotently;
+  conflicting reuse of a claim ID and dangling/self/cross-subject lineage are
+  typed errors. Invalid world intervals return `CONTRADICT`; subject mismatch
+  returns `UNKNOWN`. The generic database edge direction remains deliberately
+  unmapped: the local type says `superseding_claim_id` and
+  `superseded_claim_id` explicitly. PostgreSQL time remains a microsecond
+  projection and must not be presented as this core's exact nanoseconds.
+- **Deferred work and upgrade triggers:** The stable JSON comparison is a test
+  receipt, not a public encoding or canonical projection hash. Before formal M2
+  completion, add EMP adapters and content-hashed artifact versions, full
+  schema/source/signature/expiry validators, recorded-as-of queries, scope and
+  privacy, evidence-dependency accounting, transactional current/history and
+  outbox writes, property/idempotency coverage, and API/Inspector integration.
+  Broad root gates, hosted CI, security hardening, and formal review were
+  intentionally deferred until the end-to-end localhost product spine works.
