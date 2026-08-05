@@ -2511,3 +2511,26 @@ corresponding entry.
   complete, add a clean-machine run, stop/restart proof, prerequisite task
   acceptance, formal tutorial/screenshots, and deferred fault, scale, security,
   root-gate, hosted-CI, and release evidence.
+
+## 2026-08-05 — Ownership explanation Inspector prototype
+
+- **Working capability:** A new dependency-free ownership view asks “Why does
+  Engram believe this?” and renders current selected owner or explicit
+  `UNKNOWN`/`DISPUTED`, world-time history, immutable Claim provenance,
+  validator receipts, versions, and Event links. M2-009 remains `TODO`; this is
+  a visible product-spine slice, not full task acceptance.
+- **Observed receipt:** The Node public-contract test passed 1/1 for projection,
+  persisted refresh, Alice-to-Bob history, exact UUID/timestamp preservation,
+  and disputed/unknown rendering. Populated desktop and mobile browser captures
+  were inspected locally and retained all three sections without horizontal
+  overflow; the generated images were not committed.
+- **Decisions and edges:** Use native browser primitives and keep Event, Claim,
+  Belief, and Authorization semantically separate. Render backend reason codes
+  and ordering without inventing evidence or certainty. Source-event links
+  currently reach the event timeline but that page does not yet focus its
+  `event_id` query parameter.
+- **Future guidance:** Add the complete entity/claim/correction views,
+  world/record-time scrubbers, evidence traversal, stronger response/schema and
+  privacy handling, large-history behavior, automated accessibility/browser
+  coverage, and the deferred root/hosted/release gates before formal M2-009
+  completion.

@@ -68,6 +68,34 @@ input,
   padding: 58px 0 96px;
 }
 
+.inspector-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.inspector-nav a {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 12px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.inspector-nav a:hover {
+  border-color: var(--faint);
+  color: var(--ink);
+}
+
+.inspector-nav a[aria-current="page"] {
+  border-color: rgba(201, 255, 87, 0.45);
+  background: rgba(201, 255, 87, 0.09);
+  color: var(--acid);
+}
+
 .masthead,
 .section-heading,
 .event-header,
