@@ -2801,3 +2801,52 @@ corresponding entry.
   binding and source procedure version into Outcomes, and run the formal
   cross-embodiment benchmark. Broad root/CI/security/release/review work stays
   after the local end-to-end product spine.
+
+## 2026-08-05 — Connected PostgreSQL action-loop prototype
+
+- **Working capability:** `engram-http` now owns two small action interfaces over
+  the integrated deep modules. Evaluation loads the persisted current ownership
+  Belief/latest history/Claim lineage, calls `engram_decision::evaluate`, and
+  transactionally inserts the Action proposal, exact links, and Decision.
+  Commit reconstructs those immutable inputs, rechecks current policy,
+  Authority state, expiry, and Belief snapshot through
+  `engram_decision::commit`, and inserts an immutable Outcome only after the
+  core execution receipt succeeds. M6/M7/M8/Outcome tasks remain `TODO`; no
+  migration, protocol, pure algorithm, UI, policy bundle, Authority grant, or
+  dispatch changed. Detailed evidence is in
+  [`task-reports/M8-010.md`](task-reports/M8-010.md).
+- **Observed receipt:** A disposable PostgreSQL 18/API tracer first projected
+  Alice→Bob. Bob matched and returned `USE`, committed, and produced exactly one
+  tied `SUCCEEDED` Outcome. Alice mismatch returned `INSPECT` and commit was
+  rejected. A protected medication-storage action returned policy `DENY` with
+  Authority/memory/planner `NOT_EVALUATED`. Changed Bob lineage then rejected a
+  prior `USE` as `BELIEF_SNAPSHOT_CHANGED` without another Outcome. A separate
+  disputed subject returned `INSPECT`, `ASK`, and `ABSTAIN` as repairs were
+  removed. Final action counts were 7 proposals, 7 Belief links, 10 Claim links,
+  7 Decisions, and 1 Outcome. Client-supplied policy/Authority fields were
+  rejected before persistence.
+- **Decisions and field mapping:** IDs come from server-side PostgreSQL UUIDv7;
+  the environment actor is verified as a robot. `handoff_item` is the sole
+  low-risk internally allowed starter; unknown/protected actions are internally
+  denied. PostgreSQL history UUID is the prototype snapshot identity, so a new
+  lineage generation invalidates commit even when Bob remains selected. The
+  relational enum lacks `NOT_EVALUATED`, so required lower-stage columns use a
+  documented conservative `ERROR` sentinel while the response/replay trace
+  preserves the exact stage. Fixed risk `0.0/1.0` fields and stored probability
+  are explicitly uncalibrated and do not participate in the Decision.
+- **Edge cases and guidance:** Requests reject unknown fields, non-UUIDv7 IDs,
+  unsupported status, and sub-millisecond Outcome time instead of accepting
+  client verdicts or truncating. Append-only action rows need no row lock; an
+  attempted `FOR SHARE` correctly failed under the least-privilege app role and
+  was removed, while repeatable-read plus a current-Belief lock protects commit.
+  The schema has no execution table, so the returned receipt is not separately
+  durable. Existing M1 HTTP, M2 ownership API, state, and Decision tests stayed
+  green. Package Clippy was attempted but remains blocked by documented
+  pre-existing pedantic debt plus functionality-first function-length warnings;
+  no lint pass is claimed.
+- **Future guidance:** Add Cedar/signed bundles, materialized Authority and real
+  epochs, accepted M6 canonical snapshots, calibrated MemTrust/repair/risk
+  models, commit idempotency, durable execution receipts, Outcome Event/outbox
+  re-entry, telemetry, physical dispatch, and the intentionally deferred root,
+  security, property, fault, performance, hosted-CI, and review gates before a
+  formal completion or production claim.
