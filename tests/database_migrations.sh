@@ -9,6 +9,18 @@ command -v docker >/dev/null 2>&1 || {
   exit 1
 }
 
+fixture_root=""
+container=""
+cleanup() {
+  if [[ -n "$container" ]]; then
+    docker rm --force "$container" >/dev/null 2>&1 || true
+  fi
+  if [[ -n "$fixture_root" ]]; then
+    rm -rf -- "$fixture_root"
+  fi
+}
+trap cleanup EXIT
+
 mkdir -p "$repo_root/.cache"
 fixture_root="$(mktemp -d "$repo_root/.cache/database-migrations.XXXXXX")"
 # Native Linux bind mounts preserve the host directory traversal boundary. The
@@ -21,12 +33,6 @@ image="${ENGRAM_DATABASE_TEST_IMAGE:-engram-db:m0-007-test}"
 psql_wrapper="$fixture_root/psql"
 pg_dump_wrapper="$fixture_root/pg_dump"
 forbidden_wrapper="$fixture_root/forbidden-psql"
-
-cleanup() {
-  docker rm --force "$container" >/dev/null 2>&1 || true
-  rm -rf "$fixture_root"
-}
-trap cleanup EXIT
 
 fail() {
   printf 'Database integration test failed: %s\n' "$*" >&2
