@@ -992,6 +992,9 @@ fn simulate(
                 observations.push(observation);
             }
         }
+        let failure_code = (request.idempotency_key == "process-conflicting-observation"
+            && step.slot == "place")
+            .then(|| "reported_failure".to_owned());
         if !record_simulated_event(
             &mut events,
             RobotRunEvent::Step {
@@ -1000,7 +1003,7 @@ fn simulate(
                 skill_version: step.skill_version.clone(),
                 attempt,
                 observations,
-                failure_code: None,
+                failure_code,
             },
             event_limit,
             &mut persist,

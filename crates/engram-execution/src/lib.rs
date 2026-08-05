@@ -8,7 +8,7 @@ use std::fmt;
 
 use engram_decision::ExecutionReceipt;
 use engram_skill::BoundProcedure;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 mod process;
 
@@ -22,6 +22,7 @@ pub use process::{
 pub const ADAPTER_ID: &str = "engram-sim/in-process";
 pub const ADAPTER_VERSION: &str = "v0";
 
+/// Compatibility status retained for accepted outcome consumers.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum ProcedureRunStatus {
@@ -29,6 +30,66 @@ pub enum ProcedureRunStatus {
     Failed,
     Cancelled,
     OutcomeUnknown,
+}
+
+/// How an Engram-owned procedure run reached its terminal boundary.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum ProcedureRunTermination {
+    Completed,
+    SafeStopped {
+        cancellation_id: String,
+        evidence_ref: String,
+    },
+}
+
+/// What verified evidence establishes about the intended effect at termination.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum ProcedureEffectVerdict {
+    Achieved,
+    NotAchieved,
+    Unknown,
+}
+
+/// Independent terminal facts for one immutable procedure run receipt.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct ProcedureRunConclusion {
+    termination: ProcedureRunTermination,
+    effect_verdict_at_termination: ProcedureEffectVerdict,
+}
+
+impl ProcedureRunConclusion {
+    const fn completed(outcome_unknown: bool, effect_achieved: bool) -> Self {
+        Self {
+            termination: ProcedureRunTermination::Completed,
+            effect_verdict_at_termination: classify_effect_verdict(
+                outcome_unknown,
+                effect_achieved,
+            ),
+        }
+    }
+
+    #[must_use]
+    pub const fn termination(&self) -> &ProcedureRunTermination {
+        &self.termination
+    }
+
+    #[must_use]
+    pub const fn effect_verdict_at_termination(&self) -> ProcedureEffectVerdict {
+        self.effect_verdict_at_termination
+    }
+
+    const fn status(&self) -> ProcedureRunStatus {
+        match self.termination {
+            ProcedureRunTermination::SafeStopped { .. } => ProcedureRunStatus::Cancelled,
+            ProcedureRunTermination::Completed => match self.effect_verdict_at_termination {
+                ProcedureEffectVerdict::Achieved => ProcedureRunStatus::Succeeded,
+                ProcedureEffectVerdict::NotAchieved => ProcedureRunStatus::Failed,
+                ProcedureEffectVerdict::Unknown => ProcedureRunStatus::OutcomeUnknown,
+            },
+        }
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
@@ -85,6 +146,7 @@ pub struct ProcedureRunReceipt {
     runtime_cursor: u64,
     trace: Vec<ProcedureRunEvent>,
     status: ProcedureRunStatus,
+    conclusion: ProcedureRunConclusion,
     observed_effects: Vec<String>,
     evidence_refs: Vec<String>,
 }
@@ -160,9 +222,16 @@ impl ProcedureRunReceipt {
         &self.trace
     }
 
+    /// Returns the compatibility status derived from the terminal conclusion.
     #[must_use]
     pub const fn status(&self) -> ProcedureRunStatus {
         self.status
+    }
+
+    /// Returns the independently recorded termination and effect verdict.
+    #[must_use]
+    pub const fn conclusion(&self) -> &ProcedureRunConclusion {
+        &self.conclusion
     }
 
     #[must_use]
@@ -286,9 +355,22 @@ struct CachedRun {
 #[derive(Debug)]
 struct RunEvidence {
     trace: Vec<ProcedureRunEvent>,
-    status: ProcedureRunStatus,
+    conclusion: ProcedureRunConclusion,
     observed_effects: Vec<String>,
     evidence_refs: Vec<String>,
+}
+
+const fn classify_effect_verdict(
+    outcome_unknown: bool,
+    effect_achieved: bool,
+) -> ProcedureEffectVerdict {
+    if outcome_unknown {
+        ProcedureEffectVerdict::Unknown
+    } else if effect_achieved {
+        ProcedureEffectVerdict::Achieved
+    } else {
+        ProcedureEffectVerdict::NotAchieved
+    }
 }
 
 impl SimRobot {
@@ -398,6 +480,7 @@ impl SimRobot {
         }
 
         let evidence = self.run_procedure(request.procedure);
+        let status = evidence.conclusion.status();
         let receipt = ProcedureRunReceipt {
             decision_execution_id: request.execution.execution_id().as_str().to_owned(),
             procedure_id: request.procedure.procedure_id().to_owned(),
@@ -413,7 +496,8 @@ impl SimRobot {
             runtime_ended_at_unix_millis: None,
             runtime_cursor: 0,
             trace: evidence.trace,
-            status: evidence.status,
+            status,
+            conclusion: evidence.conclusion,
             observed_effects: evidence.observed_effects,
             evidence_refs: evidence.evidence_refs,
         };
@@ -520,11 +604,10 @@ impl SimRobot {
         });
         RunEvidence {
             trace,
-            status: if run_completed && all_checkpoints_passed && postcondition_passed {
-                ProcedureRunStatus::Succeeded
-            } else {
-                ProcedureRunStatus::Failed
-            },
+            conclusion: ProcedureRunConclusion::completed(
+                false,
+                run_completed && all_checkpoints_passed && postcondition_passed,
+            ),
             observed_effects,
             evidence_refs: Vec::new(),
         }

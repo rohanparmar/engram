@@ -249,6 +249,20 @@ central service records exactly one Outcome only after the terminal report
 exists. A v4 Start without its robot-local journal fails before work rather than
 falling back to an indistinguishable in-memory report.
 
+Terminal procedure responses also separate how execution ended from what the
+available evidence establishes about its effects. The existing `CANCELLED`
+status remains the compatibility Outcome status, while an additive revisioned
+operator projection reports `SAFE_STOPPED`, preserves achieved prefix effects,
+exposes the aggregate terminal effect verdict, marks unverified suffix and goal
+effects `UNKNOWN`, and leaves compensation `UNKNOWN` and unauthorized. The
+aggregate remains unknown when unmapped/conflicting evidence cannot be assigned
+to a named effect even if every named row is achieved. The immutable terminal
+receipt records the terminal-time conclusion; late evidence is explicitly
+append-and-reproject and requires fresh authorization for any follow-up action.
+This slice publishes that contract and projection only: it does not yet provide
+an evidence-attachment endpoint, assessment-history store, or compensation
+dispatcher.
+
 This proves an out-of-process software-fixture seam, not a physical robot or
 the future public gRPC/ROS/BehaviorTree.CPP protocol. The synthetic references
 are test-fixture lineage, not physical evidence. Hardware dispatch still

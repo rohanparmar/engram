@@ -19,6 +19,30 @@ const PROCEDURE_STEP_STATUSES = new Set([
   ...PROCEDURE_RUN_STATUSES,
   "RECOVERED",
 ]);
+const OPERATOR_TERMINATION_KINDS = new Set(["COMPLETED", "SAFE_STOPPED"]);
+const OPERATOR_EFFECT_VERDICTS = new Set([
+  "ACHIEVED",
+  "NOT_ACHIEVED",
+  "UNKNOWN",
+]);
+const OPERATOR_EFFECT_REASONS = {
+  ACHIEVED: new Set(["EXPECTED_EFFECT_OBSERVED", "UNEXPECTED_EFFECT_OBSERVED"]),
+  NOT_ACHIEVED: new Set(["EXPECTED_EFFECT_NOT_ACHIEVED"]),
+  UNKNOWN: new Set([
+    "SAFE_STOPPED_BEFORE_EFFECT_VERIFIED",
+    "EFFECT_EVIDENCE_UNRESOLVED",
+  ]),
+};
+const LATE_EVIDENCE_MAY_CHANGE = [
+  "EFFECT_VERDICTS",
+  "COMPENSATION_NEEDED",
+  "CURRENT_ASSURANCE",
+];
+const LATE_EVIDENCE_CANNOT_CHANGE = [
+  "ACTION_OUTCOME_STATUS",
+  "EXECUTION_HISTORY",
+  "RECORDED_TERMINATION",
+];
 const CANCELLED_PREFIX_STATUSES = new Set(["SUCCEEDED", "RECOVERED", "FAILED"]);
 const PROCESS_FIXTURE_ADAPTER_ID = "engram-sim/process-fixture";
 const PROCESS_FIXTURE_ADAPTER_VERSION = "v4";
@@ -101,6 +125,356 @@ function requireStatus(value, path, allowed, domain) {
     throw new Error(`${path} must be a supported ${domain} status.`);
   }
   return status;
+}
+
+function requireExactStringArray(value, path, expected = null) {
+  requireArray(value, path);
+  value.forEach((item, index) => requireExactText(item, `${path}[${index}]`));
+  if (
+    expected &&
+    (value.length !== expected.length ||
+      value.some((item, index) => item !== expected[index]))
+  ) {
+    throw new Error(`${path} must match the supported ordered values.`);
+  }
+  return value;
+}
+
+function expectedOperatorEffectClassification({
+  safeStopped,
+  terminalEffectVerdict,
+  observed,
+  supportedObservation,
+  conflictingObservation,
+  attempted,
+}) {
+  if (observed && supportedObservation) {
+    return ["ACHIEVED", "EXPECTED_EFFECT_OBSERVED"];
+  }
+  if (observed && conflictingObservation) {
+    return ["UNKNOWN", "EFFECT_EVIDENCE_UNRESOLVED"];
+  }
+  if (observed || supportedObservation || conflictingObservation) {
+    return null;
+  }
+  if (safeStopped && attempted) {
+    return ["UNKNOWN", "EFFECT_EVIDENCE_UNRESOLVED"];
+  }
+  if (safeStopped) {
+    return ["UNKNOWN", "SAFE_STOPPED_BEFORE_EFFECT_VERIFIED"];
+  }
+  return {
+    UNKNOWN: ["UNKNOWN", "EFFECT_EVIDENCE_UNRESOLVED"],
+    NOT_ACHIEVED: ["NOT_ACHIEVED", "EXPECTED_EFFECT_NOT_ACHIEVED"],
+    ACHIEVED: null,
+  }[terminalEffectVerdict];
+}
+
+function validateOperatorProjection(run, cancelRequestId) {
+  const projection = run.operator_projection;
+  if (!projection || typeof projection !== "object") {
+    throw new Error("operator_projection must be an object.");
+  }
+  if (projection.schema_version !== 1) {
+    throw new Error("operator_projection.schema_version must be 1.");
+  }
+  if (!Number.isSafeInteger(projection.revision) || projection.revision < 0) {
+    throw new Error(
+      "operator_projection.revision must be a non-negative safe integer.",
+    );
+  }
+
+  const termination = projection.termination;
+  if (!termination || typeof termination !== "object") {
+    throw new Error("operator_projection.termination must be an object.");
+  }
+  requireStatus(
+    termination.kind,
+    "operator_projection.termination.kind",
+    OPERATOR_TERMINATION_KINDS,
+    "termination",
+  );
+  if (termination.kind === "SAFE_STOPPED") {
+    if (run.status !== "CANCELLED") {
+      throw new Error("SAFE_STOPPED termination requires a CANCELLED Outcome.");
+    }
+    const cancellationId = requireUuid(
+      termination.cancellation_id,
+      "operator_projection.termination.cancellation_id",
+    );
+    const evidenceRef = requireExactText(
+      termination.evidence_ref,
+      "operator_projection.termination.evidence_ref",
+    );
+    if (
+      run.capability === "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT" &&
+      evidenceRef !==
+        `fixture://${run.execution_id}/${run.robot_id}/safe-stop/${cancellationId}`
+    ) {
+      throw new Error(
+        "operator_projection termination cancellation ID must match its evidence reference.",
+      );
+    }
+    if (cancelRequestId && cancellationId !== cancelRequestId) {
+      throw new Error(
+        "operator_projection termination must match the session cancellation request.",
+      );
+    }
+    if (evidenceRef !== run.outcome.evidence_refs.at(-1)) {
+      throw new Error(
+        "operator_projection termination evidence must match the final Outcome evidence reference.",
+      );
+    }
+  } else {
+    if (run.status === "CANCELLED") {
+      throw new Error("A CANCELLED Outcome requires SAFE_STOPPED termination.");
+    }
+    if (
+      Object.hasOwn(termination, "cancellation_id") ||
+      Object.hasOwn(termination, "evidence_ref")
+    ) {
+      throw new Error(
+        "COMPLETED termination must not carry cancellation evidence.",
+      );
+    }
+  }
+  const terminalEffectVerdict = requireStatus(
+    projection.effect_verdict_at_termination,
+    "operator_projection.effect_verdict_at_termination",
+    OPERATOR_EFFECT_VERDICTS,
+    "terminal effect verdict",
+  );
+  if (termination.kind === "COMPLETED") {
+    const expectedStatus = {
+      ACHIEVED: "SUCCEEDED",
+      NOT_ACHIEVED: "FAILED",
+      UNKNOWN: "OUTCOME_UNKNOWN",
+    }[terminalEffectVerdict];
+    if (run.status !== expectedStatus) {
+      throw new Error(
+        "COMPLETED termination effect verdict must match the legacy Outcome status.",
+      );
+    }
+  }
+
+  requireArray(projection.effects, "operator_projection.effects");
+  if (!projection.effects.length) {
+    throw new Error("operator_projection.effects must not be empty.");
+  }
+  const projectedEffectNames = new Set();
+  let unexpectedEffectSeen = false;
+  for (const [index, effect] of projection.effects.entries()) {
+    const path = `operator_projection.effects[${index}]`;
+    if (effect?.sequence !== index + 1) {
+      throw new Error(
+        "operator_projection.effects must use contiguous one-based sequence values.",
+      );
+    }
+    requireExactText(effect.effect, `${path}.effect`);
+    if (projectedEffectNames.has(effect.effect)) {
+      throw new Error("operator_projection.effects must not repeat an effect.");
+    }
+    projectedEffectNames.add(effect.effect);
+    if (typeof effect.expected !== "boolean") {
+      throw new Error(`${path}.expected must be true or false.`);
+    }
+    const verdict = requireStatus(
+      effect.verdict,
+      `${path}.verdict`,
+      OPERATOR_EFFECT_VERDICTS,
+      "effect verdict",
+    );
+    const reason = requireStatus(
+      effect.reason_code,
+      `${path}.reason_code`,
+      OPERATOR_EFFECT_REASONS[verdict],
+      `${verdict} effect reason`,
+    );
+    if (
+      verdict === "ACHIEVED" &&
+      effect.expected !== (reason === "EXPECTED_EFFECT_OBSERVED")
+    ) {
+      throw new Error(
+        `${path}.expected must agree with its achieved effect reason.`,
+      );
+    }
+    if (verdict === "NOT_ACHIEVED" && effect.expected !== true) {
+      throw new Error(`${path}.NOT_ACHIEVED must describe an expected effect.`);
+    }
+    if (!effect.expected) {
+      if (verdict !== "ACHIEVED") {
+        throw new Error(`${path}.unexpected effect must be ACHIEVED.`);
+      }
+      unexpectedEffectSeen = true;
+    } else if (unexpectedEffectSeen) {
+      throw new Error(
+        "operator_projection expected effects must precede unexpected effects.",
+      );
+    }
+    requireExactStringArray(effect.evidence_refs, `${path}.evidence_refs`);
+    if (
+      effect.evidence_refs.some(
+        (reference) => !run.outcome.evidence_refs.includes(reference),
+      )
+    ) {
+      throw new Error(
+        `${path}.evidence_refs must be retained by the immutable Outcome.`,
+      );
+    }
+  }
+
+  const bindingEffects = [];
+  for (const step of run.steps) {
+    if (!bindingEffects.includes(step.expected_effect)) {
+      bindingEffects.push(step.expected_effect);
+    }
+  }
+  const projectedExpectedEffects = projection.effects
+    .filter((effect) => effect.expected)
+    .map((effect) => effect.effect);
+  if (
+    projectedExpectedEffects.length < bindingEffects.length ||
+    projectedExpectedEffects.length > bindingEffects.length + 1 ||
+    bindingEffects.some(
+      (effect, index) => projectedExpectedEffects[index] !== effect,
+    )
+  ) {
+    throw new Error(
+      "operator_projection expected effects must preserve binding order and may append only the procedure goal.",
+    );
+  }
+  const outcomeObservedEffects = run.outcome.observed_effects;
+  for (const effect of projection.effects.filter((effect) => effect.expected)) {
+    const observed = outcomeObservedEffects.includes(effect.effect);
+    const supportedObservation = run.steps.some(
+      (step) =>
+        step.observed_effects.includes(effect.effect) &&
+        (step.status === "SUCCEEDED" || step.status === "RECOVERED"),
+    );
+    const conflictingObservation = run.steps.some(
+      (step) =>
+        step.observed_effects.includes(effect.effect) &&
+        (step.status === "FAILED" || step.status === "OUTCOME_UNKNOWN"),
+    );
+    const attempted = run.steps.some(
+      (step) =>
+        step.expected_effect === effect.effect && step.status !== "CANCELLED",
+    );
+    const classification = expectedOperatorEffectClassification({
+      safeStopped: termination.kind === "SAFE_STOPPED",
+      terminalEffectVerdict,
+      observed,
+      supportedObservation,
+      conflictingObservation,
+      attempted,
+    });
+    if (
+      !classification ||
+      effect.verdict !== classification[0] ||
+      effect.reason_code !== classification[1]
+    ) {
+      throw new Error(
+        "operator_projection expected effect verdict and reason must match its exact terminal evidence matrix.",
+      );
+    }
+  }
+  if (
+    terminalEffectVerdict === "ACHIEVED" &&
+    projection.effects.some(
+      (effect) => effect.expected && effect.verdict !== "ACHIEVED",
+    )
+  ) {
+    throw new Error(
+      "operator_projection aggregate ACHIEVED requires every expected effect to be ACHIEVED.",
+    );
+  }
+  const projectedAchievedEffects = projection.effects
+    .filter((effect) => effect.verdict === "ACHIEVED")
+    .map((effect) => effect.effect);
+  if (
+    new Set(projectedAchievedEffects).size !==
+      projectedAchievedEffects.length ||
+    new Set(outcomeObservedEffects).size !== outcomeObservedEffects.length ||
+    projectedAchievedEffects.some(
+      (effect) => !outcomeObservedEffects.includes(effect),
+    )
+  ) {
+    throw new Error(
+      "operator_projection ACHIEVED effects must be supported by Outcome observations.",
+    );
+  }
+  for (const observedEffect of outcomeObservedEffects) {
+    const projected = projection.effects.find(
+      (effect) => effect.effect === observedEffect,
+    );
+    if (!projected) {
+      throw new Error(
+        "operator_projection must retain every Outcome observation.",
+      );
+    }
+  }
+
+  const compensation = projection.compensation;
+  if (!compensation || typeof compensation !== "object") {
+    throw new Error("operator_projection.compensation must be an object.");
+  }
+  if (
+    compensation.needed !== "UNKNOWN" ||
+    compensation.action_authorized !== false
+  ) {
+    throw new Error(
+      "operator_projection compensation must remain UNKNOWN and unauthorized.",
+    );
+  }
+  const compensationReasons = requireExactStringArray(
+    compensation.reason_codes,
+    "operator_projection.compensation.reason_codes",
+  );
+  const expectedCompensationReasons = [];
+  if (projection.effects.some((effect) => effect.verdict === "ACHIEVED")) {
+    expectedCompensationReasons.push("ACHIEVED_EFFECTS_REMAIN");
+  }
+  if (
+    terminalEffectVerdict === "UNKNOWN" ||
+    projection.effects.some((effect) => effect.verdict === "UNKNOWN")
+  ) {
+    expectedCompensationReasons.push("EFFECTS_UNRESOLVED");
+  }
+  expectedCompensationReasons.push("NO_COMPENSATION_POLICY_DECISION");
+  if (
+    compensationReasons.length !== expectedCompensationReasons.length ||
+    compensationReasons.some(
+      (reason, index) => reason !== expectedCompensationReasons[index],
+    )
+  ) {
+    throw new Error(
+      "operator_projection compensation reason_codes must exactly match its effect verdicts.",
+    );
+  }
+
+  const lateEvidence = projection.late_evidence;
+  if (!lateEvidence || typeof lateEvidence !== "object") {
+    throw new Error("operator_projection.late_evidence must be an object.");
+  }
+  if (
+    lateEvidence.apply_as !== "APPEND_AND_REPROJECT" ||
+    lateEvidence.fresh_authorization_required !== true
+  ) {
+    throw new Error(
+      "operator_projection late evidence must append, reproject, and require fresh authorization.",
+    );
+  }
+  requireExactStringArray(
+    lateEvidence.may_change,
+    "operator_projection.late_evidence.may_change",
+    LATE_EVIDENCE_MAY_CHANGE,
+  );
+  requireExactStringArray(
+    lateEvidence.cannot_change,
+    "operator_projection.late_evidence.cannot_change",
+    LATE_EVIDENCE_CANNOT_CHANGE,
+  );
+  return projection;
 }
 
 function requireTimestamp(value, path) {
@@ -349,6 +723,9 @@ function validateProcedureRun(run, cancelRequestId = null) {
         "outcome.evidence_refs must exactly match this Execution, robot, and ordered emitted fixture observations.",
       );
     }
+  }
+  if (Object.hasOwn(run, "operator_projection")) {
+    validateOperatorProjection(run, cancelRequestId);
   }
   return run;
 }
@@ -1099,6 +1476,83 @@ function renderActiveProgress(progress) {
   </section>`;
 }
 
+function renderOperatorEffect(effect) {
+  const expectation = effect.expected ? "EXPECTED EFFECT" : "UNEXPECTED EFFECT";
+  return `<li class="operator-effect" data-verdict="${effect.verdict}">
+    <header>
+      <span>${String(effect.sequence).padStart(2, "0")} · ${expectation}</span>
+      <strong>${escapeHtml(label(effect.verdict))}</strong>
+    </header>
+    ${exact(effect.effect)}
+    <p>Reason: ${escapeHtml(label(effect.reason_code))}</p>
+    <div><span>EVIDENCE REFERENCES</span>${renderRunEffects(effect.evidence_refs, "None recorded")}</div>
+  </li>`;
+}
+
+function renderOperatorProjection(run) {
+  const projection = run.operator_projection;
+  if (!projection) return "";
+
+  const counts = projection.effects.reduce(
+    (result, effect) => {
+      result[effect.verdict] += 1;
+      return result;
+    },
+    { ACHIEVED: 0, NOT_ACHIEVED: 0, UNKNOWN: 0 },
+  );
+  const safeStopped = projection.termination.kind === "SAFE_STOPPED";
+  const terminationEvidence = safeStopped
+    ? `<dl class="operator-termination-evidence">
+        <div><dt>Cancellation ID</dt><dd>${exact(projection.termination.cancellation_id)}</dd></div>
+        <div><dt>Termination evidence</dt><dd>${exact(projection.termination.evidence_ref)}</dd></div>
+      </dl>`
+    : "";
+  const remainingEffects =
+    safeStopped && counts.ACHIEVED > 0
+      ? "<p><strong>Achieved effects remain after cancellation.</strong></p>"
+      : "";
+  const proofBoundary =
+    run.capability === "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT"
+      ? "Software-fixture process-adapter evidence is not hardware proof."
+      : "In-process simulation evidence is not hardware proof.";
+
+  return `<section class="operator-projection" aria-label="Operator outcome projection">
+    <header class="operator-projection-summary" role="status" aria-live="polite">
+      <div>
+        <span>TERMINATION</span>
+        <strong>${escapeHtml(label(projection.termination.kind))}</strong>
+      </div>
+      <p>Terminal effect quality: ${escapeHtml(label(projection.effect_verdict_at_termination))}</p>
+      <p>${counts.ACHIEVED} achieved · ${counts.NOT_ACHIEVED} not achieved · ${counts.UNKNOWN} unknown</p>
+      <small>Projection schema ${projection.schema_version} · revision ${projection.revision}</small>
+    </header>
+    <div class="operator-truth-boundary">
+      <p>${proofBoundary}</p>
+      ${remainingEffects}
+      ${terminationEvidence}
+    </div>
+    <section class="operator-effects" aria-label="Ordered effect verdicts">
+      <header><span>EFFECT VERDICTS</span><strong>Procedure order</strong></header>
+      <ol>${projection.effects.map(renderOperatorEffect).join("")}</ol>
+    </section>
+    <div class="operator-guidance">
+      <section aria-label="Compensation guidance">
+        <span>COMPENSATION</span>
+        <strong>${escapeHtml(label(projection.compensation.needed))}</strong>
+        <p>Compensation is unknown. No compensating action is authorized.</p>
+        <div><span>REASON CODES</span>${renderRunEffects(projection.compensation.reason_codes)}</div>
+      </section>
+      <section aria-label="Late evidence guidance">
+        <span>LATE EVIDENCE</span>
+        <strong>${escapeHtml(label(projection.late_evidence.apply_as))}</strong>
+        <p>Late evidence may refine this projection but cannot rewrite historical records. Any follow-up action requires fresh authorization.</p>
+        <div><span>MAY CHANGE</span>${renderRunEffects(projection.late_evidence.may_change)}</div>
+        <div><span>CANNOT CHANGE</span>${renderRunEffects(projection.late_evidence.cannot_change)}</div>
+      </section>
+    </div>
+  </section>`;
+}
+
 export function renderProcedureRun(run, cancelRequestId = null) {
   validateProcedureRun(run, cancelRequestId);
   const processFixture =
@@ -1125,6 +1579,7 @@ export function renderProcedureRun(run, cancelRequestId = null) {
           <p>Effects reported before the verified safe stop are preserved below. Cancellation intent may predate in-flight effects; the final evidence reference proves only the software fixture safe-stop boundary.</p>
         </section>`
       : "";
+  const operatorProjection = renderOperatorProjection(run);
 
   return `<article class="live-run-receipt" data-replayed="${run.replayed}" data-runtime-replayed="${run.runtime_replayed}">
     <header class="run-verdict">
@@ -1156,6 +1611,8 @@ export function renderProcedureRun(run, cancelRequestId = null) {
       <div class="run-subheading"><span>ORDERED EXECUTION RECEIPT</span><strong>${run.steps.length} local skill steps</strong></div>
       <ol>${run.steps.map(renderRunStep).join("")}</ol>
     </section>
+
+    ${operatorProjection}
 
     ${cancellationBoundary}
 

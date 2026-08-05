@@ -131,6 +131,22 @@ attempt 1. The UI labels central Outcome replay separately from robot-local
 runtime reconciliation and preserves both labels when a reconciled run is later
 replayed from central storage.
 
+New terminal receipts also carry an additive `operator_projection`. The
+Inspector renders its `COMPLETED` or `SAFE_STOPPED` termination separately from
+the legacy Outcome status. It also renders the aggregate terminal effect verdict
+before the ordered `ACHIEVED`, `NOT_ACHIEVED`, and `UNKNOWN` effect rows, so an
+unmapped or conflicting observation cannot disappear merely because every
+named expected effect was observed. A failed attempt without explicit
+postcondition evidence stays unknown; command failure alone does not prove
+physical non-achievement. Achieved effects remain visible after cancellation.
+Compensation is displayed as unknown and unauthorized, and late evidence is
+described as append-and-reproject: it may refine a later projection revision but
+cannot rewrite the Outcome, execution history, or recorded termination. Any
+follow-up action requires fresh authorization. The renderer accepts legacy
+persisted receipts that lack the field, but does not infer effect quality from
+their status. This prototype has no evidence-attachment control, later-revision
+writer, or compensation command.
+
 Below the live form, the preserved static compatibility explanation reads the
 checked-in exact JSON receipt emitted by the `engram-skill` two-robot demo at
 source commit `770e1ea1e00b4607cc16954d352f0680823c36f2`. It shows:
@@ -206,7 +222,8 @@ This is a localhost alpha, not formal `M1-009`, `M2-009`, `M6-011`, `M8-012`,
 or `M10-008` completion. Generic procedure storage/history, source-episode
 linkage, full compatibility reports, calibrated risk inputs/frontier/budget
 visualization, full entity/claim routes, record-time scrubbing, corrections,
-evidence traversal, type/time filters, million-event virtualization, and
-performance evidence remain deferred. The browser never invents Authority,
-risk, evidence, execution, or procedure lineage fields that its source
-contracts did not return.
+evidence attachment/traversal, assessment revisions, compensation execution,
+type/time filters, million-event virtualization, and performance evidence
+remain deferred. The browser never invents Authority, risk, evidence,
+execution, or procedure lineage fields that its source contracts did not
+return.

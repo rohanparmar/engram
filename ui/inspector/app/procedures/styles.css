@@ -591,6 +591,158 @@ body {
   line-height: 1.5;
 }
 
+.operator-projection {
+  display: grid;
+  border-top: 3px solid var(--procedure);
+  background: rgba(255, 211, 125, 0.035);
+}
+
+.operator-projection-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+  background: var(--procedure-soft);
+}
+
+.operator-projection-summary > div,
+.operator-effect,
+.operator-guidance > section {
+  display: grid;
+  gap: 8px;
+}
+
+.operator-projection-summary span,
+.operator-effects > header span,
+.operator-effect span,
+.operator-guidance span {
+  color: var(--procedure);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.operator-projection-summary strong {
+  color: var(--local);
+  font-size: 1.45rem;
+}
+
+.operator-projection-summary p,
+.operator-projection-summary small,
+.operator-truth-boundary p,
+.operator-effect p,
+.operator-guidance p {
+  margin: 0;
+}
+
+.operator-projection-summary small,
+.operator-truth-boundary,
+.operator-effect p,
+.operator-guidance p {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.operator-truth-boundary {
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding: 18px 20px;
+}
+
+.operator-truth-boundary > p strong {
+  color: var(--procedure);
+}
+
+.operator-termination-evidence {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 4px 0 0;
+  border: 1px solid var(--line);
+  background: #0c0f0c;
+}
+
+.operator-termination-evidence > div {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  padding: 13px 15px;
+}
+
+.operator-termination-evidence > div + div {
+  border-left: 1px solid var(--line);
+}
+
+.operator-termination-evidence dd {
+  margin: 0;
+}
+
+.operator-effects {
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+
+.operator-effects > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 15px 20px;
+}
+
+.operator-effects > ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.operator-effect {
+  border-top: 1px solid var(--line);
+  padding: 16px 20px;
+}
+
+.operator-effect > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.operator-effect > header strong {
+  color: var(--local);
+}
+
+.operator-effect[data-verdict="NOT_ACHIEVED"] > header strong {
+  color: var(--incompatible);
+}
+
+.operator-effect[data-verdict="UNKNOWN"] > header strong {
+  color: var(--procedure);
+}
+
+.operator-guidance {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  background: #0c0f0c;
+}
+
+.operator-guidance > section {
+  min-width: 0;
+  align-content: start;
+  padding: 19px 20px;
+}
+
+.operator-guidance > section + section {
+  border-left: 1px solid var(--line);
+}
+
+.operator-guidance strong {
+  color: var(--procedure);
+}
+
 .receipt-heading {
   margin-bottom: 16px;
 }
@@ -1133,6 +1285,9 @@ body {
   .session-receipt,
   .run-lineage,
   .run-outcome,
+  .operator-projection-summary,
+  .operator-termination-evidence,
+  .operator-guidance,
   .progress-details,
   .semantic-grid,
   .guard-grid,
@@ -1177,6 +1332,16 @@ body {
   .run-outcome > div {
     border-right: 0;
     border-bottom: 1px solid var(--line);
+  }
+
+  .operator-projection-summary {
+    align-items: start;
+  }
+
+  .operator-termination-evidence > div + div,
+  .operator-guidance > section + section {
+    border-top: 1px solid var(--line);
+    border-left: 0;
   }
 
   .source-gap {

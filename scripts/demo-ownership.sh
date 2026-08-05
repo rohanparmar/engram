@@ -1270,6 +1270,79 @@ if two_robot_pilot == "1":
             f"fixture://{cancel_execution_id}/robot_b/grasp/2",
             f"fixture://{cancel_execution_id}/robot_b/safe-stop/{cancel_request_id}"
         ]
+        operator_projection = cancel_run["operator_projection"]
+        assert operator_projection["schema_version"] == 1
+        assert operator_projection["revision"] == 0
+        assert operator_projection["termination"] == {
+            "kind": "SAFE_STOPPED",
+            "cancellation_id": cancel_request_id,
+            "evidence_ref": (
+                f"fixture://{cancel_execution_id}/robot_b/safe-stop/"
+                f"{cancel_request_id}"
+            ),
+        }
+        assert operator_projection["effect_verdict_at_termination"] == "UNKNOWN"
+        assert operator_projection["effects"] == [
+            {
+                "sequence": 1,
+                "effect": "identity_verified($item)",
+                "expected": True,
+                "verdict": "ACHIEVED",
+                "reason_code": "EXPECTED_EFFECT_OBSERVED",
+                "evidence_refs": [
+                    f"fixture://{cancel_execution_id}/robot_b/inspect_item/1"
+                ],
+            },
+            {
+                "sequence": 2,
+                "effect": "held($item)",
+                "expected": True,
+                "verdict": "ACHIEVED",
+                "reason_code": "EXPECTED_EFFECT_OBSERVED",
+                "evidence_refs": [
+                    f"fixture://{cancel_execution_id}/robot_b/grasp/2"
+                ],
+            },
+            {
+                "sequence": 3,
+                "effect": "robot_at($destination)",
+                "expected": True,
+                "verdict": "UNKNOWN",
+                "reason_code": "SAFE_STOPPED_BEFORE_EFFECT_VERIFIED",
+                "evidence_refs": [],
+            },
+            {
+                "sequence": 4,
+                "effect": "located_in($item,$destination)",
+                "expected": True,
+                "verdict": "UNKNOWN",
+                "reason_code": "SAFE_STOPPED_BEFORE_EFFECT_VERIFIED",
+                "evidence_refs": [],
+            },
+        ]
+        assert operator_projection["compensation"] == {
+            "needed": "UNKNOWN",
+            "reason_codes": [
+                "ACHIEVED_EFFECTS_REMAIN",
+                "EFFECTS_UNRESOLVED",
+                "NO_COMPENSATION_POLICY_DECISION",
+            ],
+            "action_authorized": False,
+        }
+        assert operator_projection["late_evidence"] == {
+            "apply_as": "APPEND_AND_REPROJECT",
+            "fresh_authorization_required": True,
+            "may_change": [
+                "EFFECT_VERDICTS",
+                "COMPENSATION_NEEDED",
+                "CURRENT_ASSURANCE",
+            ],
+            "cannot_change": [
+                "ACTION_OUTCOME_STATUS",
+                "EXECUTION_HISTORY",
+                "RECORDED_TERMINATION",
+            ],
+        }
         assert [step["status"] for step in cancel_run["steps"]] == [
             "SUCCEEDED",
             "RECOVERED",
@@ -1494,6 +1567,10 @@ if two_robot_pilot == "1":
         print("process_partial_cancel_steps=SUCCEEDED,RECOVERED,CANCELLED,CANCELLED")
         print("process_partial_cancel_effects=identity_verified($item),held($item)")
         print("process_partial_cancel_evidence=inspect_item/1,grasp/2,safe-stop")
+        print("process_partial_cancel_termination=SAFE_STOPPED")
+        print("process_partial_cancel_effect_verdicts=ACHIEVED,ACHIEVED,UNKNOWN,UNKNOWN")
+        print("process_partial_cancel_compensation=UNKNOWN_UNAUTHORIZED")
+        print("process_late_evidence=APPEND_AND_REPROJECT_FRESH_AUTHORIZATION")
         print("process_durable_prefix=EVENTS:4,SEQUENCE:1,2,3,4,REPORT_BEFORE_RECONNECT:0")
         print("process_completed_reports_from_progress=true")
         print("process_terminal_prefix_matches_progress=true")

@@ -348,6 +348,19 @@ The flat response is the exact durable run receipt:
   procedure_id, procedure_version, source_procedure_hash,
   robot_id, robot_manifest_version,
   adapter_id, adapter_version, binding_hash, status,
+  operator_projection: {
+    schema_version: 1, revision: 0,
+    termination: {kind: COMPLETED} |
+      {kind: SAFE_STOPPED, cancellation_id, evidence_ref},
+    effect_verdict_at_termination: ACHIEVED | NOT_ACHIEVED | UNKNOWN,
+    effects: [{sequence, effect, expected, verdict, reason_code, evidence_refs}],
+    compensation: {needed: UNKNOWN, reason_codes, action_authorized: false},
+    late_evidence: {
+      apply_as: APPEND_AND_REPROJECT,
+      fresh_authorization_required: true,
+      may_change, cannot_change
+    }
+  },
   steps: [{
     sequence, slot, skill_id, skill_version, status,
     expected_effect, observed_effects, checkpoint,
@@ -359,6 +372,20 @@ The flat response is the exact durable run receipt:
   }
 }
 ```
+
+New terminal receipts always persist projection schema 1 at revision 0 and
+reconnect replays those exact bytes. Legacy immutable response receipts may
+omit `operator_projection`; absence does not authorize a client to infer effect
+quality from `status`. `SAFE_STOPPED` describes verified execution termination,
+while `effect_verdict_at_termination` preserves aggregate uncertainty that may
+not map to a named effect row. The ordered rows independently preserve achieved
+observations and keep conflicting, failed-but-unverified, or unattempted effects
+`UNKNOWN`. A failed command alone is not proof that its physical effect did not
+occur. Compensation remains unknown and unauthorized, including when an
+unmapped observation makes the aggregate verdict unknown despite achieved named
+effects. The late-evidence object states the future append-and-reproject
+boundary; this prototype has no attachment endpoint, assessment store, later-
+revision writer, or compensation dispatcher.
 
 `capability` is `DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT` for the default
 adapter or `OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT` for the exact bundled

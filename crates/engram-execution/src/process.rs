@@ -10,8 +10,8 @@ use tokio::time;
 
 use super::{
     is_exact_text, record_checkpoints, record_effect, recovery_retries, ExecuteAuthorized,
-    ExecutionError, ProcedureRunEvent, ProcedureRunReceipt, ProcedureRunStatus, RunEvidence,
-    RunInput,
+    ExecutionError, ProcedureEffectVerdict, ProcedureRunConclusion, ProcedureRunEvent,
+    ProcedureRunReceipt, ProcedureRunStatus, ProcedureRunTermination, RunEvidence, RunInput,
 };
 
 pub const PROCESS_PROTOCOL_VERSION: &str = "engram.execution.process.v4";
@@ -676,6 +676,7 @@ impl ProcessRobot {
                 safe_stop_evidence_ref,
             )?,
         };
+        let status = evidence.conclusion.status();
         let receipt = ProcedureRunReceipt {
             decision_execution_id: prepared.input.decision_execution_id.clone(),
             procedure_id: prepared.request.procedure.procedure_id().to_owned(),
@@ -695,7 +696,8 @@ impl ProcessRobot {
             runtime_ended_at_unix_millis: Some(ended_at_unix_millis),
             runtime_cursor: cursor,
             trace: evidence.trace,
-            status: evidence.status,
+            status,
+            conclusion: evidence.conclusion,
             observed_effects: evidence.observed_effects,
             evidence_refs: evidence.evidence_refs,
         };
@@ -1165,12 +1167,11 @@ impl<'a> TraceValidation<'a> {
         let expected_effect_observed = local_effects
             .iter()
             .any(|effect| effect == binding.required_effect());
-        if failure_code.is_some() && expected_effect_observed {
-            return Err(ExecutionError::InvalidAdapterTrace);
-        }
+        let evidence_conflicts_with_report = failure_code.is_some() && expected_effect_observed;
         let succeeded = failure_code.is_none() && expected_effect_observed;
-        self.outcome_unknown |=
-            has_unmapped_observation || (failure_code.is_none() && !expected_effect_observed);
+        self.outcome_unknown |= has_unmapped_observation
+            || evidence_conflicts_with_report
+            || (failure_code.is_none() && !expected_effect_observed);
         let canonical_failure = (!succeeded).then(|| {
             failure_code
                 .clone()
@@ -1303,17 +1304,13 @@ impl<'a> TraceValidation<'a> {
         });
         Ok(RunEvidence {
             trace: self.trace,
-            status: if self.outcome_unknown {
-                ProcedureRunStatus::OutcomeUnknown
-            } else if self.binding_index == self.procedure.bindings().len()
-                && matches!(self.state, TraceState::Ready)
-                && self.all_checkpoints_passed
-                && postcondition_passed
-            {
-                ProcedureRunStatus::Succeeded
-            } else {
-                ProcedureRunStatus::Failed
-            },
+            conclusion: ProcedureRunConclusion::completed(
+                self.outcome_unknown,
+                self.binding_index == self.procedure.bindings().len()
+                    && matches!(self.state, TraceState::Ready)
+                    && self.all_checkpoints_passed
+                    && postcondition_passed,
+            ),
             observed_effects: self.observed_effects,
             evidence_refs: self.evidence_refs,
         })
@@ -1333,12 +1330,20 @@ impl<'a> TraceValidation<'a> {
         mut self,
         cancellation_id: &str,
         safe_stop_evidence_ref: &str,
-    ) -> Result<RunEvidence, ExecutionError> {
-        // CANCELLED cannot also express outcome uncertainty, so do not silently erase an
-        // unmapped observation. Every otherwise-valid trace state is a legal cancellation prefix.
-        if self.outcome_unknown {
-            return Err(ExecutionError::InvalidAdapterTrace);
-        }
+    ) -> RunEvidence {
+        let effect_achieved = self.binding_index == self.procedure.bindings().len()
+            && matches!(self.state, TraceState::Ready)
+            && self.all_checkpoints_passed
+            && self
+                .observed_set
+                .contains(&self.procedure.goal_expression());
+        let effect_verdict_at_termination = if !self.outcome_unknown && effect_achieved {
+            ProcedureEffectVerdict::Achieved
+        } else {
+            // Safe stop has no Engram-owned negative postcondition. Missing or
+            // conflicting evidence therefore cannot prove non-achievement.
+            ProcedureEffectVerdict::Unknown
+        };
         self.sequence += 1;
         self.trace.push(ProcedureRunEvent::SafeStop {
             sequence: self.sequence,
@@ -1348,12 +1353,18 @@ impl<'a> TraceValidation<'a> {
         if self.evidence_set.insert(safe_stop_evidence_ref.to_owned()) {
             self.evidence_refs.push(safe_stop_evidence_ref.to_owned());
         }
-        Ok(RunEvidence {
+        RunEvidence {
             trace: self.trace,
-            status: ProcedureRunStatus::Cancelled,
+            conclusion: ProcedureRunConclusion {
+                termination: ProcedureRunTermination::SafeStopped {
+                    cancellation_id: cancellation_id.to_owned(),
+                    evidence_ref: safe_stop_evidence_ref.to_owned(),
+                },
+                effect_verdict_at_termination,
+            },
             observed_effects: self.observed_effects,
             evidence_refs: self.evidence_refs,
-        })
+        }
     }
 }
 
@@ -1420,7 +1431,7 @@ fn validate_cancelled_report(
     for event in &report.events {
         validation.apply(event)?;
     }
-    validation.finish_cancelled(cancellation_id, safe_stop_evidence_ref)
+    Ok(validation.finish_cancelled(cancellation_id, safe_stop_evidence_ref))
 }
 
 fn validate_active_reply(

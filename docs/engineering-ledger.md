@@ -3853,3 +3853,95 @@ corresponding entry.
   streaming, cross-device recovery, real adapters, signed dispatch grants, or
   physical evidence. Broad CI/hardening remains intentionally deferred behind
   the working product path.
+
+## 2026-08-06 — Procedure conclusion and operator projection prototype
+
+- **Completion boundary:** The product spine now answers two previously
+  conflated questions independently: how execution terminated and what the
+  terminal evidence establishes about each effect. This closes the safely-
+  stopped/mixed-evidence rejection loop and gives the operator a truthful live
+  projection. It does not complete M9-007, M9-008, M9-009, M10-003, M10-006, or
+  M10-008; accept an RFC; add evidence attachment/history; decide or dispatch
+  compensation; publish EMP; operate hardware; or make a production-safety
+  claim.
+- **Design comparison and decision:** Three interfaces were compared in
+  parallel: a minimal immutable execution conclusion, a full typed append-only
+  run history, and a server-owned operator read model. The selected hybrid puts
+  the non-lossy terminal conclusion in `engram-execution` and one coherent
+  projection in Inspector. The generic history/store was deliberately deferred
+  to the next slice. This avoids a new endpoint, database migration, public
+  status enum, child-protocol epoch, and premature dependency on the Draft
+  `EventEnvelope`, while keeping a direct append-and-reproject path open.
+- **Execution contract:** `ProcedureRunConclusion` contains exactly one
+  `COMPLETED` or evidenced `SAFE_STOPPED` termination plus one terminal-time
+  `ACHIEVED`, `NOT_ACHIEVED`, or `UNKNOWN` effect verdict. Legacy status is a
+  one-way compatibility projection: safe stop always remains `CANCELLED`;
+  completed verdicts map to the existing three terminal statuses. The private
+  process identity stays `engram.execution.process.v4` /
+  `engram-sim/process-fixture@v4`. A well-formed unmapped or conflicting
+  observation produces `UNKNOWN`, not `InvalidAdapterTrace`; malformed
+  identity, lineage, ordering, or safe-stop proof remains an error.
+- **Operator/API contract:** Every new terminal response persists optional-
+  compatible `operator_projection = {schema_version: 1, revision: 0,
+  termination, effect_verdict_at_termination, effects, compensation,
+  late_evidence}`. Expected effects are
+  stable and deduplicated in binding order, followed by a distinct goal and
+  then unexpected observed effects. Achieved rows retain trace evidence.
+  Unattempted effects are unknown. A failed command or skill attempt without
+  explicit effect/postcondition evidence is also unknown; it is not proof of
+  physical absence. Compensation is always `UNKNOWN`, never authorized, and
+  explains whether achieved effects remain or evidence is unresolved.
+  Reconnect replays the exact stored projection; legacy JSON without it is not
+  backfilled or guessed.
+- **UI and operator guidance:** The Inspector renders termination separately
+  from the legacy Outcome, ordered effect verdicts and counts, exact
+  cancellation/evidence lineage, compensation guidance, and the future late-
+  evidence boundary. Achieved effects are explicitly said to remain after
+  cancellation. The live summary uses real text, `role="status"`, and
+  `aria-live="polite"`; fixture evidence is explicitly not hardware proof.
+  Later projection revisions using schema 1 are accepted, but no writer for
+  revision N exists yet.
+- **Immutability and future evidence:** The receipt, trace, terminal-time
+  conclusion, Action Outcome status, and recorded termination never change.
+  Future evidence must append its own provenance and assessment, then rebuild a
+  later projection. Compensation and resumption must each be a new Action
+  proposal, current Decision, Execution, and Outcome linked to the original;
+  neither is rollback. The Draft RFC
+  `proposed-procedure-run-conclusion-and-operator-projection.md` records this
+  contract and unresolved decisions but has no normative force or maintainer
+  acceptance.
+- **Edge cases covered:** Mixed mapped/unmapped cancellation survives restart;
+  conflicting but well-formed completion becomes outcome-unknown; unexpected
+  observed effects are visible; duplicate effects/evidence are deduplicated in
+  stable order; a completed-achieved conclusion cannot omit an expected
+  effect; safe-stop IDs must match final evidence and durable intent; active
+  provisional progress never receives a terminal projection; legacy receipts
+  omit the projection cleanly; projection vocabularies and compensation reasons
+  fail closed; conflict-only evidence cannot be promoted to achieved on stored
+  replay; aggregate achievement requires every expected row to be achieved;
+  unobserved rows must match the exact termination/aggregate/attempted matrix;
+  duplicate cancel/reconnect creates no second receipt or Outcome.
+- **Observed validation:** `engram-execution` passed 41 tests and strict Clippy;
+  Inspector API passed 42 unit tests plus one HTTP integration; the complete
+  Inspector suite passed 52 contracts; Rust formatting, pinned Prettier, strict
+  documentation, shell syntax, and diff checks passed. On fresh ports
+  `18118/14218`, the full PostgreSQL/SQLite process smoke observed the same
+  robot-local version-4 prefix at `RUNNING` and `CANCEL_REQUESTED`, then one
+  terminal `CANCELLED` Outcome with independent `SAFE_STOPPED` termination,
+  effect verdicts `ACHIEVED,ACHIEVED,UNKNOWN,UNKNOWN`, unknown unauthorized
+  compensation, append-and-reproject guidance, and exact idempotent replay.
+  Strict Inspector Clippy remains baseline-red outside this slice; the new
+  projection introduced no remaining Clippy finding.
+- **Workspace hygiene:** Removed 58 stale clean product worktrees after
+  resolving their exact branches. Preserved only the main checkout, this active
+  product-spine worktree, and the dirty `engram-ready-task-blocker-audit`
+  worktree so user changes were not destroyed.
+- **Next product order:** (1) append-only assessment records and a deterministic
+  latest projection across PostgreSQL and edge-local SQLite; (2) evidence
+  admission, provenance, authorization, retention, idempotency, conflicts, and
+  corrections; (3) linked compensation/resumption with fresh Decision and
+  exactly-once logical keys; (4) Inspector history and evidence attachment;
+  (5) corruption/disk-full and journal upgrade recovery; then (6) accepted
+  public synchronization/EMP contracts and physical-adapter evidence. Keep
+  GitHub/CI hardening behind these product slices unless it blocks a concrete
+  publish or merge.

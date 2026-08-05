@@ -11,12 +11,12 @@ use engram_decision::{
     VersionStamp, DECISION_LOGIC_VERSION, LOW_RISK_MAX_TTL_MS, PROTECTED_MAX_TTL_MS,
 };
 use engram_execution::{
-    ExecuteAuthorized, ExecutionError, ProcedureRunEvent, ProcedureRunProgress,
-    ProcedureRunReceipt, ProcedureRunStatus, ProcessLifecycleEvent, ProcessRunCommand,
-    ProcessRunPhase,
+    ExecuteAuthorized, ExecutionError, ProcedureEffectVerdict, ProcedureRunEvent,
+    ProcedureRunProgress, ProcedureRunReceipt, ProcedureRunStatus, ProcedureRunTermination,
+    ProcessLifecycleEvent, ProcessRunCommand, ProcessRunPhase,
 };
 use engram_skill::BoundProcedure;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{json, Value};
 use tokio_postgres::{Client, IsolationLevel, Row, Transaction};
 use uuid::Uuid;
@@ -159,8 +159,71 @@ pub(crate) struct ExecuteProcedureResponse {
     adapter_version: String,
     binding_hash: String,
     status: String,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_present_operator_projection"
+    )]
+    operator_projection: Option<ProcedureOperatorProjection>,
     steps: Vec<ProcedureStepResponse>,
     outcome: ProcedureOutcomeResponse,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+struct ProcedureOperatorProjection {
+    schema_version: u8,
+    revision: u64,
+    termination: ProcedureOperatorTermination,
+    effect_verdict_at_termination: ProcedureEffectVerdict,
+    effects: Vec<ProcedureOperatorEffect>,
+    compensation: ProcedureCompensationProjection,
+    late_evidence: ProcedureLateEvidenceProjection,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "SCREAMING_SNAKE_CASE")]
+enum ProcedureOperatorTermination {
+    Completed,
+    SafeStopped {
+        cancellation_id: String,
+        evidence_ref: String,
+    },
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+struct ProcedureOperatorEffect {
+    sequence: u32,
+    effect: String,
+    expected: bool,
+    verdict: String,
+    reason_code: String,
+    evidence_refs: Vec<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+struct ProcedureCompensationProjection {
+    needed: String,
+    reason_codes: Vec<String>,
+    action_authorized: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+struct ProcedureLateEvidenceProjection {
+    apply_as: String,
+    fresh_authorization_required: bool,
+    may_change: Vec<String>,
+    cannot_change: Vec<String>,
+}
+
+fn deserialize_present_operator_projection<'de, D>(
+    deserializer: D,
+) -> Result<Option<ProcedureOperatorProjection>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    Option::<ProcedureOperatorProjection>::deserialize(deserializer)?
+        .map(Some)
+        .ok_or_else(|| serde::de::Error::custom("operator_projection cannot be null"))
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
@@ -744,6 +807,11 @@ pub(crate) async fn execute_procedure(
         if let Some(receipt) = existing.response_receipt.clone() {
             let mut response = serde_json::from_value::<ExecuteProcedureResponse>(receipt)
                 .map_err(|_| ActionLoopError::InvalidStoredState)?;
+            validate_stored_operator_projection_shape(
+                &response,
+                &bound,
+                existing.cancel_request_id,
+            )?;
             stored_procedure_runtime_cursor(&response, existing.runtime_receipt.as_ref())?;
             validate_stored_cancellation_evidence(
                 &response,
@@ -1059,6 +1127,7 @@ async fn prepare_existing_procedure(
     if let Some(receipt) = reservation.response_receipt.clone() {
         let mut receipt = serde_json::from_value::<ExecuteProcedureResponse>(receipt)
             .map_err(|_| ActionLoopError::InvalidStoredState)?;
+        validate_stored_operator_projection_shape(&receipt, &bound, reservation.cancel_request_id)?;
         let runtime_cursor =
             stored_procedure_runtime_cursor(&receipt, reservation.runtime_receipt.as_ref())?;
         if let Some(cancellation) = cancellation {
@@ -1806,6 +1875,18 @@ async fn finalize_procedure(
     if let Some(receipt) = reservation.response_receipt.as_ref() {
         let mut response = serde_json::from_value::<ExecuteProcedureResponse>(receipt.clone())
             .map_err(|_| ActionLoopError::InvalidStoredState)?;
+        validate_stored_operator_projection_shape(&response, bound, reservation.cancel_request_id)?;
+        let expected_projection = procedure_operator_projection(
+            bound,
+            run.conclusion().termination(),
+            run.conclusion().effect_verdict_at_termination(),
+            run.trace(),
+            run.observed_effects(),
+        )?;
+        validate_stored_operator_projection(
+            response.operator_projection.as_ref(),
+            &expected_projection,
+        )?;
         stored_procedure_runtime_cursor(&response, reservation.runtime_receipt.as_ref())?;
         validate_stored_cancellation_evidence(
             &response,
@@ -1877,6 +1958,13 @@ async fn finalize_procedure(
     }
 
     let status = procedure_status_text(run.status()).to_owned();
+    let operator_projection = procedure_operator_projection(
+        bound,
+        run.conclusion().termination(),
+        run.conclusion().effect_verdict_at_termination(),
+        run.trace(),
+        run.observed_effects(),
+    )?;
     let response = ExecuteProcedureResponse {
         capability: procedure_runtime.capability().to_owned(),
         replayed: false,
@@ -1894,6 +1982,7 @@ async fn finalize_procedure(
         adapter_version: run.adapter_version().to_owned(),
         binding_hash: run.target_binding_hash().to_owned(),
         status: status.clone(),
+        operator_projection: Some(operator_projection),
         steps,
         outcome: ProcedureOutcomeResponse {
             outcome_id,
@@ -2259,6 +2348,458 @@ fn project_procedure_steps(
     Ok(steps)
 }
 
+fn procedure_expected_effect_verdict(
+    safe_stopped: bool,
+    effect_verdict_at_termination: ProcedureEffectVerdict,
+    observed: bool,
+    supported_observation: bool,
+    conflicting_observation: bool,
+    attempted: bool,
+) -> Result<(&'static str, &'static str), ActionLoopError> {
+    if observed && supported_observation {
+        return Ok(("ACHIEVED", "EXPECTED_EFFECT_OBSERVED"));
+    }
+    if observed && conflicting_observation {
+        return Ok(("UNKNOWN", "EFFECT_EVIDENCE_UNRESOLVED"));
+    }
+    if observed || supported_observation || conflicting_observation {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    if safe_stopped && attempted {
+        return Ok(("UNKNOWN", "EFFECT_EVIDENCE_UNRESOLVED"));
+    }
+    if safe_stopped {
+        return Ok(("UNKNOWN", "SAFE_STOPPED_BEFORE_EFFECT_VERIFIED"));
+    }
+    match effect_verdict_at_termination {
+        ProcedureEffectVerdict::Unknown => Ok(("UNKNOWN", "EFFECT_EVIDENCE_UNRESOLVED")),
+        ProcedureEffectVerdict::NotAchieved => Ok(("NOT_ACHIEVED", "EXPECTED_EFFECT_NOT_ACHIEVED")),
+        ProcedureEffectVerdict::Achieved => Err(ActionLoopError::InvalidStoredState),
+    }
+}
+
+fn procedure_operator_projection(
+    bound: &BoundProcedure,
+    termination: &ProcedureRunTermination,
+    effect_verdict_at_termination: ProcedureEffectVerdict,
+    trace: &[ProcedureRunEvent],
+    observed_effects: &[String],
+) -> Result<ProcedureOperatorProjection, ActionLoopError> {
+    let expected_effects = procedure_expected_effects(bound);
+    let mut effects = Vec::new();
+    for (effect, slots) in &expected_effects {
+        let observed = observed_effects.iter().any(|observed| observed == effect);
+        let (supported_observation, conflicting_observation, effect_evidence_refs) =
+            procedure_expected_effect_observation(trace, effect);
+        let (attempted, binding_evidence_refs) = procedure_binding_attempt(trace, slots);
+        let (verdict, reason_code) = procedure_expected_effect_verdict(
+            matches!(termination, ProcedureRunTermination::SafeStopped { .. }),
+            effect_verdict_at_termination,
+            observed,
+            supported_observation,
+            conflicting_observation,
+            attempted,
+        )?;
+        let evidence_refs = if observed {
+            effect_evidence_refs
+        } else {
+            binding_evidence_refs
+        };
+        effects.push(ProcedureOperatorEffect {
+            sequence: u32::try_from(effects.len() + 1)
+                .map_err(|_| ActionLoopError::InvalidStoredState)?,
+            effect: effect.clone(),
+            expected: true,
+            verdict: verdict.to_owned(),
+            reason_code: reason_code.to_owned(),
+            evidence_refs,
+        });
+    }
+    if effect_verdict_at_termination == ProcedureEffectVerdict::Achieved
+        && effects
+            .iter()
+            .any(|effect| effect.expected && effect.verdict != "ACHIEVED")
+    {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    for effect in observed_effects {
+        if effects.iter().any(|projected| projected.effect == *effect) {
+            continue;
+        }
+        effects.push(ProcedureOperatorEffect {
+            sequence: u32::try_from(effects.len() + 1)
+                .map_err(|_| ActionLoopError::InvalidStoredState)?,
+            effect: effect.clone(),
+            expected: false,
+            verdict: "ACHIEVED".to_owned(),
+            reason_code: "UNEXPECTED_EFFECT_OBSERVED".to_owned(),
+            evidence_refs: procedure_effect_evidence_refs(trace, effect),
+        });
+    }
+
+    let compensation_reason_codes =
+        procedure_compensation_reason_codes(&effects, effect_verdict_at_termination);
+    let termination = match termination {
+        ProcedureRunTermination::Completed => ProcedureOperatorTermination::Completed,
+        ProcedureRunTermination::SafeStopped {
+            cancellation_id,
+            evidence_ref,
+        } => ProcedureOperatorTermination::SafeStopped {
+            cancellation_id: cancellation_id.clone(),
+            evidence_ref: evidence_ref.clone(),
+        },
+    };
+    Ok(ProcedureOperatorProjection {
+        schema_version: 1,
+        revision: 0,
+        termination,
+        effect_verdict_at_termination,
+        effects,
+        compensation: ProcedureCompensationProjection {
+            needed: "UNKNOWN".to_owned(),
+            reason_codes: compensation_reason_codes,
+            action_authorized: false,
+        },
+        late_evidence: ProcedureLateEvidenceProjection {
+            apply_as: "APPEND_AND_REPROJECT".to_owned(),
+            fresh_authorization_required: true,
+            may_change: vec![
+                "EFFECT_VERDICTS".to_owned(),
+                "COMPENSATION_NEEDED".to_owned(),
+                "CURRENT_ASSURANCE".to_owned(),
+            ],
+            cannot_change: vec![
+                "ACTION_OUTCOME_STATUS".to_owned(),
+                "EXECUTION_HISTORY".to_owned(),
+                "RECORDED_TERMINATION".to_owned(),
+            ],
+        },
+    })
+}
+
+fn validate_stored_operator_projection(
+    stored: Option<&ProcedureOperatorProjection>,
+    expected: &ProcedureOperatorProjection,
+) -> Result<(), ActionLoopError> {
+    if stored.is_none_or(|projection| projection == expected) {
+        Ok(())
+    } else {
+        Err(ActionLoopError::InvalidStoredState)
+    }
+}
+
+fn validate_stored_operator_projection_shape(
+    response: &ExecuteProcedureResponse,
+    bound: &BoundProcedure,
+    cancel_request_id: Option<Uuid>,
+) -> Result<(), ActionLoopError> {
+    let Some(projection) = response.operator_projection.as_ref() else {
+        return Ok(());
+    };
+    if projection.schema_version != 1
+        || projection.revision != 0
+        || response.outcome.status != response.status
+    {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+
+    let expected_status = match &projection.termination {
+        ProcedureOperatorTermination::Completed => match projection.effect_verdict_at_termination {
+            ProcedureEffectVerdict::Achieved => "SUCCEEDED",
+            ProcedureEffectVerdict::NotAchieved => "FAILED",
+            ProcedureEffectVerdict::Unknown => "OUTCOME_UNKNOWN",
+        },
+        ProcedureOperatorTermination::SafeStopped {
+            cancellation_id,
+            evidence_ref,
+        } => {
+            let cancellation_id = Uuid::parse_str(cancellation_id)
+                .map_err(|_| ActionLoopError::InvalidStoredState)?;
+            if cancel_request_id != Some(cancellation_id)
+                || response.outcome.evidence_refs.last() != Some(evidence_ref)
+            {
+                return Err(ActionLoopError::InvalidStoredState);
+            }
+            "CANCELLED"
+        }
+    };
+    if response.status != expected_status {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+
+    let expected_effects = procedure_expected_effects(bound);
+    let unexpected_effects = response
+        .outcome
+        .observed_effects
+        .iter()
+        .filter(|effect| {
+            !expected_effects
+                .iter()
+                .any(|(expected, _)| expected == effect.as_str())
+        })
+        .cloned()
+        .collect::<Vec<_>>();
+    if projection.effects.len() != expected_effects.len() + unexpected_effects.len() {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+
+    let mut projected_names = Vec::new();
+    for (index, effect) in projection.effects.iter().enumerate() {
+        let expected_sequence =
+            u32::try_from(index + 1).map_err(|_| ActionLoopError::InvalidStoredState)?;
+        if effect.sequence != expected_sequence
+            || projected_names.contains(&effect.effect)
+            || effect
+                .evidence_refs
+                .iter()
+                .enumerate()
+                .any(|(reference_index, reference)| {
+                    effect.evidence_refs[..reference_index].contains(reference)
+                })
+            || effect
+                .evidence_refs
+                .iter()
+                .any(|reference| !response.outcome.evidence_refs.contains(reference))
+        {
+            return Err(ActionLoopError::InvalidStoredState);
+        }
+        projected_names.push(effect.effect.clone());
+
+        let expected = index < expected_effects.len();
+        let expected_name = if expected {
+            expected_effects[index].0.as_str()
+        } else {
+            unexpected_effects[index - expected_effects.len()].as_str()
+        };
+        if effect.expected != expected || effect.effect != expected_name {
+            return Err(ActionLoopError::InvalidStoredState);
+        }
+        if expected {
+            let observed = response.outcome.observed_effects.contains(&effect.effect);
+            let supported_observation = response.steps.iter().any(|step| {
+                step.observed_effects.contains(&effect.effect)
+                    && matches!(step.status.as_str(), "SUCCEEDED" | "RECOVERED")
+            });
+            let conflicting_observation = response.steps.iter().any(|step| {
+                step.observed_effects.contains(&effect.effect)
+                    && matches!(step.status.as_str(), "FAILED" | "OUTCOME_UNKNOWN")
+            });
+            let attempted = expected_effects[index].1.iter().any(|slot| {
+                response
+                    .steps
+                    .iter()
+                    .any(|step| &step.slot == slot && step.status != "CANCELLED")
+            });
+            let (expected_verdict, expected_reason) = procedure_expected_effect_verdict(
+                matches!(
+                    &projection.termination,
+                    ProcedureOperatorTermination::SafeStopped { .. }
+                ),
+                projection.effect_verdict_at_termination,
+                observed,
+                supported_observation,
+                conflicting_observation,
+                attempted,
+            )?;
+            if effect.verdict != expected_verdict || effect.reason_code != expected_reason {
+                return Err(ActionLoopError::InvalidStoredState);
+            }
+        } else if effect.verdict != "ACHIEVED" || effect.reason_code != "UNEXPECTED_EFFECT_OBSERVED"
+        {
+            return Err(ActionLoopError::InvalidStoredState);
+        }
+    }
+    if projection.effect_verdict_at_termination == ProcedureEffectVerdict::Achieved
+        && projection
+            .effects
+            .iter()
+            .any(|effect| effect.expected && effect.verdict != "ACHIEVED")
+    {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+
+    let mut unique_observations = Vec::new();
+    for observed in &response.outcome.observed_effects {
+        if unique_observations.contains(observed) {
+            return Err(ActionLoopError::InvalidStoredState);
+        }
+        unique_observations.push(observed.clone());
+        if !projection
+            .effects
+            .iter()
+            .any(|effect| effect.effect == *observed)
+        {
+            return Err(ActionLoopError::InvalidStoredState);
+        }
+    }
+    if projection
+        .effects
+        .iter()
+        .filter(|effect| effect.verdict == "ACHIEVED")
+        .any(|effect| !response.outcome.observed_effects.contains(&effect.effect))
+    {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+
+    if projection.compensation.needed != "UNKNOWN"
+        || projection.compensation.action_authorized
+        || projection.compensation.reason_codes
+            != procedure_compensation_reason_codes(
+                &projection.effects,
+                projection.effect_verdict_at_termination,
+            )
+        || projection.late_evidence.apply_as != "APPEND_AND_REPROJECT"
+        || !projection.late_evidence.fresh_authorization_required
+        || !same_strings(
+            &projection.late_evidence.may_change,
+            &[
+                "EFFECT_VERDICTS",
+                "COMPENSATION_NEEDED",
+                "CURRENT_ASSURANCE",
+            ],
+        )
+        || !same_strings(
+            &projection.late_evidence.cannot_change,
+            &[
+                "ACTION_OUTCOME_STATUS",
+                "EXECUTION_HISTORY",
+                "RECORDED_TERMINATION",
+            ],
+        )
+    {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    Ok(())
+}
+
+fn same_strings(actual: &[String], expected: &[&str]) -> bool {
+    actual.len() == expected.len()
+        && actual
+            .iter()
+            .zip(expected)
+            .all(|(actual, expected)| actual == expected)
+}
+
+fn procedure_expected_effect_observation(
+    trace: &[ProcedureRunEvent],
+    effect: &str,
+) -> (bool, bool, Vec<String>) {
+    let mut supported = false;
+    let mut conflicting = false;
+    let mut evidence_refs = Vec::new();
+    for event in trace {
+        let ProcedureRunEvent::Step {
+            succeeded,
+            observed_effects,
+            evidence_refs: event_evidence_refs,
+            ..
+        } = event
+        else {
+            continue;
+        };
+        if !observed_effects.iter().any(|observed| observed == effect) {
+            continue;
+        }
+        supported |= *succeeded;
+        conflicting |= !*succeeded;
+        for evidence_ref in event_evidence_refs {
+            if !evidence_refs.contains(evidence_ref) {
+                evidence_refs.push(evidence_ref.clone());
+            }
+        }
+    }
+    (supported, conflicting, evidence_refs)
+}
+
+fn procedure_expected_effects(bound: &BoundProcedure) -> Vec<(String, Vec<String>)> {
+    let mut expected_effects: Vec<(String, Vec<String>)> = Vec::new();
+    for binding in bound.bindings() {
+        if let Some((_, slots)) = expected_effects
+            .iter_mut()
+            .find(|(effect, _)| effect == binding.required_effect())
+        {
+            if !slots.iter().any(|slot| slot == binding.slot()) {
+                slots.push(binding.slot().to_owned());
+            }
+        } else {
+            expected_effects.push((
+                binding.required_effect().to_owned(),
+                vec![binding.slot().to_owned()],
+            ));
+        }
+    }
+    let goal = bound.goal_expression();
+    if !expected_effects.iter().any(|(effect, _)| effect == &goal) {
+        expected_effects.push((goal, Vec::new()));
+    }
+    expected_effects
+}
+
+fn procedure_compensation_reason_codes(
+    effects: &[ProcedureOperatorEffect],
+    effect_verdict_at_termination: ProcedureEffectVerdict,
+) -> Vec<String> {
+    let mut reason_codes = Vec::new();
+    if effects.iter().any(|effect| effect.verdict == "ACHIEVED") {
+        reason_codes.push("ACHIEVED_EFFECTS_REMAIN".to_owned());
+    }
+    if effect_verdict_at_termination == ProcedureEffectVerdict::Unknown
+        || effects.iter().any(|effect| effect.verdict == "UNKNOWN")
+    {
+        reason_codes.push("EFFECTS_UNRESOLVED".to_owned());
+    }
+    reason_codes.push("NO_COMPENSATION_POLICY_DECISION".to_owned());
+    reason_codes
+}
+
+fn procedure_effect_evidence_refs(trace: &[ProcedureRunEvent], effect: &str) -> Vec<String> {
+    let mut evidence_refs = Vec::new();
+    for event in trace {
+        let ProcedureRunEvent::Step {
+            observed_effects,
+            evidence_refs: event_evidence_refs,
+            ..
+        } = event
+        else {
+            continue;
+        };
+        if !observed_effects.iter().any(|observed| observed == effect) {
+            continue;
+        }
+        for evidence_ref in event_evidence_refs {
+            if !evidence_refs.contains(evidence_ref) {
+                evidence_refs.push(evidence_ref.clone());
+            }
+        }
+    }
+    evidence_refs
+}
+
+fn procedure_binding_attempt(trace: &[ProcedureRunEvent], slots: &[String]) -> (bool, Vec<String>) {
+    let mut attempted = false;
+    let mut evidence_refs = Vec::new();
+    for event in trace {
+        let ProcedureRunEvent::Step {
+            slot,
+            evidence_refs: event_evidence_refs,
+            ..
+        } = event
+        else {
+            continue;
+        };
+        if !slots.contains(slot) {
+            continue;
+        }
+        attempted = true;
+        for evidence_ref in event_evidence_refs {
+            if !evidence_refs.contains(evidence_ref) {
+                evidence_refs.push(evidence_ref.clone());
+            }
+        }
+    }
+    (attempted, evidence_refs)
+}
+
 fn procedure_step_effects_match_receipt(
     steps: &[ProcedureStepResponse],
     receipt_effects: &[String],
@@ -2472,6 +3013,22 @@ fn validate_stored_cancellation_evidence(
         .ok_or(ActionLoopError::InvalidStoredState)?;
     if runtime_status != response.status {
         return Err(ActionLoopError::InvalidStoredState);
+    }
+    if let Some(projection) = response.operator_projection.as_ref() {
+        let conclusion = runtime_receipt
+            .get("conclusion")
+            .and_then(Value::as_object)
+            .ok_or(ActionLoopError::InvalidStoredState)?;
+        let expected_termination = serde_json::to_value(&projection.termination)
+            .map_err(|_| ActionLoopError::InvalidStoredState)?;
+        let expected_effect_verdict =
+            serde_json::to_value(projection.effect_verdict_at_termination)
+                .map_err(|_| ActionLoopError::InvalidStoredState)?;
+        if conclusion.get("termination") != Some(&expected_termination)
+            || conclusion.get("effect_verdict_at_termination") != Some(&expected_effect_verdict)
+        {
+            return Err(ActionLoopError::InvalidStoredState);
+        }
     }
     let trace = runtime_receipt
         .get("trace")
@@ -3538,6 +4095,54 @@ mod tests {
             adapter_version: "v4".to_owned(),
             binding_hash: "b".repeat(64),
             status: "CANCELLED".to_owned(),
+            operator_projection: Some(ProcedureOperatorProjection {
+                schema_version: 1,
+                revision: 0,
+                termination: ProcedureOperatorTermination::SafeStopped {
+                    cancellation_id: "01940000-0000-7000-8000-000000000703".to_owned(),
+                    evidence_ref: "fixture://safe-stop".to_owned(),
+                },
+                effect_verdict_at_termination: ProcedureEffectVerdict::Unknown,
+                effects: [
+                    "identity_verified($item)",
+                    "held($item)",
+                    "robot_at($destination)",
+                    "located_in($item,$destination)",
+                ]
+                .into_iter()
+                .enumerate()
+                .map(|(index, effect)| ProcedureOperatorEffect {
+                    sequence: u32::try_from(index + 1).expect("fixture effect count fits u32"),
+                    effect: effect.to_owned(),
+                    expected: true,
+                    verdict: "UNKNOWN".to_owned(),
+                    reason_code: "SAFE_STOPPED_BEFORE_EFFECT_VERIFIED".to_owned(),
+                    evidence_refs: Vec::new(),
+                })
+                .collect(),
+                compensation: ProcedureCompensationProjection {
+                    needed: "UNKNOWN".to_owned(),
+                    reason_codes: vec![
+                        "EFFECTS_UNRESOLVED".to_owned(),
+                        "NO_COMPENSATION_POLICY_DECISION".to_owned(),
+                    ],
+                    action_authorized: false,
+                },
+                late_evidence: ProcedureLateEvidenceProjection {
+                    apply_as: "APPEND_AND_REPROJECT".to_owned(),
+                    fresh_authorization_required: true,
+                    may_change: vec![
+                        "EFFECT_VERDICTS".to_owned(),
+                        "COMPENSATION_NEEDED".to_owned(),
+                        "CURRENT_ASSURANCE".to_owned(),
+                    ],
+                    cannot_change: vec![
+                        "ACTION_OUTCOME_STATUS".to_owned(),
+                        "EXECUTION_HISTORY".to_owned(),
+                        "RECORDED_TERMINATION".to_owned(),
+                    ],
+                },
+            }),
             steps: Vec::new(),
             outcome: ProcedureOutcomeResponse {
                 outcome_id: Uuid::parse_str("01940000-0000-7000-8000-000000000902")
@@ -3558,6 +4163,568 @@ mod tests {
             version: "0".to_owned(),
             items: Vec::new(),
         }
+    }
+
+    #[test]
+    fn new_terminal_execute_json_exposes_operator_projection() {
+        let execution_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
+
+        let wire = serde_json::to_value(terminal_receipt(execution_id))
+            .expect("terminal execute response serializes");
+
+        assert_eq!(
+            wire.pointer("/operator_projection"),
+            Some(&json!({
+                "schema_version": 1,
+                "revision": 0,
+                "termination": {
+                    "kind": "SAFE_STOPPED",
+                    "cancellation_id": "01940000-0000-7000-8000-000000000703",
+                    "evidence_ref": "fixture://safe-stop"
+                },
+                "effect_verdict_at_termination": "UNKNOWN",
+                "effects": [
+                    {
+                        "sequence": 1,
+                        "effect": "identity_verified($item)",
+                        "expected": true,
+                        "verdict": "UNKNOWN",
+                        "reason_code": "SAFE_STOPPED_BEFORE_EFFECT_VERIFIED",
+                        "evidence_refs": []
+                    },
+                    {
+                        "sequence": 2,
+                        "effect": "held($item)",
+                        "expected": true,
+                        "verdict": "UNKNOWN",
+                        "reason_code": "SAFE_STOPPED_BEFORE_EFFECT_VERIFIED",
+                        "evidence_refs": []
+                    },
+                    {
+                        "sequence": 3,
+                        "effect": "robot_at($destination)",
+                        "expected": true,
+                        "verdict": "UNKNOWN",
+                        "reason_code": "SAFE_STOPPED_BEFORE_EFFECT_VERIFIED",
+                        "evidence_refs": []
+                    },
+                    {
+                        "sequence": 4,
+                        "effect": "located_in($item,$destination)",
+                        "expected": true,
+                        "verdict": "UNKNOWN",
+                        "reason_code": "SAFE_STOPPED_BEFORE_EFFECT_VERIFIED",
+                        "evidence_refs": []
+                    }
+                ],
+                "compensation": {
+                    "needed": "UNKNOWN",
+                    "reason_codes": [
+                        "EFFECTS_UNRESOLVED",
+                        "NO_COMPENSATION_POLICY_DECISION"
+                    ],
+                    "action_authorized": false
+                },
+                "late_evidence": {
+                    "apply_as": "APPEND_AND_REPROJECT",
+                    "fresh_authorization_required": true,
+                    "may_change": [
+                        "EFFECT_VERDICTS",
+                        "COMPENSATION_NEEDED",
+                        "CURRENT_ASSURANCE"
+                    ],
+                    "cannot_change": [
+                        "ACTION_OUTCOME_STATUS",
+                        "EXECUTION_HISTORY",
+                        "RECORDED_TERMINATION"
+                    ]
+                }
+            }))
+        );
+    }
+
+    #[test]
+    fn safe_stop_projection_keeps_achieved_prefix_and_appends_unexpected_effects() {
+        let bound = bind_for("robot_b").expect("fixture procedure binds");
+        let cancellation_id = "01940000-0000-7000-8000-000000000703";
+        let safe_stop_evidence = "fixture://safe-stop";
+        let trace = vec![
+            ProcedureRunEvent::Step {
+                sequence: 1,
+                slot: "inspect_item".to_owned(),
+                skill_id: "depth_inspect".to_owned(),
+                skill_version: "1".to_owned(),
+                attempt: 1,
+                succeeded: true,
+                observed_effects: vec![
+                    "identity_verified($item)".to_owned(),
+                    "object_shifted($item)".to_owned(),
+                ],
+                evidence_refs: vec!["fixture://inspect/1".to_owned()],
+                failure_code: None,
+            },
+            ProcedureRunEvent::Step {
+                sequence: 2,
+                slot: "grasp".to_owned(),
+                skill_id: "vacuum_pick".to_owned(),
+                skill_version: "1".to_owned(),
+                attempt: 1,
+                succeeded: false,
+                observed_effects: vec!["gripper_contact($item)".to_owned()],
+                evidence_refs: vec!["fixture://grasp/1".to_owned()],
+                failure_code: Some("grasp_failed".to_owned()),
+            },
+            ProcedureRunEvent::SafeStop {
+                sequence: 3,
+                cancellation_id: cancellation_id.to_owned(),
+                evidence_ref: safe_stop_evidence.to_owned(),
+            },
+        ];
+        let observed_effects = vec![
+            "identity_verified($item)".to_owned(),
+            "object_shifted($item)".to_owned(),
+            "gripper_contact($item)".to_owned(),
+            "identity_verified($item)".to_owned(),
+        ];
+
+        let projection = procedure_operator_projection(
+            &bound,
+            &ProcedureRunTermination::SafeStopped {
+                cancellation_id: cancellation_id.to_owned(),
+                evidence_ref: safe_stop_evidence.to_owned(),
+            },
+            ProcedureEffectVerdict::Unknown,
+            &trace,
+            &observed_effects,
+        )
+        .expect("safe-stopped prefix projects");
+
+        let wire = serde_json::to_value(projection).expect("operator projection serializes");
+        assert_eq!(
+            wire["effects"],
+            json!([
+                {
+                    "sequence": 1, "effect": "identity_verified($item)", "expected": true,
+                    "verdict": "ACHIEVED", "reason_code": "EXPECTED_EFFECT_OBSERVED",
+                    "evidence_refs": ["fixture://inspect/1"]
+                },
+                {
+                    "sequence": 2, "effect": "held($item)", "expected": true,
+                    "verdict": "UNKNOWN", "reason_code": "EFFECT_EVIDENCE_UNRESOLVED",
+                    "evidence_refs": ["fixture://grasp/1"]
+                },
+                {
+                    "sequence": 3, "effect": "robot_at($destination)", "expected": true,
+                    "verdict": "UNKNOWN", "reason_code": "SAFE_STOPPED_BEFORE_EFFECT_VERIFIED",
+                    "evidence_refs": []
+                },
+                {
+                    "sequence": 4, "effect": "located_in($item,$destination)", "expected": true,
+                    "verdict": "UNKNOWN", "reason_code": "SAFE_STOPPED_BEFORE_EFFECT_VERIFIED",
+                    "evidence_refs": []
+                },
+                {
+                    "sequence": 5, "effect": "object_shifted($item)", "expected": false,
+                    "verdict": "ACHIEVED", "reason_code": "UNEXPECTED_EFFECT_OBSERVED",
+                    "evidence_refs": ["fixture://inspect/1"]
+                },
+                {
+                    "sequence": 6, "effect": "gripper_contact($item)", "expected": false,
+                    "verdict": "ACHIEVED", "reason_code": "UNEXPECTED_EFFECT_OBSERVED",
+                    "evidence_refs": ["fixture://grasp/1"]
+                }
+            ])
+        );
+        assert_eq!(
+            wire.pointer("/compensation/reason_codes"),
+            Some(&json!([
+                "ACHIEVED_EFFECTS_REMAIN",
+                "EFFECTS_UNRESOLVED",
+                "NO_COMPENSATION_POLICY_DECISION"
+            ]))
+        );
+    }
+
+    #[test]
+    fn conflicting_expected_observation_stays_unknown_in_operator_projection() {
+        let bound = bind_for("robot_b").expect("fixture procedure binds");
+        let trace = vec![ProcedureRunEvent::Step {
+            sequence: 1,
+            slot: "grasp".to_owned(),
+            skill_id: "vacuum_pick".to_owned(),
+            skill_version: "1".to_owned(),
+            attempt: 1,
+            succeeded: false,
+            observed_effects: vec!["held($item)".to_owned()],
+            evidence_refs: vec!["fixture://grasp/conflict".to_owned()],
+            failure_code: Some("reported_failure".to_owned()),
+        }];
+
+        let projection = procedure_operator_projection(
+            &bound,
+            &ProcedureRunTermination::Completed,
+            ProcedureEffectVerdict::Unknown,
+            &trace,
+            &["held($item)".to_owned()],
+        )
+        .expect("conflicting evidence projects conservatively");
+
+        assert_eq!(projection.effects[1].effect, "held($item)");
+        assert_eq!(projection.effects[1].verdict, "UNKNOWN");
+        assert_eq!(
+            projection.effects[1].reason_code,
+            "EFFECT_EVIDENCE_UNRESOLVED"
+        );
+        assert_eq!(
+            projection.effects[1].evidence_refs,
+            ["fixture://grasp/conflict"]
+        );
+        assert_eq!(
+            projection.compensation.reason_codes,
+            ["EFFECTS_UNRESOLVED", "NO_COMPENSATION_POLICY_DECISION"]
+        );
+    }
+
+    #[test]
+    fn terminal_reconnect_returns_the_exact_stored_operator_projection() {
+        let execution_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
+        let receipt = terminal_receipt(execution_id);
+        let expected = serde_json::to_value(
+            receipt
+                .operator_projection
+                .as_ref()
+                .expect("new terminal receipt has an operator projection"),
+        )
+        .expect("operator projection serializes");
+
+        let reconnect = serde_json::to_value(terminal_procedure_session(receipt, None, 3))
+            .expect("terminal reconnect serializes");
+
+        assert_eq!(
+            reconnect.pointer("/state/receipt/operator_projection"),
+            Some(&expected)
+        );
+    }
+
+    #[test]
+    fn legacy_stored_terminal_response_round_trips_without_operator_projection() {
+        let execution_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
+        let mut legacy = serde_json::to_value(terminal_receipt(execution_id))
+            .expect("fixture receipt serializes");
+        legacy
+            .as_object_mut()
+            .expect("fixture receipt is an object")
+            .remove("operator_projection");
+
+        let decoded = serde_json::from_value::<ExecuteProcedureResponse>(legacy.clone())
+            .expect("legacy immutable response receipt still deserializes");
+
+        assert!(decoded.operator_projection.is_none());
+        assert_eq!(
+            serde_json::to_value(decoded).expect("legacy response reserializes"),
+            legacy
+        );
+
+        let mut explicit_null = legacy;
+        explicit_null
+            .as_object_mut()
+            .expect("fixture receipt is an object")
+            .insert("operator_projection".to_owned(), Value::Null);
+        assert!(
+            serde_json::from_value::<ExecuteProcedureResponse>(explicit_null).is_err(),
+            "an explicit null projection is malformed, not a legacy omission",
+        );
+    }
+
+    #[test]
+    fn stored_projection_must_match_the_runtime_derived_projection() {
+        let execution_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
+        let receipt = terminal_receipt(execution_id);
+        let bound = bind_for("robot_b").expect("fixture procedure binds");
+        let cancellation_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000703").expect("fixture UUID is valid");
+        assert_eq!(
+            validate_stored_operator_projection_shape(&receipt, &bound, Some(cancellation_id),),
+            Ok(())
+        );
+        let expected = receipt
+            .operator_projection
+            .as_ref()
+            .expect("new terminal receipt has a projection")
+            .clone();
+
+        assert_eq!(
+            validate_stored_operator_projection(Some(&expected), &expected),
+            Ok(())
+        );
+        assert_eq!(
+            validate_stored_operator_projection(None, &expected),
+            Ok(()),
+            "a truly absent field remains the explicit legacy compatibility path",
+        );
+
+        let mut unauthorized = expected.clone();
+        unauthorized.compensation.action_authorized = true;
+        assert_eq!(
+            validate_stored_operator_projection(Some(&unauthorized), &expected),
+            Err(ActionLoopError::InvalidStoredState),
+        );
+        let mut unauthorized_receipt = receipt.clone();
+        unauthorized_receipt
+            .operator_projection
+            .as_mut()
+            .expect("fixture projection exists")
+            .compensation
+            .action_authorized = true;
+        assert_eq!(
+            validate_stored_operator_projection_shape(
+                &unauthorized_receipt,
+                &bound,
+                Some(cancellation_id),
+            ),
+            Err(ActionLoopError::InvalidStoredState),
+        );
+
+        let mut weakened_fresh_authorization = expected.clone();
+        weakened_fresh_authorization
+            .late_evidence
+            .fresh_authorization_required = false;
+        assert_eq!(
+            validate_stored_operator_projection(Some(&weakened_fresh_authorization), &expected,),
+            Err(ActionLoopError::InvalidStoredState),
+        );
+    }
+
+    #[test]
+    fn stored_projection_rejects_conflict_only_effect_promoted_to_achieved() {
+        let execution_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
+        let cancellation_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000703").expect("fixture UUID is valid");
+        let bound = bind_for("robot_b").expect("fixture procedure binds");
+        let mut receipt = terminal_receipt(execution_id);
+        let effect = "identity_verified($item)".to_owned();
+        let evidence_ref = "fixture://conflicting-observation".to_owned();
+        receipt.steps.push(ProcedureStepResponse {
+            sequence: 1,
+            slot: "inspect_item".to_owned(),
+            skill_id: "depth_inspect".to_owned(),
+            skill_version: "1".to_owned(),
+            status: "FAILED".to_owned(),
+            expected_effect: effect.clone(),
+            observed_effects: vec![effect.clone()],
+            checkpoint: None,
+            recovery: None,
+        });
+        receipt.outcome.observed_effects.push(effect);
+        receipt
+            .outcome
+            .evidence_refs
+            .insert(0, evidence_ref.clone());
+        let projection = receipt
+            .operator_projection
+            .as_mut()
+            .expect("fixture projection exists");
+        projection.effects[0].verdict = "ACHIEVED".to_owned();
+        projection.effects[0].reason_code = "EXPECTED_EFFECT_OBSERVED".to_owned();
+        projection.effects[0].evidence_refs.push(evidence_ref);
+        projection
+            .compensation
+            .reason_codes
+            .insert(0, "ACHIEVED_EFFECTS_REMAIN".to_owned());
+
+        assert_eq!(
+            validate_stored_operator_projection_shape(&receipt, &bound, Some(cancellation_id)),
+            Err(ActionLoopError::InvalidStoredState),
+        );
+    }
+
+    #[test]
+    fn achieved_aggregate_requires_every_expected_effect_to_be_achieved() {
+        let execution_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
+        let cancellation_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000703").expect("fixture UUID is valid");
+        let bound = bind_for("robot_b").expect("fixture procedure binds");
+        let mut receipt = terminal_receipt(execution_id);
+        receipt
+            .operator_projection
+            .as_mut()
+            .expect("fixture projection exists")
+            .effect_verdict_at_termination = ProcedureEffectVerdict::Achieved;
+
+        assert_eq!(
+            validate_stored_operator_projection_shape(&receipt, &bound, Some(cancellation_id)),
+            Err(ActionLoopError::InvalidStoredState),
+        );
+        assert_eq!(
+            procedure_operator_projection(
+                &bound,
+                &ProcedureRunTermination::SafeStopped {
+                    cancellation_id: cancellation_id.to_string(),
+                    evidence_ref: "fixture://safe-stop".to_owned(),
+                },
+                ProcedureEffectVerdict::Achieved,
+                &[],
+                &[],
+            ),
+            Err(ActionLoopError::InvalidStoredState),
+        );
+    }
+
+    #[test]
+    fn stored_projection_rejects_unobserved_effect_matrix_drift() {
+        let execution_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
+        let cancellation_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000703").expect("fixture UUID is valid");
+        let bound = bind_for("robot_b").expect("fixture procedure binds");
+        let base = terminal_receipt(execution_id);
+
+        let mut unattempted = base.clone();
+        unattempted
+            .operator_projection
+            .as_mut()
+            .expect("fixture projection exists")
+            .effects[2]
+            .reason_code = "EFFECT_EVIDENCE_UNRESOLVED".to_owned();
+        assert_eq!(
+            validate_stored_operator_projection_shape(&unattempted, &bound, Some(cancellation_id),),
+            Err(ActionLoopError::InvalidStoredState),
+        );
+
+        let mut attempted = base.clone();
+        attempted.steps.push(ProcedureStepResponse {
+            sequence: 1,
+            slot: "grasp".to_owned(),
+            skill_id: "vacuum_pick".to_owned(),
+            skill_version: "1".to_owned(),
+            status: "FAILED".to_owned(),
+            expected_effect: "held($item)".to_owned(),
+            observed_effects: Vec::new(),
+            checkpoint: None,
+            recovery: None,
+        });
+        assert_eq!(
+            validate_stored_operator_projection_shape(&attempted, &bound, Some(cancellation_id),),
+            Err(ActionLoopError::InvalidStoredState),
+        );
+
+        let mut completed_unknown = base;
+        completed_unknown.status = "OUTCOME_UNKNOWN".to_owned();
+        completed_unknown.outcome.status = "OUTCOME_UNKNOWN".to_owned();
+        let projection = completed_unknown
+            .operator_projection
+            .as_mut()
+            .expect("fixture projection exists");
+        projection.termination = ProcedureOperatorTermination::Completed;
+        assert_eq!(
+            validate_stored_operator_projection_shape(&completed_unknown, &bound, None),
+            Err(ActionLoopError::InvalidStoredState),
+        );
+    }
+
+    #[test]
+    fn completed_projection_uses_the_conclusion_for_missing_expected_effects() {
+        let bound = bind_for("robot_b").expect("fixture procedure binds");
+        let achieved_prefix = vec!["identity_verified($item)".to_owned()];
+        let achieved_trace = bound
+            .bindings()
+            .iter()
+            .enumerate()
+            .map(|(index, binding)| ProcedureRunEvent::Step {
+                sequence: u32::try_from(index + 1).expect("fixture sequence fits u32"),
+                slot: binding.slot().to_owned(),
+                skill_id: binding.skill_id().to_owned(),
+                skill_version: binding.skill_version().to_owned(),
+                attempt: 1,
+                succeeded: true,
+                observed_effects: vec![binding.required_effect().to_owned()],
+                evidence_refs: Vec::new(),
+                failure_code: None,
+            })
+            .collect::<Vec<_>>();
+
+        let not_achieved = procedure_operator_projection(
+            &bound,
+            &ProcedureRunTermination::Completed,
+            ProcedureEffectVerdict::NotAchieved,
+            &achieved_trace[..1],
+            &achieved_prefix,
+        )
+        .expect("completed failure projects");
+        assert_eq!(not_achieved.effects[0].verdict, "ACHIEVED");
+        assert_eq!(not_achieved.effects[1].verdict, "NOT_ACHIEVED");
+        assert_eq!(
+            not_achieved.effects[1].reason_code,
+            "EXPECTED_EFFECT_NOT_ACHIEVED"
+        );
+
+        let unknown = procedure_operator_projection(
+            &bound,
+            &ProcedureRunTermination::Completed,
+            ProcedureEffectVerdict::Unknown,
+            &achieved_trace[..1],
+            &achieved_prefix,
+        )
+        .expect("completed unknown effect quality projects");
+        assert_eq!(unknown.effects[1].verdict, "UNKNOWN");
+        assert_eq!(unknown.effects[1].reason_code, "EFFECT_EVIDENCE_UNRESOLVED");
+
+        assert_eq!(
+            procedure_operator_projection(
+                &bound,
+                &ProcedureRunTermination::Completed,
+                ProcedureEffectVerdict::Achieved,
+                &achieved_trace[..1],
+                &achieved_prefix,
+            ),
+            Err(ActionLoopError::InvalidStoredState),
+            "an achieved conclusion cannot omit an expected effect",
+        );
+
+        let all_expected = bound
+            .bindings()
+            .iter()
+            .map(|binding| binding.required_effect().to_owned())
+            .collect::<Vec<_>>();
+        let achieved = procedure_operator_projection(
+            &bound,
+            &ProcedureRunTermination::Completed,
+            ProcedureEffectVerdict::Achieved,
+            &achieved_trace,
+            &all_expected,
+        )
+        .expect("completed achieved effects project");
+        assert!(achieved
+            .effects
+            .iter()
+            .all(|effect| effect.expected && effect.verdict == "ACHIEVED"));
+
+        let aggregate_unknown = procedure_operator_projection(
+            &bound,
+            &ProcedureRunTermination::Completed,
+            ProcedureEffectVerdict::Unknown,
+            &achieved_trace,
+            &all_expected,
+        )
+        .expect("unmapped aggregate uncertainty remains visible beyond named effects");
+        assert!(aggregate_unknown
+            .effects
+            .iter()
+            .all(|effect| effect.verdict == "ACHIEVED"));
+        assert_eq!(
+            aggregate_unknown.compensation.reason_codes,
+            [
+                "ACHIEVED_EFFECTS_REMAIN",
+                "EFFECTS_UNRESOLVED",
+                "NO_COMPENSATION_POLICY_DECISION",
+            ]
+        );
     }
 
     #[test]
@@ -4161,8 +5328,16 @@ mod tests {
         let cancel_request_id =
             Uuid::parse_str("01940000-0000-7000-8000-000000000703").expect("fixture UUID is valid");
         let response = terminal_receipt(execution_id);
-        let runtime_receipt = json!({
+        let mut runtime_receipt = json!({
             "status": "CANCELLED",
+            "conclusion": {
+                "termination": {
+                    "kind": "SAFE_STOPPED",
+                    "cancellation_id": cancel_request_id,
+                    "evidence_ref": "fixture://safe-stop"
+                },
+                "effect_verdict_at_termination": "UNKNOWN"
+            },
             "trace": [{
                 "kind": "SAFE_STOP",
                 "sequence": 1,
@@ -4182,6 +5357,16 @@ mod tests {
         assert_eq!(
             validate_stored_cancellation_evidence(&response, Some(&runtime_receipt), None),
             Err(ActionLoopError::InvalidStoredState)
+        );
+        runtime_receipt["conclusion"]["effect_verdict_at_termination"] = json!("NOT_ACHIEVED");
+        assert_eq!(
+            validate_stored_cancellation_evidence(
+                &response,
+                Some(&runtime_receipt),
+                Some(cancel_request_id),
+            ),
+            Err(ActionLoopError::InvalidStoredState),
+            "stored operator semantics must exactly match the immutable runtime conclusion",
         );
     }
 

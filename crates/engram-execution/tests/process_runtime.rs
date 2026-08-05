@@ -9,9 +9,9 @@ use engram_decision::{
     PolicyVerdict, RepairAvailability, SafetyVerdict, UnixMillis, VersionStamp,
 };
 use engram_execution::{
-    ExecuteAuthorized, ExecutionError, ProcedureRunEvent, ProcedureRunStatus,
-    ProcessLifecycleEvent, ProcessRobot, ProcessRunCommand, ProcessRunPhase, ProcessRunSnapshot,
-    PROCESS_PROTOCOL_VERSION,
+    ExecuteAuthorized, ExecutionError, ProcedureEffectVerdict, ProcedureRunEvent,
+    ProcedureRunStatus, ProcedureRunTermination, ProcessLifecycleEvent, ProcessRobot,
+    ProcessRunCommand, ProcessRunPhase, ProcessRunSnapshot, PROCESS_PROTOCOL_VERSION,
 };
 use engram_skill::{
     bind, BoundProcedure, Checkpoint, Constraint, EmbodimentRequirements, ExecutionTarget,
@@ -312,6 +312,26 @@ fn stored_report(journal: &TempJournal, idempotency_key: &str) -> serde_json::Va
         )
         .expect("terminal report is durable");
     serde_json::from_slice(&report_json).expect("terminal report is valid JSON")
+}
+
+fn assert_mixed_observation_prefix_is_durable(journal: &TempJournal, idempotency_key: &str) {
+    let report = stored_report(journal, idempotency_key);
+    let observations = report
+        .pointer("/events/0/observations")
+        .and_then(serde_json::Value::as_array)
+        .expect("stored prefix retains its observations");
+    assert_eq!(observations.len(), 2);
+    assert_eq!(
+        observations[0].get("evidence_ref"),
+        observations[1].get("evidence_ref")
+    );
+    assert_eq!(
+        observations
+            .iter()
+            .filter_map(|observation| observation.get("schema"))
+            .collect::<Vec<_>>(),
+        ["engram.sim.identity.v0", "engram.sim.unmapped.v0"]
+    );
 }
 
 fn progress_values(rows: &[(i64, Vec<u8>)]) -> Vec<serde_json::Value> {
@@ -1478,21 +1498,13 @@ async fn cancellation_winning_a_nonempty_report_preserves_partial_evidence_acros
         ["identity_verified($item)", "held($item)"]
     );
     let cancellation_id = "01989abc-0000-7000-8000-000000000651";
+    let evidence_prefix = format!("fixture://{}/robot_b", execution.execution_id().as_str());
     assert_eq!(
         receipt.evidence_refs(),
         [
-            format!(
-                "fixture://{}/robot_b/inspect_item/1",
-                execution.execution_id().as_str()
-            ),
-            format!(
-                "fixture://{}/robot_b/grasp/2",
-                execution.execution_id().as_str()
-            ),
-            format!(
-                "fixture://{}/robot_b/safe-stop/{cancellation_id}",
-                execution.execution_id().as_str()
-            ),
+            format!("{evidence_prefix}/inspect_item/1"),
+            format!("{evidence_prefix}/grasp/2"),
+            format!("{evidence_prefix}/safe-stop/{cancellation_id}"),
         ]
     );
     assert_eq!(receipt.trace().len(), 6);
@@ -1508,6 +1520,11 @@ async fn cancellation_winning_a_nonempty_report_preserves_partial_evidence_acros
         .trace()
         .iter()
         .any(|event| matches!(event, ProcedureRunEvent::Postcondition { .. })));
+    assert_eq!(
+        receipt.conclusion().effect_verdict_at_termination(),
+        ProcedureEffectVerdict::Unknown,
+        "safe stop without positive or negative postcondition proof stays unknown",
+    );
 
     assert_report_events_match_progress(&journal, request.idempotency_key, 4);
 
@@ -1539,7 +1556,7 @@ async fn cancellation_winning_a_nonempty_report_preserves_partial_evidence_acros
 }
 
 #[tokio::test]
-async fn cancelled_mixed_observation_prefix_is_rejected_again_after_restart() {
+async fn safe_stopped_mixed_observation_prefix_is_cancelled_with_unknown_effect_quality() {
     let journal = TempJournal::new();
     let bound = bound();
     let execution = execution(
@@ -1575,18 +1592,62 @@ async fn cancelled_mixed_observation_prefix_is_rejected_again_after_restart() {
 
     let stop_requested = stop_requested.expect("cancellation wins before the mixed prefix");
     assert_eq!(stop_requested.phase(), ProcessRunPhase::StopRequested);
-    assert_eq!(
-        completion.expect_err("CANCELLED cannot hide mixed-observation outcome uncertainty"),
-        ExecutionError::InvalidAdapterTrace
+    let completion = completion.expect("safe stop and effect uncertainty are independent facts");
+    assert_cancelled_snapshot(&completion, 3, false);
+    let receipt = completion
+        .receipt()
+        .expect("the uncertain safe-stopped terminal retains its receipt");
+    let cancellation_id = "01989abc-0000-7000-8000-000000000657";
+    let safe_stop_evidence_ref = format!(
+        "fixture://{}/robot_b/safe-stop/{cancellation_id}",
+        execution.execution_id().as_str()
     );
-    let replay_error = durable_adapter(Duration::from_secs(10), &journal)
+    assert_eq!(
+        receipt.conclusion().termination(),
+        &ProcedureRunTermination::SafeStopped {
+            cancellation_id: cancellation_id.to_owned(),
+            evidence_ref: safe_stop_evidence_ref.clone(),
+        }
+    );
+    assert_eq!(
+        receipt.conclusion().effect_verdict_at_termination(),
+        ProcedureEffectVerdict::Unknown
+    );
+    let encoded = serde_json::to_value(receipt).expect("runtime receipt serializes");
+    assert_eq!(encoded["status"], "CANCELLED");
+    assert_eq!(encoded["conclusion"]["termination"]["kind"], "SAFE_STOPPED");
+    assert_eq!(
+        encoded["conclusion"]["effect_verdict_at_termination"],
+        "UNKNOWN"
+    );
+    assert_eq!(receipt.observed_effects(), ["identity_verified($item)"]);
+    assert_eq!(
+        receipt.evidence_refs(),
+        [
+            format!(
+                "fixture://{}/robot_b/inspect_item/1",
+                execution.execution_id().as_str()
+            ),
+            safe_stop_evidence_ref,
+        ]
+    );
+
+    let replay = durable_adapter(Duration::from_secs(10), &journal)
         .apply_authorized(ProcessRunCommand::Observe {
             request,
             after_sequence: stop_requested.cursor(),
         })
         .await
-        .expect_err("restart must reject the same persisted uncertain terminal");
-    assert_eq!(replay_error, ExecutionError::InvalidAdapterTrace);
+        .expect("restart replays the same uncertain safe-stopped terminal");
+    assert_cancelled_snapshot(&replay, 3, true);
+    let replayed_receipt = replay.receipt().expect("replay retains its receipt");
+    assert_eq!(replayed_receipt.conclusion(), receipt.conclusion());
+    assert_eq!(replayed_receipt.trace(), receipt.trace());
+    assert_eq!(
+        replayed_receipt.observed_effects(),
+        receipt.observed_effects()
+    );
+    assert_eq!(replayed_receipt.evidence_refs(), receipt.evidence_refs());
     assert_eq!(
         lifecycle_kinds(&journal, request.idempotency_key),
         ["STARTED", "STOP_REQUESTED", "SAFE_STOPPED"]
@@ -1595,33 +1656,7 @@ async fn cancelled_mixed_observation_prefix_is_rejected_again_after_restart() {
         lifecycle_counts(&journal, request.idempotency_key),
         (3, 1, 1)
     );
-    let report_json = Connection::open(journal.path())
-        .expect("journal opens")
-        .query_row(
-            "SELECT report_json FROM process_run_reports WHERE idempotency_key = ?1",
-            [request.idempotency_key],
-            |row| row.get::<_, Vec<u8>>(0),
-        )
-        .expect("uncertain terminal report remains durable");
-    let report: serde_json::Value =
-        serde_json::from_slice(&report_json).expect("stored report is valid JSON");
-    let observations = report
-        .pointer("/events/0/observations")
-        .and_then(serde_json::Value::as_array)
-        .expect("stored prefix retains its observations");
-    assert_eq!(observations.len(), 2);
-    assert_eq!(
-        observations[0].get("evidence_ref"),
-        observations[1].get("evidence_ref")
-    );
-    assert_eq!(
-        observations[0].get("schema"),
-        Some(&serde_json::json!("engram.sim.identity.v0"))
-    );
-    assert_eq!(
-        observations[1].get("schema"),
-        Some(&serde_json::json!("engram.sim.unmapped.v0"))
-    );
+    assert_mixed_observation_prefix_is_durable(&journal, request.idempotency_key);
 }
 
 #[tokio::test]
@@ -1796,6 +1831,14 @@ async fn external_process_observations_become_an_engram_owned_receipt() {
 
     assert_eq!(receipt.status(), ProcedureRunStatus::Succeeded);
     assert_eq!(
+        receipt.conclusion().termination(),
+        &ProcedureRunTermination::Completed
+    );
+    assert_eq!(
+        receipt.conclusion().effect_verdict_at_termination(),
+        ProcedureEffectVerdict::Achieved
+    );
+    assert_eq!(
         receipt.decision_execution_id(),
         execution.execution_id().as_str()
     );
@@ -1876,6 +1919,40 @@ async fn one_unmapped_observation_keeps_a_mixed_report_outcome_unknown() {
         .expect("a well-formed mixed report still yields a conservative receipt");
 
     assert_eq!(receipt.status(), ProcedureRunStatus::OutcomeUnknown);
+    assert!(receipt
+        .observed_effects()
+        .iter()
+        .any(|effect| effect == "located_in($item,$destination)"));
+}
+
+#[tokio::test]
+async fn conflicting_well_formed_evidence_is_outcome_unknown_not_an_invalid_trace() {
+    let journal = TempJournal::new();
+    let bound = bound();
+    let execution = execution(
+        "01989abc-0000-7000-8000-000000000658",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    let receipt = durable_adapter(Duration::from_secs(10), &journal)
+        .execute_authorized(ExecuteAuthorized {
+            idempotency_key: "process-conflicting-observation",
+            execution: &execution,
+            procedure: &bound,
+        })
+        .await
+        .expect("well-formed conflicting evidence still yields a conservative receipt");
+
+    assert_eq!(receipt.status(), ProcedureRunStatus::OutcomeUnknown);
+    assert_eq!(
+        receipt.conclusion().termination(),
+        &ProcedureRunTermination::Completed
+    );
+    assert_eq!(
+        receipt.conclusion().effect_verdict_at_termination(),
+        ProcedureEffectVerdict::Unknown
+    );
     assert!(receipt
         .observed_effects()
         .iter()

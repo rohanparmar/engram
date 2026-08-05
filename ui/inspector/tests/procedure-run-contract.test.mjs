@@ -220,6 +220,112 @@ function cancelledProcessRun() {
   return run;
 }
 
+function cancelledRunWithOperatorProjection() {
+  const run = cancelledProcessRun();
+  run.steps[1] = {
+    ...run.steps[1],
+    status: "FAILED",
+    observed_effects: [],
+    checkpoint: null,
+    recovery: null,
+  };
+  run.outcome.observed_effects = ["identity_verified($item)"];
+  run.outcome.evidence_refs = [
+    `fixture://${EXECUTION_ID}/robot_b/inspect_item/1`,
+    `fixture://${EXECUTION_ID}/robot_b/safe-stop/${CANCEL_REQUEST_ID}`,
+  ];
+  run.operator_projection = {
+    schema_version: 1,
+    revision: 0,
+    termination: {
+      kind: "SAFE_STOPPED",
+      cancellation_id: CANCEL_REQUEST_ID,
+      evidence_ref: `fixture://${EXECUTION_ID}/robot_b/safe-stop/${CANCEL_REQUEST_ID}`,
+    },
+    effect_verdict_at_termination: "UNKNOWN",
+    effects: [
+      {
+        sequence: 1,
+        effect: "identity_verified($item)",
+        expected: true,
+        verdict: "ACHIEVED",
+        reason_code: "EXPECTED_EFFECT_OBSERVED",
+        evidence_refs: [`fixture://${EXECUTION_ID}/robot_b/inspect_item/1`],
+      },
+      {
+        sequence: 2,
+        effect: "held($item)",
+        expected: true,
+        verdict: "UNKNOWN",
+        reason_code: "EFFECT_EVIDENCE_UNRESOLVED",
+        evidence_refs: [],
+      },
+      {
+        sequence: 3,
+        effect: "robot_at($destination)",
+        expected: true,
+        verdict: "UNKNOWN",
+        reason_code: "SAFE_STOPPED_BEFORE_EFFECT_VERIFIED",
+        evidence_refs: [],
+      },
+      {
+        sequence: 4,
+        effect: "located_in($item,$destination)",
+        expected: true,
+        verdict: "UNKNOWN",
+        reason_code: "SAFE_STOPPED_BEFORE_EFFECT_VERIFIED",
+        evidence_refs: [],
+      },
+    ],
+    compensation: {
+      needed: "UNKNOWN",
+      reason_codes: [
+        "ACHIEVED_EFFECTS_REMAIN",
+        "EFFECTS_UNRESOLVED",
+        "NO_COMPENSATION_POLICY_DECISION",
+      ],
+      action_authorized: false,
+    },
+    late_evidence: {
+      apply_as: "APPEND_AND_REPROJECT",
+      fresh_authorization_required: true,
+      may_change: [
+        "EFFECT_VERDICTS",
+        "COMPENSATION_NEEDED",
+        "CURRENT_ASSURANCE",
+      ],
+      cannot_change: [
+        "ACTION_OUTCOME_STATUS",
+        "EXECUTION_HISTORY",
+        "RECORDED_TERMINATION",
+      ],
+    },
+  };
+  return run;
+}
+
+function completedRunWithOperatorProjection() {
+  const run = robotBRun();
+  run.operator_projection = structuredClone(
+    cancelledRunWithOperatorProjection().operator_projection,
+  );
+  run.operator_projection.termination = { kind: "COMPLETED" };
+  run.operator_projection.effect_verdict_at_termination = "ACHIEVED";
+  run.operator_projection.effects = run.steps.map((step) => ({
+    sequence: step.sequence,
+    effect: step.expected_effect,
+    expected: true,
+    verdict: "ACHIEVED",
+    reason_code: "EXPECTED_EFFECT_OBSERVED",
+    evidence_refs: [],
+  }));
+  run.operator_projection.compensation.reason_codes = [
+    "ACHIEVED_EFFECTS_REMAIN",
+    "NO_COMPENSATION_POLICY_DECISION",
+  ];
+  return run;
+}
+
 test("live Procedure Inspector submits the exact simulated run request", async () => {
   const expected = robotBRun();
   const calls = [];
@@ -316,6 +422,276 @@ test("live Procedure Inspector accepts an identical execute replay of a cancelle
       },
     }).includes(CANCEL_REQUEST_ID),
   );
+});
+
+test("live Procedure Inspector renders the operator projection as an accessible truthful status", () => {
+  const html = renderProcedureRun(cancelledRunWithOperatorProjection());
+
+  assert.match(
+    html,
+    /class="operator-projection-summary"[^>]*role="status"[^>]*aria-live="polite"/,
+  );
+  for (const copy of [
+    "TERMINATION",
+    "SAFE STOPPED",
+    "1 achieved · 0 not achieved · 3 unknown",
+    "Achieved effects remain after cancellation.",
+    "Compensation is unknown. No compensating action is authorized.",
+    "Late evidence may refine this projection but cannot rewrite historical records. Any follow-up action requires fresh authorization.",
+    "Software-fixture process-adapter evidence is not hardware proof.",
+  ]) {
+    assert.ok(html.includes(copy), `operator projection must render: ${copy}`);
+  }
+  assert.match(
+    html,
+    /identity_verified\(\$item\)[\s\S]*held\(\$item\)[\s\S]*robot_at\(\$destination\)[\s\S]*located_in\(\$item,\$destination\)/,
+  );
+  assert.match(
+    html,
+    /SAFE STOPPED[\s\S]*CANCELLED/,
+    "termination must be rendered separately from the legacy Outcome status",
+  );
+  assert.ok(html.includes(CANCEL_REQUEST_ID));
+  assert.ok(
+    html.includes(
+      `fixture://${EXECUTION_ID}/robot_b/safe-stop/${CANCEL_REQUEST_ID}`,
+    ),
+  );
+});
+
+test("live Procedure Inspector rejects operator termination evidence for another cancellation", () => {
+  const run = cancelledRunWithOperatorProjection();
+  run.operator_projection.termination.cancellation_id = PROPOSAL_ID;
+
+  assert.throws(
+    () => renderProcedureRun(run),
+    /operator_projection termination cancellation ID must match its evidence reference/i,
+  );
+});
+
+test("live Procedure Inspector renders completed termination separately from a successful Outcome", () => {
+  const html = renderProcedureRun(completedRunWithOperatorProjection());
+
+  assert.match(html, /TERMINATION[\s\S]*COMPLETED/);
+  assert.ok(html.includes("4 achieved · 0 not achieved · 0 unknown"));
+  assert.ok(
+    html.includes("In-process simulation evidence is not hardware proof."),
+  );
+  assert.match(html, /COMPLETED[\s\S]*FINAL STATUS[\s\S]*SUCCEEDED/);
+  assert.doesNotMatch(html, /Achieved effects remain after cancellation/);
+});
+
+test("live Procedure Inspector accepts a later projection revision without changing schema", () => {
+  const run = cancelledRunWithOperatorProjection();
+  run.operator_projection.revision = 7;
+
+  const html = renderProcedureRun(run);
+
+  assert.ok(html.includes("Projection schema 1 · revision 7"));
+});
+
+test("live Procedure Inspector exposes aggregate uncertainty beyond named effect rows", () => {
+  const run = completedRunWithOperatorProjection();
+  run.status = "OUTCOME_UNKNOWN";
+  run.outcome.status = "OUTCOME_UNKNOWN";
+  run.operator_projection.effect_verdict_at_termination = "UNKNOWN";
+  run.operator_projection.compensation.reason_codes = [
+    "ACHIEVED_EFFECTS_REMAIN",
+    "EFFECTS_UNRESOLVED",
+    "NO_COMPENSATION_POLICY_DECISION",
+  ];
+
+  const html = renderProcedureRun(run);
+
+  assert.ok(html.includes("Terminal effect quality: UNKNOWN"));
+  assert.ok(html.includes("4 achieved · 0 not achieved · 0 unknown"));
+});
+
+test("live Procedure Inspector keeps a conflicting observed effect unknown", () => {
+  const run = cancelledRunWithOperatorProjection();
+  const conflictEvidence = `fixture://${EXECUTION_ID}/robot_b/grasp/1`;
+  run.steps[1].observed_effects = ["held($item)"];
+  run.outcome.observed_effects = ["identity_verified($item)", "held($item)"];
+  run.outcome.evidence_refs = [
+    `fixture://${EXECUTION_ID}/robot_b/inspect_item/1`,
+    conflictEvidence,
+    `fixture://${EXECUTION_ID}/robot_b/safe-stop/${CANCEL_REQUEST_ID}`,
+  ];
+  run.operator_projection.effects[1].evidence_refs = [conflictEvidence];
+
+  const html = renderProcedureRun(run);
+
+  assert.ok(html.includes("1 achieved · 0 not achieved · 3 unknown"));
+  assert.match(
+    html,
+    /held\(\$item\)[\s\S]*UNKNOWN[\s\S]*EFFECT EVIDENCE UNRESOLVED/,
+  );
+});
+
+test("live Procedure Inspector rejects conflict-only evidence promoted to achieved", () => {
+  const run = cancelledRunWithOperatorProjection();
+  const conflictEvidence = `fixture://${EXECUTION_ID}/robot_b/grasp/1`;
+  run.steps[1].observed_effects = ["held($item)"];
+  run.outcome.observed_effects = ["identity_verified($item)", "held($item)"];
+  run.outcome.evidence_refs = [
+    `fixture://${EXECUTION_ID}/robot_b/inspect_item/1`,
+    conflictEvidence,
+    `fixture://${EXECUTION_ID}/robot_b/safe-stop/${CANCEL_REQUEST_ID}`,
+  ];
+  run.operator_projection.effects[1] = {
+    ...run.operator_projection.effects[1],
+    verdict: "ACHIEVED",
+    reason_code: "EXPECTED_EFFECT_OBSERVED",
+    evidence_refs: [conflictEvidence],
+  };
+
+  assert.throws(
+    () => renderProcedureRun(run),
+    /expected effect verdict and reason must match its exact terminal evidence matrix/i,
+  );
+});
+
+test("live Procedure Inspector rejects achieved aggregate with unresolved expected effects", () => {
+  const run = cancelledRunWithOperatorProjection();
+  run.operator_projection.effect_verdict_at_termination = "ACHIEVED";
+
+  assert.throws(
+    () => renderProcedureRun(run),
+    /aggregate ACHIEVED requires every expected effect to be ACHIEVED/i,
+  );
+});
+
+test("live Procedure Inspector rejects unobserved effect matrix drift", () => {
+  const unattempted = cancelledRunWithOperatorProjection();
+  unattempted.operator_projection.effects[2].reason_code =
+    "EFFECT_EVIDENCE_UNRESOLVED";
+
+  const attempted = cancelledRunWithOperatorProjection();
+  attempted.operator_projection.effects[1].reason_code =
+    "SAFE_STOPPED_BEFORE_EFFECT_VERIFIED";
+
+  const completedUnknown = completedRunWithOperatorProjection();
+  completedUnknown.status = "OUTCOME_UNKNOWN";
+  completedUnknown.outcome.status = "OUTCOME_UNKNOWN";
+  completedUnknown.steps[3] = {
+    ...completedUnknown.steps[3],
+    status: "OUTCOME_UNKNOWN",
+    observed_effects: [],
+    checkpoint: null,
+    recovery: null,
+  };
+  completedUnknown.outcome.observed_effects =
+    completedUnknown.outcome.observed_effects.slice(0, -1);
+  completedUnknown.operator_projection.effect_verdict_at_termination =
+    "UNKNOWN";
+  completedUnknown.operator_projection.effects[3] = {
+    ...completedUnknown.operator_projection.effects[3],
+    verdict: "UNKNOWN",
+    reason_code: "SAFE_STOPPED_BEFORE_EFFECT_VERIFIED",
+  };
+  completedUnknown.operator_projection.compensation.reason_codes = [
+    "ACHIEVED_EFFECTS_REMAIN",
+    "EFFECTS_UNRESOLVED",
+    "NO_COMPENSATION_POLICY_DECISION",
+  ];
+
+  for (const run of [unattempted, attempted, completedUnknown]) {
+    assert.throws(
+      () => renderProcedureRun(run),
+      /expected effect verdict and reason must match its exact terminal evidence matrix/i,
+    );
+  }
+});
+
+test("live Procedure Inspector rejects drift from the locked operator projection vocabulary", () => {
+  const invalidCases = [
+    {
+      mutate: (projection) => {
+        projection.schema_version = 2;
+      },
+      error: /schema_version must be 1/,
+    },
+    {
+      mutate: (projection) => {
+        projection.termination.kind = "STOPPED";
+      },
+      error: /supported termination status/,
+    },
+    {
+      mutate: (projection) => {
+        projection.effects[0].verdict = "FAILED";
+      },
+      error: /supported effect verdict status/,
+    },
+    {
+      mutate: (projection) => {
+        projection.effects[0].reason_code = "ATTEMPT_FAILED";
+      },
+      error: /supported ACHIEVED effect reason status/,
+    },
+    {
+      mutate: (projection) => {
+        projection.compensation.needed = "YES";
+      },
+      error: /compensation must remain UNKNOWN and unauthorized/,
+    },
+    {
+      mutate: (projection) => {
+        projection.compensation.reason_codes = ["ACHIEVED_EFFECTS_REMAIN"];
+      },
+      error: /reason_codes must exactly match its effect verdicts/,
+    },
+    {
+      mutate: (projection) => {
+        projection.compensation.reason_codes.splice(1, 1);
+      },
+      error: /reason_codes must exactly match its effect verdicts/,
+    },
+    {
+      mutate: (projection) => {
+        projection.effects[3].expected = false;
+      },
+      error: /unexpected effect must be ACHIEVED/,
+    },
+    {
+      mutate: (projection) => {
+        projection.effects[0].effect = "arbitrary_effect($item)";
+      },
+      error: /expected effects must preserve binding order/,
+    },
+    {
+      mutate: (projection) => {
+        projection.effects[0].effect = projection.effects[1].effect;
+      },
+      error: /must not repeat an effect/,
+    },
+    {
+      mutate: (projection) => {
+        projection.late_evidence.may_change.pop();
+      },
+      error: /may_change must match the supported ordered values/,
+    },
+    {
+      mutate: (projection) => {
+        projection.late_evidence.cannot_change[2] = "RECORDED_SAFE_STOP";
+      },
+      error: /cannot_change must match the supported ordered values/,
+    },
+  ];
+
+  for (const { mutate, error } of invalidCases) {
+    const run = cancelledRunWithOperatorProjection();
+    mutate(run.operator_projection);
+    assert.throws(() => renderProcedureRun(run), error);
+  }
+});
+
+test("live Procedure Inspector preserves the legacy cancellation fallback without a projection", () => {
+  const html = renderProcedureRun(cancelledProcessRun());
+
+  assert.doesNotMatch(html, /class="operator-projection"/);
+  assert.ok(html.includes("PARTIAL OUTCOME"));
+  assert.ok(html.includes("SAFE STOP VERIFIED"));
 });
 
 test("live Procedure Inspector accepts cancellation after every binding completed", () => {
