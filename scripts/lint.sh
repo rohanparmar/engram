@@ -13,6 +13,7 @@ shellcheck scripts/*.sh tests/*.sh "${compose_shell_scripts[@]}"
 just --fmt --check
 python3 -c 'import pathlib, tomllib; tomllib.loads(pathlib.Path("pyproject.toml").read_text())'
 python3 -c 'import ast, pathlib; [ast.parse(path.read_text()) for root in (pathlib.Path("scripts"), pathlib.Path("tests")) for path in root.rglob("*.py")]'
+python3 adapters/mcap/fixtures/generate_synthetic_fixture.py --check
 node -e 'JSON.parse(require("node:fs").readFileSync("package.json", "utf8")); JSON.parse(require("node:fs").readFileSync("colcon.meta", "utf8"));'
 python3 tests/toolchain_conformance.py
 python3 tests/version_contracts.py --static

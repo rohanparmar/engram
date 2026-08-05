@@ -60,6 +60,7 @@ nav:
       - RFCs:
           - RFC process: rfcs/README.md
           - RFC template: rfcs/0000-template.md
+          - Proposed MCAP evidence semantics: rfcs/proposed-m1-005-mcap-evidence-catalog.md
   - Generated reference:
       - Overview: reference/index.md
       - Protocol contracts: reference/protocol.md
