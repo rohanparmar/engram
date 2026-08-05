@@ -1746,3 +1746,35 @@ corresponding entry.
   distribution, sampling/retention, and production topology remain future
   work. Rollback only this code/config and use the guarded local reset; the
   change adds no remote state or fourth durable volume.
+
+## 2026-08-05 — D-0050 construction-seal clarification
+
+- **Completion state:** M0-009 remains `TODO`. This append-only clarification
+  repairs a frozen-review privacy boundary; it does not relabel D-0050's older
+  evidence or claim hosted acceptance, merge, deployment, key rotation, or
+  graph completion.
+- **Additional finding:** Exact pseudonym shape is forgeable as object state.
+  An `object.__new__(SafeIdentity)` instance containing valid-looking private
+  slots passed D-0050's component validator without keyed factory provenance.
+  `SafeJsonLog` also accepted a duck-typed impostor and read raw site, robot,
+  and object attributes. Both paths could mislabel raw/untrusted identity as
+  safe telemetry.
+- **Clarification to Decision D-0050:** `from_raw` alone installs a private
+  process-local construction token in a non-init, non-repr slot. Every
+  property/span/log read requires the exact class, the exact token, and the
+  existing component/cardinality invariants. The logger independently enforces
+  `type(identity) is SafeIdentity` before reading identity state, then uses one
+  validated snapshot. A matching `b3k:v1:` prefix and digest shape are never
+  construction authority.
+- **Hostile proof:** Raw duck-typed impostors, shape-valid forgeries,
+  uninitialized/missing seals, wrong seals, post-factory seal tampering, and raw
+  component tampering all fail before serialization. Seventeen telemetry source
+  mutations, seven Rust tests, and seventeen Python tests pass; removing either
+  the seal check or the exact logger type gate is a non-vacuous negative.
+- **Guidance and edge cases:** The token is a process-local Python type
+  invariant, not a durable secret, signature, persistence format, or sandbox
+  against arbitrary code already executing in-process. Never serialize it,
+  expose a from-pseudonym constructor, or treat syntax as provenance. Any future
+  wire/persistence boundary must rederive through trusted raw input and the
+  runtime key or introduce a separately reviewed capability. Rollback reopens
+  the reviewed privacy bypasses and is not an incident-response substitute.

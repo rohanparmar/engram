@@ -30,6 +30,8 @@ COLLECTOR = ROOT / "deploy/compose/otel/collector.yaml"
 RUST_HELLO = ROOT / "crates/engram-telemetry/src/hello.rs"
 RUST_PROPAGATION = ROOT / "crates/engram-telemetry/src/propagation.rs"
 PYTHON_PROPAGATION = ROOT / "python/engram/telemetry/propagation.py"
+PYTHON_IDENTITY = ROOT / "python/engram/telemetry/identity.py"
+PYTHON_REDACTION = ROOT / "python/engram/telemetry/redaction.py"
 PYTHON_HELLO = ROOT / "python/engram/telemetry/hello.py"
 HELLO_SERVICE = ROOT / "services/hello-telemetry/main.py"
 COMPOSE_LIFECYCLE = ROOT / "tests/compose_lifecycle.sh"
@@ -108,6 +110,8 @@ def validate_sources(policy: dict[str, Any], sources: dict[str, str]) -> list[st
     rust_hello = sources["rust_hello"]
     rust_propagation = sources["rust_propagation"]
     python_propagation = sources["python_propagation"]
+    python_identity = sources["python_identity"]
+    python_redaction = sources["python_redaction"]
     python_hello = sources["python_hello"]
     hello_service = sources["hello_service"]
     compose_lifecycle = sources["compose_lifecycle"]
@@ -131,6 +135,17 @@ def validate_sources(policy: dict[str, Any], sources: dict[str, str]) -> list[st
             failures.append(f"{source_name} propagation lacks W3C fields")
         if re.search(r"inject.*baggage|BaggagePropagator", source, flags=re.IGNORECASE):
             failures.append(f"{source_name} propagation enables baggage")
+
+    identity_seal_fragments = (
+        "_CONSTRUCTION_SEAL: Final = object()",
+        "_construction_seal: object = field(init=False, repr=False)",
+        'object.__setattr__(identity, "_construction_seal", _CONSTRUCTION_SEAL)',
+        "if construction_seal is not _CONSTRUCTION_SEAL:",
+    )
+    if any(fragment not in python_identity for fragment in identity_seal_fragments):
+        failures.append("Python SafeIdentity lacks its factory-only construction seal")
+    if "if type(self.identity) is not SafeIdentity:" not in python_redaction:
+        failures.append("Python safe log lacks its exact SafeIdentity type boundary")
 
     real_transport_fragments = (
         'PRIVATE_GRPC_METHOD = f"/{PRIVATE_GRPC_SERVICE}/Relay"',
@@ -330,6 +345,30 @@ def run_negative_controls(policy: dict[str, Any], sources: dict[str, str]) -> No
             "must not carry credentials",
         ),
         (
+            "identity construction seal bypass",
+            {
+                **sources,
+                "python_identity": sources["python_identity"].replace(
+                    "if construction_seal is not _CONSTRUCTION_SEAL:",
+                    "if False:",
+                    1,
+                ),
+            },
+            "factory-only construction seal",
+        ),
+        (
+            "duck-typed safe log identity",
+            {
+                **sources,
+                "python_redaction": sources["python_redaction"].replace(
+                    "if type(self.identity) is not SafeIdentity:",
+                    "if False:",
+                    1,
+                ),
+            },
+            "exact SafeIdentity type boundary",
+        ),
+        (
             "fake gRPC server",
             {
                 **sources,
@@ -401,6 +440,8 @@ def main() -> int:
             "rust_hello": RUST_HELLO.read_text(),
             "rust_propagation": RUST_PROPAGATION.read_text(),
             "python_propagation": PYTHON_PROPAGATION.read_text(),
+            "python_identity": PYTHON_IDENTITY.read_text(),
+            "python_redaction": PYTHON_REDACTION.read_text(),
             "python_hello": PYTHON_HELLO.read_text(),
             "hello_service": HELLO_SERVICE.read_text(),
             "compose_lifecycle": COMPOSE_LIFECYCLE.read_text(),

@@ -49,6 +49,9 @@ class SafeJsonLog:
     event: LogEvent
 
     def render(self, *, context: Context | None = None, timestamp_ns: int | None = None) -> str:
+        if type(self.identity) is not SafeIdentity:
+            raise SafeLogError("identity must be an exact SafeIdentity")
+        site_id, robot_id, object_ids = self.identity._validated_components()
         if _IDENTIFIER.fullmatch(self.service) is None:
             raise SafeLogError("service must be a bounded telemetry identifier")
         if _IDENTIFIER.fullmatch(self.version) is None:
@@ -66,13 +69,13 @@ class SafeJsonLog:
             "version": self.version,
             "trace_id": trace.format_trace_id(span_context.trace_id),
             "span_id": trace.format_span_id(span_context.span_id),
-            "site_id": self.identity.site_id,
-            "object_ids": list(self.identity.object_ids),
+            "site_id": site_id,
+            "object_ids": list(object_ids),
             "reason_code": self.reason_code,
             "event": self.event.value,
         }
-        if self.identity.robot_id is not None:
-            record["robot_id"] = self.identity.robot_id
+        if robot_id is not None:
+            record["robot_id"] = robot_id
         return json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
 
 

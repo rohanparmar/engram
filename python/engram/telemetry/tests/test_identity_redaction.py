@@ -45,6 +45,44 @@ class IdentityAndRedactionTest(unittest.TestCase):
         with self.assertRaises(TypeError):
             type("UnsafeIdentity", (SafeIdentity,), {})
 
+    def test_safe_log_rejects_duck_typed_identity(self) -> None:
+        sentinel = "RAW-IMPOSTOR-SENTINEL"
+
+        class Impostor:
+            site_id = sentinel
+            robot_id = sentinel
+            object_ids = (sentinel,)
+
+        record = SafeJsonLog(
+            level=LogLevel.INFO,
+            service="engram-hello",
+            version="0.0.0",
+            identity=Impostor(),
+            reason_code="HELLO_OK",
+            event=LogEvent.HELLO_COMPLETED,
+        )
+        with self.assertRaisesRegex(SafeLogError, "exact SafeIdentity"):
+            record.render(context=self.context, timestamp_ns=42)
+
+    def test_forged_or_tampered_construction_seal_fails_closed(self) -> None:
+        pseudonym = f"b3k:v1:{'a' * 32}"
+        forged = object.__new__(SafeIdentity)
+        object.__setattr__(forged, "_site_id", pseudonym)
+        object.__setattr__(forged, "_robot_id", pseudonym)
+        object.__setattr__(forged, "_object_ids", (pseudonym,))
+
+        with self.subTest(seal="missing"):
+            self._assert_identity_rejected(forged)
+
+        object.__setattr__(forged, "_construction_seal", object())
+        with self.subTest(seal="wrong"):
+            self._assert_identity_rejected(forged)
+
+        tampered = SafeIdentity.from_raw(key=b"k" * 32, site_id="site")
+        object.__setattr__(tampered, "_construction_seal", object())
+        with self.subTest(seal="tampered-after-factory"):
+            self._assert_identity_rejected(tampered)
+
     def test_emission_revalidates_the_sealed_identity(self) -> None:
         sentinel = "RAW-IDENTITY-SENTINEL"
         with self.assertRaises(IdentityError):
@@ -58,23 +96,15 @@ class IdentityAndRedactionTest(unittest.TestCase):
 
         for field, value in field_values.items():
             with self.subTest(field=field):
-                unsafe = object.__new__(SafeIdentity)
-                object.__setattr__(unsafe, "_site_id", self.identity.site_id)
-                object.__setattr__(unsafe, "_robot_id", self.identity.robot_id)
-                object.__setattr__(unsafe, "_object_ids", self.identity.object_ids)
+                unsafe = SafeIdentity.from_raw(
+                    key=b"k" * 32,
+                    site_id="site",
+                    robot_id="robot",
+                    object_ids=("object",),
+                )
                 object.__setattr__(unsafe, field, value)
 
-                with self.assertRaises(IdentityError):
-                    unsafe.span_attributes()
-                with self.assertRaises(IdentityError):
-                    SafeJsonLog(
-                        level=LogLevel.INFO,
-                        service="engram-hello",
-                        version="0.0.0",
-                        identity=unsafe,
-                        reason_code="HELLO_OK",
-                        event=LogEvent.HELLO_COMPLETED,
-                    ).render(context=self.context, timestamp_ns=42)
+                self._assert_identity_rejected(unsafe)
 
     def test_key_and_cardinality_fail_closed(self) -> None:
         with self.assertRaises(IdentityError):
@@ -131,6 +161,25 @@ class IdentityAndRedactionTest(unittest.TestCase):
         self.assertNotIn("abc", rendered)
         self.assertNotIn("private", rendered)
         self.assertGreaterEqual(rendered.count("[REDACTED]"), 4)
+
+    def _assert_identity_rejected(self, identity: SafeIdentity) -> None:
+        with self.assertRaises(IdentityError):
+            identity.site_id
+        with self.assertRaises(IdentityError):
+            identity.robot_id
+        with self.assertRaises(IdentityError):
+            identity.object_ids
+        with self.assertRaises(IdentityError):
+            identity.span_attributes()
+        with self.assertRaises(IdentityError):
+            SafeJsonLog(
+                level=LogLevel.INFO,
+                service="engram-hello",
+                version="0.0.0",
+                identity=identity,
+                reason_code="HELLO_OK",
+                event=LogEvent.HELLO_COMPLETED,
+            ).render(context=self.context, timestamp_ns=42)
 
 
 if __name__ == "__main__":

@@ -50,6 +50,15 @@ produce a linkable cross-domain value. A missing or invalid key fails closed;
 there is no unkeyed-hash fallback. One record may contain no more than 16 object
 pseudonyms, and string attributes are bounded to 256 UTF-8 bytes.
 
+Pseudonym syntax alone does not make an object safe. `from_raw` also installs a
+private process-local construction seal that is checked before every property,
+span, or log read. Direct allocation, reconstruction, a shape-valid forged
+pseudonym, and a missing/wrong/tampered seal fail closed. The fixed JSON logger
+additionally requires `type(identity) is SafeIdentity`; a duck-typed object
+with raw identity-shaped attributes is rejected before serialization. The seal
+is not a durable credential or a substitute for the pseudonymization key, and
+it is never persisted or emitted.
+
 Span/log keys are allowlisted. Metrics use an even smaller low-cardinality set:
 operation, result, RPC system, and messaging system. Payloads, evidence,
 prompts, content, credentials, tokens, cookies, and media do not belong in

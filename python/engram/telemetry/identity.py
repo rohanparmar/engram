@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import final
+from dataclasses import dataclass, field
+from typing import Final, final
 
 import blake3
 
 from .conventions import MAX_ATTRIBUTE_BYTES, MAX_OBJECT_IDS
 
 PSEUDONYM_PREFIX = "b3k:v1:"
+_CONSTRUCTION_SEAL: Final = object()
 
 
 class IdentityError(ValueError):
@@ -19,11 +20,12 @@ class IdentityError(ValueError):
 @final
 @dataclass(frozen=True, slots=True, init=False)
 class SafeIdentity:
-    """Sealed pseudonymized identity; raw input values are never retained."""
+    """Factory-sealed pseudonymized identity; raw input values are never retained."""
 
     _site_id: str
     _robot_id: str | None
     _object_ids: tuple[str, ...]
+    _construction_seal: object = field(init=False, repr=False)
 
     def __init__(self, *_args: object, **_kwargs: object) -> None:
         raise IdentityError("SafeIdentity must be constructed with from_raw()")
@@ -62,6 +64,7 @@ class SafeIdentity:
             "_object_ids",
             tuple(_pseudonym(key, "object", value) for value in object_ids),
         )
+        object.__setattr__(identity, "_construction_seal", _CONSTRUCTION_SEAL)
         identity._validated_components()
         return identity
 
@@ -89,6 +92,15 @@ class SafeIdentity:
         return attributes
 
     def _validated_components(self) -> tuple[str, str | None, tuple[str, ...]]:
+        if type(self) is not SafeIdentity:
+            raise IdentityError("identity must be an exact SafeIdentity")
+        try:
+            construction_seal = self._construction_seal
+        except AttributeError as error:
+            raise IdentityError("SafeIdentity is not initialized") from error
+        if construction_seal is not _CONSTRUCTION_SEAL:
+            raise IdentityError("SafeIdentity construction seal is invalid")
+
         try:
             site_id = _require_pseudonym("site_id", self._site_id)
             robot_id = (
