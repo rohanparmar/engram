@@ -17,7 +17,11 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 PLATFORMS = {"darwin_amd64", "darwin_arm64", "linux_amd64", "linux_arm64"}
 TEST_IMAGE_ID = "sha256:" + "a" * 64
-TEST_ARTIFACT_NAME = "engram-security-test:local"
+TEST_ARTIFACT_NAME = TEST_IMAGE_ID
+TEST_IMAGE_REFERENCE = "engram-security-test:local"
+TEST_EXTERNAL_DIGEST = "sha256:" + "9" * 64
+TEST_EXTERNAL_REFERENCE = f"docker.io/library/engram-security-test:1.0@{TEST_EXTERNAL_DIGEST}"
+TEST_EXTERNAL_REPO_DIGEST = f"engram-security-test@{TEST_EXTERNAL_DIGEST}"
 TEST_REPORT_ID = "019fcfc4-69a7-7318-9196-4995748389f9"
 TEST_REPORT_IDS = {
     "inventory": "019fcfc4-69a7-7318-9196-4995748389f9",
@@ -30,7 +34,7 @@ TEST_DIFF_ID = "sha256:" + "b" * 64
 
 def complete_image_metadata(
     image_id: str = TEST_IMAGE_ID,
-    reference: str = TEST_ARTIFACT_NAME,
+    reference: str = TEST_IMAGE_REFERENCE,
     diff_ids: list[str] | None = None,
     *,
     include_layer_digests: bool = True,
@@ -56,16 +60,23 @@ def complete_image_metadata(
         },
         "DiffIDs": layer_diff_ids,
         "Layers": layers,
+        "RepoTags": [TEST_IMAGE_REFERENCE],
+        "RepoDigests": [TEST_EXTERNAL_REPO_DIGEST],
     }
 
 
 def docker_inspect_payload(
-    *, image_id: str = TEST_IMAGE_ID, diff_ids: list[str] | None = None
+    *,
+    image_id: str = TEST_IMAGE_ID,
+    diff_ids: list[str] | None = None,
+    repo_tags: list[str] | None = None,
+    repo_digests: list[str] | None = None,
 ) -> list[dict]:
     return [
         {
             "Id": image_id,
-            "RepoDigests": [],
+            "RepoTags": [TEST_IMAGE_REFERENCE] if repo_tags is None else repo_tags,
+            "RepoDigests": ([TEST_EXTERNAL_REPO_DIGEST] if repo_digests is None else repo_digests),
             "RootFS": {
                 "Type": "layers",
                 "Layers": [TEST_DIFF_ID] if diff_ids is None else diff_ids,
@@ -78,11 +89,12 @@ def cyclonedx_sbom(
     *,
     image_id: str = TEST_IMAGE_ID,
     artifact_name: str = TEST_ARTIFACT_NAME,
+    image_reference: str = TEST_IMAGE_REFERENCE,
     trivy_version: str,
     components: list[dict] | None = None,
     diff_ids: list[str] | None = None,
 ) -> dict:
-    image_metadata = complete_image_metadata(image_id, artifact_name, diff_ids)
+    image_metadata = complete_image_metadata(image_id, image_reference, diff_ids)
     component_inventory = [] if components is None else components
     root_purl = f"pkg:oci/test@{image_id}"
     component_refs = [component["bom-ref"] for component in component_inventory]
@@ -96,7 +108,7 @@ def cyclonedx_sbom(
     root_properties.extend(
         (
             {"name": "aquasecurity:trivy:ImageID", "value": image_id},
-            {"name": "aquasecurity:trivy:Reference", "value": artifact_name},
+            {"name": "aquasecurity:trivy:Reference", "value": image_reference},
             {"name": "aquasecurity:trivy:SchemaVersion", "value": "2"},
             {"name": "aquasecurity:trivy:Size", "value": str(image_metadata["Size"])},
         )
@@ -171,8 +183,10 @@ def trivy_image_command(script: str, output_name: str) -> str:
     command = trivy_command(script, output_name)
     if not command.startswith("  run_tool trivy image \\\n"):
         raise ValueError(f"Trivy command for {output_name} is not an image scan")
-    if '    "$image"' not in command:
-        raise ValueError(f"Trivy image command for {output_name} has no image target")
+    if '    "$image_id"' not in command:
+        raise ValueError(f"Trivy image command for {output_name} has no immutable image-ID target")
+    if '    "$image"' in command or '    "$image_reference"' in command:
+        raise ValueError(f"Trivy image command for {output_name} targets a mutable reference")
     return command
 
 
@@ -192,7 +206,11 @@ def container_scan_contract_failures(script: str) -> list[str]:
         "$slug-image.cdx.json",
     ):
         try:
-            command = trivy_command(script, output_name)
+            command = (
+                trivy_command(script, output_name)
+                if output_name == "$slug-misconfigurations.json"
+                else trivy_image_command(script, output_name)
+            )
         except ValueError as error:
             failures.append(str(error))
             continue
@@ -249,8 +267,12 @@ def run_container_report_verifier(
     image_source: str = "repository-build",
     include_misconfigurations: bool = True,
     include_image_inspect: bool = True,
-    expected_artifact_name: str = TEST_ARTIFACT_NAME,
+    expected_image_reference: str | None = None,
 ) -> subprocess.CompletedProcess[str]:
+    if expected_image_reference is None:
+        expected_image_reference = (
+            TEST_EXTERNAL_REFERENCE if image_source == "external" else TEST_IMAGE_REFERENCE
+        )
     command = [
         "python3",
         "scripts/verify_container_scan_reports.py",
@@ -264,8 +286,8 @@ def run_container_report_verifier(
         str(paths["sbom"]),
         "--image-source",
         image_source,
-        "--expected-artifact-name",
-        expected_artifact_name,
+        "--expected-image-reference",
+        expected_image_reference,
     ]
     if include_image_inspect:
         command.extend(("--image-inspect", str(paths["inspect"])))
@@ -459,14 +481,35 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             security_script.count('[ "$profile" = "database" ] || [ "$profile" = "migrator" ]'),
             2,
         )
-        self.assertIn('verify_container_runtime.py --image "$image" --profile', security_script)
+        self.assertIn('verify_container_runtime.py --image "$image_id" --profile', security_script)
         self.assertIn('docker build --load --pull --platform "$platform"', security_script)
+        self.assertIn('--iidfile "$image_id_file"', security_script)
         self.assertIn('docker pull --platform "$platform" "$reference"', security_script)
         self.assertEqual(security_script.count("docker image inspect"), 1)
+        self.assertIn('inspect_target="$image_id"', security_script)
+        self.assertIn('inspect_target="$image"', security_script)
+        self.assertIn('"$inspect_target" > "$image_inspect"', security_script)
         self.assertIn('$slug-image-inspect.json"', security_script)
         self.assertIn('--image-inspect "$image_inspect"', security_script)
-        self.assertIn('< "$image_inspect" >/dev/null', security_script)
+        self.assertIn('--emit-inspect-image-id \\\n        < "$image_inspect"', security_script)
+        self.assertIn('--verify-inspect "$image" \\\n        < "$image_inspect"', security_script)
         self.assertNotIn("--format '{{.Id}}'", security_script)
+        self.assertIn('"RepoTags":{{json .RepoTags}}', security_script)
+        self.assertIn('"RepoDigests":{{json .RepoDigests}}', security_script)
+        self.assertIn('--expected-image-reference "$image_reference"', security_script)
+        self.assertNotIn("--expected-artifact-name", security_script)
+        container_runner = security_script.split("run_container() {", 1)[1].split(
+            '\n}\n\ncase "$mode"', 1
+        )[0]
+        build_offset = container_runner.index("build_security_image \\\n")
+        iid_read_offset = container_runner.index('image_id="$(<"$image_id_file")"')
+        inspect_target_offset = container_runner.index('inspect_target="$image_id"')
+        inspect_offset = container_runner.index("docker image inspect \\\n")
+        scan_offset = container_runner.index("scan_security_image \\\n")
+        self.assertLess(build_offset, iid_read_offset)
+        self.assertLess(iid_read_offset, inspect_target_offset)
+        self.assertLess(inspect_target_offset, inspect_offset)
+        self.assertLess(inspect_offset, scan_offset)
         self.assertIn(
             'inventory="$(python3 scripts/verify_container_image_inventory.py --emit-tsv)"',
             security_script,
@@ -554,6 +597,21 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertTrue(container_scan_contract_failures(mutated))
 
+        for output_name in (
+            "$slug-vulnerability-inventory.json",
+            "$slug-actionable-vulnerabilities.json",
+            "$slug-secret-findings.json",
+            "$slug-image.cdx.json",
+        ):
+            with self.subTest(mutable_image_target=output_name):
+                command = trivy_image_command(security_script, output_name)
+                mutated = security_script.replace(
+                    command,
+                    command.replace('    "$image_id"', '    "$image_reference"', 1),
+                    1,
+                )
+                self.assertTrue(container_scan_contract_failures(mutated))
+
     def test_repository_build_files_have_no_inline_scan_suppression(self) -> None:
         policy = json.loads((ROOT / "config/container-vulnerability-policy.json").read_text())
         repository_entries = [
@@ -561,11 +619,11 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         ]
         security_script = (ROOT / "scripts/security.sh").read_text()
         self.assertIn(
-            'build_security_image "$image" "$dockerfile" "$build_context" "$platform"',
+            '"$image" "$dockerfile" "$build_context" "$platform" "$image_id_file"',
             security_script,
         )
         self.assertIn(
-            'verify_container_runtime.py --image "$image" --profile "$profile"',
+            'verify_container_runtime.py --image "$image_id" --profile "$profile"',
             security_script,
         )
         for entry in repository_entries:
@@ -1088,8 +1146,8 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     str(image_inspect),
                     "--image-source",
                     "repository-build",
-                    "--expected-artifact-name",
-                    TEST_ARTIFACT_NAME,
+                    "--expected-image-reference",
+                    TEST_IMAGE_REFERENCE,
                 ],
                 cwd=ROOT,
                 check=False,
@@ -1418,6 +1476,55 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             completed = verify()
             self.assertEqual(completed.returncode, 0, completed.stderr)
 
+            valid_inspect = docker_inspect_payload(diff_ids=inspected_diff_ids)
+            missing_repo_digests = json.loads(json.dumps(valid_inspect))
+            missing_repo_digests[0].pop("RepoDigests")
+            external_digest_mutations = (
+                ("missing", missing_repo_digests, "no repository digests"),
+                (
+                    "empty",
+                    docker_inspect_payload(
+                        diff_ids=inspected_diff_ids,
+                        repo_digests=[],
+                    ),
+                    "no repository digests",
+                ),
+                (
+                    "forged",
+                    docker_inspect_payload(
+                        diff_ids=inspected_diff_ids,
+                        repo_digests=["engram-security-test@sha256:"],
+                    ),
+                    "malformed digest",
+                ),
+                (
+                    "mismatched",
+                    docker_inspect_payload(
+                        diff_ids=inspected_diff_ids,
+                        repo_digests=["engram-security-test@sha256:" + "0" * 64],
+                    ),
+                    "policy-bound repository digest",
+                ),
+            )
+            for label, payload, expected in external_digest_mutations:
+                with self.subTest(external_repo_digest=label):
+                    paths["inspect"].write_text(json.dumps(payload), encoding="utf-8")
+                    completed = verify()
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn(expected, completed.stderr)
+
+            paths["inspect"].write_text(json.dumps(valid_inspect), encoding="utf-8")
+            divergent_repo_digest = "engram-security-test@sha256:" + "0" * 64
+            for name in ("inventory", "actionable", "secrets"):
+                report = json.loads(paths[name].read_text(encoding="utf-8"))
+                report["Metadata"]["RepoDigests"] = [divergent_repo_digest]
+                paths[name].write_text(json.dumps(report), encoding="utf-8")
+            completed = verify()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("do not match inspected RepoDigests", completed.stderr)
+
+            write_receipts(inspected_diff_ids, include_layer_digests=False)
+
             inventory = json.loads(paths["inventory"].read_text(encoding="utf-8"))
             inventory["Metadata"]["Layers"][0]["Digest"] = "sha256:"
             paths["inventory"].write_text(json.dumps(inventory), encoding="utf-8")
@@ -1447,9 +1554,15 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
+            for name in ("inventory", "actionable", "secrets"):
+                report = json.loads(paths[name].read_text(encoding="utf-8"))
+                report["ArtifactName"] = "sha256:" + "0" * 64
+                paths[name].write_text(json.dumps(report), encoding="utf-8")
             completed = verify()
             self.assertNotEqual(completed.returncode, 0)
             self.assertIn("inspected local image ID", completed.stderr)
+
+            write_receipts(inspected_diff_ids)
 
             malformed_inspect = (
                 ("not a list", {}, "exactly one image object"),
@@ -1658,15 +1771,30 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             )
             self.assertNotEqual(completed.returncode, 0)
             self.assertIn("has no Dockerfile misconfiguration report", completed.stderr)
+            for name in ("inventory", "actionable", "secrets"):
+                paths[name].write_text(
+                    json.dumps(
+                        {
+                            **base_report,
+                            "ArtifactName": "attacker/stale:latest",
+                            "ReportID": TEST_REPORT_IDS[name],
+                        }
+                    ),
+                    encoding="utf-8",
+                )
             completed = run_container_report_verifier(
                 paths,
                 image_source="external",
                 include_misconfigurations=False,
-                expected_artifact_name="attacker/stale:latest",
             )
             self.assertNotEqual(completed.returncode, 0)
             self.assertIn("expected image reference", completed.stderr)
 
+            for name in ("inventory", "actionable"):
+                paths[name].write_text(
+                    json.dumps({**base_report, "ReportID": TEST_REPORT_IDS[name]}),
+                    encoding="utf-8",
+                )
             paths["secrets"].write_text(
                 json.dumps({**secret_report, "ReportID": TEST_REPORT_IDS["secrets"]}),
                 encoding="utf-8",

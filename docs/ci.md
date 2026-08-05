@@ -140,11 +140,15 @@ entries and inline `trivy:ignore` comments are forbidden. Every invocation
 neutralizes cwd Trivy config, the secret scan binds the reviewed built-in-rule
 config, and acceptance rejects Trivy/Buildx/BuildKit environment overrides.
 Acceptance always rebuilds fixed local image tags from the current Dockerfiles
-through the validated active local context and requires `--load`; external
-references are freshly pulled and inspected for the policy-bound repository
-digest. Every Trivy image command selects that local daemon and binds its report
-to the exact scan reference and inspected image ID. Prebuilt, stale-tag, and
-remote-builder overrides cannot satisfy source- or registry-level evidence.
+through the validated active local context and requires `--load`. The build's
+`--iidfile` is the authoritative immutable ID, and the one Docker inspect is
+performed by that ID. External references are freshly pulled and inspected once
+by the original exact tag-and-digest reference. The runner retains that original
+reference separately, then performs runtime proof and every Trivy image command
+against only the extracted immutable ID. The final receipt verifier independently
+reapplies the canonical external-reference check to the original reference and
+the inspect `RepoDigests`. Prebuilt, stale-tag, tag-retargeting, and remote-builder
+overrides cannot satisfy source-, registry-, runtime-, or scan-level evidence.
 
 Trivy JSON receipts require canonical lowercase UUIDv7 report IDs and RFC3339
 creation times, with distinct report identities for the inventory, actionable,

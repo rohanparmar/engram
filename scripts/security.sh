@@ -308,9 +308,11 @@ build_security_image() {
   local dockerfile="$2"
   local context="$3"
   local platform="$4"
+  local image_id_file="$5"
 
   docker build --load --pull --platform "$platform" \
     --file "$dockerfile" \
+    --iidfile "$image_id_file" \
     --tag "$image" \
     "$context"
 }
@@ -338,13 +340,14 @@ reject_compose_environment_overrides() {
 
 scan_security_image() {
   local slug="$1"
-  local image="$2"
-  local image_source="$3"
-  local dockerfile="$4"
-  local profile="$5"
-  local trivy_cache="$6"
-  local database_mode="$7"
-  local image_inspect="$8"
+  local image_reference="$2"
+  local image_id="$3"
+  local image_source="$4"
+  local dockerfile="$5"
+  local profile="$6"
+  local trivy_cache="$7"
+  local database_mode="$8"
+  local image_inspect="$9"
   local -a verifier_args
 
   set --
@@ -356,7 +359,7 @@ scan_security_image() {
   fi
 
   if [ "$dockerfile" != "-" ]; then
-    python3 scripts/verify_container_runtime.py --image "$image" --profile "$profile"
+    python3 scripts/verify_container_runtime.py --image "$image_id" --profile "$profile"
   fi
   run_tool trivy image \
     --config /dev/null \
@@ -370,7 +373,7 @@ scan_security_image() {
     --skip-version-check \
     --format json \
     --output "$container_report_dir/$slug-vulnerability-inventory.json" \
-    "$image"
+    "$image_id"
   set --
   if [ "$profile" = "database" ] || [ "$profile" = "migrator" ]; then
     set -- "$@" --skip-files usr/local/bin/gosu
@@ -389,7 +392,7 @@ scan_security_image() {
     --skip-version-check \
     --format json \
     --output "$container_report_dir/$slug-actionable-vulnerabilities.json" \
-    "$image"
+    "$image_id"
   set --
   run_tool trivy image \
     --config /dev/null \
@@ -403,7 +406,7 @@ scan_security_image() {
     --skip-version-check \
     --format json \
     --output "$container_report_dir/$slug-secret-findings.json" \
-    "$image"
+    "$image_id"
   if [ "$dockerfile" != "-" ]; then
     run_tool trivy config \
       --config /dev/null \
@@ -423,7 +426,7 @@ scan_security_image() {
     --skip-version-check \
     --format cyclonedx \
     --output "$container_report_dir/$slug-image.cdx.json" \
-    "$image"
+    "$image_id"
   verifier_args=(
     --inventory "$container_report_dir/$slug-vulnerability-inventory.json"
     --actionable-vulnerabilities "$container_report_dir/$slug-actionable-vulnerabilities.json"
@@ -431,7 +434,7 @@ scan_security_image() {
     --sbom "$container_report_dir/$slug-image.cdx.json"
     --image-inspect "$image_inspect"
     --image-source "$image_source"
-    --expected-artifact-name "$image"
+    --expected-image-reference "$image_reference"
   )
   if [ "$dockerfile" != "-" ]; then
     verifier_args+=(
@@ -502,7 +505,11 @@ run_container() {
   local build_context
   local runtime_profile
   local image
+  local image_id
+  local image_id_file
   local image_inspect
+  local inspect_target
+  local inspected_image_id
   local database_mode
 
   command -v docker >/dev/null 2>&1 || {
@@ -541,11 +548,21 @@ run_container() {
     case "$image_source" in
       repository-build)
         image="engram-security-$slug:local"
-        build_security_image "$image" "$dockerfile" "$build_context" "$platform"
+        image_id_file="$container_report_dir/$slug-image-id.txt"
+        build_security_image \
+          "$image" "$dockerfile" "$build_context" "$platform" "$image_id_file"
+        image_id="$(<"$image_id_file")"
+        if [[ ! "$image_id" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+          printf '%s build did not emit one immutable image ID.\n' "$slug" >&2
+          return 1
+        fi
+        inspect_target="$image_id"
         ;;
       external)
         image="$compose_reference"
         pull_external_security_image "$image" "$platform"
+        image_id=""
+        inspect_target="$image"
         ;;
       *)
         printf 'Unsupported image source for %s: %s.\n' "$slug" "$image_source" >&2
@@ -554,14 +571,23 @@ run_container() {
     esac
     image_inspect="$container_report_dir/$slug-image-inspect.json"
     docker image inspect \
-      --format '[{"Id":{{json .Id}},"RepoDigests":{{json .RepoDigests}},"RootFS":{{json .RootFS}}}]' \
-      "$image" > "$image_inspect"
+      --format '[{"Id":{{json .Id}},"RepoTags":{{json .RepoTags}},"RepoDigests":{{json .RepoDigests}},"RootFS":{{json .RootFS}}}]' \
+      "$inspect_target" > "$image_inspect"
+    inspected_image_id="$(
+      python3 scripts/verify_container_image_inventory.py --emit-inspect-image-id \
+        < "$image_inspect"
+    )"
+    if [ -n "$image_id" ] && [ "$inspected_image_id" != "$image_id" ]; then
+      printf '%s build and inspect image IDs disagree.\n' "$slug" >&2
+      return 1
+    fi
+    image_id="$inspected_image_id"
     if [ "$image_source" = "external" ]; then
       python3 scripts/verify_container_image_inventory.py --verify-inspect "$image" \
         < "$image_inspect" >/dev/null
     fi
     scan_security_image \
-      "$slug" "$image" "$image_source" "$dockerfile" "$runtime_profile" \
+      "$slug" "$image" "$image_id" "$image_source" "$dockerfile" "$runtime_profile" \
       "$trivy_cache" "$database_mode" "$image_inspect"
     database_mode=reuse
   done <<< "$inventory"

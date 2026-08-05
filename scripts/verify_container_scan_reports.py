@@ -11,6 +11,8 @@ import re
 import sys
 import tomllib
 
+from verify_container_image_inventory import verify_inspect
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SHA256_ID = re.compile(r"sha256:[0-9a-f]{64}")
@@ -41,7 +43,7 @@ def load_json(path: Path) -> object:
         raise ValueError(f"cannot read {path}: {error}") from error
 
 
-def docker_image_identity(payload: object) -> tuple[str, list[str]]:
+def docker_image_identity(payload: object) -> tuple[str, list[str], list[str], list[str]]:
     if not isinstance(payload, list) or len(payload) != 1 or not isinstance(payload[0], dict):
         raise ValueError("Docker inspect evidence must contain exactly one image object")
     image = payload[0]
@@ -60,7 +62,19 @@ def docker_image_identity(payload: object) -> tuple[str, list[str]]:
         )
     ):
         raise ValueError("Docker inspect evidence has malformed immutable layer diff IDs")
-    return image_id, diff_ids
+    references: dict[str, list[str]] = {}
+    for field in ("RepoTags", "RepoDigests"):
+        values = image.get(field)
+        if values is None:
+            values = []
+        if (
+            not isinstance(values, list)
+            or any(not isinstance(value, str) or not value for value in values)
+            or len(values) != len(set(values))
+        ):
+            raise ValueError(f"Docker inspect evidence has malformed {field}")
+        references[field] = values
+    return image_id, diff_ids, references["RepoTags"], references["RepoDigests"]
 
 
 def findings(payload: dict, *, label: str) -> tuple[list[dict], list[dict]]:
@@ -378,7 +392,7 @@ def main() -> int:
     parser.add_argument("--sbom", type=Path, required=True)
     parser.add_argument("--image-inspect", type=Path, required=True)
     parser.add_argument("--image-source", choices=("repository-build", "external"), required=True)
-    parser.add_argument("--expected-artifact-name", required=True)
+    parser.add_argument("--expected-image-reference", required=True)
     arguments = parser.parse_args()
 
     try:
@@ -386,9 +400,22 @@ def main() -> int:
             raise ValueError("repository-built image has no Dockerfile misconfiguration report")
         if arguments.image_source == "external" and arguments.misconfigurations is not None:
             raise ValueError("external image must not claim a repository Dockerfile report")
-        inspected_image_id, inspected_diff_ids = docker_image_identity(
-            load_json(arguments.image_inspect)
-        )
+        image_inspect_payload = load_json(arguments.image_inspect)
+        (
+            inspected_image_id,
+            inspected_diff_ids,
+            inspected_repo_tags,
+            inspected_repo_digests,
+        ) = docker_image_identity(image_inspect_payload)
+        if arguments.image_source == "external":
+            externally_verified_image_id = verify_inspect(
+                arguments.expected_image_reference, image_inspect_payload
+            )
+            if externally_verified_image_id != inspected_image_id:
+                raise ValueError("external image identity checks disagree")
+        if not arguments.expected_image_reference:
+            raise ValueError("expected image reference is empty")
+        expected_artifact_name = inspected_image_id
         inventory_payload = load_json(arguments.inventory)
         actionable_payload = load_json(arguments.actionable_vulnerabilities)
         secret_payload = load_json(arguments.secrets)
@@ -400,21 +427,21 @@ def main() -> int:
             label="inventory",
             expected_version=expected_version,
             expected_artifact_type="container_image",
-            expected_artifact_name=arguments.expected_artifact_name,
+            expected_artifact_name=expected_artifact_name,
         )
         actionable = validate_trivy_report(
             actionable_payload,
             label="actionable vulnerability",
             expected_version=expected_version,
             expected_artifact_type="container_image",
-            expected_artifact_name=arguments.expected_artifact_name,
+            expected_artifact_name=expected_artifact_name,
         )
         secret_report = validate_trivy_report(
             secret_payload,
             label="secret",
             expected_version=expected_version,
             expected_artifact_type="container_image",
-            expected_artifact_name=arguments.expected_artifact_name,
+            expected_artifact_name=expected_artifact_name,
         )
         misconfigurations = None
         if arguments.misconfigurations is not None:
@@ -488,6 +515,44 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    report_references: dict[str, list[str]] = {}
+    for field, inspected_values in (
+        ("RepoTags", inspected_repo_tags),
+        ("RepoDigests", inspected_repo_digests),
+    ):
+        values = inventory_metadata.get(field)
+        if values is None:
+            values = []
+        if (
+            not isinstance(values, list)
+            or any(not isinstance(value, str) or not value for value in values)
+            or len(values) != len(set(values))
+        ):
+            print(f"Container reports have malformed {field} metadata.", file=sys.stderr)
+            return 1
+        if sorted(values) != sorted(inspected_values):
+            print(f"Container reports do not match inspected {field}.", file=sys.stderr)
+            return 1
+        report_references[field] = values
+    if (
+        arguments.image_source == "repository-build"
+        and arguments.expected_image_reference not in inspected_repo_tags
+    ):
+        print(
+            "Repository-built image inspect evidence does not expose the expected local tag.",
+            file=sys.stderr,
+        )
+        return 1
+    metadata_reference = inventory_metadata.get("Reference")
+    if metadata_reference not in {
+        *report_references["RepoTags"],
+        *report_references["RepoDigests"],
+    }:
+        print(
+            "Container reports do not bind Metadata.Reference to the inspected image.",
+            file=sys.stderr,
+        )
+        return 1
 
     if actionable_vulnerabilities or actionable_secrets:
         print(
@@ -502,7 +567,7 @@ def main() -> int:
         components = validate_cyclonedx_sbom(
             sbom,
             expected_version=expected_version,
-            expected_artifact_name=arguments.expected_artifact_name,
+            expected_artifact_name=expected_artifact_name,
             expected_image_id=image_id,
             image_metadata=inventory_metadata,
             scan_reports=(inventory, actionable, secret_report),

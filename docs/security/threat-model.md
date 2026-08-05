@@ -225,10 +225,15 @@ Acceptance mode rejects all security-image override environment variables,
 always rebuilds its three fixed local tags from the current Dockerfiles, and
 always pulls all seven external references by exact digest, so a prebuilt or
 stale image cannot masquerade as source-to-image or registry-to-image scan
-evidence. Every Trivy image command explicitly selects the validated local
-Docker daemon as its only image source. Each run writes to a fresh report
-directory, so a report from an earlier image set cannot satisfy the current
-verifier.
+evidence. Repository builds emit their authoritative immutable ID through
+`docker build --iidfile` and are inspected by that ID; external images are
+inspected once by their original exact tag-and-digest reference. Runtime proof
+and every Trivy image command then target only the extracted immutable ID on the
+validated local Docker daemon. The original external reference remains separate
+and the final verifier revalidates it against the inspect `RepoDigests`, closing
+both mutable-tag and verifier-boundary substitution. Each run writes to a fresh
+report directory, so a report from an earlier image set cannot satisfy the
+current verifier.
 Trivy results are not self-authenticating. Inventory, actionable, and secret
 reports require distinct lowercase UUIDv7 identities, RFC3339 creation times,
 and equal complete image reference/size/ID/config/layer/diff-ID metadata whether

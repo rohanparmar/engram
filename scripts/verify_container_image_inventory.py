@@ -427,14 +427,24 @@ def external_reference_parts(reference: str) -> tuple[str, str]:
     return canonical_repository(repository), digest
 
 
-def verify_inspect(reference: str, payload: object) -> str:
-    expected_repository, expected_digest = external_reference_parts(reference)
+def inspect_image(payload: object) -> dict[str, Any]:
     if not isinstance(payload, list) or len(payload) != 1 or not isinstance(payload[0], dict):
         raise ValueError("Docker inspect output must contain exactly one image object")
     image: dict[str, Any] = payload[0]
     image_id = image.get("Id")
     if not isinstance(image_id, str) or not IMAGE_ID.fullmatch(image_id):
         raise ValueError("Docker inspect output has no immutable image ID")
+    return image
+
+
+def inspect_image_id(payload: object) -> str:
+    return str(inspect_image(payload)["Id"])
+
+
+def verify_inspect(reference: str, payload: object) -> str:
+    expected_repository, expected_digest = external_reference_parts(reference)
+    image = inspect_image(payload)
+    image_id = str(image["Id"])
     repo_digests = image.get("RepoDigests")
     if not isinstance(repo_digests, list) or not repo_digests:
         raise ValueError("Docker inspect output has no repository digests")
@@ -473,13 +483,22 @@ def main() -> int:
     parser.add_argument("--compose", type=Path, default=DEFAULT_COMPOSE)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--emit-tsv", action="store_true")
+    parser.add_argument("--emit-inspect-image-id", action="store_true")
     parser.add_argument("--verify-inspect", metavar="REFERENCE")
     arguments = parser.parse_args()
     try:
-        if arguments.verify_inspect is not None:
-            if arguments.emit_tsv:
-                raise ValueError("--emit-tsv and --verify-inspect are mutually exclusive")
-            image_id = verify_inspect(arguments.verify_inspect, json.load(sys.stdin))
+        inspect_modes = int(arguments.emit_inspect_image_id) + int(
+            arguments.verify_inspect is not None
+        )
+        if inspect_modes:
+            if arguments.emit_tsv or inspect_modes != 1:
+                raise ValueError("Docker inspect modes and --emit-tsv are mutually exclusive")
+            payload = json.load(sys.stdin)
+            image_id = (
+                inspect_image_id(payload)
+                if arguments.emit_inspect_image_id
+                else verify_inspect(str(arguments.verify_inspect), payload)
+            )
             print(image_id)
             return 0
         entries = inventory_entries(
