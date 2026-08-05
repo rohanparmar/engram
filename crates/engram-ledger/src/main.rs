@@ -69,14 +69,14 @@ fn run() -> Result<String, Box<dyn Error>> {
         source_sequence,
         protobuf: validated.original_wire(),
     })?;
-    let stored = ledger.read_boot(&event.robot_id, &event.robot_boot_id)?;
+    let replay = ledger.read_boot(&event.robot_id, &event.robot_boot_id, None)?;
     let outcome = match outcome {
         AppendOutcome::Accepted => "ACCEPTED",
         AppendOutcome::Duplicate => "DUPLICATE",
     };
     Ok(format!(
         "append={outcome} stored={} source_sequence={source_sequence}",
-        stored.len()
+        replay.events.len()
     ))
 }
 
