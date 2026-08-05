@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import unittest
+from dataclasses import replace
 
 from opentelemetry import trace
 from opentelemetry.trace import NonRecordingSpan, SpanContext, TraceFlags
@@ -33,6 +34,47 @@ class IdentityAndRedactionTest(unittest.TestCase):
         self.assertTrue(self.identity.site_id.startswith("b3k:v1:"))
         self.assertEqual(len(self.identity.site_id), len("b3k:v1:") + 32)
         self.assertNotEqual(self.identity.robot_id, self.identity.object_ids[0])
+
+    def test_public_construction_cannot_label_raw_identity_as_a_hash(self) -> None:
+        sentinel = "RAW-IDENTITY-SENTINEL"
+
+        with self.assertRaises(IdentityError):
+            SafeIdentity(site_id=sentinel, robot_id=sentinel, object_ids=(sentinel,))
+        with self.assertRaises(IdentityError):
+            replace(self.identity, _site_id=sentinel)
+        with self.assertRaises(TypeError):
+            type("UnsafeIdentity", (SafeIdentity,), {})
+
+    def test_emission_revalidates_the_sealed_identity(self) -> None:
+        sentinel = "RAW-IDENTITY-SENTINEL"
+        with self.assertRaises(IdentityError):
+            object.__new__(SafeIdentity).span_attributes()
+
+        field_values = {
+            "_site_id": sentinel,
+            "_robot_id": sentinel,
+            "_object_ids": (sentinel,),
+        }
+
+        for field, value in field_values.items():
+            with self.subTest(field=field):
+                unsafe = object.__new__(SafeIdentity)
+                object.__setattr__(unsafe, "_site_id", self.identity.site_id)
+                object.__setattr__(unsafe, "_robot_id", self.identity.robot_id)
+                object.__setattr__(unsafe, "_object_ids", self.identity.object_ids)
+                object.__setattr__(unsafe, field, value)
+
+                with self.assertRaises(IdentityError):
+                    unsafe.span_attributes()
+                with self.assertRaises(IdentityError):
+                    SafeJsonLog(
+                        level=LogLevel.INFO,
+                        service="engram-hello",
+                        version="0.0.0",
+                        identity=unsafe,
+                        reason_code="HELLO_OK",
+                        event=LogEvent.HELLO_COMPLETED,
+                    ).render(context=self.context, timestamp_ns=42)
 
     def test_key_and_cardinality_fail_closed(self) -> None:
         with self.assertRaises(IdentityError):

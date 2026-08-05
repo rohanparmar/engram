@@ -1545,3 +1545,39 @@ corresponding entry.
   Keep the real resolved-inventory scan as the positive integration proof.
   Future license-policy changes must preserve expression structure rather than
   treating a bag of tokens as either blanket approval or blanket rejection.
+
+## 2026-08-05 — M0-009 sealed telemetry identity boundary
+
+- **Completion state:** M0-009 remains `TODO`. This frozen-review repair is a
+  signed local candidate only; it does not claim exact-head hosted acceptance,
+  merge, deployment, production telemetry, credential rotation, or task-graph
+  completion.
+- **Finding:** On closeout head
+  `7df8cd4869a45f26605dd83a4190f9b908ac1b84`, Python's public dataclass
+  constructor accepted raw site, robot, and object identifiers and
+  `span_attributes()` then emitted those bytes under `*_id_hash` names. The
+  reviewed `from_raw` factory was safe, but it was a convention rather than the
+  only construction boundary; collector filtering cannot repair a mislabeled
+  raw identifier reliably.
+- **Decision D-0050 — seal construction and revalidate at emission:** Disable
+  direct `SafeIdentity` initialization and subclass construction. Populate
+  private frozen slots only after keyed, domain-separated BLAKE3 derivation.
+  Before any property, span attribute, or fixed JSON log can read them, require
+  exact built-in strings in `b3k:v1:<32-lower-hex>` form, an exact immutable
+  tuple, and the 16-object cap. This preserves the existing pseudonym format and
+  runtime key contract while making malformed reconstructed or deliberately
+  tampered state fail closed before serialization.
+- **Hostile proof:** Direct raw keyword construction, `dataclasses.replace`,
+  subclassing, uninitialized allocation, and raw sentinel substitution into
+  site, robot, and object storage are rejected. The focused gate passes 10
+  telemetry contract mutations, 7 Rust tests, and 12 Python tests, including
+  both span and safe-log emission attempts from tampered state.
+- **Guidance, edge cases, and future tasks:** Do not add a public
+  from-pseudonym/deserialization constructor or rely on prefix-only validation
+  at the collector. Any persistence or wire format for pseudonyms must retain a
+  sealed construction capability and revalidate at each emission boundary.
+  Runtime pseudonym-key distribution and rotation remain deployment/security
+  work; this source fix neither proves that lifecycle nor indicates that a raw
+  production identifier was emitted. Rollback is a code revert only, but would
+  reopen the reviewed privacy bypass and must not be used as an operational
+  response to suspected telemetry exposure.
