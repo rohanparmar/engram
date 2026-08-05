@@ -144,6 +144,15 @@ golden-fixtures:
 golden-fixtures-check:
     ./scripts/mise.sh exec -- ./scripts/conformance.sh fixtures-check
 
+# Regenerate the policy-neutral synthetic MCAP raw-facts fixture.
+mcap-fixtures:
+    ./scripts/mise.sh exec -- python3 adapters/mcap/fixtures/generate_synthetic_fixture.py
+
+# Prove MCAP fixture byte identity, raw shape, and corruption controls.
+mcap-fixtures-check:
+    ./scripts/mise.sh exec -- python3 adapters/mcap/fixtures/generate_synthetic_fixture.py --check
+    ./scripts/mise.sh exec -- python3 tests/mcap_fixture_contracts.py
+
 # Run static checks for all golden-event conformance implementations.
 conformance-lint:
     ./scripts/mise.sh exec -- ./scripts/conformance.sh lint
