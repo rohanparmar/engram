@@ -2927,3 +2927,41 @@ corresponding entry.
   discovery, query/compiler views, accessibility automation, richer empty and
   degraded states, and the intentionally deferred broad performance/security/
   release review only after the unified local demo is assembled.
+
+## 2026-08-05 — Trusted current-Belief query-to-compiler API adapter
+
+- **Working capability:** `engram-http` now exposes bounded
+  `POST /v1/memory:compile` for the local `owned_by` spine. Trusted deployment
+  configuration supplies tenant, site, principal, on-behalf-of, purpose, and
+  privacy scope; the seven-field client body cannot install RLS context. One
+  read-only repeatable-read transaction executes the parameterized
+  `engram-query` current plan, verifies each current Belief against its exact
+  latest history snapshot and Claim relationships, resolves Evidence
+  citations, and passes one canonical bundle to `engram-compiler` for native
+  tied structured/text/blackboard serialization. Formal M6 tasks remain
+  `TODO`; no migration, protocol, policy, or generated binding changed.
+- **Observed receipt:** The disposable PostgreSQL 18 tracer returned Bob as
+  `PROVISIONAL` and memory-actionable with exact Claim/Evidence citation,
+  preserved `DISPUTED` and `UNKNOWN` as verification-required and
+  non-actionable, and tied the same Belief IDs/status/actionability through all
+  three views. An identical request over the unchanged snapshot serialized
+  byte-for-byte identically. Cross-site scope, insufficient required-item
+  budget, hostile predicate text, missing/historical time, client-supplied RLS
+  fields, and partial trusted configuration all failed closed.
+- **Decisions and guidance:** Keep this adapter narrow until generic read-model
+  contracts exist: only current entity-valued `owned_by`, 100 items, 65,536
+  text bytes, and the complete three-view format set. The snapshot fingerprint
+  binds trusted scope, normalized request, exact current values/versions,
+  history identity/time, Claim lineage, and citations. The compiler requires
+  an inspectable candidate for `DISPUTED`; the adapter uses the first stable
+  alternative while retaining a false actionability mask and mandatory repair.
+  Missing or out-of-scope hints share one invalid-request response to avoid
+  disclosing scoped identity.
+- **Edge cases and future work:** Expiry is the latest included history
+  generation plus one day, not calibrated risk-dependent M6-006 expiry.
+  Principal/on-behalf scope is trusted deployment input but this prototype
+  does not implement the formal permission/audit service from M6-001.
+  Historical generic retrieval remains unavailable; add the indexed M2-004
+  model before supporting `recorded_as_of`. Extend scalar predicates,
+  ConsumerManifest signing, policy/Authority/procedure surfaces, query audit,
+  caches, and grounding/adversarial gates in their owning tasks.

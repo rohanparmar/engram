@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 mod actions;
+mod memory;
 mod ownership;
 
 use std::fmt::Write as _;
@@ -38,6 +39,7 @@ use crate::actions::{
     ActionLoopError, CommitActionInput, CommitActionResponse, CommitObservedEffectInput,
     EvaluateActionInput, EvaluateActionResponse,
 };
+use crate::memory::{MemoryCompileBody, MemoryCompileError, MemoryStore};
 use crate::ownership::{OwnershipStore, OwnershipStoreError, OwnershipTrace};
 
 const DEFAULT_LISTEN: &str = "127.0.0.1:8081";
@@ -55,6 +57,7 @@ struct AppState {
     ledger: Arc<Mutex<EdgeLedger>>,
     evidence_root: Arc<PathBuf>,
     ownership: Option<Arc<OwnershipStore>>,
+    memory: Option<Arc<MemoryStore>>,
 }
 
 #[derive(Debug)]
@@ -75,10 +78,12 @@ async fn main() {
 async fn run() -> Result<(), String> {
     let config = Config::from_args()?;
     let ledger = EdgeLedger::open(&config.database).map_err(|_| "ledger open failed".to_owned())?;
+    let ownership = OwnershipStore::from_environment()?.map(Arc::new);
     let state = AppState {
         ledger: Arc::new(Mutex::new(ledger)),
         evidence_root: Arc::new(config.evidence_root),
-        ownership: OwnershipStore::from_environment()?.map(Arc::new),
+        memory: MemoryStore::from_environment(ownership.clone())?.map(Arc::new),
+        ownership,
     };
     let app = Router::new()
         .route("/healthz", get(health))
@@ -87,6 +92,7 @@ async fn run() -> Result<(), String> {
         .route("/v1/evidence/lookup", get(lookup_evidence))
         .route("/v1/ownership:project", post(project_ownership))
         .route("/v1/ownership/{subject_entity_id}", get(get_ownership))
+        .route("/v1/memory:compile", post(compile_memory))
         .route(
             "/v1/action-proposals:evaluate",
             post(evaluate_action_proposal),
@@ -326,6 +332,18 @@ async fn get_ownership(
         .ok_or_else(ApiError::ownership_not_found)
 }
 
+async fn compile_memory(
+    State(state): State<AppState>,
+    body: Result<Json<MemoryCompileBody>, JsonRejection>,
+) -> Result<Json<engram_compiler::CompiledMemory>, ApiError> {
+    let Json(body) = body.map_err(|_| ApiError::invalid("invalid memory compilation JSON"))?;
+    let store = state
+        .memory
+        .as_deref()
+        .ok_or_else(ApiError::memory_not_configured)?;
+    store.compile(body).await.map(Json).map_err(memory_error)
+}
+
 async fn evaluate_action_proposal(
     State(state): State<AppState>,
     body: Result<Json<EvaluateActionBody>, JsonRejection>,
@@ -415,6 +433,24 @@ fn ownership_error(error: OwnershipStoreError) -> ApiError {
         )
     } else {
         ApiError::internal("ownership projection or persisted lineage is invalid")
+    }
+}
+
+fn memory_error(error: MemoryCompileError) -> ApiError {
+    match error {
+        MemoryCompileError::InvalidRequest => {
+            ApiError::invalid("memory request or compilation budget is invalid")
+        }
+        MemoryCompileError::Database => ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_RETRYABLE",
+            "memory retrieval is temporarily unavailable",
+            true,
+            "Retry after PostgreSQL is available.",
+        ),
+        MemoryCompileError::InvalidStoredState => {
+            ApiError::internal("memory belief, history, or claim lineage is invalid")
+        }
     }
 }
 
@@ -922,6 +958,16 @@ impl ApiError {
             "action evaluation is not configured",
             false,
             "Set all five documented ENGRAM ownership database variables and restart.",
+        )
+    }
+
+    fn memory_not_configured() -> Self {
+        Self::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_NOT_CONFIGURED",
+            "memory compilation is not configured",
+            false,
+            "Set the documented ownership and memory scope variables and restart.",
         )
     }
 

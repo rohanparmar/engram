@@ -1,9 +1,9 @@
-# Local event, evidence, ownership, and action HTTP prototype
+# Local event, evidence, ownership, memory, and action HTTP prototype
 
 `engram-http` is the functionality-first localhost seam for a signed robot
 event, the SQLite edge ledger, exact MCAP evidence lookup, and an optional
-PostgreSQL ownership/action bridge. It is not formal M1/M2/M8 completion and
-does not change any task from `TODO`.
+PostgreSQL ownership/memory/action bridge. It is not formal M1/M2/M6/M8
+completion and does not change any task from `TODO`.
 
 Run it from the repository root:
 
@@ -159,6 +159,72 @@ the same RLS context. A missing scoped Entity or unprojected Belief returns HTTP
 404 with `ENGRAM_NOT_FOUND`. When ownership is disabled, both ownership routes
 return HTTP 503 with `ENGRAM_NOT_CONFIGURED`; event and evidence routes remain
 available.
+
+### `POST /v1/memory:compile`
+
+The optional current-memory adapter additionally requires trusted server-side
+scope. Clients cannot set tenant, site, principal, on-behalf-of, purpose, or
+privacy context:
+
+```text
+ENGRAM_MEMORY_PRINCIPAL_ID
+ENGRAM_MEMORY_ON_BEHALF_OF_ID
+ENGRAM_MEMORY_ALLOWED_PRIVACY_CLASSES=PERSONAL,SITE_INTERNAL
+```
+
+All three must be present with the five ownership variables. A partial memory
+configuration fails startup; with all three absent only the memory route
+returns HTTP 503. The exact request has seven fields and rejects unknown or
+missing fields, including a missing `world_at`:
+
+```json
+{
+  "task_id": "01930000-0000-7000-8000-000000000a01",
+  "entity_hints": ["01930000-0000-7000-8000-000000000601"],
+  "predicates": ["owned_by"],
+  "world_at": "2026-08-05T12:00:00Z",
+  "max_items": 20,
+  "max_text_bytes": 65536,
+  "formats": [
+    "STRUCTURED",
+    "PLANNER_TEXT",
+    "BEHAVIOR_TREE_BLACKBOARD"
+  ]
+}
+```
+
+The bounded prototype accepts only current `owned_by`, 1–100 entity hints and
+items, at most 65,536 text bytes, and the complete tied three-view format set.
+It executes the parameterized `engram-query` plan inside the trusted
+repeatable-read/RLS transaction, resolves the exact matching latest
+`belief_history` snapshot, verifies that snapshot against the current Belief
+and history Claim relationships, and resolves Evidence citations through the
+Claim source Event. Any missing/out-of-site hint, unsupported predicate,
+historical field, client-supplied scope, or budget that would omit required
+uncertainty fails closed.
+
+The response is the native `engram-compiler::CompiledMemory` serialization:
+one snapshot/query receipt plus `structured`, grounded `planner_text`, and
+`blackboard` views. `DISPUTED` and `UNKNOWN` remain explicit and
+non-actionable. For the compiler's inspectable-candidate invariant, a disputed
+entity-valued Belief exposes the first stable alternative as a candidate while
+its actionability mask still forbids acting on it. The snapshot fingerprint
+binds trusted scope, normalized request, exact current Belief values and
+versions, history identity/time, Claim lineage, and citations. Expiry is the
+latest included history generation plus one day; risk-dependent expiry remains
+formal M6 work.
+
+Run the disposable PostgreSQL 18 integration tracer after building the API:
+
+```bash
+tests/memory_compile_api.sh
+```
+
+It proves actionable Bob ownership, non-actionable disputed/unknown ownership,
+history Claim/Evidence lineage, tied views, byte-identical replay, and
+scope/budget/injection/historical/client-RLS rejection. This is a local
+`owned_by` product-spine adapter, not generic M6 retrieval, authorization,
+snapshot, compiler, or task completion.
 
 ### `POST /v1/action-proposals:evaluate`
 
