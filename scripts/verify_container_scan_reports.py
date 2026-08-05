@@ -22,9 +22,13 @@ RFC3339_TIME = re.compile(
     r"(?:[.][0-9]{1,9})?(?:Z|[+-][0-9]{2}:[0-9]{2})"
 )
 CONTAINER_PURL = re.compile(r"pkg:oci/[^@?#]+@sha256:([0-9a-f]{64})(?:[?][^#]+)?(?:#.*)?")
+REPOSITORY_DIGEST = re.compile(r"[^@\s]+@sha256:([0-9a-f]{64})")
 CYCLONEDX_SCHEMA = "http://cyclonedx.org/schema/bom-1.6.schema.json"
 CYCLONEDX_SERIAL_NUMBER = re.compile(
     r"urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
+)
+CYCLONEDX_COMPONENT_UUID = re.compile(
+    r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
 )
 RESULT_LIST_FIELDS = (
     "Packages",
@@ -322,23 +326,47 @@ def validate_cyclonedx_sbom(
         or root.get("name") != expected_artifact_name
     ):
         raise ValueError("Container SBOM has no expected root container component")
-    root_purl = root.get("purl")
-    purl_match = CONTAINER_PURL.fullmatch(root_purl) if isinstance(root_purl, str) else None
-    if purl_match is None or purl_match.group(1) != expected_image_id.removeprefix("sha256:"):
-        raise ValueError("Container SBOM does not bind the scanned image ID")
-    if root.get("bom-ref") != root_purl:
-        raise ValueError("Container SBOM root reference does not equal its OCI purl")
-
     require_single_component_property(root, "aquasecurity:trivy:ImageID", expected_image_id)
     require_single_component_property(
         root, "aquasecurity:trivy:Reference", image_metadata["Reference"]
     )
+    repo_tags = image_metadata.get("RepoTags", [])
+    repo_digests = image_metadata.get("RepoDigests", [])
+    if not isinstance(repo_tags, list) or not isinstance(repo_digests, list):
+        raise ValueError("Container SBOM has malformed repository identity metadata")
+    if component_property_values(root, "aquasecurity:trivy:RepoTag") != sorted(repo_tags):
+        raise ValueError("Container SBOM root repository tags do not match the image reports")
+    if component_property_values(root, "aquasecurity:trivy:RepoDigest") != sorted(repo_digests):
+        raise ValueError("Container SBOM root repository digests do not match the image reports")
     require_single_component_property(root, "aquasecurity:trivy:SchemaVersion", "2")
     require_single_component_property(root, "aquasecurity:trivy:Size", str(image_metadata["Size"]))
     if component_property_values(root, "aquasecurity:trivy:DiffID") != sorted(
         image_metadata["DiffIDs"]
     ):
         raise ValueError("Container SBOM root diff IDs do not match the image reports")
+
+    root_reference = root.get("bom-ref")
+    if repo_digests:
+        repository_digest_values: list[str] = []
+        for value in repo_digests:
+            repository_digest = REPOSITORY_DIGEST.fullmatch(value)
+            if repository_digest is None:
+                raise ValueError("Container SBOM has a malformed repository digest inventory")
+            repository_digest_values.append(repository_digest.group(1))
+        root_purl = root.get("purl")
+        purl_match = CONTAINER_PURL.fullmatch(root_purl) if isinstance(root_purl, str) else None
+        if purl_match is None or purl_match.group(1) != repository_digest_values[0]:
+            raise ValueError("Container SBOM does not bind the inspected repository digest")
+        if root_reference != root_purl:
+            raise ValueError("Container SBOM root reference does not equal its OCI purl")
+    else:
+        if "purl" in root:
+            raise ValueError("Container SBOM must omit its OCI purl without repository digests")
+        if (
+            not isinstance(root_reference, str)
+            or CYCLONEDX_COMPONENT_UUID.fullmatch(root_reference) is None
+        ):
+            raise ValueError("Container SBOM has no valid local-image root UUID reference")
 
     components = payload.get("components")
     if not isinstance(components, list) or any(
@@ -357,7 +385,7 @@ def validate_cyclonedx_sbom(
     ):
         raise ValueError("Container SBOM has no valid dependency inventory array")
     dependency_refs: list[str] = []
-    known_refs = {root_purl, *component_refs}
+    known_refs = {root_reference, *component_refs}
     for index, dependency in enumerate(dependencies):
         reference = dependency.get("ref")
         depends_on = dependency.get("dependsOn")

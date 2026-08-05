@@ -165,11 +165,19 @@ value. A nonempty result must contain substantive package, finding, license,
 custom-resource, or
 misconfiguration evidence; target/class/type strings alone are rejected. The
 CycloneDX output must carry Trivy 0.70's complete 1.6 document, tool, timestamp,
-root-property, component, dependency, and vulnerability envelope. A legitimate
-zero-package image may retain a zero-component SBOM only when all three image
-reports have zero results and the SBOM root OCI identity, size, reference, and
-complete diff IDs bind that same inspected image. An empty receipt is never
-evidence by itself.
+root-property, component, dependency, and vulnerability envelope. Its image ID
+property binds the inspected config digest. When inspect supplies repository
+digests, the OCI purl separately binds Trivy's selected manifest digest from
+that exact inventory and the root carries the complete repository-tag and
+repository-digest properties. The purl package label and qualifiers are
+descriptive rather than an independent trust anchor; identity comes from its
+digest together with those exact properties and inspect evidence. A classic
+Docker local build legitimately has no repository digest; locked Trivy then
+omits the purl and uses a UUIDv4 root reference, so the verifier requires that
+exact shape while retaining the config-ID, reference, size, and diff-ID
+bindings. A legitimate zero-package image may retain a zero-component SBOM only
+when all three image reports have zero results and those root properties bind
+the same inspected image. An empty receipt is never evidence by itself.
 
 M0-011 still does not claim signed provenance, transitive C++ vulnerability
 mapping, malware analysis, reproducible release attestation, or production

@@ -38,6 +38,8 @@ def complete_image_metadata(
     diff_ids: list[str] | None = None,
     *,
     include_layer_digests: bool = True,
+    repo_tags: list[str] | None = None,
+    repo_digests: list[str] | None = None,
 ) -> dict:
     layer_diff_ids = [TEST_DIFF_ID] if diff_ids is None else diff_ids
     layers = [
@@ -60,8 +62,8 @@ def complete_image_metadata(
         },
         "DiffIDs": layer_diff_ids,
         "Layers": layers,
-        "RepoTags": [TEST_IMAGE_REFERENCE],
-        "RepoDigests": [TEST_EXTERNAL_REPO_DIGEST],
+        "RepoTags": [TEST_IMAGE_REFERENCE] if repo_tags is None else repo_tags,
+        "RepoDigests": ([TEST_EXTERNAL_REPO_DIGEST] if repo_digests is None else repo_digests),
     }
 
 
@@ -93,10 +95,17 @@ def cyclonedx_sbom(
     trivy_version: str,
     components: list[dict] | None = None,
     diff_ids: list[str] | None = None,
+    repo_tags: list[str] | None = None,
+    repo_digests: list[str] | None = None,
 ) -> dict:
-    image_metadata = complete_image_metadata(image_id, image_reference, diff_ids)
+    image_metadata = complete_image_metadata(
+        image_id,
+        image_reference,
+        diff_ids,
+        repo_tags=repo_tags,
+        repo_digests=repo_digests,
+    )
     component_inventory = [] if components is None else components
-    root_purl = f"pkg:oci/test@{image_id}"
     component_refs = [component["bom-ref"] for component in component_inventory]
     root_properties = [
         {
@@ -106,13 +115,39 @@ def cyclonedx_sbom(
         for diff_id in sorted(image_metadata["DiffIDs"])
     ]
     root_properties.extend(
-        (
+        [
             {"name": "aquasecurity:trivy:ImageID", "value": image_id},
             {"name": "aquasecurity:trivy:Reference", "value": image_reference},
+            *(
+                {"name": "aquasecurity:trivy:RepoDigest", "value": value}
+                for value in sorted(image_metadata["RepoDigests"])
+            ),
+            *(
+                {"name": "aquasecurity:trivy:RepoTag", "value": value}
+                for value in sorted(image_metadata["RepoTags"])
+            ),
             {"name": "aquasecurity:trivy:SchemaVersion", "value": "2"},
             {"name": "aquasecurity:trivy:Size", "value": str(image_metadata["Size"])},
-        )
+        ]
     )
+    if image_metadata["RepoDigests"]:
+        primary_digest = image_metadata["RepoDigests"][0].split("@", maxsplit=1)[1]
+        root_reference = f"pkg:oci/test@{primary_digest}"
+        root_component = {
+            "bom-ref": root_reference,
+            "type": "container",
+            "name": artifact_name,
+            "purl": root_reference,
+            "properties": root_properties,
+        }
+    else:
+        root_reference = "4d843a3d-382f-4ff0-a376-23f0c4fcb69c"
+        root_component = {
+            "bom-ref": root_reference,
+            "type": "container",
+            "name": artifact_name,
+            "properties": root_properties,
+        }
     return {
         "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
         "bomFormat": "CycloneDX",
@@ -121,13 +156,7 @@ def cyclonedx_sbom(
         "version": 1,
         "metadata": {
             "timestamp": TEST_CREATED_AT,
-            "component": {
-                "bom-ref": root_purl,
-                "type": "container",
-                "name": artifact_name,
-                "purl": root_purl,
-                "properties": root_properties,
-            },
+            "component": root_component,
             "tools": {
                 "components": [
                     {
@@ -142,7 +171,7 @@ def cyclonedx_sbom(
         },
         "components": component_inventory,
         "dependencies": [
-            {"ref": root_purl, "dependsOn": component_refs},
+            {"ref": root_reference, "dependsOn": component_refs},
             *({"ref": reference, "dependsOn": []} for reference in component_refs),
         ],
         "vulnerabilities": [],
@@ -1224,6 +1253,24 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             self.assertEqual(completed.returncode, 0, completed.stderr)
             self.assertIn("0 SBOM components", completed.stdout)
 
+            secondary_repo_digest = "engram-security-test@sha256:" + "8" * 64
+            report_repo_digests = [secondary_repo_digest, TEST_EXTERNAL_REPO_DIGEST]
+            inspect_repo_digests = list(reversed(report_repo_digests))
+            multi_digest_report = {
+                **base_report,
+                "Metadata": complete_image_metadata(repo_digests=report_repo_digests),
+            }
+            multi_digest_sbom = cyclonedx_sbom(
+                trivy_version=trivy_version,
+                repo_digests=report_repo_digests,
+            )
+            paths["inspect"].write_text(
+                json.dumps(docker_inspect_payload(repo_digests=inspect_repo_digests))
+            )
+            completed = verify(multi_digest_report, multi_digest_sbom)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            paths["inspect"].write_text(json.dumps(docker_inspect_payload()))
+
             hostile_all_empty = {
                 **base_report,
                 "Metadata": {"ImageID": TEST_IMAGE_ID},
@@ -1325,7 +1372,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             wrong_root_sbom["metadata"]["component"]["purl"] = "pkg:oci/test@sha256:" + "d" * 64
             completed = verify(base_report, wrong_root_sbom)
             self.assertNotEqual(completed.returncode, 0)
-            self.assertIn("does not bind the scanned image ID", completed.stderr)
+            self.assertIn("does not bind the inspected repository digest", completed.stderr)
 
             completed = verify(base_report, preserve_report_id=True)
             self.assertNotEqual(completed.returncode, 0)
@@ -1419,6 +1466,112 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             completed = verify(base_report, missing_root_identity)
             self.assertNotEqual(completed.returncode, 0)
             self.assertIn("ImageID binding", completed.stderr)
+
+            for property_name, expected in (
+                ("aquasecurity:trivy:RepoDigest", "root repository digests"),
+                ("aquasecurity:trivy:RepoTag", "root repository tags"),
+            ):
+                with self.subTest(missing_root_property=property_name):
+                    candidate_sbom = json.loads(json.dumps(zero_component_sbom))
+                    candidate_sbom["metadata"]["component"]["properties"] = [
+                        item
+                        for item in candidate_sbom["metadata"]["component"]["properties"]
+                        if item["name"] != property_name
+                    ]
+                    completed = verify(base_report, candidate_sbom)
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn(expected, completed.stderr)
+
+    def test_classic_daemon_local_sbom_binds_config_id_without_a_purl(self) -> None:
+        with (ROOT / "versions.lock").open("rb") as handle:
+            trivy_version = tomllib.load(handle)["security"]["trivy"]["version"]
+        metadata = complete_image_metadata(repo_digests=[])
+        image_report = {
+            "SchemaVersion": 2,
+            "ArtifactName": TEST_ARTIFACT_NAME,
+            "ArtifactType": "container_image",
+            "ArtifactID": TEST_IMAGE_ID,
+            "Metadata": metadata,
+            "Results": [],
+            "CreatedAt": TEST_CREATED_AT,
+            "Trivy": {"Version": trivy_version},
+        }
+        misconfigurations = {
+            **image_report,
+            "ArtifactName": "Dockerfile",
+            "ArtifactType": "filesystem",
+            "ArtifactID": "",
+            "Metadata": {},
+            "ReportID": "019fcfc4-69aa-7318-9196-4995748389f9",
+            "Results": [
+                {
+                    "Target": "Dockerfile",
+                    "Class": "config",
+                    "Type": "dockerfile",
+                    "MisconfSummary": {"Successes": 1, "Failures": 0},
+                }
+            ],
+        }
+        classic_sbom = cyclonedx_sbom(
+            trivy_version=trivy_version,
+            repo_digests=[],
+        )
+
+        with tempfile.TemporaryDirectory(prefix="engram-classic-daemon-sbom-") as temporary:
+            root = Path(temporary)
+            paths = {
+                name: root / f"{name}.json"
+                for name in (
+                    "inventory",
+                    "actionable",
+                    "secrets",
+                    "misconfigurations",
+                    "sbom",
+                    "inspect",
+                )
+            }
+            for name in ("inventory", "actionable", "secrets"):
+                paths[name].write_text(
+                    json.dumps({**image_report, "ReportID": TEST_REPORT_IDS[name]}),
+                    encoding="utf-8",
+                )
+            paths["misconfigurations"].write_text(json.dumps(misconfigurations), encoding="utf-8")
+            paths["inspect"].write_text(
+                json.dumps(docker_inspect_payload(repo_digests=[])), encoding="utf-8"
+            )
+
+            def verify(sbom: dict) -> subprocess.CompletedProcess[str]:
+                paths["sbom"].write_text(json.dumps(sbom), encoding="utf-8")
+                return run_container_report_verifier(
+                    paths,
+                    image_source="repository-build",
+                )
+
+            completed = verify(classic_sbom)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+
+            unexpected_purl = json.loads(json.dumps(classic_sbom))
+            unexpected_purl["metadata"]["component"]["purl"] = "pkg:oci/test@" + TEST_IMAGE_ID
+            completed = verify(unexpected_purl)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("omit its OCI purl", completed.stderr)
+
+            malformed_root_reference = json.loads(json.dumps(classic_sbom))
+            malformed_root_reference["metadata"]["component"]["bom-ref"] = TEST_IMAGE_ID
+            completed = verify(malformed_root_reference)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("local-image root UUID", completed.stderr)
+
+            forged_repository_digest = json.loads(json.dumps(classic_sbom))
+            forged_repository_digest["metadata"]["component"]["properties"].append(
+                {
+                    "name": "aquasecurity:trivy:RepoDigest",
+                    "value": TEST_EXTERNAL_REPO_DIGEST,
+                }
+            )
+            completed = verify(forged_repository_digest)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("root repository digests", completed.stderr)
 
     def test_daemon_layer_identity_is_portable_and_independently_bound(self) -> None:
         with (ROOT / "versions.lock").open("rb") as handle:

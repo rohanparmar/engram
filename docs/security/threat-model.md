@@ -250,6 +250,18 @@ metadata, config, and layers preserve that order; Trivy's SBOM properties use a
 canonical sort and must contain the exact same inventory. A compressed layer
 digest may be absent when the daemon exports uncompressed layers; a present
 digest, every diff ID, and all order-bearing receipt fields remain strict.
+The CycloneDX root keeps the config image ID and distribution identity
+separate. Its `ImageID` property must equal the independently inspected config
+digest. If repository digests exist, its OCI purl must bind the primary
+manifest digest selected by Trivy from the report inventory and its
+`RepoTag`/`RepoDigest` properties must equal the full report and inspect sets;
+inspect ordering is not treated as identity. The purl's package label and
+qualifiers remain descriptive, while the digest portion and exact repository
+properties are authoritative. Classic Docker local builds expose no
+repository digest, for which Trivy 0.70 intentionally emits no purl and a
+UUIDv4 root reference; accepting that upstream shape does not substitute the
+UUID for image identity because the exact config ID, tag, reference, and diff
+IDs remain independently required.
 Truncated, malformed, duplicated, or merely nonempty receipt fields fail
 closed.
 It also rejects Trivy, Buildx, and BuildKit environment overrides, neutralizes
