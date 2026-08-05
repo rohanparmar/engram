@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -ne 5 ]]; then
+  printf 'Usage: %s DATABASE_URL TENANT_ID SITE_ID ACTOR_ID PURPOSE < batch.json\n' \
+    "${0##*/}" >&2
+  exit 64
+fi
+
+database_url="$1"
+tenant_id="$2"
+site_id="$3"
+actor_id="$4"
+purpose="$5"
+batch_json="$(cat)"
+psql_bin="${ENGRAM_PSQL_BIN:-psql}"
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+
+command -v "$psql_bin" >/dev/null 2>&1 || {
+  printf 'append-events requires psql (override with ENGRAM_PSQL_BIN).\n' >&2
+  exit 69
+}
+
+exec "$psql_bin" \
+  --no-psqlrc \
+  --quiet \
+  --tuples-only \
+  --no-align \
+  --field-separator '|' \
+  --set ON_ERROR_STOP=1 \
+  --set "tenant_id=$tenant_id" \
+  --set "site_id=$site_id" \
+  --set "actor_id=$actor_id" \
+  --set "purpose=$purpose" \
+  --set "batch_json=$batch_json" \
+  --dbname "$database_url" \
+  --file "$repo_root/services/hub/src/events/append_batch.sql"
