@@ -1,4 +1,3 @@
-use std::collections::BTreeSet;
 use std::env;
 use std::fs;
 use std::io::ErrorKind;
@@ -10,8 +9,8 @@ use semver::Version;
 
 const MAX_SOURCE_DATE_EPOCH: u64 = 253_402_300_799;
 const MAX_SEMVER_BYTES: usize = 128;
-const MAX_GIT_WATCH_PATHS: usize = 50_000;
-const MAX_GIT_WATCH_BYTES: usize = 8 * 1024 * 1024;
+const MAX_RERUN_PATH_BYTES: usize = 4096;
+const GIT_IDENTITY_RERUN_SENTINEL: &str = "engram-git-identity-always-rerun";
 
 fn fail(message: impl AsRef<str>) -> ! {
     panic!("Engram version build metadata error: {}", message.as_ref());
@@ -76,7 +75,7 @@ fn git_dirty(root: &Path) -> bool {
         Ok(_) => fail("ENGRAM_BUILD_GIT_DIRTY must be exactly 0 or 1"),
         Err(env::VarError::NotPresent) => !command_output(
             root,
-            &["status", "--porcelain=v1", "--untracked-files=no", "--"],
+            &["status", "--porcelain=v1", "--untracked-files=normal", "--"],
         )
         .is_empty(),
         Err(env::VarError::NotUnicode(_)) => fail("ENGRAM_BUILD_GIT_DIRTY is not UTF-8"),
@@ -193,221 +192,28 @@ fn emit_watch_path(path: &Path) {
     let path = path
         .to_str()
         .unwrap_or_else(|| fail("Cargo rerun path is not UTF-8"));
-    if path.contains(['\n', '\r']) {
-        fail("Cargo rerun path contains a line break");
+    if path.len() > MAX_RERUN_PATH_BYTES || path.contains(['\n', '\r']) {
+        fail("Cargo rerun path is invalid or exceeds 4096 bytes");
     }
     println!("cargo:rerun-if-changed={path}");
 }
 
-fn watch_git_path(root: &Path, name: &str) -> bool {
-    // Source archives can still produce an identified build when the validated
-    // ENGRAM_BUILD_GIT_* overrides are present, so Git-path watches are best
-    // effort rather than an unconditional build prerequisite.
-    let Ok(output) = git_command(root)
-        .args(["rev-parse", "--path-format=absolute", "--git-path", name])
-        .output()
-    else {
-        return false;
-    };
-    if !output.status.success() {
-        return false;
+fn force_checkout_identity_refresh() {
+    // No finite path inventory captures Git's complete dirty/ref semantics:
+    // mode-only changes, same-mtime writes, untracked files, and removed
+    // directories all have counterexamples. Cargo intentionally treats this
+    // absent path as stale, so checkout-derived identity is recomputed once on
+    // every invocation. Validated release overrides skip this cost entirely.
+    let out_dir = PathBuf::from(
+        env::var_os("OUT_DIR").unwrap_or_else(|| fail("Cargo did not expose OUT_DIR")),
+    );
+    let sentinel = out_dir.join(GIT_IDENTITY_RERUN_SENTINEL);
+    match fs::symlink_metadata(&sentinel) {
+        Ok(_) => fail("checkout identity rerun sentinel must remain absent"),
+        Err(error) if error.kind() == ErrorKind::NotFound => {}
+        Err(error) => fail(format!("cannot inspect rerun sentinel: {error}")),
     }
-    let Ok(path) = String::from_utf8(output.stdout) else {
-        return false;
-    };
-    let path = path.trim();
-    if Path::new(&path).exists() {
-        emit_watch_path(Path::new(path));
-        true
-    } else {
-        false
-    }
-}
-
-fn optional_git_output(root: &Path, arguments: &[&str]) -> Option<String> {
-    let output = git_command(root).args(arguments).output().ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    let value = String::from_utf8(output.stdout).ok()?;
-    Some(value.trim().to_owned())
-}
-
-fn validate_directory_watch(root: &Path, directory: &Path) {
-    // A directory watch is needed only while a tracked path is deleted. Cargo
-    // scans it recursively, so refuse any ancestor of known mutable generated
-    // trees and cap the remaining scan before emitting the instruction.
-    let mut generated_paths: Vec<PathBuf> = [
-        "target",
-        ".cache",
-        ".venv",
-        "node_modules",
-        ".next",
-        "coverage",
-        "build",
-        "install",
-        "log",
-    ]
-    .into_iter()
-    .map(|generated| root.join(generated))
-    .collect();
-    if let Some(out_dir) = env::var_os("OUT_DIR") {
-        generated_paths.push(PathBuf::from(out_dir));
-    }
-    for generated in generated_paths {
-        if generated.exists() && generated.starts_with(directory) {
-            fail(format!(
-                "cannot safely watch deleted tracked path parent {} because it contains generated tree {}",
-                directory.display(),
-                generated.display()
-            ));
-        }
-    }
-
-    let mut pending = vec![directory.to_owned()];
-    let mut entries = 0usize;
-    let mut bytes = 0usize;
-    while let Some(current) = pending.pop() {
-        let children = fs::read_dir(&current).unwrap_or_else(|error| {
-            fail(format!(
-                "cannot scan Cargo rerun directory {}: {error}",
-                current.display()
-            ))
-        });
-        for child in children {
-            let child = child.unwrap_or_else(|error| {
-                fail(format!(
-                    "cannot scan Cargo rerun directory {}: {error}",
-                    current.display()
-                ))
-            });
-            entries += 1;
-            bytes = bytes.saturating_add(child.path().as_os_str().len());
-            if entries > MAX_GIT_WATCH_PATHS || bytes > MAX_GIT_WATCH_BYTES {
-                fail(format!(
-                    "Cargo rerun directory {} exceeds bounded Git watch inventory",
-                    directory.display()
-                ));
-            }
-            let file_type = child.file_type().unwrap_or_else(|error| {
-                fail(format!(
-                    "cannot inspect Cargo rerun path {}: {error}",
-                    child.path().display()
-                ))
-            });
-            if file_type.is_dir() {
-                pending.push(child.path());
-            }
-        }
-    }
-}
-
-fn watch_git_worktree_paths(root: &Path) {
-    // Cargo stops its package-wide default scan once build.rs emits explicit
-    // rerun paths. Enumerate only Git-tracked files so changes that affect the
-    // dirty bit remain inputs without recursively watching target or cache
-    // trees. The hard bounds fail closed instead of producing unbounded build
-    // instructions in an unexpectedly large or hostile checkout.
-    let output = git_command(root)
-        .args(["ls-files", "--cached", "-z", "--"])
-        .output()
-        .unwrap_or_else(|error| fail(format!("cannot enumerate Git worktree paths: {error}")));
-    if !output.status.success() {
-        let diagnostic = String::from_utf8_lossy(&output.stderr).trim().to_owned();
-        fail(format!(
-            "git ls-files failed: {}",
-            if diagnostic.is_empty() {
-                "no diagnostic"
-            } else {
-                &diagnostic
-            }
-        ));
-    }
-    if output.stdout.len() > MAX_GIT_WATCH_BYTES {
-        fail(format!(
-            "Git worktree path inventory exceeds {MAX_GIT_WATCH_BYTES} bytes"
-        ));
-    }
-    if !output.stdout.is_empty() && !output.stdout.ends_with(&[0]) {
-        fail("Git worktree path inventory is not NUL-terminated");
-    }
-    let paths = String::from_utf8(output.stdout)
-        .unwrap_or_else(|_| fail("Git worktree path inventory is not UTF-8"));
-    let mut count = 0usize;
-    let mut missing_parents = BTreeSet::new();
-    for relative in paths.split_terminator('\0') {
-        count += 1;
-        if count > MAX_GIT_WATCH_PATHS {
-            fail(format!(
-                "Git worktree path inventory exceeds {MAX_GIT_WATCH_PATHS} entries"
-            ));
-        }
-        if relative.is_empty()
-            || relative.contains(['\n', '\r'])
-            || Path::new(relative).is_absolute()
-            || Path::new(relative)
-                .components()
-                .any(|component| !matches!(component, std::path::Component::Normal(_)))
-        {
-            fail("Git worktree path is not a safe relative Cargo rerun path");
-        }
-        let path = root.join(relative);
-        match fs::symlink_metadata(&path) {
-            Ok(metadata) if metadata.is_file() || metadata.file_type().is_symlink() => {
-                emit_watch_path(&path);
-            }
-            Ok(_) => fail(format!(
-                "Git worktree path is not a file or symlink: {relative}"
-            )),
-            // Cargo treats a missing watched file as perpetually stale. Watch
-            // its bounded parent instead so restoration is observable without
-            // rebuilding every unchanged invocation while it remains deleted.
-            Err(error) if error.kind() == ErrorKind::NotFound => {
-                let parent = path
-                    .parent()
-                    .unwrap_or_else(|| fail("tracked path has no parent"));
-                missing_parents.insert(parent.to_owned());
-            }
-            Err(error) => fail(format!(
-                "cannot inspect Git worktree path {relative}: {error}"
-            )),
-        }
-    }
-    for parent in missing_parents {
-        validate_directory_watch(root, &parent);
-        emit_watch_path(&parent);
-    }
-}
-
-fn watch_git_identity(root: &Path, watch_worktree: bool) {
-    // A source archive with no Git metadata is handled by validated identity
-    // overrides below. Without overrides, the authoritative SHA/dirty query
-    // emits the more specific fail-closed diagnostic.
-    if optional_git_output(root, &["rev-parse", "--is-inside-work-tree"]).as_deref() != Some("true")
-    {
-        return;
-    }
-    // HEAD can contain a stable symbolic-ref name while the referenced branch
-    // moves. Watch the loose ref, packed refs, and reflogs independently so a
-    // same-tree update-ref still refreshes the embedded commit identity.
-    watch_git_path(root, "HEAD");
-    watch_git_path(root, "packed-refs");
-    watch_git_path(root, "logs/HEAD");
-    if let Some(reference) = optional_git_output(root, &["symbolic-ref", "--quiet", "HEAD"])
-        .filter(|reference| !reference.is_empty())
-    {
-        let loose_ref_watched = watch_git_path(root, &reference);
-        let ref_log_watched = watch_git_path(root, &format!("logs/{reference}"));
-        if !loose_ref_watched && !ref_log_watched {
-            fail(format!(
-                "symbolic Git ref {reference} has no observable loose ref or reflog"
-            ));
-        }
-    }
-    if watch_worktree {
-        watch_git_path(root, "index");
-        watch_git_worktree_paths(root);
-    }
+    emit_watch_path(&sentinel);
 }
 
 fn main() {
@@ -487,14 +293,19 @@ fn main() {
     println!("cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH");
     let git_sha_from_checkout = env::var_os("ENGRAM_BUILD_GIT_SHA").is_none();
     let git_dirty_from_checkout = env::var_os("ENGRAM_BUILD_GIT_DIRTY").is_none();
+    let resolved_git_sha = git_sha(root);
+    let resolved_git_dirty = git_dirty(root);
     if git_sha_from_checkout || git_dirty_from_checkout {
-        watch_git_identity(root, git_dirty_from_checkout);
+        force_checkout_identity_refresh();
     }
 
     emit("ENGRAM_RELEASE_VERSION", version);
     emit("ENGRAM_VERSION_METADATA_SCHEMA", metadata_schema_version);
-    emit("ENGRAM_GIT_SHA", git_sha(root));
-    emit("ENGRAM_GIT_DIRTY", if git_dirty(root) { "1" } else { "0" });
+    emit("ENGRAM_GIT_SHA", resolved_git_sha);
+    emit(
+        "ENGRAM_GIT_DIRTY",
+        if resolved_git_dirty { "1" } else { "0" },
+    );
     emit("ENGRAM_BUILD_TIMESTAMP", build_timestamp());
     emit("ENGRAM_EMP_VERSION", emp_version);
     emit("ENGRAM_EMP_SUPPORTED", emp_supported.join(","));

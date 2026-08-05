@@ -1617,3 +1617,43 @@ corresponding entry.
   split build authorities instead of merely raising the cap. Roll back by
   reverting this repair commit; it changes no task status, database, Compose
   resource, external system, credential, release, or user data.
+
+## 2026-08-05 — M0 complete checkout-derived build identity
+
+- **Decision D-0054 — correct D-0052 with an intentional checkout refresh:**
+  Independent review disproved the finite path-inventory strategy recorded in
+  D-0052. Cargo's change detector is mtime-based: chmod-only tracked changes do
+  not change file mtime, content can be rewritten with the original mtime, an
+  untracked file has no prior path to watch, and deleting an entire directory
+  removes both the tracked file and proposed parent watch. These are Git-dirty
+  states, so a successful build may not embed stale clean metadata. Whenever
+  either SHA or dirty state comes from the checkout, emit one deliberately
+  nonexistent sentinel beneath `OUT_DIR`; Cargo then reruns `build.rs` once per
+  invocation and the complete Git query owns correctness. D-0052 remains in the
+  append-only history as the rejected intermediate decision.
+- **Performance and override boundary:** The review fixture measured roughly
+  0.7 seconds for a warm checkout-derived rebuild. Accept that bounded local
+  cost rather than silently weakening identity. When both exact validated
+  `ENGRAM_BUILD_GIT_SHA` and `ENGRAM_BUILD_GIT_DIRTY` overrides are supplied,
+  omit the sentinel: source archives and release builders remain reproducible
+  no-op builds until another declared input changes. One absent path replaces
+  repository, target, cache, tracked-file, index, ref, and reflog enumeration;
+  its diagnostic path is bounded to 4,096 UTF-8 bytes. Read-only Git still uses
+  `GIT_OPTIONAL_LOCKS=0`.
+- **Completion evidence and edge cases:** The temporary repository proves an
+  expected clean warm rebuild, untracked add and removal, same-mtime content
+  edit and restore, chmod-only executable-bit change and restore, complete
+  tracked-directory deletion and restore, and packed symbolic-ref movement
+  between identical trees. It separately proves that two identical builds with
+  both overrides do not rebuild. Missing Git without overrides and malformed
+  SHA, dirty, or timestamp inputs continue to fail closed. M0-012 remains
+  `TODO`; this local correction is not hosted, merged, released, or deployed
+  evidence.
+- **Future guidance and rollback:** Preserve the sentinel distinction in every
+  future build frontend: partial overrides still require checkout refresh;
+  only two validated overrides may skip it. Do not reintroduce a supposedly
+  complete finite watch list without proof covering mode, timestamp, untracked,
+  deletion, and ref counterexamples. Roll back by reverting the correction
+  commit after also reverting its parent D-0052 repair if needed; no graph
+  status, database, Compose resource, external system, credential, release,
+  deployment, or user data changed.

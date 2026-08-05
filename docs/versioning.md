@@ -70,21 +70,25 @@ unavailable; substituting `UNKNOWN` is forbidden. The build identifier appends
 `+g<12-char-sha>` and `.dirty` when applicable without changing the public
 release precedence.
 
-The dirty bit has a deliberately buildable boundary: it covers staged and
-unstaged changes to Git-tracked paths, including tracked deletions. Brand-new
-untracked files are excluded. Cargo cannot observe an arbitrary new untracked
-path without recursively watching the repository, which would traverse mutable
-`target` and cache trees and continually rebuild the identity crate. If a file
-can affect an Engram build, add it to Git before building; an exceptional
-external builder must supply the explicit validated SHA and dirty overrides.
+The dirty bit uses Git's complete normal worktree semantics: staged and
+unstaged tracked changes, mode changes, tracked deletions, and non-ignored
+untracked files all mark the build dirty. Read-only identity queries set
+`GIT_OPTIONAL_LOCKS=0` so they cannot refresh the index as a side effect.
 
-Incremental Rust builds watch a bounded Git path inventory (at most 50,000
-paths and 8 MiB of path data), the index, `HEAD`, the current loose or packed
-symbolic ref, and available reflogs. Read-only queries disable Git's optional
-index refresh so the watcher cannot trigger itself. A tracked deletion switches
-to a bounded parent-directory watch until restoration; if that parent contains
-a generated target/cache tree, the build fails closed instead of scanning it.
-Source archives skip Git watches when the validated overrides own both fields.
+Cargo detects ordinary file changes by modification time, so no finite path
+inventory can make checkout-derived identity complete: chmod may preserve
+mtime, content can be rewritten with its prior mtime, an untracked path has no
+pre-existing watch target, and an entire watched directory can disappear. When
+either Git identity field comes from the checkout, `build.rs` therefore emits
+one intentional nonexistent sentinel beneath `OUT_DIR`. Cargo reruns the build
+script on every invocation and Git recomputes the exact SHA and dirty bit. The
+review fixture measured roughly 0.7 seconds for this warm correctness cost; it
+is a local observation, not a performance guarantee.
+
+When both `ENGRAM_BUILD_GIT_SHA` and `ENGRAM_BUILD_GIT_DIRTY` are present and
+valid, they own identity completely and the sentinel is omitted. Repeated
+release/source-archive builds can then remain fresh and reproducible until a
+declared static input or override changes. Invalid overrides still fail closed.
 
 ## Protocol compatibility
 

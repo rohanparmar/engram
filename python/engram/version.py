@@ -234,7 +234,7 @@ def _git_dirty(root: Path, environment: Mapping[str, str]) -> bool:
         if value not in {"0", "1"}:
             raise VersionMetadataError("ENGRAM_BUILD_GIT_DIRTY must be exactly 0 or 1")
         return value == "1"
-    return bool(_git(root, "status", "--porcelain=v1", "--untracked-files=no", "--"))
+    return bool(_git(root, "status", "--porcelain=v1", "--untracked-files=normal", "--"))
 
 
 def _build_timestamp(environment: Mapping[str, str]) -> int:

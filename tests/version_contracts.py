@@ -208,7 +208,7 @@ class RuntimeVersionContracts(unittest.TestCase):
         self.assertEqual(document["model_versions"], [])
         self.assertEqual(document["policy_versions"], [])
 
-    def test_dirty_tree_marker_uses_tracked_git_state(self) -> None:
+    def test_dirty_tree_marker_uses_complete_git_state(self) -> None:
         with tempfile.TemporaryDirectory(prefix="engram-version-dirty-") as directory:
             root = Path(directory)
             (root / "config").mkdir()
@@ -250,8 +250,8 @@ class RuntimeVersionContracts(unittest.TestCase):
 
             (root / "untracked-source.txt").write_text("dirty\n", encoding="utf-8")
             untracked = version_module.collect_build_info(root, build_environment)
-            self.assertFalse(untracked.git_dirty)
-            self.assertFalse(untracked.build_version.endswith(".dirty"))
+            self.assertTrue(untracked.git_dirty)
+            self.assertTrue(untracked.build_version.endswith(".dirty"))
 
             (root / "tracked-source.txt").write_text("dirty\n", encoding="utf-8")
             dirty = version_module.collect_build_info(root, build_environment)
@@ -310,6 +310,7 @@ pedantic = "warn"
             run("cargo", "generate-lockfile", cwd=root)
             run("cargo", "fetch", "--locked", cwd=root)
             run("git", "init", "--quiet", cwd=root)
+            run("git", "config", "core.filemode", "true", cwd=root)
             run("git", "add", ".", cwd=root)
             commit_environment = {
                 **os.environ,
@@ -359,173 +360,82 @@ pedantic = "warn"
             }
             build_environment.pop("ENGRAM_BUILD_GIT_SHA", None)
             build_environment.pop("ENGRAM_BUILD_GIT_DIRTY", None)
-            clean_build = run(
-                "cargo",
-                "run",
-                "--quiet",
-                "--offline",
-                "--locked",
-                "-p",
-                "engram-version",
-                "--",
-                "version",
-                "--json",
-                cwd=root,
-                environment=build_environment,
-            )
-            clean_document = json.loads(clean_build.stdout)
+
+            def compiled_version(
+                environment: dict[str, str] = build_environment,
+            ) -> dict[str, object]:
+                completed = run(
+                    "cargo",
+                    "run",
+                    "--quiet",
+                    "--offline",
+                    "--locked",
+                    "-p",
+                    "engram-version",
+                    "--",
+                    "version",
+                    "--json",
+                    cwd=root,
+                    environment=environment,
+                )
+                return json.loads(completed.stdout)
+
+            binary = root / "target/debug/engram"
+            clean_document = compiled_version()
             self.assertEqual(clean_document["git_sha"], expected_sha)
             self.assertFalse(clean_document["git_dirty"])
             self.assertFalse(clean_document["build_version"].endswith(".dirty"))
-            clean_binary_mtime = (root / "target/debug/engram").stat().st_mtime_ns
-            run(
-                "cargo",
-                "run",
-                "--quiet",
-                "--offline",
-                "--locked",
-                "-p",
-                "engram-version",
-                "--",
-                "version",
-                "--json",
-                cwd=root,
-                environment=build_environment,
-            )
-            self.assertEqual(
-                (root / "target/debug/engram").stat().st_mtime_ns,
+            clean_binary_mtime = binary.stat().st_mtime_ns
+            warm_document = compiled_version()
+            self.assertFalse(warm_document["git_dirty"])
+            self.assertNotEqual(
+                binary.stat().st_mtime_ns,
                 clean_binary_mtime,
-                "an unchanged checkout must not cause a Cargo rebuild loop",
+                "checkout-derived identity must refresh on every warm Cargo invocation",
             )
 
-            # Brand-new untracked files are deliberately outside the compiled
-            # build identity. They cannot be watched without recursively
-            # scanning mutable build/cache trees, and this fixture proves they
-            # neither claim dirty metadata nor trigger a rebuild.
+            # An untracked path changes no pre-existing file or Git metadata.
+            # The always-rerun sentinel must still make its creation/removal
+            # visible to the complete Git dirty query.
             (root / "untracked-source.txt").write_text("untracked\n", encoding="utf-8")
-            untracked_build = run(
-                "cargo",
-                "run",
-                "--quiet",
-                "--offline",
-                "--locked",
-                "-p",
-                "engram-version",
-                "--",
-                "version",
-                "--json",
-                cwd=root,
-                environment=build_environment,
-            )
-            untracked_document = json.loads(untracked_build.stdout)
-            self.assertFalse(untracked_document["git_dirty"])
-            self.assertEqual(
-                (root / "target/debug/engram").stat().st_mtime_ns,
-                clean_binary_mtime,
-                "an untracked file must not trigger the tracked build identity",
-            )
+            self.assertTrue(compiled_version()["git_dirty"])
+            (root / "untracked-source.txt").unlink()
+            self.assertFalse(compiled_version()["git_dirty"])
 
-            # A tracked repository input outside the crate changes without
-            # touching Git's index or HEAD. The incremental build must still
-            # rerun build.rs and refresh the embedded dirty marker.
+            # Preserve the original mtime after changing tracked content. A
+            # finite Cargo path inventory is mtime-based and can miss this;
+            # checkout-derived identity must not.
+            clean_stat = tracked_source.stat()
             tracked_source.write_text("dirty\n", encoding="utf-8")
-            dirty_build = run(
-                "cargo",
-                "run",
-                "--quiet",
-                "--offline",
-                "--locked",
-                "-p",
-                "engram-version",
-                "--",
-                "version",
-                "--json",
-                cwd=root,
-                environment=build_environment,
+            os.utime(
+                tracked_source,
+                ns=(clean_stat.st_atime_ns, clean_stat.st_mtime_ns),
             )
-            document = json.loads(dirty_build.stdout)
+            self.assertEqual(tracked_source.stat().st_mtime_ns, clean_stat.st_mtime_ns)
+            document = compiled_version()
             self.assertEqual(document["git_sha"], expected_sha)
             self.assertTrue(document["git_dirty"])
             self.assertTrue(document["build_version"].endswith(".dirty"))
             self.assertEqual(document["build_timestamp"], "1970-01-01T00:00:00Z")
-
-            # Re-establish a clean incremental fingerprint before moving only
-            # the symbolic branch ref. Both commits have the same tree, so the
-            # index and working tree stay untouched while the embedded SHA must
-            # change on the next build.
             run("git", "restore", "tracked-source/input.txt", cwd=root)
-            restored_build = run(
-                "cargo",
-                "run",
-                "--quiet",
-                "--offline",
-                "--locked",
-                "-p",
-                "engram-version",
-                "--",
-                "version",
-                "--json",
-                cwd=root,
-                environment=build_environment,
-            )
-            restored_document = json.loads(restored_build.stdout)
-            self.assertEqual(restored_document["git_sha"], expected_sha)
-            self.assertFalse(restored_document["git_dirty"])
+            self.assertFalse(compiled_version()["git_dirty"])
 
-            tracked_source.unlink()
-            deleted_build = run(
-                "cargo",
-                "run",
-                "--quiet",
-                "--offline",
-                "--locked",
-                "-p",
-                "engram-version",
-                "--",
-                "version",
-                "--json",
-                cwd=root,
-                environment=build_environment,
-            )
-            deleted_document = json.loads(deleted_build.stdout)
-            self.assertTrue(deleted_document["git_dirty"])
-            deleted_binary_mtime = (root / "target/debug/engram").stat().st_mtime_ns
-            run(
-                "cargo",
-                "run",
-                "--quiet",
-                "--offline",
-                "--locked",
-                "-p",
-                "engram-version",
-                "--",
-                "version",
-                "--json",
-                cwd=root,
-                environment=build_environment,
-            )
-            self.assertEqual(
-                (root / "target/debug/engram").stat().st_mtime_ns,
-                deleted_binary_mtime,
-                "a stable tracked deletion must not cause a Cargo rebuild loop",
-            )
+            # chmod changes Git's executable bit without changing file mtime.
+            tracked_source.chmod(0o755)
+            self.assertIn("mode change", run("git", "diff", "--summary", cwd=root).stdout)
+            self.assertTrue(compiled_version()["git_dirty"])
             run("git", "restore", "tracked-source/input.txt", cwd=root)
-            restored_deleted_build = run(
-                "cargo",
-                "run",
-                "--quiet",
-                "--offline",
-                "--locked",
-                "-p",
-                "engram-version",
-                "--",
-                "version",
-                "--json",
-                cwd=root,
-                environment=build_environment,
-            )
-            self.assertFalse(json.loads(restored_deleted_build.stdout)["git_dirty"])
+            self.assertFalse(compiled_version()["git_dirty"])
 
+            # Removing the directory invalidates both the file and its former
+            # parent, then restoring the complete subtree must become clean.
+            shutil.rmtree(root / "tracked-source")
+            self.assertTrue(compiled_version()["git_dirty"])
+            run("git", "restore", "tracked-source", cwd=root)
+            self.assertFalse(compiled_version()["git_dirty"])
+
+            # Both commits have the same tree. Moving only the packed symbolic
+            # branch ref must still update the embedded SHA.
             run(
                 "git",
                 "update-ref",
@@ -539,34 +449,59 @@ pedantic = "warn"
                     "git",
                     "status",
                     "--porcelain",
-                    "--untracked-files=no",
+                    "--untracked-files=normal",
                     cwd=root,
                 ).stdout,
                 "",
             )
-            moved_ref_build = run(
-                "cargo",
-                "run",
-                "--quiet",
-                "--offline",
-                "--locked",
-                "-p",
-                "engram-version",
-                "--",
-                "version",
-                "--json",
-                cwd=root,
-                environment=build_environment,
-            )
-            moved_ref_document = json.loads(moved_ref_build.stdout)
+            moved_ref_document = compiled_version()
             self.assertEqual(moved_ref_document["git_sha"], base_sha)
             self.assertFalse(moved_ref_document["git_dirty"])
 
-            # A missing root-level tracked path would require a recursive root
-            # watch, including Cargo's live target tree. Reject that state
-            # instead of creating a permanent rebuild loop.
-            (root / ".gitignore").unlink()
-            unsafe_root_deletion = run(
+            # A partial override still reads one identity field from Git, so
+            # both the SHA-only and dirty-only cases retain the sentinel.
+            sha_only_environment = {
+                **build_environment,
+                "ENGRAM_BUILD_GIT_SHA": "c" * 40,
+            }
+            self.assertEqual(compiled_version(sha_only_environment)["git_sha"], "c" * 40)
+            sha_only_mtime = binary.stat().st_mtime_ns
+            compiled_version(sha_only_environment)
+            self.assertNotEqual(binary.stat().st_mtime_ns, sha_only_mtime)
+
+            dirty_only_environment = {
+                **build_environment,
+                "ENGRAM_BUILD_GIT_DIRTY": "0",
+            }
+            self.assertEqual(compiled_version(dirty_only_environment)["git_sha"], base_sha)
+            dirty_only_mtime = binary.stat().st_mtime_ns
+            compiled_version(dirty_only_environment)
+            self.assertNotEqual(binary.stat().st_mtime_ns, dirty_only_mtime)
+
+            # When both validated overrides own identity, the missing sentinel
+            # is omitted and a second identical invocation must remain fresh.
+            override_sha = "b" * 40
+            override_environment = {
+                **build_environment,
+                "ENGRAM_BUILD_GIT_SHA": override_sha,
+                "ENGRAM_BUILD_GIT_DIRTY": "0",
+                "SOURCE_DATE_EPOCH": "1",
+            }
+            override_document = compiled_version(override_environment)
+            self.assertEqual(override_document["git_sha"], override_sha)
+            override_binary_mtime = binary.stat().st_mtime_ns
+            self.assertEqual(compiled_version(override_environment), override_document)
+            self.assertEqual(
+                binary.stat().st_mtime_ns,
+                override_binary_mtime,
+                "fully overridden identity must not force a warm rebuild",
+            )
+
+            invalid_override_environment = {
+                **override_environment,
+                "ENGRAM_BUILD_GIT_SHA": "not-a-sha",
+            }
+            invalid_override = run(
                 "cargo",
                 "check",
                 "--quiet",
@@ -575,15 +510,11 @@ pedantic = "warn"
                 "-p",
                 "engram-version",
                 cwd=root,
-                environment=build_environment,
+                environment=invalid_override_environment,
                 check=False,
             )
-            self.assertNotEqual(unsafe_root_deletion.returncode, 0)
-            self.assertIn(
-                "cannot safely watch deleted tracked path parent",
-                unsafe_root_deletion.stderr,
-            )
-            run("git", "restore", ".gitignore", cwd=root)
+            self.assertNotEqual(invalid_override.returncode, 0)
+            self.assertIn("Git SHA must be 40 or 64", invalid_override.stderr)
 
             # Release builders commonly consume a source archive without a
             # .git directory. Validated overrides must keep that build exact
