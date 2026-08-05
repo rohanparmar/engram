@@ -11,7 +11,7 @@ use engram_state::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use tokio_postgres::{NoTls, Row, Transaction};
+use tokio_postgres::{Client, NoTls, Row, Transaction};
 use uuid::Uuid;
 
 const PREDICATE: &str = "owned_by";
@@ -25,11 +25,11 @@ pub(crate) struct OwnershipStore {
 }
 
 #[derive(Clone)]
-struct DatabaseContext {
-    tenant_id: Uuid,
-    site_id: Uuid,
-    actor_id: Uuid,
-    purpose: Arc<str>,
+pub(crate) struct DatabaseContext {
+    pub(crate) tenant_id: Uuid,
+    pub(crate) site_id: Uuid,
+    pub(crate) actor_id: Uuid,
+    pub(crate) purpose: Arc<str>,
 }
 
 #[derive(Debug, Eq, PartialEq)]
@@ -117,10 +117,7 @@ impl OwnershipStore {
         subject_entity_id: Uuid,
         world_at: DateTime<Utc>,
     ) -> Result<Option<OwnershipTrace>, OwnershipStoreError> {
-        let (mut client, connection) = tokio_postgres::connect(&self.database_url, NoTls).await?;
-        tokio::spawn(async move {
-            let _ = connection.await;
-        });
+        let mut client = self.connect().await?;
         let transaction = client.transaction().await?;
         self.scope_transaction(&transaction).await?;
 
@@ -205,10 +202,7 @@ impl OwnershipStore {
         &self,
         subject_entity_id: Uuid,
     ) -> Result<Option<OwnershipTrace>, OwnershipStoreError> {
-        let (mut client, connection) = tokio_postgres::connect(&self.database_url, NoTls).await?;
-        tokio::spawn(async move {
-            let _ = connection.await;
-        });
+        let mut client = self.connect().await?;
         let transaction = client.transaction().await?;
         self.scope_transaction(&transaction).await?;
         let Some(subject) = self.load_subject(&transaction, subject_entity_id).await? else {
@@ -231,7 +225,19 @@ impl OwnershipStore {
         Ok(Some(trace))
     }
 
-    async fn scope_transaction(
+    pub(crate) async fn connect(&self) -> Result<Client, OwnershipStoreError> {
+        let (client, connection) = tokio_postgres::connect(&self.database_url, NoTls).await?;
+        tokio::spawn(async move {
+            let _ = connection.await;
+        });
+        Ok(client)
+    }
+
+    pub(crate) const fn context(&self) -> &DatabaseContext {
+        &self.context
+    }
+
+    pub(crate) async fn scope_transaction(
         &self,
         transaction: &Transaction<'_>,
     ) -> Result<(), OwnershipStoreError> {

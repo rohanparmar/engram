@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+mod actions;
 mod ownership;
 
 use std::fmt::Write as _;
@@ -26,12 +27,17 @@ use engram_core::proto::{
     EventEnvelope, EvidenceObject, EvidenceReference, PrivacyClass, RetentionClass,
 };
 use engram_core::signature::{verify, IntegrityError};
+use engram_decision::RepairAvailability;
 use engram_ledger::{AppendOutcome, EdgeLedger, LedgerEvent};
 use engram_mcap_adapter::{index_file, AdapterByteSha256, IndexError, IndexLimits, PathErrorKind};
 use prost::Message;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::actions::{
+    ActionLoopError, CommitActionInput, CommitActionResponse, CommitObservedEffectInput,
+    EvaluateActionInput, EvaluateActionResponse,
+};
 use crate::ownership::{OwnershipStore, OwnershipStoreError, OwnershipTrace};
 
 const DEFAULT_LISTEN: &str = "127.0.0.1:8081";
@@ -81,6 +87,11 @@ async fn run() -> Result<(), String> {
         .route("/v1/evidence/lookup", get(lookup_evidence))
         .route("/v1/ownership:project", post(project_ownership))
         .route("/v1/ownership/{subject_entity_id}", get(get_ownership))
+        .route(
+            "/v1/action-proposals:evaluate",
+            post(evaluate_action_proposal),
+        )
+        .route("/v1/action-outcomes:commit", post(commit_action_outcome))
         .fallback(not_found)
         .layer(middleware::from_fn(cors))
         .with_state(state);
@@ -315,6 +326,84 @@ async fn get_ownership(
         .ok_or_else(ApiError::ownership_not_found)
 }
 
+async fn evaluate_action_proposal(
+    State(state): State<AppState>,
+    body: Result<Json<EvaluateActionBody>, JsonRejection>,
+) -> Result<Json<EvaluateActionResponse>, ApiError> {
+    let Json(body) = body.map_err(|_| ApiError::invalid("invalid action evaluation JSON"))?;
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::action_loop_not_configured)?;
+    actions::evaluate_action(
+        store,
+        EvaluateActionInput {
+            subject_entity_id: Uuid::from_bytes(parse_uuid(&body.subject_entity_id)?),
+            intended_recipient_id: Uuid::from_bytes(parse_uuid(&body.intended_recipient_id)?),
+            action: body.action,
+            repairs: RepairAvailability {
+                inspect: body.repairs.inspect,
+                ask_authorized_person: body.repairs.ask_authorized_person,
+            },
+        },
+    )
+    .await
+    .map_err(action_loop_error)?
+    .map(Json)
+    .ok_or_else(ApiError::action_loop_not_found)
+}
+
+async fn commit_action_outcome(
+    State(state): State<AppState>,
+    body: Result<Json<CommitActionBody>, JsonRejection>,
+) -> Result<Json<CommitActionResponse>, ApiError> {
+    let Json(body) = body.map_err(|_| ApiError::invalid("invalid action outcome JSON"))?;
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::action_loop_not_configured)?;
+    let started_at = actions::parse_action_time(&body.started_at).ok_or_else(|| {
+        ApiError::invalid("started_at must be an RFC3339 whole-millisecond timestamp")
+    })?;
+    let ended_at = body
+        .ended_at
+        .as_deref()
+        .map(|value| {
+            actions::parse_action_time(value).ok_or_else(|| {
+                ApiError::invalid("ended_at must be an RFC3339 whole-millisecond timestamp")
+            })
+        })
+        .transpose()?;
+    let status = actions::parse_outcome_status(&body.status)
+        .ok_or_else(|| ApiError::invalid("status is not a supported action outcome status"))?;
+    let observed_effects = body
+        .observed_effects
+        .into_iter()
+        .map(|effect| {
+            Ok(CommitObservedEffectInput {
+                effect_type: effect.effect_type,
+                resource_id: Uuid::from_bytes(parse_uuid(&effect.resource_id)?),
+                observed_value: effect.observed_value,
+            })
+        })
+        .collect::<Result<Vec<_>, ApiError>>()?;
+    actions::commit_action(
+        store,
+        CommitActionInput {
+            proposal_id: Uuid::from_bytes(parse_uuid(&body.proposal_id)?),
+            decision_id: Uuid::from_bytes(parse_uuid(&body.decision_id)?),
+            started_at,
+            ended_at,
+            status,
+            observed_effects,
+        },
+    )
+    .await
+    .map_err(action_loop_error)?
+    .map(Json)
+    .ok_or_else(ApiError::action_loop_not_found)
+}
+
 fn ownership_error(error: OwnershipStoreError) -> ApiError {
     if error.retryable() {
         ApiError::new(
@@ -326,6 +415,27 @@ fn ownership_error(error: OwnershipStoreError) -> ApiError {
         )
     } else {
         ApiError::internal("ownership projection or persisted lineage is invalid")
+    }
+}
+
+fn action_loop_error(error: ActionLoopError) -> ApiError {
+    match error {
+        ActionLoopError::Database => ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_RETRYABLE",
+            "action persistence is temporarily unavailable",
+            true,
+            "Retry after PostgreSQL is available.",
+        ),
+        ActionLoopError::DecisionRejected {
+            proposal_id,
+            decision_id,
+            reason,
+        } => ApiError::decision_rejected(proposal_id, decision_id, reason),
+        ActionLoopError::InvalidInput => ApiError::invalid("action request input is invalid"),
+        ActionLoopError::InvalidStoredState => {
+            ApiError::internal("action projection or persisted lineage is invalid")
+        }
     }
 }
 
@@ -659,6 +769,41 @@ struct OwnershipProjectRequest {
     world_at: String,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EvaluateActionBody {
+    subject_entity_id: String,
+    intended_recipient_id: String,
+    action: String,
+    repairs: EvaluateRepairsBody,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EvaluateRepairsBody {
+    inspect: bool,
+    ask_authorized_person: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CommitActionBody {
+    proposal_id: String,
+    decision_id: String,
+    started_at: String,
+    ended_at: Option<String>,
+    status: String,
+    observed_effects: Vec<CommitObservedEffectBody>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CommitObservedEffectBody {
+    effect_type: String,
+    resource_id: String,
+    observed_value: String,
+}
+
 #[derive(Serialize)]
 struct EvidenceResponse {
     file: EvidenceFileJson,
@@ -696,6 +841,8 @@ struct ErrorBody {
     retryable: bool,
     trace_id: Option<String>,
     related_object_ids: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reason_code: Option<&'static str>,
     suggested_recovery: &'static str,
 }
 
@@ -721,6 +868,7 @@ impl ApiError {
                     retryable,
                     trace_id: None,
                     related_object_ids: Vec::new(),
+                    reason_code: None,
                     suggested_recovery,
                 },
             },
@@ -765,6 +913,47 @@ impl ApiError {
             false,
             "Check the scoped subject ID or project it first.",
         )
+    }
+
+    fn action_loop_not_configured() -> Self {
+        Self::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_NOT_CONFIGURED",
+            "action evaluation is not configured",
+            false,
+            "Set all five documented ENGRAM ownership database variables and restart.",
+        )
+    }
+
+    fn action_loop_not_found() -> Self {
+        Self::new(
+            StatusCode::NOT_FOUND,
+            "ENGRAM_NOT_FOUND",
+            "action proposal, decision, or persisted ownership belief does not exist",
+            false,
+            "Project ownership before evaluation and commit a returned proposal and Decision.",
+        )
+    }
+
+    fn decision_rejected(
+        proposal_id: Uuid,
+        decision_id: Uuid,
+        reason: engram_decision::CommitRejectionReason,
+    ) -> Self {
+        Self {
+            status: StatusCode::CONFLICT,
+            body: ErrorEnvelope {
+                error: ErrorBody {
+                    code: "ENGRAM_DECISION_REJECTED",
+                    message: "action outcome was not committed",
+                    retryable: false,
+                    trace_id: None,
+                    related_object_ids: vec![proposal_id.to_string(), decision_id.to_string()],
+                    reason_code: Some(actions::rejection_reason_code(reason)),
+                    suggested_recovery: "Evaluate again against current policy and memory.",
+                },
+            },
+        }
     }
 
     fn internal(message: &'static str) -> Self {

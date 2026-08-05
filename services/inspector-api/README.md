@@ -1,8 +1,8 @@
-# Local event, evidence, and ownership HTTP prototype
+# Local event, evidence, ownership, and action HTTP prototype
 
 `engram-http` is the functionality-first localhost seam for a signed robot
 event, the SQLite edge ledger, exact MCAP evidence lookup, and an optional
-PostgreSQL ownership projection bridge. It is not formal M1/M2 completion and
+PostgreSQL ownership/action bridge. It is not formal M1/M2/M8 completion and
 does not change any task from `TODO`.
 
 Run it from the repository root:
@@ -18,7 +18,8 @@ loopback address. The evidence root must be absolute; lookup paths are relative
 and the MCAP adapter rejects traversal and symlink resolution. The server adds
 browser CORS headers but does not serve static UI files.
 
-Ownership is enabled only when all five variables are present:
+PostgreSQL ownership and action routes are enabled only when all five variables
+are present:
 
 ```text
 ENGRAM_DATABASE_URL
@@ -159,6 +160,104 @@ the same RLS context. A missing scoped Entity or unprojected Belief returns HTTP
 return HTTP 503 with `ENGRAM_NOT_CONFIGURED`; event and evidence routes remain
 available.
 
+### `POST /v1/action-proposals:evaluate`
+
+Evaluates the current persisted `owned_by` Belief for one bounded action:
+
+```json
+{
+  "subject_entity_id": "01920000-0000-7000-8000-000000000601",
+  "intended_recipient_id": "01920000-0000-7000-8000-000000000603",
+  "action": "handoff_item",
+  "repairs": {
+    "inspect": true,
+    "ask_authorized_person": true
+  }
+}
+```
+
+The actor installed by `ENGRAM_ACTOR_ID` must be a persisted robot. The client
+cannot send policy, Authority, risk, planner, identity, or expiry results;
+unknown JSON fields are rejected. `handoff_item` is the only internally
+allowed low-risk starter action. Every other action, including
+`enter_medication_storage`, is treated as protected and deterministically
+denied by the versioned internal starter policy before Authority or memory is
+evaluated.
+
+One repeatable-read transaction loads the current Belief, latest history
+snapshot and lineage, calls `engram_decision::evaluate`, then inserts the
+server-generated UUIDv7 Action proposal, exact Belief/history/Claim links, and
+Authorization Decision. The response shape is:
+
+```text
+{
+  proposal: {
+    proposal_id, subject_entity_id, intended_recipient_id, action, created_at
+  },
+  decision: {
+    decision_id, final_decision, reason_codes, expires_at, stages,
+    input_snapshot_hash, policy_version, authority_epoch,
+    belief: {
+      belief_id, belief_history_id, claim_ids, selected_owner, status,
+      projection_version, adjudicator_version
+    }
+  }
+}
+```
+
+IDs and UTC whole-millisecond times are strings. A provisional selected owner
+matching the intended recipient returns `USE`. Mismatch never returns `USE`;
+disputed ownership follows available `INSPECT`, authorized `ASK`, then
+`ABSTAIN`. The exact stage trace preserves `NOT_EVALUATED` after policy denial.
+
+### `POST /v1/action-outcomes:commit`
+
+Commits an observed Outcome only for a still-current `USE` Decision:
+
+```json
+{
+  "proposal_id": "<server proposal UUIDv7>",
+  "decision_id": "<server decision UUIDv7>",
+  "started_at": "2026-08-05T10:00:00.000Z",
+  "ended_at": "2026-08-05T10:00:01.000Z",
+  "status": "SUCCEEDED",
+  "observed_effects": [{
+    "effect_type": "handoff_completed",
+    "resource_id": "01920000-0000-7000-8000-000000000601",
+    "observed_value": "recipient=bob"
+  }]
+}
+```
+
+The transaction reloads the immutable proposal/Decision inputs, reconstructs
+the original pure trace, locks the current Belief projection, and calls
+`engram_decision::commit` with the current internal policy, Authority state,
+expiry, and latest Belief/history snapshot. Only the resulting non-cloneable
+execution receipt can create the core Outcome. A non-`USE`, expired, policy-
+changed, Authority-changed, or Belief-changed Decision returns HTTP 409 and no
+`action_outcomes` row. Success returns:
+
+```text
+{
+  execution: {
+    execution_id, proposal_id, decision_id, committed_at, input_snapshot_hash
+  },
+  outcome: {outcome_id, status, started_at, ended_at, observed_effects}
+}
+```
+
+The current schema has no execution-receipt table. The execution receipt is
+therefore returned but not separately durable; the immutable Outcome remains
+tied to its Action proposal and Decision by the existing foreign key.
+
+The relational `evaluation_result_kind` enum has no `NOT_EVALUATED`. Required
+lower-stage columns use conservative `ERROR` storage sentinels when an upper
+policy denial short-circuits them; the response and deterministic replay trace
+remain authoritative and preserve exact `NOT_EVALUATED`. Required prototype
+risk columns use fixed `risk_budget = 0.0` and `risk_upper_bound = 1.0`, while
+the validity receipt is explicitly marked `prototype_not_calibrated`; none of
+these numbers participates in the Decision or claims MemTrust calibration.
+
 Run the real PostgreSQL tracer after building the binary:
 
 ```bash
@@ -170,6 +269,18 @@ a later-recorded Alice Claim cannot overwrite the world-time transfer,
 `beliefs_current`, `belief_history`, and both lineage tables are populated,
 identical replay is `UNCHANGED`, and a material Bob reprojection is
 `PROJECTED` without changing `belief_id`.
+
+Run the connected action tracer:
+
+```bash
+tests/action_loop_api.sh
+```
+
+It projects Alice→Bob through the real ownership endpoint, persists and commits
+Bob `USE` to one `SUCCEEDED` Outcome, rejects Alice mismatch execution, proves
+protected policy-deny dominance, exercises disputed `INSPECT|ASK|ABSTAIN`, and
+reprojects changed Bob lineage before proving stale commit rejection with no
+additional Outcome row.
 
 Errors use the prototype shape:
 
@@ -194,6 +305,8 @@ authentication/authorization, key rotation and revocation, dynamic schema
 registration, pagination snapshots, event-to-MCAP locator resolution,
 connection pooling/timeouts, validator-result tables, evidence-dependency
 roots, recorded-as-of projection, transactional outbox, calibrated
-adjudication, normalized database errors, TLS, observability,
+adjudication/MemTrust, Cedar bundles, materialized Authority grants/epochs,
+durable execution receipts, outcome event/outbox re-entry, idempotent commit,
+normalized database errors, TLS, observability,
 concurrency/fault/scale/security suites, root gates, hosted CI, and static UI
 hosting remain follow-up work.
