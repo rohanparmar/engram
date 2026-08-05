@@ -2119,3 +2119,49 @@ corresponding entry.
   image-receipt portability defects; it does not remove images, volumes,
   credentials, remote data, deployments, or user data. No Sites, deployment,
   production mutation, external data mutation, or release occurred here.
+
+## 2026-08-05 — Hosted CycloneDX config/manifest identity correction
+
+- **Completion state and hosted receipt:** M0-009, M0-011, and M0-012 remain
+  `TODO`; the task graph is unchanged. PR 18 wave 2 ran at exact head
+  `22a8258fd18cf1f9348a1459f41756daa056bde1` and passed 17 of 19 checks. The
+  prior native-Linux database failure is confirmed fixed. The sole root failure
+  was security run `30985231905`, container job `92238365737`; fan-in job
+  `92238756481` failed only because of that result. The database repository
+  image reached its completed Trivy scans, then the CycloneDX verifier rejected
+  its valid classic-Docker root identity before the gate could reach the known
+  external-image vulnerability policy decision.
+- **Finding:** Docker config image IDs and registry manifest digests are
+  different identity layers. Trivy 0.70 stores the exact config digest in its
+  root `ImageID` property. When repository digests exist, it selects the first
+  report digest for the OCI purl. A classic Docker local build has no repository
+  digest, so Trivy legitimately omits the purl and gives the root component a
+  UUIDv4 `bom-ref`. Docker Desktop's containerd store had synthesized a local
+  repository digest equal to the config ID and masked both Linux forms.
+- **Decision D-0061 — validate both locked CycloneDX root forms:** Always bind
+  the exact independently inspected config ID, reference, size, complete diff
+  IDs, and the canonically sorted full `RepoTag`/`RepoDigest` property
+  inventories. When report repository digests exist, require the OCI purl and
+  root reference to bind Trivy's report-selected first manifest digest; inspect
+  ordering remains non-authoritative set identity. With no repository digest,
+  require the purl to be absent and the root reference to be UUIDv4. In both
+  forms, validate the exact component/dependency graph using the actual root
+  reference. The purl package label and qualifiers are descriptive, not a trust
+  anchor; the digest plus exact repository properties carry that identity.
+- **Hostile and real evidence:** Twenty security self-tests cover unrelated
+  manifest/config IDs, unexpected local purls, malformed UUID roots, forged or
+  missing repository properties, multiple report digests with reordered
+  inspect evidence, graph mismatch, and all prior image/layer/report failures.
+  Docker 28.0.4 with overlay2 and locked Trivy 0.70 reproduced both a local
+  no-purl/config-ID receipt and a pulled image whose config and manifest digests
+  differ. Focused tests, full CI self-tests, lint, docs, two formatting passes,
+  DCO, and independent review pass locally. Hosted proof of this correction is
+  still pending and must come from one amended exact-head wave.
+- **Guidance, edge cases, and rollback:** Never equate a Docker config digest
+  with a registry manifest digest or invent a purl for a local image. Preserve
+  exact external `tag@digest`, immutable runtime/scan targets, report/inspect
+  equality, and the D-0060 ordered diff-ID boundary; this correction changes
+  only CycloneDX root-shape validation. A future Trivy or Docker-store change
+  requires fresh real receipts and hostile fixtures for every emitted form.
+  Reverting this correction restores a false rejection on classic Docker; it
+  changes no image, volume, credential, external data, deployment, or release.
