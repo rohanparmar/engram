@@ -7,6 +7,10 @@ repository.workspace = true
 publish = false
 description = "Bounded raw MCAP evidence indexing for Engram"
 
+[[bin]]
+name = "engram-mcap"
+path = "src/main.rs"
+
 [dependencies]
 crc32fast = "=1.5.0"
 mcap = "=0.25.0"
