@@ -327,9 +327,8 @@ reject_security_environment_overrides() {
 
 reject_compose_environment_overrides() {
   if env | awk -F= '
-    /^COMPOSE_/ || $1 == "ENGRAM_DATABASE_IMAGE" ||
-      $1 == "ENGRAM_DATABASE_MIGRATOR_IMAGE" || $1 == "ENGRAM_DEV_PROJECT" ||
-      $1 == "ENGRAM_OTEL_IMAGE" { found = 1 }
+    /^COMPOSE_/ || /^ENGRAM_[A-Z0-9_]*IMAGE[A-Z0-9_]*=/ ||
+      $1 == "ENGRAM_DEV_PROJECT" { found = 1 }
     END { exit(found ? 0 : 1) }
   '; then
     printf 'Container security acceptance rejects ambient Compose image, env-file, project, profile, and source overrides.\n' >&2

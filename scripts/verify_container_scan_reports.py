@@ -20,6 +20,18 @@ RFC3339_TIME = re.compile(
     r"(?:[.][0-9]{1,9})?(?:Z|[+-][0-9]{2}:[0-9]{2})"
 )
 CONTAINER_PURL = re.compile(r"pkg:oci/[^@?#]+@sha256:([0-9a-f]{64})(?:[?][^#]+)?(?:#.*)?")
+CYCLONEDX_SCHEMA = "http://cyclonedx.org/schema/bom-1.6.schema.json"
+CYCLONEDX_SERIAL_NUMBER = re.compile(
+    r"urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
+)
+RESULT_LIST_FIELDS = (
+    "Packages",
+    "Vulnerabilities",
+    "Secrets",
+    "Misconfigurations",
+    "Licenses",
+    "CustomResources",
+)
 
 
 def load_json(path: Path) -> object:
@@ -70,27 +82,30 @@ def validate_created_at(value: object, *, label: str) -> None:
 def complete_image_metadata(payload: dict, *, label: str) -> dict:
     metadata = payload.get("Metadata")
     if not isinstance(metadata, dict):
-        raise ValueError(f"{label} empty report has no complete image metadata")
+        raise ValueError(f"{label} report has no complete image metadata")
     image_id = metadata.get("ImageID")
+    reference = metadata.get("Reference")
     size = metadata.get("Size")
     image_config = metadata.get("ImageConfig")
     layers = metadata.get("Layers")
     diff_ids = metadata.get("DiffIDs")
     if not isinstance(image_id, str) or SHA256_ID.fullmatch(image_id) is None:
-        raise ValueError(f"{label} empty report has no immutable metadata image ID")
+        raise ValueError(f"{label} report has no immutable metadata image ID")
+    if not isinstance(reference, str) or not reference:
+        raise ValueError(f"{label} report has no scanned-image metadata reference")
     if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
-        raise ValueError(f"{label} empty report has no positive image size")
+        raise ValueError(f"{label} report has no positive image size")
     if not isinstance(image_config, dict):
-        raise ValueError(f"{label} empty report has no complete image config")
+        raise ValueError(f"{label} report has no complete image config")
     if not isinstance(image_config.get("architecture"), str) or not image_config["architecture"]:
-        raise ValueError(f"{label} empty report has a malformed image architecture")
+        raise ValueError(f"{label} report has a malformed image architecture")
     if not isinstance(image_config.get("os"), str) or not image_config["os"]:
-        raise ValueError(f"{label} empty report has a malformed image operating system")
+        raise ValueError(f"{label} report has a malformed image operating system")
     if not isinstance(image_config.get("config"), dict):
-        raise ValueError(f"{label} empty report has a malformed runtime image config")
+        raise ValueError(f"{label} report has a malformed runtime image config")
     rootfs = image_config.get("rootfs")
     if not isinstance(rootfs, dict) or rootfs.get("type") != "layers":
-        raise ValueError(f"{label} empty report has a malformed image root filesystem")
+        raise ValueError(f"{label} report has a malformed image root filesystem")
     rootfs_diff_ids = rootfs.get("diff_ids")
     if (
         not isinstance(diff_ids, list)
@@ -100,26 +115,57 @@ def complete_image_metadata(payload: dict, *, label: str) -> dict:
         )
         or rootfs_diff_ids != diff_ids
     ):
-        raise ValueError(f"{label} empty report has malformed immutable layer diff IDs")
+        raise ValueError(f"{label} report has malformed immutable layer diff IDs")
     if not isinstance(layers, list) or not layers:
-        raise ValueError(f"{label} empty report has no immutable image layers")
+        raise ValueError(f"{label} report has no immutable image layers")
     layer_diff_ids: list[str] = []
     for index, layer in enumerate(layers):
         if not isinstance(layer, dict):
-            raise ValueError(f"{label} empty report layer {index} is not an object")
+            raise ValueError(f"{label} report layer {index} is not an object")
         digest = layer.get("Digest")
         diff_id = layer.get("DiffID")
         layer_size = layer.get("Size")
         if not isinstance(digest, str) or SHA256_ID.fullmatch(digest) is None:
-            raise ValueError(f"{label} empty report layer {index} has no immutable digest")
+            raise ValueError(f"{label} report layer {index} has no immutable digest")
         if not isinstance(diff_id, str) or SHA256_ID.fullmatch(diff_id) is None:
-            raise ValueError(f"{label} empty report layer {index} has no immutable diff ID")
+            raise ValueError(f"{label} report layer {index} has no immutable diff ID")
         if isinstance(layer_size, bool) or not isinstance(layer_size, int) or layer_size < 0:
-            raise ValueError(f"{label} empty report layer {index} has an invalid size")
+            raise ValueError(f"{label} report layer {index} has an invalid size")
         layer_diff_ids.append(diff_id)
     if layer_diff_ids != diff_ids:
-        raise ValueError(f"{label} empty report layers do not match the image config")
+        raise ValueError(f"{label} report layers do not match the image config")
     return metadata
+
+
+def validate_result_content(result: dict, *, label: str, result_index: int) -> None:
+    content_count = 0
+    for field in RESULT_LIST_FIELDS:
+        if field not in result:
+            continue
+        items = result[field]
+        if not isinstance(items, list):
+            raise ValueError(f"{label} result {result_index} {field} is not a list")
+        if any(not isinstance(item, dict) or not item for item in items):
+            raise ValueError(
+                f"{label} result {result_index} {field} has an empty or non-object item"
+            )
+        content_count += len(items)
+
+    if "MisconfSummary" in result:
+        summary = result["MisconfSummary"]
+        if not isinstance(summary, dict):
+            raise ValueError(f"{label} result {result_index} has a malformed summary")
+        successes = summary.get("Successes")
+        failures = summary.get("Failures")
+        if any(
+            isinstance(value, bool) or not isinstance(value, int) or value < 0
+            for value in (successes, failures)
+        ):
+            raise ValueError(f"{label} result {result_index} has a malformed summary")
+        content_count += successes + failures
+
+    if content_count == 0:
+        raise ValueError(f"{label} result {result_index} has no substantive scan content")
 
 
 def validate_trivy_report(
@@ -151,21 +197,153 @@ def validate_trivy_report(
     if not isinstance(report_id, str) or REPORT_ID.fullmatch(report_id) is None:
         raise ValueError(f"{label} report has an invalid Trivy UUIDv7 report ID")
     validate_created_at(payload.get("CreatedAt"), label=label)
+    if expected_artifact_type == "container_image":
+        complete_image_metadata(payload, label=label)
     if "Results" not in payload:
         payload = {**payload, "Results": []}
     elif not isinstance(payload["Results"], list):
         raise ValueError(f"{label} report results are not an array")
-    if not payload["Results"]:
-        if expected_artifact_type != "container_image":
-            raise ValueError(f"{label} filesystem report has no results")
-        complete_image_metadata(payload, label=label)
+    if not payload["Results"] and expected_artifact_type != "container_image":
+        raise ValueError(f"{label} filesystem report has no results")
     for result_index, result in enumerate(payload["Results"]):
         if not isinstance(result, dict):
             raise ValueError(f"{label} result {result_index} is not an object")
         for field in ("Target", "Class", "Type"):
             if not isinstance(result.get(field), str) or not result[field]:
                 raise ValueError(f"{label} result {result_index} has no {field}")
+        validate_result_content(result, label=label, result_index=result_index)
     return payload
+
+
+def component_property_values(component: dict, name: str) -> list[str]:
+    properties = component.get("properties")
+    if not isinstance(properties, list):
+        raise ValueError("CycloneDX root component has no Trivy properties")
+    values: list[str] = []
+    for index, item in enumerate(properties):
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("name"), str)
+            or not isinstance(item.get("value"), str)
+        ):
+            raise ValueError(f"CycloneDX root property {index} is malformed")
+        if item["name"] == name:
+            values.append(item["value"])
+    return values
+
+
+def require_single_component_property(component: dict, name: str, expected: str) -> None:
+    if component_property_values(component, name) != [expected]:
+        raise ValueError(f"CycloneDX root component has invalid {name} binding")
+
+
+def validate_cyclonedx_sbom(
+    payload: object,
+    *,
+    expected_version: str,
+    expected_artifact_name: str,
+    expected_image_id: str,
+    image_metadata: dict,
+    scan_reports: tuple[dict, dict, dict],
+) -> list[dict]:
+    if not isinstance(payload, dict) or payload.get("bomFormat") != "CycloneDX":
+        raise ValueError("Container SBOM is not a CycloneDX document")
+    if payload.get("$schema") != CYCLONEDX_SCHEMA or payload.get("specVersion") != "1.6":
+        raise ValueError("Container SBOM does not use the locked CycloneDX 1.6 schema")
+    if payload.get("version") != 1 or isinstance(payload.get("version"), bool):
+        raise ValueError("Container SBOM has an invalid CycloneDX document version")
+    serial_number = payload.get("serialNumber")
+    if (
+        not isinstance(serial_number, str)
+        or CYCLONEDX_SERIAL_NUMBER.fullmatch(serial_number) is None
+    ):
+        raise ValueError("Container SBOM has an invalid Trivy UUID serial number")
+
+    metadata = payload.get("metadata")
+    if not isinstance(metadata, dict):
+        raise ValueError("Container SBOM has no metadata")
+    validate_created_at(metadata.get("timestamp"), label="CycloneDX SBOM")
+    tools = metadata.get("tools")
+    tool_components = tools.get("components") if isinstance(tools, dict) else None
+    if not isinstance(tool_components, list) or len(tool_components) != 1:
+        raise ValueError("Container SBOM has no unique Trivy tool component")
+    tool = tool_components[0]
+    if (
+        not isinstance(tool, dict)
+        or tool.get("type") != "application"
+        or tool.get("group") != "aquasecurity"
+        or tool.get("name") != "trivy"
+        or tool.get("version") != expected_version
+        or tool.get("manufacturer") != {"name": "Aqua Security Software Ltd."}
+    ):
+        raise ValueError("Container SBOM does not identify the locked Trivy tool envelope")
+
+    root = metadata.get("component")
+    if (
+        not isinstance(root, dict)
+        or root.get("type") != "container"
+        or root.get("name") != expected_artifact_name
+    ):
+        raise ValueError("Container SBOM has no expected root container component")
+    root_purl = root.get("purl")
+    purl_match = CONTAINER_PURL.fullmatch(root_purl) if isinstance(root_purl, str) else None
+    if purl_match is None or purl_match.group(1) != expected_image_id.removeprefix("sha256:"):
+        raise ValueError("Container SBOM does not bind the scanned image ID")
+    if root.get("bom-ref") != root_purl:
+        raise ValueError("Container SBOM root reference does not equal its OCI purl")
+
+    require_single_component_property(root, "aquasecurity:trivy:ImageID", expected_image_id)
+    require_single_component_property(
+        root, "aquasecurity:trivy:Reference", image_metadata["Reference"]
+    )
+    require_single_component_property(root, "aquasecurity:trivy:SchemaVersion", "2")
+    require_single_component_property(root, "aquasecurity:trivy:Size", str(image_metadata["Size"]))
+    if sorted(component_property_values(root, "aquasecurity:trivy:DiffID")) != sorted(
+        image_metadata["DiffIDs"]
+    ):
+        raise ValueError("Container SBOM root diff IDs do not match the image reports")
+
+    components = payload.get("components")
+    if not isinstance(components, list) or any(
+        not isinstance(component, dict) for component in components
+    ):
+        raise ValueError("Container SBOM has no valid component inventory array")
+    component_refs = [component.get("bom-ref") for component in components]
+    if any(not isinstance(reference, str) or not reference for reference in component_refs):
+        raise ValueError("Container SBOM contains a component without a reference")
+    if len(component_refs) != len(set(component_refs)):
+        raise ValueError("Container SBOM contains duplicate component references")
+
+    dependencies = payload.get("dependencies")
+    if not isinstance(dependencies, list) or any(
+        not isinstance(dependency, dict) for dependency in dependencies
+    ):
+        raise ValueError("Container SBOM has no valid dependency inventory array")
+    dependency_refs: list[str] = []
+    known_refs = {root_purl, *component_refs}
+    for index, dependency in enumerate(dependencies):
+        reference = dependency.get("ref")
+        depends_on = dependency.get("dependsOn")
+        if (
+            not isinstance(reference, str)
+            or reference not in known_refs
+            or not isinstance(depends_on, list)
+            or any(not isinstance(target, str) or target not in known_refs for target in depends_on)
+        ):
+            raise ValueError(f"Container SBOM dependency {index} is malformed")
+        dependency_refs.append(reference)
+    if set(dependency_refs) != known_refs or len(dependency_refs) != len(known_refs):
+        raise ValueError("Container SBOM dependencies do not cover the exact component graph")
+
+    vulnerabilities = payload.get("vulnerabilities")
+    if not isinstance(vulnerabilities, list) or any(
+        not isinstance(vulnerability, dict) for vulnerability in vulnerabilities
+    ):
+        raise ValueError("Container SBOM has no valid vulnerability inventory array")
+
+    if not components and any(report["Results"] for report in scan_reports):
+        raise ValueError("Zero-component SBOM is not backed by three zero-package Trivy reports")
+    return components
 
 
 def main() -> int:
@@ -245,6 +423,17 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    report_ids = {
+        inventory.get("ReportID"),
+        actionable.get("ReportID"),
+        secret_report.get("ReportID"),
+    }
+    if len(report_ids) != 3:
+        print(
+            "Container inventory, actionable, and secret reports must have distinct identities.",
+            file=sys.stderr,
+        )
+        return 1
     inventory_metadata = inventory.get("Metadata")
     actionable_metadata = actionable.get("Metadata")
     secret_metadata = secret_report.get("Metadata")
@@ -266,6 +455,9 @@ def main() -> int:
             "Container vulnerability and secret reports have different image IDs.", file=sys.stderr
         )
         return 1
+    if actionable_metadata != inventory_metadata or secret_metadata != inventory_metadata:
+        print("Container reports have different immutable image metadata.", file=sys.stderr)
+        return 1
 
     if actionable_vulnerabilities or actionable_secrets:
         print(
@@ -276,35 +468,17 @@ def main() -> int:
     if secret_vulnerabilities or secret_findings:
         print("All-severity secret report is not empty after a successful gate.", file=sys.stderr)
         return 1
-    if not isinstance(sbom, dict) or sbom.get("bomFormat") != "CycloneDX":
-        print("Container SBOM is not a CycloneDX document.", file=sys.stderr)
-        return 1
-    sbom_metadata = sbom.get("metadata")
-    if not isinstance(sbom_metadata, dict):
-        print("Container SBOM has no metadata.", file=sys.stderr)
-        return 1
-    sbom_component = sbom_metadata.get("component")
-    sbom_purl = sbom_component.get("purl", "") if isinstance(sbom_component, dict) else ""
-    if not isinstance(sbom_component, dict) or sbom_component.get("type") != "container":
-        print("Container SBOM has no root container component.", file=sys.stderr)
-        return 1
-    purl_match = CONTAINER_PURL.fullmatch(sbom_purl) if isinstance(sbom_purl, str) else None
-    if purl_match is None or purl_match.group(1) != image_id.removeprefix("sha256:"):
-        print("Container SBOM does not bind the scanned image ID.", file=sys.stderr)
-        return 1
-    tools = sbom_metadata.get("tools")
-    tool_components = tools.get("components", []) if isinstance(tools, dict) else []
-    if not any(
-        isinstance(tool, dict)
-        and tool.get("name") == "trivy"
-        and tool.get("version") == expected_version
-        for tool in tool_components
-    ):
-        print("Container SBOM does not identify the locked Trivy version.", file=sys.stderr)
-        return 1
-    components = sbom.get("components")
-    if not isinstance(components, list):
-        print("Container SBOM has no component inventory array.", file=sys.stderr)
+    try:
+        components = validate_cyclonedx_sbom(
+            sbom,
+            expected_version=expected_version,
+            expected_artifact_name=arguments.expected_artifact_name,
+            expected_image_id=image_id,
+            image_metadata=inventory_metadata,
+            scan_reports=(inventory, actionable, secret_report),
+        )
+    except ValueError as error:
+        print(f"Container scan receipt failed closed: {error}", file=sys.stderr)
         return 1
     severities = {str(item.get("Severity", "")).upper() for item in inventory_vulnerabilities}
     if not severities.issubset({"HIGH", "CRITICAL"}):

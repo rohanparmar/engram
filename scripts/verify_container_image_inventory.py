@@ -32,11 +32,22 @@ LOCAL_RENDERED_REFERENCE = re.compile(
 )
 IMAGE_ID_TOKEN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SERVICE_TOKEN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-COMPOSE_IMAGE_ENVIRONMENT = {
-    "ENGRAM_DATABASE_IMAGE",
-    "ENGRAM_DATABASE_MIGRATOR_IMAGE",
+IMAGE_ENVIRONMENT_VARIABLE = re.compile(r"ENGRAM_[A-Z0-9_]*IMAGE[A-Z0-9_]*")
+COMPOSE_NON_IMAGE_ENVIRONMENT = {
     "ENGRAM_DEV_PROJECT",
-    "ENGRAM_OTEL_IMAGE",
+}
+REPOSITORY_RUNTIME_PROFILES = {
+    ("db/container", "db/container/Dockerfile", ("database",)): "database",
+    (
+        ".",
+        "deploy/compose/migrator/Dockerfile",
+        ("database-migrate",),
+    ): "migrator",
+    (
+        "deploy/compose/otel",
+        "deploy/compose/otel/Dockerfile",
+        ("otel-collector",),
+    ): "otel",
 }
 
 
@@ -60,9 +71,19 @@ def raw_compose_references(path: Path) -> list[str]:
     return declarations
 
 
-def reject_ambient_compose_overrides() -> None:
+def reject_ambient_compose_overrides(path: Path) -> None:
+    image_variables = {
+        match.group(1)
+        for reference in raw_compose_references(path)
+        if (match := LOCAL_COMPOSE_SOURCE_REFERENCE.fullmatch(reference)) is not None
+    }
     overrides = sorted(
-        key for key in os.environ if key.startswith("COMPOSE_") or key in COMPOSE_IMAGE_ENVIRONMENT
+        key
+        for key in os.environ
+        if key.startswith("COMPOSE_")
+        or key in COMPOSE_NON_IMAGE_ENVIRONMENT
+        or key in image_variables
+        or IMAGE_ENVIRONMENT_VARIABLE.fullmatch(key) is not None
     )
     if overrides:
         raise ValueError(
@@ -72,7 +93,7 @@ def reject_ambient_compose_overrides() -> None:
 
 
 def render_compose(path: Path) -> dict[str, Any]:
-    reject_ambient_compose_overrides()
+    reject_ambient_compose_overrides(path)
     environment = {
         "COMPOSE_DISABLE_ENV_FILE": "1",
         "PATH": os.environ.get("PATH", ""),
@@ -370,6 +391,20 @@ def inventory_entries(policy_path: Path, compose_path: Path, root: Path) -> list
                 raise ValueError(f"Compose/policy build context mismatch for {image_id}")
             if entry["dockerfile"] != actual["dockerfile"]:
                 raise ValueError(f"Compose/policy Dockerfile mismatch for {image_id}")
+            runtime_identity = (
+                actual["build_context"],
+                actual["dockerfile"],
+                tuple(actual["services"]),
+            )
+            expected_profile = REPOSITORY_RUNTIME_PROFILES.get(runtime_identity)
+            if expected_profile is None:
+                raise ValueError(
+                    f"repository image {image_id} has no independently bound runtime profile"
+                )
+            if entry["runtime_profile"] != expected_profile:
+                raise ValueError(
+                    f"repository image {image_id} runtime profile must be {expected_profile}"
+                )
     return entries
 
 

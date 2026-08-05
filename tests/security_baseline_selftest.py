@@ -19,13 +19,21 @@ PLATFORMS = {"darwin_amd64", "darwin_arm64", "linux_amd64", "linux_arm64"}
 TEST_IMAGE_ID = "sha256:" + "a" * 64
 TEST_ARTIFACT_NAME = "engram-security-test:local"
 TEST_REPORT_ID = "019fcfc4-69a7-7318-9196-4995748389f9"
+TEST_REPORT_IDS = {
+    "inventory": "019fcfc4-69a7-7318-9196-4995748389f9",
+    "actionable": "019fcfc4-69a8-7318-9196-4995748389f9",
+    "secrets": "019fcfc4-69a9-7318-9196-4995748389f9",
+}
 TEST_CREATED_AT = "2026-08-05T08:03:03.655204+05:30"
 
 
-def complete_image_metadata(image_id: str = TEST_IMAGE_ID) -> dict:
+def complete_image_metadata(
+    image_id: str = TEST_IMAGE_ID, reference: str = TEST_ARTIFACT_NAME
+) -> dict:
     diff_id = "sha256:" + "b" * 64
     return {
         "ImageID": image_id,
+        "Reference": reference,
         "Size": 1024,
         "ImageConfig": {
             "architecture": "arm64",
@@ -35,6 +43,68 @@ def complete_image_metadata(image_id: str = TEST_IMAGE_ID) -> dict:
         },
         "DiffIDs": [diff_id],
         "Layers": [{"Digest": "sha256:" + "c" * 64, "DiffID": diff_id, "Size": 512}],
+    }
+
+
+def cyclonedx_sbom(
+    *,
+    image_id: str = TEST_IMAGE_ID,
+    artifact_name: str = TEST_ARTIFACT_NAME,
+    trivy_version: str,
+    components: list[dict] | None = None,
+) -> dict:
+    image_metadata = complete_image_metadata(image_id, artifact_name)
+    component_inventory = [] if components is None else components
+    root_purl = f"pkg:oci/test@{image_id}"
+    component_refs = [component["bom-ref"] for component in component_inventory]
+    root_properties = [
+        {
+            "name": "aquasecurity:trivy:DiffID",
+            "value": diff_id,
+        }
+        for diff_id in image_metadata["DiffIDs"]
+    ]
+    root_properties.extend(
+        (
+            {"name": "aquasecurity:trivy:ImageID", "value": image_id},
+            {"name": "aquasecurity:trivy:Reference", "value": artifact_name},
+            {"name": "aquasecurity:trivy:SchemaVersion", "value": "2"},
+            {"name": "aquasecurity:trivy:Size", "value": str(image_metadata["Size"])},
+        )
+    )
+    return {
+        "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+        "bomFormat": "CycloneDX",
+        "specVersion": "1.6",
+        "serialNumber": "urn:uuid:79c76f03-9bed-4e34-a8e4-ab50acbe13a9",
+        "version": 1,
+        "metadata": {
+            "timestamp": TEST_CREATED_AT,
+            "component": {
+                "bom-ref": root_purl,
+                "type": "container",
+                "name": artifact_name,
+                "purl": root_purl,
+                "properties": root_properties,
+            },
+            "tools": {
+                "components": [
+                    {
+                        "type": "application",
+                        "manufacturer": {"name": "Aqua Security Software Ltd."},
+                        "group": "aquasecurity",
+                        "name": "trivy",
+                        "version": trivy_version,
+                    }
+                ]
+            },
+        },
+        "components": component_inventory,
+        "dependencies": [
+            {"ref": root_purl, "dependsOn": component_refs},
+            *({"ref": reference, "dependsOn": []} for reference in component_refs),
+        ],
+        "vulnerabilities": [],
     }
 
 
@@ -492,6 +562,14 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         self.assertEqual(len(entries), 10)
         self.assertEqual(len({entry["compose_reference"] for entry in entries}), 10)
         self.assertEqual(sum(len(entry["services"]) for entry in entries), 15)
+        self.assertEqual(
+            {
+                entry["id"]: entry["runtime_profile"]
+                for entry in entries
+                if entry["source"] == "repository-build"
+            },
+            {"database": "database", "migrator": "migrator", "otel": "otel"},
+        )
 
         def verify(
             policy_candidate: Path,
@@ -639,6 +717,35 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     self.assertNotEqual(completed.returncode, 0)
                     self.assertIn(expected, completed.stderr)
 
+            for first, second in ((0, 1), (0, 2), (1, 2)):
+                with self.subTest(runtime_profile_swap=(first, second)):
+                    reset_fixture()
+                    swapped = json.loads(baseline_policy)
+                    first_profile = swapped["image_inventory"][first]["runtime_profile"]
+                    swapped["image_inventory"][first]["runtime_profile"] = swapped[
+                        "image_inventory"
+                    ][second]["runtime_profile"]
+                    swapped["image_inventory"][second]["runtime_profile"] = first_profile
+                    fixture_policy.write_text(json.dumps(swapped))
+                    completed = verify_fixture()
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn("runtime profile must be", completed.stderr)
+
+            reset_fixture()
+            renamed_swap = json.loads(baseline_policy)
+            for field in ("id", "runtime_profile"):
+                (
+                    renamed_swap["image_inventory"][0][field],
+                    renamed_swap["image_inventory"][1][field],
+                ) = (
+                    renamed_swap["image_inventory"][1][field],
+                    renamed_swap["image_inventory"][0][field],
+                )
+            fixture_policy.write_text(json.dumps(renamed_swap))
+            completed = verify_fixture()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("runtime profile must be", completed.stderr)
+
             reset_fixture()
             nats_reference = policy["image_inventory"][3]["compose_reference"]
             fixture_compose.write_text(
@@ -685,6 +792,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 "COMPOSE_PROFILES": "hostile",
                 "COMPOSE_PROJECT_NAME": "hostile-project",
                 "ENGRAM_OTEL_IMAGE": "attacker/stale:latest",
+                "ENGRAM_RENAMED_IMAGE": "attacker/stale:latest",
             }.items():
                 with self.subTest(render_override=variable):
                     environment = os.environ.copy()
@@ -697,6 +805,26 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     )
                     self.assertNotEqual(completed.returncode, 0)
                     self.assertIn("ambient Compose", completed.stderr)
+
+            reset_fixture()
+            fixture_compose.write_text(
+                baseline_compose.replace("ENGRAM_OTEL_IMAGE", "ENGRAM_RENAMED_IMAGE", 1)
+            )
+            renamed = json.loads(baseline_policy)
+            renamed["image_inventory"][2]["compose_source_reference"] = renamed["image_inventory"][
+                2
+            ]["compose_source_reference"].replace("ENGRAM_OTEL_IMAGE", "ENGRAM_RENAMED_IMAGE", 1)
+            fixture_policy.write_text(json.dumps(renamed))
+            environment = os.environ.copy()
+            environment["ENGRAM_RENAMED_IMAGE"] = "attacker/stale:latest"
+            completed = verify(
+                fixture_policy,
+                fixture_compose,
+                fixture_root,
+                environment=environment,
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("ENGRAM_RENAMED_IMAGE", completed.stderr)
 
     def test_pulled_external_image_must_match_the_policy_digest(self) -> None:
         reference = (
@@ -804,6 +932,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 "COMPOSE_PROJECT_NAME": "hostile-project",
                 "ENGRAM_DATABASE_IMAGE": "attacker/stale:latest",
                 "ENGRAM_DEV_PROJECT": "hostile-project",
+                "ENGRAM_RENAMED_IMAGE": "attacker/stale:latest",
             }.items():
                 with self.subTest(variable=variable):
                     overridden = baseline.copy()
@@ -948,17 +1077,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             "CreatedAt": TEST_CREATED_AT,
             "Trivy": {"Version": trivy_version},
         }
-        zero_component_sbom = {
-            "bomFormat": "CycloneDX",
-            "metadata": {
-                "component": {
-                    "type": "container",
-                    "purl": f"pkg:oci/test@{TEST_IMAGE_ID}",
-                },
-                "tools": {"components": [{"name": "trivy", "version": trivy_version}]},
-            },
-            "components": [],
-        }
+        zero_component_sbom = cyclonedx_sbom(trivy_version=trivy_version)
         misconfigurations = {
             **base_report,
             "ArtifactName": "Dockerfile",
@@ -988,10 +1107,16 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             paths["misconfigurations"].write_text(json.dumps(misconfigurations))
 
             def verify(
-                report: dict, sbom: dict = zero_component_sbom
+                report: dict,
+                sbom: dict = zero_component_sbom,
+                *,
+                preserve_report_id: bool = False,
             ) -> subprocess.CompletedProcess[str]:
                 for name in ("inventory", "actionable", "secrets"):
-                    paths[name].write_text(json.dumps(report))
+                    payload = dict(report)
+                    if not preserve_report_id:
+                        payload["ReportID"] = TEST_REPORT_IDS[name]
+                    paths[name].write_text(json.dumps(payload))
                 paths["sbom"].write_text(json.dumps(sbom))
                 return run_container_report_verifier(
                     paths,
@@ -1009,7 +1134,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 "ReportID": "not-proof",
                 "CreatedAt": "not-a-time",
             }
-            completed = verify(hostile_all_empty)
+            completed = verify(hostile_all_empty, preserve_report_id=True)
             self.assertNotEqual(completed.returncode, 0)
             self.assertIn("UUIDv7", completed.stderr)
 
@@ -1043,7 +1168,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                         candidate.pop(field)
                     else:
                         candidate[field] = value
-                    completed = verify(candidate)
+                    completed = verify(candidate, preserve_report_id=field == "ReportID")
                     self.assertNotEqual(completed.returncode, 0)
                     self.assertIn(expected, completed.stderr)
 
@@ -1054,6 +1179,11 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     "truncated image ID",
                     {**metadata, "ImageID": "sha256:"},
                     "metadata image ID",
+                ),
+                (
+                    "missing metadata reference",
+                    {key: value for key, value in metadata.items() if key != "Reference"},
+                    "metadata reference",
                 ),
                 (
                     "missing size",
@@ -1100,6 +1230,99 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             completed = verify(base_report, wrong_root_sbom)
             self.assertNotEqual(completed.returncode, 0)
             self.assertIn("does not bind the scanned image ID", completed.stderr)
+
+            completed = verify(base_report, preserve_report_id=True)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("distinct identities", completed.stderr)
+
+            for name in ("inventory", "actionable", "secrets"):
+                payload = {**base_report, "ReportID": TEST_REPORT_IDS[name]}
+                if name == "actionable":
+                    payload["Metadata"] = {**complete_image_metadata(), "Size": 2048}
+                paths[name].write_text(json.dumps(payload))
+            paths["sbom"].write_text(json.dumps(zero_component_sbom))
+            completed = run_container_report_verifier(
+                paths, image_source="external", include_misconfigurations=False
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("different immutable image metadata", completed.stderr)
+
+            contentful_report = {
+                **base_report,
+                "Results": [
+                    {
+                        "Target": TEST_ARTIFACT_NAME,
+                        "Class": "os-pkgs",
+                        "Type": "linux",
+                        "Packages": [{"Name": "busybox", "Version": "1.37.0"}],
+                    }
+                ],
+            }
+            completed = verify(contentful_report)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("Zero-component SBOM", completed.stderr)
+
+            incomplete_contentful = {
+                **contentful_report,
+                "Metadata": {"ImageID": TEST_IMAGE_ID},
+            }
+            completed = verify(
+                incomplete_contentful,
+                cyclonedx_sbom(
+                    trivy_version=trivy_version,
+                    components=[
+                        {
+                            "bom-ref": "pkg:generic/busybox@1.37.0",
+                            "type": "library",
+                            "name": "busybox",
+                            "version": "1.37.0",
+                        }
+                    ],
+                ),
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("metadata reference", completed.stderr)
+
+            sbom_mutations = {
+                "schema": ("$schema", None, "CycloneDX 1.6 schema"),
+                "spec": ("specVersion", "1.5", "CycloneDX 1.6 schema"),
+                "serial": ("serialNumber", "urn:uuid:not-proof", "UUID serial"),
+                "version": ("version", 0, "document version"),
+                "dependencies": ("dependencies", None, "dependency inventory"),
+                "vulnerabilities": ("vulnerabilities", None, "vulnerability inventory"),
+            }
+            for label, (field, value, expected) in sbom_mutations.items():
+                with self.subTest(sbom_envelope=label):
+                    candidate_sbom = json.loads(json.dumps(zero_component_sbom))
+                    if value is None:
+                        candidate_sbom.pop(field)
+                    else:
+                        candidate_sbom[field] = value
+                    completed = verify(base_report, candidate_sbom)
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn(expected, completed.stderr)
+
+            malformed_timestamp = json.loads(json.dumps(zero_component_sbom))
+            malformed_timestamp["metadata"]["timestamp"] = "not-a-time"
+            completed = verify(base_report, malformed_timestamp)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("RFC3339", completed.stderr)
+
+            malformed_tool = json.loads(json.dumps(zero_component_sbom))
+            malformed_tool["metadata"]["tools"]["components"][0].pop("group")
+            completed = verify(base_report, malformed_tool)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("Trivy tool envelope", completed.stderr)
+
+            missing_root_identity = json.loads(json.dumps(zero_component_sbom))
+            missing_root_identity["metadata"]["component"]["properties"] = [
+                item
+                for item in missing_root_identity["metadata"]["component"]["properties"]
+                if item["name"] != "aquasecurity:trivy:ImageID"
+            ]
+            completed = verify(base_report, missing_root_identity)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("ImageID binding", completed.stderr)
 
     def test_medium_secret_report_cannot_masquerade_as_clean(self) -> None:
         with (ROOT / "versions.lock").open("rb") as handle:
@@ -1148,17 +1371,18 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 }
             ],
         }
-        sbom = {
-            "bomFormat": "CycloneDX",
-            "metadata": {
-                "component": {
-                    "type": "container",
-                    "purl": f"pkg:oci/test@{image_id}",
-                },
-                "tools": {"components": [{"name": "trivy", "version": trivy_version}]},
-            },
-            "components": [{"name": "fixture", "version": "1"}],
-        }
+        sbom = cyclonedx_sbom(
+            image_id=image_id,
+            trivy_version=trivy_version,
+            components=[
+                {
+                    "bom-ref": "pkg:generic/fixture@1",
+                    "type": "library",
+                    "name": "fixture",
+                    "version": "1",
+                }
+            ],
+        )
         with tempfile.TemporaryDirectory(prefix="engram-medium-secret-report-") as temporary:
             root = Path(temporary)
             paths = {}
@@ -1170,6 +1394,8 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 "sbom": sbom,
             }.items():
                 paths[name] = root / f"{name}.json"
+                if name in TEST_REPORT_IDS:
+                    payload = {**payload, "ReportID": TEST_REPORT_IDS[name]}
                 paths[name].write_text(json.dumps(payload), encoding="utf-8")
 
             completed = run_container_report_verifier(
@@ -1184,20 +1410,28 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 "Metadata": {"ImageID": image_id},
             }
             for name in ("inventory", "actionable", "secrets"):
-                paths[name].write_text(json.dumps(incomplete_no_results), encoding="utf-8")
+                paths[name].write_text(
+                    json.dumps({**incomplete_no_results, "ReportID": TEST_REPORT_IDS[name]}),
+                    encoding="utf-8",
+                )
             completed = run_container_report_verifier(
                 paths, image_source="external", include_misconfigurations=False
             )
             self.assertNotEqual(completed.returncode, 0)
-            self.assertIn("empty report", completed.stderr)
+            self.assertIn("metadata reference", completed.stderr)
 
             zero_package_report = {
                 **no_results,
                 "Metadata": complete_image_metadata(image_id),
             }
             for name in ("inventory", "actionable", "secrets"):
-                paths[name].write_text(json.dumps(zero_package_report), encoding="utf-8")
-            paths["sbom"].write_text(json.dumps({**sbom, "components": []}), encoding="utf-8")
+                paths[name].write_text(
+                    json.dumps({**zero_package_report, "ReportID": TEST_REPORT_IDS[name]}),
+                    encoding="utf-8",
+                )
+            paths["sbom"].write_text(
+                json.dumps(cyclonedx_sbom(trivy_version=trivy_version)), encoding="utf-8"
+            )
             completed = run_container_report_verifier(
                 paths, image_source="external", include_misconfigurations=False
             )
@@ -1205,7 +1439,10 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             self.assertIn("0 SBOM components", completed.stdout)
 
             for name in ("inventory", "actionable", "secrets"):
-                paths[name].write_text(json.dumps(base_report), encoding="utf-8")
+                paths[name].write_text(
+                    json.dumps({**base_report, "ReportID": TEST_REPORT_IDS[name]}),
+                    encoding="utf-8",
+                )
             paths["sbom"].write_text(json.dumps(sbom), encoding="utf-8")
             completed = run_container_report_verifier(
                 paths, image_source="repository-build", include_misconfigurations=False
@@ -1221,13 +1458,37 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             self.assertNotEqual(completed.returncode, 0)
             self.assertIn("expected image reference", completed.stderr)
 
-            paths["secrets"].write_text(json.dumps(secret_report), encoding="utf-8")
+            paths["secrets"].write_text(
+                json.dumps({**secret_report, "ReportID": TEST_REPORT_IDS["secrets"]}),
+                encoding="utf-8",
+            )
             completed = run_container_report_verifier(paths)
             self.assertNotEqual(completed.returncode, 0)
             self.assertIn("All-severity secret report is not empty", completed.stderr)
 
             malformed_reports = {
                 "empty object result": {**base_report, "Results": [{}]},
+                "identity-only result": {
+                    **base_report,
+                    "Results": [
+                        {
+                            "Target": TEST_ARTIFACT_NAME,
+                            "Class": "os-pkgs",
+                            "Type": "linux",
+                        }
+                    ],
+                },
+                "empty nested package": {
+                    **base_report,
+                    "Results": [
+                        {
+                            "Target": TEST_ARTIFACT_NAME,
+                            "Class": "os-pkgs",
+                            "Type": "linux",
+                            "Packages": [{}],
+                        }
+                    ],
+                },
                 "object instead of list": {
                     **base_report,
                     "Results": [{"Secrets": {"RuleID": "slack-web-hook"}}],
@@ -1240,7 +1501,10 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             }
             for label, malformed in malformed_reports.items():
                 with self.subTest(label=label):
-                    paths["secrets"].write_text(json.dumps(malformed), encoding="utf-8")
+                    paths["secrets"].write_text(
+                        json.dumps({**malformed, "ReportID": TEST_REPORT_IDS["secrets"]}),
+                        encoding="utf-8",
+                    )
                     completed = run_container_report_verifier(paths)
                     self.assertNotEqual(completed.returncode, 0)
                     self.assertIn("failed closed", completed.stderr)
@@ -1251,7 +1515,10 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 "Metadata": {"ImageID": "sha256:"},
             }
             for name in ("inventory", "actionable", "secrets"):
-                paths[name].write_text(json.dumps(truncated), encoding="utf-8")
+                paths[name].write_text(
+                    json.dumps({**truncated, "ReportID": TEST_REPORT_IDS[name]}),
+                    encoding="utf-8",
+                )
             completed = run_container_report_verifier(paths)
             self.assertNotEqual(completed.returncode, 0)
             self.assertIn("immutable artifact ID", completed.stderr)

@@ -127,9 +127,13 @@ profile rather than accepting an ambient subset. The policy must equal that
 rendered model's image references, repository/external classification, complete
 per-image service sets, and each repository build's normalized context and
 Dockerfile. Raw plain-scalar image
-pins remain a second source check. Ambient `COMPOSE_*` and Compose image/project
-variables are rejected rather than allowed to select another source or model.
-The exact deduplicated inventory, local runtime profiles, and single
+pins remain a second source check. Ambient `COMPOSE_*`, the complete
+`ENGRAM_*IMAGE*` namespace, and every image variable derived from those raw
+declarations are rejected rather than allowed to select another source or
+model. Each repository build-context, Dockerfile, and service identity is
+independently bound to its one exact runtime profile before the inventory
+reaches the runner. The exact deduplicated
+inventory, local runtime profiles, and single
 shadowed-base-layer exclusion are bound by
 `config/container-vulnerability-policy.json`; `.trivyignore` has no active
 entries and inline `trivy:ignore` comments are forbidden. Every invocation
@@ -143,12 +147,18 @@ to the exact scan reference and inspected image ID. Prebuilt, stale-tag, and
 remote-builder overrides cannot satisfy source- or registry-level evidence.
 
 Trivy JSON receipts require canonical lowercase UUIDv7 report IDs and RFC3339
-creation times. An absent or empty `Results` array is accepted only with the
-complete positive image size, immutable image ID, runtime image config, and
-consistent layer digest/diff-ID inventory emitted for the scanned image. This
-keeps legitimate zero-package images and zero-component image SBOMs possible,
-but only when the SBOM root OCI purl binds that inspected image ID; an empty
-receipt is never evidence by itself.
+creation times, with distinct report identities for the inventory, actionable,
+and secret scans. Every report, including one with nonempty results, must carry
+the same complete reference, positive image size, immutable image ID, runtime
+image config, and consistent layer digest/diff-ID inventory. A nonempty result
+must contain substantive package, finding, license, custom-resource, or
+misconfiguration evidence; target/class/type strings alone are rejected. The
+CycloneDX output must carry Trivy 0.70's complete 1.6 document, tool, timestamp,
+root-property, component, dependency, and vulnerability envelope. A legitimate
+zero-package image may retain a zero-component SBOM only when all three image
+reports have zero results and the SBOM root OCI identity, size, reference, and
+diff IDs bind that same inspected image. An empty receipt is never evidence by
+itself.
 
 M0-011 still does not claim signed provenance, transitive C++ vulnerability
 mapping, malware analysis, reproducible release attestation, or production

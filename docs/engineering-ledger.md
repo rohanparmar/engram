@@ -1931,3 +1931,62 @@ corresponding entry.
   sampling/retention, and durable backends remain future service/security work.
   Rollback reopens proxy escape, raw-header collapse, tracestate reporting, and
   termination-hang risks; it is not a containment or incident-response action.
+
+## 2026-08-05 — M0 security residual acceptance-proof correction
+
+- **Completion state:** M0-011 remains `TODO`. This D-0059 correction is a
+  signed local candidate based on `993f106`; it does not grant a vulnerability
+  exception or risk acceptance, change MinIO, alter the specification/task
+  graph/workflows/dependencies/release surface, claim a ten-image pass, or
+  supersede the frozen integrated-source and hosted acceptance gates.
+- **Decision D-0059 — make every container receipt independently substantive:**
+  Require complete and equal scanned-image reference, positive size, inspected
+  image ID, runtime config, layer digests, and diff IDs on the inventory,
+  actionable, and secret reports even when `Results` is nonempty. Require three
+  distinct UUIDv7 report identities. A result contributes proof only through a
+  nonempty package, vulnerability, secret, license, custom-resource, or
+  misconfiguration object, or a positive real misconfiguration summary;
+  target/class/type labels, empty arrays, empty nested objects, and malformed
+  values fail closed.
+- **SBOM decision and zero-package edge case:** Bind Trivy 0.70's complete
+  CycloneDX 1.6 envelope: schema, document version, UUID serial, timestamp,
+  exact tool identity, root name/OCI identity/Trivy properties, unique component
+  references, exact dependency-node coverage, and vulnerability array. Accept
+  zero components only when all three image reports also have zero results.
+  A fresh exact-digest BusyBox scan proved the intended positive with report
+  IDs `019fd07f-f34e-7e29-bd21-a87cc08b65ab`,
+  `019fd07f-f40a-791c-8993-d9f739246d7c`, and
+  `019fd07f-f3a0-7eff-b586-8960d3645c1d`; its SBOM serial
+  `urn:uuid:f98caef8-b84e-414b-952f-c3bdb3b3848a` had zero components, one
+  root dependency, and zero vulnerabilities. The cached real repository-image
+  receipts also passed: database retained 108 inventory findings and 247 SBOM
+  components, migrator 64 and 167, and collector zero and 1,061; all three
+  retained zero actionable/secret findings and real Dockerfile checks.
+- **Compose/runtime decisions:** Derive every local image variable from the raw
+  Compose declarations and deny the complete ambient `ENGRAM_*IMAGE*`
+  namespace in both the renderer and shell acceptance boundary, so renaming a
+  variable in Compose and policy cannot restore an override. Independently bind
+  repository build-context/Dockerfile/service identities to exact runtime proof
+  profiles: database to `database`, migrator to `migrator`, and collector to
+  `otel`. Missing bindings, all pairwise profile swaps, and simultaneous policy
+  ID/profile renames fail before build or scan.
+- **Completion evidence:** The current 18-test security suite covers renamed
+  image variables, the full image namespace, three profile swaps, nonempty
+  incomplete reports, contentless results, empty nested content, duplicate
+  report identities, unequal metadata, malformed CycloneDX envelope/root/graph
+  fields, and both synthetic and real zero-package positives. The fully
+  rendered inventory remains ten unique images across fifteen services with
+  three repository builds and seven external references. `just ci-selftest`,
+  `just docs-check`, complete root `just lint`, focused ShellCheck, Bash syntax,
+  formatting, cached real database verification, and diff hygiene pass. The
+  existing five-image fix-available upstream blocker remains unchanged and
+  correctly prevents a complete container acceptance claim.
+- **Future guidance and rollback:** Treat report content shape, scan identity,
+  metadata equality, SBOM envelope, Compose variable discovery, and runtime
+  profile binding as one acceptance boundary. When adding a repository image or
+  changing a variable/profile, update the independent mapping and hostile
+  controls in the same reviewed change. Do not relax zero-component acceptance
+  to root-purl presence alone or replace exact scan identities with filenames.
+  Roll back only this D-0059 candidate if necessary; that reopens the four
+  reviewed proof gaps and does not remove images, volumes, credentials, remote
+  state, releases, deployments, or user data.
