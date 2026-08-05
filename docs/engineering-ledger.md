@@ -2197,3 +2197,38 @@ corresponding entry.
   signed M1 candidates may continue in isolated worktrees with focused proof.
   The next hosted wave should batch the explicit policy change and any accepted
   milestone-seam integration, not documentation-only churn.
+
+## 2026-08-05 — Functionality-first local MCAP lookup prototype
+
+- **Completion state:** Branch `prototype/local-mcap-evidence-20260805` now has
+  an executable local slice: a caller supplies an absolute allowlist root, a
+  relative MCAP path, and one exact unsigned `log_time` nanosecond value; the
+  adapter opens and indexes the file and prints every exact-time match. This is
+  a working prototype, not formal `M1-005` completion. The task graph remains
+  unchanged and no DB, service, browser viewer, deployment, push, or hosted run
+  is claimed.
+- **Observed receipt:** The committed 857-byte synthetic MCAP produced exact
+  file SHA-256
+  `24ca1e65a06164e3af1b49f86bf2ad851888915882a134b3fa3c140d397e9187`.
+  Lookup time `1700000000000000101` returned both channel-1 messages: sequence
+  10 with publish time `1700000000000000001`, and sequence 11 with publish time
+  `1700000000000000102`. No nanosecond rounding or fabricated equal-time
+  tie-break occurred.
+- **Prototype decisions:** Selection is exact equality on raw MCAP `log_time`
+  only. Results retain encounter order. SHA-256 is an adapter-local byte
+  receipt, and the binary owns explicit prototype-only resource limits; neither
+  settles the open product hash or production-cap decisions. The lossless JSON
+  fixture receipt represents native `u64` timestamps as canonical decimal
+  strings so stock JavaScript can recover them with `BigInt`; this is not a DB
+  or public API representation decision.
+- **Focused evidence:** Nine fixture-contract tests, adapter all-target compile,
+  the exact CLI smoke test, and a direct command execution passed. The first
+  worktree-local wrapper attempt stopped before code because Mise had not
+  trusted that new path; rerunning through the already pinned Rust 1.97.1
+  toolchain passed without changing user trust configuration.
+- **Deferred hardening and edge cases:** Full root tests, CI/security/container
+  matrices, Windows, hostile hard-link roots, persistence, S3/presigned reads,
+  range/frame semantics, EventEnvelope linkage, topic filtering, decoded media,
+  and the viewer remain future work. The user explicitly chose a working
+  localhost prototype before those gates. Preserve these skips as open work;
+  do not reinterpret this receipt as release or production evidence.
