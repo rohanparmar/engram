@@ -533,7 +533,7 @@ async fn journal_conflicts_when_only_the_stored_request_digest_drifts() {
 async fn journal_reservations_and_reports_reject_update_and_delete() {
     let journal = TempJournal::new();
     let bound = bound();
-    let execution = execution(
+    let completed_execution = execution(
         "01989abc-0000-7000-8000-000000000637",
         &bound,
         ADAPTER_ID,
@@ -542,24 +542,86 @@ async fn journal_reservations_and_reports_reject_update_and_delete() {
     durable_adapter(Duration::from_secs(10), &journal)
         .execute_authorized(ExecuteAuthorized {
             idempotency_key: "process-immutable-journal",
-            execution: &execution,
+            execution: &completed_execution,
             procedure: &bound,
         })
         .await
         .expect("journaled run completes");
+    let pending_execution = execution(
+        "01989abc-0000-7000-8000-000000000638",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    let pending_error = durable_adapter(Duration::from_secs(10), &journal)
+        .execute_authorized(ExecuteAuthorized {
+            idempotency_key: "process-exit-after-reserve",
+            execution: &pending_execution,
+            procedure: &bound,
+        })
+        .await
+        .expect_err("fixture exits after preserving a reservation without a report");
+    assert_eq!(pending_error, ExecutionError::AdapterExited);
+
     let connection = Connection::open(journal.path()).expect("journal opens");
 
-    let update = connection.execute(
+    let reservation_update = connection.execute(
         "UPDATE process_run_reservations SET request_digest = ?1
          WHERE idempotency_key = ?2",
         params!["0".repeat(64), "process-immutable-journal"],
     );
-    assert!(update.is_err(), "reservation update must be rejected");
-    let delete = connection.execute(
+    let reservation_update_error = reservation_update.expect_err("reservation update is rejected");
+    assert!(
+        reservation_update_error
+            .to_string()
+            .contains("process run reservations are immutable"),
+        "reservation UPDATE must fail at its immutability trigger: {reservation_update_error}"
+    );
+
+    let pending_report_count = connection
+        .query_row(
+            "SELECT count(*) FROM process_run_reports WHERE idempotency_key = ?1",
+            ["process-exit-after-reserve"],
+            |row| row.get::<_, i64>(0),
+        )
+        .expect("pending reservation report count is readable");
+    assert_eq!(pending_report_count, 0);
+    let reservation_delete = connection.execute(
+        "DELETE FROM process_run_reservations WHERE idempotency_key = ?1",
+        ["process-exit-after-reserve"],
+    );
+    let reservation_delete_error = reservation_delete.expect_err("reservation delete is rejected");
+    assert!(
+        reservation_delete_error
+            .to_string()
+            .contains("process run reservations are immutable"),
+        "reservation DELETE without a report must fail at its immutability trigger: {reservation_delete_error}"
+    );
+
+    let report_update = connection.execute(
+        "UPDATE process_run_reports SET ended_at_unix_millis = ended_at_unix_millis + 1
+         WHERE idempotency_key = ?1",
+        ["process-immutable-journal"],
+    );
+    let report_update_error = report_update.expect_err("terminal report update is rejected");
+    assert!(
+        report_update_error
+            .to_string()
+            .contains("process run reports are immutable"),
+        "report UPDATE must fail at its immutability trigger: {report_update_error}"
+    );
+
+    let report_delete = connection.execute(
         "DELETE FROM process_run_reports WHERE idempotency_key = ?1",
         ["process-immutable-journal"],
     );
-    assert!(delete.is_err(), "terminal report delete must be rejected");
+    let report_delete_error = report_delete.expect_err("terminal report delete is rejected");
+    assert!(
+        report_delete_error
+            .to_string()
+            .contains("process run reports are immutable"),
+        "report DELETE must fail at its immutability trigger: {report_delete_error}"
+    );
 }
 
 #[tokio::test]

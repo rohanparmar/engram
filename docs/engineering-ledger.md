@@ -3375,12 +3375,43 @@ corresponding entry.
   SQLite is bundled. All three packages already existed in the lockfile, so no
   new lockfile packages were added. This is recorded package provenance, not a
   legal review or independent upstream-authenticity claim.
+- **Bundled SQLite core provenance:** The resolved feature tree is
+  `rusqlite/bundled` → `libsqlite3-sys/bundled`, and the review shell had
+  `LIBSQLITE3_SYS_USE_PKG_CONFIG`, `SQLITE3_LIB_DIR`, `SQLITE3_INCLUDE_DIR`, and
+  `LIBSQLITE3_FLAGS` unset. The pinned rusqlite source commit
+  [`44e0ef9`](https://github.com/rusqlite/rusqlite/tree/44e0ef965580b94d59c5dfe8874b57ab5993a8f7)
+  packages SQLite `3.50.2`, source ID
+  `2025-06-28 14:00:48 2af157d77fb1304a74176eaee7fbc7c7e932d946bf25325e9c26c91db19e3079`.
+  Its updater downloads the official
+  [`sqlite-amalgamation-3500200.zip`](https://sqlite.org/2025/sqlite-amalgamation-3500200.zip),
+  extracts `sqlite3.c` and headers, and regenerates bundled bindings; its build
+  script compiles the crate-contained `sqlite3.c` with `cc`. The embedded C
+  file has local SHA-256
+  `c9a0b6829b81d5f1b78392181f09744c818117a725667411d517b98149fcd3be`;
+  its SHA3-256
+  `889bf23942c52f38a6f182e71d3f0a03db490fd731f02147b1142c11153f3b3a`
+  matches the [official 3.50.2 release record](https://www.sqlite.org/releaselog/3_50_2.html).
+  SQLite declares its deliverable core
+  [public domain](https://www.sqlite.org/copyright.html), with no SQLite-specific
+  attribution or notice requirement; the MIT notices for `rusqlite` and
+  `libsqlite3-sys` still belong in Engram's third-party notice/SBOM process.
+  This is an engineering compliance record, not legal advice.
+- **SQLite source gaps and release guidance:** SQLite publishes the `sqlite3.c`
+  digest, not a full-archive digest. The packaged `sqlite3ext.h` also predates
+  two 3.50.0 extension entries because of an upstream updater bug later fixed
+  in [`436e79f`](https://github.com/rusqlite/rusqlite/commit/436e79f1e0d0f4471cc1c0b28ce13403f2dfd0da).
+  The declared Engram path compiles `sqlite3.c` and does not enable
+  `loadable_extension`, so no impact was found for this slice. Re-audit before
+  enabling that feature. Release attestation should keep system-SQLite override
+  variables unset and record `sqlite3_sourceid()` from the shipped binary.
 - **Validation:** `node --test ui/inspector/tests/*.test.mjs` passed all 20 UI
   contracts; `node --check ui/inspector/app/procedures/app.js`,
   `bash -n scripts/demo-ownership.sh`, Prettier checks for the owned UI/API
   documentation surface, and focused `git diff --check` passed.
   `cargo test -p engram-execution` passed all 24 tests (14 process-runtime and
-  10 simulator tests); its strict package
+  10 simulator tests), including direct rejection at all four immutable
+  journal triggers: reservation update/delete and report update/delete. Its
+  strict package
   clippy and format checks passed. `cargo check -p engram-inspector-api` passed,
   and `cargo test -p engram-inspector-api` passed 13 unit tests plus one HTTP
   integration test. Strict Inspector clippy did not pass:
