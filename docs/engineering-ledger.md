@@ -1527,3 +1527,21 @@ corresponding entry.
   report, advisory, CI, pull-request, and incident history. Reverting a scanner
   does not remediate an exposed secret or deployed vulnerable artifact; those
   require containment, rotation, withdrawal, and incident-specific repair.
+
+## 2026-08-05 — M0 closeout SPDX choice semantics
+
+- **Decision D-0049 — evaluate license expressions rather than banning unused
+  alternatives:** The first frozen-head `security-all` run stopped on
+  `r-efi@5.3.0`, locked transitively through telemetry, because its expression is
+  `MIT OR Apache-2.0 OR LGPL-2.1-or-later`. The prior scanner flattened the
+  expression and rejected the LGPL token even though SPDX `OR` lets the
+  distributor select a complete MIT or Apache-2.0 path. Parse explicit
+  precedence and parentheses, accept only when at least one entire `OR` branch
+  is selectable, and require every obligation in an `AND` branch. This does not
+  add LGPL to the allowlist or allow an expression whose every branch is
+  denied, unknown, malformed, or qualified by an unapproved exception.
+- **Edge cases and proof guidance:** Lock hostile fixtures for permissive `OR`,
+  mandatory denied `AND`, and `AND`-before-`OR` plus parenthesized precedence.
+  Keep the real resolved-inventory scan as the positive integration proof.
+  Future license-policy changes must preserve expression structure rather than
+  treating a bag of tokens as either blanket approval or blanket rejection.

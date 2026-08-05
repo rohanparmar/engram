@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 import importlib.metadata
 import json
 from pathlib import Path
@@ -38,6 +39,27 @@ class SpdxExpressionError(ValueError):
     """A purported SPDX expression is lexically or grammatically invalid."""
 
 
+@dataclass(frozen=True)
+class SpdxLicense:
+    identifier: str
+    exception: str | None = None
+
+
+@dataclass(frozen=True)
+class SpdxAnd:
+    left: "SpdxNode"
+    right: "SpdxNode"
+
+
+@dataclass(frozen=True)
+class SpdxOr:
+    left: "SpdxNode"
+    right: "SpdxNode"
+
+
+SpdxNode = SpdxLicense | SpdxAnd | SpdxOr
+
+
 def spdx_tokens(expression: str) -> list[str]:
     tokens: list[str] = []
     position = 0
@@ -65,8 +87,6 @@ class SpdxParser:
     def __init__(self, tokens: list[str]) -> None:
         self.tokens = tokens
         self.position = 0
-        self.licenses: list[str] = []
-        self.exceptions: list[str] = []
 
     def peek(self) -> str | None:
         return self.tokens[self.position] if self.position < len(self.tokens) else None
@@ -78,42 +98,97 @@ class SpdxParser:
         self.position += 1
         return token
 
-    def parse(self) -> tuple[list[str], list[str]]:
-        self.parse_expression()
+    def parse(self) -> SpdxNode:
+        expression = self.parse_or()
         if self.peek() is not None:
             raise SpdxExpressionError(f"unexpected token {self.peek()!r}")
-        return self.licenses, self.exceptions
+        return expression
 
-    def parse_expression(self) -> None:
-        self.parse_compound()
-        while self.peek() in {"AND", "OR"}:
+    def parse_or(self) -> SpdxNode:
+        expression = self.parse_and()
+        while self.peek() == "OR":
             self.take()
-            self.parse_compound()
+            expression = SpdxOr(expression, self.parse_and())
+        return expression
 
-    def parse_compound(self) -> None:
+    def parse_and(self) -> SpdxNode:
+        expression = self.parse_primary()
+        while self.peek() == "AND":
+            self.take()
+            expression = SpdxAnd(expression, self.parse_primary())
+        return expression
+
+    def parse_primary(self) -> SpdxNode:
         if self.peek() == "(":
             self.take()
-            self.parse_expression()
+            expression = self.parse_or()
             if self.take() != ")":
                 raise SpdxExpressionError("parenthesized expression is not closed")
             if self.peek() == "WITH":
                 raise SpdxExpressionError("WITH may only qualify a simple license")
-            return
+            return expression
 
         license_token = self.take()
         if license_token in OPERATORS or license_token == ")":
             raise SpdxExpressionError(f"expected license identifier, got {license_token!r}")
-        self.licenses.append(license_token)
+        exception: str | None = None
         if self.peek() == "WITH":
             self.take()
             exception = self.take()
             if exception in OPERATORS or exception in {"(", ")"}:
                 raise SpdxExpressionError(f"expected SPDX exception identifier, got {exception!r}")
-            self.exceptions.append(exception)
+        return SpdxLicense(identifier=license_token, exception=exception)
 
 
-def parse_spdx_expression(expression: str) -> tuple[list[str], list[str]]:
+def parse_spdx_expression(expression: str) -> SpdxNode:
     return SpdxParser(spdx_tokens(expression)).parse()
+
+
+def evaluate_spdx_expression(
+    expression: SpdxNode,
+    *,
+    allowed: set[str],
+    allowed_exceptions: set[str],
+    denied_prefixes: tuple[str, ...],
+) -> tuple[bool, list[str]]:
+    """Return whether at least one SPDX-compliant licensing path is selectable."""
+
+    if isinstance(expression, SpdxLicense):
+        failures: list[str] = []
+        if expression.identifier.startswith(denied_prefixes):
+            failures.append(f"denied license token {expression.identifier}")
+        elif expression.identifier not in allowed:
+            failures.append(f"unapproved or unknown license token {expression.identifier}")
+        if expression.exception is not None and expression.exception not in allowed_exceptions:
+            failures.append(f"unapproved SPDX exception {expression.exception}")
+        return not failures, failures
+
+    left_ok, left_failures = evaluate_spdx_expression(
+        expression.left,
+        allowed=allowed,
+        allowed_exceptions=allowed_exceptions,
+        denied_prefixes=denied_prefixes,
+    )
+    right_ok, right_failures = evaluate_spdx_expression(
+        expression.right,
+        allowed=allowed,
+        allowed_exceptions=allowed_exceptions,
+        denied_prefixes=denied_prefixes,
+    )
+    if isinstance(expression, SpdxOr):
+        if left_ok or right_ok:
+            return True, []
+        return False, list(dict.fromkeys([*left_failures, *right_failures]))
+    if left_ok and right_ok:
+        return True, []
+    return False, list(
+        dict.fromkeys(
+            [
+                *(left_failures if not left_ok else []),
+                *(right_failures if not right_ok else []),
+            ]
+        )
+    )
 
 
 def run_json(command: list[str], root: Path) -> object:
@@ -337,18 +412,18 @@ def policy_failures(inventory: list[dict[str, str]], policy: dict) -> list[str]:
             failures.append(f"{label}: missing license expression")
             continue
         try:
-            license_tokens, exception_tokens = parse_spdx_expression(expression)
+            parsed_expression = parse_spdx_expression(expression)
         except SpdxExpressionError as error:
             failures.append(f"{label}: invalid SPDX expression {expression!r}: {error}")
             continue
-        for token in license_tokens:
-            if token.startswith(denied_prefixes):
-                failures.append(f"{label}: denied license token {token}")
-            elif token not in allowed:
-                failures.append(f"{label}: unapproved or unknown license token {token}")
-        for token in exception_tokens:
-            if token not in exceptions:
-                failures.append(f"{label}: unapproved SPDX exception {token}")
+        selectable, expression_failures = evaluate_spdx_expression(
+            parsed_expression,
+            allowed=allowed,
+            allowed_exceptions=exceptions,
+            denied_prefixes=denied_prefixes,
+        )
+        if not selectable:
+            failures.extend(f"{label}: {failure}" for failure in expression_failures)
     return failures
 
 

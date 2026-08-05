@@ -79,6 +79,7 @@
   "notes": [
     "Allowlisting is an executable intake policy, not a legal opinion.",
     "Unknown, missing, custom, and denied identifiers fail closed.",
+    "An SPDX OR passes only when at least one complete branch is selectable under the allowlist; every obligation in an AND branch must be approved.",
     "A dependency allowlist entry is not approval to activate a model weight or plugin.",
     "Artifact activation remains unsupported until every class-specific requirement is evidenced."
   ]

@@ -58,6 +58,35 @@ class CiSecuritySelfTest(unittest.TestCase):
             text=True,
         )
 
+    def run_license_expression(self, expression: str) -> subprocess.CompletedProcess[str]:
+        with tempfile.TemporaryDirectory() as temporary:
+            inventory = Path(temporary) / "inventory.json"
+            inventory.write_text(
+                json.dumps(
+                    [
+                        {
+                            "ecosystem": "fixture",
+                            "name": "spdx-expression",
+                            "version": "1",
+                            "license": expression,
+                        }
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            return subprocess.run(
+                [
+                    "python3",
+                    "scripts/check_dependency_licenses.py",
+                    "--inventory-file",
+                    str(inventory),
+                ],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
     def test_disallowed_license_fails_for_the_intended_reason(self) -> None:
         completed = subprocess.run(
             [
@@ -73,6 +102,23 @@ class CiSecuritySelfTest(unittest.TestCase):
         )
         self.assertNotEqual(completed.returncode, 0)
         self.assertIn("denied license token GPL-3.0-only", completed.stderr)
+
+    def test_spdx_or_accepts_a_selectable_permissive_branch(self) -> None:
+        completed = self.run_license_expression("MIT OR Apache-2.0 OR LGPL-2.1-or-later")
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+
+    def test_spdx_and_requires_every_license_obligation(self) -> None:
+        completed = self.run_license_expression("MIT AND LGPL-2.1-or-later")
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("denied license token LGPL-2.1-or-later", completed.stderr)
+
+    def test_spdx_parentheses_and_operator_precedence_fail_closed(self) -> None:
+        selectable = self.run_license_expression("MIT OR Apache-2.0 AND LGPL-2.1-or-later")
+        self.assertEqual(selectable.returncode, 0, selectable.stderr)
+
+        mandatory_denied = self.run_license_expression("(MIT OR Apache-2.0) AND LGPL-2.1-or-later")
+        self.assertNotEqual(mandatory_denied.returncode, 0)
+        self.assertIn("denied license token LGPL-2.1-or-later", mandatory_denied.stderr)
 
     def test_malformed_spdx_expressions_fail_closed(self) -> None:
         malformed = ("OR", "WITH", "MIT OR", "MIT??", "(MIT OR)")
