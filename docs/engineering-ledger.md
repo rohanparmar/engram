@@ -2898,3 +2898,32 @@ corresponding entry.
   workflow, formal Cedar/Authority/MemTrust, durable execution receipts,
   Outcome re-entry, clean-machine evidence, and deferred broad gates in their
   owning tasks before any completion or physical-action claim.
+
+## 2026-08-05 — Unified Inspector product-spine overview
+
+- **Working capability:** The dependency-free Inspector now has one localhost
+  landing page that makes the complete prototype loop legible: Evidence →
+  Claims → Beliefs → Decision → Outcome → Procedure. It deep-links the event,
+  ownership, action, and procedure views, distinguishes runtime-backed local
+  capability from formal roadmap completion, and exposes an explicit health
+  probe rather than implying the API is online.
+- **Observed receipt:** Two Node public-contract cases proved HTTP/HTTPS URL
+  normalization, credential rejection, exact `/healthz` construction,
+  `status=ok` acceptance, and malformed/unhealthy rejection. Headless Chrome at
+  1440×1000 and 390×844 rendered four capability cards and six loop stages,
+  reached the mocked exact `ONLINE` receipt, raised no browser errors, and had
+  no horizontal overflow. Full-page desktop/mobile captures were inspected and
+  removed.
+- **Decision:** Keep the overview static, framework-free, and honest. It shows
+  stable capability receipts and routes, not fabricated live counts or formal
+  task completion. Runtime status changes only after an exact API health
+  response; local storage is optional convenience and never evidence.
+- **Edge cases and guidance:** API URLs reject non-HTTP schemes and embedded
+  credentials, strip query/fragment/trailing slashes, and surface non-JSON,
+  non-2xx, and non-`ok` responses. The procedure link expects the concurrently
+  built compatibility Inspector; integrate both slices before presenting the
+  overview as a complete navigation surface.
+- **Deferred work:** Add live aggregate receipts, authenticated capability
+  discovery, query/compiler views, accessibility automation, richer empty and
+  degraded states, and the intentionally deferred broad performance/security/
+  release review only after the unified local demo is assembled.

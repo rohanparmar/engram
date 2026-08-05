@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Engram's local evidence, memory, decision, outcome, and procedure product spine."
+    />
+    <title>Product spine · Engram Inspector</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <nav class="topbar" aria-label="Inspector views">
+        <a class="wordmark" href="./" aria-current="page">
+          <span class="mark" aria-hidden="true">E</span>
+          <span>Engram Inspector</span>
+        </a>
+        <div class="nav-links">
+          <a href="./app/events/">Events</a>
+          <a href="./app/ownership/">Ownership</a>
+          <a href="./app/decisions/">Decisions</a>
+          <a href="./app/procedures/">Procedures</a>
+        </div>
+      </nav>
+
+      <header class="hero">
+        <div class="hero-copy">
+          <div class="overline">
+            <span class="pulse" aria-hidden="true"></span>
+            LOCAL PRODUCT SPINE / FUNCTIONALITY PROTOTYPE
+          </div>
+          <h1>One memory.<br /><span>Every choice traceable.</span></h1>
+          <p>
+            Engram keeps physical-AI evidence, beliefs, authorization decisions,
+            outcomes, and portable procedures in one inspectable chain—without
+            confusing memory with permission or a decision with execution.
+          </p>
+          <div class="hero-actions">
+            <a class="primary-action" href="./app/decisions/">
+              Inspect an action <span aria-hidden="true">↗</span>
+            </a>
+            <a class="secondary-action" href="./app/ownership/">
+              Trace a belief
+            </a>
+          </div>
+        </div>
+
+        <aside class="runtime-card" aria-labelledby="runtime-title">
+          <div class="runtime-heading">
+            <div>
+              <p>LOCAL RUNTIME</p>
+              <h2 id="runtime-title">Connect to Engram</h2>
+            </div>
+            <span id="runtime-chip" class="runtime-chip" data-state="idle">
+              NOT CHECKED
+            </span>
+          </div>
+          <form id="runtime-form">
+            <label for="api-base">API base URL</label>
+            <div class="runtime-control">
+              <input
+                id="api-base"
+                name="api_base"
+                type="url"
+                value="http://127.0.0.1:8081"
+                autocomplete="url"
+                spellcheck="false"
+                required
+              />
+              <button type="submit">Probe</button>
+            </div>
+          </form>
+          <p
+            id="runtime-message"
+            class="runtime-message"
+            role="status"
+            aria-live="polite"
+          >
+            Start a localhost demo, then probe its health endpoint.
+          </p>
+          <dl class="runtime-facts">
+            <div>
+              <dt>Transport</dt>
+              <dd>Loopback HTTP</dd>
+            </div>
+            <div>
+              <dt>State</dt>
+              <dd>Disposable local DB</dd>
+            </div>
+            <div>
+              <dt>Models required</dt>
+              <dd>None</dd>
+            </div>
+          </dl>
+        </aside>
+      </header>
+
+      <section class="loop" aria-labelledby="loop-title">
+        <div class="section-heading">
+          <div>
+            <p>THE CONSEQUENTIAL LOOP</p>
+            <h2 id="loop-title">From observation to accountable action</h2>
+          </div>
+          <p>
+            Each boundary has its own receipt. History stays available even when
+            the current projection changes.
+          </p>
+        </div>
+
+        <ol class="loop-flow">
+          <li>
+            <a href="./app/events/">
+              <span class="step-number">01</span>
+              <span class="step-icon" aria-hidden="true">◉</span>
+              <strong>Evidence</strong>
+              <small>Signed events + MCAP</small>
+            </a>
+          </li>
+          <li>
+            <a href="./app/ownership/">
+              <span class="step-number">02</span>
+              <span class="step-icon" aria-hidden="true">◇</span>
+              <strong>Claims</strong>
+              <small>Immutable proposals</small>
+            </a>
+          </li>
+          <li>
+            <a href="./app/ownership/">
+              <span class="step-number">03</span>
+              <span class="step-icon" aria-hidden="true">◆</span>
+              <strong>Beliefs</strong>
+              <small>Defeasible projections</small>
+            </a>
+          </li>
+          <li>
+            <a href="./app/decisions/">
+              <span class="step-number">04</span>
+              <span class="step-icon" aria-hidden="true">⌁</span>
+              <strong>Decision</strong>
+              <small>Fixed-order gates</small>
+            </a>
+          </li>
+          <li>
+            <a href="./app/decisions/">
+              <span class="step-number">05</span>
+              <span class="step-icon" aria-hidden="true">✓</span>
+              <strong>Outcome</strong>
+              <small>Observed, not assumed</small>
+            </a>
+          </li>
+          <li>
+            <a href="./app/procedures/">
+              <span class="step-number">06</span>
+              <span class="step-icon" aria-hidden="true">⇄</span>
+              <strong>Procedure</strong>
+              <small>Portable semantics</small>
+            </a>
+          </li>
+        </ol>
+      </section>
+
+      <section class="capabilities" aria-labelledby="capabilities-title">
+        <div class="section-heading">
+          <div>
+            <p>WORKING CAPABILITIES</p>
+            <h2 id="capabilities-title">The local spine, in four views</h2>
+          </div>
+          <p>
+            These are runtime-backed prototype slices. Formal roadmap acceptance
+            and release hardening remain separate.
+          </p>
+        </div>
+
+        <div class="capability-grid">
+          <article class="capability-card evidence-card">
+            <div class="card-topline">
+              <span>EVENT / EVIDENCE</span><span class="state">WORKING</span>
+            </div>
+            <h3>What did the robot actually observe?</h3>
+            <p>
+              Validate a signed envelope, append it exactly once, replay its
+              timeline, and inspect the referenced MCAP segment.
+            </p>
+            <dl>
+              <div>
+                <dt>Replay</dt>
+                <dd>ACCEPTED → DUPLICATE</dd>
+              </div>
+              <div>
+                <dt>Sequence</dt>
+                <dd>Exact unsigned 64-bit</dd>
+              </div>
+              <div>
+                <dt>Evidence</dt>
+                <dd>SHA-256 + timestamp</dd>
+              </div>
+            </dl>
+            <a href="./app/events/">Open event timeline <span>↗</span></a>
+          </article>
+
+          <article class="capability-card belief-card">
+            <div class="card-topline">
+              <span>CLAIM / BELIEF</span><span class="state">WORKING</span>
+            </div>
+            <h3>Why does Engram believe this now?</h3>
+            <p>
+              Trace Alice-to-Bob ownership across world time, immutable Claims,
+              explicit supersession, validator reasons, and late evidence.
+            </p>
+            <dl>
+              <div>
+                <dt>Current</dt>
+                <dd>Bob</dd>
+              </div>
+              <div>
+                <dt>History</dt>
+                <dd>Alice → Bob</dd>
+              </div>
+              <div>
+                <dt>Replay</dt>
+                <dd>UNCHANGED</dd>
+              </div>
+            </dl>
+            <a href="./app/ownership/">Open ownership trace <span>↗</span></a>
+          </article>
+
+          <article class="capability-card decision-card">
+            <div class="card-topline">
+              <span>DECISION / OUTCOME</span><span class="state">WORKING</span>
+            </div>
+            <h3>Should this robot act on this memory now?</h3>
+            <p>
+              Evaluate Safety → Policy → Authority → Memory → Planner, recheck
+              the exact snapshot at commit, then record what happened.
+            </p>
+            <dl>
+              <div>
+                <dt>Known Bob</dt>
+                <dd>USE</dd>
+              </div>
+              <div>
+                <dt>Disputed</dt>
+                <dd>INSPECT / ASK</dd>
+              </div>
+              <div>
+                <dt>Protected</dt>
+                <dd>DENY</dd>
+              </div>
+            </dl>
+            <a href="./app/decisions/">Open decision trace <span>↗</span></a>
+          </article>
+
+          <article class="capability-card procedure-card">
+            <div class="card-topline">
+              <span>SKILL IR</span><span class="state">WORKING</span>
+            </div>
+            <h3>Can another robot reuse the procedure safely?</h3>
+            <p>
+              Bind one semantic procedure to different robot-local skills while
+              retaining guards and excluding trajectories or controller state.
+            </p>
+            <dl>
+              <div>
+                <dt>Robot A</dt>
+                <dd>Parallel jaw</dd>
+              </div>
+              <div>
+                <dt>Robot B</dt>
+                <dd>Vacuum + omni</dd>
+              </div>
+              <div>
+                <dt>Semantics</dt>
+                <dd>Same source hash</dd>
+              </div>
+            </dl>
+            <a href="./app/procedures/"
+              >Open procedure binding <span>↗</span></a
+            >
+          </article>
+        </div>
+      </section>
+
+      <section class="boundary" aria-labelledby="boundary-title">
+        <div>
+          <p>HONEST BOUNDARY</p>
+          <h2 id="boundary-title">
+            Working locally is not the same as production-ready.
+          </h2>
+        </div>
+        <div class="boundary-columns">
+          <div>
+            <h3>Proven in the product spine</h3>
+            <ul>
+              <li>
+                Deterministic evidence, belief, query, decision, and binding
+                seams
+              </li>
+              <li>
+                Fresh SQLite/PostgreSQL state and localhost Inspector views
+              </li>
+              <li>
+                Fail-closed mismatch, dispute, denial, and stale-snapshot paths
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3>Deliberately later</h3>
+            <ul>
+              <li>
+                Full policy/Authority materialization and physical dispatch
+              </li>
+              <li>Broad fault, scale, security, CI, and release hardening</li>
+              <li>
+                Real pilot data and learned models after deterministic baselines
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <span>ENGRAM / LOCALHOST ALPHA</span>
+        <span>Evidence before interpretation. History before convenience.</span>
+      </footer>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
