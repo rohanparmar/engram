@@ -3,12 +3,24 @@ const UUID_V7 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const RFC3339_EXACT =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+const DECIMAL_CURSOR = /^(?:0|[1-9]\d*)$/;
+const U64_MAX = 18_446_744_073_709_551_615n;
 const PILOT_CAPABILITIES = new Set([
   "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT",
   "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT",
 ]);
+const PROCEDURE_RUN_STATUSES = new Set([
+  "SUCCEEDED",
+  "FAILED",
+  "CANCELLED",
+  "OUTCOME_UNKNOWN",
+]);
+const PROCEDURE_STEP_STATUSES = new Set([
+  ...PROCEDURE_RUN_STATUSES,
+  "RECOVERED",
+]);
 const PROCESS_FIXTURE_ADAPTER_ID = "engram-sim/process-fixture";
-const PROCESS_FIXTURE_ADAPTER_VERSION = "v0";
+const PROCESS_FIXTURE_ADAPTER_VERSION = "v1";
 const PILOT_ROBOTS = new Set(["robot_a", "robot_b"]);
 const ROBOT_LOCAL_MARKERS = [
   "controller_gain",
@@ -76,11 +88,18 @@ function requireUuid(value, path) {
 }
 
 function requireExactText(value, path) {
-  const text = String(value ?? "");
-  if (!text || text !== text.trim()) {
+  if (typeof value !== "string" || !value || value !== value.trim()) {
     throw new Error(`${path} must be exact non-empty text.`);
   }
-  return text;
+  return value;
+}
+
+function requireStatus(value, path, allowed, domain) {
+  const status = requireExactText(value, path);
+  if (!allowed.has(status)) {
+    throw new Error(`${path} must be a supported ${domain} status.`);
+  }
+  return status;
 }
 
 function requireTimestamp(value, path) {
@@ -93,7 +112,7 @@ function requireTimestamp(value, path) {
   return timestamp;
 }
 
-function pilotApiUrl(apiBase) {
+function pilotApiUrl(apiBase, action) {
   let url;
   try {
     url = new URL(String(apiBase ?? "").trim());
@@ -106,13 +125,13 @@ function pilotApiUrl(apiBase) {
   if (url.username || url.password) {
     throw new Error("API base URL must not contain credentials.");
   }
-  url.pathname = `${url.pathname.replace(/\/+$/, "")}/v1/procedure-runs:execute`;
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}/v1/procedure-runs:${action}`;
   url.search = "";
   url.hash = "";
   return url;
 }
 
-function validateProcedureRun(run) {
+function validateProcedureRun(run, cancelRequestId = null) {
   if (!run || typeof run !== "object") {
     throw new Error("Procedure run response must be an object.");
   }
@@ -135,17 +154,17 @@ function validateProcedureRun(run) {
     "robot_manifest_version",
     "adapter_id",
     "adapter_version",
-    "status",
   ]) {
     requireExactText(run[field], field);
   }
+  requireStatus(run.status, "status", PROCEDURE_RUN_STATUSES, "procedure run");
   if (
     run.capability === "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT" &&
     (run.adapter_id !== PROCESS_FIXTURE_ADAPTER_ID ||
       run.adapter_version !== PROCESS_FIXTURE_ADAPTER_VERSION)
   ) {
     throw new Error(
-      "out-of-process pilot must use the bundled software fixture engram-sim/process-fixture@v0.",
+      "out-of-process pilot must use the bundled software fixture engram-sim/process-fixture@v1.",
     );
   }
   if (!PILOT_ROBOTS.has(run.robot_id)) {
@@ -168,11 +187,16 @@ function validateProcedureRun(run) {
       "slot",
       "skill_id",
       "skill_version",
-      "status",
       "expected_effect",
     ]) {
       requireExactText(step?.[field], `steps[${index}].${field}`);
     }
+    requireStatus(
+      step?.status,
+      `steps[${index}].status`,
+      PROCEDURE_STEP_STATUSES,
+      "procedure step",
+    );
     requireArray(step.observed_effects, `steps[${index}].observed_effects`);
     step.observed_effects.forEach((effect, effectIndex) =>
       requireExactText(
@@ -207,7 +231,15 @@ function validateProcedureRun(run) {
     throw new Error("outcome must be an object.");
   }
   requireUuid(run.outcome.outcome_id, "outcome.outcome_id");
-  requireExactText(run.outcome.status, "outcome.status");
+  requireStatus(
+    run.outcome.status,
+    "outcome.status",
+    PROCEDURE_RUN_STATUSES,
+    "procedure run",
+  );
+  if (run.outcome.status !== run.status) {
+    throw new Error("outcome.status must match the procedure run status.");
+  }
   requireTimestamp(run.outcome.started_at, "outcome.started_at");
   requireTimestamp(run.outcome.ended_at, "outcome.ended_at");
   requireArray(run.outcome.observed_effects, "outcome.observed_effects");
@@ -219,11 +251,47 @@ function validateProcedureRun(run) {
     requireExactText(reference, `outcome.evidence_refs[${index}]`),
   );
   if (run.capability === "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT") {
-    const expectedEvidenceRefs = run.steps.map((step) => {
-      const attempt =
-        step.status === "RECOVERED" ? step.recovery.attempt + 1 : 1;
-      return `fixture://${run.execution_id}/${run.robot_id}/${step.slot}/${attempt}`;
-    });
+    if (
+      run.status === "CANCELLED" &&
+      (run.steps.some(
+        (step) =>
+          step.status !== "CANCELLED" ||
+          step.observed_effects.length !== 0 ||
+          step.checkpoint !== null ||
+          step.recovery !== null,
+      ) ||
+        run.outcome.observed_effects.length !== 0)
+    ) {
+      throw new Error(
+        "A cancelled software-fixture receipt must contain only cancelled, effect-free steps and outcome.",
+      );
+    }
+    let evidenceCancelRequestId = cancelRequestId;
+    if (run.status === "CANCELLED" && evidenceCancelRequestId == null) {
+      const prefix = `fixture://${run.execution_id}/${run.robot_id}/safe-stop/`;
+      if (
+        run.outcome.evidence_refs.length !== 1 ||
+        !run.outcome.evidence_refs[0].startsWith(prefix)
+      ) {
+        throw new Error(
+          "A cancelled software-fixture run must carry one exact safe-stop evidence reference.",
+        );
+      }
+      evidenceCancelRequestId = requireUuid(
+        run.outcome.evidence_refs[0].slice(prefix.length),
+        "outcome.evidence_refs[0] cancellation ID",
+      );
+    }
+    const expectedEvidenceRefs =
+      run.status === "CANCELLED" && evidenceCancelRequestId
+        ? [
+            `fixture://${run.execution_id}/${run.robot_id}/safe-stop/${evidenceCancelRequestId}`,
+          ]
+        : run.steps.map((step) => {
+            const attempt =
+              step.status === "RECOVERED" ? step.recovery.attempt + 1 : 1;
+            return `fixture://${run.execution_id}/${run.robot_id}/${step.slot}/${attempt}`;
+          });
     if (
       run.outcome.evidence_refs.length !== expectedEvidenceRefs.length ||
       run.outcome.evidence_refs.some(
@@ -238,7 +306,78 @@ function validateProcedureRun(run) {
   return run;
 }
 
-async function requestPilotJson(fetcher, url, options) {
+function requireCursor(value, path = "state.cursor") {
+  if (
+    typeof value !== "string" ||
+    !DECIMAL_CURSOR.test(value) ||
+    BigInt(value) > U64_MAX
+  ) {
+    throw new Error(
+      `${path} must be a canonical unsigned 64-bit decimal string.`,
+    );
+  }
+  return value;
+}
+
+function validateProcedureSession(session) {
+  if (!session || typeof session !== "object") {
+    throw new Error("Procedure session response must be an object.");
+  }
+  const executionId = requireUuid(session.execution_id, "execution_id");
+  const state = session.state;
+  if (!state || typeof state !== "object") {
+    throw new Error("state must be a procedure session state object.");
+  }
+  if (
+    new Set(["RUNNING", "CANCEL_REQUESTED", "RECONCILIATION_REQUIRED"]).has(
+      state.kind,
+    )
+  ) {
+    requireCursor(state.cursor);
+    if (state.kind === "CANCEL_REQUESTED" && state.cancel_request_id == null) {
+      throw new Error(
+        "CANCEL_REQUESTED state must carry its exact cancel_request_id.",
+      );
+    }
+    if (state.cancel_request_id != null) {
+      if (state.kind === "RUNNING") {
+        throw new Error(
+          "state.cancel_request_id is valid only for cancellation or reconciliation state.",
+        );
+      }
+      requireUuid(state.cancel_request_id, "state.cancel_request_id");
+    }
+    return session;
+  }
+  if (state.kind !== "TERMINAL") {
+    throw new Error("state.kind is not a supported procedure session state.");
+  }
+  requireCursor(state.cursor);
+  const cancelRequestId =
+    state.cancel_request_id == null
+      ? null
+      : requireUuid(state.cancel_request_id, "state.cancel_request_id");
+  const receipt = validateProcedureRun(state.receipt, cancelRequestId);
+  if (receipt.execution_id !== executionId) {
+    throw new Error("Terminal receipt execution_id must match the session.");
+  }
+  if (receipt.capability === "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT") {
+    const expectedCursor = receipt.status === "CANCELLED" ? "3" : "2";
+    if (state.cursor !== expectedCursor) {
+      throw new Error(
+        `Terminal ${receipt.status} process-fixture cursor must be ${expectedCursor}.`,
+      );
+    }
+  }
+  if (receipt.status === "CANCELLED" && !cancelRequestId) {
+    throw new Error(
+      "A cancelled terminal receipt must carry its exact cancel_request_id.",
+    );
+  }
+  return session;
+}
+
+async function requestPilotJson(fetcher, url, options, validate) {
   if (typeof fetcher !== "function") {
     throw new Error("Fetch is unavailable in this browser.");
   }
@@ -250,12 +389,51 @@ async function requestPilotJson(fetcher, url, options) {
     throw new Error(`API returned non-JSON data (HTTP ${response.status}).`);
   }
   if (!response.ok) {
-    const error = body?.error;
-    throw new Error(
-      `${error?.code || `HTTP_${response.status}`}: ${error?.message || "Procedure execution failed."}`,
+    const apiError = body?.error;
+    const requestError = new Error(
+      `${apiError?.code || `HTTP_${response.status}`}: ${apiError?.message || "Procedure request failed."}`,
     );
+    requestError.status = response.status;
+    requestError.apiError = apiError;
+    throw requestError;
   }
-  return validateProcedureRun(body);
+  return validate(body);
+}
+
+export function reconciliationSessionFromError(error) {
+  const apiError = error?.apiError;
+  const relatedObjectIds = apiError?.related_object_ids;
+  if (
+    error?.status !== 503 ||
+    apiError?.code !== "ENGRAM_EXECUTION_RECONCILIATION_REQUIRED" ||
+    apiError?.retryable !== true ||
+    !Array.isArray(relatedObjectIds) ||
+    relatedObjectIds.length !== 1 ||
+    typeof relatedObjectIds[0] !== "string" ||
+    !UUID_V7.test(relatedObjectIds[0])
+  ) {
+    return null;
+  }
+  return validateProcedureSession({
+    execution_id: relatedObjectIds[0],
+    state: { kind: "RECONCILIATION_REQUIRED", cursor: "0" },
+  });
+}
+
+function postPilotJson(apiBase, action, body, fetcher, validate) {
+  return requestPilotJson(
+    fetcher,
+    pilotApiUrl(apiBase, action).href,
+    {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    },
+    validate,
+  );
 }
 
 export async function executeProcedureRun(
@@ -273,14 +451,54 @@ export async function executeProcedureRun(
     robot_id: robot,
     idempotency_key: requireExactText(idempotencyKey, "Idempotency key"),
   };
-  return requestPilotJson(fetcher, pilotApiUrl(apiBase).href, {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
+  return postPilotJson(apiBase, "execute", body, fetcher, validateProcedureRun);
+}
+
+export async function reconnectProcedureRun(
+  apiBase,
+  { executionId, afterCursor },
+  fetcher = globalThis.fetch,
+) {
+  return postPilotJson(
+    apiBase,
+    "reconnect",
+    {
+      execution_id: requireUuid(executionId, "Execution ID"),
+      after_cursor: requireCursor(afterCursor, "after_cursor"),
     },
-    body: JSON.stringify(body),
-  });
+    fetcher,
+    validateProcedureSession,
+  );
+}
+
+export async function cancelProcedureRun(
+  apiBase,
+  { executionId, cancelRequestId, reason },
+  fetcher = globalThis.fetch,
+) {
+  const exactReason = requireExactText(reason, "Cancellation reason");
+  if (
+    new TextEncoder().encode(exactReason).byteLength > 256 ||
+    exactReason.includes("\0")
+  ) {
+    throw new Error(
+      "Cancellation reason must be at most 256 UTF-8 bytes without NUL bytes.",
+    );
+  }
+  return postPilotJson(
+    apiBase,
+    "cancel",
+    {
+      execution_id: requireUuid(executionId, "Execution ID"),
+      cancel_request_id: requireUuid(
+        cancelRequestId,
+        "Cancellation request ID",
+      ),
+      reason: exactReason,
+    },
+    fetcher,
+    validateProcedureSession,
+  );
 }
 
 function validateBoundProcedure(bound, path) {
@@ -662,8 +880,8 @@ function renderRunStep(step) {
   </li>`;
 }
 
-export function renderProcedureRun(run) {
-  validateProcedureRun(run);
+export function renderProcedureRun(run, cancelRequestId = null) {
+  validateProcedureRun(run, cancelRequestId);
   const processFixture =
     run.capability === "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   const pilotLabel = processFixture
@@ -722,6 +940,60 @@ export function renderProcedureRun(run) {
   </article>`;
 }
 
+export function renderProcedureSession(session) {
+  validateProcedureSession(session);
+  const { execution_id: executionId, state } = session;
+  if (state.kind === "TERMINAL") {
+    const cancellationLine = state.cancel_request_id
+      ? `<p class="session-boundary">Cancellation request ${exact(state.cancel_request_id)} is linked; the verified terminal receipt remains authoritative.</p>`
+      : "";
+    return `<section class="procedure-session terminal-session" data-state="TERMINAL">
+      <header class="session-verdict">
+        <div><span>LIFECYCLE STATE</span><strong>TERMINAL</strong></div>
+        <p>A verified terminal runtime receipt exists. The exact persisted Outcome appears below.</p>
+      </header>
+      <p class="session-boundary">TERMINAL CURSOR ${exact(state.cursor)} · SOFTWARE FIXTURE ONLY</p>
+      ${cancellationLine}
+      ${renderProcedureRun(state.receipt, state.cancel_request_id ?? null)}
+    </section>`;
+  }
+
+  const copy = {
+    RUNNING: {
+      verdict: "RUNNING",
+      detail:
+        "The robot-local software fixture reports active work. No terminal receipt or Outcome exists yet.",
+    },
+    CANCEL_REQUESTED: {
+      verdict: "SAFE STOP NOT YET VERIFIED",
+      detail:
+        "The cancellation request is durable. Cursor 1 means the latest robot-local observation still precedes STOP_REQUESTED; cursor 2 means the fixture recorded it. Neither is proof that work stopped. Reconnect for a terminal safe-stop receipt.",
+    },
+    RECONCILIATION_REQUIRED: {
+      verdict: "START REMAINS UNCONFIRMED",
+      detail: state.cancel_request_id
+        ? "The central cancellation intent is durable, but runtime acknowledgement and the execution start state remain unconfirmed. Reconnect observes durable robot-local state and never starts work."
+        : "The central reservation exists without a confirmed runtime state. Reconnect observes durable robot-local state and never starts work.",
+    },
+  }[state.kind];
+  const cancelRequest = state.cancel_request_id
+    ? `<div><dt>Cancellation request ID</dt><dd>${exact(state.cancel_request_id)}</dd></div>`
+    : "";
+
+  return `<article class="procedure-session active-session" data-state="${state.kind}">
+    <header class="session-verdict">
+      <div><span>LIFECYCLE STATE</span><strong>${state.kind}</strong></div>
+      <p>${copy.detail}</p>
+    </header>
+    <dl class="session-receipt">
+      <div><dt>Execution ID</dt><dd>${exact(executionId)}</dd></div>
+      <div><dt>Resume cursor</dt><dd>${exact(state.cursor)}</dd></div>
+      ${cancelRequest}
+    </dl>
+    <p class="session-boundary">${copy.verdict} · SOFTWARE FIXTURE ONLY</p>
+  </article>`;
+}
+
 function renderError(error) {
   return `<div class="state-card error"><strong>Procedure receipt unavailable</strong><span>${escapeHtml(error?.message || "The demo receipt could not be loaded.")}</span></div>`;
 }
@@ -732,6 +1004,7 @@ function renderRunError(error) {
 
 function setupLiveProcedureRuns() {
   const form = document.querySelector("#procedure-run-form");
+  const sessionForm = document.querySelector("#procedure-session-form");
   const status = document.querySelector("#procedure-run-status");
   const result = document.querySelector("#procedure-run-result");
   if (!form || !status || !result) return;
@@ -752,6 +1025,9 @@ function setupLiveProcedureRuns() {
         idempotencyKey: form.elements.idempotencyKey.value,
       });
       result.innerHTML = renderProcedureRun(run);
+      if (sessionForm) {
+        sessionForm.elements.executionId.value = run.execution_id;
+      }
       status.dataset.tone = "success";
       status.textContent = run.replayed
         ? "Loaded the prior durable run; no second Outcome was created."
@@ -759,11 +1035,71 @@ function setupLiveProcedureRuns() {
           ? "Recovered the robot-local software-fixture receipt and recorded its central Outcome; no second fixture dispatch occurred."
           : `Recorded one ${run.robot_id} software-only procedure run through ${run.adapter_id}.`;
     } catch (error) {
+      const reconciliation = reconciliationSessionFromError(error);
+      if (reconciliation && sessionForm) {
+        sessionForm.elements.executionId.value = reconciliation.execution_id;
+        sessionForm.elements.afterCursor.value = reconciliation.state.cursor;
+        result.innerHTML = renderProcedureSession(reconciliation);
+        status.dataset.tone = "loading";
+        status.textContent =
+          "Execution start remains unconfirmed at cursor 0; reconnect or request cancellation to observe durable state.";
+      } else {
+        result.innerHTML = renderRunError(error);
+        status.dataset.tone = "error";
+        status.textContent = error.message;
+      }
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  if (!sessionForm) return;
+  sessionForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const action = event.submitter?.value || "reconnect";
+    const buttons = sessionForm.querySelectorAll('button[type="submit"]');
+    buttons.forEach((button) => {
+      button.disabled = true;
+    });
+    status.dataset.tone = "loading";
+    status.textContent =
+      action === "cancel"
+        ? "Recording the exact cancellation request and asking the runtime to stop safely…"
+        : "Reconnecting to durable robot-local state without starting work…";
+    result.innerHTML = `<div class="state-card loading"><strong>${
+      action === "cancel" ? "Cancellation request in progress" : "Reconnecting"
+    }</strong><span>Observing the existing software-fixture Execution. This cannot create a new dispatch.</span></div>`;
+    try {
+      const inputs = {
+        executionId: sessionForm.elements.executionId.value,
+        afterCursor: sessionForm.elements.afterCursor.value,
+        cancelRequestId: sessionForm.elements.cancelRequestId.value,
+        reason: sessionForm.elements.reason.value,
+      };
+      const session =
+        action === "cancel"
+          ? await cancelProcedureRun(form.elements.apiBase.value, inputs)
+          : await reconnectProcedureRun(form.elements.apiBase.value, inputs);
+      sessionForm.elements.afterCursor.value = session.state.cursor;
+      result.innerHTML = renderProcedureSession(session);
+      status.dataset.tone =
+        session.state.kind === "TERMINAL" ? "success" : "loading";
+      status.textContent = {
+        RUNNING: `Execution remains RUNNING at cursor ${session.state.cursor}; no Outcome exists yet.`,
+        CANCEL_REQUESTED: `Cancellation request recorded at cursor ${session.state.cursor}; safe stop is not yet verified. Reconnect to observe terminal state.`,
+        RECONCILIATION_REQUIRED: session.state.cancel_request_id
+          ? `Cancellation request ${session.state.cancel_request_id} is durable centrally at cursor ${session.state.cursor}; runtime acknowledgement and the execution start state remain unconfirmed.`
+          : `Execution start remains unconfirmed at cursor ${session.state.cursor}; reconnect again to observe durable state.`,
+        TERMINAL: `Loaded the verified terminal ${session.state.receipt?.status} receipt at cursor ${session.state.cursor} and its persisted Outcome.`,
+      }[session.state.kind];
+    } catch (error) {
       result.innerHTML = renderRunError(error);
       status.dataset.tone = "error";
       status.textContent = error.message;
     } finally {
-      submit.disabled = false;
+      buttons.forEach((button) => {
+        button.disabled = false;
+      });
     }
   });
 }

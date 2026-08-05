@@ -9,7 +9,8 @@ use engram_decision::{
     PolicyVerdict, RepairAvailability, SafetyVerdict, UnixMillis, VersionStamp,
 };
 use engram_execution::{
-    ExecuteAuthorized, ExecutionError, ProcedureRunEvent, ProcedureRunStatus, ProcessRobot,
+    ExecuteAuthorized, ExecutionError, ProcedureRunEvent, ProcedureRunStatus,
+    ProcessLifecycleEvent, ProcessRobot, ProcessRunCommand, ProcessRunPhase, ProcessRunSnapshot,
 };
 use engram_skill::{
     bind, BoundProcedure, Checkpoint, Constraint, EmbodimentRequirements, ExecutionTarget,
@@ -18,7 +19,7 @@ use engram_skill::{
 use rusqlite::{params, Connection};
 
 const ADAPTER_ID: &str = "engram-sim/process-fixture";
-const ADAPTER_VERSION: &str = "v0";
+const ADAPTER_VERSION: &str = "v1";
 
 fn set(values: &[&str]) -> BTreeSet<String> {
     values.iter().map(|value| (*value).to_owned()).collect()
@@ -243,6 +244,219 @@ fn durable_adapter(timeout: Duration, journal: &TempJournal) -> ProcessRobot {
         .expect("absolute journal path is valid")
 }
 
+fn lifecycle_counts(journal: &TempJournal, idempotency_key: &str) -> (i64, i64, i64) {
+    Connection::open(journal.path())
+        .expect("journal opens")
+        .query_row(
+            "SELECT
+                 (SELECT count(*) FROM process_run_lifecycle_events
+                  WHERE idempotency_key = ?1),
+                 (SELECT count(*) FROM process_run_cancellations
+                  WHERE idempotency_key = ?1),
+                 (SELECT count(*) FROM process_run_reports
+                  WHERE idempotency_key = ?1)",
+            [idempotency_key],
+            |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, i64>(2)?,
+                ))
+            },
+        )
+        .expect("lifecycle counts are readable")
+}
+
+fn lifecycle_kinds(journal: &TempJournal, idempotency_key: &str) -> Vec<String> {
+    let connection = Connection::open(journal.path()).expect("journal opens");
+    let mut statement = connection
+        .prepare(
+            "SELECT kind FROM process_run_lifecycle_events
+             WHERE idempotency_key = ?1 ORDER BY sequence",
+        )
+        .expect("lifecycle query prepares");
+    statement
+        .query_map([idempotency_key], |row| row.get(0))
+        .expect("lifecycle query runs")
+        .collect::<Result<Vec<_>, _>>()
+        .expect("lifecycle kinds are readable")
+}
+
+fn assert_immutable(result: rusqlite::Result<usize>, expected_trigger: &str, operation: &str) {
+    let error = result.expect_err(operation);
+    assert!(
+        error.to_string().contains(expected_trigger),
+        "{operation} must fail at its immutability trigger: {error}"
+    );
+}
+
+fn assert_journal_rows_immutable(connection: &Connection) {
+    assert_immutable(
+        connection.execute(
+            "UPDATE process_run_reservations SET request_digest = ?1
+             WHERE idempotency_key = ?2",
+            params!["0".repeat(64), "process-immutable-journal"],
+        ),
+        "process run reservations are immutable",
+        "reservation UPDATE",
+    );
+
+    let pending_report_count = connection
+        .query_row(
+            "SELECT count(*) FROM process_run_reports WHERE idempotency_key = ?1",
+            ["process-exit-after-reserve"],
+            |row| row.get::<_, i64>(0),
+        )
+        .expect("pending reservation report count is readable");
+    assert_eq!(pending_report_count, 0);
+    assert_immutable(
+        connection.execute(
+            "DELETE FROM process_run_reservations WHERE idempotency_key = ?1",
+            ["process-exit-after-reserve"],
+        ),
+        "process run reservations are immutable",
+        "reservation DELETE without a report",
+    );
+
+    assert_immutable(
+        connection.execute(
+            "UPDATE process_run_reports SET ended_at_unix_millis = ended_at_unix_millis + 1
+             WHERE idempotency_key = ?1",
+            ["process-immutable-journal"],
+        ),
+        "process run reports are immutable",
+        "report UPDATE",
+    );
+    assert_immutable(
+        connection.execute(
+            "DELETE FROM process_run_reports WHERE idempotency_key = ?1",
+            ["process-immutable-journal"],
+        ),
+        "process run reports are immutable",
+        "report DELETE",
+    );
+
+    assert_immutable(
+        connection.execute(
+            "UPDATE process_run_lifecycle_events
+             SET occurred_at_unix_millis = occurred_at_unix_millis + 1
+             WHERE idempotency_key = ?1 AND sequence = 1",
+            ["process-immutable-journal"],
+        ),
+        "process run lifecycle events are immutable",
+        "lifecycle UPDATE",
+    );
+    assert_immutable(
+        connection.execute(
+            "DELETE FROM process_run_lifecycle_events
+             WHERE idempotency_key = ?1 AND sequence = 1",
+            ["process-immutable-journal"],
+        ),
+        "process run lifecycle events are immutable",
+        "lifecycle DELETE",
+    );
+
+    assert_immutable(
+        connection.execute(
+            "UPDATE process_run_cancellations SET reason = ?1 WHERE idempotency_key = ?2",
+            params!["different_reason", "process-await-safe-stop"],
+        ),
+        "process run cancellations are immutable",
+        "cancellation UPDATE",
+    );
+    assert_immutable(
+        connection.execute(
+            "DELETE FROM process_run_cancellations WHERE idempotency_key = ?1",
+            ["process-await-safe-stop"],
+        ),
+        "process run cancellations are immutable",
+        "cancellation DELETE",
+    );
+}
+
+async fn wait_for_lifecycle_cursor(
+    journal: &TempJournal,
+    idempotency_key: &str,
+    expected_cursor: i64,
+) {
+    for _ in 0..400 {
+        let cursor =
+            Connection::open_with_flags(journal.path(), rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+                .and_then(|connection| {
+                    connection.query_row(
+                        "SELECT COALESCE(max(sequence), 0)
+                     FROM process_run_lifecycle_events WHERE idempotency_key = ?1",
+                        [idempotency_key],
+                        |row| row.get::<_, i64>(0),
+                    )
+                })
+                .unwrap_or(0);
+        if cursor == expected_cursor {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    panic!("journal did not reach lifecycle cursor {expected_cursor}");
+}
+
+fn assert_cancelled_snapshot(
+    snapshot: &ProcessRunSnapshot,
+    expected_cursor: u64,
+    runtime_replayed: bool,
+) {
+    assert_eq!(
+        snapshot.phase(),
+        ProcessRunPhase::Terminal(ProcedureRunStatus::Cancelled)
+    );
+    assert_eq!(snapshot.cursor(), expected_cursor);
+    let receipt = snapshot.receipt().expect("terminal receipt is retained");
+    assert_eq!(receipt.status(), ProcedureRunStatus::Cancelled);
+    assert_eq!(receipt.runtime_cursor(), expected_cursor);
+    assert_eq!(receipt.runtime_replayed(), runtime_replayed);
+    assert_eq!(
+        serde_json::to_value(receipt).expect("runtime receipt serializes")["runtime_cursor"]
+            .as_u64(),
+        Some(expected_cursor)
+    );
+}
+
+fn assert_stop_requested_history(snapshot: &ProcessRunSnapshot, cancellation_id: &str) {
+    assert!(matches!(
+        snapshot.lifecycle_history(),
+        [
+            ProcessLifecycleEvent::Started { sequence: 1, .. },
+            ProcessLifecycleEvent::StopRequested {
+                sequence: 2,
+                cancellation_id: observed_id,
+                reason,
+                ..
+            }
+        ] if observed_id == cancellation_id && reason == "operator_requested"
+    ));
+}
+
+fn assert_safe_stopped_history(snapshot: &ProcessRunSnapshot, cancellation_id: &str) {
+    assert!(matches!(
+        snapshot.lifecycle_history(),
+        [
+            ProcessLifecycleEvent::Started { sequence: 1, .. },
+            ProcessLifecycleEvent::StopRequested {
+                sequence: 2,
+                cancellation_id: observed_id,
+                reason,
+                ..
+            },
+            ProcessLifecycleEvent::SafeStopped {
+                sequence: 3,
+                cancellation_id: safe_stop_id,
+                ..
+            }
+        ] if observed_id == cancellation_id
+            && reason == "operator_requested"
+            && safe_stop_id == cancellation_id
+    ));
+}
+
 #[tokio::test]
 async fn completed_runtime_reopens_as_a_replay_with_original_timestamps() {
     let journal = TempJournal::new();
@@ -322,6 +536,50 @@ async fn reconciliation_without_a_robot_local_reservation_never_starts_work() {
         .await
         .expect("a later explicitly authorized start still creates the first local run");
     assert!(!first_start.runtime_replayed());
+}
+
+#[tokio::test]
+async fn reconnect_with_a_replaced_journal_and_cursor_is_start_unconfirmed() {
+    let original_journal = TempJournal::new();
+    let replacement_journal = TempJournal::new();
+    let bound = bound();
+    let execution = execution(
+        "01989abc-0000-7000-8000-000000000641",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    let request = ExecuteAuthorized {
+        idempotency_key: "process-await-safe-stop",
+        execution: &execution,
+        procedure: &bound,
+    };
+
+    let started = durable_adapter(Duration::from_secs(10), &original_journal)
+        .apply_authorized(ProcessRunCommand::Start {
+            request,
+            after_sequence: 0,
+        })
+        .await
+        .expect("the original journal records the accepted start");
+    assert_eq!(started.cursor(), 1);
+
+    let missing = durable_adapter(Duration::from_secs(10), &replacement_journal)
+        .apply_authorized(ProcessRunCommand::Observe {
+            request,
+            after_sequence: started.cursor(),
+        })
+        .await
+        .expect("a replaced journal is retryable absence, not an identity conflict");
+
+    assert_eq!(missing.phase(), ProcessRunPhase::StartUnconfirmed);
+    assert_eq!(missing.cursor(), 0);
+    assert!(missing.events().is_empty());
+    assert!(missing.receipt().is_none());
+    assert_eq!(
+        lifecycle_counts(&replacement_journal, "process-await-safe-stop"),
+        (0, 0, 0)
+    );
 }
 
 #[tokio::test]
@@ -530,7 +788,7 @@ async fn journal_conflicts_when_only_the_stored_request_digest_drifts() {
 }
 
 #[tokio::test]
-async fn journal_reservations_and_reports_reject_update_and_delete() {
+async fn journal_rows_reject_update_and_delete() {
     let journal = TempJournal::new();
     let bound = bound();
     let completed_execution = execution(
@@ -563,65 +821,442 @@ async fn journal_reservations_and_reports_reject_update_and_delete() {
         .expect_err("fixture exits after preserving a reservation without a report");
     assert_eq!(pending_error, ExecutionError::AdapterExited);
 
+    let cancelling_execution = execution(
+        "01989abc-0000-7000-8000-000000000652",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    let cancelling_request = ExecuteAuthorized {
+        idempotency_key: "process-await-safe-stop",
+        execution: &cancelling_execution,
+        procedure: &bound,
+    };
+    let started = durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::Start {
+            request: cancelling_request,
+            after_sequence: 0,
+        })
+        .await
+        .expect("cancellable run starts");
+    durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::RequestCancel {
+            request: cancelling_request,
+            cancellation_id: "01989abc-0000-7000-8000-000000000653",
+            reason: "operator_requested",
+            after_sequence: started.cursor(),
+        })
+        .await
+        .expect("cancellation row is recorded");
+
     let connection = Connection::open(journal.path()).expect("journal opens");
+    assert_journal_rows_immutable(&connection);
+}
 
-    let reservation_update = connection.execute(
-        "UPDATE process_run_reservations SET request_digest = ?1
-         WHERE idempotency_key = ?2",
-        params!["0".repeat(64), "process-immutable-journal"],
+#[tokio::test]
+async fn cancellation_is_nonterminal_until_safe_stop_and_reconnect_resumes_by_cursor() {
+    let journal = TempJournal::new();
+    let bound = bound();
+    let execution = execution(
+        "01989abc-0000-7000-8000-000000000639",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
     );
-    let reservation_update_error = reservation_update.expect_err("reservation update is rejected");
-    assert!(
-        reservation_update_error
-            .to_string()
-            .contains("process run reservations are immutable"),
-        "reservation UPDATE must fail at its immutability trigger: {reservation_update_error}"
-    );
+    let request = ExecuteAuthorized {
+        idempotency_key: "process-await-safe-stop",
+        execution: &execution,
+        procedure: &bound,
+    };
 
-    let pending_report_count = connection
-        .query_row(
-            "SELECT count(*) FROM process_run_reports WHERE idempotency_key = ?1",
-            ["process-exit-after-reserve"],
-            |row| row.get::<_, i64>(0),
-        )
-        .expect("pending reservation report count is readable");
-    assert_eq!(pending_report_count, 0);
-    let reservation_delete = connection.execute(
-        "DELETE FROM process_run_reservations WHERE idempotency_key = ?1",
-        ["process-exit-after-reserve"],
-    );
-    let reservation_delete_error = reservation_delete.expect_err("reservation delete is rejected");
-    assert!(
-        reservation_delete_error
-            .to_string()
-            .contains("process run reservations are immutable"),
-        "reservation DELETE without a report must fail at its immutability trigger: {reservation_delete_error}"
-    );
+    let started = durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::Start {
+            request,
+            after_sequence: 0,
+        })
+        .await
+        .expect("newly accepted run starts once and remains active");
+    assert_eq!(started.phase(), ProcessRunPhase::Running);
+    assert_eq!(started.cursor(), 1);
+    assert!(started.receipt().is_none());
+    assert!(matches!(
+        started.events(),
+        [ProcessLifecycleEvent::Started { sequence: 1, .. }]
+    ));
 
-    let report_update = connection.execute(
-        "UPDATE process_run_reports SET ended_at_unix_millis = ended_at_unix_millis + 1
-         WHERE idempotency_key = ?1",
-        ["process-immutable-journal"],
-    );
-    let report_update_error = report_update.expect_err("terminal report update is rejected");
-    assert!(
-        report_update_error
-            .to_string()
-            .contains("process run reports are immutable"),
-        "report UPDATE must fail at its immutability trigger: {report_update_error}"
-    );
+    let cancellation_id = "01989abc-0000-7000-8000-000000000640";
+    let stop_requested = durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::RequestCancel {
+            request,
+            cancellation_id,
+            reason: "operator_requested",
+            after_sequence: started.cursor(),
+        })
+        .await
+        .expect("cancellation intent is durably accepted without claiming stop");
+    assert_eq!(stop_requested.phase(), ProcessRunPhase::StopRequested);
+    assert_eq!(stop_requested.cursor(), 2);
+    assert!(stop_requested.receipt().is_none());
+    assert!(matches!(
+        stop_requested.events(),
+        [ProcessLifecycleEvent::StopRequested {
+            sequence: 2,
+            cancellation_id: observed_id,
+            reason,
+            ..
+        }] if observed_id == cancellation_id && reason == "operator_requested"
+    ));
+    assert_stop_requested_history(&stop_requested, cancellation_id);
 
-    let report_delete = connection.execute(
-        "DELETE FROM process_run_reports WHERE idempotency_key = ?1",
-        ["process-immutable-journal"],
+    let safely_stopped = durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::Observe {
+            request,
+            after_sequence: stop_requested.cursor(),
+        })
+        .await
+        .expect("fresh adapter resumes and verifies the separately recorded safe stop");
+    assert_cancelled_snapshot(&safely_stopped, 3, false);
+    assert!(matches!(
+        safely_stopped.events(),
+        [ProcessLifecycleEvent::SafeStopped {
+            sequence: 3,
+            cancellation_id: observed_id,
+            evidence_ref,
+            ..
+        }] if observed_id == cancellation_id
+            && evidence_ref == &format!(
+                "fixture://{}/robot_b/safe-stop/{cancellation_id}",
+                execution.execution_id().as_str()
+            )
+    ));
+    assert_safe_stopped_history(&safely_stopped, cancellation_id);
+    let receipt = safely_stopped
+        .receipt()
+        .expect("verified safe stop creates a terminal receipt");
+    assert_eq!(receipt.evidence_refs().len(), 1);
+
+    let replay = durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::Observe {
+            request,
+            after_sequence: stop_requested.cursor(),
+        })
+        .await
+        .expect("another reconnect replays the same terminal suffix");
+    assert_eq!(replay.events(), safely_stopped.events());
+    assert_cancelled_snapshot(&replay, safely_stopped.cursor(), true);
+
+    let (events, cancellations, reports) = lifecycle_counts(&journal, "process-await-safe-stop");
+    assert_eq!((events, cancellations, reports), (3, 1, 1));
+}
+
+#[tokio::test]
+async fn cancellation_wins_a_delayed_completion_without_a_second_terminal_path() {
+    let journal = TempJournal::new();
+    let bound = bound();
+    let execution = execution(
+        "01989abc-0000-7000-8000-000000000642",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
     );
-    let report_delete_error = report_delete.expect_err("terminal report delete is rejected");
-    assert!(
-        report_delete_error
-            .to_string()
-            .contains("process run reports are immutable"),
-        "report DELETE must fail at its immutability trigger: {report_delete_error}"
+    let request = ExecuteAuthorized {
+        idempotency_key: "process-delayed-completion-race",
+        execution: &execution,
+        procedure: &bound,
+    };
+    let mut starting_adapter = durable_adapter(Duration::from_secs(10), &journal);
+    let mut cancelling_adapter = durable_adapter(Duration::from_secs(10), &journal);
+
+    let start = starting_adapter.apply_authorized(ProcessRunCommand::Start {
+        request,
+        after_sequence: 0,
+    });
+    let cancel = async {
+        wait_for_lifecycle_cursor(&journal, request.idempotency_key, 1).await;
+        cancelling_adapter
+            .apply_authorized(ProcessRunCommand::RequestCancel {
+                request,
+                cancellation_id: "01989abc-0000-7000-8000-000000000643",
+                reason: "operator_requested",
+                after_sequence: 1,
+            })
+            .await
+    };
+    let (completed, stop_requested) = tokio::join!(start, cancel);
+
+    let stop_requested = stop_requested.expect("cancellation wins before delayed completion");
+    assert_eq!(stop_requested.phase(), ProcessRunPhase::StopRequested);
+    assert_eq!(stop_requested.cursor(), 2);
+    let completed = completed.expect("losing completion advances the cancellation path");
+    assert_cancelled_snapshot(&completed, 3, false);
+
+    let replay = durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::Observe {
+            request,
+            after_sequence: stop_requested.cursor(),
+        })
+        .await
+        .expect("the raced journal remains reconcilable");
+    assert_cancelled_snapshot(&replay, 3, true);
+    assert_eq!(
+        lifecycle_kinds(&journal, request.idempotency_key),
+        ["STARTED", "STOP_REQUESTED", "SAFE_STOPPED"]
     );
+    assert_eq!(
+        lifecycle_counts(&journal, request.idempotency_key),
+        (3, 1, 1)
+    );
+}
+
+#[tokio::test]
+async fn completion_wins_before_late_cancellation_without_creating_a_cancel_path() {
+    let journal = TempJournal::new();
+    let bound = bound();
+    let execution = execution(
+        "01989abc-0000-7000-8000-000000000650",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    let request = ExecuteAuthorized {
+        idempotency_key: "process-completion-wins-race",
+        execution: &execution,
+        procedure: &bound,
+    };
+
+    let completed = durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::Start {
+            request,
+            after_sequence: 0,
+        })
+        .await
+        .expect("completion wins before cancellation is requested");
+    assert_eq!(
+        completed.phase(),
+        ProcessRunPhase::Terminal(ProcedureRunStatus::Succeeded)
+    );
+    assert_eq!(completed.cursor(), 2);
+    assert!(!completed
+        .receipt()
+        .expect("completed receipt is retained")
+        .runtime_replayed());
+
+    let late_cancel = durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::RequestCancel {
+            request,
+            cancellation_id: "01989abc-0000-7000-8000-000000000651",
+            reason: "operator_requested",
+            after_sequence: completed.cursor(),
+        })
+        .await
+        .expect("late cancellation replays the completed terminal path");
+    assert_eq!(
+        late_cancel.phase(),
+        ProcessRunPhase::Terminal(ProcedureRunStatus::Succeeded)
+    );
+    assert_eq!(late_cancel.cursor(), 2);
+    assert!(late_cancel.events().is_empty());
+    assert!(late_cancel
+        .receipt()
+        .expect("replayed completed receipt is retained")
+        .runtime_replayed());
+    assert_eq!(
+        lifecycle_kinds(&journal, request.idempotency_key),
+        ["STARTED", "COMPLETED"]
+    );
+    assert_eq!(
+        lifecycle_counts(&journal, request.idempotency_key),
+        (2, 0, 1)
+    );
+}
+
+#[tokio::test]
+async fn nonempty_completion_after_cancellation_remains_fail_closed_and_nonterminal() {
+    let journal = TempJournal::new();
+    let bound = bound();
+    let execution = execution(
+        "01989abc-0000-7000-8000-000000000650",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    let request = ExecuteAuthorized {
+        idempotency_key: "process-delayed-nonempty-completion-race",
+        execution: &execution,
+        procedure: &bound,
+    };
+    let mut starting_adapter = durable_adapter(Duration::from_secs(10), &journal);
+    let mut cancelling_adapter = durable_adapter(Duration::from_secs(10), &journal);
+
+    let start = starting_adapter.apply_authorized(ProcessRunCommand::Start {
+        request,
+        after_sequence: 0,
+    });
+    let cancel = async {
+        wait_for_lifecycle_cursor(&journal, request.idempotency_key, 1).await;
+        cancelling_adapter
+            .apply_authorized(ProcessRunCommand::RequestCancel {
+                request,
+                cancellation_id: "01989abc-0000-7000-8000-000000000651",
+                reason: "operator_requested",
+                after_sequence: 1,
+            })
+            .await
+    };
+    let (completion, stop_requested) = tokio::join!(start, cancel);
+
+    assert_eq!(
+        stop_requested
+            .expect("cancellation wins before the delayed completion")
+            .phase(),
+        ProcessRunPhase::StopRequested
+    );
+    let completion = completion.expect("non-empty completion remains observable as pending stop");
+    assert_eq!(completion.phase(), ProcessRunPhase::StopRequested);
+    assert_eq!(completion.cursor(), 2);
+    assert!(completion.receipt().is_none());
+
+    let replay = durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::Observe {
+            request,
+            after_sequence: completion.cursor(),
+        })
+        .await
+        .expect("reconnect remains fail-closed and nonterminal");
+    assert_eq!(replay.phase(), ProcessRunPhase::StopRequested);
+    assert_eq!(replay.cursor(), 2);
+    assert!(replay.receipt().is_none());
+    assert_eq!(
+        lifecycle_kinds(&journal, request.idempotency_key),
+        ["STARTED", "STOP_REQUESTED"]
+    );
+    assert_eq!(
+        lifecycle_counts(&journal, request.idempotency_key),
+        (2, 1, 0)
+    );
+}
+
+#[tokio::test]
+async fn reconnect_rejects_malicious_stop_request_history_hidden_before_cursor() {
+    let bound = bound();
+    for (execution_id, cancellation_id, reason, requested_at) in [
+        (
+            "01989abc-0000-7000-8000-000000000644",
+            "01989abc-0000-7000-8000-000000000645",
+            "x".repeat(4_097),
+            None,
+        ),
+        (
+            "01989abc-0000-7000-8000-000000000646",
+            "01989abc-0000-7000-8000-000000000647",
+            "operator_requested".to_owned(),
+            Some(0_i64),
+        ),
+    ] {
+        let journal = TempJournal::new();
+        let execution = execution(execution_id, &bound, ADAPTER_ID, ADAPTER_VERSION);
+        let request = ExecuteAuthorized {
+            idempotency_key: "process-await-safe-stop",
+            execution: &execution,
+            procedure: &bound,
+        };
+        let started = durable_adapter(Duration::from_secs(10), &journal)
+            .apply_authorized(ProcessRunCommand::Start {
+                request,
+                after_sequence: 0,
+            })
+            .await
+            .expect("fixture records a running lifecycle");
+        let connection = Connection::open(journal.path()).expect("journal opens");
+        let started_at = connection
+            .query_row(
+                "SELECT occurred_at_unix_millis FROM process_run_lifecycle_events
+                 WHERE idempotency_key = ?1 AND sequence = 1",
+                [request.idempotency_key],
+                |row| row.get::<_, i64>(0),
+            )
+            .expect("started event is readable");
+        let requested_at = requested_at.unwrap_or(started_at);
+        connection
+            .execute(
+                "INSERT INTO process_run_cancellations (
+                     idempotency_key, cancellation_id, reason, requested_at_unix_millis
+                 ) VALUES (?1, ?2, ?3, ?4)",
+                params![
+                    request.idempotency_key,
+                    cancellation_id,
+                    reason,
+                    requested_at
+                ],
+            )
+            .expect("malicious fixture cancellation is seeded");
+        connection
+            .execute(
+                "INSERT INTO process_run_lifecycle_events (
+                     idempotency_key, sequence, kind, occurred_at_unix_millis,
+                     cancellation_id, reason, evidence_ref
+                 ) VALUES (?1, 2, 'STOP_REQUESTED', ?2, ?3, ?4, NULL)",
+                params![
+                    request.idempotency_key,
+                    requested_at,
+                    cancellation_id,
+                    reason
+                ],
+            )
+            .expect("malicious hidden lifecycle prefix is seeded");
+        drop(connection);
+
+        let error = durable_adapter(Duration::from_secs(10), &journal)
+            .apply_authorized(ProcessRunCommand::Observe {
+                request,
+                after_sequence: started.cursor() + 1,
+            })
+            .await
+            .expect_err("a malicious prefix hidden by the cursor must fail closed");
+        assert_eq!(error, ExecutionError::InvalidAdapterTrace);
+    }
+}
+
+#[tokio::test]
+async fn reconnect_rejects_a_suffix_that_drifts_from_durable_lifecycle_history() {
+    let journal = TempJournal::new();
+    let bound = bound();
+    let execution = execution(
+        "01989abc-0000-7000-8000-000000000648",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    let request = ExecuteAuthorized {
+        idempotency_key: "process-drifted-safe-stop-suffix",
+        execution: &execution,
+        procedure: &bound,
+    };
+    let started = durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::Start {
+            request,
+            after_sequence: 0,
+        })
+        .await
+        .expect("fixture records the running prefix");
+    let stop_requested = durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::RequestCancel {
+            request,
+            cancellation_id: "01989abc-0000-7000-8000-000000000649",
+            reason: "operator_requested",
+            after_sequence: started.cursor(),
+        })
+        .await
+        .expect("fixture records cancellation intent");
+
+    let error = durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::Observe {
+            request,
+            after_sequence: stop_requested.cursor(),
+        })
+        .await
+        .expect_err("a forged suffix timestamp must not become a terminal receipt");
+    assert_eq!(error, ExecutionError::InvalidAdapterTrace);
 }
 
 #[tokio::test]

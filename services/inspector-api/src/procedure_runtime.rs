@@ -4,8 +4,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use engram_execution::{
-    ExecuteAuthorized, ExecutionError, ProcedureRunReceipt, ProcessRobot, SimRobot, ADAPTER_ID,
-    ADAPTER_VERSION,
+    ExecuteAuthorized, ExecutionError, ProcedureRunReceipt, ProcessRobot, ProcessRunCommand,
+    ProcessRunSnapshot, SimRobot, ADAPTER_ID, ADAPTER_VERSION,
 };
 
 const PROGRAM_ENV: &str = "ENGRAM_PROCEDURE_ADAPTER_PROGRAM";
@@ -14,9 +14,11 @@ const ADAPTER_VERSION_ENV: &str = "ENGRAM_PROCEDURE_ADAPTER_VERSION";
 const TIMEOUT_ENV: &str = "ENGRAM_PROCEDURE_ADAPTER_TIMEOUT_MS";
 const JOURNAL_PATH_ENV: &str = "ENGRAM_PROCEDURE_ADAPTER_JOURNAL_PATH";
 const PROCESS_FIXTURE_ADAPTER_ID: &str = "engram-sim/process-fixture";
-const PROCESS_FIXTURE_ADAPTER_VERSION: &str = "v0";
+const PROCESS_FIXTURE_ADAPTER_VERSION: &str = "v1";
 const PROCESS_FIXTURE_PROGRAM: &str = "engram-process-adapter-fixture";
 const MAX_TIMEOUT_MILLIS: u64 = 300_000;
+pub(crate) const SIMULATOR_CAPABILITY: &str = "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT";
+pub(crate) const PROCESS_FIXTURE_CAPABILITY: &str = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
 
 #[derive(Clone, Debug)]
 pub(crate) enum ProcedureRuntime {
@@ -93,13 +95,45 @@ impl ProcedureRuntime {
 
     pub(crate) fn capability(&self) -> &'static str {
         match self {
-            Self::Simulator => "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT",
-            Self::ProcessFixture { .. } => "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT",
+            Self::Simulator => SIMULATOR_CAPABILITY,
+            Self::ProcessFixture { .. } => PROCESS_FIXTURE_CAPABILITY,
         }
     }
 
     pub(crate) const fn supports_durable_reconciliation(&self) -> bool {
         matches!(self, Self::ProcessFixture { .. })
+    }
+
+    pub(crate) async fn apply_authorized(
+        &self,
+        command: ProcessRunCommand<'_>,
+    ) -> Result<ProcessRunSnapshot, ExecutionError> {
+        let request = match command {
+            ProcessRunCommand::Start { request, .. }
+            | ProcessRunCommand::Observe { request, .. }
+            | ProcessRunCommand::RequestCancel { request, .. } => request,
+        };
+        match self {
+            Self::Simulator => Err(ExecutionError::ExecutionPending {
+                execution_id: request.execution.execution_id().as_str().to_owned(),
+            }),
+            Self::ProcessFixture {
+                program,
+                timeout,
+                journal_path,
+            } => {
+                let mut adapter = ProcessRobot::new(
+                    request.procedure.robot_id(),
+                    request.procedure.robot_manifest_version(),
+                    PROCESS_FIXTURE_ADAPTER_ID,
+                    PROCESS_FIXTURE_ADAPTER_VERSION,
+                    program.as_path(),
+                    *timeout,
+                )?
+                .with_journal_path(journal_path.as_path())?;
+                adapter.apply_authorized(command).await
+            }
+        }
     }
 
     pub(crate) async fn execute_authorized(
@@ -134,33 +168,6 @@ impl ProcedureRuntime {
                 )?
                 .with_journal_path(journal_path.as_path())?;
                 adapter.execute_authorized(request).await
-            }
-        }
-    }
-
-    pub(crate) async fn reconcile_authorized(
-        &self,
-        request: ExecuteAuthorized<'_>,
-    ) -> Result<ProcedureRunReceipt, ExecutionError> {
-        match self {
-            Self::Simulator => Err(ExecutionError::ExecutionPending {
-                execution_id: request.execution.execution_id().as_str().to_owned(),
-            }),
-            Self::ProcessFixture {
-                program,
-                timeout,
-                journal_path,
-            } => {
-                let mut adapter = ProcessRobot::new(
-                    request.procedure.robot_id(),
-                    request.procedure.robot_manifest_version(),
-                    PROCESS_FIXTURE_ADAPTER_ID,
-                    PROCESS_FIXTURE_ADAPTER_VERSION,
-                    program.as_path(),
-                    *timeout,
-                )?
-                .with_journal_path(journal_path.as_path())?;
-                adapter.reconcile_authorized(request).await
             }
         }
     }
@@ -251,7 +258,7 @@ mod tests {
     use super::{configured_process_fixture, ProcedureRuntime};
 
     const FIXTURE_ADAPTER_ID: &str = "engram-sim/process-fixture";
-    const FIXTURE_ADAPTER_VERSION: &str = "v0";
+    const FIXTURE_ADAPTER_VERSION: &str = "v1";
     static NEXT_DIRECTORY: AtomicU64 = AtomicU64::new(0);
 
     struct TestDirectory(PathBuf);
@@ -350,7 +357,7 @@ mod tests {
             &program,
             &journal_path,
             FIXTURE_ADAPTER_ID,
-            "v1",
+            "v2",
             &current_executable,
         )
         .expect_err("arbitrary adapter version is rejected")

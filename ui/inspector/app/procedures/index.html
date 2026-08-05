@@ -102,6 +102,86 @@
           </label>
           <button class="primary-action" type="submit">Run procedure</button>
         </form>
+        <form
+          id="procedure-session-form"
+          class="procedure-session-form"
+          aria-labelledby="procedure-session-title"
+        >
+          <div class="session-control-heading">
+            <div>
+              <span>LIFECYCLE CONTROL</span>
+              <strong id="procedure-session-title"
+                >Reconnect or request a safe stop</strong
+              >
+            </div>
+            <p>
+              Uses the API base URL above. Reconnect only observes durable
+              state; a cancellation request is not proof that work stopped.
+            </p>
+          </div>
+          <label class="field session-execution-field">
+            <span>Execution UUIDv7</span>
+            <input
+              name="executionId"
+              type="text"
+              placeholder="0194…"
+              required
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <label class="field">
+            <span>Resume after cursor</span>
+            <input
+              name="afterCursor"
+              type="text"
+              value="0"
+              inputmode="numeric"
+              pattern="0|[1-9][0-9]*"
+              required
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <label class="field">
+            <span>Cancel request UUIDv7</span>
+            <input
+              name="cancelRequestId"
+              type="text"
+              placeholder="Required only to request cancellation"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <label class="field">
+            <span>Exact cancellation reason (256 UTF-8 bytes max)</span>
+            <input
+              name="reason"
+              type="text"
+              value="operator_requested"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <div class="session-actions">
+            <button
+              class="secondary-action"
+              type="submit"
+              name="sessionAction"
+              value="reconnect"
+            >
+              Reconnect
+            </button>
+            <button
+              class="secondary-action cancel-action"
+              type="submit"
+              name="sessionAction"
+              value="cancel"
+            >
+              Request cancellation
+            </button>
+          </div>
+        </form>
         <p
           id="procedure-run-status"
           class="status"

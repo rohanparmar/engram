@@ -38,8 +38,9 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::actions::{
-    ActionLoopError, CommitActionInput, CommitActionResponse, CommitObservedEffectInput,
-    EvaluateActionInput, EvaluateActionResponse, ExecuteProcedureInput, ExecuteProcedureResponse,
+    ActionLoopError, CancelProcedureInput, CommitActionInput, CommitActionResponse,
+    CommitObservedEffectInput, EvaluateActionInput, EvaluateActionResponse, ExecuteProcedureInput,
+    ExecuteProcedureResponse, ProcedureSessionResponse, ReconnectProcedureInput,
 };
 use crate::memory::{MemoryCompileBody, MemoryCompileError, MemoryStore};
 use crate::ownership::{OwnershipStore, OwnershipStoreError, OwnershipTrace};
@@ -105,6 +106,11 @@ async fn run() -> Result<(), String> {
         )
         .route("/v1/action-outcomes:commit", post(commit_action_outcome))
         .route("/v1/procedure-runs:execute", post(execute_procedure_run))
+        .route(
+            "/v1/procedure-runs:reconnect",
+            post(reconnect_procedure_run),
+        )
+        .route("/v1/procedure-runs:cancel", post(cancel_procedure_run))
         .fallback(not_found)
         .layer(middleware::from_fn(cors))
         .with_state(state);
@@ -456,6 +462,53 @@ async fn execute_procedure_run(
     .ok_or_else(ApiError::action_loop_not_found)
 }
 
+async fn reconnect_procedure_run(
+    State(state): State<AppState>,
+    body: Result<Json<ReconnectProcedureBody>, JsonRejection>,
+) -> Result<Json<ProcedureSessionResponse>, ApiError> {
+    let Json(body) = body.map_err(|_| ApiError::invalid("invalid procedure reconnection JSON"))?;
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::action_loop_not_configured)?;
+    Box::pin(actions::reconnect_procedure(
+        store,
+        state.procedure_runtime.as_ref(),
+        ReconnectProcedureInput {
+            execution_id: Uuid::from_bytes(parse_uuid(&body.execution_id)?),
+            after_cursor: parse_procedure_cursor(&body.after_cursor)?,
+        },
+    ))
+    .await
+    .map_err(action_loop_error)?
+    .map(Json)
+    .ok_or_else(ApiError::procedure_execution_not_found)
+}
+
+async fn cancel_procedure_run(
+    State(state): State<AppState>,
+    body: Result<Json<CancelProcedureBody>, JsonRejection>,
+) -> Result<Json<ProcedureSessionResponse>, ApiError> {
+    let Json(body) = body.map_err(|_| ApiError::invalid("invalid procedure cancellation JSON"))?;
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::action_loop_not_configured)?;
+    actions::cancel_procedure(
+        store,
+        state.procedure_runtime.as_ref(),
+        CancelProcedureInput {
+            execution_id: Uuid::from_bytes(parse_uuid(&body.execution_id)?),
+            cancel_request_id: Uuid::from_bytes(parse_uuid(&body.cancel_request_id)?),
+            reason: body.reason,
+        },
+    )
+    .await
+    .map_err(action_loop_error)?
+    .map(Json)
+    .ok_or_else(ApiError::procedure_execution_not_found)
+}
+
 fn ownership_error(error: OwnershipStoreError) -> ApiError {
     if error.retryable() {
         ApiError::new(
@@ -617,6 +670,18 @@ fn parse_uuid(text: &str) -> Result<[u8; 16], ApiError> {
         return Err(ApiError::invalid("ID must be an RFC 9562 UUIDv7"));
     }
     Ok(output)
+}
+
+fn parse_procedure_cursor(text: &str) -> Result<u64, ApiError> {
+    let cursor = text
+        .parse::<u64>()
+        .map_err(|_| ApiError::invalid("after_cursor must be an exact uint64 decimal string"))?;
+    if cursor.to_string() != text {
+        return Err(ApiError::invalid(
+            "after_cursor must be an exact uint64 decimal string",
+        ));
+    }
+    Ok(cursor)
 }
 
 fn hex_nibble(byte: u8) -> Result<u8, ApiError> {
@@ -890,6 +955,21 @@ struct ExecuteProcedureBody {
     idempotency_key: String,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ReconnectProcedureBody {
+    execution_id: String,
+    after_cursor: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CancelProcedureBody {
+    execution_id: String,
+    cancel_request_id: String,
+    reason: String,
+}
+
 #[derive(Serialize)]
 struct EvidenceResponse {
     file: EvidenceFileJson,
@@ -1031,6 +1111,16 @@ impl ApiError {
         )
     }
 
+    fn procedure_execution_not_found() -> Self {
+        Self::new(
+            StatusCode::NOT_FOUND,
+            "ENGRAM_NOT_FOUND",
+            "procedure execution does not exist or is not visible",
+            false,
+            "Check the scoped execution ID or start the procedure before reconnecting or cancelling it.",
+        )
+    }
+
     fn decision_rejected(
         proposal_id: Uuid,
         decision_id: Uuid,
@@ -1108,6 +1198,35 @@ mod tests {
     use super::*;
 
     #[test]
+    fn procedure_resume_cursor_is_an_exact_uint64_decimal_string() {
+        let body = serde_json::from_value::<ReconnectProcedureBody>(serde_json::json!({
+            "execution_id": "01940000-0000-7000-8000-000000000701",
+            "after_cursor": "18446744073709551615"
+        }))
+        .expect("wire cursor remains a string");
+        assert_eq!(body.after_cursor, "18446744073709551615");
+        assert!(
+            serde_json::from_value::<ReconnectProcedureBody>(serde_json::json!({
+                "execution_id": "01940000-0000-7000-8000-000000000701",
+                "after_cursor": u64::MAX
+            }))
+            .is_err()
+        );
+
+        assert_eq!(parse_procedure_cursor("0").ok(), Some(0));
+        assert_eq!(
+            parse_procedure_cursor("18446744073709551615").ok(),
+            Some(u64::MAX)
+        );
+        for invalid in ["", "+1", "01", "1.0", " 1", "18446744073709551616"] {
+            assert!(
+                parse_procedure_cursor(invalid).is_err(),
+                "{invalid:?} must not be accepted as an exact cursor"
+            );
+        }
+    }
+
+    #[test]
     fn pending_execution_requests_same_request_reconciliation() {
         let execution_id =
             Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
@@ -1128,5 +1247,20 @@ mod tests {
             .error
             .suggested_recovery
             .contains("identical request and idempotency key"));
+    }
+
+    #[test]
+    fn missing_procedure_execution_uses_execution_specific_recovery() {
+        let error = ApiError::procedure_execution_not_found();
+
+        assert_eq!(error.status, StatusCode::NOT_FOUND);
+        assert_eq!(error.body.error.code, "ENGRAM_NOT_FOUND");
+        assert_eq!(
+            error.body.error.message,
+            "procedure execution does not exist or is not visible"
+        );
+        assert!(error.body.error.suggested_recovery.contains("execution ID"));
+        assert!(!error.body.error.suggested_recovery.contains("ownership"));
+        assert!(!error.body.error.suggested_recovery.contains("Decision"));
     }
 }

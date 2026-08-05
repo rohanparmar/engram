@@ -465,7 +465,7 @@ if (( process_pilot )); then
   api_environment+=(
     "ENGRAM_PROCEDURE_ADAPTER_PROGRAM=$process_adapter_binary"
     "ENGRAM_PROCEDURE_ADAPTER_ID=engram-sim/process-fixture"
-    "ENGRAM_PROCEDURE_ADAPTER_VERSION=v0"
+    "ENGRAM_PROCEDURE_ADAPTER_VERSION=v1"
     "ENGRAM_PROCEDURE_ADAPTER_TIMEOUT_MS=10000"
     "ENGRAM_PROCEDURE_ADAPTER_JOURNAL_PATH=$demo_dir/process-adapter-journal.sqlite"
   )
@@ -507,9 +507,11 @@ wait_for_listener \
   "$event_id" "$memory_task_id" "$world_at" "$action_loop" "$product_spine" \
   "$two_robot_pilot" "$process_pilot" \
   "$demo_dir/action-receipt.json" \
-  "$demo_dir/process-adapter-journal.sqlite" <<'PY'
+  "$demo_dir/process-adapter-journal.sqlite" \
+  "${docker_command[0]}" "$container" <<'PY'
 import json
 import sqlite3
+import subprocess
 import sys
 import time
 from urllib.error import HTTPError
@@ -539,6 +541,8 @@ from uuid import UUID
     process_pilot,
     action_receipt_path,
     process_journal_path,
+    docker_program,
+    container_name,
 ) = sys.argv[1:]
 opener = build_opener(ProxyHandler({}))
 
@@ -744,6 +748,7 @@ if two_robot_pilot == "1":
         if process_pilot == "1"
         else "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT"
     )
+    expected_adapter_version = "v1" if process_pilot == "1" else "v0"
     pilot_runs = []
     for robot_id, key in (
         ("robot_a", "two-robot-pilot-a"),
@@ -775,7 +780,7 @@ if two_robot_pilot == "1":
             "manifest-b9",
         }
         assert execution_target["adapter_id"] == expected_adapter_id
-        assert execution_target["adapter_version"] == "v0"
+        assert execution_target["adapter_version"] == expected_adapter_version
         assert decision["final_decision"] == "USE"
         assert decision["stages"]["policy"] == "ALLOW"
         assert decision["stages"]["authority"] == "VALID"
@@ -818,7 +823,7 @@ if two_robot_pilot == "1":
         assert len(run["source_procedure_hash"]) == 64
         assert run["robot_id"] == robot_id
         assert run["adapter_id"] == expected_adapter_id
-        assert run["adapter_version"] == "v0"
+        assert run["adapter_version"] == expected_adapter_version
         assert len(run["binding_hash"]) == 64
         for target_field in (
             "procedure_id",
@@ -1022,6 +1027,158 @@ if two_robot_pilot == "1":
             ).fetchone()
         assert journal_counts == (1, 1, 3, 3, recovery_execution_id)
 
+        cancel_evaluate_status, cancel_evaluated = post_json(
+            "/v1/action-proposals:evaluate",
+            {
+                "subject_entity_id": subject_id,
+                "intended_recipient_id": bob_id,
+                "action": "put_away_personal_item",
+                "robot_id": "robot_b",
+                "repairs": {"inspect": True, "ask_authorized_person": True},
+            },
+        )
+        cancel_proposal = cancel_evaluated["proposal"]
+        cancel_decision = cancel_evaluated["decision"]
+        assert UUID(cancel_proposal["proposal_id"]).version == 7
+        assert UUID(cancel_decision["decision_id"]).version == 7
+        assert cancel_decision["final_decision"] == "USE"
+        cancel_target = cancel_proposal["execution_target"]
+        assert cancel_target["robot_id"] == "robot_b"
+        assert cancel_target["adapter_id"] == "engram-sim/process-fixture"
+        cancel_execute_request = {
+            "proposal_id": cancel_proposal["proposal_id"],
+            "decision_id": cancel_decision["decision_id"],
+            "robot_id": "robot_b",
+            "idempotency_key": "process-await-safe-stop",
+        }
+
+        cancel_pending_status, cancel_pending = post_json(
+            "/v1/procedure-runs:execute",
+            cancel_execute_request,
+            expected_status=503,
+        )
+        cancel_pending_error = cancel_pending["error"]
+        assert cancel_pending_error["code"] == "ENGRAM_EXECUTION_RECONCILIATION_REQUIRED"
+        assert cancel_pending_error["retryable"] is True
+        assert len(cancel_pending_error["related_object_ids"]) == 1
+        cancel_execution_id = cancel_pending_error["related_object_ids"][0]
+        assert UUID(cancel_execution_id).version == 7
+
+        cancel_request_id = "01989abc-0000-7000-8000-000000000640"
+        assert str(UUID(cancel_request_id)) == cancel_request_id
+        cancel_request = {
+            "execution_id": cancel_execution_id,
+            "cancel_request_id": cancel_request_id,
+            "reason": "operator_requested",
+        }
+        cancel_status, cancel_requested = post_json(
+            "/v1/procedure-runs:cancel",
+            cancel_request,
+        )
+        assert cancel_requested == {
+            "execution_id": cancel_execution_id,
+            "state": {
+                "kind": "CANCEL_REQUESTED",
+                "cursor": "2",
+                "cancel_request_id": cancel_request_id,
+            },
+        }
+        with sqlite3.connect(
+            f"file:{process_journal_path}?mode=ro", uri=True
+        ) as runtime_journal:
+            pre_stop_journal = runtime_journal.execute(
+                """SELECT
+                    (SELECT count(*) FROM process_run_reports
+                     WHERE idempotency_key = ?1),
+                    (SELECT count(*) FROM process_run_cancellations
+                     WHERE idempotency_key = ?1),
+                    (SELECT count(*) FROM process_run_lifecycle_events
+                     WHERE idempotency_key = ?1),
+                    (SELECT group_concat(kind, ',') FROM (
+                        SELECT kind FROM process_run_lifecycle_events
+                        WHERE idempotency_key = ?1 ORDER BY sequence
+                    ))""",
+                ("process-await-safe-stop",),
+            ).fetchone()
+        assert pre_stop_journal == (
+            0,
+            1,
+            2,
+            "STARTED,STOP_REQUESTED",
+        )
+        pre_stop_central = subprocess.run(
+            [
+                docker_program,
+                "exec",
+                container_name,
+                "psql",
+                "--no-psqlrc",
+                "--tuples-only",
+                "--no-align",
+                "--username",
+                "postgres",
+                "--dbname",
+                "engram",
+                "--command",
+                f"""SELECT
+                    (SELECT count(*) FROM engram.procedure_run_cancel_requests
+                     WHERE cancel_request_id = '{cancel_request_id}'
+                       AND execution_id = '{cancel_execution_id}')::text || '|' ||
+                    (SELECT count(*) FROM engram.procedure_run_receipts
+                     WHERE execution_id = '{cancel_execution_id}')::text || '|' ||
+                    (SELECT count(*) FROM engram.action_outcomes
+                     WHERE action_proposal_id = '{cancel_proposal['proposal_id']}'
+                       AND decision_id = '{cancel_decision['decision_id']}')::text""",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        assert pre_stop_central == "1|0|0"
+
+        reconnect_status, reconnected = post_json(
+            "/v1/procedure-runs:reconnect",
+            {"execution_id": cancel_execution_id, "after_cursor": "2"},
+        )
+        assert reconnected["execution_id"] == cancel_execution_id
+        assert reconnected["state"]["kind"] == "TERMINAL"
+        assert reconnected["state"]["cursor"] == "3"
+        assert reconnected["state"]["cancel_request_id"] == cancel_request_id
+        cancel_run = reconnected["state"]["receipt"]
+        assert cancel_run["execution_id"] == cancel_execution_id
+        assert cancel_run["proposal_id"] == cancel_proposal["proposal_id"]
+        assert cancel_run["decision_id"] == cancel_decision["decision_id"]
+        assert cancel_run["idempotency_key"] == "process-await-safe-stop"
+        assert cancel_run["robot_id"] == "robot_b"
+        assert cancel_run["status"] == "CANCELLED"
+        assert cancel_run["outcome"]["status"] == "CANCELLED"
+        assert cancel_run["outcome"]["observed_effects"] == []
+        assert cancel_run["outcome"]["evidence_refs"] == [
+            f"fixture://{cancel_execution_id}/robot_b/safe-stop/{cancel_request_id}"
+        ]
+        assert [step["status"] for step in cancel_run["steps"]] == [
+            "CANCELLED",
+            "CANCELLED",
+            "CANCELLED",
+            "CANCELLED",
+        ]
+
+        duplicate_cancel_status, duplicate_cancel = post_json(
+            "/v1/procedure-runs:cancel",
+            cancel_request,
+        )
+        expected_duplicate_cancel = json.loads(json.dumps(reconnected))
+        expected_duplicate_cancel["state"]["receipt"]["replayed"] = True
+        assert duplicate_cancel == expected_duplicate_cancel
+
+        reconnect_replay_status, reconnect_replayed = post_json(
+            "/v1/procedure-runs:reconnect",
+            {"execution_id": cancel_execution_id, "after_cursor": "3"},
+        )
+        expected_reconnect_replay = json.loads(json.dumps(reconnected))
+        expected_reconnect_replay["state"]["receipt"]["replayed"] = True
+        assert reconnect_replayed == expected_reconnect_replay
+
     with open(action_receipt_path, "w", encoding="utf-8") as handle:
         action_receipt = {
             "pilot_a_proposal_id": pilot_a_proposal["proposal_id"],
@@ -1040,6 +1197,11 @@ if two_robot_pilot == "1":
                     "recovery_decision_id": recovery_decision["decision_id"],
                     "recovery_execution_id": recovery_run["execution_id"],
                     "recovery_outcome_id": recovery_run["outcome"]["outcome_id"],
+                    "cancel_proposal_id": cancel_proposal["proposal_id"],
+                    "cancel_decision_id": cancel_decision["decision_id"],
+                    "cancel_execution_id": cancel_execution_id,
+                    "cancel_outcome_id": cancel_run["outcome"]["outcome_id"],
+                    "cancel_request_id": cancel_request_id,
                 }
             )
         json.dump(action_receipt, handle)
@@ -1183,7 +1345,20 @@ if two_robot_pilot == "1":
         print("process_exit_after_complete_retry=RUNTIME_RECEIPT_REPLAYED_NO_SECOND_SOFTWARE_FIXTURE_DISPATCH")
         print(f"process_exit_after_complete_central_replay_http_status={recovery_replay_status}")
         print("process_exit_after_complete_central_replay=NO_SECOND_OUTCOME_RUNTIME_PROVENANCE_RETAINED")
+        print(f"process_safe_stop_evaluate_http_status={cancel_evaluate_status}")
+        print(f"process_safe_stop_execute_http_status={cancel_pending_status}")
+        print("process_safe_stop_execute=RETRYABLE_RECONCILIATION_REQUIRED")
+        print(f"process_safe_stop_cancel_http_status={cancel_status}")
+        print("process_safe_stop_cancel=CANCEL_REQUESTED_CURSOR:2_NO_OUTCOME")
+        print(f"process_safe_stop_reconnect_http_status={reconnect_status}")
+        print("process_safe_stop_reconnect=TERMINAL_CANCELLED_CURSOR:3_WITH_SAFE_STOP_EVIDENCE")
+        print(f"process_safe_stop_duplicate_cancel_http_status={duplicate_cancel_status}")
+        print("process_safe_stop_duplicate_cancel=TERMINAL_IDEMPOTENT_NO_DUPLICATE_ROWS")
+        print(f"process_safe_stop_reconnect_replay_http_status={reconnect_replay_status}")
+        print("process_safe_stop_reconnect_replay=NO_SECOND_OUTCOME")
+        print("process_adapter_journal_checkpoint=AFTER_RECOVERY_BEFORE_SAFE_STOP")
         print("process_adapter_journal=RESERVATION:3,REPORT:3,RECOVERY_KEY_RESERVATION:1,RECOVERY_KEY_REPORT:1")
+        print("process_lifecycle_journal=RESERVATION:4,REPORT:4,CANCELLATION:1,LIFECYCLE_EVENT:9,SAFE_STOP_KEY_RESERVATION:1,SAFE_STOP_KEY_REPORT:1")
 elif action_loop == "1":
     print(f"bob_evaluate_http_status={bob_evaluate_status}")
     print("bob_decision=USE")
@@ -1248,9 +1423,15 @@ PY
   recovery_decision_id=00000000-0000-0000-0000-000000000000
   recovery_execution_id=00000000-0000-0000-0000-000000000000
   recovery_outcome_id=00000000-0000-0000-0000-000000000000
+  cancel_proposal_id=00000000-0000-0000-0000-000000000000
+  cancel_decision_id=00000000-0000-0000-0000-000000000000
+  cancel_execution_id=00000000-0000-0000-0000-000000000000
+  cancel_outcome_id=00000000-0000-0000-0000-000000000000
+  cancel_request_id=00000000-0000-0000-0000-000000000000
   if (( process_pilot )); then
     read -r recovery_proposal_id recovery_decision_id recovery_execution_id \
-      recovery_outcome_id < <(
+      recovery_outcome_id cancel_proposal_id cancel_decision_id \
+      cancel_execution_id cancel_outcome_id cancel_request_id < <(
       "${python_command[@]}" - "$demo_dir/action-receipt.json" <<'PY'
 import json
 import sys
@@ -1262,6 +1443,11 @@ print(*(receipt[key] for key in (
     "recovery_decision_id",
     "recovery_execution_id",
     "recovery_outcome_id",
+    "cancel_proposal_id",
+    "cancel_decision_id",
+    "cancel_execution_id",
+    "cancel_outcome_id",
+    "cancel_request_id",
 )))
 PY
     )
@@ -1303,6 +1489,12 @@ PY
          AND reservation.decision_id = '$recovery_decision_id'
          AND receipt.action_outcome_id = '$recovery_outcome_id'
          AND outcome.status = 'SUCCEEDED'
+       ) OR (
+         reservation.execution_id = '$cancel_execution_id'
+         AND reservation.action_proposal_id = '$cancel_proposal_id'
+         AND reservation.decision_id = '$cancel_decision_id'
+         AND receipt.action_outcome_id = '$cancel_outcome_id'
+         AND outcome.status = 'CANCELLED'
        ))::text || '|' ||
       (SELECT count(DISTINCT source_procedure_hash)
        FROM engram.procedure_run_reservations)::text || '|' ||
@@ -1316,13 +1508,63 @@ PY
        FROM engram.procedure_run_reservations)::text || '|' ||
       (SELECT count(*) FROM engram.procedure_run_receipts
        WHERE simulation_receipt IS NOT NULL
-         AND response_receipt IS NOT NULL)::text")"
+         AND response_receipt IS NOT NULL)::text || '|' ||
+      (SELECT count(*) FROM engram.procedure_run_cancel_requests)::text || '|' ||
+      (SELECT count(*) FROM engram.procedure_run_cancel_requests
+       WHERE cancel_request_id = '$cancel_request_id'
+         AND execution_id = '$cancel_execution_id'
+         AND requested_by = '$actor_id'
+         AND reason = 'operator_requested')::text || '|' ||
+      (SELECT count(*) FROM engram.action_outcomes
+       WHERE action_outcome_id = '$cancel_outcome_id'
+         AND status = 'CANCELLED')::text || '|' ||
+      (SELECT count(*) FROM engram.procedure_run_receipts
+       WHERE execution_id = '$cancel_execution_id'
+         AND action_outcome_id = '$cancel_outcome_id'
+         AND status = 'CANCELLED')::text")"
   if (( process_pilot )); then
-    [[ "$pilot_persistence" == '3|3|3|3|3|3|3|3|1|2|2|2|1|3' ]] \
+    [[ "$pilot_persistence" == '4|4|4|4|4|4|4|4|1|2|2|2|1|4|1|1|1|1' ]] \
       || fail "unexpected persisted process pilot receipt: $pilot_persistence"
-    printf 'pilot_persistence=PROPOSAL:3,BELIEF_LINK:3,CLAIM_LINK:3,DECISION:3,OUTCOME:3,RESERVATION:3,PROCEDURE_RECEIPT:3,TIED_SUCCEEDED:3,SOURCE_HASH:1,BINDING_HASH:2,ROBOT:2,MANIFEST:2,ADAPTER:1,RUNTIME_RECEIPT:3\n'
+    printf 'pilot_persistence=PROPOSAL:4,BELIEF_LINK:4,CLAIM_LINK:4,DECISION:4,OUTCOME:4,RESERVATION:4,PROCEDURE_RECEIPT:4,TIED_TERMINAL:4,SOURCE_HASH:1,BINDING_HASH:2,ROBOT:2,MANIFEST:2,ADAPTER:1,RUNTIME_RECEIPT:4,CANCEL_REQUEST:1,CANCEL_REQUEST_MATCH:1,CANCELLED_OUTCOME:1,CANCELLED_RECEIPT:1\n'
+    process_persistence="$("${python_command[@]}" - \
+      "$demo_dir/process-adapter-journal.sqlite" \
+      "$cancel_execution_id" <<'PY'
+import sqlite3
+import sys
+
+path, execution_id = sys.argv[1:]
+with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as journal:
+    row = journal.execute(
+        """SELECT
+            (SELECT count(*) FROM process_run_reservations
+             WHERE idempotency_key = 'process-await-safe-stop'),
+            (SELECT count(*) FROM process_run_reports
+             WHERE idempotency_key = 'process-await-safe-stop'),
+            (SELECT count(*) FROM process_run_cancellations
+             WHERE idempotency_key = 'process-await-safe-stop'),
+            (SELECT count(*) FROM process_run_lifecycle_events
+             WHERE idempotency_key = 'process-await-safe-stop'),
+            (SELECT group_concat(kind, ',') FROM (
+                SELECT kind FROM process_run_lifecycle_events
+                WHERE idempotency_key = 'process-await-safe-stop'
+                ORDER BY sequence
+            )),
+            (SELECT count(*) FROM process_run_reservations),
+            (SELECT count(*) FROM process_run_reports),
+            (SELECT count(*) FROM process_run_cancellations),
+            (SELECT count(*) FROM process_run_lifecycle_events),
+            (SELECT execution_id FROM process_run_reservations
+             WHERE idempotency_key = 'process-await-safe-stop')"""
+    ).fetchone()
+print("|".join(map(str, row)))
+PY
+    )"
+    [[ "$process_persistence" == \
+      "1|1|1|3|STARTED,STOP_REQUESTED,SAFE_STOPPED|4|4|1|9|$cancel_execution_id" ]] \
+      || fail "unexpected process adapter lifecycle receipt: $process_persistence"
+    printf 'process_persistence=SAFE_STOP_RESERVATION:1,SAFE_STOP_REPORT:1,CANCELLATION:1,SAFE_STOP_LIFECYCLE_EVENT:3,RESERVATION:4,REPORT:4,CANCELLATION_TOTAL:1,LIFECYCLE_EVENT_TOTAL:9\n'
   else
-    [[ "$pilot_persistence" == '2|2|2|2|2|2|2|2|1|2|2|2|1|2' ]] \
+    [[ "$pilot_persistence" == '2|2|2|2|2|2|2|2|1|2|2|2|1|2|0|0|0|0' ]] \
       || fail "unexpected persisted two-robot pilot receipt: $pilot_persistence"
     printf 'pilot_persistence=PROPOSAL:2,BELIEF_LINK:2,CLAIM_LINK:2,DECISION:2,OUTCOME:2,RESERVATION:2,PROCEDURE_RECEIPT:2,TIED_SUCCEEDED:2,SOURCE_HASH:1,BINDING_HASH:2,ROBOT:2,MANIFEST:2,ADAPTER:1,RUNTIME_RECEIPT:2\n'
   fi

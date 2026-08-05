@@ -44,7 +44,7 @@ server-side set is present:
 ```text
 ENGRAM_PROCEDURE_ADAPTER_PROGRAM=/absolute/path/to/engram-process-adapter-fixture
 ENGRAM_PROCEDURE_ADAPTER_ID=engram-sim/process-fixture
-ENGRAM_PROCEDURE_ADAPTER_VERSION=v0
+ENGRAM_PROCEDURE_ADAPTER_VERSION=v1
 ENGRAM_PROCEDURE_ADAPTER_TIMEOUT_MS=10000
 ENGRAM_PROCEDURE_ADAPTER_JOURNAL_PATH=/absolute/path/to/process-adapter-journal.sqlite
 ```
@@ -55,7 +55,7 @@ current `engram-http` executable directory, a relative journal path or missing
 journal parent, or deadline outside 1–300000 ms fails startup. The request
 client cannot choose the executable, journal, or adapter
 identity, and arbitrary external programs are not accepted. The fixture
-receives one private v0 JSON command on stdin and returns one bounded JSON
+receives one private v1 JSON command on stdin and returns one bounded JSON
 start-or-get reply on stdout; no shell is involved. The journal is runtime-local
 SQLite state used to bind the exact Execution and command digest to one terminal
 fixture report across process restarts. This is an internal
@@ -406,6 +406,123 @@ checkpoint, postcondition, canonical status, and Outcome itself. The included
 process adapter is still a deterministic software fixture. No real robot,
 BehaviorTree.CPP runtime, ROS action server, hardware result, or production
 safety claim is exercised here.
+
+An accepted execution whose central receipt is not yet durable returns this
+exact HTTP 503 recovery envelope:
+
+```json
+{
+  "error": {
+    "code": "ENGRAM_EXECUTION_RECONCILIATION_REQUIRED",
+    "message": "procedure execution has no central durable receipt yet",
+    "retryable": true,
+    "trace_id": null,
+    "related_object_ids": ["<reserved Execution UUIDv7>"],
+    "suggested_recovery": "Retry the identical request and idempotency key to reconcile robot-local state without duplicate dispatch."
+  }
+}
+```
+
+`related_object_ids` contains exactly the one reserved Execution ID. The
+caller may retry the identical execute request and idempotency key, or
+use that Execution ID with the lifecycle routes below. Other HTTP statuses,
+error codes, or missing, multiple, and non-UUIDv7 related IDs are not this
+recovery state and must not be treated as an Execution handle.
+
+### `POST /v1/procedure-runs:reconnect`
+
+Observes an existing reserved run without authorizing a new start:
+
+```json
+{
+  "execution_id": "<reserved Execution UUIDv7>",
+  "after_cursor": "0"
+}
+```
+
+`after_cursor` is the caller's last observed cursor encoded as a canonical
+unsigned 64-bit decimal string from `"0"` through
+`"18446744073709551615"`; JSON numbers, signs, leading zeros, fractions,
+whitespace, overflow, and a cursor ahead of the runtime are rejected. Unknown
+fields are rejected.
+
+### `POST /v1/procedure-runs:cancel`
+
+Durably records one exact cancellation request, then asks the existing runtime
+for a safe stop:
+
+```json
+{
+  "execution_id": "<reserved Execution UUIDv7>",
+  "cancel_request_id": "<caller-generated UUIDv7>",
+  "reason": "operator_requested"
+}
+```
+
+The reason is exact, non-empty, unpadded text with no NUL and a maximum of 256
+UTF-8 bytes. The body has no cursor and rejects unknown fields. Replaying the
+same cancellation ID, actor, and reason is idempotent; changing the ID or
+reason for an already-recorded cancellation returns HTTP 409
+`ENGRAM_IDEMPOTENCY_CONFLICT`.
+
+Both lifecycle routes return `execution_id` plus exactly one tagged `state`.
+Every cursor remains a decimal string, including values above JavaScript's
+safe-integer range:
+
+```json
+{ "execution_id": "<UUIDv7>", "state": { "kind": "RUNNING", "cursor": "9007199254740993" } }
+```
+
+```json
+{
+  "execution_id": "<UUIDv7>",
+  "state": {
+    "kind": "CANCEL_REQUESTED",
+    "cursor": "2",
+    "cancel_request_id": "<UUIDv7>"
+  }
+}
+```
+
+```json
+{
+  "execution_id": "<UUIDv7>",
+  "state": {
+    "kind": "RECONCILIATION_REQUIRED",
+    "cursor": "0",
+    "cancel_request_id": "<UUIDv7>"
+  }
+}
+```
+
+```text
+{
+  execution_id: "<UUIDv7>",
+  state: {
+    kind: "TERMINAL",
+    cursor: "<unsigned 64-bit decimal string>",
+    cancel_request_id: "<UUIDv7>" | omitted,
+    receipt: <the exact flat execute response>
+  }
+}
+```
+
+`CANCEL_REQUESTED` always carries its exact durable `cancel_request_id`.
+`RUNNING`, `CANCEL_REQUESTED`, and `RECONCILIATION_REQUIRED` are nonterminal
+and never contain an Outcome. In particular, a durable cancellation request is
+not acknowledgement that work stopped. Reconnect until `TERMINAL`; only its
+existing receipt and persisted Outcome are authoritative. If completion wins
+the race with cancellation, the terminal receipt keeps its actual completion
+status and may link the cancellation request rather than relabeling the run
+`CANCELLED`. `cancel_request_id` is optional on
+`RECONCILIATION_REQUIRED`: when present, central cancellation intent is
+durable, while runtime acknowledgement and the execution start state remain
+unconfirmed.
+
+These lifecycle controls operate only on the bounded in-process simulator or
+bundled out-of-process software fixture described above. They are not a public
+robot protocol, physical safe-stop mechanism, hardware result, ROS action, or
+production-safety claim.
 
 ### `POST /v1/action-outcomes:commit`
 

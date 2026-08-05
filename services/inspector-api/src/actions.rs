@@ -12,16 +12,19 @@ use engram_decision::{
 };
 use engram_execution::{
     ExecuteAuthorized, ExecutionError, ProcedureRunEvent, ProcedureRunReceipt, ProcedureRunStatus,
+    ProcessLifecycleEvent, ProcessRunCommand, ProcessRunPhase,
 };
 use engram_skill::BoundProcedure;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use tokio_postgres::{IsolationLevel, Row, Transaction};
+use tokio_postgres::{Client, IsolationLevel, Row, Transaction};
 use uuid::Uuid;
 
 use crate::ownership::{OwnershipStore, OwnershipStoreError};
 use crate::procedure_fixtures::{bind_for, PROCEDURE_ID};
-use crate::procedure_runtime::ProcedureRuntime;
+use crate::procedure_runtime::{
+    ProcedureRuntime, PROCESS_FIXTURE_CAPABILITY, SIMULATOR_CAPABILITY,
+};
 
 const POLICY_NAME: &str = "engram-http/starter-policy";
 const POLICY_VERSION: &str = "v1";
@@ -106,6 +109,17 @@ pub(crate) struct ExecuteProcedureInput {
     pub(crate) idempotency_key: String,
 }
 
+pub(crate) struct ReconnectProcedureInput {
+    pub(crate) execution_id: Uuid,
+    pub(crate) after_cursor: u64,
+}
+
+pub(crate) struct CancelProcedureInput {
+    pub(crate) execution_id: Uuid,
+    pub(crate) cancel_request_id: Uuid,
+    pub(crate) reason: String,
+}
+
 #[derive(Clone, Serialize)]
 pub(crate) struct CommitObservedEffectInput {
     pub(crate) effect_type: String,
@@ -146,6 +160,36 @@ pub(crate) struct ExecuteProcedureResponse {
     status: String,
     steps: Vec<ProcedureStepResponse>,
     outcome: ProcedureOutcomeResponse,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub(crate) struct ProcedureSessionResponse {
+    execution_id: Uuid,
+    state: ProcedureSessionStateResponse,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "SCREAMING_SNAKE_CASE")]
+enum ProcedureSessionStateResponse {
+    Running {
+        cursor: String,
+    },
+    CancelRequested {
+        cursor: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        cancel_request_id: Option<Uuid>,
+    },
+    ReconciliationRequired {
+        cursor: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        cancel_request_id: Option<Uuid>,
+    },
+    Terminal {
+        cursor: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        cancel_request_id: Option<Uuid>,
+        receipt: Box<ExecuteProcedureResponse>,
+    },
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -282,7 +326,9 @@ struct StoredEvaluation {
 struct StoredProcedureReservation {
     execution_id: Uuid,
     proposal_id: Uuid,
+    proposal_actor_id: Uuid,
     decision_id: Uuid,
+    idempotency_key: String,
     semantic_request_hash: Vec<u8>,
     decision_input_snapshot_hash: String,
     procedure_id: String,
@@ -294,13 +340,59 @@ struct StoredProcedureReservation {
     adapter_id: String,
     adapter_version: String,
     committed_at: DateTime<Utc>,
+    runtime_receipt: Option<Value>,
     response_receipt: Option<Value>,
+    cancel_request_id: Option<Uuid>,
+    cancel_requested_by: Option<Uuid>,
+    cancel_reason: Option<String>,
 }
 
-#[derive(Clone, Copy)]
-enum RuntimeInvocation {
-    Start,
-    Reconcile,
+struct PreparedExistingProcedure {
+    input: ExecuteProcedureInput,
+    bound: BoundProcedure,
+    stored: StoredEvaluation,
+    execution: ExecutionReceipt,
+    request_hash: Vec<u8>,
+    lock_keys: Vec<String>,
+    committed_at: DateTime<Utc>,
+    cancel_request_id: Option<Uuid>,
+    cancel_reason: Option<String>,
+}
+
+struct FinalizedProcedure {
+    response: ExecuteProcedureResponse,
+    cancel_request_id: Option<Uuid>,
+}
+
+enum ExistingProcedure {
+    Terminal {
+        response: ProcedureSessionResponse,
+        runtime_cursor: u64,
+    },
+    Active(Box<PreparedExistingProcedure>),
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+enum ExistingRuntimeInvocation {
+    Observe,
+    RequestCancel {
+        cancel_request_id: Uuid,
+        reason: String,
+    },
+}
+
+fn existing_runtime_invocation(
+    cancel_request_id: Option<Uuid>,
+    cancel_reason: Option<&str>,
+) -> Result<ExistingRuntimeInvocation, ActionLoopError> {
+    match (cancel_request_id, cancel_reason) {
+        (Some(cancel_request_id), Some(reason)) => Ok(ExistingRuntimeInvocation::RequestCancel {
+            cancel_request_id,
+            reason: reason.to_owned(),
+        }),
+        (None, None) => Ok(ExistingRuntimeInvocation::Observe),
+        _ => Err(ActionLoopError::InvalidStoredState),
+    }
 }
 
 pub(crate) async fn evaluate_action(
@@ -622,6 +714,9 @@ pub(crate) async fn execute_procedure(
     if let Some(existing) =
         load_procedure_reservation(&transaction, store, &input.idempotency_key).await?
     {
+        if !procedure_actor_is_current(existing.proposal_actor_id, store.context().actor_id) {
+            return Ok(None);
+        }
         if existing.semantic_request_hash != request_hash {
             return Err(ActionLoopError::IdempotencyConflict {
                 idempotency_key: input.idempotency_key,
@@ -633,10 +728,23 @@ pub(crate) async fn execute_procedure(
             &bound,
             procedure_runtime,
             &request_hash,
+            store.context().actor_id,
         )?;
         if let Some(receipt) = existing.response_receipt.clone() {
             let mut response = serde_json::from_value::<ExecuteProcedureResponse>(receipt)
                 .map_err(|_| ActionLoopError::InvalidStoredState)?;
+            stored_procedure_runtime_cursor(&response, existing.runtime_receipt.as_ref())?;
+            validate_stored_cancellation_evidence(
+                &response,
+                existing.runtime_receipt.as_ref(),
+                existing.cancel_request_id,
+            )?;
+            validate_stored_cancel_actor(
+                existing.cancel_request_id,
+                existing.cancel_requested_by,
+                existing.cancel_reason.as_deref(),
+                store.context().actor_id,
+            )?;
             response.replayed = true;
             transaction.commit().await?;
             return Ok(Some(response));
@@ -672,6 +780,17 @@ pub(crate) async fn execute_procedure(
             other => other,
         })?;
         validate_rehydrated_execution(&execution, &existing, &execution_target)?;
+        validate_stored_cancel_actor(
+            existing.cancel_request_id,
+            existing.cancel_requested_by,
+            existing.cancel_reason.as_deref(),
+            store.context().actor_id,
+        )?;
+        let invocation = existing_runtime_invocation(
+            existing.cancel_request_id,
+            existing.cancel_reason.as_deref(),
+        )?;
+        let committed_at = existing.committed_at;
         transaction.commit().await?;
         return execute_and_finalize_procedure(
             store,
@@ -680,15 +799,20 @@ pub(crate) async fn execute_procedure(
             &bound,
             &stored,
             execution,
-            RuntimeInvocation::Reconcile,
+            invocation,
+            committed_at,
             &request_hash,
             &lock_keys,
         )
         .await
         .map(Some);
     }
-    if procedure_execution_exists(&transaction, store, input.proposal_id, input.decision_id).await?
+    if let Some(proposal_actor_id) =
+        procedure_execution_actor(&transaction, store, input.proposal_id, input.decision_id).await?
     {
+        if !procedure_actor_is_current(proposal_actor_id, store.context().actor_id) {
+            return Ok(None);
+        }
         return Err(ActionLoopError::IdempotencyConflict {
             idempotency_key: input.idempotency_key,
         });
@@ -699,6 +823,9 @@ pub(crate) async fn execute_procedure(
     else {
         return Ok(None);
     };
+    if !procedure_actor_is_current(stored.robot_id, store.context().actor_id) {
+        return Ok(None);
+    }
     if stored.action != PROCEDURE_ID
         || stored.execution_target.as_ref() != Some(&execution_target)
         || execution_target.robot_id() != input.robot_id
@@ -738,6 +865,11 @@ pub(crate) async fn execute_procedure(
         return Err(ActionLoopError::InvalidStoredState);
     }
     let decision_input_snapshot_hash = execution.input_snapshot_hash().to_owned();
+    let dispatch_lock_key = procedure_dispatch_lock_key(
+        store.context().tenant_id,
+        store.context().site_id,
+        execution_id,
+    );
     transaction
         .execute(
             "INSERT INTO engram.procedure_run_reservations (
@@ -775,20 +907,512 @@ pub(crate) async fn execute_procedure(
             ],
         )
         .await?;
-    transaction.commit().await?;
-    execute_and_finalize_procedure(
+    acquire_procedure_dispatch_session_lock(&transaction, &dispatch_lock_key).await?;
+    if let Err(error) = transaction.commit().await {
+        let _ = release_procedure_dispatch_session_lock(&client, &dispatch_lock_key).await;
+        return Err(error.into());
+    }
+    let runtime_result =
+        invoke_procedure_runtime(procedure_runtime, &input, &bound, &execution, committed_at).await;
+    // Cancellation takes reservation locks before this dispatch key, so release the session lock
+    // before finalization tries to reacquire reservation locks on a new connection.
+    release_procedure_dispatch_session_lock(&client, &dispatch_lock_key).await?;
+    let (run, started_at, ended_at) = runtime_result?;
+    finalize_procedure(
         store,
         procedure_runtime,
         &input,
         &bound,
         &stored,
         execution,
-        RuntimeInvocation::Start,
+        run,
+        started_at,
+        ended_at,
+        None,
         &request_hash,
         &lock_keys,
     )
     .await
-    .map(Some)
+    .map(|finalized| Some(finalized.response))
+}
+
+pub(crate) async fn reconnect_procedure(
+    store: &OwnershipStore,
+    procedure_runtime: &ProcedureRuntime,
+    input: ReconnectProcedureInput,
+) -> Result<Option<ProcedureSessionResponse>, ActionLoopError> {
+    let Some(existing) =
+        prepare_existing_procedure(store, procedure_runtime, input.execution_id, None).await?
+    else {
+        return Ok(None);
+    };
+    match existing {
+        ExistingProcedure::Terminal {
+            response,
+            runtime_cursor,
+        } => {
+            validate_procedure_resume_cursor(input.after_cursor, runtime_cursor)?;
+            Ok(Some(response))
+        }
+        ExistingProcedure::Active(prepared) => {
+            let prepared = *prepared;
+            let invocation = existing_runtime_invocation(
+                prepared.cancel_request_id,
+                prepared.cancel_reason.as_deref(),
+            )?;
+            resume_existing_procedure(
+                store,
+                procedure_runtime,
+                prepared,
+                invocation,
+                input.after_cursor,
+            )
+            .await
+            .map(Some)
+        }
+    }
+}
+
+pub(crate) async fn cancel_procedure(
+    store: &OwnershipStore,
+    procedure_runtime: &ProcedureRuntime,
+    input: CancelProcedureInput,
+) -> Result<Option<ProcedureSessionResponse>, ActionLoopError> {
+    if !valid_cancel_reason(&input.reason) {
+        return Err(ActionLoopError::InvalidInput);
+    }
+    let Some(existing) =
+        prepare_existing_procedure(store, procedure_runtime, input.execution_id, Some(&input))
+            .await?
+    else {
+        return Ok(None);
+    };
+    match existing {
+        ExistingProcedure::Terminal { response, .. } => Ok(Some(response)),
+        ExistingProcedure::Active(prepared) => resume_existing_procedure(
+            store,
+            procedure_runtime,
+            *prepared,
+            ExistingRuntimeInvocation::RequestCancel {
+                cancel_request_id: input.cancel_request_id,
+                reason: input.reason,
+            },
+            0,
+        )
+        .await
+        .map(Some),
+    }
+}
+
+async fn prepare_existing_procedure(
+    store: &OwnershipStore,
+    procedure_runtime: &ProcedureRuntime,
+    execution_id: Uuid,
+    cancellation: Option<&CancelProcedureInput>,
+) -> Result<Option<ExistingProcedure>, ActionLoopError> {
+    let mut client = store.connect().await?;
+    let transaction = client.transaction().await?;
+    store.scope_transaction(&transaction).await?;
+    ensure_robot_actor(&transaction, store).await?;
+    let Some(initial) =
+        load_procedure_reservation_by_execution(&transaction, store, execution_id).await?
+    else {
+        return Ok(None);
+    };
+    if !procedure_actor_is_current(initial.proposal_actor_id, store.context().actor_id) {
+        return Ok(None);
+    }
+    let input = procedure_input_from_reservation(&initial);
+    let bound = bind_for(&input.robot_id).map_err(|_| ActionLoopError::InvalidStoredState)?;
+    let execution_target = execution_target_for_bound(&bound, procedure_runtime)?;
+    let request_hash = procedure_request_hash(&input, &bound, procedure_runtime);
+    let mut lock_keys = procedure_lock_keys(store, &input).to_vec();
+    if let Some(cancellation) = cancellation {
+        lock_keys.push(procedure_cancel_lock_key(
+            store,
+            cancellation.cancel_request_id,
+        ));
+    }
+    acquire_procedure_locks(&transaction, &lock_keys).await?;
+    let reservation = load_procedure_reservation_by_execution(&transaction, store, execution_id)
+        .await?
+        .ok_or(ActionLoopError::InvalidStoredState)?;
+    validate_procedure_reservation(
+        &reservation,
+        &input,
+        &bound,
+        procedure_runtime,
+        &request_hash,
+        store.context().actor_id,
+    )?;
+    if let Some(receipt) = reservation.response_receipt.clone() {
+        let mut receipt = serde_json::from_value::<ExecuteProcedureResponse>(receipt)
+            .map_err(|_| ActionLoopError::InvalidStoredState)?;
+        let runtime_cursor =
+            stored_procedure_runtime_cursor(&receipt, reservation.runtime_receipt.as_ref())?;
+        if let Some(cancellation) = cancellation {
+            validate_terminal_cancel_replay(
+                procedure_run_status(&receipt.status)?,
+                reservation.cancel_request_id,
+                reservation.cancel_requested_by,
+                reservation.cancel_reason.as_deref(),
+                cancellation,
+                store.context().actor_id,
+            )?;
+        } else {
+            validate_stored_cancel_actor(
+                reservation.cancel_request_id,
+                reservation.cancel_requested_by,
+                reservation.cancel_reason.as_deref(),
+                store.context().actor_id,
+            )?;
+        }
+        validate_stored_cancellation_evidence(
+            &receipt,
+            reservation.runtime_receipt.as_ref(),
+            reservation.cancel_request_id,
+        )?;
+        receipt.replayed = true;
+        let response =
+            terminal_procedure_session(receipt, reservation.cancel_request_id, runtime_cursor);
+        transaction.commit().await?;
+        return Ok(Some(ExistingProcedure::Terminal {
+            response,
+            runtime_cursor,
+        }));
+    }
+
+    if cancellation.is_none() {
+        validate_stored_cancel_actor(
+            reservation.cancel_request_id,
+            reservation.cancel_requested_by,
+            reservation.cancel_reason.as_deref(),
+            store.context().actor_id,
+        )?;
+    }
+
+    let stored = load_stored_evaluation(
+        &transaction,
+        store,
+        reservation.proposal_id,
+        reservation.decision_id,
+    )
+    .await?
+    .ok_or(ActionLoopError::InvalidStoredState)?;
+    if stored.action != PROCEDURE_ID {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    let original_trace = reconstruct_trace(&stored, Some(procedure_runtime))?;
+    let execution = commit_procedure_execution(
+        &stored,
+        &original_trace,
+        reservation.execution_id,
+        reservation.committed_at,
+        stored.policy_version.clone(),
+        decision_memory_with_versions(
+            &stored.memory,
+            stored.projection_version.clone(),
+            stored.adjudicator_version.clone(),
+        )?,
+    )
+    .map_err(|error| match error {
+        ActionLoopError::DecisionRejected { .. } => ActionLoopError::InvalidStoredState,
+        other => other,
+    })?;
+    validate_rehydrated_execution(&execution, &reservation, &execution_target)?;
+
+    let (cancel_request_id, cancel_reason) = if let Some(cancellation) = cancellation {
+        // Persist the exact central intent before waiting for the in-flight Start acknowledgement.
+        // RequestCancel is serialized behind Start after this transaction commits.
+        record_cancel_request(&transaction, store, &reservation, cancellation).await?;
+        (
+            Some(cancellation.cancel_request_id),
+            Some(cancellation.reason.clone()),
+        )
+    } else {
+        (
+            reservation.cancel_request_id,
+            reservation.cancel_reason.clone(),
+        )
+    };
+    if cancel_request_id.is_some() != cancel_reason.is_some() {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    transaction.commit().await?;
+    Ok(Some(ExistingProcedure::Active(Box::new(
+        PreparedExistingProcedure {
+            input,
+            bound,
+            stored,
+            execution,
+            request_hash,
+            lock_keys,
+            committed_at: reservation.committed_at,
+            cancel_request_id,
+            cancel_reason,
+        },
+    ))))
+}
+
+async fn record_cancel_request(
+    transaction: &Transaction<'_>,
+    store: &OwnershipStore,
+    reservation: &StoredProcedureReservation,
+    input: &CancelProcedureInput,
+) -> Result<(), ActionLoopError> {
+    let existing = transaction
+        .query_opt(
+            "SELECT cancel_request_id, requested_by, reason
+             FROM engram.procedure_run_cancel_requests
+             WHERE tenant_id = $1
+               AND site_id = $2
+               AND execution_id = $3",
+            &[
+                &store.context().tenant_id,
+                &store.context().site_id,
+                &reservation.execution_id,
+            ],
+        )
+        .await?;
+    if let Some(existing) = existing {
+        let matches = existing.get::<_, Uuid>("cancel_request_id") == input.cancel_request_id
+            && existing.get::<_, Uuid>("requested_by") == store.context().actor_id
+            && existing.get::<_, String>("reason") == input.reason;
+        return if matches {
+            Ok(())
+        } else {
+            Err(ActionLoopError::IdempotencyConflict {
+                idempotency_key: input.cancel_request_id.to_string(),
+            })
+        };
+    }
+    if transaction
+        .query_opt(
+            "SELECT execution_id
+             FROM engram.procedure_run_cancel_requests
+             WHERE tenant_id = $1
+               AND site_id = $2
+               AND cancel_request_id = $3",
+            &[
+                &store.context().tenant_id,
+                &store.context().site_id,
+                &input.cancel_request_id,
+            ],
+        )
+        .await?
+        .is_some()
+    {
+        return Err(ActionLoopError::IdempotencyConflict {
+            idempotency_key: input.cancel_request_id.to_string(),
+        });
+    }
+    transaction
+        .execute(
+            "INSERT INTO engram.procedure_run_cancel_requests (
+                 cancel_request_id, execution_id, tenant_id, site_id,
+                 requested_by, reason, requested_at, purpose_scope
+             ) VALUES (
+                 $1, $2, $3, $4,
+                 $5, $6, date_trunc('milliseconds', clock_timestamp()),
+                 ARRAY[$7::text]
+             )",
+            &[
+                &input.cancel_request_id,
+                &reservation.execution_id,
+                &store.context().tenant_id,
+                &store.context().site_id,
+                &store.context().actor_id,
+                &input.reason,
+                &store.context().purpose.as_ref(),
+            ],
+        )
+        .await?;
+    Ok(())
+}
+
+async fn resume_existing_procedure(
+    store: &OwnershipStore,
+    procedure_runtime: &ProcedureRuntime,
+    prepared: PreparedExistingProcedure,
+    invocation: ExistingRuntimeInvocation,
+    after_cursor: u64,
+) -> Result<ProcedureSessionResponse, ActionLoopError> {
+    let PreparedExistingProcedure {
+        input,
+        bound,
+        stored,
+        execution,
+        request_hash,
+        lock_keys,
+        committed_at,
+        cancel_request_id,
+        cancel_reason,
+    } = prepared;
+    let execution_id = input_execution_id(&execution)?;
+    let fallback_started_at = whole_millisecond_now();
+    let snapshot = apply_existing_procedure_runtime(
+        store,
+        procedure_runtime,
+        &input,
+        &bound,
+        &execution,
+        &invocation,
+        after_cursor,
+    )
+    .await?;
+    let fallback_ended_at = whole_millisecond_now();
+    let (durable_cancel_request_id, durable_cancel_reason) = reload_procedure_cancel_intent(
+        store,
+        procedure_runtime,
+        &input,
+        &bound,
+        &request_hash,
+        &lock_keys,
+    )
+    .await?;
+    let cancel_request_id = reconcile_observed_cancel_intent(
+        cancel_request_id,
+        cancel_reason.as_deref(),
+        durable_cancel_request_id,
+        durable_cancel_reason.as_deref(),
+        snapshot.phase(),
+        snapshot.lifecycle_history(),
+    )?;
+    if let Some(run) = snapshot.receipt().cloned() {
+        if snapshot.phase() != ProcessRunPhase::Terminal(run.status()) {
+            return Err(ActionLoopError::InvalidStoredState);
+        }
+        let (started_at, ended_at) =
+            procedure_runtime_window(&run, committed_at, fallback_started_at, fallback_ended_at)?;
+        let finalized = finalize_procedure(
+            store,
+            procedure_runtime,
+            &input,
+            &bound,
+            &stored,
+            execution,
+            run,
+            started_at,
+            ended_at,
+            Some(snapshot.lifecycle_history()),
+            &request_hash,
+            &lock_keys,
+        )
+        .await?;
+        return Ok(terminal_procedure_session(
+            finalized.response,
+            finalized.cancel_request_id,
+            snapshot.cursor(),
+        ));
+    }
+    if matches!(snapshot.phase(), ProcessRunPhase::Terminal(_))
+        || (snapshot.phase() == ProcessRunPhase::StopRequested && cancel_request_id.is_none())
+    {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    procedure_session_response_with_cancel(
+        execution_id,
+        snapshot.phase(),
+        snapshot.cursor(),
+        cancel_request_id,
+    )
+}
+
+async fn reload_procedure_cancel_intent(
+    store: &OwnershipStore,
+    procedure_runtime: &ProcedureRuntime,
+    input: &ExecuteProcedureInput,
+    bound: &BoundProcedure,
+    request_hash: &[u8],
+    lock_keys: &[String],
+) -> Result<(Option<Uuid>, Option<String>), ActionLoopError> {
+    let mut client = store.connect().await?;
+    let transaction = client.transaction().await?;
+    store.scope_transaction(&transaction).await?;
+    ensure_robot_actor(&transaction, store).await?;
+    acquire_procedure_locks(&transaction, lock_keys).await?;
+    let reservation = load_procedure_reservation(&transaction, store, &input.idempotency_key)
+        .await?
+        .ok_or(ActionLoopError::InvalidStoredState)?;
+    validate_procedure_reservation(
+        &reservation,
+        input,
+        bound,
+        procedure_runtime,
+        request_hash,
+        store.context().actor_id,
+    )?;
+    validate_stored_cancel_actor(
+        reservation.cancel_request_id,
+        reservation.cancel_requested_by,
+        reservation.cancel_reason.as_deref(),
+        store.context().actor_id,
+    )?;
+    let intent = (reservation.cancel_request_id, reservation.cancel_reason);
+    transaction.commit().await?;
+    Ok(intent)
+}
+
+fn reconcile_observed_cancel_intent(
+    prepared_id: Option<Uuid>,
+    prepared_reason: Option<&str>,
+    durable_id: Option<Uuid>,
+    durable_reason: Option<&str>,
+    phase: ProcessRunPhase,
+    lifecycle_history: &[ProcessLifecycleEvent],
+) -> Result<Option<Uuid>, ActionLoopError> {
+    match (prepared_id, prepared_reason, durable_id, durable_reason) {
+        (None, None, None, None) => {}
+        (None, None, Some(_), Some(_)) => {}
+        (Some(prepared_id), Some(prepared_reason), Some(durable_id), Some(durable_reason))
+            if prepared_id == durable_id && prepared_reason == durable_reason => {}
+        _ => return Err(ActionLoopError::InvalidStoredState),
+    }
+    let mut observed_requests = lifecycle_history.iter().filter_map(|event| match event {
+        ProcessLifecycleEvent::StopRequested {
+            cancellation_id,
+            reason,
+            ..
+        } => Some((cancellation_id.as_str(), reason.as_str())),
+        ProcessLifecycleEvent::Started { .. }
+        | ProcessLifecycleEvent::Completed { .. }
+        | ProcessLifecycleEvent::SafeStopped { .. } => None,
+    });
+    let observed_request = observed_requests.next();
+    if observed_requests.next().is_some() {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    if let Some((observed_id, observed_reason)) = observed_request {
+        let (Some(durable_id), Some(durable_reason)) = (durable_id, durable_reason) else {
+            return Err(ActionLoopError::InvalidStoredState);
+        };
+        if observed_id != durable_id.to_string() || observed_reason != durable_reason {
+            return Err(ActionLoopError::InvalidStoredState);
+        }
+    }
+    if matches!(
+        phase,
+        ProcessRunPhase::StopRequested | ProcessRunPhase::Terminal(ProcedureRunStatus::Cancelled)
+    ) && (durable_id.is_none() || observed_request.is_none())
+    {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    Ok(durable_id)
+}
+
+fn terminal_procedure_session(
+    receipt: ExecuteProcedureResponse,
+    cancel_request_id: Option<Uuid>,
+    runtime_cursor: u64,
+) -> ProcedureSessionResponse {
+    ProcedureSessionResponse {
+        execution_id: receipt.execution_id,
+        state: ProcedureSessionStateResponse::Terminal {
+            cursor: runtime_cursor.to_string(),
+            cancel_request_id,
+            receipt: Box::new(receipt),
+        },
+    }
 }
 
 fn commit_procedure_execution(
@@ -833,8 +1457,11 @@ fn validate_procedure_reservation(
     bound: &BoundProcedure,
     procedure_runtime: &ProcedureRuntime,
     request_hash: &[u8],
+    actor_id: Uuid,
 ) -> Result<(), ActionLoopError> {
-    if reservation.proposal_id != input.proposal_id
+    validate_procedure_actor(reservation.proposal_actor_id, actor_id)?;
+    if reservation.idempotency_key != input.idempotency_key
+        || reservation.proposal_id != input.proposal_id
         || reservation.decision_id != input.decision_id
         || reservation.semantic_request_hash != request_hash
         || reservation.procedure_id != bound.procedure_id()
@@ -849,6 +1476,20 @@ fn validate_procedure_reservation(
         return Err(ActionLoopError::InvalidStoredState);
     }
     Ok(())
+}
+
+fn validate_procedure_actor(
+    proposal_actor_id: Uuid,
+    actor_id: Uuid,
+) -> Result<(), ActionLoopError> {
+    if !procedure_actor_is_current(proposal_actor_id, actor_id) {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    Ok(())
+}
+
+fn procedure_actor_is_current(proposal_actor_id: Uuid, actor_id: Uuid) -> bool {
+    proposal_actor_id == actor_id
 }
 
 fn validate_rehydrated_execution(
@@ -874,25 +1515,57 @@ async fn execute_and_finalize_procedure(
     bound: &BoundProcedure,
     stored: &StoredEvaluation,
     execution: ExecutionReceipt,
-    invocation: RuntimeInvocation,
+    invocation: ExistingRuntimeInvocation,
+    committed_at: DateTime<Utc>,
     request_hash: &[u8],
     lock_keys: &[String],
 ) -> Result<ExecuteProcedureResponse, ActionLoopError> {
     let execution_id = input_execution_id(&execution)?;
     let fallback_started_at = whole_millisecond_now();
-    let request = ExecuteAuthorized {
-        idempotency_key: &input.idempotency_key,
-        execution: &execution,
-        procedure: bound,
-    };
-    let run = match invocation {
-        RuntimeInvocation::Start => procedure_runtime.execute_authorized(request).await,
-        RuntimeInvocation::Reconcile => procedure_runtime.reconcile_authorized(request).await,
-    }
-    .map_err(|error| procedure_execution_error(error, execution_id))?;
+    let snapshot = apply_existing_procedure_runtime(
+        store,
+        procedure_runtime,
+        input,
+        bound,
+        &execution,
+        &invocation,
+        0,
+    )
+    .await?;
     let fallback_ended_at = whole_millisecond_now();
+    let (prepared_cancel_request_id, prepared_cancel_reason) = match &invocation {
+        ExistingRuntimeInvocation::Observe => (None, None),
+        ExistingRuntimeInvocation::RequestCancel {
+            cancel_request_id,
+            reason,
+        } => (Some(*cancel_request_id), Some(reason.as_str())),
+    };
+    let (durable_cancel_request_id, durable_cancel_reason) = reload_procedure_cancel_intent(
+        store,
+        procedure_runtime,
+        input,
+        bound,
+        request_hash,
+        lock_keys,
+    )
+    .await?;
+    reconcile_observed_cancel_intent(
+        prepared_cancel_request_id,
+        prepared_cancel_reason,
+        durable_cancel_request_id,
+        durable_cancel_reason.as_deref(),
+        snapshot.phase(),
+        snapshot.lifecycle_history(),
+    )?;
+    let run = snapshot
+        .receipt()
+        .cloned()
+        .ok_or(ActionLoopError::ExecutionPending { execution_id })?;
+    if snapshot.phase() != ProcessRunPhase::Terminal(run.status()) {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
     let (started_at, ended_at) =
-        procedure_runtime_window(&run, fallback_started_at, fallback_ended_at)?;
+        procedure_runtime_window(&run, committed_at, fallback_started_at, fallback_ended_at)?;
     finalize_procedure(
         store,
         procedure_runtime,
@@ -903,10 +1576,94 @@ async fn execute_and_finalize_procedure(
         run,
         started_at,
         ended_at,
+        Some(snapshot.lifecycle_history()),
         request_hash,
         lock_keys,
     )
     .await
+    .map(|finalized| finalized.response)
+}
+
+async fn apply_existing_procedure_runtime(
+    store: &OwnershipStore,
+    procedure_runtime: &ProcedureRuntime,
+    input: &ExecuteProcedureInput,
+    bound: &BoundProcedure,
+    execution: &ExecutionReceipt,
+    invocation: &ExistingRuntimeInvocation,
+    after_cursor: u64,
+) -> Result<engram_execution::ProcessRunSnapshot, ActionLoopError> {
+    let execution_id = input_execution_id(execution)?;
+    let request = ExecuteAuthorized {
+        idempotency_key: &input.idempotency_key,
+        execution,
+        procedure: bound,
+    };
+    let cancellation_id = match invocation {
+        ExistingRuntimeInvocation::RequestCancel {
+            cancel_request_id, ..
+        } => Some(cancel_request_id.to_string()),
+        ExistingRuntimeInvocation::Observe => None,
+    };
+    let command = match invocation {
+        ExistingRuntimeInvocation::Observe => ProcessRunCommand::Observe {
+            request,
+            after_sequence: after_cursor,
+        },
+        ExistingRuntimeInvocation::RequestCancel { reason, .. } => {
+            ProcessRunCommand::RequestCancel {
+                request,
+                cancellation_id: cancellation_id
+                    .as_deref()
+                    .expect("cancel invocation has an ID"),
+                reason,
+                after_sequence: after_cursor,
+            }
+        }
+    };
+    let dispatch_lock_key = procedure_dispatch_lock_key(
+        store.context().tenant_id,
+        store.context().site_id,
+        execution_id,
+    );
+    let dispatch_client = if matches!(invocation, ExistingRuntimeInvocation::RequestCancel { .. }) {
+        let client = store.connect().await?;
+        acquire_procedure_dispatch_client_lock(&client, &dispatch_lock_key).await?;
+        Some(client)
+    } else {
+        None
+    };
+    let runtime_result = procedure_runtime.apply_authorized(command).await;
+    if let Some(client) = dispatch_client.as_ref() {
+        // This dedicated connection releases the session lock on drop even if explicit unlock
+        // fails. Release before finalization, which reacquires the reservation locks.
+        release_procedure_dispatch_session_lock(client, &dispatch_lock_key).await?;
+    }
+    runtime_result.map_err(|error| procedure_execution_error(error, execution_id))
+}
+
+async fn invoke_procedure_runtime(
+    procedure_runtime: &ProcedureRuntime,
+    input: &ExecuteProcedureInput,
+    bound: &BoundProcedure,
+    execution: &ExecutionReceipt,
+    committed_at: DateTime<Utc>,
+) -> Result<(ProcedureRunReceipt, DateTime<Utc>, DateTime<Utc>), ActionLoopError> {
+    let execution_id = input_execution_id(execution)?;
+    let fallback_started_at = whole_millisecond_now();
+    let request = ExecuteAuthorized {
+        idempotency_key: &input.idempotency_key,
+        execution,
+        procedure: bound,
+    };
+    let run = procedure_runtime
+        .execute_authorized(request)
+        .await
+        .map_err(|error| procedure_execution_error(error, execution_id))?;
+    let fallback_ended_at = whole_millisecond_now();
+    let (started_at, ended_at) =
+        procedure_runtime_window(&run, committed_at, fallback_started_at, fallback_ended_at)?;
+    Ok((run, started_at, ended_at))
 }
 
 fn input_execution_id(execution: &ExecutionReceipt) -> Result<Uuid, ActionLoopError> {
@@ -941,18 +1698,38 @@ fn procedure_execution_error(error: ExecutionError, execution_id: Uuid) -> Actio
 
 fn procedure_runtime_window(
     run: &ProcedureRunReceipt,
+    committed_at: DateTime<Utc>,
     fallback_started_at: DateTime<Utc>,
     fallback_ended_at: DateTime<Utc>,
 ) -> Result<(DateTime<Utc>, DateTime<Utc>), ActionLoopError> {
-    match (
+    bounded_procedure_runtime_window(
         run.runtime_started_at_unix_millis(),
         run.runtime_ended_at_unix_millis(),
-    ) {
-        (Some(started_at), Some(ended_at)) if ended_at >= started_at => Ok((
-            datetime_from_millis(started_at)?,
-            datetime_from_millis(ended_at)?,
-        )),
-        (None, None) if fallback_ended_at >= fallback_started_at => {
+        committed_at,
+        fallback_started_at,
+        fallback_ended_at,
+    )
+}
+
+fn bounded_procedure_runtime_window(
+    runtime_started_at: Option<u64>,
+    runtime_ended_at: Option<u64>,
+    committed_at: DateTime<Utc>,
+    fallback_started_at: DateTime<Utc>,
+    fallback_ended_at: DateTime<Utc>,
+) -> Result<(DateTime<Utc>, DateTime<Utc>), ActionLoopError> {
+    match (runtime_started_at, runtime_ended_at) {
+        (Some(started_at), Some(ended_at)) => {
+            let started_at = datetime_from_millis(started_at)?;
+            let ended_at = datetime_from_millis(ended_at)?;
+            if started_at < committed_at || ended_at < started_at || ended_at > fallback_ended_at {
+                return Err(ActionLoopError::InvalidStoredState);
+            }
+            Ok((started_at, ended_at))
+        }
+        (None, None)
+            if fallback_started_at >= committed_at && fallback_ended_at >= fallback_started_at =>
+        {
             Ok((fallback_started_at, fallback_ended_at))
         }
         _ => Err(ActionLoopError::InvalidStoredState),
@@ -970,9 +1747,10 @@ async fn finalize_procedure(
     run: ProcedureRunReceipt,
     started_at: DateTime<Utc>,
     ended_at: DateTime<Utc>,
+    lifecycle_history: Option<&[ProcessLifecycleEvent]>,
     request_hash: &[u8],
     lock_keys: &[String],
-) -> Result<ExecuteProcedureResponse, ActionLoopError> {
+) -> Result<FinalizedProcedure, ActionLoopError> {
     let execution_id = input_execution_id(&execution)?;
     if run.decision_execution_id() != execution.execution_id().as_str()
         || run.adapter_id() != procedure_runtime.adapter_id()
@@ -990,19 +1768,67 @@ async fn finalize_procedure(
     let reservation = load_procedure_reservation(&transaction, store, &input.idempotency_key)
         .await?
         .ok_or(ActionLoopError::InvalidStoredState)?;
-    validate_procedure_reservation(&reservation, input, bound, procedure_runtime, request_hash)?;
+    validate_procedure_reservation(
+        &reservation,
+        input,
+        bound,
+        procedure_runtime,
+        request_hash,
+        store.context().actor_id,
+    )?;
     if reservation.execution_id != execution_id
         || reservation.decision_input_snapshot_hash != execution.input_snapshot_hash()
     {
         return Err(ActionLoopError::InvalidStoredState);
     }
-    if let Some(receipt) = reservation.response_receipt {
-        let mut response = serde_json::from_value::<ExecuteProcedureResponse>(receipt)
+    if let Some(lifecycle_history) = lifecycle_history {
+        reconcile_observed_cancel_intent(
+            reservation.cancel_request_id,
+            reservation.cancel_reason.as_deref(),
+            reservation.cancel_request_id,
+            reservation.cancel_reason.as_deref(),
+            ProcessRunPhase::Terminal(run.status()),
+            lifecycle_history,
+        )?;
+    }
+    if let Some(receipt) = reservation.response_receipt.as_ref() {
+        let mut response = serde_json::from_value::<ExecuteProcedureResponse>(receipt.clone())
             .map_err(|_| ActionLoopError::InvalidStoredState)?;
+        stored_procedure_runtime_cursor(&response, reservation.runtime_receipt.as_ref())?;
+        validate_stored_cancellation_evidence(
+            &response,
+            reservation.runtime_receipt.as_ref(),
+            reservation.cancel_request_id,
+        )?;
+        validate_stored_cancel_actor(
+            reservation.cancel_request_id,
+            reservation.cancel_requested_by,
+            reservation.cancel_reason.as_deref(),
+            store.context().actor_id,
+        )?;
         response.replayed = true;
         transaction.commit().await?;
-        return Ok(response);
+        return Ok(FinalizedProcedure {
+            response,
+            cancel_request_id: reservation.cancel_request_id,
+        });
     }
+    validate_stored_cancel_actor(
+        reservation.cancel_request_id,
+        reservation.cancel_requested_by,
+        reservation.cancel_reason.as_deref(),
+        store.context().actor_id,
+    )?;
+    validate_cancellation_evidence(
+        run.status(),
+        run.trace().iter().filter_map(|event| match event {
+            ProcedureRunEvent::SafeStop {
+                cancellation_id, ..
+            } => Some(cancellation_id.as_str()),
+            _ => None,
+        }),
+        reservation.cancel_request_id,
+    )?;
 
     let outcome_id: Uuid = transaction
         .query_one("SELECT uuidv7() AS outcome_id", &[])
@@ -1129,7 +1955,10 @@ async fn finalize_procedure(
         )
         .await?;
     transaction.commit().await?;
-    Ok(response)
+    Ok(FinalizedProcedure {
+        response,
+        cancel_request_id: reservation.cancel_request_id,
+    })
 }
 
 async fn acquire_procedure_locks(
@@ -1150,20 +1979,67 @@ async fn acquire_procedure_locks(
     Ok(())
 }
 
-async fn procedure_execution_exists(
+async fn acquire_procedure_dispatch_session_lock(
+    transaction: &Transaction<'_>,
+    lock_key: &str,
+) -> Result<(), ActionLoopError> {
+    transaction
+        .query_one(
+            "SELECT pg_advisory_lock(hashtextextended($1, 0))",
+            &[&lock_key],
+        )
+        .await?;
+    Ok(())
+}
+
+async fn acquire_procedure_dispatch_client_lock(
+    client: &Client,
+    lock_key: &str,
+) -> Result<(), ActionLoopError> {
+    client
+        .query_one(
+            "SELECT pg_advisory_lock(hashtextextended($1, 0))",
+            &[&lock_key],
+        )
+        .await?;
+    Ok(())
+}
+
+async fn release_procedure_dispatch_session_lock(
+    client: &Client,
+    lock_key: &str,
+) -> Result<(), ActionLoopError> {
+    let released = client
+        .query_one(
+            "SELECT pg_advisory_unlock(hashtextextended($1, 0)) AS released",
+            &[&lock_key],
+        )
+        .await?
+        .get::<_, bool>("released");
+    if !released {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    Ok(())
+}
+
+async fn procedure_execution_actor(
     transaction: &Transaction<'_>,
     store: &OwnershipStore,
     proposal_id: Uuid,
     decision_id: Uuid,
-) -> Result<bool, ActionLoopError> {
+) -> Result<Option<Uuid>, ActionLoopError> {
     Ok(transaction
         .query_opt(
-            "SELECT execution_id
-             FROM engram.procedure_run_reservations
-             WHERE tenant_id = $1
-               AND site_id = $2
-               AND action_proposal_id = $3
-               AND decision_id = $4",
+            "SELECT proposal.robot_id
+             FROM engram.procedure_run_reservations AS reservation
+             JOIN engram.action_proposals AS proposal
+               ON proposal.tenant_id = reservation.tenant_id
+              AND proposal.site_id = reservation.site_id
+              AND proposal.action_proposal_id = reservation.action_proposal_id
+             WHERE reservation.tenant_id = $1
+               AND reservation.site_id = $2
+               AND reservation.action_proposal_id = $3
+               AND reservation.decision_id = $4",
             &[
                 &store.context().tenant_id,
                 &store.context().site_id,
@@ -1172,7 +2048,7 @@ async fn procedure_execution_exists(
             ],
         )
         .await?
-        .is_some())
+        .map(|row| row.get("robot_id")))
 }
 
 async fn load_procedure_reservation(
@@ -1185,7 +2061,9 @@ async fn load_procedure_reservation(
             "SELECT
                  reservation.execution_id,
                  reservation.action_proposal_id,
+                 proposal.robot_id AS proposal_actor_id,
                  reservation.decision_id,
+                 reservation.idempotency_key,
                  reservation.semantic_request_hash,
                  reservation.decision_input_snapshot_hash,
                  reservation.procedure_id,
@@ -1197,12 +2075,24 @@ async fn load_procedure_reservation(
                  reservation.adapter_id,
                  reservation.adapter_version,
                  reservation.committed_at,
-                 receipt.response_receipt
+                 receipt.simulation_receipt,
+                 receipt.response_receipt,
+                 cancel_request.cancel_request_id,
+                 cancel_request.requested_by AS cancel_requested_by,
+                 cancel_request.reason AS cancel_reason
              FROM engram.procedure_run_reservations AS reservation
+             JOIN engram.action_proposals AS proposal
+               ON proposal.tenant_id = reservation.tenant_id
+              AND proposal.site_id = reservation.site_id
+              AND proposal.action_proposal_id = reservation.action_proposal_id
              LEFT JOIN engram.procedure_run_receipts AS receipt
                ON receipt.tenant_id = reservation.tenant_id
               AND receipt.site_id = reservation.site_id
               AND receipt.execution_id = reservation.execution_id
+             LEFT JOIN engram.procedure_run_cancel_requests AS cancel_request
+               ON cancel_request.tenant_id = reservation.tenant_id
+              AND cancel_request.site_id = reservation.site_id
+              AND cancel_request.execution_id = reservation.execution_id
              WHERE reservation.tenant_id = $1
                AND reservation.site_id = $2
                AND reservation.idempotency_key = $3",
@@ -1216,7 +2106,9 @@ async fn load_procedure_reservation(
         .map(|row| StoredProcedureReservation {
             execution_id: row.get("execution_id"),
             proposal_id: row.get("action_proposal_id"),
+            proposal_actor_id: row.get("proposal_actor_id"),
             decision_id: row.get("decision_id"),
+            idempotency_key: row.get("idempotency_key"),
             semantic_request_hash: row.get("semantic_request_hash"),
             decision_input_snapshot_hash: row.get("decision_input_snapshot_hash"),
             procedure_id: row.get("procedure_id"),
@@ -1228,8 +2120,40 @@ async fn load_procedure_reservation(
             adapter_id: row.get("adapter_id"),
             adapter_version: row.get("adapter_version"),
             committed_at: row.get("committed_at"),
+            runtime_receipt: row.get("simulation_receipt"),
             response_receipt: row.get("response_receipt"),
+            cancel_request_id: row.get("cancel_request_id"),
+            cancel_requested_by: row.get("cancel_requested_by"),
+            cancel_reason: row.get("cancel_reason"),
         }))
+}
+
+async fn load_procedure_reservation_by_execution(
+    transaction: &Transaction<'_>,
+    store: &OwnershipStore,
+    execution_id: Uuid,
+) -> Result<Option<StoredProcedureReservation>, ActionLoopError> {
+    let idempotency_key = transaction
+        .query_opt(
+            "SELECT idempotency_key
+             FROM engram.procedure_run_reservations
+             WHERE tenant_id = $1
+               AND site_id = $2
+               AND execution_id = $3",
+            &[
+                &store.context().tenant_id,
+                &store.context().site_id,
+                &execution_id,
+            ],
+        )
+        .await?
+        .map(|row| row.get::<_, String>("idempotency_key"));
+    match idempotency_key {
+        Some(idempotency_key) => {
+            load_procedure_reservation(transaction, store, &idempotency_key).await
+        }
+        None => Ok(None),
+    }
 }
 
 fn procedure_lock_keys(store: &OwnershipStore, input: &ExecuteProcedureInput) -> [String; 2] {
@@ -1246,8 +2170,32 @@ fn procedure_lock_keys(store: &OwnershipStore, input: &ExecuteProcedureInput) ->
     ]
 }
 
+fn procedure_input_from_reservation(
+    reservation: &StoredProcedureReservation,
+) -> ExecuteProcedureInput {
+    ExecuteProcedureInput {
+        proposal_id: reservation.proposal_id,
+        decision_id: reservation.decision_id,
+        robot_id: reservation.robot_id.clone(),
+        idempotency_key: reservation.idempotency_key.clone(),
+    }
+}
+
+fn procedure_cancel_lock_key(store: &OwnershipStore, cancel_request_id: Uuid) -> String {
+    let scope = format!("{}/{}", store.context().tenant_id, store.context().site_id);
+    format!("engram/procedure-run/v2/{scope}/cancel/{cancel_request_id}")
+}
+
+fn procedure_dispatch_lock_key(tenant_id: Uuid, site_id: Uuid, execution_id: Uuid) -> String {
+    format!("engram/procedure-run/v2/{tenant_id}/{site_id}/dispatch/{execution_id}")
+}
+
 fn valid_idempotency_key(value: &str) -> bool {
     !value.is_empty() && value.len() <= 128 && value.trim() == value && !value.contains('\0')
+}
+
+fn valid_cancel_reason(value: &str) -> bool {
+    !value.is_empty() && value.len() <= 256 && value.trim() == value && !value.contains('\0')
 }
 
 fn procedure_request_hash(
@@ -1355,6 +2303,7 @@ fn project_procedure_steps(
             ) {
                 (true, true, _) => "RECOVERED",
                 (true, false, _) => "SUCCEEDED",
+                (false, _, ProcedureRunStatus::Cancelled) => "CANCELLED",
                 (false, _, ProcedureRunStatus::OutcomeUnknown) => "OUTCOME_UNKNOWN",
                 (false, _, _) => "FAILED",
             };
@@ -1378,6 +2327,7 @@ const fn procedure_status_text(status: ProcedureRunStatus) -> &'static str {
     match status {
         ProcedureRunStatus::Succeeded => "SUCCEEDED",
         ProcedureRunStatus::Failed => "FAILED",
+        ProcedureRunStatus::Cancelled => "CANCELLED",
         ProcedureRunStatus::OutcomeUnknown => "OUTCOME_UNKNOWN",
     }
 }
@@ -1386,8 +2336,223 @@ const fn procedure_outcome_status(status: ProcedureRunStatus) -> OutcomeStatus {
     match status {
         ProcedureRunStatus::Succeeded => OutcomeStatus::Succeeded,
         ProcedureRunStatus::Failed => OutcomeStatus::Failed,
+        ProcedureRunStatus::Cancelled => OutcomeStatus::Cancelled,
         ProcedureRunStatus::OutcomeUnknown => OutcomeStatus::OutcomeUnknown,
     }
+}
+
+fn validate_cancellation_evidence<'a>(
+    status: ProcedureRunStatus,
+    safe_stop_cancellation_ids: impl IntoIterator<Item = &'a str>,
+    cancel_request_id: Option<Uuid>,
+) -> Result<(), ActionLoopError> {
+    let mut safe_stop_cancellation_ids = safe_stop_cancellation_ids.into_iter();
+    let safe_stop_cancellation_id = safe_stop_cancellation_ids.next();
+    if safe_stop_cancellation_ids.next().is_some() {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    match status {
+        ProcedureRunStatus::Cancelled => {
+            let cancel_request_id = cancel_request_id
+                .ok_or(ActionLoopError::InvalidStoredState)?
+                .to_string();
+            if safe_stop_cancellation_id != Some(cancel_request_id.as_str()) {
+                return Err(ActionLoopError::InvalidStoredState);
+            }
+        }
+        ProcedureRunStatus::Succeeded
+        | ProcedureRunStatus::Failed
+        | ProcedureRunStatus::OutcomeUnknown => {
+            if safe_stop_cancellation_id.is_some() {
+                return Err(ActionLoopError::InvalidStoredState);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_stored_cancel_actor(
+    cancel_request_id: Option<Uuid>,
+    requested_by: Option<Uuid>,
+    reason: Option<&str>,
+    actor_id: Uuid,
+) -> Result<(), ActionLoopError> {
+    match (cancel_request_id, requested_by, reason) {
+        (None, None, None) => Ok(()),
+        (Some(_), Some(requested_by), Some(reason))
+            if requested_by == actor_id && valid_cancel_reason(reason) =>
+        {
+            Ok(())
+        }
+        _ => Err(ActionLoopError::InvalidStoredState),
+    }
+}
+
+fn validate_terminal_cancel_replay(
+    status: ProcedureRunStatus,
+    cancel_request_id: Option<Uuid>,
+    requested_by: Option<Uuid>,
+    reason: Option<&str>,
+    input: &CancelProcedureInput,
+    actor_id: Uuid,
+) -> Result<(), ActionLoopError> {
+    match (cancel_request_id, requested_by, reason) {
+        (None, None, None) if status != ProcedureRunStatus::Cancelled => Ok(()),
+        (Some(cancel_request_id), Some(requested_by), Some(reason)) => {
+            if cancel_request_id == input.cancel_request_id
+                && requested_by == actor_id
+                && reason == input.reason
+            {
+                Ok(())
+            } else {
+                Err(ActionLoopError::IdempotencyConflict {
+                    idempotency_key: input.cancel_request_id.to_string(),
+                })
+            }
+        }
+        _ => Err(ActionLoopError::InvalidStoredState),
+    }
+}
+
+fn validate_stored_cancellation_evidence(
+    response: &ExecuteProcedureResponse,
+    runtime_receipt: Option<&Value>,
+    cancel_request_id: Option<Uuid>,
+) -> Result<(), ActionLoopError> {
+    let runtime_receipt = runtime_receipt.ok_or(ActionLoopError::InvalidStoredState)?;
+    let runtime_status = runtime_receipt
+        .get("status")
+        .and_then(Value::as_str)
+        .ok_or(ActionLoopError::InvalidStoredState)?;
+    if runtime_status != response.status {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    let trace = runtime_receipt
+        .get("trace")
+        .and_then(Value::as_array)
+        .ok_or(ActionLoopError::InvalidStoredState)?;
+    let safe_stop_cancellation_ids = trace
+        .iter()
+        .filter(|event| event.get("kind").and_then(Value::as_str) == Some("SAFE_STOP"))
+        .map(|event| {
+            event
+                .get("cancellation_id")
+                .and_then(Value::as_str)
+                .ok_or(ActionLoopError::InvalidStoredState)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    validate_cancellation_evidence(
+        procedure_run_status(runtime_status)?,
+        safe_stop_cancellation_ids,
+        cancel_request_id,
+    )
+}
+
+fn procedure_run_status(value: &str) -> Result<ProcedureRunStatus, ActionLoopError> {
+    match value {
+        "SUCCEEDED" => Ok(ProcedureRunStatus::Succeeded),
+        "FAILED" => Ok(ProcedureRunStatus::Failed),
+        "CANCELLED" => Ok(ProcedureRunStatus::Cancelled),
+        "OUTCOME_UNKNOWN" => Ok(ProcedureRunStatus::OutcomeUnknown),
+        _ => Err(ActionLoopError::InvalidStoredState),
+    }
+}
+
+fn stored_procedure_runtime_cursor(
+    response: &ExecuteProcedureResponse,
+    runtime_receipt: Option<&Value>,
+) -> Result<u64, ActionLoopError> {
+    let cursor = runtime_receipt
+        .and_then(|receipt| receipt.get("runtime_cursor"))
+        .and_then(Value::as_u64)
+        .ok_or(ActionLoopError::InvalidStoredState)?;
+    let status = procedure_run_status(&response.status)?;
+    let expected = match response.capability.as_str() {
+        PROCESS_FIXTURE_CAPABILITY => {
+            if status == ProcedureRunStatus::Cancelled {
+                3
+            } else {
+                2
+            }
+        }
+        SIMULATOR_CAPABILITY => 0,
+        _ => return Err(ActionLoopError::InvalidStoredState),
+    };
+    if cursor != expected {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    Ok(cursor)
+}
+
+fn validate_procedure_resume_cursor(
+    after_cursor: u64,
+    runtime_cursor: u64,
+) -> Result<(), ActionLoopError> {
+    if after_cursor > runtime_cursor {
+        return Err(ActionLoopError::InvalidInput);
+    }
+    Ok(())
+}
+
+fn procedure_session_response(
+    execution_id: Uuid,
+    phase: ProcessRunPhase,
+    cursor: u64,
+) -> Result<ProcedureSessionResponse, ActionLoopError> {
+    let cursor = cursor.to_string();
+    let state = match phase {
+        ProcessRunPhase::Running => ProcedureSessionStateResponse::Running { cursor },
+        ProcessRunPhase::StopRequested => ProcedureSessionStateResponse::CancelRequested {
+            cursor,
+            cancel_request_id: None,
+        },
+        ProcessRunPhase::StartUnconfirmed => {
+            ProcedureSessionStateResponse::ReconciliationRequired {
+                cursor,
+                cancel_request_id: None,
+            }
+        }
+        ProcessRunPhase::Terminal(_) => return Err(ActionLoopError::InvalidStoredState),
+    };
+    Ok(ProcedureSessionResponse {
+        execution_id,
+        state,
+    })
+}
+
+fn procedure_session_response_with_cancel(
+    execution_id: Uuid,
+    phase: ProcessRunPhase,
+    cursor: u64,
+    cancel_request_id: Option<Uuid>,
+) -> Result<ProcedureSessionResponse, ActionLoopError> {
+    // A cancellation can commit after Observe captured RUNNING but before the
+    // post-runtime reservation-locked refresh. Never hide that durable intent
+    // behind a stale RUNNING projection; cursor 1 still makes clear that the
+    // robot-local STOP_REQUESTED event has not yet been observed.
+    if phase == ProcessRunPhase::Running && cancel_request_id.is_some() {
+        return Ok(ProcedureSessionResponse {
+            execution_id,
+            state: ProcedureSessionStateResponse::CancelRequested {
+                cursor: cursor.to_string(),
+                cancel_request_id,
+            },
+        });
+    }
+    let mut response = procedure_session_response(execution_id, phase, cursor)?;
+    match &mut response.state {
+        ProcedureSessionStateResponse::CancelRequested {
+            cancel_request_id: projected,
+            ..
+        }
+        | ProcedureSessionStateResponse::ReconciliationRequired {
+            cancel_request_id: projected,
+            ..
+        } => *projected = cancel_request_id,
+        ProcedureSessionStateResponse::Running { .. }
+        | ProcedureSessionStateResponse::Terminal { .. } => {}
+    }
+    Ok(response)
 }
 
 fn whole_millisecond_now() -> DateTime<Utc> {
@@ -2288,6 +3453,39 @@ mod tests {
         }
     }
 
+    fn terminal_receipt(execution_id: Uuid) -> ExecuteProcedureResponse {
+        ExecuteProcedureResponse {
+            capability: "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT".to_owned(),
+            replayed: true,
+            runtime_replayed: true,
+            idempotency_key: "stable-procedure-run".to_owned(),
+            proposal_id: Uuid::parse_str("01940000-0000-7000-8000-000000000801")
+                .expect("fixture UUID is valid"),
+            decision_id: Uuid::parse_str("01940000-0000-7000-8000-000000000901")
+                .expect("fixture UUID is valid"),
+            execution_id,
+            procedure_id: PROCEDURE_ID.to_owned(),
+            procedure_version: "7".to_owned(),
+            source_procedure_hash: "a".repeat(64),
+            robot_id: "robot_b".to_owned(),
+            robot_manifest_version: "manifest-b5".to_owned(),
+            adapter_id: "engram-sim/process-fixture".to_owned(),
+            adapter_version: "v1".to_owned(),
+            binding_hash: "b".repeat(64),
+            status: "CANCELLED".to_owned(),
+            steps: Vec::new(),
+            outcome: ProcedureOutcomeResponse {
+                outcome_id: Uuid::parse_str("01940000-0000-7000-8000-000000000902")
+                    .expect("fixture UUID is valid"),
+                status: "CANCELLED".to_owned(),
+                started_at: "2026-08-05T00:00:00.000Z".to_owned(),
+                ended_at: "2026-08-05T00:00:01.000Z".to_owned(),
+                observed_effects: Vec::new(),
+                evidence_refs: vec!["fixture://safe-stop".to_owned()],
+            },
+        }
+    }
+
     #[test]
     fn idempotency_keys_are_exact_and_bounded() {
         assert!(valid_idempotency_key("stable-procedure-run"));
@@ -2296,6 +3494,509 @@ mod tests {
         assert!(!valid_idempotency_key(" padded"));
         assert!(!valid_idempotency_key(&"x".repeat(129)));
         assert!(!valid_idempotency_key("embedded\0nul"));
+    }
+
+    #[test]
+    fn cancellation_reasons_are_exact_and_bounded() {
+        assert!(valid_cancel_reason("operator_requested"));
+        assert!(valid_cancel_reason(&"x".repeat(256)));
+        assert!(!valid_cancel_reason(""));
+        assert!(!valid_cancel_reason(" padded"));
+        assert!(!valid_cancel_reason(&"x".repeat(257)));
+        assert!(!valid_cancel_reason("embedded\0nul"));
+    }
+
+    #[test]
+    fn receiptless_reconciliation_replays_the_exact_central_cancel_intent() {
+        let cancel_request_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000703").expect("fixture UUID is valid");
+
+        assert_eq!(
+            existing_runtime_invocation(
+                Some(cancel_request_id),
+                Some("operator requested exact reason"),
+            ),
+            Ok(ExistingRuntimeInvocation::RequestCancel {
+                cancel_request_id,
+                reason: "operator requested exact reason".to_owned(),
+            })
+        );
+        assert_eq!(
+            existing_runtime_invocation(None, None),
+            Ok(ExistingRuntimeInvocation::Observe)
+        );
+        assert_eq!(
+            existing_runtime_invocation(Some(cancel_request_id), None),
+            Err(ActionLoopError::InvalidStoredState)
+        );
+    }
+
+    fn started_lifecycle_history() -> Vec<ProcessLifecycleEvent> {
+        vec![ProcessLifecycleEvent::Started {
+            sequence: 1,
+            timestamp_unix_millis: 1_000,
+        }]
+    }
+
+    fn stopped_lifecycle_history(
+        cancellation_id: Uuid,
+        reason: &str,
+    ) -> Vec<ProcessLifecycleEvent> {
+        vec![
+            started_lifecycle_history()[0].clone(),
+            ProcessLifecycleEvent::StopRequested {
+                sequence: 2,
+                timestamp_unix_millis: 2_000,
+                cancellation_id: cancellation_id.to_string(),
+                reason: reason.to_owned(),
+            },
+        ]
+    }
+
+    fn completed_lifecycle_history() -> Vec<ProcessLifecycleEvent> {
+        vec![
+            started_lifecycle_history()[0].clone(),
+            ProcessLifecycleEvent::Completed {
+                sequence: 2,
+                timestamp_unix_millis: 2_000,
+            },
+        ]
+    }
+
+    fn assert_cancel_history_drift_rejected(
+        cancel_request_id: Uuid,
+        other_cancel_request_id: Uuid,
+    ) {
+        for (observed_id, observed_reason, phase) in [
+            (
+                cancel_request_id,
+                "drifted reason",
+                ProcessRunPhase::Terminal(ProcedureRunStatus::Cancelled),
+            ),
+            (
+                other_cancel_request_id,
+                "operator requested exact reason",
+                ProcessRunPhase::StopRequested,
+            ),
+        ] {
+            assert_eq!(
+                reconcile_observed_cancel_intent(
+                    None,
+                    None,
+                    Some(cancel_request_id),
+                    Some("operator requested exact reason"),
+                    phase,
+                    &stopped_lifecycle_history(observed_id, observed_reason),
+                ),
+                Err(ActionLoopError::InvalidStoredState)
+            );
+        }
+    }
+
+    #[test]
+    fn reconnect_refreshes_a_cancel_committed_after_its_initial_snapshot() {
+        let execution_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
+        let cancel_request_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000703").expect("fixture UUID is valid");
+        let other_cancel_request_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000704").expect("fixture UUID is valid");
+        let running_history = started_lifecycle_history();
+        let stopped_history =
+            stopped_lifecycle_history(cancel_request_id, "operator requested exact reason");
+
+        // Interleaving: reconnect prepared with no intent, then cancellation committed after a
+        // RUNNING observation. The response must expose that durable request even though the
+        // robot-local STOP_REQUESTED event was not in the stale snapshot.
+        let refreshed = reconcile_observed_cancel_intent(
+            None,
+            None,
+            Some(cancel_request_id),
+            Some("operator requested exact reason"),
+            ProcessRunPhase::Running,
+            &running_history,
+        )
+        .expect("the post-runtime central refresh wins the running race");
+        let cancellation_pending = procedure_session_response_with_cancel(
+            execution_id,
+            ProcessRunPhase::Running,
+            1,
+            refreshed,
+        )
+        .expect("the stale running observation exposes durable cancellation");
+        let cancellation_pending =
+            serde_json::to_value(cancellation_pending).expect("pending cancellation serializes");
+        assert_eq!(
+            cancellation_pending.pointer("/state/kind"),
+            Some(&json!("CANCEL_REQUESTED"))
+        );
+        assert_eq!(
+            cancellation_pending.pointer("/state/cursor"),
+            Some(&json!("1"))
+        );
+        assert_eq!(
+            cancellation_pending.pointer("/state/cancel_request_id"),
+            Some(&json!(cancel_request_id))
+        );
+
+        // If the runtime also observed the exact request, project STOP_REQUESTED at cursor 2.
+        let refreshed = reconcile_observed_cancel_intent(
+            None,
+            None,
+            Some(cancel_request_id),
+            Some("operator requested exact reason"),
+            ProcessRunPhase::StopRequested,
+            &stopped_history,
+        )
+        .expect("the post-runtime central refresh wins the race");
+        let stop_requested = procedure_session_response_with_cancel(
+            execution_id,
+            ProcessRunPhase::StopRequested,
+            2,
+            refreshed,
+        )
+        .expect("stop-requested state projects");
+        assert_eq!(
+            serde_json::to_value(stop_requested)
+                .expect("stop-requested race response serializes")
+                .pointer("/state/cancel_request_id"),
+            Some(&json!(cancel_request_id))
+        );
+
+        let refreshed = reconcile_observed_cancel_intent(
+            None,
+            None,
+            Some(cancel_request_id),
+            Some("operator requested exact reason"),
+            ProcessRunPhase::Terminal(ProcedureRunStatus::Cancelled),
+            &stopped_history,
+        )
+        .expect("terminal cancellation uses the same durable refresh");
+        let terminal = terminal_procedure_session(terminal_receipt(execution_id), refreshed, 3);
+        assert_eq!(
+            serde_json::to_value(terminal)
+                .expect("terminal race response serializes")
+                .pointer("/state/cancel_request_id"),
+            Some(&json!(cancel_request_id))
+        );
+        assert_eq!(
+            reconcile_observed_cancel_intent(
+                None,
+                None,
+                None,
+                None,
+                ProcessRunPhase::StopRequested,
+                &stopped_history,
+            ),
+            Err(ActionLoopError::InvalidStoredState)
+        );
+        assert_eq!(
+            reconcile_observed_cancel_intent(
+                None,
+                None,
+                Some(cancel_request_id),
+                Some("operator requested exact reason"),
+                ProcessRunPhase::Terminal(ProcedureRunStatus::Succeeded),
+                &completed_lifecycle_history(),
+            ),
+            Ok(Some(cancel_request_id)),
+        );
+        assert_cancel_history_drift_rejected(cancel_request_id, other_cancel_request_id);
+    }
+
+    #[test]
+    fn private_runtime_timestamps_are_bounded_by_commit_and_observation() {
+        let committed_at = datetime_from_millis(1_000).expect("fixture time is valid");
+        let observed_start = datetime_from_millis(1_100).expect("fixture time is valid");
+        let observed_end = datetime_from_millis(2_000).expect("fixture time is valid");
+
+        assert_eq!(
+            bounded_procedure_runtime_window(
+                Some(1_000),
+                Some(2_000),
+                committed_at,
+                observed_start,
+                observed_end,
+            ),
+            Ok((committed_at, observed_end))
+        );
+        assert_eq!(
+            bounded_procedure_runtime_window(
+                Some(999),
+                Some(1_500),
+                committed_at,
+                observed_start,
+                observed_end,
+            ),
+            Err(ActionLoopError::InvalidStoredState)
+        );
+        assert_eq!(
+            bounded_procedure_runtime_window(
+                Some(1_500),
+                Some(2_001),
+                committed_at,
+                observed_start,
+                observed_end,
+            ),
+            Err(ActionLoopError::InvalidStoredState)
+        );
+    }
+
+    #[test]
+    fn simulator_fallback_timestamps_are_bounded_by_commit_and_observation() {
+        let committed_at = datetime_from_millis(1_000).expect("fixture time is valid");
+        let observed_start = datetime_from_millis(1_100).expect("fixture time is valid");
+        let observed_end = datetime_from_millis(2_000).expect("fixture time is valid");
+
+        assert_eq!(
+            bounded_procedure_runtime_window(
+                None,
+                None,
+                committed_at,
+                observed_start,
+                observed_end,
+            ),
+            Ok((observed_start, observed_end))
+        );
+        assert_eq!(
+            bounded_procedure_runtime_window(
+                None,
+                None,
+                datetime_from_millis(1_200).expect("fixture time is valid"),
+                observed_start,
+                observed_end,
+            ),
+            Err(ActionLoopError::InvalidStoredState)
+        );
+    }
+
+    #[test]
+    fn terminal_runtime_cursor_matches_the_runtime_capability_and_status() {
+        let execution_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
+        let mut response = terminal_receipt(execution_id);
+
+        assert_eq!(
+            stored_procedure_runtime_cursor(&response, Some(&json!({ "runtime_cursor": 3 })),),
+            Ok(3)
+        );
+        assert_eq!(
+            stored_procedure_runtime_cursor(&response, Some(&json!({ "runtime_cursor": 2 })),),
+            Err(ActionLoopError::InvalidStoredState)
+        );
+        for status in ["SUCCEEDED", "FAILED", "OUTCOME_UNKNOWN"] {
+            response.status = status.to_owned();
+            assert_eq!(
+                stored_procedure_runtime_cursor(&response, Some(&json!({ "runtime_cursor": 2 })),),
+                Ok(2),
+                "{status} has the completed process lifecycle cursor",
+            );
+            assert_eq!(
+                stored_procedure_runtime_cursor(&response, Some(&json!({ "runtime_cursor": 3 })),),
+                Err(ActionLoopError::InvalidStoredState),
+                "{status} cannot carry the cancelled process lifecycle cursor",
+            );
+        }
+        response.capability = "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT".to_owned();
+        assert_eq!(
+            stored_procedure_runtime_cursor(&response, Some(&json!({ "runtime_cursor": 0 })),),
+            Ok(0)
+        );
+        assert_eq!(
+            stored_procedure_runtime_cursor(&response, Some(&json!({ "runtime_cursor": 2 })),),
+            Err(ActionLoopError::InvalidStoredState)
+        );
+        assert_eq!(
+            stored_procedure_runtime_cursor(&response, None),
+            Err(ActionLoopError::InvalidStoredState)
+        );
+    }
+
+    #[test]
+    fn terminal_reconnect_rejects_a_cursor_ahead_of_stored_runtime_evidence() {
+        assert_eq!(validate_procedure_resume_cursor(2, 3), Ok(()));
+        assert_eq!(validate_procedure_resume_cursor(3, 3), Ok(()));
+        assert_eq!(
+            validate_procedure_resume_cursor(4, 3),
+            Err(ActionLoopError::InvalidInput)
+        );
+    }
+
+    #[test]
+    fn procedure_run_access_requires_the_exact_proposal_actor() {
+        let proposal_actor =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
+        let other_robot =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000702").expect("fixture UUID is valid");
+
+        assert_eq!(
+            validate_procedure_actor(proposal_actor, proposal_actor),
+            Ok(())
+        );
+        assert!(procedure_actor_is_current(proposal_actor, proposal_actor));
+        assert!(!procedure_actor_is_current(proposal_actor, other_robot));
+        assert_eq!(
+            validate_procedure_actor(proposal_actor, other_robot),
+            Err(ActionLoopError::InvalidStoredState)
+        );
+    }
+
+    #[test]
+    fn cancelled_runtime_receipt_requires_matching_durable_cancel_evidence() {
+        let cancel_request_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000703").expect("fixture UUID is valid");
+        let other_cancel_request_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000704").expect("fixture UUID is valid");
+        let matching_id = cancel_request_id.to_string();
+        let other_id = other_cancel_request_id.to_string();
+
+        assert_eq!(
+            validate_cancellation_evidence(
+                ProcedureRunStatus::Cancelled,
+                [matching_id.as_str()],
+                Some(cancel_request_id),
+            ),
+            Ok(())
+        );
+        assert_eq!(
+            validate_cancellation_evidence(
+                ProcedureRunStatus::Cancelled,
+                [matching_id.as_str()],
+                None,
+            ),
+            Err(ActionLoopError::InvalidStoredState)
+        );
+        assert_eq!(
+            validate_cancellation_evidence(
+                ProcedureRunStatus::Cancelled,
+                [other_id.as_str()],
+                Some(cancel_request_id),
+            ),
+            Err(ActionLoopError::InvalidStoredState)
+        );
+        assert_eq!(
+            validate_cancellation_evidence(
+                ProcedureRunStatus::Succeeded,
+                std::iter::empty(),
+                Some(cancel_request_id),
+            ),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn stored_cancelled_receipt_preserves_the_safe_stop_cancel_id() {
+        let execution_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
+        let cancel_request_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000703").expect("fixture UUID is valid");
+        let response = terminal_receipt(execution_id);
+        let runtime_receipt = json!({
+            "status": "CANCELLED",
+            "trace": [{
+                "kind": "SAFE_STOP",
+                "sequence": 1,
+                "cancellation_id": cancel_request_id,
+                "evidence_ref": "fixture://safe-stop"
+            }]
+        });
+
+        assert_eq!(
+            validate_stored_cancellation_evidence(
+                &response,
+                Some(&runtime_receipt),
+                Some(cancel_request_id),
+            ),
+            Ok(())
+        );
+        assert_eq!(
+            validate_stored_cancellation_evidence(&response, Some(&runtime_receipt), None),
+            Err(ActionLoopError::InvalidStoredState)
+        );
+    }
+
+    #[test]
+    fn terminal_cancel_replay_matches_the_exact_durable_request() {
+        let actor_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
+        let other_actor =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000702").expect("fixture UUID is valid");
+        let cancel_request_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000703").expect("fixture UUID is valid");
+        let input = CancelProcedureInput {
+            execution_id: Uuid::parse_str("01940000-0000-7000-8000-000000000704")
+                .expect("fixture UUID is valid"),
+            cancel_request_id,
+            reason: "operator_requested".to_owned(),
+        };
+
+        assert_eq!(
+            validate_terminal_cancel_replay(
+                ProcedureRunStatus::Succeeded,
+                None,
+                None,
+                None,
+                &input,
+                actor_id,
+            ),
+            Ok(())
+        );
+        assert_eq!(
+            validate_terminal_cancel_replay(
+                ProcedureRunStatus::Cancelled,
+                None,
+                None,
+                None,
+                &input,
+                actor_id,
+            ),
+            Err(ActionLoopError::InvalidStoredState)
+        );
+        assert_eq!(
+            validate_terminal_cancel_replay(
+                ProcedureRunStatus::Cancelled,
+                Some(cancel_request_id),
+                Some(actor_id),
+                Some("operator_requested"),
+                &input,
+                actor_id,
+            ),
+            Ok(())
+        );
+        assert_eq!(
+            validate_terminal_cancel_replay(
+                ProcedureRunStatus::Cancelled,
+                Some(cancel_request_id),
+                Some(other_actor),
+                Some("operator_requested"),
+                &input,
+                actor_id,
+            ),
+            Err(ActionLoopError::IdempotencyConflict {
+                idempotency_key: cancel_request_id.to_string(),
+            })
+        );
+    }
+
+    #[test]
+    fn dispatch_lock_key_is_scope_and_execution_specific() {
+        let tenant_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
+        let site_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000702").expect("fixture UUID is valid");
+        let execution_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000703").expect("fixture UUID is valid");
+        let other_execution_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000704").expect("fixture UUID is valid");
+
+        assert_eq!(
+            procedure_dispatch_lock_key(tenant_id, site_id, execution_id),
+            format!("engram/procedure-run/v2/{tenant_id}/{site_id}/dispatch/{execution_id}")
+        );
+        assert_ne!(
+            procedure_dispatch_lock_key(tenant_id, site_id, execution_id),
+            procedure_dispatch_lock_key(tenant_id, site_id, other_execution_id)
+        );
     }
 
     #[test]
@@ -2359,5 +4060,136 @@ mod tests {
             }
             other => panic!("expected valid authority, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn procedure_session_projection_keeps_nonterminal_runtime_states_explicit() {
+        let execution_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
+
+        let running = procedure_session_response(
+            execution_id,
+            ProcessRunPhase::Running,
+            9_007_199_254_740_993,
+        )
+        .expect("running session projects");
+        assert_eq!(
+            serde_json::to_value(running).expect("running session serializes"),
+            json!({
+                "execution_id": execution_id,
+                "state": {
+                    "kind": "RUNNING",
+                    "cursor": "9007199254740993"
+                }
+            })
+        );
+
+        let cancel_requested =
+            procedure_session_response(execution_id, ProcessRunPhase::StopRequested, 5)
+                .expect("cancel-requested session projects");
+        let cancel_wire =
+            serde_json::to_value(cancel_requested).expect("cancel-requested session serializes");
+        assert_eq!(
+            cancel_wire,
+            json!({
+                "execution_id": execution_id,
+                "state": {
+                    "kind": "CANCEL_REQUESTED",
+                    "cursor": "5"
+                }
+            })
+        );
+        assert!(cancel_wire.pointer("/state/outcome").is_none());
+
+        let cancel_request_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000702").expect("fixture UUID is valid");
+        let identified_cancel = procedure_session_response_with_cancel(
+            execution_id,
+            ProcessRunPhase::StopRequested,
+            5,
+            Some(cancel_request_id),
+        )
+        .expect("identified cancellation projects");
+        assert_eq!(
+            serde_json::to_value(identified_cancel)
+                .expect("identified cancellation session serializes"),
+            json!({
+                "execution_id": execution_id,
+                "state": {
+                    "kind": "CANCEL_REQUESTED",
+                    "cursor": "5",
+                    "cancel_request_id": cancel_request_id
+                }
+            })
+        );
+
+        let unconfirmed =
+            procedure_session_response(execution_id, ProcessRunPhase::StartUnconfirmed, 0)
+                .expect("unconfirmed start projects");
+        assert_eq!(
+            serde_json::to_value(unconfirmed).expect("unconfirmed session serializes"),
+            json!({
+                "execution_id": execution_id,
+                "state": {
+                    "kind": "RECONCILIATION_REQUIRED",
+                    "cursor": "0"
+                }
+            })
+        );
+
+        assert_eq!(
+            procedure_session_response(
+                execution_id,
+                ProcessRunPhase::Terminal(ProcedureRunStatus::Cancelled),
+                6,
+            ),
+            Err(ActionLoopError::InvalidStoredState)
+        );
+
+        let terminal = terminal_procedure_session(
+            terminal_receipt(execution_id),
+            Some(cancel_request_id),
+            u64::MAX,
+        );
+        let terminal_wire = serde_json::to_value(terminal).expect("terminal session serializes");
+        assert_eq!(
+            terminal_wire.pointer("/state/cursor"),
+            Some(&json!("18446744073709551615"))
+        );
+        assert_eq!(
+            terminal_wire.pointer("/state/cancel_request_id"),
+            Some(&json!(cancel_request_id))
+        );
+        assert_eq!(
+            terminal_wire.pointer("/state/receipt/status"),
+            Some(&json!("CANCELLED"))
+        );
+    }
+
+    #[test]
+    fn reconciliation_required_exposes_the_central_cancel_request() {
+        let execution_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
+        let cancel_request_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000702").expect("fixture UUID is valid");
+
+        let response = procedure_session_response_with_cancel(
+            execution_id,
+            ProcessRunPhase::StartUnconfirmed,
+            0,
+            Some(cancel_request_id),
+        )
+        .expect("central cancellation remains visible while start is unconfirmed");
+        assert_eq!(
+            serde_json::to_value(response).expect("identified reconciliation session serializes"),
+            json!({
+                "execution_id": execution_id,
+                "state": {
+                    "kind": "RECONCILIATION_REQUIRED",
+                    "cursor": "0",
+                    "cancel_request_id": cancel_request_id
+                }
+            })
+        );
     }
 }

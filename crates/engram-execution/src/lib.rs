@@ -13,8 +13,10 @@ use serde::Serialize;
 mod process;
 
 pub use process::{
-    ProcessRobot, ProcessRunReply, ProcessRunReport, ProcessRunRequest, ProcessStepCommand,
-    RobotObservation, RobotRunEvent, PROCESS_PROTOCOL_VERSION,
+    ProcessLifecycleEvent, ProcessRobot, ProcessRunCommand, ProcessRunPhase, ProcessRunReply,
+    ProcessRunReport, ProcessRunRequest, ProcessRunSnapshot, ProcessRunTerminal,
+    ProcessRuntimeCommand, ProcessStepCommand, RobotObservation, RobotRunEvent,
+    PROCESS_PROTOCOL_VERSION,
 };
 
 pub const ADAPTER_ID: &str = "engram-sim/in-process";
@@ -25,6 +27,7 @@ pub const ADAPTER_VERSION: &str = "v0";
 pub enum ProcedureRunStatus {
     Succeeded,
     Failed,
+    Cancelled,
     OutcomeUnknown,
 }
 
@@ -58,6 +61,11 @@ pub enum ProcedureRunEvent {
         expected_effect: String,
         passed: bool,
     },
+    SafeStop {
+        sequence: u32,
+        cancellation_id: String,
+        evidence_ref: String,
+    },
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
@@ -74,6 +82,7 @@ pub struct ProcedureRunReceipt {
     runtime_replayed: bool,
     runtime_started_at_unix_millis: Option<u64>,
     runtime_ended_at_unix_millis: Option<u64>,
+    runtime_cursor: u64,
     trace: Vec<ProcedureRunEvent>,
     status: ProcedureRunStatus,
     observed_effects: Vec<String>,
@@ -139,6 +148,11 @@ impl ProcedureRunReceipt {
     #[must_use]
     pub const fn runtime_ended_at_unix_millis(&self) -> Option<u64> {
         self.runtime_ended_at_unix_millis
+    }
+
+    #[must_use]
+    pub const fn runtime_cursor(&self) -> u64 {
+        self.runtime_cursor
     }
 
     #[must_use]
@@ -397,6 +411,7 @@ impl SimRobot {
             runtime_replayed: false,
             runtime_started_at_unix_millis: None,
             runtime_ended_at_unix_millis: None,
+            runtime_cursor: 0,
             trace: evidence.trace,
             status: evidence.status,
             observed_effects: evidence.observed_effects,

@@ -3450,3 +3450,175 @@ corresponding entry.
   M10-003/M10-004/M10-005/M10-006/M10-008/M10-010 remain `TODO`; their specified
   acceptance evidence, review, and required human approvals are not replaced by
   this prototype.
+
+## 2026-08-05 — Product-first procedure lifecycle and safe-stop prototype
+
+- **Completion boundary:** The private out-of-process software fixture now
+  demonstrates one useful procedure lifecycle slice: newly authorized start,
+  running observation, durable cancellation intent, separately verified safe
+  stop, terminal `CANCELLED` persistence, and reconnect/replay. This is working
+  localhost product evidence, not completion of M3-002/M3-008/M3-009 or
+  M10-003/M10-004/M10-005/M10-006/M10-008/M10-010. No task-graph status changed
+  and no public runtime protocol, production adapter, physical dispatch, ROS 2
+  action, BehaviorTree.CPP execution, hardware test, or safety result is claimed.
+- **Lifecycle semantics:** A newly accepted start records `STARTED` at cursor 1
+  and returns `RUNNING` without a receipt or Outcome. A cancellation records
+  `STOP_REQUESTED` at cursor 2 and remains non-terminal: accepted intent is not
+  proof that motion or work stopped. A later observation records
+  `SAFE_STOPPED` at cursor 3 with the exact cancellation ID and fixture-scoped
+  safe-stop evidence, then and only then constructs a terminal `CANCELLED`
+  runtime receipt and central Outcome. Normal completion is `STARTED` then
+  `COMPLETED`. Private runtime replies carry the complete lifecycle history for
+  validation and separately expose only the ordered suffix after the supplied
+  cursor. A reconnect can recover or replay the same terminal suffix without
+  creating a second logical run or Outcome. Completion and cancellation use one
+  atomic journal winner: cancellation cannot be followed by `COMPLETED`, while a
+  late cancellation after completion replays the existing completed terminal
+  path without creating a cancellation row.
+- **Durability and product bridge:** The fixture SQLite journal now owns
+  immutable lifecycle-event and cancellation rows alongside its existing
+  reservation/report rows. PostgreSQL schema version 5 adds one immutable,
+  context-scoped `procedure_run_cancel_requests` intent per Execution, tied to
+  the requesting Actor; the terminal procedure receipt and Action Outcome stay
+  separate. Inspector exposes reconnect and cancel operations plus
+  `RUNNING`/`CANCEL_REQUESTED`/`RECONCILIATION_REQUIRED`/`TERMINAL` states. The
+  Procedure UI accepts an Execution ID, exact cancellation UUID and bounded
+  reason, offers **Request cancellation** and **Reconnect**, displays the cursor,
+  and explicitly says that cancellation acknowledgement is not verified stop.
+  Runtime acknowledgement and the terminal cursor remain in the separate
+  append-only runtime/procedure receipt rather than a mutable or speculative
+  field on the immutable cancellation intent. The incompatible private process
+  protocol `engram.execution.process.v1` is now bound to
+  `engram-sim/process-fixture@v1`; the adapter version participates in the
+  semantic request hash and persisted receipt, so legacy v0 reservations cannot
+  silently cross the protocol boundary.
+- **Observed end-to-end receipt:** With
+  `ENGRAM_DEMO_API_PORT=18098 ENGRAM_DEMO_UI_PORT=14198`,
+  `./scripts/demo-ownership.sh --two-robot-process-pilot-smoke` passed. The
+  `process-await-safe-stop` execute returned HTTP 503 with the reserved Execution
+  ID while the fixture remained active. The first cancel returned HTTP 200
+  `CANCEL_REQUESTED` at cursor 2. Before reconnect, PostgreSQL held one cancel
+  request and zero procedure receipts/Outcomes for that run; SQLite held one
+  cancellation, zero reports, and exactly `STARTED,STOP_REQUESTED`. Reconnect,
+  not a duplicate cancel, then returned HTTP 200 `TERMINAL/CANCELLED` at cursor 3
+  with `SAFE_STOPPED` evidence. An exact duplicate cancel replayed that terminal
+  receipt without duplicate rows, and a second reconnect replayed the central
+  receipt without another Outcome. Final PostgreSQL totals
+  were four each for Proposals, Decisions, Outcomes, reservations, and procedure
+  receipts, with exactly one cancel request. SQLite totals were four
+  reservations, four reports, one cancellation, and nine lifecycle events; the
+  cancellation target had exactly one reservation, one report, one cancellation,
+  and three ordered lifecycle events. With
+  `ENGRAM_DEMO_API_PORT=18097 ENGRAM_DEMO_UI_PORT=14197`, the original
+  `./scripts/demo-ownership.sh --two-robot-pilot-smoke` also passed.
+- **Authority and failure guidance:** Only the transaction that newly accepts a
+  central reservation may issue `Start`. Its scope-and-Execution session lock is
+  held across the runtime Start-command acknowledgement and released before
+  finalization. A cancellation request commits its exact PostgreSQL intent under
+  the reservation locks before waiting on that dispatch lock; only the subsequent
+  robot-local `RequestCancel` waits for Start acknowledgement. If the handler is
+  dropped during that wait or runtime call, the dedicated lock connection closes,
+  the central intent remains durable, and an identical execute or reconnect sends
+  the stored exact UUID and reason again without claiming acknowledgement.
+  If an Observe captured `RUNNING` immediately before that intent committed, the
+  post-runtime reservation-locked refresh projects `CANCEL_REQUESTED` with the
+  exact ID at cursor 1 rather than hiding the newer central fact as plain
+  `RUNNING`; cursor 2 remains the robot-local `STOP_REQUESTED` event. The same
+  check runs for reconnect and receipt-less execute retries, comparing that
+  event's ID and reason from the runtime's complete validated lifecycle history
+  with the durable PostgreSQL pair. Terminal finalization repeats the comparison
+  while holding the current reservation locks and returns that transaction's
+  cancel ID, so a request committed after an earlier refresh cannot disappear
+  from the terminal session.
+  Runtime chronology also fails closed: process start cannot predate the central
+  reservation commit, process end cannot predate start, and process end cannot
+  exceed Inspector's post-runtime observation time.
+  Reconnect, observe, and cancellation are get-only at the robot-local reservation
+  seam. Every execute/reconnect/cancel/terminal path
+  requires the current context Actor to equal the Proposal's Actor; a foreign
+  Actor receives the same safe 404 as an absent Execution. A `CANCELLED` receipt
+  is accepted only when PostgreSQL contains the exact durable cancel request and
+  its ID matches the runtime `SAFE_STOPPED` evidence. Terminal cancellation
+  replays require exact ID, reason, and Actor equality. Consequently, a
+  receipt-less central row whose runtime journal is absent cannot redispatch
+  automatically; it remains pending for explicit recovery. An active process
+  reply without a configured journal fails closed because Engram cannot honestly
+  promise restart-safe observation. Cursor gaps, hidden-prefix corruption,
+  suffix/history drift, out-of-order or non-monotonic events, identity or reason
+  drift, changed commands, conflicting cancellation IDs, and terminal/state
+  mismatch also fail closed.
+- **Partial-cancellation boundary:** The private v1 cancellation terminal report
+  currently permits no simulated work events. If cancellation occurs after a
+  partially achieved effect, Engram keeps the run nonterminal at
+  `STOP_REQUESTED` and refuses to turn a non-empty completion report into an
+  empty `CANCELLED` receipt. The rejected non-empty report is not persisted by
+  this prototype, so its event payload can be lost across reconnect; no partial
+  evidence-preservation claim is made. Define an accepted durable
+  partial-Outcome/evidence contract before relaxing this rule.
+- **Cursor-resume contract:** `POST /v1/procedure-runs:reconnect` now requires
+  `after_cursor` as canonical decimal `u64` text, including values above the
+  JavaScript safe-integer range. Inspector passes the parsed value unchanged to
+  `Observe` or to the exact stored pending `RequestCancel`. Every session state,
+  including `TERMINAL`, returns its cursor as decimal text. Terminal runtime
+  cursor is serialized in the existing procedure simulation receipt and
+  recovered for central replay; a caller ahead of that cursor fails closed
+  without dispatch. The UI accepts only an actual JSON string for that cursor;
+  numeric wire values are rejected before JavaScript can round them. It carries
+  the exact returned string into the next reconnect. Stored and UI process
+  terminals revalidate `CANCELLED` at cursor 3 and every other process terminal
+  at cursor 2; the in-process simulator retains its cursor-0 contract.
+  Terminal rows created before this private field existed cannot honestly
+  reconstruct a cursor and therefore fail closed as invalid stored state; a
+  future compatibility migration must add evidence rather than guess a value.
+- **Review remediation and product decisions:** Parallel specification and
+  standards review caught and closed the completion/cancel race, cross-Actor
+  control, cancellation without central intent, terminal cancel drift, hidden
+  lifecycle-prefix drift, replaced-journal handling, the execute-503 UI dead end,
+  UTF-8 versus UTF-16 reason limits, numeric cursor coercion, and flat cancelled
+  execute replay. Follow-up adversarial review also closed execute-reconciliation
+  reason drift, cancellation-intent loss on a dropped handler, unanchored runtime
+  chronology, stored terminal cursor drift, contradictory cancelled UI evidence,
+  false terminal relabeling of partial work, adapter/protocol identity drift, and
+  stale terminal cancellation projection, and a smoke-test false positive.
+  Durable partial-work evidence remains an explicit
+  prototype gap. The cancellation-intent table intentionally contains only the
+  durable request; runtime acknowledgement and cursor remain in the append-only
+  procedure receipt. A completed run may win before a later cancel request, but
+  Engram never relabels that completed receipt `CANCELLED` or fabricates a
+  cancellation row. These are current private-fixture choices, not a public EMP
+  lifecycle commitment.
+- **Validation status:** Final focused validation passed 34 execution tests
+  (two library unit, one fixture unit, twenty-one process-runtime, ten simulator;
+  doc tests also passed), 29 Inspector API unit tests plus one HTTP integration
+  test, 32 Inspector UI contracts, seven `engram-version` tests, and all 11 full
+  version contracts. `cargo fmt --all -- --check`, strict
+  `engram-execution` Clippy, `just docs-check`, and `git diff --check` passed.
+  Desktop and mobile browser inspection confirmed the lifecycle/cursor controls
+  render cleanly.
+  PostgreSQL
+  18.4/PostGIS 3.6.4/pgvector 0.8.6 initialized schema version 5. After
+  regenerating the initially stale schema snapshot and extending
+  the exact least-privilege matrix for all three procedure-run tables,
+  `just db-test` passed against PostgreSQL 18.4, including snapshot, restore,
+  catalog-parity, and explicit app-role insert coverage; `just db-verify` also
+  passed migration source/history checks. The final process smoke passed the
+  exact 503 → cancellation intent → nonterminal acknowledgement → safe-stop →
+  terminal replay path, and the original in-process two-robot smoke passed on
+  alternate ports after the just-closed defaults remained in macOS `TIME_WAIT`.
+  Strict Inspector Clippy is still a known non-pass with 46 findings,
+  predominantly pre-existing long-function/cast/large-error debt plus touched
+  orchestration functions that remain over repository style thresholds; no clean
+  Inspector Clippy result is claimed. Earlier root `just lint` and `just test`
+  also remain baseline-blocked respectively by unchanged `engram-state` Clippy
+  debt and live lockfile/index drift. Neither failure invalidates the focused
+  product, database, version, UI, or smoke evidence above.
+- **Workspace hygiene and future order:** The same product-first effort removed
+  58 stale worktrees without deleting their branches or commits. Three deliberate
+  worktrees remain: the primary Engram checkout, this product-spine checkout,
+  and the dirty blocker-audit checkout whose artifacts must be preserved. Next,
+  model partial cancellation and late safe-stop evidence; add
+  crash/concurrency/cursor property tests and an operational journal
+  migration/recovery policy; define the production Start-command acknowledgement
+  deadline and clock-skew policy; design an accepted public EMP/gRPC lifecycle
+  protocol with signed, expiring dispatch grants; then add real adapters and
+  physical evidence only behind the required approvals.

@@ -2,13 +2,18 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  cancelProcedureRun,
   executeProcedureRun,
+  reconciliationSessionFromError,
+  reconnectProcedureRun,
   renderProcedureRun,
+  renderProcedureSession,
 } from "../app/procedures/app.js";
 
 const PROPOSAL_ID = "01940000-0000-7000-8000-000000000801";
 const DECISION_ID = "01940000-0000-7000-8000-000000000901";
 const EXECUTION_ID = "01940000-0000-7000-8000-000000000902";
+const CANCEL_REQUEST_ID = "01940000-0000-7000-8000-000000000903";
 const OUTCOME_ID = "01940000-0000-7000-8000-000000000a01";
 const SOURCE_HASH =
   "e1fb4a1f0465ffdab1fd213b6fb92fe0be70a1f3d467d3d7c7a514165c3bf832";
@@ -27,6 +32,20 @@ function response(body, ok = true, status = 200) {
     status,
     async json() {
       return body;
+    },
+  };
+}
+
+function reconciliationErrorBody(relatedObjectIds = [EXECUTION_ID]) {
+  return {
+    error: {
+      code: "ENGRAM_EXECUTION_RECONCILIATION_REQUIRED",
+      message: "procedure execution has no central durable receipt yet",
+      retryable: true,
+      trace_id: null,
+      related_object_ids: relatedObjectIds,
+      suggested_recovery:
+        "Retry the identical request and idempotency key to reconcile robot-local state without duplicate dispatch.",
     },
   };
 }
@@ -116,6 +135,28 @@ function robotBRun(replayed = false, runtimeReplayed = false) {
   };
 }
 
+function cancelledProcessRun() {
+  const run = robotBRun(true);
+  run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
+  run.idempotency_key = "process-await-safe-stop";
+  run.adapter_id = "engram-sim/process-fixture";
+  run.adapter_version = "v1";
+  run.status = "CANCELLED";
+  run.steps = run.steps.map((step) => ({
+    ...step,
+    status: "CANCELLED",
+    observed_effects: [],
+    checkpoint: null,
+    recovery: null,
+  }));
+  run.outcome.status = "CANCELLED";
+  run.outcome.observed_effects = [];
+  run.outcome.evidence_refs = [
+    `fixture://${EXECUTION_ID}/robot_b/safe-stop/${CANCEL_REQUEST_ID}`,
+  ];
+  return run;
+}
+
 test("live Procedure Inspector submits the exact simulated run request", async () => {
   const expected = robotBRun();
   const calls = [];
@@ -152,6 +193,524 @@ test("live Procedure Inspector submits the exact simulated run request", async (
       },
     },
   ]);
+});
+
+test("live Procedure Inspector accepts an identical execute replay of a cancelled process receipt", async () => {
+  const expected = cancelledProcessRun();
+  const actual = await executeProcedureRun(
+    "http://127.0.0.1:8081/",
+    {
+      proposalId: PROPOSAL_ID,
+      decisionId: DECISION_ID,
+      robotId: "robot_b",
+      idempotencyKey: "process-await-safe-stop",
+    },
+    async () => response(expected),
+  );
+
+  assert.deepEqual(actual, expected);
+  assert.ok(renderProcedureRun(actual).includes(CANCEL_REQUEST_ID));
+  assert.throws(
+    () =>
+      renderProcedureSession({
+        execution_id: EXECUTION_ID,
+        state: { kind: "TERMINAL", cursor: "3", receipt: actual },
+      }),
+    /cancelled terminal receipt must carry its exact cancel_request_id/i,
+  );
+  assert.throws(
+    () =>
+      renderProcedureSession({
+        execution_id: EXECUTION_ID,
+        state: {
+          kind: "TERMINAL",
+          cursor: "3",
+          cancel_request_id: PROPOSAL_ID,
+          receipt: actual,
+        },
+      }),
+    /outcome\.evidence_refs must exactly match this Execution/,
+  );
+  assert.ok(
+    renderProcedureSession({
+      execution_id: EXECUTION_ID,
+      state: {
+        kind: "TERMINAL",
+        cursor: "3",
+        cancel_request_id: CANCEL_REQUEST_ID,
+        receipt: actual,
+      },
+    }).includes(CANCEL_REQUEST_ID),
+  );
+});
+
+test("live Procedure Inspector rejects coerced and contradictory procedure receipts", () => {
+  const coercedRunText = cancelledProcessRun();
+  coercedRunText.idempotency_key = 7;
+  assert.throws(
+    () => renderProcedureRun(coercedRunText),
+    /idempotency_key must be exact non-empty text/,
+  );
+
+  const coercedEvidence = cancelledProcessRun();
+  coercedEvidence.outcome.evidence_refs = [7];
+  assert.throws(
+    () => renderProcedureRun(coercedEvidence),
+    /outcome\.evidence_refs\[0\] must be exact non-empty text/,
+  );
+
+  const coercedObservedEffect = robotBRun();
+  coercedObservedEffect.steps[0].observed_effects = [7];
+  assert.throws(
+    () => renderProcedureRun(coercedObservedEffect),
+    /steps\[0\]\.observed_effects\[0\] must be exact non-empty text/,
+  );
+
+  const unknownRunStatus = robotBRun();
+  unknownRunStatus.status = "STOPPED";
+  assert.throws(
+    () => renderProcedureRun(unknownRunStatus),
+    /status must be a supported procedure run status/,
+  );
+
+  const unknownOutcomeStatus = robotBRun();
+  unknownOutcomeStatus.outcome.status = "STOPPED";
+  assert.throws(
+    () => renderProcedureRun(unknownOutcomeStatus),
+    /outcome\.status must be a supported procedure run status/,
+  );
+
+  const unknownStepStatus = robotBRun();
+  unknownStepStatus.steps[0].status = "STOPPED";
+  assert.throws(
+    () => renderProcedureRun(unknownStepStatus),
+    /steps\[0\]\.status must be a supported procedure step status/,
+  );
+
+  const contradictions = [
+    (run) => {
+      run.steps[0].status = "SUCCEEDED";
+    },
+    (run) => {
+      run.steps[0].observed_effects = ["identity_verified($item)"];
+    },
+    (run) => {
+      run.steps[0].checkpoint = "identity_verified($item)";
+    },
+    (run) => {
+      run.steps[0].recovery = {
+        failure_code: "GRASP_FAILED",
+        action: "alternative_grasp",
+        attempt: 1,
+        bounded: true,
+      };
+    },
+    (run) => {
+      run.outcome.observed_effects = ["identity_verified($item)"];
+    },
+  ];
+  for (const contradict of contradictions) {
+    const run = cancelledProcessRun();
+    contradict(run);
+    assert.throws(
+      () => renderProcedureRun(run),
+      /cancelled software-fixture receipt must contain only cancelled, effect-free steps and outcome/,
+    );
+  }
+});
+
+test("live Procedure Inspector preserves an exact execute 503 as a reconnectable session", async () => {
+  const body = reconciliationErrorBody();
+  let requestError;
+  try {
+    await executeProcedureRun(
+      "http://127.0.0.1:8081/",
+      {
+        proposalId: PROPOSAL_ID,
+        decisionId: DECISION_ID,
+        robotId: "robot_b",
+        idempotencyKey: "pilot-robot-b",
+      },
+      async () => response(body, false, 503),
+    );
+  } catch (error) {
+    requestError = error;
+  }
+
+  assert.equal(requestError.status, 503);
+  assert.deepEqual(requestError.apiError, body.error);
+  assert.deepEqual(reconciliationSessionFromError(requestError), {
+    execution_id: EXECUTION_ID,
+    state: { kind: "RECONCILIATION_REQUIRED", cursor: "0" },
+  });
+
+  const nonReconciliationErrors = [
+    { status: 409, apiError: body.error },
+    { status: 503, apiError: { ...body.error, retryable: false } },
+    {
+      status: 503,
+      apiError: { ...body.error, code: "ENGRAM_DECISION_REJECTED" },
+    },
+    {
+      status: 503,
+      apiError: {
+        ...body.error,
+        related_object_ids: [EXECUTION_ID, PROPOSAL_ID],
+      },
+    },
+    {
+      status: 503,
+      apiError: {
+        ...body.error,
+        related_object_ids: ["not-an-execution-uuid"],
+      },
+    },
+  ];
+  for (const error of nonReconciliationErrors) {
+    assert.equal(reconciliationSessionFromError(error), null);
+  }
+});
+
+test("live Procedure Inspector reconnects and requests cancellation through exact session endpoints", async () => {
+  const calls = [];
+  const running = {
+    execution_id: EXECUTION_ID,
+    state: { kind: "RUNNING", cursor: "9007199254740993" },
+  };
+  const cancelRequested = {
+    execution_id: EXECUTION_ID,
+    state: {
+      kind: "CANCEL_REQUESTED",
+      cursor: "2",
+      cancel_request_id: CANCEL_REQUEST_ID,
+    },
+  };
+  const fetcher = async (url, options) => {
+    calls.push({ url, options });
+    return response(calls.length === 1 ? running : cancelRequested);
+  };
+
+  assert.deepEqual(
+    await reconnectProcedureRun(
+      "http://127.0.0.1:8081/",
+      { executionId: EXECUTION_ID, afterCursor: "9007199254740992" },
+      fetcher,
+    ),
+    running,
+  );
+  assert.deepEqual(
+    await cancelProcedureRun(
+      "http://127.0.0.1:8081/",
+      {
+        executionId: EXECUTION_ID,
+        cancelRequestId: CANCEL_REQUEST_ID,
+        reason: "operator_requested",
+      },
+      fetcher,
+    ),
+    cancelRequested,
+  );
+
+  assert.deepEqual(calls, [
+    {
+      url: "http://127.0.0.1:8081/v1/procedure-runs:reconnect",
+      options: {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          execution_id: EXECUTION_ID,
+          after_cursor: "9007199254740992",
+        }),
+      },
+    },
+    {
+      url: "http://127.0.0.1:8081/v1/procedure-runs:cancel",
+      options: {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          execution_id: EXECUTION_ID,
+          cancel_request_id: CANCEL_REQUEST_ID,
+          reason: "operator_requested",
+        }),
+      },
+    },
+  ]);
+});
+
+test("live Procedure Inspector bounds cancellation reasons by UTF-8 bytes", async () => {
+  const acceptedReason = `${"界".repeat(85)}a`;
+  const rejectedReason = `${acceptedReason}b`;
+  const calls = [];
+  const cancelRequested = {
+    execution_id: EXECUTION_ID,
+    state: {
+      kind: "CANCEL_REQUESTED",
+      cursor: "2",
+      cancel_request_id: CANCEL_REQUEST_ID,
+    },
+  };
+  const fetcher = async (url, options) => {
+    calls.push({ url, options });
+    return response(cancelRequested);
+  };
+
+  await cancelProcedureRun(
+    "http://127.0.0.1:8081/",
+    {
+      executionId: EXECUTION_ID,
+      cancelRequestId: CANCEL_REQUEST_ID,
+      reason: acceptedReason,
+    },
+    fetcher,
+  );
+  await assert.rejects(
+    cancelProcedureRun(
+      "http://127.0.0.1:8081/",
+      {
+        executionId: EXECUTION_ID,
+        cancelRequestId: CANCEL_REQUEST_ID,
+        reason: rejectedReason,
+      },
+      fetcher,
+    ),
+    /at most 256 UTF-8 bytes/,
+  );
+
+  assert.equal(calls.length, 1);
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    execution_id: EXECUTION_ID,
+    cancel_request_id: CANCEL_REQUEST_ID,
+    reason: acceptedReason,
+  });
+});
+
+test("live Procedure Inspector renders every lifecycle state without inventing an Outcome", () => {
+  const running = renderProcedureSession({
+    execution_id: EXECUTION_ID,
+    state: { kind: "RUNNING", cursor: "9007199254740993" },
+  });
+  const cancelRequested = renderProcedureSession({
+    execution_id: EXECUTION_ID,
+    state: {
+      kind: "CANCEL_REQUESTED",
+      cursor: "2",
+      cancel_request_id: CANCEL_REQUEST_ID,
+    },
+  });
+  const cancelPendingRuntimeAck = renderProcedureSession({
+    execution_id: EXECUTION_ID,
+    state: {
+      kind: "CANCEL_REQUESTED",
+      cursor: "1",
+      cancel_request_id: CANCEL_REQUEST_ID,
+    },
+  });
+  const reconciliation = renderProcedureSession({
+    execution_id: EXECUTION_ID,
+    state: { kind: "RECONCILIATION_REQUIRED", cursor: "0" },
+  });
+  const terminal = renderProcedureSession({
+    execution_id: EXECUTION_ID,
+    state: { kind: "TERMINAL", cursor: "0", receipt: robotBRun() },
+  });
+
+  assert.ok(running.includes("RUNNING"));
+  assert.ok(running.includes("9007199254740993"));
+  assert.ok(cancelRequested.includes("CANCEL_REQUESTED"));
+  assert.ok(cancelRequested.includes(CANCEL_REQUEST_ID));
+  assert.ok(cancelRequested.includes("SAFE STOP NOT YET VERIFIED"));
+  assert.match(
+    cancelPendingRuntimeAck,
+    /Cursor 1 means the latest robot-local observation still precedes STOP_REQUESTED/,
+  );
+  assert.ok(reconciliation.includes("RECONCILIATION_REQUIRED"));
+  assert.ok(reconciliation.includes("START REMAINS UNCONFIRMED"));
+  for (const nonterminal of [
+    running,
+    cancelRequested,
+    cancelPendingRuntimeAck,
+    reconciliation,
+  ]) {
+    assert.ok(nonterminal.includes(EXECUTION_ID));
+    assert.doesNotMatch(nonterminal, /class="run-outcome"|FINAL STATUS/);
+  }
+  assert.doesNotMatch(cancelRequested, /CANCELLED/);
+
+  assert.ok(terminal.includes("TERMINAL"));
+  assert.ok(terminal.includes("TERMINAL CURSOR <code>0</code>"));
+  assert.ok(terminal.includes(`class="run-outcome"`));
+  assert.ok(terminal.includes(OUTCOME_ID));
+  assert.ok(terminal.includes("SUCCEEDED"));
+
+  const completedAfterCancel = robotBRun();
+  completedAfterCancel.capability =
+    "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
+  completedAfterCancel.adapter_id = "engram-sim/process-fixture";
+  completedAfterCancel.adapter_version = "v1";
+  completedAfterCancel.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
+  const completionWon = renderProcedureSession({
+    execution_id: EXECUTION_ID,
+    state: {
+      kind: "TERMINAL",
+      cursor: "2",
+      cancel_request_id: CANCEL_REQUEST_ID,
+      receipt: completedAfterCancel,
+    },
+  });
+  assert.ok(completionWon.includes(CANCEL_REQUEST_ID));
+  assert.ok(
+    completionWon.includes("verified terminal receipt remains authoritative"),
+  );
+  assert.ok(completionWon.includes("SUCCEEDED"));
+});
+
+test("live Procedure Inspector enforces terminal process lifecycle cursors", () => {
+  const processRun = robotBRun();
+  processRun.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
+  processRun.adapter_id = "engram-sim/process-fixture";
+  processRun.adapter_version = "v1";
+  processRun.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
+
+  for (const status of ["SUCCEEDED", "FAILED", "OUTCOME_UNKNOWN"]) {
+    const receipt = structuredClone(processRun);
+    receipt.status = status;
+    receipt.outcome.status = status;
+    assert.doesNotThrow(() =>
+      renderProcedureSession({
+        execution_id: EXECUTION_ID,
+        state: { kind: "TERMINAL", cursor: "2", receipt },
+      }),
+    );
+    for (const cursor of ["0", "3"]) {
+      assert.throws(
+        () =>
+          renderProcedureSession({
+            execution_id: EXECUTION_ID,
+            state: { kind: "TERMINAL", cursor, receipt },
+          }),
+        new RegExp(`Terminal ${status} process-fixture cursor must be 2`),
+      );
+    }
+  }
+  assert.throws(
+    () =>
+      renderProcedureSession({
+        execution_id: EXECUTION_ID,
+        state: {
+          kind: "TERMINAL",
+          cursor: "2",
+          cancel_request_id: CANCEL_REQUEST_ID,
+          receipt: cancelledProcessRun(),
+        },
+      }),
+    /Terminal CANCELLED process-fixture cursor must be 3/,
+  );
+});
+
+test("live Procedure Inspector keeps durable cancellation intent visible during reconciliation", () => {
+  const reconciliation = renderProcedureSession({
+    execution_id: EXECUTION_ID,
+    state: {
+      kind: "RECONCILIATION_REQUIRED",
+      cursor: "0",
+      cancel_request_id: CANCEL_REQUEST_ID,
+    },
+  });
+
+  assert.ok(reconciliation.includes(CANCEL_REQUEST_ID));
+  assert.match(reconciliation, /central cancellation intent is durable/i);
+  assert.match(
+    reconciliation,
+    /runtime acknowledgement and the execution start state remain unconfirmed/i,
+  );
+  assert.throws(
+    () =>
+      renderProcedureSession({
+        execution_id: EXECUTION_ID,
+        state: {
+          kind: "RECONCILIATION_REQUIRED",
+          cursor: "0",
+          cancel_request_id: "not-a-cancellation-uuid",
+        },
+      }),
+    /state\.cancel_request_id must be a canonical UUIDv7/,
+  );
+});
+
+test("live Procedure Inspector rejects cancellation state without its durable request ID", () => {
+  assert.throws(
+    () =>
+      renderProcedureSession({
+        execution_id: EXECUTION_ID,
+        state: { kind: "CANCEL_REQUESTED", cursor: "2" },
+      }),
+    /CANCEL_REQUESTED state must carry its exact cancel_request_id/,
+  );
+});
+
+test("live Procedure Inspector rejects a terminal session whose receipt and Outcome disagree", () => {
+  const receipt = robotBRun();
+  receipt.outcome.status = "CANCELLED";
+
+  assert.throws(
+    () =>
+      renderProcedureSession({
+        execution_id: EXECUTION_ID,
+        state: { kind: "TERMINAL", cursor: "0", receipt },
+      }),
+    /outcome\.status must match the procedure run status/,
+  );
+});
+
+test("live Procedure Inspector rejects missing or noncanonical reconnect cursors", async () => {
+  for (const afterCursor of [undefined, "01", "-1", "18446744073709551616"]) {
+    await assert.rejects(
+      reconnectProcedureRun("http://127.0.0.1:8081/", {
+        executionId: EXECUTION_ID,
+        afterCursor,
+      }),
+      /cursor.*canonical unsigned 64-bit decimal string/i,
+    );
+  }
+
+  assert.throws(
+    () =>
+      renderProcedureSession({
+        execution_id: EXECUTION_ID,
+        state: { kind: "TERMINAL", receipt: robotBRun() },
+      }),
+    /cursor.*canonical unsigned 64-bit decimal string/i,
+  );
+});
+
+test("live Procedure Inspector rejects safe and unsafe numeric wire cursors", async () => {
+  for (const cursor of [1, Number.MAX_SAFE_INTEGER + 1]) {
+    await assert.rejects(
+      reconnectProcedureRun(
+        "http://127.0.0.1:8081/",
+        { executionId: EXECUTION_ID, afterCursor: cursor },
+        async () => {
+          throw new Error("numeric cursor reached fetch");
+        },
+      ),
+      /cursor.*canonical unsigned 64-bit decimal string/i,
+    );
+    assert.throws(
+      () =>
+        renderProcedureSession({
+          execution_id: EXECUTION_ID,
+          state: { kind: "RUNNING", cursor },
+        }),
+      /cursor.*canonical unsigned 64-bit decimal string/i,
+    );
+  }
 });
 
 test("live Procedure Inspector renders exact lineage, ordered recovery, effects, and replay", () => {
@@ -199,12 +758,14 @@ test("live Procedure Inspector accepts only the out-of-process bundled software 
   const run = robotBRun();
   run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   run.adapter_id = "engram-sim/process-fixture";
+  run.adapter_version = "v1";
   run.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
 
   const html = renderProcedureRun(run);
 
   assert.ok(html.includes("OUT-OF-PROCESS SIMULATED TWO-EMBODIMENT PILOT"));
   assert.ok(html.includes("engram-sim/process-fixture"));
+  assert.ok(html.includes("v1"));
   assert.ok(html.includes("SOFTWARE FIXTURE — NOT A REAL ROBOT"));
   assert.ok(html.includes("SYNTHETIC EVIDENCE REFERENCES"));
   for (const reference of PROCESS_EVIDENCE_REFS) {
@@ -214,12 +775,19 @@ test("live Procedure Inspector accepts only the out-of-process bundled software 
     );
   }
   assert.ok(!html.includes("EXTERNAL ROBOT-LOCAL PROCESS"));
+
+  run.adapter_version = "v0";
+  assert.throws(
+    () => renderProcedureRun(run),
+    /engram-sim\/process-fixture@v1/,
+  );
 });
 
 test("live Procedure Inspector distinguishes robot-local recovery from central replay", () => {
   const recovered = robotBRun(false, true);
   recovered.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   recovered.adapter_id = "engram-sim/process-fixture";
+  recovered.adapter_version = "v1";
   recovered.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
 
   const recoveredHtml = renderProcedureRun(recovered);
@@ -260,6 +828,7 @@ test("live Procedure Inspector rejects a process capability with non-fixture ide
   const run = robotBRun();
   run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   run.adapter_id = "engram-vendor/real-robot";
+  run.adapter_version = "v1";
   run.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
 
   assert.throws(
@@ -272,6 +841,7 @@ test("live Procedure Inspector rejects process fixture runs without exact synthe
   const run = robotBRun();
   run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   run.adapter_id = "engram-sim/process-fixture";
+  run.adapter_version = "v1";
 
   assert.throws(
     () => renderProcedureRun(run),

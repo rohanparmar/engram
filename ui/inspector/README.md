@@ -76,6 +76,38 @@ proposal carries the procedure/source/binding/manifest/adapter
 `execution_target` authorized by its Decision. Generic `handoff_item`
 evaluation omits `robot_id` and returns `execution_target: null`.
 
+The lifecycle controls use the resulting `execution_id` to call:
+
+- `POST /v1/procedure-runs:reconnect` with exact `execution_id` and an
+  `after_cursor` canonical unsigned 64-bit decimal string; and
+- `POST /v1/procedure-runs:cancel` with exact `execution_id`, a canonical UUIDv7
+  `cancel_request_id`, and an exact non-empty `reason` of at most 256
+  UTF-8 bytes with no NUL.
+
+When execute returns HTTP 503
+`ENGRAM_EXECUTION_RECONCILIATION_REQUIRED`, the Inspector enters lifecycle
+recovery only if the preserved error is retryable and
+`error.related_object_ids` contains exactly one canonical Execution UUIDv7. It
+copies that ID into the lifecycle form, resets the resume cursor to decimal
+string `"0"`, and renders `RECONCILIATION_REQUIRED`, so the operator can
+reconnect or request cancellation. Other error codes and missing, multiple, or
+malformed related IDs remain ordinary errors; their IDs are never treated as
+Executions.
+
+The Inspector renders `RUNNING`, `CANCEL_REQUESTED`,
+`RECONCILIATION_REQUIRED`, and `TERMINAL` as distinct server states while
+preserving every active or terminal decimal resume cursor as a string. Each
+successful session response advances the reconnect form to that exact cursor.
+`CANCEL_REQUESTED` always carries the exact durable `cancel_request_id`, but it
+means only that the request is durable; it is neither a verified safe stop nor
+an Outcome. Only `TERMINAL` contains and renders the existing execution
+receipt and persisted Outcome. Reconnect observes durable state and never
+starts a new run. `RECONCILIATION_REQUIRED` may include the exact
+`cancel_request_id` when
+the central cancellation intent is durable but runtime acknowledgement and the
+execution start state remain unconfirmed; the Inspector validates and renders
+that ID without implying a safe stop.
+
 The live receipt renders the exact proposal → Decision → Execution → Outcome
 lineage, procedure and source hash, target binding and shared
 `engram-sim/in-process@v0` adapter identity, ordered local skill steps,
@@ -110,7 +142,7 @@ joint trajectories, calibration, and actuator commands stay robot-local. A
 successful binding is not itself an execution or Outcome. The live path accepts
 the default deterministic two-profile simulator and the fixed
 `OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT` bundled software fixture at
-`engram-sim/process-fixture@v0`, rendering the exact adapter identity returned
+`engram-sim/process-fixture@v1`, rendering the exact adapter identity returned
 by the server. The Outcome also renders exact synthetic fixture references;
 the simulator may return an empty list. In the lost-response fixture case, the
 first call returns retryable reconciliation-required state, the identical retry

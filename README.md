@@ -224,7 +224,7 @@ just demo-two-robot-process-pilot-smoke
 The smoke builds the deterministic `engram-process-adapter-fixture` beside the
 `engram-http` executable and launches it for each authorized Robot A/B run. The
 runtime accepts only that canonical sibling filename with the fixed
-`engram-sim/process-fixture@v0` identity; arbitrary external executables and
+`engram-sim/process-fixture@v1` identity; arbitrary external executables and
 adapter identities fail startup. Reservation, dispatch, the bounded
 observation report, Engram-owned checkpoint/postcondition verification, the
 run receipt, and the Action Outcome preserve that exact identity. Each
