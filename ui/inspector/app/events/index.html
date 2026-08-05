@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Inspect immutable Engram events and resolve exact local MCAP evidence."
+    />
+    <title>Event timeline · Engram Inspector</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="masthead">
+        <div>
+          <p class="product-mark">ENGRAM / INSPECTOR</p>
+          <h1>Immutable event timeline</h1>
+          <p class="lede">
+            Read raw robot history in source order, then resolve the exact MCAP
+            messages behind it.
+          </p>
+        </div>
+        <span class="environment">LOCALHOST ALPHA</span>
+      </header>
+
+      <section class="query-panel" aria-labelledby="timeline-query-title">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">01 / HISTORY</p>
+            <h2 id="timeline-query-title">Select a robot boot</h2>
+          </div>
+          <p>All integer identifiers remain exact decimal strings.</p>
+        </div>
+
+        <form id="event-query-form" class="query-form">
+          <label class="field field-wide">
+            <span>API base URL</span>
+            <input
+              id="api-base"
+              name="api_base"
+              type="url"
+              value="http://127.0.0.1:8081"
+              autocomplete="url"
+              spellcheck="false"
+              required
+            />
+          </label>
+          <label class="field">
+            <span>Robot ID</span>
+            <input
+              id="robot-id"
+              name="robot_id"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="UUID"
+              required
+            />
+          </label>
+          <label class="field">
+            <span>Boot ID</span>
+            <input
+              id="boot-id"
+              name="boot_id"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="UUID"
+              required
+            />
+          </label>
+          <label class="field">
+            <span>After sequence <small>(optional)</small></span>
+            <input
+              id="after-sequence"
+              name="after_sequence"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]+"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="0"
+            />
+          </label>
+          <button id="load-events" class="primary-action" type="submit">
+            Load timeline
+          </button>
+        </form>
+      </section>
+
+      <section class="results-panel" aria-labelledby="timeline-title">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">EVENT STREAM</p>
+            <h2 id="timeline-title">Timeline</h2>
+          </div>
+          <button id="load-next" class="secondary-action" type="button" hidden>
+            Load next page
+          </button>
+        </div>
+        <p id="timeline-status" class="status" role="status" aria-live="polite">
+          Enter a robot and boot ID to inspect immutable history.
+        </p>
+        <div id="timeline-results">
+          <div class="state-card">
+            <strong>No query yet</strong>
+            <span>Events will appear here in ascending source sequence.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="evidence-panel" aria-labelledby="evidence-title">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">02 / PHYSICAL EVIDENCE</p>
+            <h2 id="evidence-title">Exact MCAP lookup</h2>
+          </div>
+          <p id="evidence-context">
+            Select an evidence reference or query directly.
+          </p>
+        </div>
+
+        <form id="evidence-lookup-form" class="evidence-form">
+          <label class="field field-wide">
+            <span>Relative MCAP file</span>
+            <input
+              id="evidence-file"
+              name="file"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="fixtures/synthetic.mcap"
+              required
+            />
+          </label>
+          <label class="field">
+            <span>Exact log time (ns)</span>
+            <input
+              id="evidence-log-time"
+              name="log_time_ns"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]+"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="1700000000000000101"
+              required
+            />
+          </label>
+          <button id="lookup-evidence" class="primary-action" type="submit">
+            Resolve evidence
+          </button>
+        </form>
+
+        <p id="evidence-status" class="status" role="status" aria-live="polite">
+          Evidence lookup is exact: no timestamp rounding or nearest-match
+          fallback.
+        </p>
+        <div id="evidence-results">
+          <div class="state-card">
+            <strong>No evidence selected</strong>
+            <span
+              >File identity and exact message matches will appear here.</span
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
