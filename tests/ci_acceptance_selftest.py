@@ -5,11 +5,13 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,6 +40,70 @@ class CiAcceptanceSelfTest(unittest.TestCase):
         all_paths = {*expected_exclusions, ordinary_yaml}
         _, prettier_paths, _ = CI_FORMAT.formatter_inputs(all_paths, all_paths)
         self.assertEqual(prettier_paths, [ordinary_yaml])
+
+        with tempfile.TemporaryDirectory() as temporary:
+            repository = Path(temporary)
+            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repository, check=True)
+            subprocess.run(
+                ["git", "config", "user.email", "ci-fixture@example.invalid"],
+                cwd=repository,
+                check=True,
+            )
+            subprocess.run(
+                ["git", "config", "user.name", "CI fixture"],
+                cwd=repository,
+                check=True,
+            )
+            graph = repository / "Engram_Agent_Task_Graph_v1.0.yaml"
+            graph.write_text("tasks:\n- status: TODO\n", encoding="utf-8")
+            subprocess.run(["git", "add", graph.name], cwd=repository, check=True)
+            subprocess.run(["git", "commit", "-qm", "base"], cwd=repository, check=True)
+            base = subprocess.run(
+                ["git", "rev-parse", "HEAD"],
+                cwd=repository,
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout.strip()
+            graph.write_text("tasks:\n- status: DONE  \n", encoding="utf-8")
+            subprocess.run(["git", "commit", "-qam", "candidate"], cwd=repository, check=True)
+            self.assertEqual(
+                subprocess.run(
+                    ["git", "status", "--porcelain"],
+                    cwd=repository,
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                ).stdout,
+                "",
+            )
+            candidate_tree = subprocess.run(
+                ["git", "rev-parse", "HEAD^{tree}"],
+                cwd=repository,
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout.strip()
+            unrelated = subprocess.run(
+                ["git", "commit-tree", candidate_tree, "-m", "unrelated"],
+                cwd=repository,
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout.strip()
+
+            with mock.patch.object(CI_FORMAT, "ROOT", repository):
+                with mock.patch.dict(os.environ, {"ENGRAM_CI_BASE_REF": "main"}):
+                    with self.assertRaisesRegex(RuntimeError, "full 40-hex"):
+                        CI_FORMAT.comparison_base()
+                with mock.patch.dict(os.environ, {"ENGRAM_CI_BASE_REF": unrelated}):
+                    with self.assertRaisesRegex(RuntimeError, "not an ancestor"):
+                        CI_FORMAT.comparison_base()
+                with mock.patch.dict(os.environ, {"ENGRAM_CI_BASE_REF": base}):
+                    resolved = CI_FORMAT.comparison_base()
+                    self.assertEqual(resolved, base)
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        CI_FORMAT.check_whitespace(resolved)
 
     def test_broken_format_is_rejected_by_rustfmt(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

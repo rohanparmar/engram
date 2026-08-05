@@ -63,8 +63,11 @@ Three exact-path generated or canonical data files are excluded from Prettier:
 `Engram_Agent_Task_Graph_v1.0.yaml`. The task graph is a hand-maintained legacy
 artifact that predates the repository's Prettier policy; formatting a one-line
 status transition would otherwise rewrite the full graph and erase review
-locality. The exclusion set is contract-tested, while `git diff --check` still
-rejects whitespace errors in each excluded file.
+locality. The exclusion set is contract-tested. CI validates the immutable,
+full-SHA comparison base as an ancestor, then runs `git diff --check` across
+that base-to-`HEAD` range; local worktree and index checks remain in place.
+Thus, whitespace errors in an excluded file still fail on both clean hosted
+checkouts and uncommitted local changes.
 
 ## Security policy
 
@@ -173,7 +176,9 @@ real format, Protobuf, license-policy, and language-unit entrypoints reject
 their respective hostile changes. That is local wiring evidence, not a hosted
 pull-request receipt.
 
-Before M0-006 can be marked complete, record exact committed-head runs for both
-native Linux architectures, download/verify the uploaded artifacts, verify the
-six required contexts in GitHub protection/ruleset state, and run a hosted
-fixture-branch pull request. Until then, the task graph remains `TODO`.
+`docs/task-reports/M0-006.md` is the source of truth for completion evidence.
+Before a task-graph status transition is authorized, it must record exact
+committed-head runs for both native Linux architectures, downloaded and
+verified artifacts, the live protection/ruleset readback, and the hosted
+fixture-branch pull request. The transition must then pass the same exact-head
+checks before merge; pre-transition runs are not post-transition evidence.

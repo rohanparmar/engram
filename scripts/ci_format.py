@@ -6,12 +6,14 @@ from __future__ import annotations
 import argparse
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
 EXCLUDED_PREFIXES = ("gen/", ".cache/", ".venv/", "node_modules/")
+COMMIT_SHA = re.compile(r"^[0-9a-fA-F]{40}$")
 PRETTIER_EXCLUDED_PATHS = frozenset(
     {
         # This canonical, hand-maintained graph predates the repository's
@@ -41,7 +43,20 @@ def git_lines(*arguments: str, check: bool = True) -> list[str]:
 def comparison_base() -> str:
     requested = os.environ.get("ENGRAM_CI_BASE_REF", "")
     if requested:
-        return requested
+        if not COMMIT_SHA.fullmatch(requested):
+            raise RuntimeError("ENGRAM_CI_BASE_REF must be a full 40-hex commit SHA")
+        base = requested.lower()
+        git_lines("cat-file", "-e", f"{base}^{{commit}}")
+        ancestor = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", base, "HEAD"],
+            cwd=ROOT,
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if ancestor.returncode != 0:
+            raise RuntimeError(f"ENGRAM_CI_BASE_REF {base} is not an ancestor of HEAD")
+        return base
     for reference in ("origin/main", "main", "HEAD"):
         if (
             subprocess.run(
@@ -52,12 +67,14 @@ def comparison_base() -> str:
             ).returncode
             == 0
         ):
-            return git_lines("merge-base", "HEAD", reference)[0]
+            base = git_lines("merge-base", "HEAD", reference)[0]
+            git_lines("cat-file", "-e", f"{base}^{{commit}}")
+            return base
     raise RuntimeError("format gate requires a Git comparison commit")
 
 
-def candidate_paths() -> set[str]:
-    base = comparison_base()
+def candidate_paths(base: str | None = None) -> set[str]:
+    base = comparison_base() if base is None else base
     paths = set(git_lines("diff", "--name-only", "--diff-filter=ACMR", f"{base}..HEAD"))
     paths.update(git_lines("diff", "--name-only", "--diff-filter=ACMR"))
     paths.update(git_lines("diff", "--cached", "--name-only", "--diff-filter=ACMR"))
@@ -97,12 +114,22 @@ def run(command: list[str]) -> None:
     subprocess.run(command, cwd=ROOT, check=True)
 
 
+def check_whitespace(base: str) -> None:
+    # The committed range is essential on a clean hosted checkout, including
+    # for exact-path formatter exclusions. The other two checks preserve local
+    # worktree and index coverage before a candidate commit exists.
+    run(["git", "diff", "--check", f"{base}..HEAD"])
+    run(["git", "diff", "--check"])
+    run(["git", "diff", "--cached", "--check"])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true")
     arguments = parser.parse_args()
     try:
-        changed_paths = candidate_paths()
+        base = comparison_base()
+        changed_paths = candidate_paths(base)
         all_paths = visible_paths()
         python_paths, prettier_paths, cpp_paths = formatter_inputs(all_paths, changed_paths)
         rust_command = ["cargo", "fmt", "--all"]
@@ -125,8 +152,7 @@ def main() -> int:
             clang_mode = ["-i"] if arguments.write else ["--dry-run", "--Werror"]
             run(["uv", "run", "--frozen", "--group", "ci", "clang-format", *clang_mode, *cpp_paths])
 
-        run(["git", "diff", "--check"])
-        run(["git", "diff", "--cached", "--check"])
+        check_whitespace(base)
     except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
         print(f"CI format gate failed: {error}", file=sys.stderr)
         return 1
