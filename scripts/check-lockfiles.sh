@@ -6,6 +6,12 @@ repo_root="$(cd "$script_dir/.." && pwd)"
 cd "$repo_root"
 
 lock_paths=(Cargo.lock uv.lock pnpm-lock.yaml mise.lock versions.lock)
+# mise core:python maps an exact semantic Python version to the newest dated
+# python-build-standalone release. Refreshing that entry would silently replace
+# reviewed URLs and checksums whenever Astral publishes another build. Keep the
+# Python artifact immutable here; toolchain_conformance.py binds it to the
+# separately reviewed release authority in versions.lock.
+mise_regenerated_tools=(rust node uv protoc buf cmake just shellcheck)
 before_hashes=()
 for path in "${lock_paths[@]}"; do
   before_hashes+=("$(git hash-object --no-filters -- "$path")")
@@ -20,7 +26,7 @@ if find proto -type f -name '*.proto' -print -quit | grep -q .; then
   "$script_dir/mise.sh" exec -- buf lint
 fi
 "$script_dir/mise.sh" exec -- python tests/toolchain_conformance.py --installed
-"$script_dir/mise.sh" lock \
+"$script_dir/mise.sh" lock "${mise_regenerated_tools[@]}" \
   --platform linux-x64,linux-arm64,macos-x64,macos-arm64 --yes
 
 failure=0

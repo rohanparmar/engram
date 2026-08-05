@@ -105,6 +105,61 @@ def main() -> int:
             if actual_platforms != platform_keys:
                 failures.append(f"mise.lock platform coverage is incomplete for {name}")
 
+    python_artifact = versions.get("tool_artifacts", {}).get("python", {})
+    python_source = str(python_artifact.get("source", ""))
+    python_release = str(python_artifact.get("release", ""))
+    python_flavor = str(python_artifact.get("flavor", ""))
+    python_provenance = str(python_artifact.get("provenance", ""))
+    equal(
+        "Python artifact source",
+        python_source,
+        "https://github.com/astral-sh/python-build-standalone",
+    )
+    if not re.fullmatch(r"[0-9]{8}", python_release):
+        failures.append("Python artifact release must be a reviewed YYYYMMDD pin")
+    equal("Python artifact flavor", python_flavor, "install_only_stripped")
+    equal("Python artifact provenance", python_provenance, "github-attestations")
+
+    python_platform_targets = {
+        "platforms.linux-arm64": ("linux_arm64", "aarch64-unknown-linux-gnu"),
+        "platforms.linux-x64": ("linux_x64", "x86_64-unknown-linux-gnu"),
+        "platforms.macos-arm64": ("macos_arm64", "aarch64-apple-darwin"),
+        "platforms.macos-x64": ("macos_x64", "x86_64-apple-darwin"),
+    }
+    python_assets = python_artifact.get("assets", {})
+    if set(python_assets) != {entry[0] for entry in python_platform_targets.values()}:
+        failures.append("Python artifact four-platform asset set is incomplete")
+    python_entries = locked_tools.get("python", [])
+    if len(python_entries) == 1:
+        for platform, (asset_name, expected_target) in python_platform_targets.items():
+            artifact = python_entries[0].get(platform, {})
+            authority = python_assets.get(asset_name, {})
+            target = str(authority.get("target", ""))
+            equal(f"Python artifact {asset_name} target", target, expected_target)
+            authority_sha256 = str(authority.get("sha256", ""))
+            if not re.fullmatch(r"[0-9a-f]{64}", authority_sha256):
+                failures.append(f"Python artifact {asset_name} SHA-256 is invalid")
+            expected_url = (
+                f"{python_source}/releases/download/{python_release}/"
+                f"cpython-{expected['python']}+{python_release}-{target}-"
+                f"{python_flavor}.tar.gz"
+            )
+            equal(
+                f"mise.lock Python artifact {platform} URL",
+                str(artifact.get("url", "")),
+                expected_url,
+            )
+            equal(
+                f"mise.lock Python artifact {platform} checksum",
+                str(artifact.get("checksum", "")),
+                f"sha256:{authority_sha256}",
+            )
+            equal(
+                f"mise.lock Python artifact {platform} provenance",
+                str(artifact.get("provenance", "")),
+                python_provenance,
+            )
+
     for lockfile in ("Cargo.lock", "uv.lock", "pnpm-lock.yaml", "mise.lock"):
         path = ROOT / lockfile
         if not path.is_file() or path.stat().st_size == 0:
@@ -129,6 +184,21 @@ def main() -> int:
     for local_home in ("RUSTUP_HOME", "CARGO_HOME", "COREPACK_HOME"):
         if local_home not in script:
             failures.append(f"repository-local {local_home} is not configured")
+
+    lock_script = (ROOT / "scripts/check-lockfiles.sh").read_text()
+    regenerated_match = re.search(
+        r"^mise_regenerated_tools=\(([^)]*)\)$", lock_script, re.MULTILINE
+    )
+    expected_regenerated_tools = set(mise_expected) - {"python"}
+    regenerated_tools = regenerated_match.group(1).split() if regenerated_match is not None else []
+    if (
+        len(regenerated_tools) != len(expected_regenerated_tools)
+        or set(regenerated_tools) != expected_regenerated_tools
+    ):
+        failures.append("mise lock regeneration tool set must contain every tool except Python")
+    if 'lock "${mise_regenerated_tools[@]}"' not in lock_script:
+        failures.append("mise lock regeneration must use its reviewed tool set")
+
     for corepack_step in ("corepack enable pnpm", "corepack install"):
         if corepack_step not in bootstrap_script:
             failures.append(f"bootstrap omits exact pnpm setup: {corepack_step}")

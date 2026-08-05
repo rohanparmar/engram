@@ -82,6 +82,14 @@ verifies its exact byte size and SHA-256 on every invocation, and recursively
 scans repository lockfiles. It is intentionally networked and required by
 `security-supply-chain`.
 
+The lock-drift gate does not re-resolve the `core:python` artifact. Mise maps an
+exact Python semantic version to the newest dated Astral standalone build, so a
+fresh metadata refresh can otherwise replace reviewed URLs and checksums without
+a Python version change. `versions.lock` instead names the reviewed Astral
+release and `tests/toolchain_conformance.py` binds every platform URL, checksum,
+flavor, and provenance entry in `mise.lock` to that authority. Updating the
+Python runtime therefore requires an explicit reviewed change to both pins.
+
 M0-006 does not claim a complete SBOM, signed provenance, transitive C++
 vulnerability mapping, malware analysis, container threat policy, or release
 attestation. Those remain M0-011 work. `config/ci-source-gaps.json` also records

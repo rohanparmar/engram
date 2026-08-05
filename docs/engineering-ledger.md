@@ -1175,3 +1175,29 @@ corresponding entry.
   security integration, Compose source/reset controls, and four-language golden
   conformance. Final DCO, secret, diff, and hosted exact-head receipts remain
   required before handoff.
+
+## 2026-08-05 — M0-006 reviewed Python artifact determinism repair
+
+- **Late audit finding:** A fresh mise 2026.8.1 config root reproduced a
+  lock-drift failure without any repository dependency change. Four-platform
+  `mise lock` replaced only Python `3.12.13` Astral build `20260728` URLs and
+  checksums with newly published build `20260804`. Exact semantic version pins
+  do not freeze the dated provider build selected by mise `core:python`.
+- **Decision D-0041:** Treat the committed Astral release and per-platform
+  hashes as reviewed toolchain inputs, not rolling metadata. `versions.lock`
+  now owns the source, release, flavor, provenance, platform targets, and four
+  SHA-256 values; toolchain conformance binds those values to every Python
+  `mise.lock` entry. Routine regeneration explicitly names all non-Python tools
+  and preserves the reviewed Python entry. A future Python artifact refresh
+  must deliberately update both authorities in one reviewed change.
+- **Adversarial evidence:** New negative fixtures reject an unreviewed release
+  date, changed provider URL, checksum substitution, and provenance downgrade.
+  Against fresh metadata already resolving `20260804`, the repaired real drift
+  gate refreshed 28 non-Python platform entries, skipped four Python entries,
+  and left all lockfile bytes unchanged. Installed conformance and repository
+  format checks passed.
+- **Status:** This is a repair candidate, not a completion claim. M0-006 remains
+  `TODO` until the signed repair head passes the full hosted context set and an
+  independent acceptance audit authorizes the evidence-only transition. No
+  repository setting, ruleset, deployment, database, credential, user data, or
+  released artifact changed.

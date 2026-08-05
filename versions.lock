@@ -25,6 +25,28 @@ colcon_common_extensions = "0.3.0"
 [package_integrity]
 pnpm = "sha512-mm8zCpW2ZEbqCI+vFSFAWooB8H/ecSTMmVjf7VLUu0NnN+ZbCPhfN7Rvy6N1CSVYrFEmK4FoRLIvY0Bu0Wa/7g=="
 
+[tool_artifacts.python]
+source = "https://github.com/astral-sh/python-build-standalone"
+release = "20260728"
+flavor = "install_only_stripped"
+provenance = "github-attestations"
+
+[tool_artifacts.python.assets.linux_arm64]
+target = "aarch64-unknown-linux-gnu"
+sha256 = "e125d3e75034fe75d49ae8577b53758b0bb7d7817fadde2c020ad2cf7afe64c4"
+
+[tool_artifacts.python.assets.linux_x64]
+target = "x86_64-unknown-linux-gnu"
+sha256 = "7ceaf4360f4b4ab44f31d8217cfdc70df8e12b61d9561b4900ee7af87176e50d"
+
+[tool_artifacts.python.assets.macos_arm64]
+target = "aarch64-apple-darwin"
+sha256 = "2f18cdef4125ca1440dd1ba00ebcb267526efb532138c0860438f755ea4eebac"
+
+[tool_artifacts.python.assets.macos_x64]
+target = "x86_64-apple-darwin"
+sha256 = "e654c21d0ba53e2c671868d4112fac5874deca4c35226d36c5cfe53bc5c9cd71"
+
 [proto_generators.prost]
 remote = "buf.build/community/neoeinstein-prost"
 version = "v0.5.0"
