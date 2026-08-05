@@ -190,18 +190,22 @@ validate_transfer_receipt() {
 
 probe_http() {
   "${python_command[@]}" - \
-    "$api_url" "$ownership_url" "$decision_url" "$subject_id" "$action_loop" <<'PY'
+    "$api_url" "$overview_url" "$ownership_url" "$decision_url" \
+    "$subject_id" "$action_loop" <<'PY'
 import json
 import sys
 from urllib.request import ProxyHandler, Request, build_opener
 
-api_url, ownership_url, decision_url, subject_id, action_loop = sys.argv[1:]
+api_url, overview_url, ownership_url, decision_url, subject_id, action_loop = sys.argv[1:]
 opener = build_opener(ProxyHandler({}))
 with opener.open(Request(f"{api_url}/healthz"), timeout=3) as response:
     if response.status != 200 or json.load(response) != {"status": "ok"}:
         raise SystemExit(1)
 with opener.open(Request(f"{api_url}/v1/ownership/{subject_id}"), timeout=3) as response:
     if response.status != 200:
+        raise SystemExit(1)
+with opener.open(Request(overview_url), timeout=3) as response:
+    if response.status != 200 or b"Every choice traceable" not in response.read():
         raise SystemExit(1)
 with opener.open(Request(ownership_url), timeout=3) as response:
     if response.status != 200:
@@ -405,6 +409,7 @@ seed_receipt="$("${docker_command[@]}" exec "$container" psql \
   || fail "late-arrival seed invariant failed: $seed_receipt"
 
 api_url="http://127.0.0.1:$api_port"
+overview_url="http://127.0.0.1:$ui_port/"
 ownership_url="http://127.0.0.1:$ui_port/app/ownership/"
 event_url="http://127.0.0.1:$ui_port/app/events/"
 decision_url="http://127.0.0.1:$ui_port/app/decisions/"
@@ -446,7 +451,8 @@ wait_for_listener \
   "listening=$ownership_url"
 
 "${python_command[@]}" - \
-  "$api_url" "$ownership_url" "$event_url" "$decision_url" "$subject_id" \
+  "$api_url" "$overview_url" "$ownership_url" "$event_url" "$decision_url" \
+  "$subject_id" \
   "$alice_id" "$bob_id" "$alice_claim_id" "$bob_claim_id" \
   "$alice_late_claim_id" \
   "$event_id" "$world_at" "$action_loop" "$demo_dir/action-receipt.json" <<'PY'
@@ -459,6 +465,7 @@ from uuid import UUID
 
 (
     api_url,
+    overview_url,
     ownership_url,
     event_url,
     decision_url,
@@ -583,9 +590,11 @@ for candidate in (current, replay):
     candidate_without_outcome.pop("outcome")
     assert candidate_without_outcome == projected_without_outcome, candidate
 
+overview_status, overview_body = open_request(Request(overview_url))
 ownership_status, ownership_body = open_request(Request(ownership_url))
 event_status, event_body = open_request(Request(event_url))
-assert ownership_status == event_status == 200
+assert overview_status == ownership_status == event_status == 200
+assert b"Every choice traceable" in overview_body
 assert b"Engram" in ownership_body and b"Engram" in event_body
 
 if action_loop == "1":
@@ -697,6 +706,7 @@ print("history=Alice->Bob")
 print("late_alice=PRESERVED_NOT_SELECTED")
 print("ownership_get=CURRENT")
 print("ownership_replay=UNCHANGED")
+print(f"overview_ui_http_status={overview_status}")
 print(f"ownership_ui_http_status={ownership_status}")
 print(f"event_ui_http_status={event_status}")
 if action_loop == "1":
@@ -789,6 +799,7 @@ printf 'late_alice_claim_id=%s\n' "$alice_late_claim_id"
 printf 'world_at=%s\n' "$world_at"
 printf 'ownership_project_url=%s/v1/ownership:project\n' "$api_url"
 printf 'ownership_current_url=%s/v1/ownership/%s\n' "$api_url" "$subject_id"
+printf 'inspector_overview_url=%s\n' "$overview_url"
 printf 'ownership_inspector_url=%s\n' "$ownership_url"
 printf 'event_inspector_url=%s\n' "$event_url"
 if (( action_loop )); then

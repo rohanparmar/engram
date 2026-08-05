@@ -8,9 +8,11 @@ beliefs, compile scoped memory for different planners, and keep permission
 separate from truth.
 
 The repository is being implemented milestone by milestone from the versioned
-specification bundle. The current foundation contains the cross-language
-workspace and developer command surface; it does not yet claim product runtime
-behavior.
+specification bundle. Its functionality-first localhost spine now exercises
+signed evidence, immutable Claims, deterministic Beliefs, scoped query and
+memory compilation, commit-time Decisions and Outcomes, and cross-robot Skill
+IR. These are working prototype capabilities; formal task acceptance,
+production hardening, and physical dispatch remain explicitly separate.
 
 ## Local development
 
