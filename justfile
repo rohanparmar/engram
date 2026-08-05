@@ -169,6 +169,10 @@ demo-ownership:
 demo-ownership-smoke:
     ./scripts/demo-ownership.sh --smoke
 
+# Bind one portable semantic procedure to two different robot manifests.
+demo-skill-transfer:
+    ./scripts/mise.sh exec -- cargo run --quiet -p engram-skill --bin engram-skill-demo
+
 # Run static checks for all golden-event conformance implementations.
 conformance-lint:
     ./scripts/mise.sh exec -- ./scripts/conformance.sh lint
