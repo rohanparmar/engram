@@ -8,9 +8,12 @@ Usage:
   entity-claims DATABASE_URL TENANT_ID SITE_ID ACTOR_ID PURPOSE entity-list
   entity-claims DATABASE_URL TENANT_ID SITE_ID ACTOR_ID PURPOSE entity-get ENTITY_ID
   entity-claims DATABASE_URL TENANT_ID SITE_ID ACTOR_ID PURPOSE ownership-append CLAIM_ID SUBJECT_ID OWNER_ID VALID_FROM VALID_TO SOURCE_EVENT_ID PROPOSER_TYPE PROPOSER_VERSION CONFIDENCE PRIVACY_CLASS
+  entity-claims DATABASE_URL TENANT_ID SITE_ID ACTOR_ID PURPOSE ownership-transfer CLAIM_ID SUBJECT_ID NEW_OWNER_ID VALID_FROM VALID_TO SOURCE_EVENT_ID SUPERSEDED_CLAIM_ID PROPOSER_TYPE PROPOSER_VERSION CONFIDENCE PRIVACY_CLASS
   entity-claims DATABASE_URL TENANT_ID SITE_ID ACTOR_ID PURPOSE ownership-list
+  entity-claims DATABASE_URL TENANT_ID SITE_ID ACTOR_ID PURPOSE ownership-lineage SUBJECT_ID
 
 VALID_TO may be '-' for an open world-valid interval.
+SUPERSEDES direction is always new CLAIM_ID -> SUPERSEDED_CLAIM_ID.
 USAGE
   exit 64
 }
@@ -32,7 +35,9 @@ entity_create=0
 entity_list=0
 entity_get=0
 ownership_append=0
+ownership_transfer=0
 ownership_list=0
+ownership_lineage=0
 entity_id=
 entity_type=
 entity_status=
@@ -48,6 +53,7 @@ proposer_type=
 proposer_version=
 confidence=
 privacy_class=
+superseded_claim_id=
 
 case "$command" in
   entity-create)
@@ -84,9 +90,30 @@ case "$command" in
     privacy_class="${10}"
     [[ -n "$proposer_type" && -n "$proposer_version" ]] || usage
     ;;
+  ownership-transfer)
+    [[ $# -eq 11 ]] || usage
+    ownership_transfer=1
+    claim_id="$1"
+    subject_id="$2"
+    owner_id="$3"
+    valid_from="$4"
+    valid_to="$5"
+    source_event_id="$6"
+    superseded_claim_id="$7"
+    proposer_type="$8"
+    proposer_version="$9"
+    confidence="${10}"
+    privacy_class="${11}"
+    [[ -n "$proposer_type" && -n "$proposer_version" ]] || usage
+    ;;
   ownership-list)
     [[ $# -eq 0 ]] || usage
     ownership_list=1
+    ;;
+  ownership-lineage)
+    [[ $# -eq 1 ]] || usage
+    ownership_lineage=1
+    subject_id="$1"
     ;;
   *)
     usage
@@ -116,7 +143,9 @@ exec "$psql_bin" \
   --set "entity_list=$entity_list" \
   --set "entity_get=$entity_get" \
   --set "ownership_append=$ownership_append" \
+  --set "ownership_transfer=$ownership_transfer" \
   --set "ownership_list=$ownership_list" \
+  --set "ownership_lineage=$ownership_lineage" \
   --set "entity_id=$entity_id" \
   --set "entity_type=$entity_type" \
   --set "entity_status=$entity_status" \
@@ -132,5 +161,6 @@ exec "$psql_bin" \
   --set "proposer_version=$proposer_version" \
   --set "confidence=$confidence" \
   --set "privacy_class=$privacy_class" \
+  --set "superseded_claim_id=$superseded_claim_id" \
   --dbname "$database_url" \
   --file "$repo_root/services/hub/src/entities_claims.sql"

@@ -50,6 +50,12 @@ docker exec "$container" psql \
   --command 'SELECT 1' >/dev/null 2>&1 \
   || fail "PostgreSQL did not become ready"
 
+server_version_num="$(docker exec "$container" psql \
+  --no-psqlrc --username postgres --dbname engram \
+  --tuples-only --no-align --command 'SHOW server_version_num')"
+[[ "$server_version_num" == 180004 ]] \
+  || fail "expected PostgreSQL 18.4, got server version $server_version_num"
+
 docker exec "$container" psql \
   --no-psqlrc \
   --username postgres \
@@ -82,10 +88,20 @@ tenant_id=01920000-0000-7000-8000-000000000001
 site_id=01920000-0000-7000-8000-000000000101
 actor_id=01920000-0000-7000-8000-000000000201
 event_id=01920000-0000-7000-8000-000000000401
+transfer_event_id=01920000-0000-7000-8000-000000000402
 object_id=01920000-0000-7000-8000-000000000601
 alice_id=01920000-0000-7000-8000-000000000602
 bob_id=01920000-0000-7000-8000-000000000603
 claim_id=01920000-0000-7000-8000-000000000701
+transfer_claim_id=01920000-0000-7000-8000-000000000702
+same_owner_claim_id=01920000-0000-7000-8000-000000000703
+dangling_claim_id=01920000-0000-7000-8000-000000000704
+wrong_predicate_claim_id=01920000-0000-7000-8000-000000000705
+wrong_predicate_transfer_id=01920000-0000-7000-8000-000000000706
+cross_subject_claim_id=01920000-0000-7000-8000-000000000707
+cross_subject_transfer_id=01920000-0000-7000-8000-000000000708
+non_later_claim_id=01920000-0000-7000-8000-000000000709
+missing_claim_id=01920000-0000-7000-8000-000000000799
 database_url=postgresql://postgres:postgres@127.0.0.1:5432/engram
 
 docker exec "$container" psql \
@@ -123,6 +139,26 @@ event_batch="[
     \"schema_version\": \"1\",
     \"payload_hex\": \"0a0178\",
     \"content_hash_hex\": \"3333333333333333333333333333333333333333333333333333333333333333\",
+    \"privacy_class\": \"PERSONAL\",
+    \"retention_class\": \"AUDIT_REQUIRED\",
+    \"purpose_scope\": [\"household\"]
+  },
+  {
+    \"event_id\": \"$transfer_event_id\",
+    \"source_actor_id\": \"$actor_id\",
+    \"robot_id\": \"$actor_id\",
+    \"robot_boot_id\": \"01920000-0000-7000-8000-000000000501\",
+    \"source_sequence\": 2,
+    \"observed_at\": \"2026-08-05T09:05:00Z\",
+    \"clock_uncertainty_ms\": 0,
+    \"hlc_physical_ms\": 1785920700000,
+    \"hlc_logical\": 0,
+    \"hlc_node_id_hex\": \"726f626f742d61\",
+    \"hlc_source_clock_uncertainty_ms\": 0,
+    \"event_type\": \"engram.prototype.ownership_transfer\",
+    \"schema_version\": \"1\",
+    \"payload_hex\": \"0a0179\",
+    \"content_hash_hex\": \"4444444444444444444444444444444444444444444444444444444444444444\",
     \"privacy_class\": \"PERSONAL\",
     \"retention_class\": \"AUDIT_REQUIRED\",
     \"purpose_scope\": [\"household\"]
@@ -222,8 +258,154 @@ surviving="$(entity_claims ownership-list)"
 [[ "$surviving" == "$ownership" ]] \
   || fail "claim changed after rejected mutation: $surviving"
 
+artifact_counts() {
+  local candidate_claim_id="$1"
+  docker exec "$container" psql \
+    --no-psqlrc --username postgres --dbname engram \
+    --tuples-only --no-align \
+    --command "
+      SELECT
+        (SELECT count(*) FROM engram.claims
+          WHERE claim_id = '$candidate_claim_id')::text
+        || '|'
+        || (SELECT count(*) FROM engram.claim_edges
+          WHERE from_claim_id = '$candidate_claim_id')::text;
+    " | tr -d '[:space:]'
+}
+
+expect_transfer_rejected() {
+  local label="$1"
+  local expected_error="$2"
+  local candidate_claim_id="$3"
+  shift 3
+
+  set +e
+  local rejection
+  rejection="$(entity_claims ownership-transfer "$candidate_claim_id" "$@" 2>&1)"
+  local rejection_status=$?
+  set -e
+
+  [[ "$rejection_status" -ne 0 && "$rejection" == *"$expected_error"* ]] \
+    || fail "$label transfer was not rejected as expected: $rejection"
+  [[ "$(artifact_counts "$candidate_claim_id")" == '0|0' ]] \
+    || fail "$label transfer left a partial claim or edge"
+}
+
+expect_transfer_rejected non-later 'must begin later in world time' \
+  "$non_later_claim_id" "$object_id" "$bob_id" \
+  2026-08-01T00:00:00Z - "$transfer_event_id" "$claim_id" \
+  HUMAN prototype-1 0.95 PERSONAL
+
+transfer="$(entity_claims ownership-transfer \
+  "$transfer_claim_id" "$object_id" "$bob_id" \
+  2026-08-10T00:00:00Z - "$transfer_event_id" "$claim_id" \
+  HUMAN prototype-1 0.95 PERSONAL)"
+
+IFS='|' read -r transfer_kind returned_transfer_claim transfer_subject \
+  transfer_owner transfer_valid_from transfer_valid_to transfer_recorded_at \
+  transfer_source_event transfer_proposer transfer_proposer_type \
+  transfer_proposer_version transfer_confidence transfer_purpose \
+  transfer_privacy transfer_status transfer_edge_kind superseded_claim \
+  <<< "$transfer"
+[[ "$transfer_kind" == OWNERSHIP_TRANSFER ]] \
+  || fail "transfer kind was unexpected: $transfer"
+[[ "$returned_transfer_claim" == "$transfer_claim_id" \
+  && "$transfer_subject" == "$object_id" && "$transfer_owner" == "$bob_id" ]] \
+  || fail "transfer claim identity was unexpected: $transfer"
+[[ "$transfer_valid_from" == 2026-08-10T00:00:00.000000Z \
+  && -z "$transfer_valid_to" ]] \
+  || fail "transfer world-valid interval was unexpected: $transfer"
+[[ "$transfer_recorded_at" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z$ ]] \
+  || fail "transfer record time was missing: $transfer"
+[[ "$transfer_source_event" == "$transfer_event_id" \
+  && "$transfer_proposer" == "$actor_id" \
+  && "$transfer_proposer_type" == HUMAN \
+  && "$transfer_proposer_version" == prototype-1 ]] \
+  || fail "transfer provenance was unexpected: $transfer"
+[[ "$transfer_confidence" == 0.95 && "$transfer_purpose" == household \
+  && "$transfer_privacy" == PERSONAL && "$transfer_status" == PROPOSED ]] \
+  || fail "transfer scope/privacy/status was unexpected: $transfer"
+[[ "$transfer_edge_kind" == SUPERSEDES && "$superseded_claim" == "$claim_id" ]] \
+  || fail "transfer edge direction was unexpected: $transfer"
+
+lineage="$(entity_claims ownership-lineage "$object_id")"
+expected_lineage=$'OWNERSHIP_LINEAGE_CLAIM|'"$claim_id|$object_id|$alice_id|2026-08-01T00:00:00.000000Z|2026-09-01T00:00:00.000000Z|$event_id"$'\nOWNERSHIP_LINEAGE_CLAIM|'"$transfer_claim_id|$object_id|$bob_id|2026-08-10T00:00:00.000000Z||$transfer_event_id"$'\nOWNERSHIP_LINEAGE_EDGE|'"$transfer_claim_id|SUPERSEDES|$claim_id|$transfer_event_id|household"
+[[ "$lineage" == "$expected_lineage" ]] \
+  || fail "ownership lineage was unexpected: $lineage"
+
+set +e
+replay_error="$(entity_claims ownership-transfer \
+  "$transfer_claim_id" "$object_id" "$bob_id" \
+  2026-08-10T00:00:00Z - "$transfer_event_id" "$claim_id" \
+  HUMAN prototype-1 0.95 PERSONAL 2>&1)"
+replay_status=$?
+set -e
+[[ "$replay_status" -ne 0 && "$replay_error" == *'claim ID already exists'* ]] \
+  || fail "identical transfer replay was not rejected clearly: $replay_error"
+
+subject_counts="$(docker exec "$container" psql \
+  --no-psqlrc --username postgres --dbname engram \
+  --tuples-only --no-align \
+  --command "
+    SELECT
+      (SELECT count(*) FROM engram.claims
+        WHERE subject_entity_id = '$object_id' AND predicate = 'owned_by')::text
+      || '|'
+      || (SELECT count(*) FROM engram.claim_edges
+        WHERE from_claim_id = '$transfer_claim_id'
+          AND to_claim_id = '$claim_id'
+          AND edge_kind = 'SUPERSEDES')::text;
+  " | tr -d '[:space:]')"
+[[ "$subject_counts" == '2|1' ]] \
+  || fail "transfer replay changed immutable lineage counts: $subject_counts"
+
+expect_transfer_rejected self-owner 'must change owner' \
+  "$same_owner_claim_id" "$object_id" "$alice_id" \
+  2026-08-20T00:00:00Z - "$transfer_event_id" "$claim_id" \
+  HUMAN prototype-1 0.95 PERSONAL
+
+expect_transfer_rejected dangling 'not found in the current scope' \
+  "$dangling_claim_id" "$object_id" "$bob_id" \
+  2026-08-20T00:00:00Z - "$transfer_event_id" "$missing_claim_id" \
+  HUMAN prototype-1 0.95 PERSONAL
+
+docker exec "$container" psql \
+  --no-psqlrc --username postgres --dbname engram --set ON_ERROR_STOP=1 \
+  --command "
+    INSERT INTO engram.claims (
+      claim_id, tenant_id, site_id, subject_entity_id, predicate,
+      object_entity_id, valid_time, source_event_id, proposed_by_actor_id,
+      proposer_type, proposer_version, initial_confidence, purpose_scope,
+      privacy_class
+    ) VALUES
+      (
+        '$wrong_predicate_claim_id', '$tenant_id', '$site_id', '$object_id',
+        'assigned_to', '$alice_id',
+        tstzrange('2026-08-01T00:00:00Z', NULL, '[)'), '$event_id', '$actor_id',
+        'ROBOT', 'fixture-1', 0.5, ARRAY['household'], 'PERSONAL'
+      ),
+      (
+        '$cross_subject_claim_id', '$tenant_id', '$site_id', '$alice_id',
+        'owned_by', '$bob_id',
+        tstzrange('2026-08-01T00:00:00Z', NULL, '[)'), '$event_id', '$actor_id',
+        'ROBOT', 'fixture-1', 0.5, ARRAY['household'], 'PERSONAL'
+      );
+  " >/dev/null
+
+expect_transfer_rejected wrong-predicate 'must use predicate owned_by' \
+  "$wrong_predicate_transfer_id" "$object_id" "$bob_id" \
+  2026-08-20T00:00:00Z - "$transfer_event_id" "$wrong_predicate_claim_id" \
+  HUMAN prototype-1 0.95 PERSONAL
+
+expect_transfer_rejected cross-subject 'must have the same subject' \
+  "$cross_subject_transfer_id" "$object_id" "$bob_id" \
+  2026-08-20T00:00:00Z - "$transfer_event_id" "$cross_subject_claim_id" \
+  HUMAN prototype-1 0.95 PERSONAL
+
 printf '%s\n' "$entities"
 printf '%s\n' "$ownership"
+printf '%s\n' "$transfer"
+printf '%s\n' "$lineage"
 printf 'IMMUTABLE|UPDATE|REJECTED\n'
 printf 'IMMUTABLE|DELETE|REJECTED\n'
-printf 'Entity/claims prototype: 3 scoped entities, 1 immutable bitemporal ownership claim.\n'
+printf 'Entity/claims prototype: Alice-to-Bob has 2 immutable ownership claims and 1 directed SUPERSEDES edge.\n'

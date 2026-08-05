@@ -2583,3 +2583,32 @@ corresponding entry.
   fault/concurrency/scale/security suites, root gates, hosted CI, and broad
   review hardening remain explicit follow-up work. No benchmark, production,
   safety, or release claim was made.
+## 2026-08-05 — Atomic PostgreSQL ownership-transfer command prototype
+
+- **Completion and observed proof:** M2-003 remains `TODO`, but the product
+  command gap from Alice to Bob is closed on the PostgreSQL slice.
+  `ownership-transfer` atomically appends Bob's typed `owned_by` Claim plus
+  `Bob-claim SUPERSEDES Alice-claim`; `ownership-lineage` returns both immutable
+  Claims in world-time order and the directed edge. The fresh pinned PostgreSQL
+  18.4 tracer observed exactly two subject ownership Claims and one edge, while
+  Alice remained retrievable.
+- **Decision — fixed lineage direction behind one interface:** The caller names
+  the new and superseded Claim IDs, but never chooses edge direction. SQL fixes
+  it to `new -> old`, validates the entire old Claim and later world start, then
+  performs both inserts inside the existing transaction/RLS context. No status
+  rewrite, migration, storage adapter, Rust change, or duplicate projection was
+  added.
+- **Failure and edge-case receipts:** Same-owner, dangling, wrong-predicate,
+  cross-subject, and non-later transfers fail before insertion; each candidate
+  was observed with zero Claim rows and zero outgoing edges. Identical replay
+  returns a clear duplicate Claim-ID error and preserves the two-Claim/one-edge
+  lineage. The source Event must also be visible in the same tenant, site, and
+  purpose.
+- **Domain and future guidance:** A Claim remains defeasible and an edge records
+  lineage; neither is a current Belief or authorization. Feed the exact
+  world-time/edge receipt into the existing `engram-state` semantics through a
+  future authenticated adapter, then persist current/history and outbox
+  projection. Add generic evidence/claim edges, correction rationale and
+  events, cycle/concurrency/crash tests, normalized errors, and deferred
+  root/hosted/security/review gates before formal M2 acceptance. PostgreSQL
+  microseconds remain a relational projection, not canonical EMP nanoseconds.
