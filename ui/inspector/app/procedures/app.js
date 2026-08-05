@@ -21,7 +21,7 @@ const PROCEDURE_STEP_STATUSES = new Set([
 ]);
 const CANCELLED_PREFIX_STATUSES = new Set(["SUCCEEDED", "RECOVERED", "FAILED"]);
 const PROCESS_FIXTURE_ADAPTER_ID = "engram-sim/process-fixture";
-const PROCESS_FIXTURE_ADAPTER_VERSION = "v2";
+const PROCESS_FIXTURE_ADAPTER_VERSION = "v3";
 const PILOT_ROBOTS = new Set(["robot_a", "robot_b"]);
 const ROBOT_LOCAL_MARKERS = [
   "controller_gain",
@@ -165,7 +165,7 @@ function validateProcedureRun(run, cancelRequestId = null) {
       run.adapter_version !== PROCESS_FIXTURE_ADAPTER_VERSION)
   ) {
     throw new Error(
-      "out-of-process pilot must use the bundled software fixture engram-sim/process-fixture@v2.",
+      "out-of-process pilot must use the bundled software fixture engram-sim/process-fixture@v3.",
     );
   }
   if (!PILOT_ROBOTS.has(run.robot_id)) {

@@ -3698,3 +3698,88 @@ corresponding entry.
   EMP/gRPC synchronization contract. Only after those contracts should real
   adapters, signed dispatch grants, current-Authority rechecks, and approved
   physical evidence enter this path.
+
+## 2026-08-06 — Crash-durable robot-local progress prototype
+
+- **Completion boundary:** The bundled out-of-process software fixture now
+  commits every reported robot-run event to an immutable local SQLite progress
+  log before advancing to later simulated work. A process crash after a local
+  effect but before terminal report construction therefore preserves the exact
+  reported prefix. This closes the private fixture's demonstrated
+  crash-before-terminal evidence-loss window. It does not expose active
+  progress as a public API, complete M10-003, establish an EMP protocol, operate
+  hardware, or make a production-safety claim.
+- **Design decision:** Four candidate shapes surfaced across three parallel
+  reviews: a private progress journal, provisional progress in the Inspector
+  lifecycle response, immediate canonical `EventEnvelope` admission, and a
+  mutable draft `ProcessRunReport`. The private journal won this product-first
+  slice because it shares the reservation/report SQLite transaction domain and
+  requires no public wire or PostgreSQL schema change. Provisional active
+  projection would widen the API before its reconciliation contract exists.
+  Canonical envelopes remain the intended stronger boundary after event
+  admission, integrity, and ledger durability interfaces are ready. The draft
+  report was rejected because that type is terminal by contract and whole-blob
+  replacement would weaken append history.
+- **Persistence and race semantics:** The paired private epoch is
+  `engram.execution.process.v3` with
+  `engram-sim/process-fixture@v3`. Progress rows are append-only, numbered from
+  one without gaps, bound to the exact idempotency key and canonical request,
+  and durably committed under SQLite WAL with full synchronization. Cancellation
+  intent does not itself freeze progress: an already in-flight event may commit
+  afterward and must not be erased. The transaction that inserts the immutable
+  terminal report freezes the prefix; no later progress insert can succeed.
+  Both completed and safe-stopped reports replace their event list exclusively
+  with the ordered durable rows. Lifecycle cursor numbering remains independent
+  at `STARTED=1`, `STOP_REQUESTED=2`, and terminal `=3` for cancellation. The
+  v3 fixture rejects Start before work when the journal path is absent; it has no
+  same-identity in-memory terminal fallback.
+- **Restart and product behavior:** The acceptance fixture persists successful
+  inspection, a failed grasp, its Recovery record, and a successful retry as
+  progress sequences 1–4, then exits before navigation or terminalization. A
+  fresh process observes the reservation without redispatch. Cancellation and
+  reconnect terminalize exactly those four events plus safe-stop evidence;
+  `navigate` and `place` remain cancelled. Another process replays the byte-
+  equivalent terminal report without a second robot dispatch or central
+  Outcome.
+- **Central and UI boundary:** While only robot-local progress exists, central
+  storage has no procedure receipt or Action Outcome, and lifecycle responses
+  gain no provisional progress field. Only a validated terminal report creates
+  the existing receipt and one Outcome. Inspector and UI require the exact v3
+  fixture identity but otherwise keep the v2 terminal projection semantics:
+  achieved prefix effects/evidence remain visible, the untouched suffix is
+  cancelled, and safe-stop evidence is last.
+- **Edge cases and guidance:** Progress rows reject update/delete, gaps,
+  request/Execution drift, and appends after terminalization. Existing v2 active
+  reservations are not interpreted as empty v3 progress; use the matching v2
+  binary to drain them or discard only disposable fixture journals. Persisted
+  mapped-plus-unmapped cancellation prefixes still fail closed before any
+  central Outcome, including after restart. Cancellation intent is not proof
+  that work has ceased, and progress order proves only reported ordering—not
+  physical timing, causality, compensation, or goal satisfaction. Journal-less
+  Observe/reconciliation may report absence, but journal-less Start cannot emit
+  a v3 terminal receipt.
+- **Observed validation:** The final combined diff passed 38 execution tests
+  (two library, one fixture, twenty-five process-runtime, and ten simulator), 31
+  Inspector unit tests plus its HTTP integration, and 35 UI contracts. The
+  focused child-process tests prove both an immediate exit after progress event
+  one, an exit after the four-event recovered-grasp prefix, and fail-closed Start
+  without a journal. Strict execution
+  Clippy, Rust formatting, Prettier, documentation, shell syntax, and diff checks
+  passed. On fresh ports `18113/14213`, the full PostgreSQL/SQLite process smoke
+  observed four ordered progress rows and zero terminal report after the crash,
+  then no central receipt or Outcome while cancellation was only requested.
+  Reconnect produced exactly
+  `SUCCEEDED,RECOVERED,CANCELLED,CANCELLED`, preserved
+  `identity_verified($item)` and `held($item)`, and placed safe-stop evidence
+  last. Both ordinary completed reports and the cancelled terminal report used
+  exactly their ordered progress rows; the cancelled prefix BLOBs were unchanged
+  across terminalization. The target persisted one report, one cancellation,
+  three lifecycle events, and four progress rows, while central storage gained
+  one `CANCELLED` Outcome and receipt. Duplicate cancel and reconnect produced
+  no additional rows or Outcome. No PostgreSQL migration or physical endpoint
+  was used.
+- **Future order:** Next expose live progress only with an explicit provisional
+  reconciliation contract; then define interruption versus effect-verdict,
+  late evidence, compensation, corruption/disk-full recovery, journal upgrades,
+  and canonical event admission. Public EMP/gRPC and physical adapters remain
+  behind those contracts and explicit dispatch approvals.

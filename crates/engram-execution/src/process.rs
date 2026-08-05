@@ -14,8 +14,8 @@ use super::{
     RunInput,
 };
 
-pub const PROCESS_PROTOCOL_VERSION: &str = "engram.execution.process.v2";
-const PROCESS_REQUEST_DIGEST_DOMAIN: &[u8] = b"engram.execution.process.request.v2\0";
+pub const PROCESS_PROTOCOL_VERSION: &str = "engram.execution.process.v3";
+const PROCESS_REQUEST_DIGEST_DOMAIN: &[u8] = b"engram.execution.process.request.v3\0";
 const PROCESS_JOURNAL_PATH_ENV: &str = "ENGRAM_PROCESS_ADAPTER_JOURNAL_PATH";
 const PROCESS_RECONCILE_ONLY_ENV: &str = "ENGRAM_PROCESS_ADAPTER_RECONCILE_ONLY";
 

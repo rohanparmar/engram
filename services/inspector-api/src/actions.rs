@@ -3504,7 +3504,7 @@ mod tests {
             robot_id: "robot_b".to_owned(),
             robot_manifest_version: "manifest-b5".to_owned(),
             adapter_id: "engram-sim/process-fixture".to_owned(),
-            adapter_version: "v2".to_owned(),
+            adapter_version: "v3".to_owned(),
             binding_hash: "b".repeat(64),
             status: "CANCELLED".to_owned(),
             steps: Vec::new(),

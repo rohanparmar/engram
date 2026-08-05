@@ -465,7 +465,7 @@ if (( process_pilot )); then
   api_environment+=(
     "ENGRAM_PROCEDURE_ADAPTER_PROGRAM=$process_adapter_binary"
     "ENGRAM_PROCEDURE_ADAPTER_ID=engram-sim/process-fixture"
-    "ENGRAM_PROCEDURE_ADAPTER_VERSION=v2"
+    "ENGRAM_PROCEDURE_ADAPTER_VERSION=v3"
     "ENGRAM_PROCEDURE_ADAPTER_TIMEOUT_MS=10000"
     "ENGRAM_PROCEDURE_ADAPTER_JOURNAL_PATH=$demo_dir/process-adapter-journal.sqlite"
   )
@@ -748,7 +748,7 @@ if two_robot_pilot == "1":
         if process_pilot == "1"
         else "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT"
     )
-    expected_adapter_version = "v2" if process_pilot == "1" else "v0"
+    expected_adapter_version = "v3" if process_pilot == "1" else "v0"
     pilot_runs = []
     for robot_id, key in (
         ("robot_a", "two-robot-pilot-a"),
@@ -883,6 +883,26 @@ if two_robot_pilot == "1":
     assert pilot_a_run["robot_manifest_version"] != pilot_b_run["robot_manifest_version"]
     assert pilot_a_run["adapter_id"] == pilot_b_run["adapter_id"]
     assert pilot_a_run["adapter_version"] == pilot_b_run["adapter_version"]
+    if process_pilot == "1":
+        with sqlite3.connect(
+            f"file:{process_journal_path}?mode=ro", uri=True
+        ) as runtime_journal:
+            for completed_key in ("two-robot-pilot-a", "two-robot-pilot-b"):
+                completed_progress = [
+                    json.loads(event_json)
+                    for (event_json,) in runtime_journal.execute(
+                        """SELECT event_json FROM process_run_progress_events
+                           WHERE idempotency_key = ?1 ORDER BY event_sequence""",
+                        (completed_key,),
+                    )
+                ]
+                (completed_report_json,) = runtime_journal.execute(
+                    """SELECT report_json FROM process_run_reports
+                       WHERE idempotency_key = ?1""",
+                    (completed_key,),
+                ).fetchone()
+                assert json.loads(completed_report_json)["events"] == completed_progress
+                assert completed_progress
     assert [step["skill_id"] for step in pilot_a_run["steps"]] == [
         "rgb_inspect",
         "parallel_jaw_grasp",
@@ -1045,11 +1065,12 @@ if two_robot_pilot == "1":
         cancel_target = cancel_proposal["execution_target"]
         assert cancel_target["robot_id"] == "robot_b"
         assert cancel_target["adapter_id"] == "engram-sim/process-fixture"
+        assert cancel_target["adapter_version"] == "v3"
         cancel_execute_request = {
             "proposal_id": cancel_proposal["proposal_id"],
             "decision_id": cancel_decision["decision_id"],
             "robot_id": "robot_b",
-            "idempotency_key": "process-await-partial-safe-stop",
+            "idempotency_key": "process-exit-after-durable-prefix",
         }
 
         cancel_pending_status, cancel_pending = post_json(
@@ -1063,6 +1084,26 @@ if two_robot_pilot == "1":
         assert len(cancel_pending_error["related_object_ids"]) == 1
         cancel_execution_id = cancel_pending_error["related_object_ids"][0]
         assert UUID(cancel_execution_id).version == 7
+
+        with sqlite3.connect(
+            f"file:{process_journal_path}?mode=ro", uri=True
+        ) as runtime_journal:
+            durable_prefix_rows = runtime_journal.execute(
+                """SELECT event_sequence, event_json
+                   FROM process_run_progress_events
+                   WHERE idempotency_key = ?1 ORDER BY event_sequence""",
+                ("process-exit-after-durable-prefix",),
+            ).fetchall()
+            (durable_prefix_report_count,) = runtime_journal.execute(
+                """SELECT count(*) FROM process_run_reports
+                   WHERE idempotency_key = ?1""",
+                ("process-exit-after-durable-prefix",),
+            ).fetchone()
+        assert [sequence for sequence, _ in durable_prefix_rows] == [1, 2, 3, 4]
+        assert durable_prefix_report_count == 0
+        durable_prefix_events = [
+            json.loads(event_json) for _, event_json in durable_prefix_rows
+        ]
 
         cancel_request_id = "01989abc-0000-7000-8000-000000000640"
         assert str(UUID(cancel_request_id)) == cancel_request_id
@@ -1088,6 +1129,8 @@ if two_robot_pilot == "1":
         ) as runtime_journal:
             pre_stop_journal = runtime_journal.execute(
                 """SELECT
+                    (SELECT count(*) FROM process_run_progress_events
+                     WHERE idempotency_key = ?1),
                     (SELECT count(*) FROM process_run_reports
                      WHERE idempotency_key = ?1),
                     (SELECT count(*) FROM process_run_cancellations
@@ -1098,9 +1141,10 @@ if two_robot_pilot == "1":
                         SELECT kind FROM process_run_lifecycle_events
                         WHERE idempotency_key = ?1 ORDER BY sequence
                     ))""",
-                ("process-await-partial-safe-stop",),
+                ("process-exit-after-durable-prefix",),
             ).fetchone()
         assert pre_stop_journal == (
+            4,
             0,
             1,
             2,
@@ -1148,10 +1192,21 @@ if two_robot_pilot == "1":
         assert cancel_run["execution_id"] == cancel_execution_id
         assert cancel_run["proposal_id"] == cancel_proposal["proposal_id"]
         assert cancel_run["decision_id"] == cancel_decision["decision_id"]
-        assert cancel_run["idempotency_key"] == "process-await-partial-safe-stop"
+        assert cancel_run["idempotency_key"] == "process-exit-after-durable-prefix"
         assert cancel_run["robot_id"] == "robot_b"
         assert cancel_run["status"] == "CANCELLED"
         assert cancel_run["outcome"]["status"] == "CANCELLED"
+        for target_field in (
+            "procedure_id",
+            "procedure_version",
+            "source_procedure_hash",
+            "binding_hash",
+            "robot_id",
+            "robot_manifest_version",
+            "adapter_id",
+            "adapter_version",
+        ):
+            assert cancel_run[target_field] == cancel_target[target_field]
         assert cancel_run["outcome"]["observed_effects"] == [
             "identity_verified($item)",
             "held($item)",
@@ -1172,6 +1227,23 @@ if two_robot_pilot == "1":
         ]
         assert cancel_run["steps"][1]["observed_effects"] == ["held($item)"]
         assert cancel_run["steps"][1]["checkpoint"] == "held($item)"
+
+        with sqlite3.connect(
+            f"file:{process_journal_path}?mode=ro", uri=True
+        ) as runtime_journal:
+            terminal_prefix_rows = runtime_journal.execute(
+                """SELECT event_sequence, event_json
+                   FROM process_run_progress_events
+                   WHERE idempotency_key = ?1 ORDER BY event_sequence""",
+                ("process-exit-after-durable-prefix",),
+            ).fetchall()
+            (terminal_report_json,) = runtime_journal.execute(
+                """SELECT report_json FROM process_run_reports
+                   WHERE idempotency_key = ?1""",
+                ("process-exit-after-durable-prefix",),
+            ).fetchone()
+        assert terminal_prefix_rows == durable_prefix_rows
+        assert json.loads(terminal_report_json)["events"] == durable_prefix_events
 
         duplicate_cancel_status, duplicate_cancel = post_json(
             "/v1/procedure-runs:cancel",
@@ -1365,11 +1437,14 @@ if two_robot_pilot == "1":
         print("process_partial_cancel_steps=SUCCEEDED,RECOVERED,CANCELLED,CANCELLED")
         print("process_partial_cancel_effects=identity_verified($item),held($item)")
         print("process_partial_cancel_evidence=inspect_item/1,grasp/2,safe-stop")
+        print("process_durable_prefix=EVENTS:4,SEQUENCE:1,2,3,4,REPORT_BEFORE_RECONNECT:0")
+        print("process_completed_reports_from_progress=true")
+        print("process_terminal_prefix_matches_progress=true")
         print(f"process_safe_stop_duplicate_cancel_http_status={duplicate_cancel_status}")
         print("process_safe_stop_duplicate_cancel=TERMINAL_IDEMPOTENT_NO_DUPLICATE_ROWS")
         print(f"process_safe_stop_reconnect_replay_http_status={reconnect_replay_status}")
         print("process_safe_stop_reconnect_replay=NO_SECOND_OUTCOME")
-        print("process_adapter_journal_checkpoint=AFTER_RECOVERY_BEFORE_SAFE_STOP")
+        print("process_adapter_journal_checkpoint=DURABLE_PREFIX_AFTER_RECOVERY_BEFORE_SAFE_STOP")
         print("process_adapter_journal=RESERVATION:3,REPORT:3,RECOVERY_KEY_RESERVATION:1,RECOVERY_KEY_REPORT:1")
         print("process_lifecycle_journal=RESERVATION:4,REPORT:4,CANCELLATION:1,LIFECYCLE_EVENT:9,SAFE_STOP_KEY_RESERVATION:1,SAFE_STOP_KEY_REPORT:1")
 elif action_loop == "1":
@@ -1550,16 +1625,16 @@ with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as journal:
     row = journal.execute(
         """SELECT
             (SELECT count(*) FROM process_run_reservations
-             WHERE idempotency_key = 'process-await-partial-safe-stop'),
+             WHERE idempotency_key = 'process-exit-after-durable-prefix'),
             (SELECT count(*) FROM process_run_reports
-             WHERE idempotency_key = 'process-await-partial-safe-stop'),
+             WHERE idempotency_key = 'process-exit-after-durable-prefix'),
             (SELECT count(*) FROM process_run_cancellations
-             WHERE idempotency_key = 'process-await-partial-safe-stop'),
+             WHERE idempotency_key = 'process-exit-after-durable-prefix'),
             (SELECT count(*) FROM process_run_lifecycle_events
-             WHERE idempotency_key = 'process-await-partial-safe-stop'),
+             WHERE idempotency_key = 'process-exit-after-durable-prefix'),
             (SELECT group_concat(kind, ',') FROM (
                 SELECT kind FROM process_run_lifecycle_events
-                WHERE idempotency_key = 'process-await-partial-safe-stop'
+                WHERE idempotency_key = 'process-exit-after-durable-prefix'
                 ORDER BY sequence
             )),
             (SELECT count(*) FROM process_run_reservations),
@@ -1567,15 +1642,17 @@ with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as journal:
             (SELECT count(*) FROM process_run_cancellations),
             (SELECT count(*) FROM process_run_lifecycle_events),
             (SELECT execution_id FROM process_run_reservations
-             WHERE idempotency_key = 'process-await-partial-safe-stop')"""
+             WHERE idempotency_key = 'process-exit-after-durable-prefix'),
+            (SELECT count(*) FROM process_run_progress_events
+             WHERE idempotency_key = 'process-exit-after-durable-prefix')"""
     ).fetchone()
 print("|".join(map(str, row)))
 PY
     )"
     [[ "$process_persistence" == \
-      "1|1|1|3|STARTED,STOP_REQUESTED,SAFE_STOPPED|4|4|1|9|$cancel_execution_id" ]] \
+      "1|1|1|3|STARTED,STOP_REQUESTED,SAFE_STOPPED|4|4|1|9|$cancel_execution_id|4" ]] \
       || fail "unexpected process adapter lifecycle receipt: $process_persistence"
-    printf 'process_persistence=SAFE_STOP_RESERVATION:1,SAFE_STOP_REPORT:1,CANCELLATION:1,SAFE_STOP_LIFECYCLE_EVENT:3,RESERVATION:4,REPORT:4,CANCELLATION_TOTAL:1,LIFECYCLE_EVENT_TOTAL:9\n'
+    printf 'process_persistence=SAFE_STOP_RESERVATION:1,SAFE_STOP_REPORT:1,CANCELLATION:1,SAFE_STOP_LIFECYCLE_EVENT:3,RESERVATION:4,REPORT:4,CANCELLATION_TOTAL:1,LIFECYCLE_EVENT_TOTAL:9,DURABLE_PREFIX_EVENT:4\n'
   else
     [[ "$pilot_persistence" == '2|2|2|2|2|2|2|2|1|2|2|2|1|2|0|0|0|0' ]] \
       || fail "unexpected persisted two-robot pilot receipt: $pilot_persistence"

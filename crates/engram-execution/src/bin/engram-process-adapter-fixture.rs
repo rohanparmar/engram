@@ -52,6 +52,13 @@ CREATE TABLE IF NOT EXISTS process_run_cancellations (
     requested_at_unix_millis INTEGER NOT NULL CHECK (requested_at_unix_millis >= 0)
 ) STRICT, WITHOUT ROWID;
 
+CREATE TABLE IF NOT EXISTS process_run_progress_events (
+    idempotency_key TEXT NOT NULL REFERENCES process_run_reservations(idempotency_key),
+    event_sequence INTEGER NOT NULL CHECK (event_sequence > 0),
+    event_json BLOB NOT NULL CHECK (length(event_json) > 0),
+    PRIMARY KEY (idempotency_key, event_sequence)
+) STRICT, WITHOUT ROWID;
+
 CREATE TRIGGER IF NOT EXISTS process_run_reservations_reject_update
 BEFORE UPDATE ON process_run_reservations
 BEGIN
@@ -98,6 +105,39 @@ CREATE TRIGGER IF NOT EXISTS process_run_cancellations_reject_delete
 BEFORE DELETE ON process_run_cancellations
 BEGIN
     SELECT RAISE(ABORT, 'process run cancellations are immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS process_run_progress_events_reject_update
+BEFORE UPDATE ON process_run_progress_events
+BEGIN
+    SELECT RAISE(ABORT, 'process run progress events are immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS process_run_progress_events_reject_delete
+BEFORE DELETE ON process_run_progress_events
+BEGIN
+    SELECT RAISE(ABORT, 'process run progress events are immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS process_run_progress_events_require_contiguous_insert
+BEFORE INSERT ON process_run_progress_events
+WHEN NEW.event_sequence <> (
+    SELECT COALESCE(MAX(event_sequence), 0) + 1
+    FROM process_run_progress_events
+    WHERE idempotency_key = NEW.idempotency_key
+)
+BEGIN
+    SELECT RAISE(ABORT, 'process run progress events must be contiguous');
+END;
+
+CREATE TRIGGER IF NOT EXISTS process_run_progress_events_reject_terminal_insert
+BEFORE INSERT ON process_run_progress_events
+WHEN EXISTS (
+    SELECT 1 FROM process_run_reports
+    WHERE idempotency_key = NEW.idempotency_key
+)
+BEGIN
+    SELECT RAISE(ABORT, 'process run progress cannot follow a terminal report');
 END;
 ";
 
@@ -223,11 +263,13 @@ impl Journal {
         request: &ProcessRunRequest,
         report: &ProcessRunReport,
     ) -> rusqlite::Result<ProcessRunReply> {
-        let report_json = serde_json::to_vec(report).expect("report serializes");
         let ended_at_unix_millis = now_unix_millis();
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let mut report = report.clone();
+        report.events = load_progress_events(&transaction, &request.idempotency_key)?;
+        let report_json = serde_json::to_vec(&report).expect("report serializes");
         let reservation = transaction.query_row(
             "SELECT idempotency_key, execution_id, request_digest, request_json,
                     started_at_unix_millis
@@ -290,7 +332,7 @@ impl Journal {
                 request,
                 &reservation,
                 &cancellation,
-                Some(report),
+                Some(&report),
             )?
         } else {
             ProcessRunReply::Conflict {
@@ -299,6 +341,51 @@ impl Journal {
         };
         transaction.commit()?;
         Ok(reply)
+    }
+
+    fn append_progress_event(
+        &mut self,
+        request: &ProcessRunRequest,
+        event: &RobotRunEvent,
+    ) -> rusqlite::Result<()> {
+        let event_json = serde_json::to_vec(event).expect("progress event serializes");
+        let transaction = self
+            .connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let request_json = canonical_request_json(request);
+        let reservation_matches = transaction.query_row(
+            "SELECT EXISTS (
+                 SELECT 1 FROM process_run_reservations
+                 WHERE idempotency_key = ?1
+                   AND execution_id = ?2
+                   AND request_digest = ?3
+                   AND request_json = ?4
+             )",
+            params![
+                request.idempotency_key,
+                request.decision_execution_id,
+                request.request_digest,
+                request_json,
+            ],
+            |row| row.get::<_, bool>(0),
+        )?;
+        if !reservation_matches {
+            return Err(rusqlite::Error::QueryReturnedNoRows);
+        }
+        let event_sequence = transaction.query_row(
+            "SELECT COALESCE(MAX(event_sequence), 0) + 1
+             FROM process_run_progress_events
+             WHERE idempotency_key = ?1",
+            params![request.idempotency_key],
+            |row| row.get::<_, i64>(0),
+        )?;
+        transaction.execute(
+            "INSERT INTO process_run_progress_events (
+                idempotency_key, event_sequence, event_json
+             ) VALUES (?1, ?2, ?3)",
+            params![request.idempotency_key, event_sequence, event_json],
+        )?;
+        transaction.commit()
     }
 
     fn has_cancellation(&self, idempotency_key: &str) -> rusqlite::Result<bool> {
@@ -488,14 +575,9 @@ fn waits_for_safe_stop(idempotency_key: &str) -> bool {
     matches!(
         idempotency_key,
         "process-await-safe-stop"
-            | "process-await-partial-safe-stop"
             | "process-drifted-safe-stop-suffix"
+            | "process-exit-after-durable-prefix"
     )
-}
-
-fn partial_safe_stop_report(request: &ProcessRunRequest) -> Option<ProcessRunReport> {
-    (request.idempotency_key == "process-await-partial-safe-stop")
-        .then(|| simulated_prefix_through_grasp(request))
 }
 
 fn finish_configured_safe_stop(
@@ -504,14 +586,7 @@ fn finish_configured_safe_stop(
     reservation: &StoredReservation,
     cancellation: &StoredCancellation,
 ) -> rusqlite::Result<ProcessRunReply> {
-    let partial_report = partial_safe_stop_report(request);
-    finish_safe_stop(
-        transaction,
-        request,
-        reservation,
-        cancellation,
-        partial_report.as_ref(),
-    )
+    finish_safe_stop(transaction, request, reservation, cancellation, None)
 }
 
 fn waits_for_cancellation(idempotency_key: &str) -> bool {
@@ -551,6 +626,7 @@ fn finish_safe_stop(
     let mut report = source_report
         .cloned()
         .unwrap_or_else(|| cancelled_report(request, &cancellation.cancellation_id, &evidence_ref));
+    report.events = load_progress_events(transaction, &request.idempotency_key)?;
     report.terminal = ProcessRunTerminal::Cancelled {
         cancellation_id: cancellation.cancellation_id.clone(),
         safe_stop_evidence_ref: evidence_ref.clone(),
@@ -599,6 +675,25 @@ fn load_cancellation(
             },
         )
         .optional()
+}
+
+fn load_progress_events(
+    transaction: &Transaction<'_>,
+    idempotency_key: &str,
+) -> rusqlite::Result<Vec<RobotRunEvent>> {
+    let mut statement = transaction.prepare(
+        "SELECT event_json
+         FROM process_run_progress_events
+         WHERE idempotency_key = ?1
+         ORDER BY event_sequence",
+    )?;
+    let events = statement
+        .query_map(params![idempotency_key], |row| row.get::<_, Vec<u8>>(0))?
+        .map(|event_json| {
+            Ok(serde_json::from_slice(&event_json?).expect("stored progress event is valid"))
+        })
+        .collect();
+    events
 }
 
 fn lifecycle_cursor(transaction: &Transaction<'_>, idempotency_key: &str) -> rusqlite::Result<u64> {
@@ -808,28 +903,61 @@ fn observation(
     })
 }
 
-fn simulate(request: &ProcessRunRequest) -> ProcessRunReport {
+fn record_simulated_event(
+    events: &mut Vec<RobotRunEvent>,
+    event: RobotRunEvent,
+    event_limit: Option<usize>,
+    persist: &mut impl FnMut(&RobotRunEvent),
+) -> bool {
+    persist(&event);
+    events.push(event);
+    event_limit.is_none_or(|limit| events.len() < limit)
+}
+
+fn simulate(
+    request: &ProcessRunRequest,
+    event_limit: Option<usize>,
+    mixed_prefix_observation: bool,
+    mut persist: impl FnMut(&RobotRunEvent),
+) -> ProcessRunReport {
     let mut events = Vec::new();
-    for step in &request.steps {
+    if event_limit == Some(0) {
+        return completed_report(request, events);
+    }
+    'steps: for step in &request.steps {
         let failed_grasp = request.robot_id == "robot_b" && step.slot == "grasp";
         if failed_grasp {
             let failure_code = "grasp_failed".to_owned();
-            events.push(RobotRunEvent::Step {
-                slot: step.slot.clone(),
-                skill_id: step.skill_id.clone(),
-                skill_version: step.skill_version.clone(),
-                attempt: 1,
-                observations: Vec::new(),
-                failure_code: Some(failure_code.clone()),
-            });
-            events.push(RobotRunEvent::Recovery {
-                actions: request
-                    .failure_recovery
-                    .get(&failure_code)
-                    .cloned()
-                    .unwrap_or_default(),
-                failure_code,
-            });
+            if !record_simulated_event(
+                &mut events,
+                RobotRunEvent::Step {
+                    slot: step.slot.clone(),
+                    skill_id: step.skill_id.clone(),
+                    skill_version: step.skill_version.clone(),
+                    attempt: 1,
+                    observations: Vec::new(),
+                    failure_code: Some(failure_code.clone()),
+                },
+                event_limit,
+                &mut persist,
+            ) {
+                break 'steps;
+            }
+            if !record_simulated_event(
+                &mut events,
+                RobotRunEvent::Recovery {
+                    actions: request
+                        .failure_recovery
+                        .get(&failure_code)
+                        .cloned()
+                        .unwrap_or_default(),
+                    failure_code,
+                },
+                event_limit,
+                &mut persist,
+            ) {
+                break 'steps;
+            }
         }
         let attempt = u32::from(failed_grasp) + 1;
         let mut observations = observation(request, step, attempt)
@@ -851,42 +979,32 @@ fn simulate(request: &ProcessRunRequest) -> ProcessRunReport {
                 observations.push(observation);
             }
         }
-        events.push(RobotRunEvent::Step {
-            slot: step.slot.clone(),
-            skill_id: step.skill_id.clone(),
-            skill_version: step.skill_version.clone(),
-            attempt,
-            observations,
-            failure_code: None,
-        });
+        if mixed_prefix_observation && step.slot == "inspect_item" {
+            if let Some(mut observation) = observations.first().cloned() {
+                "engram.sim.unmapped.v0".clone_into(&mut observation.schema);
+                observations.push(observation);
+            }
+        }
+        if !record_simulated_event(
+            &mut events,
+            RobotRunEvent::Step {
+                slot: step.slot.clone(),
+                skill_id: step.skill_id.clone(),
+                skill_version: step.skill_version.clone(),
+                attempt,
+                observations,
+                failure_code: None,
+            },
+            event_limit,
+            &mut persist,
+        ) {
+            break 'steps;
+        }
     }
 
     let mut report = completed_report(request, events);
     if report.idempotency_key == "process-wrong-identity" {
         report.target_binding_hash.push_str("-wrong");
-    }
-    report
-}
-
-fn simulated_prefix_through_grasp(request: &ProcessRunRequest) -> ProcessRunReport {
-    let mut report = simulate(request);
-    let first_unstarted_step = report
-        .events
-        .iter()
-        .position(|event| matches!(event, RobotRunEvent::Step { slot, .. } if slot == "navigate"))
-        .unwrap_or(report.events.len());
-    report.events.truncate(first_unstarted_step);
-    report
-}
-
-fn simulated_mixed_observation_prefix(request: &ProcessRunRequest) -> ProcessRunReport {
-    let mut report = simulate(request);
-    report.events.truncate(1);
-    if let Some(RobotRunEvent::Step { observations, .. }) = report.events.first_mut() {
-        if let Some(mut unmapped) = observations.first().cloned() {
-            "engram.sim.unmapped.v0".clone_into(&mut unmapped.schema);
-            observations.push(unmapped);
-        }
     }
     report
 }
@@ -939,20 +1057,43 @@ fn cancelled_report(
 fn report_after_start(
     request: &ProcessRunRequest,
     cancellation_detected: bool,
+    persist: impl FnMut(&RobotRunEvent),
 ) -> ProcessRunReport {
     if cancellation_detected && request.idempotency_key == "process-delayed-completion-race" {
         completed_report(request, Vec::new())
     } else if cancellation_detected
         && request.idempotency_key == "process-delayed-mixed-prefix-cancellation"
     {
-        simulated_mixed_observation_prefix(request)
+        simulate(request, Some(1), true, persist)
     } else if cancellation_detected
         && request.idempotency_key == "process-delayed-nonempty-completion-race"
     {
-        simulated_prefix_through_grasp(request)
+        simulate(request, Some(4), false, persist)
     } else {
-        simulate(request)
+        simulate(request, None, false, persist)
     }
+}
+
+fn report_with_durable_progress(
+    request: &ProcessRunRequest,
+    cancellation_detected: bool,
+    journal: &mut Journal,
+) -> ProcessRunReport {
+    let exit_after_progress = match request.idempotency_key.as_str() {
+        "process-exit-after-first-durable-event" => Some(1),
+        "process-exit-after-durable-prefix" => Some(4),
+        _ => None,
+    };
+    let mut progress_event_count = 0_usize;
+    report_after_start(request, cancellation_detected, |event| {
+        journal
+            .append_progress_event(request, event)
+            .expect("progress event transaction commits");
+        progress_event_count += 1;
+        if exit_after_progress == Some(progress_event_count) {
+            std::process::exit(19);
+        }
+    })
 }
 
 fn main() {
@@ -961,23 +1102,11 @@ fn main() {
     assert!(request.request_digest_is_valid(), "request digest is exact");
 
     let reconcile_only = std::env::var_os(RECONCILE_ONLY_ENV).is_some();
-    let mut journal = std::env::var_os(JOURNAL_PATH_ENV)
-        .map(|path| Journal::open(Path::new(&path)).expect("robot-local process journal opens"));
-    let started_at_unix_millis = if let Some(journal) = &mut journal {
-        match journal
-            .apply(&request, !reconcile_only)
-            .expect("lifecycle transaction commits")
-        {
-            JournalAction::Start {
-                started_at_unix_millis,
-            } => started_at_unix_millis,
-            JournalAction::Reply(reply) => {
-                serde_json::to_writer(io::stdout().lock(), &reply)
-                    .expect("lifecycle reply serializes");
-                return;
-            }
-        }
-    } else if reconcile_only || !matches!(&request.command, ProcessRuntimeCommand::Start) {
+    let Some(journal_path) = std::env::var_os(JOURNAL_PATH_ENV) else {
+        assert!(
+            reconcile_only || !matches!(&request.command, ProcessRuntimeCommand::Start),
+            "private v3 process starts require a robot-local journal"
+        );
         let reply = ProcessRunReply::Absent {
             execution_id: request.decision_execution_id.clone(),
             cursor: 0,
@@ -986,14 +1115,28 @@ fn main() {
         };
         serde_json::to_writer(io::stdout().lock(), &reply).expect("absent reply serializes");
         return;
-    } else {
-        now_unix_millis()
+    };
+    let mut journal =
+        Journal::open(Path::new(&journal_path)).expect("robot-local process journal opens");
+    let started_at_unix_millis = match journal
+        .apply(&request, !reconcile_only)
+        .expect("lifecycle transaction commits")
+    {
+        JournalAction::Start {
+            started_at_unix_millis,
+        } => started_at_unix_millis,
+        JournalAction::Reply(reply) => {
+            serde_json::to_writer(io::stdout().lock(), &reply).expect("lifecycle reply serializes");
+            return;
+        }
     };
     let started_event = ProcessLifecycleEvent::Started {
         sequence: 1,
         timestamp_unix_millis: started_at_unix_millis,
     };
-    if waits_for_safe_stop(&request.idempotency_key) {
+    if waits_for_safe_stop(&request.idempotency_key)
+        && request.idempotency_key != "process-exit-after-durable-prefix"
+    {
         let lifecycle_history = vec![started_event.clone()];
         let reply = ProcessRunReply::Active {
             execution_id: request.decision_execution_id.clone(),
@@ -1019,35 +1162,13 @@ fn main() {
         thread::sleep(Duration::from_millis(250));
     }
     let cancellation_detected = waits_for_cancellation(&request.idempotency_key)
-        && journal
-            .as_ref()
-            .is_some_and(|journal| cancellation_arrived(journal, &request.idempotency_key));
+        && cancellation_arrived(&journal, &request.idempotency_key);
 
-    let report = report_after_start(&request, cancellation_detected);
+    let report = report_with_durable_progress(&request, cancellation_detected, &mut journal);
 
-    let reply = if let Some(journal) = &mut journal {
-        journal
-            .complete(&request, &report)
-            .expect("terminal report transaction commits")
-    } else {
-        let ended_at_unix_millis = now_unix_millis();
-        let lifecycle_history = vec![
-            started_event,
-            ProcessLifecycleEvent::Completed {
-                sequence: 2,
-                timestamp_unix_millis: ended_at_unix_millis,
-            },
-        ];
-        ProcessRunReply::Terminal {
-            report: Box::new(report),
-            replayed: false,
-            started_at_unix_millis,
-            ended_at_unix_millis,
-            cursor: 2,
-            lifecycle_events: lifecycle_history.clone(),
-            lifecycle_history,
-        }
-    };
+    let reply = journal
+        .complete(&request, &report)
+        .expect("terminal report transaction commits");
     if request.idempotency_key == "process-exit-after-complete" {
         std::process::exit(18);
     }
@@ -1062,7 +1183,7 @@ mod tests {
 
     fn request(command: ProcessRuntimeCommand, after_sequence: u64) -> ProcessRunRequest {
         let mut request = ProcessRunRequest {
-            protocol_version: "engram.execution.process.v2".to_owned(),
+            protocol_version: "engram.execution.process.v3".to_owned(),
             request_digest: String::new(),
             idempotency_key: "process-await-safe-stop".to_owned(),
             decision_execution_id: "01989abc-0000-7000-8000-000000000639".to_owned(),
@@ -1074,7 +1195,7 @@ mod tests {
             robot_id: "robot_b".to_owned(),
             robot_manifest_version: "manifest-b9".to_owned(),
             adapter_id: "engram-sim/process-fixture".to_owned(),
-            adapter_version: "v2".to_owned(),
+            adapter_version: "v3".to_owned(),
             target_document: "{}".to_owned(),
             steps: Vec::new(),
             failure_recovery: BTreeMap::new(),
@@ -1085,6 +1206,25 @@ mod tests {
             .seal_request_digest()
             .expect("fixture request digest seals");
         request
+    }
+
+    fn progress_event(failure_code: &str) -> RobotRunEvent {
+        RobotRunEvent::Recovery {
+            failure_code: failure_code.to_owned(),
+            actions: vec!["reobserve".to_owned()],
+        }
+    }
+
+    fn assert_terminal_progress_is_frozen(journal: &mut Journal) {
+        let error = journal
+            .append_progress_event(
+                &request(ProcessRuntimeCommand::Start, 0),
+                &progress_event("after_terminal"),
+            )
+            .expect_err("terminal report freezes progress");
+        assert!(error
+            .to_string()
+            .contains("process run progress cannot follow a terminal report"));
     }
 
     #[test]
@@ -1101,6 +1241,10 @@ mod tests {
                 .expect("run starts"),
             JournalAction::Start { .. }
         ));
+        let before_cancel = progress_event("before_cancel");
+        journal
+            .append_progress_event(&request(ProcessRuntimeCommand::Start, 0), &before_cancel)
+            .expect("progress before cancellation commits");
 
         let cancellation_id = "01989abc-0000-7000-8000-000000000640";
         let first = journal
@@ -1122,6 +1266,16 @@ mod tests {
                 cursor: 2,
                 ..
             })
+        ));
+        let after_cancel = progress_event("after_cancel");
+        journal
+            .append_progress_event(&request(ProcessRuntimeCommand::Start, 0), &after_cancel)
+            .expect("progress after cancellation intent still commits");
+        let mut mismatched_request = request(ProcessRuntimeCommand::Start, 0);
+        mismatched_request.target_binding_hash.push('c');
+        assert!(matches!(
+            journal.append_progress_event(&mismatched_request, &progress_event("mismatch")),
+            Err(rusqlite::Error::QueryReturnedNoRows)
         ));
 
         let drift = journal
@@ -1156,22 +1310,25 @@ mod tests {
         assert!(matches!(
             retry,
             JournalAction::Reply(ProcessRunReply::Terminal {
+                report,
                 replayed: false,
                 cursor: 3,
                 lifecycle_events,
                 ..
-            }) if matches!(
-                lifecycle_events.as_slice(),
-                [
-                    ProcessLifecycleEvent::Started { sequence: 1, .. },
-                    ProcessLifecycleEvent::StopRequested { sequence: 2, .. },
-                    ProcessLifecycleEvent::SafeStopped {
-                        sequence: 3,
-                        cancellation_id: observed_id,
-                        ..
-                    }
-                ] if observed_id == cancellation_id
-            )
+            }) if report.events == [before_cancel, after_cancel]
+                && matches!(
+                    lifecycle_events.as_slice(),
+                    [
+                        ProcessLifecycleEvent::Started { sequence: 1, .. },
+                        ProcessLifecycleEvent::StopRequested { sequence: 2, .. },
+                        ProcessLifecycleEvent::SafeStopped {
+                            sequence: 3,
+                            cancellation_id: observed_id,
+                            ..
+                        }
+                    ] if observed_id == cancellation_id
+                )
         ));
+        assert_terminal_progress_is_frozen(&mut journal);
     }
 }

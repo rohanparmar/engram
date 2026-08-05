@@ -142,8 +142,8 @@ joint trajectories, calibration, and actuator commands stay robot-local. A
 successful binding is not itself an execution or Outcome. The live path accepts
 the default deterministic two-profile simulator and the fixed
 `OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT` bundled software fixture at
-`engram-sim/process-fixture@v2`, rendering the exact adapter identity returned
-by the server. A cancelled v2 receipt may preserve one contiguous attempted
+`engram-sim/process-fixture@v3`, rendering the exact adapter identity returned
+by the server. A cancelled v3 receipt may preserve one contiguous attempted
 prefix before its effect-free `CANCELLED` suffix, or place the cancellation
 boundary after every binding was attempted. The UI requires the Outcome effects
 to exactly deduplicate that prefix, requires ordered evidence only for prefix

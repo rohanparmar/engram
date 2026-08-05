@@ -19,7 +19,7 @@ use engram_skill::{
 use rusqlite::{params, Connection};
 
 const ADAPTER_ID: &str = "engram-sim/process-fixture";
-const ADAPTER_VERSION: &str = "v2";
+const ADAPTER_VERSION: &str = "v3";
 
 fn set(values: &[&str]) -> BTreeSet<String> {
     values.iter().map(|value| (*value).to_owned()).collect()
@@ -280,6 +280,120 @@ fn lifecycle_kinds(journal: &TempJournal, idempotency_key: &str) -> Vec<String> 
         .expect("lifecycle query runs")
         .collect::<Result<Vec<_>, _>>()
         .expect("lifecycle kinds are readable")
+}
+
+fn progress_rows(journal: &TempJournal, idempotency_key: &str) -> Vec<(i64, Vec<u8>)> {
+    let connection = Connection::open(journal.path()).expect("journal opens");
+    let mut statement = connection
+        .prepare(
+            "SELECT event_sequence, event_json
+             FROM process_run_progress_events
+             WHERE idempotency_key = ?1
+             ORDER BY event_sequence",
+        )
+        .expect("progress query prepares");
+    statement
+        .query_map([idempotency_key], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, Vec<u8>>(1)?))
+        })
+        .expect("progress query runs")
+        .collect::<Result<Vec<_>, _>>()
+        .expect("progress rows are readable")
+}
+
+fn stored_report(journal: &TempJournal, idempotency_key: &str) -> serde_json::Value {
+    let report_json = Connection::open(journal.path())
+        .expect("journal opens")
+        .query_row(
+            "SELECT report_json FROM process_run_reports WHERE idempotency_key = ?1",
+            [idempotency_key],
+            |row| row.get::<_, Vec<u8>>(0),
+        )
+        .expect("terminal report is durable");
+    serde_json::from_slice(&report_json).expect("terminal report is valid JSON")
+}
+
+fn progress_values(rows: &[(i64, Vec<u8>)]) -> Vec<serde_json::Value> {
+    rows.iter()
+        .map(|(_, event_json)| {
+            serde_json::from_slice(event_json).expect("progress event is valid JSON")
+        })
+        .collect()
+}
+
+fn assert_report_events_match_progress(
+    journal: &TempJournal,
+    idempotency_key: &str,
+    expected_event_count: usize,
+) {
+    let progress = progress_rows(journal, idempotency_key);
+    assert_eq!(progress.len(), expected_event_count);
+    assert_eq!(
+        stored_report(journal, idempotency_key).get("events"),
+        Some(&serde_json::Value::Array(progress_values(&progress)))
+    );
+}
+
+fn assert_progress_rows_are_immutable_and_contiguous(
+    journal: &TempJournal,
+    idempotency_key: &str,
+    rows: &[(i64, Vec<u8>)],
+) {
+    let connection = Connection::open(journal.path()).expect("journal opens");
+    assert_immutable(
+        connection.execute(
+            "UPDATE process_run_progress_events SET event_json = ?1
+             WHERE idempotency_key = ?2 AND event_sequence = 1",
+            params![&rows[0].1, idempotency_key],
+        ),
+        "process run progress events are immutable",
+        "progress UPDATE",
+    );
+    assert_immutable(
+        connection.execute(
+            "DELETE FROM process_run_progress_events
+             WHERE idempotency_key = ?1 AND event_sequence = 1",
+            [idempotency_key],
+        ),
+        "process run progress events are immutable",
+        "progress DELETE",
+    );
+    assert_immutable(
+        connection.execute(
+            "INSERT INTO process_run_progress_events (
+                 idempotency_key, event_sequence, event_json
+             ) VALUES (?1, ?2, ?3)",
+            params![
+                idempotency_key,
+                rows.last().expect("progress exists").0 + 2,
+                &rows[0].1
+            ],
+        ),
+        "process run progress events must be contiguous",
+        "noncontiguous progress INSERT",
+    );
+}
+
+fn assert_terminal_progress_is_frozen(
+    journal: &TempJournal,
+    idempotency_key: &str,
+    rows: &[(i64, Vec<u8>)],
+) {
+    let connection = Connection::open(journal.path()).expect("journal opens");
+    assert_immutable(
+        connection.execute(
+            "INSERT INTO process_run_progress_events (
+                 idempotency_key, event_sequence, event_json
+             ) VALUES (?1, ?2, ?3)",
+            params![
+                idempotency_key,
+                rows.last().expect("progress exists").0 + 1,
+                &rows[0].1
+            ],
+        ),
+        "process run progress cannot follow a terminal report",
+        "post-terminal progress INSERT",
+    );
 }
 
 fn assert_immutable(result: rusqlite::Result<usize>, expected_trigger: &str, operation: &str) {
@@ -950,7 +1064,56 @@ async fn cancellation_is_nonterminal_until_safe_stop_and_reconnect_resumes_by_cu
 }
 
 #[tokio::test]
-async fn reconnect_safe_stop_persists_a_strict_partial_prefix() {
+async fn process_exit_happens_immediately_after_first_durable_event() {
+    let journal = TempJournal::new();
+    let bound = bound();
+    let execution = execution(
+        "01989abc-0000-7000-8000-000000000658",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    let request = ExecuteAuthorized {
+        idempotency_key: "process-exit-after-first-durable-event",
+        execution: &execution,
+        procedure: &bound,
+    };
+
+    let error = durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::Start {
+            request,
+            after_sequence: 0,
+        })
+        .await
+        .expect_err("fixture exits immediately after its first durable event");
+    assert_eq!(error, ExecutionError::AdapterExited);
+
+    let rows = progress_rows(&journal, request.idempotency_key);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].0, 1);
+    let event: serde_json::Value =
+        serde_json::from_slice(&rows[0].1).expect("progress event is valid JSON");
+    assert_eq!(event.get("kind"), Some(&serde_json::json!("STEP")));
+    assert_eq!(event.get("slot"), Some(&serde_json::json!("inspect_item")));
+    let connection = Connection::open(journal.path()).expect("journal opens");
+    assert_eq!(
+        connection
+            .query_row(
+                "SELECT count(*) FROM process_run_reports WHERE idempotency_key = ?1",
+                [request.idempotency_key],
+                |row| row.get::<_, i64>(0),
+            )
+            .expect("report count is readable"),
+        0
+    );
+    assert_eq!(
+        lifecycle_kinds(&journal, request.idempotency_key),
+        ["STARTED"]
+    );
+}
+
+#[tokio::test]
+async fn process_exit_preserves_durable_prefix_for_later_safe_stop() {
     let journal = TempJournal::new();
     let bound = bound();
     let execution = execution(
@@ -960,17 +1123,43 @@ async fn reconnect_safe_stop_persists_a_strict_partial_prefix() {
         ADAPTER_VERSION,
     );
     let request = ExecuteAuthorized {
-        idempotency_key: "process-await-partial-safe-stop",
+        idempotency_key: "process-exit-after-durable-prefix",
         execution: &execution,
         procedure: &bound,
     };
-    let started = durable_adapter(Duration::from_secs(10), &journal)
+    let start_error = durable_adapter(Duration::from_secs(10), &journal)
         .apply_authorized(ProcessRunCommand::Start {
             request,
             after_sequence: 0,
         })
         .await
-        .expect("partial run starts without fabricating terminal evidence");
+        .expect_err("fixture exits only after its partial progress is durable");
+    assert_eq!(start_error, ExecutionError::AdapterExited);
+
+    let durable_events = progress_rows(&journal, request.idempotency_key);
+    assert_eq!(
+        durable_events
+            .iter()
+            .map(|(sequence, _)| *sequence)
+            .collect::<Vec<_>>(),
+        [1, 2, 3, 4]
+    );
+    assert_progress_rows_are_immutable_and_contiguous(
+        &journal,
+        request.idempotency_key,
+        &durable_events,
+    );
+
+    let started = durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::Observe {
+            request,
+            after_sequence: 0,
+        })
+        .await
+        .expect("fresh process observes the durable running reservation");
+    assert_eq!(started.phase(), ProcessRunPhase::Running);
+    assert_eq!(started.cursor(), 1);
+
     let stopped = durable_adapter(Duration::from_secs(10), &journal)
         .apply_authorized(ProcessRunCommand::RequestCancel {
             request,
@@ -1003,6 +1192,12 @@ async fn reconnect_safe_stop_persists_a_strict_partial_prefix() {
         .trace()
         .iter()
         .any(|event| matches!(event, ProcedureRunEvent::Postcondition { .. })));
+    let report = stored_report(&journal, request.idempotency_key);
+    assert_eq!(
+        report.get("events"),
+        Some(&serde_json::Value::Array(progress_values(&durable_events)))
+    );
+    assert_terminal_progress_is_frozen(&journal, request.idempotency_key, &durable_events);
     assert_eq!(
         lifecycle_counts(&journal, request.idempotency_key),
         (3, 1, 1)
@@ -1207,6 +1402,8 @@ async fn cancellation_winning_a_nonempty_report_preserves_partial_evidence_acros
         .trace()
         .iter()
         .any(|event| matches!(event, ProcedureRunEvent::Postcondition { .. })));
+
+    assert_report_events_match_progress(&journal, request.idempotency_key, 4);
 
     let replay = durable_adapter(Duration::from_secs(10), &journal)
         .apply_authorized(ProcessRunCommand::Observe {
@@ -1445,7 +1642,34 @@ async fn reconnect_rejects_a_suffix_that_drifts_from_durable_lifecycle_history()
 }
 
 #[tokio::test]
+async fn start_without_a_robot_local_journal_never_returns_a_terminal_receipt() {
+    let bound = bound();
+    let execution = execution(
+        "01989abc-0000-7000-8000-000000000642",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    let request = ExecuteAuthorized {
+        idempotency_key: "process-start-without-journal",
+        execution: &execution,
+        procedure: &bound,
+    };
+
+    let error = adapter(Duration::from_secs(10))
+        .apply_authorized(ProcessRunCommand::Start {
+            request,
+            after_sequence: 0,
+        })
+        .await
+        .expect_err("a v3 start without durable progress storage must fail closed");
+
+    assert_eq!(error, ExecutionError::AdapterExited);
+}
+
+#[tokio::test]
 async fn external_process_observations_become_an_engram_owned_receipt() {
+    let journal = TempJournal::new();
     let bound = bound();
     let execution = execution(
         "01989abc-0000-7000-8000-000000000621",
@@ -1453,7 +1677,7 @@ async fn external_process_observations_become_an_engram_owned_receipt() {
         ADAPTER_ID,
         ADAPTER_VERSION,
     );
-    let mut adapter = adapter(Duration::from_secs(10));
+    let mut adapter = durable_adapter(Duration::from_secs(10), &journal);
 
     let receipt = adapter
         .execute_authorized(ExecuteAuthorized {
@@ -1502,6 +1726,7 @@ async fn external_process_observations_become_an_engram_owned_receipt() {
 
 #[tokio::test]
 async fn unverified_raw_observation_is_outcome_unknown_not_success() {
+    let journal = TempJournal::new();
     let bound = bound();
     let execution = execution(
         "01989abc-0000-7000-8000-000000000627",
@@ -1509,7 +1734,7 @@ async fn unverified_raw_observation_is_outcome_unknown_not_success() {
         ADAPTER_ID,
         ADAPTER_VERSION,
     );
-    let receipt = adapter(Duration::from_secs(10))
+    let receipt = durable_adapter(Duration::from_secs(10), &journal)
         .execute_authorized(ExecuteAuthorized {
             idempotency_key: "process-unverified-observation",
             execution: &execution,
@@ -1527,6 +1752,7 @@ async fn unverified_raw_observation_is_outcome_unknown_not_success() {
 
 #[tokio::test]
 async fn one_unmapped_observation_keeps_a_mixed_report_outcome_unknown() {
+    let journal = TempJournal::new();
     let bound = bound();
     let execution = execution(
         "01989abc-0000-7000-8000-000000000628",
@@ -1534,7 +1760,7 @@ async fn one_unmapped_observation_keeps_a_mixed_report_outcome_unknown() {
         ADAPTER_ID,
         ADAPTER_VERSION,
     );
-    let receipt = adapter(Duration::from_secs(10))
+    let receipt = durable_adapter(Duration::from_secs(10), &journal)
         .execute_authorized(ExecuteAuthorized {
             idempotency_key: "process-mixed-observation",
             execution: &execution,
@@ -1603,7 +1829,8 @@ async fn malformed_or_identity_mismatched_reports_never_become_receipts() {
             ExecutionError::InvalidAdapterTrace,
         ),
     ] {
-        let error = adapter(Duration::from_secs(10))
+        let journal = TempJournal::new();
+        let error = durable_adapter(Duration::from_secs(10), &journal)
             .execute_authorized(ExecuteAuthorized {
                 idempotency_key: key,
                 execution: &execution,
@@ -1617,6 +1844,7 @@ async fn malformed_or_identity_mismatched_reports_never_become_receipts() {
 
 #[tokio::test]
 async fn process_deadline_is_bounded() {
+    let journal = TempJournal::new();
     let bound = bound();
     let execution = execution(
         "01989abc-0000-7000-8000-000000000624",
@@ -1624,7 +1852,7 @@ async fn process_deadline_is_bounded() {
         ADAPTER_ID,
         ADAPTER_VERSION,
     );
-    let error = adapter(Duration::from_millis(25))
+    let error = durable_adapter(Duration::from_millis(25), &journal)
         .execute_authorized(ExecuteAuthorized {
             idempotency_key: "process-timeout",
             execution: &execution,
@@ -1641,6 +1869,7 @@ async fn process_deadline_is_bounded() {
 
 #[tokio::test]
 async fn identical_key_replays_and_different_execution_conflicts() {
+    let journal = TempJournal::new();
     let bound = bound();
     let first_execution = execution(
         "01989abc-0000-7000-8000-000000000625",
@@ -1654,7 +1883,7 @@ async fn identical_key_replays_and_different_execution_conflicts() {
         ADAPTER_ID,
         ADAPTER_VERSION,
     );
-    let mut adapter = adapter(Duration::from_secs(10));
+    let mut adapter = durable_adapter(Duration::from_secs(10), &journal);
     let first = adapter
         .execute_authorized(ExecuteAuthorized {
             idempotency_key: "process-stable-key",
@@ -1672,7 +1901,19 @@ async fn identical_key_replays_and_different_execution_conflicts() {
         .await
         .expect("same input replays");
 
-    assert_eq!(replay, first);
+    assert!(!first.runtime_replayed());
+    assert!(replay.runtime_replayed());
+    assert_eq!(replay.status(), first.status());
+    assert_eq!(replay.trace(), first.trace());
+    assert_eq!(replay.evidence_refs(), first.evidence_refs());
+    assert_eq!(
+        replay.runtime_started_at_unix_millis(),
+        first.runtime_started_at_unix_millis()
+    );
+    assert_eq!(
+        replay.runtime_ended_at_unix_millis(),
+        first.runtime_ended_at_unix_millis()
+    );
     assert_eq!(
         adapter
             .execute_authorized(ExecuteAuthorized {

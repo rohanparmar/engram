@@ -140,7 +140,7 @@ function cancelledProcessRun() {
   run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   run.idempotency_key = "process-await-safe-stop";
   run.adapter_id = "engram-sim/process-fixture";
-  run.adapter_version = "v2";
+  run.adapter_version = "v3";
   run.status = "CANCELLED";
   run.steps = run.steps.map((step, index) =>
     index < 2
@@ -296,7 +296,7 @@ test("live Procedure Inspector preserves unmapped process evidence in OUTCOME_UN
   const run = robotBRun();
   run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   run.adapter_id = "engram-sim/process-fixture";
-  run.adapter_version = "v2";
+  run.adapter_version = "v3";
   run.status = "OUTCOME_UNKNOWN";
   run.steps[3] = {
     ...run.steps[3],
@@ -636,7 +636,7 @@ test("live Procedure Inspector renders every lifecycle state without inventing a
   completedAfterCancel.capability =
     "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   completedAfterCancel.adapter_id = "engram-sim/process-fixture";
-  completedAfterCancel.adapter_version = "v2";
+  completedAfterCancel.adapter_version = "v3";
   completedAfterCancel.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
   const completionWon = renderProcedureSession({
     execution_id: EXECUTION_ID,
@@ -658,7 +658,7 @@ test("live Procedure Inspector enforces terminal process lifecycle cursors", () 
   const processRun = robotBRun();
   processRun.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   processRun.adapter_id = "engram-sim/process-fixture";
-  processRun.adapter_version = "v2";
+  processRun.adapter_version = "v3";
   processRun.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
 
   for (const status of ["SUCCEEDED", "FAILED", "OUTCOME_UNKNOWN"]) {
@@ -841,14 +841,14 @@ test("live Procedure Inspector accepts only the out-of-process bundled software 
   const run = robotBRun();
   run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   run.adapter_id = "engram-sim/process-fixture";
-  run.adapter_version = "v2";
+  run.adapter_version = "v3";
   run.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
 
   const html = renderProcedureRun(run);
 
   assert.ok(html.includes("OUT-OF-PROCESS SIMULATED TWO-EMBODIMENT PILOT"));
   assert.ok(html.includes("engram-sim/process-fixture"));
-  assert.ok(html.includes("v2"));
+  assert.ok(html.includes("v3"));
   assert.ok(html.includes("SOFTWARE FIXTURE — NOT A REAL ROBOT"));
   assert.ok(html.includes("SYNTHETIC EVIDENCE REFERENCES"));
   for (const reference of PROCESS_EVIDENCE_REFS) {
@@ -862,7 +862,7 @@ test("live Procedure Inspector accepts only the out-of-process bundled software 
   run.adapter_version = "v0";
   assert.throws(
     () => renderProcedureRun(run),
-    /engram-sim\/process-fixture@v2/,
+    /engram-sim\/process-fixture@v3/,
   );
 });
 
@@ -870,7 +870,7 @@ test("live Procedure Inspector distinguishes robot-local recovery from central r
   const recovered = robotBRun(false, true);
   recovered.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   recovered.adapter_id = "engram-sim/process-fixture";
-  recovered.adapter_version = "v2";
+  recovered.adapter_version = "v3";
   recovered.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
 
   const recoveredHtml = renderProcedureRun(recovered);
@@ -911,7 +911,7 @@ test("live Procedure Inspector rejects a process capability with non-fixture ide
   const run = robotBRun();
   run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   run.adapter_id = "engram-vendor/real-robot";
-  run.adapter_version = "v2";
+  run.adapter_version = "v3";
   run.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
 
   assert.throws(
@@ -924,7 +924,7 @@ test("live Procedure Inspector rejects process fixture runs without exact synthe
   const run = robotBRun();
   run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   run.adapter_id = "engram-sim/process-fixture";
-  run.adapter_version = "v2";
+  run.adapter_version = "v3";
 
   assert.throws(
     () => renderProcedureRun(run),

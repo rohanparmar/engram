@@ -44,7 +44,7 @@ server-side set is present:
 ```text
 ENGRAM_PROCEDURE_ADAPTER_PROGRAM=/absolute/path/to/engram-process-adapter-fixture
 ENGRAM_PROCEDURE_ADAPTER_ID=engram-sim/process-fixture
-ENGRAM_PROCEDURE_ADAPTER_VERSION=v2
+ENGRAM_PROCEDURE_ADAPTER_VERSION=v3
 ENGRAM_PROCEDURE_ADAPTER_TIMEOUT_MS=10000
 ENGRAM_PROCEDURE_ADAPTER_JOURNAL_PATH=/absolute/path/to/process-adapter-journal.sqlite
 ```
@@ -55,12 +55,14 @@ current `engram-http` executable directory, a relative journal path or missing
 journal parent, or deadline outside 1–300000 ms fails startup. The request
 client cannot choose the executable, journal, or adapter
 identity, and arbitrary external programs are not accepted. The fixture
-receives one private v2 JSON command on stdin and returns one bounded JSON
+receives one private v3 JSON command on stdin and returns one bounded JSON
 start-or-get reply on stdout; no shell is involved. The journal is runtime-local
-SQLite state used to bind the exact Execution and command digest to one terminal
-fixture report across process restarts. This is an internal
-software-fixture seam, not the public EMP/gRPC runtime protocol or a physical
-robot adapter.
+SQLite state used to bind the exact Execution and command digest to durable
+progress and one terminal fixture report across process restarts. Active
+progress remains robot-local and provisional: it creates neither a central
+procedure receipt nor an Action Outcome before a terminal report. This is an
+internal software-fixture seam, not the public EMP/gRPC runtime protocol or a
+physical robot adapter.
 
 ## Prototype routes
 
@@ -509,15 +511,18 @@ safe-integer range:
 
 `CANCEL_REQUESTED` always carries its exact durable `cancel_request_id`.
 `RUNNING`, `CANCEL_REQUESTED`, and `RECONCILIATION_REQUIRED` are nonterminal
-and never contain an Outcome. In particular, a durable cancellation request is
-not acknowledgement that work stopped. Reconnect until `TERMINAL`; only its
-existing receipt and persisted Outcome are authoritative. If completion wins
-the race with cancellation, the terminal receipt keeps its actual completion
-status and may link the cancellation request rather than relabeling the run
-`CANCELLED`. `cancel_request_id` is optional on
-`RECONCILIATION_REQUIRED`: when present, central cancellation intent is
-durable, while runtime acknowledgement and the execution start state remain
-unconfirmed.
+and never contain an Outcome. Any active progress durably captured by the
+paired v3 runtime remains robot-local and provisional; the tagged lifecycle
+response above intentionally gains no progress or Outcome fields. It does not
+insert a central procedure receipt or Action Outcome. In particular, a durable
+cancellation request is not acknowledgement that work stopped. Reconnect until
+`TERMINAL`; only its verified report, central receipt, and persisted Outcome are
+authoritative. If completion wins the race with cancellation, the terminal
+receipt keeps its actual completion status and may link the cancellation
+request rather than relabeling the run `CANCELLED`. `cancel_request_id` is
+optional on `RECONCILIATION_REQUIRED`: when present, central cancellation
+intent is durable, while runtime acknowledgement and the execution start state
+remain unconfirmed.
 
 These lifecycle controls operate only on the bounded in-process simulator or
 bundled out-of-process software fixture described above. They are not a public
