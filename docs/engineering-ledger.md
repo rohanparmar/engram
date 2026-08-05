@@ -2485,3 +2485,52 @@ corresponding entry.
   outbox writes, property/idempotency coverage, and API/Inspector integration.
   Broad root gates, hosted CI, security hardening, and formal review were
   intentionally deferred until the end-to-end localhost product spine works.
+
+## 2026-08-05 — PostgreSQL ownership projection and trace bridge prototype
+
+- **Completion state:** Branch `prototype/spine-m2-projection-20260805` adds a
+  real optional PostgreSQL bridge from scoped immutable `owned_by` Claims and
+  `SUPERSEDES` lineage through the existing pure `project_ownership` seam to
+  transactional current/history Belief materialization and two localhost JSON
+  routes. M2-003 through M2-006 and M2-012 remain `TODO`; no formal task status,
+  migration, protocol, policy, deployment, or ownership UI changed. Detailed
+  evidence is in [`task-reports/M2-006.md`](task-reports/M2-006.md).
+- **Observed receipt:** The disposable PostgreSQL tracer returned current Bob
+  at probability `0.9`, Alice-to-Bob history, preserved a later-recorded Alice
+  Claim without selecting it, populated one current/two history rows plus both
+  lineage tables, and returned `UNCHANGED` on identical replay without
+  appending history. A compatible Bob Claim then returned `PROJECTED`, raised
+  the MVP probability to `0.95`, and retained the exact Belief UUID. Partial
+  ownership configuration failed startup. The existing M1 HTTP test and both
+  state tests passed under pinned Rust 1.97.1.
+- **Decision — one adjudicator, thin storage adapter:** PostgreSQL supplies
+  scoped immutable records and stores rebuildable outputs; it never chooses an
+  owner. UUID/time accessors are the only additions to `engram-state`.
+  `PROVISIONAL`, `DISPUTED`, `UNKNOWN`, alternatives, lineage, verdicts, and
+  reasons remain projector outputs. The prototype-local generic edge mapping is
+  `from_claim_id = superseding`, `to_claim_id = superseded`; M2-003 must freeze
+  that direction canonically.
+- **Decision — honest time and deliberately simple probability:** PostgreSQL
+  microseconds become exact signed nanoseconds ending in three decimal zeroes
+  and render as RFC3339 strings; the adapter never claims recovery of discarded
+  EMP nanoseconds. `PROVISIONAL` uses the maximum current supporting Claim
+  `initial_confidence`; `UNKNOWN`/`DISPUTED` use `0.0`. This is deterministic
+  product-spine behavior, not calibrated truth, corroboration, or independent
+  evidence.
+- **Persistence and compatibility:** One subject-row lock serializes GET/
+  projection for this adapter. A Belief keeps its identity across material
+  changes; current state/lineage are replaceable, history generations/lineage
+  append transactionally, and identical input performs no writes. All five
+  ownership variables are all-or-nothing: absent preserves the unchanged
+  SQLite/MCAP M1 API, while a partial set names the missing configuration.
+  Every PostgreSQL transaction assumes `engram_app` and installs tenant, site,
+  actor, and purpose with transaction-local settings.
+- **Provenance and deferred work:** Exact crates.io `chrono 0.4.45`,
+  `tokio-postgres 0.7.18`, and `uuid 1.24.0` are pinned in `Cargo.lock`; their
+  canonical metadata records MIT/Apache-2.0 licensing. Runtime login-role
+  provisioning, connection pooling/timeouts, full validators and bitemporal
+  recorded-as-of queries, evidence-dependency accounting, calibrated
+  adjudication, projection-run hashes/outbox, corrections/rebuild, telemetry,
+  fault/concurrency/scale/security suites, root gates, hosted CI, and broad
+  review hardening remain explicit follow-up work. No benchmark, production,
+  safety, or release claim was made.

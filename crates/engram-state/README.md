@@ -4,6 +4,9 @@
 the complete immutable claim set for one subject, explicit ownership-transfer
 lineage, and an explicit world query time. It returns deterministic validation
 receipts, the current ownership belief, and chronological belief snapshots.
+The UUID-byte and signed Unix-nanosecond accessors are intentionally the only
+adapter additions; PostgreSQL loading, persistence, probability, and JSON trace
+construction remain outside this module in `services/inspector-api`.
 
 This is a functionality-first tracer for the core `owned_by` predicate. It is
 not a general claim framework, database adapter, validator runtime, or formal
@@ -44,7 +47,8 @@ completion of M2-003 through M2-006 or M2-012; those task-graph entries remain
 - The focused test compares stable JSON bytes only as an arrival-order receipt.
   It is not the final projection hash or a public wire encoding. Upgrade to
   content-hashed `ArtifactVersion` records when M2-006/M5-011 lands.
-- Add recorded-as-of bitemporal queries, persistent belief history/current
-  writes, transactional outbox events, exact evidence dependency roots, scope,
-  and API/UI adapters when integrating the formal M2 tasks. Do not grow this
-  pure module into those adapters.
+- The localhost Inspector API now has one scoped PostgreSQL materialization
+  adapter for this fixed predicate. It is prototype evidence, not the general
+  recorded-as-of projector, transactional outbox, exact evidence-dependency
+  graph, validator runtime, or formal M2 engine. Do not grow this pure module
+  into those adapters.

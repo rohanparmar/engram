@@ -1,13 +1,15 @@
 #![forbid(unsafe_code)]
 
+mod ownership;
+
 use std::fmt::Write as _;
 use std::net::SocketAddr;
-use std::path::{Path, PathBuf};
+use std::path::{Path as FsPath, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use axum::body::Bytes;
-use axum::extract::rejection::QueryRejection;
-use axum::extract::{Query, Request, State};
+use axum::extract::rejection::{JsonRejection, QueryRejection};
+use axum::extract::{Path as AxumPath, Query, Request, State};
 use axum::http::header::{
     ACCESS_CONTROL_ALLOW_HEADERS, ACCESS_CONTROL_ALLOW_METHODS, ACCESS_CONTROL_ALLOW_ORIGIN,
 };
@@ -28,6 +30,9 @@ use engram_ledger::{AppendOutcome, EdgeLedger, LedgerEvent};
 use engram_mcap_adapter::{index_file, AdapterByteSha256, IndexError, IndexLimits, PathErrorKind};
 use prost::Message;
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use crate::ownership::{OwnershipStore, OwnershipStoreError, OwnershipTrace};
 
 const DEFAULT_LISTEN: &str = "127.0.0.1:8081";
 const USAGE: &str = "usage: engram-http [--listen 127.0.0.1:8081] --database <sqlite-path> --evidence-root <absolute-directory>";
@@ -43,6 +48,7 @@ const PUBLIC_TEST_KEY: [u8; 32] = [
 struct AppState {
     ledger: Arc<Mutex<EdgeLedger>>,
     evidence_root: Arc<PathBuf>,
+    ownership: Option<Arc<OwnershipStore>>,
 }
 
 #[derive(Debug)]
@@ -66,12 +72,15 @@ async fn run() -> Result<(), String> {
     let state = AppState {
         ledger: Arc::new(Mutex::new(ledger)),
         evidence_root: Arc::new(config.evidence_root),
+        ownership: OwnershipStore::from_environment()?.map(Arc::new),
     };
     let app = Router::new()
         .route("/healthz", get(health))
         .route("/v1/events:append", post(append_event))
         .route("/v1/events", get(list_events))
         .route("/v1/evidence/lookup", get(lookup_evidence))
+        .route("/v1/ownership:project", post(project_ownership))
+        .route("/v1/ownership/{subject_entity_id}", get(get_ownership))
         .fallback(not_found)
         .layer(middleware::from_fn(cors))
         .with_state(state);
@@ -234,7 +243,7 @@ async fn lookup_evidence(
         .map_err(|_| ApiError::invalid("log_time_ns must be a uint64 decimal string"))?;
     let index = index_file(
         &state.evidence_root,
-        Path::new(&query.file),
+        FsPath::new(&query.file),
         None,
         &prototype_evidence_limits(),
     )
@@ -267,6 +276,57 @@ async fn lookup_evidence(
         },
         messages,
     }))
+}
+
+async fn project_ownership(
+    State(state): State<AppState>,
+    body: Result<Json<OwnershipProjectRequest>, JsonRejection>,
+) -> Result<Json<OwnershipTrace>, ApiError> {
+    let Json(body) = body.map_err(|_| ApiError::invalid("invalid ownership projection JSON"))?;
+    let subject_entity_id = Uuid::from_bytes(parse_uuid(&body.subject_entity_id)?);
+    let world_at = ownership::parse_world_at(&body.world_at)
+        .ok_or_else(|| ApiError::invalid("world_at must be an in-range RFC3339 timestamp"))?;
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::ownership_not_configured)?;
+    store
+        .project(subject_entity_id, world_at)
+        .await
+        .map_err(ownership_error)?
+        .map(Json)
+        .ok_or_else(ApiError::ownership_not_found)
+}
+
+async fn get_ownership(
+    State(state): State<AppState>,
+    AxumPath(subject_entity_id): AxumPath<String>,
+) -> Result<Json<OwnershipTrace>, ApiError> {
+    let subject_entity_id = Uuid::from_bytes(parse_uuid(&subject_entity_id)?);
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::ownership_not_configured)?;
+    store
+        .get(subject_entity_id)
+        .await
+        .map_err(ownership_error)?
+        .map(Json)
+        .ok_or_else(ApiError::ownership_not_found)
+}
+
+fn ownership_error(error: OwnershipStoreError) -> ApiError {
+    if error.retryable() {
+        ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_RETRYABLE",
+            "ownership persistence is temporarily unavailable",
+            true,
+            "Retry after PostgreSQL is available.",
+        )
+    } else {
+        ApiError::internal("ownership projection or persisted lineage is invalid")
+    }
 }
 
 async fn not_found() -> ApiError {
@@ -593,6 +653,12 @@ struct EvidenceQuery {
     log_time_ns: String,
 }
 
+#[derive(Deserialize)]
+struct OwnershipProjectRequest {
+    subject_entity_id: String,
+    world_at: String,
+}
+
 #[derive(Serialize)]
 struct EvidenceResponse {
     file: EvidenceFileJson,
@@ -678,6 +744,26 @@ impl ApiError {
             message,
             false,
             "Check the configured evidence root, relative file, and exact log time.",
+        )
+    }
+
+    fn ownership_not_configured() -> Self {
+        Self::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_NOT_CONFIGURED",
+            "ownership projection is not configured",
+            false,
+            "Set all five documented ENGRAM ownership database variables and restart.",
+        )
+    }
+
+    fn ownership_not_found() -> Self {
+        Self::new(
+            StatusCode::NOT_FOUND,
+            "ENGRAM_NOT_FOUND",
+            "ownership subject or persisted belief does not exist",
+            false,
+            "Check the scoped subject ID or project it first.",
         )
     }
 
