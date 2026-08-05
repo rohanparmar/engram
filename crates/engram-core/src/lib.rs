@@ -3,6 +3,8 @@
 //! Shared, deterministic Engram domain contracts.
 
 pub mod event;
+pub mod hash;
+pub mod signature;
 
 /// Generated EMP messages and service boundaries.
 #[allow(clippy::all, clippy::pedantic, dead_code, missing_docs)]
