@@ -153,6 +153,14 @@ mcap-fixtures-check:
     ./scripts/mise.sh exec -- python3 adapters/mcap/fixtures/generate_synthetic_fixture.py --check
     ./scripts/mise.sh exec -- python3 tests/mcap_fixture_contracts.py
 
+# Run the functionality-first event ledger and Inspector demo on loopback.
+demo-event-ledger:
+    ./scripts/demo-event-ledger.sh
+
+# Prove the same demo path end to end, then remove its temporary state.
+demo-event-ledger-smoke:
+    ./scripts/demo-event-ledger.sh --smoke
+
 # Run static checks for all golden-event conformance implementations.
 conformance-lint:
     ./scripts/mise.sh exec -- ./scripts/conformance.sh lint
