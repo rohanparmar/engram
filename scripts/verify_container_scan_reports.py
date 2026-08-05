@@ -53,6 +53,7 @@ def validate_trivy_report(
     label: str,
     expected_version: str,
     expected_artifact_type: str,
+    expected_artifact_name: str | None = None,
 ) -> dict:
     if not isinstance(payload, dict):
         raise ValueError(f"{label} report is not an object")
@@ -69,12 +70,31 @@ def validate_trivy_report(
         raise ValueError(f"{label} report has no immutable artifact ID")
     if not isinstance(payload.get("ArtifactName"), str) or not payload["ArtifactName"]:
         raise ValueError(f"{label} report has no artifact name")
+    if expected_artifact_name is not None and payload["ArtifactName"] != expected_artifact_name:
+        raise ValueError(f"{label} report does not identify the expected image reference")
     if not isinstance(payload.get("ReportID"), str) or not payload["ReportID"]:
         raise ValueError(f"{label} report has no report ID")
     if not isinstance(payload.get("CreatedAt"), str) or not payload["CreatedAt"]:
         raise ValueError(f"{label} report has no creation time")
-    if not isinstance(payload.get("Results"), list):
-        raise ValueError(f"{label} report has no results array")
+    if "Results" not in payload:
+        metadata = payload.get("Metadata")
+        layers = metadata.get("Layers") if isinstance(metadata, dict) else None
+        if (
+            not isinstance(metadata, dict)
+            or not isinstance(metadata.get("Size"), int)
+            or metadata["Size"] <= 0
+            or not isinstance(metadata.get("ImageConfig"), dict)
+            or not isinstance(layers, list)
+            or not layers
+            or any(
+                not isinstance(layer, dict) or not SHA256_ID.fullmatch(str(layer.get("Digest", "")))
+                for layer in layers
+            )
+        ):
+            raise ValueError(f"{label} report has neither results nor complete image metadata")
+        payload = {**payload, "Results": []}
+    elif not isinstance(payload["Results"], list):
+        raise ValueError(f"{label} report results are not an array")
     for result_index, result in enumerate(payload["Results"]):
         if not isinstance(result, dict):
             raise ValueError(f"{label} result {result_index} is not an object")
@@ -86,15 +106,23 @@ def main() -> int:
     parser.add_argument("--inventory", type=Path, required=True)
     parser.add_argument("--actionable-vulnerabilities", type=Path, required=True)
     parser.add_argument("--secrets", type=Path, required=True)
-    parser.add_argument("--misconfigurations", type=Path, required=True)
+    parser.add_argument("--misconfigurations", type=Path)
     parser.add_argument("--sbom", type=Path, required=True)
+    parser.add_argument("--image-source", choices=("repository-build", "external"), required=True)
+    parser.add_argument("--expected-artifact-name", required=True)
+    parser.add_argument("--expected-image-id", required=True)
     arguments = parser.parse_args()
 
     try:
+        if arguments.image_source == "repository-build" and arguments.misconfigurations is None:
+            raise ValueError("repository-built image has no Dockerfile misconfiguration report")
+        if arguments.image_source == "external" and arguments.misconfigurations is not None:
+            raise ValueError("external image must not claim a repository Dockerfile report")
+        if not SHA256_ID.fullmatch(arguments.expected_image_id):
+            raise ValueError("expected local image ID is malformed")
         inventory_payload = load_json(arguments.inventory)
         actionable_payload = load_json(arguments.actionable_vulnerabilities)
         secret_payload = load_json(arguments.secrets)
-        misconfiguration_payload = load_json(arguments.misconfigurations)
         sbom = load_json(arguments.sbom)
         with (ROOT / "versions.lock").open("rb") as handle:
             expected_version = tomllib.load(handle)["security"]["trivy"]["version"]
@@ -103,25 +131,30 @@ def main() -> int:
             label="inventory",
             expected_version=expected_version,
             expected_artifact_type="container_image",
+            expected_artifact_name=arguments.expected_artifact_name,
         )
         actionable = validate_trivy_report(
             actionable_payload,
             label="actionable vulnerability",
             expected_version=expected_version,
             expected_artifact_type="container_image",
+            expected_artifact_name=arguments.expected_artifact_name,
         )
         secret_report = validate_trivy_report(
             secret_payload,
             label="secret",
             expected_version=expected_version,
             expected_artifact_type="container_image",
+            expected_artifact_name=arguments.expected_artifact_name,
         )
-        misconfigurations = validate_trivy_report(
-            misconfiguration_payload,
-            label="misconfiguration",
-            expected_version=expected_version,
-            expected_artifact_type="filesystem",
-        )
+        misconfigurations = None
+        if arguments.misconfigurations is not None:
+            misconfigurations = validate_trivy_report(
+                load_json(arguments.misconfigurations),
+                label="misconfiguration",
+                expected_version=expected_version,
+                expected_artifact_type="filesystem",
+            )
         inventory_vulnerabilities, _ = findings(inventory, label="inventory")
         actionable_vulnerabilities, actionable_secrets = findings(
             actionable, label="actionable vulnerability"
@@ -158,6 +191,9 @@ def main() -> int:
     if not isinstance(image_id, str) or not SHA256_ID.fullmatch(image_id):
         print("Container inventory has no immutable image ID.", file=sys.stderr)
         return 1
+    if image_id != arguments.expected_image_id:
+        print("Container reports do not identify the inspected local image ID.", file=sys.stderr)
+        return 1
     if actionable_metadata.get("ImageID") != image_id or secret_metadata.get("ImageID") != image_id:
         print(
             "Container vulnerability and secret reports have different image IDs.", file=sys.stderr
@@ -182,6 +218,9 @@ def main() -> int:
         return 1
     sbom_component = sbom_metadata.get("component")
     sbom_purl = sbom_component.get("purl", "") if isinstance(sbom_component, dict) else ""
+    if not isinstance(sbom_component, dict) or sbom_component.get("type") != "container":
+        print("Container SBOM has no root container component.", file=sys.stderr)
+        return 1
     if image_id.removeprefix("sha256:") not in str(sbom_purl):
         print("Container SBOM does not bind the scanned image ID.", file=sys.stderr)
         return 1
@@ -196,40 +235,48 @@ def main() -> int:
         print("Container SBOM does not identify the locked Trivy version.", file=sys.stderr)
         return 1
     components = sbom.get("components")
-    if not isinstance(components, list) or not components:
-        print("Container SBOM has no component inventory.", file=sys.stderr)
+    if not isinstance(components, list):
+        print("Container SBOM has no component inventory array.", file=sys.stderr)
         return 1
     severities = {str(item.get("Severity", "")).upper() for item in inventory_vulnerabilities}
     if not severities.issubset({"HIGH", "CRITICAL"}):
         print("Container inventory contains severity outside the policy scope.", file=sys.stderr)
         return 1
-    dockerfile_results = [
-        result
-        for result in misconfigurations["Results"]
-        if isinstance(result, dict)
-        and result.get("Class") == "config"
-        and result.get("Type") == "dockerfile"
-    ]
-    if len(dockerfile_results) != 1:
-        print("Container misconfiguration report has no unique Dockerfile result.", file=sys.stderr)
-        return 1
-    summary = dockerfile_results[0].get("MisconfSummary")
-    if (
-        not isinstance(summary, dict)
-        or summary.get("Failures") != 0
-        or not isinstance(summary.get("Successes"), int)
-        or summary["Successes"] <= 0
-    ):
-        print(
-            "Container misconfiguration report did not pass real Dockerfile checks.",
-            file=sys.stderr,
-        )
-        return 1
+    if misconfigurations is not None:
+        dockerfile_results = [
+            result
+            for result in misconfigurations["Results"]
+            if isinstance(result, dict)
+            and result.get("Class") == "config"
+            and result.get("Type") == "dockerfile"
+        ]
+        if len(dockerfile_results) != 1:
+            print(
+                "Container misconfiguration report has no unique Dockerfile result.",
+                file=sys.stderr,
+            )
+            return 1
+        summary = dockerfile_results[0].get("MisconfSummary")
+        if (
+            not isinstance(summary, dict)
+            or summary.get("Failures") != 0
+            or not isinstance(summary.get("Successes"), int)
+            or summary["Successes"] <= 0
+        ):
+            print(
+                "Container misconfiguration report did not pass real Dockerfile checks.",
+                file=sys.stderr,
+            )
+            return 1
+    configuration_status = (
+        "passing Dockerfile checks, " if misconfigurations is not None else "external image, "
+    )
     print(
         f"Container reports validated for {inventory['ArtifactName']}: "
         f"{len(inventory_vulnerabilities)} current "
         f"high/critical inventory findings, zero actionable vulnerabilities, "
         f"zero all-severity secret findings, "
+        f"{configuration_status}"
         f"{len(components)} SBOM components."
     )
     return 0

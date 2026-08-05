@@ -17,7 +17,7 @@ committed branch.
 | Context | Workflow | Purpose |
 |---|---|---|
 | `ci-quality-gate` | `ci.yml` | Formatting, lint, contracts, docs, and all native unit-matrix jobs |
-| `security-supply-chain` | `security.yml` | Secret/license policy, networked OSV query, and three-image container scan/SBOM gate |
+| `security-supply-chain` | `security.yml` | Secret/license policy, networked OSV query, and complete unique-Compose-image scan/SBOM gate |
 | `locked-toolchain` | `toolchain-locks.yml` | Existing exact toolchain, root lint/test, and lock gate |
 | `protobuf-contracts` | `proto.yml` | Existing EMP schema, compatibility, and generated-output gate |
 | `database-migrations` | `database.yml` | Existing migration history and database acceptance gate |
@@ -109,23 +109,29 @@ release and `tests/toolchain_conformance.py` binds every platform URL, checksum,
 flavor, and provenance entry in `mise.lock` to that authority. Updating the
 Python runtime therefore requires an explicit reviewed change to both pins.
 
-The independent container job builds all three repository images—the database,
-migration runner, and local OpenTelemetry collector—proves each final non-root
-runtime (including the database's constrained privilege wrapper), and invokes
-the checksum-pinned Trivy release. It retains a high/critical inventory complete
+The independent container job covers every unique canonical Compose image. It
+builds the database, migration runner, and local OpenTelemetry collector from
+current repository sources, freshly pulls the exact digest-pinned NATS,
+BusyBox, MinIO, Temporal admin-tools, Temporal server, Prometheus, and Grafana
+references, and invokes the checksum-pinned Trivy release. Repeated Compose use
+of one reference is scanned once. It retains a high/critical inventory complete
 within the explicit policy scope per image, independently fails on fix-available
 high/critical vulnerabilities, fails on secret findings at every Trivy severity,
-fails on high/critical Dockerfile misconfigurations, and emits one CycloneDX
-SBOM per image. Unfixed distribution findings remain recorded rather than
-silently suppressed. The exact image inventory, runtime profiles, and single
+and emits one CycloneDX SBOM per image. Repository-built images additionally
+receive non-root runtime and high/critical Dockerfile-misconfiguration proof.
+Unfixed distribution findings remain recorded rather than silently suppressed.
+The exact deduplicated image inventory, local runtime profiles, and single
 shadowed-base-layer exclusion are bound by
 `config/container-vulnerability-policy.json`; `.trivyignore` has no active
 entries and inline `trivy:ignore` comments are forbidden. Every invocation
 neutralizes cwd Trivy config, the secret scan binds the reviewed built-in-rule
 config, and acceptance rejects Trivy/Buildx/BuildKit environment overrides.
 Acceptance always rebuilds fixed local image tags from the current Dockerfiles
-through the validated active local context and requires `--load`; prebuilt and
-remote-builder overrides cannot satisfy source-level evidence.
+through the validated active local context and requires `--load`; external
+references are freshly pulled and inspected for the policy-bound repository
+digest. Every Trivy image command selects that local daemon and binds its report
+to the exact scan reference and inspected image ID. Prebuilt, stale-tag, and
+remote-builder overrides cannot satisfy source- or registry-level evidence.
 
 M0-011 still does not claim signed provenance, transitive C++ vulnerability
 mapping, malware analysis, reproducible release attestation, or production

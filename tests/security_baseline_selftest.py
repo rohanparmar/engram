@@ -15,22 +15,37 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 PLATFORMS = {"darwin_amd64", "darwin_arm64", "linux_amd64", "linux_arm64"}
+TEST_IMAGE_ID = "sha256:" + "a" * 64
+TEST_ARTIFACT_NAME = "engram-security-test:local"
 
 
 def trivy_command(script: str, output_name: str) -> str:
-    output = f'--output "$report_dir/{output_name}"'
+    output = f'--output "$container_report_dir/{output_name}"'
     output_offset = script.index(output)
     start = max(
         script.rfind("  run_tool trivy image \\\n", 0, output_offset),
         script.rfind("  run_tool trivy config \\\n", 0, output_offset),
+        script.rfind("    run_tool trivy image \\\n", 0, output_offset),
+        script.rfind("    run_tool trivy config \\\n", 0, output_offset),
     )
     if start < 0:
         raise ValueError(f"no Trivy command produces {output_name}")
-    end = script.find("\n  run_tool trivy ", output_offset)
-    if end < 0:
-        end = script.find("\n  python3 scripts/verify_container_scan_reports.py", output_offset)
-    if end < 0:
+    end_candidates = [
+        offset
+        for marker in (
+            "\n  run_tool trivy ",
+            "\n    run_tool trivy ",
+            "\n  if ",
+            "\n    if ",
+            "\n  fi",
+            "\n    fi",
+            "\n  python3 scripts/verify_container_scan_reports.py",
+        )
+        if (offset := script.find(marker, output_offset)) >= 0
+    ]
+    if not end_candidates:
         raise ValueError(f"Trivy command for {output_name} has no bounded end")
+    end = min(end_candidates)
     return script[start:end]
 
 
@@ -65,12 +80,14 @@ def container_scan_contract_failures(script: str) -> list[str]:
             continue
         if command.count("--config /dev/null") != 1:
             failures.append(f"Trivy command for {output_name} does not neutralize cwd config")
+        if output_name != "$slug-misconfigurations.json" and "--image-src docker" not in command:
+            failures.append(f"Trivy image command for {output_name} may use a remote source")
     try:
         misconfigurations = trivy_command(script, "$slug-misconfigurations.json")
     except ValueError as error:
         failures.append(str(error))
     else:
-        if '"$dockerfile_root/Dockerfile"' not in misconfigurations:
+        if '"$dockerfile"' not in misconfigurations:
             failures.append("misconfiguration command does not target the exact Dockerfile")
 
     for required in (
@@ -108,22 +125,36 @@ def container_scan_contract_failures(script: str) -> list[str]:
     return failures
 
 
-def run_container_report_verifier(paths: dict[str, Path]) -> subprocess.CompletedProcess[str]:
+def run_container_report_verifier(
+    paths: dict[str, Path],
+    *,
+    image_source: str = "repository-build",
+    include_misconfigurations: bool = True,
+    expected_artifact_name: str = TEST_ARTIFACT_NAME,
+    expected_image_id: str = TEST_IMAGE_ID,
+) -> subprocess.CompletedProcess[str]:
+    command = [
+        "python3",
+        "scripts/verify_container_scan_reports.py",
+        "--inventory",
+        str(paths["inventory"]),
+        "--actionable-vulnerabilities",
+        str(paths["actionable"]),
+        "--secrets",
+        str(paths["secrets"]),
+        "--sbom",
+        str(paths["sbom"]),
+        "--image-source",
+        image_source,
+        "--expected-artifact-name",
+        expected_artifact_name,
+        "--expected-image-id",
+        expected_image_id,
+    ]
+    if include_misconfigurations:
+        command.extend(("--misconfigurations", str(paths["misconfigurations"])))
     return subprocess.run(
-        [
-            "python3",
-            "scripts/verify_container_scan_reports.py",
-            "--inventory",
-            str(paths["inventory"]),
-            "--actionable-vulnerabilities",
-            str(paths["actionable"]),
-            "--secrets",
-            str(paths["secrets"]),
-            "--misconfigurations",
-            str(paths["misconfigurations"]),
-            "--sbom",
-            str(paths["sbom"]),
-        ],
+        command,
         cwd=ROOT,
         check=False,
         capture_output=True,
@@ -204,6 +235,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         self.assertNotIn("*", "\n".join(active))
 
         policy = json.loads((ROOT / "config/container-vulnerability-policy.json").read_text())
+        self.assertEqual(policy["schema_version"], 2)
         self.assertTrue(policy["fail_when_vendor_fix_is_available"])
         self.assertEqual(policy["unfixed_behavior"], "report-and-track")
         self.assertTrue(policy["secret_findings_fail"])
@@ -215,18 +247,87 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             [
                 {
                     "id": "database",
+                    "source": "repository-build",
+                    "compose_reference": "${ENGRAM_DATABASE_IMAGE:-engram-db:m0-008-local}",
                     "dockerfile": "db/container/Dockerfile",
+                    "build_context": "db/container",
                     "runtime_profile": "database",
                 },
                 {
                     "id": "migrator",
+                    "source": "repository-build",
+                    "compose_reference": (
+                        "${ENGRAM_DATABASE_MIGRATOR_IMAGE:-engram-db-migrator:m0-008-local}"
+                    ),
                     "dockerfile": "deploy/compose/migrator/Dockerfile",
+                    "build_context": ".",
                     "runtime_profile": "migrator",
                 },
                 {
                     "id": "otel",
+                    "source": "repository-build",
+                    "compose_reference": (
+                        "${ENGRAM_OTEL_IMAGE:-engram-otel-collector:m0-008-local}"
+                    ),
                     "dockerfile": "deploy/compose/otel/Dockerfile",
+                    "build_context": "deploy/compose/otel",
                     "runtime_profile": "otel",
+                },
+                {
+                    "id": "nats",
+                    "source": "external",
+                    "compose_reference": (
+                        "docker.io/library/nats:2.14.4-alpine@sha256:"
+                        "f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66"
+                    ),
+                },
+                {
+                    "id": "busybox",
+                    "source": "external",
+                    "compose_reference": (
+                        "docker.io/library/busybox:1.37.0-uclibc@sha256:"
+                        "8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84"
+                    ),
+                },
+                {
+                    "id": "minio",
+                    "source": "external",
+                    "compose_reference": (
+                        "docker.io/alpine/minio:RELEASE.2025-10-15T17-29-55Z@sha256:"
+                        "cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4"
+                    ),
+                },
+                {
+                    "id": "temporal-admin-tools",
+                    "source": "external",
+                    "compose_reference": (
+                        "docker.io/temporalio/admin-tools:1.31.2@sha256:"
+                        "dbc5fcd6ee8f0f4d808bf765af9a87dea9d8a283abfdcfbd2fc148496ba66107"
+                    ),
+                },
+                {
+                    "id": "temporal-server",
+                    "source": "external",
+                    "compose_reference": (
+                        "docker.io/temporalio/server:1.31.2@sha256:"
+                        "b5ecdb8282bededae2a10c36e8d862e27d0bc2d247fc73c5416025997ab4a1da"
+                    ),
+                },
+                {
+                    "id": "prometheus",
+                    "source": "external",
+                    "compose_reference": (
+                        "docker.io/prom/prometheus:v3.13.1-distroless@sha256:"
+                        "214f8427c8fba80c327bb94a75feb802ae12f2d6ca30812aa6e7d22f09bbea80"
+                    ),
+                },
+                {
+                    "id": "grafana",
+                    "source": "external",
+                    "compose_reference": (
+                        "docker.io/grafana/grafana:13.1.2@sha256:"
+                        "d177053ab62253815f130d81504f77063baf5fd4ca93299d6048453bd31e047a"
+                    ),
                 },
             ],
         )
@@ -254,6 +355,12 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         )
         self.assertIn('verify_container_runtime.py --image "$image" --profile', security_script)
         self.assertIn('docker build --load --pull --platform "$platform"', security_script)
+        self.assertIn('docker pull --platform "$platform" "$reference"', security_script)
+        self.assertIn("verify_container_image_inventory.py --emit-tsv", security_script)
+        self.assertIn(
+            'container_report_dir="$(mktemp -d "$report_dir/container-run.XXXXXX")"',
+            security_script,
+        )
         self.assertNotIn("--builder", security_script)
         secret_config = [
             line.strip()
@@ -346,17 +453,161 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             if path and not path.startswith(".devcontainer/")
         }
         policy = json.loads((ROOT / "config/container-vulnerability-policy.json").read_text())
-        policy_dockerfiles = {entry["dockerfile"] for entry in policy["image_inventory"]}
+        repository_entries = [
+            entry for entry in policy["image_inventory"] if entry["source"] == "repository-build"
+        ]
+        policy_dockerfiles = {entry["dockerfile"] for entry in repository_entries}
         self.assertEqual(product_dockerfiles, policy_dockerfiles)
         security_script = (ROOT / "scripts/security.sh").read_text()
-        for entry in policy["image_inventory"]:
+        self.assertIn(
+            'build_security_image "$image" "$dockerfile" "$build_context" "$platform"',
+            security_script,
+        )
+        self.assertIn(
+            'verify_container_runtime.py --image "$image" --profile "$profile"',
+            security_script,
+        )
+        for entry in repository_entries:
             with self.subTest(image=entry["id"]):
-                self.assertIn(entry["dockerfile"], security_script)
-                self.assertIn(entry["runtime_profile"], security_script)
                 dockerfile = (ROOT / entry["dockerfile"]).read_text()
                 self.assertNotIn("trivy:ignore", dockerfile.lower())
                 hostile = dockerfile + "\n# TrIvY:IgNoRe:AVD-DS-0002\n"
                 self.assertIn("trivy:ignore", hostile.lower())
+
+    def test_every_compose_image_is_in_the_deduplicated_scan_inventory(self) -> None:
+        policy_path = ROOT / "config/container-vulnerability-policy.json"
+        compose_path = ROOT / "deploy/compose/docker-compose.yml"
+        policy = json.loads(policy_path.read_text())
+        entries = policy["image_inventory"]
+        external = [entry for entry in entries if entry["source"] == "external"]
+        self.assertEqual(
+            [entry["id"] for entry in external],
+            [
+                "nats",
+                "busybox",
+                "minio",
+                "temporal-admin-tools",
+                "temporal-server",
+                "prometheus",
+                "grafana",
+            ],
+        )
+        self.assertEqual(len(entries), 10)
+        self.assertEqual(len({entry["compose_reference"] for entry in entries}), 10)
+
+        def verify(
+            policy_candidate: Path, compose_candidate: Path
+        ) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                [
+                    "python3",
+                    "scripts/verify_container_image_inventory.py",
+                    "--policy",
+                    str(policy_candidate),
+                    "--compose",
+                    str(compose_candidate),
+                    "--root",
+                    str(ROOT),
+                ],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+        self.assertEqual(verify(policy_path, compose_path).returncode, 0)
+        with tempfile.TemporaryDirectory(prefix="engram-image-inventory-") as temporary:
+            fixture_root = Path(temporary)
+            fixture_policy = fixture_root / "policy.json"
+            fixture_compose = fixture_root / "compose.yml"
+
+            missing = compose_path.read_text() + (
+                "\nx-unreviewed:\n  image: docker.io/library/alpine:3.22@sha256:" + "1" * 64 + "\n"
+            )
+            fixture_policy.write_text(policy_path.read_text())
+            fixture_compose.write_text(missing)
+            completed = verify(fixture_policy, fixture_compose)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("missing_from_policy", completed.stderr)
+
+            drifted = json.loads(policy_path.read_text())
+            drifted["image_inventory"][3]["compose_reference"] = drifted["image_inventory"][3][
+                "compose_reference"
+            ].replace("f2123f", "02123f", 1)
+            fixture_policy.write_text(json.dumps(drifted))
+            fixture_compose.write_text(compose_path.read_text())
+            completed = verify(fixture_policy, fixture_compose)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("inventory drift", completed.stderr.lower())
+
+            duplicated = json.loads(policy_path.read_text())
+            duplicated["image_inventory"].append(dict(duplicated["image_inventory"][4]))
+            duplicated["image_inventory"][-1]["id"] = "busybox-copy"
+            fixture_policy.write_text(json.dumps(duplicated))
+            completed = verify(fixture_policy, fixture_compose)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("duplicate reference", completed.stderr)
+
+            unpinned = json.loads(policy_path.read_text())
+            old_reference = unpinned["image_inventory"][3]["compose_reference"]
+            new_reference = old_reference.split("@", 1)[0]
+            unpinned["image_inventory"][3]["compose_reference"] = new_reference
+            fixture_policy.write_text(json.dumps(unpinned))
+            fixture_compose.write_text(
+                compose_path.read_text().replace(old_reference, new_reference)
+            )
+            completed = verify(fixture_policy, fixture_compose)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("not an exact Docker Hub tag and digest", completed.stderr)
+
+            malformed_tag = json.loads(policy_path.read_text())
+            old_reference = malformed_tag["image_inventory"][3]["compose_reference"]
+            new_reference = old_reference.replace(":2.14.4-alpine@", ":bad/tag@")
+            malformed_tag["image_inventory"][3]["compose_reference"] = new_reference
+            fixture_policy.write_text(json.dumps(malformed_tag))
+            fixture_compose.write_text(
+                compose_path.read_text().replace(old_reference, new_reference)
+            )
+            completed = verify(fixture_policy, fixture_compose)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("not an exact Docker Hub tag and digest", completed.stderr)
+
+    def test_pulled_external_image_must_match_the_policy_digest(self) -> None:
+        reference = (
+            "docker.io/library/nats:2.14.4-alpine@sha256:"
+            "f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66"
+        )
+        inspect_payload = [
+            {
+                "Id": TEST_IMAGE_ID,
+                "RepoDigests": [
+                    "nats@sha256:f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66"
+                ],
+            }
+        ]
+
+        def verify(payload: object) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                [
+                    "python3",
+                    "scripts/verify_container_image_inventory.py",
+                    "--verify-inspect",
+                    reference,
+                ],
+                cwd=ROOT,
+                input=json.dumps(payload),
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+        completed = verify(inspect_payload)
+        self.assertEqual(completed.returncode, 0)
+        self.assertEqual(completed.stdout.strip(), TEST_IMAGE_ID)
+        inspect_payload[0]["RepoDigests"] = ["nats@sha256:" + "0" * 64]
+        completed = verify(inspect_payload)
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("policy-bound repository digest", completed.stderr)
 
     def test_migrator_root_context_is_an_exact_source_allowlist(self) -> None:
         ignore_file = ROOT / "deploy/compose/migrator/Dockerfile.dockerignore"
@@ -520,6 +771,12 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     str(report),
                     "--sbom",
                     str(report),
+                    "--image-source",
+                    "repository-build",
+                    "--expected-artifact-name",
+                    TEST_ARTIFACT_NAME,
+                    "--expected-image-id",
+                    TEST_IMAGE_ID,
                 ],
                 cwd=ROOT,
                 check=False,
@@ -532,10 +789,10 @@ class SecurityBaselineSelfTest(unittest.TestCase):
     def test_medium_secret_report_cannot_masquerade_as_clean(self) -> None:
         with (ROOT / "versions.lock").open("rb") as handle:
             trivy_version = tomllib.load(handle)["security"]["trivy"]["version"]
-        image_id = "sha256:" + "a" * 64
+        image_id = TEST_IMAGE_ID
         base_report = {
             "SchemaVersion": 2,
-            "ArtifactName": "engram-security-test:local",
+            "ArtifactName": TEST_ARTIFACT_NAME,
             "ArtifactType": "container_image",
             "ArtifactID": image_id,
             "Metadata": {"ImageID": image_id},
@@ -579,7 +836,10 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         sbom = {
             "bomFormat": "CycloneDX",
             "metadata": {
-                "component": {"purl": f"pkg:oci/test@{image_id.removeprefix('sha256:')}"},
+                "component": {
+                    "type": "container",
+                    "purl": f"pkg:oci/test@{image_id.removeprefix('sha256:')}",
+                },
                 "tools": {"components": [{"name": "trivy", "version": trivy_version}]},
             },
             "components": [{"name": "fixture", "version": "1"}],
@@ -590,12 +850,64 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             for name, payload in {
                 "inventory": base_report,
                 "actionable": base_report,
-                "secrets": secret_report,
+                "secrets": base_report,
                 "misconfigurations": misconfigurations,
                 "sbom": sbom,
             }.items():
                 paths[name] = root / f"{name}.json"
                 paths[name].write_text(json.dumps(payload), encoding="utf-8")
+
+            completed = run_container_report_verifier(
+                paths, image_source="external", include_misconfigurations=False
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertIn("external image", completed.stdout)
+
+            no_results = {key: value for key, value in base_report.items() if key != "Results"}
+            for name in ("inventory", "actionable", "secrets"):
+                paths[name].write_text(json.dumps(no_results), encoding="utf-8")
+            completed = run_container_report_verifier(
+                paths, image_source="external", include_misconfigurations=False
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("neither results nor complete image metadata", completed.stderr)
+
+            zero_package_report = {
+                **no_results,
+                "Metadata": {
+                    "ImageID": image_id,
+                    "Size": 1024,
+                    "ImageConfig": {"architecture": "arm64", "os": "linux"},
+                    "Layers": [{"Digest": "sha256:" + "b" * 64}],
+                },
+            }
+            for name in ("inventory", "actionable", "secrets"):
+                paths[name].write_text(json.dumps(zero_package_report), encoding="utf-8")
+            paths["sbom"].write_text(json.dumps({**sbom, "components": []}), encoding="utf-8")
+            completed = run_container_report_verifier(
+                paths, image_source="external", include_misconfigurations=False
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertIn("0 SBOM components", completed.stdout)
+
+            for name in ("inventory", "actionable", "secrets"):
+                paths[name].write_text(json.dumps(base_report), encoding="utf-8")
+            paths["sbom"].write_text(json.dumps(sbom), encoding="utf-8")
+            completed = run_container_report_verifier(
+                paths, image_source="repository-build", include_misconfigurations=False
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("has no Dockerfile misconfiguration report", completed.stderr)
+            completed = run_container_report_verifier(
+                paths,
+                image_source="external",
+                include_misconfigurations=False,
+                expected_artifact_name="attacker/stale:latest",
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("expected image reference", completed.stderr)
+
+            paths["secrets"].write_text(json.dumps(secret_report), encoding="utf-8")
             completed = run_container_report_verifier(paths)
             self.assertNotEqual(completed.returncode, 0)
             self.assertIn("All-severity secret report is not empty", completed.stderr)

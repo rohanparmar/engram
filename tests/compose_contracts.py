@@ -92,7 +92,7 @@ EXPECTED_DEPENDENCIES = {
 }
 EXPECTED_VOLUMES = {"database_data", "minio_data", "nats_data"}
 LOCKED_SERVICE_IMAGES = {
-    "nats": "nats_2_14_0",
+    "nats": "nats_2_14_4",
     "minio": "minio_2025_10_15",
     "minio-volume-init": "busybox_1_37_0_uclibc",
     "temporal": "temporal_server_1_31_2",

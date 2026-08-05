@@ -1657,3 +1657,48 @@ corresponding entry.
   commit after also reverting its parent D-0052 repair if needed; no graph
   status, database, Compose resource, external system, credential, release,
   deployment, or user data changed.
+## 2026-08-05 — M0 closeout complete Compose-image inventory
+
+- **Decision D-0053 — scan every unique deployable Compose image:** D-0045's
+  repository-Dockerfile equality was too narrow for the combined M0 closeout:
+  seven external images were deployable but outside the scanner inventory.
+  Replace that boundary with exact equality between every unique Compose
+  `image:` declaration and one explicit policy entry. Rebuild the database,
+  migrator, and OpenTelemetry images from current repository sources. Freshly
+  pull NATS, BusyBox, MinIO, Temporal admin-tools, Temporal server, Prometheus,
+  and Grafana by exact Docker Hub tag and digest. BusyBox and Temporal
+  admin-tools are deduplicated across their multiple services. Missing, stale,
+  duplicate, unpinned, or malformed entries fail before scanning.
+- **Evidence boundary:** Every image receives the complete high/critical
+  inventory, separate fix-available high/critical gate, independent
+  all-severity secret scan, inspected-image/report binding, and CycloneDX SBOM.
+  Only repository-built images receive Dockerfile misconfiguration and
+  runtime-source proof because no repository Dockerfile or source claim exists
+  for an upstream image. A successful `docker image inspect` must expose the
+  policy-bound repository digest, and all Trivy image reports must match the
+  exact scan reference and inspected local image ID.
+- **Rejected choices and closeout guidance:** Do not infer external-image safety
+  from digest pinning, the Compose lifecycle, or the earlier three-image scan.
+  Do not scan repeated service references repeatedly, invent a Dockerfile
+  result for upstream images, accept a locally cached tag without a current
+  exact-digest pull, or weaken the same-change inventory rule. Hostile tests
+  must preserve all of those rejections. Record new counts, report IDs,
+  timestamps, digests, and zero actionable/secret results from one complete
+  ten-image run on the final frozen integration SHA before changing M0-011 from
+  `TODO`.
+- **Current fail-closed result and authority boundary:** The first arm64
+  D-0053 run passed the database, migrator, OpenTelemetry, refreshed NATS
+  2.14.4, and BusyBox images. It rejected MinIO with 56 actionable findings
+  across 47 unique IDs. Independent exact-reference scans also rejected
+  Temporal admin-tools with 15 findings/3 unique IDs, Temporal server with 3/3,
+  Prometheus with 4/2, and Grafana with 14/11. Their latest stable publisher
+  artifacts do not yet clear the configured gate. MinIO has no newer community
+  release or `alpine/minio` image and its source repository is archived.
+  SeaweedFS 4.29 proved authenticated local S3 and named-volume persistence but
+  also failed with 18 findings/15 unique IDs and would change port, health,
+  ownership, and disk-format contracts. Do not replace MinIO, add ignores, or
+  grant an exception implicitly. The only reviewable next paths are a named
+  local-only time-bounded risk acceptance, an RFC-backed maintained S3
+  replacement, or repository-owned patched source builds/forks. Each requires
+  explicit human authority; the task graph remains `TODO` until one path
+  produces a complete ten-image pass on the frozen commit.

@@ -10,7 +10,9 @@
   reviewed.
 - `container-vulnerability-policy.json` defines the high/critical inventory,
   actionable-finding, secret, misconfiguration, runtime-proof, and SBOM
-  boundary and exact inventory for every repository-built image.
+  boundary and the deduplicated exact inventory for every Compose image.
+  Repository-built images require current-source runtime and Dockerfile proof;
+  external images require a fresh exact-digest pull and report/image binding.
 - `osv-scanner.toml` is the intentionally empty, repository-bound OSV policy;
   source scans reject caller configs so adjacent manifests cannot suppress an
   advisory.

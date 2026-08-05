@@ -178,16 +178,23 @@ The repository security workflow has three independent fail-closed lanes:
    not merely a nonzero process, caused the rejection. Every source scan binds
    the reviewed empty `config/osv-scanner.toml`; caller and per-directory ignore
    or package-override configs are rejected.
-3. `scripts/security.sh container` builds all three repository images—the
-   database, migration runner, and local OpenTelemetry collector—from their
-   digest-pinned bases. Checksum-pinned Trivy produces a high/critical
-   vulnerability inventory complete within the explicit policy scope, a
-   separate fix-available high/critical gate, a separate all-severity secret
-   gate, a Dockerfile-configuration gate, and a CycloneDX SBOM for each image.
-   Findings without a vendor fix remain visible in the inventory and
-   residual-risk record; they are not added to
-   `.trivyignore`. Adding a product Dockerfile or deployable image must expand
-   the explicit scan inventory in the same change.
+3. `scripts/security.sh container` covers every unique image declared by the
+   canonical Compose file. It rebuilds the database, migration runner, and
+   local OpenTelemetry collector from their current repository Dockerfiles and
+   freshly pulls the digest-pinned NATS, BusyBox, MinIO, Temporal admin-tools,
+   Temporal server, Prometheus, and Grafana images. Repeated service use of
+   BusyBox or Temporal admin-tools maps to one scan. Checksum-pinned Trivy
+   produces a high/critical vulnerability inventory including unfixed
+   findings, a separate fix-available high/critical gate, a separate
+   all-severity secret gate, and a CycloneDX SBOM for each of the ten unique
+   images. Repository-built images additionally receive runtime-source and
+   exact-Dockerfile misconfiguration proof. External images are bound to the
+   exact policy/Compose tag and digest, a fresh local pull, the inspected image
+   ID, and every generated report. Findings without a vendor fix remain visible
+   in the inventory and residual-risk record; they are not added to
+   `.trivyignore`. A Compose image absent from the explicit inventory, a stale
+   inventory reference, or an unpinned external reference fails before build,
+   pull, or scan.
 
 The migrator uses the repository root only because its final image copies two
 tracked wrapper sources from separate subtrees. Its Dockerfile-specific
@@ -200,9 +207,14 @@ security scan from transmitting the context or image to a remote daemon.
 The client-only migrator also covers the PostgreSQL base's inherited, unused
 parent `VOLUME` with a bounded `tmpfs`, preventing anonymous-volume residue from
 escaping the three-volume ownership and reset contract.
-Acceptance mode rejects all security-image override environment variables and
-always rebuilds its three fixed local tags from the current Dockerfiles, so a
-prebuilt or stale image cannot masquerade as source-to-image scan evidence.
+Acceptance mode rejects all security-image override environment variables,
+always rebuilds its three fixed local tags from the current Dockerfiles, and
+always pulls all seven external references by exact digest, so a prebuilt or
+stale image cannot masquerade as source-to-image or registry-to-image scan
+evidence. Every Trivy image command explicitly selects the validated local
+Docker daemon as its only image source. Each run writes to a fresh report
+directory, so a report from an earlier image set cannot satisfy the current
+verifier.
 It also rejects Trivy, Buildx, and BuildKit environment overrides, neutralizes
 cwd Trivy config, binds Trivy's built-in rule and built-in allow behavior with
 no custom rules, custom allow rules, or disabled rules, and uses
@@ -278,6 +290,13 @@ database or hosted-container behavior. Required negative controls cover secret
 detection and an advisory-bearing dependency. Static tests bind the four-
 platform scanner locks, cargo-deny/source/license policy, no-suppression Trivy
 state, and unsupported-by-default artifact policy.
+
+The 2026-08-05 closeout scan intentionally remains red: five current external
+publisher images have fix-available high or critical findings. The gate is not
+weakened and MinIO is not replaced implicitly. A local-only time-bounded risk
+acceptance, maintained-service RFC, or repository-owned patched build/fork
+requires explicit human authority and must remain visible until a complete
+frozen-head image run passes.
 
 Residual work includes production key lifecycle and signatures, signed release
 artifacts/containers, provenance attestations, reproducible builds, malware

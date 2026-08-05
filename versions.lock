@@ -170,13 +170,13 @@ index_digest = "3a82e1f56c8f0f5616a11103ac3d47e632c3938698946a7ad26da0df1334744a
 linux_amd64 = "d93de42662696f278fb34354b06fdaa90ad7ca3106d6f72fbd01d16da006d2cf"
 linux_arm64 = "f1dd3522a7fde8bf8e505f42583ecdc00b4967a4b94d32ba1f890d118fe17335"
 
-[containers.nats_2_14_0]
-reference = "docker.io/library/nats:2.14.0-alpine@sha256:df3dbf7615519c64c1ecf5bff1811e0f1349e980e12cf8edac882a53cf3f9dd9"
-index_digest = "df3dbf7615519c64c1ecf5bff1811e0f1349e980e12cf8edac882a53cf3f9dd9"
+[containers.nats_2_14_4]
+reference = "docker.io/library/nats:2.14.4-alpine@sha256:f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66"
+index_digest = "f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66"
 
-[containers.nats_2_14_0.platform_digests]
-linux_amd64 = "4e4b6c6da8e5dd1c1972aef235279bb99a4554e3277969c25baf06fe75bf3a47"
-linux_arm64 = "d12972d669f1b377199d2741e1fa077ea1168ce25e2c42404f250313a187fe43"
+[containers.nats_2_14_4.platform_digests]
+linux_amd64 = "304a5f13020ccab5f50fe8d5549855cf99a9ed424560b95660c0c0a98b7c9e9a"
+linux_arm64 = "862c0b3de443e209f342b8d224a88a54f4981834816849e27c40f4fc6b221b5c"
 
 [containers.minio_2025_10_15]
 reference = "docker.io/alpine/minio:RELEASE.2025-10-15T17-29-55Z@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4"
@@ -235,7 +235,7 @@ linux_amd64 = "39a19081c6dc060c4efa25ca5845dc867e3f476e86ba8e7ee9da97bc1c2752ca"
 linux_arm64 = "1ed5eefee8538fa03f8e53b8e823f79ac3375e30574abc5a48fe9dd1e93b79d1"
 
 [compose]
-nats = "2.14.0"
+nats = "2.14.4"
 minio_source_tag = "RELEASE.2025-10-15T17-29-55Z"
 minio_binary_sha256_linux_arm64 = "5623663f604114e7a100f76dff96a004f5e9adeef7961b53b36b5db9e69432ad"
 temporal_server = "1.31.2"
@@ -383,8 +383,8 @@ postgresql = "https://git.postgresql.org/gitweb/?p=postgresql.git;a=tag;h=refs/t
 postgis = "https://github.com/postgis/postgis/releases/tag/3.6.4"
 pgvector = "https://github.com/pgvector/pgvector/releases/tag/v0.8.6"
 osv_scanner = "https://github.com/google/osv-scanner/releases/tag/v2.3.8"
-nats = "https://github.com/nats-io/nats-server/releases/tag/v2.14.0"
-nats_image = "https://github.com/nats-io/nats-docker/tree/1f357727beebab29147240e66ede94df14b33d44"
+nats = "https://github.com/nats-io/nats-server/releases/tag/v2.14.4"
+nats_image = "https://github.com/nats-io/nats-docker/tree/2240af2a7067772eaa6453e3aa801c2c28657440"
 minio = "https://github.com/minio/minio/releases/tag/RELEASE.2025-10-15T17-29-55Z"
 minio_image = "https://github.com/alpine-docker/minio/tree/951e1468353ee69da88142c9e082777751820c25"
 temporal = "https://github.com/temporalio/temporal/releases/tag/v1.31.2"

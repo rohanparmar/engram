@@ -70,6 +70,7 @@ scripts/ci_security.sh
 scripts/ci_selftest.sh
 scripts/osv-scanner.sh
 scripts/security.sh
+scripts/verify_container_image_inventory.py
 scripts/verify_container_runtime.py
 scripts/verify_container_scan_reports.py
 scripts/verify_vulnerability_fixture.py

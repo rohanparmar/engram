@@ -88,7 +88,7 @@ jobs:
   container-security:
     name: container-security
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Check out repository without credentials
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -108,7 +108,7 @@ jobs:
       - name: Bootstrap exact tools and validate locks
         run: ./scripts/bootstrap.sh
 
-      - name: Build, scan, and inventory every repository-built image
+      - name: Build or pull, scan, and inventory every unique Compose image
         run: ./scripts/mise.sh exec -- ./scripts/security.sh container
 
   security-gate:
