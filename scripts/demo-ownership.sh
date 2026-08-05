@@ -25,6 +25,9 @@ bob_id=01920000-0000-7000-8000-000000000603
 alice_claim_id=01920000-0000-7000-8000-000000000701
 bob_claim_id=01920000-0000-7000-8000-000000000702
 alice_late_claim_id=01920000-0000-7000-8000-000000000703
+memory_task_id=01920000-0000-7000-8000-000000001001
+memory_principal_id=01920000-0000-7000-8000-000000001002
+memory_on_behalf_of_id=01920000-0000-7000-8000-000000001003
 world_at=2026-08-04T00:00:00.000000789Z
 
 usage() {
@@ -141,11 +144,6 @@ run_deterministic_json_demo() {
   [[ -n "$first" && "$first" == "$second" ]] \
     || fail "$binary did not emit one deterministic receipt"
   printf '%s\n' "$first" > "$output_path"
-}
-
-run_live_memory_compile_hook() {
-  # PRODUCT SPINE INTEGRATION HOOK: root adds live POST /v1/memory:compile proof here.
-  printf 'memory_compile_live_hook=DEFERRED_BACKEND_INTEGRATION\n'
 }
 
 validate_claim_receipt() {
@@ -434,6 +432,7 @@ overview_url="http://127.0.0.1:$ui_port/"
 ownership_url="http://127.0.0.1:$ui_port/app/ownership/"
 event_url="http://127.0.0.1:$ui_port/app/events/"
 decision_url="http://127.0.0.1:$ui_port/app/decisions/"
+compiler_url="http://127.0.0.1:$ui_port/app/compiler/"
 procedure_url="http://127.0.0.1:$ui_port/app/procedures/"
 database="$demo_dir/ledger.sqlite"
 evidence_root="$demo_dir/mcap"
@@ -444,6 +443,9 @@ ENGRAM_TENANT_ID="$tenant_id" \
 ENGRAM_SITE_ID="$site_id" \
 ENGRAM_ACTOR_ID="$actor_id" \
 ENGRAM_PURPOSE=household \
+ENGRAM_MEMORY_PRINCIPAL_ID="$memory_principal_id" \
+ENGRAM_MEMORY_ON_BEHALF_OF_ID="$memory_on_behalf_of_id" \
+ENGRAM_MEMORY_ALLOWED_PRIVACY_CLASSES=PERSONAL \
   "$api_binary" \
     --listen "127.0.0.1:$api_port" \
     --database "$database" \
@@ -474,11 +476,11 @@ wait_for_listener \
 
 "${python_command[@]}" - \
   "$api_url" "$overview_url" "$ownership_url" "$event_url" "$decision_url" \
-  "$procedure_url" \
+  "$compiler_url" "$procedure_url" \
   "$subject_id" \
   "$alice_id" "$bob_id" "$alice_claim_id" "$bob_claim_id" \
   "$alice_late_claim_id" \
-  "$event_id" "$world_at" "$action_loop" "$product_spine" \
+  "$event_id" "$memory_task_id" "$world_at" "$action_loop" "$product_spine" \
   "$demo_dir/action-receipt.json" <<'PY'
 import json
 import sys
@@ -493,6 +495,7 @@ from uuid import UUID
     ownership_url,
     event_url,
     decision_url,
+    compiler_url,
     procedure_url,
     subject_id,
     alice_id,
@@ -501,6 +504,7 @@ from uuid import UUID
     bob_claim_id,
     alice_late_claim_id,
     event_id,
+    memory_task_id,
     world_at,
     action_loop,
     product_spine,
@@ -629,9 +633,69 @@ if action_loop == "1":
     assert b"Should this robot act on this memory now?" in decision_ui_body
 
 if product_spine == "1":
+    compiler_ui_status, compiler_ui_body = open_request(Request(compiler_url))
     procedure_ui_status, procedure_ui_body = open_request(Request(procedure_url))
-    assert procedure_ui_status == 200
+    assert compiler_ui_status == procedure_ui_status == 200
+    assert b"One snapshot" in compiler_ui_body
     assert b"Procedure reuse" in procedure_ui_body
+
+    memory_compile_status, compiled = post_json(
+        "/v1/memory:compile",
+        {
+            "task_id": memory_task_id,
+            "entity_hints": [subject_id],
+            "predicates": ["owned_by"],
+            "world_at": world_at,
+            "max_items": 20,
+            "max_text_bytes": 65536,
+            "formats": [
+                "STRUCTURED",
+                "PLANNER_TEXT",
+                "BEHAVIOR_TREE_BLACKBOARD",
+            ],
+        },
+    )
+    memory_replay_status, compiled_replay = post_json(
+        "/v1/memory:compile",
+        {
+            "task_id": memory_task_id,
+            "entity_hints": [subject_id],
+            "predicates": ["owned_by"],
+            "world_at": world_at,
+            "max_items": 20,
+            "max_text_bytes": 65536,
+            "formats": [
+                "STRUCTURED",
+                "PLANNER_TEXT",
+                "BEHAVIOR_TREE_BLACKBOARD",
+            ],
+        },
+    )
+    assert compiled_replay == compiled
+    assert UUID(compiled["query_id"]).version == 7
+    assert compiled["task_id"] == memory_task_id
+    assert compiled["compiler_version"] == "engram-compiler/prototype-v0"
+    assert compiled["consumer_id"] == "engram-http/owned-by-planner-v0"
+    assert compiled["snapshot_version"].startswith("pg-current/blake3:")
+    assert compiled["omissions"] == []
+    assert compiled["structured"]["conflicts"] == []
+    assert compiled["structured"]["unknowns"] == []
+    assert len(compiled["structured"]["beliefs"]) == 1
+    memory_belief = compiled["structured"]["beliefs"][0]
+    assert memory_belief["subject_entity_id"] == subject_id
+    assert memory_belief["predicate"] == "owned_by"
+    assert memory_belief["candidate_value"] == {
+        "type": "ENTITY",
+        "value": bob_id,
+    }
+    assert memory_belief["status"] == "PROVISIONAL"
+    assert memory_belief["actionability"]["memory_actionable"] is True
+    assert memory_belief["actionability"]["current_authority_still_required"] is True
+    assert memory_belief["supporting_claim_ids"] == [bob_claim_id]
+    memory_key = f"memory.{subject_id}.owned_by"
+    assert compiled["blackboard"]["entries"][memory_key]["belief_id"] == memory_belief["belief_id"]
+    assert "Blue mug" in compiled["planner_text"]
+    assert "Bob" in compiled["planner_text"]
 
 if action_loop == "1":
     bob_evaluate_status, bob_evaluated = post_json(
@@ -753,7 +817,14 @@ if action_loop == "1":
     print(f"decision_ui_http_status={decision_ui_status}")
 if product_spine == "1":
     print(f"dashboard_ui_http_status={overview_status}")
+    print(f"compiler_ui_http_status={compiler_ui_status}")
     print(f"procedure_ui_http_status={procedure_ui_status}")
+    print(f"memory_compile_http_status={memory_compile_status}")
+    print(f"memory_compile_replay_http_status={memory_replay_status}")
+    print("memory_compile_current_owner=Bob")
+    print("memory_compile_actionable=true")
+    print("memory_compile_views=STRUCTURED,PLANNER_TEXT,BEHAVIOR_TREE_BLACKBOARD")
+    print("memory_compile_replay=BYTE_IDENTICAL")
 PY
 
 persistence="$("${docker_command[@]}" exec "$container" psql \
@@ -873,7 +944,6 @@ print("skill_same_semantic_procedure=true")
 print("skill_robot_local_payload_transferred=false")
 PY
 
-  run_live_memory_compile_hook
 fi
 
 if (( smoke )); then
