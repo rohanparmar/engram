@@ -2641,10 +2641,11 @@ corresponding entry.
   lineage. The source Event must also be visible in the same tenant, site, and
   purpose.
 - **Domain and future guidance:** A Claim remains defeasible and an edge records
-  lineage; neither is a current Belief or authorization. Feed the exact
-  world-time/edge receipt into the existing `engram-state` semantics through a
-  future authenticated adapter, then persist current/history and outbox
-  projection. Add generic evidence/claim edges, correction rationale and
+  lineage; neither is a current Belief or authorization. The integrated
+  PostgreSQL ownership adapter now feeds the exact world-time/edge receipt into
+  the existing `engram-state` semantics and persists current/history state;
+  projection outbox work remains open. Add generic evidence/claim edges,
+  correction rationale and
   events, cycle/concurrency/crash tests, normalized errors, and deferred
   root/hosted/security/review gates before formal M2 acceptance. PostgreSQL
   microseconds remain a relational projection, not canonical EMP nanoseconds.
@@ -2679,3 +2680,40 @@ corresponding entry.
   credentials, clean-machine acceptance, root/hosted/security/performance
   gates, and review/release evidence before changing M2-012 from `TODO`. No
   benchmark, production, safety, or deployment claim was made.
+
+## 2026-08-05 — Consolidated M2 product-spine and workspace cleanup receipt
+
+- **Completion receipt:** Product-spine commit `248da52` integrates the M1
+  event/evidence loop, immutable ownership Claims, deterministic ownership
+  projection, transactional current/history persistence, trace API and UI,
+  atomic Alice-to-Bob transfer, and the one-command M2 lifecycle. Running
+  `just demo-ownership-smoke` from the consolidated branch returned Bob as
+  current, Alice-to-Bob history, a late finite Alice Claim preserved but not
+  selected, `UNCHANGED` replay, both Inspector pages at HTTP 200, persistence
+  counts `1/2/1/3`, and `smoke=PASS`.
+- **Workspace cleanup:** Forty-seven clean stale or already integrated sibling
+  worktrees were removed after checking their status. Their branches and
+  commits were not deleted, so the operation is recoverable. The dirty
+  `engram-ready-task-blocker-audit` checkout was deliberately preserved, as
+  were the active action-loop, action-UI, and query-compiler tracks. Future
+  cleanup must retain the same rule: remove only a proven-clean checkout after
+  its commit is pushed or integrated; never force-remove an unknown dirty
+  worktree.
+- **Decision and pace:** The delivery order remains capability-first: finish a
+  coherent local product path, then run the deferred broad test, CI, security,
+  scale, and review programme. Formal roadmap tasks therefore remain honest
+  `TODO`s even where their local prototype capabilities work. Basic local
+  bounds—loopback-only listeners, disposable scoped state, immutable Claims,
+  deterministic decisions, and precise cleanup—remain non-negotiable because
+  they keep the demo usable rather than adding release ceremony.
+- **Environment edge case:** Linked worktrees cannot assume their `mise.toml`
+  is trusted. For direct smoke reuse, set `ENGRAM_DEMO_CARGO`,
+  `ENGRAM_DEMO_PYTHON`, and `ENGRAM_DEMO_DOCKER` to explicit executables and
+  expose the matching `rustc`/`rustdoc` on `PATH` (or via `RUSTC`/`RUSTDOC`).
+  The earlier apparent port-preflight error was the Python fallback failing at
+  the untrusted Mise seam, not an occupied port or product-state failure.
+- **Next capability order:** Complete the persisted action proposal → decision
+  → commit → Outcome loop and its Inspector, land the deterministic query
+  compiler, then package portable Skill IR and prove reuse across two robot
+  profiles. Unify those tracks into one localhost product demo before spending
+  the broad hardening budget.
