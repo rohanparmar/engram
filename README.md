@@ -86,6 +86,44 @@ This is a localhost alpha, not formal M1-011 completion. It uses synthetic and
 public-test fixtures only; production identity, authorization, restart/chaos
 proof, and authoritative event-to-MCAP locator semantics remain deferred.
 
+## Ownership-transfer localhost demo
+
+Run the M2 ownership product spine with one command:
+
+```bash
+just demo-ownership
+```
+
+The command builds `engram-http`, starts a fresh migrated PostgreSQL 18
+container on a random loopback host port, and seeds one scoped synthetic Event,
+the blue mug, Alice, Bob, and immutable ownership Claims through Engram's
+existing CLIs. The Bob transfer command atomically appends
+`Bob-claim SUPERSEDES Alice-claim`; a finite older-world Alice Claim is then
+recorded after Bob to prove arrival time does not overwrite world-time truth.
+The exact `2026-08-04T00:00:00.000000789Z` projection returns Bob now and Alice
+then Bob in history.
+
+The same command starts the real ownership API with a fresh SQLite ledger and
+MCAP root, serves both Inspector pages on loopback, prints every fixture ID and
+local URL, and monitors PostgreSQL, API, and UI until Ctrl-C. It removes only
+its captured processes, exact container, and validated temporary directory.
+Run the deterministic path unattended with:
+
+```bash
+just demo-ownership-smoke
+```
+
+The demo shares `ENGRAM_DEMO_API_PORT`, `ENGRAM_DEMO_UI_PORT`,
+`ENGRAM_DEMO_CARGO`, and `ENGRAM_DEMO_PYTHON` with the M1 demo and additionally
+accepts `ENGRAM_DEMO_DOCKER`. Port inputs must be distinct canonical integers;
+executable overrides must resolve to one executable. See the
+[claims-and-beliefs tutorial](docs/tutorials/claims-beliefs.md) for the exact
+fixture, receipts, UI query, and trust boundary.
+
+This is bounded product-spine evidence, not formal M2-012 completion. Its task
+dependencies, correction flow, clean-machine acceptance run, root gates,
+security hardening, and release evidence remain outstanding.
+
 `./engram version --json` reports the development release, exact checkout SHA
 and dirty marker, build timestamp, draft EMP compatibility, database schema,
 and active model/policy versions. The current empty model and policy inventories

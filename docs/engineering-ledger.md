@@ -2612,3 +2612,34 @@ corresponding entry.
   events, cycle/concurrency/crash tests, normalized errors, and deferred
   root/hosted/security/review gates before formal M2 acceptance. PostgreSQL
   microseconds remain a relational projection, not canonical EMP nanoseconds.
+
+## 2026-08-05 — One-command M2 ownership-transfer demo prototype
+
+- **Completion state:** `just demo-ownership` now packages the scoped Event,
+  Entity/Claim CLIs, atomic transfer/lineage command, deterministic projector,
+  persisted PostgreSQL Belief trace, real localhost API, and both Inspector
+  pages from fresh state. M2-012 and its formal dependencies remain `TODO`;
+  this does not claim the missing correction or clean-machine exit gates.
+- **Observed receipt:** Two real disposable PostgreSQL 18 smoke runs, including
+  alternate API/UI ports, returned `PROJECTED`, current Bob, Alice-to-Bob
+  history, preserved-but-not-selected late Alice evidence, GET `CURRENT`, and
+  replay `UNCHANGED`. Both UI pages returned 200. Persistence stayed at one
+  current Belief, two history snapshots, one current lineage link, and three
+  history lineage links. Owned containers, listeners, and temp state cleaned.
+- **Decision — exercise product commands:** Seed context and one source Event,
+  create Entities through `entity-claims`, append Alice, and use
+  `ownership-transfer` for the atomic Bob Claim plus directed edge. Verify the
+  resulting `ownership-lineage`; do not duplicate Claim/edge insertion in demo
+  SQL. The late Alice receipt is a second finite Claim entirely before Bob's
+  world-valid start, so record order is demonstrably not current truth.
+- **Lifecycle and compatibility:** Validate distinct loopback ports and single
+  Cargo/Python/Docker executables before creating state. PostgreSQL receives a
+  Docker-selected loopback host port. Interactive mode prints IDs/URLs and
+  probes API, UI, and PostgreSQL until Ctrl-C; cleanup targets only captured
+  PIDs, the exact container, and a validated non-symlink temp directory. The M1
+  recipe remains unchanged and passed its smoke path.
+- **Deferred work:** Add formal correction, recorded-as-of and rebuild/outbox
+  behavior, complete validators/evidence accounting, authenticated runtime
+  credentials, clean-machine acceptance, root/hosted/security/performance
+  gates, and review/release evidence before changing M2-012 from `TODO`. No
+  benchmark, production, safety, or deployment claim was made.

@@ -161,6 +161,14 @@ demo-event-ledger:
 demo-event-ledger-smoke:
     ./scripts/demo-event-ledger.sh --smoke
 
+# Run the ownership-transfer Claims, Belief, API, and Inspector demo.
+demo-ownership:
+    ./scripts/demo-ownership.sh
+
+# Prove the same ownership demo path, then remove its disposable state.
+demo-ownership-smoke:
+    ./scripts/demo-ownership.sh --smoke
+
 # Run static checks for all golden-event conformance implementations.
 conformance-lint:
     ./scripts/mise.sh exec -- ./scripts/conformance.sh lint

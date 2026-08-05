@@ -1,0 +1,612 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+mode="${1:-}"
+api_port="${ENGRAM_DEMO_API_PORT:-8081}"
+ui_port="${ENGRAM_DEMO_UI_PORT:-4173}"
+image="${ENGRAM_DATABASE_TEST_IMAGE:-engram-db:m0-007-test}"
+container="engram-ownership-demo-$PPID-$$"
+api_pid=""
+ui_pid=""
+demo_dir=""
+container_created=0
+
+tenant_id=01920000-0000-7000-8000-000000000001
+site_id=01920000-0000-7000-8000-000000000101
+actor_id=01920000-0000-7000-8000-000000000201
+event_id=01920000-0000-7000-8000-000000000401
+subject_id=01920000-0000-7000-8000-000000000601
+alice_id=01920000-0000-7000-8000-000000000602
+bob_id=01920000-0000-7000-8000-000000000603
+alice_claim_id=01920000-0000-7000-8000-000000000701
+bob_claim_id=01920000-0000-7000-8000-000000000702
+alice_late_claim_id=01920000-0000-7000-8000-000000000703
+world_at=2026-08-04T00:00:00.000000789Z
+
+usage() {
+  printf 'Usage: %s [--smoke]\n' "$0" >&2
+  exit 2
+}
+
+fail() {
+  printf 'Ownership demo error: %s\n' "$*" >&2
+  exit 1
+}
+
+validate_port() {
+  local name="$1"
+  local value="$2"
+  [[ "$value" =~ ^[1-9][0-9]{0,4}$ ]] \
+    || fail "$name must be a canonical integer from 1 through 65535"
+  (( 10#$value <= 65535 )) \
+    || fail "$name must be a canonical integer from 1 through 65535"
+}
+
+resolve_executable() {
+  local name="$1"
+  local value="$2"
+  local resolved
+  [[ -n "$value" && "$value" != *$'\n'* ]] \
+    || fail "$name must name one executable"
+  if [[ "$value" == */* ]]; then
+    [[ -f "$value" && -x "$value" ]] || fail "$name is not executable: $value"
+    if [[ "$value" == /* ]]; then
+      resolved="$value"
+    else
+      resolved="$(cd "$(dirname "$value")" && pwd -P)/$(basename "$value")"
+    fi
+  else
+    resolved="$(command -v "$value" 2>/dev/null)" \
+      || fail "$name is not available: $value"
+  fi
+  printf '%s\n' "$resolved"
+}
+
+stop_process() {
+  local pid="$1"
+  [[ "$pid" =~ ^[1-9][0-9]*$ ]] || return 0
+  if kill -0 "$pid" 2>/dev/null; then
+    kill "$pid" 2>/dev/null || true
+  fi
+  wait "$pid" 2>/dev/null || true
+}
+
+wait_for_listener() {
+  local name="$1"
+  local pid="$2"
+  local log="$3"
+  local receipt="$4"
+  local attempt
+  for (( attempt = 0; attempt < 600; attempt++ )); do
+    kill -0 "$pid" 2>/dev/null || fail "$name stopped before binding to loopback"
+    grep -Fqx "$receipt" "$log" 2>/dev/null && return 0
+    sleep 0.05
+  done
+  fail "$name did not bind to loopback within 30 seconds"
+}
+
+cleanup() {
+  local status=$?
+  local log
+  trap - EXIT INT TERM
+  stop_process "$ui_pid"
+  stop_process "$api_pid"
+  if (( status != 0 && status != 130 && status != 143 )); then
+    if [[ -n "$demo_dir" ]]; then
+      for log in "$demo_dir/api.log" "$demo_dir/inspector.log"; do
+        if [[ -s "$log" ]]; then
+          printf '\n--- %s ---\n' "$(basename "$log")" >&2
+          tail -n 40 "$log" >&2
+        fi
+      done
+    fi
+    if (( container_created )); then
+      printf '\n--- postgres.log ---\n' >&2
+      "${docker_command[@]}" logs --tail 40 "$container" >&2 || true
+    fi
+  fi
+  if (( container_created )) \
+      && [[ "$container" == "engram-ownership-demo-$PPID-$$" \
+      && "$container" =~ ^engram-ownership-demo-[0-9]+-[0-9]+$ ]]; then
+    "${docker_command[@]}" rm --force "$container" >/dev/null 2>&1 || true
+  fi
+  if [[ -n "$demo_dir" && -d "$demo_dir" && ! -L "$demo_dir" \
+      && "$(dirname "$demo_dir")" == "$temp_parent" \
+      && "$(basename "$demo_dir")" == engram-ownership-demo.* ]]; then
+    rm -rf -- "$demo_dir"
+  fi
+  exit "$status"
+}
+
+run_entity_cli() {
+  "${docker_command[@]}" exec --interactive --workdir /workspace \
+    --env ENGRAM_PSQL_BIN=psql "$container" \
+    bash ./services/hub/bin/entity-claims \
+    "$hub_database_url" "$tenant_id" "$site_id" "$actor_id" household "$@"
+}
+
+validate_claim_receipt() {
+  local receipt="$1"
+  local expected_claim="$2"
+  local expected_owner="$3"
+  local expected_valid_from="$4"
+  local expected_valid_to="$5"
+  local expected_confidence="$6"
+  local tag claim subject predicate owner valid_from valid_to recorded source actor
+  local proposer_type proposer_version confidence purpose privacy status trailing
+  IFS='|' read -r tag claim subject predicate owner valid_from valid_to recorded \
+    source actor proposer_type proposer_version confidence purpose privacy status \
+    trailing <<<"$receipt"
+  [[ -z "${trailing:-}" \
+      && "$tag" == OWNERSHIP \
+      && "$claim" == "$expected_claim" \
+      && "$subject" == "$subject_id" \
+      && "$predicate" == owned_by \
+      && "$owner" == "$expected_owner" \
+      && "$valid_from" == "$expected_valid_from" \
+      && "$valid_to" == "$expected_valid_to" \
+      && -n "$recorded" \
+      && "$source" == "$event_id" \
+      && "$actor" == "$actor_id" \
+      && "$proposer_type" == ROBOT \
+      && "$proposer_version" == ownership-demo-v1 \
+      && "$confidence" == "$expected_confidence" \
+      && "$purpose" == household \
+      && "$privacy" == PERSONAL \
+      && "$status" == PROPOSED ]] \
+    || fail "unexpected ownership Claim receipt: $receipt"
+}
+
+validate_transfer_receipt() {
+  local receipt="$1"
+  local tag claim subject owner valid_from valid_to recorded source actor
+  local proposer_type proposer_version confidence purpose privacy status edge old trailing
+  IFS='|' read -r tag claim subject owner valid_from valid_to recorded source actor \
+    proposer_type proposer_version confidence purpose privacy status edge old trailing \
+    <<<"$receipt"
+  [[ -z "${trailing:-}" \
+      && "$tag" == OWNERSHIP_TRANSFER \
+      && "$claim" == "$bob_claim_id" \
+      && "$subject" == "$subject_id" \
+      && "$owner" == "$bob_id" \
+      && "$valid_from" == 2026-08-03T00:00:00.000000Z \
+      && -z "$valid_to" \
+      && -n "$recorded" \
+      && "$source" == "$event_id" \
+      && "$actor" == "$actor_id" \
+      && "$proposer_type" == ROBOT \
+      && "$proposer_version" == ownership-demo-v1 \
+      && "$confidence" == 0.9 \
+      && "$purpose" == household \
+      && "$privacy" == PERSONAL \
+      && "$status" == PROPOSED \
+      && "$edge" == SUPERSEDES \
+      && "$old" == "$alice_claim_id" ]] \
+    || fail "unexpected ownership transfer receipt: $receipt"
+}
+
+probe_http() {
+  "${python_command[@]}" - "$api_url" "$ownership_url" <<'PY'
+import json
+import sys
+from urllib.request import ProxyHandler, Request, build_opener
+
+api_url, ownership_url = sys.argv[1:]
+opener = build_opener(ProxyHandler({}))
+with opener.open(Request(f"{api_url}/healthz"), timeout=3) as response:
+    if response.status != 200 or json.load(response) != {"status": "ok"}:
+        raise SystemExit(1)
+with opener.open(Request(ownership_url), timeout=3) as response:
+    if response.status != 200:
+        raise SystemExit(1)
+PY
+}
+
+case "$mode" in
+  ""|--smoke) ;;
+  *) usage ;;
+esac
+(( $# <= 1 )) || usage
+
+validate_port ENGRAM_DEMO_API_PORT "$api_port"
+validate_port ENGRAM_DEMO_UI_PORT "$ui_port"
+[[ "$api_port" != "$ui_port" ]] || fail "API and Inspector ports must differ"
+[[ -n "$image" && "$image" != *$'\n'* ]] \
+  || fail "ENGRAM_DATABASE_TEST_IMAGE must name one image"
+
+if [[ -n "${ENGRAM_DEMO_CARGO:-}" ]]; then
+  cargo_command=("$(resolve_executable ENGRAM_DEMO_CARGO "$ENGRAM_DEMO_CARGO")")
+else
+  cargo_command=("$repo_root/scripts/mise.sh" exec -- cargo)
+fi
+if [[ -n "${ENGRAM_DEMO_PYTHON:-}" ]]; then
+  python_command=("$(resolve_executable ENGRAM_DEMO_PYTHON "$ENGRAM_DEMO_PYTHON")")
+else
+  python_command=("$repo_root/scripts/mise.sh" exec -- python3)
+fi
+if [[ -n "${ENGRAM_DEMO_DOCKER:-}" ]]; then
+  docker_command=("$(resolve_executable ENGRAM_DEMO_DOCKER "$ENGRAM_DEMO_DOCKER")")
+else
+  docker_command=("$(resolve_executable docker docker)")
+fi
+
+"${python_command[@]}" - "$api_port" "$ui_port" <<'PY' \
+  || fail "requested loopback ports are unavailable"
+import socket
+import sys
+
+sockets = []
+try:
+    for raw_port in sys.argv[1:]:
+        listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        listener.bind(("127.0.0.1", int(raw_port)))
+        sockets.append(listener)
+except OSError as error:
+    raise SystemExit(f"loopback port preflight failed: {error}")
+finally:
+    for listener in sockets:
+        listener.close()
+PY
+
+temp_parent="$(cd "${TMPDIR:-/tmp}" && pwd -P)" \
+  || fail "temporary directory is unavailable"
+demo_dir="$(mktemp -d "$temp_parent/engram-ownership-demo.XXXXXX")" \
+  || fail "could not create demo state"
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+cd "$repo_root"
+"${cargo_command[@]}" build --locked --quiet -p engram-inspector-api --bin engram-http
+
+target_dir="${CARGO_TARGET_DIR:-$repo_root/target}"
+[[ "$target_dir" == /* ]] || target_dir="$repo_root/$target_dir"
+api_binary="$target_dir/debug/engram-http"
+[[ -x "$api_binary" ]] || fail "built API binary is unavailable: $api_binary"
+
+if ! "${docker_command[@]}" image inspect "$image" >/dev/null 2>&1; then
+  "${docker_command[@]}" build --quiet --tag "$image" "$repo_root/db/container" \
+    >/dev/null
+fi
+
+"${docker_command[@]}" run --detach --name "$container" \
+  --env POSTGRES_DB=engram \
+  --env POSTGRES_PASSWORD=postgres \
+  --publish 127.0.0.1::5432 \
+  --volume "$repo_root:/workspace:ro" \
+  "$image" >/dev/null
+container_created=1
+
+postgres_ready=0
+for (( attempt = 0; attempt < 600; attempt++ )); do
+  if "${docker_command[@]}" exec "$container" psql \
+      --no-psqlrc --username postgres --dbname engram \
+      --command 'SELECT 1' >/dev/null 2>&1; then
+    postgres_ready=1
+    break
+  fi
+  sleep 0.05
+done
+(( postgres_ready )) || fail "PostgreSQL did not become ready within 30 seconds"
+
+server_version="$("${docker_command[@]}" exec "$container" psql \
+  --no-psqlrc --tuples-only --no-align --username postgres --dbname engram \
+  --command 'SHOW server_version_num')"
+[[ "$server_version" =~ ^18[0-9]{4}$ ]] \
+  || fail "the disposable database is not PostgreSQL 18: $server_version"
+
+binding="$("${docker_command[@]}" port "$container" 5432/tcp)"
+[[ "$binding" =~ ^127\.0\.0\.1:([1-9][0-9]{0,4})$ ]] \
+  || fail "unexpected PostgreSQL loopback binding: $binding"
+postgres_port="${BASH_REMATCH[1]}"
+validate_port PostgreSQL_port "$postgres_port"
+database_url="postgresql://postgres:postgres@127.0.0.1:${postgres_port}/engram"
+hub_database_url=postgresql://postgres:postgres@127.0.0.1:5432/engram
+
+"${docker_command[@]}" exec --interactive "$container" psql \
+  --no-psqlrc --username postgres --dbname engram --set ON_ERROR_STOP=1 \
+  --file - >/dev/null <<'SQL'
+CREATE SCHEMA engram_meta;
+CREATE TABLE engram_meta.schema_migrations (
+  version integer PRIMARY KEY CHECK (version > 0),
+  name text NOT NULL UNIQUE,
+  checksum text NOT NULL,
+  applied_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  applied_by name NOT NULL DEFAULT session_user,
+  server_version integer NOT NULL DEFAULT current_setting('server_version_num')::integer
+);
+SQL
+
+for migration in "$repo_root"/db/migrations/*.sql; do
+  [[ -f "$migration" ]] || fail "no database migrations were found"
+  "${docker_command[@]}" exec --interactive "$container" psql \
+    --no-psqlrc --username postgres --dbname engram \
+    --set ON_ERROR_STOP=1 --single-transaction --file - \
+    < "$migration" >/dev/null
+done
+
+"${docker_command[@]}" exec --interactive "$container" psql \
+  --no-psqlrc --username postgres --dbname engram --set ON_ERROR_STOP=1 \
+  --file - \
+  < "$repo_root/examples/ownership-transfer/bootstrap.sql" >/dev/null
+
+event_receipt="$("${docker_command[@]}" exec --interactive --workdir /workspace \
+  --env ENGRAM_PSQL_BIN=psql "$container" \
+  bash ./services/hub/bin/append-events \
+  "$hub_database_url" "$tenant_id" "$site_id" "$actor_id" household \
+  < "$repo_root/examples/ownership-transfer/event-batch.json")"
+[[ "$event_receipt" == "1|$event_id|ACCEPTED" ]] \
+  || fail "unexpected source Event receipt: $event_receipt"
+
+subject_receipt="$(run_entity_cli entity-create \
+  "$subject_id" object_instance ACTIVE 'Blue mug' HOUSEHOLD)"
+alice_receipt="$(run_entity_cli entity-create \
+  "$alice_id" person ACTIVE Alice HOUSEHOLD)"
+bob_receipt="$(run_entity_cli entity-create \
+  "$bob_id" person ACTIVE Bob HOUSEHOLD)"
+[[ "$subject_receipt" == "ENTITY|$subject_id|object_instance|ACTIVE|Blue mug|HOUSEHOLD|household" \
+    && "$alice_receipt" == "ENTITY|$alice_id|person|ACTIVE|Alice|HOUSEHOLD|household" \
+    && "$bob_receipt" == "ENTITY|$bob_id|person|ACTIVE|Bob|HOUSEHOLD|household" ]] \
+  || fail "unexpected Entity CLI receipt"
+
+alice_claim_receipt="$(run_entity_cli ownership-append \
+  "$alice_claim_id" "$subject_id" "$alice_id" \
+  2026-08-01T00:00:00Z - "$event_id" \
+  ROBOT ownership-demo-v1 0.7 PERSONAL)"
+validate_claim_receipt \
+  "$alice_claim_receipt" "$alice_claim_id" "$alice_id" \
+  2026-08-01T00:00:00.000000Z '' 0.7
+
+bob_claim_receipt="$(run_entity_cli ownership-transfer \
+  "$bob_claim_id" "$subject_id" "$bob_id" \
+  2026-08-03T00:00:00Z - "$event_id" "$alice_claim_id" \
+  ROBOT ownership-demo-v1 0.9 PERSONAL)"
+validate_transfer_receipt "$bob_claim_receipt"
+
+sleep 0.02
+alice_late_claim_receipt="$(run_entity_cli ownership-append \
+  "$alice_late_claim_id" "$subject_id" "$alice_id" \
+  2026-08-01T00:00:00Z 2026-08-03T00:00:00Z "$event_id" \
+  ROBOT ownership-demo-v1 0.6 PERSONAL)"
+validate_claim_receipt \
+  "$alice_late_claim_receipt" "$alice_late_claim_id" "$alice_id" \
+  2026-08-01T00:00:00.000000Z 2026-08-03T00:00:00.000000Z 0.6
+
+lineage_receipt="$(run_entity_cli ownership-lineage "$subject_id")"
+expected_lineage="$(printf '%s\n%s\n%s\n%s' \
+  "OWNERSHIP_LINEAGE_CLAIM|$alice_claim_id|$subject_id|$alice_id|2026-08-01T00:00:00.000000Z||$event_id" \
+  "OWNERSHIP_LINEAGE_CLAIM|$alice_late_claim_id|$subject_id|$alice_id|2026-08-01T00:00:00.000000Z|2026-08-03T00:00:00.000000Z|$event_id" \
+  "OWNERSHIP_LINEAGE_CLAIM|$bob_claim_id|$subject_id|$bob_id|2026-08-03T00:00:00.000000Z||$event_id" \
+  "OWNERSHIP_LINEAGE_EDGE|$bob_claim_id|SUPERSEDES|$alice_claim_id|$event_id|household")"
+[[ "$lineage_receipt" == "$expected_lineage" ]] \
+  || fail "unexpected ownership lineage receipt: $lineage_receipt"
+
+seed_receipt="$("${docker_command[@]}" exec "$container" psql \
+  --no-psqlrc --tuples-only --no-align --username postgres --dbname engram \
+  --command "SELECT
+    CASE WHEN late.recorded_at > bob.recorded_at THEN 'LATE' ELSE 'NOT_LATE' END
+  FROM engram.claims late, engram.claims bob
+  WHERE late.claim_id = '$alice_late_claim_id' AND bob.claim_id = '$bob_claim_id'")"
+[[ "$seed_receipt" == LATE ]] \
+  || fail "late-arrival seed invariant failed: $seed_receipt"
+
+api_url="http://127.0.0.1:$api_port"
+ownership_url="http://127.0.0.1:$ui_port/app/ownership/"
+event_url="http://127.0.0.1:$ui_port/app/events/"
+database="$demo_dir/ledger.sqlite"
+evidence_root="$demo_dir/mcap"
+mkdir "$evidence_root"
+
+ENGRAM_DATABASE_URL="$database_url" \
+ENGRAM_TENANT_ID="$tenant_id" \
+ENGRAM_SITE_ID="$site_id" \
+ENGRAM_ACTOR_ID="$actor_id" \
+ENGRAM_PURPOSE=household \
+  "$api_binary" \
+    --listen "127.0.0.1:$api_port" \
+    --database "$database" \
+    --evidence-root "$evidence_root" \
+    >"$demo_dir/api.log" 2>&1 &
+api_pid=$!
+
+wait_for_listener \
+  "the ownership API" "$api_pid" "$demo_dir/api.log" "listening=$api_url"
+
+"${python_command[@]}" - "$ui_port" "$repo_root/ui/inspector" \
+  >"$demo_dir/inspector.log" 2>&1 <<'PY' &
+import sys
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+port, root = sys.argv[1:]
+handler = partial(SimpleHTTPRequestHandler, directory=root)
+server = ThreadingHTTPServer(("127.0.0.1", int(port)), handler)
+print(f"listening=http://127.0.0.1:{port}/app/ownership/", flush=True)
+server.serve_forever()
+PY
+ui_pid=$!
+
+wait_for_listener \
+  "the Inspector server" "$ui_pid" "$demo_dir/inspector.log" \
+  "listening=$ownership_url"
+
+"${python_command[@]}" - \
+  "$api_url" "$ownership_url" "$event_url" "$subject_id" \
+  "$alice_id" "$bob_id" "$alice_claim_id" "$bob_claim_id" \
+  "$alice_late_claim_id" \
+  "$event_id" "$world_at" <<'PY'
+import json
+import sys
+import time
+from urllib.request import ProxyHandler, Request, build_opener
+
+(
+    api_url,
+    ownership_url,
+    event_url,
+    subject_id,
+    alice_id,
+    bob_id,
+    alice_claim_id,
+    bob_claim_id,
+    alice_late_claim_id,
+    event_id,
+    world_at,
+) = sys.argv[1:]
+opener = build_opener(ProxyHandler({}))
+
+
+def open_request(request):
+    with opener.open(request, timeout=3) as response:
+        return response.status, response.read()
+
+
+def request_json(request):
+    status, body = open_request(request)
+    if status != 200:
+        raise RuntimeError(f"{request.full_url} returned HTTP {status}: {body!r}")
+    return json.loads(body)
+
+
+last_error = None
+for _ in range(120):
+    try:
+        health = request_json(Request(f"{api_url}/healthz"))
+        if health == {"status": "ok"}:
+            break
+    except Exception as error:
+        last_error = error
+    time.sleep(0.05)
+else:
+    raise RuntimeError(f"API did not become healthy: {last_error}")
+
+request_wire = json.dumps(
+    {"subject_entity_id": subject_id, "world_at": world_at},
+    separators=(",", ":"),
+).encode()
+post = lambda: request_json(
+    Request(
+        f"{api_url}/v1/ownership:project",
+        data=request_wire,
+        headers={"Accept": "application/json", "Content-Type": "application/json"},
+        method="POST",
+    )
+)
+projected = post()
+current = request_json(
+    Request(f"{api_url}/v1/ownership/{subject_id}", headers={"Accept": "application/json"})
+)
+replay = post()
+
+assert projected["outcome"] == "PROJECTED", projected
+assert current["outcome"] == "CURRENT", current
+assert replay["outcome"] == "UNCHANGED", replay
+assert projected["subject"] == {
+    "entity_id": subject_id,
+    "display_name": "Blue mug",
+    "status": "ACTIVE",
+}, projected["subject"]
+assert projected["belief"]["selected_owner"] == {
+    "entity_id": bob_id,
+    "display_name": "Bob",
+}, projected["belief"]
+assert projected["belief"]["probability"] == 0.9, projected["belief"]
+assert [step["selected_owner"]["entity_id"] for step in projected["history"]] == [
+    alice_id,
+    bob_id,
+], projected["history"]
+assert projected["history"][0]["supporting_claim_ids"] == [
+    alice_claim_id,
+    alice_late_claim_id,
+]
+assert projected["history"][1]["supporting_claim_ids"] == [bob_claim_id]
+
+claims = {claim["claim_id"]: claim for claim in projected["claims"]}
+assert set(claims) == {alice_claim_id, bob_claim_id, alice_late_claim_id}, claims
+alice = claims[alice_claim_id]
+bob = claims[bob_claim_id]
+alice_late = claims[alice_late_claim_id]
+assert alice["owner"] == {"entity_id": alice_id, "display_name": "Alice"}, alice
+assert alice_late["owner"] == {
+    "entity_id": alice_id,
+    "display_name": "Alice",
+}, alice_late
+assert bob["owner"] == {"entity_id": bob_id, "display_name": "Bob"}, bob
+assert alice_late["recorded_at"] > bob["recorded_at"], (alice_late, bob)
+assert alice["source_event_id"] == alice_late["source_event_id"] == event_id
+assert bob["source_event_id"] == event_id
+assert "SUPERSEDED_AT_LATER_WORLD_TIME" in alice["reason_codes"], alice
+assert "VALID_OWNERSHIP_TRANSFER" in bob["reason_codes"], bob
+
+projected_without_outcome = dict(projected)
+projected_without_outcome.pop("outcome")
+for candidate in (current, replay):
+    candidate_without_outcome = dict(candidate)
+    candidate_without_outcome.pop("outcome")
+    assert candidate_without_outcome == projected_without_outcome, candidate
+
+ownership_status, ownership_body = open_request(Request(ownership_url))
+event_status, event_body = open_request(Request(event_url))
+assert ownership_status == event_status == 200
+assert b"Engram" in ownership_body and b"Engram" in event_body
+
+print("ownership_project=PROJECTED")
+print("current_owner=Bob")
+print("history=Alice->Bob")
+print("late_alice=PRESERVED_NOT_SELECTED")
+print("ownership_get=CURRENT")
+print("ownership_replay=UNCHANGED")
+print(f"ownership_ui_http_status={ownership_status}")
+print(f"event_ui_http_status={event_status}")
+PY
+
+persistence="$("${docker_command[@]}" exec "$container" psql \
+  --no-psqlrc --tuples-only --no-align --username postgres --dbname engram \
+  --command "SELECT
+    (SELECT count(*) FROM engram.beliefs_current)::text || '|' ||
+    (SELECT count(*) FROM engram.belief_history)::text || '|' ||
+    (SELECT count(*) FROM engram.belief_current_claims)::text || '|' ||
+    (SELECT count(*) FROM engram.belief_history_claims)::text || '|' ||
+    (SELECT string_agg(claim_id::text, ',' ORDER BY claim_id)
+      FROM engram.belief_current_claims) || '|' ||
+    (SELECT string_agg(claim_id::text, ',' ORDER BY claim_id)
+      FROM engram.belief_history_claims)")"
+[[ "$persistence" == "1|2|1|3|$bob_claim_id|$alice_claim_id,$bob_claim_id,$alice_late_claim_id" ]] \
+  || fail "unexpected persisted Belief/lineage receipt: $persistence"
+printf 'persistence=CURRENT:1,HISTORY:2,CURRENT_LINEAGE:1,HISTORY_LINEAGE:3\n'
+
+if [[ "$mode" == --smoke ]]; then
+  printf 'smoke=PASS\n'
+  exit 0
+fi
+
+printf '\nEngram M2 ownership localhost demo is running.\n'
+printf 'tenant_id=%s\n' "$tenant_id"
+printf 'site_id=%s\n' "$site_id"
+printf 'actor_id=%s\n' "$actor_id"
+printf 'source_event_id=%s\n' "$event_id"
+printf 'subject_entity_id=%s\n' "$subject_id"
+printf 'alice_entity_id=%s\n' "$alice_id"
+printf 'bob_entity_id=%s\n' "$bob_id"
+printf 'alice_claim_id=%s\n' "$alice_claim_id"
+printf 'bob_claim_id=%s\n' "$bob_claim_id"
+printf 'late_alice_claim_id=%s\n' "$alice_late_claim_id"
+printf 'world_at=%s\n' "$world_at"
+printf 'ownership_project_url=%s/v1/ownership:project\n' "$api_url"
+printf 'ownership_current_url=%s/v1/ownership/%s\n' "$api_url" "$subject_id"
+printf 'ownership_inspector_url=%s\n' "$ownership_url"
+printf 'event_inspector_url=%s\n' "$event_url"
+printf 'postgres_loopback_port=%s\n' "$postgres_port"
+printf 'Press Ctrl-C to stop and remove this demo\x27s container and temporary state.\n'
+
+while true; do
+  kill -0 "$api_pid" 2>/dev/null || fail "the ownership API stopped unexpectedly"
+  kill -0 "$ui_pid" 2>/dev/null || fail "the Inspector server stopped unexpectedly"
+  probe_http >/dev/null 2>&1 || fail "the API or Inspector health probe failed"
+  "${docker_command[@]}" exec "$container" psql \
+    --no-psqlrc --username postgres --dbname engram \
+    --command 'SELECT 1' >/dev/null 2>&1 \
+    || fail "the disposable PostgreSQL database stopped unexpectedly"
+  sleep 1
+done
