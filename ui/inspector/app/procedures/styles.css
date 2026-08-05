@@ -211,6 +211,92 @@ body {
   margin: 0;
 }
 
+.active-progress {
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+
+.active-progress > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px 20px;
+  background: var(--procedure-soft);
+}
+
+.active-progress > header strong,
+.active-progress > header span,
+.progress-details span {
+  color: var(--procedure);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.07em;
+}
+
+.active-progress > ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress-item {
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+
+.progress-item > header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+}
+
+.progress-item > header > div {
+  display: grid;
+  gap: 4px;
+}
+
+.progress-item > header small {
+  color: var(--faint);
+  font-size: 0.59rem;
+  font-weight: 900;
+  letter-spacing: 0.07em;
+}
+
+.progress-item > header > strong {
+  margin-left: auto;
+  color: var(--local);
+}
+
+.progress-step > p,
+.progress-empty {
+  margin: 0;
+  padding: 0 20px 14px 52px;
+  color: var(--muted);
+}
+
+.progress-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.012);
+}
+
+.progress-details > div {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  border-right: 1px solid var(--line);
+  padding: 13px 20px;
+}
+
+.progress-details > div:last-child {
+  border-right: 0;
+}
+
 .session-boundary {
   margin: 0;
   border-top: 1px solid var(--line);
@@ -1047,6 +1133,7 @@ body {
   .session-receipt,
   .run-lineage,
   .run-outcome,
+  .progress-details,
   .semantic-grid,
   .guard-grid,
   .checkpoint-recovery {
@@ -1060,6 +1147,7 @@ body {
   .run-verdict,
   .session-control-heading,
   .session-verdict,
+  .active-progress > header,
   .run-subheading {
     display: grid;
   }
@@ -1084,6 +1172,7 @@ body {
 
   .step-effects > div,
   .step-controls > div,
+  .progress-details > div,
   .run-lineage > div,
   .run-outcome > div {
     border-right: 0;

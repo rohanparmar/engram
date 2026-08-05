@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   cancelProcedureRun,
   executeProcedureRun,
+  procedureSessionAnnouncement,
   reconciliationSessionFromError,
   reconnectProcedureRun,
   renderProcedureRun,
@@ -25,6 +26,62 @@ const PROCESS_EVIDENCE_REFS = [
   `fixture://${EXECUTION_ID}/robot_b/navigate/1`,
   `fixture://${EXECUTION_ID}/robot_b/place/1`,
 ];
+
+function robotLocalProgress() {
+  return {
+    source: "ROBOT_LOCAL",
+    provisional: true,
+    version: "3",
+    items: [
+      {
+        kind: "STEP",
+        sequence: 1,
+        slot: "inspect_item",
+        skill_id: "depth_inspect",
+        skill_version: "3",
+        attempt: 1,
+        succeeded: true,
+        observed_effects: ["identity_verified($item)"],
+        evidence_refs: [`fixture://${EXECUTION_ID}/robot_b/inspect_item/1`],
+        failure_code: null,
+      },
+      {
+        kind: "CHECKPOINT",
+        sequence: 2,
+        after_slot: "inspect_item",
+        expected_effect: "identity_verified($item)",
+        passed: true,
+      },
+      {
+        kind: "STEP",
+        sequence: 3,
+        slot: "grasp",
+        skill_id: "vacuum_pick",
+        skill_version: "2",
+        attempt: 1,
+        succeeded: false,
+        observed_effects: [],
+        evidence_refs: [],
+        failure_code: "grasp_failed",
+      },
+      {
+        kind: "RECOVERY",
+        sequence: 4,
+        failure_code: "grasp_failed",
+        actions: ["open_gripper", "alternative_grasp"],
+      },
+    ],
+  };
+}
+
+function emptyRobotLocalProgress() {
+  return {
+    source: "ROBOT_LOCAL",
+    provisional: true,
+    version: "0",
+    items: [],
+  };
+}
 
 function response(body, ok = true, status = 200) {
   return {
@@ -140,7 +197,7 @@ function cancelledProcessRun() {
   run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   run.idempotency_key = "process-await-safe-stop";
   run.adapter_id = "engram-sim/process-fixture";
-  run.adapter_version = "v3";
+  run.adapter_version = "v4";
   run.status = "CANCELLED";
   run.steps = run.steps.map((step, index) =>
     index < 2
@@ -296,7 +353,7 @@ test("live Procedure Inspector preserves unmapped process evidence in OUTCOME_UN
   const run = robotBRun();
   run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   run.adapter_id = "engram-sim/process-fixture";
-  run.adapter_version = "v3";
+  run.adapter_version = "v4";
   run.status = "OUTCOME_UNKNOWN";
   run.steps[3] = {
     ...run.steps[3],
@@ -458,7 +515,11 @@ test("live Procedure Inspector reconnects and requests cancellation through exac
   const calls = [];
   const running = {
     execution_id: EXECUTION_ID,
-    state: { kind: "RUNNING", cursor: "9007199254740993" },
+    state: {
+      kind: "RUNNING",
+      cursor: "9007199254740993",
+      progress: emptyRobotLocalProgress(),
+    },
   };
   const cancelRequested = {
     execution_id: EXECUTION_ID,
@@ -466,6 +527,7 @@ test("live Procedure Inspector reconnects and requests cancellation through exac
       kind: "CANCEL_REQUESTED",
       cursor: "2",
       cancel_request_id: CANCEL_REQUEST_ID,
+      progress: emptyRobotLocalProgress(),
     },
   };
   const fetcher = async (url, options) => {
@@ -537,6 +599,7 @@ test("live Procedure Inspector bounds cancellation reasons by UTF-8 bytes", asyn
       kind: "CANCEL_REQUESTED",
       cursor: "2",
       cancel_request_id: CANCEL_REQUEST_ID,
+      progress: emptyRobotLocalProgress(),
     },
   };
   const fetcher = async (url, options) => {
@@ -574,10 +637,232 @@ test("live Procedure Inspector bounds cancellation reasons by UTF-8 bytes", asyn
   });
 });
 
+test("live Procedure Inspector renders durable active progress without inventing an Outcome", () => {
+  const html = renderProcedureSession({
+    execution_id: EXECUTION_ID,
+    state: {
+      kind: "RUNNING",
+      cursor: "1",
+      progress: robotLocalProgress(),
+    },
+  });
+
+  for (const value of [
+    "ROBOT-LOCAL PROVISIONAL PROGRESS — NOT AN OUTCOME",
+    "Durable progress version",
+    "inspect_item",
+    "depth_inspect",
+    "Attempt 1",
+    "SUCCEEDED",
+    "identity_verified($item)",
+    `fixture://${EXECUTION_ID}/robot_b/inspect_item/1`,
+    "FAILED",
+    "grasp_failed",
+    "open_gripper",
+    "alternative_grasp",
+    "CHECKPOINT PASSED",
+  ]) {
+    assert.ok(html.includes(value), `active progress must render ${value}`);
+  }
+  assert.doesNotMatch(
+    html,
+    /class="run-outcome"|FINAL STATUS|SAFE STOP VERIFIED/,
+  );
+
+  const cancelHtml = renderProcedureSession({
+    execution_id: EXECUTION_ID,
+    state: {
+      kind: "CANCEL_REQUESTED",
+      cursor: "2",
+      cancel_request_id: CANCEL_REQUEST_ID,
+      progress: robotLocalProgress(),
+    },
+  });
+  assert.ok(cancelHtml.includes("ROBOT-LOCAL PROVISIONAL PROGRESS"));
+  assert.ok(cancelHtml.includes("identity_verified($item)"));
+  assert.doesNotMatch(
+    cancelHtml,
+    /class="run-outcome"|FINAL STATUS|SAFE STOP VERIFIED/,
+  );
+});
+
+test("live Procedure Inspector requires progress only for confirmed active states", () => {
+  assert.doesNotThrow(() =>
+    renderProcedureSession({
+      execution_id: EXECUTION_ID,
+      state: {
+        kind: "RUNNING",
+        cursor: "9007199254740993",
+        progress: emptyRobotLocalProgress(),
+      },
+    }),
+  );
+  assert.throws(
+    () =>
+      renderProcedureSession({
+        execution_id: EXECUTION_ID,
+        state: { kind: "RUNNING", cursor: "1" },
+      }),
+    /must carry robot-local progress/i,
+  );
+  assert.throws(
+    () =>
+      renderProcedureSession({
+        execution_id: EXECUTION_ID,
+        state: {
+          kind: "RECONCILIATION_REQUIRED",
+          cursor: "0",
+          progress: emptyRobotLocalProgress(),
+        },
+      }),
+    /must not expose unconfirmed active progress/i,
+  );
+  assert.throws(
+    () =>
+      renderProcedureSession({
+        execution_id: EXECUTION_ID,
+        state: {
+          kind: "TERMINAL",
+          cursor: "0",
+          progress: emptyRobotLocalProgress(),
+          receipt: robotBRun(),
+        },
+      }),
+    /must use its receipt, not active progress/i,
+  );
+});
+
+test("live Procedure Inspector rejects terminal fields on every nonterminal state", () => {
+  const nonterminalStates = [
+    {
+      kind: "RUNNING",
+      cursor: "1",
+      progress: emptyRobotLocalProgress(),
+    },
+    {
+      kind: "CANCEL_REQUESTED",
+      cursor: "2",
+      cancel_request_id: CANCEL_REQUEST_ID,
+      progress: emptyRobotLocalProgress(),
+    },
+    { kind: "RECONCILIATION_REQUIRED", cursor: "0" },
+  ];
+
+  for (const state of nonterminalStates) {
+    for (const field of ["receipt", "outcome"]) {
+      assert.throws(
+        () =>
+          renderProcedureSession({
+            execution_id: EXECUTION_ID,
+            state: { ...state, [field]: {} },
+          }),
+        new RegExp(`nonterminal state must not carry ${field}`, "i"),
+      );
+    }
+  }
+});
+
+test("live Procedure Inspector rejects malformed or terminal-only active progress", () => {
+  const invalidProgress = [
+    { ...robotLocalProgress(), source: "CENTRAL" },
+    { ...robotLocalProgress(), provisional: false },
+    { ...robotLocalProgress(), version: "03" },
+    { ...robotLocalProgress(), version: "5" },
+    {
+      ...robotLocalProgress(),
+      items: robotLocalProgress().items.map((item, index) =>
+        index === 2 ? { ...item, sequence: 9 } : item,
+      ),
+    },
+    {
+      ...robotLocalProgress(),
+      items: [
+        {
+          kind: "POSTCONDITION",
+          sequence: 1,
+          expected_effect: "located_in($item,$destination)",
+          passed: true,
+        },
+      ],
+      version: "1",
+    },
+    {
+      ...robotLocalProgress(),
+      items: [
+        {
+          kind: "SAFE_STOP",
+          sequence: 1,
+          cancellation_id: CANCEL_REQUEST_ID,
+          evidence_ref: `fixture://${EXECUTION_ID}/robot_b/safe-stop/${CANCEL_REQUEST_ID}`,
+        },
+      ],
+      version: "1",
+    },
+  ];
+
+  for (const progress of invalidProgress) {
+    assert.throws(() =>
+      renderProcedureSession({
+        execution_id: EXECUTION_ID,
+        state: { kind: "RUNNING", cursor: "1", progress },
+      }),
+    );
+  }
+});
+
+test("live Procedure Inspector replaces the complete active progress snapshot", () => {
+  const first = renderProcedureSession({
+    execution_id: EXECUTION_ID,
+    state: { kind: "RUNNING", cursor: "1", progress: robotLocalProgress() },
+  });
+  const replacement = renderProcedureSession({
+    execution_id: EXECUTION_ID,
+    state: {
+      kind: "RUNNING",
+      cursor: "1",
+      progress: emptyRobotLocalProgress(),
+    },
+  });
+
+  assert.ok(first.includes("inspect_item"));
+  assert.ok(replacement.includes("Durable progress version <code>0</code>"));
+  assert.ok(replacement.includes("No robot-local progress items"));
+  assert.doesNotMatch(replacement, /inspect_item|identity_verified/);
+});
+
+test("live Procedure Inspector announces active progress independently of lifecycle cursor", () => {
+  const running = procedureSessionAnnouncement({
+    execution_id: EXECUTION_ID,
+    state: {
+      kind: "RUNNING",
+      cursor: "1",
+      progress: robotLocalProgress(),
+    },
+  });
+  const cancelRequested = procedureSessionAnnouncement({
+    execution_id: EXECUTION_ID,
+    state: {
+      kind: "CANCEL_REQUESTED",
+      cursor: "2",
+      cancel_request_id: CANCEL_REQUEST_ID,
+      progress: robotLocalProgress(),
+    },
+  });
+
+  assert.match(running, /cursor 1/);
+  assert.match(running, /progress version 3 contains 4 items/i);
+  assert.match(cancelRequested, /cursor 2/);
+  assert.match(cancelRequested, /progress version 3 contains 4 items/i);
+});
+
 test("live Procedure Inspector renders every lifecycle state without inventing an Outcome", () => {
   const running = renderProcedureSession({
     execution_id: EXECUTION_ID,
-    state: { kind: "RUNNING", cursor: "9007199254740993" },
+    state: {
+      kind: "RUNNING",
+      cursor: "9007199254740993",
+      progress: emptyRobotLocalProgress(),
+    },
   });
   const cancelRequested = renderProcedureSession({
     execution_id: EXECUTION_ID,
@@ -585,6 +870,7 @@ test("live Procedure Inspector renders every lifecycle state without inventing a
       kind: "CANCEL_REQUESTED",
       cursor: "2",
       cancel_request_id: CANCEL_REQUEST_ID,
+      progress: emptyRobotLocalProgress(),
     },
   });
   const cancelPendingRuntimeAck = renderProcedureSession({
@@ -593,6 +879,7 @@ test("live Procedure Inspector renders every lifecycle state without inventing a
       kind: "CANCEL_REQUESTED",
       cursor: "1",
       cancel_request_id: CANCEL_REQUEST_ID,
+      progress: emptyRobotLocalProgress(),
     },
   });
   const reconciliation = renderProcedureSession({
@@ -636,7 +923,7 @@ test("live Procedure Inspector renders every lifecycle state without inventing a
   completedAfterCancel.capability =
     "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   completedAfterCancel.adapter_id = "engram-sim/process-fixture";
-  completedAfterCancel.adapter_version = "v3";
+  completedAfterCancel.adapter_version = "v4";
   completedAfterCancel.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
   const completionWon = renderProcedureSession({
     execution_id: EXECUTION_ID,
@@ -658,7 +945,7 @@ test("live Procedure Inspector enforces terminal process lifecycle cursors", () 
   const processRun = robotBRun();
   processRun.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   processRun.adapter_id = "engram-sim/process-fixture";
-  processRun.adapter_version = "v3";
+  processRun.adapter_version = "v4";
   processRun.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
 
   for (const status of ["SUCCEEDED", "FAILED", "OUTCOME_UNKNOWN"]) {
@@ -732,7 +1019,11 @@ test("live Procedure Inspector rejects cancellation state without its durable re
     () =>
       renderProcedureSession({
         execution_id: EXECUTION_ID,
-        state: { kind: "CANCEL_REQUESTED", cursor: "2" },
+        state: {
+          kind: "CANCEL_REQUESTED",
+          cursor: "2",
+          progress: emptyRobotLocalProgress(),
+        },
       }),
     /CANCEL_REQUESTED state must carry its exact cancel_request_id/,
   );
@@ -789,7 +1080,11 @@ test("live Procedure Inspector rejects safe and unsafe numeric wire cursors", as
       () =>
         renderProcedureSession({
           execution_id: EXECUTION_ID,
-          state: { kind: "RUNNING", cursor },
+          state: {
+            kind: "RUNNING",
+            cursor,
+            progress: emptyRobotLocalProgress(),
+          },
         }),
       /cursor.*canonical unsigned 64-bit decimal string/i,
     );
@@ -841,14 +1136,14 @@ test("live Procedure Inspector accepts only the out-of-process bundled software 
   const run = robotBRun();
   run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   run.adapter_id = "engram-sim/process-fixture";
-  run.adapter_version = "v3";
+  run.adapter_version = "v4";
   run.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
 
   const html = renderProcedureRun(run);
 
   assert.ok(html.includes("OUT-OF-PROCESS SIMULATED TWO-EMBODIMENT PILOT"));
   assert.ok(html.includes("engram-sim/process-fixture"));
-  assert.ok(html.includes("v3"));
+  assert.ok(html.includes("v4"));
   assert.ok(html.includes("SOFTWARE FIXTURE — NOT A REAL ROBOT"));
   assert.ok(html.includes("SYNTHETIC EVIDENCE REFERENCES"));
   for (const reference of PROCESS_EVIDENCE_REFS) {
@@ -862,7 +1157,7 @@ test("live Procedure Inspector accepts only the out-of-process bundled software 
   run.adapter_version = "v0";
   assert.throws(
     () => renderProcedureRun(run),
-    /engram-sim\/process-fixture@v3/,
+    /engram-sim\/process-fixture@v4/,
   );
 });
 
@@ -870,7 +1165,7 @@ test("live Procedure Inspector distinguishes robot-local recovery from central r
   const recovered = robotBRun(false, true);
   recovered.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   recovered.adapter_id = "engram-sim/process-fixture";
-  recovered.adapter_version = "v3";
+  recovered.adapter_version = "v4";
   recovered.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
 
   const recoveredHtml = renderProcedureRun(recovered);
@@ -911,7 +1206,7 @@ test("live Procedure Inspector rejects a process capability with non-fixture ide
   const run = robotBRun();
   run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   run.adapter_id = "engram-vendor/real-robot";
-  run.adapter_version = "v3";
+  run.adapter_version = "v4";
   run.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
 
   assert.throws(
@@ -924,7 +1219,7 @@ test("live Procedure Inspector rejects process fixture runs without exact synthe
   const run = robotBRun();
   run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   run.adapter_id = "engram-sim/process-fixture";
-  run.adapter_version = "v3";
+  run.adapter_version = "v4";
 
   assert.throws(
     () => renderProcedureRun(run),

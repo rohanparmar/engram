@@ -98,6 +98,13 @@ The Inspector renders `RUNNING`, `CANCEL_REQUESTED`,
 `RECONCILIATION_REQUIRED`, and `TERMINAL` as distinct server states while
 preserving every active or terminal decimal resume cursor as a string. Each
 successful session response advances the reconnect form to that exact cursor.
+`RUNNING` and `CANCEL_REQUESTED` require a full validated
+`ROBOT_LOCAL`/`provisional: true` progress snapshot. The Inspector replaces the
+entire prior snapshot on reconnect without a second cursor or delta cache, and
+renders its independent decimal progress version plus ordered step attempts,
+effects/evidence, recovery actions, and checkpoints under
+`ROBOT-LOCAL PROVISIONAL PROGRESS — NOT AN OUTCOME`.
+`RECONCILIATION_REQUIRED` and `TERMINAL` reject that active-progress field.
 `CANCEL_REQUESTED` always carries the exact durable `cancel_request_id`, but it
 means only that the request is durable; it is neither a verified safe stop nor
 an Outcome. Only `TERMINAL` contains and renders the existing execution
@@ -109,10 +116,11 @@ execution start state remain unconfirmed; the Inspector validates and renders
 that ID without implying a safe stop.
 
 The live receipt renders the exact proposal → Decision → Execution → Outcome
-lineage, procedure and source hash, target binding and shared
-`engram-sim/in-process@v0` adapter identity, ordered local skill steps,
-checkpoints, recovery, observed effects, status, timestamps, and two distinct
-replay states. `runtime_replayed` records whether the robot-local runtime
+lineage, procedure and source hash, target binding, the returned
+`engram-sim/in-process@v0` simulator or `engram-sim/process-fixture@v4`
+out-of-process adapter identity, ordered local skill steps, checkpoints,
+recovery, observed effects, status, timestamps, and two distinct replay states.
+`runtime_replayed` records whether the robot-local runtime
 returned an existing durable receipt without another software-fixture dispatch;
 `replayed` records whether Inspector returned its already-persisted central
 response without another Outcome. Robot A and Robot B execute one canonical
@@ -142,8 +150,8 @@ joint trajectories, calibration, and actuator commands stay robot-local. A
 successful binding is not itself an execution or Outcome. The live path accepts
 the default deterministic two-profile simulator and the fixed
 `OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT` bundled software fixture at
-`engram-sim/process-fixture@v3`, rendering the exact adapter identity returned
-by the server. A cancelled v3 receipt may preserve one contiguous attempted
+`engram-sim/process-fixture@v4`, rendering the exact adapter identity returned
+by the server. A cancelled v4 receipt may preserve one contiguous attempted
 prefix before its effect-free `CANCELLED` suffix, or place the cancellation
 boundary after every binding was attempted. The UI requires the Outcome effects
 to exactly deduplicate that prefix, requires ordered evidence only for prefix

@@ -11,8 +11,9 @@ use engram_decision::{
     VersionStamp, DECISION_LOGIC_VERSION, LOW_RISK_MAX_TTL_MS, PROTECTED_MAX_TTL_MS,
 };
 use engram_execution::{
-    ExecuteAuthorized, ExecutionError, ProcedureRunEvent, ProcedureRunReceipt, ProcedureRunStatus,
-    ProcessLifecycleEvent, ProcessRunCommand, ProcessRunPhase,
+    ExecuteAuthorized, ExecutionError, ProcedureRunEvent, ProcedureRunProgress,
+    ProcedureRunReceipt, ProcedureRunStatus, ProcessLifecycleEvent, ProcessRunCommand,
+    ProcessRunPhase,
 };
 use engram_skill::BoundProcedure;
 use serde::{Deserialize, Serialize};
@@ -169,15 +170,25 @@ pub(crate) struct ProcedureSessionResponse {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+struct ProcedureProgressResponse {
+    source: &'static str,
+    provisional: bool,
+    version: String,
+    items: Vec<ProcedureRunEvent>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "SCREAMING_SNAKE_CASE")]
 enum ProcedureSessionStateResponse {
     Running {
         cursor: String,
+        progress: ProcedureProgressResponse,
     },
     CancelRequested {
         cursor: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         cancel_request_id: Option<Uuid>,
+        progress: ProcedureProgressResponse,
     },
     ReconciliationRequired {
         cursor: String,
@@ -1315,6 +1326,7 @@ async fn resume_existing_procedure(
         snapshot.phase(),
         snapshot.cursor(),
         cancel_request_id,
+        snapshot.progress().map(procedure_progress_response),
     )
 }
 
@@ -2532,15 +2544,23 @@ fn procedure_session_response(
     execution_id: Uuid,
     phase: ProcessRunPhase,
     cursor: u64,
+    progress: Option<ProcedureProgressResponse>,
 ) -> Result<ProcedureSessionResponse, ActionLoopError> {
     let cursor = cursor.to_string();
     let state = match phase {
-        ProcessRunPhase::Running => ProcedureSessionStateResponse::Running { cursor },
+        ProcessRunPhase::Running => ProcedureSessionStateResponse::Running {
+            cursor,
+            progress: progress.ok_or(ActionLoopError::InvalidStoredState)?,
+        },
         ProcessRunPhase::StopRequested => ProcedureSessionStateResponse::CancelRequested {
             cursor,
             cancel_request_id: None,
+            progress: progress.ok_or(ActionLoopError::InvalidStoredState)?,
         },
         ProcessRunPhase::StartUnconfirmed => {
+            if progress.is_some() {
+                return Err(ActionLoopError::InvalidStoredState);
+            }
             ProcedureSessionStateResponse::ReconciliationRequired {
                 cursor,
                 cancel_request_id: None,
@@ -2554,11 +2574,21 @@ fn procedure_session_response(
     })
 }
 
+fn procedure_progress_response(progress: &ProcedureRunProgress) -> ProcedureProgressResponse {
+    ProcedureProgressResponse {
+        source: "ROBOT_LOCAL",
+        provisional: true,
+        version: progress.version().to_string(),
+        items: progress.trace().to_vec(),
+    }
+}
+
 fn procedure_session_response_with_cancel(
     execution_id: Uuid,
     phase: ProcessRunPhase,
     cursor: u64,
     cancel_request_id: Option<Uuid>,
+    progress: Option<ProcedureProgressResponse>,
 ) -> Result<ProcedureSessionResponse, ActionLoopError> {
     // A cancellation can commit after Observe captured RUNNING but before the
     // post-runtime reservation-locked refresh. Never hide that durable intent
@@ -2570,10 +2600,11 @@ fn procedure_session_response_with_cancel(
             state: ProcedureSessionStateResponse::CancelRequested {
                 cursor: cursor.to_string(),
                 cancel_request_id,
+                progress: progress.ok_or(ActionLoopError::InvalidStoredState)?,
             },
         });
     }
-    let mut response = procedure_session_response(execution_id, phase, cursor)?;
+    let mut response = procedure_session_response(execution_id, phase, cursor, progress)?;
     match &mut response.state {
         ProcedureSessionStateResponse::CancelRequested {
             cancel_request_id: projected,
@@ -3504,7 +3535,7 @@ mod tests {
             robot_id: "robot_b".to_owned(),
             robot_manifest_version: "manifest-b5".to_owned(),
             adapter_id: "engram-sim/process-fixture".to_owned(),
-            adapter_version: "v3".to_owned(),
+            adapter_version: "v4".to_owned(),
             binding_hash: "b".repeat(64),
             status: "CANCELLED".to_owned(),
             steps: Vec::new(),
@@ -3517,6 +3548,15 @@ mod tests {
                 observed_effects: Vec::new(),
                 evidence_refs: vec!["fixture://safe-stop".to_owned()],
             },
+        }
+    }
+
+    fn progress_response() -> ProcedureProgressResponse {
+        ProcedureProgressResponse {
+            source: "ROBOT_LOCAL",
+            provisional: true,
+            version: "0".to_owned(),
+            items: Vec::new(),
         }
     }
 
@@ -3846,6 +3886,7 @@ mod tests {
             ProcessRunPhase::Running,
             1,
             refreshed,
+            Some(progress_response()),
         )
         .expect("the stale running observation exposes durable cancellation");
         let cancellation_pending =
@@ -3861,6 +3902,10 @@ mod tests {
         assert_eq!(
             cancellation_pending.pointer("/state/cancel_request_id"),
             Some(&json!(cancel_request_id))
+        );
+        assert_eq!(
+            cancellation_pending.pointer("/state/progress/version"),
+            Some(&json!("0"))
         );
 
         // If the runtime also observed the exact request, project STOP_REQUESTED at cursor 2.
@@ -3878,6 +3923,7 @@ mod tests {
             ProcessRunPhase::StopRequested,
             2,
             refreshed,
+            Some(progress_response()),
         )
         .expect("stop-requested state projects");
         assert_eq!(
@@ -4295,6 +4341,7 @@ mod tests {
             execution_id,
             ProcessRunPhase::Running,
             9_007_199_254_740_993,
+            Some(progress_response()),
         )
         .expect("running session projects");
         assert_eq!(
@@ -4303,14 +4350,24 @@ mod tests {
                 "execution_id": execution_id,
                 "state": {
                     "kind": "RUNNING",
-                    "cursor": "9007199254740993"
+                    "cursor": "9007199254740993",
+                    "progress": {
+                        "source": "ROBOT_LOCAL",
+                        "provisional": true,
+                        "version": "0",
+                        "items": []
+                    }
                 }
             })
         );
 
-        let cancel_requested =
-            procedure_session_response(execution_id, ProcessRunPhase::StopRequested, 5)
-                .expect("cancel-requested session projects");
+        let cancel_requested = procedure_session_response(
+            execution_id,
+            ProcessRunPhase::StopRequested,
+            5,
+            Some(progress_response()),
+        )
+        .expect("cancel-requested session projects");
         let cancel_wire =
             serde_json::to_value(cancel_requested).expect("cancel-requested session serializes");
         assert_eq!(
@@ -4319,7 +4376,13 @@ mod tests {
                 "execution_id": execution_id,
                 "state": {
                     "kind": "CANCEL_REQUESTED",
-                    "cursor": "5"
+                    "cursor": "5",
+                    "progress": {
+                        "source": "ROBOT_LOCAL",
+                        "provisional": true,
+                        "version": "0",
+                        "items": []
+                    }
                 }
             })
         );
@@ -4332,6 +4395,7 @@ mod tests {
             ProcessRunPhase::StopRequested,
             5,
             Some(cancel_request_id),
+            Some(progress_response()),
         )
         .expect("identified cancellation projects");
         assert_eq!(
@@ -4342,13 +4406,19 @@ mod tests {
                 "state": {
                     "kind": "CANCEL_REQUESTED",
                     "cursor": "5",
-                    "cancel_request_id": cancel_request_id
+                    "cancel_request_id": cancel_request_id,
+                    "progress": {
+                        "source": "ROBOT_LOCAL",
+                        "provisional": true,
+                        "version": "0",
+                        "items": []
+                    }
                 }
             })
         );
 
         let unconfirmed =
-            procedure_session_response(execution_id, ProcessRunPhase::StartUnconfirmed, 0)
+            procedure_session_response(execution_id, ProcessRunPhase::StartUnconfirmed, 0, None)
                 .expect("unconfirmed start projects");
         assert_eq!(
             serde_json::to_value(unconfirmed).expect("unconfirmed session serializes"),
@@ -4366,6 +4436,7 @@ mod tests {
                 execution_id,
                 ProcessRunPhase::Terminal(ProcedureRunStatus::Cancelled),
                 6,
+                None,
             ),
             Err(ActionLoopError::InvalidStoredState)
         );
@@ -4388,6 +4459,31 @@ mod tests {
             terminal_wire.pointer("/state/receipt/status"),
             Some(&json!("CANCELLED"))
         );
+        assert!(terminal_wire.pointer("/state/progress").is_none());
+    }
+
+    #[test]
+    fn active_progress_http_contract_is_required_and_never_fabricated() {
+        let execution_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
+
+        for phase in [ProcessRunPhase::Running, ProcessRunPhase::StopRequested] {
+            assert_eq!(
+                procedure_session_response(execution_id, phase, 1, None),
+                Err(ActionLoopError::InvalidStoredState),
+                "active states require validated robot-local progress",
+            );
+        }
+        assert_eq!(
+            procedure_session_response(
+                execution_id,
+                ProcessRunPhase::StartUnconfirmed,
+                0,
+                Some(progress_response()),
+            ),
+            Err(ActionLoopError::InvalidStoredState),
+            "reconciliation-required cannot claim a current progress projection",
+        );
     }
 
     #[test]
@@ -4402,6 +4498,7 @@ mod tests {
             ProcessRunPhase::StartUnconfirmed,
             0,
             Some(cancel_request_id),
+            None,
         )
         .expect("central cancellation remains visible while start is unconfirmed");
         assert_eq!(

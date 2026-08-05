@@ -465,7 +465,7 @@ if (( process_pilot )); then
   api_environment+=(
     "ENGRAM_PROCEDURE_ADAPTER_PROGRAM=$process_adapter_binary"
     "ENGRAM_PROCEDURE_ADAPTER_ID=engram-sim/process-fixture"
-    "ENGRAM_PROCEDURE_ADAPTER_VERSION=v3"
+    "ENGRAM_PROCEDURE_ADAPTER_VERSION=v4"
     "ENGRAM_PROCEDURE_ADAPTER_TIMEOUT_MS=10000"
     "ENGRAM_PROCEDURE_ADAPTER_JOURNAL_PATH=$demo_dir/process-adapter-journal.sqlite"
   )
@@ -748,7 +748,7 @@ if two_robot_pilot == "1":
         if process_pilot == "1"
         else "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT"
     )
-    expected_adapter_version = "v3" if process_pilot == "1" else "v0"
+    expected_adapter_version = "v4" if process_pilot == "1" else "v0"
     pilot_runs = []
     for robot_id, key in (
         ("robot_a", "two-robot-pilot-a"),
@@ -1065,7 +1065,7 @@ if two_robot_pilot == "1":
         cancel_target = cancel_proposal["execution_target"]
         assert cancel_target["robot_id"] == "robot_b"
         assert cancel_target["adapter_id"] == "engram-sim/process-fixture"
-        assert cancel_target["adapter_version"] == "v3"
+        assert cancel_target["adapter_version"] == "v4"
         cancel_execute_request = {
             "proposal_id": cancel_proposal["proposal_id"],
             "decision_id": cancel_decision["decision_id"],
@@ -1105,6 +1105,60 @@ if two_robot_pilot == "1":
             json.loads(event_json) for _, event_json in durable_prefix_rows
         ]
 
+        progress_status, running_progress = post_json(
+            "/v1/procedure-runs:reconnect",
+            {"execution_id": cancel_execution_id, "after_cursor": "0"},
+        )
+        assert running_progress["execution_id"] == cancel_execution_id
+        running_state = running_progress["state"]
+        assert running_state["kind"] == "RUNNING"
+        assert running_state["cursor"] == "1"
+        assert "receipt" not in running_state
+        assert "outcome" not in running_state
+        active_progress = running_state["progress"]
+        assert active_progress["source"] == "ROBOT_LOCAL"
+        assert active_progress["provisional"] is True
+        assert active_progress["version"] == "4"
+        progress_items = active_progress["items"]
+        assert [item["sequence"] for item in progress_items] == list(
+            range(1, len(progress_items) + 1)
+        )
+        assert [item["kind"] for item in progress_items] == [
+            "STEP",
+            "STEP",
+            "RECOVERY",
+            "STEP",
+            "CHECKPOINT",
+        ]
+        progress_steps = [item for item in progress_items if item["kind"] == "STEP"]
+        assert [item["slot"] for item in progress_steps] == [
+            "inspect_item",
+            "grasp",
+            "grasp",
+        ]
+        assert [item["attempt"] for item in progress_steps] == [1, 1, 2]
+        assert [item["succeeded"] for item in progress_steps] == [True, False, True]
+        assert [
+            effect
+            for item in progress_steps
+            for effect in item["observed_effects"]
+        ] == ["identity_verified($item)", "held($item)"]
+        assert [
+            evidence_ref
+            for item in progress_steps
+            for evidence_ref in item["evidence_refs"]
+        ] == [
+            f"fixture://{cancel_execution_id}/robot_b/inspect_item/1",
+            f"fixture://{cancel_execution_id}/robot_b/grasp/2",
+        ]
+        assert progress_items[-1] == {
+            "kind": "CHECKPOINT",
+            "sequence": 5,
+            "after_slot": "grasp",
+            "expected_effect": "held($item)",
+            "passed": True,
+        }
+
         cancel_request_id = "01989abc-0000-7000-8000-000000000640"
         assert str(UUID(cancel_request_id)) == cancel_request_id
         cancel_request = {
@@ -1116,14 +1170,14 @@ if two_robot_pilot == "1":
             "/v1/procedure-runs:cancel",
             cancel_request,
         )
-        assert cancel_requested == {
-            "execution_id": cancel_execution_id,
-            "state": {
-                "kind": "CANCEL_REQUESTED",
-                "cursor": "2",
-                "cancel_request_id": cancel_request_id,
-            },
-        }
+        assert cancel_requested["execution_id"] == cancel_execution_id
+        cancel_state = cancel_requested["state"]
+        assert cancel_state["kind"] == "CANCEL_REQUESTED"
+        assert cancel_state["cursor"] == "2"
+        assert cancel_state["cancel_request_id"] == cancel_request_id
+        assert cancel_state["progress"] == active_progress
+        assert "receipt" not in cancel_state
+        assert "outcome" not in cancel_state
         with sqlite3.connect(
             f"file:{process_journal_path}?mode=ro", uri=True
         ) as runtime_journal:
@@ -1432,6 +1486,9 @@ if two_robot_pilot == "1":
         print("process_safe_stop_execute=RETRYABLE_RECONCILIATION_REQUIRED")
         print(f"process_safe_stop_cancel_http_status={cancel_status}")
         print("process_safe_stop_cancel=CANCEL_REQUESTED_CURSOR:2_NO_OUTCOME")
+        print(f"process_active_progress_http_status={progress_status}")
+        print("process_active_progress=RUNNING_CURSOR:1,VERSION:4,ROBOT_LOCAL_PROVISIONAL")
+        print("process_cancel_progress=SAME_PREFIX_VERSION:4,NO_RECEIPT,NO_OUTCOME")
         print(f"process_safe_stop_reconnect_http_status={reconnect_status}")
         print("process_safe_stop_reconnect=TERMINAL_CANCELLED_CURSOR:3_WITH_SAFE_STOP_EVIDENCE")
         print("process_partial_cancel_steps=SUCCEEDED,RECOVERED,CANCELLED,CANCELLED")

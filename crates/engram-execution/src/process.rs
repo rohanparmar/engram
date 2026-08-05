@@ -14,8 +14,8 @@ use super::{
     RunInput,
 };
 
-pub const PROCESS_PROTOCOL_VERSION: &str = "engram.execution.process.v3";
-const PROCESS_REQUEST_DIGEST_DOMAIN: &[u8] = b"engram.execution.process.request.v3\0";
+pub const PROCESS_PROTOCOL_VERSION: &str = "engram.execution.process.v4";
+const PROCESS_REQUEST_DIGEST_DOMAIN: &[u8] = b"engram.execution.process.request.v4\0";
 const PROCESS_JOURNAL_PATH_ENV: &str = "ENGRAM_PROCESS_ADAPTER_JOURNAL_PATH";
 const PROCESS_RECONCILE_ONLY_ENV: &str = "ENGRAM_PROCESS_ADAPTER_RECONCILE_ONLY";
 
@@ -54,11 +54,30 @@ pub enum ProcessRunPhase {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ProcedureRunProgress {
+    version: u64,
+    trace: Vec<ProcedureRunEvent>,
+}
+
+impl ProcedureRunProgress {
+    #[must_use]
+    pub const fn version(&self) -> u64 {
+        self.version
+    }
+
+    #[must_use]
+    pub fn trace(&self) -> &[ProcedureRunEvent] {
+        &self.trace
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ProcessRunSnapshot {
     phase: ProcessRunPhase,
     cursor: u64,
     events: Vec<ProcessLifecycleEvent>,
     lifecycle_history: Vec<ProcessLifecycleEvent>,
+    progress: Option<ProcedureRunProgress>,
     receipt: Option<ProcedureRunReceipt>,
 }
 
@@ -81,6 +100,11 @@ impl ProcessRunSnapshot {
     #[must_use]
     pub fn lifecycle_history(&self) -> &[ProcessLifecycleEvent] {
         &self.lifecycle_history
+    }
+
+    #[must_use]
+    pub const fn progress(&self) -> Option<&ProcedureRunProgress> {
+        self.progress.as_ref()
     }
 
     #[must_use]
@@ -270,6 +294,8 @@ pub enum ProcessRunReply {
     Active {
         execution_id: String,
         stop_requested: bool,
+        progress_version: u64,
+        progress_events: Vec<RobotRunEvent>,
         cursor: u64,
         lifecycle_events: Vec<ProcessLifecycleEvent>,
         lifecycle_history: Vec<ProcessLifecycleEvent>,
@@ -313,6 +339,7 @@ pub struct ProcessRobot {
     timeout: Duration,
     timeout_millis: u64,
     runs: BTreeMap<String, ProcessCachedRun>,
+    observed_progress: BTreeMap<String, ObservedProgress>,
 }
 
 struct ProcessCompletion {
@@ -333,10 +360,18 @@ struct ProcessCachedRun {
     lifecycle_events: Vec<ProcessLifecycleEvent>,
 }
 
+#[derive(Debug)]
+struct ObservedProgress {
+    raw_events: Vec<RobotRunEvent>,
+    progress: ProcedureRunProgress,
+}
+
 enum ProcessReplyState {
     Terminal(Box<ProcessCompletion>),
     Active {
         stop_requested: bool,
+        raw_progress_events: Vec<RobotRunEvent>,
+        progress: ProcedureRunProgress,
         cursor: u64,
         lifecycle_events: Vec<ProcessLifecycleEvent>,
         lifecycle_history: Vec<ProcessLifecycleEvent>,
@@ -391,6 +426,7 @@ impl ProcessRobot {
             timeout_millis: u64::try_from(timeout_millis)
                 .map_err(|_| ExecutionError::InvalidConfiguration)?,
             runs: BTreeMap::new(),
+            observed_progress: BTreeMap::new(),
         })
     }
 
@@ -487,14 +523,14 @@ impl ProcessRobot {
             return Err(ExecutionError::InvalidConfiguration);
         }
         let reply = self.run_process(&wire, &prepared.command.command).await?;
-        match Self::interpret_reply(&prepared.command, reply)? {
+        match Self::interpret_reply(&prepared.command, prepared.request.procedure, reply)? {
             ProcessReplyState::Terminal(completion) => {
                 self.terminal_snapshot(prepared, *completion)
             }
             ProcessReplyState::Active { .. } if self.journal_path.is_none() => {
                 Err(ExecutionError::InvalidConfiguration)
             }
-            state => Ok(Self::nonterminal_snapshot(state)),
+            state => self.nonterminal_snapshot(&prepared, state),
         }
     }
 
@@ -589,6 +625,7 @@ impl ProcessRobot {
                     .cloned()
                     .collect(),
                 lifecycle_history: cached.lifecycle_events.clone(),
+                progress: None,
                 receipt: Some(cached.receipt.clone()),
             }));
         }
@@ -603,6 +640,7 @@ impl ProcessRobot {
             cursor: 0,
             events: Vec::new(),
             lifecycle_history: Vec::new(),
+            progress: None,
             receipt: None,
         }))
     }
@@ -622,6 +660,7 @@ impl ProcessRobot {
             lifecycle_history,
         } = completion;
         Self::validate_report_header(&prepared.command, &report)?;
+        self.validate_terminal_progress(prepared.request.idempotency_key, &report.events)?;
         let evidence = match &report.terminal {
             ProcessRunTerminal::Completed => {
                 validate_report_trace(prepared.request.procedure, &report)?
@@ -679,41 +718,58 @@ impl ProcessRobot {
             cursor,
             events: lifecycle_events,
             lifecycle_history,
+            progress: None,
             receipt: Some(receipt),
         })
     }
 
-    fn nonterminal_snapshot(state: ProcessReplyState) -> ProcessRunSnapshot {
+    fn nonterminal_snapshot(
+        &mut self,
+        prepared: &PreparedRun<'_>,
+        state: ProcessReplyState,
+    ) -> Result<ProcessRunSnapshot, ExecutionError> {
         match state {
             ProcessReplyState::Active {
                 stop_requested,
+                raw_progress_events,
+                progress,
                 cursor,
                 lifecycle_events,
                 lifecycle_history,
-            } => ProcessRunSnapshot {
-                phase: if stop_requested {
-                    ProcessRunPhase::StopRequested
-                } else {
-                    ProcessRunPhase::Running
-                },
-                cursor,
-                events: lifecycle_events,
-                lifecycle_history,
-                receipt: None,
-            },
-            ProcessReplyState::Absent => ProcessRunSnapshot {
+            } => {
+                self.record_observed_progress(
+                    prepared.request.idempotency_key,
+                    raw_progress_events,
+                    progress.clone(),
+                )?;
+                Ok(ProcessRunSnapshot {
+                    phase: if stop_requested {
+                        ProcessRunPhase::StopRequested
+                    } else {
+                        ProcessRunPhase::Running
+                    },
+                    cursor,
+                    events: lifecycle_events,
+                    lifecycle_history,
+                    progress: Some(progress),
+                    receipt: None,
+                })
+            }
+            ProcessReplyState::Absent => Ok(ProcessRunSnapshot {
                 phase: ProcessRunPhase::StartUnconfirmed,
                 cursor: 0,
                 events: Vec::new(),
                 lifecycle_history: Vec::new(),
+                progress: None,
                 receipt: None,
-            },
+            }),
             ProcessReplyState::Terminal(_) => unreachable!("caller handles terminal state"),
         }
     }
 
     fn interpret_reply(
         command: &ProcessRunRequest,
+        procedure: &engram_skill::BoundProcedure,
         reply: ProcessRunReply,
     ) -> Result<ProcessReplyState, ExecutionError> {
         match reply {
@@ -754,6 +810,8 @@ impl ProcessRobot {
             ProcessRunReply::Active {
                 execution_id,
                 stop_requested,
+                progress_version,
+                progress_events,
                 cursor,
                 lifecycle_events,
                 lifecycle_history,
@@ -766,8 +824,16 @@ impl ProcessRobot {
                     None,
                 )?;
                 validate_active_reply(command, stop_requested, cursor, &lifecycle_history)?;
+                let progress = validate_progress_trace(
+                    procedure,
+                    command,
+                    progress_version,
+                    &progress_events,
+                )?;
                 Ok(ProcessReplyState::Active {
                     stop_requested,
+                    raw_progress_events: progress_events,
+                    progress,
                     cursor,
                     lifecycle_events,
                     lifecycle_history,
@@ -795,6 +861,48 @@ impl ProcessRobot {
             | ProcessRunReply::Absent { .. }
             | ProcessRunReply::Conflict { .. } => Err(ExecutionError::AdapterReportMismatch),
         }
+    }
+
+    fn record_observed_progress(
+        &mut self,
+        idempotency_key: &str,
+        raw_events: Vec<RobotRunEvent>,
+        progress: ProcedureRunProgress,
+    ) -> Result<(), ExecutionError> {
+        if self
+            .observed_progress
+            .get(idempotency_key)
+            .is_some_and(|previous| {
+                progress.version < previous.progress.version
+                    || !raw_events.starts_with(&previous.raw_events)
+                    || !progress.trace.starts_with(&previous.progress.trace)
+            })
+        {
+            return Err(ExecutionError::InvalidAdapterTrace);
+        }
+        self.observed_progress.insert(
+            idempotency_key.to_owned(),
+            ObservedProgress {
+                raw_events,
+                progress,
+            },
+        );
+        Ok(())
+    }
+
+    fn validate_terminal_progress(
+        &self,
+        idempotency_key: &str,
+        terminal_events: &[RobotRunEvent],
+    ) -> Result<(), ExecutionError> {
+        if self
+            .observed_progress
+            .get(idempotency_key)
+            .is_some_and(|progress| !terminal_events.starts_with(&progress.raw_events))
+        {
+            return Err(ExecutionError::InvalidAdapterTrace);
+        }
+        Ok(())
     }
 
     fn target_matches(&self, request: ExecuteAuthorized<'_>) -> bool {
@@ -961,11 +1069,37 @@ struct TraceValidation<'a> {
 
 impl<'a> TraceValidation<'a> {
     fn new(procedure: &'a engram_skill::BoundProcedure, report: &ProcessRunReport) -> Self {
+        Self::new_with_identity(
+            procedure,
+            &report.decision_execution_id,
+            &report.robot_id,
+            &report.robot_manifest_version,
+        )
+    }
+
+    fn new_for_command(
+        procedure: &'a engram_skill::BoundProcedure,
+        command: &ProcessRunRequest,
+    ) -> Self {
+        Self::new_with_identity(
+            procedure,
+            &command.decision_execution_id,
+            &command.robot_id,
+            &command.robot_manifest_version,
+        )
+    }
+
+    fn new_with_identity(
+        procedure: &'a engram_skill::BoundProcedure,
+        decision_execution_id: &str,
+        robot_id: &str,
+        robot_manifest_version: &str,
+    ) -> Self {
         Self {
             procedure,
-            decision_execution_id: report.decision_execution_id.clone(),
-            robot_id: report.robot_id.clone(),
-            robot_manifest_version: report.robot_manifest_version.clone(),
+            decision_execution_id: decision_execution_id.to_owned(),
+            robot_id: robot_id.to_owned(),
+            robot_manifest_version: robot_manifest_version.to_owned(),
             trace: Vec::new(),
             observed_effects: Vec::new(),
             observed_set: BTreeSet::new(),
@@ -1185,6 +1319,16 @@ impl<'a> TraceValidation<'a> {
         })
     }
 
+    fn finish_progress(self, version: u64) -> Result<ProcedureRunProgress, ExecutionError> {
+        if self.outcome_unknown {
+            return Err(ExecutionError::InvalidAdapterTrace);
+        }
+        Ok(ProcedureRunProgress {
+            version,
+            trace: self.trace,
+        })
+    }
+
     fn finish_cancelled(
         mut self,
         cancellation_id: &str,
@@ -1211,6 +1355,24 @@ impl<'a> TraceValidation<'a> {
             evidence_refs: self.evidence_refs,
         })
     }
+}
+
+fn validate_progress_trace(
+    procedure: &engram_skill::BoundProcedure,
+    command: &ProcessRunRequest,
+    progress_version: u64,
+    events: &[RobotRunEvent],
+) -> Result<ProcedureRunProgress, ExecutionError> {
+    if events.len() > MAX_REPORT_EVENTS
+        || u64::try_from(events.len()).ok() != Some(progress_version)
+    {
+        return Err(ExecutionError::InvalidAdapterTrace);
+    }
+    let mut validation = TraceValidation::new_for_command(procedure, command);
+    for event in events {
+        validation.apply(event)?;
+    }
+    validation.finish_progress(progress_version)
 }
 
 fn validate_report_trace(

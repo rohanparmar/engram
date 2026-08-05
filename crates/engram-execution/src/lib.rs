@@ -13,8 +13,8 @@ use serde::Serialize;
 mod process;
 
 pub use process::{
-    ProcessLifecycleEvent, ProcessRobot, ProcessRunCommand, ProcessRunPhase, ProcessRunReply,
-    ProcessRunReport, ProcessRunRequest, ProcessRunSnapshot, ProcessRunTerminal,
+    ProcedureRunProgress, ProcessLifecycleEvent, ProcessRobot, ProcessRunCommand, ProcessRunPhase,
+    ProcessRunReply, ProcessRunReport, ProcessRunRequest, ProcessRunSnapshot, ProcessRunTerminal,
     ProcessRuntimeCommand, ProcessStepCommand, RobotObservation, RobotRunEvent,
     PROCESS_PROTOCOL_VERSION,
 };

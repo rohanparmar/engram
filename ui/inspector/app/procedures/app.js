@@ -21,7 +21,7 @@ const PROCEDURE_STEP_STATUSES = new Set([
 ]);
 const CANCELLED_PREFIX_STATUSES = new Set(["SUCCEEDED", "RECOVERED", "FAILED"]);
 const PROCESS_FIXTURE_ADAPTER_ID = "engram-sim/process-fixture";
-const PROCESS_FIXTURE_ADAPTER_VERSION = "v3";
+const PROCESS_FIXTURE_ADAPTER_VERSION = "v4";
 const PILOT_ROBOTS = new Set(["robot_a", "robot_b"]);
 const ROBOT_LOCAL_MARKERS = [
   "controller_gain",
@@ -165,7 +165,7 @@ function validateProcedureRun(run, cancelRequestId = null) {
       run.adapter_version !== PROCESS_FIXTURE_ADAPTER_VERSION)
   ) {
     throw new Error(
-      "out-of-process pilot must use the bundled software fixture engram-sim/process-fixture@v3.",
+      "out-of-process pilot must use the bundled software fixture engram-sim/process-fixture@v4.",
     );
   }
   if (!PILOT_ROBOTS.has(run.robot_id)) {
@@ -366,6 +366,119 @@ function requireCursor(value, path = "state.cursor") {
   return value;
 }
 
+function validateActiveProgress(progress) {
+  if (!progress || typeof progress !== "object") {
+    throw new Error("Confirmed active state must carry robot-local progress.");
+  }
+  if (progress.source !== "ROBOT_LOCAL" || progress.provisional !== true) {
+    throw new Error("state.progress must be provisional ROBOT_LOCAL progress.");
+  }
+  requireCursor(progress.version, "state.progress.version");
+  requireArray(progress.items, "state.progress.items");
+  if (
+    (progress.version === "0") !== (progress.items.length === 0) ||
+    BigInt(progress.version) > BigInt(progress.items.length)
+  ) {
+    throw new Error(
+      "state.progress.version must count the durable source prefix represented by items.",
+    );
+  }
+  for (const [index, item] of progress.items.entries()) {
+    if (item?.sequence !== index + 1) {
+      throw new Error(
+        "state.progress.items must use contiguous one-based sequence values.",
+      );
+    }
+    if (item.kind === "STEP") {
+      for (const field of ["slot", "skill_id", "skill_version"]) {
+        requireExactText(
+          item[field],
+          `state.progress.items[${index}].${field}`,
+        );
+      }
+      if (!Number.isSafeInteger(item.attempt) || item.attempt < 1) {
+        throw new Error(
+          `state.progress.items[${index}].attempt must be a positive safe integer.`,
+        );
+      }
+      if (typeof item.succeeded !== "boolean") {
+        throw new Error(
+          `state.progress.items[${index}].succeeded must be true or false.`,
+        );
+      }
+      requireArray(
+        item.observed_effects,
+        `state.progress.items[${index}].observed_effects`,
+      );
+      requireArray(
+        item.evidence_refs,
+        `state.progress.items[${index}].evidence_refs`,
+      );
+      item.observed_effects.forEach((effect, effectIndex) =>
+        requireExactText(
+          effect,
+          `state.progress.items[${index}].observed_effects[${effectIndex}]`,
+        ),
+      );
+      item.evidence_refs.forEach((reference, referenceIndex) =>
+        requireExactText(
+          reference,
+          `state.progress.items[${index}].evidence_refs[${referenceIndex}]`,
+        ),
+      );
+      if (
+        item.succeeded ? item.failure_code !== null : item.failure_code == null
+      ) {
+        throw new Error(
+          `state.progress.items[${index}].failure_code must match the step result.`,
+        );
+      }
+      if (item.failure_code !== null) {
+        requireExactText(
+          item.failure_code,
+          `state.progress.items[${index}].failure_code`,
+        );
+      }
+    } else if (item.kind === "RECOVERY") {
+      requireExactText(
+        item.failure_code,
+        `state.progress.items[${index}].failure_code`,
+      );
+      requireArray(item.actions, `state.progress.items[${index}].actions`);
+      if (!item.actions.length) {
+        throw new Error(
+          `state.progress.items[${index}].actions must not be empty.`,
+        );
+      }
+      item.actions.forEach((action, actionIndex) =>
+        requireExactText(
+          action,
+          `state.progress.items[${index}].actions[${actionIndex}]`,
+        ),
+      );
+    } else if (item.kind === "CHECKPOINT") {
+      requireExactText(
+        item.after_slot,
+        `state.progress.items[${index}].after_slot`,
+      );
+      requireExactText(
+        item.expected_effect,
+        `state.progress.items[${index}].expected_effect`,
+      );
+      if (typeof item.passed !== "boolean") {
+        throw new Error(
+          `state.progress.items[${index}].passed must be true or false.`,
+        );
+      }
+    } else {
+      throw new Error(
+        "Active progress supports only STEP, RECOVERY, and CHECKPOINT items.",
+      );
+    }
+  }
+  return progress;
+}
+
 function validateProcedureSession(session) {
   if (!session || typeof session !== "object") {
     throw new Error("Procedure session response must be an object.");
@@ -380,7 +493,21 @@ function validateProcedureSession(session) {
       state.kind,
     )
   ) {
+    for (const field of ["receipt", "outcome"]) {
+      if (Object.hasOwn(state, field)) {
+        throw new Error(`Nonterminal state must not carry ${field}.`);
+      }
+    }
     requireCursor(state.cursor);
+    if (state.kind === "RECONCILIATION_REQUIRED") {
+      if (Object.hasOwn(state, "progress")) {
+        throw new Error(
+          "RECONCILIATION_REQUIRED must not expose unconfirmed active progress.",
+        );
+      }
+    } else {
+      validateActiveProgress(state.progress);
+    }
     if (state.kind === "CANCEL_REQUESTED" && state.cancel_request_id == null) {
       throw new Error(
         "CANCEL_REQUESTED state must carry its exact cancel_request_id.",
@@ -398,6 +525,9 @@ function validateProcedureSession(session) {
   }
   if (state.kind !== "TERMINAL") {
     throw new Error("state.kind is not a supported procedure session state.");
+  }
+  if (Object.hasOwn(state, "progress")) {
+    throw new Error("TERMINAL must use its receipt, not active progress.");
   }
   requireCursor(state.cursor);
   const cancelRequestId =
@@ -927,6 +1057,48 @@ function renderRunStep(step) {
   </li>`;
 }
 
+function renderActiveProgressItem(item) {
+  const sequence = String(item.sequence).padStart(2, "0");
+  if (item.kind === "STEP") {
+    const result = item.succeeded ? "SUCCEEDED" : "FAILED";
+    const failure = item.failure_code
+      ? `<div><span>FAILURE CODE</span>${exact(item.failure_code)}</div>`
+      : '<div><span>FAILURE CODE</span><span class="quiet">None reported</span></div>';
+    return `<li class="progress-item progress-step">
+      <header><span class="step-sequence">${sequence}</span><div><small>STEP ATTEMPT</small><strong>${escapeHtml(item.slot)}</strong><code>${escapeHtml(item.skill_id)}@${escapeHtml(item.skill_version)}</code></div><strong>${result}</strong></header>
+      <p>Attempt ${escapeHtml(item.attempt)}</p>
+      <div class="progress-details">
+        <div><span>OBSERVED EFFECTS</span>${renderRunEffects(item.observed_effects, "None reported")}</div>
+        <div><span>EVIDENCE REFERENCES</span>${renderRunEffects(item.evidence_refs, "None reported")}</div>
+        ${failure}
+      </div>
+    </li>`;
+  }
+  if (item.kind === "RECOVERY") {
+    return `<li class="progress-item progress-recovery">
+      <header><span class="step-sequence">${sequence}</span><div><small>RECOVERY REPORTED</small><strong>${escapeHtml(item.failure_code)}</strong></div></header>
+      <div class="progress-details"><div><span>RECOVERY ACTIONS</span>${renderRunEffects(item.actions)}</div></div>
+    </li>`;
+  }
+  return `<li class="progress-item progress-checkpoint">
+    <header><span class="step-sequence">${sequence}</span><div><small>CHECKPOINT ${item.passed ? "PASSED" : "FAILED"}</small><strong>${escapeHtml(item.after_slot)}</strong></div></header>
+    <div class="progress-details"><div><span>EXPECTED EFFECT</span>${exact(item.expected_effect)}</div></div>
+  </li>`;
+}
+
+function renderActiveProgress(progress) {
+  const items = progress.items.length
+    ? `<ol>${progress.items.map(renderActiveProgressItem).join("")}</ol>`
+    : '<p class="progress-empty">No robot-local progress items have been durably reported yet.</p>';
+  return `<section class="active-progress" aria-label="Robot-local provisional progress">
+    <header>
+      <strong>ROBOT-LOCAL PROVISIONAL PROGRESS — NOT AN OUTCOME</strong>
+      <span>Durable progress version ${exact(progress.version)}</span>
+    </header>
+    ${items}
+  </section>`;
+}
+
 export function renderProcedureRun(run, cancelRequestId = null) {
   validateProcedureRun(run, cancelRequestId);
   const processFixture =
@@ -1036,6 +1208,10 @@ export function renderProcedureSession(session) {
   const cancelRequest = state.cancel_request_id
     ? `<div><dt>Cancellation request ID</dt><dd>${exact(state.cancel_request_id)}</dd></div>`
     : "";
+  const progress =
+    state.kind === "RECONCILIATION_REQUIRED"
+      ? ""
+      : renderActiveProgress(state.progress);
 
   return `<article class="procedure-session active-session" data-state="${state.kind}">
     <header class="session-verdict">
@@ -1047,8 +1223,26 @@ export function renderProcedureSession(session) {
       <div><dt>Resume cursor</dt><dd>${exact(state.cursor)}</dd></div>
       ${cancelRequest}
     </dl>
+    ${progress}
     <p class="session-boundary">${copy.verdict} · SOFTWARE FIXTURE ONLY</p>
   </article>`;
+}
+
+export function procedureSessionAnnouncement(session) {
+  validateProcedureSession(session);
+  const { state } = session;
+  const progress =
+    state.kind === "RUNNING" || state.kind === "CANCEL_REQUESTED"
+      ? ` Robot-local provisional progress version ${state.progress.version} contains ${state.progress.items.length} ${state.progress.items.length === 1 ? "item" : "items"}.`
+      : "";
+  return {
+    RUNNING: `Execution remains RUNNING at cursor ${state.cursor}.${progress} No Outcome exists yet.`,
+    CANCEL_REQUESTED: `Cancellation request recorded at cursor ${state.cursor}.${progress} Safe stop is not yet verified. Reconnect to observe terminal state.`,
+    RECONCILIATION_REQUIRED: state.cancel_request_id
+      ? `Cancellation request ${state.cancel_request_id} is durable centrally at cursor ${state.cursor}; runtime acknowledgement and the execution start state remain unconfirmed.`
+      : `Execution start remains unconfirmed at cursor ${state.cursor}; reconnect again to observe durable state.`,
+    TERMINAL: `Loaded the verified terminal ${state.receipt?.status} receipt at cursor ${state.cursor} and its persisted Outcome.`,
+  }[state.kind];
 }
 
 function renderError(error) {
@@ -1141,14 +1335,7 @@ function setupLiveProcedureRuns() {
       result.innerHTML = renderProcedureSession(session);
       status.dataset.tone =
         session.state.kind === "TERMINAL" ? "success" : "loading";
-      status.textContent = {
-        RUNNING: `Execution remains RUNNING at cursor ${session.state.cursor}; no Outcome exists yet.`,
-        CANCEL_REQUESTED: `Cancellation request recorded at cursor ${session.state.cursor}; safe stop is not yet verified. Reconnect to observe terminal state.`,
-        RECONCILIATION_REQUIRED: session.state.cancel_request_id
-          ? `Cancellation request ${session.state.cancel_request_id} is durable centrally at cursor ${session.state.cursor}; runtime acknowledgement and the execution start state remain unconfirmed.`
-          : `Execution start remains unconfirmed at cursor ${session.state.cursor}; reconnect again to observe durable state.`,
-        TERMINAL: `Loaded the verified terminal ${session.state.receipt?.status} receipt at cursor ${session.state.cursor} and its persisted Outcome.`,
-      }[session.state.kind];
+      status.textContent = procedureSessionAnnouncement(session);
     } catch (error) {
       result.innerHTML = renderRunError(error);
       status.dataset.tone = "error";

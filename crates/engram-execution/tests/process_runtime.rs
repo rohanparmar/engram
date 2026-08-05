@@ -11,6 +11,7 @@ use engram_decision::{
 use engram_execution::{
     ExecuteAuthorized, ExecutionError, ProcedureRunEvent, ProcedureRunStatus,
     ProcessLifecycleEvent, ProcessRobot, ProcessRunCommand, ProcessRunPhase, ProcessRunSnapshot,
+    PROCESS_PROTOCOL_VERSION,
 };
 use engram_skill::{
     bind, BoundProcedure, Checkpoint, Constraint, EmbodimentRequirements, ExecutionTarget,
@@ -19,7 +20,7 @@ use engram_skill::{
 use rusqlite::{params, Connection};
 
 const ADAPTER_ID: &str = "engram-sim/process-fixture";
-const ADAPTER_VERSION: &str = "v3";
+const ADAPTER_VERSION: &str = "v4";
 
 fn set(values: &[&str]) -> BTreeSet<String> {
     values.iter().map(|value| (*value).to_owned()).collect()
@@ -571,6 +572,67 @@ fn assert_safe_stopped_history(snapshot: &ProcessRunSnapshot, cancellation_id: &
     ));
 }
 
+fn assert_recovered_grasp_progress(snapshot: &ProcessRunSnapshot, execution_id: &str) {
+    let progress = snapshot
+        .progress()
+        .expect("active process snapshot exposes validated progress");
+    assert_eq!(progress.version(), 4);
+    assert_eq!(
+        progress.trace(),
+        [
+            ProcedureRunEvent::Step {
+                sequence: 1,
+                slot: "inspect_item".to_owned(),
+                skill_id: "depth_inspect".to_owned(),
+                skill_version: "1".to_owned(),
+                attempt: 1,
+                succeeded: true,
+                observed_effects: vec!["identity_verified($item)".to_owned()],
+                evidence_refs: vec![format!("fixture://{execution_id}/robot_b/inspect_item/1")],
+                failure_code: None,
+            },
+            ProcedureRunEvent::Step {
+                sequence: 2,
+                slot: "grasp".to_owned(),
+                skill_id: "vacuum_pick".to_owned(),
+                skill_version: "1".to_owned(),
+                attempt: 1,
+                succeeded: false,
+                observed_effects: Vec::new(),
+                evidence_refs: Vec::new(),
+                failure_code: Some("grasp_failed".to_owned()),
+            },
+            ProcedureRunEvent::Recovery {
+                sequence: 3,
+                failure_code: "grasp_failed".to_owned(),
+                actions: vec!["reobserve".to_owned(), "alternative_grasp".to_owned()],
+            },
+            ProcedureRunEvent::Step {
+                sequence: 4,
+                slot: "grasp".to_owned(),
+                skill_id: "vacuum_pick".to_owned(),
+                skill_version: "1".to_owned(),
+                attempt: 2,
+                succeeded: true,
+                observed_effects: vec!["held($item)".to_owned()],
+                evidence_refs: vec![format!("fixture://{execution_id}/robot_b/grasp/2")],
+                failure_code: None,
+            },
+            ProcedureRunEvent::Checkpoint {
+                sequence: 5,
+                after_slot: "grasp".to_owned(),
+                expected_effect: "held($item)".to_owned(),
+                passed: true,
+            },
+        ]
+    );
+}
+
+#[test]
+fn private_process_epoch_is_v4() {
+    assert_eq!(PROCESS_PROTOCOL_VERSION, "engram.execution.process.v4");
+}
+
 #[tokio::test]
 async fn completed_runtime_reopens_as_a_replay_with_original_timestamps() {
     let journal = TempJournal::new();
@@ -993,6 +1055,11 @@ async fn cancellation_is_nonterminal_until_safe_stop_and_reconnect_resumes_by_cu
     assert_eq!(started.phase(), ProcessRunPhase::Running);
     assert_eq!(started.cursor(), 1);
     assert!(started.receipt().is_none());
+    let started_progress = started
+        .progress()
+        .expect("running snapshot exposes even an empty durable prefix");
+    assert_eq!(started_progress.version(), 0);
+    assert!(started_progress.trace().is_empty());
     assert!(matches!(
         started.events(),
         [ProcessLifecycleEvent::Started { sequence: 1, .. }]
@@ -1011,6 +1078,11 @@ async fn cancellation_is_nonterminal_until_safe_stop_and_reconnect_resumes_by_cu
     assert_eq!(stop_requested.phase(), ProcessRunPhase::StopRequested);
     assert_eq!(stop_requested.cursor(), 2);
     assert!(stop_requested.receipt().is_none());
+    let stop_progress = stop_requested
+        .progress()
+        .expect("cancel-requested snapshot keeps active progress explicit");
+    assert_eq!(stop_progress.version(), 0);
+    assert!(stop_progress.trace().is_empty());
     assert!(matches!(
         stop_requested.events(),
         [ProcessLifecycleEvent::StopRequested {
@@ -1030,6 +1102,7 @@ async fn cancellation_is_nonterminal_until_safe_stop_and_reconnect_resumes_by_cu
         .await
         .expect("fresh adapter resumes and verifies the separately recorded safe stop");
     assert_cancelled_snapshot(&safely_stopped, 3, false);
+    assert!(safely_stopped.progress().is_none());
     assert!(matches!(
         safely_stopped.events(),
         [ProcessLifecycleEvent::SafeStopped {
@@ -1116,12 +1189,8 @@ async fn process_exit_happens_immediately_after_first_durable_event() {
 async fn process_exit_preserves_durable_prefix_for_later_safe_stop() {
     let journal = TempJournal::new();
     let bound = bound();
-    let execution = execution(
-        "01989abc-0000-7000-8000-000000000654",
-        &bound,
-        ADAPTER_ID,
-        ADAPTER_VERSION,
-    );
+    let execution_id = "01989abc-0000-7000-8000-000000000654";
+    let execution = execution(execution_id, &bound, ADAPTER_ID, ADAPTER_VERSION);
     let request = ExecuteAuthorized {
         idempotency_key: "process-exit-after-durable-prefix",
         execution: &execution,
@@ -1150,7 +1219,8 @@ async fn process_exit_preserves_durable_prefix_for_later_safe_stop() {
         &durable_events,
     );
 
-    let started = durable_adapter(Duration::from_secs(10), &journal)
+    let mut reconnecting_adapter = durable_adapter(Duration::from_secs(10), &journal);
+    let started = reconnecting_adapter
         .apply_authorized(ProcessRunCommand::Observe {
             request,
             after_sequence: 0,
@@ -1159,8 +1229,10 @@ async fn process_exit_preserves_durable_prefix_for_later_safe_stop() {
         .expect("fresh process observes the durable running reservation");
     assert_eq!(started.phase(), ProcessRunPhase::Running);
     assert_eq!(started.cursor(), 1);
+    assert!(started.receipt().is_none());
+    assert_recovered_grasp_progress(&started, execution_id);
 
-    let stopped = durable_adapter(Duration::from_secs(10), &journal)
+    let stopped = reconnecting_adapter
         .apply_authorized(ProcessRunCommand::RequestCancel {
             request,
             cancellation_id: "01989abc-0000-7000-8000-000000000655",
@@ -1169,7 +1241,10 @@ async fn process_exit_preserves_durable_prefix_for_later_safe_stop() {
         })
         .await
         .expect("partial run records cancellation intent first");
-    let terminal = durable_adapter(Duration::from_secs(10), &journal)
+    assert_eq!(stopped.phase(), ProcessRunPhase::StopRequested);
+    assert!(stopped.receipt().is_none());
+    assert_recovered_grasp_progress(&stopped, execution_id);
+    let terminal = reconnecting_adapter
         .apply_authorized(ProcessRunCommand::Observe {
             request,
             after_sequence: stopped.cursor(),
@@ -1178,6 +1253,7 @@ async fn process_exit_preserves_durable_prefix_for_later_safe_stop() {
         .expect("reconnect persists and validates the partial terminal");
 
     assert_cancelled_snapshot(&terminal, 3, false);
+    assert!(terminal.progress().is_none());
     let receipt = terminal.receipt().expect("partial terminal has a receipt");
     assert_eq!(
         receipt.observed_effects(),
@@ -1202,6 +1278,36 @@ async fn process_exit_preserves_durable_prefix_for_later_safe_stop() {
         lifecycle_counts(&journal, request.idempotency_key),
         (3, 1, 1)
     );
+}
+
+#[tokio::test]
+async fn invalid_active_progress_count_or_raw_prefix_fails_closed() {
+    let bound = bound();
+    for (execution_id, idempotency_key) in [
+        (
+            "01989abc-0000-7000-8000-000000000659",
+            "process-invalid-progress-count",
+        ),
+        (
+            "01989abc-0000-7000-8000-000000000660",
+            "process-invalid-progress-prefix",
+        ),
+    ] {
+        let journal = TempJournal::new();
+        let execution = execution(execution_id, &bound, ADAPTER_ID, ADAPTER_VERSION);
+        let error = durable_adapter(Duration::from_secs(10), &journal)
+            .apply_authorized(ProcessRunCommand::Start {
+                request: ExecuteAuthorized {
+                    idempotency_key,
+                    execution: &execution,
+                    procedure: &bound,
+                },
+                after_sequence: 0,
+            })
+            .await
+            .expect_err("invalid untrusted active progress must fail closed");
+        assert_eq!(error, ExecutionError::InvalidAdapterTrace);
+    }
 }
 
 #[tokio::test]
@@ -1662,7 +1768,7 @@ async fn start_without_a_robot_local_journal_never_returns_a_terminal_receipt() 
             after_sequence: 0,
         })
         .await
-        .expect_err("a v3 start without durable progress storage must fail closed");
+        .expect_err("a v4 start without durable progress storage must fail closed");
 
     assert_eq!(error, ExecutionError::AdapterExited);
 }

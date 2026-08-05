@@ -44,7 +44,7 @@ server-side set is present:
 ```text
 ENGRAM_PROCEDURE_ADAPTER_PROGRAM=/absolute/path/to/engram-process-adapter-fixture
 ENGRAM_PROCEDURE_ADAPTER_ID=engram-sim/process-fixture
-ENGRAM_PROCEDURE_ADAPTER_VERSION=v3
+ENGRAM_PROCEDURE_ADAPTER_VERSION=v4
 ENGRAM_PROCEDURE_ADAPTER_TIMEOUT_MS=10000
 ENGRAM_PROCEDURE_ADAPTER_JOURNAL_PATH=/absolute/path/to/process-adapter-journal.sqlite
 ```
@@ -55,7 +55,7 @@ current `engram-http` executable directory, a relative journal path or missing
 journal parent, or deadline outside 1–300000 ms fails startup. The request
 client cannot choose the executable, journal, or adapter
 identity, and arbitrary external programs are not accepted. The fixture
-receives one private v3 JSON command on stdin and returns one bounded JSON
+receives one private v4 JSON command on stdin and returns one bounded JSON
 start-or-get reply on stdout; no shell is involved. The journal is runtime-local
 SQLite state used to bind the exact Execution and command digest to durable
 progress and one terminal fixture report across process restarts. Active
@@ -472,7 +472,32 @@ Every cursor remains a decimal string, including values above JavaScript's
 safe-integer range:
 
 ```json
-{ "execution_id": "<UUIDv7>", "state": { "kind": "RUNNING", "cursor": "9007199254740993" } }
+{
+  "execution_id": "<UUIDv7>",
+  "state": {
+    "kind": "RUNNING",
+    "cursor": "9007199254740993",
+    "progress": {
+      "source": "ROBOT_LOCAL",
+      "provisional": true,
+      "version": "1",
+      "items": [
+        {
+          "kind": "STEP",
+          "sequence": 1,
+          "slot": "inspect_item",
+          "skill_id": "depth_inspect",
+          "skill_version": "1",
+          "attempt": 1,
+          "succeeded": true,
+          "observed_effects": ["identity_verified($item)"],
+          "evidence_refs": ["fixture://<Execution>/<robot>/inspect_item/1"],
+          "failure_code": null
+        }
+      ]
+    }
+  }
+}
 ```
 
 ```json
@@ -481,7 +506,26 @@ safe-integer range:
   "state": {
     "kind": "CANCEL_REQUESTED",
     "cursor": "2",
-    "cancel_request_id": "<UUIDv7>"
+    "cancel_request_id": "<UUIDv7>",
+    "progress": {
+      "source": "ROBOT_LOCAL",
+      "provisional": true,
+      "version": "1",
+      "items": [
+        {
+          "kind": "STEP",
+          "sequence": 1,
+          "slot": "inspect_item",
+          "skill_id": "depth_inspect",
+          "skill_version": "1",
+          "attempt": 1,
+          "succeeded": true,
+          "observed_effects": ["identity_verified($item)"],
+          "evidence_refs": ["fixture://<Execution>/<robot>/inspect_item/1"],
+          "failure_code": null
+        }
+      ]
+    }
   }
 }
 ```
@@ -509,20 +553,29 @@ safe-integer range:
 }
 ```
 
-`CANCEL_REQUESTED` always carries its exact durable `cancel_request_id`.
-`RUNNING`, `CANCEL_REQUESTED`, and `RECONCILIATION_REQUIRED` are nonterminal
-and never contain an Outcome. Any active progress durably captured by the
-paired v3 runtime remains robot-local and provisional; the tagged lifecycle
-response above intentionally gains no progress or Outcome fields. It does not
-insert a central procedure receipt or Action Outcome. In particular, a durable
-cancellation request is not acknowledgement that work stopped. Reconnect until
-`TERMINAL`; only its verified report, central receipt, and persisted Outcome are
-authoritative. If completion wins the race with cancellation, the terminal
-receipt keeps its actual completion status and may link the cancellation
-request rather than relabeling the run `CANCELLED`. `cancel_request_id` is
-optional on `RECONCILIATION_REQUIRED`: when present, central cancellation
-intent is durable, while runtime acknowledgement and the execution start state
-remain unconfirmed.
+`RUNNING` and `CANCEL_REQUESTED` always carry `progress` from the paired v4
+runtime. `source` is exactly `ROBOT_LOCAL`, `provisional` is exactly `true`,
+and `version` is the runtime's independent progress version encoded as a
+canonical unsigned 64-bit decimal string. `items` contains only the canonical
+validated `ProcedureRunEvent` projection; raw adapter events never cross this
+service boundary. Progress version and lifecycle cursor advance independently,
+so cancellation intent may be visible while an in-flight progress item commits.
+Every reconnect reads the runtime again; the service does not cache or write
+active progress to PostgreSQL.
+
+`CANCEL_REQUESTED` also always carries its exact durable `cancel_request_id`.
+All three lifecycle states above are nonterminal and never contain an Outcome. Active
+progress is robot-local and provisional: exposing it inserts neither a central
+procedure receipt nor an Action Outcome. `RECONCILIATION_REQUIRED` deliberately
+has no `progress`, because no current validated runtime projection is available;
+`TERMINAL` has only its authoritative receipt. A durable cancellation request
+is not acknowledgement that work stopped. Reconnect until `TERMINAL`; only its
+verified report, central receipt, and persisted Outcome are authoritative. If
+completion wins the race with cancellation, the terminal receipt keeps its
+actual completion status and may link the cancellation request rather than
+relabeling the run `CANCELLED`. `cancel_request_id` is optional on
+`RECONCILIATION_REQUIRED`: when present, central cancellation intent is durable,
+while runtime acknowledgement and the execution start state remain unconfirmed.
 
 These lifecycle controls operate only on the bounded in-process simulator or
 bundled out-of-process software fixture described above. They are not a public

@@ -14,7 +14,7 @@ const ADAPTER_VERSION_ENV: &str = "ENGRAM_PROCEDURE_ADAPTER_VERSION";
 const TIMEOUT_ENV: &str = "ENGRAM_PROCEDURE_ADAPTER_TIMEOUT_MS";
 const JOURNAL_PATH_ENV: &str = "ENGRAM_PROCEDURE_ADAPTER_JOURNAL_PATH";
 const PROCESS_FIXTURE_ADAPTER_ID: &str = "engram-sim/process-fixture";
-const PROCESS_FIXTURE_ADAPTER_VERSION: &str = "v3";
+const PROCESS_FIXTURE_ADAPTER_VERSION: &str = "v4";
 const PROCESS_FIXTURE_PROGRAM: &str = "engram-process-adapter-fixture";
 const MAX_TIMEOUT_MILLIS: u64 = 300_000;
 pub(crate) const SIMULATOR_CAPABILITY: &str = "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT";
@@ -258,7 +258,7 @@ mod tests {
     use super::{configured_process_fixture, ProcedureRuntime};
 
     const FIXTURE_ADAPTER_ID: &str = "engram-sim/process-fixture";
-    const FIXTURE_ADAPTER_VERSION: &str = "v3";
+    const FIXTURE_ADAPTER_VERSION: &str = "v4";
     static NEXT_DIRECTORY: AtomicU64 = AtomicU64::new(0);
 
     struct TestDirectory(PathBuf);
@@ -357,7 +357,7 @@ mod tests {
             &program,
             &journal_path,
             FIXTURE_ADAPTER_ID,
-            "v2",
+            "v3",
             &current_executable,
         )
         .expect_err("arbitrary adapter version is rejected")

@@ -3783,3 +3783,73 @@ corresponding entry.
   late evidence, compensation, corruption/disk-full recovery, journal upgrades,
   and canonical event admission. Public EMP/gRPC and physical adapters remain
   behind those contracts and explicit dispatch approvals.
+
+## 2026-08-06 — Live provisional robot-local progress prototype
+
+- **Completion boundary:** A successfully reconciled out-of-process software-
+  fixture run now exposes its current crash-durable prefix while `RUNNING` or
+  `CANCEL_REQUESTED`. The Inspector renders ordered attempts, recovery,
+  checkpoints, mapped effects, and synthetic evidence before terminalization.
+  This closes the preceding prototype's product-visibility gap. It does not
+  create a receipt or Action Outcome early, persist active progress centrally,
+  complete M9-007/M10-003/M10-006/M10-008, establish a public EMP protocol,
+  operate hardware, or make a production-safety claim.
+- **Design choice:** Three interfaces were compared in parallel: a one-accessor
+  full-prefix snapshot, a hash-chain/delta resume token, and a default-UI full-
+  replacement projection. The minimal/common-path hybrid was selected. The
+  bounded fixture already limits replies to 256 raw events and 1 MiB, so a hash
+  token, second client cursor, batching layer, new endpoint, and storage port
+  would add machinery without changing today's correctness. Those remain
+  options for remote streaming after a canonical synchronization contract
+  exists.
+- **Private runtime contract:** The paired epoch is
+  `engram.execution.process.v4` / `engram-sim/process-fixture@v4`. Every active
+  child reply contains the complete ordered raw prefix and a progress version
+  equal to its durable record count. `ProcessRobot` validates count, bounds,
+  request identity, procedure order, retries, recovery, observation mapping,
+  effects, and evidence before exposing `ProcedureRunProgress`; raw adapter
+  records never cross the execution boundary. Within one robot instance, later
+  snapshots must preserve the prior raw and canonical prefix, and a terminal
+  report must extend rather than contradict the last observed prefix. Active
+  progress never adds a postcondition, safe-stop item, terminal status, receipt,
+  or Outcome.
+- **HTTP and UI contract:** `RUNNING` and `CANCEL_REQUESTED` require
+  `progress = {source: ROBOT_LOCAL, provisional: true, version, items}`. The
+  browser-safe version is a canonical decimal string independent of the
+  lifecycle cursor and of canonical item count: the demonstrated four durable
+  raw records project to five items because Engram derives the successful grasp
+  checkpoint. Each reconnect replaces the full bounded view. The UI labels it
+  `ROBOT-LOCAL PROVISIONAL PROGRESS — NOT AN OUTCOME` and renders no Outcome or
+  final-status panel. `RECONCILIATION_REQUIRED` exposes no progress because no
+  current runtime snapshot was validated; `TERMINAL` uses only its authoritative
+  receipt.
+- **Ordering and edge cases:** Lifecycle cursor 1 or 2 does not order progress
+  version 4. Cancellation intent may coexist with the same prefix or a later
+  append; only terminal insertion freezes it. Known-empty active progress is
+  version zero with no items, whereas an absent/replaced journal is
+  reconciliation-required with no progress object. Count drift, gaps,
+  replacement, prefix regression, malformed attempts/recovery, unmapped
+  observations, bad evidence, active terminal-only items, and a terminal report
+  contradicting observed progress fail closed. A client may retain an older
+  rendering as stale local UI state, but the server does not republish it as
+  current without a successful robot-local observation.
+- **Observed validation:** The combined implementation passed 40 execution
+  tests (two library, one fixture, twenty-seven process-runtime, ten simulator),
+  32 Inspector unit tests plus one HTTP integration, and 41 UI contracts. Strict
+  execution Clippy, whole-workspace Rust formatting, Prettier, documentation,
+  shell syntax, and diff checks passed. On fresh ports `18114/14214`, the full
+  PostgreSQL/SQLite process smoke observed a `RUNNING` cursor-1 snapshot with
+  progress version 4 and exact canonical kinds
+  `STEP,STEP,RECOVERY,STEP,CHECKPOINT`; `CANCEL_REQUESTED` cursor 2 returned the
+  identical prefix while central storage still held zero receipt and zero
+  Outcome. Terminal reconnect then persisted exactly one `CANCELLED` receipt and
+  Outcome at cursor 3, retained four progress rows, and replayed duplicate cancel
+  and reconnect calls without additional rows or Outcomes.
+- **Guidance and future work:** Keep full-snapshot polling until the bounded
+  prefix becomes a measured bottleneck. Next model interruption separately from
+  effect verdict, late evidence, compensation, corruption/disk-full recovery,
+  and journal upgrade policy. Then accept a public synchronization/event-
+  admission contract with opaque integrity tokens before adding deltas,
+  streaming, cross-device recovery, real adapters, signed dispatch grants, or
+  physical evidence. Broad CI/hardening remains intentionally deferred behind
+  the working product path.

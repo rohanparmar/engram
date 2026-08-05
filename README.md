@@ -224,7 +224,7 @@ just demo-two-robot-process-pilot-smoke
 The smoke builds the deterministic `engram-process-adapter-fixture` beside the
 `engram-http` executable and launches it for each authorized Robot A/B run. The
 runtime accepts only that canonical sibling filename with the fixed
-`engram-sim/process-fixture@v3` identity; arbitrary external executables and
+`engram-sim/process-fixture@v4` identity; arbitrary external executables and
 adapter identities fail startup. Reservation, dispatch, the bounded
 observation report, Engram-owned checkpoint/postcondition verification, the
 run receipt, and the Action Outcome preserve that exact identity. Each
@@ -234,15 +234,20 @@ drift stops before launch, malformed or mismatched reports fail closed, and the
 existing durable reservation prevents automatic redispatch after an ambiguous
 process failure.
 
-The private v3 fixture durably appends each robot-run event before advancing to
+The private v4 fixture durably appends each robot-run event before advancing to
 later work. A crash before terminalization therefore leaves an immutable local
-progress prefix but no central receipt or Outcome. After restart, cancellation
-terminalizes exactly that prefix plus the final safe-stop proof; completed or
-recovered steps retain their verified effects and evidence while untouched
-steps remain cancelled. Reconnect replays the same partial `CANCELLED` receipt,
-and the central service records exactly one Outcome only after the terminal
-report exists. A v3 Start without its robot-local journal fails before work
-rather than falling back to an indistinguishable in-memory report.
+progress prefix but no central receipt or Outcome. A successful reconnect now
+returns that full Engram-validated prefix as explicitly robot-local provisional
+progress while the run is `RUNNING` or `CANCEL_REQUESTED`. Its progress version
+is independent of the lifecycle cursor, and cancellation intent does not freeze
+an in-flight append. No raw adapter event, final status, receipt, or Outcome is
+exposed through the active projection. After restart, cancellation terminalizes
+exactly that prefix plus the final safe-stop proof; completed or recovered steps
+retain their verified effects and evidence while untouched steps remain
+cancelled. Reconnect then replays the same partial `CANCELLED` receipt, and the
+central service records exactly one Outcome only after the terminal report
+exists. A v4 Start without its robot-local journal fails before work rather than
+falling back to an indistinguishable in-memory report.
 
 This proves an out-of-process software-fixture seam, not a physical robot or
 the future public gRPC/ROS/BehaviorTree.CPP protocol. The synthetic references

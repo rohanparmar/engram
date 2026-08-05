@@ -510,6 +510,9 @@ fn active_reply(
     request: &ProcessRunRequest,
 ) -> rusqlite::Result<ProcessRunReply> {
     let cursor = lifecycle_cursor(transaction, &request.idempotency_key)?;
+    let progress_events = load_progress_events(transaction, &request.idempotency_key)?;
+    let progress_version =
+        u64::try_from(progress_events.len()).expect("fixture progress count fits u64");
     let (lifecycle_history, lifecycle_events) = lifecycle_history_and_suffix(
         transaction,
         &request.idempotency_key,
@@ -518,6 +521,8 @@ fn active_reply(
     Ok(ProcessRunReply::Active {
         execution_id: request.decision_execution_id.clone(),
         stop_requested: load_cancellation(transaction, &request.idempotency_key)?.is_some(),
+        progress_version,
+        progress_events,
         cursor,
         lifecycle_events,
         lifecycle_history,
@@ -577,6 +582,8 @@ fn waits_for_safe_stop(idempotency_key: &str) -> bool {
         "process-await-safe-stop"
             | "process-drifted-safe-stop-suffix"
             | "process-exit-after-durable-prefix"
+            | "process-invalid-progress-count"
+            | "process-invalid-progress-prefix"
     )
 }
 
@@ -1105,7 +1112,7 @@ fn main() {
     let Some(journal_path) = std::env::var_os(JOURNAL_PATH_ENV) else {
         assert!(
             reconcile_only || !matches!(&request.command, ProcessRuntimeCommand::Start),
-            "private v3 process starts require a robot-local journal"
+            "private v4 process starts require a robot-local journal"
         );
         let reply = ProcessRunReply::Absent {
             execution_id: request.decision_execution_id.clone(),
@@ -1137,10 +1144,23 @@ fn main() {
     if waits_for_safe_stop(&request.idempotency_key)
         && request.idempotency_key != "process-exit-after-durable-prefix"
     {
+        let (progress_version, progress_events) = match request.idempotency_key.as_str() {
+            "process-invalid-progress-count" => (1, Vec::new()),
+            "process-invalid-progress-prefix" => (
+                1,
+                vec![RobotRunEvent::Recovery {
+                    failure_code: "unexpected".to_owned(),
+                    actions: vec!["reobserve".to_owned()],
+                }],
+            ),
+            _ => (0, Vec::new()),
+        };
         let lifecycle_history = vec![started_event.clone()];
         let reply = ProcessRunReply::Active {
             execution_id: request.decision_execution_id.clone(),
             stop_requested: false,
+            progress_version,
+            progress_events,
             cursor: 1,
             lifecycle_events: vec![started_event],
             lifecycle_history,
@@ -1183,7 +1203,7 @@ mod tests {
 
     fn request(command: ProcessRuntimeCommand, after_sequence: u64) -> ProcessRunRequest {
         let mut request = ProcessRunRequest {
-            protocol_version: "engram.execution.process.v3".to_owned(),
+            protocol_version: "engram.execution.process.v4".to_owned(),
             request_digest: String::new(),
             idempotency_key: "process-await-safe-stop".to_owned(),
             decision_execution_id: "01989abc-0000-7000-8000-000000000639".to_owned(),
@@ -1195,7 +1215,7 @@ mod tests {
             robot_id: "robot_b".to_owned(),
             robot_manifest_version: "manifest-b9".to_owned(),
             adapter_id: "engram-sim/process-fixture".to_owned(),
-            adapter_version: "v3".to_owned(),
+            adapter_version: "v4".to_owned(),
             target_document: "{}".to_owned(),
             steps: Vec::new(),
             failure_recovery: BTreeMap::new(),
@@ -1227,6 +1247,31 @@ mod tests {
             .contains("process run progress cannot follow a terminal report"));
     }
 
+    fn assert_active_progress(
+        action: JournalAction,
+        expected_stop_requested: bool,
+        expected_cursor: u64,
+        expected_events: &[RobotRunEvent],
+    ) {
+        let JournalAction::Reply(ProcessRunReply::Active {
+            stop_requested,
+            progress_version,
+            progress_events,
+            cursor,
+            ..
+        }) = action
+        else {
+            panic!("journal must return active progress");
+        };
+        assert_eq!(stop_requested, expected_stop_requested);
+        assert_eq!(cursor, expected_cursor);
+        assert_eq!(
+            progress_version,
+            u64::try_from(expected_events.len()).expect("expected progress count fits u64")
+        );
+        assert_eq!(progress_events, expected_events);
+    }
+
     #[test]
     fn identical_cancel_retry_observes_safe_stop_without_weakening_first_acknowledgement() {
         let connection = Connection::open_in_memory().expect("in-memory journal opens");
@@ -1241,6 +1286,10 @@ mod tests {
                 .expect("run starts"),
             JournalAction::Start { .. }
         ));
+        let empty = journal
+            .apply(&request(ProcessRuntimeCommand::Start, 0), true)
+            .expect("identical start observes an empty active prefix");
+        assert_active_progress(empty, false, 1, &[]);
         let before_cancel = progress_event("before_cancel");
         journal
             .append_progress_event(&request(ProcessRuntimeCommand::Start, 0), &before_cancel)
@@ -1259,14 +1308,7 @@ mod tests {
                 false,
             )
             .expect("first cancellation commits");
-        assert!(matches!(
-            first,
-            JournalAction::Reply(ProcessRunReply::Active {
-                stop_requested: true,
-                cursor: 2,
-                ..
-            })
-        ));
+        assert_active_progress(first, true, 2, std::slice::from_ref(&before_cancel));
         let after_cancel = progress_event("after_cancel");
         journal
             .append_progress_event(&request(ProcessRuntimeCommand::Start, 0), &after_cancel)
