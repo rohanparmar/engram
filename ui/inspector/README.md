@@ -79,12 +79,17 @@ evaluation omits `robot_id` and returns `execution_target: null`.
 The live receipt renders the exact proposal → Decision → Execution → Outcome
 lineage, procedure and source hash, target binding and shared
 `engram-sim/in-process@v0` adapter identity, ordered local skill steps,
-checkpoints, recovery, observed effects, status, timestamps, and idempotent
-replay state. Robot A and Robot B execute one canonical
+checkpoints, recovery, observed effects, status, timestamps, and two distinct
+replay states. `runtime_replayed` records whether the robot-local runtime
+returned an existing durable receipt without another software-fixture dispatch;
+`replayed` records whether Inspector returned its already-persisted central
+response without another Outcome. Robot A and Robot B execute one canonical
 `put_away_personal_item@7` source procedure with different local skills,
 manifest versions, and binding hashes. Robot B's deterministic first-grasp
 failure is shown as bounded `GRASP_FAILED` → `alternative_grasp` recovery at
-attempt 1; replay is labeled `REPLAYED — NO SECOND OUTCOME`.
+attempt 1. The UI labels central Outcome replay separately from robot-local
+runtime reconciliation and preserves both labels when a reconciled run is later
+replayed from central storage.
 
 Below the live form, the preserved static compatibility explanation reads the
 checked-in exact JSON receipt emitted by the `engram-skill` two-robot demo at
@@ -107,7 +112,11 @@ the default deterministic two-profile simulator and the fixed
 `OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT` bundled software fixture at
 `engram-sim/process-fixture@v0`, rendering the exact adapter identity returned
 by the server. The Outcome also renders exact synthetic fixture references;
-the simulator may return an empty list. The bundled pilots remain
+the simulator may return an empty list. In the lost-response fixture case, the
+first call returns retryable reconciliation-required state, the identical retry
+records the already-completed robot-local receipt with `runtime_replayed: true`,
+and a later central replay retains that provenance. This proves software-fixture
+receipt recovery, not physical execution. The bundled pilots remain
 software-only; they do not operate a real robot, execute BehaviorTree.CPP,
 dispatch a ROS action server, provide a hardware benchmark, or support a
 production-safety claim.
@@ -123,11 +132,7 @@ The memory compiler view is available at
   "world_at": "2026-08-05T12:34:56.123456789Z",
   "max_items": 12,
   "max_text_bytes": 4096,
-  "formats": [
-    "STRUCTURED",
-    "PLANNER_TEXT",
-    "BEHAVIOR_TREE_BLACKBOARD"
-  ]
+  "formats": ["STRUCTURED", "PLANNER_TEXT", "BEHAVIOR_TREE_BLACKBOARD"]
 }
 ```
 

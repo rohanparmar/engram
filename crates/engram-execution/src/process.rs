@@ -15,6 +15,8 @@ use super::{
 };
 
 pub const PROCESS_PROTOCOL_VERSION: &str = "engram.execution.process.v0";
+const PROCESS_REQUEST_DIGEST_DOMAIN: &[u8] = b"engram.execution.process.request.v0\0";
+const PROCESS_JOURNAL_PATH_ENV: &str = "ENGRAM_PROCESS_ADAPTER_JOURNAL_PATH";
 
 const MAX_COMMAND_BYTES: usize = 1_048_576;
 const MAX_REPORT_BYTES: usize = 1_048_576;
@@ -43,6 +45,7 @@ pub struct RobotObservation {
 #[serde(deny_unknown_fields)]
 pub struct ProcessRunRequest {
     pub protocol_version: String,
+    pub request_digest: String,
     pub idempotency_key: String,
     pub decision_execution_id: String,
     pub decision_snapshot_hash: String,
@@ -57,6 +60,34 @@ pub struct ProcessRunRequest {
     pub target_document: String,
     pub steps: Vec<ProcessStepCommand>,
     pub failure_recovery: BTreeMap<String, Vec<String>>,
+}
+
+impl ProcessRunRequest {
+    /// Seals this private process request with its canonical domain-separated digest.
+    ///
+    /// # Errors
+    ///
+    /// Returns a serialization error if the request cannot be encoded.
+    pub fn seal_request_digest(&mut self) -> Result<(), serde_json::Error> {
+        self.request_digest = self.canonical_request_digest()?;
+        Ok(())
+    }
+
+    #[must_use]
+    pub fn request_digest_is_valid(&self) -> bool {
+        self.canonical_request_digest()
+            .is_ok_and(|expected| expected == self.request_digest)
+    }
+
+    fn canonical_request_digest(&self) -> Result<String, serde_json::Error> {
+        let mut canonical = self.clone();
+        canonical.request_digest.clear();
+        let wire = serde_json::to_vec(&canonical)?;
+        let mut hasher = blake3::Hasher::new();
+        hasher.update(PROCESS_REQUEST_DIGEST_DOMAIN);
+        hasher.update(&wire);
+        Ok(hasher.finalize().to_hex().to_string())
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -75,6 +106,23 @@ pub struct ProcessRunReport {
     pub adapter_id: String,
     pub adapter_version: String,
     pub events: Vec<RobotRunEvent>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "SCREAMING_SNAKE_CASE", deny_unknown_fields)]
+pub enum ProcessRunReply {
+    Completed {
+        report: Box<ProcessRunReport>,
+        replayed: bool,
+        started_at_unix_millis: u64,
+        ended_at_unix_millis: u64,
+    },
+    Pending {
+        execution_id: String,
+    },
+    Conflict {
+        idempotency_key: String,
+    },
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -101,9 +149,17 @@ pub struct ProcessRobot {
     adapter_id: String,
     adapter_version: String,
     program: PathBuf,
+    journal_path: Option<PathBuf>,
     timeout: Duration,
     timeout_millis: u64,
     runs: BTreeMap<String, CachedRun>,
+}
+
+struct ProcessCompletion {
+    report: ProcessRunReport,
+    replayed: bool,
+    started_at_unix_millis: u64,
+    ended_at_unix_millis: u64,
 }
 
 impl ProcessRobot {
@@ -142,11 +198,28 @@ impl ProcessRobot {
             adapter_id,
             adapter_version,
             program: program.as_ref().to_path_buf(),
+            journal_path: None,
             timeout,
             timeout_millis: u64::try_from(timeout_millis)
                 .map_err(|_| ExecutionError::InvalidConfiguration)?,
             runs: BTreeMap::new(),
         })
+    }
+
+    /// Configures the absolute robot-local `SQLite` journal passed only to the child process.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ExecutionError::InvalidConfiguration`] unless `journal_path` is absolute.
+    pub fn with_journal_path(
+        mut self,
+        journal_path: impl AsRef<Path>,
+    ) -> Result<Self, ExecutionError> {
+        if !journal_path.as_ref().is_absolute() {
+            return Err(ExecutionError::InvalidConfiguration);
+        }
+        self.journal_path = Some(journal_path.as_ref().to_path_buf());
+        Ok(self)
     }
 
     #[must_use]
@@ -190,28 +263,36 @@ impl ProcessRobot {
             return Err(ExecutionError::ExecutionTargetMismatch);
         }
 
+        let command = self.command(request)?;
         let input = RunInput {
             decision_execution_id: request.execution.execution_id().as_str().to_owned(),
             decision_snapshot_hash: request.execution.input_snapshot_hash().to_owned(),
             target_binding_hash: request.procedure.binding_hash().to_owned(),
+            request_digest: Some(command.request_digest.clone()),
         };
-        if let Some(cached) = self.runs.get(request.idempotency_key) {
-            return if cached.input == input {
-                Ok(cached.receipt.clone())
-            } else {
-                Err(ExecutionError::IdempotencyConflict {
-                    idempotency_key: request.idempotency_key.to_owned(),
-                })
-            };
+        if self.journal_path.is_none() {
+            if let Some(cached) = self.runs.get(request.idempotency_key) {
+                return if cached.input == input {
+                    Ok(cached.receipt.clone())
+                } else {
+                    Err(ExecutionError::IdempotencyConflict {
+                        idempotency_key: request.idempotency_key.to_owned(),
+                    })
+                };
+            }
         }
 
-        let command = self.command(request);
         let wire =
             serde_json::to_vec(&command).map_err(|_| ExecutionError::InvalidConfiguration)?;
         if wire.len() > MAX_COMMAND_BYTES {
             return Err(ExecutionError::InvalidConfiguration);
         }
-        let report = self.run_process(&wire).await?;
+        let ProcessCompletion {
+            report,
+            replayed: runtime_replayed,
+            started_at_unix_millis,
+            ended_at_unix_millis,
+        } = Self::interpret_reply(&command, self.run_process(&wire).await?)?;
         Self::validate_report_header(&command, &report)?;
         let evidence = validate_report_trace(request.procedure, &report)?;
         let receipt = ProcedureRunReceipt {
@@ -224,6 +305,9 @@ impl ProcessRobot {
             robot_manifest_version: self.manifest_version.clone(),
             adapter_id: self.adapter_id.clone(),
             adapter_version: self.adapter_version.clone(),
+            runtime_replayed,
+            runtime_started_at_unix_millis: Some(started_at_unix_millis),
+            runtime_ended_at_unix_millis: Some(ended_at_unix_millis),
             trace: evidence.trace,
             status: evidence.status,
             observed_effects: evidence.observed_effects,
@@ -239,6 +323,40 @@ impl ProcessRobot {
         Ok(receipt)
     }
 
+    fn interpret_reply(
+        command: &ProcessRunRequest,
+        reply: ProcessRunReply,
+    ) -> Result<ProcessCompletion, ExecutionError> {
+        match reply {
+            ProcessRunReply::Completed {
+                report,
+                replayed,
+                started_at_unix_millis,
+                ended_at_unix_millis,
+            } if started_at_unix_millis > 0 && started_at_unix_millis <= ended_at_unix_millis => {
+                Ok(ProcessCompletion {
+                    report: *report,
+                    replayed,
+                    started_at_unix_millis,
+                    ended_at_unix_millis,
+                })
+            }
+            ProcessRunReply::Pending { execution_id }
+                if execution_id == command.decision_execution_id =>
+            {
+                Err(ExecutionError::ExecutionPending { execution_id })
+            }
+            ProcessRunReply::Conflict { idempotency_key }
+                if idempotency_key == command.idempotency_key =>
+            {
+                Err(ExecutionError::IdempotencyConflict { idempotency_key })
+            }
+            ProcessRunReply::Completed { .. }
+            | ProcessRunReply::Pending { .. }
+            | ProcessRunReply::Conflict { .. } => Err(ExecutionError::AdapterReportMismatch),
+        }
+    }
+
     fn target_matches(&self, request: ExecuteAuthorized<'_>) -> bool {
         request.execution.execution_target().is_some_and(|target| {
             target.procedure_id() == request.procedure.procedure_id()
@@ -252,9 +370,10 @@ impl ProcessRobot {
         })
     }
 
-    fn command(&self, request: ExecuteAuthorized<'_>) -> ProcessRunRequest {
-        ProcessRunRequest {
+    fn command(&self, request: ExecuteAuthorized<'_>) -> Result<ProcessRunRequest, ExecutionError> {
+        let mut command = ProcessRunRequest {
             protocol_version: PROCESS_PROTOCOL_VERSION.to_owned(),
+            request_digest: String::new(),
             idempotency_key: request.idempotency_key.to_owned(),
             decision_execution_id: request.execution.execution_id().as_str().to_owned(),
             decision_snapshot_hash: request.execution.input_snapshot_hash().to_owned(),
@@ -278,15 +397,26 @@ impl ProcessRobot {
                 })
                 .collect(),
             failure_recovery: request.procedure.failure_recovery().clone(),
-        }
+        };
+        command
+            .seal_request_digest()
+            .map_err(|_| ExecutionError::InvalidConfiguration)?;
+        Ok(command)
     }
 
-    async fn run_process(&self, wire: &[u8]) -> Result<ProcessRunReport, ExecutionError> {
-        let mut child = Command::new(&self.program)
+    async fn run_process(&self, wire: &[u8]) -> Result<ProcessRunReply, ExecutionError> {
+        let mut command = Command::new(&self.program);
+        command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
-            .kill_on_drop(true)
+            .kill_on_drop(true);
+        if let Some(path) = &self.journal_path {
+            command.env(PROCESS_JOURNAL_PATH_ENV, path);
+        } else {
+            command.env_remove(PROCESS_JOURNAL_PATH_ENV);
+        }
+        let mut child = command
             .spawn()
             .map_err(|_| ExecutionError::AdapterLaunchFailed)?;
         let mut stdin = child.stdin.take().ok_or(ExecutionError::AdapterIoFailed)?;
@@ -314,7 +444,7 @@ impl ProcessRobot {
             if !status.success() {
                 return Err(ExecutionError::AdapterExited);
             }
-            serde_json::from_slice::<ProcessRunReport>(&output)
+            serde_json::from_slice::<ProcessRunReply>(&output)
                 .map_err(|_| ExecutionError::MalformedAdapterReport)
         };
 

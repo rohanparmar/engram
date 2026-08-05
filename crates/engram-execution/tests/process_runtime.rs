@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use engram_decision::{
@@ -209,6 +210,211 @@ fn adapter(timeout: Duration) -> ProcessRobot {
     .expect("fixture adapter configuration is valid")
 }
 
+static NEXT_JOURNAL: AtomicU64 = AtomicU64::new(0);
+
+struct TempJournal(PathBuf);
+
+impl TempJournal {
+    fn new() -> Self {
+        Self(std::env::temp_dir().join(format!(
+            "engram-process-runtime-{}-{}.sqlite3",
+            std::process::id(),
+            NEXT_JOURNAL.fetch_add(1, Ordering::Relaxed)
+        )))
+    }
+
+    fn path(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for TempJournal {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+        let _ = std::fs::remove_file(self.0.with_extension("sqlite3-wal"));
+        let _ = std::fs::remove_file(self.0.with_extension("sqlite3-shm"));
+    }
+}
+
+fn durable_adapter(timeout: Duration, journal: &TempJournal) -> ProcessRobot {
+    adapter(timeout)
+        .with_journal_path(journal.path())
+        .expect("absolute journal path is valid")
+}
+
+#[tokio::test]
+async fn completed_runtime_reopens_as_a_replay_with_original_timestamps() {
+    let journal = TempJournal::new();
+    let bound = bound();
+    let execution = execution(
+        "01989abc-0000-7000-8000-000000000629",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    let first = durable_adapter(Duration::from_secs(10), &journal)
+        .execute_authorized(ExecuteAuthorized {
+            idempotency_key: "process-durable-replay",
+            execution: &execution,
+            procedure: &bound,
+        })
+        .await
+        .expect("first dispatch completes");
+    let replay = durable_adapter(Duration::from_secs(10), &journal)
+        .execute_authorized(ExecuteAuthorized {
+            idempotency_key: "process-durable-replay",
+            execution: &execution,
+            procedure: &bound,
+        })
+        .await
+        .expect("new process instance replays terminal report");
+
+    assert!(!first.runtime_replayed());
+    assert!(replay.runtime_replayed());
+    assert_eq!(
+        replay.runtime_started_at_unix_millis(),
+        first.runtime_started_at_unix_millis()
+    );
+    assert_eq!(
+        replay.runtime_ended_at_unix_millis(),
+        first.runtime_ended_at_unix_millis()
+    );
+    assert!(
+        first.runtime_started_at_unix_millis().unwrap()
+            <= first.runtime_ended_at_unix_millis().unwrap()
+    );
+    assert_eq!(replay.trace(), first.trace());
+    assert_eq!(replay.evidence_refs(), first.evidence_refs());
+}
+
+#[tokio::test]
+async fn terminal_commit_survives_a_lost_process_reply() {
+    let journal = TempJournal::new();
+    let bound = bound();
+    let execution = execution(
+        "01989abc-0000-7000-8000-000000000630",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    let first_error = durable_adapter(Duration::from_secs(10), &journal)
+        .execute_authorized(ExecuteAuthorized {
+            idempotency_key: "process-exit-after-complete",
+            execution: &execution,
+            procedure: &bound,
+        })
+        .await
+        .expect_err("first child exits after committing its terminal report");
+    let recovered = durable_adapter(Duration::from_secs(10), &journal)
+        .execute_authorized(ExecuteAuthorized {
+            idempotency_key: "process-exit-after-complete",
+            execution: &execution,
+            procedure: &bound,
+        })
+        .await
+        .expect("retry reconciles the committed terminal report");
+
+    assert_eq!(first_error, ExecutionError::AdapterExited);
+    assert!(recovered.runtime_replayed());
+    assert_eq!(recovered.status(), ProcedureRunStatus::Succeeded);
+    assert!(recovered.runtime_started_at_unix_millis().is_some());
+    assert!(recovered.runtime_ended_at_unix_millis().is_some());
+}
+
+#[tokio::test]
+async fn reserved_runtime_stays_pending_without_redispatch() {
+    let journal = TempJournal::new();
+    let bound = bound();
+    let execution = execution(
+        "01989abc-0000-7000-8000-000000000631",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    let first_error = durable_adapter(Duration::from_secs(10), &journal)
+        .execute_authorized(ExecuteAuthorized {
+            idempotency_key: "process-exit-after-reserve",
+            execution: &execution,
+            procedure: &bound,
+        })
+        .await
+        .expect_err("first child exits after committing its reservation");
+    assert_eq!(first_error, ExecutionError::AdapterExited);
+
+    for _ in 0..2 {
+        let retry_error = durable_adapter(Duration::from_secs(10), &journal)
+            .execute_authorized(ExecuteAuthorized {
+                idempotency_key: "process-exit-after-reserve",
+                execution: &execution,
+                procedure: &bound,
+            })
+            .await
+            .expect_err("reserved execution remains pending");
+        assert_eq!(
+            retry_error,
+            ExecutionError::ExecutionPending {
+                execution_id: execution.execution_id().as_str().to_owned(),
+            }
+        );
+    }
+}
+
+#[tokio::test]
+async fn journal_conflicts_across_process_instances_on_key_or_execution_identity() {
+    let journal = TempJournal::new();
+    let bound = bound();
+    let first_execution = execution(
+        "01989abc-0000-7000-8000-000000000632",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    let different_execution = execution(
+        "01989abc-0000-7000-8000-000000000633",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    durable_adapter(Duration::from_secs(10), &journal)
+        .execute_authorized(ExecuteAuthorized {
+            idempotency_key: "process-durable-conflict",
+            execution: &first_execution,
+            procedure: &bound,
+        })
+        .await
+        .expect("first identity completes");
+
+    let same_key = durable_adapter(Duration::from_secs(10), &journal)
+        .execute_authorized(ExecuteAuthorized {
+            idempotency_key: "process-durable-conflict",
+            execution: &different_execution,
+            procedure: &bound,
+        })
+        .await
+        .expect_err("same key cannot identify a different request");
+    assert_eq!(
+        same_key,
+        ExecutionError::IdempotencyConflict {
+            idempotency_key: "process-durable-conflict".to_owned(),
+        }
+    );
+
+    let alternate_key = durable_adapter(Duration::from_secs(10), &journal)
+        .execute_authorized(ExecuteAuthorized {
+            idempotency_key: "process-alternate-key",
+            execution: &first_execution,
+            procedure: &bound,
+        })
+        .await
+        .expect_err("one execution cannot acquire an alternate key");
+    assert_eq!(
+        alternate_key,
+        ExecutionError::IdempotencyConflict {
+            idempotency_key: "process-alternate-key".to_owned(),
+        }
+    );
+}
+
 #[tokio::test]
 async fn external_process_observations_become_an_engram_owned_receipt() {
     let bound = bound();
@@ -236,6 +442,9 @@ async fn external_process_observations_become_an_engram_owned_receipt() {
     );
     assert_eq!(receipt.adapter_id(), ADAPTER_ID);
     assert_eq!(receipt.adapter_version(), ADAPTER_VERSION);
+    assert!(!receipt.runtime_replayed());
+    assert!(receipt.runtime_started_at_unix_millis().is_some());
+    assert!(receipt.runtime_ended_at_unix_millis().is_some());
     assert_eq!(receipt.robot_id(), "robot_b");
     assert_eq!(receipt.evidence_refs().len(), 4);
     assert!(receipt

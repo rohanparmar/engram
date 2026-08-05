@@ -3301,3 +3301,87 @@ corresponding entry.
   Before adding another runtime, extract the simulator/process shared target,
   idempotency, and receipt-finalization preflight so their public key-validation
   rules cannot drift while transport behavior remains separate.
+
+## 2026-08-05 — Durable process-fixture start-or-get reconciliation
+
+- **Completion and receipts:** The bounded out-of-process pilot now has a
+  durable robot-local start-or-get journal and an end-to-end lost-response
+  recovery receipt. Process mode requires the server-owned absolute
+  `ENGRAM_PROCEDURE_ADAPTER_JOURNAL_PATH`; the disposable demo places it inside
+  its private temporary directory. The runtime commits an immutable reservation
+  before simulated work and an immutable report before reply, keyed by exact
+  Execution, idempotency key, and domain-separated command digest. Inspector's
+  flat response now separates `runtime_replayed` from central `replayed`
+  provenance, and the Procedure UI renders both without presenting fixture work
+  as physical execution. The default in-process simulator remains available and
+  returns `runtime_replayed: false`.
+- **Lost-response acceptance evidence:** A dedicated evaluated Robot A run with
+  key `process-exit-after-complete` committed its terminal runtime report and
+  intentionally lost the first reply. Inspector returned HTTP 503
+  `ENGRAM_EXECUTION_RECONCILIATION_REQUIRED`, `retryable: true`, and the reserved
+  Execution ID. The identical retry returned HTTP 200 with the same Execution,
+  `replayed: false`, and `runtime_replayed: true`; Inspector then recorded one
+  central Outcome. A third identical request returned the central response with
+  `replayed: true` while retaining `runtime_replayed: true`. Read-only Python
+  `sqlite3` inspection found exactly one reservation and one report for that key
+  and exactly three of each across the three logical process runs. PostgreSQL
+  contained exactly three tied Proposals, Decisions, reservations, procedure
+  receipts, and Outcomes. These independent counts prove no duplicate logical
+  runtime work item and no second central Outcome.
+- **Decisions and guidance:** Keep robot-local and central replay as independent
+  facts. `runtime_replayed` describes provenance of the runtime terminal receipt;
+  `replayed` describes provenance of Inspector's persisted response. Never infer
+  physical success from either flag. Retain the exact command comparison in
+  addition to its digest, return pending for a matching reservation without a
+  report, and conflict on key/Execution/digest/command drift. Keep the journal
+  path server-owned and outside client input. The runtime SQLite schema is an
+  implementation detail of the private fixture, not a public adapter contract;
+  production protocols should expose typed start/get/pending/conflict semantics
+  instead of depending on these tables.
+- **Edge cases:** A crash after reservation but before terminal report remains
+  pending and must not redispatch automatically. A crash after report commit but
+  before reply is recoverable by exact retry. Runtime receipt recovery can occur
+  before any central response exists, so `runtime_replayed: true` with
+  `replayed: false` is valid; after central persistence, both may be true. A
+  malformed report, changed target, mismatched command digest, reused key for
+  different input, non-absolute journal path, absent journal parent, or partial
+  process configuration fails closed. The retry invokes start-or-get again but
+  does not create another reservation, terminal report, or simulated robot run.
+- **Validation:** `node --test ui/inspector/tests/*.test.mjs` passed all 20 UI
+  contracts; `node --check ui/inspector/app/procedures/app.js`,
+  `bash -n scripts/demo-ownership.sh`, Prettier checks for the owned UI/API
+  documentation surface, and focused `git diff --check` passed.
+  `cargo test -p engram-execution` passed all 21 tests; its strict package
+  clippy and format checks passed. `cargo check -p engram-inspector-api` passed,
+  and `cargo test -p engram-inspector-api` passed 12 unit tests plus one HTTP
+  integration test. Strict Inspector clippy did not pass:
+  `cargo clippy -p engram-inspector-api --all-targets --no-deps -- -D warnings`
+  reported 41 repository warnings,
+  mostly existing long-function/cast/large-error findings, with new
+  argument-count and long execute/finalize findings on the changed surface.
+  Root `just fmt` completed; it exposed the same unrelated compiler-UI
+  formatting drift as the preceding slice, which was restored to keep this
+  objective bounded. Root `just lint` stopped at the existing static version
+  contract mismatch `database_schema_version 3 != latest migration 4`. Root
+  `just test` passed its repository, CI, toolchain, and negative-fixture stages
+  before reaching that same pre-existing version-contract failure. This slice
+  changes neither version value.
+  With ports 18091/14191,
+  `just demo-two-robot-process-pilot-smoke` ended with `smoke=PASS`, the exact
+  503 → 200 → 200 recovery sequence, journal counts 3/3 and recovery-key counts
+  1/1, and central Proposal/Decision/Outcome counts 3/3/3. With ports
+  18092/14192, `just demo-two-robot-pilot-smoke` independently ended with
+  `smoke=PASS`, the original in-process capability, and the original two-run
+  persistence counts.
+- **Future work and non-claims:** Add explicit cancellation and safe-stop,
+  streaming monotonic observation/Evidence events, reconnect/resume semantics,
+  signed and expiring dispatch grants, accepted public EMP/gRPC protocol and
+  conformance tests, real robot-local adapters, telemetry-grade independent
+  verification, and operational journal migration/recovery policy. This slice
+  exercised a deterministic software fixture and private v0 JSON only. It did
+  not dispatch a physical robot or exercise BehaviorTree.CPP, ROS 2, hardware,
+  a production deployment, or production-safety evidence. Formal
+  M3-002/M3-008/M3-009 and
+  M10-003/M10-004/M10-005/M10-006/M10-008/M10-010 remain `TODO`; their specified
+  acceptance evidence, review, and required human approvals are not replaced by
+  this prototype.

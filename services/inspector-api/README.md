@@ -46,15 +46,19 @@ ENGRAM_PROCEDURE_ADAPTER_PROGRAM=/absolute/path/to/engram-process-adapter-fixtur
 ENGRAM_PROCEDURE_ADAPTER_ID=engram-sim/process-fixture
 ENGRAM_PROCEDURE_ADAPTER_VERSION=v0
 ENGRAM_PROCEDURE_ADAPTER_TIMEOUT_MS=10000
+ENGRAM_PROCEDURE_ADAPTER_JOURNAL_PATH=/absolute/path/to/process-adapter-journal.sqlite
 ```
 
 A partial set, missing/non-file or relative executable path, non-fixture
 identity, wrong filename, a canonical program directory different from the
-current `engram-http` executable directory, or deadline outside 1–300000 ms
-fails startup. The request client cannot choose the executable or adapter
+current `engram-http` executable directory, a relative journal path or missing
+journal parent, or deadline outside 1–300000 ms fails startup. The request
+client cannot choose the executable, journal, or adapter
 identity, and arbitrary external programs are not accepted. The fixture
 receives one private v0 JSON command on stdin and returns one bounded JSON
-observation report on stdout; no shell is involved. This is an internal
+start-or-get reply on stdout; no shell is involved. The journal is runtime-local
+SQLite state used to bind the exact Execution and command digest to one terminal
+fixture report across process restarts. This is an internal
 software-fixture seam, not the public EMP/gRPC runtime protocol or a physical
 robot adapter.
 
@@ -206,11 +210,7 @@ missing fields, including a missing `world_at`:
   "world_at": "2026-08-05T12:00:00Z",
   "max_items": 20,
   "max_text_bytes": 65536,
-  "formats": [
-    "STRUCTURED",
-    "PLANNER_TEXT",
-    "BEHAVIOR_TREE_BLACKBOARD"
-  ]
+  "formats": ["STRUCTURED", "PLANNER_TEXT", "BEHAVIOR_TREE_BLACKBOARD"]
 }
 ```
 
@@ -341,7 +341,7 @@ The flat response is the exact durable run receipt:
 
 ```text
 {
-  capability, replayed, idempotency_key,
+  capability, replayed, runtime_replayed, idempotency_key,
   proposal_id, decision_id, execution_id,
   procedure_id, procedure_version, source_procedure_hash,
   robot_id, robot_manifest_version,
@@ -383,8 +383,21 @@ returns HTTP 200 with the stored response and only `replayed` changed to
 the key for a different semantic request returns HTTP 409
 `ENGRAM_IDEMPOTENCY_CONFLICT`; attempting the same proposal and Decision under
 an alternate key returns the same conflict rather than creating a duplicate
-execution. A reservation without a durable receipt returns
-`ENGRAM_EXECUTION_RECONCILIATION_REQUIRED` and refuses to redispatch.
+execution. `runtime_replayed: false` means the runtime started a new
+software-fixture run; `runtime_replayed: true` means its exact durable terminal
+receipt was returned without a second fixture dispatch. That runtime provenance
+is retained when a later central response replay sets `replayed: true`.
+
+The dedicated `process-exit-after-complete` software-fixture case simulates a
+lost response after the runtime journal has committed the terminal receipt. The
+first call returns HTTP 503 `ENGRAM_EXECUTION_RECONCILIATION_REQUIRED` with
+`retryable: true` and the reserved Execution ID. Retrying the identical request
+and key returns HTTP 200 with `replayed: false` and `runtime_replayed: true`,
+allowing Inspector to persist one tied Outcome without redispatching the fixture
+work. A subsequent identical call is the central replay: it returns
+`replayed: true` while retaining `runtime_replayed: true`. A reservation whose
+robot-local runtime reports only pending remains reconciliation-required and is
+not automatically redispatched.
 
 The process report may state only ordered local attempts, recovery actions, and
 observations. Engram validates exact target identity, slots, skills, attempts,
@@ -405,11 +418,13 @@ Commits an observed Outcome only for a still-current `USE` Decision:
   "started_at": "2026-08-05T10:00:00.000Z",
   "ended_at": "2026-08-05T10:00:01.000Z",
   "status": "SUCCEEDED",
-  "observed_effects": [{
-    "effect_type": "handoff_completed",
-    "resource_id": "01920000-0000-7000-8000-000000000601",
-    "observed_value": "recipient=bob"
-  }]
+  "observed_effects": [
+    {
+      "effect_type": "handoff_completed",
+      "resource_id": "01920000-0000-7000-8000-000000000601",
+      "observed_value": "recipient=bob"
+    }
+  ]
 }
 ```
 

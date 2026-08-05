@@ -31,10 +31,11 @@ function response(body, ok = true, status = 200) {
   };
 }
 
-function robotBRun(replayed = false) {
+function robotBRun(replayed = false, runtimeReplayed = false) {
   return {
     capability: "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT",
     replayed,
+    runtime_replayed: runtimeReplayed,
     idempotency_key: "pilot-robot-b",
     proposal_id: PROPOSAL_ID,
     decision_id: DECISION_ID,
@@ -213,6 +214,46 @@ test("live Procedure Inspector accepts only the out-of-process bundled software 
     );
   }
   assert.ok(!html.includes("EXTERNAL ROBOT-LOCAL PROCESS"));
+});
+
+test("live Procedure Inspector distinguishes robot-local recovery from central replay", () => {
+  const recovered = robotBRun(false, true);
+  recovered.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
+  recovered.adapter_id = "engram-sim/process-fixture";
+  recovered.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
+
+  const recoveredHtml = renderProcedureRun(recovered);
+  assert.ok(recoveredHtml.includes("CENTRAL OUTCOME RECORDED"));
+  assert.ok(
+    recoveredHtml.includes(
+      "RUNTIME RECONCILED — ROBOT-LOCAL RECEIPT REPLAYED; NO SECOND SOFTWARE-FIXTURE DISPATCH",
+    ),
+  );
+  assert.doesNotMatch(recoveredHtml, /physical execution|real robot executed/i);
+
+  const centrallyReplayed = structuredClone(recovered);
+  centrallyReplayed.replayed = true;
+  const centrallyReplayedHtml = renderProcedureRun(centrallyReplayed);
+  assert.ok(
+    centrallyReplayedHtml.includes(
+      "CENTRAL RECEIPT REPLAYED — NO SECOND OUTCOME",
+    ),
+  );
+  assert.ok(
+    centrallyReplayedHtml.includes(
+      "RUNTIME RECONCILED — ROBOT-LOCAL RECEIPT REPLAYED; NO SECOND SOFTWARE-FIXTURE DISPATCH",
+    ),
+  );
+});
+
+test("live Procedure Inspector rejects missing runtime replay provenance", () => {
+  const malformed = robotBRun();
+  delete malformed.runtime_replayed;
+
+  assert.throws(
+    () => renderProcedureRun(malformed),
+    /runtime_replayed must be true or false/,
+  );
 });
 
 test("live Procedure Inspector rejects a process capability with non-fixture identity", () => {

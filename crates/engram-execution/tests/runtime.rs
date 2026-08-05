@@ -237,6 +237,9 @@ fn one_semantic_procedure_executes_through_two_robot_local_bindings() {
     );
     assert_eq!(receipt_a.adapter_id(), "engram-sim/in-process");
     assert_eq!(receipt_a.adapter_version(), "v0");
+    assert!(!receipt_a.runtime_replayed());
+    assert_eq!(receipt_a.runtime_started_at_unix_millis(), None);
+    assert_eq!(receipt_a.runtime_ended_at_unix_millis(), None);
     assert_eq!(receipt_a.robot_id(), "robot_a");
     assert_eq!(receipt_b.robot_id(), "robot_b");
     assert_eq!(receipt_a.observed_effects(), receipt_b.observed_effects());
@@ -270,6 +273,9 @@ fn one_semantic_procedure_executes_through_two_robot_local_bindings() {
         execution_b.execution_id().as_str()
     );
     assert_eq!(encoded["adapter_id"], "engram-sim/in-process");
+    assert_eq!(encoded["runtime_replayed"], false);
+    assert!(encoded["runtime_started_at_unix_millis"].is_null());
+    assert!(encoded["runtime_ended_at_unix_millis"].is_null());
     assert_eq!(encoded["status"], "SUCCEEDED");
     assert_eq!(
         encoded["trace"][0]["skill_id"],

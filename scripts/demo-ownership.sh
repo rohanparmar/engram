@@ -467,6 +467,7 @@ if (( process_pilot )); then
     "ENGRAM_PROCEDURE_ADAPTER_ID=engram-sim/process-fixture"
     "ENGRAM_PROCEDURE_ADAPTER_VERSION=v0"
     "ENGRAM_PROCEDURE_ADAPTER_TIMEOUT_MS=10000"
+    "ENGRAM_PROCEDURE_ADAPTER_JOURNAL_PATH=$demo_dir/process-adapter-journal.sqlite"
   )
 fi
 env "${api_environment[@]}" "$api_binary" \
@@ -505,8 +506,10 @@ wait_for_listener \
   "$alice_late_claim_id" \
   "$event_id" "$memory_task_id" "$world_at" "$action_loop" "$product_spine" \
   "$two_robot_pilot" "$process_pilot" \
-  "$demo_dir/action-receipt.json" <<'PY'
+  "$demo_dir/action-receipt.json" \
+  "$demo_dir/process-adapter-journal.sqlite" <<'PY'
 import json
+import sqlite3
 import sys
 import time
 from urllib.error import HTTPError
@@ -535,6 +538,7 @@ from uuid import UUID
     two_robot_pilot,
     process_pilot,
     action_receipt_path,
+    process_journal_path,
 ) = sys.argv[1:]
 opener = build_opener(ProxyHandler({}))
 
@@ -804,6 +808,7 @@ if two_robot_pilot == "1":
         )
         assert run["capability"] == expected_capability
         assert run["replayed"] is False
+        assert run["runtime_replayed"] is False
         assert run["idempotency_key"] == key
         assert run["proposal_id"] == proposal["proposal_id"]
         assert run["decision_id"] == decision["decision_id"]
@@ -924,20 +929,120 @@ if two_robot_pilot == "1":
     assert alternate_error["retryable"] is False
     assert alternate_error["related_object_ids"] == ["two-robot-pilot-b-alternate"]
 
-    with open(action_receipt_path, "w", encoding="utf-8") as handle:
-        json.dump(
+    if process_pilot == "1":
+        recovery_evaluate_status, recovery_evaluated = post_json(
+            "/v1/action-proposals:evaluate",
             {
-                "pilot_a_proposal_id": pilot_a_proposal["proposal_id"],
-                "pilot_a_decision_id": pilot_a_decision["decision_id"],
-                "pilot_a_execution_id": pilot_a_run["execution_id"],
-                "pilot_a_outcome_id": pilot_a_run["outcome"]["outcome_id"],
-                "pilot_b_proposal_id": pilot_b_proposal["proposal_id"],
-                "pilot_b_decision_id": pilot_b_decision["decision_id"],
-                "pilot_b_execution_id": pilot_b_run["execution_id"],
-                "pilot_b_outcome_id": pilot_b_run["outcome"]["outcome_id"],
+                "subject_entity_id": subject_id,
+                "intended_recipient_id": bob_id,
+                "action": "put_away_personal_item",
+                "robot_id": "robot_a",
+                "repairs": {"inspect": True, "ask_authorized_person": True},
             },
-            handle,
         )
+        recovery_proposal = recovery_evaluated["proposal"]
+        recovery_decision = recovery_evaluated["decision"]
+        assert recovery_decision["final_decision"] == "USE"
+        recovery_target = recovery_proposal["execution_target"]
+        assert recovery_target["robot_id"] == "robot_a"
+        assert recovery_target["adapter_id"] == "engram-sim/process-fixture"
+        recovery_request = {
+            "proposal_id": recovery_proposal["proposal_id"],
+            "decision_id": recovery_decision["decision_id"],
+            "robot_id": "robot_a",
+            "idempotency_key": "process-exit-after-complete",
+        }
+
+        recovery_pending_status, recovery_pending = post_json(
+            "/v1/procedure-runs:execute",
+            recovery_request,
+            expected_status=503,
+        )
+        recovery_error = recovery_pending["error"]
+        assert recovery_error["code"] == "ENGRAM_EXECUTION_RECONCILIATION_REQUIRED"
+        assert recovery_error["retryable"] is True
+        assert len(recovery_error["related_object_ids"]) == 1
+        recovery_execution_id = recovery_error["related_object_ids"][0]
+        assert UUID(recovery_execution_id).version == 7
+
+        recovery_execute_status, recovery_run = post_json(
+            "/v1/procedure-runs:execute",
+            recovery_request,
+        )
+        assert recovery_run["capability"] == expected_capability
+        assert recovery_run["replayed"] is False
+        assert recovery_run["runtime_replayed"] is True
+        assert recovery_run["execution_id"] == recovery_execution_id
+        assert recovery_run["proposal_id"] == recovery_proposal["proposal_id"]
+        assert recovery_run["decision_id"] == recovery_decision["decision_id"]
+        assert recovery_run["idempotency_key"] == "process-exit-after-complete"
+        assert recovery_run["status"] == "SUCCEEDED"
+        assert recovery_run["outcome"]["status"] == "SUCCEEDED"
+        for target_field in (
+            "procedure_id",
+            "procedure_version",
+            "source_procedure_hash",
+            "binding_hash",
+            "robot_id",
+            "robot_manifest_version",
+            "adapter_id",
+            "adapter_version",
+        ):
+            assert recovery_run[target_field] == recovery_target[target_field]
+        assert recovery_run["outcome"]["evidence_refs"] == [
+            f"fixture://{recovery_execution_id}/robot_a/inspect_item/1",
+            f"fixture://{recovery_execution_id}/robot_a/grasp/1",
+            f"fixture://{recovery_execution_id}/robot_a/navigate/1",
+            f"fixture://{recovery_execution_id}/robot_a/place/1",
+        ]
+
+        recovery_replay_status, recovery_replayed = post_json(
+            "/v1/procedure-runs:execute",
+            recovery_request,
+        )
+        expected_recovery_replay = dict(recovery_run)
+        expected_recovery_replay["replayed"] = True
+        assert recovery_replayed == expected_recovery_replay
+        assert recovery_replayed["runtime_replayed"] is True
+
+        with sqlite3.connect(
+            f"file:{process_journal_path}?mode=ro", uri=True
+        ) as runtime_journal:
+            journal_counts = runtime_journal.execute(
+                """SELECT
+                    (SELECT count(*) FROM process_run_reservations
+                     WHERE idempotency_key = ?1),
+                    (SELECT count(*) FROM process_run_reports
+                     WHERE idempotency_key = ?1),
+                    (SELECT count(*) FROM process_run_reservations),
+                    (SELECT count(*) FROM process_run_reports),
+                    (SELECT execution_id FROM process_run_reservations
+                     WHERE idempotency_key = ?1)""",
+                ("process-exit-after-complete",),
+            ).fetchone()
+        assert journal_counts == (1, 1, 3, 3, recovery_execution_id)
+
+    with open(action_receipt_path, "w", encoding="utf-8") as handle:
+        action_receipt = {
+            "pilot_a_proposal_id": pilot_a_proposal["proposal_id"],
+            "pilot_a_decision_id": pilot_a_decision["decision_id"],
+            "pilot_a_execution_id": pilot_a_run["execution_id"],
+            "pilot_a_outcome_id": pilot_a_run["outcome"]["outcome_id"],
+            "pilot_b_proposal_id": pilot_b_proposal["proposal_id"],
+            "pilot_b_decision_id": pilot_b_decision["decision_id"],
+            "pilot_b_execution_id": pilot_b_run["execution_id"],
+            "pilot_b_outcome_id": pilot_b_run["outcome"]["outcome_id"],
+        }
+        if process_pilot == "1":
+            action_receipt.update(
+                {
+                    "recovery_proposal_id": recovery_proposal["proposal_id"],
+                    "recovery_decision_id": recovery_decision["decision_id"],
+                    "recovery_execution_id": recovery_run["execution_id"],
+                    "recovery_outcome_id": recovery_run["outcome"]["outcome_id"],
+                }
+            )
+        json.dump(action_receipt, handle)
 
 elif action_loop == "1":
     bob_evaluate_status, bob_evaluated = post_json(
@@ -1070,6 +1175,15 @@ if two_robot_pilot == "1":
     print(f"pilot_adapter_id={expected_adapter_id}")
     print(f"procedure_ui_http_status={procedure_ui_status}")
     print(f"decision_ui_http_status={decision_ui_status}")
+    if process_pilot == "1":
+        print(f"process_exit_after_complete_evaluate_http_status={recovery_evaluate_status}")
+        print(f"process_exit_after_complete_first_http_status={recovery_pending_status}")
+        print("process_exit_after_complete_first=RETRYABLE_RECONCILIATION_REQUIRED")
+        print(f"process_exit_after_complete_retry_http_status={recovery_execute_status}")
+        print("process_exit_after_complete_retry=RUNTIME_RECEIPT_REPLAYED_NO_SECOND_SOFTWARE_FIXTURE_DISPATCH")
+        print(f"process_exit_after_complete_central_replay_http_status={recovery_replay_status}")
+        print("process_exit_after_complete_central_replay=NO_SECOND_OUTCOME_RUNTIME_PROVENANCE_RETAINED")
+        print("process_adapter_journal=RESERVATION:3,REPORT:3,RECOVERY_KEY_RESERVATION:1,RECOVERY_KEY_REPORT:1")
 elif action_loop == "1":
     print(f"bob_evaluate_http_status={bob_evaluate_status}")
     print("bob_decision=USE")
@@ -1130,6 +1244,29 @@ print(*(receipt[key] for key in (
 PY
   )
 
+  recovery_proposal_id=00000000-0000-0000-0000-000000000000
+  recovery_decision_id=00000000-0000-0000-0000-000000000000
+  recovery_execution_id=00000000-0000-0000-0000-000000000000
+  recovery_outcome_id=00000000-0000-0000-0000-000000000000
+  if (( process_pilot )); then
+    read -r recovery_proposal_id recovery_decision_id recovery_execution_id \
+      recovery_outcome_id < <(
+      "${python_command[@]}" - "$demo_dir/action-receipt.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    receipt = json.load(handle)
+print(*(receipt[key] for key in (
+    "recovery_proposal_id",
+    "recovery_decision_id",
+    "recovery_execution_id",
+    "recovery_outcome_id",
+)))
+PY
+    )
+  fi
+
   pilot_persistence="$("${docker_command[@]}" exec "$container" psql \
     --no-psqlrc --tuples-only --no-align --username postgres --dbname engram \
     --command "SELECT
@@ -1160,6 +1297,12 @@ PY
          AND reservation.decision_id = '$pilot_b_decision_id'
          AND receipt.action_outcome_id = '$pilot_b_outcome_id'
          AND outcome.status = 'SUCCEEDED'
+       ) OR (
+         reservation.execution_id = '$recovery_execution_id'
+         AND reservation.action_proposal_id = '$recovery_proposal_id'
+         AND reservation.decision_id = '$recovery_decision_id'
+         AND receipt.action_outcome_id = '$recovery_outcome_id'
+         AND outcome.status = 'SUCCEEDED'
        ))::text || '|' ||
       (SELECT count(DISTINCT source_procedure_hash)
        FROM engram.procedure_run_reservations)::text || '|' ||
@@ -1174,9 +1317,15 @@ PY
       (SELECT count(*) FROM engram.procedure_run_receipts
        WHERE simulation_receipt IS NOT NULL
          AND response_receipt IS NOT NULL)::text")"
-  [[ "$pilot_persistence" == '2|2|2|2|2|2|2|2|1|2|2|2|1|2' ]] \
-    || fail "unexpected persisted two-robot pilot receipt: $pilot_persistence"
-  printf 'pilot_persistence=PROPOSAL:2,BELIEF_LINK:2,CLAIM_LINK:2,DECISION:2,OUTCOME:2,RESERVATION:2,PROCEDURE_RECEIPT:2,TIED_SUCCEEDED:2,SOURCE_HASH:1,BINDING_HASH:2,ROBOT:2,MANIFEST:2,ADAPTER:1,RUNTIME_RECEIPT:2\n'
+  if (( process_pilot )); then
+    [[ "$pilot_persistence" == '3|3|3|3|3|3|3|3|1|2|2|2|1|3' ]] \
+      || fail "unexpected persisted process pilot receipt: $pilot_persistence"
+    printf 'pilot_persistence=PROPOSAL:3,BELIEF_LINK:3,CLAIM_LINK:3,DECISION:3,OUTCOME:3,RESERVATION:3,PROCEDURE_RECEIPT:3,TIED_SUCCEEDED:3,SOURCE_HASH:1,BINDING_HASH:2,ROBOT:2,MANIFEST:2,ADAPTER:1,RUNTIME_RECEIPT:3\n'
+  else
+    [[ "$pilot_persistence" == '2|2|2|2|2|2|2|2|1|2|2|2|1|2' ]] \
+      || fail "unexpected persisted two-robot pilot receipt: $pilot_persistence"
+    printf 'pilot_persistence=PROPOSAL:2,BELIEF_LINK:2,CLAIM_LINK:2,DECISION:2,OUTCOME:2,RESERVATION:2,PROCEDURE_RECEIPT:2,TIED_SUCCEEDED:2,SOURCE_HASH:1,BINDING_HASH:2,ROBOT:2,MANIFEST:2,ADAPTER:1,RUNTIME_RECEIPT:2\n'
+  fi
 
 elif (( action_loop )); then
   read -r bob_proposal_id bob_decision_id execution_id outcome_id \

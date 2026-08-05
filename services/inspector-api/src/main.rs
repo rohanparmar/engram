@@ -1071,16 +1071,16 @@ impl ApiError {
 
     fn execution_pending(execution_id: Uuid) -> Self {
         Self {
-            status: StatusCode::CONFLICT,
+            status: StatusCode::SERVICE_UNAVAILABLE,
             body: ErrorEnvelope {
                 error: ErrorBody {
                     code: "ENGRAM_EXECUTION_RECONCILIATION_REQUIRED",
-                    message: "procedure execution is reserved without a durable receipt",
-                    retryable: false,
+                    message: "procedure execution has no central durable receipt yet",
+                    retryable: true,
                     trace_id: None,
                     related_object_ids: vec![execution_id.to_string()],
                     reason_code: None,
-                    suggested_recovery: "Inspect and reconcile the reserved execution; automatic redispatch is disabled.",
+                    suggested_recovery: "Retry the identical request and idempotency key to reconcile robot-local state without duplicate dispatch.",
                 },
             },
         }
@@ -1100,5 +1100,33 @@ impl ApiError {
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         (self.status, Json(self.body)).into_response()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pending_execution_requests_same_request_reconciliation() {
+        let execution_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
+        let error = ApiError::execution_pending(execution_id);
+
+        assert_eq!(error.status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(
+            error.body.error.code,
+            "ENGRAM_EXECUTION_RECONCILIATION_REQUIRED"
+        );
+        assert!(error.body.error.retryable);
+        assert_eq!(
+            error.body.error.related_object_ids,
+            vec![execution_id.to_string()]
+        );
+        assert!(error
+            .body
+            .error
+            .suggested_recovery
+            .contains("identical request and idempotency key"));
     }
 }

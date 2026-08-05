@@ -13,8 +13,8 @@ use serde::Serialize;
 mod process;
 
 pub use process::{
-    ProcessRobot, ProcessRunReport, ProcessRunRequest, ProcessStepCommand, RobotObservation,
-    RobotRunEvent, PROCESS_PROTOCOL_VERSION,
+    ProcessRobot, ProcessRunReply, ProcessRunReport, ProcessRunRequest, ProcessStepCommand,
+    RobotObservation, RobotRunEvent, PROCESS_PROTOCOL_VERSION,
 };
 
 pub const ADAPTER_ID: &str = "engram-sim/in-process";
@@ -71,6 +71,9 @@ pub struct ProcedureRunReceipt {
     robot_manifest_version: String,
     adapter_id: String,
     adapter_version: String,
+    runtime_replayed: bool,
+    runtime_started_at_unix_millis: Option<u64>,
+    runtime_ended_at_unix_millis: Option<u64>,
     trace: Vec<ProcedureRunEvent>,
     status: ProcedureRunStatus,
     observed_effects: Vec<String>,
@@ -124,6 +127,21 @@ impl ProcedureRunReceipt {
     }
 
     #[must_use]
+    pub const fn runtime_replayed(&self) -> bool {
+        self.runtime_replayed
+    }
+
+    #[must_use]
+    pub const fn runtime_started_at_unix_millis(&self) -> Option<u64> {
+        self.runtime_started_at_unix_millis
+    }
+
+    #[must_use]
+    pub const fn runtime_ended_at_unix_millis(&self) -> Option<u64> {
+        self.runtime_ended_at_unix_millis
+    }
+
+    #[must_use]
     pub fn trace(&self) -> &[ProcedureRunEvent] {
         &self.trace
     }
@@ -164,6 +182,9 @@ pub enum ExecutionError {
     IdempotencyConflict {
         idempotency_key: String,
     },
+    ExecutionPending {
+        execution_id: String,
+    },
     AdapterLaunchFailed,
     AdapterIoFailed,
     AdapterTimedOut {
@@ -190,6 +211,9 @@ impl fmt::Display for ExecutionError {
             ),
             Self::IdempotencyConflict { .. } => {
                 formatter.write_str("idempotency key was reused for different execution input")
+            }
+            Self::ExecutionPending { .. } => {
+                formatter.write_str("authorized execution is already pending robot-local outcome")
             }
             Self::AdapterLaunchFailed => {
                 formatter.write_str("robot-local adapter failed to launch")
@@ -236,6 +260,7 @@ struct RunInput {
     decision_execution_id: String,
     decision_snapshot_hash: String,
     target_binding_hash: String,
+    request_digest: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -346,6 +371,7 @@ impl SimRobot {
             decision_execution_id: request.execution.execution_id().as_str().to_owned(),
             decision_snapshot_hash: request.execution.input_snapshot_hash().to_owned(),
             target_binding_hash: request.procedure.binding_hash().to_owned(),
+            request_digest: None,
         };
         if let Some(cached) = self.runs.get(request.idempotency_key) {
             return if cached.input == input {
@@ -368,6 +394,9 @@ impl SimRobot {
             robot_manifest_version: self.manifest_version.clone(),
             adapter_id: ADAPTER_ID.to_owned(),
             adapter_version: ADAPTER_VERSION.to_owned(),
+            runtime_replayed: false,
+            runtime_started_at_unix_millis: None,
+            runtime_ended_at_unix_millis: None,
             trace: evidence.trace,
             status: evidence.status,
             observed_effects: evidence.observed_effects,

@@ -12,6 +12,7 @@ const PROGRAM_ENV: &str = "ENGRAM_PROCEDURE_ADAPTER_PROGRAM";
 const ADAPTER_ID_ENV: &str = "ENGRAM_PROCEDURE_ADAPTER_ID";
 const ADAPTER_VERSION_ENV: &str = "ENGRAM_PROCEDURE_ADAPTER_VERSION";
 const TIMEOUT_ENV: &str = "ENGRAM_PROCEDURE_ADAPTER_TIMEOUT_MS";
+const JOURNAL_PATH_ENV: &str = "ENGRAM_PROCEDURE_ADAPTER_JOURNAL_PATH";
 const PROCESS_FIXTURE_ADAPTER_ID: &str = "engram-sim/process-fixture";
 const PROCESS_FIXTURE_ADAPTER_VERSION: &str = "v0";
 const PROCESS_FIXTURE_PROGRAM: &str = "engram-process-adapter-fixture";
@@ -23,6 +24,7 @@ pub(crate) enum ProcedureRuntime {
     ProcessFixture {
         program: Arc<PathBuf>,
         timeout: Duration,
+        journal_path: Arc<PathBuf>,
     },
 }
 
@@ -32,11 +34,13 @@ impl ProcedureRuntime {
         let adapter_id = std::env::var(ADAPTER_ID_ENV).ok();
         let adapter_version = std::env::var(ADAPTER_VERSION_ENV).ok();
         let timeout = std::env::var(TIMEOUT_ENV).ok();
+        let journal_path = std::env::var(JOURNAL_PATH_ENV).ok();
         let configured = [
             (PROGRAM_ENV, program.is_some()),
             (ADAPTER_ID_ENV, adapter_id.is_some()),
             (ADAPTER_VERSION_ENV, adapter_version.is_some()),
             (TIMEOUT_ENV, timeout.is_some()),
+            (JOURNAL_PATH_ENV, journal_path.is_some()),
         ];
         if configured.iter().all(|(_, present)| !present) {
             return Ok(Self::Simulator);
@@ -51,8 +55,13 @@ impl ProcedureRuntime {
                 missing.join(", ")
             ));
         }
-        let (Some(program), Some(adapter_id), Some(adapter_version), Some(timeout)) =
-            (program, adapter_id, adapter_version, timeout)
+        let (
+            Some(program),
+            Some(adapter_id),
+            Some(adapter_version),
+            Some(timeout),
+            Some(journal_path),
+        ) = (program, adapter_id, adapter_version, timeout, journal_path)
         else {
             unreachable!("presence checked above");
         };
@@ -60,6 +69,7 @@ impl ProcedureRuntime {
             .map_err(|_| "current engram-http executable path is unavailable".to_owned())?;
         configured_process_fixture(
             PathBuf::from(program),
+            PathBuf::from(journal_path),
             adapter_id,
             adapter_version,
             timeout,
@@ -105,7 +115,11 @@ impl ProcedureRuntime {
                 };
                 simulator.execute_authorized(request)
             }
-            Self::ProcessFixture { program, timeout } => {
+            Self::ProcessFixture {
+                program,
+                timeout,
+                journal_path,
+            } => {
                 let mut adapter = ProcessRobot::new(
                     request.procedure.robot_id(),
                     request.procedure.robot_manifest_version(),
@@ -113,7 +127,8 @@ impl ProcedureRuntime {
                     PROCESS_FIXTURE_ADAPTER_VERSION,
                     program.as_path(),
                     *timeout,
-                )?;
+                )?
+                .with_journal_path(journal_path.as_path())?;
                 adapter.execute_authorized(request).await
             }
         }
@@ -122,6 +137,7 @@ impl ProcedureRuntime {
 
 fn configured_process_fixture(
     program: PathBuf,
+    journal_path: PathBuf,
     adapter_id: String,
     adapter_version: String,
     timeout: String,
@@ -142,6 +158,17 @@ fn configured_process_fixture(
         .map_err(|_| format!("{TIMEOUT_ENV} must be an integer from 1 to 300000"))?;
     if !(1..=MAX_TIMEOUT_MILLIS).contains(&timeout_millis) {
         return Err(format!("{TIMEOUT_ENV} must be an integer from 1 to 300000"));
+    }
+    if !journal_path.is_absolute() {
+        return Err(format!("{JOURNAL_PATH_ENV} must be an absolute path"));
+    }
+    if !journal_path.parent().is_some_and(Path::is_dir) {
+        return Err(format!(
+            "{JOURNAL_PATH_ENV} parent must be an existing directory"
+        ));
+    }
+    if journal_path.exists() && !journal_path.is_file() {
+        return Err(format!("{JOURNAL_PATH_ENV} must name a file path"));
     }
     if !program.is_absolute() {
         return Err(format!("{PROGRAM_ENV} must be an absolute path"));
@@ -175,10 +202,12 @@ fn configured_process_fixture(
         &program,
         timeout,
     )
+    .and_then(|adapter| adapter.with_journal_path(&journal_path))
     .map_err(|_| "procedure-adapter fixture configuration is invalid".to_owned())?;
     Ok(ProcedureRuntime::ProcessFixture {
         program: Arc::new(program),
         timeout,
+        journal_path: Arc::new(journal_path),
     })
 }
 
@@ -225,12 +254,14 @@ mod tests {
 
     fn configure(
         program: &Path,
+        journal_path: &Path,
         adapter_id: &str,
         adapter_version: &str,
         current_executable: &Path,
     ) -> Result<ProcedureRuntime, String> {
         configured_process_fixture(
             program.to_path_buf(),
+            journal_path.to_path_buf(),
             adapter_id.to_owned(),
             adapter_version.to_owned(),
             "10000".to_owned(),
@@ -243,9 +274,11 @@ mod tests {
         let directory = TestDirectory::new();
         let current_executable = directory.file("engram-http");
         let program = directory.file("engram-process-adapter-fixture");
+        let journal_path = directory.0.join("dispatch.sqlite");
 
         let runtime = configure(
             &program,
+            &journal_path,
             FIXTURE_ADAPTER_ID,
             FIXTURE_ADAPTER_VERSION,
             &current_executable,
@@ -265,20 +298,26 @@ mod tests {
         let directory = TestDirectory::new();
         let current_executable = directory.file("engram-http");
         let program = directory.file("engram-process-adapter-fixture");
+        let journal_path = directory.0.join("dispatch.sqlite");
 
         assert!(configure(
             &program,
+            &journal_path,
             "engram-vendor/real-robot",
             FIXTURE_ADAPTER_VERSION,
             &current_executable,
         )
         .expect_err("arbitrary adapter ID is rejected")
         .contains("ENGRAM_PROCEDURE_ADAPTER_ID"));
-        assert!(
-            configure(&program, FIXTURE_ADAPTER_ID, "v1", &current_executable,)
-                .expect_err("arbitrary adapter version is rejected")
-                .contains("ENGRAM_PROCEDURE_ADAPTER_VERSION")
-        );
+        assert!(configure(
+            &program,
+            &journal_path,
+            FIXTURE_ADAPTER_ID,
+            "v1",
+            &current_executable,
+        )
+        .expect_err("arbitrary adapter version is rejected")
+        .contains("ENGRAM_PROCEDURE_ADAPTER_VERSION"));
     }
 
     #[test]
@@ -287,9 +326,11 @@ mod tests {
         let current_executable = directory.file("bin/engram-http");
         let wrong_name = directory.file("bin/vendor-adapter");
         let wrong_directory = directory.file("other/engram-process-adapter-fixture");
+        let journal_path = directory.0.join("dispatch.sqlite");
 
         assert!(configure(
             &wrong_name,
+            &journal_path,
             FIXTURE_ADAPTER_ID,
             FIXTURE_ADAPTER_VERSION,
             &current_executable,
@@ -298,6 +339,7 @@ mod tests {
         .contains("engram-process-adapter-fixture"));
         assert!(configure(
             &wrong_directory,
+            &journal_path,
             FIXTURE_ADAPTER_ID,
             FIXTURE_ADAPTER_VERSION,
             &current_executable,
@@ -315,15 +357,44 @@ mod tests {
         let current_executable = directory.file("bin/engram-http");
         let external_fixture = directory.file("other/engram-process-adapter-fixture");
         let sibling_link = directory.0.join("bin/engram-process-adapter-fixture");
+        let journal_path = directory.0.join("dispatch.sqlite");
         symlink(external_fixture, &sibling_link).expect("fixture symlink is created");
 
         assert!(configure(
             &sibling_link,
+            &journal_path,
             FIXTURE_ADAPTER_ID,
             FIXTURE_ADAPTER_VERSION,
             &current_executable,
         )
         .expect_err("canonical external fixture is rejected")
         .contains("same directory"));
+    }
+
+    #[test]
+    fn process_runtime_requires_an_absolute_journal_with_an_existing_parent() {
+        let directory = TestDirectory::new();
+        let current_executable = directory.file("engram-http");
+        let program = directory.file("engram-process-adapter-fixture");
+
+        assert!(configure(
+            &program,
+            Path::new("dispatch.sqlite"),
+            FIXTURE_ADAPTER_ID,
+            FIXTURE_ADAPTER_VERSION,
+            &current_executable,
+        )
+        .expect_err("relative journal path is rejected")
+        .contains("ENGRAM_PROCEDURE_ADAPTER_JOURNAL_PATH"));
+
+        assert!(configure(
+            &program,
+            &directory.0.join("missing/dispatch.sqlite"),
+            FIXTURE_ADAPTER_ID,
+            FIXTURE_ADAPTER_VERSION,
+            &current_executable,
+        )
+        .expect_err("missing journal parent is rejected")
+        .contains("parent"));
     }
 }

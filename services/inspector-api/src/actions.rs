@@ -4,14 +4,14 @@ use std::fmt;
 use chrono::{DateTime, SecondsFormat, TimeZone, Utc};
 use engram_decision::{
     commit, evaluate, ActionProposal, AuthorityEpoch, AuthorityStageResult, AuthorityState,
-    CommitRejectionReason, CommitRequest, Decision, DecisionRequest, EffectRisk,
+    CommitRejectionReason, CommitRequest, Decision, DecisionRequest, EffectRisk, ExecutionReceipt,
     ExecutionTargetReceipt, Id, MemoryInput, MemoryStageResult, MemoryStatus, ObservedEffect,
     OutcomeRequest, OutcomeStatus, PlannerPreference, PolicyInput, PolicyStageResult,
     PolicyVerdict, ReasonCode, RepairAvailability, SafetyVerdict, StageTrace, UnixMillis,
     VersionStamp, DECISION_LOGIC_VERSION, LOW_RISK_MAX_TTL_MS, PROTECTED_MAX_TTL_MS,
 };
 use engram_execution::{
-    ExecuteAuthorized, ProcedureRunEvent, ProcedureRunReceipt, ProcedureRunStatus,
+    ExecuteAuthorized, ExecutionError, ProcedureRunEvent, ProcedureRunReceipt, ProcedureRunStatus,
 };
 use engram_skill::BoundProcedure;
 use serde::{Deserialize, Serialize};
@@ -129,6 +129,8 @@ pub(crate) struct CommitActionResponse {
 pub(crate) struct ExecuteProcedureResponse {
     capability: String,
     replayed: bool,
+    #[serde(default)]
+    runtime_replayed: bool,
     idempotency_key: String,
     proposal_id: Uuid,
     decision_id: Uuid,
@@ -279,7 +281,19 @@ struct StoredEvaluation {
 
 struct StoredProcedureReservation {
     execution_id: Uuid,
+    proposal_id: Uuid,
+    decision_id: Uuid,
     semantic_request_hash: Vec<u8>,
+    decision_input_snapshot_hash: String,
+    procedure_id: String,
+    procedure_version: String,
+    source_procedure_hash: String,
+    target_binding_hash: String,
+    robot_id: String,
+    robot_manifest_version: String,
+    adapter_id: String,
+    adapter_version: String,
+    committed_at: DateTime<Utc>,
     response_receipt: Option<Value>,
 }
 
@@ -607,16 +621,59 @@ pub(crate) async fn execute_procedure(
                 idempotency_key: input.idempotency_key,
             });
         }
-        let Some(receipt) = existing.response_receipt else {
-            return Err(ActionLoopError::ExecutionPending {
-                execution_id: existing.execution_id,
-            });
-        };
-        let mut response = serde_json::from_value::<ExecuteProcedureResponse>(receipt)
-            .map_err(|_| ActionLoopError::InvalidStoredState)?;
-        response.replayed = true;
+        validate_procedure_reservation(
+            &existing,
+            &input,
+            &bound,
+            procedure_runtime,
+            &request_hash,
+        )?;
+        if let Some(receipt) = existing.response_receipt.clone() {
+            let mut response = serde_json::from_value::<ExecuteProcedureResponse>(receipt)
+                .map_err(|_| ActionLoopError::InvalidStoredState)?;
+            response.replayed = true;
+            transaction.commit().await?;
+            return Ok(Some(response));
+        }
+        let stored = load_stored_evaluation(
+            &transaction,
+            store,
+            existing.proposal_id,
+            existing.decision_id,
+        )
+        .await?
+        .ok_or(ActionLoopError::InvalidStoredState)?;
+        let original_trace = reconstruct_trace(&stored, Some(procedure_runtime))?;
+        let execution = commit_procedure_execution(
+            &stored,
+            &original_trace,
+            existing.execution_id,
+            existing.committed_at,
+            stored.policy_version.clone(),
+            decision_memory_with_versions(
+                &stored.memory,
+                stored.projection_version.clone(),
+                stored.adjudicator_version.clone(),
+            )?,
+        )
+        .map_err(|error| match error {
+            ActionLoopError::DecisionRejected { .. } => ActionLoopError::InvalidStoredState,
+            other => other,
+        })?;
+        validate_rehydrated_execution(&execution, &existing, &execution_target)?;
         transaction.commit().await?;
-        return Ok(Some(response));
+        return execute_and_finalize_procedure(
+            store,
+            procedure_runtime,
+            &input,
+            &bound,
+            &stored,
+            execution,
+            &request_hash,
+            &lock_keys,
+        )
+        .await
+        .map(Some);
     }
     if procedure_execution_exists(&transaction, store, input.proposal_id, input.decision_id).await?
     {
@@ -648,32 +705,20 @@ pub(crate) async fn execute_procedure(
         .query_one(
             "SELECT
                 uuidv7() AS execution_id,
-                uuidv7() AS outcome_id,
                 date_trunc('milliseconds', clock_timestamp()) AS committed_at",
             &[],
         )
         .await?;
     let execution_id: Uuid = identity_row.get("execution_id");
-    let outcome_id: Uuid = identity_row.get("outcome_id");
     let committed_at: DateTime<Utc> = identity_row.get("committed_at");
-    let current_policy_plan = starter_policy(&stored.action, unix_millis(committed_at)?)?;
-    let execution = commit(CommitRequest {
-        execution_id: decision_id_value(execution_id)?,
-        now: UnixMillis::new(unix_millis(committed_at)?),
-        decision: &original_trace,
-        safety: SafetyVerdict::Clear,
-        policy: PolicyInput {
-            verdict: current_policy_plan.verdict,
-            version: artifact_version(POLICY_NAME, POLICY_VERSION)?,
-        },
-        authority: current_policy_plan.authority,
-        memory: decision_memory(&current_memory)?,
-    })
-    .map_err(|rejection| ActionLoopError::DecisionRejected {
-        proposal_id: stored.proposal_id,
-        decision_id: stored.decision_id,
-        reason: rejection.reason,
-    })?;
+    let execution = commit_procedure_execution(
+        &stored,
+        &original_trace,
+        execution_id,
+        committed_at,
+        artifact_version(POLICY_NAME, POLICY_VERSION)?,
+        decision_memory(&current_memory)?,
+    )?;
     if execution.execution_id().as_str() != execution_id.to_string()
         || execution.proposal_id().as_str() != stored.proposal_id.to_string()
         || execution.decision_id().as_str() != stored.decision_id.to_string()
@@ -719,17 +764,234 @@ pub(crate) async fn execute_procedure(
         )
         .await?;
     transaction.commit().await?;
+    execute_and_finalize_procedure(
+        store,
+        procedure_runtime,
+        &input,
+        &bound,
+        &stored,
+        execution,
+        &request_hash,
+        &lock_keys,
+    )
+    .await
+    .map(Some)
+}
 
-    let started_at = whole_millisecond_now();
+fn commit_procedure_execution(
+    stored: &StoredEvaluation,
+    original_trace: &engram_decision::DecisionTrace,
+    execution_id: Uuid,
+    committed_at: DateTime<Utc>,
+    policy_version: VersionStamp,
+    memory: MemoryInput,
+) -> Result<ExecutionReceipt, ActionLoopError> {
+    let current_policy_plan = starter_policy(&stored.action, unix_millis(committed_at)?)?;
+    let execution = commit(CommitRequest {
+        execution_id: decision_id_value(execution_id)?,
+        now: UnixMillis::new(unix_millis(committed_at)?),
+        decision: original_trace,
+        safety: SafetyVerdict::Clear,
+        policy: PolicyInput {
+            verdict: current_policy_plan.verdict,
+            version: policy_version,
+        },
+        authority: current_policy_plan.authority,
+        memory,
+    })
+    .map_err(|rejection| ActionLoopError::DecisionRejected {
+        proposal_id: stored.proposal_id,
+        decision_id: stored.decision_id,
+        reason: rejection.reason,
+    })?;
+    if execution.execution_id().as_str() != execution_id.to_string()
+        || execution.proposal_id().as_str() != stored.proposal_id.to_string()
+        || execution.decision_id().as_str() != stored.decision_id.to_string()
+        || execution.input_snapshot_hash() != stored.input_snapshot_hash
+    {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    Ok(execution)
+}
+
+fn validate_procedure_reservation(
+    reservation: &StoredProcedureReservation,
+    input: &ExecuteProcedureInput,
+    bound: &BoundProcedure,
+    procedure_runtime: &ProcedureRuntime,
+    request_hash: &[u8],
+) -> Result<(), ActionLoopError> {
+    if reservation.proposal_id != input.proposal_id
+        || reservation.decision_id != input.decision_id
+        || reservation.semantic_request_hash != request_hash
+        || reservation.procedure_id != bound.procedure_id()
+        || reservation.procedure_version != bound.procedure_version()
+        || reservation.source_procedure_hash != bound.source_procedure_hash()
+        || reservation.target_binding_hash != bound.binding_hash()
+        || reservation.robot_id != bound.robot_id()
+        || reservation.robot_manifest_version != bound.robot_manifest_version()
+        || reservation.adapter_id != procedure_runtime.adapter_id()
+        || reservation.adapter_version != procedure_runtime.adapter_version()
+    {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    Ok(())
+}
+
+fn validate_rehydrated_execution(
+    execution: &ExecutionReceipt,
+    reservation: &StoredProcedureReservation,
+    execution_target: &ExecutionTargetReceipt,
+) -> Result<(), ActionLoopError> {
+    if execution.execution_id().as_str() != reservation.execution_id.to_string()
+        || execution.proposal_id().as_str() != reservation.proposal_id.to_string()
+        || execution.decision_id().as_str() != reservation.decision_id.to_string()
+        || execution.input_snapshot_hash() != reservation.decision_input_snapshot_hash
+        || execution.execution_target() != Some(execution_target)
+    {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    Ok(())
+}
+
+async fn execute_and_finalize_procedure(
+    store: &OwnershipStore,
+    procedure_runtime: &ProcedureRuntime,
+    input: &ExecuteProcedureInput,
+    bound: &BoundProcedure,
+    stored: &StoredEvaluation,
+    execution: ExecutionReceipt,
+    request_hash: &[u8],
+    lock_keys: &[String],
+) -> Result<ExecuteProcedureResponse, ActionLoopError> {
+    let execution_id = input_execution_id(&execution)?;
+    let fallback_started_at = whole_millisecond_now();
     let run = procedure_runtime
         .execute_authorized(ExecuteAuthorized {
             idempotency_key: &input.idempotency_key,
             execution: &execution,
-            procedure: &bound,
+            procedure: bound,
         })
         .await
-        .map_err(|_| ActionLoopError::ExecutionPending { execution_id })?;
-    let ended_at = whole_millisecond_now();
+        .map_err(|error| procedure_execution_error(error, execution_id))?;
+    let fallback_ended_at = whole_millisecond_now();
+    let (started_at, ended_at) =
+        procedure_runtime_window(&run, fallback_started_at, fallback_ended_at)?;
+    finalize_procedure(
+        store,
+        procedure_runtime,
+        input,
+        bound,
+        stored,
+        execution,
+        run,
+        started_at,
+        ended_at,
+        request_hash,
+        lock_keys,
+    )
+    .await
+}
+
+fn input_execution_id(execution: &ExecutionReceipt) -> Result<Uuid, ActionLoopError> {
+    execution
+        .execution_id()
+        .as_str()
+        .parse()
+        .map_err(|_| ActionLoopError::InvalidStoredState)
+}
+
+fn procedure_execution_error(error: ExecutionError, execution_id: Uuid) -> ActionLoopError {
+    match error {
+        ExecutionError::IdempotencyConflict { idempotency_key } => {
+            ActionLoopError::IdempotencyConflict { idempotency_key }
+        }
+        ExecutionError::ExecutionPending { .. }
+        | ExecutionError::AdapterLaunchFailed
+        | ExecutionError::AdapterIoFailed
+        | ExecutionError::AdapterTimedOut { .. }
+        | ExecutionError::AdapterExited
+        | ExecutionError::AdapterOutputTooLarge
+        | ExecutionError::MalformedAdapterReport
+        | ExecutionError::AdapterReportMismatch
+        | ExecutionError::InvalidAdapterTrace
+        | ExecutionError::InvalidConfiguration
+        | ExecutionError::RobotBindingMismatch { .. }
+        | ExecutionError::ExecutionTargetMismatch => {
+            ActionLoopError::ExecutionPending { execution_id }
+        }
+    }
+}
+
+fn procedure_runtime_window(
+    run: &ProcedureRunReceipt,
+    fallback_started_at: DateTime<Utc>,
+    fallback_ended_at: DateTime<Utc>,
+) -> Result<(DateTime<Utc>, DateTime<Utc>), ActionLoopError> {
+    match (
+        run.runtime_started_at_unix_millis(),
+        run.runtime_ended_at_unix_millis(),
+    ) {
+        (Some(started_at), Some(ended_at)) if ended_at >= started_at => Ok((
+            datetime_from_millis(started_at)?,
+            datetime_from_millis(ended_at)?,
+        )),
+        (None, None) if fallback_ended_at >= fallback_started_at => {
+            Ok((fallback_started_at, fallback_ended_at))
+        }
+        _ => Err(ActionLoopError::InvalidStoredState),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn finalize_procedure(
+    store: &OwnershipStore,
+    procedure_runtime: &ProcedureRuntime,
+    input: &ExecuteProcedureInput,
+    bound: &BoundProcedure,
+    stored: &StoredEvaluation,
+    execution: ExecutionReceipt,
+    run: ProcedureRunReceipt,
+    started_at: DateTime<Utc>,
+    ended_at: DateTime<Utc>,
+    request_hash: &[u8],
+    lock_keys: &[String],
+) -> Result<ExecuteProcedureResponse, ActionLoopError> {
+    let execution_id = input_execution_id(&execution)?;
+    if run.decision_execution_id() != execution.execution_id().as_str()
+        || run.adapter_id() != procedure_runtime.adapter_id()
+        || run.adapter_version() != procedure_runtime.adapter_version()
+    {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    let steps = project_procedure_steps(bound, &run)?;
+
+    let mut client = store.connect().await?;
+    let transaction = client.transaction().await?;
+    store.scope_transaction(&transaction).await?;
+    ensure_robot_actor(&transaction, store).await?;
+    acquire_procedure_locks(&transaction, lock_keys).await?;
+    let reservation = load_procedure_reservation(&transaction, store, &input.idempotency_key)
+        .await?
+        .ok_or(ActionLoopError::InvalidStoredState)?;
+    validate_procedure_reservation(&reservation, input, bound, procedure_runtime, request_hash)?;
+    if reservation.execution_id != execution_id
+        || reservation.decision_input_snapshot_hash != execution.input_snapshot_hash()
+    {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    if let Some(receipt) = reservation.response_receipt {
+        let mut response = serde_json::from_value::<ExecuteProcedureResponse>(receipt)
+            .map_err(|_| ActionLoopError::InvalidStoredState)?;
+        response.replayed = true;
+        transaction.commit().await?;
+        return Ok(response);
+    }
+
+    let outcome_id: Uuid = transaction
+        .query_one("SELECT uuidv7() AS outcome_id", &[])
+        .await?
+        .get("outcome_id");
     let outcome_status = procedure_outcome_status(run.status());
     let observed_effects = run.observed_effects().to_vec();
     let evidence_refs = run.evidence_refs().to_vec();
@@ -764,6 +1026,7 @@ pub(crate) async fn execute_procedure(
     let response = ExecuteProcedureResponse {
         capability: procedure_runtime.capability().to_owned(),
         replayed: false,
+        runtime_replayed: run.runtime_replayed(),
         idempotency_key: input.idempotency_key.clone(),
         proposal_id: stored.proposal_id,
         decision_id: stored.decision_id,
@@ -777,7 +1040,7 @@ pub(crate) async fn execute_procedure(
         adapter_version: run.adapter_version().to_owned(),
         binding_hash: run.target_binding_hash().to_owned(),
         status: status.clone(),
-        steps: project_procedure_steps(&bound, &run)?,
+        steps,
         outcome: ProcedureOutcomeResponse {
             outcome_id,
             status: status.clone(),
@@ -804,44 +1067,6 @@ pub(crate) async fn execute_procedure(
             })
             .collect(),
     );
-
-    let mut client = store.connect().await?;
-    let transaction = client.transaction().await?;
-    store.scope_transaction(&transaction).await?;
-    ensure_robot_actor(&transaction, store).await?;
-    acquire_procedure_locks(&transaction, &lock_keys).await?;
-    let persisted_hash = transaction
-        .query_opt(
-            "SELECT semantic_request_hash
-             FROM engram.procedure_run_reservations
-             WHERE tenant_id = $1 AND site_id = $2 AND execution_id = $3",
-            &[
-                &store.context().tenant_id,
-                &store.context().site_id,
-                &execution_id,
-            ],
-        )
-        .await?
-        .map(|row| row.get::<_, Vec<u8>>("semantic_request_hash"));
-    if persisted_hash.as_deref() != Some(request_hash.as_slice()) {
-        return Err(ActionLoopError::InvalidStoredState);
-    }
-    if transaction
-        .query_opt(
-            "SELECT execution_id
-             FROM engram.procedure_run_receipts
-             WHERE tenant_id = $1 AND site_id = $2 AND execution_id = $3",
-            &[
-                &store.context().tenant_id,
-                &store.context().site_id,
-                &execution_id,
-            ],
-        )
-        .await?
-        .is_some()
-    {
-        return Err(ActionLoopError::InvalidStoredState);
-    }
     transaction
         .execute(
             "INSERT INTO engram.action_outcomes (
@@ -888,7 +1113,7 @@ pub(crate) async fn execute_procedure(
         )
         .await?;
     transaction.commit().await?;
-    Ok(Some(response))
+    Ok(response)
 }
 
 async fn acquire_procedure_locks(
@@ -943,7 +1168,19 @@ async fn load_procedure_reservation(
         .query_opt(
             "SELECT
                  reservation.execution_id,
+                 reservation.action_proposal_id,
+                 reservation.decision_id,
                  reservation.semantic_request_hash,
+                 reservation.decision_input_snapshot_hash,
+                 reservation.procedure_id,
+                 reservation.procedure_version,
+                 reservation.source_procedure_hash,
+                 reservation.target_binding_hash,
+                 reservation.robot_id,
+                 reservation.robot_manifest_version,
+                 reservation.adapter_id,
+                 reservation.adapter_version,
+                 reservation.committed_at,
                  receipt.response_receipt
              FROM engram.procedure_run_reservations AS reservation
              LEFT JOIN engram.procedure_run_receipts AS receipt
@@ -962,7 +1199,19 @@ async fn load_procedure_reservation(
         .await?
         .map(|row| StoredProcedureReservation {
             execution_id: row.get("execution_id"),
+            proposal_id: row.get("action_proposal_id"),
+            decision_id: row.get("decision_id"),
             semantic_request_hash: row.get("semantic_request_hash"),
+            decision_input_snapshot_hash: row.get("decision_input_snapshot_hash"),
+            procedure_id: row.get("procedure_id"),
+            procedure_version: row.get("procedure_version"),
+            source_procedure_hash: row.get("source_procedure_hash"),
+            target_binding_hash: row.get("target_binding_hash"),
+            robot_id: row.get("robot_id"),
+            robot_manifest_version: row.get("robot_manifest_version"),
+            adapter_id: row.get("adapter_id"),
+            adapter_version: row.get("adapter_version"),
+            committed_at: row.get("committed_at"),
             response_receipt: row.get("response_receipt"),
         }))
 }

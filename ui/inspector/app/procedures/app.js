@@ -122,6 +122,9 @@ function validateProcedureRun(run) {
   if (typeof run.replayed !== "boolean") {
     throw new Error("replayed must be true or false.");
   }
+  if (typeof run.runtime_replayed !== "boolean") {
+    throw new Error("runtime_replayed must be true or false.");
+  }
   for (const field of ["proposal_id", "decision_id", "execution_id"]) {
     requireUuid(run[field], field);
   }
@@ -669,11 +672,16 @@ export function renderProcedureRun(run) {
   const honestyBoundary = processFixture
     ? "SOFTWARE FIXTURE — NOT A REAL ROBOT · No BehaviorTree.CPP or ROS dispatch is claimed."
     : "SIMULATED — NOT A REAL ROBOT · No BehaviorTree.CPP or ROS dispatch is claimed.";
-  const replay = run.replayed
-    ? "REPLAYED — NO SECOND OUTCOME"
-    : "EXECUTED — NEW OUTCOME";
+  const centralReplay = run.replayed
+    ? "CENTRAL RECEIPT REPLAYED — NO SECOND OUTCOME"
+    : "CENTRAL OUTCOME RECORDED";
+  const runtimeReplay = run.runtime_replayed
+    ? "RUNTIME RECONCILED — ROBOT-LOCAL RECEIPT REPLAYED; NO SECOND SOFTWARE-FIXTURE DISPATCH"
+    : processFixture
+      ? "NEW SOFTWARE-FIXTURE PROCESS RECEIPT"
+      : "NEW IN-PROCESS SIMULATION RECEIPT";
 
-  return `<article class="live-run-receipt" data-replayed="${run.replayed}">
+  return `<article class="live-run-receipt" data-replayed="${run.replayed}" data-runtime-replayed="${run.runtime_replayed}">
     <header class="run-verdict">
       <div>
         <p class="pilot-label">${pilotLabel}</p>
@@ -681,7 +689,10 @@ export function renderProcedureRun(run) {
         <h3>${escapeHtml(run.robot_id)} · ${escapeHtml(label(run.status))}</h3>
         <p>${honestyBoundary}</p>
       </div>
-      <span class="replay-badge">${replay}</span>
+      <div class="replay-badges">
+        <span class="replay-badge">${centralReplay}</span>
+        <span class="runtime-replay-badge">${runtimeReplay}</span>
+      </div>
     </header>
 
     <dl class="run-lineage">
@@ -744,7 +755,9 @@ function setupLiveProcedureRuns() {
       status.dataset.tone = "success";
       status.textContent = run.replayed
         ? "Loaded the prior durable run; no second Outcome was created."
-        : `Recorded one ${run.robot_id} procedure run through ${run.adapter_id}.`;
+        : run.runtime_replayed
+          ? "Recovered the robot-local software-fixture receipt and recorded its central Outcome; no second fixture dispatch occurred."
+          : `Recorded one ${run.robot_id} software-only procedure run through ${run.adapter_id}.`;
     } catch (error) {
       result.innerHTML = renderRunError(error);
       status.dataset.tone = "error";

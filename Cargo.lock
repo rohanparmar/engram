@@ -511,8 +511,10 @@ dependencies = [
 name = "engram-execution"
 version = "0.1.0-dev.0"
 dependencies = [
+ "blake3",
  "engram-decision",
  "engram-skill",
+ "rusqlite",
  "serde",
  "serde_json",
  "tokio",

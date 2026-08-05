@@ -119,7 +119,15 @@ body {
   line-height: 1.5;
 }
 
+.replay-badges {
+  display: grid;
+  flex: 0 1 390px;
+  gap: 8px;
+  justify-items: end;
+}
+
 .replay-badge,
+.runtime-replay-badge,
 .run-status {
   flex: 0 0 auto;
   border: 1px solid currentColor;
@@ -130,9 +138,14 @@ body {
   font-size: 0.66rem;
   font-weight: 900;
   letter-spacing: 0.06em;
+  text-align: center;
 }
 
 .live-run-receipt[data-replayed="true"] .replay-badge {
+  color: var(--procedure);
+}
+
+.live-run-receipt[data-runtime-replayed="true"] .runtime-replay-badge {
   color: var(--procedure);
 }
 
@@ -854,6 +867,10 @@ body {
   .run-verdict,
   .run-subheading {
     display: grid;
+  }
+
+  .replay-badges {
+    justify-items: start;
   }
 
   .run-step > header {
