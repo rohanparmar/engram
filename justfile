@@ -169,6 +169,14 @@ demo-ownership:
 demo-ownership-smoke:
     ./scripts/demo-ownership.sh --smoke
 
+# Run ownership projection through action evaluation, commit, and Inspector.
+demo-action-loop:
+    ./scripts/demo-ownership.sh --action-loop
+
+# Prove the same action loop from disposable state, then clean it up.
+demo-action-loop-smoke:
+    ./scripts/demo-ownership.sh --action-loop-smoke
+
 # Bind one portable semantic procedure to two different robot manifests.
 demo-skill-transfer:
     ./scripts/mise.sh exec -- cargo run --quiet -p engram-skill --bin engram-skill-demo

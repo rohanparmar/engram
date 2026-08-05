@@ -2850,3 +2850,26 @@ corresponding entry.
   re-entry, telemetry, physical dispatch, and the intentionally deferred root,
   security, property, fault, performance, hosted-CI, and review gates before a
   formal completion or production claim.
+
+## 2026-08-05 — One-command ownership-to-action demo
+
+- **Working capability:** `just demo-action-loop` and its smoke variant reuse
+  the existing owned PostgreSQL/API/Inspector lifecycle. Fresh state projects
+  Bob current, returns Bob `USE`, commits one tied `SUCCEEDED` Outcome, then
+  returns Alice mismatch `INSPECT` and rejects commit with no Outcome. Formal
+  M2/M8 tasks stay `TODO`; no contract, algorithm, migration, policy,
+  Authority, UI, or dispatch behavior changed.
+- **Observed receipt:** Health, ownership projection, both evaluations, Bob
+  commit, and the decision Inspector returned HTTP 200; Alice commit returned
+  the required HTTP 409. Exact action persistence was 2 proposals, 2 Belief
+  links, 2 Claim links, 2 Decisions, 1 Outcome, 1 correctly tied success, and
+  0 conservative-path Outcomes. The existing ownership smoke stayed green.
+- **Operational decision:** Extend the established demo module behind one mode
+  instead of duplicating migrations, fixture setup, listeners, or cleanup.
+  Interactive output exposes exact action receipt IDs and URLs and monitors all
+  three owned services. Ctrl-C and smoke completion removed only captured PIDs,
+  the exact per-run container, and the validated temporary directory.
+- **Guidance:** Use this as product-spine evidence only. Add actual repair
+  workflow, formal Cedar/Authority/MemTrust, durable execution receipts,
+  Outcome re-entry, clean-machine evidence, and deferred broad gates in their
+  owning tasks before any completion or physical-action claim.
