@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use engram_ledger::{AppendOutcome, EdgeLedger, LedgerEvent, StoredEvent};
+use engram_ledger::{AppendOutcome, EdgeLedger, LedgerEvent, Replay, StoredEvent};
 
 const ROBOT_ID: [u8; 16] = [0x11; 16];
 const BOOT_ID: [u8; 16] = [0x22; 16];
@@ -28,7 +28,7 @@ fn accepted_events_survive_reopen_and_read_in_source_sequence_order() {
 
     let ledger = EdgeLedger::open(database.path()).unwrap();
     assert_eq!(
-        ledger.read_boot(&ROBOT_ID, &BOOT_ID).unwrap(),
+        ledger.read_boot(&ROBOT_ID, &BOOT_ID, None).unwrap().events,
         vec![
             stored([0x01; 16], 1, b"envelope-one"),
             stored([0x02; 16], 2, b"envelope-two"),
@@ -58,8 +58,58 @@ fn duplicate_event_id_or_boot_sequence_does_not_add_a_second_row() {
         AppendOutcome::Duplicate
     );
     assert_eq!(
-        ledger.read_boot(&ROBOT_ID, &BOOT_ID).unwrap(),
+        ledger.read_boot(&ROBOT_ID, &BOOT_ID, None).unwrap().events,
         vec![stored([0x01; 16], 1, b"original")]
+    );
+}
+
+#[test]
+fn replay_is_deterministic_and_resumes_after_the_checkpoint() {
+    let database = TestDatabase::new("replay");
+    let mut ledger = EdgeLedger::open(database.path()).unwrap();
+
+    for (event_id, source_sequence, protobuf) in [
+        ([0x03; 16], 30, b"envelope-thirty".as_slice()),
+        ([0x01; 16], 10, b"envelope-ten".as_slice()),
+        ([0x02; 16], 20, b"envelope-twenty".as_slice()),
+    ] {
+        assert_eq!(
+            ledger
+                .append(event(&event_id, source_sequence, protobuf))
+                .unwrap(),
+            AppendOutcome::Accepted
+        );
+    }
+
+    let expected = Replay {
+        events: vec![
+            stored([0x01; 16], 10, b"envelope-ten"),
+            stored([0x02; 16], 20, b"envelope-twenty"),
+            stored([0x03; 16], 30, b"envelope-thirty"),
+        ],
+        checkpoint: Some(30),
+    };
+    let first = ledger.read_boot(&ROBOT_ID, &BOOT_ID, None).unwrap();
+    let second = ledger.read_boot(&ROBOT_ID, &BOOT_ID, None).unwrap();
+
+    assert_eq!(first, expected);
+    assert_eq!(second, first);
+    let resumed = ledger.read_boot(&ROBOT_ID, &BOOT_ID, Some(10)).unwrap();
+    assert_eq!(
+        resumed,
+        Replay {
+            events: expected.events[1..].to_vec(),
+            checkpoint: Some(30),
+        }
+    );
+    assert_eq!(
+        ledger
+            .read_boot(&ROBOT_ID, &BOOT_ID, resumed.checkpoint)
+            .unwrap(),
+        Replay {
+            events: Vec::new(),
+            checkpoint: Some(30),
+        }
     );
 }
 
