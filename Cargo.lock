@@ -477,6 +477,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "engram-compiler"
+version = "0.1.0-dev.0"
+dependencies = [
+ "engram-query",
+ "serde",
+ "serde_json",
+ "uuid",
+]
+
+[[package]]
 name = "engram-core"
 version = "0.1.0-dev.0"
 dependencies = [
