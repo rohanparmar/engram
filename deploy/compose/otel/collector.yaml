@@ -16,10 +16,45 @@ processors:
     check_interval: 1s
     limit_mib: 192
     spike_limit_mib: 48
+  transform/engram_redact:
+    error_mode: propagate
+    trace_statements:
+      - context: span
+        statements:
+          - >-
+            keep_keys(attributes, ["engram.operation", "engram.result",
+            "engram.reason_code", "engram.site.id_hash", "engram.robot.id_hash",
+            "engram.object.id_hashes", "error.type", "retry.safe", "rpc.method",
+            "rpc.system.name", "messaging.destination.template",
+            "messaging.operation.name", "messaging.operation.type",
+            "messaging.system"])
+    metric_statements:
+      - context: datapoint
+        statements:
+          - >-
+            keep_keys(attributes, ["engram.operation", "engram.result",
+            "rpc.system.name", "messaging.system"])
+    log_statements:
+      - context: log
+        statements:
+          - >-
+            keep_keys(attributes, ["engram.operation", "engram.result",
+            "engram.reason_code", "engram.site.id_hash", "engram.robot.id_hash",
+            "engram.object.id_hashes", "error.type", "retry.safe", "rpc.method",
+            "rpc.system.name", "messaging.destination.template",
+            "messaging.operation.name", "messaging.operation.type",
+            "messaging.system"])
+          - >-
+            replace_pattern(body, "(?i)(authorization|cookie|credential|evidence|image|password|payload|prompt|secret|token|video)[=:][^\\s,;}]+", "[REDACTED]") where IsString(body)
+          - >-
+            replace_pattern(body, "(?i)bearer\\s+[^\\s,;}]+", "[REDACTED]") where IsString(body)
 
 exporters:
   debug:
     verbosity: basic
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    enable_open_metrics: true
 
 service:
   extensions:
@@ -27,13 +62,13 @@ service:
   pipelines:
     logs:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
+      processors: [memory_limiter, transform/engram_redact, batch]
       exporters: [debug]
     metrics:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
-      exporters: [debug]
+      processors: [memory_limiter, transform/engram_redact, batch]
+      exporters: [debug, prometheus]
     traces:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
+      processors: [memory_limiter, transform/engram_redact, batch]
       exporters: [debug]

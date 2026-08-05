@@ -41,11 +41,12 @@ validate_ports() {
     ENGRAM_OTEL_GRPC_PORT
     ENGRAM_OTEL_HTTP_PORT
     ENGRAM_OTEL_HEALTH_PORT
+    ENGRAM_GRAFANA_PORT
     ENGRAM_HUB_PORT
     ENGRAM_MODEL_GATEWAY_PORT
     ENGRAM_INSPECTOR_PORT
   )
-  local -a defaults=(5432 4222 8222 9000 7233 4317 4318 13133 8081 8082 3000)
+  local -a defaults=(5432 4222 8222 9000 7233 4317 4318 13133 3001 8081 8082 3000)
   local seen_ports=" "
   local index
 
@@ -187,10 +188,17 @@ verify_configured_volumes() {
     || fail "refusing reset: canonical named-volume set changed"
 }
 
+verify_configured_networks() {
+  local actual
+  actual="$(compose config --networks | LC_ALL=C sort)"
+  [[ "$actual" == $'engram-local\nengram-observability-loopback' ]] \
+    || fail "refusing reset: canonical network set changed"
+}
+
 is_expected_service() {
   case "$1" in
-    database|database-migrate|engram-hub|engram-inspector|engram-model-gateway|\
-      engram-temporal-worker|minio|minio-volume-init|nats|otel-collector|temporal|\
+    database|database-migrate|engram-hub|engram-inspector|engram-model-gateway|grafana|\
+      engram-temporal-worker|minio|minio-volume-init|nats|otel-collector|prometheus|temporal|\
       temporal-admin|temporal-schema)
       return 0
       ;;
@@ -238,7 +246,7 @@ verify_existing_volume() {
 
 verify_reset_ownership() {
   local config_label details endpoint_id id labels mount_name name network_name
-  local project_label seen_services service stack_label
+  local network_key project_label seen_services service stack_label
   seen_services=" "
   reset_container_ids=" "
 
@@ -266,34 +274,38 @@ verify_reset_ownership() {
   verify_existing_volume "${project}_minio_data" minio_data
   verify_existing_volume "${project}_nats_data" nats_data
 
-  network_name="${project}_engram-local"
   while IFS= read -r name; do
     [[ -z "$name" ]] && continue
-    [[ "$name" == "$network_name" ]] \
-      || fail "refusing reset: unexpected same-project network $name"
+    case "$name" in
+      "${project}_engram-local"|"${project}_engram-observability-loopback") ;;
+      *) fail "refusing reset: unexpected same-project network $name" ;;
+    esac
   done < <(
     docker network ls \
       --filter "label=com.docker.compose.project=$project" \
       --format '{{.Name}}'
   )
-  if docker network inspect "$network_name" >/dev/null 2>&1; then
-    labels="$(
-      docker network inspect --format \
-        '{{.Driver}}|{{index .Labels "io.engram.stack"}}|{{index .Labels "io.engram.data-scope"}}|{{index .Labels "com.docker.compose.project"}}|{{index .Labels "com.docker.compose.network"}}' \
-        "$network_name"
-    )" || fail "cannot inspect ownership labels for network $network_name"
-    [[ "$labels" == "bridge|local-compose|local-development-only|$project|engram-local" ]] \
-      || fail "refusing reset: network $network_name has mismatched ownership labels"
-    while IFS= read -r endpoint_id; do
-      [[ -z "$endpoint_id" ]] && continue
-      [[ "$reset_container_ids" == *" $endpoint_id "* ]] \
-        || fail "refusing reset: foreign container $endpoint_id attaches project network"
-    done < <(
-      docker network inspect --format \
-        '{{range $id, $container := .Containers}}{{println $id}}{{end}}' \
-        "$network_name"
-    )
-  fi
+  for network_key in engram-local engram-observability-loopback; do
+    network_name="${project}_${network_key}"
+    if docker network inspect "$network_name" >/dev/null 2>&1; then
+      labels="$(
+        docker network inspect --format \
+          '{{.Driver}}|{{index .Labels "io.engram.stack"}}|{{index .Labels "io.engram.data-scope"}}|{{index .Labels "com.docker.compose.project"}}|{{index .Labels "com.docker.compose.network"}}' \
+          "$network_name"
+      )" || fail "cannot inspect ownership labels for network $network_name"
+      [[ "$labels" == "bridge|local-compose|local-development-only|$project|$network_key" ]] \
+        || fail "refusing reset: network $network_name has mismatched ownership labels"
+      while IFS= read -r endpoint_id; do
+        [[ -z "$endpoint_id" ]] && continue
+        [[ "$reset_container_ids" == *" $endpoint_id "* ]] \
+          || fail "refusing reset: foreign container $endpoint_id attaches project network"
+      done < <(
+        docker network inspect --format \
+          '{{range $id, $container := .Containers}}{{println $id}}{{end}}' \
+          "$network_name"
+      )
+    fi
+  done
 
   while IFS= read -r id; do
     [[ -z "$id" ]] && continue
@@ -358,7 +370,7 @@ verify_completed_service() {
 }
 
 health() {
-  local migration_logs nats_health placeholder_receipt service task
+  local migration_logs nats_health placeholder_receipt prometheus_target service task
   local -a healthy_services=(
     database
     nats
@@ -366,6 +378,8 @@ health() {
     temporal
     temporal-admin
     otel-collector
+    prometheus
+    grafana
     engram-hub
     engram-model-gateway
     engram-inspector
@@ -402,6 +416,17 @@ health() {
   compose exec --no-TTY otel-collector \
     /engram/bin/busybox wget --spider -q 'http://127.0.0.1:13133/' \
     || fail "OpenTelemetry Collector health endpoint failed"
+  prometheus_target="$(
+    compose exec --no-TTY prometheus \
+      /bin/promtool query instant \
+      http://127.0.0.1:9090 \
+      'up{job="engram-otel-collector"}'
+  )" || fail "Prometheus query endpoint failed"
+  [[ "$prometheus_target" == *'otel-collector:8889'* && "$prometheus_target" == *'=> 1'* ]] \
+    || fail "Prometheus has not scraped the OpenTelemetry Collector"
+  compose exec --no-TTY grafana \
+    wget --spider -q 'http://127.0.0.1:3000/api/health' \
+    || fail "Grafana health endpoint failed"
 
   for service in \
     engram-hub:M1-006 \
@@ -443,6 +468,7 @@ restart() {
 
 reset() {
   verify_configured_volumes
+  verify_configured_networks
   verify_reset_ownership
   printf 'Deleting only Compose project %s and its three named data volumes.\n' "$project"
   compose down --volumes --remove-orphans
@@ -454,7 +480,7 @@ usage() {
     'Usage: scripts/dev.sh <up|down|restart|reset|health|status|logs|config>' \
     '' \
     'up       Build, start, wait, and run functional health checks.' \
-    'down     Remove containers and the network, preserving named data volumes.' \
+    'down     Remove containers and networks, preserving named data volumes.' \
     'restart  Recreate the stack while preserving named data volumes.' \
     'reset    Remove only this validated engram-dev project and its named volumes.' \
     'health   Check container states and every functional local endpoint.' \

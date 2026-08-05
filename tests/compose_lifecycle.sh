@@ -2,6 +2,7 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+cd "$repo_root"
 [[ "${ENGRAM_COMPOSE_INTEGRATION:-0}" == 1 ]] || {
   printf '%s\n' \
     'Compose lifecycle test is destructive only to a unique engram-dev test project.' \
@@ -23,8 +24,8 @@ run_id="$(python3 -c 'import secrets; print(secrets.token_hex(12))')"
   printf '%s\n' 'Compose lifecycle test could not generate a safe run nonce.' >&2
   exit 1
 }
-project="engram-dev-m0008-$run_id"
-outside_volume="engram-m0-008-outside-$run_id"
+project="engram-dev-m0009-$run_id"
+outside_volume="engram-m0-009-outside-$run_id"
 collision_volume="${project}_database_data"
 temporal_namespace="engram-compose-lifecycle-$run_id"
 compose_file="$repo_root/deploy/compose/docker-compose.yml"
@@ -64,7 +65,7 @@ import socket
 
 sockets = []
 try:
-    for _ in range(11):
+    for _ in range(12):
         current = socket.socket()
         current.bind(("127.0.0.1", 0))
         sockets.append(current)
@@ -84,9 +85,10 @@ export ENGRAM_TEMPORAL_PORT="${selected_ports[4]}"
 export ENGRAM_OTEL_GRPC_PORT="${selected_ports[5]}"
 export ENGRAM_OTEL_HTTP_PORT="${selected_ports[6]}"
 export ENGRAM_OTEL_HEALTH_PORT="${selected_ports[7]}"
-export ENGRAM_HUB_PORT="${selected_ports[8]}"
-export ENGRAM_MODEL_GATEWAY_PORT="${selected_ports[9]}"
-export ENGRAM_INSPECTOR_PORT="${selected_ports[10]}"
+export ENGRAM_GRAFANA_PORT="${selected_ports[8]}"
+export ENGRAM_HUB_PORT="${selected_ports[9]}"
+export ENGRAM_MODEL_GATEWAY_PORT="${selected_ports[10]}"
+export ENGRAM_INSPECTOR_PORT="${selected_ports[11]}"
 
 compose() {
   docker compose \
@@ -188,9 +190,13 @@ assert_run_namespace_absent() {
       fail "random test volume name already exists: $name"
     fi
   done
-  if docker network inspect "${project}_engram-local" >/dev/null 2>&1; then
-    fail "random test network name already exists: ${project}_engram-local"
-  fi
+  for name in \
+    "${project}_engram-local" \
+    "${project}_engram-observability-loopback"; do
+    if docker network inspect "$name" >/dev/null 2>&1; then
+      fail "random test network name already exists: $name"
+    fi
+  done
 }
 
 expect_volume_absent() {
@@ -317,6 +323,77 @@ temporal_namespace_exists() {
       --namespace "$temporal_namespace" >/dev/null 2>&1
 }
 
+assert_telemetry_path() {
+  local collector_logs datasource_receipt grafana_query hello_output prometheus_query
+  local telemetry_key telemetry_sentinel
+  telemetry_key="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  telemetry_sentinel="site-HOSTILE-OTLP-$run_id"
+
+  hello_output="$(
+    ENGRAM_TELEMETRY_PSEUDONYM_KEY_HEX="$telemetry_key" \
+    ENGRAM_HELLO_SITE_ID="$telemetry_sentinel" \
+    ENGRAM_OTEL_HTTP_BASE_URL="http://127.0.0.1:$ENGRAM_OTEL_HTTP_PORT" \
+    PYTHONPATH="$repo_root/python" \
+      "$repo_root/scripts/mise.sh" exec -- \
+        uv run --frozen python services/hello-telemetry/main.py
+  )" || fail "private hello OTLP emitter failed"
+  [[ "$hello_output" == *'"event":"hello.started"'* \
+      && "$hello_output" == *'"event":"hello.completed"'* ]] \
+    || fail "private hello did not emit both fixed-schema log events"
+  [[ "$hello_output" != *"$telemetry_sentinel"* \
+      && "$hello_output" != *"$telemetry_key"* ]] \
+    || fail "private hello output exposed raw identity or its runtime key"
+
+  prometheus_query=""
+  for _ in {1..30}; do
+    prometheus_query="$(
+      compose exec --no-TTY prometheus \
+        /bin/promtool query instant \
+        http://127.0.0.1:9090 \
+        'engram_hello_requests_total'
+    )" || true
+    if [[ "$prometheus_query" == *'engram_operation='* \
+        && "$prometheus_query" == *'=> '* ]]; then
+      break
+    fi
+    sleep 1
+  done
+  [[ "$prometheus_query" == *'engram_operation='* \
+      && "$prometheus_query" == *'=> '* ]] \
+    || fail "Prometheus never returned the exported hello counter"
+  [[ "$prometheus_query" != *"$telemetry_sentinel"* \
+      && "$prometheus_query" != *"$telemetry_key"* ]] \
+    || fail "Prometheus exposed raw identity or the runtime key"
+
+  datasource_receipt="$(
+    python3 -c \
+      'import sys, urllib.request; print(urllib.request.urlopen(sys.argv[1], timeout=10).read().decode())' \
+      "http://127.0.0.1:$ENGRAM_GRAFANA_PORT/api/datasources/uid/engram-local-metrics"
+  )" || fail "Grafana did not expose its provisioned metrics datasource"
+  [[ "$datasource_receipt" == *'"access":"proxy"'* \
+      && "$datasource_receipt" == *'"url":"http://prometheus:9090"'* ]] \
+    || fail "Grafana datasource is not the immutable internal Prometheus endpoint"
+
+  grafana_query="$(
+    python3 -c \
+      'import sys, urllib.request; print(urllib.request.urlopen(sys.argv[1], timeout=10).read().decode())' \
+      "http://127.0.0.1:$ENGRAM_GRAFANA_PORT/api/datasources/proxy/uid/engram-local-metrics/api/v1/query?query=sum%28engram_hello_requests_total%29"
+  )" || fail "Grafana could not query the provisioned Prometheus datasource"
+  [[ "$grafana_query" == *'"status":"success"'* \
+      && "$grafana_query" == *'"result"'* ]] \
+    || fail "Grafana returned a malformed hello-metric query receipt"
+  [[ "$grafana_query" != *"$telemetry_sentinel"* \
+      && "$grafana_query" != *"$telemetry_key"* ]] \
+    || fail "Grafana exposed raw identity or the runtime key"
+
+  collector_logs="$(compose logs --no-color otel-collector)"
+  [[ "$collector_logs" == *'Traces'* && "$collector_logs" == *'Logs'* ]] \
+    || fail "collector debug exporter did not receive hello traces and logs"
+  [[ "$collector_logs" != *"$telemetry_sentinel"* \
+      && "$collector_logs" != *"$telemetry_key"* ]] \
+    || fail "collector logs exposed raw identity or the runtime key"
+}
+
 if ! "$repo_root/scripts/dev.sh" config >/dev/null; then
   printf '%s\n' \
     'Compose lifecycle test refused the active Docker endpoint or configuration.' >&2
@@ -330,6 +407,7 @@ assert_run_namespace_absent
 compose config --quiet
 compose up --build --detach --wait --wait-timeout 600
 "$repo_root/scripts/dev.sh" health
+assert_telemetry_path
 assert_git_head_parity
 assert_project_volumes
 assert_database_health_tamper_detection

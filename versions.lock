@@ -210,6 +210,22 @@ index_digest = "c5918f78992ee73b0d6f0e599423ac5ec52dd5d9726733114d6eca53d5a32ed5
 linux_amd64 = "e290476fa9a75f7a84a28798832bde7068d27825745de67bc38957e22949a64c"
 linux_arm64 = "51e1afc9d762a359387723170be5cecccad2c09e73a5a2061361c62c60855ccf"
 
+[containers.grafana_13_1_2]
+reference = "docker.io/grafana/grafana:13.1.2@sha256:d177053ab62253815f130d81504f77063baf5fd4ca93299d6048453bd31e047a"
+index_digest = "d177053ab62253815f130d81504f77063baf5fd4ca93299d6048453bd31e047a"
+
+[containers.grafana_13_1_2.platform_digests]
+linux_amd64 = "6392a5c821b0b0312ae3a707a6bb9468b083b3795a4ecdfbfac2e61fbd213339"
+linux_arm64 = "266d4d7e286f5c3316242f4d92cec4a3e1dd47f543d656485e526777a95c230d"
+
+[containers.prometheus_3_13_1_distroless]
+reference = "docker.io/prom/prometheus:v3.13.1-distroless@sha256:214f8427c8fba80c327bb94a75feb802ae12f2d6ca30812aa6e7d22f09bbea80"
+index_digest = "214f8427c8fba80c327bb94a75feb802ae12f2d6ca30812aa6e7d22f09bbea80"
+
+[containers.prometheus_3_13_1_distroless.platform_digests]
+linux_amd64 = "335b5796a6e4355530475575253f84de20b8ad07bf899f65ed218451ce4c60b4"
+linux_arm64 = "be7b6aa8ab8e2939a498312207f9efd9e0a838399bb46596970c9d72f763fb75"
+
 [containers.busybox_1_37_0_uclibc]
 reference = "docker.io/library/busybox:1.37.0-uclibc@sha256:8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84"
 index_digest = "8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84"
@@ -226,7 +242,15 @@ temporal_server = "1.31.2"
 temporal_cli = "1.7.3"
 temporal_samples_revision = "ca1106b647c34323876bd6f221f4310271096dd8"
 otel_collector_contrib = "0.158.0"
+grafana = "13.1.2"
+prometheus = "3.13.1"
 busybox = "1.37.0-uclibc"
+
+[telemetry]
+opentelemetry_rust = "0.32.0"
+opentelemetry_rust_sdk = "0.32.1"
+opentelemetry_python = "1.44.0"
+w3c_trace_context = "2"
 
 [database]
 postgresql = "18.4"
@@ -305,4 +329,9 @@ minio_image = "https://github.com/alpine-docker/minio/tree/951e1468353ee69da8814
 temporal = "https://github.com/temporalio/temporal/releases/tag/v1.31.2"
 temporal_samples = "https://github.com/temporalio/samples-server/tree/ca1106b647c34323876bd6f221f4310271096dd8/compose"
 otel_collector = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.158.0"
+grafana = "https://github.com/grafana/grafana/releases/tag/v13.1.2"
+prometheus = "https://github.com/prometheus/prometheus/releases/tag/v3.13.1"
+opentelemetry_rust = "https://github.com/open-telemetry/opentelemetry-rust/releases/tag/v0.32.0"
+opentelemetry_python = "https://github.com/open-telemetry/opentelemetry-python/releases/tag/v1.44.0"
+w3c_trace_context = "https://www.w3.org/TR/trace-context-2/"
 busybox_image = "https://github.com/docker-library/busybox/tree/70ce0fb98bee360bbcce132660d727bf6ce55a99"

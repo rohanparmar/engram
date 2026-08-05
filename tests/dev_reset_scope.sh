@@ -35,6 +35,10 @@ grep -Fq \
   "$log" \
   || fail "reset did not inventory the canonical Compose volume set"
 grep -Fq \
+  "compose --env-file /dev/null --project-name engram-dev-reset-scope --file $repo_root/deploy/compose/docker-compose.yml config --networks" \
+  "$log" \
+  || fail "reset did not inventory the canonical Compose network set"
+grep -Fq \
   "compose --env-file /dev/null --project-name engram-dev-reset-scope --file $repo_root/deploy/compose/docker-compose.yml down --volumes --remove-orphans" \
   "$log" \
   || fail "reset did not target the exact validated Compose project"

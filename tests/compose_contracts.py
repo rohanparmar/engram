@@ -27,10 +27,12 @@ EXPECTED_SERVICES = {
     "engram-inspector",
     "engram-model-gateway",
     "engram-temporal-worker",
+    "grafana",
     "minio",
     "minio-volume-init",
     "nats",
     "otel-collector",
+    "prometheus",
     "temporal",
     "temporal-admin",
     "temporal-schema",
@@ -41,9 +43,11 @@ HEALTHY_SERVICES = {
     "engram-inspector",
     "engram-model-gateway",
     "engram-temporal-worker",
+    "grafana",
     "minio",
     "nats",
     "otel-collector",
+    "prometheus",
     "temporal",
     "temporal-admin",
 }
@@ -76,10 +80,12 @@ EXPECTED_DEPENDENCIES = {
         "engram-hub": "service_healthy",
         "temporal-admin": "service_healthy",
     },
+    "grafana": {"prometheus": "service_healthy"},
     "minio": {"minio-volume-init": "service_completed_successfully"},
     "minio-volume-init": {},
     "nats": {},
     "otel-collector": {},
+    "prometheus": {"otel-collector": "service_healthy"},
     "temporal": {"temporal-schema": "service_completed_successfully"},
     "temporal-admin": {"temporal": "service_healthy"},
     "temporal-schema": {"database-migrate": "service_completed_successfully"},
@@ -96,6 +102,8 @@ LOCKED_SERVICE_IMAGES = {
     "engram-inspector": "busybox_1_37_0_uclibc",
     "engram-model-gateway": "busybox_1_37_0_uclibc",
     "engram-temporal-worker": "busybox_1_37_0_uclibc",
+    "grafana": "grafana_13_1_2",
+    "prometheus": "prometheus_3_13_1_distroless",
 }
 
 
@@ -281,8 +289,17 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         failures.append("service inventory differs from the required local stack")
     if set(volumes) != EXPECTED_VOLUMES:
         failures.append("named-volume inventory differs from the exact data set")
-    if set(networks) != {"engram-local"} or not networks.get("engram-local", {}).get("internal"):
-        failures.append("engram-local must be the only network and must be internal")
+    if set(networks) != {"engram-local", "engram-observability-loopback"}:
+        failures.append("network inventory differs from the internal and observability boundaries")
+    if not networks.get("engram-local", {}).get("internal"):
+        failures.append("engram-local service network must remain internal")
+    loopback = networks.get("engram-observability-loopback", {})
+    if loopback.get("internal"):
+        failures.append("observability loopback network must support localhost port publication")
+    if loopback.get("driver_opts") != {
+        "com.docker.network.bridge.host_binding_ipv4": "127.0.0.1"
+    }:
+        failures.append("observability publication must default to literal loopback")
 
     locked = versions["containers"]
     for service_name, lock_name in LOCKED_SERVICE_IMAGES.items():
@@ -337,6 +354,61 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
     if not str(otel.get("build", {}).get("context", "")).endswith("/deploy/compose/otel"):
         failures.append("otel-collector build context must be deploy/compose/otel")
 
+    prometheus = services.get("prometheus", {})
+    if prometheus.get("read_only") is not True:
+        failures.append("prometheus root filesystem must be read-only")
+    if prometheus.get("user") != "65532:65532":
+        failures.append("prometheus must run as its distroless non-root user")
+    if prometheus.get("cap_drop") != ["ALL"]:
+        failures.append("prometheus must drop every Linux capability")
+    if "no-new-privileges:true" not in prometheus.get("security_opt", []):
+        failures.append("prometheus must prohibit privilege escalation")
+    prometheus_mounts = {
+        mount.get("target"): mount for mount in prometheus.get("volumes", [])
+    }
+    prometheus_config = prometheus_mounts.get("/etc/prometheus/prometheus.yml", {})
+    if prometheus_config.get("type") != "bind" or not prometheus_config.get("read_only"):
+        failures.append("prometheus must use the read-only repository scrape config")
+    if prometheus.get("ports"):
+        failures.append("prometheus must remain network-internal")
+    if not any(str(item).startswith("/prometheus:") for item in prometheus.get("tmpfs", [])):
+        failures.append("prometheus TSDB must remain ephemeral tmpfs state")
+    prometheus_command = prometheus.get("command", [])
+    if prometheus_command != [
+        "--config.file=/etc/prometheus/prometheus.yml",
+        "--storage.tsdb.path=/prometheus",
+        "--storage.tsdb.retention.time=1h",
+        "--storage.tsdb.retention.size=48MB",
+    ]:
+        failures.append("prometheus must use the bounded local-only runtime flags")
+    if any(
+        flag in prometheus_command
+        for flag in ("--web.enable-admin-api", "--web.enable-lifecycle")
+    ):
+        failures.append("prometheus administrative web mutation APIs must remain disabled")
+
+    grafana = services.get("grafana", {})
+    if grafana.get("read_only") is not True:
+        failures.append("grafana root filesystem must be read-only")
+    if grafana.get("user") != "472:0":
+        failures.append("grafana must run as its unprivileged fixed user")
+    if grafana.get("cap_drop") != ["ALL"]:
+        failures.append("grafana must drop every Linux capability")
+    if "no-new-privileges:true" not in grafana.get("security_opt", []):
+        failures.append("grafana must prohibit privilege escalation")
+    grafana_env = grafana.get("environment", {})
+    if grafana_env.get("GF_AUTH_ANONYMOUS_ORG_ROLE") != "Viewer":
+        failures.append("grafana anonymous access must be Viewer-only")
+    if grafana_env.get("GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION") != "true":
+        failures.append("grafana must not create a default local admin")
+    if grafana_env.get("GF_ANALYTICS_REPORTING_ENABLED") != "false":
+        failures.append("grafana analytics reporting must remain disabled")
+    if not any(
+        mount.get("target") == "/etc/grafana/provisioning" and mount.get("read_only")
+        for mount in grafana.get("volumes", [])
+    ):
+        failures.append("grafana provisioning must be a read-only bind")
+
     for service_name, service in services.items():
         if service.get("labels", {}).get("io.engram.stack") != "local-compose":
             failures.append(f"{service_name} is missing the local stack ownership label")
@@ -344,6 +416,25 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
             failures.append(f"{service_name} must not be privileged")
         if service.get("network_mode") not in {None, "none"}:
             failures.append(f"{service_name} has a forbidden network_mode")
+        actual_networks = set(service.get("networks", {}))
+        if service.get("network_mode") == "none":
+            expected_networks: set[str] = set()
+        elif service_name in {"grafana", "otel-collector"}:
+            expected_networks = {"engram-local", "engram-observability-loopback"}
+        else:
+            expected_networks = {"engram-local"}
+        if actual_networks != expected_networks:
+            failures.append(f"{service_name} crosses an unreviewed network boundary")
+        if service_name in {"grafana", "otel-collector"}:
+            loopback_settings = service.get("networks", {}).get(
+                "engram-observability-loopback", {}
+            )
+            if loopback_settings.get("priority") != 1000 or loopback_settings.get(
+                "gw_priority"
+            ) != 1:
+                failures.append(
+                    f"{service_name} must select the loopback network for published ports"
+                )
         if service.get("pid") == "host" or service.get("ipc") == "host":
             failures.append(f"{service_name} must not join a host namespace")
         for port in service.get("ports", []):
@@ -370,11 +461,12 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         if volume.get("external"):
             failures.append(f"{name} must be Compose-owned, not external")
 
-    network_labels = networks.get("engram-local", {}).get("labels", {})
-    if network_labels.get("io.engram.stack") != "local-compose":
-        failures.append("engram-local is missing the local stack ownership label")
-    if network_labels.get("io.engram.data-scope") != "local-development-only":
-        failures.append("engram-local is missing the local-development-only label")
+    for network_name in ("engram-local", "engram-observability-loopback"):
+        network_labels = networks.get(network_name, {}).get("labels", {})
+        if network_labels.get("io.engram.stack") != "local-compose":
+            failures.append(f"{network_name} is missing the local stack ownership label")
+        if network_labels.get("io.engram.data-scope") != "local-development-only":
+            failures.append(f"{network_name} is missing the local-development-only label")
 
     migration = services.get("database-migrate", {})
     if migration.get("entrypoint") != ["/engram/bin/run-migration"]:
@@ -554,7 +646,7 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
         (
             "external network",
             lambda item: item["networks"]["engram-local"].update({"internal": False}),
-            "only network and must be internal",
+            "service network must remain internal",
         ),
         (
             "foreign volume",
@@ -629,6 +721,44 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
                 }
             ),
             "final TCP postmaster",
+        ),
+        (
+            "grafana anonymous editor",
+            lambda item: item["services"]["grafana"]["environment"].update(
+                {"GF_AUTH_ANONYMOUS_ORG_ROLE": "Editor"}
+            ),
+            "Viewer-only",
+        ),
+        (
+            "persistent prometheus volume",
+            lambda item: item["services"]["prometheus"].update(
+                {
+                    "tmpfs": [],
+                    "volumes": [
+                        *item["services"]["prometheus"]["volumes"],
+                        {
+                            "type": "volume",
+                            "source": "database_data",
+                            "target": "/prometheus",
+                        },
+                    ],
+                }
+            ),
+            "ephemeral tmpfs state",
+        ),
+        (
+            "prometheus admin API",
+            lambda item: item["services"]["prometheus"]["command"].append(
+                "--web.enable-admin-api"
+            ),
+            "administrative web mutation APIs",
+        ),
+        (
+            "prometheus loopback attachment",
+            lambda item: item["services"]["prometheus"]["networks"].update(
+                {"engram-observability-loopback": {}}
+            ),
+            "unreviewed network boundary",
         ),
     ]
     for label, mutate, expected in cases:

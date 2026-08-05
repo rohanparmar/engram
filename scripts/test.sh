@@ -21,6 +21,7 @@ python3 tests/container_digest_selftest.py
 ./tests/database_migrations.sh
 python3 tests/compose_contracts.py
 ./tests/dev_reset_scope.sh
+./scripts/telemetry.sh check
 ./scripts/conformance.sh check
 
 printf 'Foundation test gate completed.\n'

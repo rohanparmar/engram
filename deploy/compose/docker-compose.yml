@@ -278,9 +278,106 @@ services:
       retries: 20
       start_period: 5s
     networks:
+      engram-observability-loopback:
+        priority: 1000
+        gw_priority: 1
+      engram-local:
+        priority: 0
+    labels:
+      io.engram.stack: local-compose
+
+  prometheus:
+    image: docker.io/prom/prometheus:v3.13.1-distroless@sha256:214f8427c8fba80c327bb94a75feb802ae12f2d6ca30812aa6e7d22f09bbea80
+    restart: unless-stopped
+    read_only: true
+    user: "65532:65532"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=1h
+      - --storage.tsdb.retention.size=48MB
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    tmpfs:
+      - /prometheus:size=64m,uid=65532,gid=65532,mode=0750
+    healthcheck:
+      test:
+        - CMD
+        - /bin/promtool
+        - check
+        - ready
+        - --url=http://127.0.0.1:9090
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    depends_on:
+      otel-collector:
+        condition: service_healthy
+    networks:
       - engram-local
     labels:
       io.engram.stack: local-compose
+      io.engram.data-scope: local-development-only
+
+  grafana:
+    image: docker.io/grafana/grafana:13.1.2@sha256:d177053ab62253815f130d81504f77063baf5fd4ca93299d6048453bd31e047a
+    restart: unless-stopped
+    read_only: true
+    user: "472:0"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PATHS_DATA: /var/lib/grafana
+      GF_PATHS_LOGS: /var/log/grafana
+      GF_PATHS_PROVISIONING: /etc/grafana/provisioning
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_SERVER_HTTP_ADDR: 0.0.0.0
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - target: 3000
+        published: ${ENGRAM_GRAFANA_PORT:-3001}
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/engram-dashboards:ro
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+      - /var/lib/grafana:size=32m,uid=472,gid=0,mode=0750
+      - /var/log/grafana:size=8m,uid=472,gid=0,mode=0750
+    healthcheck:
+      test: ["CMD-SHELL", "wget --spider -q http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    networks:
+      engram-observability-loopback:
+        priority: 1000
+        gw_priority: 1
+      engram-local:
+        priority: 0
+    labels:
+      io.engram.stack: local-compose
+      io.engram.data-scope: local-development-only
 
   engram-hub:
     <<: *placeholder
@@ -340,6 +437,13 @@ services:
         condition: service_healthy
 
 networks:
+  engram-observability-loopback:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.host_binding_ipv4: 127.0.0.1
+    labels:
+      io.engram.stack: local-compose
+      io.engram.data-scope: local-development-only
   engram-local:
     driver: bridge
     internal: true

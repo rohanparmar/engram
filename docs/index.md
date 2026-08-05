@@ -15,6 +15,7 @@ summary differs.
 - Read the [product principles](product-principles.md) before changing behavior.
 - Use the shared terms in the [glossary](glossary.md).
 - Understand the [architecture and hard boundaries](architecture.md).
+- Apply the [observability and redaction contract](observability.md).
 - Follow the [decision process](decisions.md) for ADRs, RFCs, and task evidence.
 - Inspect the build-generated [contract reference](reference/index.md).
 - Check [supported development platforms](supported-platforms.md).

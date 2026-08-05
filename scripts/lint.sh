@@ -28,6 +28,7 @@ python3 scripts/check_secrets.py
 ./tests/migration_safety_selftest.sh
 python3 tests/compose_contracts.py
 ./tests/dev_reset_scope.sh
+./scripts/telemetry.sh lint
 ./scripts/conformance.sh lint
 git diff HEAD --check
 

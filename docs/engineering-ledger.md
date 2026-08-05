@@ -1252,3 +1252,99 @@ corresponding entry.
   marked ready and merged. No workflow, implementation gate, deployment,
   database, credential, user data, released artifact, or physical state changes
   in this transition.
+
+## 2026-08-05 — M0-009 local observability foundation candidate
+
+- **Completion state:** M0-009 remains `TODO`. The implementation and destructive
+  local lifecycle are integration-ready, but aggregate final-byte gates,
+  independent review, exact-head CI, merge, and post-merge receipts still own
+  the graph transition.
+- **Base and isolation receipt:** Work began in an isolated worktree at accepted
+  M0-008 head `4935a5644ed1b5d6fbee270795fe5b63bfab50c9`. After M0-008 merged, the branch
+  fast-forwarded to `b81e2c9e028e5d535b35aeb4ecb32c58ca62c7b0`; before/after file-mode and
+  SHA-256 manifests proved every candidate byte survived unchanged.
+- **Implemented:** Added exact Rust/Python OpenTelemetry foundations, W3C-only
+  trace propagation, keyed domain-separated identity pseudonyms, fixed-schema
+  safe logs, a private five-span gRPC-to-NATS hello chain, collector allowlist
+  and redaction defense, an ephemeral Prometheus query layer, and a read-only
+  localhost Grafana dashboard. This adds no public EMP method, action authority,
+  production exporter, or cloud dependency.
+- **Privacy decision:** Raw identity, unkeyed hashes, W3C baggage, arbitrary log
+  messages/context dumps, and payload/evidence attributes are rejected. Identity
+  becomes `b3k:v1:` plus 128 keyed BLAKE3 bits at the boundary; missing keys and
+  cardinality/bounds violations fail closed. Application allowlists are primary;
+  collector redaction is defense in depth, not a content classifier.
+- **Visualization decision:** The collector exporter is a scrape endpoint, not a
+  query API, so Grafana reads an internal-only Prometheus process. Prometheus has
+  one-hour/48 MB tmpfs retention; Grafana is repository-provisioned and tmpfs.
+  No fourth named data volume or durable telemetry backend was accepted.
+- **Network decision:** Docker Desktop suppresses host ports for containers
+  attached only to `internal: true` networks. Preserve the internal service
+  boundary and add a separate bridge whose default host binding is
+  `127.0.0.1`, joined only by the collector and Grafana. Making `engram-local`
+  non-internal or attaching Prometheus/all services was rejected. The reviewed
+  collector exports nowhere external and Grafana has no external data source.
+- **Runtime corrections:** The first lifecycle correctly rejected its stale
+  pre-merge base; a safe fast-forward resolved it. Prometheus then exposed that
+  admin/lifecycle flags are presence-only rather than boolean flags; omitting
+  them keeps both APIs disabled. Finally, a minimal Docker control isolated the
+  internal-network publication behavior and the two-network fix passed a real
+  OTLP/Prometheus/Grafana smoke. Failed projects were removed with the guarded
+  reset before the final run.
+- **Local runtime proof:** The full 15-service lifecycle passed clean start,
+  health, real hostile-identity OTLP emission, exact Prometheus and Grafana
+  queries, raw sentinel/key absence, PostgreSQL/NATS/MinIO/Temporal persistence,
+  retained-volume restart, dependency failure detection/recovery, same-name
+  collision refusal, foreign-volume preservation, and exact two-network,
+  three-volume clean reset. Post-run container/volume/network inventories were
+  empty.
+- **Static and language proof:** Task-local proof currently includes 10 hostile
+  telemetry mutations, 7 Rust tests, 10 Python tests, 19 Compose model mutations,
+  6 lifecycle-source mutations, reset-scope negatives, exact collector and
+  Prometheus config validation, and remote index plus Linux amd64/arm64 digest
+  verification. Aggregate final-byte gate receipts will be added to the task
+  report; this append-only entry is not rewritten to fabricate completion.
+- **Edge cases:** Mixed-case duplicate/binary/multivalue transport headers,
+  malformed or zero W3C IDs, carrier/attribute/object bounds, UTF-8 truncation,
+  nested diagnostics, exporter credentials/remote URLs, random port stacks,
+  linked worktrees, query-vs-scrape semantics, and Docker Desktop publication
+  behavior all have positive or adversarial coverage.
+- **Guidance and future work:** Service owners must install real gRPC/NATS
+  interceptors and preserve these hostile tests. Deployment/security owners must
+  separately decide TLS, exporter trust, sampling, retention, key distribution,
+  tenant-authorized dashboards, alerting, HA, backup, and incident/audit views.
+  M0-008 services may need an explicit Docker Desktop host-publication follow-up;
+  do not silently weaken the internal network in this task.
+- **Rollback:** Stop/reset only the validated local Compose project, revert the
+  M0-009 files, and rotate any exposed pseudonym key. Prometheus, Grafana,
+  traces, and logs are ephemeral; the three accepted M0-008 data volumes remain
+  the only persistent local state.
+
+## 2026-08-05 — M0-009 final local gate checkpoint
+
+- **Verdict:** The candidate is locally integration-ready except for one shared
+  external registry receipt. M0-009 stays `TODO`; no commit, push, PR, or graph
+  transition was performed.
+- **Final-byte positives:** `just fmt` and `just lint` pass. Task telemetry passes
+  10 hostile mutations, 7 Rust tests, and 10 Python tests. The full Docker
+  lifecycle passed earlier on the same runtime/config bytes; later changes were
+  limited to documentation and the root lock-check harness. Independent database
+  integration and Python/Rust/TypeScript/C++ golden conformance also pass.
+- **Harness correction:** `just test` first revealed that
+  `scripts/check-lockfiles.sh` compared generated lockfiles with the committed
+  index, so a valid uncommitted dependency candidate appeared as drift. It now
+  snapshots the five managed files before regeneration and performs byte
+  comparisons afterward. Positive idempotence and hostile Cargo/uv/pnpm drift
+  rejection pass; no lockfile bytes or dependency choices changed.
+- **External blocker:** The aggregate retry passed repository, toolchain,
+  container, lock, docs, and local Protobuf descriptor/baseline/syntax stages,
+  then the unauthenticated Buf BSR rejected pinned remote-plugin generation with
+  `resource_exhausted: too many requests`. A separate isolated milestone saw the
+  same shared quota state. No Protobuf or generation control was bypassed.
+- **Decision guidance:** Stop short-interval retries. After a meaningful quota
+  cooldown, run exactly `just test` once, or use an explicitly authorized Buf
+  token. Require that green receipt plus independent review and exact-head hosted
+  checks before changing `TODO`.
+- **Cleanup:** The final scoped resource audit found no
+  `engram-dev-m0009-*` containers, volumes, or networks. No remote state was
+  created.

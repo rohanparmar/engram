@@ -46,6 +46,7 @@ nav:
       - Principles: product-principles.md
       - Glossary: glossary.md
   - Architecture: architecture.md
+  - Observability: observability.md
   - Database: database.md
   - Protocol:
       - Draft golden event: protocol/golden-event.md

@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "status": "internal-foundation",
+  "upstream": {
+    "semantic_conventions": "https://opentelemetry.io/docs/specs/semconv/",
+    "propagation": "https://www.w3.org/TR/trace-context/"
+  },
+  "resource": {
+    "required": [
+      "service.name",
+      "service.namespace",
+      "service.version"
+    ],
+    "service_namespace": "engram",
+    "automatic_host_identity": false
+  },
+  "propagation": {
+    "format": "w3c-trace-context",
+    "fields": [
+      "traceparent",
+      "tracestate"
+    ],
+    "baggage_enabled": false,
+    "maximum_fields": 2,
+    "maximum_total_bytes": 1024
+  },
+  "spans": [
+    "adapter.receive",
+    "edge.append",
+    "sync.upload",
+    "hub.persist",
+    "claim.propose",
+    "validator.run",
+    "belief.materialize",
+    "memory.query",
+    "memory.compile",
+    "policy.evaluate",
+    "memtrust.evaluate",
+    "action.execute",
+    "outcome.commit",
+    "hello.request",
+    "hello.grpc.client",
+    "hello.grpc.server",
+    "hello.nats.publish",
+    "hello.nats.consume"
+  ],
+  "metrics": {
+    "hello_counter": "engram.hello.requests",
+    "hello_duration": "engram.hello.duration",
+    "low_cardinality_attributes": [
+      "engram.operation",
+      "engram.result",
+      "rpc.system.name",
+      "messaging.system"
+    ]
+  },
+  "attributes": {
+    "allowed": [
+      "engram.operation",
+      "engram.result",
+      "engram.reason_code",
+      "engram.site.id_hash",
+      "engram.robot.id_hash",
+      "engram.object.id_hashes",
+      "error.type",
+      "retry.safe",
+      "rpc.method",
+      "rpc.system.name",
+      "messaging.destination.template",
+      "messaging.operation.name",
+      "messaging.operation.type",
+      "messaging.system"
+    ],
+    "pseudonymous": [
+      "engram.site.id_hash",
+      "engram.robot.id_hash",
+      "engram.object.id_hashes"
+    ],
+    "pseudonym_format": "b3k:v1:<128-bit-lower-hex>",
+    "maximum_string_bytes": 256,
+    "maximum_object_ids": 16,
+    "forbidden_key_fragments": [
+      "authorization",
+      "cookie",
+      "credential",
+      "evidence",
+      "image",
+      "password",
+      "payload",
+      "prompt",
+      "secret",
+      "token",
+      "video"
+    ]
+  },
+  "logs": {
+    "format": "json-lines",
+    "required": [
+      "timestamp",
+      "level",
+      "service",
+      "version",
+      "trace_id",
+      "span_id",
+      "site_id",
+      "object_ids",
+      "reason_code",
+      "event"
+    ],
+    "optional": [
+      "robot_id"
+    ],
+    "identity_representation": "pseudonymized",
+    "raw_message_field": false
+  }
+}

@@ -124,6 +124,14 @@ compose-test:
     ./tests/dev_reset_scope.sh
     ENGRAM_COMPOSE_INTEGRATION=1 ./tests/compose_lifecycle.sh
 
+# Check telemetry conventions, redaction, transport propagation, and both SDKs.
+telemetry-test:
+    ./scripts/mise.sh exec -- ./scripts/telemetry.sh check
+
+# Emit the private hello trace/metrics/logs into a running local collector.
+telemetry-hello:
+    PYTHONPATH=python ./scripts/mise.sh exec -- uv run --frozen python services/hello-telemetry/main.py
+
 # Regenerate the committed signed EventEnvelope fixture.
 golden-fixtures:
     ./scripts/mise.sh exec -- ./scripts/conformance.sh fixtures-generate

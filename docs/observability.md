@@ -1,0 +1,126 @@
+# Observability and redaction
+
+Engram uses OpenTelemetry for traces, metrics, and logs. Telemetry helps an
+operator follow work; it is not canonical evidence, a source of truth, an
+authorization input, or a substitute for immutable event history.
+
+The machine-readable internal contract is `config/otel/conventions.json`.
+Rust and Python foundations mirror that file, and hostile contract tests fail
+if their span names, metric names, attribute allowlists, or propagation fields
+drift.
+
+## Cross-service context
+
+Only W3C `traceparent` and `tracestate` cross gRPC and NATS boundaries. Engram
+does not propagate W3C baggage by default. Baggage is caller-controlled,
+crosses trust boundaries, and can silently become a personal-data leak or an
+unbounded-cardinality metric dimension.
+
+The transport helpers:
+
+- create a fresh trace-only carrier instead of copying request metadata;
+- ignore unrelated incoming metadata, including authorization and baggage;
+- reject duplicate mixed-case trace fields, binary values, malformed W3C
+  values, controls, and carriers over 1,024 bytes;
+- extract into a fresh context so malformed input cannot inherit a process's
+  ambient span.
+
+The private `hello.*` integration proves one trace ID crosses a gRPC client and
+server boundary, then a NATS producer and consumer boundary. Those names are
+test/development instrumentation, not public EMP methods.
+
+## Identity and attributes
+
+Raw tenant, site, robot, and object identifiers are never default telemetry
+attributes. `SafeIdentity` consumes a runtime-only 32-byte key and immediately
+replaces allowed identifiers with domain-separated, keyed BLAKE3 pseudonyms:
+
+```text
+b3k:v1:<32 lowercase hex characters>
+```
+
+Site, robot, and object domains differ, so the same raw identifier does not
+produce a linkable cross-domain value. A missing or invalid key fails closed;
+there is no unkeyed-hash fallback. One record may contain no more than 16 object
+pseudonyms, and string attributes are bounded to 256 UTF-8 bytes.
+
+Span/log keys are allowlisted. Metrics use an even smaller low-cardinality set:
+operation, result, RPC system, and messaging system. Payloads, evidence,
+prompts, content, credentials, tokens, cookies, and media do not belong in
+default telemetry.
+
+## Structured logs
+
+Default logs are JSON lines with a fixed schema:
+
+```text
+timestamp, level, service, version, trace_id, span_id,
+site_id, optional robot_id, object_ids, reason_code, event
+```
+
+Identity fields contain pseudonyms. The API accepts a fixed event enum and a
+bounded uppercase reason code; it intentionally has no arbitrary `message`,
+payload, exception-body, or context-dump argument. User-facing errors may
+reference the trace ID and a safe recovery action, while raw exceptions remain
+outside default logs.
+
+A recursive diagnostic redactor exists as defense in depth, but using it does
+not authorize logging raw personal content. The collector independently keeps
+only reviewed attributes and replaces common credential/payload patterns in log
+bodies before export.
+
+## Local collector and Grafana
+
+The local collector receives OTLP/gRPC on `127.0.0.1:4317` and OTLP/HTTP on
+`127.0.0.1:4318`. It applies memory limiting, the Engram transform policy, and
+batching. Traces and logs use the debug exporter. Redacted metrics also reach an
+internal-only scrape endpoint at `otel-collector:8889`. An ephemeral,
+distroless Prometheus process scrapes that endpoint and provides the query API
+at `prometheus:9090`; neither endpoint is published to the host.
+
+Grafana is available on `http://127.0.0.1:3001`. It runs read-only as a fixed
+unprivileged user with all capabilities dropped, no default admin, analytics
+disabled, and anonymous Viewer access. Its data source and dashboard are
+read-only repository provisioning. Its database is tmpfs: restarts recreate the
+reviewed configuration and retain no users or dashboards.
+
+The collector and Grafana join both the internal service network and a dedicated
+observability publication bridge. The latter exists because Docker Desktop does
+not realize host port bindings for containers attached only to an internal
+network. It defaults host publication to literal `127.0.0.1`; only the collector
+and Grafana may join it. Prometheus remains internal-only.
+
+Grafana, Prometheus, and the collector are development tools, not durable or
+production backends. Prometheus uses a bounded tmpfs TSDB with one-hour
+retention; Grafana also uses tmpfs. The stack has no TLS, multi-tenant dashboard
+authorization, alert routing, HA, backup, or production sizing.
+
+## Developer commands
+
+Run the full language and policy acceptance suite:
+
+```bash
+just telemetry-test
+```
+
+With the local stack running, the private emitter can send a real OTLP hello
+receipt to the collector:
+
+```bash
+export ENGRAM_TELEMETRY_PSEUDONYM_KEY_HEX=<64-hex-characters>
+just telemetry-hello
+```
+
+Never commit that key. The emitter accepts an explicit loopback OTLP/HTTP port
+for isolated local stacks or the internal collector hostname on port 4318; it
+rejects remote endpoints and credentials.
+
+## Future integration guidance
+
+Application owners must install client/server interceptors at the transport
+edge, name spans from the reviewed conventions, and call the safe logger rather
+than a raw structured-log API. Production exporters, sampling, retention,
+tenant-authorized dashboards, and audit-log policy belong to their owning
+deployment/security tasks. Any proposal to add raw identity, enable baggage,
+export evidence content, or make telemetry action-authoritative needs explicit
+privacy/security review and may require an RFC; M0-009 does not authorize it.

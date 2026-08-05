@@ -8,8 +8,8 @@ if find crates tests/conformance/rust -type f -name '*.rs' -print -quit | grep -
   cargo fmt --all
 fi
 
-if find python -type f -name '*.py' -print -quit | grep -q .; then
-  uv run ruff format python
+if find python services/hello-telemetry -type f -name '*.py' -print -quit | grep -q .; then
+  uv run ruff format python services/hello-telemetry tests/telemetry_contracts.py
 fi
 
 if find ui sdk -type f \( -name '*.ts' -o -name '*.tsx' \) -print -quit | grep -q .; then

@@ -4,7 +4,12 @@ version = "0.0.0"
 description = "Python workspace for Engram model, validation, and benchmark packages"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
-dependencies = []
+dependencies = [
+  "blake3==1.0.9",
+  "opentelemetry-api==1.44.0",
+  "opentelemetry-exporter-otlp-proto-http==1.44.0",
+  "opentelemetry-sdk==1.44.0",
+]
 
 [dependency-groups]
 ci = [
@@ -17,6 +22,9 @@ conformance = [
   "cryptography==50.0.0",
   "protobuf==7.35.1",
 ]
+dev = [
+  "ruff==0.16.1",
+]
 docs = [
   "mkdocs==1.6.1",
 ]
@@ -26,6 +34,7 @@ package = false
 
 [tool.uv.workspace]
 members = ["python/*"]
+exclude = ["python/engram"]
 
 [tool.ruff]
 target-version = "py312"
