@@ -223,8 +223,8 @@ def build_fixture() -> tuple[bytes, dict[str, Any]]:
                 "data_hex": data.hex(),
                 "data_sha256": _sha256(data),
                 "file_order": file_order,
-                "log_time_ns": message["log_time_ns"],
-                "publish_time_ns": message["publish_time_ns"],
+                "log_time_ns": str(message["log_time_ns"]),
+                "publish_time_ns": str(message["publish_time_ns"]),
                 "record_offset": record_offset,
                 "sequence": message["sequence"],
                 "topic": channel["topic"],
@@ -275,8 +275,40 @@ def _receipt(fixture: bytes, raw_facts: dict[str, Any]) -> bytes:
             "sha256": _sha256(fixture),
         },
         "fixture_profile": "engram-m1-005-policy-neutral-raw-facts-v1",
+        "license_and_redistribution": {
+            "applies_to": [
+                "adapters/mcap/fixtures/generate_synthetic_fixture.py",
+                "adapters/mcap/fixtures/synthetic-two-channel.expected.json",
+                "adapters/mcap/fixtures/synthetic-two-channel.mcap",
+                "tests/mcap_fixture_contracts.py",
+            ],
+            "contains_third_party_bytes_or_data": False,
+            "copyright": "Copyright 2026 Engram contributors",
+            "license_file": "LICENSE",
+            "notice_file": "NOTICE",
+            "origin": (
+                "original Engram-authored generator, synthetic definitions, receipt, and tests"
+            ),
+            "redistribution_terms": (
+                "Use, modification, and redistribution are permitted under Apache-2.0 "
+                "subject to the repository LICENSE and NOTICE, including retaining "
+                "applicable notices and marking modified files."
+            ),
+            "spdx": "Apache-2.0",
+        },
         "mcap_raw_facts": raw_facts,
         "normative_semantics": "none; EMP-RFC proposed-m1-005 remains unaccepted",
+        "receipt_contract": {
+            "exact_uint64_nanosecond_fields": {
+                "encoding": "uint64-decimal-string",
+                "json_type": "string",
+                "paths": [
+                    "mcap_raw_facts.messages_file_order[].log_time_ns",
+                    "mcap_raw_facts.messages_file_order[].publish_time_ns",
+                ],
+                "scope": "fixture raw-facts receipt only",
+            }
+        },
         "provenance": {
             "contains_real_world_data": False,
             "generated_at_runtime": False,
