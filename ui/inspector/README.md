@@ -50,6 +50,36 @@ Commit controls are available only for `USE`; `INSPECT`, `ASK`, `ABSTAIN`, and
 `DENY` do not imply an Execution. An Outcome appears only after a successful
 commit whose receipt matches the evaluated proposal, decision, and snapshot.
 
+The memory compiler view is available at
+`http://127.0.0.1:4173/app/compiler/`. It sends the exact request:
+
+```json
+{
+  "task_id": "UUIDv7",
+  "entity_hints": ["UUIDv7"],
+  "predicates": ["owned_by"],
+  "world_at": "2026-08-05T12:34:56.123456789Z",
+  "max_items": 12,
+  "max_text_bytes": 4096,
+  "formats": [
+    "STRUCTURED",
+    "PLANNER_TEXT",
+    "BEHAVIOR_TREE_BLACKBOARD"
+  ]
+}
+```
+
+to `POST /v1/memory:compile`. One native `CompiledMemory` response is rendered
+as tied structured, grounded-text, and behavior-tree-blackboard views with its
+exact snapshot/version/expiry receipt, citations, validity/actionability/
+Authority masks, omissions, conflicts, unknowns, and recommended verification.
+`DISPUTED`, `UNKNOWN`, stale, superseded, redacted, or non-current memory is
+never presented as actionable, even if a malformed backend mask says otherwise.
+Open `http://127.0.0.1:4173/app/compiler/?fixture=1` for the deterministic
+desktop/mobile fixture without an API. The pure response currently does not
+echo tenant, site, or principal scope, so the Inspector shows the submitted
+HTTP scope separately and does not invent those fields.
+
 All sequence and nanosecond values stay as decimal strings. An event evidence
 reference can select its exact start time, but the current `EventEnvelope`
 reference does not carry an MCAP relative path or authoritative MCAP log-time
