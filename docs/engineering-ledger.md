@@ -2511,3 +2511,39 @@ corresponding entry.
   complete, add a clean-machine run, stop/restart proof, prerequisite task
   acceptance, formal tutorial/screenshots, and deferred fault, scale, security,
   root-gate, hosted-CI, and release evidence.
+
+## 2026-08-05 — Deterministic operational decision-core prototype
+
+- **Working capability:** New pure Rust crate `engram-decision` now evaluates a
+  bounded action proposal through hardware/emergency safety, deterministic
+  policy, current Authority, deterministic starter memory risk, and planner
+  preference. It produces an exact versioned trace and short expiry, rechecks
+  pinned inputs at commit, and requires a successful non-cloneable execution
+  receipt before creating a separately tied Outcome. Formal M6/M7/M8/outcome
+  tasks remain `TODO`; no protocol, migration, API, UI, policy, Authority,
+  dispatch, or external data changed.
+- **Observed receipt:** Eight public-seam tests and one process tracer passed.
+  Known provisional Bob ownership returned `USE`, committed, and produced a
+  tied `SUCCEEDED` Outcome. Disputed ownership returned `INSPECT`; policy denial
+  returned `DENY` with lower stages unvisited. The demo was byte-identical
+  across two processes. Its known-Bob input hash was
+  `7878ab7d035755aa4d04963de62ad4b337164cd8eba2c3c91f8fcf6cc6e86083`;
+  the belief snapshot hash was
+  `c7a93ae689d9f001d729222e502352541c5afe00a743e644fcb874384626bbe6`.
+- **Domain decisions:** Belief never supplies Authority; Decision never means an
+  effect occurred; Outcome remains an immutable observation after a successful
+  commit. A higher Safety/Policy/Authority denial returns immediately and no
+  lower stage can promote it. Decision traces expose read-only fields, so a
+  caller cannot rewrite a denial before commit. The starter contains no pretend
+  probability, calibration, utility, or risk-bound field.
+- **Edge cases and guidance:** Commit rejects non-`USE`, exact expiry, current
+  Safety/Policy denial, policy version change, Authority identity/epoch/expiry
+  change, and any belief snapshot change. Unknown or mismatched ownership never
+  returns `USE`; disputed memory falls through inspect, authorized ask, then
+  abstain. Low-risk TTL is capped at 120 seconds and protected TTL at 10 seconds
+  pending accepted configurable profiles.
+- **Deferred boundary:** The BLAKE3+typed-JSON receipt is crate-local, not formal
+  EMP/M6 canonicalization. Add Cedar, grant materialization, accepted snapshot
+  adapters, calibrated MemTrust/repair models, persistence/idempotency,
+  HTTP/gRPC, event re-entry, dispatch, telemetry, full gates, and randomized
+  deny-dominance before a production or formal task-completion claim.
