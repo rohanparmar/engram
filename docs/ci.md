@@ -120,7 +120,16 @@ high/critical vulnerabilities, fails on secret findings at every Trivy severity,
 and emits one CycloneDX SBOM per image. Repository-built images additionally
 receive non-root runtime and high/critical Dockerfile-misconfiguration proof.
 Unfixed distribution findings remain recorded rather than silently suppressed.
-The exact deduplicated image inventory, local runtime profiles, and single
+Before any build, pull, or scan, Docker Compose renders the one canonical file
+with an explicit empty env file, fixed project directory/name, and a sanitized
+environment; the fixed wildcard profile selection includes every declared
+profile rather than accepting an ambient subset. The policy must equal that
+rendered model's image references, repository/external classification, complete
+per-image service sets, and each repository build's normalized context and
+Dockerfile. Raw plain-scalar image
+pins remain a second source check. Ambient `COMPOSE_*` and Compose image/project
+variables are rejected rather than allowed to select another source or model.
+The exact deduplicated inventory, local runtime profiles, and single
 shadowed-base-layer exclusion are bound by
 `config/container-vulnerability-policy.json`; `.trivyignore` has no active
 entries and inline `trivy:ignore` comments are forbidden. Every invocation
@@ -132,6 +141,14 @@ references are freshly pulled and inspected for the policy-bound repository
 digest. Every Trivy image command selects that local daemon and binds its report
 to the exact scan reference and inspected image ID. Prebuilt, stale-tag, and
 remote-builder overrides cannot satisfy source- or registry-level evidence.
+
+Trivy JSON receipts require canonical lowercase UUIDv7 report IDs and RFC3339
+creation times. An absent or empty `Results` array is accepted only with the
+complete positive image size, immutable image ID, runtime image config, and
+consistent layer digest/diff-ID inventory emitted for the scanned image. This
+keeps legitimate zero-package images and zero-component image SBOMs possible,
+but only when the SBOM root OCI purl binds that inspected image ID; an empty
+receipt is never evidence by itself.
 
 M0-011 still does not claim signed provenance, transitive C++ vulnerability
 mapping, malware analysis, reproducible release attestation, or production

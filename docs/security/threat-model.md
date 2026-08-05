@@ -178,10 +178,18 @@ The repository security workflow has three independent fail-closed lanes:
    not merely a nonzero process, caused the rejection. Every source scan binds
    the reviewed empty `config/osv-scanner.toml`; caller and per-directory ignore
    or package-override configs are rejected.
-3. `scripts/security.sh container` covers every unique image declared by the
-   canonical Compose file. It rebuilds the database, migration runner, and
-   local OpenTelemetry collector from their current repository Dockerfiles and
-   freshly pulls the digest-pinned NATS, BusyBox, MinIO, Temporal admin-tools,
+3. `scripts/security.sh container` covers every unique image in the fully
+   rendered canonical Compose model. The renderer fixes the source file,
+   project directory/name, and empty env file under a sanitized environment;
+   a fixed wildcard selection renders all declared profiles, while ambient
+   Compose image, env-file, profile, project, and source overrides are rejected.
+   Policy must exactly match every rendered image, its complete
+   service reuse set, repository/external classification, and, for a repository
+   build, its normalized context and Dockerfile. Raw image declarations remain
+   an independent plain-scalar pin check. The gate rebuilds the database,
+   migration runner, and local OpenTelemetry collector from their current
+   repository Dockerfiles and freshly pulls the digest-pinned NATS, BusyBox,
+   MinIO, Temporal admin-tools,
    Temporal server, Prometheus, and Grafana images. Repeated service use of
    BusyBox or Temporal admin-tools maps to one scan. Checksum-pinned Trivy
    produces a high/critical vulnerability inventory including unfixed
@@ -192,8 +200,9 @@ The repository security workflow has three independent fail-closed lanes:
    exact policy/Compose tag and digest, a fresh local pull, the inspected image
    ID, and every generated report. Findings without a vendor fix remain visible
    in the inventory and residual-risk record; they are not added to
-   `.trivyignore`. A Compose image absent from the explicit inventory, a stale
-   inventory reference, or an unpinned external reference fails before build,
+   `.trivyignore`. A Compose image or service absent from the explicit
+   inventory, a stale reference, changed build context/Dockerfile, source
+   classification mismatch, or unpinned external reference fails before build,
    pull, or scan.
 
 The migrator uses the repository root only because its final image copies two
@@ -215,6 +224,12 @@ evidence. Every Trivy image command explicitly selects the validated local
 Docker daemon as its only image source. Each run writes to a fresh report
 directory, so a report from an earlier image set cannot satisfy the current
 verifier.
+Empty Trivy results are not self-authenticating. Missing or empty `Results`
+arrays require a lowercase UUIDv7 report ID, RFC3339 creation time, positive
+image size, immutable image/config/layer/diff-ID metadata, and the already
+required inspected image-ID binding. A legitimate zero-package image may have a
+zero-component SBOM only when its root container purl exactly carries that
+image ID. Truncated, malformed, or merely nonempty receipt fields fail closed.
 It also rejects Trivy, Buildx, and BuildKit environment overrides, neutralizes
 cwd Trivy config, binds Trivy's built-in rule and built-in allow behavior with
 no custom rules, custom allow rules, or disabled rules, and uses

@@ -325,6 +325,18 @@ reject_security_environment_overrides() {
   fi
 }
 
+reject_compose_environment_overrides() {
+  if env | awk -F= '
+    /^COMPOSE_/ || $1 == "ENGRAM_DATABASE_IMAGE" ||
+      $1 == "ENGRAM_DATABASE_MIGRATOR_IMAGE" || $1 == "ENGRAM_DEV_PROJECT" ||
+      $1 == "ENGRAM_OTEL_IMAGE" { found = 1 }
+    END { exit(found ? 0 : 1) }
+  '; then
+    printf 'Container security acceptance rejects ambient Compose image, env-file, project, profile, and source overrides.\n' >&2
+    return 1
+  fi
+}
+
 scan_security_image() {
   local slug="$1"
   local image="$2"
@@ -510,6 +522,7 @@ run_container() {
     printf 'Container security acceptance rejects prebuilt image overrides.\n' >&2
     return 1
   fi
+  reject_compose_environment_overrides
   reject_security_environment_overrides
   validate_local_docker_daemon
 
@@ -525,7 +538,6 @@ run_container() {
   esac
 
   platform="$(container_platform)"
-  python3 scripts/verify_container_image_inventory.py
   inventory="$(python3 scripts/verify_container_image_inventory.py --emit-tsv)"
   trivy_cache="${ENGRAM_TRIVY_CACHE_DIR:-$repo_root/.cache/trivy}"
   mkdir -p "$trivy_cache"

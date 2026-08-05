@@ -1826,3 +1826,43 @@ corresponding entry.
   semantics remain intact, but ambient repository spoofing would reopen. No
   graph status, database, Compose resource, external system, credential,
   release, deployment, or user data changed.
+
+## 2026-08-05 — M0 security acceptance binding correction
+
+- **Completion state:** M0-011 remains `TODO`. This correction starts from the
+  frozen integration head `5ed7a096303f96eb8f2b2f6823cd5e002737e831` and does
+  not grant risk acceptance, weaken vulnerability policy, change MinIO or the
+  product specification, claim a complete ten-image pass, or change any task
+  status.
+- **Decision D-0055 — bind the scanner inventory to rendered Compose:** D-0053
+  compared raw image scalars but only checked that policy-named build contexts
+  and Dockerfiles existed. Compose could select another valid `Containerfile`
+  or context while the security runner built and scanned the old policy path.
+  Render only the canonical Compose file with fixed project source/directory/
+  name, an explicit empty env file, all declared profiles, and a sanitized
+  environment. Require exact policy equality for every rendered image
+  reference, repository/external
+  classification, complete service reuse set, and normalized repository build
+  context and Dockerfile before emitting the runner inventory. Retain the raw
+  plain-scalar image-pin check as an independent secondary boundary, reject
+  ambient Compose/image/project overrides, and never infer inventory from
+  Dockerfile filename globs.
+- **Receipt correction:** A Trivy report with `Results: []` is as empty as a
+  report with no `Results` key. Either form now requires the real observed
+  Trivy 0.70 envelope: a canonical lowercase UUIDv7 `ReportID`, RFC3339
+  `CreatedAt` with an explicit offset, positive image size, immutable metadata
+  image ID, complete architecture/OS/runtime/rootfs config, and consistent
+  nonempty layer digest/diff-ID/size arrays. A zero-package image and
+  zero-component SBOM remain legitimate only when this metadata is complete
+  and the root OCI purl exactly binds the inspected image ID. Arbitrary
+  nonempty strings, truncated IDs, incomplete metadata, and substring matches
+  are vacuous and fail closed.
+- **Hostile proof, guidance, and rollback:** Valid alternate `Containerfile`,
+  context/Dockerfile drift, source-classification drift, duplicated shared
+  services, missing builds, Compose/env/project/source overrides, all-three
+  empty reports, malformed IDs/times, missing/truncated/inconsistent metadata,
+  and a wrong zero-component root identity are negative controls. Preserve a
+  positive complete zero-package/zero-component fixture and cached real-report
+  compatibility. Roll back only this correction commit if necessary; doing so
+  reopens both reviewed proof bypasses and does not resolve the upstream image
+  blocker or authorize suppression, exception, deployment, or task completion.

@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import shutil
 import subprocess
 import tempfile
 import tomllib
@@ -17,6 +18,24 @@ ROOT = Path(__file__).resolve().parents[1]
 PLATFORMS = {"darwin_amd64", "darwin_arm64", "linux_amd64", "linux_arm64"}
 TEST_IMAGE_ID = "sha256:" + "a" * 64
 TEST_ARTIFACT_NAME = "engram-security-test:local"
+TEST_REPORT_ID = "019fcfc4-69a7-7318-9196-4995748389f9"
+TEST_CREATED_AT = "2026-08-05T08:03:03.655204+05:30"
+
+
+def complete_image_metadata(image_id: str = TEST_IMAGE_ID) -> dict:
+    diff_id = "sha256:" + "b" * 64
+    return {
+        "ImageID": image_id,
+        "Size": 1024,
+        "ImageConfig": {
+            "architecture": "arm64",
+            "config": {},
+            "os": "linux",
+            "rootfs": {"type": "layers", "diff_ids": [diff_id]},
+        },
+        "DiffIDs": [diff_id],
+        "Layers": [{"Digest": "sha256:" + "c" * 64, "DiffID": diff_id, "Size": 512}],
+    }
 
 
 def trivy_command(script: str, output_name: str) -> str:
@@ -235,102 +254,90 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         self.assertNotIn("*", "\n".join(active))
 
         policy = json.loads((ROOT / "config/container-vulnerability-policy.json").read_text())
-        self.assertEqual(policy["schema_version"], 2)
+        self.assertEqual(policy["schema_version"], 3)
         self.assertTrue(policy["fail_when_vendor_fix_is_available"])
         self.assertEqual(policy["unfixed_behavior"], "report-and-track")
         self.assertTrue(policy["secret_findings_fail"])
         self.assertEqual(policy["secret_severity_scope"], "all")
         self.assertTrue(policy["high_or_critical_misconfigurations_fail"])
         self.assertTrue(policy["inline_ignore_comments_forbidden"])
+        inventory = {entry["id"]: entry for entry in policy["image_inventory"]}
         self.assertEqual(
-            policy["image_inventory"],
+            list(inventory),
             [
-                {
-                    "id": "database",
-                    "source": "repository-build",
-                    "compose_reference": "${ENGRAM_DATABASE_IMAGE:-engram-db:m0-008-local}",
-                    "dockerfile": "db/container/Dockerfile",
-                    "build_context": "db/container",
-                    "runtime_profile": "database",
-                },
-                {
-                    "id": "migrator",
-                    "source": "repository-build",
-                    "compose_reference": (
-                        "${ENGRAM_DATABASE_MIGRATOR_IMAGE:-engram-db-migrator:m0-008-local}"
-                    ),
-                    "dockerfile": "deploy/compose/migrator/Dockerfile",
-                    "build_context": ".",
-                    "runtime_profile": "migrator",
-                },
-                {
-                    "id": "otel",
-                    "source": "repository-build",
-                    "compose_reference": (
-                        "${ENGRAM_OTEL_IMAGE:-engram-otel-collector:m0-008-local}"
-                    ),
-                    "dockerfile": "deploy/compose/otel/Dockerfile",
-                    "build_context": "deploy/compose/otel",
-                    "runtime_profile": "otel",
-                },
-                {
-                    "id": "nats",
-                    "source": "external",
-                    "compose_reference": (
-                        "docker.io/library/nats:2.14.4-alpine@sha256:"
-                        "f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66"
-                    ),
-                },
-                {
-                    "id": "busybox",
-                    "source": "external",
-                    "compose_reference": (
-                        "docker.io/library/busybox:1.37.0-uclibc@sha256:"
-                        "8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84"
-                    ),
-                },
-                {
-                    "id": "minio",
-                    "source": "external",
-                    "compose_reference": (
-                        "docker.io/alpine/minio:RELEASE.2025-10-15T17-29-55Z@sha256:"
-                        "cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4"
-                    ),
-                },
-                {
-                    "id": "temporal-admin-tools",
-                    "source": "external",
-                    "compose_reference": (
-                        "docker.io/temporalio/admin-tools:1.31.2@sha256:"
-                        "dbc5fcd6ee8f0f4d808bf765af9a87dea9d8a283abfdcfbd2fc148496ba66107"
-                    ),
-                },
-                {
-                    "id": "temporal-server",
-                    "source": "external",
-                    "compose_reference": (
-                        "docker.io/temporalio/server:1.31.2@sha256:"
-                        "b5ecdb8282bededae2a10c36e8d862e27d0bc2d247fc73c5416025997ab4a1da"
-                    ),
-                },
-                {
-                    "id": "prometheus",
-                    "source": "external",
-                    "compose_reference": (
-                        "docker.io/prom/prometheus:v3.13.1-distroless@sha256:"
-                        "214f8427c8fba80c327bb94a75feb802ae12f2d6ca30812aa6e7d22f09bbea80"
-                    ),
-                },
-                {
-                    "id": "grafana",
-                    "source": "external",
-                    "compose_reference": (
-                        "docker.io/grafana/grafana:13.1.2@sha256:"
-                        "d177053ab62253815f130d81504f77063baf5fd4ca93299d6048453bd31e047a"
-                    ),
-                },
+                "database",
+                "migrator",
+                "otel",
+                "nats",
+                "busybox",
+                "minio",
+                "temporal-admin-tools",
+                "temporal-server",
+                "prometheus",
+                "grafana",
             ],
         )
+        self.assertEqual(
+            {
+                image_id: (entry["source"], entry["services"])
+                for image_id, entry in inventory.items()
+            },
+            {
+                "database": ("repository-build", ["database"]),
+                "migrator": ("repository-build", ["database-migrate"]),
+                "otel": ("repository-build", ["otel-collector"]),
+                "nats": ("external", ["nats"]),
+                "busybox": (
+                    "external",
+                    [
+                        "engram-hub",
+                        "engram-inspector",
+                        "engram-model-gateway",
+                        "engram-temporal-worker",
+                        "minio-volume-init",
+                    ],
+                ),
+                "minio": ("external", ["minio"]),
+                "temporal-admin-tools": (
+                    "external",
+                    ["temporal-admin", "temporal-schema"],
+                ),
+                "temporal-server": ("external", ["temporal"]),
+                "prometheus": ("external", ["prometheus"]),
+                "grafana": ("external", ["grafana"]),
+            },
+        )
+        self.assertEqual(
+            {
+                image_id: (
+                    entry["compose_reference"],
+                    entry["dockerfile"],
+                    entry["build_context"],
+                )
+                for image_id, entry in inventory.items()
+                if entry["source"] == "repository-build"
+            },
+            {
+                "database": (
+                    "engram-db:m0-008-local",
+                    "db/container/Dockerfile",
+                    "db/container",
+                ),
+                "migrator": (
+                    "engram-db-migrator:m0-008-local",
+                    "deploy/compose/migrator/Dockerfile",
+                    ".",
+                ),
+                "otel": (
+                    "engram-otel-collector:m0-008-local",
+                    "deploy/compose/otel/Dockerfile",
+                    "deploy/compose/otel",
+                ),
+            },
+        )
+        for entry in inventory.values():
+            if entry["source"] == "external":
+                self.assertEqual(entry["compose_source_reference"], entry["compose_reference"])
         self.assertEqual(
             policy["layer_only_exclusions"],
             [
@@ -356,7 +363,11 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         self.assertIn('verify_container_runtime.py --image "$image" --profile', security_script)
         self.assertIn('docker build --load --pull --platform "$platform"', security_script)
         self.assertIn('docker pull --platform "$platform" "$reference"', security_script)
-        self.assertIn("verify_container_image_inventory.py --emit-tsv", security_script)
+        self.assertIn(
+            'inventory="$(python3 scripts/verify_container_image_inventory.py --emit-tsv)"',
+            security_script,
+        )
+        self.assertNotIn("--compose", security_script)
         self.assertIn(
             'container_report_dir="$(mktemp -d "$report_dir/container-run.XXXXXX")"',
             security_script,
@@ -439,25 +450,11 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertTrue(container_scan_contract_failures(mutated))
 
-    def test_every_product_dockerfile_is_in_the_explicit_scan_inventory(self) -> None:
-        completed = subprocess.run(
-            ["git", "ls-files", "*Dockerfile"],
-            cwd=ROOT,
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-        product_dockerfiles = {
-            path
-            for path in completed.stdout.splitlines()
-            if path and not path.startswith(".devcontainer/")
-        }
+    def test_repository_build_files_have_no_inline_scan_suppression(self) -> None:
         policy = json.loads((ROOT / "config/container-vulnerability-policy.json").read_text())
         repository_entries = [
             entry for entry in policy["image_inventory"] if entry["source"] == "repository-build"
         ]
-        policy_dockerfiles = {entry["dockerfile"] for entry in repository_entries}
-        self.assertEqual(product_dockerfiles, policy_dockerfiles)
         security_script = (ROOT / "scripts/security.sh").read_text()
         self.assertIn(
             'build_security_image "$image" "$dockerfile" "$build_context" "$platform"',
@@ -494,9 +491,14 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         )
         self.assertEqual(len(entries), 10)
         self.assertEqual(len({entry["compose_reference"] for entry in entries}), 10)
+        self.assertEqual(sum(len(entry["services"]) for entry in entries), 15)
 
         def verify(
-            policy_candidate: Path, compose_candidate: Path
+            policy_candidate: Path,
+            compose_candidate: Path,
+            root_candidate: Path,
+            *,
+            environment: dict[str, str] | None = None,
         ) -> subprocess.CompletedProcess[str]:
             return subprocess.run(
                 [
@@ -507,70 +509,194 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     "--compose",
                     str(compose_candidate),
                     "--root",
-                    str(ROOT),
+                    str(root_candidate),
                 ],
                 cwd=ROOT,
+                env=environment,
                 check=False,
                 capture_output=True,
                 text=True,
             )
 
-        self.assertEqual(verify(policy_path, compose_path).returncode, 0)
+        self.assertEqual(verify(policy_path, compose_path, ROOT).returncode, 0)
         with tempfile.TemporaryDirectory(prefix="engram-image-inventory-") as temporary:
-            fixture_root = Path(temporary)
+            fixture_root = Path(temporary) / "repository"
+            shutil.copytree(ROOT / "deploy/compose", fixture_root / "deploy/compose")
+            shutil.copytree(ROOT / "db/container", fixture_root / "db/container")
             fixture_policy = fixture_root / "policy.json"
-            fixture_compose = fixture_root / "compose.yml"
+            fixture_compose = fixture_root / "deploy/compose/docker-compose.yml"
+            baseline_policy = policy_path.read_text()
+            baseline_compose = compose_path.read_text()
 
-            missing = compose_path.read_text() + (
+            def reset_fixture() -> None:
+                fixture_policy.write_text(baseline_policy)
+                fixture_compose.write_text(baseline_compose)
+
+            def verify_fixture() -> subprocess.CompletedProcess[str]:
+                return verify(fixture_policy, fixture_compose, fixture_root)
+
+            reset_fixture()
+            missing = baseline_compose + (
                 "\nx-unreviewed:\n  image: docker.io/library/alpine:3.22@sha256:" + "1" * 64 + "\n"
             )
-            fixture_policy.write_text(policy_path.read_text())
             fixture_compose.write_text(missing)
-            completed = verify(fixture_policy, fixture_compose)
+            completed = verify_fixture()
             self.assertNotEqual(completed.returncode, 0)
             self.assertIn("missing_from_policy", completed.stderr)
 
-            drifted = json.loads(policy_path.read_text())
+            reset_fixture()
+            drifted = json.loads(baseline_policy)
             drifted["image_inventory"][3]["compose_reference"] = drifted["image_inventory"][3][
                 "compose_reference"
             ].replace("f2123f", "02123f", 1)
+            drifted["image_inventory"][3]["compose_source_reference"] = drifted["image_inventory"][
+                3
+            ]["compose_reference"]
             fixture_policy.write_text(json.dumps(drifted))
-            fixture_compose.write_text(compose_path.read_text())
-            completed = verify(fixture_policy, fixture_compose)
+            completed = verify_fixture()
             self.assertNotEqual(completed.returncode, 0)
             self.assertIn("inventory drift", completed.stderr.lower())
 
-            duplicated = json.loads(policy_path.read_text())
+            reset_fixture()
+            duplicated = json.loads(baseline_policy)
             duplicated["image_inventory"].append(dict(duplicated["image_inventory"][4]))
             duplicated["image_inventory"][-1]["id"] = "busybox-copy"
             fixture_policy.write_text(json.dumps(duplicated))
-            completed = verify(fixture_policy, fixture_compose)
+            completed = verify_fixture()
             self.assertNotEqual(completed.returncode, 0)
             self.assertIn("duplicate reference", completed.stderr)
 
-            unpinned = json.loads(policy_path.read_text())
+            reset_fixture()
+            unpinned = json.loads(baseline_policy)
             old_reference = unpinned["image_inventory"][3]["compose_reference"]
             new_reference = old_reference.split("@", 1)[0]
             unpinned["image_inventory"][3]["compose_reference"] = new_reference
+            unpinned["image_inventory"][3]["compose_source_reference"] = new_reference
             fixture_policy.write_text(json.dumps(unpinned))
-            fixture_compose.write_text(
-                compose_path.read_text().replace(old_reference, new_reference)
-            )
-            completed = verify(fixture_policy, fixture_compose)
+            fixture_compose.write_text(baseline_compose.replace(old_reference, new_reference))
+            completed = verify_fixture()
             self.assertNotEqual(completed.returncode, 0)
             self.assertIn("not an exact Docker Hub tag and digest", completed.stderr)
 
-            malformed_tag = json.loads(policy_path.read_text())
+            reset_fixture()
+            malformed_tag = json.loads(baseline_policy)
             old_reference = malformed_tag["image_inventory"][3]["compose_reference"]
             new_reference = old_reference.replace(":2.14.4-alpine@", ":bad/tag@")
             malformed_tag["image_inventory"][3]["compose_reference"] = new_reference
+            malformed_tag["image_inventory"][3]["compose_source_reference"] = new_reference
             fixture_policy.write_text(json.dumps(malformed_tag))
-            fixture_compose.write_text(
-                compose_path.read_text().replace(old_reference, new_reference)
-            )
-            completed = verify(fixture_policy, fixture_compose)
+            fixture_compose.write_text(baseline_compose.replace(old_reference, new_reference))
+            completed = verify_fixture()
             self.assertNotEqual(completed.returncode, 0)
             self.assertIn("not an exact Docker Hub tag and digest", completed.stderr)
+
+            reset_fixture()
+            otel_dockerfile = fixture_root / "deploy/compose/otel/Dockerfile"
+            shutil.copyfile(otel_dockerfile, otel_dockerfile.with_name("Containerfile"))
+            fixture_compose.write_text(
+                baseline_compose.replace(
+                    "      context: ./otel\n      dockerfile: Dockerfile\n",
+                    "      context: ./otel\n      dockerfile: Containerfile\n",
+                    1,
+                )
+            )
+            completed = verify_fixture()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("Dockerfile mismatch", completed.stderr)
+
+            reset_fixture()
+            fixture_compose.write_text(
+                baseline_compose.replace(
+                    "      context: ./otel\n", "      context: ../../db/container\n", 1
+                )
+            )
+            completed = verify_fixture()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("build context mismatch", completed.stderr)
+
+            reset_fixture()
+            fixture_compose.write_text(
+                baseline_compose.replace(
+                    "      dockerfile: Dockerfile\n      pull: false\n",
+                    "      dockerfile: Dockerfile\n      target: hostile-stage\n      pull: false\n",
+                    1,
+                )
+            )
+            completed = verify_fixture()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("unsupported build fields", completed.stderr)
+
+            for field, value, expected in (
+                ("build_context", "db/container", "build context mismatch"),
+                ("dockerfile", "db/container/Dockerfile", "Dockerfile mismatch"),
+            ):
+                with self.subTest(policy_build_field=field):
+                    reset_fixture()
+                    mismatched = json.loads(baseline_policy)
+                    mismatched["image_inventory"][2][field] = value
+                    fixture_policy.write_text(json.dumps(mismatched))
+                    completed = verify_fixture()
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn(expected, completed.stderr)
+
+            reset_fixture()
+            nats_reference = policy["image_inventory"][3]["compose_reference"]
+            fixture_compose.write_text(
+                baseline_compose.replace(
+                    f"  nats:\n    image: {nats_reference}\n",
+                    f"  nats:\n    image: {nats_reference}\n"
+                    "    build:\n      context: ./otel\n      dockerfile: Dockerfile\n",
+                    1,
+                )
+            )
+            completed = verify_fixture()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("classification mismatch", completed.stderr)
+
+            reset_fixture()
+            fixture_compose.write_text(
+                baseline_compose.replace(
+                    "    build:\n      context: ./otel\n      dockerfile: Dockerfile\n      pull: false\n",
+                    "",
+                    1,
+                )
+            )
+            completed = verify_fixture()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("classification mismatch", completed.stderr)
+
+            reset_fixture()
+            busybox_reference = policy["image_inventory"][4]["compose_reference"]
+            fixture_compose.write_text(
+                baseline_compose.replace(
+                    "\nnetworks:\n",
+                    f"\n  hostile-busybox-copy:\n    image: {busybox_reference}\n"
+                    "    profiles: [hostile]\n\nnetworks:\n",
+                    1,
+                )
+            )
+            completed = verify_fixture()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("service reuse mismatch", completed.stderr)
+
+            for variable, value in {
+                "COMPOSE_ENV_FILES": "/tmp/hostile.env",
+                "COMPOSE_FILE": "/tmp/hostile-compose.yml",
+                "COMPOSE_PROFILES": "hostile",
+                "COMPOSE_PROJECT_NAME": "hostile-project",
+                "ENGRAM_OTEL_IMAGE": "attacker/stale:latest",
+            }.items():
+                with self.subTest(render_override=variable):
+                    environment = os.environ.copy()
+                    environment[variable] = value
+                    completed = verify(
+                        policy_path,
+                        compose_path,
+                        ROOT,
+                        environment=environment,
+                    )
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn("ambient Compose", completed.stderr)
 
     def test_pulled_external_image_must_match_the_policy_digest(self) -> None:
         reference = (
@@ -670,6 +796,28 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             )
             self.assertNotEqual(completed.returncode, 0)
             self.assertIn("rejects prebuilt image overrides", completed.stderr)
+
+            for variable, value in {
+                "COMPOSE_ENV_FILES": "/tmp/hostile.env",
+                "COMPOSE_FILE": "/tmp/hostile-compose.yml",
+                "COMPOSE_PROFILES": "hostile",
+                "COMPOSE_PROJECT_NAME": "hostile-project",
+                "ENGRAM_DATABASE_IMAGE": "attacker/stale:latest",
+                "ENGRAM_DEV_PROJECT": "hostile-project",
+            }.items():
+                with self.subTest(variable=variable):
+                    overridden = baseline.copy()
+                    overridden[variable] = value
+                    completed = subprocess.run(
+                        ["bash", "scripts/security.sh", "container"],
+                        cwd=ROOT,
+                        env=overridden,
+                        check=False,
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn("rejects ambient Compose", completed.stderr)
 
             for variable, value in {
                 "TRIVY_SEVERITY": "CRITICAL",
@@ -786,6 +934,173 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         self.assertNotEqual(completed.returncode, 0)
         self.assertIn("failed closed", completed.stderr)
 
+    def test_empty_image_receipts_require_real_ids_times_and_complete_metadata(self) -> None:
+        with (ROOT / "versions.lock").open("rb") as handle:
+            trivy_version = tomllib.load(handle)["security"]["trivy"]["version"]
+        base_report = {
+            "SchemaVersion": 2,
+            "ArtifactName": TEST_ARTIFACT_NAME,
+            "ArtifactType": "container_image",
+            "ArtifactID": TEST_IMAGE_ID,
+            "Metadata": complete_image_metadata(),
+            "Results": [],
+            "ReportID": TEST_REPORT_ID,
+            "CreatedAt": TEST_CREATED_AT,
+            "Trivy": {"Version": trivy_version},
+        }
+        zero_component_sbom = {
+            "bomFormat": "CycloneDX",
+            "metadata": {
+                "component": {
+                    "type": "container",
+                    "purl": f"pkg:oci/test@{TEST_IMAGE_ID}",
+                },
+                "tools": {"components": [{"name": "trivy", "version": trivy_version}]},
+            },
+            "components": [],
+        }
+        misconfigurations = {
+            **base_report,
+            "ArtifactName": "Dockerfile",
+            "ArtifactType": "filesystem",
+            "ArtifactID": "",
+            "Results": [
+                {
+                    "Target": "Dockerfile",
+                    "Class": "config",
+                    "Type": "dockerfile",
+                    "MisconfSummary": {"Successes": 1, "Failures": 0},
+                }
+            ],
+        }
+        with tempfile.TemporaryDirectory(prefix="engram-empty-image-receipts-") as temporary:
+            root = Path(temporary)
+            paths = {
+                name: root / f"{name}.json"
+                for name in (
+                    "inventory",
+                    "actionable",
+                    "secrets",
+                    "misconfigurations",
+                    "sbom",
+                )
+            }
+            paths["misconfigurations"].write_text(json.dumps(misconfigurations))
+
+            def verify(
+                report: dict, sbom: dict = zero_component_sbom
+            ) -> subprocess.CompletedProcess[str]:
+                for name in ("inventory", "actionable", "secrets"):
+                    paths[name].write_text(json.dumps(report))
+                paths["sbom"].write_text(json.dumps(sbom))
+                return run_container_report_verifier(
+                    paths,
+                    image_source="external",
+                    include_misconfigurations=False,
+                )
+
+            completed = verify(base_report)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertIn("0 SBOM components", completed.stdout)
+
+            hostile_all_empty = {
+                **base_report,
+                "Metadata": {"ImageID": TEST_IMAGE_ID},
+                "ReportID": "not-proof",
+                "CreatedAt": "not-a-time",
+            }
+            completed = verify(hostile_all_empty)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("UUIDv7", completed.stderr)
+
+            malformed_top_level = (
+                ("non-Trivy report ID", "ReportID", "not-proof", "UUIDv7"),
+                (
+                    "wrong UUID version",
+                    "ReportID",
+                    "019fcfc4-69a7-4318-9196-4995748389f9",
+                    "UUIDv7",
+                ),
+                ("missing timestamp", "CreatedAt", None, "RFC3339"),
+                ("malformed timestamp", "CreatedAt", "not-a-time", "RFC3339"),
+                (
+                    "timestamp without zone",
+                    "CreatedAt",
+                    "2026-08-05T08:03:03",
+                    "RFC3339",
+                ),
+                (
+                    "impossible timestamp",
+                    "CreatedAt",
+                    "2026-02-30T08:03:03Z",
+                    "RFC3339",
+                ),
+            )
+            for label, field, value, expected in malformed_top_level:
+                with self.subTest(label=label):
+                    candidate = dict(base_report)
+                    if value is None:
+                        candidate.pop(field)
+                    else:
+                        candidate[field] = value
+                    completed = verify(candidate)
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn(expected, completed.stderr)
+
+            metadata = complete_image_metadata()
+            malformed_metadata = (
+                ("missing metadata", None, "complete image metadata"),
+                (
+                    "truncated image ID",
+                    {**metadata, "ImageID": "sha256:"},
+                    "metadata image ID",
+                ),
+                (
+                    "missing size",
+                    {key: value for key, value in metadata.items() if key != "Size"},
+                    "image size",
+                ),
+                ("zero size", {**metadata, "Size": 0}, "image size"),
+                (
+                    "truncated config",
+                    {**metadata, "ImageConfig": {"architecture": "arm64", "os": "linux"}},
+                    "runtime image config",
+                ),
+                ("missing layers", {**metadata, "Layers": []}, "image layers"),
+                (
+                    "truncated layer digest",
+                    {
+                        **metadata,
+                        "Layers": [{**metadata["Layers"][0], "Digest": "sha256:"}],
+                    },
+                    "immutable digest",
+                ),
+                (
+                    "mismatched layer identity",
+                    {
+                        **metadata,
+                        "Layers": [{**metadata["Layers"][0], "DiffID": "sha256:" + "d" * 64}],
+                    },
+                    "do not match",
+                ),
+            )
+            for label, candidate_metadata, expected in malformed_metadata:
+                with self.subTest(label=label):
+                    candidate = dict(base_report)
+                    if candidate_metadata is None:
+                        candidate.pop("Metadata")
+                    else:
+                        candidate["Metadata"] = candidate_metadata
+                    completed = verify(candidate)
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn(expected, completed.stderr)
+
+            wrong_root_sbom = json.loads(json.dumps(zero_component_sbom))
+            wrong_root_sbom["metadata"]["component"]["purl"] = "pkg:oci/test@sha256:" + "d" * 64
+            completed = verify(base_report, wrong_root_sbom)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("does not bind the scanned image ID", completed.stderr)
+
     def test_medium_secret_report_cannot_masquerade_as_clean(self) -> None:
         with (ROOT / "versions.lock").open("rb") as handle:
             trivy_version = tomllib.load(handle)["security"]["trivy"]["version"]
@@ -795,10 +1110,10 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             "ArtifactName": TEST_ARTIFACT_NAME,
             "ArtifactType": "container_image",
             "ArtifactID": image_id,
-            "Metadata": {"ImageID": image_id},
+            "Metadata": complete_image_metadata(image_id),
             "Results": [],
-            "ReportID": "hostile-secret-receipt",
-            "CreatedAt": "2026-08-05T00:00:00Z",
+            "ReportID": TEST_REPORT_ID,
+            "CreatedAt": TEST_CREATED_AT,
             "Trivy": {"Version": trivy_version},
         }
         secret_report = {
@@ -838,7 +1153,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             "metadata": {
                 "component": {
                     "type": "container",
-                    "purl": f"pkg:oci/test@{image_id.removeprefix('sha256:')}",
+                    "purl": f"pkg:oci/test@{image_id}",
                 },
                 "tools": {"components": [{"name": "trivy", "version": trivy_version}]},
             },
@@ -864,22 +1179,21 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             self.assertIn("external image", completed.stdout)
 
             no_results = {key: value for key, value in base_report.items() if key != "Results"}
+            incomplete_no_results = {
+                **no_results,
+                "Metadata": {"ImageID": image_id},
+            }
             for name in ("inventory", "actionable", "secrets"):
-                paths[name].write_text(json.dumps(no_results), encoding="utf-8")
+                paths[name].write_text(json.dumps(incomplete_no_results), encoding="utf-8")
             completed = run_container_report_verifier(
                 paths, image_source="external", include_misconfigurations=False
             )
             self.assertNotEqual(completed.returncode, 0)
-            self.assertIn("neither results nor complete image metadata", completed.stderr)
+            self.assertIn("empty report", completed.stderr)
 
             zero_package_report = {
                 **no_results,
-                "Metadata": {
-                    "ImageID": image_id,
-                    "Size": 1024,
-                    "ImageConfig": {"architecture": "arm64", "os": "linux"},
-                    "Layers": [{"Digest": "sha256:" + "b" * 64}],
-                },
+                "Metadata": complete_image_metadata(image_id),
             }
             for name in ("inventory", "actionable", "secrets"):
                 paths[name].write_text(json.dumps(zero_package_report), encoding="utf-8")
@@ -913,6 +1227,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             self.assertIn("All-severity secret report is not empty", completed.stderr)
 
             malformed_reports = {
+                "empty object result": {**base_report, "Results": [{}]},
                 "object instead of list": {
                     **base_report,
                     "Results": [{"Secrets": {"RuleID": "slack-web-hook"}}],

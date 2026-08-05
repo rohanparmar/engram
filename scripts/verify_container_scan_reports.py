@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime
 import json
 from pathlib import Path
 import re
@@ -13,6 +14,12 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 SHA256_ID = re.compile(r"sha256:[0-9a-f]{64}")
+REPORT_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
+RFC3339_TIME = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+    r"(?:[.][0-9]{1,9})?(?:Z|[+-][0-9]{2}:[0-9]{2})"
+)
+CONTAINER_PURL = re.compile(r"pkg:oci/[^@?#]+@sha256:([0-9a-f]{64})(?:[?][^#]+)?(?:#.*)?")
 
 
 def load_json(path: Path) -> object:
@@ -47,6 +54,74 @@ def findings(payload: dict, *, label: str) -> tuple[list[dict], list[dict]]:
     return vulnerabilities, secrets
 
 
+def validate_created_at(value: object, *, label: str) -> None:
+    if not isinstance(value, str) or RFC3339_TIME.fullmatch(value) is None:
+        raise ValueError(f"{label} report has an invalid RFC3339 creation time")
+    try:
+        parsed = datetime.fromisoformat(
+            value.removesuffix("Z") + ("+00:00" if value.endswith("Z") else "")
+        )
+    except ValueError as error:
+        raise ValueError(f"{label} report has an invalid RFC3339 creation time") from error
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError(f"{label} report has an invalid RFC3339 creation time")
+
+
+def complete_image_metadata(payload: dict, *, label: str) -> dict:
+    metadata = payload.get("Metadata")
+    if not isinstance(metadata, dict):
+        raise ValueError(f"{label} empty report has no complete image metadata")
+    image_id = metadata.get("ImageID")
+    size = metadata.get("Size")
+    image_config = metadata.get("ImageConfig")
+    layers = metadata.get("Layers")
+    diff_ids = metadata.get("DiffIDs")
+    if not isinstance(image_id, str) or SHA256_ID.fullmatch(image_id) is None:
+        raise ValueError(f"{label} empty report has no immutable metadata image ID")
+    if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
+        raise ValueError(f"{label} empty report has no positive image size")
+    if not isinstance(image_config, dict):
+        raise ValueError(f"{label} empty report has no complete image config")
+    if not isinstance(image_config.get("architecture"), str) or not image_config["architecture"]:
+        raise ValueError(f"{label} empty report has a malformed image architecture")
+    if not isinstance(image_config.get("os"), str) or not image_config["os"]:
+        raise ValueError(f"{label} empty report has a malformed image operating system")
+    if not isinstance(image_config.get("config"), dict):
+        raise ValueError(f"{label} empty report has a malformed runtime image config")
+    rootfs = image_config.get("rootfs")
+    if not isinstance(rootfs, dict) or rootfs.get("type") != "layers":
+        raise ValueError(f"{label} empty report has a malformed image root filesystem")
+    rootfs_diff_ids = rootfs.get("diff_ids")
+    if (
+        not isinstance(diff_ids, list)
+        or not diff_ids
+        or any(
+            not isinstance(value, str) or SHA256_ID.fullmatch(value) is None for value in diff_ids
+        )
+        or rootfs_diff_ids != diff_ids
+    ):
+        raise ValueError(f"{label} empty report has malformed immutable layer diff IDs")
+    if not isinstance(layers, list) or not layers:
+        raise ValueError(f"{label} empty report has no immutable image layers")
+    layer_diff_ids: list[str] = []
+    for index, layer in enumerate(layers):
+        if not isinstance(layer, dict):
+            raise ValueError(f"{label} empty report layer {index} is not an object")
+        digest = layer.get("Digest")
+        diff_id = layer.get("DiffID")
+        layer_size = layer.get("Size")
+        if not isinstance(digest, str) or SHA256_ID.fullmatch(digest) is None:
+            raise ValueError(f"{label} empty report layer {index} has no immutable digest")
+        if not isinstance(diff_id, str) or SHA256_ID.fullmatch(diff_id) is None:
+            raise ValueError(f"{label} empty report layer {index} has no immutable diff ID")
+        if isinstance(layer_size, bool) or not isinstance(layer_size, int) or layer_size < 0:
+            raise ValueError(f"{label} empty report layer {index} has an invalid size")
+        layer_diff_ids.append(diff_id)
+    if layer_diff_ids != diff_ids:
+        raise ValueError(f"{label} empty report layers do not match the image config")
+    return metadata
+
+
 def validate_trivy_report(
     payload: object,
     *,
@@ -72,32 +147,24 @@ def validate_trivy_report(
         raise ValueError(f"{label} report has no artifact name")
     if expected_artifact_name is not None and payload["ArtifactName"] != expected_artifact_name:
         raise ValueError(f"{label} report does not identify the expected image reference")
-    if not isinstance(payload.get("ReportID"), str) or not payload["ReportID"]:
-        raise ValueError(f"{label} report has no report ID")
-    if not isinstance(payload.get("CreatedAt"), str) or not payload["CreatedAt"]:
-        raise ValueError(f"{label} report has no creation time")
+    report_id = payload.get("ReportID")
+    if not isinstance(report_id, str) or REPORT_ID.fullmatch(report_id) is None:
+        raise ValueError(f"{label} report has an invalid Trivy UUIDv7 report ID")
+    validate_created_at(payload.get("CreatedAt"), label=label)
     if "Results" not in payload:
-        metadata = payload.get("Metadata")
-        layers = metadata.get("Layers") if isinstance(metadata, dict) else None
-        if (
-            not isinstance(metadata, dict)
-            or not isinstance(metadata.get("Size"), int)
-            or metadata["Size"] <= 0
-            or not isinstance(metadata.get("ImageConfig"), dict)
-            or not isinstance(layers, list)
-            or not layers
-            or any(
-                not isinstance(layer, dict) or not SHA256_ID.fullmatch(str(layer.get("Digest", "")))
-                for layer in layers
-            )
-        ):
-            raise ValueError(f"{label} report has neither results nor complete image metadata")
         payload = {**payload, "Results": []}
     elif not isinstance(payload["Results"], list):
         raise ValueError(f"{label} report results are not an array")
+    if not payload["Results"]:
+        if expected_artifact_type != "container_image":
+            raise ValueError(f"{label} filesystem report has no results")
+        complete_image_metadata(payload, label=label)
     for result_index, result in enumerate(payload["Results"]):
         if not isinstance(result, dict):
             raise ValueError(f"{label} result {result_index} is not an object")
+        for field in ("Target", "Class", "Type"):
+            if not isinstance(result.get(field), str) or not result[field]:
+                raise ValueError(f"{label} result {result_index} has no {field}")
     return payload
 
 
@@ -221,7 +288,8 @@ def main() -> int:
     if not isinstance(sbom_component, dict) or sbom_component.get("type") != "container":
         print("Container SBOM has no root container component.", file=sys.stderr)
         return 1
-    if image_id.removeprefix("sha256:") not in str(sbom_purl):
+    purl_match = CONTAINER_PURL.fullmatch(sbom_purl) if isinstance(sbom_purl, str) else None
+    if purl_match is None or purl_match.group(1) != image_id.removeprefix("sha256:"):
         print("Container SBOM does not bind the scanned image ID.", file=sys.stderr)
         return 1
     tools = sbom_metadata.get("tools")
