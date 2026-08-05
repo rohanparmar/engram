@@ -27,6 +27,18 @@ class CiAcceptanceSelfTest(unittest.TestCase):
         self.assertIn("tests/conformance/typescript/src/runner.ts", prettier_paths)
         self.assertIn("tests/conformance/cpp/runner.cpp", cpp_paths)
 
+    def test_prettier_exclusions_are_exact_and_preserve_changed_yaml(self) -> None:
+        expected_exclusions = {
+            "Engram_Agent_Task_Graph_v1.0.yaml",
+            "pnpm-lock.yaml",
+            "tests/conformance/cpp/dependencies.lock.json",
+        }
+        self.assertEqual(CI_FORMAT.PRETTIER_EXCLUDED_PATHS, expected_exclusions)
+        ordinary_yaml = "config/ordinary.yaml"
+        all_paths = {*expected_exclusions, ordinary_yaml}
+        _, prettier_paths, _ = CI_FORMAT.formatter_inputs(all_paths, all_paths)
+        self.assertEqual(prettier_paths, [ordinary_yaml])
+
     def test_broken_format_is_rejected_by_rustfmt(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             fixture = Path(temporary) / "broken.rs"

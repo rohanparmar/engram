@@ -58,6 +58,14 @@ pnpm graph without lifecycle scripts before Prettier, then runs repository
 lint, DCO, schema/migration source checks, strict docs/link checks, Protobuf
 build checks, workflow contracts, and hostile selftests.
 
+Three exact-path generated or canonical data files are excluded from Prettier:
+`pnpm-lock.yaml`, `tests/conformance/cpp/dependencies.lock.json`, and
+`Engram_Agent_Task_Graph_v1.0.yaml`. The task graph is a hand-maintained legacy
+artifact that predates the repository's Prettier policy; formatting a one-line
+status transition would otherwise rewrite the full graph and erase review
+locality. The exclusion set is contract-tested, while `git diff --check` still
+rejects whitespace errors in each excluded file.
+
 ## Security policy
 
 The policy job scans the current Git-visible tree, commit message, and added

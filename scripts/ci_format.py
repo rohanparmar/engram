@@ -12,6 +12,16 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 EXCLUDED_PREFIXES = ("gen/", ".cache/", ".venv/", "node_modules/")
+PRETTIER_EXCLUDED_PATHS = frozenset(
+    {
+        # This canonical, hand-maintained graph predates the repository's
+        # Prettier policy. Formatting one status edit would rewrite the whole
+        # file and destroy review locality, so its exact path remains exempt.
+        "Engram_Agent_Task_Graph_v1.0.yaml",
+        "pnpm-lock.yaml",
+        "tests/conformance/cpp/dependencies.lock.json",
+    }
+)
 
 
 def git_lines(*arguments: str, check: bool = True) -> list[str]:
@@ -74,11 +84,7 @@ def formatter_inputs(
         if Path(path).suffix.lower() in {".js", ".jsx", ".ts", ".tsx"}
         or (path in changed_paths and Path(path).suffix.lower() in {".json", ".yaml", ".yml"})
     )
-    prettier_paths = [
-        path
-        for path in prettier_paths
-        if path not in {"pnpm-lock.yaml", "tests/conformance/cpp/dependencies.lock.json"}
-    ]
+    prettier_paths = [path for path in prettier_paths if path not in PRETTIER_EXCLUDED_PATHS]
     cpp_paths = sorted(
         path
         for path in all_paths
