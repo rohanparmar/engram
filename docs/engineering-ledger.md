@@ -1201,3 +1201,54 @@ corresponding entry.
   independent acceptance audit authorizes the evidence-only transition. No
   repository setting, ruleset, deployment, database, credential, user data, or
   released artifact changed.
+
+## 2026-08-05 — M0-006 acceptance audit and completion transition
+
+- **Accepted implementation head:** Signed head
+  `206dc5b6654e4c88cb89afa7dfafd5755870647c` passed 18 of 18 pull-request
+  contexts with no skipped, cancelled, pending, or failed result. Exact runs
+  were CI `30966751163`, security `30966751197`, toolchain `30966751213`,
+  Protobuf `30966751201`, database `30966751165`, golden event `30966751173`,
+  and local Compose `30966751206`. The full local `just test` gate passed and
+  independent re-review returned PASS before the graph transition.
+- **Artifact and lock receipts:** CI uploaded exactly eight unexpired artifacts,
+  IDs `8915113852`, `8915088822`, `8915026125`, `8915025185`, `8915013802`,
+  `8915011516`, `8915011490`, and `8915010256`; all eight independently passed
+  the committed bounded-manifest verifier after download. Hosted toolchain logs
+  recorded eight regenerated non-Python tools, 28 updated platform entries,
+  four skipped Python entries, and `Lockfile drift check passed` in bootstrap
+  and root-test phases.
+- **Decision D-0042 — preserve task-graph review locality without a format
+  blind spot:** Exclude only the exact
+  `Engram_Agent_Task_Graph_v1.0.yaml` path from Prettier because this canonical,
+  hand-maintained graph predates the repository style and a one-line status
+  change would otherwise rewrite all 6,440 lines. Reject both that unrelated
+  whole-file rewrite and any broad path, suffix, or glob exemption. The exact
+  exclusion selftest proves ordinary changed YAML remains formatted, validates
+  a full 40-hex ancestor from `ENGRAM_CI_BASE_REF`, and commits trailing
+  whitespace to the excluded graph in a clean temporary repository to prove
+  immutable base-to-`HEAD` `git diff --check` rejects it. Worktree and index
+  whitespace checks remain separate and active. Exact-path-only head
+  `de209b57450beeed16fceb7d14fae3e935bebbe6` passed hosted checks but was not
+  accepted after review found its missing committed-range check; repaired head
+  `206dc5b6654e4c88cb89afa7dfafd5755870647c` closed that gap.
+- **Independent acceptance audit:** The hosted hostile PR remains closed,
+  draft, unmerged, and preserved at exact fixture head
+  `fb8ac885a7b2b1b4f11b341e8d18607417e092b9`. Its broken Rust payload and the
+  workflow/sentinel definitions are unchanged, but `scripts/ci_format.py` has
+  since changed, so the earlier hosted rejection is not falsely described as
+  byte-identical proof of the current formatter. The new exact-boundary hostile
+  selftest and fresh 18-of-18 accepted-head hosted pass both succeeded alongside
+  that fixture. Signed local fixture branches still cover the broken Protobuf,
+  denied-license, and broken-unit paths. Eight native language jobs,
+  named/documented context contracts, verified artifacts, and the networked
+  dependency query satisfy every M0-006 requirement and acceptance criterion.
+- **Settings separation:** A fresh read-only audit at `2026-08-05T01:09:04Z`
+  still returned classic protection HTTP 404, rulesets `[]`, and GraphQL rule
+  count zero. This remains separately authorized operational hardening debt,
+  not an unstated task-graph blocker; no setting was changed.
+- **Completion transition:** The evidence-only change moves M0-006 from `TODO`
+  to `DONE`. It must pass the same exact-head hosted checks before PR #5 is
+  marked ready and merged. No workflow, implementation gate, deployment,
+  database, credential, user data, released artifact, or physical state changes
+  in this transition.
