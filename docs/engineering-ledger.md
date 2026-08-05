@@ -1581,3 +1581,39 @@ corresponding entry.
   production identifier was emitted. Rollback is a code revert only, but would
   reopen the reviewed privacy bypass and must not be used as an operational
   response to suspected telemetry exposure.
+
+## 2026-08-05 — M0 incremental build-identity inputs
+
+- **Decision D-0052 — make every bounded Git identity input a Cargo input:** A
+  build script that emits explicit `rerun-if-changed` paths disables Cargo's
+  package-wide default scan. Watching only `HEAD` and the index left two stale
+  identity paths: an unstaged tracked-file edit changes neither, and a symbolic
+  `HEAD` can keep the same bytes while its branch ref moves. Enumerate only
+  Git-tracked worktree files with hard limits of 50,000 paths and 8 MiB, watch
+  the index plus exact loose/packed ref and reflog authorities, and run every
+  read-only Git query with `GIT_OPTIONAL_LOCKS=0`. Do not recursively watch the
+  repository, `target`, or cache trees and do not emit a missing file as a
+  Cargo input, because either choice creates repeated self-rebuilds.
+- **Completion evidence:** The regression was first run against frozen head
+  `7df8cd4869a45f26605dd83a4190f9b908ac1b84` with all declared static watched
+  manifests present; it failed on clean build then unstaged tracked edit because
+  the compiled JSON remained falsely clean. The repaired test now proves clean
+  build, unchanged no-op, untracked-only no-op, tracked edit to dirty, restore
+  to clean, deletion to dirty, stable deletion no-op, deletion restore to clean,
+  and packed symbolic-ref movement between equal trees to the new exact SHA.
+  M0-012 remains `TODO`; local proof is not hosted, merged, or release evidence.
+- **Edge cases and decision guidance:** Untracked-only files are outside build
+  identity because no bounded watcher can discover an arbitrary new path. Any
+  build-affecting input must enter Git before compilation, or an external
+  source-archive builder must provide the exact validated SHA/dirty overrides.
+  While a tracked path is deleted, watch its bounded parent directory so its
+  restoration is observable; fail closed if that parent contains a known
+  generated target/cache tree or exceeds the same inventory limits. A packed
+  symbolic ref must have an observable reflog when no loose ref exists; an
+  unobservable ref is an error rather than permission to embed a stale SHA.
+- **Future work and rollback:** Preserve tracked edit, delete/restore,
+  packed-ref, source-archive, and no-loop cases in exact-head CI. If repository
+  scale approaches either watcher bound, review a deterministic manifest or
+  split build authorities instead of merely raising the cap. Roll back by
+  reverting this repair commit; it changes no task status, database, Compose
+  resource, external system, credential, release, or user data.

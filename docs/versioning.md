@@ -70,6 +70,22 @@ unavailable; substituting `UNKNOWN` is forbidden. The build identifier appends
 `+g<12-char-sha>` and `.dirty` when applicable without changing the public
 release precedence.
 
+The dirty bit has a deliberately buildable boundary: it covers staged and
+unstaged changes to Git-tracked paths, including tracked deletions. Brand-new
+untracked files are excluded. Cargo cannot observe an arbitrary new untracked
+path without recursively watching the repository, which would traverse mutable
+`target` and cache trees and continually rebuild the identity crate. If a file
+can affect an Engram build, add it to Git before building; an exceptional
+external builder must supply the explicit validated SHA and dirty overrides.
+
+Incremental Rust builds watch a bounded Git path inventory (at most 50,000
+paths and 8 MiB of path data), the index, `HEAD`, the current loose or packed
+symbolic ref, and available reflogs. Read-only queries disable Git's optional
+index refresh so the watcher cannot trigger itself. A tracked deletion switches
+to a bounded parent-directory watch until restoration; if that parent contains
+a generated target/cache tree, the build fails closed instead of scanning it.
+Source archives skip Git watches when the validated overrides own both fields.
+
 ## Protocol compatibility
 
 Both the Rust and Python APIs parse strict SemVer and compare the peer major to

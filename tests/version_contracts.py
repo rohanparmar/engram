@@ -208,7 +208,7 @@ class RuntimeVersionContracts(unittest.TestCase):
         self.assertEqual(document["model_versions"], [])
         self.assertEqual(document["policy_versions"], [])
 
-    def test_dirty_tree_marker_uses_real_git_state(self) -> None:
+    def test_dirty_tree_marker_uses_tracked_git_state(self) -> None:
         with tempfile.TemporaryDirectory(prefix="engram-version-dirty-") as directory:
             root = Path(directory)
             (root / "config").mkdir()
@@ -217,8 +217,16 @@ class RuntimeVersionContracts(unittest.TestCase):
                 ROOT / "config/version-metadata.toml",
                 root / "config/version-metadata.toml",
             )
+            (root / "tracked-source.txt").write_text("clean\n", encoding="utf-8")
             run("git", "init", "--quiet", cwd=root)
-            run("git", "add", "VERSION", "config/version-metadata.toml", cwd=root)
+            run(
+                "git",
+                "add",
+                "VERSION",
+                "config/version-metadata.toml",
+                "tracked-source.txt",
+                cwd=root,
+            )
             commit_environment = {
                 **os.environ,
                 "GIT_AUTHOR_NAME": "Engram Test",
@@ -241,22 +249,40 @@ class RuntimeVersionContracts(unittest.TestCase):
             self.assertFalse(clean.build_version.endswith(".dirty"))
 
             (root / "untracked-source.txt").write_text("dirty\n", encoding="utf-8")
+            untracked = version_module.collect_build_info(root, build_environment)
+            self.assertFalse(untracked.git_dirty)
+            self.assertFalse(untracked.build_version.endswith(".dirty"))
+
+            (root / "tracked-source.txt").write_text("dirty\n", encoding="utf-8")
             dirty = version_module.collect_build_info(root, build_environment)
             self.assertTrue(dirty.git_dirty)
             self.assertTrue(dirty.build_version.endswith(".dirty"))
             self.assertEqual(dirty.git_sha, clean.git_sha)
 
-    def test_rust_build_embeds_real_dirty_tree_marker(self) -> None:
+    def test_rust_build_refreshes_real_git_identity_incrementally(self) -> None:
         with tempfile.TemporaryDirectory(prefix="engram-version-rust-dirty-") as directory:
             root = Path(directory)
             (root / "crates").mkdir()
             (root / "config").mkdir()
+            (root / "db/migrations").mkdir(parents=True)
+            (root / "proto/compatibility/draft-baselines").mkdir(parents=True)
             shutil.copytree(ROOT / "crates/engram-version", root / "crates/engram-version")
             shutil.copy2(ROOT / "VERSION", root / "VERSION")
             shutil.copy2(
                 ROOT / "config/version-metadata.toml",
                 root / "config/version-metadata.toml",
             )
+            shutil.copy2(
+                ROOT / "db/migrations/manifest.sha256",
+                root / "db/migrations/manifest.sha256",
+            )
+            shutil.copy2(
+                ROOT / "proto/compatibility/draft-baselines/manifest.jsonl",
+                root / "proto/compatibility/draft-baselines/manifest.jsonl",
+            )
+            (root / "tracked-source").mkdir()
+            tracked_source = root / "tracked-source/input.txt"
+            tracked_source.write_text("clean\n", encoding="utf-8")
             (root / ".gitignore").write_text("target/\n", encoding="utf-8")
             (root / "Cargo.toml").write_text(
                 """[workspace]
@@ -301,8 +327,31 @@ pedantic = "warn"
                 cwd=root,
                 environment=commit_environment,
             )
+            base_sha = run("git", "rev-parse", "HEAD", cwd=root).stdout.strip()
+            run(
+                "git",
+                "commit",
+                "--quiet",
+                "--allow-empty",
+                "-m",
+                "fixture ref movement",
+                cwd=root,
+                environment=commit_environment,
+            )
             expected_sha = run("git", "rev-parse", "--verify", "HEAD", cwd=root).stdout.strip()
-            (root / "untracked-source.txt").write_text("dirty\n", encoding="utf-8")
+            symbolic_ref = run("git", "symbolic-ref", "--quiet", "HEAD", cwd=root).stdout.strip()
+            loose_ref = Path(
+                run(
+                    "git",
+                    "rev-parse",
+                    "--path-format=absolute",
+                    "--git-path",
+                    symbolic_ref,
+                    cwd=root,
+                ).stdout.strip()
+            )
+            run("git", "pack-refs", "--all", "--prune", cwd=root)
+            self.assertFalse(loose_ref.exists())
             build_environment = {
                 **os.environ,
                 "CARGO_TARGET_DIR": str(root / "target"),
@@ -310,7 +359,7 @@ pedantic = "warn"
             }
             build_environment.pop("ENGRAM_BUILD_GIT_SHA", None)
             build_environment.pop("ENGRAM_BUILD_GIT_DIRTY", None)
-            compiled = run(
+            clean_build = run(
                 "cargo",
                 "run",
                 "--quiet",
@@ -324,11 +373,217 @@ pedantic = "warn"
                 cwd=root,
                 environment=build_environment,
             )
-            document = json.loads(compiled.stdout)
+            clean_document = json.loads(clean_build.stdout)
+            self.assertEqual(clean_document["git_sha"], expected_sha)
+            self.assertFalse(clean_document["git_dirty"])
+            self.assertFalse(clean_document["build_version"].endswith(".dirty"))
+            clean_binary_mtime = (root / "target/debug/engram").stat().st_mtime_ns
+            run(
+                "cargo",
+                "run",
+                "--quiet",
+                "--offline",
+                "--locked",
+                "-p",
+                "engram-version",
+                "--",
+                "version",
+                "--json",
+                cwd=root,
+                environment=build_environment,
+            )
+            self.assertEqual(
+                (root / "target/debug/engram").stat().st_mtime_ns,
+                clean_binary_mtime,
+                "an unchanged checkout must not cause a Cargo rebuild loop",
+            )
+
+            # Brand-new untracked files are deliberately outside the compiled
+            # build identity. They cannot be watched without recursively
+            # scanning mutable build/cache trees, and this fixture proves they
+            # neither claim dirty metadata nor trigger a rebuild.
+            (root / "untracked-source.txt").write_text("untracked\n", encoding="utf-8")
+            untracked_build = run(
+                "cargo",
+                "run",
+                "--quiet",
+                "--offline",
+                "--locked",
+                "-p",
+                "engram-version",
+                "--",
+                "version",
+                "--json",
+                cwd=root,
+                environment=build_environment,
+            )
+            untracked_document = json.loads(untracked_build.stdout)
+            self.assertFalse(untracked_document["git_dirty"])
+            self.assertEqual(
+                (root / "target/debug/engram").stat().st_mtime_ns,
+                clean_binary_mtime,
+                "an untracked file must not trigger the tracked build identity",
+            )
+
+            # A tracked repository input outside the crate changes without
+            # touching Git's index or HEAD. The incremental build must still
+            # rerun build.rs and refresh the embedded dirty marker.
+            tracked_source.write_text("dirty\n", encoding="utf-8")
+            dirty_build = run(
+                "cargo",
+                "run",
+                "--quiet",
+                "--offline",
+                "--locked",
+                "-p",
+                "engram-version",
+                "--",
+                "version",
+                "--json",
+                cwd=root,
+                environment=build_environment,
+            )
+            document = json.loads(dirty_build.stdout)
             self.assertEqual(document["git_sha"], expected_sha)
             self.assertTrue(document["git_dirty"])
             self.assertTrue(document["build_version"].endswith(".dirty"))
             self.assertEqual(document["build_timestamp"], "1970-01-01T00:00:00Z")
+
+            # Re-establish a clean incremental fingerprint before moving only
+            # the symbolic branch ref. Both commits have the same tree, so the
+            # index and working tree stay untouched while the embedded SHA must
+            # change on the next build.
+            run("git", "restore", "tracked-source/input.txt", cwd=root)
+            restored_build = run(
+                "cargo",
+                "run",
+                "--quiet",
+                "--offline",
+                "--locked",
+                "-p",
+                "engram-version",
+                "--",
+                "version",
+                "--json",
+                cwd=root,
+                environment=build_environment,
+            )
+            restored_document = json.loads(restored_build.stdout)
+            self.assertEqual(restored_document["git_sha"], expected_sha)
+            self.assertFalse(restored_document["git_dirty"])
+
+            tracked_source.unlink()
+            deleted_build = run(
+                "cargo",
+                "run",
+                "--quiet",
+                "--offline",
+                "--locked",
+                "-p",
+                "engram-version",
+                "--",
+                "version",
+                "--json",
+                cwd=root,
+                environment=build_environment,
+            )
+            deleted_document = json.loads(deleted_build.stdout)
+            self.assertTrue(deleted_document["git_dirty"])
+            deleted_binary_mtime = (root / "target/debug/engram").stat().st_mtime_ns
+            run(
+                "cargo",
+                "run",
+                "--quiet",
+                "--offline",
+                "--locked",
+                "-p",
+                "engram-version",
+                "--",
+                "version",
+                "--json",
+                cwd=root,
+                environment=build_environment,
+            )
+            self.assertEqual(
+                (root / "target/debug/engram").stat().st_mtime_ns,
+                deleted_binary_mtime,
+                "a stable tracked deletion must not cause a Cargo rebuild loop",
+            )
+            run("git", "restore", "tracked-source/input.txt", cwd=root)
+            restored_deleted_build = run(
+                "cargo",
+                "run",
+                "--quiet",
+                "--offline",
+                "--locked",
+                "-p",
+                "engram-version",
+                "--",
+                "version",
+                "--json",
+                cwd=root,
+                environment=build_environment,
+            )
+            self.assertFalse(json.loads(restored_deleted_build.stdout)["git_dirty"])
+
+            run(
+                "git",
+                "update-ref",
+                symbolic_ref,
+                base_sha,
+                expected_sha,
+                cwd=root,
+            )
+            self.assertEqual(
+                run(
+                    "git",
+                    "status",
+                    "--porcelain",
+                    "--untracked-files=no",
+                    cwd=root,
+                ).stdout,
+                "",
+            )
+            moved_ref_build = run(
+                "cargo",
+                "run",
+                "--quiet",
+                "--offline",
+                "--locked",
+                "-p",
+                "engram-version",
+                "--",
+                "version",
+                "--json",
+                cwd=root,
+                environment=build_environment,
+            )
+            moved_ref_document = json.loads(moved_ref_build.stdout)
+            self.assertEqual(moved_ref_document["git_sha"], base_sha)
+            self.assertFalse(moved_ref_document["git_dirty"])
+
+            # A missing root-level tracked path would require a recursive root
+            # watch, including Cargo's live target tree. Reject that state
+            # instead of creating a permanent rebuild loop.
+            (root / ".gitignore").unlink()
+            unsafe_root_deletion = run(
+                "cargo",
+                "check",
+                "--quiet",
+                "--offline",
+                "--locked",
+                "-p",
+                "engram-version",
+                cwd=root,
+                environment=build_environment,
+                check=False,
+            )
+            self.assertNotEqual(unsafe_root_deletion.returncode, 0)
+            self.assertIn(
+                "cannot safely watch deleted tracked path parent",
+                unsafe_root_deletion.stderr,
+            )
+            run("git", "restore", ".gitignore", cwd=root)
 
             # Release builders commonly consume a source archive without a
             # .git directory. Validated overrides must keep that build exact
