@@ -237,6 +237,11 @@ async fn external_process_observations_become_an_engram_owned_receipt() {
     assert_eq!(receipt.adapter_id(), ADAPTER_ID);
     assert_eq!(receipt.adapter_version(), ADAPTER_VERSION);
     assert_eq!(receipt.robot_id(), "robot_b");
+    assert_eq!(receipt.evidence_refs().len(), 4);
+    assert!(receipt
+        .evidence_refs()
+        .iter()
+        .all(|reference| reference.starts_with("fixture://")));
     assert_eq!(
         receipt.observed_effects(),
         [
@@ -255,6 +260,56 @@ async fn external_process_observations_become_an_engram_owned_receipt() {
         receipt.trace().last(),
         Some(ProcedureRunEvent::Postcondition { passed: true, .. })
     ));
+}
+
+#[tokio::test]
+async fn unverified_raw_observation_is_outcome_unknown_not_success() {
+    let bound = bound();
+    let execution = execution(
+        "01989abc-0000-7000-8000-000000000627",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    let receipt = adapter(Duration::from_secs(10))
+        .execute_authorized(ExecuteAuthorized {
+            idempotency_key: "process-unverified-observation",
+            execution: &execution,
+            procedure: &bound,
+        })
+        .await
+        .expect("a well-formed but unverifiable report still yields a receipt");
+
+    assert_eq!(receipt.status(), ProcedureRunStatus::OutcomeUnknown);
+    assert!(!receipt
+        .observed_effects()
+        .iter()
+        .any(|effect| effect == "located_in($item,$destination)"));
+}
+
+#[tokio::test]
+async fn one_unmapped_observation_keeps_a_mixed_report_outcome_unknown() {
+    let bound = bound();
+    let execution = execution(
+        "01989abc-0000-7000-8000-000000000628",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    let receipt = adapter(Duration::from_secs(10))
+        .execute_authorized(ExecuteAuthorized {
+            idempotency_key: "process-mixed-observation",
+            execution: &execution,
+            procedure: &bound,
+        })
+        .await
+        .expect("a well-formed mixed report still yields a conservative receipt");
+
+    assert_eq!(receipt.status(), ProcedureRunStatus::OutcomeUnknown);
+    assert!(receipt
+        .observed_effects()
+        .iter()
+        .any(|effect| effect == "located_in($item,$destination)"));
 }
 
 #[tokio::test]
@@ -304,6 +359,10 @@ async fn malformed_or_identity_mismatched_reports_never_become_receipts() {
         (
             "process-wrong-identity",
             ExecutionError::AdapterReportMismatch,
+        ),
+        (
+            "process-wrong-evidence",
+            ExecutionError::InvalidAdapterTrace,
         ),
     ] {
         let error = adapter(Duration::from_secs(10))

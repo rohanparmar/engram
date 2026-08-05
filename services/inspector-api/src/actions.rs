@@ -174,6 +174,8 @@ struct ProcedureOutcomeResponse {
     started_at: String,
     ended_at: String,
     observed_effects: Vec<String>,
+    #[serde(default)]
+    evidence_refs: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -730,6 +732,7 @@ pub(crate) async fn execute_procedure(
     let ended_at = whole_millisecond_now();
     let outcome_status = procedure_outcome_status(run.status());
     let observed_effects = run.observed_effects().to_vec();
+    let evidence_refs = run.evidence_refs().to_vec();
     let decision_effects = observed_effects
         .iter()
         .map(|effect| {
@@ -781,6 +784,7 @@ pub(crate) async fn execute_procedure(
             started_at: format_time(started_at),
             ended_at: format_time(ended_at),
             observed_effects: observed_effects.clone(),
+            evidence_refs: evidence_refs.clone(),
         },
     };
     let runtime_receipt =
@@ -795,6 +799,7 @@ pub(crate) async fn execute_procedure(
                     "effect_type": PROCEDURE_ID,
                     "resource_id": stored.subject_entity_id,
                     "observed_value": effect,
+                    "evidence_refs": evidence_refs.clone(),
                 })
             })
             .collect(),
@@ -1081,10 +1086,12 @@ fn project_procedure_steps(
             let status = match (
                 successful_effects.is_some() && achieved_expected_effect,
                 recovery.is_some(),
+                receipt.status(),
             ) {
-                (true, true) => "RECOVERED",
-                (true, false) => "SUCCEEDED",
-                (false, _) => "FAILED",
+                (true, true, _) => "RECOVERED",
+                (true, false, _) => "SUCCEEDED",
+                (false, _, ProcedureRunStatus::OutcomeUnknown) => "OUTCOME_UNKNOWN",
+                (false, _, _) => "FAILED",
             };
             Ok(ProcedureStepResponse {
                 sequence: u32::try_from(index + 1)
@@ -1106,6 +1113,7 @@ const fn procedure_status_text(status: ProcedureRunStatus) -> &'static str {
     match status {
         ProcedureRunStatus::Succeeded => "SUCCEEDED",
         ProcedureRunStatus::Failed => "FAILED",
+        ProcedureRunStatus::OutcomeUnknown => "OUTCOME_UNKNOWN",
     }
 }
 
@@ -1113,6 +1121,7 @@ const fn procedure_outcome_status(status: ProcedureRunStatus) -> OutcomeStatus {
     match status {
         ProcedureRunStatus::Succeeded => OutcomeStatus::Succeeded,
         ProcedureRunStatus::Failed => OutcomeStatus::Failed,
+        ProcedureRunStatus::OutcomeUnknown => OutcomeStatus::OutcomeUnknown,
     }
 }
 

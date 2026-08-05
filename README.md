@@ -213,7 +213,7 @@ real robot, load generated XML in BehaviorTree.CPP, dispatch a ROS action,
 exercise hardware, establish a benchmark, or support a production-safety
 claim.
 
-## Robot-local process boundary pilot
+## Out-of-process bundled software-fixture pilot
 
 Run the same two-embodiment path with execution outside the Inspector process:
 
@@ -221,17 +221,22 @@ Run the same two-embodiment path with execution outside the Inspector process:
 just demo-two-robot-process-pilot-smoke
 ```
 
-The smoke builds a separate deterministic adapter executable and launches it
-for each authorized Robot A/B run. Evaluation commits
-`engram-sim/process-fixture@v0`; reservation, dispatch, the bounded observation
-report, Engram-owned checkpoint/postcondition verification, the run receipt,
-and the Action Outcome preserve that exact identity. The adapter cannot declare
-canonical success. Target drift stops before launch, malformed or mismatched
-reports fail closed, and the existing durable reservation prevents automatic
-redispatch after an ambiguous process failure.
+The smoke builds the deterministic `engram-process-adapter-fixture` beside the
+`engram-http` executable and launches it for each authorized Robot A/B run. The
+runtime accepts only that canonical sibling filename with the fixed
+`engram-sim/process-fixture@v0` identity; arbitrary external executables and
+adapter identities fail startup. Reservation, dispatch, the bounded
+observation report, Engram-owned checkpoint/postcondition verification, the
+run receipt, and the Action Outcome preserve that exact identity. Each
+successful process-fixture Outcome also returns four synthetic `fixture://`
+evidence references. The fixture cannot declare canonical success. Target
+drift stops before launch, malformed or mismatched reports fail closed, and the
+existing durable reservation prevents automatic redispatch after an ambiguous
+process failure.
 
-This proves an external robot-local process seam, not a physical robot or the
-future public gRPC/ROS/BehaviorTree.CPP protocol. Hardware dispatch still
+This proves an out-of-process software-fixture seam, not a physical robot or
+the future public gRPC/ROS/BehaviorTree.CPP protocol. The synthetic references
+are test-fixture lineage, not physical evidence. Hardware dispatch still
 requires explicit approval, exact endpoints, and the missing runtime-side
 idempotency and reconciliation contract.
 

@@ -28,11 +28,11 @@
           <h1>Can Robot B reuse the procedure—not Robot A’s body?</h1>
           <p class="lede">
             Inspect one semantic procedure, two deterministic robot-local
-            bindings, one live execution receipt, the checks that
-            remain live, and the assumptions that fail closed.
+            bindings, one live execution receipt, the checks that remain live,
+            and the assumptions that fail closed.
           </p>
         </div>
-        <span class="environment">TRUSTED RUNTIME + STATIC BINDING</span>
+        <span class="environment">SOFTWARE FIXTURES + STATIC BINDING</span>
       </header>
 
       <section class="pilot-run-panel" aria-labelledby="pilot-run-title">
@@ -43,8 +43,9 @@
           </div>
           <p>
             The Decision commits the exact server-configured adapter identity.
-            Included pilots are software-only; inspect every receipt before
-            making a robot, BehaviorTree.CPP, or ROS dispatch claim.
+            Only the in-process simulator or bundled process fixture is accepted
+            here. Both are software-only; inspect every receipt before making a
+            robot, BehaviorTree.CPP, or ROS dispatch claim.
           </p>
         </div>
 
@@ -99,9 +100,7 @@
               spellcheck="false"
             />
           </label>
-          <button class="primary-action" type="submit">
-            Run procedure
-          </button>
+          <button class="primary-action" type="submit">Run procedure</button>
         </form>
         <p
           id="procedure-run-status"

@@ -19,7 +19,7 @@ pub const PROCESS_PROTOCOL_VERSION: &str = "engram.execution.process.v0";
 const MAX_COMMAND_BYTES: usize = 1_048_576;
 const MAX_REPORT_BYTES: usize = 1_048_576;
 const MAX_REPORT_EVENTS: usize = 256;
-const MAX_EFFECTS_PER_STEP: usize = 64;
+const MAX_OBSERVATIONS_PER_STEP: usize = 64;
 const MAX_TEXT_BYTES: usize = 4_096;
 const MAX_TIMEOUT_MILLIS: u128 = 300_000;
 
@@ -29,7 +29,14 @@ pub struct ProcessStepCommand {
     pub slot: String,
     pub skill_id: String,
     pub skill_version: String,
-    pub required_effect: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RobotObservation {
+    pub schema: String,
+    pub value: String,
+    pub evidence_ref: String,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -78,7 +85,7 @@ pub enum RobotRunEvent {
         skill_id: String,
         skill_version: String,
         attempt: u32,
-        observed_effects: Vec<String>,
+        observations: Vec<RobotObservation>,
         failure_code: Option<String>,
     },
     Recovery {
@@ -154,9 +161,9 @@ impl ProcessRobot {
 
     /// Dispatches one already-authorized bound procedure to the configured process.
     ///
-    /// The process can report robot-local attempts, recovery actions, and observations. Engram
-    /// independently validates those reports and alone constructs checkpoints, success, and the
-    /// canonical run receipt.
+    /// The process can report robot-local attempts, recovery actions, and raw observations. Engram
+    /// applies the closed software-fixture mapping and alone constructs checkpoints, status, and
+    /// the canonical run receipt.
     ///
     /// # Errors
     ///
@@ -206,7 +213,7 @@ impl ProcessRobot {
         }
         let report = self.run_process(&wire).await?;
         Self::validate_report_header(&command, &report)?;
-        let evidence = validate_report_trace(request.procedure, &report.events)?;
+        let evidence = validate_report_trace(request.procedure, &report)?;
         let receipt = ProcedureRunReceipt {
             decision_execution_id: input.decision_execution_id.clone(),
             procedure_id: request.procedure.procedure_id().to_owned(),
@@ -220,6 +227,7 @@ impl ProcessRobot {
             trace: evidence.trace,
             status: evidence.status,
             observed_effects: evidence.observed_effects,
+            evidence_refs: evidence.evidence_refs,
         };
         self.runs.insert(
             request.idempotency_key.to_owned(),
@@ -267,7 +275,6 @@ impl ProcessRobot {
                     slot: binding.slot().to_owned(),
                     skill_id: binding.skill_id().to_owned(),
                     skill_version: binding.skill_version().to_owned(),
-                    required_effect: binding.required_effect().to_owned(),
                 })
                 .collect(),
             failure_recovery: request.procedure.failure_recovery().clone(),
@@ -356,9 +363,15 @@ enum TraceState {
 
 struct TraceValidation<'a> {
     procedure: &'a engram_skill::BoundProcedure,
+    decision_execution_id: String,
+    robot_id: String,
+    robot_manifest_version: String,
     trace: Vec<ProcedureRunEvent>,
     observed_effects: Vec<String>,
     observed_set: BTreeSet<String>,
+    evidence_refs: Vec<String>,
+    evidence_set: BTreeSet<String>,
+    outcome_unknown: bool,
     all_checkpoints_passed: bool,
     binding_index: usize,
     sequence: u32,
@@ -366,12 +379,18 @@ struct TraceValidation<'a> {
 }
 
 impl<'a> TraceValidation<'a> {
-    fn new(procedure: &'a engram_skill::BoundProcedure) -> Self {
+    fn new(procedure: &'a engram_skill::BoundProcedure, report: &ProcessRunReport) -> Self {
         Self {
             procedure,
+            decision_execution_id: report.decision_execution_id.clone(),
+            robot_id: report.robot_id.clone(),
+            robot_manifest_version: report.robot_manifest_version.clone(),
             trace: Vec::new(),
             observed_effects: Vec::new(),
             observed_set: BTreeSet::new(),
+            evidence_refs: Vec::new(),
+            evidence_set: BTreeSet::new(),
+            outcome_unknown: false,
             all_checkpoints_passed: true,
             binding_index: 0,
             sequence: 0,
@@ -392,7 +411,7 @@ impl<'a> TraceValidation<'a> {
             skill_id,
             skill_version,
             attempt,
-            observed_effects: local_observations,
+            observations,
             failure_code,
         } = event
         else {
@@ -414,21 +433,29 @@ impl<'a> TraceValidation<'a> {
             || slot != binding.slot()
             || skill_id != binding.skill_id()
             || skill_version != binding.skill_version()
-            || !valid_observations(local_observations)
+            || !valid_observations(observations)
             || failure_code
                 .as_deref()
                 .is_some_and(|code| !valid_identity(code))
         {
             return Err(ExecutionError::InvalidAdapterTrace);
         }
-        for effect in local_observations {
+
+        let (local_effects, local_evidence_refs, has_unmapped_observation) =
+            self.verify_observations(slot, skill_id, *attempt, observations)?;
+        for effect in &local_effects {
             record_effect(&mut self.observed_effects, effect);
             self.observed_set.insert(effect.clone());
         }
-        let expected_effect_observed = local_observations
+        let expected_effect_observed = local_effects
             .iter()
             .any(|effect| effect == binding.required_effect());
+        if failure_code.is_some() && expected_effect_observed {
+            return Err(ExecutionError::InvalidAdapterTrace);
+        }
         let succeeded = failure_code.is_none() && expected_effect_observed;
+        self.outcome_unknown |=
+            has_unmapped_observation || (failure_code.is_none() && !expected_effect_observed);
         let canonical_failure = (!succeeded).then(|| {
             failure_code
                 .clone()
@@ -442,7 +469,8 @@ impl<'a> TraceValidation<'a> {
             skill_version: skill_version.clone(),
             attempt: *attempt,
             succeeded,
-            observed_effects: local_observations.clone(),
+            observed_effects: local_effects,
+            evidence_refs: local_evidence_refs,
             failure_code: canonical_failure.clone(),
         });
         if succeeded {
@@ -470,6 +498,46 @@ impl<'a> TraceValidation<'a> {
             self.state = TraceState::Terminal;
         }
         Ok(())
+    }
+
+    fn verify_observations(
+        &mut self,
+        slot: &str,
+        skill_id: &str,
+        attempt: u32,
+        observations: &[RobotObservation],
+    ) -> Result<(Vec<String>, Vec<String>, bool), ExecutionError> {
+        let expected_evidence_ref = format!(
+            "fixture://{}/{}/{slot}/{attempt}",
+            self.decision_execution_id, self.robot_id
+        );
+        if observations
+            .iter()
+            .any(|observation| observation.evidence_ref != expected_evidence_ref)
+        {
+            return Err(ExecutionError::InvalidAdapterTrace);
+        }
+
+        let mut local_effects = Vec::new();
+        let mut local_evidence_refs = Vec::new();
+        let mut has_unmapped_observation = false;
+        for observation in observations {
+            record_effect(&mut local_evidence_refs, &observation.evidence_ref);
+            if self.evidence_set.insert(observation.evidence_ref.clone()) {
+                self.evidence_refs.push(observation.evidence_ref.clone());
+            }
+            if let Some(effect) = verify_fixture_observation(
+                &self.robot_id,
+                &self.robot_manifest_version,
+                skill_id,
+                observation,
+            ) {
+                record_effect(&mut local_effects, effect);
+            } else {
+                has_unmapped_observation = true;
+            }
+        }
+        Ok((local_effects, local_evidence_refs, has_unmapped_observation))
     }
 
     fn apply_recovery(&mut self, event: &RobotRunEvent) -> Result<(), ExecutionError> {
@@ -520,7 +588,9 @@ impl<'a> TraceValidation<'a> {
         });
         Ok(RunEvidence {
             trace: self.trace,
-            status: if self.binding_index == self.procedure.bindings().len()
+            status: if self.outcome_unknown {
+                ProcedureRunStatus::OutcomeUnknown
+            } else if self.binding_index == self.procedure.bindings().len()
                 && matches!(self.state, TraceState::Ready)
                 && self.all_checkpoints_passed
                 && postcondition_passed
@@ -530,19 +600,20 @@ impl<'a> TraceValidation<'a> {
                 ProcedureRunStatus::Failed
             },
             observed_effects: self.observed_effects,
+            evidence_refs: self.evidence_refs,
         })
     }
 }
 
 fn validate_report_trace(
     procedure: &engram_skill::BoundProcedure,
-    events: &[RobotRunEvent],
+    report: &ProcessRunReport,
 ) -> Result<RunEvidence, ExecutionError> {
-    if events.len() > MAX_REPORT_EVENTS {
+    if report.events.len() > MAX_REPORT_EVENTS {
         return Err(ExecutionError::InvalidAdapterTrace);
     }
-    let mut validation = TraceValidation::new(procedure);
-    for event in events {
+    let mut validation = TraceValidation::new(procedure, report);
+    for event in &report.events {
         validation.apply(event)?;
     }
     validation.finish()
@@ -577,12 +648,66 @@ fn valid_idempotency_key(value: &str) -> bool {
     valid_identity(value) && value.len() <= 128
 }
 
-fn valid_observations(values: &[String]) -> bool {
-    values.len() <= MAX_EFFECTS_PER_STEP && values.iter().all(|value| valid_identity(value))
+fn valid_observations(observations: &[RobotObservation]) -> bool {
+    observations.len() <= MAX_OBSERVATIONS_PER_STEP
+        && observations.iter().all(|observation| {
+            valid_identity(&observation.schema)
+                && valid_identity(&observation.value)
+                && valid_identity(&observation.evidence_ref)
+        })
 }
 
 fn valid_actions(values: &[String]) -> bool {
     !values.is_empty()
-        && values.len() <= MAX_EFFECTS_PER_STEP
+        && values.len() <= MAX_OBSERVATIONS_PER_STEP
         && values.iter().all(|value| valid_identity(value))
+}
+
+fn verify_fixture_observation(
+    robot_id: &str,
+    robot_manifest_version: &str,
+    skill_id: &str,
+    observation: &RobotObservation,
+) -> Option<&'static str> {
+    match (
+        robot_id,
+        robot_manifest_version,
+        skill_id,
+        observation.schema.as_str(),
+        observation.value.as_str(),
+    ) {
+        ("robot_a", "manifest-a3", "rgb_inspect", "engram.sim.identity.v0", "verified")
+        | ("robot_b", "manifest-b9", "depth_inspect", "engram.sim.identity.v0", "verified") => {
+            Some("identity_verified($item)")
+        }
+        ("robot_a", "manifest-a3", "parallel_jaw_grasp", "engram.sim.gripper-state.v0", "held")
+        | ("robot_b", "manifest-b9", "vacuum_pick", "engram.sim.gripper-state.v0", "held") => {
+            Some("held($item)")
+        }
+        (
+            "robot_a",
+            "manifest-a3",
+            "differential_drive_nav",
+            "engram.sim.base-location.v0",
+            "destination",
+        )
+        | ("robot_b", "manifest-b9", "omni_nav", "engram.sim.base-location.v0", "destination") => {
+            Some("robot_at($destination)")
+        }
+        (
+            "robot_a",
+            "manifest-a3",
+            "parallel_jaw_place",
+            "engram.sim.object-location.v0",
+            "destination",
+        )
+        | (
+            "robot_b",
+            "manifest-b9",
+            "vacuum_release",
+            "engram.sim.object-location.v0",
+            "destination",
+        ) => Some("located_in($item,$destination)"),
+        _ => None,
+    }
 }

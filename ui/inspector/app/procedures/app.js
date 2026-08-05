@@ -5,8 +5,10 @@ const RFC3339_EXACT =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
 const PILOT_CAPABILITIES = new Set([
   "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT",
-  "EXTERNAL_ROBOT_LOCAL_PROCESS_PILOT",
+  "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT",
 ]);
+const PROCESS_FIXTURE_ADAPTER_ID = "engram-sim/process-fixture";
+const PROCESS_FIXTURE_ADAPTER_VERSION = "v0";
 const PILOT_ROBOTS = new Set(["robot_a", "robot_b"]);
 const ROBOT_LOCAL_MARKERS = [
   "controller_gain",
@@ -134,6 +136,15 @@ function validateProcedureRun(run) {
   ]) {
     requireExactText(run[field], field);
   }
+  if (
+    run.capability === "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT" &&
+    (run.adapter_id !== PROCESS_FIXTURE_ADAPTER_ID ||
+      run.adapter_version !== PROCESS_FIXTURE_ADAPTER_VERSION)
+  ) {
+    throw new Error(
+      "out-of-process pilot must use the bundled software fixture engram-sim/process-fixture@v0.",
+    );
+  }
   if (!PILOT_ROBOTS.has(run.robot_id)) {
     throw new Error("robot_id must be robot_a or robot_b.");
   }
@@ -200,6 +211,27 @@ function validateProcedureRun(run) {
   run.outcome.observed_effects.forEach((effect, index) =>
     requireExactText(effect, `outcome.observed_effects[${index}]`),
   );
+  requireArray(run.outcome.evidence_refs, "outcome.evidence_refs");
+  run.outcome.evidence_refs.forEach((reference, index) =>
+    requireExactText(reference, `outcome.evidence_refs[${index}]`),
+  );
+  if (run.capability === "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT") {
+    const expectedEvidenceRefs = run.steps.map((step) => {
+      const attempt =
+        step.status === "RECOVERED" ? step.recovery.attempt + 1 : 1;
+      return `fixture://${run.execution_id}/${run.robot_id}/${step.slot}/${attempt}`;
+    });
+    if (
+      run.outcome.evidence_refs.length !== expectedEvidenceRefs.length ||
+      run.outcome.evidence_refs.some(
+        (reference, index) => reference !== expectedEvidenceRefs[index],
+      )
+    ) {
+      throw new Error(
+        "outcome.evidence_refs must exactly match this Execution, robot, ordered slots, and successful attempts for the bundled software fixture.",
+      );
+    }
+  }
   return run;
 }
 
@@ -629,12 +661,13 @@ function renderRunStep(step) {
 
 export function renderProcedureRun(run) {
   validateProcedureRun(run);
-  const externalProcess = run.capability === "EXTERNAL_ROBOT_LOCAL_PROCESS_PILOT";
-  const pilotLabel = externalProcess
-    ? "EXTERNAL ROBOT-LOCAL PROCESS PILOT"
+  const processFixture =
+    run.capability === "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
+  const pilotLabel = processFixture
+    ? "OUT-OF-PROCESS SIMULATED TWO-EMBODIMENT PILOT"
     : "DETERMINISTIC SIMULATED TWO-EMBODIMENT PILOT";
-  const honestyBoundary = externalProcess
-    ? "EXTERNAL ROBOT-LOCAL PROCESS · Verify the adapter identity and deployment before making any hardware claim."
+  const honestyBoundary = processFixture
+    ? "SOFTWARE FIXTURE — NOT A REAL ROBOT · No BehaviorTree.CPP or ROS dispatch is claimed."
     : "SIMULATED — NOT A REAL ROBOT · No BehaviorTree.CPP or ROS dispatch is claimed.";
   const replay = run.replayed
     ? "REPLAYED — NO SECOND OUTCOME"
@@ -673,6 +706,7 @@ export function renderProcedureRun(run) {
       <div><span>FINAL STATUS</span><strong>${escapeHtml(label(run.outcome.status))}</strong></div>
       <div><span>STARTED / ENDED</span>${exact(run.outcome.started_at)}${exact(run.outcome.ended_at)}</div>
       <div><span>OBSERVED EFFECTS</span>${renderRunEffects(run.outcome.observed_effects)}</div>
+      <div><span>SYNTHETIC EVIDENCE REFERENCES</span>${renderRunEffects(run.outcome.evidence_refs, "None returned by the in-process simulator")}</div>
     </section>
   </article>`;
 }
@@ -698,7 +732,7 @@ function setupLiveProcedureRuns() {
     status.dataset.tone = "loading";
     status.textContent = "Executing the authorized procedure target…";
     result.innerHTML =
-      '<div class="state-card loading"><strong>Procedure run in progress</strong><span>Dispatching the exact manifest-bound target to the trusted local adapter.</span></div>';
+      '<div class="state-card loading"><strong>Procedure run in progress</strong><span>Dispatching the exact manifest-bound target to the selected software fixture.</span></div>';
     try {
       const run = await executeProcedureRun(form.elements.apiBase.value, {
         proposalId: form.elements.proposalId.value,

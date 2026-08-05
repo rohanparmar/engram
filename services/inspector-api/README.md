@@ -37,22 +37,26 @@ provisioning, so the disposable tracer uses its bootstrap connection; a real
 deployment must provide a trusted service credential that may assume
 `engram_app` without giving SQL clients control of trusted context.
 
-Procedure execution defaults to the existing in-process simulator. A trusted
-robot-local process can instead be selected only when this complete server-side
-set is present:
+Procedure execution defaults to the existing in-process simulator. The bundled
+out-of-process software fixture can instead be selected only when this complete
+server-side set is present:
 
 ```text
-ENGRAM_PROCEDURE_ADAPTER_PROGRAM=/absolute/path/to/executable
-ENGRAM_PROCEDURE_ADAPTER_ID=engram-vendor/adapter-name
-ENGRAM_PROCEDURE_ADAPTER_VERSION=v1
+ENGRAM_PROCEDURE_ADAPTER_PROGRAM=/absolute/path/to/engram-process-adapter-fixture
+ENGRAM_PROCEDURE_ADAPTER_ID=engram-sim/process-fixture
+ENGRAM_PROCEDURE_ADAPTER_VERSION=v0
 ENGRAM_PROCEDURE_ADAPTER_TIMEOUT_MS=10000
 ```
 
-A partial set, missing/non-file or relative executable path, padded identity,
-or deadline outside 1–300000 ms fails startup. The request client cannot choose the executable or
-adapter identity. The process receives one private v0 JSON command on stdin and
-returns one bounded JSON observation report on stdout; no shell is involved.
-This is an internal prototype seam, not the public EMP/gRPC runtime protocol.
+A partial set, missing/non-file or relative executable path, non-fixture
+identity, wrong filename, a canonical program directory different from the
+current `engram-http` executable directory, or deadline outside 1–300000 ms
+fails startup. The request client cannot choose the executable or adapter
+identity, and arbitrary external programs are not accepted. The fixture
+receives one private v0 JSON command on stdin and returns one bounded JSON
+observation report on stdout; no shell is involved. This is an internal
+software-fixture seam, not the public EMP/gRPC runtime protocol or a physical
+robot adapter.
 
 ## Prototype routes
 
@@ -347,12 +351,18 @@ The flat response is the exact durable run receipt:
     expected_effect, observed_effects, checkpoint,
     recovery: null | {failure_code, action, attempt, bounded}
   }],
-  outcome: {outcome_id, status, started_at, ended_at, observed_effects}
+  outcome: {
+    outcome_id, status, started_at, ended_at,
+    observed_effects, evidence_refs
+  }
 }
 ```
 
 `capability` is `DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT` for the default
-adapter or `EXTERNAL_ROBOT_LOCAL_PROCESS_PILOT` for the configured process.
+adapter or `OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT` for the exact bundled
+software fixture. The in-process simulator returns `evidence_refs: []`; a
+successful fixture run returns four synthetic `fixture://` references. Those
+references prove fixture-observation lineage only, not physical evidence.
 One canonical
 `put_away_personal_item@7` source procedure binds to distinct server-owned
 profiles: Robot A uses `rgb_inspect`, `parallel_jaw_grasp`,

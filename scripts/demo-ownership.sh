@@ -736,7 +736,7 @@ if two_robot_pilot == "1":
         else "engram-sim/in-process"
     )
     expected_capability = (
-        "EXTERNAL_ROBOT_LOCAL_PROCESS_PILOT"
+        "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT"
         if process_pilot == "1"
         else "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT"
     )
@@ -843,6 +843,16 @@ if two_robot_pilot == "1":
             "robot_at($destination)",
             "located_in($item,$destination)",
         ]
+        if process_pilot == "1":
+            expected_evidence_refs = [
+                f"fixture://{run['execution_id']}/{robot_id}/inspect_item/1",
+                f"fixture://{run['execution_id']}/{robot_id}/grasp/{2 if robot_id == 'robot_b' else 1}",
+                f"fixture://{run['execution_id']}/{robot_id}/navigate/1",
+                f"fixture://{run['execution_id']}/{robot_id}/place/1",
+            ]
+            assert run["outcome"]["evidence_refs"] == expected_evidence_refs
+        else:
+            assert run["outcome"]["evidence_refs"] == []
         pilot_runs.append((evaluate_status, execute_status, proposal, decision, run))
 
     (

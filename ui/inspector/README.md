@@ -103,11 +103,14 @@ source commit `770e1ea1e00b4607cc16954d352f0680823c36f2`. It shows:
 The transfer and live-run banners are intentionally explicit: controller gains,
 joint trajectories, calibration, and actuator commands stay robot-local. A
 successful binding is not itself an execution or Outcome. The live path accepts
-the default deterministic two-profile simulator and the configured external
-robot-local process capability, rendering the exact adapter identity returned
-by the server. The bundled pilots remain software-only; they do not operate a
-real robot, execute BehaviorTree.CPP, dispatch a ROS action server, provide a
-hardware benchmark, or support a production-safety claim.
+the default deterministic two-profile simulator and the fixed
+`OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT` bundled software fixture at
+`engram-sim/process-fixture@v0`, rendering the exact adapter identity returned
+by the server. The Outcome also renders exact synthetic fixture references;
+the simulator may return an empty list. The bundled pilots remain
+software-only; they do not operate a real robot, execute BehaviorTree.CPP,
+dispatch a ROS action server, provide a hardware benchmark, or support a
+production-safety claim.
 
 The memory compiler view is available at
 `http://127.0.0.1:4173/app/compiler/`. It sends the exact request:

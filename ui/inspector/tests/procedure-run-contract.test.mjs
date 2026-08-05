@@ -14,6 +14,12 @@ const SOURCE_HASH =
   "e1fb4a1f0465ffdab1fd213b6fb92fe0be70a1f3d467d3d7c7a514165c3bf832";
 const BINDING_HASH =
   "2f48abd65d0e2c5dcfa1327b31504b60f831ea9ffa840c68f2a39db09edb0140";
+const PROCESS_EVIDENCE_REFS = [
+  `fixture://${EXECUTION_ID}/robot_b/inspect_item/1`,
+  `fixture://${EXECUTION_ID}/robot_b/grasp/2`,
+  `fixture://${EXECUTION_ID}/robot_b/navigate/1`,
+  `fixture://${EXECUTION_ID}/robot_b/place/1`,
+];
 
 function response(body, ok = true, status = 200) {
   return {
@@ -104,6 +110,7 @@ function robotBRun(replayed = false) {
         "robot_at($destination)",
         "located_in($item,$destination)",
       ],
+      evidence_refs: [],
     },
   };
 }
@@ -187,17 +194,62 @@ test("live Procedure Inspector renders exact lineage, ordered recovery, effects,
   assert.doesNotMatch(html, /BehaviorTree\.CPP executed|ROS dispatched/);
 });
 
-test("live Procedure Inspector accepts the external robot-local process capability", () => {
+test("live Procedure Inspector accepts only the out-of-process bundled software fixture", () => {
   const run = robotBRun();
-  run.capability = "EXTERNAL_ROBOT_LOCAL_PROCESS_PILOT";
+  run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   run.adapter_id = "engram-sim/process-fixture";
+  run.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
 
   const html = renderProcedureRun(run);
 
-  assert.ok(html.includes("EXTERNAL ROBOT-LOCAL PROCESS PILOT"));
+  assert.ok(html.includes("OUT-OF-PROCESS SIMULATED TWO-EMBODIMENT PILOT"));
   assert.ok(html.includes("engram-sim/process-fixture"));
-  assert.ok(html.includes("EXTERNAL ROBOT-LOCAL PROCESS"));
-  assert.ok(!html.includes("SIMULATED — NOT A REAL ROBOT"));
+  assert.ok(html.includes("SOFTWARE FIXTURE — NOT A REAL ROBOT"));
+  assert.ok(html.includes("SYNTHETIC EVIDENCE REFERENCES"));
+  for (const reference of PROCESS_EVIDENCE_REFS) {
+    assert.ok(
+      html.includes(reference),
+      `missing fixture reference: ${reference}`,
+    );
+  }
+  assert.ok(!html.includes("EXTERNAL ROBOT-LOCAL PROCESS"));
+});
+
+test("live Procedure Inspector rejects a process capability with non-fixture identity", () => {
+  const run = robotBRun();
+  run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
+  run.adapter_id = "engram-vendor/real-robot";
+  run.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
+
+  assert.throws(
+    () => renderProcedureRun(run),
+    /out-of-process pilot must use the bundled software fixture/,
+  );
+});
+
+test("live Procedure Inspector rejects process fixture runs without exact synthetic evidence references", () => {
+  const run = robotBRun();
+  run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
+  run.adapter_id = "engram-sim/process-fixture";
+
+  assert.throws(
+    () => renderProcedureRun(run),
+    /outcome\.evidence_refs must exactly match this Execution/,
+  );
+
+  run.outcome.evidence_refs = ["https://example.com/not-fixture-evidence"];
+  assert.throws(
+    () => renderProcedureRun(run),
+    /outcome\.evidence_refs must exactly match this Execution/,
+  );
+
+  run.outcome.evidence_refs = PROCESS_EVIDENCE_REFS.map((reference) =>
+    reference.replace(EXECUTION_ID, PROPOSAL_ID),
+  );
+  assert.throws(
+    () => renderProcedureRun(run),
+    /outcome\.evidence_refs must exactly match this Execution/,
+  );
 });
 
 test("live Procedure Inspector rejects malformed lineage instead of inventing it", () => {

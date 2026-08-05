@@ -185,7 +185,7 @@ demo-product-spine-smoke:
 demo-two-robot-pilot-smoke:
     ./scripts/demo-ownership.sh --two-robot-pilot-smoke
 
-# Prove the same two-embodiment pilot across a real robot-local process boundary.
+# Prove the same two-embodiment pilot across the bundled software-fixture process boundary.
 demo-two-robot-process-pilot-smoke:
     ./scripts/demo-ownership.sh --two-robot-process-pilot-smoke
 

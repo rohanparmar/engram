@@ -1,4 +1,5 @@
-use std::path::PathBuf;
+use std::ffi::OsStr;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -11,15 +12,16 @@ const PROGRAM_ENV: &str = "ENGRAM_PROCEDURE_ADAPTER_PROGRAM";
 const ADAPTER_ID_ENV: &str = "ENGRAM_PROCEDURE_ADAPTER_ID";
 const ADAPTER_VERSION_ENV: &str = "ENGRAM_PROCEDURE_ADAPTER_VERSION";
 const TIMEOUT_ENV: &str = "ENGRAM_PROCEDURE_ADAPTER_TIMEOUT_MS";
+const PROCESS_FIXTURE_ADAPTER_ID: &str = "engram-sim/process-fixture";
+const PROCESS_FIXTURE_ADAPTER_VERSION: &str = "v0";
+const PROCESS_FIXTURE_PROGRAM: &str = "engram-process-adapter-fixture";
 const MAX_TIMEOUT_MILLIS: u64 = 300_000;
 
 #[derive(Clone, Debug)]
 pub(crate) enum ProcedureRuntime {
     Simulator,
-    Process {
+    ProcessFixture {
         program: Arc<PathBuf>,
-        adapter_id: Arc<str>,
-        adapter_version: Arc<str>,
         timeout: Duration,
     },
 }
@@ -54,65 +56,35 @@ impl ProcedureRuntime {
         else {
             unreachable!("presence checked above");
         };
-        let program = PathBuf::from(program);
-        let timeout_millis = timeout
-            .parse::<u64>()
-            .map_err(|_| format!("{TIMEOUT_ENV} must be an integer from 1 to 300000"))?;
-        if !program.is_absolute() {
-            return Err(format!("{PROGRAM_ENV} must be an absolute path"));
-        }
-        if !program.is_file() {
-            return Err(format!("{PROGRAM_ENV} must name an existing file"));
-        }
-        if !exact_text(&adapter_id) {
-            return Err(format!("{ADAPTER_ID_ENV} must be exact non-empty text"));
-        }
-        if !exact_text(&adapter_version) {
-            return Err(format!(
-                "{ADAPTER_VERSION_ENV} must be exact non-empty text"
-            ));
-        }
-        if !(1..=MAX_TIMEOUT_MILLIS).contains(&timeout_millis) {
-            return Err(format!("{TIMEOUT_ENV} must be an integer from 1 to 300000"));
-        }
-        let timeout = Duration::from_millis(timeout_millis);
-        ProcessRobot::new(
-            "configuration_probe",
-            "configuration_probe",
-            &adapter_id,
-            &adapter_version,
-            &program,
+        let current_executable = std::env::current_exe()
+            .map_err(|_| "current engram-http executable path is unavailable".to_owned())?;
+        configured_process_fixture(
+            PathBuf::from(program),
+            adapter_id,
+            adapter_version,
             timeout,
+            &current_executable,
         )
-        .map_err(|_| "procedure-adapter configuration is invalid".to_owned())?;
-        Ok(Self::Process {
-            program: Arc::new(program),
-            adapter_id: Arc::from(adapter_id),
-            adapter_version: Arc::from(adapter_version),
-            timeout,
-        })
     }
 
     pub(crate) fn adapter_id(&self) -> &str {
         match self {
             Self::Simulator => ADAPTER_ID,
-            Self::Process { adapter_id, .. } => adapter_id,
+            Self::ProcessFixture { .. } => PROCESS_FIXTURE_ADAPTER_ID,
         }
     }
 
     pub(crate) fn adapter_version(&self) -> &str {
         match self {
             Self::Simulator => ADAPTER_VERSION,
-            Self::Process {
-                adapter_version, ..
-            } => adapter_version,
+            Self::ProcessFixture { .. } => PROCESS_FIXTURE_ADAPTER_VERSION,
         }
     }
 
     pub(crate) fn capability(&self) -> &'static str {
         match self {
             Self::Simulator => "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT",
-            Self::Process { .. } => "EXTERNAL_ROBOT_LOCAL_PROCESS_PILOT",
+            Self::ProcessFixture { .. } => "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT",
         }
     }
 
@@ -133,17 +105,12 @@ impl ProcedureRuntime {
                 };
                 simulator.execute_authorized(request)
             }
-            Self::Process {
-                program,
-                adapter_id,
-                adapter_version,
-                timeout,
-            } => {
+            Self::ProcessFixture { program, timeout } => {
                 let mut adapter = ProcessRobot::new(
                     request.procedure.robot_id(),
                     request.procedure.robot_manifest_version(),
-                    adapter_id.as_ref(),
-                    adapter_version.as_ref(),
+                    PROCESS_FIXTURE_ADAPTER_ID,
+                    PROCESS_FIXTURE_ADAPTER_VERSION,
                     program.as_path(),
                     *timeout,
                 )?;
@@ -153,6 +120,210 @@ impl ProcedureRuntime {
     }
 }
 
-fn exact_text(value: &str) -> bool {
-    !value.is_empty() && value.trim() == value && !value.contains('\0') && value.len() <= 4_096
+fn configured_process_fixture(
+    program: PathBuf,
+    adapter_id: String,
+    adapter_version: String,
+    timeout: String,
+    current_executable: &Path,
+) -> Result<ProcedureRuntime, String> {
+    if adapter_id != PROCESS_FIXTURE_ADAPTER_ID {
+        return Err(format!(
+            "{ADAPTER_ID_ENV} must equal {PROCESS_FIXTURE_ADAPTER_ID}"
+        ));
+    }
+    if adapter_version != PROCESS_FIXTURE_ADAPTER_VERSION {
+        return Err(format!(
+            "{ADAPTER_VERSION_ENV} must equal {PROCESS_FIXTURE_ADAPTER_VERSION}"
+        ));
+    }
+    let timeout_millis = timeout
+        .parse::<u64>()
+        .map_err(|_| format!("{TIMEOUT_ENV} must be an integer from 1 to 300000"))?;
+    if !(1..=MAX_TIMEOUT_MILLIS).contains(&timeout_millis) {
+        return Err(format!("{TIMEOUT_ENV} must be an integer from 1 to 300000"));
+    }
+    if !program.is_absolute() {
+        return Err(format!("{PROGRAM_ENV} must be an absolute path"));
+    }
+    let program = program
+        .canonicalize()
+        .map_err(|_| format!("{PROGRAM_ENV} must name an existing file"))?;
+    if !program.is_file() {
+        return Err(format!("{PROGRAM_ENV} must name an existing file"));
+    }
+    if program.file_name() != Some(OsStr::new(PROCESS_FIXTURE_PROGRAM)) {
+        return Err(format!(
+            "{PROGRAM_ENV} filename must be {PROCESS_FIXTURE_PROGRAM}"
+        ));
+    }
+    let current_executable = current_executable
+        .canonicalize()
+        .map_err(|_| "current engram-http executable path is unavailable".to_owned())?;
+    if program.parent() != current_executable.parent() {
+        return Err(format!(
+            "{PROGRAM_ENV} must be in the same directory as the current engram-http executable"
+        ));
+    }
+
+    let timeout = Duration::from_millis(timeout_millis);
+    ProcessRobot::new(
+        "configuration_probe",
+        "configuration_probe",
+        PROCESS_FIXTURE_ADAPTER_ID,
+        PROCESS_FIXTURE_ADAPTER_VERSION,
+        &program,
+        timeout,
+    )
+    .map_err(|_| "procedure-adapter fixture configuration is invalid".to_owned())?;
+    Ok(ProcedureRuntime::ProcessFixture {
+        program: Arc::new(program),
+        timeout,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::path::{Path, PathBuf};
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    use super::{configured_process_fixture, ProcedureRuntime};
+
+    const FIXTURE_ADAPTER_ID: &str = "engram-sim/process-fixture";
+    const FIXTURE_ADAPTER_VERSION: &str = "v0";
+    static NEXT_DIRECTORY: AtomicU64 = AtomicU64::new(0);
+
+    struct TestDirectory(PathBuf);
+
+    impl TestDirectory {
+        fn new() -> Self {
+            let sequence = NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed);
+            let directory = std::env::temp_dir().join(format!(
+                "engram-inspector-procedure-runtime-{}-{sequence}",
+                std::process::id()
+            ));
+            fs::create_dir(&directory).expect("unique test directory is created");
+            Self(directory)
+        }
+
+        fn file(&self, relative: impl AsRef<Path>) -> PathBuf {
+            let path = self.0.join(relative);
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent).expect("test file parent is created");
+            }
+            fs::write(&path, []).expect("test file is created");
+            path
+        }
+    }
+
+    impl Drop for TestDirectory {
+        fn drop(&mut self) {
+            fs::remove_dir_all(&self.0).expect("test directory is removed");
+        }
+    }
+
+    fn configure(
+        program: &Path,
+        adapter_id: &str,
+        adapter_version: &str,
+        current_executable: &Path,
+    ) -> Result<ProcedureRuntime, String> {
+        configured_process_fixture(
+            program.to_path_buf(),
+            adapter_id.to_owned(),
+            adapter_version.to_owned(),
+            "10000".to_owned(),
+            current_executable,
+        )
+    }
+
+    #[test]
+    fn exact_sibling_fixture_is_the_only_accepted_process_runtime() {
+        let directory = TestDirectory::new();
+        let current_executable = directory.file("engram-http");
+        let program = directory.file("engram-process-adapter-fixture");
+
+        let runtime = configure(
+            &program,
+            FIXTURE_ADAPTER_ID,
+            FIXTURE_ADAPTER_VERSION,
+            &current_executable,
+        )
+        .expect("exact bundled fixture is accepted");
+
+        assert_eq!(runtime.adapter_id(), FIXTURE_ADAPTER_ID);
+        assert_eq!(runtime.adapter_version(), FIXTURE_ADAPTER_VERSION);
+        assert_eq!(
+            runtime.capability(),
+            "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT"
+        );
+    }
+
+    #[test]
+    fn process_runtime_rejects_non_fixture_identity() {
+        let directory = TestDirectory::new();
+        let current_executable = directory.file("engram-http");
+        let program = directory.file("engram-process-adapter-fixture");
+
+        assert!(configure(
+            &program,
+            "engram-vendor/real-robot",
+            FIXTURE_ADAPTER_VERSION,
+            &current_executable,
+        )
+        .expect_err("arbitrary adapter ID is rejected")
+        .contains("ENGRAM_PROCEDURE_ADAPTER_ID"));
+        assert!(
+            configure(&program, FIXTURE_ADAPTER_ID, "v1", &current_executable,)
+                .expect_err("arbitrary adapter version is rejected")
+                .contains("ENGRAM_PROCEDURE_ADAPTER_VERSION")
+        );
+    }
+
+    #[test]
+    fn process_runtime_rejects_wrong_filename_or_directory() {
+        let directory = TestDirectory::new();
+        let current_executable = directory.file("bin/engram-http");
+        let wrong_name = directory.file("bin/vendor-adapter");
+        let wrong_directory = directory.file("other/engram-process-adapter-fixture");
+
+        assert!(configure(
+            &wrong_name,
+            FIXTURE_ADAPTER_ID,
+            FIXTURE_ADAPTER_VERSION,
+            &current_executable,
+        )
+        .expect_err("wrong executable filename is rejected")
+        .contains("engram-process-adapter-fixture"));
+        assert!(configure(
+            &wrong_directory,
+            FIXTURE_ADAPTER_ID,
+            FIXTURE_ADAPTER_VERSION,
+            &current_executable,
+        )
+        .expect_err("fixture outside the HTTP executable directory is rejected")
+        .contains("same directory"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn process_runtime_rejects_sibling_symlink_to_an_external_fixture() {
+        use std::os::unix::fs::symlink;
+
+        let directory = TestDirectory::new();
+        let current_executable = directory.file("bin/engram-http");
+        let external_fixture = directory.file("other/engram-process-adapter-fixture");
+        let sibling_link = directory.0.join("bin/engram-process-adapter-fixture");
+        symlink(external_fixture, &sibling_link).expect("fixture symlink is created");
+
+        assert!(configure(
+            &sibling_link,
+            FIXTURE_ADAPTER_ID,
+            FIXTURE_ADAPTER_VERSION,
+            &current_executable,
+        )
+        .expect_err("canonical external fixture is rejected")
+        .contains("same directory"));
+    }
 }

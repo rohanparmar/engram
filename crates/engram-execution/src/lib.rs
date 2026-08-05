@@ -13,8 +13,8 @@ use serde::Serialize;
 mod process;
 
 pub use process::{
-    ProcessRobot, ProcessRunReport, ProcessRunRequest, ProcessStepCommand, RobotRunEvent,
-    PROCESS_PROTOCOL_VERSION,
+    ProcessRobot, ProcessRunReport, ProcessRunRequest, ProcessStepCommand, RobotObservation,
+    RobotRunEvent, PROCESS_PROTOCOL_VERSION,
 };
 
 pub const ADAPTER_ID: &str = "engram-sim/in-process";
@@ -25,6 +25,7 @@ pub const ADAPTER_VERSION: &str = "v0";
 pub enum ProcedureRunStatus {
     Succeeded,
     Failed,
+    OutcomeUnknown,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
@@ -38,6 +39,7 @@ pub enum ProcedureRunEvent {
         attempt: u32,
         succeeded: bool,
         observed_effects: Vec<String>,
+        evidence_refs: Vec<String>,
         failure_code: Option<String>,
     },
     Recovery {
@@ -72,6 +74,7 @@ pub struct ProcedureRunReceipt {
     trace: Vec<ProcedureRunEvent>,
     status: ProcedureRunStatus,
     observed_effects: Vec<String>,
+    evidence_refs: Vec<String>,
 }
 
 impl ProcedureRunReceipt {
@@ -133,6 +136,11 @@ impl ProcedureRunReceipt {
     #[must_use]
     pub fn observed_effects(&self) -> &[String] {
         &self.observed_effects
+    }
+
+    #[must_use]
+    pub fn evidence_refs(&self) -> &[String] {
+        &self.evidence_refs
     }
 }
 
@@ -241,6 +249,7 @@ struct RunEvidence {
     trace: Vec<ProcedureRunEvent>,
     status: ProcedureRunStatus,
     observed_effects: Vec<String>,
+    evidence_refs: Vec<String>,
 }
 
 impl SimRobot {
@@ -362,6 +371,7 @@ impl SimRobot {
             trace: evidence.trace,
             status: evidence.status,
             observed_effects: evidence.observed_effects,
+            evidence_refs: evidence.evidence_refs,
         };
         self.runs.insert(
             request.idempotency_key.to_owned(),
@@ -399,6 +409,7 @@ impl SimRobot {
                     attempt: 1,
                     succeeded: false,
                     observed_effects: Vec::new(),
+                    evidence_refs: Vec::new(),
                     failure_code: Some(failure_code.clone()),
                 });
                 let Some(actions) = procedure.failure_recovery().get(&failure_code) else {
@@ -438,6 +449,7 @@ impl SimRobot {
                 attempt,
                 succeeded: expected_effect_observed,
                 observed_effects: local_observations,
+                evidence_refs: Vec::new(),
                 failure_code: (!expected_effect_observed)
                     .then(|| "expected_effect_not_observed".to_owned()),
             });
@@ -470,6 +482,7 @@ impl SimRobot {
                 ProcedureRunStatus::Failed
             },
             observed_effects,
+            evidence_refs: Vec::new(),
         }
     }
 
