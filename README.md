@@ -54,6 +54,38 @@ PostgreSQL/Temporal, NATS, and MinIO volumes. Read the
 [`local development stack guide`](docs/local-development.md) before resetting
 data or operating from a linked worktree.
 
+## Event-ledger localhost demo
+
+Run the functionality-first M1 product spine with one command:
+
+```bash
+just demo-event-ledger
+```
+
+The command builds and starts the signed-event HTTP API on
+`127.0.0.1:8081`, serves the Inspector on `127.0.0.1:4173`, creates a fresh
+temporary SQLite ledger, accepts the bundled signed EventEnvelope, proves its
+replay is `DUPLICATE`, and checks exact bundled MCAP evidence. It prints the
+fixture robot and boot IDs plus both local URLs, then remains running until
+Ctrl-C. Shutdown removes only the command's temporary database and logs.
+
+Run the same path unattended and clean it up immediately with:
+
+```bash
+just demo-event-ledger-smoke
+```
+
+Ports can be changed with `ENGRAM_DEMO_API_PORT` and
+`ENGRAM_DEMO_UI_PORT`; both must be distinct canonical integers from 1 through
+65535 and remain bound to literal loopback. Linked worktrees whose Mise trust
+has not been established may point `ENGRAM_DEMO_CARGO` and
+`ENGRAM_DEMO_PYTHON` at explicit executable paths. Normal runs use the
+repository-managed tools through `scripts/mise.sh exec --`.
+
+This is a localhost alpha, not formal M1-011 completion. It uses synthetic and
+public-test fixtures only; production identity, authorization, restart/chaos
+proof, and authoritative event-to-MCAP locator semantics remain deferred.
+
 `./engram version --json` reports the development release, exact checkout SHA
 and dirty marker, build timestamp, draft EMP compatibility, database schema,
 and active model/policy versions. The current empty model and policy inventories

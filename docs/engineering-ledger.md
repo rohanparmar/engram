@@ -2412,3 +2412,30 @@ corresponding entry.
   concurrent blocking-I/O isolation, malformed-request conformance, TLS,
   telemetry, crash/chaos/scale/security tests, and the deferred root/hosted
   gates. The prototype remains useful without claiming those guarantees.
+
+## 2026-08-05 — One-command M1 event-ledger demo prototype
+
+- **Completion state:** `just demo-event-ledger` now runs the signed-event,
+  duplicate-safe SQLite, exact MCAP, HTTP API, and static Inspector product
+  spine from one localhost-only command. M1-011 and its M1-007/M1-009/M1-010
+  dependencies remain `TODO`; this is prototype evidence, not formal
+  acceptance or a task-graph status change.
+- **Observed receipt:** The focused smoke saw health `ok`, first append
+  `ACCEPTED`, exact replay `DUPLICATE`, ordered source sequence
+  `9007199254740993`, Inspector HTTP 200, and exactly two MCAP messages at
+  `1700000000000000101`. The 857-byte evidence file retained SHA-256
+  `24ca1e65a06164e3af1b49f86bf2ad851888915882a134b3fa3c140d397e9187`.
+  Both the initially failing request-wrapper run and final green run left no
+  listener or owned temporary directory behind.
+- **Decisions and edge cases:** Hard-code literal loopback and validate the two
+  distinct port inputs before starting anything. Use a fresh owned temp
+  directory per run, execute the built server directly so its PID is owned,
+  and use one standard-library verifier for interactive and smoke paths.
+  Preserve the separation between event evidence references and raw MCAP
+  lookup because no authoritative locator mapping exists yet.
+- **Guidance and deferred work:** Use `ENGRAM_DEMO_CARGO` and
+  `ENGRAM_DEMO_PYTHON` only to reuse explicit executables in path-untrusted
+  linked worktrees; normal commands stay repo-managed. Before marking M1-011
+  complete, add a clean-machine run, stop/restart proof, prerequisite task
+  acceptance, formal tutorial/screenshots, and deferred fault, scale, security,
+  root-gate, hosted-CI, and release evidence.
