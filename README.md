@@ -124,6 +124,36 @@ This is bounded product-spine evidence, not formal M2-012 completion. Its task
 dependencies, correction flow, clean-machine acceptance run, root gates,
 security hardening, and release evidence remain outstanding.
 
+## Ownership-to-action localhost demo
+
+Run the connected operational loop with one command:
+
+```bash
+just demo-action-loop
+```
+
+The command reuses the ownership demo's fresh PostgreSQL 18 setup, projects the
+blue mug's current owner as Bob, evaluates a low-risk handoff to Bob as `USE`,
+and commits one tied `SUCCEEDED` Outcome. It then evaluates the same handoff to
+Alice as `INSPECT`, proves commit returns HTTP 409, and verifies no Outcome was
+written for that conservative path. The ownership, Event, and action-decision
+Inspector pages are served on loopback. Interactive mode prints every fixture
+and action receipt ID, both action endpoint URLs, all Inspector URLs, and the
+random PostgreSQL port, then monitors the database, API, and UI until Ctrl-C.
+
+Run the same fresh-state proof unattended with:
+
+```bash
+just demo-action-loop-smoke
+```
+
+The action recipes use the same validated port and executable overrides as
+`demo-ownership`; cleanup targets only the captured processes, exact owned
+container, and validated temporary directory. See the
+[ownership-to-action tutorial](docs/tutorials/action-loop.md) for the exact
+HTTP and persistence receipts. This is synthetic localhost product-spine
+evidence, not formal M8-010/M8-012 completion or physical dispatch.
+
 ## Cross-robot Skill IR demo
 
 Run the first body-independent procedure proof with:

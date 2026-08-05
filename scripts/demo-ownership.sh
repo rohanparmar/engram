@@ -3,6 +3,8 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 mode="${1:-}"
+action_loop=0
+smoke=0
 api_port="${ENGRAM_DEMO_API_PORT:-8081}"
 ui_port="${ENGRAM_DEMO_UI_PORT:-4173}"
 image="${ENGRAM_DATABASE_TEST_IMAGE:-engram-db:m0-007-test}"
@@ -25,7 +27,7 @@ alice_late_claim_id=01920000-0000-7000-8000-000000000703
 world_at=2026-08-04T00:00:00.000000789Z
 
 usage() {
-  printf 'Usage: %s [--smoke]\n' "$0" >&2
+  printf 'Usage: %s [--smoke|--action-loop|--action-loop-smoke]\n' "$0" >&2
   exit 2
 }
 
@@ -187,24 +189,35 @@ validate_transfer_receipt() {
 }
 
 probe_http() {
-  "${python_command[@]}" - "$api_url" "$ownership_url" <<'PY'
+  "${python_command[@]}" - \
+    "$api_url" "$ownership_url" "$decision_url" "$subject_id" "$action_loop" <<'PY'
 import json
 import sys
 from urllib.request import ProxyHandler, Request, build_opener
 
-api_url, ownership_url = sys.argv[1:]
+api_url, ownership_url, decision_url, subject_id, action_loop = sys.argv[1:]
 opener = build_opener(ProxyHandler({}))
 with opener.open(Request(f"{api_url}/healthz"), timeout=3) as response:
     if response.status != 200 or json.load(response) != {"status": "ok"}:
         raise SystemExit(1)
+with opener.open(Request(f"{api_url}/v1/ownership/{subject_id}"), timeout=3) as response:
+    if response.status != 200:
+        raise SystemExit(1)
 with opener.open(Request(ownership_url), timeout=3) as response:
     if response.status != 200:
         raise SystemExit(1)
+if action_loop == "1":
+    with opener.open(Request(decision_url), timeout=3) as response:
+        if response.status != 200:
+            raise SystemExit(1)
 PY
 }
 
 case "$mode" in
-  ""|--smoke) ;;
+  "") ;;
+  --smoke) smoke=1 ;;
+  --action-loop) action_loop=1 ;;
+  --action-loop-smoke) action_loop=1; smoke=1 ;;
   *) usage ;;
 esac
 (( $# <= 1 )) || usage
@@ -394,6 +407,7 @@ seed_receipt="$("${docker_command[@]}" exec "$container" psql \
 api_url="http://127.0.0.1:$api_port"
 ownership_url="http://127.0.0.1:$ui_port/app/ownership/"
 event_url="http://127.0.0.1:$ui_port/app/events/"
+decision_url="http://127.0.0.1:$ui_port/app/decisions/"
 database="$demo_dir/ledger.sqlite"
 evidence_root="$demo_dir/mcap"
 mkdir "$evidence_root"
@@ -432,19 +446,22 @@ wait_for_listener \
   "listening=$ownership_url"
 
 "${python_command[@]}" - \
-  "$api_url" "$ownership_url" "$event_url" "$subject_id" \
+  "$api_url" "$ownership_url" "$event_url" "$decision_url" "$subject_id" \
   "$alice_id" "$bob_id" "$alice_claim_id" "$bob_claim_id" \
   "$alice_late_claim_id" \
-  "$event_id" "$world_at" <<'PY'
+  "$event_id" "$world_at" "$action_loop" "$demo_dir/action-receipt.json" <<'PY'
 import json
 import sys
 import time
+from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
+from uuid import UUID
 
 (
     api_url,
     ownership_url,
     event_url,
+    decision_url,
     subject_id,
     alice_id,
     bob_id,
@@ -453,13 +470,18 @@ from urllib.request import ProxyHandler, Request, build_opener
     alice_late_claim_id,
     event_id,
     world_at,
+    action_loop,
+    action_receipt_path,
 ) = sys.argv[1:]
 opener = build_opener(ProxyHandler({}))
 
 
 def open_request(request):
-    with opener.open(request, timeout=3) as response:
-        return response.status, response.read()
+    try:
+        with opener.open(request, timeout=3) as response:
+            return response.status, response.read()
+    except HTTPError as response:
+        return response.code, response.read()
 
 
 def request_json(request):
@@ -467,6 +489,21 @@ def request_json(request):
     if status != 200:
         raise RuntimeError(f"{request.full_url} returned HTTP {status}: {body!r}")
     return json.loads(body)
+
+
+def post_json(path, body, expected_status=200):
+    status, raw = open_request(
+        Request(
+            f"{api_url}{path}",
+            data=json.dumps(body, separators=(",", ":")).encode(),
+            headers={"Accept": "application/json", "Content-Type": "application/json"},
+            method="POST",
+        )
+    )
+    payload = json.loads(raw)
+    if status != expected_status:
+        raise RuntimeError(f"{path} returned HTTP {status}: {payload!r}")
+    return status, payload
 
 
 last_error = None
@@ -551,6 +588,109 @@ event_status, event_body = open_request(Request(event_url))
 assert ownership_status == event_status == 200
 assert b"Engram" in ownership_body and b"Engram" in event_body
 
+if action_loop == "1":
+    decision_ui_status, decision_ui_body = open_request(Request(decision_url))
+    assert decision_ui_status == 200
+    assert b"Should this robot act on this memory now?" in decision_ui_body
+
+    bob_evaluate_status, bob_evaluated = post_json(
+        "/v1/action-proposals:evaluate",
+        {
+            "subject_entity_id": subject_id,
+            "intended_recipient_id": bob_id,
+            "action": "handoff_item",
+            "repairs": {"inspect": True, "ask_authorized_person": True},
+        },
+    )
+    bob_proposal = bob_evaluated["proposal"]
+    bob_decision = bob_evaluated["decision"]
+    assert UUID(bob_proposal["proposal_id"]).version == 7
+    assert UUID(bob_decision["decision_id"]).version == 7
+    assert bob_decision["final_decision"] == "USE"
+    assert bob_decision["stages"]["memory"] == "USE"
+    assert bob_decision["belief"]["selected_owner"] == bob_id
+    assert bob_decision["belief"]["claim_ids"] == [bob_claim_id]
+
+    bob_commit_status, bob_committed = post_json(
+        "/v1/action-outcomes:commit",
+        {
+            "proposal_id": bob_proposal["proposal_id"],
+            "decision_id": bob_decision["decision_id"],
+            "started_at": "2026-08-05T10:00:00.000Z",
+            "ended_at": "2026-08-05T10:00:01.000Z",
+            "status": "SUCCEEDED",
+            "observed_effects": [
+                {
+                    "effect_type": "handoff_completed",
+                    "resource_id": subject_id,
+                    "observed_value": "recipient=bob",
+                }
+            ],
+        },
+    )
+    execution = bob_committed["execution"]
+    outcome = bob_committed["outcome"]
+    assert UUID(execution["execution_id"]).version == 7
+    assert UUID(outcome["outcome_id"]).version == 7
+    assert execution["proposal_id"] == bob_proposal["proposal_id"]
+    assert execution["decision_id"] == bob_decision["decision_id"]
+    assert execution["input_snapshot_hash"] == bob_decision["input_snapshot_hash"]
+    assert outcome["status"] == "SUCCEEDED"
+
+    alice_evaluate_status, alice_evaluated = post_json(
+        "/v1/action-proposals:evaluate",
+        {
+            "subject_entity_id": subject_id,
+            "intended_recipient_id": alice_id,
+            "action": "handoff_item",
+            "repairs": {"inspect": True, "ask_authorized_person": True},
+        },
+    )
+    alice_proposal = alice_evaluated["proposal"]
+    alice_decision = alice_evaluated["decision"]
+    assert UUID(alice_proposal["proposal_id"]).version == 7
+    assert UUID(alice_decision["decision_id"]).version == 7
+    assert alice_decision["final_decision"] == "INSPECT"
+    assert alice_decision["stages"]["memory"] == "INSPECT"
+    assert "MEMORY_OWNER_MISMATCH" in alice_decision["reason_codes"]
+
+    alice_commit_status, alice_rejected = post_json(
+        "/v1/action-outcomes:commit",
+        {
+            "proposal_id": alice_proposal["proposal_id"],
+            "decision_id": alice_decision["decision_id"],
+            "started_at": "2026-08-05T10:01:00.000Z",
+            "ended_at": "2026-08-05T10:01:01.000Z",
+            "status": "SUCCEEDED",
+            "observed_effects": [
+                {
+                    "effect_type": "handoff_completed",
+                    "resource_id": subject_id,
+                    "observed_value": "recipient=alice",
+                }
+            ],
+        },
+        expected_status=409,
+    )
+    assert alice_rejected["error"]["code"] == "ENGRAM_DECISION_REJECTED"
+    assert alice_rejected["error"]["reason_code"] == "DECISION_NOT_EXECUTABLE"
+
+    with open(action_receipt_path, "w", encoding="utf-8") as handle:
+        json.dump(
+            {
+                "bob_proposal_id": bob_proposal["proposal_id"],
+                "bob_decision_id": bob_decision["decision_id"],
+                "execution_id": execution["execution_id"],
+                "outcome_id": outcome["outcome_id"],
+                "alice_proposal_id": alice_proposal["proposal_id"],
+                "alice_decision_id": alice_decision["decision_id"],
+            },
+            handle,
+        )
+
+if action_loop == "1":
+    print("api_health_http_status=200")
+    print("ownership_project_http_status=200")
 print("ownership_project=PROJECTED")
 print("current_owner=Bob")
 print("history=Alice->Bob")
@@ -559,6 +699,16 @@ print("ownership_get=CURRENT")
 print("ownership_replay=UNCHANGED")
 print(f"ownership_ui_http_status={ownership_status}")
 print(f"event_ui_http_status={event_status}")
+if action_loop == "1":
+    print(f"bob_evaluate_http_status={bob_evaluate_status}")
+    print("bob_decision=USE")
+    print(f"bob_commit_http_status={bob_commit_status}")
+    print("bob_outcome=SUCCEEDED")
+    print(f"alice_evaluate_http_status={alice_evaluate_status}")
+    print("alice_decision=INSPECT")
+    print(f"alice_commit_http_status={alice_commit_status}")
+    print("alice_outcome=NOT_RECORDED")
+    print(f"decision_ui_http_status={decision_ui_status}")
 PY
 
 persistence="$("${docker_command[@]}" exec "$container" psql \
@@ -576,12 +726,56 @@ persistence="$("${docker_command[@]}" exec "$container" psql \
   || fail "unexpected persisted Belief/lineage receipt: $persistence"
 printf 'persistence=CURRENT:1,HISTORY:2,CURRENT_LINEAGE:1,HISTORY_LINEAGE:3\n'
 
-if [[ "$mode" == --smoke ]]; then
+if (( action_loop )); then
+  read -r bob_proposal_id bob_decision_id execution_id outcome_id \
+    alice_proposal_id alice_decision_id < <(
+    "${python_command[@]}" - "$demo_dir/action-receipt.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    receipt = json.load(handle)
+print(*(receipt[key] for key in (
+    "bob_proposal_id",
+    "bob_decision_id",
+    "execution_id",
+    "outcome_id",
+    "alice_proposal_id",
+    "alice_decision_id",
+)))
+PY
+  )
+
+  action_persistence="$("${docker_command[@]}" exec "$container" psql \
+    --no-psqlrc --tuples-only --no-align --username postgres --dbname engram \
+    --command "SELECT
+      (SELECT count(*) FROM engram.action_proposals)::text || '|' ||
+      (SELECT count(*) FROM engram.action_proposal_beliefs)::text || '|' ||
+      (SELECT count(*) FROM engram.action_proposal_claims)::text || '|' ||
+      (SELECT count(*) FROM engram.authorization_decisions)::text || '|' ||
+      (SELECT count(*) FROM engram.action_outcomes)::text || '|' ||
+      (SELECT count(*) FROM engram.action_outcomes
+        WHERE action_proposal_id = '$bob_proposal_id'
+          AND decision_id = '$bob_decision_id'
+          AND status = 'SUCCEEDED')::text || '|' ||
+      (SELECT count(*) FROM engram.action_outcomes
+        WHERE action_proposal_id = '$alice_proposal_id'
+          OR decision_id = '$alice_decision_id')::text")"
+  [[ "$action_persistence" == '2|2|2|2|1|1|0' ]] \
+    || fail "unexpected persisted action-loop receipt: $action_persistence"
+  printf 'action_persistence=PROPOSAL:2,BELIEF_LINK:2,CLAIM_LINK:2,DECISION:2,OUTCOME:1,TIED_SUCCEEDED:1,CONSERVATIVE_OUTCOME:0\n'
+fi
+
+if (( smoke )); then
   printf 'smoke=PASS\n'
   exit 0
 fi
 
-printf '\nEngram M2 ownership localhost demo is running.\n'
+if (( action_loop )); then
+  printf '\nEngram ownership-to-action localhost demo is running.\n'
+else
+  printf '\nEngram M2 ownership localhost demo is running.\n'
+fi
 printf 'tenant_id=%s\n' "$tenant_id"
 printf 'site_id=%s\n' "$site_id"
 printf 'actor_id=%s\n' "$actor_id"
@@ -597,6 +791,17 @@ printf 'ownership_project_url=%s/v1/ownership:project\n' "$api_url"
 printf 'ownership_current_url=%s/v1/ownership/%s\n' "$api_url" "$subject_id"
 printf 'ownership_inspector_url=%s\n' "$ownership_url"
 printf 'event_inspector_url=%s\n' "$event_url"
+if (( action_loop )); then
+  printf 'bob_proposal_id=%s\n' "$bob_proposal_id"
+  printf 'bob_decision_id=%s\n' "$bob_decision_id"
+  printf 'execution_id=%s\n' "$execution_id"
+  printf 'outcome_id=%s\n' "$outcome_id"
+  printf 'alice_proposal_id=%s\n' "$alice_proposal_id"
+  printf 'alice_decision_id=%s\n' "$alice_decision_id"
+  printf 'action_evaluate_url=%s/v1/action-proposals:evaluate\n' "$api_url"
+  printf 'action_commit_url=%s/v1/action-outcomes:commit\n' "$api_url"
+  printf 'decision_inspector_url=%s\n' "$decision_url"
+fi
 printf 'postgres_loopback_port=%s\n' "$postgres_port"
 printf 'Press Ctrl-C to stop and remove this demo\x27s container and temporary state.\n'
 
