@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "source_gaps": [
+    {
+      "id": "benchmark-smoke",
+      "status": "SOURCE_GAP",
+      "reason": "benchmarks/ contains documentation only; no executable benchmark, fixture corpus, threshold, or result schema exists on the accepted M0-005 base.",
+      "ci_behavior": "No synthetic or echo-only benchmark check is advertised. Add a real non-regression smoke when the owning benchmark task supplies an executable contract.",
+      "blocks_m0_006": false
+    },
+    {
+      "id": "complete-supply-chain-policy",
+      "status": "DEFERRED_TO_M0_011",
+      "reason": "M0-006 scans committed ecosystem locks for vulnerabilities and inventories dependency licenses, but does not claim a complete SBOM, signed provenance, transitive C++ vulnerability mapping, malware analysis, or container threat policy.",
+      "blocks_m0_006": false
+    },
+    {
+      "id": "non-text-and-unknown-secret-formats",
+      "status": "DEFERRED_TO_M0_011",
+      "reason": "The M0-006 scanner covers bounded UTF-8 repository text, contribution commit messages, and added diff text with high-confidence token rules. It does not claim detection inside binary or non-UTF-8 files, encoded or obfuscated material, or future token formats that are absent from its explicit rules.",
+      "ci_behavior": "Text findings fail closed and are always redacted. Binary/non-UTF-8 and unknown-format coverage must be added with representative negative fixtures under the complete M0-011 secret and supply-chain policy.",
+      "blocks_m0_006": false
+    },
+    {
+      "id": "dependabot-pnpm-11",
+      "status": "SOURCE_GAP",
+      "reason": "GitHub documents Dependabot support for pnpm 7 through 10, while this repository intentionally pins pnpm 11.20.0. The npm ecosystem configuration is repository-side desired automation, not proof that Dependabot can update this lockfile version.",
+      "ci_behavior": "The local sentinel requires cargo, uv, npm, and github-actions entries at the repository root. Until GitHub supports the pinned pnpm major, maintainers must use pnpm outdated plus a reviewed targeted pnpm update and run the complete gates.",
+      "blocks_m0_006": false
+    }
+  ]
+}

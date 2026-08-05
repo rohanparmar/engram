@@ -101,9 +101,7 @@ def main() -> None:
         linked_cache = root / "linked-cache"
         linked_cache.symlink_to(linked_cache_target, target_is_directory=True)
         real_lock = Path(__file__).parent / "cpp" / "dependencies.lock.json"
-        expect_failure(
-            "cache root symlink", lambda: prepare(real_lock, linked_cache, offline=True)
-        )
+        expect_failure("cache root symlink", lambda: prepare(real_lock, linked_cache, offline=True))
 
     print("C++ dependency fetcher selftests passed.")
 

@@ -8,6 +8,9 @@
   "dependencies": {
     "@bufbuild/protobuf": "2.13.0"
   },
+  "devDependencies": {
+    "prettier": "3.6.2"
+  },
   "scripts": {
     "format": "bash scripts/format.sh",
     "lint": "bash scripts/lint.sh",

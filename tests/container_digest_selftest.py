@@ -19,8 +19,7 @@ def main() -> int:
             raise AssertionError("tag-only container reference was not rejected")
 
         dockerfile.write_text(
-            "# syntax=docker/dockerfile:1.7\n"
-            f"FROM ubuntu:26.04@sha256:{digest}\n"
+            f"# syntax=docker/dockerfile:1.7\nFROM ubuntu:26.04@sha256:{digest}\n"
         )
         failures = scan_dockerfiles(root)
         if len(failures) != 1 or "mutable syntax frontend" not in failures[0]:
@@ -48,16 +47,14 @@ def main() -> int:
             "database": {"packages": packages},
         }
         database_dockerfile = database_container / "Dockerfile"
-        package_inventory = " \\\n        ".join(
-            f'"{package}"' for package in packages.values()
-        )
+        package_inventory = " \\\n        ".join(f'"{package}"' for package in packages.values())
         package_install = package_inventory
         locked_run = (
             "RUN set -eux; \\\n"
             "    for package in \\\n"
             f"        {package_inventory}; \\\n"
             "    do \\\n"
-            "        apt-cache show \"$package\"; \\\n"
+            '        apt-cache show "$package"; \\\n'
             "    done; \\\n"
             "    apt-get install --yes --no-install-recommends \\\n"
             f"        {package_install}; \\\n"
@@ -67,24 +64,18 @@ def main() -> int:
         if failures := verify_database_dockerfile(versions, database_root):
             raise AssertionError(f"locked database fixture failed: {failures}")
 
-        database_dockerfile.write_text(
-            f"FROM {base}\nARG EXTENSION_VERSION\n{locked_run}"
-        )
+        database_dockerfile.write_text(f"FROM {base}\nARG EXTENSION_VERSION\n{locked_run}")
         failures = verify_database_dockerfile(versions, database_root)
         if not any("caller-overridable" in failure for failure in failures):
             raise AssertionError("database build argument override was not rejected")
 
-        commented_pins = "\n".join(
-            f"# expected pin: {package}" for package in packages.values()
-        )
-        unpinned_names = " ".join(
-            package.partition("=")[0] for package in packages.values()
-        )
+        commented_pins = "\n".join(f"# expected pin: {package}" for package in packages.values())
+        unpinned_names = " ".join(package.partition("=")[0] for package in packages.values())
         database_dockerfile.write_text(
             f"FROM {base}\n"
             f"{commented_pins}\n"
             "RUN set -eux; \\\n"
-            f"    for package in {unpinned_names}; do apt-cache show \"$package\"; done; \\\n"
+            f'    for package in {unpinned_names}; do apt-cache show "$package"; done; \\\n'
             f"    apt-get install --yes --no-install-recommends {unpinned_names}; \\\n"
             "    dpkg-query --show\n"
         )

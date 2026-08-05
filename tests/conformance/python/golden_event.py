@@ -305,7 +305,7 @@ def parse_and_validate_wire(wire: bytes) -> event_pb2.EventEnvelope:
     if _known_only(event) != wire:
         raise VerificationError(
             "NON_CANONICAL_OR_UNKNOWN_FIELDS", "outer event is unknown-bearing or noncanonical"
-    )
+        )
     decode_payload(event)
     for reference in event.evidence_refs:
         validate_evidence_reference(reference)
@@ -381,14 +381,10 @@ def semantic_projection(event: event_pb2.EventEnvelope) -> str:
     for index, reference in enumerate(event.evidence_refs):
         prefix = f"evidence_refs[{index}]"
         frame_start = (
-            f"present:{reference.frame_start}"
-            if reference.HasField("frame_start")
-            else "absent"
+            f"present:{reference.frame_start}" if reference.HasField("frame_start") else "absent"
         )
         frame_end = (
-            f"present:{reference.frame_end}"
-            if reference.HasField("frame_end")
-            else "absent"
+            f"present:{reference.frame_end}" if reference.HasField("frame_end") else "absent"
         )
         region = "absent"
         if reference.HasField("region_2d"):
@@ -403,10 +399,7 @@ def semantic_projection(event: event_pb2.EventEnvelope) -> str:
                     f"{prefix}.start_time={reference.start_time.seconds}:"
                     f"{reference.start_time.nanos}"
                 ),
-                (
-                    f"{prefix}.end_time={reference.end_time.seconds}:"
-                    f"{reference.end_time.nanos}"
-                ),
+                (f"{prefix}.end_time={reference.end_time.seconds}:{reference.end_time.nanos}"),
                 f"{prefix}.frame_start={frame_start}",
                 f"{prefix}.frame_end={frame_end}",
                 f"{prefix}.region_2d={region}",
@@ -514,9 +507,7 @@ def create_negative_fixtures(
 ) -> dict[str, str]:
     fixtures: dict[str, tuple[bytes, str]] = {}
 
-    def mutated(
-        name: str, operation: Callable[[event_pb2.EventEnvelope], None], code: str
-    ) -> None:
+    def mutated(name: str, operation: Callable[[event_pb2.EventEnvelope], None], code: str) -> None:
         candidate = event_pb2.EventEnvelope()
         candidate.CopyFrom(event)
         operation(candidate)
@@ -550,9 +541,9 @@ def create_negative_fixtures(
     def nonfinite_region3d(candidate: event_pb2.EventEnvelope) -> None:
         candidate.evidence_refs[1].region_3d.min_x_m = math.nan
         candidate.content_hash = compute_content_hash(candidate)
-        candidate.signature.value = Ed25519PrivateKey.from_private_bytes(
-            PUBLIC_TEST_SEED
-        ).sign(signature_preimage(candidate))
+        candidate.signature.value = Ed25519PrivateKey.from_private_bytes(PUBLIC_TEST_SEED).sign(
+            signature_preimage(candidate)
+        )
         if not hmac.compare_digest(candidate.content_hash, compute_content_hash(candidate)):
             raise AssertionError("non-finite Region3D fixture hash regeneration failed")
         Ed25519PublicKey.from_public_bytes(PUBLIC_TEST_PUBLIC_KEY).verify(
@@ -680,9 +671,7 @@ def generate_fixtures(fixture_dir: Path) -> None:
     manifest_lines = [
         f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}" for path in covered
     ]
-    (fixture_dir / "manifest.sha256").write_text(
-        "\n".join(manifest_lines) + "\n", encoding="utf-8"
-    )
+    (fixture_dir / "manifest.sha256").write_text("\n".join(manifest_lines) + "\n", encoding="utf-8")
 
 
 def run_runtime(fixture_dir: Path, output_dir: Path) -> None:
@@ -723,8 +712,7 @@ def run_runtime(fixture_dir: Path, output_dir: Path) -> None:
             raise AssertionError(f"negative fixture unexpectedly verified: {filename}")
     (output_dir / "negative-cases.txt").write_text(
         "".join(
-            f"{filename}={negative_manifest[filename]}\n"
-            for filename in sorted(negative_manifest)
+            f"{filename}={negative_manifest[filename]}\n" for filename in sorted(negative_manifest)
         ),
         encoding="utf-8",
     )
@@ -746,9 +734,7 @@ def run_runtime(fixture_dir: Path, output_dir: Path) -> None:
     )
 
     parsed_json = event_pb2.EventEnvelope()
-    json_format.Parse(
-        (fixture_dir / "golden_event.json").read_text(encoding="utf-8"), parsed_json
-    )
+    json_format.Parse((fixture_dir / "golden_event.json").read_text(encoding="utf-8"), parsed_json)
     if semantic_projection(parsed_json) != semantic_projection(verified):
         raise AssertionError("ProtoJSON semantic fixture differs from Protobuf fixture")
     print("PASS python")
@@ -788,9 +774,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     subparsers = parser.add_subparsers(dest="command", required=True)
     generate = subparsers.add_parser("generate")
-    generate.add_argument(
-        "--output-dir", type=Path, default=REPO_ROOT / "tests" / "fixtures"
-    )
+    generate.add_argument("--output-dir", type=Path, default=REPO_ROOT / "tests" / "fixtures")
     runtime = subparsers.add_parser("runtime")
     runtime.add_argument("--fixture-dir", type=Path, required=True)
     runtime.add_argument("--output-dir", type=Path, required=True)

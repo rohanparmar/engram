@@ -8,6 +8,7 @@ cd "$repo_root"
 ./tests/dco_signoff.sh
 ./tests/license_scanner_smoke.sh
 ./tests/repository_metadata.sh
+./scripts/ci_selftest.sh
 python3 tests/toolchain_conformance.py --installed
 python3 tests/toolchain_conformance_selftest.py
 python3 tests/container_digest_selftest.py

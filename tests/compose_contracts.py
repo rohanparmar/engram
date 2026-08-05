@@ -152,9 +152,7 @@ def validate_lifecycle_source(source: str) -> list[str]:
         body = cleanup.group("body")
         collision = body.find('remove_owned_test_volume "$collision_volume" collision')
         guarded_reset = body.find('"$repo_root/scripts/dev.sh" reset')
-        outside = body.find(
-            'remove_owned_test_volume "$outside_volume" outside-control'
-        )
+        outside = body.find('remove_owned_test_volume "$outside_volume" outside-control')
         if (
             '[[ "$local_docker_validated" != 1 ]]' not in body
             or min(collision, guarded_reset, outside) < 0
@@ -205,9 +203,7 @@ def run_lifecycle_source_selftests(source: str) -> None:
     for label, candidate, expected in cases:
         failures = validate_lifecycle_source(candidate)
         if not any(expected in failure for failure in failures):
-            raise AssertionError(
-                f"{label} did not fail with {expected!r}: {failures}"
-            )
+            raise AssertionError(f"{label} did not fail with {expected!r}: {failures}")
     print(f"Compose lifecycle safety negative controls passed ({len(cases)} cases).")
 
 
@@ -243,9 +239,7 @@ def render_compose() -> dict[str, Any]:
     ).stdout.strip()
     git_relative = Path(git_dir).relative_to(Path(git_common))
     container_git_dir = (
-        "/git-common"
-        if str(git_relative) == "."
-        else f"/git-common/{git_relative.as_posix()}"
+        "/git-common" if str(git_relative) == "." else f"/git-common/{git_relative.as_posix()}"
     )
     environment.update(
         {
@@ -287,9 +281,7 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         failures.append("service inventory differs from the required local stack")
     if set(volumes) != EXPECTED_VOLUMES:
         failures.append("named-volume inventory differs from the exact data set")
-    if set(networks) != {"engram-local"} or not networks.get("engram-local", {}).get(
-        "internal"
-    ):
+    if set(networks) != {"engram-local"} or not networks.get("engram-local", {}).get("internal"):
         failures.append("engram-local must be the only network and must be internal")
 
     locked = versions["containers"]
@@ -319,20 +311,18 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
     database_volume_mounts = [
         mount for mount in database.get("volumes", []) if mount.get("type") == "volume"
     ]
-    if len(database_volume_mounts) != 1 or database_volume_mounts[0].get(
-        "source"
-    ) != "database_data" or database_volume_mounts[0].get(
-        "target"
-    ) != "/var/lib/postgresql":
+    if (
+        len(database_volume_mounts) != 1
+        or database_volume_mounts[0].get("source") != "database_data"
+        or database_volume_mounts[0].get("target") != "/var/lib/postgresql"
+    ):
         failures.append("database named volume must cover the upstream parent VOLUME")
     expected_database_health = [
         "CMD-SHELL",
         "pg_isready --host 127.0.0.1 --port 5432 --username postgres --dbname engram",
     ]
     if database.get("healthcheck", {}).get("test") != expected_database_health:
-        failures.append(
-            "database health must wait for the final TCP postmaster on 127.0.0.1:5432"
-        )
+        failures.append("database health must wait for the final TCP postmaster on 127.0.0.1:5432")
 
     migrator = services.get("database-migrate", {})
     migrator_build = migrator.get("build", {})
@@ -391,9 +381,7 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         failures.append("database-migrate must enforce the Git HEAD parity wrapper")
     if migration.get("command") != ["/workspace/scripts/db.sh", "up"]:
         failures.append("database-migrate bypasses canonical scripts/db.sh up")
-    if migration.get("labels", {}).get("io.engram.migration-source") != (
-        "canonical-db-runner"
-    ):
+    if migration.get("labels", {}).get("io.engram.migration-source") != ("canonical-db-runner"):
         failures.append("database-migrate lacks its canonical-source receipt")
     migration_mounts = {mount.get("target"): mount for mount in migration.get("volumes", [])}
     for target in ("/workspace", "/git-common"):
@@ -452,18 +440,11 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
 
     temporal = services.get("temporal", {})
     temporal_config_path = "/etc/temporal/config/dynamicconfig/engram-local.yaml"
-    if temporal.get("environment", {}).get("DYNAMIC_CONFIG_FILE_PATH") != (
-        temporal_config_path
-    ):
+    if temporal.get("environment", {}).get("DYNAMIC_CONFIG_FILE_PATH") != (temporal_config_path):
         failures.append("temporal must use the repository-owned dynamic config")
-    temporal_mounts = {
-        mount.get("target"): mount for mount in temporal.get("volumes", [])
-    }
+    temporal_mounts = {mount.get("target"): mount for mount in temporal.get("volumes", [])}
     temporal_config_mount = temporal_mounts.get(temporal_config_path, {})
-    if (
-        temporal_config_mount.get("type") != "bind"
-        or not temporal_config_mount.get("read_only")
-    ):
+    if temporal_config_mount.get("type") != "bind" or not temporal_config_mount.get("read_only"):
         failures.append("temporal dynamic config must be a read-only bind")
 
     for service_name in PLACEHOLDERS:
@@ -494,9 +475,7 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         if receipt != expected_receipt:
             failures.append(f"{service_name} placeholder receipt is dishonest or stale")
 
-    temporal_samples_revision = versions.get("compose", {}).get(
-        "temporal_samples_revision"
-    )
+    temporal_samples_revision = versions.get("compose", {}).get("temporal_samples_revision")
     temporal_samples_source = versions.get("sources", {}).get("temporal_samples", "")
     if not re.fullmatch(r"[0-9a-f]{40}", str(temporal_samples_revision)) or (
         f"/tree/{temporal_samples_revision}/compose" not in temporal_samples_source
@@ -559,9 +538,7 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
     cases = [
         (
             "public bind",
-            lambda item: item["services"]["database"]["ports"][0].update(
-                {"host_ip": "0.0.0.0"}
-            ),
+            lambda item: item["services"]["database"]["ports"][0].update({"host_ip": "0.0.0.0"}),
             "non-localhost",
         ),
         (
@@ -638,9 +615,7 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
         ),
         (
             "missing stack ownership",
-            lambda item: item["services"]["temporal"]["labels"].pop(
-                "io.engram.stack"
-            ),
+            lambda item: item["services"]["temporal"]["labels"].pop("io.engram.stack"),
             "missing the local stack ownership label",
         ),
         (

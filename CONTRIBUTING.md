@@ -52,6 +52,10 @@ Signed-off-by: Your Name <your.email@example.com>
 Maintainers will not merge unsigned commits. Do not add a sign-off for another
 person.
 
+Automated dependency authors are not exempt based on a bot-looking name. After
+reviewing the exact update, a maintainer must amend or cherry-pick it with their
+own `-s` sign-off as described in the [CI DCO guidance](docs/ci.md#dco-and-dependency-update-bots).
+
 ## Tests and documentation
 
 Run the narrow checks for your change and the root gates:

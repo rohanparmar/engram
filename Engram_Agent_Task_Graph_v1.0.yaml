@@ -318,7 +318,7 @@ tasks:
   workstream: WS-I
   title: Create the CI quality gate
   objective: Run all fast checks on every pull request.
-  status: TODO
+  status: DONE
   priority: P0
   depends_on:
   - M0-002

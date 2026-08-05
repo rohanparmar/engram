@@ -18,6 +18,7 @@ summary differs.
 - Follow the [decision process](decisions.md) for ADRs, RFCs, and task evidence.
 - Inspect the build-generated [contract reference](reference/index.md).
 - Check [supported development platforms](supported-platforms.md).
+- Understand the [CI quality gates and evidence limits](ci.md).
 
 ## Local documentation commands
 

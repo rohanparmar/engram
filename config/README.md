@@ -1,4 +1,18 @@
-# Configuration contracts
+# CI configuration authorities
 
-Versioned schemas and safe defaults live here. Policy and risk defaults fail
-closed.
+- `actions.lock.json` locks the allowed GitHub Actions tags to reviewed full
+  commit SHAs.
+- `required-checks.json` declares the exact desired required contexts and their
+  workflow/job owners. It is not proof of live GitHub branch protection.
+- `license-policy.json` is the fail-closed SPDX intake allowlist/deny policy for
+  resolved development and test dependencies.
+- `ci-source-gaps.json` names checks that cannot be truthfully implemented from
+  current repository sources and the later task that owns each gap.
+
+`scripts/check_ci_workflows.py` validates these files against workflow bytes;
+`scripts/check_dependency_licenses.py` enforces the license policy. Changes to
+an authority and its validator belong in the same reviewed pull request.
+The workflow validator also binds `.github/dependabot.yml` to exact Cargo, uv,
+npm, and GitHub Actions entries at `/`; `ci-source-gaps.json` records the pinned
+pnpm 11 support mismatch rather than treating repository configuration as a
+live update receipt.

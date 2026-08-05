@@ -1,0 +1,156 @@
+name: ci-quality
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    name: format-lint-schema-docs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out complete comparison history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Restore checksum-verified tool caches
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cache/engram-tools
+            .cache/conformance/cpp-deps
+          key: engram-ci-contracts-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.lock', 'versions.lock', 'Cargo.lock', 'uv.lock', 'pnpm-lock.yaml', 'tests/conformance/cpp/dependencies.lock.json') }}
+          enableCrossOsArchive: false
+
+      - name: Resolve immutable candidate base
+        env:
+          CANDIDATE_SHA: ${{ github.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          base="$(python3 scripts/resolve_ci_base.py \
+            --event-name "$EVENT_NAME" \
+            --candidate-sha "$CANDIDATE_SHA" \
+            --pull-request-base-sha "$PR_BASE_SHA" \
+            --push-before-sha "$PUSH_BEFORE_SHA" \
+            --default-branch "$DEFAULT_BRANCH")"
+          printf 'ENGRAM_CI_BASE_REF=%s\n' "$base" >> "$GITHUB_ENV"
+          printf 'DCO_BASE_REF=%s\n' "$base" >> "$GITHUB_ENV"
+          printf 'ENGRAM_PROTO_BASE_REF=%s\n' "$base" >> "$GITHUB_ENV"
+          printf 'ENGRAM_MIGRATION_BASE_REF=%s\n' "$base" >> "$GITHUB_ENV"
+
+      - name: Bootstrap exact tools and validate locks
+        run: ./scripts/bootstrap.sh
+
+      - name: Install frozen formatter dependencies without lifecycle scripts
+        run: ./scripts/mise.sh exec -- pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Check candidate formatting
+        run: ./scripts/mise.sh exec -- just ci-format-check
+
+      - name: Run lint, schema, docs, and CI contract gates
+        run: ./scripts/mise.sh exec -- just ci-contracts
+
+  language-unit:
+    name: unit-${{ matrix.language }}-${{ matrix.architecture }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: rust
+            architecture: x86_64
+            runner: ubuntu-24.04
+          - language: python
+            architecture: x86_64
+            runner: ubuntu-24.04
+          - language: typescript
+            architecture: x86_64
+            runner: ubuntu-24.04
+          - language: cpp
+            architecture: x86_64
+            runner: ubuntu-24.04
+          - language: rust
+            architecture: arm64
+            runner: ubuntu-24.04-arm
+          - language: python
+            architecture: arm64
+            runner: ubuntu-24.04-arm
+          - language: typescript
+            architecture: arm64
+            runner: ubuntu-24.04-arm
+          - language: cpp
+            architecture: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository without credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Restore architecture-scoped verified caches
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cache/engram-tools
+            .cache/conformance/cpp-deps
+          key: engram-ci-${{ matrix.language }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.lock', 'versions.lock', 'Cargo.lock', 'uv.lock', 'pnpm-lock.yaml', 'tests/conformance/cpp/dependencies.lock.json') }}
+          enableCrossOsArchive: false
+
+      - name: Bootstrap exact native toolchain
+        run: ./scripts/bootstrap.sh
+
+      - name: Run native language unit tests
+        run: ./scripts/mise.sh exec -- ./scripts/ci_language_tests.sh "${{ matrix.language }}" "${{ matrix.architecture }}"
+
+      - name: Verify bounded test and coverage report manifest
+        id: verify-report
+        if: ${{ always() }}
+        run: |
+          python3 scripts/ci_report_manifest.py verify \
+            --report-dir ".cache/ci/reports/${{ matrix.language }}-${{ matrix.architecture }}" \
+            --language "${{ matrix.language }}" \
+            --architecture "${{ matrix.architecture }}"
+
+      - name: Upload bounded test and coverage reports
+        if: ${{ success() && steps.verify-report.outcome == 'success' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: unit-${{ matrix.language }}-${{ matrix.architecture }}-reports
+          path: .cache/ci/reports/${{ matrix.language }}-${{ matrix.architecture }}/
+          if-no-files-found: error
+          include-hidden-files: false
+          retention-days: 7
+
+  quality-gate:
+    name: ci-quality-gate
+    if: ${{ always() }}
+    needs:
+      - contracts
+      - language-unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every quality dependency
+        env:
+          CONTRACTS_RESULT: ${{ needs.contracts.result }}
+          LANGUAGE_RESULT: ${{ needs.language-unit.result }}
+        run: |
+          test "$CONTRACTS_RESULT" = success
+          test "$LANGUAGE_RESULT" = success

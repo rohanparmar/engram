@@ -4,19 +4,38 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-requested_base="${DCO_BASE_REF:-origin/main}"
-if git rev-parse --verify --quiet "${requested_base}^{commit}" >/dev/null; then
-  base_ref="$requested_base"
-elif git rev-parse --verify --quiet 'main^{commit}' >/dev/null; then
-  base_ref=main
-elif git rev-parse --verify --quiet 'HEAD^{commit}' >/dev/null; then
-  base_ref=HEAD
+if [[ "${DCO_BASE_REF+x}" == x ]]; then
+  requested_base="$DCO_BASE_REF"
+  if [[ -z "$requested_base" || "$requested_base" == -* ]]; then
+    printf 'Explicit DCO_BASE_REF is not a valid commit: %s\n' \
+      "${requested_base:-<empty>}" >&2
+    exit 1
+  fi
+  if ! base_ref="$(git rev-parse --verify --quiet "${requested_base}^{commit}")"; then
+    printf 'Explicit DCO_BASE_REF is not a valid commit: %s\n' \
+      "${requested_base:-<empty>}" >&2
+    exit 1
+  fi
 else
-  printf 'DCO sign-off test requires a Git commit.\n' >&2
+  base_ref=""
+  for requested_base in origin/main main HEAD; do
+    if resolved="$(git rev-parse --verify --quiet "${requested_base}^{commit}")"; then
+      base_ref="$resolved"
+      break
+    fi
+  done
+  if [[ -z "$base_ref" ]]; then
+    printf 'DCO sign-off test requires a Git commit.\n' >&2
+    exit 1
+  fi
+fi
+
+if ! git merge-base --is-ancestor "$base_ref" HEAD; then
+  printf 'DCO base is not an ancestor of HEAD: %s\n' "$base_ref" >&2
   exit 1
 fi
 
-base_commit="$(git merge-base HEAD "$base_ref")"
+base_commit="$base_ref"
 failure=0
 checked=0
 

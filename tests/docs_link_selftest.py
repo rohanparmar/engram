@@ -59,14 +59,10 @@ with tempfile.TemporaryDirectory(prefix="engram-doc-links-") as temporary:
     (docs / "index.md").write_text("[missing](missing.md)\n", encoding="utf-8")
     require_failure(run_build(root), "a missing document link")
 
-    (docs / "index.md").write_text(
-        "[missing anchor](target.md#not-a-heading)\n", encoding="utf-8"
-    )
+    (docs / "index.md").write_text("[missing anchor](target.md#not-a-heading)\n", encoding="utf-8")
     require_failure(run_build(root), "a missing document anchor")
 
-    (docs / "index.md").write_text(
-        "[working link](target.md#existing-heading)\n", encoding="utf-8"
-    )
+    (docs / "index.md").write_text("[working link](target.md#existing-heading)\n", encoding="utf-8")
     valid = run_build(root)
     if valid.returncode != 0:
         raise SystemExit(f"strict docs build rejected a valid fixture:\n{valid.stderr}")
@@ -80,8 +76,7 @@ with tempfile.TemporaryDirectory(prefix="engram-doc-links-") as temporary:
     repository_valid = run_repository_check(root)
     if repository_valid.returncode != 0:
         raise SystemExit(
-            "repository-aware checker rejected a valid canonical link:\n"
-            f"{repository_valid.stderr}"
+            f"repository-aware checker rejected a valid canonical link:\n{repository_valid.stderr}"
         )
 
     (docs / "index.md").write_text(

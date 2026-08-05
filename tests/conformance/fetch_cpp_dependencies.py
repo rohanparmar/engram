@@ -108,9 +108,7 @@ def secure_extract(
         if not members:
             _fail(f"empty dependency archive: {archive_path}")
         if expected_members is not None and len(members) != expected_members:
-            _fail(
-                f"archive member-count mismatch: expected {expected_members}, got {len(members)}"
-            )
+            _fail(f"archive member-count mismatch: expected {expected_members}, got {len(members)}")
         extracted_bytes = sum(member.size for member in members if member.isfile())
         if expected_bytes is not None and extracted_bytes != expected_bytes:
             _fail(
@@ -206,9 +204,10 @@ def _download(archive: Archive, destination: Path) -> None:
             archive.url,
             headers={"User-Agent": "Engram-M0-005-dependency-fetcher/1"},
         )
-        with urllib.request.urlopen(request, timeout=120) as response, temporary.open(
-            "wb"
-        ) as output:
+        with (
+            urllib.request.urlopen(request, timeout=120) as response,
+            temporary.open("wb") as output,
+        ):
             final_url = urllib.parse.urlparse(response.geturl())
             if final_url.scheme != "https" or final_url.hostname not in ALLOWED_REDIRECT_HOSTS:
                 _fail(f"dependency redirect left the HTTPS host allowlist: {response.geturl()}")

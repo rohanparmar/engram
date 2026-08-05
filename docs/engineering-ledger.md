@@ -1031,3 +1031,224 @@ corresponding entry.
   head, merge PR #4 only with a clean review/check state, then append the merge
   SHA and all post-merge workflow results. Do not rewrite the diagnostic or
   failed-run history above.
+
+## 2026-08-05 — M0-008 merge and post-merge workflow receipt
+
+- **Merge:** Draft PR [#4](https://github.com/rohanparmar/engram/pull/4)
+  merged to `main` as `b81e2c9e028e5d535b35aeb4ecb32c58ca62c7b0`.
+  This preserves the accepted M0-008 `DONE` transition and its complete
+  diagnostic, lifecycle, mutation-repair, and hosted-acceptance history above.
+- **Exact merge-head evidence:** Push runs
+  [30958956307](https://github.com/rohanparmar/engram/actions/runs/30958956307)
+  (`protobuf-contracts`),
+  [30958956315](https://github.com/rohanparmar/engram/actions/runs/30958956315)
+  (`database-migrations`),
+  [30958956234](https://github.com/rohanparmar/engram/actions/runs/30958956234)
+  (`toolchain-locks`),
+  [30958956241](https://github.com/rohanparmar/engram/actions/runs/30958956241)
+  (`golden-event-conformance`), and
+  [30958956279](https://github.com/rohanparmar/engram/actions/runs/30958956279)
+  (`local-compose`) all completed successfully on exact SHA
+  `b81e2c9e028e5d535b35aeb4ecb32c58ca62c7b0`.
+- **Scope:** These are M0-008 post-merge receipts, not M0-006 evidence. No
+  Compose resource, production service, deployment, database, credential, or
+  user data was mutated while appending this ledger record.
+
+## 2026-08-05 — M0-006 repository-owned CI quality-gate candidate
+
+- **Scope and status:** Added an uncommitted repository candidate for M0-006 on
+  accepted base `216dbeca7cf83b10de0ce2902275a449573c493b`. The task graph
+  remains `TODO`: there is no candidate commit, GitHub run, uploaded-artifact
+  receipt, hostile hosted pull request, or branch-protection/ruleset readback.
+- **Decision D-0036:** Preserve the four accepted required contexts and add two
+  stable sentinels, `ci-quality-gate` and `security-supply-chain`. Repository
+  validation binds the exact six context/workflow/job/owner mappings, exact
+  pull-request plus main-push triggers, read-only permissions, full immutable
+  checkout, action SHAs, job commands, sentinel dependencies/results, and
+  architecture matrix. The checked-in contract is desired state, never evidence
+  that GitHub settings already require it.
+- **Decision D-0037:** Run generated-binding unit boundaries for Rust, Python,
+  TypeScript, and C++ on native Linux x86_64 and ARM64 runners. Each entry emits
+  genuine instrumented coverage and a bounded SHA-256 manifest; validation
+  recursively rejects missing, nested, extra, symlinked, oversized, or modified
+  report entries before upload. Local Darwin ARM64 results prove entrypoint
+  behavior but do not substitute for either hosted Linux architecture receipt.
+- **Decision D-0038:** Scan the current Git-visible text tree plus every
+  contribution commit message and added hunk after an immutable ancestor.
+  High-confidence findings are redacted and fail closed; intermediate secrets
+  remain visible even if later deleted, while deletion-only remediation of a
+  base-side secret is allowed. Resolved lock inventories must satisfy strict
+  SPDX policy, and the required dependency job uses an exact size/SHA-pinned
+  OSV-Scanner binary.
+- **Decision D-0039:** Configure exact Cargo, uv, npm, and GitHub Actions
+  Dependabot update entries at repository root without weakening DCO. GitHub's
+  documented pnpm support currently stops at major 10 while Engram pins pnpm
+  11.20.0, so targeted maintainer updates remain the honest path until a live
+  supported receipt exists.
+- **Source gaps and rejected alternatives:** No echo-only benchmark was added;
+  the benchmark directory lacks an executable, corpus, threshold, and result
+  contract. Binary/non-UTF-8, encoded, obfuscated, and unknown future secret
+  formats are not advertised as covered. Complete SBOM, signed provenance,
+  malware/container policy, and transitive C++ vulnerability depth remain
+  M0-011. Floating actions/tools, broad caches, bot-identity DCO bypasses,
+  self-selected comparison bases, emulated architecture claims, and synthetic
+  coverage were rejected because they cannot produce auditable gate evidence.
+- **Local evidence and remaining gate:** Hostile local controls reject broken
+  formatting, Protobuf, license, and unit-test branches plus workflow-command,
+  sentinel, matrix, cache, action, trigger, permission, secret-history, SPDX,
+  and report-boundary attacks. Exact final command receipts belong in the
+  M0-006 task report. Completion still requires a signed candidate head, all six
+  exact hosted contexts including both Linux architectures and the networked
+  OSV query, downloaded artifact verification, hosted hostile-branch evidence,
+  and live required-check configuration readback.
+- **Rollback:** Revert the eventual candidate commit and remove only ignored
+  reproducible caches/build output. This candidate changes no GitHub setting,
+  deployment, database, credential, user data, released artifact, or physical
+  state.
+
+## 2026-08-05 — M0-006 hosted CI, hostile fixture, and settings readback
+
+- **Candidate receipt:** Draft PR
+  [#5](https://github.com/rohanparmar/engram/pull/5) reached signed implementation
+  head `2f86db73e55c79b8062709a1a3701319000220eb`. All 17 exact-head checks passed,
+  including the six documented contexts, the eight native Linux x86_64/ARM64
+  language jobs, secret/license policy, and the checksum-pinned networked OSV
+  query. Matrix run
+  [30957813483](https://github.com/rohanparmar/engram/actions/runs/30957813483)
+  uploaded exactly eight reports; every downloaded artifact independently
+  passed the committed bounded-manifest verifier.
+- **Hostile hosted receipt:** The repository-owned broken-format payload was
+  committed with DCO sign-off as
+  `fb8ac885a7b2b1b4f11b341e8d18607417e092b9` on preserved branch
+  `ci-fixture/m0-006-hosted-broken-format`. Evidence-only draft PR
+  [#6](https://github.com/rohanparmar/engram/pull/6) targeted the exact PR #5
+  head. In run
+  [30958774708](https://github.com/rohanparmar/engram/actions/runs/30958774708),
+  `format-lint-schema-docs` job
+  [92157812131](https://github.com/rohanparmar/engram/actions/runs/30958774708/job/92157812131)
+  rejected `deliberately_broken_format`; `ci-quality-gate` job
+  [92158904129](https://github.com/rohanparmar/engram/actions/runs/30958774708/job/92158904129)
+  then failed with `CONTRACTS_RESULT=failure` while the independent language
+  matrix succeeded. Root lint and conformance-lint guards rejected the same
+  marker. PR #6 closed unmerged at `2026-08-04T23:12:18Z`; no remote branch was
+  deleted and no workflow was weakened.
+- **Live settings truth:** At `2026-08-04T23:02:13Z`, the classic protection
+  endpoint returned HTTP 404 `Branch not protected`, the repository rulesets
+  endpoint including parents returned `[]`, and GraphQL returned zero branch
+  protection rules. Live `main` therefore enforces none of the six documented
+  contexts. No setting or ruleset was changed.
+- **Decision D-0040:** Treat the six-context manifest as authoritative for
+  stable names and workflow identity, not as a false claim about server-side
+  enforcement. Zero live protection is a material operational hardening gap,
+  but it is not an explicit M0-006 acceptance blocker: the graph requires bad
+  format/proto/license/test fixtures to fail CI and required checks to be named
+  and documented; it does not require branch protection. Enforcing the names
+  is a separate repository-settings action requiring user authority.
+- **Status and next evidence:** The task graph remains untouched at `TODO` by
+  explicit scope. This report-and-ledger commit must be DCO-signed, pushed, and
+  pass every exact-head PR #5 check before any separately authorized completion
+  transition. No merge, deployment, database, credential, user data, released
+  artifact, or physical state changed.
+
+## 2026-08-05 — M0-006 synchronization onto accepted M0-008 main
+
+- **Base transition:** Signed merge
+  `8fca341204d00a88f2abe356fe7fe718149102b5` integrated accepted `main`
+  `b81e2c9e028e5d535b35aeb4ecb32c58ca62c7b0` into draft PR #5. This was a
+  feature-branch synchronization, not a merge of PR #5 or #6 to `main`.
+- **Deliberate union:** Accepted M0-005/M0-008 ledger history remains first,
+  followed by the verified M0-008 post-merge receipt and the M0-006 entries.
+  M0-008 retains `DONE`; M0-006 retains `TODO`. The repository-structure recipe
+  inventory is the union of Compose and CI gates, and `versions.lock` retains
+  both Compose sources and the checksum-pinned OSV scanner. M0-006 decision IDs
+  were renumbered D-0036 through D-0040 because accepted M0-008 owns D-0030
+  through D-0035.
+- **Cross-branch repairs:** The first combined format gate found only mechanical
+  Ruff drift in accepted `tests/compose_contracts.py`. The first combined
+  workflow contract found that `local-compose.yml` lacked main-only push scope,
+  cancellation concurrency, and credential-free checkout. Ruff formatting and
+  those three declarative hardenings preserve the Compose job while bringing it
+  under the repository-wide M0-006 policy.
+- **Integrated local evidence:** After repair, `just ci-format-check`, `just
+  ci-contracts`, `just lint`, and the full `just test` gate passed. The latter
+  includes all 57 CI adversarial/selftest cases, native database migration and
+  security integration, Compose source/reset controls, and four-language golden
+  conformance. Final DCO, secret, diff, and hosted exact-head receipts remain
+  required before handoff.
+
+## 2026-08-05 — M0-006 reviewed Python artifact determinism repair
+
+- **Late audit finding:** A fresh mise 2026.8.1 config root reproduced a
+  lock-drift failure without any repository dependency change. Four-platform
+  `mise lock` replaced only Python `3.12.13` Astral build `20260728` URLs and
+  checksums with newly published build `20260804`. Exact semantic version pins
+  do not freeze the dated provider build selected by mise `core:python`.
+- **Decision D-0041:** Treat the committed Astral release and per-platform
+  hashes as reviewed toolchain inputs, not rolling metadata. `versions.lock`
+  now owns the source, release, flavor, provenance, platform targets, and four
+  SHA-256 values; toolchain conformance binds those values to every Python
+  `mise.lock` entry. Routine regeneration explicitly names all non-Python tools
+  and preserves the reviewed Python entry. A future Python artifact refresh
+  must deliberately update both authorities in one reviewed change.
+- **Adversarial evidence:** New negative fixtures reject an unreviewed release
+  date, changed provider URL, checksum substitution, and provenance downgrade.
+  Against fresh metadata already resolving `20260804`, the repaired real drift
+  gate refreshed 28 non-Python platform entries, skipped four Python entries,
+  and left all lockfile bytes unchanged. Installed conformance and repository
+  format checks passed.
+- **Status:** This is a repair candidate, not a completion claim. M0-006 remains
+  `TODO` until the signed repair head passes the full hosted context set and an
+  independent acceptance audit authorizes the evidence-only transition. No
+  repository setting, ruleset, deployment, database, credential, user data, or
+  released artifact changed.
+
+## 2026-08-05 — M0-006 acceptance audit and completion transition
+
+- **Accepted implementation head:** Signed head
+  `206dc5b6654e4c88cb89afa7dfafd5755870647c` passed 18 of 18 pull-request
+  contexts with no skipped, cancelled, pending, or failed result. Exact runs
+  were CI `30966751163`, security `30966751197`, toolchain `30966751213`,
+  Protobuf `30966751201`, database `30966751165`, golden event `30966751173`,
+  and local Compose `30966751206`. The full local `just test` gate passed and
+  independent re-review returned PASS before the graph transition.
+- **Artifact and lock receipts:** CI uploaded exactly eight unexpired artifacts,
+  IDs `8915113852`, `8915088822`, `8915026125`, `8915025185`, `8915013802`,
+  `8915011516`, `8915011490`, and `8915010256`; all eight independently passed
+  the committed bounded-manifest verifier after download. Hosted toolchain logs
+  recorded eight regenerated non-Python tools, 28 updated platform entries,
+  four skipped Python entries, and `Lockfile drift check passed` in bootstrap
+  and root-test phases.
+- **Decision D-0042 — preserve task-graph review locality without a format
+  blind spot:** Exclude only the exact
+  `Engram_Agent_Task_Graph_v1.0.yaml` path from Prettier because this canonical,
+  hand-maintained graph predates the repository style and a one-line status
+  change would otherwise rewrite all 6,440 lines. Reject both that unrelated
+  whole-file rewrite and any broad path, suffix, or glob exemption. The exact
+  exclusion selftest proves ordinary changed YAML remains formatted, validates
+  a full 40-hex ancestor from `ENGRAM_CI_BASE_REF`, and commits trailing
+  whitespace to the excluded graph in a clean temporary repository to prove
+  immutable base-to-`HEAD` `git diff --check` rejects it. Worktree and index
+  whitespace checks remain separate and active. Exact-path-only head
+  `de209b57450beeed16fceb7d14fae3e935bebbe6` passed hosted checks but was not
+  accepted after review found its missing committed-range check; repaired head
+  `206dc5b6654e4c88cb89afa7dfafd5755870647c` closed that gap.
+- **Independent acceptance audit:** The hosted hostile PR remains closed,
+  draft, unmerged, and preserved at exact fixture head
+  `fb8ac885a7b2b1b4f11b341e8d18607417e092b9`. Its broken Rust payload and the
+  workflow/sentinel definitions are unchanged, but `scripts/ci_format.py` has
+  since changed, so the earlier hosted rejection is not falsely described as
+  byte-identical proof of the current formatter. The new exact-boundary hostile
+  selftest and fresh 18-of-18 accepted-head hosted pass both succeeded alongside
+  that fixture. Signed local fixture branches still cover the broken Protobuf,
+  denied-license, and broken-unit paths. Eight native language jobs,
+  named/documented context contracts, verified artifacts, and the networked
+  dependency query satisfy every M0-006 requirement and acceptance criterion.
+- **Settings separation:** A fresh read-only audit at `2026-08-05T01:09:04Z`
+  still returned classic protection HTTP 404, rulesets `[]`, and GraphQL rule
+  count zero. This remains separately authorized operational hardening debt,
+  not an unstated task-graph blocker; no setting was changed.
+- **Completion transition:** The evidence-only change moves M0-006 from `TODO`
+  to `DONE`. It must pass the same exact-head hosted checks before PR #5 is
+  marked ready and merged. No workflow, implementation gate, deployment,
+  database, credential, user data, released artifact, or physical state changes
+  in this transition.

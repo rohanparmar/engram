@@ -1,0 +1,1 @@
+fn deliberately_broken_format( )->u32{1}

@@ -25,6 +25,28 @@ colcon_common_extensions = "0.3.0"
 [package_integrity]
 pnpm = "sha512-mm8zCpW2ZEbqCI+vFSFAWooB8H/ecSTMmVjf7VLUu0NnN+ZbCPhfN7Rvy6N1CSVYrFEmK4FoRLIvY0Bu0Wa/7g=="
 
+[tool_artifacts.python]
+source = "https://github.com/astral-sh/python-build-standalone"
+release = "20260728"
+flavor = "install_only_stripped"
+provenance = "github-attestations"
+
+[tool_artifacts.python.assets.linux_arm64]
+target = "aarch64-unknown-linux-gnu"
+sha256 = "e125d3e75034fe75d49ae8577b53758b0bb7d7817fadde2c020ad2cf7afe64c4"
+
+[tool_artifacts.python.assets.linux_x64]
+target = "x86_64-unknown-linux-gnu"
+sha256 = "7ceaf4360f4b4ab44f31d8217cfdc70df8e12b61d9561b4900ee7af87176e50d"
+
+[tool_artifacts.python.assets.macos_arm64]
+target = "aarch64-apple-darwin"
+sha256 = "2f18cdef4125ca1440dd1ba00ebcb267526efb532138c0860438f755ea4eebac"
+
+[tool_artifacts.python.assets.macos_x64]
+target = "x86_64-apple-darwin"
+sha256 = "e654c21d0ba53e2c671868d4112fac5874deca4c35226d36c5cfe53bc5c9cd71"
+
 [proto_generators.prost]
 remote = "buf.build/community/neoeinstein-prost"
 version = "v0.5.0"
@@ -228,6 +250,34 @@ postgis_revision = "e174f9c3c7576f6a4eba6f98f5f7cf0f13cfeb3a"
 pgvector_tag = "v0.8.6"
 pgvector_revision = "8ee86c96f0fd72390f890aa8a336fda6d3ab4c6c"
 
+[security.osv_scanner]
+version = "2.3.8"
+source = "https://github.com/google/osv-scanner/releases/tag/v2.3.8"
+license = "Apache-2.0"
+
+[security.osv_scanner.assets.darwin_amd64]
+name = "osv-scanner_darwin_amd64"
+sha256 = "b8a80a9f14ca4c0cd0fc2d351b28f740da9e6a5b18385ac9f9d083360b5b504e"
+bytes = 56621648
+
+[security.osv_scanner.assets.darwin_arm64]
+name = "osv-scanner_darwin_arm64"
+sha256 = "a8cd6507b06239f463a7642430cfd2d154882f150f6e30cdc0653e28dfc34216"
+bytes = 53233074
+
+[security.osv_scanner.assets.linux_amd64]
+name = "osv-scanner_linux_amd64"
+sha256 = "bc98e15319ed0d515e3f9235287ba53cdc5535d576d24fd573978ecfe9ab92dc"
+bytes = 58335394
+
+[security.osv_scanner.assets.linux_arm64]
+name = "osv-scanner_linux_arm64"
+sha256 = "8158b18edd2d03b1a30d905ca91b032bc62262167be8f206c27114f08823e27c"
+bytes = 54460578
+
+[ci.coverage]
+rust_component = "llvm-tools-preview"
+
 [sources]
 mise = "https://github.com/jdx/mise/releases/tag/v2026.8.1"
 rust = "https://blog.rust-lang.org/2026/07/16/Rust-1.97.1/"
@@ -247,6 +297,7 @@ postgres = "https://github.com/docker-library/postgres/tree/d71f5241e97ebf5c6e6e
 postgresql = "https://git.postgresql.org/gitweb/?p=postgresql.git;a=tag;h=refs/tags/REL_18_4"
 postgis = "https://github.com/postgis/postgis/releases/tag/3.6.4"
 pgvector = "https://github.com/pgvector/pgvector/releases/tag/v0.8.6"
+osv_scanner = "https://github.com/google/osv-scanner/releases/tag/v2.3.8"
 nats = "https://github.com/nats-io/nats-server/releases/tag/v2.14.0"
 nats_image = "https://github.com/nats-io/nats-docker/tree/1f357727beebab29147240e66ede94df14b33d44"
 minio = "https://github.com/minio/minio/releases/tag/RELEASE.2025-10-15T17-29-55Z"
