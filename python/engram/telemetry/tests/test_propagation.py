@@ -71,9 +71,7 @@ class PropagationTest(unittest.TestCase):
         output = io.StringIO()
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
             with self.assertRaises(PropagationError) as rejected:
-                extract_nats_headers(
-                    {"traceparent": valid, "TraceState": f"vendor={sentinel}"}
-                )
+                extract_nats_headers({"traceparent": valid, "TraceState": f"vendor={sentinel}"})
         self.assertEqual(rejected.exception.reason, PropagationReason.FORBIDDEN_FIELD)
         self.assertEqual(rejected.exception.field, "tracestate")
         self.assertNotIn(sentinel, output.getvalue())

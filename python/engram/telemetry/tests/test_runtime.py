@@ -76,8 +76,9 @@ class RuntimeConfigurationTest(unittest.TestCase):
                 _validate_local_collector(unsafe)
 
         for unsafe_timeout in (False, 0, -1, 11, "3"):
-            with self.subTest(unsafe_timeout=unsafe_timeout), self.assertRaises(
-                RuntimeConfigurationError
+            with (
+                self.subTest(unsafe_timeout=unsafe_timeout),
+                self.assertRaises(RuntimeConfigurationError),
             ):
                 OtlpHttpRuntime.create(
                     service_name="test",

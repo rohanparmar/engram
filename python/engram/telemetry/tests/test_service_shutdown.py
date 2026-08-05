@@ -65,7 +65,9 @@ class ServiceShutdownTest(unittest.IsolatedAsyncioTestCase):
                 os.environ, {"ENGRAM_TELEMETRY_PSEUDONYM_KEY_HEX": "11" * 32}, clear=False
             ),
             mock.patch.object(
-                SERVICE, "collect_build_info", return_value=types.SimpleNamespace(release_version="0.1.0")
+                SERVICE,
+                "collect_build_info",
+                return_value=types.SimpleNamespace(release_version="0.1.0"),
             ),
             mock.patch.object(SERVICE.OtlpHttpRuntime, "create", return_value=runtime),
             mock.patch.object(SERVICE, "HelloSignals", return_value=object()),
@@ -91,7 +93,9 @@ class ServiceShutdownTest(unittest.IsolatedAsyncioTestCase):
                 os.environ, {"ENGRAM_TELEMETRY_PSEUDONYM_KEY_HEX": "11" * 32}, clear=False
             ),
             mock.patch.object(
-                SERVICE, "collect_build_info", return_value=types.SimpleNamespace(release_version="0.1.0")
+                SERVICE,
+                "collect_build_info",
+                return_value=types.SimpleNamespace(release_version="0.1.0"),
             ),
             mock.patch.object(SERVICE.OtlpHttpRuntime, "create", return_value=runtime),
             mock.patch.object(SERVICE, "HelloSignals", return_value=object()),
@@ -119,7 +123,9 @@ class ServiceShutdownTest(unittest.IsolatedAsyncioTestCase):
                 os.environ, {"ENGRAM_TELEMETRY_PSEUDONYM_KEY_HEX": "11" * 32}, clear=False
             ),
             mock.patch.object(
-                SERVICE, "collect_build_info", return_value=types.SimpleNamespace(release_version="0.1.0")
+                SERVICE,
+                "collect_build_info",
+                return_value=types.SimpleNamespace(release_version="0.1.0"),
             ),
             mock.patch.object(SERVICE.OtlpHttpRuntime, "create", return_value=runtime),
             mock.patch.object(SERVICE, "HelloSignals", return_value=object()),

@@ -369,9 +369,7 @@ async def _run_network_chain(
                     "private NATS headers bypassed raw boundary validation"
                 )
             if message.headers.rejection is not None:
-                raise TransportIntegrityError(
-                    "private NATS headers failed raw boundary validation"
-                )
+                raise TransportIntegrityError("private NATS headers failed raw boundary validation")
             observed_headers: Mapping[str, str | Sequence[str]] = message.headers
             nats_observed_fields = _validate_nats_observed_fields(observed_headers)
             nats_parent = extract_nats_headers(observed_headers)

@@ -387,12 +387,15 @@ def validate_versions() -> list[str]:
         failures.append("telemetry dependency/protocol version receipt drifted")
     with PYPROJECT.open("rb") as handle:
         dependencies = set(tomllib.load(handle).get("project", {}).get("dependencies", []))
-    if not {
-        "grpcio==1.82.1",
-        "nats-py==2.15.0",
-        "opentelemetry-proto==1.44.0",
-        "requests==2.34.2",
-    } <= dependencies:
+    if (
+        not {
+            "grpcio==1.82.1",
+            "nats-py==2.15.0",
+            "opentelemetry-proto==1.44.0",
+            "requests==2.34.2",
+        }
+        <= dependencies
+    ):
         failures.append("real telemetry transport dependencies are not exact product pins")
     grafana = versions.get("containers", {}).get("grafana_13_1_2", {})
     if grafana.get("reference") != (

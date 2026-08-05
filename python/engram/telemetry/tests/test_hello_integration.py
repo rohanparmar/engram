@@ -126,9 +126,7 @@ class NetworkHelloRuntimeHostileTest(unittest.IsolatedAsyncioTestCase):
     async def test_grpc_channel_ignores_all_ambient_proxy_routes(self) -> None:
         proxy_connections: list[bytes] = []
 
-        async def trap_proxy(
-            reader: asyncio.StreamReader, writer: asyncio.StreamWriter
-        ) -> None:
+        async def trap_proxy(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
             proxy_connections.append(await reader.read(4096))
             writer.close()
             await writer.wait_closed()
@@ -184,9 +182,7 @@ class NetworkHelloRuntimeHostileTest(unittest.IsolatedAsyncioTestCase):
         steps = (("never", never), ("fail", fail), ("succeed", succeed))
         started = time.monotonic()
         with self.assertRaises(TransportIntegrityError) as raised:
-            await _run_bounded_cleanup_steps(
-                steps, timeout_seconds=0.02, primary_failure=False
-            )
+            await _run_bounded_cleanup_steps(steps, timeout_seconds=0.02, primary_failure=False)
         self.assertLess(time.monotonic() - started, 0.2)
         self.assertEqual(calls, ["never", "fail", "succeed"])
         self.assertNotIn("raw-cleanup-sentinel", str(raised.exception))

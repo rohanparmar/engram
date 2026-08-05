@@ -69,9 +69,7 @@ def validate_raw_nats_headers(headers: bytes | None) -> RawValidatedNatsHeaders:
         return _rejected(NatsHeaderRejection.MISSING)
     if len(headers) > _MAX_RAW_HEADER_BYTES:
         return _rejected(NatsHeaderRejection.BUDGET_EXCEEDED)
-    if not headers.startswith(_NATS_HEADER_PREFIX) or not headers.endswith(
-        _NATS_HEADER_SUFFIX
-    ):
+    if not headers.startswith(_NATS_HEADER_PREFIX) or not headers.endswith(_NATS_HEADER_SUFFIX):
         return _rejected(NatsHeaderRejection.MALFORMED)
 
     body = headers[len(_NATS_HEADER_PREFIX) : -len(_NATS_HEADER_SUFFIX)]

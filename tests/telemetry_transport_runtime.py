@@ -51,9 +51,7 @@ async def open_raw_publisher(
     info = await asyncio.wait_for(reader.readline(), timeout=2)
     if not info.startswith(b"INFO "):
         raise RuntimeError("NATS publisher did not receive an INFO line")
-    writer.write(
-        b'CONNECT {"verbose":false,"pedantic":true,"headers":true}\r\nPING\r\n'
-    )
+    writer.write(b'CONNECT {"verbose":false,"pedantic":true,"headers":true}\r\nPING\r\n')
     await writer.drain()
     while True:
         line = await asyncio.wait_for(reader.readline(), timeout=2)
