@@ -2290,3 +2290,28 @@ corresponding entry.
   and the viewer remain future work. The user explicitly chose a working
   localhost prototype before those gates. Preserve these skips as open work;
   do not reinterpret this receipt as release or production evidence.
+
+## 2026-08-05 — Functionality-first localhost event/evidence HTTP prototype
+
+- **Completion state:** Branch `prototype/spine-http-api-20260805` exposes a
+  working localhost seam across signed EventEnvelope validation, duplicate-safe
+  SQLite append/read, and exact MCAP lookup. M1-006 and M1-009 remain `TODO`;
+  no task status, EMP contract, deployment, or release claim changed.
+- **Observed receipt:** A public TCP tracer observed `/healthz`, first append
+  `ACCEPTED`, exact replay `DUPLICATE`, lossless sequence
+  `9007199254740993`, ordered resume, and two MCAP messages at exact raw
+  `log_time` `1700000000000000101`. The 857-byte file SHA-256 remained
+  `24ca1e65a06164e3af1b49f86bf2ad851888915882a134b3fa3c140d397e9187`.
+- **Decisions and edge cases:** Bind only literal loopback, defaulting to Hub
+  port 8081; enable CORS but do not serve UI assets. Accept only the bundled
+  draft EvidenceObject registry entry and frozen public-test key. Render
+  precision-sensitive integers/timestamps as decimal JSON strings. Query MCAP
+  only beneath a configured absolute allowlist root and return explicit 404 for
+  missing exact-time evidence.
+- **Future guidance:** Do not infer an event-to-file locator from generic
+  EvidenceReference fields. Before formal M1 completion, add the catalog
+  mapping, batch/gRPC and PostgreSQL service, caller scope enforcement, dynamic
+  schema/key policy, rotation/revocation, pagination snapshots and filters,
+  concurrent blocking-I/O isolation, malformed-request conformance, TLS,
+  telemetry, crash/chaos/scale/security tests, and the deferred root/hosted
+  gates. The prototype remains useful without claiming those guarantees.
