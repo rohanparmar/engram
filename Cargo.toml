@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+  "adapters/mcap",
   "crates/engram-core",
   "crates/engram-ledger",
   "crates/engram-telemetry",
