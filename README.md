@@ -177,6 +177,42 @@ This target is the capability-first localhost v0 receipt. It is not a formal
 task-graph, production-readiness, safety-certification, or physical-robot
 acceptance claim; those gates remain intentionally deferred.
 
+## Deterministic simulated two-embodiment procedure pilot
+
+Run the connected procedure path from fresh disposable state with:
+
+```bash
+just demo-two-robot-pilot-smoke
+```
+
+The pilot projects Bob as the current owner, then evaluates
+`put_away_personal_item` once for `robot_a` and once for `robot_b`. That action
+requires `robot_id` during `POST /v1/action-proposals:evaluate`; each `USE`
+proposal returns the exact `execution_target` receipt authorized by its
+Decision. `POST /v1/procedure-runs:execute` accepts only that `proposal_id`,
+`decision_id`, the matching `robot_id`, and a stable `idempotency_key`.
+Targeted procedure Decisions cannot use the generic Outcome-commit route.
+
+Both executions use the same canonical `put_away_personal_item@7` procedure and
+source hash. Robot A binds RGB inspection, parallel-jaw manipulation, and
+differential-drive navigation; Robot B binds depth inspection, vacuum
+manipulation, and omni-drive navigation. Their manifest versions, local skills,
+and binding hashes stay distinct, while both use the shared
+`engram-sim/in-process@v0` adapter identity. Robot B deterministically fails its
+first grasp attempt, applies the bounded `alternative_grasp` recovery, passes
+the `held($item)` checkpoint, and completes. Replaying Robot B with the same
+semantic request and idempotency key returns the stored run with
+`replayed: true` and does not create a second Outcome. Reservations, simulation
+receipts, response receipts, and the Action proposal → Decision → Execution →
+Outcome lineage are persisted under the scoped PostgreSQL context.
+Reusing that proposal and Decision under an alternate idempotency key is
+rejected rather than creating a duplicate execution.
+
+This is a deterministic two-profile software simulation. It does not operate a
+real robot, load generated XML in BehaviorTree.CPP, dispatch a ROS action,
+exercise hardware, establish a benchmark, or support a production-safety
+claim.
+
 ## Cross-robot Skill IR demo
 
 Run the first body-independent procedure proof with:

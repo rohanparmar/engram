@@ -92,6 +92,7 @@ fn known_bob_request() -> DecisionRequest {
             action: "handoff_item".to_owned(),
             intended_recipient_id: id("01989abc-0000-7000-8000-0000000000b0"),
             effect_risk: EffectRisk::LowRisk,
+            execution_target: None,
         },
         policy: PolicyInput {
             verdict: PolicyVerdict::Allow,

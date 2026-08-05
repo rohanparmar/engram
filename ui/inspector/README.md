@@ -42,7 +42,8 @@ The action decision view is available at
 `http://127.0.0.1:4173/app/decisions/`. It consumes:
 
 - `POST /v1/action-proposals:evaluate` with exact subject, intended recipient,
-  action, and available inspection/authorized-person repair fields;
+  action, action-specific robot target, and available inspection/authorized-
+  person repair fields;
 - `POST /v1/action-outcomes:commit` with the evaluated proposal and decision
   IDs plus exact execution times, status, and observed effects.
 
@@ -53,12 +54,41 @@ Belief, history, Claim, version, epoch, hash, reason, and expiry receipts.
 Commit controls are available only for `USE`; `INSPECT`, `ASK`, `ABSTAIN`, and
 `DENY` do not imply an Execution. An Outcome appears only after a successful
 commit whose receipt matches the evaluated proposal, decision, and snapshot.
+When a `USE` proposal carries a non-null `execution_target`, the Decision view
+keeps generic Outcome commit disabled and directs the operator to the Procedure
+Inspector's `/v1/procedure-runs:execute` path.
 
 The portable-procedure view is available at
-`http://127.0.0.1:4173/app/procedures/`. It reads the checked-in exact JSON
-receipt emitted by the `engram-skill` two-robot demo at source commit
-`770e1ea1e00b4607cc16954d352f0680823c36f2`; it does not require or imply a
-backend. The view shows:
+`http://127.0.0.1:4173/app/procedures/`. Its live form sends:
+
+```json
+{
+  "proposal_id": "<server proposal UUIDv7>",
+  "decision_id": "<server decision UUIDv7>",
+  "robot_id": "robot_a|robot_b",
+  "idempotency_key": "<stable exact key>"
+}
+```
+
+to `POST /v1/procedure-runs:execute`. The form requires a proposal produced by
+evaluating `put_away_personal_item` with the same required `robot_id`; that
+proposal carries the procedure/source/binding/manifest/adapter
+`execution_target` authorized by its Decision. Generic `handoff_item`
+evaluation omits `robot_id` and returns `execution_target: null`.
+
+The live receipt renders the exact proposal → Decision → Execution → Outcome
+lineage, procedure and source hash, target binding and shared
+`engram-sim/in-process@v0` adapter identity, ordered local skill steps,
+checkpoints, recovery, observed effects, status, timestamps, and idempotent
+replay state. Robot A and Robot B execute one canonical
+`put_away_personal_item@7` source procedure with different local skills,
+manifest versions, and binding hashes. Robot B's deterministic first-grasp
+failure is shown as bounded `GRASP_FAILED` → `alternative_grasp` recovery at
+attempt 1; replay is labeled `REPLAYED — NO SECOND OUTCOME`.
+
+Below the live form, the preserved static compatibility explanation reads the
+checked-in exact JSON receipt emitted by the `engram-skill` two-robot demo at
+source commit `770e1ea1e00b4607cc16954d352f0680823c36f2`. It shows:
 
 - one `put_away_personal_item@7` semantic procedure and source hash;
 - compatible Robot A and Robot B manifests with distinct local skill bindings
@@ -70,9 +100,12 @@ backend. The view shows:
 - a separate reduced-manifest failure example with the exact typed
   incompatibility reasons.
 
-The transfer banner is intentionally explicit: controller gains, joint
-trajectories, calibration, and actuator commands stay robot-local. A successful
-binding is not an execution or Outcome.
+The transfer and live-run banners are intentionally explicit: controller gains,
+joint trajectories, calibration, and actuator commands stay robot-local. A
+successful binding is not itself an execution or Outcome. The live path is a
+deterministic two-profile software simulation; it does not operate a real
+robot, execute BehaviorTree.CPP, dispatch a ROS action server, provide a
+hardware benchmark, or support a production-safety claim.
 
 The memory compiler view is available at
 `http://127.0.0.1:4173/app/compiler/`. It sends the exact request:
@@ -111,11 +144,10 @@ mapping. Configure the relative file separately; the Inspector never invents
 or rounds a locator.
 
 This is a localhost alpha, not formal `M1-009`, `M2-009`, `M6-011`, `M8-012`,
-or `M10-008` completion. Live procedure history/store integration,
-source-episode and Outcome linkage, full compatibility reports, decision
-replay/idempotency, calibrated risk inputs/frontier/budget visualization, full
-entity/claim routes, record-time scrubbing, corrections, evidence traversal,
-type/time filters, million-event virtualization, and performance evidence
-remain deferred. The browser never invents Authority, risk, evidence,
-execution, or procedure lineage fields that its source contracts did not
-return.
+or `M10-008` completion. Generic procedure storage/history, source-episode
+linkage, full compatibility reports, calibrated risk inputs/frontier/budget
+visualization, full entity/claim routes, record-time scrubbing, corrections,
+evidence traversal, type/time filters, million-event virtualization, and
+performance evidence remain deferred. The browser never invents Authority,
+risk, evidence, execution, or procedure lineage fields that its source
+contracts did not return.

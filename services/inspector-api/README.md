@@ -1,9 +1,9 @@
-# Local event, evidence, ownership, memory, and action HTTP prototype
+# Local event, evidence, ownership, memory, action, and procedure HTTP prototype
 
 `engram-http` is the functionality-first localhost seam for a signed robot
 event, the SQLite edge ledger, exact MCAP evidence lookup, and an optional
-PostgreSQL ownership/memory/action bridge. It is not formal M1/M2/M6/M8
-completion and does not change any task from `TODO`.
+PostgreSQL ownership/memory/action/procedure bridge. It is not formal
+M1/M2/M6/M8/M10 completion and does not change any task from `TODO`.
 
 Run it from the repository root:
 
@@ -18,8 +18,8 @@ loopback address. The evidence root must be absolute; lookup paths are relative
 and the MCAP adapter rejects traversal and symlink resolution. The server adds
 browser CORS headers but does not serve static UI files.
 
-PostgreSQL ownership and action routes are enabled only when all five variables
-are present:
+PostgreSQL ownership, action, and simulated procedure routes are enabled only
+when all five variables are present:
 
 ```text
 ENGRAM_DATABASE_URL
@@ -244,11 +244,32 @@ Evaluates the current persisted `owned_by` Belief for one bounded action:
 
 The actor installed by `ENGRAM_ACTOR_ID` must be a persisted robot. The client
 cannot send policy, Authority, risk, planner, identity, or expiry results;
-unknown JSON fields are rejected. `handoff_item` is the only internally
-allowed low-risk starter action. Every other action, including
-`enter_medication_storage`, is treated as protected and deterministically
-denied by the versioned internal starter policy before Authority or memory is
-evaluated.
+unknown JSON fields are rejected. The generic `handoff_item` request must omit
+`robot_id` and its returned `proposal.execution_target` is `null`. The
+deterministic procedure pilot instead evaluates this exact body:
+
+```json
+{
+  "subject_entity_id": "01920000-0000-7000-8000-000000000601",
+  "intended_recipient_id": "01920000-0000-7000-8000-000000000603",
+  "action": "put_away_personal_item",
+  "robot_id": "robot_b",
+  "repairs": {
+    "inspect": true,
+    "ask_authorized_person": true
+  }
+}
+```
+
+For `put_away_personal_item`, `robot_id` is required and must be exactly
+`robot_a` or `robot_b`. This is the server-owned simulator profile recorded in
+the execution target, not the PostgreSQL actor UUID installed by
+`ENGRAM_ACTOR_ID`. The protected pilot action receives a fixed server-owned
+simulated Authority receipt for this localhost flow; the client cannot supply
+it, and it is not a real Authority grant. The versioned starter policy supports
+only the bounded handoff and simulated procedure actions; an unrelated action
+such as `enter_medication_storage` is deterministically denied before Authority
+or memory is evaluated.
 
 One repeatable-read transaction loads the current Belief, latest history
 snapshot and lineage, calls `engram_decision::evaluate`, then inserts the
@@ -258,7 +279,12 @@ Authorization Decision. The response shape is:
 ```text
 {
   proposal: {
-    proposal_id, subject_entity_id, intended_recipient_id, action, created_at
+    proposal_id, subject_entity_id, intended_recipient_id, action,
+    execution_target: null | {
+      procedure_id, procedure_version, source_procedure_hash, binding_hash,
+      robot_id, robot_manifest_version, adapter_id, adapter_version
+    },
+    created_at
   },
   decision: {
     decision_id, final_decision, reason_codes, expires_at, stages,
@@ -275,6 +301,66 @@ IDs and UTC whole-millisecond times are strings. A provisional selected owner
 matching the intended recipient returns `USE`. Mismatch never returns `USE`;
 disputed ownership follows available `INSPECT`, authorized `ASK`, then
 `ABSTAIN`. The exact stage trace preserves `NOT_EVALUATED` after policy denial.
+
+### `POST /v1/procedure-runs:execute`
+
+Executes only the deterministic simulated target tied to a still-current `USE`
+Decision for `put_away_personal_item`:
+
+```json
+{
+  "proposal_id": "<server proposal UUIDv7>",
+  "decision_id": "<server decision UUIDv7>",
+  "robot_id": "robot_b",
+  "idempotency_key": "two-robot-pilot-b"
+}
+```
+
+The flat response is the exact durable run receipt:
+
+```text
+{
+  capability, replayed, idempotency_key,
+  proposal_id, decision_id, execution_id,
+  procedure_id, procedure_version, source_procedure_hash,
+  robot_id, robot_manifest_version,
+  adapter_id, adapter_version, binding_hash, status,
+  steps: [{
+    sequence, slot, skill_id, skill_version, status,
+    expected_effect, observed_effects, checkpoint,
+    recovery: null | {failure_code, action, attempt, bounded}
+  }],
+  outcome: {outcome_id, status, started_at, ended_at, observed_effects}
+}
+```
+
+`capability` is
+`DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT`. One canonical
+`put_away_personal_item@7` source procedure binds to distinct server-owned
+profiles: Robot A uses `rgb_inspect`, `parallel_jaw_grasp`,
+`differential_drive_nav`, and `parallel_jaw_place`; Robot B uses
+`depth_inspect`, `vacuum_pick`, `omni_nav`, and `vacuum_release`. Source hashes
+match, while manifest versions and binding hashes differ. Both targets carry
+the shared `engram-sim/in-process@v0` adapter identity.
+
+The Robot B simulator fails the first `grasp` attempt with `GRASP_FAILED`, then
+uses bounded `alternative_grasp` recovery and records the passed
+`held($item)` checkpoint. The final run and Outcome are `SUCCEEDED`. Before
+simulation the service reserves the scoped idempotency key and immutable
+proposal/Decision/execution target; after simulation it persists the tied
+Action Outcome, simulation receipt, and response receipt. An identical replay
+returns HTTP 200 with the stored response and only `replayed` changed to
+`true`; it creates neither a second run receipt nor a second Outcome. Reusing
+the key for a different semantic request returns HTTP 409
+`ENGRAM_IDEMPOTENCY_CONFLICT`; attempting the same proposal and Decision under
+an alternate key returns the same conflict rather than creating a duplicate
+execution. A reservation without a durable receipt returns
+`ENGRAM_EXECUTION_RECONCILIATION_REQUIRED` and refuses to redispatch the
+simulation.
+
+This endpoint is deterministic in-process simulation only. It does not operate
+a real robot, execute BehaviorTree.CPP, dispatch a ROS action server, measure
+hardware performance, or make a production-safety claim.
 
 ### `POST /v1/action-outcomes:commit`
 
@@ -295,6 +381,10 @@ Commits an observed Outcome only for a still-current `USE` Decision:
 }
 ```
 
+This generic commit route rejects a proposal with a non-null
+`execution_target`; targeted procedure Decisions execute only through
+`POST /v1/procedure-runs:execute`.
+
 The transaction reloads the immutable proposal/Decision inputs, reconstructs
 the original pure trace, locks the current Belief projection, and calls
 `engram_decision::commit` with the current internal policy, Authority state,
@@ -312,9 +402,9 @@ changed, Authority-changed, or Belief-changed Decision returns HTTP 409 and no
 }
 ```
 
-The current schema has no execution-receipt table. The execution receipt is
-therefore returned but not separately durable; the immutable Outcome remains
-tied to its Action proposal and Decision by the existing foreign key.
+The generic handoff path has no separate execution-receipt table. Its execution
+receipt is therefore returned but not separately durable; the immutable Outcome
+remains tied to its Action proposal and Decision by the existing foreign key.
 
 The relational `evaluation_result_kind` enum has no `NOT_EVALUATED`. Required
 lower-stage columns use conservative `ERROR` storage sentinels when an upper
@@ -372,7 +462,7 @@ registration, pagination snapshots, event-to-MCAP locator resolution,
 connection pooling/timeouts, validator-result tables, evidence-dependency
 roots, recorded-as-of projection, transactional outbox, calibrated
 adjudication/MemTrust, Cedar bundles, materialized Authority grants/epochs,
-durable execution receipts, outcome event/outbox re-entry, idempotent commit,
-normalized database errors, TLS, observability,
+durable generic handoff execution receipts, outcome event/outbox re-entry,
+idempotent generic commit, normalized database errors, TLS, observability,
 concurrency/fault/scale/security suites, root gates, hosted CI, and static UI
 hosting remain follow-up work.

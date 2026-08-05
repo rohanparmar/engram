@@ -181,6 +181,10 @@ demo-action-loop-smoke:
 demo-product-spine-smoke:
     ./scripts/demo-ownership.sh --product-spine-smoke
 
+# Prove the deterministic simulated two-embodiment procedure pilot end to end.
+demo-two-robot-pilot-smoke:
+    ./scripts/demo-ownership.sh --two-robot-pilot-smoke
+
 # Bind one portable semantic procedure to two different robot manifests.
 demo-skill-transfer:
     ./scripts/mise.sh exec -- cargo run --quiet -p engram-skill --bin engram-skill-demo

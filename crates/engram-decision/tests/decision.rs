@@ -1,9 +1,9 @@
 use engram_decision::{
     commit, evaluate, ActionProposal, AuthorityEpoch, AuthorityStageResult, AuthorityState,
-    CommitRejectionReason, CommitRequest, Decision, DecisionRequest, EffectRisk, Id, MemoryInput,
-    MemoryStageResult, MemoryStatus, ObservedEffect, OutcomeRequest, OutcomeStatus,
-    PlannerPreference, PolicyInput, PolicyStageResult, PolicyVerdict, ReasonCode,
-    RepairAvailability, SafetyVerdict, UnixMillis, VersionStamp,
+    CommitRejectionReason, CommitRequest, Decision, DecisionRequest, EffectRisk,
+    ExecutionTargetReceipt, Id, MemoryInput, MemoryStageResult, MemoryStatus, ObservedEffect,
+    OutcomeRequest, OutcomeStatus, PlannerPreference, PolicyInput, PolicyStageResult,
+    PolicyVerdict, ReasonCode, RepairAvailability, SafetyVerdict, UnixMillis, VersionStamp,
 };
 
 fn id(value: &str) -> Id {
@@ -27,6 +27,7 @@ fn known_bob_request() -> DecisionRequest {
             action: "handoff_item".to_owned(),
             intended_recipient_id: id("01989abc-0000-7000-8000-0000000000b0"),
             effect_risk: EffectRisk::LowRisk,
+            execution_target: None,
         },
         policy: PolicyInput {
             verdict: PolicyVerdict::Allow,
@@ -68,6 +69,42 @@ fn low_risk_provisional_owner_match_uses_memory_with_short_expiry() {
     );
     assert_eq!(trace.input_snapshot_hash().len(), 64);
     assert_eq!(trace, repeated);
+}
+
+#[test]
+fn exact_execution_target_is_bound_into_the_decision_snapshot() {
+    let target = |robot_id: &str, manifest: &str, binding_byte: &str| {
+        ExecutionTargetReceipt::new(
+            "put_away_personal_item",
+            "7",
+            "a".repeat(64),
+            binding_byte.repeat(64),
+            robot_id,
+            manifest,
+            "engram-sim/in-process",
+            "v0",
+        )
+        .expect("target receipt is exact")
+    };
+    let mut robot_a = known_bob_request();
+    robot_a.proposal.execution_target = Some(target("robot_a", "manifest-a3", "b"));
+    let robot_a = evaluate(robot_a).expect("Robot A request evaluates");
+    let mut robot_b = known_bob_request();
+    robot_b.proposal.execution_target = Some(target("robot_b", "manifest-b9", "c"));
+    let robot_b = evaluate(robot_b).expect("Robot B request evaluates");
+
+    assert_ne!(robot_a.input_snapshot_hash(), robot_b.input_snapshot_hash());
+    assert_eq!(
+        robot_a
+            .input()
+            .request
+            .proposal
+            .execution_target
+            .as_ref()
+            .expect("target is retained")
+            .robot_id(),
+        "robot_a"
+    );
 }
 
 #[test]

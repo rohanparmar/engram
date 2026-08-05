@@ -28,17 +28,104 @@
           <h1>Can Robot B reuse the procedure—not Robot A’s body?</h1>
           <p class="lede">
             Inspect one semantic procedure, two deterministic robot-local
-            bindings, the checks that remain live, and the assumptions that fail
-            closed.
+            bindings, one live simulated execution receipt, the checks that
+            remain live, and the assumptions that fail closed.
           </p>
         </div>
-        <span class="environment">EXACT DEMO RECEIPT</span>
+        <span class="environment">SIMULATED PILOT + STATIC BINDING</span>
       </header>
+
+      <section class="pilot-run-panel" aria-labelledby="pilot-run-title">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">01 / LIVE SIMULATED PROCEDURE RUN</p>
+            <h2 id="pilot-run-title">Execute the semantics on Robot A or B</h2>
+          </div>
+          <p>
+            Deterministic two-embodiment simulation only. This does not operate
+            a real robot, BehaviorTree.CPP runtime, or ROS action server.
+          </p>
+        </div>
+
+        <form id="procedure-run-form" class="procedure-run-form">
+          <label class="field api-field">
+            <span>API base URL</span>
+            <input
+              name="apiBase"
+              type="url"
+              value="http://127.0.0.1:8081"
+              required
+              spellcheck="false"
+            />
+          </label>
+          <label class="field">
+            <span>Proposal UUIDv7</span>
+            <input
+              name="proposalId"
+              type="text"
+              placeholder="0194…"
+              required
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <label class="field">
+            <span>Decision UUIDv7</span>
+            <input
+              name="decisionId"
+              type="text"
+              placeholder="0194…"
+              required
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <label class="field">
+            <span>Robot-local adapter</span>
+            <select name="robotId" required>
+              <option value="robot_a">robot_a · RGB / parallel jaw</option>
+              <option value="robot_b">robot_b · depth / vacuum</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Idempotency key</span>
+            <input
+              name="idempotencyKey"
+              type="text"
+              value="pilot-robot-a"
+              required
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <button class="primary-action" type="submit">
+            Run simulated procedure
+          </button>
+        </form>
+        <p
+          id="procedure-run-status"
+          class="status"
+          role="status"
+          aria-live="polite"
+        >
+          Submit a current <code>USE</code> proposal and Decision to create one
+          exact simulated run receipt.
+        </p>
+        <div id="procedure-run-result">
+          <div class="state-card empty">
+            <strong>No simulated run loaded</strong>
+            <span
+              >The existing static binding explanation remains available
+              below.</span
+            >
+          </div>
+        </div>
+      </section>
 
       <section class="procedure-results-panel" aria-labelledby="receipt-title">
         <div class="section-heading receipt-heading">
           <div>
-            <p class="kicker">01 / CROSS-EMBODIMENT RECEIPT</p>
+            <p class="kicker">02 / STATIC CROSS-EMBODIMENT BINDING</p>
             <h2 id="receipt-title">What moved—and what stayed local?</h2>
           </div>
           <p>

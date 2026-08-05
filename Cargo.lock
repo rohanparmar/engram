@@ -508,6 +508,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "engram-execution"
+version = "0.1.0-dev.0"
+dependencies = [
+ "engram-decision",
+ "engram-skill",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "engram-golden-conformance"
 version = "0.0.0"
 dependencies = [
@@ -530,9 +540,11 @@ dependencies = [
  "engram-compiler",
  "engram-core",
  "engram-decision",
+ "engram-execution",
  "engram-ledger",
  "engram-mcap-adapter",
  "engram-query",
+ "engram-skill",
  "engram-state",
  "prost",
  "prost-types",

@@ -3081,3 +3081,84 @@ corresponding entry.
   actions, replace prototype policy/Authority/risk inputs, and only then spend
   the deferred hardening budget on CI, security, scale, fault injection,
   accessibility, performance, release review, and formal task acceptance.
+
+## 2026-08-05 — Deterministic simulated two-embodiment procedure pilot
+
+- **Completion state:** The capability-first localhost spine now has a bounded
+  software-only procedure execution path for two server-owned embodiment
+  profiles. `put_away_personal_item` evaluation requires exactly `robot_a` or
+  `robot_b` and returns a non-null `proposal.execution_target`; generic
+  `handoff_item` must omit `robot_id` and retains `execution_target: null`.
+  `POST /v1/procedure-runs:execute` accepts the tied `proposal_id`,
+  `decision_id`, matching `robot_id`, and an exact idempotency key. This is a
+  scoped pilot implementation, not formal M8/M10/M11 completion. The final
+  disposable PostgreSQL 18 end-to-end smoke passed after the integrity repairs.
+- **Working capability and lineage:** One canonical
+  `put_away_personal_item@7` source procedure binds to Robot A's
+  `rgb_inspect`/`parallel_jaw_grasp`/`differential_drive_nav`/
+  `parallel_jaw_place` skills and Robot B's
+  `depth_inspect`/`vacuum_pick`/`omni_nav`/`vacuum_release` skills. The two runs
+  retain one source-procedure hash but distinct manifest versions and binding
+  hashes, and both identify the same `engram-sim/in-process@v0` adapter. The
+  response carries capability, replay state, idempotency key, proposal,
+  Decision and Execution IDs, procedure/source/target identity, ordered step
+  receipts, checkpoints and recovery, status, and the tied Outcome. Scoped
+  immutable reservation and receipt rows preserve the semantic request hash,
+  Decision snapshot hash, target binding, simulation receipt, response receipt,
+  and Action proposal → Decision → Execution → Outcome joins.
+- **Observed evidence:** `just demo-two-robot-pilot-smoke` built the integrated
+  API, applied migrations `0001` through `0004` to fresh PostgreSQL 18 state,
+  and ended with `smoke=PASS`. Both evaluations and executions returned HTTP
+  200 and tied `SUCCEEDED` Outcomes. The receipt proved one source hash, two
+  binding hashes, two manifests, two robot IDs, one adapter, two immutable
+  reservations/receipts, and exactly two tied Outcomes. Same-key Robot B replay
+  returned HTTP 200 without a second Outcome; an alternate key for the same
+  Decision returned HTTP 409; and attempting to consume Robot A's Decision as
+  Robot B returned HTTP 400 before dispatch. The protected evaluation exposed
+  policy `v1`, Authority stage `VALID`, and epoch `1`.
+
+  The Inspector client contracts were exercised
+  with the Inspector module suite, which passed 15/15. They covered conditional
+  `robot_id` evaluation, exact execution-target rendering, the exact four-field
+  execute request, complete lineage rendering, ordered Robot B recovery/effects,
+  replay labeling, and fail-closed malformed binding hashes. `node --check`
+  for the Decision and Procedure apps, `bash -n` for the disposable demo, and
+  focused `git diff --check` also passed. Focused Rust tests passed for Decision,
+  Skill binding, execution, and the Inspector API; the execution suite includes
+  target mismatch, independent observed-effect mismatch, terminal ask/abstain,
+  checkpoint, stale-world, idempotency, and manifest mismatch cases. The
+  migration manifest and regenerated schema snapshot both verified against a
+  clean PostgreSQL 18.4 database.
+- **Decisions and guidance:** Keep evaluation, authorization, binding,
+  execution, and Outcome as separate receipts. The procedure Decision commits
+  one exact robot-manifest/binding/adapter target; execute must match it instead
+  of rebinding client input. Generic Outcome commit remains disabled for that
+  targeted Decision; only the procedure-run route may execute it. Robot-local
+  skills and payloads remain local even when source procedure identity matches.
+  Reserve the scoped idempotency key
+  before simulation and persist the response afterward; an identical replay
+  returns the stored receipt with `replayed: true` and must not create a second
+  Outcome. The protected pilot's fixed Authority receipt is server-owned and
+  simulated; it is neither client input nor a real grant. Treat the fixed
+  capability label
+  `DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT` as an honesty boundary, not a
+  maturity or safety label.
+- **Edge cases:** Unknown profiles, missing or mismatched execution targets,
+  non-`USE` or stale Decisions, malformed/padded/oversized idempotency keys, and
+  incomplete hashes fail closed. Reusing one idempotency key for a different
+  semantic request is a conflict; using an alternate key for the same proposal
+  and Decision is also rejected rather than creating a duplicate execution. A
+  reservation without a durable receipt requires reconciliation and must not
+  dispatch a second simulation. Robot B intentionally
+  fails its first grasp with `GRASP_FAILED`, applies only bounded
+  `alternative_grasp` recovery at attempt 1, passes `held($item)`, and then
+  succeeds; Robot A has no recovery event. The Inspector currently proves its
+  request and renderer as modules, while the smoke fetches the page but does not
+  drive the browser form.
+- **Deferred future work and non-claims:** Add browser-driven form proof,
+  crash/restart recovery for reserved executions, concurrency/fault coverage,
+  generic persisted procedure history, source-episode linkage, and real
+  robot-local adapters behind the required safety/Authority approvals. No real
+  robot, BehaviorTree.CPP runtime, ROS action server, hardware benchmark,
+  foundation-model pilot, production deployment, or production-safety result
+  was exercised or is claimed here.

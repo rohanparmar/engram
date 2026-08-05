@@ -96,6 +96,14 @@
               required
             />
           </label>
+          <label class="field">
+            <span>Procedure robot</span>
+            <select id="procedure-robot-id" name="robot_id">
+              <option value="robot_a">robot_a · RGB / parallel jaw</option>
+              <option value="robot_b">robot_b · depth / vacuum</option>
+            </select>
+            <small>Sent only for <code>put_away_personal_item</code>.</small>
+          </label>
           <fieldset class="repair-options">
             <legend>Available repair paths</legend>
             <label>

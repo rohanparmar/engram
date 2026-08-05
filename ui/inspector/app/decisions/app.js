@@ -2,6 +2,9 @@ const UUID_V7 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const RFC3339_EXACT =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+const HASH = /^[0-9a-f]{64}$/;
+const PROCEDURE_ACTION = "put_away_personal_item";
+const PROCEDURE_ROBOTS = new Set(["robot_a", "robot_b"]);
 const STAGES = [
   ["safety", "Safety"],
   ["policy", "Policy"],
@@ -86,23 +89,30 @@ async function requestJson(fetcher, url, options) {
 
 export async function evaluateAction(
   apiBase,
-  { subjectEntityId, intendedRecipientId, action, repairs },
+  { subjectEntityId, intendedRecipientId, action, robotId, repairs },
   fetcher = globalThis.fetch,
 ) {
+  const requestedAction = requireText(action, "Action");
   const body = {
     subject_entity_id: requireEntityId(subjectEntityId, "Subject entity ID"),
     intended_recipient_id: requireEntityId(
       intendedRecipientId,
       "Intended recipient ID",
     ),
-    action: requireText(action, "Action"),
-    repairs: {
-      inspect: requireBoolean(repairs?.inspect, "Inspect repair"),
-      ask_authorized_person: requireBoolean(
-        repairs?.askAuthorizedPerson,
-        "Authorized-person repair",
-      ),
-    },
+    action: requestedAction,
+  };
+  if (requestedAction === PROCEDURE_ACTION) {
+    if (!PROCEDURE_ROBOTS.has(robotId)) {
+      throw new Error("Robot ID must be robot_a or robot_b.");
+    }
+    body.robot_id = robotId;
+  }
+  body.repairs = {
+    inspect: requireBoolean(repairs?.inspect, "Inspect repair"),
+    ask_authorized_person: requireBoolean(
+      repairs?.askAuthorizedPerson,
+      "Authorized-person repair",
+    ),
   };
   const url = apiUrl(apiBase, "/v1/action-proposals:evaluate");
   return requestJson(fetcher, url.href, {
@@ -182,10 +192,58 @@ function validateDecisionResponse(result) {
       throw new Error(`Evaluate response is missing the ${key} stage.`);
     }
   }
+  validateExecutionTarget(proposal);
+}
+
+function validateExecutionTarget(proposal) {
+  const target = proposal.execution_target;
+  if (proposal.action !== PROCEDURE_ACTION) {
+    if (target !== null) {
+      throw new Error("execution_target must be null for a generic action.");
+    }
+    return;
+  }
+  if (!target || typeof target !== "object") {
+    throw new Error(
+      "put_away_personal_item must return an execution_target receipt.",
+    );
+  }
+  for (const field of [
+    "procedure_id",
+    "procedure_version",
+    "robot_manifest_version",
+    "adapter_id",
+    "adapter_version",
+  ]) {
+    const value = target[field];
+    if (typeof value !== "string" || !value || value !== value.trim()) {
+      throw new Error(
+        `execution_target.${field} must be exact non-empty text.`,
+      );
+    }
+  }
+  if (target.procedure_id !== proposal.action) {
+    throw new Error(
+      "execution_target procedure must match the proposal action.",
+    );
+  }
+  if (!PROCEDURE_ROBOTS.has(target.robot_id)) {
+    throw new Error("execution_target.robot_id must be robot_a or robot_b.");
+  }
+  for (const field of ["source_procedure_hash", "binding_hash"]) {
+    if (!HASH.test(target[field])) {
+      throw new Error(
+        `execution_target.${field} must be a lowercase 64-character hex string.`,
+      );
+    }
+  }
 }
 
 export function canCommitDecision(result) {
-  return result?.decision?.final_decision === "USE";
+  return (
+    result?.decision?.final_decision === "USE" &&
+    result?.proposal?.execution_target == null
+  );
 }
 
 function renderStages(stages) {
@@ -220,12 +278,30 @@ function renderReasons(reasons) {
     .join("")}</ul>`;
 }
 
+function renderExecutionTarget(proposal) {
+  const target = proposal.execution_target;
+  if (!target) return "";
+  return `<article class="execution-target-receipt">
+    <header><p class="eyebrow">PROCEDURE EXECUTION TARGET</p><h3>Authorized embodiment binding</h3></header>
+    <dl>
+      <div><dt>Procedure</dt><dd>${exact(target.procedure_id)}<strong>Procedure version ${escapeHtml(target.procedure_version)}</strong></dd></div>
+      <div><dt>Source procedure hash</dt><dd>${exact(target.source_procedure_hash)}</dd></div>
+      <div><dt>Robot manifest</dt><dd>${exact(target.robot_id)} ${exact(target.robot_manifest_version)}</dd></div>
+      <div><dt>Binding hash</dt><dd>${exact(target.binding_hash)}</dd></div>
+      <div><dt>Adapter</dt><dd>${exact(target.adapter_id)} ${exact(target.adapter_version)}</dd></div>
+      <div><dt>Boundary</dt><dd>Evaluation bound this target; no execution occurred.</dd></div>
+    </dl>
+  </article>`;
+}
+
 export function renderDecisionTrace(result) {
   validateDecisionResponse(result);
   const { proposal, decision } = result;
   const belief = decision.belief;
   const finalDecision = String(decision.final_decision || "UNKNOWN");
   const executable = canCommitDecision(result);
+  const targetedProcedure = proposal.execution_target != null;
+  const targetedExecutable = targetedProcedure && finalDecision === "USE";
   const decisionTone = finalDecision.toLowerCase();
 
   return `<div class="decision-trace">
@@ -249,11 +325,13 @@ export function renderDecisionTrace(result) {
           <code>${escapeHtml(decision.decision_id || "Decision ID not returned")}</code>
         </div>
       </div>
-      <p class="execution-guidance ${executable ? "available" : "unavailable"}">
+      <p class="execution-guidance ${executable || targetedExecutable ? "available" : "unavailable"}">
         ${
-          executable
-            ? "Commit is available for this USE decision. Evaluation alone did not execute the action."
-            : `Execution unavailable for ${escapeHtml(finalDecision)}. No commit or physical effect is implied.`
+          targetedExecutable
+            ? "Execute through the Procedure Inspector at /v1/procedure-runs:execute. Evaluation bound this target but did not execute it."
+            : executable
+              ? "Commit is available for this USE decision. Evaluation alone did not execute the action."
+              : `Execution unavailable for ${escapeHtml(finalDecision)}. No commit or physical effect is implied.`
         }
       </p>
     </section>
@@ -334,6 +412,8 @@ export function renderDecisionTrace(result) {
             <div><dt>Reason codes</dt><dd>${renderReasons(decision.reason_codes)}</dd></div>
           </dl>
         </article>
+
+        ${renderExecutionTarget(proposal)}
 
         <aside class="evidence-boundary">
           <strong>Record boundaries stay intact.</strong>
@@ -436,12 +516,17 @@ function setupDecisionInspector() {
 
   function configureCommit(result) {
     const executable = canCommitDecision(result);
+    const targetedProcedure = result.proposal.execution_target != null;
+    const targetedExecutable =
+      targetedProcedure && result.decision.final_decision === "USE";
     commitFieldset.disabled = !executable;
     commitButton.disabled = !executable;
     commitForm.dataset.executable = String(executable);
-    commitAvailability.textContent = executable
-      ? `USE receipt ${result.decision.decision_id} is eligible for commit. No execution has occurred yet.`
-      : `${result.decision.final_decision} is not executable. Commit controls remain unavailable.`;
+    commitAvailability.textContent = targetedExecutable
+      ? `USE receipt ${result.decision.decision_id} is bound to ${result.proposal.execution_target.robot_id}. Execute it through the Procedure Inspector; generic outcome commit is unavailable.`
+      : executable
+        ? `USE receipt ${result.decision.decision_id} is eligible for commit. No execution has occurred yet.`
+        : `${result.decision.final_decision} is not executable. Commit controls remain unavailable.`;
     commitAvailability.dataset.tone = executable ? "success" : "locked";
   }
 
@@ -468,6 +553,7 @@ function setupDecisionInspector() {
         intendedRecipientId: document.querySelector("#recipient-entity-id")
           .value,
         action: document.querySelector("#action-name").value,
+        robotId: document.querySelector("#procedure-robot-id").value,
         repairs: {
           inspect: document.querySelector("#repair-inspect").checked,
           askAuthorizedPerson: document.querySelector("#repair-ask").checked,

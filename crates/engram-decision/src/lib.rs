@@ -10,7 +10,7 @@ use std::{error::Error, fmt};
 
 use serde::{Serialize, Serializer};
 
-pub const DECISION_LOGIC_VERSION: &str = "engram-decision/deterministic-starter-v0";
+pub const DECISION_LOGIC_VERSION: &str = "engram-decision/deterministic-starter-v1";
 pub const LOW_RISK_MAX_TTL_MS: u64 = 120_000;
 pub const PROTECTED_MAX_TTL_MS: u64 = 10_000;
 
@@ -165,6 +165,111 @@ pub enum PlannerPreference {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct ExecutionTargetReceipt {
+    procedure_id: String,
+    procedure_version: String,
+    source_procedure_hash: String,
+    binding_hash: String,
+    robot_id: String,
+    robot_manifest_version: String,
+    adapter_id: String,
+    adapter_version: String,
+}
+
+impl ExecutionTargetReceipt {
+    /// Creates the exact procedure, embodiment, and adapter target authorized by a Decision.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InputError::InvalidExecutionTarget`] when identity/version text is padded or
+    /// empty, or when either content hash is not lowercase 64-character hexadecimal text.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        procedure_id: impl Into<String>,
+        procedure_version: impl Into<String>,
+        source_procedure_hash: impl Into<String>,
+        binding_hash: impl Into<String>,
+        robot_id: impl Into<String>,
+        robot_manifest_version: impl Into<String>,
+        adapter_id: impl Into<String>,
+        adapter_version: impl Into<String>,
+    ) -> Result<Self, InputError> {
+        let result = Self {
+            procedure_id: procedure_id.into(),
+            procedure_version: procedure_version.into(),
+            source_procedure_hash: source_procedure_hash.into(),
+            binding_hash: binding_hash.into(),
+            robot_id: robot_id.into(),
+            robot_manifest_version: robot_manifest_version.into(),
+            adapter_id: adapter_id.into(),
+            adapter_version: adapter_version.into(),
+        };
+        let exact = [
+            result.procedure_id.as_str(),
+            result.procedure_version.as_str(),
+            result.robot_id.as_str(),
+            result.robot_manifest_version.as_str(),
+            result.adapter_id.as_str(),
+            result.adapter_version.as_str(),
+        ]
+        .into_iter()
+        .all(|value| validate_exact_text(value).is_ok());
+        let hashes = [&result.source_procedure_hash, &result.binding_hash]
+            .into_iter()
+            .all(|value| {
+                value.len() == 64
+                    && value
+                        .bytes()
+                        .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+            });
+        if !exact || !hashes {
+            return Err(InputError::InvalidExecutionTarget);
+        }
+        Ok(result)
+    }
+
+    #[must_use]
+    pub fn procedure_id(&self) -> &str {
+        &self.procedure_id
+    }
+
+    #[must_use]
+    pub fn procedure_version(&self) -> &str {
+        &self.procedure_version
+    }
+
+    #[must_use]
+    pub fn source_procedure_hash(&self) -> &str {
+        &self.source_procedure_hash
+    }
+
+    #[must_use]
+    pub fn binding_hash(&self) -> &str {
+        &self.binding_hash
+    }
+
+    #[must_use]
+    pub fn robot_id(&self) -> &str {
+        &self.robot_id
+    }
+
+    #[must_use]
+    pub fn robot_manifest_version(&self) -> &str {
+        &self.robot_manifest_version
+    }
+
+    #[must_use]
+    pub fn adapter_id(&self) -> &str {
+        &self.adapter_id
+    }
+
+    #[must_use]
+    pub fn adapter_version(&self) -> &str {
+        &self.adapter_version
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct ActionProposal {
     pub proposal_id: Id,
     pub robot_id: Id,
@@ -172,6 +277,7 @@ pub struct ActionProposal {
     pub action: String,
     pub intended_recipient_id: Id,
     pub effect_risk: EffectRisk,
+    pub execution_target: Option<ExecutionTargetReceipt>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
@@ -415,6 +521,7 @@ pub struct ExecutionReceipt {
     execution_id: Id,
     proposal_id: Id,
     decision_id: Id,
+    execution_target: Option<ExecutionTargetReceipt>,
     committed_at: UnixMillis,
     input_snapshot_hash: String,
     policy_version: VersionStamp,
@@ -435,6 +542,11 @@ impl ExecutionReceipt {
     #[must_use]
     pub const fn decision_id(&self) -> &Id {
         &self.decision_id
+    }
+
+    #[must_use]
+    pub const fn execution_target(&self) -> Option<&ExecutionTargetReceipt> {
+        self.execution_target.as_ref()
     }
 
     #[must_use]
@@ -574,6 +686,7 @@ pub enum InputError {
     InvalidVersion,
     InvalidVersionHash,
     InvalidAction,
+    InvalidExecutionTarget,
     ExpiryNotFuture,
 }
 
@@ -584,6 +697,9 @@ impl fmt::Display for InputError {
             Self::InvalidVersion => "version name and value must be exact non-empty text",
             Self::InvalidVersionHash => "version hash must be 64 hexadecimal characters",
             Self::InvalidAction => "action must be exact non-empty text",
+            Self::InvalidExecutionTarget => {
+                "execution target identities and hashes must be exact and complete"
+            }
             Self::ExpiryNotFuture => "requested decision expiry must be after evaluation time",
         })
     }
@@ -754,6 +870,7 @@ pub fn commit(request: CommitRequest<'_>) -> Result<ExecutionReceipt, CommitReje
         execution_id: request.execution_id,
         proposal_id: decision.input.request.proposal.proposal_id.clone(),
         decision_id: decision.input.request.decision_id.clone(),
+        execution_target: decision.input.request.proposal.execution_target.clone(),
         committed_at: request.now,
         input_snapshot_hash: decision.input_snapshot_hash.clone(),
         policy_version: request.policy.version,
@@ -893,7 +1010,7 @@ fn finish(
     stages: StageTrace,
 ) -> DecisionTrace {
     let expires_at = input.effective_expires_at;
-    let input_snapshot_hash = receipt_hash(b"engram-decision-input-v0\0", &input);
+    let input_snapshot_hash = receipt_hash(b"engram-decision-input-v1\0", &input);
     let belief_snapshot_hash = receipt_hash(
         b"engram-decision-belief-snapshot-v0\0",
         &input.request.memory,

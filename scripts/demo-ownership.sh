@@ -5,6 +5,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 mode="${1:-}"
 action_loop=0
 product_spine=0
+two_robot_pilot=0
 smoke=0
 api_port="${ENGRAM_DEMO_API_PORT:-8081}"
 ui_port="${ENGRAM_DEMO_UI_PORT:-4173}"
@@ -31,7 +32,7 @@ memory_on_behalf_of_id=01920000-0000-7000-8000-000000001003
 world_at=2026-08-04T00:00:00.000000789Z
 
 usage() {
-  printf 'Usage: %s [--smoke|--action-loop|--action-loop-smoke|--product-spine-smoke]\n' "$0" >&2
+  printf 'Usage: %s [--smoke|--action-loop|--action-loop-smoke|--product-spine-smoke|--two-robot-pilot-smoke]\n' "$0" >&2
   exit 2
 }
 
@@ -115,7 +116,7 @@ cleanup() {
   if (( container_created )) \
       && [[ "$container" == "engram-ownership-demo-$PPID-$$" \
       && "$container" =~ ^engram-ownership-demo-[0-9]+-[0-9]+$ ]]; then
-    "${docker_command[@]}" rm --force "$container" >/dev/null 2>&1 || true
+    "${docker_command[@]}" rm --force --volumes "$container" >/dev/null 2>&1 || true
   fi
   if [[ -n "$demo_dir" && -d "$demo_dir" && ! -L "$demo_dir" \
       && "$(dirname "$demo_dir")" == "$temp_parent" \
@@ -241,6 +242,7 @@ case "$mode" in
   --action-loop) action_loop=1 ;;
   --action-loop-smoke) action_loop=1; smoke=1 ;;
   --product-spine-smoke) action_loop=1; product_spine=1; smoke=1 ;;
+  --two-robot-pilot-smoke) action_loop=1; two_robot_pilot=1; smoke=1 ;;
   *) usage ;;
 esac
 (( $# <= 1 )) || usage
@@ -481,6 +483,7 @@ wait_for_listener \
   "$alice_id" "$bob_id" "$alice_claim_id" "$bob_claim_id" \
   "$alice_late_claim_id" \
   "$event_id" "$memory_task_id" "$world_at" "$action_loop" "$product_spine" \
+  "$two_robot_pilot" \
   "$demo_dir/action-receipt.json" <<'PY'
 import json
 import sys
@@ -508,6 +511,7 @@ from uuid import UUID
     world_at,
     action_loop,
     product_spine,
+    two_robot_pilot,
     action_receipt_path,
 ) = sys.argv[1:]
 opener = build_opener(ProxyHandler({}))
@@ -631,6 +635,7 @@ if action_loop == "1":
     decision_ui_status, decision_ui_body = open_request(Request(decision_url))
     assert decision_ui_status == 200
     assert b"Should this robot act on this memory now?" in decision_ui_body
+    assert b"Procedure robot" in decision_ui_body
 
 if product_spine == "1":
     compiler_ui_status, compiler_ui_body = open_request(Request(compiler_url))
@@ -697,7 +702,203 @@ if product_spine == "1":
     assert "Blue mug" in compiled["planner_text"]
     assert "Bob" in compiled["planner_text"]
 
-if action_loop == "1":
+if two_robot_pilot == "1":
+    procedure_ui_status, procedure_ui_body = open_request(Request(procedure_url))
+    assert procedure_ui_status == 200
+    assert b"LIVE SIMULATED PROCEDURE RUN" in procedure_ui_body
+    assert b"Deterministic two-embodiment simulation only" in procedure_ui_body
+
+if two_robot_pilot == "1":
+    pilot_runs = []
+    for robot_id, key in (
+        ("robot_a", "two-robot-pilot-a"),
+        ("robot_b", "two-robot-pilot-b"),
+    ):
+        evaluate_status, evaluated = post_json(
+            "/v1/action-proposals:evaluate",
+            {
+                "subject_entity_id": subject_id,
+                "intended_recipient_id": bob_id,
+                "action": "put_away_personal_item",
+                "robot_id": robot_id,
+                "repairs": {"inspect": True, "ask_authorized_person": True},
+            },
+        )
+        proposal = evaluated["proposal"]
+        decision = evaluated["decision"]
+        assert UUID(proposal["proposal_id"]).version == 7
+        assert UUID(decision["decision_id"]).version == 7
+        assert proposal["action"] == "put_away_personal_item"
+        execution_target = proposal["execution_target"]
+        assert execution_target["procedure_id"] == "put_away_personal_item"
+        assert execution_target["procedure_version"] == "7"
+        assert len(execution_target["source_procedure_hash"]) == 64
+        assert len(execution_target["binding_hash"]) == 64
+        assert execution_target["robot_id"] == robot_id
+        assert execution_target["robot_manifest_version"] in {
+            "manifest-a3",
+            "manifest-b9",
+        }
+        assert execution_target["adapter_id"] == "engram-sim/in-process"
+        assert execution_target["adapter_version"] == "v0"
+        assert decision["final_decision"] == "USE"
+        assert decision["stages"]["policy"] == "ALLOW"
+        assert decision["stages"]["authority"] == "VALID"
+        assert decision["authority_epoch"] == "1"
+        assert decision["policy_version"]["version"] == "v1"
+        assert decision["belief"]["selected_owner"] == bob_id
+
+        if robot_id == "robot_a":
+            cross_embodiment_status, cross_embodiment = post_json(
+                "/v1/procedure-runs:execute",
+                {
+                    "proposal_id": proposal["proposal_id"],
+                    "decision_id": decision["decision_id"],
+                    "robot_id": "robot_b",
+                    "idempotency_key": "two-robot-pilot-a-wrong-target",
+                },
+                expected_status=400,
+            )
+            assert cross_embodiment["error"]["code"] == "ENGRAM_INVALID_ARGUMENT"
+            assert cross_embodiment["error"]["retryable"] is False
+
+        execute_status, run = post_json(
+            "/v1/procedure-runs:execute",
+            {
+                "proposal_id": proposal["proposal_id"],
+                "decision_id": decision["decision_id"],
+                "robot_id": robot_id,
+                "idempotency_key": key,
+            },
+        )
+        assert run["capability"] == "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT"
+        assert run["replayed"] is False
+        assert run["idempotency_key"] == key
+        assert run["proposal_id"] == proposal["proposal_id"]
+        assert run["decision_id"] == decision["decision_id"]
+        assert UUID(run["execution_id"]).version == 7
+        assert run["procedure_id"] == "put_away_personal_item"
+        assert run["procedure_version"] == "7"
+        assert len(run["source_procedure_hash"]) == 64
+        assert run["robot_id"] == robot_id
+        assert run["adapter_id"] == "engram-sim/in-process"
+        assert run["adapter_version"] == "v0"
+        assert len(run["binding_hash"]) == 64
+        for target_field in (
+            "procedure_id",
+            "procedure_version",
+            "source_procedure_hash",
+            "binding_hash",
+            "robot_id",
+            "robot_manifest_version",
+            "adapter_id",
+            "adapter_version",
+        ):
+            assert run[target_field] == execution_target[target_field]
+        assert run["status"] == "SUCCEEDED"
+        assert run["outcome"]["status"] == "SUCCEEDED"
+        assert UUID(run["outcome"]["outcome_id"]).version == 7
+        assert run["outcome"]["started_at"] <= run["outcome"]["ended_at"]
+        assert [step["sequence"] for step in run["steps"]] == [1, 2, 3, 4]
+        assert [step["slot"] for step in run["steps"]] == [
+            "inspect_item",
+            "grasp",
+            "navigate",
+            "place",
+        ]
+        assert run["outcome"]["observed_effects"] == [
+            "identity_verified($item)",
+            "held($item)",
+            "robot_at($destination)",
+            "located_in($item,$destination)",
+        ]
+        pilot_runs.append((evaluate_status, execute_status, proposal, decision, run))
+
+    (
+        pilot_a_evaluate_status,
+        pilot_a_execute_status,
+        pilot_a_proposal,
+        pilot_a_decision,
+        pilot_a_run,
+    ), (
+        pilot_b_evaluate_status,
+        pilot_b_execute_status,
+        pilot_b_proposal,
+        pilot_b_decision,
+        pilot_b_run,
+    ) = pilot_runs
+    assert pilot_a_run["source_procedure_hash"] == pilot_b_run["source_procedure_hash"]
+    assert pilot_a_run["binding_hash"] != pilot_b_run["binding_hash"]
+    assert pilot_a_run["robot_manifest_version"] != pilot_b_run["robot_manifest_version"]
+    assert pilot_a_run["adapter_id"] == pilot_b_run["adapter_id"]
+    assert pilot_a_run["adapter_version"] == pilot_b_run["adapter_version"]
+    assert [step["skill_id"] for step in pilot_a_run["steps"]] == [
+        "rgb_inspect",
+        "parallel_jaw_grasp",
+        "differential_drive_nav",
+        "parallel_jaw_place",
+    ]
+    assert [step["skill_id"] for step in pilot_b_run["steps"]] == [
+        "depth_inspect",
+        "vacuum_pick",
+        "omni_nav",
+        "vacuum_release",
+    ]
+    assert all(step["recovery"] is None for step in pilot_a_run["steps"])
+    pilot_b_grasp = pilot_b_run["steps"][1]
+    assert pilot_b_grasp["status"] == "RECOVERED"
+    assert pilot_b_grasp["checkpoint"] == "held($item)"
+    assert pilot_b_grasp["recovery"] == {
+        "failure_code": "GRASP_FAILED",
+        "action": "alternative_grasp",
+        "attempt": 1,
+        "bounded": True,
+    }
+
+    pilot_b_replay_status, pilot_b_replayed = post_json(
+        "/v1/procedure-runs:execute",
+        {
+            "proposal_id": pilot_b_proposal["proposal_id"],
+            "decision_id": pilot_b_decision["decision_id"],
+            "robot_id": "robot_b",
+            "idempotency_key": "two-robot-pilot-b",
+        },
+    )
+    expected_replay = dict(pilot_b_run)
+    expected_replay["replayed"] = True
+    assert pilot_b_replayed == expected_replay
+
+    pilot_b_alternate_key_status, pilot_b_alternate_key = post_json(
+        "/v1/procedure-runs:execute",
+        {
+            "proposal_id": pilot_b_proposal["proposal_id"],
+            "decision_id": pilot_b_decision["decision_id"],
+            "robot_id": "robot_b",
+            "idempotency_key": "two-robot-pilot-b-alternate",
+        },
+        expected_status=409,
+    )
+    alternate_error = pilot_b_alternate_key["error"]
+    assert alternate_error["code"] == "ENGRAM_IDEMPOTENCY_CONFLICT"
+    assert alternate_error["retryable"] is False
+    assert alternate_error["related_object_ids"] == ["two-robot-pilot-b-alternate"]
+
+    with open(action_receipt_path, "w", encoding="utf-8") as handle:
+        json.dump(
+            {
+                "pilot_a_proposal_id": pilot_a_proposal["proposal_id"],
+                "pilot_a_decision_id": pilot_a_decision["decision_id"],
+                "pilot_a_execution_id": pilot_a_run["execution_id"],
+                "pilot_a_outcome_id": pilot_a_run["outcome"]["outcome_id"],
+                "pilot_b_proposal_id": pilot_b_proposal["proposal_id"],
+                "pilot_b_decision_id": pilot_b_decision["decision_id"],
+                "pilot_b_execution_id": pilot_b_run["execution_id"],
+                "pilot_b_outcome_id": pilot_b_run["outcome"]["outcome_id"],
+            },
+            handle,
+        )
+
+elif action_loop == "1":
     bob_evaluate_status, bob_evaluated = post_json(
         "/v1/action-proposals:evaluate",
         {
@@ -805,7 +1006,28 @@ print("ownership_replay=UNCHANGED")
 print(f"overview_ui_http_status={overview_status}")
 print(f"ownership_ui_http_status={ownership_status}")
 print(f"event_ui_http_status={event_status}")
-if action_loop == "1":
+if two_robot_pilot == "1":
+    print(f"pilot_a_evaluate_http_status={pilot_a_evaluate_status}")
+    print("pilot_a_decision=USE")
+    print(f"pilot_a_execute_http_status={pilot_a_execute_status}")
+    print("pilot_a_outcome=SUCCEEDED")
+    print(f"pilot_b_evaluate_http_status={pilot_b_evaluate_status}")
+    print("pilot_b_decision=USE")
+    print(f"pilot_b_execute_http_status={pilot_b_execute_status}")
+    print("pilot_b_outcome=SUCCEEDED")
+    print(f"pilot_b_replay_http_status={pilot_b_replay_status}")
+    print("pilot_b_replay=IDEMPOTENT_NO_SECOND_OUTCOME")
+    print(f"pilot_b_alternate_key_http_status={pilot_b_alternate_key_status}")
+    print("pilot_b_alternate_key=DUPLICATE_REJECTED_NO_SECOND_OUTCOME")
+    print(f"pilot_cross_embodiment_http_status={cross_embodiment_status}")
+    print("pilot_cross_embodiment=REJECTED_BEFORE_DISPATCH")
+    print("pilot_same_source_procedure=true")
+    print("pilot_distinct_binding_hashes=true")
+    print("pilot_distinct_local_skills=true")
+    print("pilot_b_bounded_recovery=GRASP_FAILED->alternative_grasp@1")
+    print(f"procedure_ui_http_status={procedure_ui_status}")
+    print(f"decision_ui_http_status={decision_ui_status}")
+elif action_loop == "1":
     print(f"bob_evaluate_http_status={bob_evaluate_status}")
     print("bob_decision=USE")
     print(f"bob_commit_http_status={bob_commit_status}")
@@ -842,7 +1064,78 @@ persistence="$("${docker_command[@]}" exec "$container" psql \
   || fail "unexpected persisted Belief/lineage receipt: $persistence"
 printf 'persistence=CURRENT:1,HISTORY:2,CURRENT_LINEAGE:1,HISTORY_LINEAGE:3\n'
 
-if (( action_loop )); then
+if (( two_robot_pilot )); then
+  read -r pilot_a_proposal_id pilot_a_decision_id pilot_a_execution_id \
+    pilot_a_outcome_id pilot_b_proposal_id pilot_b_decision_id \
+    pilot_b_execution_id pilot_b_outcome_id < <(
+    "${python_command[@]}" - "$demo_dir/action-receipt.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    receipt = json.load(handle)
+print(*(receipt[key] for key in (
+    "pilot_a_proposal_id",
+    "pilot_a_decision_id",
+    "pilot_a_execution_id",
+    "pilot_a_outcome_id",
+    "pilot_b_proposal_id",
+    "pilot_b_decision_id",
+    "pilot_b_execution_id",
+    "pilot_b_outcome_id",
+)))
+PY
+  )
+
+  pilot_persistence="$("${docker_command[@]}" exec "$container" psql \
+    --no-psqlrc --tuples-only --no-align --username postgres --dbname engram \
+    --command "SELECT
+      (SELECT count(*) FROM engram.action_proposals)::text || '|' ||
+      (SELECT count(*) FROM engram.action_proposal_beliefs)::text || '|' ||
+      (SELECT count(*) FROM engram.action_proposal_claims)::text || '|' ||
+      (SELECT count(*) FROM engram.authorization_decisions)::text || '|' ||
+      (SELECT count(*) FROM engram.action_outcomes)::text || '|' ||
+      (SELECT count(*) FROM engram.procedure_run_reservations)::text || '|' ||
+      (SELECT count(*) FROM engram.procedure_run_receipts)::text || '|' ||
+      (SELECT count(*)
+       FROM engram.procedure_run_reservations reservation
+       JOIN engram.procedure_run_receipts receipt
+         USING (tenant_id, site_id, execution_id)
+       JOIN engram.action_outcomes outcome
+         ON outcome.tenant_id = receipt.tenant_id
+        AND outcome.site_id = receipt.site_id
+        AND outcome.action_outcome_id = receipt.action_outcome_id
+       WHERE (
+         reservation.execution_id = '$pilot_a_execution_id'
+         AND reservation.action_proposal_id = '$pilot_a_proposal_id'
+         AND reservation.decision_id = '$pilot_a_decision_id'
+         AND receipt.action_outcome_id = '$pilot_a_outcome_id'
+         AND outcome.status = 'SUCCEEDED'
+       ) OR (
+         reservation.execution_id = '$pilot_b_execution_id'
+         AND reservation.action_proposal_id = '$pilot_b_proposal_id'
+         AND reservation.decision_id = '$pilot_b_decision_id'
+         AND receipt.action_outcome_id = '$pilot_b_outcome_id'
+         AND outcome.status = 'SUCCEEDED'
+       ))::text || '|' ||
+      (SELECT count(DISTINCT source_procedure_hash)
+       FROM engram.procedure_run_reservations)::text || '|' ||
+      (SELECT count(DISTINCT target_binding_hash)
+       FROM engram.procedure_run_reservations)::text || '|' ||
+      (SELECT count(DISTINCT robot_id)
+       FROM engram.procedure_run_reservations)::text || '|' ||
+      (SELECT count(DISTINCT robot_manifest_version)
+       FROM engram.procedure_run_reservations)::text || '|' ||
+      (SELECT count(DISTINCT adapter_id)
+       FROM engram.procedure_run_reservations)::text || '|' ||
+      (SELECT count(*) FROM engram.procedure_run_receipts
+       WHERE simulation_receipt IS NOT NULL
+         AND response_receipt IS NOT NULL)::text")"
+  [[ "$pilot_persistence" == '2|2|2|2|2|2|2|2|1|2|2|2|1|2' ]] \
+    || fail "unexpected persisted two-robot pilot receipt: $pilot_persistence"
+  printf 'pilot_persistence=PROPOSAL:2,BELIEF_LINK:2,CLAIM_LINK:2,DECISION:2,OUTCOME:2,RESERVATION:2,PROCEDURE_RECEIPT:2,TIED_SUCCEEDED:2,SOURCE_HASH:1,BINDING_HASH:2,ROBOT:2,MANIFEST:2,ADAPTER:1,SIMULATION_RECEIPT:2\n'
+
+elif (( action_loop )); then
   read -r bob_proposal_id bob_decision_id execution_id outcome_id \
     alice_proposal_id alice_decision_id < <(
     "${python_command[@]}" - "$demo_dir/action-receipt.json" <<'PY'

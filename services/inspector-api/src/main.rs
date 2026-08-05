@@ -3,6 +3,7 @@
 mod actions;
 mod memory;
 mod ownership;
+mod procedure_fixtures;
 
 use std::fmt::Write as _;
 use std::net::SocketAddr;
@@ -37,7 +38,7 @@ use uuid::Uuid;
 
 use crate::actions::{
     ActionLoopError, CommitActionInput, CommitActionResponse, CommitObservedEffectInput,
-    EvaluateActionInput, EvaluateActionResponse,
+    EvaluateActionInput, EvaluateActionResponse, ExecuteProcedureInput, ExecuteProcedureResponse,
 };
 use crate::memory::{MemoryCompileBody, MemoryCompileError, MemoryStore};
 use crate::ownership::{OwnershipStore, OwnershipStoreError, OwnershipTrace};
@@ -98,6 +99,7 @@ async fn run() -> Result<(), String> {
             post(evaluate_action_proposal),
         )
         .route("/v1/action-outcomes:commit", post(commit_action_outcome))
+        .route("/v1/procedure-runs:execute", post(execute_procedure_run))
         .fallback(not_found)
         .layer(middleware::from_fn(cors))
         .with_state(state);
@@ -359,6 +361,7 @@ async fn evaluate_action_proposal(
             subject_entity_id: Uuid::from_bytes(parse_uuid(&body.subject_entity_id)?),
             intended_recipient_id: Uuid::from_bytes(parse_uuid(&body.intended_recipient_id)?),
             action: body.action,
+            robot_id: body.robot_id,
             repairs: RepairAvailability {
                 inspect: body.repairs.inspect,
                 ask_authorized_person: body.repairs.ask_authorized_person,
@@ -422,6 +425,30 @@ async fn commit_action_outcome(
     .ok_or_else(ApiError::action_loop_not_found)
 }
 
+async fn execute_procedure_run(
+    State(state): State<AppState>,
+    body: Result<Json<ExecuteProcedureBody>, JsonRejection>,
+) -> Result<Json<ExecuteProcedureResponse>, ApiError> {
+    let Json(body) = body.map_err(|_| ApiError::invalid("invalid procedure execution JSON"))?;
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::action_loop_not_configured)?;
+    actions::execute_procedure(
+        store,
+        ExecuteProcedureInput {
+            proposal_id: Uuid::from_bytes(parse_uuid(&body.proposal_id)?),
+            decision_id: Uuid::from_bytes(parse_uuid(&body.decision_id)?),
+            robot_id: body.robot_id,
+            idempotency_key: body.idempotency_key,
+        },
+    )
+    .await
+    .map_err(action_loop_error)?
+    .map(Json)
+    .ok_or_else(ApiError::action_loop_not_found)
+}
+
 fn ownership_error(error: OwnershipStoreError) -> ApiError {
     if error.retryable() {
         ApiError::new(
@@ -468,6 +495,12 @@ fn action_loop_error(error: ActionLoopError) -> ApiError {
             decision_id,
             reason,
         } => ApiError::decision_rejected(proposal_id, decision_id, reason),
+        ActionLoopError::IdempotencyConflict { idempotency_key } => {
+            ApiError::idempotency_conflict(idempotency_key)
+        }
+        ActionLoopError::ExecutionPending { execution_id } => {
+            ApiError::execution_pending(execution_id)
+        }
         ActionLoopError::InvalidInput => ApiError::invalid("action request input is invalid"),
         ActionLoopError::InvalidStoredState => {
             ApiError::internal("action projection or persisted lineage is invalid")
@@ -811,6 +844,7 @@ struct EvaluateActionBody {
     subject_entity_id: String,
     intended_recipient_id: String,
     action: String,
+    robot_id: Option<String>,
     repairs: EvaluateRepairsBody,
 }
 
@@ -838,6 +872,15 @@ struct CommitObservedEffectBody {
     effect_type: String,
     resource_id: String,
     observed_value: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ExecuteProcedureBody {
+    proposal_id: String,
+    decision_id: String,
+    robot_id: String,
+    idempotency_key: String,
 }
 
 #[derive(Serialize)]
@@ -997,6 +1040,40 @@ impl ApiError {
                     related_object_ids: vec![proposal_id.to_string(), decision_id.to_string()],
                     reason_code: Some(actions::rejection_reason_code(reason)),
                     suggested_recovery: "Evaluate again against current policy and memory.",
+                },
+            },
+        }
+    }
+
+    fn idempotency_conflict(idempotency_key: String) -> Self {
+        Self {
+            status: StatusCode::CONFLICT,
+            body: ErrorEnvelope {
+                error: ErrorBody {
+                    code: "ENGRAM_IDEMPOTENCY_CONFLICT",
+                    message: "idempotency key or Decision was already reserved for another procedure request",
+                    retryable: false,
+                    trace_id: None,
+                    related_object_ids: vec![idempotency_key],
+                    reason_code: None,
+                    suggested_recovery: "Replay the original request and key, or evaluate a new proposal and Decision for a new dispatch.",
+                },
+            },
+        }
+    }
+
+    fn execution_pending(execution_id: Uuid) -> Self {
+        Self {
+            status: StatusCode::CONFLICT,
+            body: ErrorEnvelope {
+                error: ErrorBody {
+                    code: "ENGRAM_EXECUTION_RECONCILIATION_REQUIRED",
+                    message: "procedure execution is reserved without a durable receipt",
+                    retryable: false,
+                    trace_id: None,
+                    related_object_ids: vec![execution_id.to_string()],
+                    reason_code: None,
+                    suggested_recovery: "Inspect and reconcile the reserved execution; automatic redispatch is disabled.",
                 },
             },
         }

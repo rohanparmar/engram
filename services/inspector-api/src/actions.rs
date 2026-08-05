@@ -3,21 +3,29 @@ use std::fmt;
 
 use chrono::{DateTime, SecondsFormat, TimeZone, Utc};
 use engram_decision::{
-    commit, evaluate, ActionProposal, AuthorityStageResult, AuthorityState, CommitRejectionReason,
-    CommitRequest, Decision, DecisionRequest, EffectRisk, Id, MemoryInput, MemoryStageResult,
-    MemoryStatus, ObservedEffect, OutcomeRequest, OutcomeStatus, PlannerPreference, PolicyInput,
-    PolicyStageResult, PolicyVerdict, ReasonCode, RepairAvailability, SafetyVerdict, StageTrace,
-    UnixMillis, VersionStamp, DECISION_LOGIC_VERSION, LOW_RISK_MAX_TTL_MS, PROTECTED_MAX_TTL_MS,
+    commit, evaluate, ActionProposal, AuthorityEpoch, AuthorityStageResult, AuthorityState,
+    CommitRejectionReason, CommitRequest, Decision, DecisionRequest, EffectRisk,
+    ExecutionTargetReceipt, Id, MemoryInput, MemoryStageResult, MemoryStatus, ObservedEffect,
+    OutcomeRequest, OutcomeStatus, PlannerPreference, PolicyInput, PolicyStageResult,
+    PolicyVerdict, ReasonCode, RepairAvailability, SafetyVerdict, StageTrace, UnixMillis,
+    VersionStamp, DECISION_LOGIC_VERSION, LOW_RISK_MAX_TTL_MS, PROTECTED_MAX_TTL_MS,
 };
-use serde::Serialize;
+use engram_execution::{
+    ExecuteAuthorized, ProcedureRunEvent, ProcedureRunReceipt, ProcedureRunStatus, SimRobot,
+};
+use engram_skill::BoundProcedure;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio_postgres::{IsolationLevel, Row, Transaction};
 use uuid::Uuid;
 
 use crate::ownership::{OwnershipStore, OwnershipStoreError};
+use crate::procedure_fixtures::{bind_for, PROCEDURE_ID};
 
 const POLICY_NAME: &str = "engram-http/starter-policy";
-const POLICY_VERSION: &str = "v0";
+const POLICY_VERSION: &str = "v1";
+const SIMULATED_AUTHORITY_ID: &str = "01920000-0000-7000-8000-000000001101";
+const SIMULATED_AUTHORITY_EPOCH: u64 = 1;
 const PLANNER_NAME: &str = "engram-http/starter-planner";
 const PLANNER_VERSION: &str = "v0";
 const RISK_PROFILE_NAME: &str = "engram-http/starter-risk-profile";
@@ -31,6 +39,12 @@ pub(crate) enum ActionLoopError {
         decision_id: Uuid,
         reason: CommitRejectionReason,
     },
+    IdempotencyConflict {
+        idempotency_key: String,
+    },
+    ExecutionPending {
+        execution_id: Uuid,
+    },
     InvalidInput,
     InvalidStoredState,
 }
@@ -40,6 +54,8 @@ impl fmt::Display for ActionLoopError {
         formatter.write_str(match self {
             Self::Database => "action-loop database operation failed",
             Self::DecisionRejected { .. } => "action Decision rejected at commit",
+            Self::IdempotencyConflict { .. } => "procedure-run idempotency key collision",
+            Self::ExecutionPending { .. } => "procedure run is reserved without a receipt",
             Self::InvalidInput => "action-loop input is invalid",
             Self::InvalidStoredState => "stored action-loop state is invalid",
         })
@@ -69,6 +85,7 @@ pub(crate) struct EvaluateActionInput {
     pub(crate) subject_entity_id: Uuid,
     pub(crate) intended_recipient_id: Uuid,
     pub(crate) action: String,
+    pub(crate) robot_id: Option<String>,
     pub(crate) repairs: RepairAvailability,
 }
 
@@ -79,6 +96,13 @@ pub(crate) struct CommitActionInput {
     pub(crate) ended_at: Option<DateTime<Utc>>,
     pub(crate) status: OutcomeStatus,
     pub(crate) observed_effects: Vec<CommitObservedEffectInput>,
+}
+
+pub(crate) struct ExecuteProcedureInput {
+    pub(crate) proposal_id: Uuid,
+    pub(crate) decision_id: Uuid,
+    pub(crate) robot_id: String,
+    pub(crate) idempotency_key: String,
 }
 
 #[derive(Clone, Serialize)]
@@ -98,6 +122,57 @@ pub(crate) struct EvaluateActionResponse {
 pub(crate) struct CommitActionResponse {
     execution: ExecutionResponse,
     outcome: OutcomeResponse,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub(crate) struct ExecuteProcedureResponse {
+    capability: String,
+    replayed: bool,
+    idempotency_key: String,
+    proposal_id: Uuid,
+    decision_id: Uuid,
+    execution_id: Uuid,
+    procedure_id: String,
+    procedure_version: String,
+    source_procedure_hash: String,
+    robot_id: String,
+    robot_manifest_version: String,
+    adapter_id: String,
+    adapter_version: String,
+    binding_hash: String,
+    status: String,
+    steps: Vec<ProcedureStepResponse>,
+    outcome: ProcedureOutcomeResponse,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+struct ProcedureStepResponse {
+    sequence: u32,
+    slot: String,
+    skill_id: String,
+    skill_version: String,
+    status: String,
+    expected_effect: String,
+    observed_effects: Vec<String>,
+    checkpoint: Option<String>,
+    recovery: Option<ProcedureRecoveryResponse>,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+struct ProcedureRecoveryResponse {
+    failure_code: String,
+    action: String,
+    attempt: u32,
+    bounded: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+struct ProcedureOutcomeResponse {
+    outcome_id: Uuid,
+    status: String,
+    started_at: String,
+    ended_at: String,
+    observed_effects: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -124,6 +199,7 @@ struct ProposalResponse {
     subject_entity_id: Uuid,
     intended_recipient_id: Uuid,
     action: String,
+    execution_target: Option<ExecutionTargetReceipt>,
     created_at: String,
 }
 
@@ -177,6 +253,7 @@ struct StoredEvaluation {
     robot_id: Uuid,
     task_id: Uuid,
     action: String,
+    execution_target: Option<ExecutionTargetReceipt>,
     subject_entity_id: Uuid,
     intended_recipient_id: Uuid,
     repairs: RepairAvailability,
@@ -195,6 +272,12 @@ struct StoredEvaluation {
     projection_version: VersionStamp,
     adjudicator_version: VersionStamp,
     memory: PersistedMemory,
+}
+
+struct StoredProcedureReservation {
+    execution_id: Uuid,
+    semantic_request_hash: Vec<u8>,
+    response_receipt: Option<Value>,
 }
 
 pub(crate) async fn evaluate_action(
@@ -229,7 +312,9 @@ pub(crate) async fn evaluate_action(
     let task_id: Uuid = identity_row.get("task_id");
     let evaluated_at: DateTime<Utc> = identity_row.get("evaluated_at");
     let evaluated_at_ms = unix_millis(evaluated_at)?;
-    let policy_plan = starter_policy(&input.action);
+    let execution_target = execution_target_for_action(&input.action, input.robot_id.as_deref())?;
+    let policy_plan = starter_policy(&input.action, evaluated_at_ms)?;
+    let authority_epoch = authority_epoch_text(&policy_plan.authority);
     let decision_ttl = match policy_plan.effect_risk {
         EffectRisk::LowRisk => LOW_RISK_MAX_TTL_MS,
         EffectRisk::Protected => PROTECTED_MAX_TTL_MS,
@@ -261,12 +346,13 @@ pub(crate) async fn evaluate_action(
             action: input.action.clone(),
             intended_recipient_id: decision_id_value(input.intended_recipient_id)?,
             effect_risk: policy_plan.effect_risk,
+            execution_target: execution_target.clone(),
         },
         policy: PolicyInput {
             verdict: policy_plan.verdict,
             version: policy_version.clone(),
         },
-        authority: policy_plan.authority,
+        authority: policy_plan.authority.clone(),
         memory: MemoryInput {
             snapshot_id: decision_id_value(memory.belief_history_id)?,
             belief_id: decision_id_value(memory.belief_id)?,
@@ -299,6 +385,8 @@ pub(crate) async fn evaluate_action(
         evaluated_at,
         expires_at,
         policy_plan.risk_group,
+        &authority_epoch,
+        execution_target.as_ref(),
         &policy_version,
         &planner_version,
         &risk_profile_version,
@@ -314,6 +402,7 @@ pub(crate) async fn evaluate_action(
             subject_entity_id: input.subject_entity_id,
             intended_recipient_id: input.intended_recipient_id,
             action: input.action,
+            execution_target,
             created_at: format_time(evaluated_at),
         },
         decision: DecisionResponse {
@@ -324,7 +413,7 @@ pub(crate) async fn evaluate_action(
             stages: trace.stages().clone(),
             input_snapshot_hash: trace.input_snapshot_hash().to_owned(),
             policy_version,
-            authority_epoch: "0".to_owned(),
+            authority_epoch,
             belief: BeliefResponse {
                 belief_id: memory.belief_id,
                 belief_history_id: memory.belief_history_id,
@@ -358,6 +447,9 @@ pub(crate) async fn commit_action(
     else {
         return Ok(None);
     };
+    if stored.execution_target.is_some() {
+        return Err(ActionLoopError::InvalidInput);
+    }
     let original_trace = reconstruct_trace(&stored)?;
     let current_memory = load_current_memory(&transaction, store, stored.subject_entity_id)
         .await?
@@ -378,7 +470,7 @@ pub(crate) async fn commit_action(
     let execution_id: Uuid = identity_row.get("execution_id");
     let outcome_id: Uuid = identity_row.get("outcome_id");
     let committed_at: DateTime<Utc> = identity_row.get("committed_at");
-    let current_policy_plan = starter_policy(&stored.action);
+    let current_policy_plan = starter_policy(&stored.action, unix_millis(committed_at)?)?;
     let current_policy = PolicyInput {
         verdict: current_policy_plan.verdict,
         version: artifact_version(POLICY_NAME, POLICY_VERSION)?,
@@ -476,6 +568,554 @@ pub(crate) async fn commit_action(
     };
     transaction.commit().await?;
     Ok(Some(response))
+}
+
+pub(crate) async fn execute_procedure(
+    store: &OwnershipStore,
+    input: ExecuteProcedureInput,
+) -> Result<Option<ExecuteProcedureResponse>, ActionLoopError> {
+    if !valid_idempotency_key(&input.idempotency_key)
+        || !matches!(input.robot_id.as_str(), "robot_a" | "robot_b")
+    {
+        return Err(ActionLoopError::InvalidInput);
+    }
+    let bound = bind_for(&input.robot_id).map_err(|_| ActionLoopError::InvalidStoredState)?;
+    let execution_target = execution_target_for_bound(&bound)?;
+    let request_hash = procedure_request_hash(&input, &bound);
+    let lock_keys = procedure_lock_keys(store, &input);
+
+    let mut client = store.connect().await?;
+    let transaction = client.transaction().await?;
+    store.scope_transaction(&transaction).await?;
+    ensure_robot_actor(&transaction, store).await?;
+    acquire_procedure_locks(&transaction, &lock_keys).await?;
+
+    if let Some(existing) =
+        load_procedure_reservation(&transaction, store, &input.idempotency_key).await?
+    {
+        if existing.semantic_request_hash != request_hash {
+            return Err(ActionLoopError::IdempotencyConflict {
+                idempotency_key: input.idempotency_key,
+            });
+        }
+        let Some(receipt) = existing.response_receipt else {
+            return Err(ActionLoopError::ExecutionPending {
+                execution_id: existing.execution_id,
+            });
+        };
+        let mut response = serde_json::from_value::<ExecuteProcedureResponse>(receipt)
+            .map_err(|_| ActionLoopError::InvalidStoredState)?;
+        response.replayed = true;
+        transaction.commit().await?;
+        return Ok(Some(response));
+    }
+    if procedure_execution_exists(&transaction, store, input.proposal_id, input.decision_id).await?
+    {
+        return Err(ActionLoopError::IdempotencyConflict {
+            idempotency_key: input.idempotency_key,
+        });
+    }
+
+    let Some(stored) =
+        load_stored_evaluation(&transaction, store, input.proposal_id, input.decision_id).await?
+    else {
+        return Ok(None);
+    };
+    if stored.action != PROCEDURE_ID
+        || stored.execution_target.as_ref() != Some(&execution_target)
+        || execution_target.robot_id() != input.robot_id
+    {
+        return Err(ActionLoopError::InvalidInput);
+    }
+    let original_trace = reconstruct_trace(&stored)?;
+    let current_memory = load_current_memory(&transaction, store, stored.subject_entity_id)
+        .await?
+        .ok_or(ActionLoopError::DecisionRejected {
+            proposal_id: stored.proposal_id,
+            decision_id: stored.decision_id,
+            reason: CommitRejectionReason::BeliefSnapshotChanged,
+        })?;
+    let identity_row = transaction
+        .query_one(
+            "SELECT
+                uuidv7() AS execution_id,
+                uuidv7() AS outcome_id,
+                date_trunc('milliseconds', clock_timestamp()) AS committed_at",
+            &[],
+        )
+        .await?;
+    let execution_id: Uuid = identity_row.get("execution_id");
+    let outcome_id: Uuid = identity_row.get("outcome_id");
+    let committed_at: DateTime<Utc> = identity_row.get("committed_at");
+    let current_policy_plan = starter_policy(&stored.action, unix_millis(committed_at)?)?;
+    let execution = commit(CommitRequest {
+        execution_id: decision_id_value(execution_id)?,
+        now: UnixMillis::new(unix_millis(committed_at)?),
+        decision: &original_trace,
+        safety: SafetyVerdict::Clear,
+        policy: PolicyInput {
+            verdict: current_policy_plan.verdict,
+            version: artifact_version(POLICY_NAME, POLICY_VERSION)?,
+        },
+        authority: current_policy_plan.authority,
+        memory: decision_memory(&current_memory)?,
+    })
+    .map_err(|rejection| ActionLoopError::DecisionRejected {
+        proposal_id: stored.proposal_id,
+        decision_id: stored.decision_id,
+        reason: rejection.reason,
+    })?;
+    if execution.execution_id().as_str() != execution_id.to_string()
+        || execution.proposal_id().as_str() != stored.proposal_id.to_string()
+        || execution.decision_id().as_str() != stored.decision_id.to_string()
+    {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    let decision_input_snapshot_hash = execution.input_snapshot_hash().to_owned();
+    transaction
+        .execute(
+            "INSERT INTO engram.procedure_run_reservations (
+                 execution_id, tenant_id, site_id, action_proposal_id, decision_id,
+                 idempotency_key, semantic_request_hash, decision_input_snapshot_hash,
+                 procedure_id, procedure_version, source_procedure_hash,
+                 target_binding_hash, robot_id, robot_manifest_version,
+                 adapter_id, adapter_version, committed_at, purpose_scope
+             ) VALUES (
+                 $1, $2, $3, $4, $5,
+                 $6, $7, $8,
+                 $9, $10, $11,
+                 $12, $13, $14,
+                 $15, $16, $17, ARRAY[$18::text]
+             )",
+            &[
+                &execution_id,
+                &store.context().tenant_id,
+                &store.context().site_id,
+                &stored.proposal_id,
+                &stored.decision_id,
+                &input.idempotency_key,
+                &request_hash,
+                &decision_input_snapshot_hash,
+                &bound.procedure_id(),
+                &bound.procedure_version(),
+                &bound.source_procedure_hash(),
+                &bound.binding_hash(),
+                &bound.robot_id(),
+                &bound.robot_manifest_version(),
+                &engram_execution::ADAPTER_ID,
+                &engram_execution::ADAPTER_VERSION,
+                &committed_at,
+                &store.context().purpose.as_ref(),
+            ],
+        )
+        .await?;
+    transaction.commit().await?;
+
+    let simulator = SimRobot::new(bound.robot_id(), bound.robot_manifest_version())
+        .map_err(|_| ActionLoopError::InvalidStoredState)?;
+    let mut simulator = if input.robot_id == "robot_b" {
+        simulator
+            .with_fail_once("grasp", "grasp_failed")
+            .map_err(|_| ActionLoopError::InvalidStoredState)?
+    } else {
+        simulator
+    };
+    let started_at = whole_millisecond_now();
+    let simulation = simulator
+        .execute_authorized(ExecuteAuthorized {
+            idempotency_key: &input.idempotency_key,
+            execution: &execution,
+            procedure: &bound,
+        })
+        .map_err(|_| ActionLoopError::InvalidStoredState)?;
+    let ended_at = whole_millisecond_now();
+    let outcome_status = procedure_outcome_status(simulation.status());
+    let observed_effects = simulation.observed_effects().to_vec();
+    let decision_effects = observed_effects
+        .iter()
+        .map(|effect| {
+            ObservedEffect::new(
+                PROCEDURE_ID,
+                decision_id_value(stored.subject_entity_id)?,
+                effect,
+            )
+            .map_err(|_| ActionLoopError::InvalidStoredState)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let outcome = execution
+        .record_outcome(OutcomeRequest {
+            outcome_id: decision_id_value(outcome_id)?,
+            started_at: UnixMillis::new(unix_millis(started_at)?),
+            ended_at: Some(UnixMillis::new(unix_millis(ended_at)?)),
+            status: outcome_status,
+            observed_effects: decision_effects,
+        })
+        .map_err(|_| ActionLoopError::InvalidStoredState)?;
+    if outcome.proposal_id().as_str() != stored.proposal_id.to_string()
+        || outcome.decision_id().as_str() != stored.decision_id.to_string()
+        || outcome.status() != outcome_status
+    {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+
+    let status = procedure_status_text(simulation.status()).to_owned();
+    let response = ExecuteProcedureResponse {
+        capability: "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT".to_owned(),
+        replayed: false,
+        idempotency_key: input.idempotency_key.clone(),
+        proposal_id: stored.proposal_id,
+        decision_id: stored.decision_id,
+        execution_id,
+        procedure_id: simulation.procedure_id().to_owned(),
+        procedure_version: simulation.procedure_version().to_owned(),
+        source_procedure_hash: simulation.source_procedure_hash().to_owned(),
+        robot_id: simulation.robot_id().to_owned(),
+        robot_manifest_version: simulation.robot_manifest_version().to_owned(),
+        adapter_id: simulation.adapter_id().to_owned(),
+        adapter_version: simulation.adapter_version().to_owned(),
+        binding_hash: simulation.target_binding_hash().to_owned(),
+        status: status.clone(),
+        steps: project_procedure_steps(&bound, &simulation)?,
+        outcome: ProcedureOutcomeResponse {
+            outcome_id,
+            status: status.clone(),
+            started_at: format_time(started_at),
+            ended_at: format_time(ended_at),
+            observed_effects: observed_effects.clone(),
+        },
+    };
+    let simulation_receipt =
+        serde_json::to_value(&simulation).map_err(|_| ActionLoopError::InvalidStoredState)?;
+    let response_receipt =
+        serde_json::to_value(&response).map_err(|_| ActionLoopError::InvalidStoredState)?;
+    let observed_effects_receipt = Value::Array(
+        observed_effects
+            .iter()
+            .map(|effect| {
+                json!({
+                    "effect_type": PROCEDURE_ID,
+                    "resource_id": stored.subject_entity_id,
+                    "observed_value": effect,
+                })
+            })
+            .collect(),
+    );
+
+    let mut client = store.connect().await?;
+    let transaction = client.transaction().await?;
+    store.scope_transaction(&transaction).await?;
+    ensure_robot_actor(&transaction, store).await?;
+    acquire_procedure_locks(&transaction, &lock_keys).await?;
+    let persisted_hash = transaction
+        .query_opt(
+            "SELECT semantic_request_hash
+             FROM engram.procedure_run_reservations
+             WHERE tenant_id = $1 AND site_id = $2 AND execution_id = $3",
+            &[
+                &store.context().tenant_id,
+                &store.context().site_id,
+                &execution_id,
+            ],
+        )
+        .await?
+        .map(|row| row.get::<_, Vec<u8>>("semantic_request_hash"));
+    if persisted_hash.as_deref() != Some(request_hash.as_slice()) {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    if transaction
+        .query_opt(
+            "SELECT execution_id
+             FROM engram.procedure_run_receipts
+             WHERE tenant_id = $1 AND site_id = $2 AND execution_id = $3",
+            &[
+                &store.context().tenant_id,
+                &store.context().site_id,
+                &execution_id,
+            ],
+        )
+        .await?
+        .is_some()
+    {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    transaction
+        .execute(
+            "INSERT INTO engram.action_outcomes (
+                 action_outcome_id, tenant_id, site_id, action_proposal_id,
+                 decision_id, started_at, ended_at, status, observed_effects,
+                 purpose_scope
+             ) VALUES (
+                 $1, $2, $3, $4, $5, $6, $7,
+                 $8::text::engram.action_outcome_status, $9, ARRAY[$10::text]
+             )",
+            &[
+                &outcome_id,
+                &store.context().tenant_id,
+                &store.context().site_id,
+                &stored.proposal_id,
+                &stored.decision_id,
+                &started_at,
+                &Some(ended_at),
+                &status,
+                &observed_effects_receipt,
+                &store.context().purpose.as_ref(),
+            ],
+        )
+        .await?;
+    transaction
+        .execute(
+            "INSERT INTO engram.procedure_run_receipts (
+                 execution_id, tenant_id, site_id, action_outcome_id, status,
+                 simulation_receipt, response_receipt, purpose_scope
+             ) VALUES (
+                 $1, $2, $3, $4, $5::text::engram.action_outcome_status,
+                 $6, $7, ARRAY[$8::text]
+             )",
+            &[
+                &execution_id,
+                &store.context().tenant_id,
+                &store.context().site_id,
+                &outcome_id,
+                &status,
+                &simulation_receipt,
+                &response_receipt,
+                &store.context().purpose.as_ref(),
+            ],
+        )
+        .await?;
+    transaction.commit().await?;
+    Ok(Some(response))
+}
+
+async fn acquire_procedure_locks(
+    transaction: &Transaction<'_>,
+    lock_keys: &[String],
+) -> Result<(), ActionLoopError> {
+    let mut ordered = lock_keys.to_vec();
+    ordered.sort_unstable();
+    ordered.dedup();
+    for lock_key in &ordered {
+        transaction
+            .query_one(
+                "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+                &[lock_key],
+            )
+            .await?;
+    }
+    Ok(())
+}
+
+async fn procedure_execution_exists(
+    transaction: &Transaction<'_>,
+    store: &OwnershipStore,
+    proposal_id: Uuid,
+    decision_id: Uuid,
+) -> Result<bool, ActionLoopError> {
+    Ok(transaction
+        .query_opt(
+            "SELECT execution_id
+             FROM engram.procedure_run_reservations
+             WHERE tenant_id = $1
+               AND site_id = $2
+               AND action_proposal_id = $3
+               AND decision_id = $4",
+            &[
+                &store.context().tenant_id,
+                &store.context().site_id,
+                &proposal_id,
+                &decision_id,
+            ],
+        )
+        .await?
+        .is_some())
+}
+
+async fn load_procedure_reservation(
+    transaction: &Transaction<'_>,
+    store: &OwnershipStore,
+    idempotency_key: &str,
+) -> Result<Option<StoredProcedureReservation>, ActionLoopError> {
+    Ok(transaction
+        .query_opt(
+            "SELECT
+                 reservation.execution_id,
+                 reservation.semantic_request_hash,
+                 receipt.response_receipt
+             FROM engram.procedure_run_reservations AS reservation
+             LEFT JOIN engram.procedure_run_receipts AS receipt
+               ON receipt.tenant_id = reservation.tenant_id
+              AND receipt.site_id = reservation.site_id
+              AND receipt.execution_id = reservation.execution_id
+             WHERE reservation.tenant_id = $1
+               AND reservation.site_id = $2
+               AND reservation.idempotency_key = $3",
+            &[
+                &store.context().tenant_id,
+                &store.context().site_id,
+                &idempotency_key,
+            ],
+        )
+        .await?
+        .map(|row| StoredProcedureReservation {
+            execution_id: row.get("execution_id"),
+            semantic_request_hash: row.get("semantic_request_hash"),
+            response_receipt: row.get("response_receipt"),
+        }))
+}
+
+fn procedure_lock_keys(store: &OwnershipStore, input: &ExecuteProcedureInput) -> [String; 2] {
+    let scope = format!("{}/{}", store.context().tenant_id, store.context().site_id);
+    [
+        format!(
+            "engram/procedure-run/v2/{scope}/decision/{}/{}",
+            input.proposal_id, input.decision_id
+        ),
+        format!(
+            "engram/procedure-run/v2/{scope}/idempotency/{}",
+            input.idempotency_key
+        ),
+    ]
+}
+
+fn valid_idempotency_key(value: &str) -> bool {
+    !value.is_empty() && value.len() <= 128 && value.trim() == value && !value.contains('\0')
+}
+
+fn procedure_request_hash(input: &ExecuteProcedureInput, bound: &BoundProcedure) -> Vec<u8> {
+    let proposal_id = input.proposal_id.to_string();
+    let decision_id = input.decision_id.to_string();
+    let values = [
+        proposal_id.as_str(),
+        decision_id.as_str(),
+        input.robot_id.as_str(),
+        bound.procedure_id(),
+        bound.procedure_version(),
+        bound.source_procedure_hash(),
+        bound.binding_hash(),
+        engram_execution::ADAPTER_ID,
+        engram_execution::ADAPTER_VERSION,
+    ];
+    let mut hasher = blake3::Hasher::new();
+    hasher.update(b"engram/http/procedure-run-request/v2\0");
+    for value in values {
+        hasher.update(&(value.len() as u64).to_be_bytes());
+        hasher.update(value.as_bytes());
+    }
+    hasher.finalize().as_bytes().to_vec()
+}
+
+fn project_procedure_steps(
+    bound: &BoundProcedure,
+    receipt: &ProcedureRunReceipt,
+) -> Result<Vec<ProcedureStepResponse>, ActionLoopError> {
+    if receipt.procedure_id() != bound.procedure_id()
+        || receipt.procedure_version() != bound.procedure_version()
+        || receipt.source_procedure_hash() != bound.source_procedure_hash()
+        || receipt.target_binding_hash() != bound.binding_hash()
+        || receipt.robot_id() != bound.robot_id()
+        || receipt.robot_manifest_version() != bound.robot_manifest_version()
+    {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+
+    bound
+        .bindings()
+        .iter()
+        .enumerate()
+        .map(|(index, binding)| {
+            let mut successful_effects = None;
+            let mut failure = None;
+            for event in receipt.trace() {
+                if let ProcedureRunEvent::Step {
+                    slot,
+                    attempt,
+                    succeeded,
+                    observed_effects,
+                    failure_code,
+                    ..
+                } = event
+                {
+                    if slot != binding.slot() {
+                        continue;
+                    }
+                    if *succeeded {
+                        successful_effects = Some(observed_effects.clone());
+                    } else if let Some(code) = failure_code {
+                        failure = Some((*attempt, code.clone()));
+                    }
+                }
+            }
+            let observed_effects = successful_effects.clone().unwrap_or_default();
+            let achieved_expected_effect = observed_effects
+                .iter()
+                .any(|effect| effect == binding.required_effect());
+            let recovery = failure.as_ref().and_then(|(attempt, failure_code)| {
+                receipt.trace().iter().find_map(|event| match event {
+                    ProcedureRunEvent::Recovery {
+                        failure_code: recovered_code,
+                        actions,
+                        ..
+                    } if recovered_code == failure_code => {
+                        actions.last().map(|action| ProcedureRecoveryResponse {
+                            failure_code: failure_code.to_ascii_uppercase(),
+                            action: action.clone(),
+                            attempt: *attempt,
+                            bounded: true,
+                        })
+                    }
+                    _ => None,
+                })
+            });
+            let checkpoint = receipt.trace().iter().find_map(|event| match event {
+                ProcedureRunEvent::Checkpoint {
+                    after_slot,
+                    expected_effect,
+                    passed: true,
+                    ..
+                } if after_slot == binding.slot() => Some(expected_effect.clone()),
+                _ => None,
+            });
+            let status = match (
+                successful_effects.is_some() && achieved_expected_effect,
+                recovery.is_some(),
+            ) {
+                (true, true) => "RECOVERED",
+                (true, false) => "SUCCEEDED",
+                (false, _) => "FAILED",
+            };
+            Ok(ProcedureStepResponse {
+                sequence: u32::try_from(index + 1)
+                    .map_err(|_| ActionLoopError::InvalidStoredState)?,
+                slot: binding.slot().to_owned(),
+                skill_id: binding.skill_id().to_owned(),
+                skill_version: binding.skill_version().to_owned(),
+                status: status.to_owned(),
+                expected_effect: binding.required_effect().to_owned(),
+                observed_effects,
+                checkpoint,
+                recovery,
+            })
+        })
+        .collect()
+}
+
+const fn procedure_status_text(status: ProcedureRunStatus) -> &'static str {
+    match status {
+        ProcedureRunStatus::Succeeded => "SUCCEEDED",
+        ProcedureRunStatus::Failed => "FAILED",
+    }
+}
+
+const fn procedure_outcome_status(status: ProcedureRunStatus) -> OutcomeStatus {
+    match status {
+        ProcedureRunStatus::Succeeded => OutcomeStatus::Succeeded,
+        ProcedureRunStatus::Failed => OutcomeStatus::Failed,
+    }
+}
+
+fn whole_millisecond_now() -> DateTime<Utc> {
+    let now = Utc::now();
+    DateTime::from_timestamp_millis(now.timestamp_millis()).unwrap_or(now)
 }
 
 async fn ensure_robot_actor(
@@ -665,6 +1305,7 @@ async fn load_stored_evaluation(
     let parameters: Value = row.get("parameters");
     let subject_entity_id = json_uuid(&parameters, "subject_entity_id")?;
     let intended_recipient_id = json_uuid(&parameters, "intended_recipient_id")?;
+    let execution_target = stored_execution_target(&parameters)?;
     let repairs = RepairAvailability {
         inspect: json_bool(&parameters, &["repairs", "inspect"])?,
         ask_authorized_person: json_bool(&parameters, &["repairs", "ask_authorized_person"])?,
@@ -754,6 +1395,7 @@ async fn load_stored_evaluation(
         robot_id: row.get("robot_id"),
         task_id,
         action: row.get("skill"),
+        execution_target,
         subject_entity_id,
         intended_recipient_id,
         repairs,
@@ -789,23 +1431,29 @@ async fn load_stored_evaluation(
 fn reconstruct_trace(
     stored: &StoredEvaluation,
 ) -> Result<engram_decision::DecisionTrace, ActionLoopError> {
-    let effect_risk = match stored.risk_group.as_str() {
-        "LOW" => EffectRisk::LowRisk,
-        "HIGH" => EffectRisk::Protected,
-        _ => return Err(ActionLoopError::InvalidStoredState),
+    let decided_at_ms = unix_millis(stored.decided_at)?;
+    let policy_plan = starter_policy(&stored.action, decided_at_ms)?;
+    let policy_verdict = match policy_plan.verdict {
+        PolicyVerdict::Allow => "ALLOW",
+        PolicyVerdict::Deny => "DENY",
     };
-    let policy_verdict = match stored.policy_result.as_str() {
-        "ALLOW" => PolicyVerdict::Allow,
-        "DENY" => PolicyVerdict::Deny,
-        _ => return Err(ActionLoopError::InvalidStoredState),
-    };
-    if stored.authority_epoch != "0" {
+    if stored.risk_group != policy_plan.risk_group
+        || stored.policy_result != policy_verdict
+        || stored.authority_epoch != authority_epoch_text(&policy_plan.authority)
+    {
         return Err(ActionLoopError::InvalidStoredState);
     }
-    let authority = match effect_risk {
-        EffectRisk::LowRisk => AuthorityState::NotRequired,
-        EffectRisk::Protected => AuthorityState::Missing,
-    };
+    let expected_target = execution_target_for_action(
+        &stored.action,
+        stored
+            .execution_target
+            .as_ref()
+            .map(ExecutionTargetReceipt::robot_id),
+    )
+    .map_err(|_| ActionLoopError::InvalidStoredState)?;
+    if expected_target != stored.execution_target {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
     let request = DecisionRequest {
         decision_id: decision_id_value(stored.decision_id)?,
         now: UnixMillis::new(unix_millis(stored.decided_at)?),
@@ -817,13 +1465,14 @@ fn reconstruct_trace(
             task_id: decision_id_value(stored.task_id)?,
             action: stored.action.clone(),
             intended_recipient_id: decision_id_value(stored.intended_recipient_id)?,
-            effect_risk,
+            effect_risk: policy_plan.effect_risk,
+            execution_target: stored.execution_target.clone(),
         },
         policy: PolicyInput {
-            verdict: policy_verdict,
+            verdict: policy_plan.verdict,
             version: stored.policy_version.clone(),
         },
-        authority,
+        authority: policy_plan.authority,
         memory: decision_memory_with_versions(
             &stored.memory,
             stored.projection_version.clone(),
@@ -892,6 +1541,8 @@ async fn persist_evaluation(
     evaluated_at: DateTime<Utc>,
     expires_at: DateTime<Utc>,
     risk_group: &str,
+    authority_epoch: &str,
+    execution_target: Option<&ExecutionTargetReceipt>,
     policy_version: &VersionStamp,
     planner_version: &VersionStamp,
     risk_profile_version: &VersionStamp,
@@ -902,6 +1553,8 @@ async fn persist_evaluation(
     let parameters = json!({
         "subject_entity_id": input.subject_entity_id,
         "intended_recipient_id": input.intended_recipient_id,
+        "robot_id": input.robot_id,
+        "execution_target": execution_target,
         "repairs": input.repairs,
     });
     let expected_effects = json!([{
@@ -1005,7 +1658,6 @@ async fn persist_evaluation(
         version_receipt("decision_logic", &decision_logic_version),
     ]);
     let final_decision = enum_name(&trace.final_decision())?;
-    let authority_epoch = "0";
     transaction
         .execute(
             "INSERT INTO engram.authorization_decisions (
@@ -1052,21 +1704,115 @@ async fn persist_evaluation(
     Ok(())
 }
 
-fn starter_policy(action: &str) -> StarterPolicy {
+fn execution_target_for_action(
+    action: &str,
+    robot_id: Option<&str>,
+) -> Result<Option<ExecutionTargetReceipt>, ActionLoopError> {
+    if action == PROCEDURE_ID {
+        let robot_id = robot_id.ok_or(ActionLoopError::InvalidInput)?;
+        let bound = bind_for(robot_id).map_err(|_| ActionLoopError::InvalidInput)?;
+        return execution_target_for_bound(&bound).map(Some);
+    }
+    if robot_id.is_some() {
+        return Err(ActionLoopError::InvalidInput);
+    }
+    Ok(None)
+}
+
+fn execution_target_for_bound(
+    bound: &BoundProcedure,
+) -> Result<ExecutionTargetReceipt, ActionLoopError> {
+    ExecutionTargetReceipt::new(
+        bound.procedure_id(),
+        bound.procedure_version(),
+        bound.source_procedure_hash(),
+        bound.binding_hash(),
+        bound.robot_id(),
+        bound.robot_manifest_version(),
+        engram_execution::ADAPTER_ID,
+        engram_execution::ADAPTER_VERSION,
+    )
+    .map_err(|_| ActionLoopError::InvalidStoredState)
+}
+
+fn stored_execution_target(
+    parameters: &Value,
+) -> Result<Option<ExecutionTargetReceipt>, ActionLoopError> {
+    let Some(target) = parameters.get("execution_target") else {
+        return Ok(None);
+    };
+    if target.is_null() {
+        if parameters
+            .get("robot_id")
+            .is_some_and(|value| !value.is_null())
+        {
+            return Err(ActionLoopError::InvalidStoredState);
+        }
+        return Ok(None);
+    }
+    let text = |field| {
+        target
+            .get(field)
+            .and_then(Value::as_str)
+            .ok_or(ActionLoopError::InvalidStoredState)
+    };
+    let receipt = ExecutionTargetReceipt::new(
+        text("procedure_id")?,
+        text("procedure_version")?,
+        text("source_procedure_hash")?,
+        text("binding_hash")?,
+        text("robot_id")?,
+        text("robot_manifest_version")?,
+        text("adapter_id")?,
+        text("adapter_version")?,
+    )
+    .map_err(|_| ActionLoopError::InvalidStoredState)?;
+    if parameters.get("robot_id").and_then(Value::as_str) != Some(receipt.robot_id()) {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+    Ok(Some(receipt))
+}
+
+fn authority_epoch_text(authority: &AuthorityState) -> String {
+    match authority {
+        AuthorityState::Valid { epoch, .. } | AuthorityState::Expired { epoch, .. } => {
+            epoch.value().to_string()
+        }
+        AuthorityState::NotRequired | AuthorityState::Missing => "0".to_owned(),
+    }
+}
+
+fn starter_policy(action: &str, now_ms: u64) -> Result<StarterPolicy, ActionLoopError> {
     if action == "handoff_item" {
-        StarterPolicy {
+        Ok(StarterPolicy {
             effect_risk: EffectRisk::LowRisk,
             verdict: PolicyVerdict::Allow,
             authority: AuthorityState::NotRequired,
             risk_group: "LOW",
-        }
+        })
+    } else if action == PROCEDURE_ID {
+        Ok(StarterPolicy {
+            effect_risk: EffectRisk::Protected,
+            verdict: PolicyVerdict::Allow,
+            authority: AuthorityState::Valid {
+                authority_id: Id::new(SIMULATED_AUTHORITY_ID)
+                    .map_err(|_| ActionLoopError::InvalidStoredState)?,
+                epoch: AuthorityEpoch::new(SIMULATED_AUTHORITY_EPOCH),
+                expires_at: UnixMillis::new(
+                    now_ms
+                        .checked_add(PROTECTED_MAX_TTL_MS)
+                        .ok_or(ActionLoopError::InvalidStoredState)?,
+                ),
+            },
+            risk_group: "HIGH",
+        })
     } else {
-        StarterPolicy {
+        Ok(StarterPolicy {
             effect_risk: EffectRisk::Protected,
             verdict: PolicyVerdict::Deny,
             authority: AuthorityState::Missing,
             risk_group: "HIGH",
-        }
+        })
     }
 }
 
@@ -1242,5 +1988,85 @@ pub(crate) const fn rejection_reason_code(reason: CommitRejectionReason) -> &'st
         CommitRejectionReason::AuthorityEpochChanged => "AUTHORITY_EPOCH_CHANGED",
         CommitRejectionReason::AuthoritySnapshotChanged => "AUTHORITY_SNAPSHOT_CHANGED",
         CommitRejectionReason::BeliefSnapshotChanged => "BELIEF_SNAPSHOT_CHANGED",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn input(robot_id: &str) -> ExecuteProcedureInput {
+        ExecuteProcedureInput {
+            proposal_id: Uuid::parse_str("01940000-0000-7000-8000-000000000801")
+                .expect("fixture UUID is valid"),
+            decision_id: Uuid::parse_str("01940000-0000-7000-8000-000000000901")
+                .expect("fixture UUID is valid"),
+            robot_id: robot_id.to_owned(),
+            idempotency_key: "stable-procedure-run".to_owned(),
+        }
+    }
+
+    #[test]
+    fn idempotency_keys_are_exact_and_bounded() {
+        assert!(valid_idempotency_key("stable-procedure-run"));
+        assert!(valid_idempotency_key(&"x".repeat(128)));
+        assert!(!valid_idempotency_key(""));
+        assert!(!valid_idempotency_key(" padded"));
+        assert!(!valid_idempotency_key(&"x".repeat(129)));
+        assert!(!valid_idempotency_key("embedded\0nul"));
+    }
+
+    #[test]
+    fn semantic_request_hash_is_stable_and_robot_scoped() {
+        let robot_a = input("robot_a");
+        let robot_b = input("robot_b");
+        let bound_a = bind_for("robot_a").expect("Robot A binds");
+        let bound_b = bind_for("robot_b").expect("Robot B binds");
+
+        assert_eq!(
+            procedure_request_hash(&robot_a, &bound_a),
+            procedure_request_hash(&robot_a, &bound_a)
+        );
+        assert_ne!(
+            procedure_request_hash(&robot_a, &bound_a),
+            procedure_request_hash(&robot_b, &bound_b)
+        );
+        assert_eq!(procedure_request_hash(&robot_a, &bound_a).len(), 32);
+    }
+
+    #[test]
+    fn procedure_evaluation_requires_and_receipts_the_exact_embodiment() {
+        assert!(execution_target_for_action(PROCEDURE_ID, None).is_err());
+        assert!(execution_target_for_action(PROCEDURE_ID, Some("unknown")).is_err());
+        assert!(execution_target_for_action("handoff_item", Some("robot_a")).is_err());
+
+        let target = execution_target_for_action(PROCEDURE_ID, Some("robot_a"))
+            .expect("known robot is accepted")
+            .expect("procedure has a target");
+        assert_eq!(target.robot_id(), "robot_a");
+        assert_eq!(target.robot_manifest_version(), "manifest-a3");
+        assert_eq!(target.adapter_id(), engram_execution::ADAPTER_ID);
+        assert_eq!(target.adapter_version(), engram_execution::ADAPTER_VERSION);
+    }
+
+    #[test]
+    fn procedure_policy_is_protected_and_carries_current_simulated_authority() {
+        let now = 1_700_000_000_000;
+        let policy = starter_policy(PROCEDURE_ID, now).expect("fixture policy is valid");
+        assert_eq!(policy.effect_risk, EffectRisk::Protected);
+        assert_eq!(policy.verdict, PolicyVerdict::Allow);
+        assert_eq!(policy.risk_group, "HIGH");
+        match policy.authority {
+            AuthorityState::Valid {
+                authority_id,
+                epoch,
+                expires_at,
+            } => {
+                assert_eq!(authority_id.as_str(), SIMULATED_AUTHORITY_ID);
+                assert_eq!(epoch.value(), SIMULATED_AUTHORITY_EPOCH);
+                assert_eq!(expires_at.value(), now + PROTECTED_MAX_TTL_MS);
+            }
+            other => panic!("expected valid authority, got {other:?}"),
+        }
     }
 }

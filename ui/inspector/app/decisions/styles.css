@@ -404,6 +404,24 @@ textarea:focus {
   overflow: hidden;
 }
 
+.receipt-grid .execution-target-receipt {
+  grid-column: 1 / -1;
+  border-top: 3px solid var(--use);
+}
+
+.execution-target-receipt dl {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.execution-target-receipt dl > div:nth-child(odd) {
+  border-right: 1px solid var(--line);
+}
+
+.execution-target-receipt dd {
+  display: grid;
+  gap: 7px;
+}
+
 .receipt-grid article > header {
   min-height: 100px;
   padding: 20px;
@@ -601,6 +619,7 @@ textarea:focus {
 
 @media (max-width: 700px) {
   .action-evaluate-form,
+  .execution-target-receipt dl,
   .decision-answer,
   .lineage-chain,
   .outcome-commit-form fieldset,
@@ -612,6 +631,10 @@ textarea:focus {
   .outcome-commit-form .effects-field,
   .outcome-grid .effects {
     grid-column: auto;
+  }
+
+  .execution-target-receipt dl > div:nth-child(odd) {
+    border-right: 0;
   }
 
   .repair-options {

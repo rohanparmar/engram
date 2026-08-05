@@ -22,6 +22,10 @@ const EXECUTION_ID = "01940000-0000-7000-8000-000000000b01";
 const OUTCOME_ID = "01940000-0000-7000-8000-000000000c01";
 const SNAPSHOT_HASH =
   "4bd9e86b8f1a0a7e713e724b3f764fb924b9e7de11f2aa37cb43f853f160abe1";
+const SOURCE_PROCEDURE_HASH =
+  "e1fb4a1f0465ffdab1fd213b6fb92fe0be70a1f3d467d3d7c7a514165c3bf832";
+const ROBOT_B_BINDING_HASH =
+  "2f48abd65d0e2c5dcfa1327b31504b60f831ea9ffa840c68f2a39db09edb0140";
 
 function response(body, ok = true, status = 200) {
   return {
@@ -40,6 +44,7 @@ function useDecision() {
       subject_entity_id: SUBJECT_ID,
       intended_recipient_id: BOB_ID,
       action: "handoff_item",
+      execution_target: null,
       created_at: "2026-08-05T12:00:00.000000001Z",
     },
     decision: {
@@ -70,6 +75,107 @@ function useDecision() {
   };
 }
 
+function procedureDecision() {
+  const result = useDecision();
+  result.proposal.action = "put_away_personal_item";
+  result.proposal.execution_target = {
+    procedure_id: "put_away_personal_item",
+    procedure_version: "7",
+    source_procedure_hash: SOURCE_PROCEDURE_HASH,
+    binding_hash: ROBOT_B_BINDING_HASH,
+    robot_id: "robot_b",
+    robot_manifest_version: "manifest-b9",
+    adapter_id: "engram-sim/in-process",
+    adapter_version: "v0",
+  };
+  return result;
+}
+
+test("procedure evaluation sends its robot and renders the exact execution target", async () => {
+  const expected = procedureDecision();
+  const calls = [];
+  const evaluated = await evaluateAction(
+    "http://127.0.0.1:8081/",
+    {
+      subjectEntityId: SUBJECT_ID,
+      intendedRecipientId: BOB_ID,
+      action: "put_away_personal_item",
+      robotId: "robot_b",
+      repairs: { inspect: true, askAuthorizedPerson: true },
+    },
+    async (url, options) => {
+      calls.push({ url, options });
+      return response(expected);
+    },
+  );
+
+  assert.deepEqual(evaluated, expected);
+  assert.equal(
+    calls[0].options.body,
+    JSON.stringify({
+      subject_entity_id: SUBJECT_ID,
+      intended_recipient_id: BOB_ID,
+      action: "put_away_personal_item",
+      robot_id: "robot_b",
+      repairs: { inspect: true, ask_authorized_person: true },
+    }),
+  );
+
+  const html = renderDecisionTrace(evaluated);
+  assert.equal(canCommitDecision(evaluated), false);
+  for (const value of [
+    "PROCEDURE EXECUTION TARGET",
+    "put_away_personal_item",
+    "Procedure version 7",
+    SOURCE_PROCEDURE_HASH,
+    ROBOT_B_BINDING_HASH,
+    "robot_b",
+    "manifest-b9",
+    "engram-sim/in-process",
+    "v0",
+    "Evaluation bound this target; no execution occurred",
+    "Execute through the Procedure Inspector",
+  ]) {
+    assert.ok(html.includes(value), `missing execution target field: ${value}`);
+  }
+
+  await assert.rejects(
+    evaluateAction("http://127.0.0.1:8081", {
+      subjectEntityId: SUBJECT_ID,
+      intendedRecipientId: BOB_ID,
+      action: "put_away_personal_item",
+      repairs: { inspect: true, askAuthorizedPerson: true },
+    }),
+    /Robot ID must be robot_a or robot_b/,
+  );
+
+  const malformed = procedureDecision();
+  malformed.proposal.execution_target.binding_hash = "not-a-binding-hash";
+  assert.throws(
+    () => renderDecisionTrace(malformed),
+    /execution_target.binding_hash must be a lowercase 64-character hex string/,
+  );
+
+  const missingGenericTarget = useDecision();
+  delete missingGenericTarget.proposal.execution_target;
+  assert.throws(
+    () => renderDecisionTrace(missingGenericTarget),
+    /execution_target must be null for a generic action/,
+  );
+
+  const inspectTarget = procedureDecision();
+  inspectTarget.decision.final_decision = "INSPECT";
+  inspectTarget.decision.reason_codes = ["MEMORY_DISPUTED"];
+  inspectTarget.decision.stages.memory = "INSPECT";
+  const inspectTargetHtml = renderDecisionTrace(inspectTarget);
+  assert.equal(canCommitDecision(inspectTarget), false);
+  assert.match(inspectTargetHtml, /Execution unavailable for INSPECT/);
+  assert.doesNotMatch(
+    inspectTargetHtml,
+    /Execute through the Procedure Inspector/,
+  );
+});
+
 test("decision Inspector evaluates, gates commit, and ties outcomes exactly", async () => {
   const expectedDecision = useDecision();
   const evaluateCalls = [];
@@ -79,6 +185,7 @@ test("decision Inspector evaluates, gates commit, and ties outcomes exactly", as
       subjectEntityId: SUBJECT_ID,
       intendedRecipientId: BOB_ID,
       action: "handoff_item",
+      robotId: "robot_a",
       repairs: { inspect: true, askAuthorizedPerson: true },
     },
     async (url, options) => {
@@ -143,6 +250,7 @@ test("decision Inspector evaluates, gates commit, and ties outcomes exactly", as
     useHtml,
     /Safety[\s\S]*Policy[\s\S]*Authority[\s\S]*Memory[\s\S]*Planner/,
   );
+  assert.doesNotMatch(useHtml, /PROCEDURE EXECUTION TARGET/);
   assert.doesNotMatch(useHtml, /12:00 PM|Aug 5|18,446,744/);
 
   const observedEffects = [

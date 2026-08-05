@@ -1,4 +1,10 @@
 const HASH = /^[0-9a-f]{64}$/;
+const UUID_V7 =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const RFC3339_EXACT =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+const PILOT_CAPABILITY = "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT";
+const PILOT_ROBOTS = new Set(["robot_a", "robot_b"]);
 const ROBOT_LOCAL_MARKERS = [
   "controller_gain",
   "joint_trajectory",
@@ -54,6 +60,189 @@ function requireArray(value, path) {
   if (!Array.isArray(value)) {
     throw new Error(`${path} must be an array.`);
   }
+}
+
+function requireUuid(value, path) {
+  const id = String(value ?? "").trim();
+  if (!UUID_V7.test(id)) {
+    throw new Error(`${path} must be a canonical UUIDv7.`);
+  }
+  return id.toLowerCase();
+}
+
+function requireExactText(value, path) {
+  const text = String(value ?? "");
+  if (!text || text !== text.trim()) {
+    throw new Error(`${path} must be exact non-empty text.`);
+  }
+  return text;
+}
+
+function requireTimestamp(value, path) {
+  const timestamp = requireExactText(value, path);
+  if (!RFC3339_EXACT.test(timestamp)) {
+    throw new Error(
+      `${path} must be an RFC 3339 timestamp with an explicit offset.`,
+    );
+  }
+  return timestamp;
+}
+
+function pilotApiUrl(apiBase) {
+  let url;
+  try {
+    url = new URL(String(apiBase ?? "").trim());
+  } catch {
+    throw new Error("API base URL must be a valid URL.");
+  }
+  if (!new Set(["http:", "https:"]).has(url.protocol)) {
+    throw new Error("API base URL must use HTTP or HTTPS.");
+  }
+  if (url.username || url.password) {
+    throw new Error("API base URL must not contain credentials.");
+  }
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}/v1/procedure-runs:execute`;
+  url.search = "";
+  url.hash = "";
+  return url;
+}
+
+function validateProcedureRun(run) {
+  if (!run || typeof run !== "object") {
+    throw new Error("Procedure run response must be an object.");
+  }
+  if (run.capability !== PILOT_CAPABILITY) {
+    throw new Error(`capability must be ${PILOT_CAPABILITY}.`);
+  }
+  if (typeof run.replayed !== "boolean") {
+    throw new Error("replayed must be true or false.");
+  }
+  for (const field of ["proposal_id", "decision_id", "execution_id"]) {
+    requireUuid(run[field], field);
+  }
+  for (const field of [
+    "idempotency_key",
+    "procedure_id",
+    "procedure_version",
+    "robot_manifest_version",
+    "adapter_id",
+    "adapter_version",
+    "status",
+  ]) {
+    requireExactText(run[field], field);
+  }
+  if (!PILOT_ROBOTS.has(run.robot_id)) {
+    throw new Error("robot_id must be robot_a or robot_b.");
+  }
+  for (const field of ["source_procedure_hash", "binding_hash"]) {
+    if (!HASH.test(run[field])) {
+      throw new Error(`${field} must be a lowercase 64-character hex string.`);
+    }
+  }
+  requireArray(run.steps, "steps");
+  if (!run.steps.length) {
+    throw new Error("steps must contain at least one ordered step.");
+  }
+  for (const [index, step] of run.steps.entries()) {
+    if (step?.sequence !== index + 1) {
+      throw new Error("steps must use contiguous one-based sequence values.");
+    }
+    for (const field of [
+      "slot",
+      "skill_id",
+      "skill_version",
+      "status",
+      "expected_effect",
+    ]) {
+      requireExactText(step?.[field], `steps[${index}].${field}`);
+    }
+    requireArray(step.observed_effects, `steps[${index}].observed_effects`);
+    step.observed_effects.forEach((effect, effectIndex) =>
+      requireExactText(
+        effect,
+        `steps[${index}].observed_effects[${effectIndex}]`,
+      ),
+    );
+    if (step.checkpoint !== null) {
+      requireExactText(step.checkpoint, `steps[${index}].checkpoint`);
+    }
+    if (step.recovery !== null) {
+      for (const field of ["failure_code", "action"]) {
+        requireExactText(
+          step.recovery?.[field],
+          `steps[${index}].recovery.${field}`,
+        );
+      }
+      if (
+        !Number.isSafeInteger(step.recovery.attempt) ||
+        step.recovery.attempt < 1
+      ) {
+        throw new Error(
+          `steps[${index}].recovery.attempt must be a positive safe integer.`,
+        );
+      }
+      if (step.recovery.bounded !== true) {
+        throw new Error(`steps[${index}].recovery must be bounded.`);
+      }
+    }
+  }
+  if (!run.outcome || typeof run.outcome !== "object") {
+    throw new Error("outcome must be an object.");
+  }
+  requireUuid(run.outcome.outcome_id, "outcome.outcome_id");
+  requireExactText(run.outcome.status, "outcome.status");
+  requireTimestamp(run.outcome.started_at, "outcome.started_at");
+  requireTimestamp(run.outcome.ended_at, "outcome.ended_at");
+  requireArray(run.outcome.observed_effects, "outcome.observed_effects");
+  run.outcome.observed_effects.forEach((effect, index) =>
+    requireExactText(effect, `outcome.observed_effects[${index}]`),
+  );
+  return run;
+}
+
+async function requestPilotJson(fetcher, url, options) {
+  if (typeof fetcher !== "function") {
+    throw new Error("Fetch is unavailable in this browser.");
+  }
+  const response = await fetcher(url, options);
+  let body;
+  try {
+    body = await response.json();
+  } catch {
+    throw new Error(`API returned non-JSON data (HTTP ${response.status}).`);
+  }
+  if (!response.ok) {
+    const error = body?.error;
+    throw new Error(
+      `${error?.code || `HTTP_${response.status}`}: ${error?.message || "Procedure execution failed."}`,
+    );
+  }
+  return validateProcedureRun(body);
+}
+
+export async function executeProcedureRun(
+  apiBase,
+  { proposalId, decisionId, robotId, idempotencyKey },
+  fetcher = globalThis.fetch,
+) {
+  const robot = requireExactText(robotId, "Robot ID");
+  if (!PILOT_ROBOTS.has(robot)) {
+    throw new Error("Robot ID must be robot_a or robot_b.");
+  }
+  const body = {
+    proposal_id: requireUuid(proposalId, "Proposal ID"),
+    decision_id: requireUuid(decisionId, "Decision ID"),
+    robot_id: robot,
+    idempotency_key: requireExactText(idempotencyKey, "Idempotency key"),
+  };
+  return requestPilotJson(fetcher, pilotApiUrl(apiBase).href, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
 }
 
 function validateBoundProcedure(bound, path) {
@@ -398,8 +587,128 @@ export function renderProcedureReceipt(
   </div>`;
 }
 
+function renderRunEffects(effects, empty = "None returned") {
+  if (!effects.length) {
+    return `<span class="quiet">${escapeHtml(empty)}</span>`;
+  }
+  return `<ul class="run-effect-list">${effects
+    .map((effect) => `<li>${exact(effect)}</li>`)
+    .join("")}</ul>`;
+}
+
+function renderRunStep(step) {
+  const checkpoint = step.checkpoint
+    ? `<div class="step-checkpoint"><span>CHECKPOINT</span>${exact(step.checkpoint)}</div>`
+    : '<div class="step-checkpoint quiet"><span>CHECKPOINT</span>None declared</div>';
+  const recovery = step.recovery
+    ? `<div class="step-recovery">
+        <span>BOUNDED RECOVERY</span>
+        <strong>${escapeHtml(label(step.recovery.failure_code))}</strong>
+        ${exact(label(step.recovery.action))}
+        <small>BOUNDED / ATTEMPT ${escapeHtml(step.recovery.attempt)}</small>
+      </div>`
+    : '<div class="step-recovery quiet"><span>RECOVERY</span>Not required</div>';
+
+  return `<li class="run-step">
+    <header>
+      <span class="step-sequence">${String(step.sequence).padStart(2, "0")}</span>
+      <div><small>SEMANTIC SLOT</small><strong>${escapeHtml(step.slot)}</strong></div>
+      <div><small>ROBOT-LOCAL SKILL</small><strong>${escapeHtml(step.skill_id)}</strong><code>v${escapeHtml(step.skill_version)}</code></div>
+      <span class="run-status">${escapeHtml(label(step.status))}</span>
+    </header>
+    <div class="step-effects">
+      <div><span>EXPECTED EFFECT</span>${exact(step.expected_effect)}</div>
+      <div><span>OBSERVED EFFECTS</span>${renderRunEffects(step.observed_effects)}</div>
+    </div>
+    <div class="step-controls">${checkpoint}${recovery}</div>
+  </li>`;
+}
+
+export function renderProcedureRun(run) {
+  validateProcedureRun(run);
+  const replay = run.replayed
+    ? "REPLAYED — NO SECOND OUTCOME"
+    : "EXECUTED — NEW OUTCOME";
+
+  return `<article class="live-run-receipt" data-replayed="${run.replayed}">
+    <header class="run-verdict">
+      <div>
+        <p class="pilot-label">DETERMINISTIC SIMULATED TWO-EMBODIMENT PILOT</p>
+        <p class="eyebrow">${escapeHtml(label(run.capability))}</p>
+        <h3>${escapeHtml(run.robot_id)} · ${escapeHtml(label(run.status))}</h3>
+        <p>SIMULATED — NOT A REAL ROBOT · No BehaviorTree.CPP or ROS dispatch is claimed.</p>
+      </div>
+      <span class="replay-badge">${replay}</span>
+    </header>
+
+    <dl class="run-lineage">
+      <div><dt>Procedure</dt><dd>${exact(run.procedure_id)}<strong>Procedure version ${escapeHtml(run.procedure_version)}</strong></dd></div>
+      <div><dt>Source procedure hash</dt><dd>${exact(run.source_procedure_hash)}</dd></div>
+      <div><dt>Robot manifest</dt><dd>${exact(run.robot_id)}${exact(run.robot_manifest_version)}</dd></div>
+      <div><dt>Robot-local adapter</dt><dd>${exact(run.adapter_id)}${exact(run.adapter_version)}</dd></div>
+      <div><dt>Binding hash</dt><dd>${exact(run.binding_hash)}</dd></div>
+      <div><dt>Idempotency key</dt><dd>${exact(run.idempotency_key)}</dd></div>
+      <div><dt>Proposal ID</dt><dd>${exact(run.proposal_id)}</dd></div>
+      <div><dt>Decision ID</dt><dd>${exact(run.decision_id)}</dd></div>
+      <div><dt>Execution ID</dt><dd>${exact(run.execution_id)}</dd></div>
+    </dl>
+
+    <section class="run-steps" aria-label="Ordered simulated procedure steps">
+      <div class="run-subheading"><span>ORDERED EXECUTION RECEIPT</span><strong>${run.steps.length} local skill steps</strong></div>
+      <ol>${run.steps.map(renderRunStep).join("")}</ol>
+    </section>
+
+    <section class="run-outcome" aria-label="Procedure outcome">
+      <div><span>OUTCOME ID</span>${exact(run.outcome.outcome_id)}</div>
+      <div><span>FINAL STATUS</span><strong>${escapeHtml(label(run.outcome.status))}</strong></div>
+      <div><span>STARTED / ENDED</span>${exact(run.outcome.started_at)}${exact(run.outcome.ended_at)}</div>
+      <div><span>OBSERVED EFFECTS</span>${renderRunEffects(run.outcome.observed_effects)}</div>
+    </section>
+  </article>`;
+}
+
 function renderError(error) {
   return `<div class="state-card error"><strong>Procedure receipt unavailable</strong><span>${escapeHtml(error?.message || "The demo receipt could not be loaded.")}</span></div>`;
+}
+
+function renderRunError(error) {
+  return `<div class="state-card error"><strong>Simulated procedure run unavailable</strong><span>${escapeHtml(error?.message || "The procedure run could not be executed.")}</span></div>`;
+}
+
+function setupLiveProcedureRuns() {
+  const form = document.querySelector("#procedure-run-form");
+  const status = document.querySelector("#procedure-run-status");
+  const result = document.querySelector("#procedure-run-result");
+  if (!form || !status || !result) return;
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submit = form.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    status.dataset.tone = "loading";
+    status.textContent = "Executing the deterministic simulated procedure…";
+    result.innerHTML =
+      '<div class="state-card loading"><strong>Simulated run in progress</strong><span>Binding semantic slots to the selected local adapter.</span></div>';
+    try {
+      const run = await executeProcedureRun(form.elements.apiBase.value, {
+        proposalId: form.elements.proposalId.value,
+        decisionId: form.elements.decisionId.value,
+        robotId: form.elements.robotId.value,
+        idempotencyKey: form.elements.idempotencyKey.value,
+      });
+      result.innerHTML = renderProcedureRun(run);
+      status.dataset.tone = "success";
+      status.textContent = run.replayed
+        ? "Loaded the prior durable simulated run; no second Outcome was created."
+        : `Recorded one deterministic simulated ${run.robot_id} procedure run.`;
+    } catch (error) {
+      result.innerHTML = renderRunError(error);
+      status.dataset.tone = "error";
+      status.textContent = error.message;
+    } finally {
+      submit.disabled = false;
+    }
+  });
 }
 
 async function setupProcedureInspector() {
@@ -428,4 +737,5 @@ if (
   document.querySelector("#procedure-results")
 ) {
   setupProcedureInspector();
+  setupLiveProcedureRuns();
 }

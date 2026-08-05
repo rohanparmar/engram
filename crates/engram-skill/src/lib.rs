@@ -38,7 +38,8 @@ impl SemanticPredicate {
         }
     }
 
-    fn expression(&self) -> String {
+    #[must_use]
+    pub fn expression(&self) -> String {
         format!("{}({})", self.predicate, self.args.join(","))
     }
 }
@@ -152,6 +153,28 @@ pub struct SlotBinding {
     safety_class: SafetyClass,
 }
 
+impl SlotBinding {
+    #[must_use]
+    pub fn slot(&self) -> &str {
+        &self.slot
+    }
+
+    #[must_use]
+    pub fn required_effect(&self) -> &str {
+        &self.required_effect
+    }
+
+    #[must_use]
+    pub fn skill_id(&self) -> &str {
+        &self.skill_id
+    }
+
+    #[must_use]
+    pub fn skill_version(&self) -> &str {
+        &self.skill_version
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct BoundProcedure {
     procedure_id: String,
@@ -191,6 +214,36 @@ impl BoundProcedure {
     #[must_use]
     pub fn binding_hash(&self) -> &str {
         &self.binding_hash
+    }
+
+    #[must_use]
+    pub fn robot_id(&self) -> &str {
+        &self.robot_id
+    }
+
+    #[must_use]
+    pub fn robot_manifest_version(&self) -> &str {
+        &self.robot_manifest_version
+    }
+
+    #[must_use]
+    pub fn goal_expression(&self) -> String {
+        self.goal.expression()
+    }
+
+    #[must_use]
+    pub fn bindings(&self) -> &[SlotBinding] {
+        &self.bindings
+    }
+
+    #[must_use]
+    pub fn checkpoints(&self) -> &[Checkpoint] {
+        &self.checkpoints
+    }
+
+    #[must_use]
+    pub fn failure_recovery(&self) -> &BTreeMap<String, Vec<String>> {
+        &self.failure_recovery
     }
 
     #[must_use]
