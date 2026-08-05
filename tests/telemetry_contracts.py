@@ -30,6 +30,11 @@ COLLECTOR = ROOT / "deploy/compose/otel/collector.yaml"
 RUST_HELLO = ROOT / "crates/engram-telemetry/src/hello.rs"
 RUST_PROPAGATION = ROOT / "crates/engram-telemetry/src/propagation.rs"
 PYTHON_PROPAGATION = ROOT / "python/engram/telemetry/propagation.py"
+PYTHON_HELLO = ROOT / "python/engram/telemetry/hello.py"
+HELLO_SERVICE = ROOT / "services/hello-telemetry/main.py"
+COMPOSE_LIFECYCLE = ROOT / "tests/compose_lifecycle.sh"
+LOCAL_COMPOSE_WORKFLOW = ROOT / ".github/workflows/local-compose.yml"
+PYPROJECT = ROOT / "pyproject.toml"
 GRAFANA_DATASOURCE = ROOT / "deploy/compose/grafana/provisioning/datasources/engram.yaml"
 GRAFANA_DASHBOARD = ROOT / "deploy/compose/grafana/dashboards/engram-foundation.json"
 PROMETHEUS = ROOT / "deploy/compose/prometheus/prometheus.yml"
@@ -103,6 +108,10 @@ def validate_sources(policy: dict[str, Any], sources: dict[str, str]) -> list[st
     rust_hello = sources["rust_hello"]
     rust_propagation = sources["rust_propagation"]
     python_propagation = sources["python_propagation"]
+    python_hello = sources["python_hello"]
+    hello_service = sources["hello_service"]
+    compose_lifecycle = sources["compose_lifecycle"]
+    local_compose_workflow = sources["local_compose_workflow"]
     datasource = sources["datasource"]
     prometheus = sources["prometheus"]
 
@@ -122,6 +131,37 @@ def validate_sources(policy: dict[str, Any], sources: dict[str, str]) -> list[st
             failures.append(f"{source_name} propagation lacks W3C fields")
         if re.search(r"inject.*baggage|BaggagePropagator", source, flags=re.IGNORECASE):
             failures.append(f"{source_name} propagation enables baggage")
+
+    real_transport_fragments = (
+        'PRIVATE_GRPC_METHOD = f"/{PRIVATE_GRPC_SERVICE}/Relay"',
+        "grpc.aio.server(",
+        "grpc.method_handlers_generic_handler(",
+        'server.add_insecure_port("127.0.0.1:0")',
+        "grpc.aio.insecure_channel(",
+        "await nats.connect(",
+        "await nats_client.publish(",
+        "await subscription.next_msg(",
+        "context.invocation_metadata()",
+        "message.headers",
+    )
+    if any(fragment not in python_hello for fragment in real_transport_fragments):
+        failures.append("Python hello lacks the reviewed real gRPC and NATS transport wiring")
+    if 'add_insecure_port("0.0.0.0' in python_hello or 'add_insecure_port("[::]' in python_hello:
+        failures.append("private gRPC server must bind an ephemeral IPv4 loopback socket")
+    if "in-process representation" in python_hello:
+        failures.append("Python hello still claims an in-process transport substitute")
+    if "ENGRAM_NATS_URL" not in hello_service or "await run_hello_chain(" not in hello_service:
+        failures.append(
+            "private hello service does not invoke the real asynchronous transport path"
+        )
+    if (
+        'ENGRAM_NATS_URL="nats://127.0.0.1:$ENGRAM_NATS_PORT"' not in compose_lifecycle
+        or "engram.private_transport_receipt" not in compose_lifecycle
+        or "validate_private_transport_receipt" not in compose_lifecycle
+    ):
+        failures.append("Compose lifecycle does not prove the real loopback gRPC and NATS path")
+    if "./tests/compose_lifecycle.sh" not in local_compose_workflow:
+        failures.append("local-compose workflow no longer executes the real transport lifecycle")
 
     processor = "transform/engram_redact"
     for pipeline in ("logs", "metrics", "traces"):
@@ -166,12 +206,18 @@ def validate_versions() -> list[str]:
         versions = tomllib.load(handle)
     telemetry = versions.get("telemetry", {})
     if telemetry != {
+        "grpc_python": "1.82.1",
+        "nats_python": "2.15.0",
         "opentelemetry_rust": "0.32.0",
         "opentelemetry_rust_sdk": "0.32.1",
         "opentelemetry_python": "1.44.0",
         "w3c_trace_context": "2",
     }:
         failures.append("telemetry dependency/protocol version receipt drifted")
+    with PYPROJECT.open("rb") as handle:
+        dependencies = set(tomllib.load(handle).get("project", {}).get("dependencies", []))
+    if not {"grpcio==1.82.1", "nats-py==2.15.0"} <= dependencies:
+        failures.append("real telemetry transport dependencies are not exact product pins")
     grafana = versions.get("containers", {}).get("grafana_13_1_2", {})
     if grafana.get("reference") != (
         "docker.io/grafana/grafana:13.1.2@sha256:"
@@ -283,6 +329,60 @@ def run_negative_controls(policy: dict[str, Any], sources: dict[str, str]) -> No
             },
             "must not carry credentials",
         ),
+        (
+            "fake gRPC server",
+            {
+                **sources,
+                "python_hello": sources["python_hello"].replace(
+                    "grpc.aio.server(", "grpc.fake.server(", 1
+                ),
+            },
+            "real gRPC and NATS transport wiring",
+        ),
+        (
+            "non-loopback gRPC bind",
+            {
+                **sources,
+                "python_hello": sources["python_hello"].replace(
+                    'server.add_insecure_port("127.0.0.1:0")',
+                    'server.add_insecure_port("0.0.0.0:0")',
+                    1,
+                ),
+            },
+            "ephemeral IPv4 loopback socket",
+        ),
+        (
+            "fake NATS client",
+            {
+                **sources,
+                "python_hello": sources["python_hello"].replace(
+                    "await nats.connect(", "await fake_nats.connect(", 1
+                ),
+            },
+            "real gRPC and NATS transport wiring",
+        ),
+        (
+            "external lifecycle NATS",
+            {
+                **sources,
+                "compose_lifecycle": sources["compose_lifecycle"].replace(
+                    'ENGRAM_NATS_URL="nats://127.0.0.1:$ENGRAM_NATS_PORT"',
+                    'ENGRAM_NATS_URL="nats://broker.example:4222"',
+                    1,
+                ),
+            },
+            "real loopback gRPC and NATS path",
+        ),
+        (
+            "missing runtime receipt",
+            {
+                **sources,
+                "compose_lifecycle": sources["compose_lifecycle"].replace(
+                    "engram.private_transport_receipt", "engram.unreviewed_receipt", 1
+                ),
+            },
+            "real loopback gRPC and NATS path",
+        ),
     ]
     for label, candidate_sources, expected in source_cases:
         if candidate_sources == sources:
@@ -301,6 +401,10 @@ def main() -> int:
             "rust_hello": RUST_HELLO.read_text(),
             "rust_propagation": RUST_PROPAGATION.read_text(),
             "python_propagation": PYTHON_PROPAGATION.read_text(),
+            "python_hello": PYTHON_HELLO.read_text(),
+            "hello_service": HELLO_SERVICE.read_text(),
+            "compose_lifecycle": COMPOSE_LIFECYCLE.read_text(),
+            "local_compose_workflow": LOCAL_COMPOSE_WORKFLOW.read_text(),
             "datasource": GRAFANA_DATASOURCE.read_text(),
             "dashboard": GRAFANA_DASHBOARD.read_text(),
             "prometheus": PROMETHEUS.read_text(),

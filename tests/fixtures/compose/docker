@@ -37,7 +37,7 @@ fi
 
 if [[ " $* " == *" compose "* && " $* " == *" config "* \
     && " $* " == *" --networks "* ]]; then
-  printf '%s\n' engram-local engram-observability-loopback
+  printf '%s\n' engram-local engram-nats-loopback engram-observability-loopback
   exit 0
 fi
 

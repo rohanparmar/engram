@@ -70,15 +70,16 @@ resets its own project before exiting.
 Every configured publication uses a literal `127.0.0.1` host binding. Services
 communicate on the internal `engram-local` network. The collector and Grafana
 additionally join a dedicated bridge solely so Docker can realize their
-loopback host bindings; all other services remain internal-only, and no service
-is exposed on a LAN-facing host address.
+loopback host bindings. NATS alone joins a separate dedicated publication
+bridge for the same reason; all other services remain internal-only, and no
+service is exposed on a LAN-facing host address.
 
 Docker Desktop does not realize host bindings for containers attached only to
-an internal network. The collector and Grafana endpoints below are therefore
-runtime-proven on Docker Desktop; other host endpoints are configured but may
-be unavailable there even while container and peer-network health is green. Use
-the wrapper's health/log commands or container-network clients for those
-services until an owning follow-up explicitly reviews their publication
+an internal network. The collector, Grafana, and NATS endpoints below are
+therefore runtime-proven on Docker Desktop; other host endpoints are configured
+but may be unavailable there even while container and peer-network health is
+green. Use the wrapper's health/log commands or container-network clients for
+those services until an owning follow-up explicitly reviews their publication
 boundary. Do not make `engram-local` non-internal as a workaround.
 
 | Service | Default host endpoint | Durable state | Purpose |
@@ -251,8 +252,12 @@ neither is a durable telemetry backend. Grafana has anonymous Viewer access
 because its host binding is trusted localhost development only. The collector
 and Grafana also join the repository-owned observability loopback bridge so
 Docker Desktop realizes those two host publications; their reviewed config has
-no external exporter or data source. The stack must not be exposed to an
-untrusted network or used for production data.
+no external exporter or data source. NATS alone joins a separate
+repository-owned loopback-publication bridge so its real broker socket can be
+tested from the host without giving it lateral access to those observability
+tools. That non-internal bridge provides NATS an outbound route, so the
+unauthenticated broker is a local-development-only tradeoff. The stack must not
+be exposed to an untrusted network or used for production data.
 
 Third-party service images and every Dockerfile base are immutable digest pins
 recorded in `versions.lock`, including amd64 and arm64 child manifests. This now

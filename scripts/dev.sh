@@ -191,7 +191,7 @@ verify_configured_volumes() {
 verify_configured_networks() {
   local actual
   actual="$(compose config --networks | LC_ALL=C sort)"
-  [[ "$actual" == $'engram-local\nengram-observability-loopback' ]] \
+  [[ "$actual" == $'engram-local\nengram-nats-loopback\nengram-observability-loopback' ]] \
     || fail "refusing reset: canonical network set changed"
 }
 
@@ -277,7 +277,8 @@ verify_reset_ownership() {
   while IFS= read -r name; do
     [[ -z "$name" ]] && continue
     case "$name" in
-      "${project}_engram-local"|"${project}_engram-observability-loopback") ;;
+      "${project}_engram-local"|"${project}_engram-nats-loopback"|\
+        "${project}_engram-observability-loopback") ;;
       *) fail "refusing reset: unexpected same-project network $name" ;;
     esac
   done < <(
@@ -285,7 +286,10 @@ verify_reset_ownership() {
       --filter "label=com.docker.compose.project=$project" \
       --format '{{.Name}}'
   )
-  for network_key in engram-local engram-observability-loopback; do
+  for network_key in \
+    engram-local \
+    engram-nats-loopback \
+    engram-observability-loopback; do
     network_name="${project}_${network_key}"
     if docker network inspect "$network_name" >/dev/null 2>&1; then
       labels="$(

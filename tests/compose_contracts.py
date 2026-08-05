@@ -289,8 +289,14 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         failures.append("service inventory differs from the required local stack")
     if set(volumes) != EXPECTED_VOLUMES:
         failures.append("named-volume inventory differs from the exact data set")
-    if set(networks) != {"engram-local", "engram-observability-loopback"}:
-        failures.append("network inventory differs from the internal and observability boundaries")
+    if set(networks) != {
+        "engram-local",
+        "engram-nats-loopback",
+        "engram-observability-loopback",
+    }:
+        failures.append(
+            "network inventory differs from the internal and dedicated publication boundaries"
+        )
     if not networks.get("engram-local", {}).get("internal"):
         failures.append("engram-local service network must remain internal")
     loopback = networks.get("engram-observability-loopback", {})
@@ -298,6 +304,13 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         failures.append("observability loopback network must support localhost port publication")
     if loopback.get("driver_opts") != {"com.docker.network.bridge.host_binding_ipv4": "127.0.0.1"}:
         failures.append("observability publication must default to literal loopback")
+    nats_loopback = networks.get("engram-nats-loopback", {})
+    if nats_loopback.get("internal"):
+        failures.append("NATS loopback network must support localhost port publication")
+    if nats_loopback.get("driver_opts") != {
+        "com.docker.network.bridge.host_binding_ipv4": "127.0.0.1"
+    }:
+        failures.append("NATS publication must default to literal loopback")
 
     locked = versions["containers"]
     for service_name, lock_name in LOCKED_SERVICE_IMAGES.items():
@@ -427,14 +440,21 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         actual_networks = set(service.get("networks", {}))
         if service.get("network_mode") == "none":
             expected_networks: set[str] = set()
+        elif service_name == "nats":
+            expected_networks = {"engram-local", "engram-nats-loopback"}
         elif service_name in {"grafana", "otel-collector"}:
             expected_networks = {"engram-local", "engram-observability-loopback"}
         else:
             expected_networks = {"engram-local"}
         if actual_networks != expected_networks:
             failures.append(f"{service_name} crosses an unreviewed network boundary")
-        if service_name in {"grafana", "otel-collector"}:
-            loopback_settings = service.get("networks", {}).get("engram-observability-loopback", {})
+        if service_name in {"grafana", "nats", "otel-collector"}:
+            publication_network = (
+                "engram-nats-loopback"
+                if service_name == "nats"
+                else "engram-observability-loopback"
+            )
+            loopback_settings = service.get("networks", {}).get(publication_network, {})
             if (
                 loopback_settings.get("priority") != 1000
                 or loopback_settings.get("gw_priority") != 1
@@ -468,7 +488,11 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         if volume.get("external"):
             failures.append(f"{name} must be Compose-owned, not external")
 
-    for network_name in ("engram-local", "engram-observability-loopback"):
+    for network_name in (
+        "engram-local",
+        "engram-nats-loopback",
+        "engram-observability-loopback",
+    ):
         network_labels = networks.get(network_name, {}).get("labels", {})
         if network_labels.get("io.engram.stack") != "local-compose":
             failures.append(f"{network_name} is missing the local stack ownership label")
@@ -777,6 +801,25 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
             "prometheus loopback attachment",
             lambda item: item["services"]["prometheus"]["networks"].update(
                 {"engram-observability-loopback": {}}
+            ),
+            "unreviewed network boundary",
+        ),
+        (
+            "nats missing loopback publication path",
+            lambda item: item["services"]["nats"]["networks"].pop("engram-nats-loopback"),
+            "unreviewed network boundary",
+        ),
+        (
+            "nats observability lateral attachment",
+            lambda item: item["services"]["nats"]["networks"].update(
+                {"engram-observability-loopback": {}}
+            ),
+            "unreviewed network boundary",
+        ),
+        (
+            "foreign NATS publication attachment",
+            lambda item: item["services"]["otel-collector"]["networks"].update(
+                {"engram-nats-loopback": {}}
             ),
             "unreviewed network boundary",
         ),

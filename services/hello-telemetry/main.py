@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Emit the private M0-009 hello trace, metrics, and safe logs."""
+"""Emit the private M0-009 hello over loopback gRPC, NATS, and OTLP."""
 
 from __future__ import annotations
 
+import asyncio
 import os
 import sys
 
@@ -10,7 +11,7 @@ from engram import collect_build_info
 from engram.telemetry import HelloSignals, OtlpHttpRuntime, SafeIdentity, run_hello_chain
 
 
-def main() -> int:
+async def run() -> int:
     key_hex = os.environ.get("ENGRAM_TELEMETRY_PSEUDONYM_KEY_HEX", "")
     try:
         key = bytes.fromhex(key_hex)
@@ -30,7 +31,7 @@ def main() -> int:
         collector_base_url=os.environ.get("ENGRAM_OTEL_HTTP_BASE_URL", "http://127.0.0.1:4318"),
     )
     try:
-        run_hello_chain(
+        receipt = await run_hello_chain(
             tracer=runtime.tracer_provider.get_tracer("engram.telemetry.hello"),
             signals=HelloSignals(runtime.meter_provider.get_meter("engram.telemetry.hello")),
             identity=SafeIdentity.from_raw(
@@ -38,11 +39,17 @@ def main() -> int:
                 site_id=os.environ.get("ENGRAM_HELLO_SITE_ID", "local-development"),
             ),
             version=release_version,
+            nats_url=os.environ.get("ENGRAM_NATS_URL", "nats://127.0.0.1:4222"),
             log_emitter=runtime.emit_log,
         )
+        print(receipt.render_transport_receipt())
     finally:
         runtime.shutdown()
     return 0
+
+
+def main() -> int:
+    return asyncio.run(run())
 
 
 if __name__ == "__main__":

@@ -1702,3 +1702,47 @@ corresponding entry.
   replacement, or repository-owned patched source builds/forks. Each requires
   explicit human authority; the task graph remains `TODO` until one path
   produces a complete ten-image pass on the frozen commit.
+
+## 2026-08-05 — M0-009 real private transport boundary
+
+- **Completion state:** M0-009 remains `TODO`. This signed local candidate does
+  not claim exact-head hosted acceptance, merge, deployment, production
+  transport, credentials, or graph completion.
+- **Finding:** The private Python hello's logical in-memory gRPC/NATS carrier
+  sequence proved propagation functions but not an HTTP/2 socket, a broker
+  publish/consume receipt, or the metadata a real transport library adds. It
+  could not close the task's cross-transport runtime evidence gap.
+- **Decision D-0051 — prove the private chain on genuine bounded transports:**
+  Use exact product pins `grpcio==1.82.1` and `nats-py==2.15.0`. Bind a generic,
+  empty-body gRPC method to ephemeral `127.0.0.1`, call it through the C-core
+  HTTP/2 client, then publish and consume an empty message through the exact
+  digest-pinned local NATS broker. Accept only numeric
+  `nats://127.0.0.1:<port>`, verify the actual peer/connected URL and observed
+  carrier names, and emit a value-free socket/field/trace receipt. Add no public
+  EMP or Protobuf surface. Preserve the primary error if cleanup also fails.
+- **Network decision and tradeoff:** Docker Desktop suppresses NATS host
+  publication on the internal-only service network. Attaching NATS to the
+  observability bridge was rejected because it creates lateral reach to Grafana
+  and the collector. A third `engram-nats-loopback` bridge is attached only to
+  NATS, with bridge and port publication fixed to literal `127.0.0.1`; exact
+  membership and missing/foreign/shared attachments are hostile-tested. Its
+  required non-internal status gives the unauthenticated broker an outbound
+  route, so this is an explicit trusted-host development tradeoff, never a
+  production network boundary.
+- **Proof:** Fifteen telemetry mutations, seven Rust tests, fifteen Python
+  tests, twenty-three Compose mutations, six lifecycle-source mutations,
+  reset-scope negatives, exact lock checks, CI/repository/static checks, and the
+  full guarded Compose lifecycle pass. Project
+  `engram-dev-m0009-aa872fee3de70dacc2b7b524` crossed real gRPC and NATS
+  sockets in one exact five-span parent chain, exported OTLP traces/logs and the
+  metric queried through Prometheus/Grafana, rejected raw sentinel/key leakage,
+  completed persistence/failure/reset controls, and left zero labelled
+  containers, volumes, or networks.
+- **Guidance, edge cases, and future work:** Keep DNS names, remote/wildcard
+  endpoints, credentials, TLS/path/query/fragment drift, bodies, baggage,
+  sensitive/unreviewed metadata, fake transports, discontinuous trace chains,
+  and foreign publication-network members fail closed. Service-owned
+  interceptors, NATS authentication/TLS, exporter trust, runtime key
+  distribution, sampling/retention, and production topology remain future
+  work. Rollback only this code/config and use the guarded local reset; the
+  change adds no remote state or fourth durable volume.

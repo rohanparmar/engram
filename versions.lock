@@ -249,6 +249,8 @@ migrator_git = "1:2.47.3-0+deb13u1"
 migrator_python = "3.13.5-1"
 
 [telemetry]
+grpc_python = "1.82.1"
+nats_python = "2.15.0"
 opentelemetry_rust = "0.32.0"
 opentelemetry_rust_sdk = "0.32.1"
 opentelemetry_python = "1.44.0"

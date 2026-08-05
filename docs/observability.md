@@ -25,9 +25,15 @@ The transport helpers:
 - extract into a fresh context so malformed input cannot inherit a process's
   ambient span.
 
-The private `hello.*` integration proves one trace ID crosses a gRPC client and
-server boundary, then a NATS producer and consumer boundary. Those names are
-test/development instrumentation, not public EMP methods.
+The private `hello.*` integration starts an ephemeral server on
+`127.0.0.1:0`, crosses a genuine gRPC C-core HTTP/2 client/server socket,
+publishes an empty message to the digest-pinned local Compose NATS broker, and
+consumes that message through a real subscription. The server validates its
+actual loopback peer and invocation metadata; the client validates the actual
+connected NATS URL. A value-free receipt proves one trace ID and exact parentage
+across all five spans while exposing only carrier field names and socket
+classes. The generic private handler adds no Protobuf definition or public EMP
+method, and the one-shot emitter is not an application listener.
 
 ## Identity and attributes
 
@@ -85,10 +91,18 @@ read-only repository provisioning. Its database is tmpfs: restarts recreate the
 reviewed configuration and retain no users or dashboards.
 
 The collector and Grafana join both the internal service network and a dedicated
-observability publication bridge. The latter exists because Docker Desktop does
-not realize host port bindings for containers attached only to an internal
-network. It defaults host publication to literal `127.0.0.1`; only the collector
-and Grafana may join it. Prometheus remains internal-only.
+observability publication bridge. NATS joins the internal network and a
+separate `engram-nats-loopback` publication bridge whose only service member is
+NATS. These non-internal bridges exist because Docker Desktop does not realize
+host port bindings for containers attached only to an internal network. Both
+default host publication to literal `127.0.0.1`, and every port also has an
+explicit loopback `host_ip`. Prometheus remains internal-only.
+
+The separate NATS bridge prevents lateral reach to Grafana or the collector,
+but a non-internal Docker bridge gives the local broker an outbound route. That
+is an explicit Docker Desktop development tradeoff, not a production boundary:
+the broker is unauthenticated, the bridge must remain NATS-only, and this stack
+must never process production data or run on an untrusted host/network.
 
 Grafana, Prometheus, and the collector are development tools, not durable or
 production backends. Prometheus uses a bounded tmpfs TSDB with one-hour
@@ -103,8 +117,8 @@ Run the full language and policy acceptance suite:
 just telemetry-test
 ```
 
-With the local stack running, the private emitter can send a real OTLP hello
-receipt to the collector:
+With the local stack running, the private emitter can cross real loopback gRPC
+and NATS sockets and send its OTLP signals to the collector:
 
 ```bash
 export ENGRAM_TELEMETRY_PSEUDONYM_KEY_HEX=<64-hex-characters>
@@ -112,8 +126,10 @@ just telemetry-hello
 ```
 
 Never commit that key. The emitter accepts an explicit loopback OTLP/HTTP port
-for isolated local stacks or the internal collector hostname on port 4318; it
-rejects remote endpoints and credentials.
+and an unauthenticated numeric `nats://127.0.0.1:<port>` endpoint for isolated
+local stacks. It rejects DNS names, remote hosts, credentials, TLS scheme
+drift, paths, queries, fragments, implicit/zero ports, and transport timeouts
+longer than 30 seconds.
 
 ## Future integration guidance
 

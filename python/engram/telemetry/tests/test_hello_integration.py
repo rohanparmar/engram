@@ -2,111 +2,117 @@ from __future__ import annotations
 
 import json
 import unittest
+from dataclasses import replace
 
 from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import InMemoryMetricReader
-from opentelemetry.sdk.resources import Resource
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import SimpleSpanProcessor
-from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
-from engram import collect_build_info
-from engram.telemetry import HelloSignals, SafeIdentity, run_hello_chain
 from engram.telemetry.conventions import HELLO_DURATION, HELLO_REQUESTS
+from engram.telemetry.hello import (
+    HelloReceipt,
+    HelloSignals,
+    SpanHop,
+    TransportConfigurationError,
+    TransportIntegrityError,
+    _validate_loopback_nats_url,
+)
+
+TRACE_ID = "1" * 32
+TRACEPARENT = f"00-{TRACE_ID}-{'2' * 16}-01"
+SPAN_NAMES = (
+    "hello.request",
+    "hello.grpc.client",
+    "hello.grpc.server",
+    "hello.nats.publish",
+    "hello.nats.consume",
+)
 
 
-class HostileHelloIntegrationTest(unittest.TestCase):
-    def setUp(self) -> None:
-        self.release_version = collect_build_info().release_version
-        resource = Resource(
-            attributes={
-                "service.name": "engram-hello",
-                "service.namespace": "engram",
-                "service.version": self.release_version,
-            }
-        )
-        self.span_exporter = InMemorySpanExporter()
-        self.tracer_provider = TracerProvider(resource=resource)
-        self.tracer_provider.add_span_processor(SimpleSpanProcessor(self.span_exporter))
-        self.metric_reader = InMemoryMetricReader()
-        self.meter_provider = MeterProvider(resource=resource, metric_readers=[self.metric_reader])
-        self.identity = SafeIdentity.from_raw(
-            key=b"t" * 32,
-            site_id="site-HOSTILE-SENTINEL",
-            robot_id="robot-HOSTILE-SENTINEL",
-            object_ids=("object-HOSTILE-SENTINEL",),
-        )
+def valid_receipt() -> HelloReceipt:
+    span_ids = tuple(f"{index:016x}" for index in range(1, 6))
+    return HelloReceipt(
+        grpc_metadata=(("traceparent", TRACEPARENT),),
+        grpc_observed_fields=("traceparent", "user-agent"),
+        grpc_socket="ipv4-loopback-ephemeral",
+        nats_headers={"traceparent": TRACEPARENT},
+        nats_observed_fields=("traceparent",),
+        nats_socket="loopback-tcp",
+        spans=tuple(
+            SpanHop(
+                name=name,
+                trace_id=TRACE_ID,
+                span_id=span_ids[index],
+                parent_span_id=None if index == 0 else span_ids[index - 1],
+            )
+            for index, name in enumerate(SPAN_NAMES)
+        ),
+        log_lines=(),
+    )
 
-    def tearDown(self) -> None:
-        self.tracer_provider.shutdown()
-        self.meter_provider.shutdown()
 
-    def test_grpc_nats_chain_emits_one_trace_metrics_and_safe_logs(self) -> None:
-        receipt = run_hello_chain(
-            tracer=self.tracer_provider.get_tracer("engram.telemetry.hello"),
-            signals=HelloSignals(self.meter_provider.get_meter("engram.telemetry.hello")),
-            identity=self.identity,
-            version=self.release_version,
-        )
-        spans = self.span_exporter.get_finished_spans()
+class NetworkHelloContractTest(unittest.TestCase):
+    def test_nats_endpoint_is_explicit_loopback_without_credentials(self) -> None:
         self.assertEqual(
-            {span.name for span in spans},
-            {
-                "hello.request",
-                "hello.grpc.client",
-                "hello.grpc.server",
-                "hello.nats.publish",
-                "hello.nats.consume",
-            },
+            _validate_loopback_nats_url("nats://127.0.0.1:4222/"),
+            "nats://127.0.0.1:4222",
         )
-        trace_ids = {span.context.trace_id for span in spans}
-        self.assertEqual(len(trace_ids), 1)
-        self.assertEqual(len({span.context.span_id for span in spans}), 5)
+        for candidate in (
+            "nats://127.0.0.1",
+            "nats://127.0.0.1:0",
+            "nats://localhost:4222",
+            "nats://0.0.0.0:4222",
+            "nats://broker.example:4222",
+            "nats://user:password@127.0.0.1:4222",
+            "tls://127.0.0.1:4222",
+            "nats://127.0.0.1:4222/path",
+            "nats://127.0.0.1:4222?token=raw",
+        ):
+            with self.subTest(candidate=candidate), self.assertRaises(TransportConfigurationError):
+                _validate_loopback_nats_url(candidate)
 
-        by_name = {span.name: span for span in spans}
-        self.assertEqual(
-            by_name["hello.grpc.client"].parent.span_id, by_name["hello.request"].context.span_id
-        )
-        self.assertEqual(
-            by_name["hello.grpc.server"].parent.span_id,
-            by_name["hello.grpc.client"].context.span_id,
-        )
-        self.assertEqual(
-            by_name["hello.nats.publish"].parent.span_id,
-            by_name["hello.grpc.server"].context.span_id,
-        )
-        self.assertEqual(
-            by_name["hello.nats.consume"].parent.span_id,
-            by_name["hello.nats.publish"].context.span_id,
-        )
+    def test_transport_receipt_requires_one_exact_parent_chain(self) -> None:
+        receipt = valid_receipt()
+        serialized = receipt.render_transport_receipt()
+        document = json.loads(serialized)
+        self.assertEqual(document["grpc"]["transport"], "loopback-http2")
+        self.assertEqual(document["nats"]["transport"], "loopback-broker")
+        self.assertNotIn(TRACEPARENT, serialized)
 
-        serialized_spans = repr(spans)
-        self.assertNotIn("HOSTILE-SENTINEL", serialized_spans)
-        self.assertEqual({key for key, _ in receipt.grpc_metadata}, {"traceparent"})
-        self.assertEqual(set(receipt.nats_headers), {"traceparent"})
-        self.assertNotIn("HOSTILE-SENTINEL", repr(receipt))
+        broken_spans = list(receipt.spans)
+        broken_spans[-1] = replace(broken_spans[-1], parent_span_id="f" * 16)
+        with self.assertRaises(TransportIntegrityError):
+            replace(receipt, spans=tuple(broken_spans))
 
-        logs = [json.loads(line) for line in receipt.log_lines]
-        self.assertEqual({record["event"] for record in logs}, {"hello.started", "hello.completed"})
-        self.assertEqual({record["version"] for record in logs}, {self.release_version})
-        self.assertEqual({record["trace_id"] for record in logs}, {f"{next(iter(trace_ids)):032x}"})
-        self.assertTrue(all("message" not in record for record in logs))
+    def test_transport_receipt_rejects_sensitive_or_unreviewed_fields(self) -> None:
+        receipt = valid_receipt()
+        with self.assertRaises(TransportIntegrityError):
+            replace(receipt, grpc_observed_fields=("traceparent", "authorization"))
+        with self.assertRaises(TransportIntegrityError):
+            replace(receipt, nats_headers={"traceparent": TRACEPARENT, "baggage": "raw"})
 
-        metrics_data = self.metric_reader.get_metrics_data()
-        metric_names: set[str] = set()
-        metric_attribute_keys: set[str] = set()
-        for resource_metric in metrics_data.resource_metrics:
-            for scope_metric in resource_metric.scope_metrics:
-                for metric in scope_metric.metrics:
-                    metric_names.add(metric.name)
-                    for point in metric.data.data_points:
-                        metric_attribute_keys.update(point.attributes)
-        self.assertEqual(metric_names, {HELLO_REQUESTS, HELLO_DURATION})
-        self.assertLessEqual(
-            metric_attribute_keys,
-            {"engram.operation", "engram.result", "rpc.system.name", "messaging.system"},
-        )
-        self.assertNotIn("HOSTILE-SENTINEL", repr(metrics_data))
+    def test_hello_metrics_remain_low_cardinality(self) -> None:
+        reader = InMemoryMetricReader()
+        provider = MeterProvider(metric_readers=[reader])
+        try:
+            signals = HelloSignals(provider.get_meter("engram.telemetry.hello"))
+            signals.record(operation="hello.grpc.client", transport="grpc", started=0.0)
+            signals.record(operation="hello.nats.consume", transport="nats", started=0.0)
+            data = reader.get_metrics_data()
+            names: set[str] = set()
+            keys: set[str] = set()
+            for resource_metric in data.resource_metrics:
+                for scope_metric in resource_metric.scope_metrics:
+                    for metric in scope_metric.metrics:
+                        names.add(metric.name)
+                        for point in metric.data.data_points:
+                            keys.update(point.attributes)
+            self.assertEqual(names, {HELLO_REQUESTS, HELLO_DURATION})
+            self.assertLessEqual(
+                keys,
+                {"engram.operation", "engram.result", "rpc.system.name", "messaging.system"},
+            )
+        finally:
+            provider.shutdown()
 
 
 if __name__ == "__main__":

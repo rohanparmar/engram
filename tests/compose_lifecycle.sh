@@ -192,6 +192,7 @@ assert_run_namespace_absent() {
   done
   for name in \
     "${project}_engram-local" \
+    "${project}_engram-nats-loopback" \
     "${project}_engram-observability-loopback"; do
     if docker network inspect "$name" >/dev/null 2>&1; then
       fail "random test network name already exists: $name"
@@ -323,6 +324,70 @@ temporal_namespace_exists() {
       --namespace "$temporal_namespace" >/dev/null 2>&1
 }
 
+validate_private_transport_receipt() {
+  python3 -c '
+import json
+import re
+import sys
+
+documents = []
+for line in sys.stdin:
+    try:
+        candidate = json.loads(line)
+    except json.JSONDecodeError:
+        continue
+    if candidate.get("kind") == "engram.private_transport_receipt":
+        documents.append(candidate)
+if len(documents) != 1:
+    raise SystemExit(f"expected one private transport receipt, found {len(documents)}")
+
+receipt = documents[0]
+grpc = receipt.get("grpc", {})
+nats = receipt.get("nats", {})
+spans = receipt.get("spans", [])
+expected_names = [
+    "hello.request",
+    "hello.grpc.client",
+    "hello.grpc.server",
+    "hello.nats.publish",
+    "hello.nats.consume",
+]
+if receipt.get("schema_version") != 1:
+    raise SystemExit("private transport receipt schema drifted")
+if grpc != {
+    "injected_fields": ["traceparent"],
+    "method": "/engram.telemetry.internal.Hello/Relay",
+    "observed_fields": ["traceparent", "user-agent"],
+    "socket": "ipv4-loopback-ephemeral",
+    "transport": "loopback-http2",
+}:
+    raise SystemExit(f"gRPC socket/carrier receipt drifted: {grpc!r}")
+if nats != {
+    "observed_fields": ["traceparent"],
+    "published_fields": ["traceparent"],
+    "socket": "loopback-tcp",
+    "subject": "engram.hello",
+    "transport": "loopback-broker",
+}:
+    raise SystemExit(f"NATS broker/carrier receipt drifted: {nats!r}")
+if [span.get("name") for span in spans] != expected_names:
+    raise SystemExit("private transport span sequence drifted")
+trace_ids = {span.get("trace_id") for span in spans}
+span_ids = [span.get("span_id") for span in spans]
+if len(trace_ids) != 1 or not all(re.fullmatch(r"[0-9a-f]{32}", value or "") for value in trace_ids):
+    raise SystemExit("private transport did not retain one valid trace ID")
+if len(set(span_ids)) != len(expected_names) or not all(
+    re.fullmatch(r"[0-9a-f]{16}", value or "") for value in span_ids
+):
+    raise SystemExit("private transport span IDs are invalid or repeated")
+if spans[0].get("parent_span_id") is not None:
+    raise SystemExit("private transport root inherited an ambient parent")
+for parent, child in zip(spans[:-1], spans[1:], strict=True):
+    if child.get("parent_span_id") != parent.get("span_id"):
+        raise SystemExit("private transport parent chain is discontinuous")
+'
+}
+
 assert_telemetry_path() {
   local collector_logs datasource_receipt grafana_query hello_output prometheus_query
   local telemetry_key telemetry_sentinel
@@ -332,6 +397,7 @@ assert_telemetry_path() {
   hello_output="$(
     ENGRAM_TELEMETRY_PSEUDONYM_KEY_HEX="$telemetry_key" \
     ENGRAM_HELLO_SITE_ID="$telemetry_sentinel" \
+    ENGRAM_NATS_URL="nats://127.0.0.1:$ENGRAM_NATS_PORT" \
     ENGRAM_OTEL_HTTP_BASE_URL="http://127.0.0.1:$ENGRAM_OTEL_HTTP_PORT" \
     PYTHONPATH="$repo_root/python" \
       "$repo_root/scripts/mise.sh" exec -- \
@@ -343,6 +409,8 @@ assert_telemetry_path() {
   [[ "$hello_output" != *"$telemetry_sentinel"* \
       && "$hello_output" != *"$telemetry_key"* ]] \
     || fail "private hello output exposed raw identity or its runtime key"
+  printf '%s\n' "$hello_output" | validate_private_transport_receipt \
+    || fail "private hello lacked a valid real gRPC/NATS transport receipt"
 
   prometheus_query=""
   for _ in {1..30}; do

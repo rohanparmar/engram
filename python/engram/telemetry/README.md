@@ -8,3 +8,11 @@ OTLP/HTTP runtime.
 Applications must create `SafeIdentity` from a runtime 32-byte key. No fallback
 hash exists. gRPC and NATS adapters use the returned trace-only carrier rather
 than forwarding caller baggage or copying request metadata wholesale.
+
+The private Python hello is a one-shot development proof, not a public EMP
+service. It binds a generic gRPC handler to ephemeral IPv4 loopback, crosses a
+real HTTP/2 client/server socket, publishes and consumes an empty message on the
+real local NATS broker, then emits a value-free receipt for the exact five-span
+parent chain. Its NATS endpoint parser accepts only an explicit unauthenticated
+numeric `nats://127.0.0.1:<port>` URL; DNS names, payloads, credentials,
+baggage, and unrelated metadata are rejected.

@@ -6,7 +6,13 @@ from .conventions import (
     SERVICE_NAMESPACE,
     SPAN_NAMES,
 )
-from .hello import HelloReceipt, HelloSignals, run_hello_chain
+from .hello import (
+    HelloReceipt,
+    HelloSignals,
+    TransportConfigurationError,
+    TransportIntegrityError,
+    run_hello_chain,
+)
 from .identity import IdentityError, SafeIdentity
 from .propagation import (
     PropagationError,
@@ -37,6 +43,8 @@ __all__ = [
     "SafeIdentity",
     "SafeJsonLog",
     "SafeLogError",
+    "TransportConfigurationError",
+    "TransportIntegrityError",
     "extract_grpc_metadata",
     "extract_nats_headers",
     "inject_grpc_metadata",
