@@ -177,6 +177,10 @@ demo-action-loop:
 demo-action-loop-smoke:
     ./scripts/demo-ownership.sh --action-loop-smoke
 
+# Prove the integrated action/UI spine and all deterministic compiler receipts.
+demo-product-spine-smoke:
+    ./scripts/demo-ownership.sh --product-spine-smoke
+
 # Bind one portable semantic procedure to two different robot manifests.
 demo-skill-transfer:
     ./scripts/mise.sh exec -- cargo run --quiet -p engram-skill --bin engram-skill-demo

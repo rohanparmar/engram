@@ -4,6 +4,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 mode="${1:-}"
 action_loop=0
+product_spine=0
 smoke=0
 api_port="${ENGRAM_DEMO_API_PORT:-8081}"
 ui_port="${ENGRAM_DEMO_UI_PORT:-4173}"
@@ -27,7 +28,7 @@ alice_late_claim_id=01920000-0000-7000-8000-000000000703
 world_at=2026-08-04T00:00:00.000000789Z
 
 usage() {
-  printf 'Usage: %s [--smoke|--action-loop|--action-loop-smoke]\n' "$0" >&2
+  printf 'Usage: %s [--smoke|--action-loop|--action-loop-smoke|--product-spine-smoke]\n' "$0" >&2
   exit 2
 }
 
@@ -128,6 +129,25 @@ run_entity_cli() {
     "$hub_database_url" "$tenant_id" "$site_id" "$actor_id" household "$@"
 }
 
+run_deterministic_json_demo() {
+  local package="$1"
+  local binary="$2"
+  local output_path="$3"
+  local first second
+  first="$("${cargo_command[@]}" run --locked --quiet -p "$package" --bin "$binary")" \
+    || fail "$binary failed"
+  second="$("${cargo_command[@]}" run --locked --quiet -p "$package" --bin "$binary")" \
+    || fail "$binary failed on deterministic replay"
+  [[ -n "$first" && "$first" == "$second" ]] \
+    || fail "$binary did not emit one deterministic receipt"
+  printf '%s\n' "$first" > "$output_path"
+}
+
+run_live_memory_compile_hook() {
+  # PRODUCT SPINE INTEGRATION HOOK: root adds live POST /v1/memory:compile proof here.
+  printf 'memory_compile_live_hook=DEFERRED_BACKEND_INTEGRATION\n'
+}
+
 validate_claim_receipt() {
   local receipt="$1"
   local expected_claim="$2"
@@ -222,6 +242,7 @@ case "$mode" in
   --smoke) smoke=1 ;;
   --action-loop) action_loop=1 ;;
   --action-loop-smoke) action_loop=1; smoke=1 ;;
+  --product-spine-smoke) action_loop=1; product_spine=1; smoke=1 ;;
   *) usage ;;
 esac
 (( $# <= 1 )) || usage
@@ -413,6 +434,7 @@ overview_url="http://127.0.0.1:$ui_port/"
 ownership_url="http://127.0.0.1:$ui_port/app/ownership/"
 event_url="http://127.0.0.1:$ui_port/app/events/"
 decision_url="http://127.0.0.1:$ui_port/app/decisions/"
+procedure_url="http://127.0.0.1:$ui_port/app/procedures/"
 database="$demo_dir/ledger.sqlite"
 evidence_root="$demo_dir/mcap"
 mkdir "$evidence_root"
@@ -452,10 +474,12 @@ wait_for_listener \
 
 "${python_command[@]}" - \
   "$api_url" "$overview_url" "$ownership_url" "$event_url" "$decision_url" \
+  "$procedure_url" \
   "$subject_id" \
   "$alice_id" "$bob_id" "$alice_claim_id" "$bob_claim_id" \
   "$alice_late_claim_id" \
-  "$event_id" "$world_at" "$action_loop" "$demo_dir/action-receipt.json" <<'PY'
+  "$event_id" "$world_at" "$action_loop" "$product_spine" \
+  "$demo_dir/action-receipt.json" <<'PY'
 import json
 import sys
 import time
@@ -469,6 +493,7 @@ from uuid import UUID
     ownership_url,
     event_url,
     decision_url,
+    procedure_url,
     subject_id,
     alice_id,
     bob_id,
@@ -478,6 +503,7 @@ from uuid import UUID
     event_id,
     world_at,
     action_loop,
+    product_spine,
     action_receipt_path,
 ) = sys.argv[1:]
 opener = build_opener(ProxyHandler({}))
@@ -602,6 +628,12 @@ if action_loop == "1":
     assert decision_ui_status == 200
     assert b"Should this robot act on this memory now?" in decision_ui_body
 
+if product_spine == "1":
+    procedure_ui_status, procedure_ui_body = open_request(Request(procedure_url))
+    assert procedure_ui_status == 200
+    assert b"Procedure reuse" in procedure_ui_body
+
+if action_loop == "1":
     bob_evaluate_status, bob_evaluated = post_json(
         "/v1/action-proposals:evaluate",
         {
@@ -719,6 +751,9 @@ if action_loop == "1":
     print(f"alice_commit_http_status={alice_commit_status}")
     print("alice_outcome=NOT_RECORDED")
     print(f"decision_ui_http_status={decision_ui_status}")
+if product_spine == "1":
+    print(f"dashboard_ui_http_status={overview_status}")
+    print(f"procedure_ui_http_status={procedure_ui_status}")
 PY
 
 persistence="$("${docker_command[@]}" exec "$container" psql \
@@ -774,6 +809,71 @@ PY
   [[ "$action_persistence" == '2|2|2|2|1|1|0' ]] \
     || fail "unexpected persisted action-loop receipt: $action_persistence"
   printf 'action_persistence=PROPOSAL:2,BELIEF_LINK:2,CLAIM_LINK:2,DECISION:2,OUTCOME:1,TIED_SUCCEEDED:1,CONSERVATIVE_OUTCOME:0\n'
+fi
+
+if (( product_spine )); then
+  run_deterministic_json_demo \
+    engram-query engram-query-plan-demo "$demo_dir/query-plan-receipt.json"
+  run_deterministic_json_demo \
+    engram-compiler engram-memory-compiler-demo \
+    "$demo_dir/memory-compiler-receipt.json"
+  run_deterministic_json_demo \
+    engram-skill engram-skill-demo "$demo_dir/skill-receipt.json"
+
+  "${python_command[@]}" - \
+    "$demo_dir/query-plan-receipt.json" \
+    "$demo_dir/memory-compiler-receipt.json" \
+    "$demo_dir/skill-receipt.json" <<'PY'
+import json
+import sys
+
+query_path, memory_path, skill_path = sys.argv[1:]
+with open(query_path, encoding="utf-8") as handle:
+    query = json.load(handle)
+with open(memory_path, encoding="utf-8") as handle:
+    memory = json.load(handle)
+with open(skill_path, encoding="utf-8") as handle:
+    skill = json.load(handle)
+
+assert query["authorization_requirement"] == "PREAUTHORIZED_SCOPE"
+assert query["scope"]["purpose"] == "household"
+assert query["scope"]["consumer"] == "planner-v0"
+assert [parameter["name"] for parameter in query["parameters"]][5:] == [
+    "entity_hints",
+    "predicates",
+    "world_at",
+    "max_items",
+]
+assert "owned_by" not in query["sql"]
+
+assert len(memory["structured"]["beliefs"]) == 2
+assert "DISPUTED" in memory["planner_text"]
+entries = memory["blackboard"]["entries"]
+prefix = "memory.01920000-0000-7000-8000-000000000701."
+assert entries[f"{prefix}owned_by"]["actionability"]["memory_actionable"] is False
+assert entries[f"{prefix}located_in"]["actionability"]["memory_actionable"] is True
+assert memory["recommended_verification"] == ["ASK_OWNER"]
+
+assert skill["capability"] == "SKILL_IR_TWO_ROBOT_REUSE"
+assert skill["procedure_id"] == "put_away_personal_item"
+assert skill["procedure_version"] == "7"
+assert skill["same_semantic_procedure"] is True
+assert skill["robot_local_payload_transferred"] is False
+assert skill["robot_a"]["source_procedure_hash"] == skill["robot_b"]["source_procedure_hash"]
+assert skill["robot_a"]["binding_hash"] != skill["robot_b"]["binding_hash"]
+encoded_skill = json.dumps(skill, sort_keys=True)
+assert "controller_gain" not in encoded_skill
+assert "joint_trajectory" not in encoded_skill
+assert "actuator_command" not in encoded_skill
+
+print("query_plan_demo=DETERMINISTIC_PASS")
+print("memory_compiler_demo=DETERMINISTIC_PASS")
+print("skill_demo=DETERMINISTIC_PASS")
+print("skill_same_semantic_procedure=true")
+print("skill_robot_local_payload_transferred=false")
+PY
+
+  run_live_memory_compile_hook
 fi
 
 if (( smoke )); then
