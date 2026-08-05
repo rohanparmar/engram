@@ -124,6 +124,28 @@ This is bounded product-spine evidence, not formal M2-012 completion. Its task
 dependencies, correction flow, clean-machine acceptance run, root gates,
 security hardening, and release evidence remain outstanding.
 
+## Cross-robot Skill IR demo
+
+Run the first body-independent procedure proof with:
+
+```bash
+just demo-skill-transfer
+```
+
+One immutable `put_away_personal_item@7` semantic procedure binds to Robot A's
+RGB, parallel-jaw, and differential-drive skills and Robot B's depth, vacuum,
+and omni-drive skills. Both bindings retain the same source-procedure hash but
+produce different robot-manifest-bound hashes and BehaviorTree.CPP XML. Memory,
+current-authority, and post-effect verification checkpoints are inserted; raw
+controller gains, trajectories, and actuator commands stay in each robot's
+manifest and are never copied into the portable result.
+
+This is a deterministic prototype slice of M10-001/M10-003/M10-004/M10-010,
+not formal completion. It does not persist procedure versions, load the XML in
+BehaviorTree.CPP, bind ROS actions, execute recovery, or connect an Outcome.
+The exact boundary and receipts are in
+[`docs/task-reports/M10-003.md`](docs/task-reports/M10-003.md).
+
 `./engram version --json` reports the development release, exact checkout SHA
 and dirty marker, build timestamp, draft EMP compatibility, database schema,
 and active model/policy versions. The current empty model and policy inventories

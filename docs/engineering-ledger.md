@@ -2768,3 +2768,36 @@ corresponding entry.
   before replacing that error, then add the database adapter, real fixture/
   `EXPLAIN` evidence, conflict/Claim retrieval, immutable snapshots, and later
   structured/text/blackboard compilation. Broad hardening stays deferred.
+
+## 2026-08-05 — Portable Skill IR two-robot binding prototype
+
+- **Working capability:** New pure crate `engram-skill` binds one immutable
+  semantic procedure to a robot manifest or returns typed incompatibility
+  reasons. The direct demo reuses `put_away_personal_item@7` across Robot A's
+  parallel-jaw/differential-drive stack and Robot B's vacuum/omni stack, while
+  retaining one source procedure hash and producing distinct manifest-bound
+  receipts and BehaviorTree.CPP documents. M10-001/M10-003/M10-004/M10-010
+  remain `TODO`; this is no protocol, store, dispatch, or formal gate claim.
+- **Observed proof:** Four public binding tests and one two-process demo test
+  pass. Manifest skill reordering is byte-stable; missing manipulation,
+  payload, RGB, or a required effect fails closed; an over-safety-ceiling skill
+  cannot bind; optional omission is explicit. The generated trees contain
+  memory/current-authority guards and declared post-effect checkpoints. Focused
+  offline Clippy with warnings denied and format checks pass.
+- **Decision:** Transfer semantic goals, predicates, constraints, slot effects,
+  recovery choices, and checkpoints—not body-specific commands. Robot-local
+  controller gains, joint trajectories, and actuator commands remain opaque
+  manifest payload and are structurally absent from `BoundProcedure`. Candidate
+  selection is stable skill ID/version order, not an invented performance
+  model.
+- **Edge cases and guidance:** Definition validation rejects empty/duplicate
+  slots, dangling checkpoints, empty skill effects, and duplicate skill
+  versions. XML attributes are escaped. The prototype checks mobility,
+  manipulation, payload, sensor availability, effect match, and safety ceiling;
+  add effectors, frames, privacy/policy, schemas, runtime version drift, and a
+  full compatibility report before relying on it beyond fixtures.
+- **Deferred work:** Persist/supersede immutable procedures, parse the output in
+  BehaviorTree.CPP, bind ROS actions, execute bounded recovery, link target
+  binding and source procedure version into Outcomes, and run the formal
+  cross-embodiment benchmark. Broad root/CI/security/release/review work stays
+  after the local end-to-end product spine.
