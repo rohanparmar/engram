@@ -140,18 +140,24 @@ function cancelledProcessRun() {
   run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   run.idempotency_key = "process-await-safe-stop";
   run.adapter_id = "engram-sim/process-fixture";
-  run.adapter_version = "v1";
+  run.adapter_version = "v2";
   run.status = "CANCELLED";
-  run.steps = run.steps.map((step) => ({
-    ...step,
-    status: "CANCELLED",
-    observed_effects: [],
-    checkpoint: null,
-    recovery: null,
-  }));
+  run.steps = run.steps.map((step, index) =>
+    index < 2
+      ? step
+      : {
+          ...step,
+          status: "CANCELLED",
+          observed_effects: [],
+          checkpoint: null,
+          recovery: null,
+        },
+  );
   run.outcome.status = "CANCELLED";
-  run.outcome.observed_effects = [];
+  run.outcome.observed_effects = ["identity_verified($item)", "held($item)"];
   run.outcome.evidence_refs = [
+    `fixture://${EXECUTION_ID}/robot_b/inspect_item/1`,
+    `fixture://${EXECUTION_ID}/robot_b/grasp/2`,
     `fixture://${EXECUTION_ID}/robot_b/safe-stop/${CANCEL_REQUEST_ID}`,
   ];
   return run;
@@ -209,7 +215,18 @@ test("live Procedure Inspector accepts an identical execute replay of a cancelle
   );
 
   assert.deepEqual(actual, expected);
-  assert.ok(renderProcedureRun(actual).includes(CANCEL_REQUEST_ID));
+  const html = renderProcedureRun(actual);
+  assert.ok(html.includes(CANCEL_REQUEST_ID));
+  assert.ok(html.includes("PARTIAL OUTCOME"));
+  assert.ok(html.includes("SAFE STOP VERIFIED"));
+  assert.ok(
+    html.includes("REPORTED-PREFIX / ACHIEVED-BEFORE-SAFE-STOP BOUNDARY"),
+  );
+  assert.ok(html.includes("Cancellation intent may predate in-flight effects"));
+  assert.match(
+    html,
+    /identity_verified\(\$item\)[\s\S]*held\(\$item\)[\s\S]*safe-stop/,
+  );
   assert.throws(
     () =>
       renderProcedureSession({
@@ -229,7 +246,7 @@ test("live Procedure Inspector accepts an identical execute replay of a cancelle
           receipt: actual,
         },
       }),
-    /outcome\.evidence_refs must exactly match this Execution/,
+    /exact safe-stop evidence reference must be last/,
   );
   assert.ok(
     renderProcedureSession({
@@ -242,6 +259,57 @@ test("live Procedure Inspector accepts an identical execute replay of a cancelle
       },
     }).includes(CANCEL_REQUEST_ID),
   );
+});
+
+test("live Procedure Inspector accepts cancellation after every binding completed", () => {
+  const run = cancelledProcessRun();
+  const completed = robotBRun();
+  run.steps = completed.steps;
+  run.outcome.observed_effects = completed.outcome.observed_effects;
+  run.outcome.evidence_refs = [
+    ...PROCESS_EVIDENCE_REFS,
+    `fixture://${EXECUTION_ID}/robot_b/safe-stop/${CANCEL_REQUEST_ID}`,
+  ];
+
+  assert.doesNotThrow(() => renderProcedureRun(run));
+});
+
+test("live Procedure Inspector accepts a zero-effect failed prefix without step evidence", () => {
+  const run = cancelledProcessRun();
+  run.steps[1] = {
+    ...run.steps[1],
+    status: "FAILED",
+    observed_effects: [],
+    checkpoint: null,
+    recovery: null,
+  };
+  run.outcome.observed_effects = ["identity_verified($item)"];
+  run.outcome.evidence_refs = [
+    `fixture://${EXECUTION_ID}/robot_b/inspect_item/1`,
+    `fixture://${EXECUTION_ID}/robot_b/safe-stop/${CANCEL_REQUEST_ID}`,
+  ];
+
+  assert.doesNotThrow(() => renderProcedureRun(run));
+});
+
+test("live Procedure Inspector preserves unmapped process evidence in OUTCOME_UNKNOWN", () => {
+  const run = robotBRun();
+  run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
+  run.adapter_id = "engram-sim/process-fixture";
+  run.adapter_version = "v2";
+  run.status = "OUTCOME_UNKNOWN";
+  run.steps[3] = {
+    ...run.steps[3],
+    status: "OUTCOME_UNKNOWN",
+    observed_effects: [],
+    checkpoint: null,
+    recovery: null,
+  };
+  run.outcome.status = "OUTCOME_UNKNOWN";
+  run.outcome.observed_effects = run.outcome.observed_effects.slice(0, -1);
+  run.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
+
+  assert.doesNotThrow(() => renderProcedureRun(run));
 });
 
 test("live Procedure Inspector rejects coerced and contradictory procedure receipts", () => {
@@ -287,36 +355,51 @@ test("live Procedure Inspector rejects coerced and contradictory procedure recei
     /steps\[0\]\.status must be a supported procedure step status/,
   );
 
-  const contradictions = [
-    (run) => {
-      run.steps[0].status = "SUCCEEDED";
-    },
-    (run) => {
-      run.steps[0].observed_effects = ["identity_verified($item)"];
-    },
-    (run) => {
-      run.steps[0].checkpoint = "identity_verified($item)";
-    },
-    (run) => {
-      run.steps[0].recovery = {
-        failure_code: "GRASP_FAILED",
-        action: "alternative_grasp",
-        attempt: 1,
-        bounded: true,
-      };
-    },
-    (run) => {
-      run.outcome.observed_effects = ["identity_verified($item)"];
-    },
+  const successAfterCancellation = cancelledProcessRun();
+  successAfterCancellation.steps[3].status = "SUCCEEDED";
+  assert.throws(
+    () => renderProcedureRun(successAfterCancellation),
+    /CANCELLED steps must form one contiguous effect-free suffix/,
+  );
+
+  const mismatchedEffects = cancelledProcessRun();
+  mismatchedEffects.outcome.observed_effects = ["held($item)"];
+  assert.throws(
+    () => renderProcedureRun(mismatchedEffects),
+    /outcome\.observed_effects must exactly deduplicate and flatten achieved prefix effects/,
+  );
+
+  const deduplicatedEffects = cancelledProcessRun();
+  deduplicatedEffects.steps[1].observed_effects.unshift(
+    "identity_verified($item)",
+  );
+  assert.doesNotThrow(() => renderProcedureRun(deduplicatedEffects));
+
+  const missingSafeStop = cancelledProcessRun();
+  missingSafeStop.outcome.evidence_refs.pop();
+  assert.throws(
+    () => renderProcedureRun(missingSafeStop),
+    /exact safe-stop evidence reference must be last/,
+  );
+
+  const safeStopNotLast = cancelledProcessRun();
+  safeStopNotLast.outcome.evidence_refs = [
+    safeStopNotLast.outcome.evidence_refs.at(-1),
+    ...safeStopNotLast.outcome.evidence_refs.slice(0, -1),
   ];
-  for (const contradict of contradictions) {
-    const run = cancelledProcessRun();
-    contradict(run);
-    assert.throws(
-      () => renderProcedureRun(run),
-      /cancelled software-fixture receipt must contain only cancelled, effect-free steps and outcome/,
-    );
-  }
+  assert.throws(
+    () => renderProcedureRun(safeStopNotLast),
+    /exact safe-stop evidence reference must be last/,
+  );
+
+  const effectfulCancelledSuffix = cancelledProcessRun();
+  effectfulCancelledSuffix.steps[2].observed_effects = [
+    "robot_at($destination)",
+  ];
+  assert.throws(
+    () => renderProcedureRun(effectfulCancelledSuffix),
+    /CANCELLED steps must form one contiguous effect-free suffix/,
+  );
 });
 
 test("live Procedure Inspector preserves an exact execute 503 as a reconnectable session", async () => {
@@ -553,7 +636,7 @@ test("live Procedure Inspector renders every lifecycle state without inventing a
   completedAfterCancel.capability =
     "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   completedAfterCancel.adapter_id = "engram-sim/process-fixture";
-  completedAfterCancel.adapter_version = "v1";
+  completedAfterCancel.adapter_version = "v2";
   completedAfterCancel.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
   const completionWon = renderProcedureSession({
     execution_id: EXECUTION_ID,
@@ -575,7 +658,7 @@ test("live Procedure Inspector enforces terminal process lifecycle cursors", () 
   const processRun = robotBRun();
   processRun.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   processRun.adapter_id = "engram-sim/process-fixture";
-  processRun.adapter_version = "v1";
+  processRun.adapter_version = "v2";
   processRun.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
 
   for (const status of ["SUCCEEDED", "FAILED", "OUTCOME_UNKNOWN"]) {
@@ -758,14 +841,14 @@ test("live Procedure Inspector accepts only the out-of-process bundled software 
   const run = robotBRun();
   run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   run.adapter_id = "engram-sim/process-fixture";
-  run.adapter_version = "v1";
+  run.adapter_version = "v2";
   run.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
 
   const html = renderProcedureRun(run);
 
   assert.ok(html.includes("OUT-OF-PROCESS SIMULATED TWO-EMBODIMENT PILOT"));
   assert.ok(html.includes("engram-sim/process-fixture"));
-  assert.ok(html.includes("v1"));
+  assert.ok(html.includes("v2"));
   assert.ok(html.includes("SOFTWARE FIXTURE — NOT A REAL ROBOT"));
   assert.ok(html.includes("SYNTHETIC EVIDENCE REFERENCES"));
   for (const reference of PROCESS_EVIDENCE_REFS) {
@@ -779,7 +862,7 @@ test("live Procedure Inspector accepts only the out-of-process bundled software 
   run.adapter_version = "v0";
   assert.throws(
     () => renderProcedureRun(run),
-    /engram-sim\/process-fixture@v1/,
+    /engram-sim\/process-fixture@v2/,
   );
 });
 
@@ -787,7 +870,7 @@ test("live Procedure Inspector distinguishes robot-local recovery from central r
   const recovered = robotBRun(false, true);
   recovered.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   recovered.adapter_id = "engram-sim/process-fixture";
-  recovered.adapter_version = "v1";
+  recovered.adapter_version = "v2";
   recovered.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
 
   const recoveredHtml = renderProcedureRun(recovered);
@@ -828,7 +911,7 @@ test("live Procedure Inspector rejects a process capability with non-fixture ide
   const run = robotBRun();
   run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   run.adapter_id = "engram-vendor/real-robot";
-  run.adapter_version = "v1";
+  run.adapter_version = "v2";
   run.outcome.evidence_refs = PROCESS_EVIDENCE_REFS;
 
   assert.throws(
@@ -841,7 +924,7 @@ test("live Procedure Inspector rejects process fixture runs without exact synthe
   const run = robotBRun();
   run.capability = "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT";
   run.adapter_id = "engram-sim/process-fixture";
-  run.adapter_version = "v1";
+  run.adapter_version = "v2";
 
   assert.throws(
     () => renderProcedureRun(run),

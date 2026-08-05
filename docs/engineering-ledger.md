@@ -3622,3 +3622,79 @@ corresponding entry.
   deadline and clock-skew policy; design an accepted public EMP/gRPC lifecycle
   protocol with signed, expiring dispatch grants; then add real adapters and
   physical evidence only behind the required approvals.
+
+## 2026-08-06 — Durable partial-cancellation Outcome prototype
+
+- **Completion boundary:** The bundled out-of-process software fixture now
+  preserves a verified work prefix reported when durable cancellation wins the
+  terminal race. A `CANCELLED` procedure receipt may contain an ordered,
+  Engram-validated prefix of step attempts, recovery, checkpoints, observed
+  effects, and evidence, followed by exactly one `SAFE_STOP`. Unattempted
+  bindings remain `CANCELLED`; attempted failures remain `FAILED`; successful
+  and recovered work remains `SUCCEEDED` or `RECOVERED`. This closes the prior
+  private-fixture evidence-loss gap. It does not complete M10-003 or promote a
+  public EMP lifecycle protocol, and it makes no physical-dispatch or
+  production-safety claim.
+- **Design decision:** Three alternatives were compared: extend the existing
+  terminal report, introduce a new explicit work/termination envelope, or make
+  incremental Event envelopes the source of truth. The first was selected for
+  this product-first slice because the current `ProcessRunReport`, immutable
+  SQLite `report_json`, PostgreSQL JSONB receipts, and Outcome JSON already
+  carry the required evidence without a schema migration. The explicit envelope
+  remains the next choice if interrupted attempts must become a first-class
+  public state; incremental event sourcing remains the stronger later design
+  for crash-before-terminal progress durability and live synchronization.
+- **Runtime and race semantics:** Private protocol and request-digest domains
+  are versioned as `engram.execution.process.v2`, paired only with
+  `engram-sim/process-fixture@v2`. If completion commits first, the existing
+  `COMPLETED` terminal remains authoritative. If cancellation commits first,
+  the journal clones the delayed report without repairing its identity fields,
+  changes only its terminal to the exact cancellation and safe-stop proof, and
+  atomically inserts the immutable report plus `SAFE_STOPPED`. Host validation
+  replays every raw event through the bound-procedure state machine, derives
+  canonical steps/checkpoints/effects, appends one final safe stop without a
+  postcondition, and rejects drift or unmapped-observation uncertainty. A fresh
+  process instance revalidates the same stored report; no late merge or second
+  terminal is permitted.
+- **Inspector and UI projection:** Central finalization still records exactly
+  one `CANCELLED` Action Outcome and one procedure receipt under the durable
+  cancellation ID. Step projection deduplicates effects in trace order,
+  preserves completed/recovered/failed prefix state, and uses `CANCELLED` only
+  for untouched suffix bindings. The UI requires exact fixture v2 identity,
+  ordered prefix evidence, Outcome effects equal to the projected prefix, and
+  the exact safe-stop evidence last. It displays an explicit partial-Outcome,
+  reported-prefix/safe-stop boundary instead of implying either rollback or
+  full success. The trace proves the prefix precedes verified `SAFE_STOP`; it
+  does not prove those effects predate the cancellation request.
+- **Edge cases and guidance:** Zero-work cancellation remains valid. A
+  cancellation may also win after every binding produced evidence; the overall
+  terminal remains `CANCELLED` because terminal arbitration and achieved effects
+  are separate facts. Explicit failed attempts may have no evidence when they
+  contain no observations. Reordered/skipped bindings, impossible retry or
+  recovery sequences, wrong fixture evidence, header/digest/cancellation drift,
+  more than 256 raw events, and prefixes containing unmapped observation
+  uncertainty fail closed. The current single status cannot honestly encode
+  `CANCELLED` plus `OUTCOME_UNKNOWN`; such a prefix is rejected pending an
+  explicit two-dimensional termination/effect-verdict contract. Active v1
+  reservations are not rewritten as v2; drain them with the matching binary or
+  discard only disposable fixture state.
+- **Observed validation:** The final combined diff passed 36 execution tests
+  (two library, one fixture, twenty-three process-runtime, and ten simulator), 31
+  Inspector unit tests plus its HTTP integration test, and 35 Inspector UI
+  contracts. Strict `engram-execution` Clippy, Rust formatting, Prettier, shell
+  syntax, repository documentation checks, and diff checks passed. On fresh
+  ports `18111/14211`, the full process-pilot smoke passed against PostgreSQL
+  schema version 5 and the SQLite runtime journal. Its cancellation receipt was
+  exactly `SUCCEEDED,RECOVERED,CANCELLED,CANCELLED`, retained
+  `identity_verified($item)` and `held($item)`, ordered evidence as
+  `inspect_item/1,grasp/2,safe-stop`, persisted one cancellation, one report,
+  three lifecycle events for the target, and one central `CANCELLED` Outcome
+  and receipt. Duplicate cancel and reconnect returned the terminal replay with
+  no second Outcome. No database migration or physical endpoint was used.
+- **Future order:** Next add robot-local incremental progress persistence so a
+  crash between an effect and terminal report cannot erase the prefix; then
+  define an explicit interruption/goal-verification envelope, late-evidence and
+  compensation semantics, journal upgrade/recovery policy, and the public
+  EMP/gRPC synchronization contract. Only after those contracts should real
+  adapters, signed dispatch grants, current-Authority rechecks, and approved
+  physical evidence enter this path.

@@ -2239,55 +2239,87 @@ fn project_procedure_steps(
         return Err(ActionLoopError::InvalidStoredState);
     }
 
+    let steps = project_procedure_steps_from_trace(bound, receipt.trace(), receipt.status())?;
+    if !procedure_step_effects_match_receipt(&steps, receipt.observed_effects()) {
+        return Err(ActionLoopError::InvalidStoredState);
+    }
+
+    Ok(steps)
+}
+
+fn procedure_step_effects_match_receipt(
+    steps: &[ProcedureStepResponse],
+    receipt_effects: &[String],
+) -> bool {
+    let mut projected_effects = Vec::new();
+    for effect in steps.iter().flat_map(|step| &step.observed_effects) {
+        if !projected_effects.contains(effect) {
+            projected_effects.push(effect.clone());
+        }
+    }
+    projected_effects == receipt_effects
+}
+
+fn project_procedure_steps_from_trace(
+    bound: &BoundProcedure,
+    trace: &[ProcedureRunEvent],
+    run_status: ProcedureRunStatus,
+) -> Result<Vec<ProcedureStepResponse>, ActionLoopError> {
     bound
         .bindings()
         .iter()
         .enumerate()
         .map(|(index, binding)| {
-            let mut successful_effects = None;
-            let mut failure = None;
-            for event in receipt.trace() {
+            let mut attempted = false;
+            let mut succeeded = false;
+            let mut observed_effects = Vec::new();
+            for event in trace {
                 if let ProcedureRunEvent::Step {
                     slot,
-                    attempt,
-                    succeeded,
-                    observed_effects,
-                    failure_code,
+                    succeeded: step_succeeded,
+                    observed_effects: step_effects,
                     ..
                 } = event
                 {
                     if slot != binding.slot() {
                         continue;
                     }
-                    if *succeeded {
-                        successful_effects = Some(observed_effects.clone());
-                    } else if let Some(code) = failure_code {
-                        failure = Some((*attempt, code.clone()));
+                    attempted = true;
+                    for effect in step_effects {
+                        if !observed_effects.contains(effect) {
+                            observed_effects.push(effect.clone());
+                        }
+                    }
+                    if *step_succeeded {
+                        succeeded = true;
                     }
                 }
             }
-            let observed_effects = successful_effects.clone().unwrap_or_default();
             let achieved_expected_effect = observed_effects
                 .iter()
                 .any(|effect| effect == binding.required_effect());
-            let recovery = failure.as_ref().and_then(|(attempt, failure_code)| {
-                receipt.trace().iter().find_map(|event| match event {
-                    ProcedureRunEvent::Recovery {
-                        failure_code: recovered_code,
-                        actions,
-                        ..
-                    } if recovered_code == failure_code => {
-                        actions.last().map(|action| ProcedureRecoveryResponse {
-                            failure_code: failure_code.to_ascii_uppercase(),
-                            action: action.clone(),
-                            attempt: *attempt,
-                            bounded: true,
-                        })
-                    }
-                    _ => None,
-                })
+            let recovery = trace.windows(2).find_map(|events| match events {
+                [ProcedureRunEvent::Step {
+                    slot,
+                    attempt,
+                    succeeded: false,
+                    failure_code: Some(failure_code),
+                    ..
+                }, ProcedureRunEvent::Recovery {
+                    failure_code: recovered_code,
+                    actions,
+                    ..
+                }] if slot == binding.slot() && recovered_code == failure_code => {
+                    actions.last().map(|action| ProcedureRecoveryResponse {
+                        failure_code: failure_code.to_ascii_uppercase(),
+                        action: action.clone(),
+                        attempt: *attempt,
+                        bounded: true,
+                    })
+                }
+                _ => None,
             });
-            let checkpoint = receipt.trace().iter().find_map(|event| match event {
+            let checkpoint = trace.iter().find_map(|event| match event {
                 ProcedureRunEvent::Checkpoint {
                     after_slot,
                     expected_effect,
@@ -2297,15 +2329,17 @@ fn project_procedure_steps(
                 _ => None,
             });
             let status = match (
-                successful_effects.is_some() && achieved_expected_effect,
+                succeeded && achieved_expected_effect,
                 recovery.is_some(),
-                receipt.status(),
+                attempted,
+                run_status,
             ) {
-                (true, true, _) => "RECOVERED",
-                (true, false, _) => "SUCCEEDED",
-                (false, _, ProcedureRunStatus::Cancelled) => "CANCELLED",
-                (false, _, ProcedureRunStatus::OutcomeUnknown) => "OUTCOME_UNKNOWN",
-                (false, _, _) => "FAILED",
+                (true, true, _, _) => "RECOVERED",
+                (true, false, _, _) => "SUCCEEDED",
+                (false, _, true, ProcedureRunStatus::Cancelled) => "FAILED",
+                (false, _, false, ProcedureRunStatus::Cancelled) => "CANCELLED",
+                (false, _, _, ProcedureRunStatus::OutcomeUnknown) => "OUTCOME_UNKNOWN",
+                (false, _, _, _) => "FAILED",
             };
             Ok(ProcedureStepResponse {
                 sequence: u32::try_from(index + 1)
@@ -3470,7 +3504,7 @@ mod tests {
             robot_id: "robot_b".to_owned(),
             robot_manifest_version: "manifest-b5".to_owned(),
             adapter_id: "engram-sim/process-fixture".to_owned(),
-            adapter_version: "v1".to_owned(),
+            adapter_version: "v2".to_owned(),
             binding_hash: "b".repeat(64),
             status: "CANCELLED".to_owned(),
             steps: Vec::new(),
@@ -3484,6 +3518,196 @@ mod tests {
                 evidence_refs: vec!["fixture://safe-stop".to_owned()],
             },
         }
+    }
+
+    #[test]
+    fn cancelled_projection_preserves_completed_failed_and_unattempted_steps() {
+        let bound = bind_for("robot_b").expect("fixture procedure binds");
+        let trace = vec![
+            ProcedureRunEvent::Step {
+                sequence: 1,
+                slot: "inspect_item".to_owned(),
+                skill_id: "depth_inspect".to_owned(),
+                skill_version: "1".to_owned(),
+                attempt: 1,
+                succeeded: true,
+                observed_effects: vec![
+                    "identity_verified($item)".to_owned(),
+                    "identity_verified($item)".to_owned(),
+                ],
+                evidence_refs: Vec::new(),
+                failure_code: None,
+            },
+            ProcedureRunEvent::Step {
+                sequence: 2,
+                slot: "grasp".to_owned(),
+                skill_id: "vacuum_pick".to_owned(),
+                skill_version: "1".to_owned(),
+                attempt: 1,
+                succeeded: false,
+                observed_effects: vec!["gripper_contact($item)".to_owned()],
+                evidence_refs: Vec::new(),
+                failure_code: Some("grasp_failed".to_owned()),
+            },
+            ProcedureRunEvent::Recovery {
+                sequence: 3,
+                failure_code: "grasp_failed".to_owned(),
+                actions: vec!["reobserve".to_owned(), "alternative_grasp".to_owned()],
+            },
+            ProcedureRunEvent::Step {
+                sequence: 4,
+                slot: "grasp".to_owned(),
+                skill_id: "vacuum_pick".to_owned(),
+                skill_version: "1".to_owned(),
+                attempt: 2,
+                succeeded: true,
+                observed_effects: vec![
+                    "held($item)".to_owned(),
+                    "gripper_contact($item)".to_owned(),
+                ],
+                evidence_refs: Vec::new(),
+                failure_code: None,
+            },
+            ProcedureRunEvent::Checkpoint {
+                sequence: 5,
+                after_slot: "grasp".to_owned(),
+                expected_effect: "held($item)".to_owned(),
+                passed: true,
+            },
+            ProcedureRunEvent::Step {
+                sequence: 6,
+                slot: "navigate".to_owned(),
+                skill_id: "omni_nav".to_owned(),
+                skill_version: "1".to_owned(),
+                attempt: 1,
+                succeeded: false,
+                observed_effects: vec![
+                    "robot_near($destination)".to_owned(),
+                    "robot_near($destination)".to_owned(),
+                ],
+                evidence_refs: Vec::new(),
+                failure_code: Some("path_blocked".to_owned()),
+            },
+            ProcedureRunEvent::SafeStop {
+                sequence: 7,
+                cancellation_id: "01940000-0000-7000-8000-000000000703".to_owned(),
+                evidence_ref: "fixture://safe-stop".to_owned(),
+            },
+        ];
+
+        let steps =
+            project_procedure_steps_from_trace(&bound, &trace, ProcedureRunStatus::Cancelled)
+                .expect("valid fixture trace projects");
+
+        assert_eq!(
+            steps
+                .iter()
+                .map(|step| step.status.as_str())
+                .collect::<Vec<_>>(),
+            ["SUCCEEDED", "RECOVERED", "FAILED", "CANCELLED"]
+        );
+        assert_eq!(steps[0].observed_effects, ["identity_verified($item)"]);
+        assert_eq!(
+            steps[1].observed_effects,
+            ["gripper_contact($item)", "held($item)"]
+        );
+        assert_eq!(steps[1].checkpoint.as_deref(), Some("held($item)"));
+        assert_eq!(
+            steps[1].recovery,
+            Some(ProcedureRecoveryResponse {
+                failure_code: "GRASP_FAILED".to_owned(),
+                action: "alternative_grasp".to_owned(),
+                attempt: 1,
+                bounded: true,
+            })
+        );
+        assert_eq!(steps[2].observed_effects, ["robot_near($destination)"]);
+        assert!(steps[3].observed_effects.is_empty());
+        let canonical_effects = vec![
+            "identity_verified($item)".to_owned(),
+            "gripper_contact($item)".to_owned(),
+            "held($item)".to_owned(),
+            "robot_near($destination)".to_owned(),
+        ];
+        assert!(procedure_step_effects_match_receipt(
+            &steps,
+            &canonical_effects
+        ));
+        let mut reordered_effects = canonical_effects;
+        reordered_effects.swap(1, 2);
+        assert!(!procedure_step_effects_match_receipt(
+            &steps,
+            &reordered_effects
+        ));
+    }
+
+    #[test]
+    fn failed_retry_keeps_recovery_bound_to_the_first_attempt() {
+        let bound = bind_for("robot_b").expect("fixture procedure binds");
+        let trace = vec![
+            ProcedureRunEvent::Step {
+                sequence: 1,
+                slot: "inspect_item".to_owned(),
+                skill_id: "depth_inspect".to_owned(),
+                skill_version: "1".to_owned(),
+                attempt: 1,
+                succeeded: true,
+                observed_effects: vec!["identity_verified($item)".to_owned()],
+                evidence_refs: Vec::new(),
+                failure_code: None,
+            },
+            ProcedureRunEvent::Step {
+                sequence: 2,
+                slot: "grasp".to_owned(),
+                skill_id: "vacuum_pick".to_owned(),
+                skill_version: "1".to_owned(),
+                attempt: 1,
+                succeeded: false,
+                observed_effects: vec!["gripper_contact($item)".to_owned()],
+                evidence_refs: Vec::new(),
+                failure_code: Some("grasp_failed".to_owned()),
+            },
+            ProcedureRunEvent::Recovery {
+                sequence: 3,
+                failure_code: "grasp_failed".to_owned(),
+                actions: vec!["reobserve".to_owned(), "alternative_grasp".to_owned()],
+            },
+            ProcedureRunEvent::Step {
+                sequence: 4,
+                slot: "grasp".to_owned(),
+                skill_id: "vacuum_pick".to_owned(),
+                skill_version: "1".to_owned(),
+                attempt: 2,
+                succeeded: false,
+                observed_effects: vec!["object_shifted($item)".to_owned()],
+                evidence_refs: Vec::new(),
+                failure_code: Some("grasp_failed".to_owned()),
+            },
+            ProcedureRunEvent::SafeStop {
+                sequence: 5,
+                cancellation_id: "01940000-0000-7000-8000-000000000703".to_owned(),
+                evidence_ref: "fixture://safe-stop".to_owned(),
+            },
+        ];
+
+        let steps =
+            project_procedure_steps_from_trace(&bound, &trace, ProcedureRunStatus::Cancelled)
+                .expect("valid cancelled retry trace projects");
+
+        assert_eq!(steps[1].status, "FAILED");
+        assert_eq!(
+            steps[1].recovery,
+            Some(ProcedureRecoveryResponse {
+                failure_code: "GRASP_FAILED".to_owned(),
+                action: "alternative_grasp".to_owned(),
+                attempt: 1,
+                bounded: true,
+            })
+        );
+        assert_eq!(
+            steps[1].observed_effects,
+            ["gripper_contact($item)", "object_shifted($item)"]
+        );
     }
 
     #[test]

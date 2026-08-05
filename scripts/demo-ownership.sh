@@ -465,7 +465,7 @@ if (( process_pilot )); then
   api_environment+=(
     "ENGRAM_PROCEDURE_ADAPTER_PROGRAM=$process_adapter_binary"
     "ENGRAM_PROCEDURE_ADAPTER_ID=engram-sim/process-fixture"
-    "ENGRAM_PROCEDURE_ADAPTER_VERSION=v1"
+    "ENGRAM_PROCEDURE_ADAPTER_VERSION=v2"
     "ENGRAM_PROCEDURE_ADAPTER_TIMEOUT_MS=10000"
     "ENGRAM_PROCEDURE_ADAPTER_JOURNAL_PATH=$demo_dir/process-adapter-journal.sqlite"
   )
@@ -748,7 +748,7 @@ if two_robot_pilot == "1":
         if process_pilot == "1"
         else "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT"
     )
-    expected_adapter_version = "v1" if process_pilot == "1" else "v0"
+    expected_adapter_version = "v2" if process_pilot == "1" else "v0"
     pilot_runs = []
     for robot_id, key in (
         ("robot_a", "two-robot-pilot-a"),
@@ -1049,7 +1049,7 @@ if two_robot_pilot == "1":
             "proposal_id": cancel_proposal["proposal_id"],
             "decision_id": cancel_decision["decision_id"],
             "robot_id": "robot_b",
-            "idempotency_key": "process-await-safe-stop",
+            "idempotency_key": "process-await-partial-safe-stop",
         }
 
         cancel_pending_status, cancel_pending = post_json(
@@ -1098,7 +1098,7 @@ if two_robot_pilot == "1":
                         SELECT kind FROM process_run_lifecycle_events
                         WHERE idempotency_key = ?1 ORDER BY sequence
                     ))""",
-                ("process-await-safe-stop",),
+                ("process-await-partial-safe-stop",),
             ).fetchone()
         assert pre_stop_journal == (
             0,
@@ -1148,20 +1148,30 @@ if two_robot_pilot == "1":
         assert cancel_run["execution_id"] == cancel_execution_id
         assert cancel_run["proposal_id"] == cancel_proposal["proposal_id"]
         assert cancel_run["decision_id"] == cancel_decision["decision_id"]
-        assert cancel_run["idempotency_key"] == "process-await-safe-stop"
+        assert cancel_run["idempotency_key"] == "process-await-partial-safe-stop"
         assert cancel_run["robot_id"] == "robot_b"
         assert cancel_run["status"] == "CANCELLED"
         assert cancel_run["outcome"]["status"] == "CANCELLED"
-        assert cancel_run["outcome"]["observed_effects"] == []
+        assert cancel_run["outcome"]["observed_effects"] == [
+            "identity_verified($item)",
+            "held($item)",
+        ]
         assert cancel_run["outcome"]["evidence_refs"] == [
+            f"fixture://{cancel_execution_id}/robot_b/inspect_item/1",
+            f"fixture://{cancel_execution_id}/robot_b/grasp/2",
             f"fixture://{cancel_execution_id}/robot_b/safe-stop/{cancel_request_id}"
         ]
         assert [step["status"] for step in cancel_run["steps"]] == [
-            "CANCELLED",
-            "CANCELLED",
+            "SUCCEEDED",
+            "RECOVERED",
             "CANCELLED",
             "CANCELLED",
         ]
+        assert cancel_run["steps"][0]["observed_effects"] == [
+            "identity_verified($item)"
+        ]
+        assert cancel_run["steps"][1]["observed_effects"] == ["held($item)"]
+        assert cancel_run["steps"][1]["checkpoint"] == "held($item)"
 
         duplicate_cancel_status, duplicate_cancel = post_json(
             "/v1/procedure-runs:cancel",
@@ -1352,6 +1362,9 @@ if two_robot_pilot == "1":
         print("process_safe_stop_cancel=CANCEL_REQUESTED_CURSOR:2_NO_OUTCOME")
         print(f"process_safe_stop_reconnect_http_status={reconnect_status}")
         print("process_safe_stop_reconnect=TERMINAL_CANCELLED_CURSOR:3_WITH_SAFE_STOP_EVIDENCE")
+        print("process_partial_cancel_steps=SUCCEEDED,RECOVERED,CANCELLED,CANCELLED")
+        print("process_partial_cancel_effects=identity_verified($item),held($item)")
+        print("process_partial_cancel_evidence=inspect_item/1,grasp/2,safe-stop")
         print(f"process_safe_stop_duplicate_cancel_http_status={duplicate_cancel_status}")
         print("process_safe_stop_duplicate_cancel=TERMINAL_IDEMPOTENT_NO_DUPLICATE_ROWS")
         print(f"process_safe_stop_reconnect_replay_http_status={reconnect_replay_status}")
@@ -1537,16 +1550,16 @@ with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as journal:
     row = journal.execute(
         """SELECT
             (SELECT count(*) FROM process_run_reservations
-             WHERE idempotency_key = 'process-await-safe-stop'),
+             WHERE idempotency_key = 'process-await-partial-safe-stop'),
             (SELECT count(*) FROM process_run_reports
-             WHERE idempotency_key = 'process-await-safe-stop'),
+             WHERE idempotency_key = 'process-await-partial-safe-stop'),
             (SELECT count(*) FROM process_run_cancellations
-             WHERE idempotency_key = 'process-await-safe-stop'),
+             WHERE idempotency_key = 'process-await-partial-safe-stop'),
             (SELECT count(*) FROM process_run_lifecycle_events
-             WHERE idempotency_key = 'process-await-safe-stop'),
+             WHERE idempotency_key = 'process-await-partial-safe-stop'),
             (SELECT group_concat(kind, ',') FROM (
                 SELECT kind FROM process_run_lifecycle_events
-                WHERE idempotency_key = 'process-await-safe-stop'
+                WHERE idempotency_key = 'process-await-partial-safe-stop'
                 ORDER BY sequence
             )),
             (SELECT count(*) FROM process_run_reservations),
@@ -1554,7 +1567,7 @@ with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as journal:
             (SELECT count(*) FROM process_run_cancellations),
             (SELECT count(*) FROM process_run_lifecycle_events),
             (SELECT execution_id FROM process_run_reservations
-             WHERE idempotency_key = 'process-await-safe-stop')"""
+             WHERE idempotency_key = 'process-await-partial-safe-stop')"""
     ).fetchone()
 print("|".join(map(str, row)))
 PY

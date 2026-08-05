@@ -285,11 +285,13 @@ impl Journal {
         } else if let Some(cancellation) =
             load_cancellation(&transaction, &request.idempotency_key)?
         {
-            if report.events.is_empty() {
-                finish_safe_stop(&transaction, request, &reservation, &cancellation)?
-            } else {
-                active_reply(&transaction, request)?
-            }
+            finish_safe_stop(
+                &transaction,
+                request,
+                &reservation,
+                &cancellation,
+                Some(report),
+            )?
         } else {
             ProcessRunReply::Conflict {
                 idempotency_key: request.idempotency_key.clone(),
@@ -349,7 +351,12 @@ fn apply_existing(
             let cancellation = load_cancellation(transaction, &request.idempotency_key)?;
             if waits_for_safe_stop(&request.idempotency_key) {
                 if let Some(cancellation) = cancellation {
-                    return finish_safe_stop(transaction, request, reservation, &cancellation);
+                    return finish_configured_safe_stop(
+                        transaction,
+                        request,
+                        reservation,
+                        &cancellation,
+                    );
                 }
             }
             active_reply(transaction, request)
@@ -360,7 +367,12 @@ fn apply_existing(
         } => {
             if let Some(cancellation) = load_cancellation(transaction, &request.idempotency_key)? {
                 if waits_for_safe_stop(&request.idempotency_key) {
-                    return finish_safe_stop(transaction, request, reservation, &cancellation);
+                    return finish_configured_safe_stop(
+                        transaction,
+                        request,
+                        reservation,
+                        &cancellation,
+                    );
                 }
                 return active_reply(transaction, request);
             }
@@ -475,14 +487,39 @@ fn terminal_reply(
 fn waits_for_safe_stop(idempotency_key: &str) -> bool {
     matches!(
         idempotency_key,
-        "process-await-safe-stop" | "process-drifted-safe-stop-suffix"
+        "process-await-safe-stop"
+            | "process-await-partial-safe-stop"
+            | "process-drifted-safe-stop-suffix"
+    )
+}
+
+fn partial_safe_stop_report(request: &ProcessRunRequest) -> Option<ProcessRunReport> {
+    (request.idempotency_key == "process-await-partial-safe-stop")
+        .then(|| simulated_prefix_through_grasp(request))
+}
+
+fn finish_configured_safe_stop(
+    transaction: &Transaction<'_>,
+    request: &ProcessRunRequest,
+    reservation: &StoredReservation,
+    cancellation: &StoredCancellation,
+) -> rusqlite::Result<ProcessRunReply> {
+    let partial_report = partial_safe_stop_report(request);
+    finish_safe_stop(
+        transaction,
+        request,
+        reservation,
+        cancellation,
+        partial_report.as_ref(),
     )
 }
 
 fn waits_for_cancellation(idempotency_key: &str) -> bool {
     matches!(
         idempotency_key,
-        "process-delayed-completion-race" | "process-delayed-nonempty-completion-race"
+        "process-delayed-completion-race"
+            | "process-delayed-nonempty-completion-race"
+            | "process-delayed-mixed-prefix-cancellation"
     )
 }
 
@@ -504,13 +541,20 @@ fn finish_safe_stop(
     request: &ProcessRunRequest,
     reservation: &StoredReservation,
     cancellation: &StoredCancellation,
+    source_report: Option<&ProcessRunReport>,
 ) -> rusqlite::Result<ProcessRunReply> {
     let ended_at_unix_millis = now_unix_millis();
     let evidence_ref = format!(
         "fixture://{}/{}/safe-stop/{}",
         request.decision_execution_id, request.robot_id, cancellation.cancellation_id
     );
-    let report = cancelled_report(request, &cancellation.cancellation_id, &evidence_ref);
+    let mut report = source_report
+        .cloned()
+        .unwrap_or_else(|| cancelled_report(request, &cancellation.cancellation_id, &evidence_ref));
+    report.terminal = ProcessRunTerminal::Cancelled {
+        cancellation_id: cancellation.cancellation_id.clone(),
+        safe_stop_evidence_ref: evidence_ref.clone(),
+    };
     let report_json = serde_json::to_vec(&report).expect("cancelled report serializes");
     transaction.execute(
         "INSERT INTO process_run_reports (
@@ -824,6 +868,29 @@ fn simulate(request: &ProcessRunRequest) -> ProcessRunReport {
     report
 }
 
+fn simulated_prefix_through_grasp(request: &ProcessRunRequest) -> ProcessRunReport {
+    let mut report = simulate(request);
+    let first_unstarted_step = report
+        .events
+        .iter()
+        .position(|event| matches!(event, RobotRunEvent::Step { slot, .. } if slot == "navigate"))
+        .unwrap_or(report.events.len());
+    report.events.truncate(first_unstarted_step);
+    report
+}
+
+fn simulated_mixed_observation_prefix(request: &ProcessRunRequest) -> ProcessRunReport {
+    let mut report = simulate(request);
+    report.events.truncate(1);
+    if let Some(RobotRunEvent::Step { observations, .. }) = report.events.first_mut() {
+        if let Some(mut unmapped) = observations.first().cloned() {
+            "engram.sim.unmapped.v0".clone_into(&mut unmapped.schema);
+            observations.push(unmapped);
+        }
+    }
+    report
+}
+
 fn completed_report(request: &ProcessRunRequest, events: Vec<RobotRunEvent>) -> ProcessRunReport {
     ProcessRunReport {
         protocol_version: request.protocol_version.clone(),
@@ -866,6 +933,25 @@ fn cancelled_report(
             safe_stop_evidence_ref: evidence_ref.to_owned(),
         },
         events: Vec::new(),
+    }
+}
+
+fn report_after_start(
+    request: &ProcessRunRequest,
+    cancellation_detected: bool,
+) -> ProcessRunReport {
+    if cancellation_detected && request.idempotency_key == "process-delayed-completion-race" {
+        completed_report(request, Vec::new())
+    } else if cancellation_detected
+        && request.idempotency_key == "process-delayed-mixed-prefix-cancellation"
+    {
+        simulated_mixed_observation_prefix(request)
+    } else if cancellation_detected
+        && request.idempotency_key == "process-delayed-nonempty-completion-race"
+    {
+        simulated_prefix_through_grasp(request)
+    } else {
+        simulate(request)
     }
 }
 
@@ -937,12 +1023,7 @@ fn main() {
             .as_ref()
             .is_some_and(|journal| cancellation_arrived(journal, &request.idempotency_key));
 
-    let report =
-        if cancellation_detected && request.idempotency_key == "process-delayed-completion-race" {
-            completed_report(&request, Vec::new())
-        } else {
-            simulate(&request)
-        };
+    let report = report_after_start(&request, cancellation_detected);
 
     let reply = if let Some(journal) = &mut journal {
         journal
@@ -981,7 +1062,7 @@ mod tests {
 
     fn request(command: ProcessRuntimeCommand, after_sequence: u64) -> ProcessRunRequest {
         let mut request = ProcessRunRequest {
-            protocol_version: "engram.execution.process.v1".to_owned(),
+            protocol_version: "engram.execution.process.v2".to_owned(),
             request_digest: String::new(),
             idempotency_key: "process-await-safe-stop".to_owned(),
             decision_execution_id: "01989abc-0000-7000-8000-000000000639".to_owned(),
@@ -993,7 +1074,7 @@ mod tests {
             robot_id: "robot_b".to_owned(),
             robot_manifest_version: "manifest-b9".to_owned(),
             adapter_id: "engram-sim/process-fixture".to_owned(),
-            adapter_version: "v1".to_owned(),
+            adapter_version: "v2".to_owned(),
             target_document: "{}".to_owned(),
             steps: Vec::new(),
             failure_recovery: BTreeMap::new(),

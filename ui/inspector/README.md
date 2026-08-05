@@ -142,9 +142,18 @@ joint trajectories, calibration, and actuator commands stay robot-local. A
 successful binding is not itself an execution or Outcome. The live path accepts
 the default deterministic two-profile simulator and the fixed
 `OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT` bundled software fixture at
-`engram-sim/process-fixture@v1`, rendering the exact adapter identity returned
-by the server. The Outcome also renders exact synthetic fixture references;
-the simulator may return an empty list. In the lost-response fixture case, the
+`engram-sim/process-fixture@v2`, rendering the exact adapter identity returned
+by the server. A cancelled v2 receipt may preserve one contiguous attempted
+prefix before its effect-free `CANCELLED` suffix, or place the cancellation
+boundary after every binding was attempted. The UI requires the Outcome effects
+to exactly deduplicate that prefix, requires ordered evidence only for prefix
+steps that emitted observed effects, and requires the exact safe-stop evidence
+last before displaying **SAFE STOP VERIFIED** and the
+reported-prefix / achieved-before-safe-stop boundary. This boundary does not
+order cancellation intent against in-flight effects: cancellation intent may
+predate effects reported before safe stop. The Outcome also
+renders exact synthetic fixture references; the simulator may return an empty
+list. In the lost-response fixture case, the
 first call returns retryable reconciliation-required state, the identical retry
 records the already-completed robot-local receipt with `runtime_replayed: true`,
 and a later central replay retains that provenance. This proves software-fixture

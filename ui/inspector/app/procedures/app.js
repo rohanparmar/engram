@@ -19,8 +19,9 @@ const PROCEDURE_STEP_STATUSES = new Set([
   ...PROCEDURE_RUN_STATUSES,
   "RECOVERED",
 ]);
+const CANCELLED_PREFIX_STATUSES = new Set(["SUCCEEDED", "RECOVERED", "FAILED"]);
 const PROCESS_FIXTURE_ADAPTER_ID = "engram-sim/process-fixture";
-const PROCESS_FIXTURE_ADAPTER_VERSION = "v1";
+const PROCESS_FIXTURE_ADAPTER_VERSION = "v2";
 const PILOT_ROBOTS = new Set(["robot_a", "robot_b"]);
 const ROBOT_LOCAL_MARKERS = [
   "controller_gain",
@@ -164,7 +165,7 @@ function validateProcedureRun(run, cancelRequestId = null) {
       run.adapter_version !== PROCESS_FIXTURE_ADAPTER_VERSION)
   ) {
     throw new Error(
-      "out-of-process pilot must use the bundled software fixture engram-sim/process-fixture@v1.",
+      "out-of-process pilot must use the bundled software fixture engram-sim/process-fixture@v2.",
     );
   }
   if (!PILOT_ROBOTS.has(run.robot_id)) {
@@ -251,47 +252,93 @@ function validateProcedureRun(run, cancelRequestId = null) {
     requireExactText(reference, `outcome.evidence_refs[${index}]`),
   );
   if (run.capability === "OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT") {
-    if (
-      run.status === "CANCELLED" &&
-      (run.steps.some(
-        (step) =>
-          step.status !== "CANCELLED" ||
-          step.observed_effects.length !== 0 ||
-          step.checkpoint !== null ||
-          step.recovery !== null,
-      ) ||
-        run.outcome.observed_effects.length !== 0)
-    ) {
-      throw new Error(
-        "A cancelled software-fixture receipt must contain only cancelled, effect-free steps and outcome.",
+    let evidencedSteps = run.steps;
+    let evidenceCancelRequestId =
+      cancelRequestId == null
+        ? null
+        : requireUuid(cancelRequestId, "cancel_request_id");
+    if (run.status === "CANCELLED") {
+      const firstCancelled = run.steps.findIndex(
+        (step) => step.status === "CANCELLED",
       );
-    }
-    let evidenceCancelRequestId = cancelRequestId;
-    if (run.status === "CANCELLED" && evidenceCancelRequestId == null) {
-      const prefix = `fixture://${run.execution_id}/${run.robot_id}/safe-stop/`;
+      const cancellationBoundary =
+        firstCancelled < 0 ? run.steps.length : firstCancelled;
+      evidencedSteps = run.steps.slice(0, cancellationBoundary);
+      const cancelledSuffix = run.steps.slice(cancellationBoundary);
       if (
-        run.outcome.evidence_refs.length !== 1 ||
-        !run.outcome.evidence_refs[0].startsWith(prefix)
+        evidencedSteps.some(
+          (step) => !CANCELLED_PREFIX_STATUSES.has(step.status),
+        ) ||
+        cancelledSuffix.some(
+          (step) =>
+            step.status !== "CANCELLED" ||
+            step.observed_effects.length !== 0 ||
+            step.checkpoint !== null ||
+            step.recovery !== null,
+        )
       ) {
         throw new Error(
-          "A cancelled software-fixture run must carry one exact safe-stop evidence reference.",
+          "CANCELLED steps must form one contiguous effect-free suffix after the attempted prefix.",
         );
       }
-      evidenceCancelRequestId = requireUuid(
-        run.outcome.evidence_refs[0].slice(prefix.length),
-        "outcome.evidence_refs[0] cancellation ID",
+
+      const expectedEffects = [];
+      const seenEffects = new Set();
+      for (const step of evidencedSteps) {
+        for (const effect of step.observed_effects) {
+          if (!seenEffects.has(effect)) {
+            seenEffects.add(effect);
+            expectedEffects.push(effect);
+          }
+        }
+      }
+      if (
+        run.outcome.observed_effects.length !== expectedEffects.length ||
+        run.outcome.observed_effects.some(
+          (effect, index) => effect !== expectedEffects[index],
+        )
+      ) {
+        throw new Error(
+          "outcome.observed_effects must exactly deduplicate and flatten achieved prefix effects.",
+        );
+      }
+
+      const safeStopPrefix = `fixture://${run.execution_id}/${run.robot_id}/safe-stop/`;
+      const lastEvidence = run.outcome.evidence_refs.at(-1);
+      if (
+        typeof lastEvidence !== "string" ||
+        !lastEvidence.startsWith(safeStopPrefix)
+      ) {
+        throw new Error(
+          "The exact safe-stop evidence reference must be last in outcome.evidence_refs.",
+        );
+      }
+      if (evidenceCancelRequestId == null) {
+        evidenceCancelRequestId = requireUuid(
+          lastEvidence.slice(safeStopPrefix.length),
+          "final safe-stop evidence cancellation ID",
+        );
+      }
+      if (lastEvidence !== `${safeStopPrefix}${evidenceCancelRequestId}`) {
+        throw new Error(
+          "The exact safe-stop evidence reference must be last in outcome.evidence_refs.",
+        );
+      }
+    }
+    const evidenceBearingSteps =
+      run.status === "CANCELLED"
+        ? evidencedSteps.filter((step) => step.observed_effects.length > 0)
+        : evidencedSteps;
+    const expectedEvidenceRefs = evidenceBearingSteps.map((step) => {
+      const attempt =
+        step.status === "RECOVERED" ? step.recovery.attempt + 1 : 1;
+      return `fixture://${run.execution_id}/${run.robot_id}/${step.slot}/${attempt}`;
+    });
+    if (run.status === "CANCELLED") {
+      expectedEvidenceRefs.push(
+        `fixture://${run.execution_id}/${run.robot_id}/safe-stop/${evidenceCancelRequestId}`,
       );
     }
-    const expectedEvidenceRefs =
-      run.status === "CANCELLED" && evidenceCancelRequestId
-        ? [
-            `fixture://${run.execution_id}/${run.robot_id}/safe-stop/${evidenceCancelRequestId}`,
-          ]
-        : run.steps.map((step) => {
-            const attempt =
-              step.status === "RECOVERED" ? step.recovery.attempt + 1 : 1;
-            return `fixture://${run.execution_id}/${run.robot_id}/${step.slot}/${attempt}`;
-          });
     if (
       run.outcome.evidence_refs.length !== expectedEvidenceRefs.length ||
       run.outcome.evidence_refs.some(
@@ -299,7 +346,7 @@ function validateProcedureRun(run, cancelRequestId = null) {
       )
     ) {
       throw new Error(
-        "outcome.evidence_refs must exactly match this Execution, robot, ordered slots, and successful attempts for the bundled software fixture.",
+        "outcome.evidence_refs must exactly match this Execution, robot, and ordered emitted fixture observations.",
       );
     }
   }
@@ -898,6 +945,14 @@ export function renderProcedureRun(run, cancelRequestId = null) {
     : processFixture
       ? "NEW SOFTWARE-FIXTURE PROCESS RECEIPT"
       : "NEW IN-PROCESS SIMULATION RECEIPT";
+  const cancellationBoundary =
+    processFixture && run.status === "CANCELLED"
+      ? `<section class="run-cancellation-boundary" aria-label="Verified cancellation boundary">
+          <span>PARTIAL OUTCOME · REPORTED-PREFIX / ACHIEVED-BEFORE-SAFE-STOP BOUNDARY</span>
+          <strong>SAFE STOP VERIFIED</strong>
+          <p>Effects reported before the verified safe stop are preserved below. Cancellation intent may predate in-flight effects; the final evidence reference proves only the software fixture safe-stop boundary.</p>
+        </section>`
+      : "";
 
   return `<article class="live-run-receipt" data-replayed="${run.replayed}" data-runtime-replayed="${run.runtime_replayed}">
     <header class="run-verdict">
@@ -929,6 +984,8 @@ export function renderProcedureRun(run, cancelRequestId = null) {
       <div class="run-subheading"><span>ORDERED EXECUTION RECEIPT</span><strong>${run.steps.length} local skill steps</strong></div>
       <ol>${run.steps.map(renderRunStep).join("")}</ol>
     </section>
+
+    ${cancellationBoundary}
 
     <section class="run-outcome" aria-label="Procedure outcome">
       <div><span>OUTCOME ID</span>${exact(run.outcome.outcome_id)}</div>

@@ -19,7 +19,7 @@ use engram_skill::{
 use rusqlite::{params, Connection};
 
 const ADAPTER_ID: &str = "engram-sim/process-fixture";
-const ADAPTER_VERSION: &str = "v1";
+const ADAPTER_VERSION: &str = "v2";
 
 fn set(values: &[&str]) -> BTreeSet<String> {
     values.iter().map(|value| (*value).to_owned()).collect()
@@ -950,6 +950,66 @@ async fn cancellation_is_nonterminal_until_safe_stop_and_reconnect_resumes_by_cu
 }
 
 #[tokio::test]
+async fn reconnect_safe_stop_persists_a_strict_partial_prefix() {
+    let journal = TempJournal::new();
+    let bound = bound();
+    let execution = execution(
+        "01989abc-0000-7000-8000-000000000654",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    let request = ExecuteAuthorized {
+        idempotency_key: "process-await-partial-safe-stop",
+        execution: &execution,
+        procedure: &bound,
+    };
+    let started = durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::Start {
+            request,
+            after_sequence: 0,
+        })
+        .await
+        .expect("partial run starts without fabricating terminal evidence");
+    let stopped = durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::RequestCancel {
+            request,
+            cancellation_id: "01989abc-0000-7000-8000-000000000655",
+            reason: "operator_requested",
+            after_sequence: started.cursor(),
+        })
+        .await
+        .expect("partial run records cancellation intent first");
+    let terminal = durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::Observe {
+            request,
+            after_sequence: stopped.cursor(),
+        })
+        .await
+        .expect("reconnect persists and validates the partial terminal");
+
+    assert_cancelled_snapshot(&terminal, 3, false);
+    let receipt = terminal.receipt().expect("partial terminal has a receipt");
+    assert_eq!(
+        receipt.observed_effects(),
+        ["identity_verified($item)", "held($item)"]
+    );
+    assert_eq!(receipt.evidence_refs().len(), 3);
+    assert!(receipt
+        .trace()
+        .iter()
+        .any(|event| matches!(event, ProcedureRunEvent::Recovery { .. })));
+    assert!(!receipt
+        .trace()
+        .iter()
+        .any(|event| matches!(event, ProcedureRunEvent::Postcondition { .. })));
+    assert_eq!(
+        lifecycle_counts(&journal, request.idempotency_key),
+        (3, 1, 1)
+    );
+}
+
+#[tokio::test]
 async fn cancellation_wins_a_delayed_completion_without_a_second_terminal_path() {
     let journal = TempJournal::new();
     let bound = bound();
@@ -1071,7 +1131,7 @@ async fn completion_wins_before_late_cancellation_without_creating_a_cancel_path
 }
 
 #[tokio::test]
-async fn nonempty_completion_after_cancellation_remains_fail_closed_and_nonterminal() {
+async fn cancellation_winning_a_nonempty_report_preserves_partial_evidence_across_restart() {
     let journal = TempJournal::new();
     let bound = bound();
     let execution = execution(
@@ -1105,34 +1165,159 @@ async fn nonempty_completion_after_cancellation_remains_fail_closed_and_nontermi
     };
     let (completion, stop_requested) = tokio::join!(start, cancel);
 
+    let stop_requested = stop_requested.expect("cancellation wins before the delayed completion");
+    assert_eq!(stop_requested.phase(), ProcessRunPhase::StopRequested);
+    let completion = completion.expect("the raced report terminates through verified safe stop");
+    assert_cancelled_snapshot(&completion, 3, false);
+    let receipt = completion
+        .receipt()
+        .expect("the cancelled terminal retains its partial receipt");
     assert_eq!(
-        stop_requested
-            .expect("cancellation wins before the delayed completion")
-            .phase(),
-        ProcessRunPhase::StopRequested
+        receipt.observed_effects(),
+        ["identity_verified($item)", "held($item)"]
     );
-    let completion = completion.expect("non-empty completion remains observable as pending stop");
-    assert_eq!(completion.phase(), ProcessRunPhase::StopRequested);
-    assert_eq!(completion.cursor(), 2);
-    assert!(completion.receipt().is_none());
+    let cancellation_id = "01989abc-0000-7000-8000-000000000651";
+    assert_eq!(
+        receipt.evidence_refs(),
+        [
+            format!(
+                "fixture://{}/robot_b/inspect_item/1",
+                execution.execution_id().as_str()
+            ),
+            format!(
+                "fixture://{}/robot_b/grasp/2",
+                execution.execution_id().as_str()
+            ),
+            format!(
+                "fixture://{}/robot_b/safe-stop/{cancellation_id}",
+                execution.execution_id().as_str()
+            ),
+        ]
+    );
+    assert_eq!(receipt.trace().len(), 6);
+    assert!(matches!(
+        receipt.trace().last(),
+        Some(ProcedureRunEvent::SafeStop {
+            sequence: 6,
+            cancellation_id: observed_id,
+            ..
+        }) if observed_id == cancellation_id
+    ));
+    assert!(!receipt
+        .trace()
+        .iter()
+        .any(|event| matches!(event, ProcedureRunEvent::Postcondition { .. })));
 
     let replay = durable_adapter(Duration::from_secs(10), &journal)
         .apply_authorized(ProcessRunCommand::Observe {
             request,
-            after_sequence: completion.cursor(),
+            after_sequence: stop_requested.cursor(),
         })
         .await
-        .expect("reconnect remains fail-closed and nonterminal");
-    assert_eq!(replay.phase(), ProcessRunPhase::StopRequested);
-    assert_eq!(replay.cursor(), 2);
-    assert!(replay.receipt().is_none());
+        .expect("a fresh fixture process replays the durable partial terminal");
+    assert_cancelled_snapshot(&replay, 3, true);
+    let replayed_receipt = replay
+        .receipt()
+        .expect("restart replay retains its receipt");
+    assert_eq!(replayed_receipt.trace(), receipt.trace());
+    assert_eq!(
+        replayed_receipt.observed_effects(),
+        receipt.observed_effects()
+    );
+    assert_eq!(replayed_receipt.evidence_refs(), receipt.evidence_refs());
     assert_eq!(
         lifecycle_kinds(&journal, request.idempotency_key),
-        ["STARTED", "STOP_REQUESTED"]
+        ["STARTED", "STOP_REQUESTED", "SAFE_STOPPED"]
     );
     assert_eq!(
         lifecycle_counts(&journal, request.idempotency_key),
-        (2, 1, 0)
+        (3, 1, 1)
+    );
+}
+
+#[tokio::test]
+async fn cancelled_mixed_observation_prefix_is_rejected_again_after_restart() {
+    let journal = TempJournal::new();
+    let bound = bound();
+    let execution = execution(
+        "01989abc-0000-7000-8000-000000000656",
+        &bound,
+        ADAPTER_ID,
+        ADAPTER_VERSION,
+    );
+    let request = ExecuteAuthorized {
+        idempotency_key: "process-delayed-mixed-prefix-cancellation",
+        execution: &execution,
+        procedure: &bound,
+    };
+    let mut starting_adapter = durable_adapter(Duration::from_secs(10), &journal);
+    let mut cancelling_adapter = durable_adapter(Duration::from_secs(10), &journal);
+
+    let start = starting_adapter.apply_authorized(ProcessRunCommand::Start {
+        request,
+        after_sequence: 0,
+    });
+    let cancel = async {
+        wait_for_lifecycle_cursor(&journal, request.idempotency_key, 1).await;
+        cancelling_adapter
+            .apply_authorized(ProcessRunCommand::RequestCancel {
+                request,
+                cancellation_id: "01989abc-0000-7000-8000-000000000657",
+                reason: "operator_requested",
+                after_sequence: 1,
+            })
+            .await
+    };
+    let (completion, stop_requested) = tokio::join!(start, cancel);
+
+    let stop_requested = stop_requested.expect("cancellation wins before the mixed prefix");
+    assert_eq!(stop_requested.phase(), ProcessRunPhase::StopRequested);
+    assert_eq!(
+        completion.expect_err("CANCELLED cannot hide mixed-observation outcome uncertainty"),
+        ExecutionError::InvalidAdapterTrace
+    );
+    let replay_error = durable_adapter(Duration::from_secs(10), &journal)
+        .apply_authorized(ProcessRunCommand::Observe {
+            request,
+            after_sequence: stop_requested.cursor(),
+        })
+        .await
+        .expect_err("restart must reject the same persisted uncertain terminal");
+    assert_eq!(replay_error, ExecutionError::InvalidAdapterTrace);
+    assert_eq!(
+        lifecycle_kinds(&journal, request.idempotency_key),
+        ["STARTED", "STOP_REQUESTED", "SAFE_STOPPED"]
+    );
+    assert_eq!(
+        lifecycle_counts(&journal, request.idempotency_key),
+        (3, 1, 1)
+    );
+    let report_json = Connection::open(journal.path())
+        .expect("journal opens")
+        .query_row(
+            "SELECT report_json FROM process_run_reports WHERE idempotency_key = ?1",
+            [request.idempotency_key],
+            |row| row.get::<_, Vec<u8>>(0),
+        )
+        .expect("uncertain terminal report remains durable");
+    let report: serde_json::Value =
+        serde_json::from_slice(&report_json).expect("stored report is valid JSON");
+    let observations = report
+        .pointer("/events/0/observations")
+        .and_then(serde_json::Value::as_array)
+        .expect("stored prefix retains its observations");
+    assert_eq!(observations.len(), 2);
+    assert_eq!(
+        observations[0].get("evidence_ref"),
+        observations[1].get("evidence_ref")
+    );
+    assert_eq!(
+        observations[0].get("schema"),
+        Some(&serde_json::json!("engram.sim.identity.v0"))
+    );
+    assert_eq!(
+        observations[1].get("schema"),
+        Some(&serde_json::json!("engram.sim.unmapped.v0"))
     );
 }
 

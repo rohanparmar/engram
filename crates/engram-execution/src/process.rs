@@ -14,8 +14,8 @@ use super::{
     RunInput,
 };
 
-pub const PROCESS_PROTOCOL_VERSION: &str = "engram.execution.process.v1";
-const PROCESS_REQUEST_DIGEST_DOMAIN: &[u8] = b"engram.execution.process.request.v1\0";
+pub const PROCESS_PROTOCOL_VERSION: &str = "engram.execution.process.v2";
+const PROCESS_REQUEST_DIGEST_DOMAIN: &[u8] = b"engram.execution.process.request.v2\0";
 const PROCESS_JOURNAL_PATH_ENV: &str = "ENGRAM_PROCESS_ADAPTER_JOURNAL_PATH";
 const PROCESS_RECONCILE_ONLY_ENV: &str = "ENGRAM_PROCESS_ADAPTER_RECONCILE_ONLY";
 
@@ -630,6 +630,7 @@ impl ProcessRobot {
                 cancellation_id,
                 safe_stop_evidence_ref,
             } => validate_cancelled_report(
+                prepared.request.procedure,
                 &prepared.command,
                 &report,
                 cancellation_id,
@@ -1152,7 +1153,7 @@ impl<'a> TraceValidation<'a> {
         Ok(())
     }
 
-    fn finish(mut self) -> Result<RunEvidence, ExecutionError> {
+    fn finish_completed(mut self) -> Result<RunEvidence, ExecutionError> {
         if matches!(self.state, TraceState::Ready)
             && self.binding_index != self.procedure.bindings().len()
         {
@@ -1183,6 +1184,33 @@ impl<'a> TraceValidation<'a> {
             evidence_refs: self.evidence_refs,
         })
     }
+
+    fn finish_cancelled(
+        mut self,
+        cancellation_id: &str,
+        safe_stop_evidence_ref: &str,
+    ) -> Result<RunEvidence, ExecutionError> {
+        // CANCELLED cannot also express outcome uncertainty, so do not silently erase an
+        // unmapped observation. Every otherwise-valid trace state is a legal cancellation prefix.
+        if self.outcome_unknown {
+            return Err(ExecutionError::InvalidAdapterTrace);
+        }
+        self.sequence += 1;
+        self.trace.push(ProcedureRunEvent::SafeStop {
+            sequence: self.sequence,
+            cancellation_id: cancellation_id.to_owned(),
+            evidence_ref: safe_stop_evidence_ref.to_owned(),
+        });
+        if self.evidence_set.insert(safe_stop_evidence_ref.to_owned()) {
+            self.evidence_refs.push(safe_stop_evidence_ref.to_owned());
+        }
+        Ok(RunEvidence {
+            trace: self.trace,
+            status: ProcedureRunStatus::Cancelled,
+            observed_effects: self.observed_effects,
+            evidence_refs: self.evidence_refs,
+        })
+    }
 }
 
 fn validate_report_trace(
@@ -1196,10 +1224,11 @@ fn validate_report_trace(
     for event in &report.events {
         validation.apply(event)?;
     }
-    validation.finish()
+    validation.finish_completed()
 }
 
 fn validate_cancelled_report(
+    procedure: &engram_skill::BoundProcedure,
     command: &ProcessRunRequest,
     report: &ProcessRunReport,
     cancellation_id: &str,
@@ -1209,10 +1238,7 @@ fn validate_cancelled_report(
         "fixture://{}/{}/safe-stop/{cancellation_id}",
         command.decision_execution_id, command.robot_id
     );
-    // Private v1 cancellation reports intentionally contain no simulated work events. Until an
-    // accepted partial-outcome contract exists, reject those events instead of silently dropping
-    // evidence or claiming that partially achieved effects are absent.
-    if !report.events.is_empty()
+    if report.events.len() > MAX_REPORT_EVENTS
         || !valid_cancellation_id(cancellation_id)
         || !valid_identity(safe_stop_evidence_ref)
         || safe_stop_evidence_ref != expected_evidence_ref
@@ -1228,16 +1254,11 @@ fn validate_cancelled_report(
             return Err(ExecutionError::InvalidAdapterTrace);
         }
     }
-    Ok(RunEvidence {
-        trace: vec![ProcedureRunEvent::SafeStop {
-            sequence: 1,
-            cancellation_id: cancellation_id.to_owned(),
-            evidence_ref: safe_stop_evidence_ref.to_owned(),
-        }],
-        status: ProcedureRunStatus::Cancelled,
-        observed_effects: Vec::new(),
-        evidence_refs: vec![safe_stop_evidence_ref.to_owned()],
-    })
+    let mut validation = TraceValidation::new(procedure, report);
+    for event in &report.events {
+        validation.apply(event)?;
+    }
+    validation.finish_cancelled(cancellation_id, safe_stop_evidence_ref)
 }
 
 fn validate_active_reply(
