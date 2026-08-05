@@ -2768,3 +2768,28 @@ corresponding entry.
   before replacing that error, then add the database adapter, real fixture/
   `EXPLAIN` evidence, conflict/Claim retrieval, immutable snapshots, and later
   structured/text/blackboard compilation. Broad hardening stays deferred.
+
+## 2026-08-05 — Deterministic three-view memory-compiler prototype
+
+- **Completion state:** Pure `engram-compiler::compile` now turns one scoped
+  current MemoryBundle into tied structured, grounded planner-text, and
+  behavior-tree-blackboard views. M6-005 through M6-010 remain `TODO`; this is
+  local compiler capability, not formal EMP/compiler completion.
+- **Observed receipt:** Nine public/process tests passed. Equivalent arrival
+  orders serialized identically; `DISPUTED`/`UNKNOWN` stayed explicit and
+  non-actionable; conflict-linked or task-required memory could not be removed
+  by predicate or item/text limits; scope, expiry, manifest capabilities,
+  citations, and entity references failed closed. The demo receipt SHA-256 was
+  `802f93ee9017decdb8d0b2b058b3a6e793287913341259ef037b70be660418e5`.
+- **Decision guidance:** Compile all views from one selected set. Intersect
+  request/manifest budgets, record optional omissions, and fail rather than
+  compress material conflicts or unknowns. Candidate values may remain visible
+  for repair, but uncertainty masks must force their actionability false.
+  Consumer/task scope and manifest identity travel with the output; memory
+  never grants current Authority.
+- **Edge cases and future work:** Exact supplied expiry is enforced, but risk-
+  dependent expiry and canonical snapshot hashing remain M6-006. Text uses
+  deterministic templates and UTF-8 byte bounds, not a model tokenizer.
+  Complete Claim/policy/procedure surfaces, signed ConsumerManifest config,
+  grounding/adversarial gates, and actual BehaviorTree.CPP/PDDL adapters remain
+  formal M6 work; broad hardening stays deferred.
