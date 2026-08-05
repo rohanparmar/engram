@@ -138,6 +138,11 @@ JSON/API representation, migrations, and explicit rejection of unsupported
 epochs. Microsecond display projections may exist, but must never replace the
 lossless source value.
 
+The policy-neutral fixture receipt uses canonical unsigned decimal strings for
+its exact MCAP nanoseconds so ordinary cross-language JSON readers preserve the
+oracle. That receipt-only compatibility rule does not select any D4 database or
+public API representation.
+
 ### D5 — Stable local and S3 locator form: OPEN
 
 Durable identity and a transient read mechanism must be separate concepts.

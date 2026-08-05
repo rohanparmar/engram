@@ -8,7 +8,9 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import shutil
 import struct
+import subprocess
 import tempfile
 import types
 import unittest
@@ -25,6 +27,10 @@ MANIFEST_PATH = FIXTURE_DIRECTORY / "manifest.sha256"
 MAGIC = b"\x89MCAP0\r\n"
 MAX_HARNESS_FIXTURE_BYTES = 1024 * 1024
 MAX_HARNESS_RECORD_BYTES = 64 * 1024
+EXACT_UINT64_NANOSECOND_FIELDS = ("log_time_ns", "publish_time_ns")
+EXACT_UINT64_NANOSECOND_PATHS = [
+    f"mcap_raw_facts.messages_file_order[].{field}" for field in EXACT_UINT64_NANOSECOND_FIELDS
+]
 
 
 class FixtureFormatError(ValueError):
@@ -207,8 +213,8 @@ def parse_policy_neutral_fixture(data: bytes) -> dict[str, Any]:
                     "data_hex": message_data.hex(),
                     "data_sha256": _sha256(message_data),
                     "file_order": len(messages),
-                    "log_time_ns": log_time_ns,
-                    "publish_time_ns": publish_time_ns,
+                    "log_time_ns": str(log_time_ns),
+                    "publish_time_ns": str(publish_time_ns),
                     "record_offset": record_offset,
                     "sequence": sequence,
                     "topic": channel["topic"],
@@ -306,6 +312,28 @@ class McapFixtureContractsTest(unittest.TestCase):
             _sha256(GENERATOR_PATH.read_bytes()),
         )
 
+    def test_receipt_declares_original_generation_license_and_redistribution(self) -> None:
+        terms = self.receipt["license_and_redistribution"]
+        self.assertEqual(terms["spdx"], "Apache-2.0")
+        self.assertEqual(terms["license_file"], "LICENSE")
+        self.assertEqual(terms["notice_file"], "NOTICE")
+        self.assertEqual(
+            set(terms["applies_to"]),
+            {
+                "adapters/mcap/fixtures/generate_synthetic_fixture.py",
+                "adapters/mcap/fixtures/synthetic-two-channel.expected.json",
+                "adapters/mcap/fixtures/synthetic-two-channel.mcap",
+                "tests/mcap_fixture_contracts.py",
+            },
+        )
+        self.assertEqual(
+            terms["origin"],
+            "original Engram-authored generator, synthetic definitions, receipt, and tests",
+        )
+        self.assertFalse(terms["contains_third_party_bytes_or_data"])
+        self.assertTrue((ROOT / terms["license_file"]).is_file())
+        self.assertTrue((ROOT / terms["notice_file"]).is_file())
+
     def test_independent_parser_matches_expected_raw_facts(self) -> None:
         parsed = parse_policy_neutral_fixture(self.fixture)
         self.assertEqual(parsed, self.receipt["mcap_raw_facts"])
@@ -316,18 +344,70 @@ class McapFixtureContractsTest(unittest.TestCase):
 
     def test_fixture_preserves_both_timestamps_and_physical_order(self) -> None:
         messages = self.receipt["mcap_raw_facts"]["messages_file_order"]
-        log_times = [message["log_time_ns"] for message in messages]
+        log_times = [int(message["log_time_ns"]) for message in messages]
         self.assertNotEqual(log_times, sorted(log_times))
         self.assertEqual(log_times[0], log_times[2])
         self.assertEqual([message["file_order"] for message in messages], list(range(4)))
         self.assertTrue(
-            all(message["log_time_ns"] != message["publish_time_ns"] for message in messages)
+            all(
+                int(message["log_time_ns"]) != int(message["publish_time_ns"])
+                for message in messages
+            )
         )
-        self.assertTrue(any(message["log_time_ns"] % 1_000 != 0 for message in messages))
+        self.assertTrue(any(int(message["log_time_ns"]) % 1_000 != 0 for message in messages))
         self.assertEqual(self.receipt["normative_semantics"].split(";", 1)[0], "none")
         self.assertIn(
             "EventEnvelope evidence selector mapping", self.receipt["semantic_exclusions"]
         )
+
+    def test_exact_uint64_nanoseconds_survive_stock_javascript_json_parse(self) -> None:
+        contract = self.receipt["receipt_contract"]["exact_uint64_nanosecond_fields"]
+        self.assertEqual(contract["encoding"], "uint64-decimal-string")
+        self.assertEqual(contract["json_type"], "string")
+        self.assertEqual(contract["paths"], EXACT_UINT64_NANOSECOND_PATHS)
+        self.assertEqual(contract["scope"], "fixture raw-facts receipt only")
+
+        messages = self.receipt["mcap_raw_facts"]["messages_file_order"]
+        for message in messages:
+            for field in EXACT_UINT64_NANOSECOND_FIELDS:
+                value = message[field]
+                self.assertIs(type(value), str)
+                self.assertRegex(value, r"^(0|[1-9][0-9]*)$")
+                self.assertLessEqual(int(value), 2**64 - 1)
+
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("stock Node.js unavailable; receipt type/shape proof passed")
+
+        javascript = r"""
+const fs = require("node:fs");
+const receipt = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+const messages = receipt.mcap_raw_facts.messages_file_order;
+const fields = ["log_time_ns", "publish_time_ns"];
+for (const message of messages) {
+  for (const field of fields) {
+    const value = message[field];
+    if (typeof value !== "string" || !/^(0|[1-9][0-9]*)$/.test(value)) {
+      throw new Error(`${field} is not a canonical decimal string`);
+    }
+    if (BigInt(value) < 0n || BigInt(value) > 18446744073709551615n) {
+      throw new Error(`${field} is outside uint64`);
+    }
+  }
+}
+const adjacentLeft = messages[0].log_time_ns;
+const adjacentRight = messages[2].publish_time_ns;
+if (adjacentLeft === adjacentRight || BigInt(adjacentRight) - BigInt(adjacentLeft) !== 1n) {
+  throw new Error("adjacent nanoseconds were not preserved distinctly");
+}
+"""
+        completed = subprocess.run(
+            [node, "-e", javascript, str(RECEIPT_PATH)],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
 
     def test_truncation_and_oversized_record_fail_closed(self) -> None:
         with self.assertRaisesRegex(FixtureFormatError, "magic"):

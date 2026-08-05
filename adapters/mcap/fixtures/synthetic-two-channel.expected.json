@@ -5,6 +5,21 @@
     "sha256": "24ca1e65a06164e3af1b49f86bf2ad851888915882a134b3fa3c140d397e9187"
   },
   "fixture_profile": "engram-m1-005-policy-neutral-raw-facts-v1",
+  "license_and_redistribution": {
+    "applies_to": [
+      "adapters/mcap/fixtures/generate_synthetic_fixture.py",
+      "adapters/mcap/fixtures/synthetic-two-channel.expected.json",
+      "adapters/mcap/fixtures/synthetic-two-channel.mcap",
+      "tests/mcap_fixture_contracts.py"
+    ],
+    "contains_third_party_bytes_or_data": false,
+    "copyright": "Copyright 2026 Engram contributors",
+    "license_file": "LICENSE",
+    "notice_file": "NOTICE",
+    "origin": "original Engram-authored generator, synthetic definitions, receipt, and tests",
+    "redistribution_terms": "Use, modification, and redistribution are permitted under Apache-2.0 subject to the repository LICENSE and NOTICE, including retaining applicable notices and marking modified files.",
+    "spdx": "Apache-2.0"
+  },
   "mcap_raw_facts": {
     "channels_definition_order": [
       {
@@ -54,8 +69,8 @@
         "data_hex": "7b2273616d706c65223a3130312c22736f75726365223a2263616d657261227d",
         "data_sha256": "7154ec6bd751e4235cef15e43c47a6992f59ec536fb65982a307c72fa7a55f4e",
         "file_order": 0,
-        "log_time_ns": 1700000000000000101,
-        "publish_time_ns": 1700000000000000001,
+        "log_time_ns": "1700000000000000101",
+        "publish_time_ns": "1700000000000000001",
         "record_offset": 557,
         "sequence": 10,
         "topic": "/camera/front/raw"
@@ -65,8 +80,8 @@
         "data_hex": "7b2273616d706c65223a3230302c22736f75726365223a226a6f696e74227d",
         "data_sha256": "e8db4b003821c1568b4d8bc839deeb942e0f8043d31625c2d06aa38229e8c1fb",
         "file_order": 1,
-        "log_time_ns": 1700000000000000050,
-        "publish_time_ns": 1700000000000000200,
+        "log_time_ns": "1700000000000000050",
+        "publish_time_ns": "1700000000000000200",
         "record_offset": 620,
         "sequence": 20,
         "topic": "/joint_states/raw"
@@ -76,8 +91,8 @@
         "data_hex": "7b2273616d706c65223a3130322c22736f75726365223a2263616d657261227d",
         "data_sha256": "c80910684e5e9d807753fa431d389ec41b8d88e207f0e63a87b33cf14aed7c76",
         "file_order": 2,
-        "log_time_ns": 1700000000000000101,
-        "publish_time_ns": 1700000000000000102,
+        "log_time_ns": "1700000000000000101",
+        "publish_time_ns": "1700000000000000102",
         "record_offset": 682,
         "sequence": 11,
         "topic": "/camera/front/raw"
@@ -87,8 +102,8 @@
         "data_hex": "7b2273616d706c65223a3230312c22736f75726365223a226a6f696e74227d",
         "data_sha256": "53950aec21ecb7cfba458fcbbd7c3bab7d9d216253e434139699cd9bb19054ee",
         "file_order": 3,
-        "log_time_ns": 1700000000000000300,
-        "publish_time_ns": 1700000000000000250,
+        "log_time_ns": "1700000000000000300",
+        "publish_time_ns": "1700000000000000250",
         "record_offset": 745,
         "sequence": 21,
         "topic": "/joint_states/raw"
@@ -171,13 +186,24 @@
     "contains_real_world_data": false,
     "generated_at_runtime": false,
     "generator": "generate_synthetic_fixture.py",
-    "generator_sha256": "a90aa42814e927e668db1665adc929652140ebe053847e7e6a386b9ea7385deb",
+    "generator_sha256": "f01738b637c4deda916c6083fc979ce126ce7ff769a359e77e32072cfbc8babc",
     "kind": "fully synthetic",
     "source_access_date": "2026-08-05",
     "upstream_fixture_bytes_copied": false,
     "upstream_mcap_repository": "https://github.com/foxglove/mcap",
     "upstream_mcap_revision": "95d0673564eac0b27fd9a8616083fdd47c4c2ec7",
     "upstream_specification": "https://mcap.dev/spec"
+  },
+  "receipt_contract": {
+    "exact_uint64_nanosecond_fields": {
+      "encoding": "uint64-decimal-string",
+      "json_type": "string",
+      "paths": [
+        "mcap_raw_facts.messages_file_order[].log_time_ns",
+        "mcap_raw_facts.messages_file_order[].publish_time_ns"
+      ],
+      "scope": "fixture raw-facts receipt only"
+    }
   },
   "semantic_exclusions": [
     "EventEnvelope evidence selector mapping",
