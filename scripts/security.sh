@@ -344,7 +344,7 @@ scan_security_image() {
   local profile="$5"
   local trivy_cache="$6"
   local database_mode="$7"
-  local image_id
+  local image_inspect="$8"
   local -a verifier_args
 
   set --
@@ -424,19 +424,14 @@ scan_security_image() {
     --format cyclonedx \
     --output "$container_report_dir/$slug-image.cdx.json" \
     "$image"
-  image_id="$(docker image inspect --format '{{.Id}}' "$image")"
-  if [[ ! "$image_id" =~ ^sha256:[0-9a-f]{64}$ ]]; then
-    printf '%s does not have an immutable local image ID.\n' "$image" >&2
-    return 1
-  fi
   verifier_args=(
     --inventory "$container_report_dir/$slug-vulnerability-inventory.json"
     --actionable-vulnerabilities "$container_report_dir/$slug-actionable-vulnerabilities.json"
     --secrets "$container_report_dir/$slug-secret-findings.json"
     --sbom "$container_report_dir/$slug-image.cdx.json"
+    --image-inspect "$image_inspect"
     --image-source "$image_source"
     --expected-artifact-name "$image"
-    --expected-image-id "$image_id"
   )
   if [ "$dockerfile" != "-" ]; then
     verifier_args+=(
@@ -458,9 +453,6 @@ pull_external_security_image() {
   local platform="$2"
 
   docker pull --platform "$platform" "$reference"
-  docker image inspect "$reference" \
-    | python3 scripts/verify_container_image_inventory.py --verify-inspect "$reference" \
-    >/dev/null
 }
 
 validate_local_docker_daemon() {
@@ -510,6 +502,7 @@ run_container() {
   local build_context
   local runtime_profile
   local image
+  local image_inspect
   local database_mode
 
   command -v docker >/dev/null 2>&1 || {
@@ -559,9 +552,17 @@ run_container() {
         return 1
         ;;
     esac
+    image_inspect="$container_report_dir/$slug-image-inspect.json"
+    docker image inspect \
+      --format '[{"Id":{{json .Id}},"RepoDigests":{{json .RepoDigests}},"RootFS":{{json .RootFS}}}]' \
+      "$image" > "$image_inspect"
+    if [ "$image_source" = "external" ]; then
+      python3 scripts/verify_container_image_inventory.py --verify-inspect "$image" \
+        < "$image_inspect" >/dev/null
+    fi
     scan_security_image \
       "$slug" "$image" "$image_source" "$dockerfile" "$runtime_profile" \
-      "$trivy_cache" "$database_mode"
+      "$trivy_cache" "$database_mode" "$image_inspect"
     database_mode=reuse
   done <<< "$inventory"
   printf 'All explicit Compose image security gates passed. Reports: %s\n' \

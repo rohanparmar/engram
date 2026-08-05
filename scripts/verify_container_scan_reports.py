@@ -41,6 +41,28 @@ def load_json(path: Path) -> object:
         raise ValueError(f"cannot read {path}: {error}") from error
 
 
+def docker_image_identity(payload: object) -> tuple[str, list[str]]:
+    if not isinstance(payload, list) or len(payload) != 1 or not isinstance(payload[0], dict):
+        raise ValueError("Docker inspect evidence must contain exactly one image object")
+    image = payload[0]
+    image_id = image.get("Id")
+    if not isinstance(image_id, str) or SHA256_ID.fullmatch(image_id) is None:
+        raise ValueError("Docker inspect evidence has no immutable image ID")
+    rootfs = image.get("RootFS")
+    if not isinstance(rootfs, dict) or rootfs.get("Type") != "layers":
+        raise ValueError("Docker inspect evidence has a malformed root filesystem")
+    diff_ids = rootfs.get("Layers")
+    if (
+        not isinstance(diff_ids, list)
+        or not diff_ids
+        or any(
+            not isinstance(value, str) or SHA256_ID.fullmatch(value) is None for value in diff_ids
+        )
+    ):
+        raise ValueError("Docker inspect evidence has malformed immutable layer diff IDs")
+    return image_id, diff_ids
+
+
 def findings(payload: dict, *, label: str) -> tuple[list[dict], list[dict]]:
     vulnerabilities: list[dict] = []
     secrets: list[dict] = []
@@ -122,11 +144,12 @@ def complete_image_metadata(payload: dict, *, label: str) -> dict:
     for index, layer in enumerate(layers):
         if not isinstance(layer, dict):
             raise ValueError(f"{label} report layer {index} is not an object")
-        digest = layer.get("Digest")
         diff_id = layer.get("DiffID")
         layer_size = layer.get("Size")
-        if not isinstance(digest, str) or SHA256_ID.fullmatch(digest) is None:
-            raise ValueError(f"{label} report layer {index} has no immutable digest")
+        if "Digest" in layer:
+            digest = layer["Digest"]
+            if not isinstance(digest, str) or SHA256_ID.fullmatch(digest) is None:
+                raise ValueError(f"{label} report layer {index} has a malformed digest")
         if not isinstance(diff_id, str) or SHA256_ID.fullmatch(diff_id) is None:
             raise ValueError(f"{label} report layer {index} has no immutable diff ID")
         if isinstance(layer_size, bool) or not isinstance(layer_size, int) or layer_size < 0:
@@ -298,7 +321,7 @@ def validate_cyclonedx_sbom(
     )
     require_single_component_property(root, "aquasecurity:trivy:SchemaVersion", "2")
     require_single_component_property(root, "aquasecurity:trivy:Size", str(image_metadata["Size"]))
-    if sorted(component_property_values(root, "aquasecurity:trivy:DiffID")) != sorted(
+    if component_property_values(root, "aquasecurity:trivy:DiffID") != sorted(
         image_metadata["DiffIDs"]
     ):
         raise ValueError("Container SBOM root diff IDs do not match the image reports")
@@ -353,9 +376,9 @@ def main() -> int:
     parser.add_argument("--secrets", type=Path, required=True)
     parser.add_argument("--misconfigurations", type=Path)
     parser.add_argument("--sbom", type=Path, required=True)
+    parser.add_argument("--image-inspect", type=Path, required=True)
     parser.add_argument("--image-source", choices=("repository-build", "external"), required=True)
     parser.add_argument("--expected-artifact-name", required=True)
-    parser.add_argument("--expected-image-id", required=True)
     arguments = parser.parse_args()
 
     try:
@@ -363,8 +386,9 @@ def main() -> int:
             raise ValueError("repository-built image has no Dockerfile misconfiguration report")
         if arguments.image_source == "external" and arguments.misconfigurations is not None:
             raise ValueError("external image must not claim a repository Dockerfile report")
-        if not SHA256_ID.fullmatch(arguments.expected_image_id):
-            raise ValueError("expected local image ID is malformed")
+        inspected_image_id, inspected_diff_ids = docker_image_identity(
+            load_json(arguments.image_inspect)
+        )
         inventory_payload = load_json(arguments.inventory)
         actionable_payload = load_json(arguments.actionable_vulnerabilities)
         secret_payload = load_json(arguments.secrets)
@@ -447,7 +471,7 @@ def main() -> int:
     if not isinstance(image_id, str) or not SHA256_ID.fullmatch(image_id):
         print("Container inventory has no immutable image ID.", file=sys.stderr)
         return 1
-    if image_id != arguments.expected_image_id:
+    if image_id != inspected_image_id:
         print("Container reports do not identify the inspected local image ID.", file=sys.stderr)
         return 1
     if actionable_metadata.get("ImageID") != image_id or secret_metadata.get("ImageID") != image_id:
@@ -457,6 +481,12 @@ def main() -> int:
         return 1
     if actionable_metadata != inventory_metadata or secret_metadata != inventory_metadata:
         print("Container reports have different immutable image metadata.", file=sys.stderr)
+        return 1
+    if inventory_metadata.get("DiffIDs") != inspected_diff_ids:
+        print(
+            "Container reports do not match the inspected root filesystem diff IDs.",
+            file=sys.stderr,
+        )
         return 1
 
     if actionable_vulnerabilities or actionable_secrets:

@@ -150,15 +150,22 @@ Trivy JSON receipts require canonical lowercase UUIDv7 report IDs and RFC3339
 creation times, with distinct report identities for the inventory, actionable,
 and secret scans. Every report, including one with nonempty results, must carry
 the same complete reference, positive image size, immutable image ID, runtime
-image config, and consistent layer digest/diff-ID inventory. A nonempty result
-must contain substantive package, finding, license, custom-resource, or
+image config, and consistent ordered layer diff-ID inventory. One minimized
+Docker-inspect receipt per image independently supplies the image ID, repository
+digests, and ordered root-filesystem diff IDs; the reports, image config, and
+layer entries must match that order exactly, while Trivy's canonically sorted
+SBOM properties must contain the same complete diff-ID inventory. Trivy may
+omit a compressed layer `Digest` when the local daemon exports an uncompressed
+archive, but any digest it does emit must be a complete lowercase SHA-256
+value. A nonempty result must contain substantive package, finding, license,
+custom-resource, or
 misconfiguration evidence; target/class/type strings alone are rejected. The
 CycloneDX output must carry Trivy 0.70's complete 1.6 document, tool, timestamp,
 root-property, component, dependency, and vulnerability envelope. A legitimate
 zero-package image may retain a zero-component SBOM only when all three image
 reports have zero results and the SBOM root OCI identity, size, reference, and
-diff IDs bind that same inspected image. An empty receipt is never evidence by
-itself.
+complete diff IDs bind that same inspected image. An empty receipt is never
+evidence by itself.
 
 M0-011 still does not claim signed provenance, transitive C++ vulnerability
 mapping, malware analysis, reproducible release attestation, or production

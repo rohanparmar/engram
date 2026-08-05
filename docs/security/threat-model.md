@@ -239,8 +239,14 @@ Trivy CycloneDX 1.6 schema, serial, version, timestamp, tool identity, root
 properties, and complete component/dependency/vulnerability arrays. A
 legitimate zero-package image may have a zero-component SBOM only when all three
 image scans have zero results and the root component binds the same reference,
-image ID, size, and diff IDs. Truncated, malformed, duplicated, or merely
-nonempty receipt fields fail closed.
+image ID, size, and complete diff IDs. A minimized Docker-inspect receipt is the
+independent source for that image ID and ordered root filesystem. The report
+metadata, config, and layers preserve that order; Trivy's SBOM properties use a
+canonical sort and must contain the exact same inventory. A compressed layer
+digest may be absent when the daemon exports uncompressed layers; a present
+digest, every diff ID, and all order-bearing receipt fields remain strict.
+Truncated, malformed, duplicated, or merely nonempty receipt fields fail
+closed.
 It also rejects Trivy, Buildx, and BuildKit environment overrides, neutralizes
 cwd Trivy config, binds Trivy's built-in rule and built-in allow behavior with
 no custom rules, custom allow rules, or disabled rules, and uses

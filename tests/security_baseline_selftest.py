@@ -25,12 +25,25 @@ TEST_REPORT_IDS = {
     "secrets": "019fcfc4-69a9-7318-9196-4995748389f9",
 }
 TEST_CREATED_AT = "2026-08-05T08:03:03.655204+05:30"
+TEST_DIFF_ID = "sha256:" + "b" * 64
 
 
 def complete_image_metadata(
-    image_id: str = TEST_IMAGE_ID, reference: str = TEST_ARTIFACT_NAME
+    image_id: str = TEST_IMAGE_ID,
+    reference: str = TEST_ARTIFACT_NAME,
+    diff_ids: list[str] | None = None,
+    *,
+    include_layer_digests: bool = True,
 ) -> dict:
-    diff_id = "sha256:" + "b" * 64
+    layer_diff_ids = [TEST_DIFF_ID] if diff_ids is None else diff_ids
+    layers = [
+        {
+            **({"Digest": "sha256:" + "c" * 64} if include_layer_digests else {}),
+            "DiffID": diff_id,
+            "Size": 512,
+        }
+        for diff_id in layer_diff_ids
+    ]
     return {
         "ImageID": image_id,
         "Reference": reference,
@@ -39,11 +52,26 @@ def complete_image_metadata(
             "architecture": "arm64",
             "config": {},
             "os": "linux",
-            "rootfs": {"type": "layers", "diff_ids": [diff_id]},
+            "rootfs": {"type": "layers", "diff_ids": layer_diff_ids},
         },
-        "DiffIDs": [diff_id],
-        "Layers": [{"Digest": "sha256:" + "c" * 64, "DiffID": diff_id, "Size": 512}],
+        "DiffIDs": layer_diff_ids,
+        "Layers": layers,
     }
+
+
+def docker_inspect_payload(
+    *, image_id: str = TEST_IMAGE_ID, diff_ids: list[str] | None = None
+) -> list[dict]:
+    return [
+        {
+            "Id": image_id,
+            "RepoDigests": [],
+            "RootFS": {
+                "Type": "layers",
+                "Layers": [TEST_DIFF_ID] if diff_ids is None else diff_ids,
+            },
+        }
+    ]
 
 
 def cyclonedx_sbom(
@@ -52,8 +80,9 @@ def cyclonedx_sbom(
     artifact_name: str = TEST_ARTIFACT_NAME,
     trivy_version: str,
     components: list[dict] | None = None,
+    diff_ids: list[str] | None = None,
 ) -> dict:
-    image_metadata = complete_image_metadata(image_id, artifact_name)
+    image_metadata = complete_image_metadata(image_id, artifact_name, diff_ids)
     component_inventory = [] if components is None else components
     root_purl = f"pkg:oci/test@{image_id}"
     component_refs = [component["bom-ref"] for component in component_inventory]
@@ -62,7 +91,7 @@ def cyclonedx_sbom(
             "name": "aquasecurity:trivy:DiffID",
             "value": diff_id,
         }
-        for diff_id in image_metadata["DiffIDs"]
+        for diff_id in sorted(image_metadata["DiffIDs"])
     ]
     root_properties.extend(
         (
@@ -219,8 +248,8 @@ def run_container_report_verifier(
     *,
     image_source: str = "repository-build",
     include_misconfigurations: bool = True,
+    include_image_inspect: bool = True,
     expected_artifact_name: str = TEST_ARTIFACT_NAME,
-    expected_image_id: str = TEST_IMAGE_ID,
 ) -> subprocess.CompletedProcess[str]:
     command = [
         "python3",
@@ -237,9 +266,9 @@ def run_container_report_verifier(
         image_source,
         "--expected-artifact-name",
         expected_artifact_name,
-        "--expected-image-id",
-        expected_image_id,
     ]
+    if include_image_inspect:
+        command.extend(("--image-inspect", str(paths["inspect"])))
     if include_misconfigurations:
         command.extend(("--misconfigurations", str(paths["misconfigurations"])))
     return subprocess.run(
@@ -433,6 +462,11 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         self.assertIn('verify_container_runtime.py --image "$image" --profile', security_script)
         self.assertIn('docker build --load --pull --platform "$platform"', security_script)
         self.assertIn('docker pull --platform "$platform" "$reference"', security_script)
+        self.assertEqual(security_script.count("docker image inspect"), 1)
+        self.assertIn('$slug-image-inspect.json"', security_script)
+        self.assertIn('--image-inspect "$image_inspect"', security_script)
+        self.assertIn('< "$image_inspect" >/dev/null', security_script)
+        self.assertNotIn("--format '{{.Id}}'", security_script)
         self.assertIn(
             'inventory="$(python3 scripts/verify_container_image_inventory.py --emit-tsv)"',
             security_script,
@@ -1034,6 +1068,8 @@ class SecurityBaselineSelfTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="engram-empty-container-reports-") as temporary:
             report = Path(temporary) / "empty.json"
             report.write_text("{}\n", encoding="utf-8")
+            image_inspect = Path(temporary) / "image-inspect.json"
+            image_inspect.write_text(json.dumps(docker_inspect_payload()), encoding="utf-8")
             completed = subprocess.run(
                 [
                     "python3",
@@ -1048,12 +1084,12 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     str(report),
                     "--sbom",
                     str(report),
+                    "--image-inspect",
+                    str(image_inspect),
                     "--image-source",
                     "repository-build",
                     "--expected-artifact-name",
                     TEST_ARTIFACT_NAME,
-                    "--expected-image-id",
-                    TEST_IMAGE_ID,
                 ],
                 cwd=ROOT,
                 check=False,
@@ -1102,9 +1138,11 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     "secrets",
                     "misconfigurations",
                     "sbom",
+                    "inspect",
                 )
             }
             paths["misconfigurations"].write_text(json.dumps(misconfigurations))
+            paths["inspect"].write_text(json.dumps(docker_inspect_payload()))
 
             def verify(
                 report: dict,
@@ -1203,7 +1241,7 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                         **metadata,
                         "Layers": [{**metadata["Layers"][0], "Digest": "sha256:"}],
                     },
-                    "immutable digest",
+                    "malformed digest",
                 ),
                 (
                     "mismatched layer identity",
@@ -1324,6 +1362,175 @@ class SecurityBaselineSelfTest(unittest.TestCase):
             self.assertNotEqual(completed.returncode, 0)
             self.assertIn("ImageID binding", completed.stderr)
 
+    def test_daemon_layer_identity_is_portable_and_independently_bound(self) -> None:
+        with (ROOT / "versions.lock").open("rb") as handle:
+            trivy_version = tomllib.load(handle)["security"]["trivy"]["version"]
+        inspected_diff_ids = [
+            TEST_DIFF_ID,
+            "sha256:" + "d" * 64,
+            "sha256:" + "e" * 64,
+        ]
+
+        with tempfile.TemporaryDirectory(prefix="engram-daemon-image-identity-") as temporary:
+            root = Path(temporary)
+            paths = {
+                name: root / f"{name}.json"
+                for name in ("inventory", "actionable", "secrets", "sbom", "inspect")
+            }
+
+            def write_receipts(diff_ids: list[str], *, include_layer_digests: bool = True) -> None:
+                metadata = complete_image_metadata(
+                    diff_ids=diff_ids,
+                    include_layer_digests=include_layer_digests,
+                )
+                report = {
+                    "SchemaVersion": 2,
+                    "ArtifactName": TEST_ARTIFACT_NAME,
+                    "ArtifactType": "container_image",
+                    "ArtifactID": TEST_IMAGE_ID,
+                    "Metadata": metadata,
+                    "Results": [],
+                    "CreatedAt": TEST_CREATED_AT,
+                    "Trivy": {"Version": trivy_version},
+                }
+                for name in ("inventory", "actionable", "secrets"):
+                    paths[name].write_text(
+                        json.dumps({**report, "ReportID": TEST_REPORT_IDS[name]}),
+                        encoding="utf-8",
+                    )
+                paths["sbom"].write_text(
+                    json.dumps(cyclonedx_sbom(trivy_version=trivy_version, diff_ids=diff_ids)),
+                    encoding="utf-8",
+                )
+
+            def verify() -> subprocess.CompletedProcess[str]:
+                return run_container_report_verifier(
+                    paths,
+                    image_source="external",
+                    include_misconfigurations=False,
+                )
+
+            paths["inspect"].write_text(
+                json.dumps(docker_inspect_payload(diff_ids=inspected_diff_ids)),
+                encoding="utf-8",
+            )
+            write_receipts(inspected_diff_ids, include_layer_digests=False)
+            completed = verify()
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+
+            inventory = json.loads(paths["inventory"].read_text(encoding="utf-8"))
+            inventory["Metadata"]["Layers"][0]["Digest"] = "sha256:"
+            paths["inventory"].write_text(json.dumps(inventory), encoding="utf-8")
+            completed = verify()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("malformed digest", completed.stderr)
+
+            hostile_diff_ids = {
+                "forged": ["sha256:" + "f" * 64, *inspected_diff_ids[1:]],
+                "reordered": list(reversed(inspected_diff_ids)),
+                "dropped": inspected_diff_ids[:-1],
+            }
+            for label, diff_ids in hostile_diff_ids.items():
+                with self.subTest(layer_identity=label):
+                    write_receipts(diff_ids)
+                    completed = verify()
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn("inspected root filesystem diff IDs", completed.stderr)
+
+            write_receipts(inspected_diff_ids)
+            paths["inspect"].write_text(
+                json.dumps(
+                    docker_inspect_payload(
+                        image_id="sha256:" + "0" * 64,
+                        diff_ids=inspected_diff_ids,
+                    )
+                ),
+                encoding="utf-8",
+            )
+            completed = verify()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("inspected local image ID", completed.stderr)
+
+            malformed_inspect = (
+                ("not a list", {}, "exactly one image object"),
+                ("multiple images", [{}, {}], "exactly one image object"),
+                (
+                    "bad image ID",
+                    docker_inspect_payload(image_id="sha256:", diff_ids=inspected_diff_ids),
+                    "immutable image ID",
+                ),
+                (
+                    "bad rootfs type",
+                    [
+                        {
+                            "Id": TEST_IMAGE_ID,
+                            "RootFS": {"Type": "host", "Layers": inspected_diff_ids},
+                        }
+                    ],
+                    "root filesystem",
+                ),
+                (
+                    "empty diff IDs",
+                    docker_inspect_payload(diff_ids=[]),
+                    "layer diff IDs",
+                ),
+            )
+            for label, payload, expected in malformed_inspect:
+                with self.subTest(inspect_evidence=label):
+                    paths["inspect"].write_text(json.dumps(payload), encoding="utf-8")
+                    completed = verify()
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn(expected, completed.stderr)
+
+            paths["inspect"].unlink()
+            completed = verify()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("cannot read", completed.stderr)
+
+            paths["inspect"].write_text(
+                json.dumps(docker_inspect_payload(diff_ids=inspected_diff_ids)),
+                encoding="utf-8",
+            )
+            completed = run_container_report_verifier(
+                paths,
+                image_source="external",
+                include_misconfigurations=False,
+                include_image_inspect=False,
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("--image-inspect", completed.stderr)
+
+            write_receipts(inspected_diff_ids)
+            actionable = json.loads(paths["actionable"].read_text(encoding="utf-8"))
+            actionable["Metadata"] = complete_image_metadata(
+                diff_ids=["sha256:" + "f" * 64, *inspected_diff_ids[1:]]
+            )
+            paths["actionable"].write_text(json.dumps(actionable), encoding="utf-8")
+            completed = verify()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("different immutable image metadata", completed.stderr)
+
+            write_receipts(inspected_diff_ids)
+            reordered_sbom = cyclonedx_sbom(
+                trivy_version=trivy_version,
+                diff_ids=inspected_diff_ids,
+            )
+            properties = reordered_sbom["metadata"]["component"]["properties"]
+            diff_id_properties = [
+                item for item in properties if item["name"] == "aquasecurity:trivy:DiffID"
+            ]
+            other_properties = [
+                item for item in properties if item["name"] != "aquasecurity:trivy:DiffID"
+            ]
+            reordered_sbom["metadata"]["component"]["properties"] = [
+                *reversed(diff_id_properties),
+                *other_properties,
+            ]
+            paths["sbom"].write_text(json.dumps(reordered_sbom), encoding="utf-8")
+            completed = verify()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("root diff IDs", completed.stderr)
+
     def test_medium_secret_report_cannot_masquerade_as_clean(self) -> None:
         with (ROOT / "versions.lock").open("rb") as handle:
             trivy_version = tomllib.load(handle)["security"]["trivy"]["version"]
@@ -1397,6 +1604,8 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                 if name in TEST_REPORT_IDS:
                     payload = {**payload, "ReportID": TEST_REPORT_IDS[name]}
                 paths[name].write_text(json.dumps(payload), encoding="utf-8")
+            paths["inspect"] = root / "inspect.json"
+            paths["inspect"].write_text(json.dumps(docker_inspect_payload()), encoding="utf-8")
 
             completed = run_container_report_verifier(
                 paths, image_source="external", include_misconfigurations=False
