@@ -10,7 +10,7 @@ dependencies = []
 ci = [
   "clang-format==20.1.8",
   "coverage==7.10.4",
-  "ruff==0.12.8",
+  "ruff==0.16.1",
 ]
 conformance = [
   "blake3==1.0.9",
