@@ -39,6 +39,111 @@ fail() {
   exit 1
 }
 
+manifest_metadata() {
+  local manifest="$1"
+  local pattern line name expected_version next_version next_prefix
+  local count=0
+  local first_name=""
+  local last_name=""
+
+  [[ -f "$manifest" ]] || {
+    printf 'Manifest metadata error: missing manifest: %s\n' "$manifest" >&2
+    return 1
+  }
+
+  pattern='^([0-9a-f]{64})  ([0-9]{4}_[a-z0-9_]+\.sql)$'
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    count=$((count + 1))
+    if [[ ! "$line" =~ $pattern ]]; then
+      printf 'Manifest metadata error: malformed line %s in %s\n' \
+        "$count" "$manifest" >&2
+      return 1
+    fi
+    name="${BASH_REMATCH[2]}"
+    printf -v expected_version '%04d' "$count"
+    if [[ "${name%%_*}" != "$expected_version" ]]; then
+      printf 'Manifest metadata error: expected %s at line %s, found %s\n' \
+        "$expected_version" "$count" "$name" >&2
+      return 1
+    fi
+    if [[ "$count" -eq 1 ]]; then
+      first_name="$name"
+    fi
+    last_name="$name"
+  done < "$manifest"
+
+  if [[ "$count" -eq 0 ]]; then
+    printf 'Manifest metadata error: empty manifest: %s\n' "$manifest" >&2
+    return 1
+  fi
+  if [[ "$count" -ge 9999 ]]; then
+    printf 'Manifest metadata error: no four-digit migration sequence remains after %s\n' \
+      "$last_name" >&2
+    return 1
+  fi
+
+  next_version=$((count + 1))
+  printf -v next_prefix '%04d' "$next_version"
+  printf '%s\t%s\t%s\t%s\t%s\n' \
+    "$count" "$first_name" "$last_name" "$next_version" "$next_prefix"
+}
+
+canonical_manifest="$repo_root/db/migrations/manifest.sha256"
+if ! canonical_metadata="$(manifest_metadata "$canonical_manifest")"; then
+  fail "cannot derive canonical migration metadata"
+fi
+IFS=$'\t' read -r \
+  canonical_migration_count \
+  canonical_first_migration \
+  canonical_last_migration \
+  canonical_next_version \
+  canonical_next_prefix <<< "$canonical_metadata"
+
+verify_manifest_metadata_derivation() {
+  local extended_manifest="$fixture_root/extended-manifest.sha256"
+  local gapped_manifest="$fixture_root/gapped-manifest.sha256"
+  local extended_name="${canonical_next_prefix}_metadata_probe.sql"
+  local extended_metadata extended_count extended_first extended_last
+  local extended_next_version extended_next_prefix
+  local expected_extended_next_version expected_extended_next_prefix
+  local gapped_version gapped_prefix
+
+  cp "$canonical_manifest" "$extended_manifest"
+  printf '%064d  %s\n' 0 "$extended_name" >> "$extended_manifest"
+  if ! extended_metadata="$(manifest_metadata "$extended_manifest")"; then
+    fail "manifest-derived fixture sequence rejected a contiguous forward entry"
+  fi
+  IFS=$'\t' read -r \
+    extended_count \
+    extended_first \
+    extended_last \
+    extended_next_version \
+    extended_next_prefix <<< "$extended_metadata"
+  expected_extended_next_version=$((canonical_next_version + 1))
+  printf -v expected_extended_next_prefix '%04d' \
+    "$expected_extended_next_version"
+  [[ "$extended_count" -eq $((canonical_migration_count + 1)) ]] \
+    || fail "manifest-derived migration count did not advance for a forward entry"
+  [[ "$extended_first" == "$canonical_first_migration" ]] \
+    || fail "manifest-derived first migration changed after a forward entry"
+  [[ "$extended_last" == "$extended_name" ]] \
+    || fail "manifest-derived last migration did not follow the manifest"
+  [[ "$extended_next_version" -eq "$expected_extended_next_version" ]] \
+    || fail "manifest-derived next migration version did not advance"
+  [[ "$extended_next_prefix" == "$expected_extended_next_prefix" ]] \
+    || fail "manifest-derived next migration prefix did not advance"
+
+  cp "$canonical_manifest" "$gapped_manifest"
+  gapped_version=$((canonical_next_version + 1))
+  printf -v gapped_prefix '%04d' "$gapped_version"
+  printf '%064d  %s_metadata_gap.sql\n' 0 "$gapped_prefix" >> "$gapped_manifest"
+  if manifest_metadata "$gapped_manifest" >/dev/null 2>&1; then
+    fail "manifest metadata accepted a non-contiguous forward fixture"
+  fi
+}
+
+verify_manifest_metadata_derivation
+
 assert_container_default_user_can_read_fixture() {
   local fixture_sql="$1"
   if ! docker exec "$container" sh -eu -c '
@@ -196,7 +301,7 @@ prepare_fixture_repo() {
     "$migrations/manifest.sha256" \
     "$fixture_repo/db/migrations/manifest.sha256"
   assert_container_default_user_can_read_fixture \
-    "$fixture_repo/db/migrations/0001_database_foundation.sql"
+    "$fixture_repo/db/migrations/$canonical_first_migration"
   printf '%s\n' "$fixture_repo"
 }
 
@@ -362,7 +467,8 @@ expect_failure \
 
 unlisted_migrations="$fixture_root/unlisted-migrations"
 copy_migrations "$unlisted_migrations"
-printf 'SELECT 1;\n' > "$unlisted_migrations/0004_unlisted.sql"
+unlisted_migration_name="${canonical_next_prefix}_unlisted.sql"
+printf 'SELECT 1;\n' > "$unlisted_migrations/$unlisted_migration_name"
 marker="$fixture_root/unlisted-contacted-db"
 expect_failure \
   unlisted-migration \
@@ -372,7 +478,7 @@ expect_failure \
 
 unsafe_migrations="$fixture_root/unsafe-migrations"
 copy_migrations "$unsafe_migrations"
-printf '\nCOMMIT;\n' >> "$unsafe_migrations/0003_rls_privileges_and_immutability.sql"
+printf '\nCOMMIT;\n' >> "$unsafe_migrations/$canonical_last_migration"
 rebuild_manifest "$unsafe_migrations"
 marker="$fixture_root/unsafe-contacted-db"
 expect_failure \
@@ -460,9 +566,9 @@ if [[ "$cross_second_status" -ne 0 ]]; then
     "$fixture_root/cross-bootstrap-two.log" >&2
   fail "second cross-database bootstrap failed with status $cross_second_status"
 fi
-[[ "$(admin_query "$cross_bootstrap_one" 'SELECT count(*) FROM engram_meta.schema_migrations')" == '3' ]] \
+[[ "$(admin_query "$cross_bootstrap_one" 'SELECT count(*) FROM engram_meta.schema_migrations')" == "$canonical_migration_count" ]] \
   || fail "first cross-database bootstrap did not apply all migrations"
-[[ "$(admin_query "$cross_bootstrap_two" 'SELECT count(*) FROM engram_meta.schema_migrations')" == '3' ]] \
+[[ "$(admin_query "$cross_bootstrap_two" 'SELECT count(*) FROM engram_meta.schema_migrations')" == "$canonical_migration_count" ]] \
   || fail "second cross-database bootstrap did not apply all migrations"
 
 fresh_db=engram_fresh
@@ -519,14 +625,15 @@ ENGRAM_DB_MIGRATIONS_DIR="$override_migrations" \
   run_database_command "$override_db" up >/dev/null
 [[ "$(admin_query "$override_db" "SELECT to_regclass('public.environment_override_probe') IS NULL")" == 't' ]] \
   || fail "operational db-up executed an environment-controlled migration path"
-[[ "$(admin_query "$override_db" 'SELECT count(*) FROM engram_meta.schema_migrations')" == '3' ]] \
+[[ "$(admin_query "$override_db" 'SELECT count(*) FROM engram_meta.schema_migrations')" == "$canonical_migration_count" ]] \
   || fail "operational db-up did not apply the canonical migration set"
 
 unexpected_db=engram_unexpected_history
 create_database "$unexpected_db"
 run_database_command "$unexpected_db" up >/dev/null
+unexpected_migration_name="${canonical_next_prefix}_unexpected.sql"
 admin_query "$unexpected_db" \
-  "INSERT INTO engram_meta.schema_migrations (version, name, checksum) VALUES (4, '0004_unexpected.sql', repeat('a', 64))" \
+  "INSERT INTO engram_meta.schema_migrations (version, name, checksum) VALUES ($canonical_next_version, '$unexpected_migration_name', repeat('a', 64))" \
   >/dev/null
 expect_failure \
   unexpected-history \
@@ -578,15 +685,16 @@ if [[ "$second_status" -ne 0 ]]; then
   sed 's/^/concurrent migrator two: /' "$fixture_root/concurrent-two.log" >&2
   fail "second concurrent migrator failed with status $second_status"
 fi
-[[ "$(admin_query "$concurrent_db" 'SELECT count(*) FROM engram_meta.schema_migrations')" == '3' ]] \
-  || fail "concurrent migrators did not produce exactly three history rows"
+[[ "$(admin_query "$concurrent_db" 'SELECT count(*) FROM engram_meta.schema_migrations')" == "$canonical_migration_count" ]] \
+  || fail "concurrent migrators did not produce exactly $canonical_migration_count history rows"
 
 failure_migrations="$fixture_root/failure-migrations"
 copy_migrations "$failure_migrations"
+failure_migration_name="${canonical_next_prefix}_failed_migration_atomicity.sql"
 printf '%s\n' \
   'CREATE TABLE engram.failed_migration_atomicity_probe (id integer PRIMARY KEY);' \
   'SELECT 1 / 0;' \
-  > "$failure_migrations/0004_failed_migration_atomicity.sql"
+  > "$failure_migrations/$failure_migration_name"
 rebuild_manifest "$failure_migrations"
 failure_db=engram_failed_migration
 create_database "$failure_db"
@@ -596,11 +704,12 @@ expect_failure \
   run_fixture_command "$failure_db" "$failure_migrations" up
 [[ "$(admin_query "$failure_db" "SELECT to_regclass('engram.failed_migration_atomicity_probe') IS NULL")" == 't' ]] \
   || fail "failed migration left its schema mutation behind"
-[[ "$(admin_query "$failure_db" 'SELECT count(*) FROM engram_meta.schema_migrations')" == '3' ]] \
+[[ "$(admin_query "$failure_db" 'SELECT count(*) FROM engram_meta.schema_migrations')" == "$canonical_migration_count" ]] \
   || fail "failed migration recorded a history receipt"
 
 printf '%s\n' \
   'Database migration integration tests passed:' \
+  '- manifest-derived receipt counts and hostile forward-fixture numbering' \
   '- pre-database manifest and source-policy failures' \
   '- non-superuser bootstrap rejection before database mutation' \
   '- operational migration path ignores hostile environment overrides' \

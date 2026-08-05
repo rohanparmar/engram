@@ -88,6 +88,12 @@ To add a migration:
 5. run `scripts/db.sh snapshot --write` against that clean migrated database;
 6. run `just db-verify` and `just db-test`.
 
+The database harness derives its expected receipt count, current last migration,
+and first unused four-digit hostile-fixture prefix from the validated canonical
+manifest. Do not reserve a migration number for tests or renumber hostile
+fixtures when appending a forward migration; the harness must continue to track
+the manifest automatically and fail closed on a gap.
+
 A SHA-256 receipt detects byte drift. It is not an author signature, artifact
 provenance attestation, or substitute for signed commits and the M12-006 signed
 release gate.
