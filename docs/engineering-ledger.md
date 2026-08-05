@@ -1778,3 +1778,51 @@ corresponding entry.
   wire/persistence boundary must rederive through trusted raw input and the
   runtime key or introduce a separately reviewed capability. Rollback reopens
   the reviewed privacy bypasses and is not an incident-response substitute.
+
+## 2026-08-05 — M0 repository-bound Git identity
+
+- **Decision D-0056 — make Git identity subprocesses environment-hermetic:** A
+  third frozen-head review proved that `git -C <root>` does not bind repository
+  identity: ambient `GIT_DIR` and `GIT_WORK_TREE` redirected both Python and
+  compiled Cargo output from closeout head `42b9412` to the clean accepted
+  repository at `b0e1045`. Both frontends now sanitize the child environment:
+  remove every `GIT_*` variable plus `HOME` and `XDG_CONFIG_HOME`, add
+  controlled `LC_ALL=C`, `GIT_OPTIONAL_LOCKS=0`, null system/global
+  configuration, and `GIT_CONFIG_COUNT=0`, then pass explicit
+  `--git-dir=<root>/.git`, `--work-tree=<root>`, and `--no-optional-locks`.
+  Non-Git environment remains available for cross-platform process startup.
+  Validated Engram SHA/dirty overrides remain the only higher identity
+  authority and bypass Git when both are present.
+- **Threat coverage and edge cases:** The allowlist removes repository and
+  discovery controls (`GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR`,
+  `GIT_NAMESPACE`, `GIT_CEILING_DIRECTORIES`,
+  `GIT_DISCOVERY_ACROSS_FILESYSTEM`), alternate index/object controls
+  (`GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY`,
+  `GIT_ALTERNATE_OBJECT_DIRECTORIES`), command-config injection
+  (`GIT_CONFIG_COUNT`, numbered key/value pairs, and
+  `GIT_CONFIG_PARAMETERS`), user/system config selectors, and current adjacent
+  shallow, replacement-ref, quarantine, and reference-backend variables.
+  Explicit Git-dir binding supports ordinary repositories and linked-worktree
+  `.git` files. Local configuration belongs to the intended repository;
+  executable selection through inherited `PATH` and retained non-Git runtime
+  variables remain toolchain trust boundaries rather than
+  repository-selection inputs.
+- **Completion evidence:** Each Python and Cargo fixture creates intended and
+  spoof repositories with distinct commits. A control proves ordinary `git -C`
+  reports the spoof SHA under `GIT_DIR`/`GIT_WORK_TREE`; the repaired source and
+  compiled paths report the intended SHA and complete intended dirty state
+  under the full hostile environment. Both also resolve a real linked-worktree
+  `.git` gitfile, and the Cargo test compiles from that linked root. Partial
+  Cargo overrides still query the intended repository, both overrides remain
+  reproducible and own identity, and missing Git without both overrides still
+  fails closed. The complete version suite passes 11/11. M0-012 remains `TODO`;
+  no hosted, merged, release, or deployment evidence is claimed.
+- **Future guidance and rollback:** Keep the subprocess environment as an
+  allowlist so newly added Git variables are denied by default; do not replace
+  it with a growing selector denylist. Preserve the two-repository hostile
+  fixture and explicit override cases in exact-head CI. If release tooling
+  needs stronger executable provenance, pin or attest Git outside this version
+  module. Roll back only by reverting this correction commit; D-0054's refresh
+  semantics remain intact, but ambient repository spoofing would reopen. No
+  graph status, database, Compose resource, external system, credential,
+  release, deployment, or user data changed.

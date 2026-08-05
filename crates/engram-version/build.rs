@@ -11,16 +11,46 @@ const MAX_SOURCE_DATE_EPOCH: u64 = 253_402_300_799;
 const MAX_SEMVER_BYTES: usize = 128;
 const MAX_RERUN_PATH_BYTES: usize = 4096;
 const GIT_IDENTITY_RERUN_SENTINEL: &str = "engram-git-identity-always-rerun";
+#[cfg(windows)]
+const NULL_DEVICE: &str = "NUL";
+#[cfg(not(windows))]
+const NULL_DEVICE: &str = "/dev/null";
 
 fn fail(message: impl AsRef<str>) -> ! {
     panic!("Engram version build metadata error: {}", message.as_ref());
 }
 
 fn git_command(root: &Path) -> Command {
+    if env::var_os("PATH").is_none() {
+        fail("PATH is absent for Git execution");
+    }
     let mut command = Command::new("git");
-    // Read-only Git queries must not refresh the watched index and make the
-    // build script trigger itself on the following Cargo invocation.
-    command.env("GIT_OPTIONAL_LOCKS", "0").arg("-C").arg(root);
+    // Preserve non-Git platform state required to launch a process (notably
+    // Windows SystemRoot/PATHEXT/TEMP), but remove every present or future
+    // Git-namespaced input plus the two user-config roots. Then re-add only the
+    // controlled Git inputs below and bind both repository authorities.
+    for (name, _) in env::vars_os() {
+        let normalized = name.to_string_lossy().to_ascii_uppercase();
+        if normalized.starts_with("GIT_")
+            || matches!(normalized.as_str(), "HOME" | "XDG_CONFIG_HOME")
+        {
+            command.env_remove(name);
+        }
+    }
+    command
+        .env("LC_ALL", "C")
+        .env("GIT_OPTIONAL_LOCKS", "0")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", NULL_DEVICE)
+        .env("GIT_CONFIG_SYSTEM", NULL_DEVICE)
+        .env("GIT_CONFIG_COUNT", "0")
+        .arg("-C")
+        .arg(root)
+        .arg("--git-dir")
+        .arg(root.join(".git"))
+        .arg("--work-tree")
+        .arg(root)
+        .arg("--no-optional-locks");
     command
 }
 

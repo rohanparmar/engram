@@ -203,10 +203,43 @@ def load_static_metadata(root: Path = ROOT) -> StaticMetadata:
 
 
 def _git(root: Path, *arguments: str) -> str:
+    path = os.environ.get("PATH")
+    if path is None:
+        raise VersionMetadataError("PATH is absent for Git execution")
+    # Preserve non-Git platform state required to launch a process (notably
+    # Windows SystemRoot/PATHEXT/TEMP), but remove every present or future
+    # Git-namespaced input plus the two user-config roots. Then re-add only the
+    # controlled Git inputs below and bind the intended checkout explicitly.
+    # The two ENGRAM overrides bypass this subprocess when they own identity.
+    git_environment = {
+        name: value
+        for name, value in os.environ.items()
+        if not name.upper().startswith("GIT_") and name.upper() not in {"HOME", "XDG_CONFIG_HOME"}
+    }
+    git_environment.update(
+        {
+            "LC_ALL": "C",
+            "GIT_OPTIONAL_LOCKS": "0",
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_CONFIG_SYSTEM": os.devnull,
+            "GIT_CONFIG_COUNT": "0",
+        }
+    )
     try:
         completed = subprocess.run(
-            ["git", "-C", str(root), *arguments],
-            env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"},
+            [
+                "git",
+                "-C",
+                str(root),
+                "--git-dir",
+                str(root / ".git"),
+                "--work-tree",
+                str(root),
+                "--no-optional-locks",
+                *arguments,
+            ],
+            env=git_environment,
             check=False,
             capture_output=True,
             text=True,

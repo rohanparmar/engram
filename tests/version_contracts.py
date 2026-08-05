@@ -14,6 +14,7 @@ import sys
 import tempfile
 import tomllib
 import unittest
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,6 +50,39 @@ def run(
             f"{completed.stderr or completed.stdout}"
         )
     return completed
+
+
+def hostile_git_environment(spoof_root: Path) -> dict[str, str]:
+    """Select another repository through every ambient Git control family."""
+    spoof_git = spoof_root / ".git"
+    injected_config = spoof_root / "ambient.gitconfig"
+    injected_config.write_text(
+        f"[core]\n\tworktree = {spoof_root}\n\tfilemode = false\n",
+        encoding="utf-8",
+    )
+    return {
+        "GIT_DIR": str(spoof_git),
+        "GIT_WORK_TREE": str(spoof_root),
+        "GIT_COMMON_DIR": str(spoof_git),
+        "GIT_INDEX_FILE": str(spoof_git / "index"),
+        "GIT_OBJECT_DIRECTORY": str(spoof_git / "objects"),
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES": str(spoof_git / "objects"),
+        "GIT_NAMESPACE": "hostile",
+        "GIT_CEILING_DIRECTORIES": str(spoof_root.parent),
+        "GIT_DISCOVERY_ACROSS_FILESYSTEM": "1",
+        "GIT_CONFIG_COUNT": "2",
+        "GIT_CONFIG_KEY_0": "core.worktree",
+        "GIT_CONFIG_VALUE_0": str(spoof_root),
+        "GIT_CONFIG_KEY_1": "core.filemode",
+        "GIT_CONFIG_VALUE_1": "false",
+        "GIT_CONFIG_PARAMETERS": (f"'core.worktree'='{spoof_root}' 'core.filemode'='false'"),
+        "GIT_CONFIG_GLOBAL": str(injected_config),
+        "GIT_CONFIG_SYSTEM": str(injected_config),
+        "GIT_CONFIG_NOSYSTEM": "0",
+        "GIT_OPTIONAL_LOCKS": "1",
+        "HOME": str(spoof_root),
+        "XDG_CONFIG_HOME": str(spoof_root),
+    }
 
 
 class StaticVersionContracts(unittest.TestCase):
@@ -259,9 +293,105 @@ class RuntimeVersionContracts(unittest.TestCase):
             self.assertTrue(dirty.build_version.endswith(".dirty"))
             self.assertEqual(dirty.git_sha, clean.git_sha)
 
-    def test_rust_build_refreshes_real_git_identity_incrementally(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="engram-version-rust-dirty-") as directory:
+    def test_source_identity_rejects_ambient_repository_spoofing(self) -> None:
+        with (
+            tempfile.TemporaryDirectory(prefix="engram-version-source-root-") as directory,
+            tempfile.TemporaryDirectory(prefix="engram-version-source-spoof-") as spoof_directory,
+        ):
             root = Path(directory)
+            spoof_root = Path(spoof_directory)
+            (root / "config").mkdir()
+            shutil.copy2(ROOT / "VERSION", root / "VERSION")
+            shutil.copy2(
+                ROOT / "config/version-metadata.toml",
+                root / "config/version-metadata.toml",
+            )
+            tracked_source = root / "tracked-source.txt"
+            tracked_source.write_text("intended\n", encoding="utf-8")
+            (spoof_root / "tracked-source.txt").write_text("spoof\n", encoding="utf-8")
+            commit_environment = {
+                **os.environ,
+                "GIT_AUTHOR_NAME": "Engram Test",
+                "GIT_AUTHOR_EMAIL": "engram-test@example.invalid",
+                "GIT_COMMITTER_NAME": "Engram Test",
+                "GIT_COMMITTER_EMAIL": "engram-test@example.invalid",
+            }
+            for repository in (root, spoof_root):
+                run("git", "init", "--quiet", cwd=repository)
+                run("git", "add", ".", cwd=repository)
+                run(
+                    "git",
+                    "commit",
+                    "--quiet",
+                    "-m",
+                    "fixture",
+                    cwd=repository,
+                    environment=commit_environment,
+                )
+            intended_sha = run("git", "rev-parse", "HEAD", cwd=root).stdout.strip()
+            spoof_sha = run("git", "rev-parse", "HEAD", cwd=spoof_root).stdout.strip()
+            self.assertNotEqual(intended_sha, spoof_sha)
+
+            # This is the frozen-head counterexample: -C does not override
+            # ambient repository selectors on an ordinary Git invocation.
+            selector_environment = {
+                **os.environ,
+                "GIT_DIR": str(spoof_root / ".git"),
+                "GIT_WORK_TREE": str(spoof_root),
+            }
+            self.assertEqual(
+                run(
+                    "git",
+                    "-C",
+                    str(root),
+                    "rev-parse",
+                    "--verify",
+                    "HEAD",
+                    environment=selector_environment,
+                ).stdout.strip(),
+                spoof_sha,
+            )
+
+            hostile_environment = hostile_git_environment(spoof_root)
+            with mock.patch.dict(os.environ, hostile_environment, clear=False):
+                clean = version_module.collect_build_info(
+                    root,
+                    {"SOURCE_DATE_EPOCH": "0"},
+                )
+                self.assertEqual(clean.git_sha, intended_sha)
+                self.assertFalse(clean.git_dirty)
+
+                tracked_source.write_text("intended dirty\n", encoding="utf-8")
+                dirty = version_module.collect_build_info(
+                    root,
+                    {"SOURCE_DATE_EPOCH": "0"},
+                )
+                self.assertEqual(dirty.git_sha, intended_sha)
+                self.assertTrue(dirty.git_dirty)
+
+                override_sha = "d" * 40
+                overridden = version_module.collect_build_info(
+                    root,
+                    {
+                        "ENGRAM_BUILD_GIT_SHA": override_sha,
+                        "ENGRAM_BUILD_GIT_DIRTY": "0",
+                        "SOURCE_DATE_EPOCH": "1",
+                    },
+                )
+                self.assertEqual(overridden.git_sha, override_sha)
+                self.assertFalse(overridden.git_dirty)
+
+    def test_rust_build_refreshes_real_git_identity_incrementally(self) -> None:
+        with (
+            tempfile.TemporaryDirectory(prefix="engram-version-rust-dirty-") as directory,
+            tempfile.TemporaryDirectory(prefix="engram-version-rust-spoof-") as spoof_directory,
+            tempfile.TemporaryDirectory(
+                prefix="engram-version-rust-linked-parent-"
+            ) as linked_parent_directory,
+        ):
+            primary_root = Path(directory)
+            root = primary_root
+            spoof_root = Path(spoof_directory)
             (root / "crates").mkdir()
             (root / "config").mkdir()
             (root / "db/migrations").mkdir(parents=True)
@@ -340,6 +470,30 @@ pedantic = "warn"
                 environment=commit_environment,
             )
             expected_sha = run("git", "rev-parse", "--verify", "HEAD", cwd=root).stdout.strip()
+
+            # Compile from a real linked worktree. Its .git authority is a
+            # gitfile, so explicit --git-dir=<root>/.git must dereference it
+            # instead of assuming the path is a directory.
+            linked_root = Path(linked_parent_directory) / "checkout"
+            run(
+                "git",
+                "worktree",
+                "add",
+                "--quiet",
+                "-b",
+                "fixture-linked-worktree",
+                str(linked_root),
+                expected_sha,
+                cwd=primary_root,
+            )
+            root = linked_root
+            tracked_source = root / "tracked-source/input.txt"
+            self.assertTrue((root / ".git").is_file())
+            self.assertTrue((root / ".git").read_text(encoding="utf-8").startswith("gitdir: "))
+            self.assertEqual(
+                run("git", "rev-parse", "--verify", "HEAD", cwd=root).stdout.strip(),
+                expected_sha,
+            )
             symbolic_ref = run("git", "symbolic-ref", "--quiet", "HEAD", cwd=root).stdout.strip()
             loose_ref = Path(
                 run(
@@ -353,8 +507,49 @@ pedantic = "warn"
             )
             run("git", "pack-refs", "--all", "--prune", cwd=root)
             self.assertFalse(loose_ref.exists())
+
+            (spoof_root / "tracked-source.txt").write_text("spoof\n", encoding="utf-8")
+            run("git", "init", "--quiet", cwd=spoof_root)
+            run("git", "add", ".", cwd=spoof_root)
+            run(
+                "git",
+                "commit",
+                "--quiet",
+                "-m",
+                "spoof fixture",
+                cwd=spoof_root,
+                environment=commit_environment,
+            )
+            spoof_sha = run("git", "rev-parse", "HEAD", cwd=spoof_root).stdout.strip()
+            self.assertNotEqual(expected_sha, spoof_sha)
+            selector_environment = {
+                **os.environ,
+                "GIT_DIR": str(spoof_root / ".git"),
+                "GIT_WORK_TREE": str(spoof_root),
+            }
+            self.assertEqual(
+                run(
+                    "git",
+                    "-C",
+                    str(root),
+                    "rev-parse",
+                    "--verify",
+                    "HEAD",
+                    environment=selector_environment,
+                ).stdout.strip(),
+                spoof_sha,
+            )
+            hostile_environment = hostile_git_environment(spoof_root)
+            with mock.patch.dict(os.environ, hostile_environment, clear=False):
+                linked_source = version_module.collect_build_info(
+                    root,
+                    {"SOURCE_DATE_EPOCH": "0"},
+                )
+            self.assertEqual(linked_source.git_sha, expected_sha)
+            self.assertFalse(linked_source.git_dirty)
             build_environment = {
                 **os.environ,
+                **hostile_environment,
                 "CARGO_TARGET_DIR": str(root / "target"),
                 "SOURCE_DATE_EPOCH": "0",
             }
@@ -519,7 +714,7 @@ pedantic = "warn"
             # Release builders commonly consume a source archive without a
             # .git directory. Validated overrides must keep that build exact
             # instead of silently emitting an unknown identity.
-            shutil.rmtree(root / ".git")
+            (root / ".git").unlink()
             shutil.rmtree(root / "target")
             unidentified_environment = dict(build_environment)
             unidentified_environment.pop("ENGRAM_BUILD_GIT_SHA", None)

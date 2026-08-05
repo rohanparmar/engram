@@ -75,6 +75,32 @@ unstaged tracked changes, mode changes, tracked deletions, and non-ignored
 untracked files all mark the build dirty. Read-only identity queries set
 `GIT_OPTIONAL_LOCKS=0` so they cannot refresh the index as a side effect.
 
+Identity queries are also repository-bound rather than caller-bound. The Rust
+and Python frontends remove every ambient `GIT_*` variable case-insensitively,
+plus `HOME` and `XDG_CONFIG_HOME`, before adding a deterministic locale,
+disabled system/global configuration, and zero command-scope config injection.
+Non-Git process state is retained so platform startup essentials such as
+Windows `SystemRoot`, `PATHEXT`, and temporary-directory variables continue to
+work. The child then receives the intended root as explicit
+`--git-dir=<root>/.git` and `--work-tree=<root>` authorities together with
+`GIT_OPTIONAL_LOCKS=0` and `--no-optional-locks`.
+
+This blocks ambient repository selectors (`GIT_DIR`, `GIT_WORK_TREE`,
+`GIT_COMMON_DIR`), index/object selectors (`GIT_INDEX_FILE`,
+`GIT_OBJECT_DIRECTORY`, `GIT_ALTERNATE_OBJECT_DIRECTORIES`), discovery and
+namespace controls (`GIT_NAMESPACE`, `GIT_CEILING_DIRECTORIES`,
+`GIT_DISCOVERY_ACROSS_FILESYSTEM`), and injected configuration through
+`GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_*`/`GIT_CONFIG_VALUE_*`,
+`GIT_CONFIG_PARAMETERS`, `HOME`, or `XDG_CONFIG_HOME`. The allowlist also drops
+other current Git controls such as shallow-file, replacement-ref, quarantine,
+and reference-backend variables without needing a fragile denylist. Local
+configuration is read only from the explicitly selected repository. Both
+validated `ENGRAM_BUILD_GIT_*` overrides remain the higher authority and skip
+Git entirely. The dynamically filtered namespace denies future Git variables
+by default without breaking cross-platform process startup; `PATH`/Git
+executable and non-Git process-runtime provenance remain release-toolchain
+trust boundaries.
+
 Cargo detects ordinary file changes by modification time, so no finite path
 inventory can make checkout-derived identity complete: chmod may preserve
 mtime, content can be rewritten with its prior mtime, an untracked path has no
