@@ -127,6 +127,32 @@ documentation. See [`docs/repository-layout.md`](docs/repository-layout.md).
 - Protected physical effects are reauthorized at commit time.
 - Every consequential decision is replayable.
 
+## Functionality-first ownership bridge
+
+The localhost Inspector API can optionally project the fixed `owned_by`
+prototype from the accepted PostgreSQL schema. It loads immutable Claims and
+`SUPERSEDES` lineage under transaction-local RLS context, delegates all
+adjudication to `engram_state::project_ownership`, and persists current/history
+Beliefs plus Claim lineage. The existing SQLite event and MCAP evidence routes
+still run when ownership is not configured.
+
+Build the API and run the disposable real-PostgreSQL tracer with:
+
+```bash
+./scripts/mise.sh exec -- cargo build -p engram-inspector-api
+tests/ownership_projection_api.sh
+```
+
+The tracer proves Alice-to-Bob current/history, late-recorded input immunity,
+stable Belief identity on a material reprojection, and idempotent
+`UNCHANGED` replay. See
+[`services/inspector-api/README.md`](services/inspector-api/README.md) for the
+five required environment variables and exact JSON interface.
+
+This is product-spine evidence only. M2 task statuses remain unchanged, and
+the complete validator, outbox, recorded-as-of, evidence-independence,
+hardening, and release gates remain future work.
+
 ## Contributing and project policy
 
 Engram welcomes focused contributions that preserve its contracts and safety

@@ -20,6 +20,11 @@ impl ClaimId {
     pub const fn from_bytes(bytes: [u8; 16]) -> Self {
         Self(bytes)
     }
+
+    #[must_use]
+    pub const fn into_bytes(self) -> [u8; 16] {
+        self.0
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize)]
@@ -30,6 +35,11 @@ impl EntityId {
     #[must_use]
     pub const fn from_bytes(bytes: [u8; 16]) -> Self {
         Self(bytes)
+    }
+
+    #[must_use]
+    pub const fn into_bytes(self) -> [u8; 16] {
+        self.0
     }
 }
 
@@ -44,6 +54,11 @@ impl WorldTime {
     pub const fn from_unix_nanos(unix_nanos: i64) -> Self {
         Self(unix_nanos)
     }
+
+    #[must_use]
+    pub const fn unix_nanos(self) -> i64 {
+        self.0
+    }
 }
 
 /// Exact prototype record time, kept distinct from [`WorldTime`] by type.
@@ -55,6 +70,11 @@ impl RecordedTime {
     #[must_use]
     pub const fn from_unix_nanos(unix_nanos: i64) -> Self {
         Self(unix_nanos)
+    }
+
+    #[must_use]
+    pub const fn unix_nanos(self) -> i64 {
+        self.0
     }
 }
 
