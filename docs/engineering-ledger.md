@@ -2290,3 +2290,45 @@ corresponding entry.
   and the viewer remain future work. The user explicitly chose a working
   localhost prototype before those gates. Preserve these skips as open work;
   do not reinterpret this receipt as release or production evidence.
+
+## 2026-08-05 — Functionality-first localhost event timeline prototype
+
+- **Completion state:** Branch `prototype/spine-timeline-ui-20260805` adds a
+  real dependency-free Inspector page for ordered event history and exact MCAP
+  lookup. This is working prototype evidence, not formal `M1-009` completion;
+  the task graph remains unchanged. Detailed evidence and deferrals are in
+  [`task-reports/M1-009.md`](task-reports/M1-009.md).
+- **Observed receipt:** The focused Node contract smoke passed one test. It
+  rendered source sequence `9007199254740993`, observed time
+  `1700000000000000101`, recorded time `1700000000000000202`, hash/signature
+  presence, privacy/retention, and an evidence reference without passing any
+  exact integer through a JavaScript `Number`. It also constructed an encoded
+  exact lookup and rendered the returned MCAP file/message byte receipts.
+  A temporary server bound only to `127.0.0.1:4173` returned the event page over
+  HTTP 200 and was stopped immediately after the check.
+- **Decision — use the browser platform directly:** Static semantic HTML, CSS,
+  and JavaScript cover the first visible Inspector without a framework,
+  bundler, generated client, or added dependency. The configurable API defaults
+  to literal `http://127.0.0.1:8081`, matching the Hub prototype, and the page
+  can be served from literal `127.0.0.1` with Python's standard library.
+- **Decision — never invent evidence identity:** The agreed API faithfully
+  exposes current `EvidenceReference` fields, which do not bind an MCAP relative
+  path or authoritative MCAP log time. Clicking a reference selects the exact
+  lookup surface and copies an unsigned start time when available; the user
+  still supplies the relative file. A configured file allows immediate lookup,
+  but the UI labels this as a prototype convenience rather than a durable
+  locator. Future event-to-evidence work must bind evidence ID, content identity,
+  storage locator, and exact segment/message semantics.
+- **Integrity, privacy, and accessibility:** API values are escaped, API bases
+  are limited to HTTP(S), evidence paths must be relative, and exact integer
+  parameters are string-validated. The UI says `present` rather than `verified`
+  for integrity material. Native forms/buttons/headings/lists, live status,
+  visible keyboard focus, responsive layout, and reduced-motion handling cover
+  the prototype accessibility floor.
+- **Deferred gates and edge cases:** Type/time filters, trace links, Rerun,
+  authoritative event-to-MCAP locator resolution, signature verification,
+  million-event virtualization/measurement, hostile-response/CSP/auth policy,
+  browser matrix, full component/API/performance suites, root gates, hosted CI,
+  and separate review agents remain open. Run those after the end-to-end
+  product spine works; do not reinterpret this receipt as release, scale,
+  security, or formal acceptance evidence.
