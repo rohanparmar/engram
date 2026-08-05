@@ -23,6 +23,20 @@ just mcap-fixtures-check  # prove byte identity, shape, and corruption behavior
 See [`fixtures/README.md`](fixtures/README.md) for provenance, exact artifacts,
 and limitations.
 
+## Local prototype lookup
+
+Inspect every message with one exact MCAP `log_time` value:
+
+```bash
+./scripts/mise.sh exec -- cargo run --quiet --locked \
+  -p engram-mcap-adapter --bin engram-mcap -- \
+  lookup "$(pwd -P)/adapters/mcap/fixtures" \
+  synthetic-two-channel.mcap 1700000000000000101
+```
+
+The fixture returns both matching messages in encounter order. This exact-value
+prototype deliberately defines no range boundaries or tie-breaking authority.
+
 ## Indexer security boundary
 
 - The configured root is the capability trust anchor. Every untrusted relative
