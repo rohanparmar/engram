@@ -3022,3 +3022,62 @@ corresponding entry.
   model before supporting `recorded_as_of`. Extend scalar predicates,
   ConsumerManifest signing, policy/Authority/procedure surfaces, query audit,
   caches, and grounding/adversarial gates in their owning tasks.
+
+## 2026-08-05 — Capability-first localhost v0 consolidation
+
+- **Completion state:** Commit `8906789` closes the scoped “make it work first”
+  objective for the localhost prototype: signed Event/Evidence handling,
+  immutable ownership Claims, deterministic current/history Beliefs, trusted
+  structured query execution, tied structured/text/blackboard compilation,
+  fixed-order action Decision and commit-time Outcome, portable Skill IR across
+  two robot manifests, and one six-route Inspector are connected. This is the
+  complete capability-first v0 slice, not completion of the formal task graph
+  or the physical product.
+- **Observed end-to-end receipt:** `just demo-product-spine-smoke` built the
+  integrated API and used fresh PostgreSQL 18 state. Bob projected current,
+  compiled as `PROVISIONAL` and memory-actionable with current Authority still
+  required, evaluated `USE`, and produced one tied `SUCCEEDED` Outcome. Alice
+  evaluated `INSPECT`; commit returned HTTP 409 and wrote no Outcome. The live
+  compiler returned HTTP 200 twice with byte-identical snapshot replay and all
+  three views. Dashboard, Event, ownership, decision, compiler, and procedure
+  pages returned HTTP 200. The deterministic query, compiler, and two-robot
+  Skill demos passed; source procedure identity matched and robot-local payload
+  transfer remained false. Final receipt was `smoke=PASS`.
+- **Focused integration evidence:** The merged Inspector module suite passed
+  11/11. The merged query, compiler, and Inspector API packages passed their
+  focused Cargo tests. A desktop/mobile browser sweep opened all six routes and
+  followed every exposed navigation edge without overflow or functional
+  request failures; the discovered favicon 404 and missing direct
+  compiler/procedure cross-links were fixed in `8906789`. Final demo cleanup
+  left no owned Docker container or listeners on ports 8081/4173.
+- **Workspace cleanup:** The cumulative cleanup removed 58 clean, stale, or
+  already integrated worktrees without deleting their branches or commits.
+  Three checkouts remain: the clean primary repository checkout, this active
+  product-spine checkout, and the deliberately preserved dirty
+  `engram-ready-task-blocker-audit` checkout (20 commits behind `origin/main`,
+  with its ledger edit and untracked audit report intact). `git worktree prune
+  --dry-run --verbose` reports nothing to prune. Never force-remove that dirty
+  audit checkout; reconcile or archive its two user artifacts first.
+- **Decisions and edge guidance:** Client scope never installs PostgreSQL RLS;
+  trusted server configuration does. Memory remains distinct from Authority,
+  a Decision remains distinct from Execution, and a successful procedure bind
+  remains distinct from an Outcome. Exact conflicts, UNKNOWN state, late
+  Claims, versions, hashes, timestamps, omissions, and verification guidance
+  stay visible. Broad CI, security, scale, fault, review, and release ceremony
+  remain deferred by product decision, while loopback binding, bounded inputs,
+  immutable history, commit-time rechecks, and exact owned-state cleanup remain
+  part of making the prototype genuinely usable.
+- **Known prototype limits:** The live generic memory adapter supports only
+  current entity-valued `owned_by`, all three formats together, at most 100
+  items/65,536 text bytes, server-configured privacy, and one-day
+  history-relative expiry. The Procedure Inspector reads a checked-in exact
+  demo receipt; no procedure store/history route or ROS/BehaviorTree.CPP
+  dispatch is connected. Policy/Authority are prototype inputs rather than the
+  formal Cedar/signed-bundle/epoch systems. No real robot or foundation-model
+  pilot has run.
+- **Next task order:** First run one real two-robot pilot through the complete
+  loop and capture failures/Outcomes. Then generalize predicates plus indexed
+  bitemporal retrieval, persist/version procedures and bind real robot-local
+  actions, replace prototype policy/Authority/risk inputs, and only then spend
+  the deferred hardening budget on CI, security, scale, fault injection,
+  accessibility, performance, release review, and formal task acceptance.

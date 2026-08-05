@@ -156,6 +156,27 @@ container, and validated temporary directory. See the
 HTTP and persistence receipts. This is synthetic localhost product-spine
 evidence, not formal M8-010/M8-012 completion or physical dispatch.
 
+## Unified product-spine smoke
+
+Run the complete functionality-first localhost slice with one command:
+
+```bash
+just demo-product-spine-smoke
+```
+
+From fresh disposable state, this proves the Event/Claim/Belief ownership
+trace, trusted parameterized memory query, native three-view memory compiler,
+Bob `USE` and tied `SUCCEEDED` Outcome, Alice `INSPECT` and rejected commit,
+all Inspector routes, and one semantic procedure bound to two different robot
+manifests without transferring body-local commands. It also replays the live
+compiled snapshot byte-identically and validates the standalone query,
+compiler, and Skill receipts twice. Successful completion prints `smoke=PASS`
+and removes its exact PostgreSQL container, listeners, and temporary state.
+
+This target is the capability-first localhost v0 receipt. It is not a formal
+task-graph, production-readiness, safety-certification, or physical-robot
+acceptance claim; those gates remain intentionally deferred.
+
 ## Cross-robot Skill IR demo
 
 Run the first body-independent procedure proof with:
