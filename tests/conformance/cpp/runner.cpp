@@ -419,6 +419,9 @@ void ValidateEvidenceReference(const EvidenceReference& reference) {
 
 [[nodiscard]] std::string SemanticProjection(const EventEnvelope& event) {
   const EvidenceObject payload = DecodePayload(event);
+  if (!event.has_source_sequence()) {
+    throw VerificationError("PROFILE_VIOLATION", "missing source_sequence");
+  }
   std::ostringstream output;
   output << "profile=" << kProfile << '\n'
          << "event_id=" << ToHex(event.event_id()) << '\n'

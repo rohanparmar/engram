@@ -41,27 +41,56 @@ message EvidenceObject {
   google.protobuf.Struct metadata = 14;
 }
 
-// EventEnvelope is immutable after acceptance by the Hub.
+// EventEnvelope is immutable after acceptance by the Hub. Its decompressed
+// serialized form is at most 1,048,576 octets, inclusive. Fields 1 through 17
+// and 20 through 21 form the immutable content projection; content_hash and
+// signature are excluded to avoid self-reference. Canonical byte encoding and
+// integrity suites are profile-defined.
 message EventEnvelope {
+  // Public durable identifiers are raw 16-byte RFC 9562 UUIDv7 values. Human
+  // prefixes such as "evt_" are presentation-only and never appear here.
   bytes event_id = 1;
   bytes tenant_id = 2;
   bytes site_id = 3;
   bytes source_actor_id = 4;
+  // robot_id, robot_boot_id, and source_sequence are all absent for non-robot
+  // sources or all present for robot sources. Present IDs are raw UUIDv7 values.
   bytes robot_id = 5;
   bytes robot_boot_id = 6;
-  uint64 source_sequence = 7;
+  // Monotonic within a robot boot/session. Presence is coupled to the robot
+  // tuple; zero is a valid first value. Hub admission enforces monotonicity and
+  // idempotency rather than message shape.
+  optional uint64 source_sequence = 7;
+  // The producer supplies observed_at. The component that first durably records
+  // the event supplies recorded_at exactly once; later Hub receipt metadata must
+  // not overwrite it. Both retain nanosecond precision on the wire.
   google.protobuf.Timestamp observed_at = 8;
   google.protobuf.Timestamp recorded_at = 9;
   uint32 clock_uncertainty_ms = 10;
+  // HLC node_id is a non-empty opaque node identifier, not a UUID requirement.
   HybridLogicalClock hlc = 11;
   string event_type = 12;
+  // payload is accepted only when its exact
+  // (event_type, type_url, schema_version) triple is registered and its bytes
+  // pass that registration's bounded validator. Unknown schemas may be retained
+  // in a quarantine path but are never accepted as a valid EventEnvelope.
   string schema_version = 13;
   google.protobuf.Any payload = 14;
+  // At most 256 UUIDv7 values in strict lexicographic order without duplicates.
+  // Repeated field order is content-significant and therefore cannot be
+  // normalized after integrity metadata is computed.
   repeated bytes causal_parent_ids = 15;
+  // At most 256 references. Across their metadata fields, at most 4,096 map or
+  // list nodes and 32 recursive Struct/ListValue containers are admitted.
   repeated EvidenceReference evidence_refs = 16;
+  // trace_id is a non-zero 16-byte distributed trace identifier, not a UUID.
   bytes trace_id = 17;
+  // Empty before hashing, otherwise exactly 32 bytes. M1-002 defines the suite.
   bytes content_hash = 18;
+  // Optional or required according to the source/profile trust policy. A
+  // present signature requires a present 32-byte content_hash.
   Signature signature = 19;
+  // UNSPECIFIED and unknown numeric classifications are invalid at admission.
   PrivacyClass privacy_class = 20;
   RetentionClass retention_class = 21;
 }
@@ -76,4 +105,9 @@ message SchemaRegistryEntry {
   repeated bytes validator_ids = 7;
   string projection_handler = 8;
   bytes descriptor_hash = 9;
+  // Exact semantic event type authorized to carry this payload schema. This is
+  // part of the registry key; it is never inferred from type_url. The exact
+  // (event_type, type_url, schema_version) triple must be unique: multiple
+  // matching registrations fail closed before payload validation.
+  string event_type = 10;
 }

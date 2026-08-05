@@ -1,0 +1,200 @@
+# Proposed event envelope contract
+
+!!! warning "Draft semantics pending RFC review"
+
+    The rules on this page are the M1-001 implementation proposal described by
+    [`EMP-RFC 0000`](../rfcs/0000-event-envelope-admission.md). The RFC is
+    `Draft` and is under public review in
+    [pull request #7](https://github.com/rohanparmar/engram/pull/7), but it has
+    no permanent number or maintainer decision and does not yet authorize
+    accepted EMP semantics or task completion.
+
+`engram.v1.EventEnvelope` is the immutable unit admitted to the Engram event
+ledger under the proposed M1-001 contract. This page does not rename the draft
+as a released `v1` or claim governance acceptance.
+
+The machine-readable field allocation is
+[`proto/engram/v1/event.proto`](https://github.com/generalrobotics/engram/blob/main/proto/engram/v1/event.proto). The frozen
+M0-005 compatibility profile remains documented in
+[`golden-event.md`](golden-event.md).
+
+## Admission boundary
+
+An acceptance path must apply these steps in order:
+
+1. Decompress the containing transport or batch under its negotiated limits.
+2. Isolate the exact serialized bytes for each `EventEnvelope`.
+3. Reject an envelope longer than **1,048,576 octets (1 MiB)** before decode.
+   Exactly 1,048,576 octets is allowed.
+4. Before allocating the typed message, preflight bounded outer collections,
+   recursive evidence metadata, and unknown-group nesting described below.
+5. Decode the Protobuf message while retaining the original bytes for lossless
+   persistence and forwarding.
+6. Apply the structural checks, resolve an exact event/schema registration, and
+   have its bounded validator decode and validate the raw `Any.value` bytes.
+7. Apply the active integrity and source-policy profile before ledger acceptance.
+
+The 1 MiB value is an M1-001 proposal because the supplied product specification
+required a limit but supplied no number. It remains an open RFC choice. The
+proposal keeps the event lane compact while high-bandwidth media remains in the
+evidence store. Compressed size, gRPC message size, event-batch count, and
+evidence-upload size are separate limits. An oversized envelope is rejected,
+not truncated.
+
+The candidate Rust boundary exposes `MAX_EVENT_ENVELOPE_BYTES`,
+`decode_and_validate`, and `validate_event` from `engram_core::event`. The
+wire-oriented function checks the raw length and allocation-amplifying fields
+before Prost decode, then retains the exact bytes in
+`SchemaValidatedEventEnvelope`. That name is deliberate: the wrapper proves
+structural and registered-payload validation only. It does not prove content
+hashes, signatures, source trust, authorization, or durable append. It also
+carries no immutable registry snapshot, descriptor, validator-version,
+admission-profile, or integrity-profile receipt, so it cannot serve as durable
+replay evidence.
+
+For an already constructed typed message, `validate_event` checks recursive
+collection counts and depth before calling Prost's recursive `encoded_len`.
+This ordering is part of the resource boundary: caller-constructed hostile
+metadata must receive a typed resource error instead of reaching an unbounded
+size traversal first.
+
+## Identifiers and sequence
+
+All public durable object identifiers use RFC 9562 UUIDv7 in their raw 16-byte
+binary representation. Engram does not admit ULIDs in UUID fields. Human-facing
+prefixes such as `evt_` and `ev_` exist only in logs and UI.
+
+| Field | Rule |
+|---|---|
+| `event_id` | Required UUIDv7; globally unique, immutable, and never reused. |
+| `tenant_id`, `site_id`, `source_actor_id` | Required UUIDv7 scope and provenance identifiers. |
+| `robot_id`, `robot_boot_id` | Both absent for a non-robot source or both UUIDv7 for a robot source. Their presence is coupled to `source_sequence`. |
+| `source_sequence` | Proto3 `optional uint64`: absent with the non-robot tuple, present and monotonic within a robot boot/session. Explicit zero is valid. Replay/ledger admission, not shape validation, enforces uniqueness and monotonicity. |
+| `causal_parent_ids` | At most 256 UUIDv7 values, never the event itself, unique, and strictly increasing by unsigned bytewise lexicographic order. The transmitted order is immutable content. |
+| `evidence_refs[].evidence_id` | Required UUIDv7. Multiple selectors may refer to the same evidence object. |
+| `trace_id` | Required non-zero 16-byte distributed-trace identifier. It is not interpreted as a UUID. |
+| HLC `node_id` | Required non-empty opaque bytes chosen by the clock implementation; it is not interpreted as a UUID. |
+| `content_hash` | Empty before integrity metadata is added, otherwise exactly 32 bytes. It is not an object ID. |
+
+The Hub separately enforces uniqueness of `event_id` and the product-spec
+idempotency key `(robot_id, robot_boot_id, source_sequence)`. Message validation
+cannot prove monotonicity without prior ledger state.
+
+## Time ownership
+
+`observed_at` is when the source says the event happened. The producer sets it
+and its `clock_uncertainty_ms`; consumers preserve both even during clock skew.
+
+`recorded_at` is when Engram first durably recorded the immutable event. For an
+offline edge event this is the successful local durable commit; for a direct
+Hub producer it is the Hub ledger commit. The first durable recorder sets the
+field exactly once before integrity metadata is computed. A later Hub receipt,
+queue, or database-ingestion timestamp is transport metadata and must be stored
+separately rather than rewriting `recorded_at`.
+
+Both timestamps are required valid Protobuf timestamps with nanosecond wire
+precision. Their numeric ordering is not an admission invariant: clock skew is
+represented rather than silently repaired. A relational adapter that cannot
+round-trip nanoseconds must reject or explicitly use a lossless representation.
+
+Every event also carries an HLC with signed physical milliseconds, an unsigned
+logical counter, a non-empty node identifier, and its own source-clock
+uncertainty. The HLC uncertainty and envelope uncertainty are distinct fields;
+validators must not force equality or conflate them.
+
+## Payload and schema registry
+
+`event_type` and `schema_version` are required non-empty exact strings without
+surrounding ASCII whitespace. `payload` is a required `google.protobuf.Any`.
+For this Draft, the boundary set is exactly HT (`U+0009`), LF (`U+000A`), VT
+(`U+000B`), FF (`U+000C`), CR (`U+000D`), and space (`U+0020`). Non-ASCII code
+points such as NBSP and EM SPACE are opaque content; no runtime Unicode trim or
+normalization is permitted. Signature algorithms and coordinate frames use the
+same rule.
+
+Ledger acceptance requires an exact registry match on:
+
+```text
+(event_type, payload.type_url, schema_version)
+```
+
+`SchemaRegistryEntry.event_type` makes the semantic binding explicit; it is not
+inferred from `Any.type_url`. Aliases, version fallback, and payload guessing
+are forbidden. Exactly one registration may claim a triple: zero matches return
+`UnregisteredSchema`, while multiple matches return
+`AmbiguousSchemaRegistration` before any payload callback runs. Registry
+resolution must return a descriptor-aware or otherwise exact bounded validator.
+That validator decodes the raw `Any.value` bytes and applies schema-specific
+rules before the outer wrapper can be constructed. An empty Any value may still
+be a valid default instance only if that exact registered schema and validator
+permit one.
+
+The exact bounded schema key remains available to error handlers for recovery or
+quarantine routing. Default `Debug` and `Display` output redacts those
+attacker-controlled strings and emits only stable error families and bounded
+byte-length metadata; event type, schema version, and type URL must not become
+raw log text or metric labels.
+
+The product protocol allows site policy to reject, quarantine, or retain an
+unknown schema without projection. That does not make it a valid accepted
+event: the validation boundary returns `UnregisteredSchema`, and a quarantine
+path may retain the original untrusted bytes and reason separately.
+
+## Evidence selectors, privacy, and retention
+
+An envelope carries at most 256 evidence references. Each requires a UUIDv7
+evidence ID. End time or end frame requires its corresponding start, and an end
+cannot precede its start. A whole-object reference may omit all bounds.
+Two-dimensional and three-dimensional regions are mutually exclusive;
+coordinates must be finite, extents ordered, and a 3D region must name a
+non-empty coordinate frame without surrounding ASCII whitespace. The outer
+`EvidenceReference.coordinate_frame` is optional and ASCII-boundary-stable.
+When it and a nested `Region3D.coordinate_frame` are both present, they must be
+byte-for-byte equal; conflicting frame claims are rejected. Evidence-reference
+order is content-significant and is never reordered after integrity metadata
+exists.
+
+Across `evidence_refs[].metadata`, the candidate admits at most 4,096 map-entry
+or list-value nodes and at most 32 recursively nested `Struct`/`ListValue`
+containers. The wire boundary enforces these aggregate limits before typed
+decode, and `validate_event` enforces the same limits for an already-constructed
+message before recursive size calculation. Unknown Protobuf groups are limited
+to 32 nested groups at the wire preflight boundary. Registered payload
+validators receive the same default depth and collection budget;
+payload-specific schemas may enforce stricter limits.
+
+`privacy_class` and `retention_class` are required known enum values;
+`UNSPECIFIED` and unknown future numeric values are rejected by this admission
+contract. They control independent concerns: privacy governs visibility and
+routing, while retention governs lifecycle. Neither silently defaults from the
+registry after the event has been constructed.
+
+## Immutable content projection
+
+The content projection preserves fields 1 through 17 and 20 through 21 exactly
+and clears only:
+
+- field 18, `content_hash`; and
+- field 19, `signature`.
+
+In particular, `recorded_at`, all evidence-reference ordering, causal-parent
+ordering, privacy, and retention are content. Compression, batch hashes, RPC
+headers, queue offsets, retry counts, and later Hub receipt timestamps are
+transport metadata outside the envelope and outside this projection.
+
+This field-membership rule avoids hash self-reference and preserves the M0-005
+golden fixture. It is not a claim that ordinary deterministic Protobuf encoding
+is a universal canonical format. The frozen map-free, known-only golden profile
+continues to produce its 757-byte content vector. M1-002 owns the production
+canonical byte representation, BLAKE3 domain, signature suites, key lifecycle,
+and explicit behavior for maps, `Struct`, floats, duplicate wire fields, and
+unknown fields.
+
+Typed decode/re-encode is not lossless forwarding. The original validated wire
+must remain available. Any typed mutation creates new content and requires new
+integrity metadata; it cannot reuse the old hash or signature.
+
+At this schema-validation stage, a signature is structurally valid only when a
+32-byte `content_hash` is also present. Cryptographic verification and the
+canonical treatment of retained unknown outer fields remain explicitly deferred
+to M1-002; M1-001 does not hash a Prost re-encoding.

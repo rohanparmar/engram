@@ -145,7 +145,10 @@ class StaticVersionContracts(unittest.TestCase):
             if line
         ]
         self.assertTrue(entries)
-        self.assertEqual(entries[-1]["sequence"], 1)
+        self.assertEqual(
+            [entry["sequence"] for entry in entries],
+            list(range(1, len(entries) + 1)),
+        )
         self.assertEqual(entries[-1]["stability"], metadata.emp.stability)
         self.assertFalse(entries[-1]["released"])
         self.assertTrue(metadata.emp.current.endswith("-draft.1"))

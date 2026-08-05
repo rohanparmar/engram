@@ -1,0 +1,14 @@
+#![forbid(unsafe_code)]
+
+//! Shared, deterministic Engram domain contracts.
+
+pub mod event;
+
+/// Generated EMP messages and service boundaries.
+#[allow(clippy::all, clippy::pedantic, dead_code, missing_docs)]
+pub mod proto {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../gen/rust/engram/v1/engram.v1.rs"
+    ));
+}

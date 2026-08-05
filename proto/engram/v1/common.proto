@@ -111,6 +111,8 @@ message Region2D {
 
 // Region3D identifies an axis-aligned metric volume in a coordinate frame.
 message Region3D {
+  // Required, non-empty, and free of surrounding whitespace under the proposed
+  // EventEnvelope schema-validation profile.
   string coordinate_frame = 1;
   double min_x_m = 2;
   double min_y_m = 3;
@@ -192,6 +194,9 @@ message EvidenceReference {
   optional uint64 frame_end = 5;
   Region2D region_2d = 6;
   Region3D region_3d = 7;
+  // Optional and free of surrounding whitespace. When region_3d is present and
+  // both fields name a frame, this value must exactly equal
+  // region_3d.coordinate_frame under the proposed EventEnvelope profile.
   string coordinate_frame = 8;
   string channel_or_topic = 9;
   string transcript_span = 10;

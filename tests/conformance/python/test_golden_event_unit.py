@@ -17,6 +17,7 @@ FIXTURE = Path(__file__).resolve().parents[2] / "fixtures/golden_event.pb"
 class GoldenEventBindingUnitTest(unittest.TestCase):
     def test_generated_binding_preserves_optional_zero_and_uint64(self) -> None:
         message = event_pb2.EventEnvelope.FromString(FIXTURE.read_bytes())
+        self.assertTrue(message.HasField("source_sequence"))
         self.assertEqual(message.source_sequence, 9_007_199_254_740_993)
         self.assertEqual(len(message.evidence_refs), 2)
         self.assertTrue(message.evidence_refs[0].HasField("frame_start"))

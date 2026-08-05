@@ -14,7 +14,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file engram/v1/event.proto.
  */
 export const file_engram_v1_event: GenFile = /*@__PURE__*/
-  fileDesc("ChVlbmdyYW0vdjEvZXZlbnQucHJvdG8SCWVuZ3JhbS52MSKiAwoORXZpZGVuY2VPYmplY3QSEwoLZXZpZGVuY2VfaWQYASABKAwSDwoHc2l0ZV9pZBgCIAEoDBIlCgRraW5kGAMgASgOMhcuZW5ncmFtLnYxLkV2aWRlbmNlS2luZBILCgN1cmkYBCABKAkSEQoJbWltZV90eXBlGAUgASgJEhEKCWJ5dGVfc2l6ZRgGIAEoBBIOCgZzaGEyNTYYByABKAwSLgoKY3JlYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEQoJZW5jcnlwdGVkGAkgASgIEhUKDWtleV9yZWZlcmVuY2UYCiABKAwSMgoPcmV0ZW50aW9uX2NsYXNzGAsgASgOMhkuZW5ncmFtLnYxLlJldGVudGlvbkNsYXNzEi4KDXByaXZhY3lfY2xhc3MYDCABKA4yFy5lbmdyYW0udjEuUHJpdmFjeUNsYXNzEhcKD3NvdXJjZV9hY3Rvcl9pZBgNIAEoDBIpCghtZXRhZGF0YRgOIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QipAUKDUV2ZW50RW52ZWxvcGUSEAoIZXZlbnRfaWQYASABKAwSEQoJdGVuYW50X2lkGAIgASgMEg8KB3NpdGVfaWQYAyABKAwSFwoPc291cmNlX2FjdG9yX2lkGAQgASgMEhAKCHJvYm90X2lkGAUgASgMEhUKDXJvYm90X2Jvb3RfaWQYBiABKAwSFwoPc291cmNlX3NlcXVlbmNlGAcgASgEEi8KC29ic2VydmVkX2F0GAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIvCgtyZWNvcmRlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASHAoUY2xvY2tfdW5jZXJ0YWludHlfbXMYCiABKA0SKgoDaGxjGAsgASgLMh0uZW5ncmFtLnYxLkh5YnJpZExvZ2ljYWxDbG9jaxISCgpldmVudF90eXBlGAwgASgJEhYKDnNjaGVtYV92ZXJzaW9uGA0gASgJEiUKB3BheWxvYWQYDiABKAsyFC5nb29nbGUucHJvdG9idWYuQW55EhkKEWNhdXNhbF9wYXJlbnRfaWRzGA8gAygMEjMKDWV2aWRlbmNlX3JlZnMYECADKAsyHC5lbmdyYW0udjEuRXZpZGVuY2VSZWZlcmVuY2USEAoIdHJhY2VfaWQYESABKAwSFAoMY29udGVudF9oYXNoGBIgASgMEicKCXNpZ25hdHVyZRgTIAEoCzIULmVuZ3JhbS52MS5TaWduYXR1cmUSLgoNcHJpdmFjeV9jbGFzcxgUIAEoDjIXLmVuZ3JhbS52MS5Qcml2YWN5Q2xhc3MSMgoPcmV0ZW50aW9uX2NsYXNzGBUgASgOMhkuZW5ncmFtLnYxLlJldGVudGlvbkNsYXNzIqoCChNTY2hlbWFSZWdpc3RyeUVudHJ5EhAKCHR5cGVfdXJsGAEgASgJEhYKDnNjaGVtYV92ZXJzaW9uGAIgASgJEg0KBW93bmVyGAMgASgJEhoKEmNvbXBhdGliaWxpdHlfbW9kZRgEIAEoCRI2ChVwcml2YWN5X2NsYXNzX2RlZmF1bHQYBSABKA4yFy5lbmdyYW0udjEuUHJpdmFjeUNsYXNzEjoKF3JldGVudGlvbl9jbGFzc19kZWZhdWx0GAYgASgOMhkuZW5ncmFtLnYxLlJldGVudGlvbkNsYXNzEhUKDXZhbGlkYXRvcl9pZHMYByADKAwSGgoScHJvamVjdGlvbl9oYW5kbGVyGAggASgJEhcKD2Rlc2NyaXB0b3JfaGFzaBgJIAEoDCr6AgoMRXZpZGVuY2VLaW5kEh0KGUVWSURFTkNFX0tJTkRfVU5TUEVDSUZJRUQQABIWChJFVklERU5DRV9LSU5EX01DQVAQARIXChNFVklERU5DRV9LSU5EX0lNQUdFEAISHAoYRVZJREVOQ0VfS0lORF9WSURFT19DTElQEAMSHAoYRVZJREVOQ0VfS0lORF9BVURJT19DTElQEAQSHAoYRVZJREVOQ0VfS0lORF9UUkFOU0NSSVBUEAUSHQoZRVZJREVOQ0VfS0lORF9QT0lOVF9DTE9VRBAGEhsKF0VWSURFTkNFX0tJTkRfVEVMRU1FVFJZEAcSGgoWRVZJREVOQ0VfS0lORF9ET0NVTUVOVBAIEiEKHUVWSURFTkNFX0tJTkRfRVhURVJOQUxfUkVDT1JEEAkSIAocRVZJREVOQ0VfS0lORF9NT0RFTF9BUlRJRkFDVBAKEiMKH0VWSURFTkNFX0tJTkRfSFVNQU5fQVRURVNUQVRJT04QC2IGcHJvdG8z", [file_engram_v1_common, file_google_protobuf_any, file_google_protobuf_struct, file_google_protobuf_timestamp]);
+  fileDesc("ChVlbmdyYW0vdjEvZXZlbnQucHJvdG8SCWVuZ3JhbS52MSKiAwoORXZpZGVuY2VPYmplY3QSEwoLZXZpZGVuY2VfaWQYASABKAwSDwoHc2l0ZV9pZBgCIAEoDBIlCgRraW5kGAMgASgOMhcuZW5ncmFtLnYxLkV2aWRlbmNlS2luZBILCgN1cmkYBCABKAkSEQoJbWltZV90eXBlGAUgASgJEhEKCWJ5dGVfc2l6ZRgGIAEoBBIOCgZzaGEyNTYYByABKAwSLgoKY3JlYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEQoJZW5jcnlwdGVkGAkgASgIEhUKDWtleV9yZWZlcmVuY2UYCiABKAwSMgoPcmV0ZW50aW9uX2NsYXNzGAsgASgOMhkuZW5ncmFtLnYxLlJldGVudGlvbkNsYXNzEi4KDXByaXZhY3lfY2xhc3MYDCABKA4yFy5lbmdyYW0udjEuUHJpdmFjeUNsYXNzEhcKD3NvdXJjZV9hY3Rvcl9pZBgNIAEoDBIpCghtZXRhZGF0YRgOIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QivQUKDUV2ZW50RW52ZWxvcGUSEAoIZXZlbnRfaWQYASABKAwSEQoJdGVuYW50X2lkGAIgASgMEg8KB3NpdGVfaWQYAyABKAwSFwoPc291cmNlX2FjdG9yX2lkGAQgASgMEhAKCHJvYm90X2lkGAUgASgMEhUKDXJvYm90X2Jvb3RfaWQYBiABKAwSHAoPc291cmNlX3NlcXVlbmNlGAcgASgESACIAQESLwoLb2JzZXJ2ZWRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi8KC3JlY29yZGVkX2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIcChRjbG9ja191bmNlcnRhaW50eV9tcxgKIAEoDRIqCgNobGMYCyABKAsyHS5lbmdyYW0udjEuSHlicmlkTG9naWNhbENsb2NrEhIKCmV2ZW50X3R5cGUYDCABKAkSFgoOc2NoZW1hX3ZlcnNpb24YDSABKAkSJQoHcGF5bG9hZBgOIAEoCzIULmdvb2dsZS5wcm90b2J1Zi5BbnkSGQoRY2F1c2FsX3BhcmVudF9pZHMYDyADKAwSMwoNZXZpZGVuY2VfcmVmcxgQIAMoCzIcLmVuZ3JhbS52MS5FdmlkZW5jZVJlZmVyZW5jZRIQCgh0cmFjZV9pZBgRIAEoDBIUCgxjb250ZW50X2hhc2gYEiABKAwSJwoJc2lnbmF0dXJlGBMgASgLMhQuZW5ncmFtLnYxLlNpZ25hdHVyZRIuCg1wcml2YWN5X2NsYXNzGBQgASgOMhcuZW5ncmFtLnYxLlByaXZhY3lDbGFzcxIyCg9yZXRlbnRpb25fY2xhc3MYFSABKA4yGS5lbmdyYW0udjEuUmV0ZW50aW9uQ2xhc3NCEgoQX3NvdXJjZV9zZXF1ZW5jZSK+AgoTU2NoZW1hUmVnaXN0cnlFbnRyeRIQCgh0eXBlX3VybBgBIAEoCRIWCg5zY2hlbWFfdmVyc2lvbhgCIAEoCRINCgVvd25lchgDIAEoCRIaChJjb21wYXRpYmlsaXR5X21vZGUYBCABKAkSNgoVcHJpdmFjeV9jbGFzc19kZWZhdWx0GAUgASgOMhcuZW5ncmFtLnYxLlByaXZhY3lDbGFzcxI6ChdyZXRlbnRpb25fY2xhc3NfZGVmYXVsdBgGIAEoDjIZLmVuZ3JhbS52MS5SZXRlbnRpb25DbGFzcxIVCg12YWxpZGF0b3JfaWRzGAcgAygMEhoKEnByb2plY3Rpb25faGFuZGxlchgIIAEoCRIXCg9kZXNjcmlwdG9yX2hhc2gYCSABKAwSEgoKZXZlbnRfdHlwZRgKIAEoCSr6AgoMRXZpZGVuY2VLaW5kEh0KGUVWSURFTkNFX0tJTkRfVU5TUEVDSUZJRUQQABIWChJFVklERU5DRV9LSU5EX01DQVAQARIXChNFVklERU5DRV9LSU5EX0lNQUdFEAISHAoYRVZJREVOQ0VfS0lORF9WSURFT19DTElQEAMSHAoYRVZJREVOQ0VfS0lORF9BVURJT19DTElQEAQSHAoYRVZJREVOQ0VfS0lORF9UUkFOU0NSSVBUEAUSHQoZRVZJREVOQ0VfS0lORF9QT0lOVF9DTE9VRBAGEhsKF0VWSURFTkNFX0tJTkRfVEVMRU1FVFJZEAcSGgoWRVZJREVOQ0VfS0lORF9ET0NVTUVOVBAIEiEKHUVWSURFTkNFX0tJTkRfRVhURVJOQUxfUkVDT1JEEAkSIAocRVZJREVOQ0VfS0lORF9NT0RFTF9BUlRJRkFDVBAKEiMKH0VWSURFTkNFX0tJTkRfSFVNQU5fQVRURVNUQVRJT04QC2IGcHJvdG8z", [file_engram_v1_common, file_google_protobuf_any, file_google_protobuf_struct, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message engram.v1.EvidenceObject
@@ -99,12 +99,19 @@ export const EvidenceObjectSchema: GenMessage<EvidenceObject> = /*@__PURE__*/
   messageDesc(file_engram_v1_event, 0);
 
 /**
- * EventEnvelope is immutable after acceptance by the Hub.
+ * EventEnvelope is immutable after acceptance by the Hub. Its decompressed
+ * serialized form is at most 1,048,576 octets, inclusive. Fields 1 through 17
+ * and 20 through 21 form the immutable content projection; content_hash and
+ * signature are excluded to avoid self-reference. Canonical byte encoding and
+ * integrity suites are profile-defined.
  *
  * @generated from message engram.v1.EventEnvelope
  */
 export type EventEnvelope = Message<"engram.v1.EventEnvelope"> & {
   /**
+   * Public durable identifiers are raw 16-byte RFC 9562 UUIDv7 values. Human
+   * prefixes such as "evt_" are presentation-only and never appear here.
+   *
    * @generated from field: bytes event_id = 1;
    */
   eventId: Uint8Array;
@@ -125,6 +132,9 @@ export type EventEnvelope = Message<"engram.v1.EventEnvelope"> & {
   sourceActorId: Uint8Array;
 
   /**
+   * robot_id, robot_boot_id, and source_sequence are all absent for non-robot
+   * sources or all present for robot sources. Present IDs are raw UUIDv7 values.
+   *
    * @generated from field: bytes robot_id = 5;
    */
   robotId: Uint8Array;
@@ -135,11 +145,19 @@ export type EventEnvelope = Message<"engram.v1.EventEnvelope"> & {
   robotBootId: Uint8Array;
 
   /**
-   * @generated from field: uint64 source_sequence = 7;
+   * Monotonic within a robot boot/session. Presence is coupled to the robot
+   * tuple; zero is a valid first value. Hub admission enforces monotonicity and
+   * idempotency rather than message shape.
+   *
+   * @generated from field: optional uint64 source_sequence = 7;
    */
-  sourceSequence: bigint;
+  sourceSequence?: bigint | undefined;
 
   /**
+   * The producer supplies observed_at. The component that first durably records
+   * the event supplies recorded_at exactly once; later Hub receipt metadata must
+   * not overwrite it. Both retain nanosecond precision on the wire.
+   *
    * @generated from field: google.protobuf.Timestamp observed_at = 8;
    */
   observedAt?: Timestamp | undefined;
@@ -155,6 +173,8 @@ export type EventEnvelope = Message<"engram.v1.EventEnvelope"> & {
   clockUncertaintyMs: number;
 
   /**
+   * HLC node_id is a non-empty opaque node identifier, not a UUID requirement.
+   *
    * @generated from field: engram.v1.HybridLogicalClock hlc = 11;
    */
   hlc?: HybridLogicalClock | undefined;
@@ -165,6 +185,11 @@ export type EventEnvelope = Message<"engram.v1.EventEnvelope"> & {
   eventType: string;
 
   /**
+   * payload is accepted only when its exact
+   * (event_type, type_url, schema_version) triple is registered and its bytes
+   * pass that registration's bounded validator. Unknown schemas may be retained
+   * in a quarantine path but are never accepted as a valid EventEnvelope.
+   *
    * @generated from field: string schema_version = 13;
    */
   schemaVersion: string;
@@ -175,31 +200,47 @@ export type EventEnvelope = Message<"engram.v1.EventEnvelope"> & {
   payload?: Any | undefined;
 
   /**
+   * At most 256 UUIDv7 values in strict lexicographic order without duplicates.
+   * Repeated field order is content-significant and therefore cannot be
+   * normalized after integrity metadata is computed.
+   *
    * @generated from field: repeated bytes causal_parent_ids = 15;
    */
   causalParentIds: Uint8Array[];
 
   /**
+   * At most 256 references. Across their metadata fields, at most 4,096 map or
+   * list nodes and 32 recursive Struct/ListValue containers are admitted.
+   *
    * @generated from field: repeated engram.v1.EvidenceReference evidence_refs = 16;
    */
   evidenceRefs: EvidenceReference[];
 
   /**
+   * trace_id is a non-zero 16-byte distributed trace identifier, not a UUID.
+   *
    * @generated from field: bytes trace_id = 17;
    */
   traceId: Uint8Array;
 
   /**
+   * Empty before hashing, otherwise exactly 32 bytes. M1-002 defines the suite.
+   *
    * @generated from field: bytes content_hash = 18;
    */
   contentHash: Uint8Array;
 
   /**
+   * Optional or required according to the source/profile trust policy. A
+   * present signature requires a present 32-byte content_hash.
+   *
    * @generated from field: engram.v1.Signature signature = 19;
    */
   signature?: Signature | undefined;
 
   /**
+   * UNSPECIFIED and unknown numeric classifications are invalid at admission.
+   *
    * @generated from field: engram.v1.PrivacyClass privacy_class = 20;
    */
   privacyClass: PrivacyClass;
@@ -265,6 +306,16 @@ export type SchemaRegistryEntry = Message<"engram.v1.SchemaRegistryEntry"> & {
    * @generated from field: bytes descriptor_hash = 9;
    */
   descriptorHash: Uint8Array;
+
+  /**
+   * Exact semantic event type authorized to carry this payload schema. This is
+   * part of the registry key; it is never inferred from type_url. The exact
+   * (event_type, type_url, schema_version) triple must be unique: multiple
+   * matching registrations fail closed before payload validation.
+   *
+   * @generated from field: string event_type = 10;
+   */
+  eventType: string;
 };
 
 /**

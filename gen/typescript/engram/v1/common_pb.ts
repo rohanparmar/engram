@@ -177,6 +177,9 @@ export const Region2DSchema: GenMessage<Region2D> = /*@__PURE__*/
  */
 export type Region3D = Message<"engram.v1.Region3D"> & {
   /**
+   * Required, non-empty, and free of surrounding whitespace under the proposed
+   * EventEnvelope schema-validation profile.
+   *
    * @generated from field: string coordinate_frame = 1;
    */
   coordinateFrame: string;
@@ -541,6 +544,10 @@ export type EvidenceReference = Message<"engram.v1.EvidenceReference"> & {
   region3d?: Region3D | undefined;
 
   /**
+   * Optional and free of surrounding whitespace. When region_3d is present and
+   * both fields name a frame, this value must exactly equal
+   * region_3d.coordinate_frame under the proposed EventEnvelope profile.
+   *
    * @generated from field: string coordinate_frame = 8;
    */
   coordinateFrame: string;
