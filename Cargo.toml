@@ -4,6 +4,7 @@ members = [
   "adapters/mcap",
   "crates/engram-cli",
   "crates/engram-core",
+  "crates/engram-decision",
   "crates/engram-ledger",
   "crates/engram-state",
   "crates/engram-telemetry",

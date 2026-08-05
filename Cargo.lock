@@ -489,6 +489,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "engram-decision"
+version = "0.1.0-dev.0"
+dependencies = [
+ "blake3",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "engram-golden-conformance"
 version = "0.0.0"
 dependencies = [
