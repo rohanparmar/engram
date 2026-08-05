@@ -1,0 +1,26 @@
+[package]
+name = "engram-inspector-api"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "engram-http"
+path = "src/main.rs"
+
+[dependencies]
+axum = "=0.8.9"
+ed25519-dalek = "=2.2.0"
+engram-core = { path = "../../crates/engram-core" }
+engram-ledger = { path = "../../crates/engram-ledger" }
+engram-mcap-adapter = { path = "../../adapters/mcap" }
+prost = "=0.14.1"
+prost-types = "=0.14.1"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.151"
+tokio = { version = "=1.53.1", features = ["macros", "net", "rt-multi-thread"] }
+
+[lints]
+workspace = true

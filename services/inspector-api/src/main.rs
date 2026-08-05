@@ -1,0 +1,699 @@
+#![forbid(unsafe_code)]
+
+use std::fmt::Write as _;
+use std::net::SocketAddr;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
+use axum::body::Bytes;
+use axum::extract::rejection::QueryRejection;
+use axum::extract::{Query, Request, State};
+use axum::http::header::{
+    ACCESS_CONTROL_ALLOW_HEADERS, ACCESS_CONTROL_ALLOW_METHODS, ACCESS_CONTROL_ALLOW_ORIGIN,
+};
+use axum::http::{HeaderValue, Method, StatusCode};
+use axum::middleware::{self, Next};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use ed25519_dalek::VerifyingKey;
+use engram_core::event::{
+    decode_and_validate, EventSchemaRegistration, PayloadResourceLimits, PayloadValidationError,
+};
+use engram_core::proto::{
+    EventEnvelope, EvidenceObject, EvidenceReference, PrivacyClass, RetentionClass,
+};
+use engram_core::signature::{verify, IntegrityError};
+use engram_ledger::{AppendOutcome, EdgeLedger, LedgerEvent};
+use engram_mcap_adapter::{index_file, AdapterByteSha256, IndexError, IndexLimits, PathErrorKind};
+use prost::Message;
+use serde::{Deserialize, Serialize};
+
+const DEFAULT_LISTEN: &str = "127.0.0.1:8081";
+const USAGE: &str = "usage: engram-http [--listen 127.0.0.1:8081] --database <sqlite-path> --evidence-root <absolute-directory>";
+const KEY_ID: [u8; 16] = [
+    0x6c, 0x31, 0x04, 0x12, 0x68, 0xf4, 0x71, 0x60, 0x9c, 0x79, 0xf5, 0xf2, 0xdb, 0xcc, 0x38, 0xe4,
+];
+const PUBLIC_TEST_KEY: [u8; 32] = [
+    0xd7, 0x5a, 0x98, 0x01, 0x82, 0xb1, 0x0a, 0xb7, 0xd5, 0x4b, 0xfe, 0xd3, 0xc9, 0x64, 0x07, 0x3a,
+    0x0e, 0xe1, 0x72, 0xf3, 0xda, 0xa6, 0x23, 0x25, 0xaf, 0x02, 0x1a, 0x68, 0xf7, 0x07, 0x51, 0x1a,
+];
+
+#[derive(Clone)]
+struct AppState {
+    ledger: Arc<Mutex<EdgeLedger>>,
+    evidence_root: Arc<PathBuf>,
+}
+
+#[derive(Debug)]
+struct Config {
+    listen: SocketAddr,
+    database: PathBuf,
+    evidence_root: PathBuf,
+}
+
+#[tokio::main]
+async fn main() {
+    if let Err(message) = run().await {
+        eprintln!("{message}");
+        std::process::exit(1);
+    }
+}
+
+async fn run() -> Result<(), String> {
+    let config = Config::from_args()?;
+    let ledger = EdgeLedger::open(&config.database).map_err(|_| "ledger open failed".to_owned())?;
+    let state = AppState {
+        ledger: Arc::new(Mutex::new(ledger)),
+        evidence_root: Arc::new(config.evidence_root),
+    };
+    let app = Router::new()
+        .route("/healthz", get(health))
+        .route("/v1/events:append", post(append_event))
+        .route("/v1/events", get(list_events))
+        .route("/v1/evidence/lookup", get(lookup_evidence))
+        .fallback(not_found)
+        .layer(middleware::from_fn(cors))
+        .with_state(state);
+    let listener = tokio::net::TcpListener::bind(config.listen)
+        .await
+        .map_err(|_| "localhost bind failed".to_owned())?;
+    println!(
+        "listening=http://{}",
+        listener
+            .local_addr()
+            .map_err(|_| "listener address failed")?
+    );
+    axum::serve(listener, app)
+        .await
+        .map_err(|_| "HTTP server failed".to_owned())
+}
+
+impl Config {
+    fn from_args() -> Result<Self, String> {
+        let mut listen = DEFAULT_LISTEN
+            .parse::<SocketAddr>()
+            .expect("constant listen address must parse");
+        let mut database = None;
+        let mut evidence_root = None;
+        let mut arguments = std::env::args_os().skip(1);
+        while let Some(flag) = arguments.next() {
+            let flag = flag.into_string().map_err(|_| USAGE.to_owned())?;
+            let value = arguments.next().ok_or_else(|| USAGE.to_owned())?;
+            match flag.as_str() {
+                "--listen" => {
+                    listen = value
+                        .into_string()
+                        .map_err(|_| USAGE.to_owned())?
+                        .parse()
+                        .map_err(|_| "--listen must be a socket address".to_owned())?;
+                }
+                "--database" => database = Some(PathBuf::from(value)),
+                "--evidence-root" => evidence_root = Some(PathBuf::from(value)),
+                _ => return Err(USAGE.to_owned()),
+            }
+        }
+        if !listen.ip().is_loopback() {
+            return Err("--listen must use a literal loopback address".to_owned());
+        }
+        let database = database.ok_or_else(|| USAGE.to_owned())?;
+        let evidence_root = evidence_root.ok_or_else(|| USAGE.to_owned())?;
+        if !evidence_root.is_absolute() {
+            return Err("--evidence-root must be absolute".to_owned());
+        }
+        Ok(Self {
+            listen,
+            database,
+            evidence_root,
+        })
+    }
+}
+
+async fn cors(request: Request, next: Next) -> Response {
+    let mut response = if request.method() == Method::OPTIONS {
+        StatusCode::NO_CONTENT.into_response()
+    } else {
+        next.run(request).await
+    };
+    let headers = response.headers_mut();
+    headers.insert(ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
+    headers.insert(
+        ACCESS_CONTROL_ALLOW_METHODS,
+        HeaderValue::from_static("GET, POST, OPTIONS"),
+    );
+    headers.insert(
+        ACCESS_CONTROL_ALLOW_HEADERS,
+        HeaderValue::from_static("Content-Type"),
+    );
+    response
+}
+
+async fn health() -> Json<HealthResponse> {
+    Json(HealthResponse { status: "ok" })
+}
+
+async fn append_event(
+    State(state): State<AppState>,
+    body: Bytes,
+) -> Result<Json<AppendResponse>, ApiError> {
+    let validated = decode_and_validate(&body, registry().as_slice())
+        .map_err(|error| validation_error(&error))?;
+    let verifying_key = VerifyingKey::from_bytes(&PUBLIC_TEST_KEY)
+        .map_err(|_| ApiError::internal("prototype public key is invalid"))?;
+    verify(&validated, &KEY_ID, &verifying_key).map_err(integrity_error)?;
+
+    let event = validated.event();
+    let source_sequence = event.source_sequence.ok_or_else(|| {
+        ApiError::invalid("prototype append accepts robot events with source_sequence")
+    })?;
+    if event.robot_id.is_empty() || event.robot_boot_id.is_empty() {
+        return Err(ApiError::invalid(
+            "prototype append accepts robot-scoped events only",
+        ));
+    }
+    let mut ledger = state
+        .ledger
+        .lock()
+        .map_err(|_| ApiError::internal("ledger lock failed"))?;
+    let outcome = ledger
+        .append(LedgerEvent {
+            event_id: &event.event_id,
+            robot_id: &event.robot_id,
+            robot_boot_id: &event.robot_boot_id,
+            source_sequence,
+            protobuf: validated.original_wire(),
+        })
+        .map_err(|_| ApiError::internal("ledger append failed"))?;
+    Ok(Json(AppendResponse {
+        status: match outcome {
+            AppendOutcome::Accepted => "ACCEPTED",
+            AppendOutcome::Duplicate => "DUPLICATE",
+        },
+    }))
+}
+
+async fn list_events(
+    State(state): State<AppState>,
+    query: Result<Query<EventsQuery>, QueryRejection>,
+) -> Result<Json<EventsResponse>, ApiError> {
+    let Query(query) = query.map_err(|_| ApiError::invalid("invalid event query"))?;
+    let robot_id = parse_uuid(&query.robot_id)?;
+    let robot_boot_id = parse_uuid(&query.boot_id)?;
+    let after_sequence = query
+        .after_sequence
+        .as_deref()
+        .map(str::parse::<u64>)
+        .transpose()
+        .map_err(|_| ApiError::invalid("after_sequence must be a uint64 decimal string"))?;
+    let ledger = state
+        .ledger
+        .lock()
+        .map_err(|_| ApiError::internal("ledger lock failed"))?;
+    let replay = ledger
+        .read_boot(&robot_id, &robot_boot_id, after_sequence)
+        .map_err(|_| ApiError::internal("ledger read failed"))?;
+    let events = replay
+        .events
+        .iter()
+        .map(|stored| EventJson::decode(&stored.protobuf))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(Json(EventsResponse {
+        events,
+        next_after_sequence: replay.checkpoint.map(|value| value.to_string()),
+    }))
+}
+
+async fn lookup_evidence(
+    State(state): State<AppState>,
+    query: Result<Query<EvidenceQuery>, QueryRejection>,
+) -> Result<Json<EvidenceResponse>, ApiError> {
+    let Query(query) = query.map_err(|_| ApiError::invalid("invalid evidence query"))?;
+    let log_time_ns = query
+        .log_time_ns
+        .parse::<u64>()
+        .map_err(|_| ApiError::invalid("log_time_ns must be a uint64 decimal string"))?;
+    let index = index_file(
+        &state.evidence_root,
+        Path::new(&query.file),
+        None,
+        &prototype_evidence_limits(),
+    )
+    .map_err(|error| evidence_error(&error))?;
+    let messages = index
+        .messages
+        .iter()
+        .filter(|message| message.log_time_ns == log_time_ns)
+        .map(|message| EvidenceMessageJson {
+            message_ordinal: message.message_ordinal.to_string(),
+            channel_message_ordinal: message.channel_message_ordinal.to_string(),
+            channel_id: message.channel_id.to_string(),
+            sequence: message.sequence.to_string(),
+            log_time_ns: message.log_time_ns.to_string(),
+            publish_time_ns: message.publish_time_ns.to_string(),
+            data_bytes: message.data_bytes.to_string(),
+            data_byte_sha256: receipt_hex(message.data_byte_sha256),
+        })
+        .collect::<Vec<_>>();
+    if messages.is_empty() {
+        return Err(ApiError::evidence_missing(
+            "no MCAP message has the requested exact log time",
+        ));
+    }
+    Ok(Json(EvidenceResponse {
+        file: EvidenceFileJson {
+            relative_path: query.file,
+            file_bytes: index.file_bytes.to_string(),
+            byte_integrity_sha256: receipt_hex(index.byte_integrity_sha256),
+        },
+        messages,
+    }))
+}
+
+async fn not_found() -> ApiError {
+    ApiError::new(
+        StatusCode::NOT_FOUND,
+        "ENGRAM_INVALID_ARGUMENT",
+        "HTTP resource does not exist",
+        false,
+        "Use one of the documented prototype routes.",
+    )
+}
+
+fn validate_evidence_object(
+    wire: &[u8],
+    _limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    EvidenceObject::decode(wire)
+        .map(|_| ())
+        .map_err(|_| PayloadValidationError::Malformed)
+}
+
+fn registry() -> [EventSchemaRegistration<'static>; 1] {
+    [EventSchemaRegistration {
+        event_type: "engram.evidence.image.observed",
+        payload_type_url: "type.googleapis.com/engram.v1.EvidenceObject",
+        schema_version: "draft-0001",
+        validator: validate_evidence_object,
+    }]
+}
+
+fn validation_error(error: &engram_core::event::EventValidationError) -> ApiError {
+    if matches!(
+        error,
+        engram_core::event::EventValidationError::UnregisteredSchema(_)
+            | engram_core::event::EventValidationError::AmbiguousSchemaRegistration(_)
+    ) {
+        ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "ENGRAM_UNSUPPORTED_SCHEMA",
+            "event schema is not registered by this prototype",
+            false,
+            "Use the bundled draft EvidenceObject event schema.",
+        )
+    } else {
+        ApiError::invalid("event envelope failed schema validation")
+    }
+}
+
+fn integrity_error(error: IntegrityError) -> ApiError {
+    if error == IntegrityError::ContentHashMismatch {
+        ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "ENGRAM_HASH_MISMATCH",
+            "event content hash does not match immutable content",
+            false,
+            "Recreate the envelope hash and signature from canonical content.",
+        )
+    } else {
+        ApiError::new(
+            StatusCode::UNAUTHORIZED,
+            "ENGRAM_UNAUTHENTICATED",
+            "event signature is not valid for the prototype public key",
+            false,
+            "Sign with the bundled public-test vector key.",
+        )
+    }
+}
+
+fn evidence_error(error: &IndexError) -> ApiError {
+    match error {
+        IndexError::Path(PathErrorKind::Missing | PathErrorKind::Unavailable) => {
+            ApiError::evidence_missing("MCAP evidence file is unavailable")
+        }
+        IndexError::ReadFailed | IndexError::SourceChanged => ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_RETRYABLE",
+            "MCAP evidence could not be read consistently",
+            true,
+            "Retry after the evidence file is stable.",
+        ),
+        _ => ApiError::invalid("MCAP evidence request was rejected"),
+    }
+}
+
+fn parse_uuid(text: &str) -> Result<[u8; 16], ApiError> {
+    if text.len() != 36
+        || ![8, 13, 18, 23]
+            .iter()
+            .all(|index| text.as_bytes()[*index] == b'-')
+    {
+        return Err(ApiError::invalid("ID must be a canonical UUID string"));
+    }
+    let compact = text
+        .bytes()
+        .filter(|byte| *byte != b'-')
+        .collect::<Vec<_>>();
+    let mut output = [0_u8; 16];
+    for (index, pair) in compact.chunks_exact(2).enumerate() {
+        output[index] = (hex_nibble(pair[0])? << 4) | hex_nibble(pair[1])?;
+    }
+    if output[6] >> 4 != 7 || output[8] & 0xc0 != 0x80 {
+        return Err(ApiError::invalid("ID must be an RFC 9562 UUIDv7"));
+    }
+    Ok(output)
+}
+
+fn hex_nibble(byte: u8) -> Result<u8, ApiError> {
+    match byte {
+        b'0'..=b'9' => Ok(byte - b'0'),
+        b'a'..=b'f' => Ok(byte - b'a' + 10),
+        b'A'..=b'F' => Ok(byte - b'A' + 10),
+        _ => Err(ApiError::invalid("ID must be a canonical UUID string")),
+    }
+}
+
+fn uuid_text(bytes: &[u8]) -> Result<String, ApiError> {
+    if bytes.len() != 16 {
+        return Err(ApiError::internal("stored event contains an invalid UUID"));
+    }
+    Ok(format!(
+        "{}-{}-{}-{}-{}",
+        hex_bytes(&bytes[..4]),
+        hex_bytes(&bytes[4..6]),
+        hex_bytes(&bytes[6..8]),
+        hex_bytes(&bytes[8..10]),
+        hex_bytes(&bytes[10..]),
+    ))
+}
+
+fn hex_bytes(bytes: &[u8]) -> String {
+    let mut encoded = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        write!(&mut encoded, "{byte:02x}").expect("writing to a String cannot fail");
+    }
+    encoded
+}
+
+fn receipt_hex(receipt: AdapterByteSha256) -> String {
+    hex_bytes(receipt.as_bytes())
+}
+
+fn timestamp_ns(timestamp: &prost_types::Timestamp) -> String {
+    (i128::from(timestamp.seconds) * 1_000_000_000 + i128::from(timestamp.nanos)).to_string()
+}
+
+fn required_timestamp(
+    timestamp: Option<&prost_types::Timestamp>,
+    field: &'static str,
+) -> Result<String, ApiError> {
+    timestamp
+        .map(timestamp_ns)
+        .ok_or_else(|| ApiError::internal(field))
+}
+
+fn privacy_name(value: i32) -> Result<&'static str, ApiError> {
+    PrivacyClass::try_from(value)
+        .map(|value| value.as_str_name())
+        .map_err(|_| ApiError::internal("stored event contains an invalid privacy class"))
+}
+
+fn retention_name(value: i32) -> Result<&'static str, ApiError> {
+    RetentionClass::try_from(value)
+        .map(|value| value.as_str_name())
+        .map_err(|_| ApiError::internal("stored event contains an invalid retention class"))
+}
+
+fn prototype_evidence_limits() -> IndexLimits {
+    // ponytail: duplicated prototype CLI policy until M1 defines authoritative shared limits.
+    IndexLimits {
+        max_file_bytes: 64 * 1024 * 1024,
+        max_record_bytes: 16 * 1024 * 1024,
+        max_chunks: 1_024,
+        max_decoded_chunk_bytes: 64 * 1024 * 1024,
+        max_total_decoded_chunk_bytes: 256 * 1024 * 1024,
+        max_schema_records: 4_096,
+        max_schema_bytes: 32 * 1024 * 1024,
+        max_channel_records: 4_096,
+        max_message_records: 1_000_000,
+        max_message_bytes: 256 * 1024 * 1024,
+        max_metadata_records: 4_096,
+        max_metadata_bytes: 32 * 1024 * 1024,
+        max_string_bytes: 64 * 1024,
+        max_attachment_records: 1_024,
+    }
+}
+
+#[derive(Serialize)]
+struct HealthResponse {
+    status: &'static str,
+}
+
+#[derive(Serialize)]
+struct AppendResponse {
+    status: &'static str,
+}
+
+#[derive(Deserialize)]
+struct EventsQuery {
+    robot_id: String,
+    boot_id: String,
+    after_sequence: Option<String>,
+}
+
+#[derive(Serialize)]
+struct EventsResponse {
+    events: Vec<EventJson>,
+    next_after_sequence: Option<String>,
+}
+
+#[derive(Serialize)]
+struct EventJson {
+    event_id: String,
+    tenant_id: String,
+    site_id: String,
+    source_actor_id: String,
+    robot_id: String,
+    robot_boot_id: String,
+    source_sequence: String,
+    event_type: String,
+    schema_version: String,
+    observed_at_ns: String,
+    recorded_at_ns: String,
+    clock_uncertainty_ms: String,
+    content_hash: String,
+    signature: SignatureJson,
+    privacy_class: &'static str,
+    retention_class: &'static str,
+    trace_id: String,
+    evidence_refs: Vec<EvidenceReferenceJson>,
+}
+
+impl EventJson {
+    fn decode(wire: &[u8]) -> Result<Self, ApiError> {
+        let event = EventEnvelope::decode(wire)
+            .map_err(|_| ApiError::internal("stored event Protobuf is corrupt"))?;
+        let source_sequence = event
+            .source_sequence
+            .ok_or_else(|| ApiError::internal("stored event has no source sequence"))?;
+        let signature = event
+            .signature
+            .as_ref()
+            .ok_or_else(|| ApiError::internal("stored event has no signature"))?;
+        let signature = SignatureJson {
+            algorithm: signature.algorithm.clone(),
+            key_id: hex_bytes(&signature.key_id),
+            value: hex_bytes(&signature.value),
+            signed_at_ns: required_timestamp(
+                signature.signed_at.as_ref(),
+                "stored signature has no signed time",
+            )?,
+        };
+        let evidence_refs = event
+            .evidence_refs
+            .iter()
+            .map(EvidenceReferenceJson::from_event)
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Self {
+            event_id: uuid_text(&event.event_id)?,
+            tenant_id: uuid_text(&event.tenant_id)?,
+            site_id: uuid_text(&event.site_id)?,
+            source_actor_id: uuid_text(&event.source_actor_id)?,
+            robot_id: uuid_text(&event.robot_id)?,
+            robot_boot_id: uuid_text(&event.robot_boot_id)?,
+            source_sequence: source_sequence.to_string(),
+            event_type: event.event_type,
+            schema_version: event.schema_version,
+            observed_at_ns: required_timestamp(
+                event.observed_at.as_ref(),
+                "stored event has no observed time",
+            )?,
+            recorded_at_ns: required_timestamp(
+                event.recorded_at.as_ref(),
+                "stored event has no recorded time",
+            )?,
+            clock_uncertainty_ms: event.clock_uncertainty_ms.to_string(),
+            content_hash: hex_bytes(&event.content_hash),
+            signature,
+            privacy_class: privacy_name(event.privacy_class)?,
+            retention_class: retention_name(event.retention_class)?,
+            trace_id: hex_bytes(&event.trace_id),
+            evidence_refs,
+        })
+    }
+}
+
+#[derive(Serialize)]
+struct SignatureJson {
+    algorithm: String,
+    key_id: String,
+    value: String,
+    signed_at_ns: String,
+}
+
+#[derive(Serialize)]
+struct EvidenceReferenceJson {
+    evidence_id: String,
+    start_time_ns: Option<String>,
+    end_time_ns: Option<String>,
+    frame_start: Option<String>,
+    frame_end: Option<String>,
+    coordinate_frame: String,
+    channel_or_topic: String,
+    transcript_span: String,
+}
+
+impl EvidenceReferenceJson {
+    fn from_event(reference: &EvidenceReference) -> Result<Self, ApiError> {
+        Ok(Self {
+            evidence_id: uuid_text(&reference.evidence_id)?,
+            start_time_ns: reference.start_time.as_ref().map(timestamp_ns),
+            end_time_ns: reference.end_time.as_ref().map(timestamp_ns),
+            frame_start: reference.frame_start.map(|value| value.to_string()),
+            frame_end: reference.frame_end.map(|value| value.to_string()),
+            coordinate_frame: reference.coordinate_frame.clone(),
+            channel_or_topic: reference.channel_or_topic.clone(),
+            transcript_span: reference.transcript_span.clone(),
+        })
+    }
+}
+
+#[derive(Deserialize)]
+struct EvidenceQuery {
+    file: String,
+    log_time_ns: String,
+}
+
+#[derive(Serialize)]
+struct EvidenceResponse {
+    file: EvidenceFileJson,
+    messages: Vec<EvidenceMessageJson>,
+}
+
+#[derive(Serialize)]
+struct EvidenceFileJson {
+    relative_path: String,
+    file_bytes: String,
+    byte_integrity_sha256: String,
+}
+
+#[derive(Serialize)]
+struct EvidenceMessageJson {
+    message_ordinal: String,
+    channel_message_ordinal: String,
+    channel_id: String,
+    sequence: String,
+    log_time_ns: String,
+    publish_time_ns: String,
+    data_bytes: String,
+    data_byte_sha256: String,
+}
+
+#[derive(Serialize)]
+struct ErrorEnvelope {
+    error: ErrorBody,
+}
+
+#[derive(Serialize)]
+struct ErrorBody {
+    code: &'static str,
+    message: &'static str,
+    retryable: bool,
+    trace_id: Option<String>,
+    related_object_ids: Vec<String>,
+    suggested_recovery: &'static str,
+}
+
+struct ApiError {
+    status: StatusCode,
+    body: ErrorEnvelope,
+}
+
+impl ApiError {
+    fn new(
+        status: StatusCode,
+        code: &'static str,
+        message: &'static str,
+        retryable: bool,
+        suggested_recovery: &'static str,
+    ) -> Self {
+        Self {
+            status,
+            body: ErrorEnvelope {
+                error: ErrorBody {
+                    code,
+                    message,
+                    retryable,
+                    trace_id: None,
+                    related_object_ids: Vec::new(),
+                    suggested_recovery,
+                },
+            },
+        }
+    }
+
+    fn invalid(message: &'static str) -> Self {
+        Self::new(
+            StatusCode::BAD_REQUEST,
+            "ENGRAM_INVALID_ARGUMENT",
+            message,
+            false,
+            "Correct the request and retry.",
+        )
+    }
+
+    fn evidence_missing(message: &'static str) -> Self {
+        Self::new(
+            StatusCode::NOT_FOUND,
+            "ENGRAM_EVIDENCE_MISSING",
+            message,
+            false,
+            "Check the configured evidence root, relative file, and exact log time.",
+        )
+    }
+
+    fn internal(message: &'static str) -> Self {
+        Self::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "ENGRAM_INTERNAL",
+            message,
+            false,
+            "Inspect the local server and ledger state.",
+        )
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        (self.status, Json(self.body)).into_response()
+    }
+}
