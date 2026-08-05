@@ -1,7 +1,7 @@
 # Engram Inspector localhost prototype
 
-The event timeline is a dependency-free browser UI for the functionality-first
-M1 product spine. Serve it locally from the repository root:
+The Inspector is a dependency-free browser UI for the functionality-first
+product spine. Serve it locally from the repository root:
 
 ```bash
 python3 -m http.server 4173 --bind 127.0.0.1 --directory ui/inspector
@@ -28,13 +28,31 @@ validator reasons, versions, and source-event links. It keeps Event, Claim,
 and Belief visually distinct and does not imply authorization or fabricate
 missing evidence.
 
+The action decision view is available at
+`http://127.0.0.1:4173/app/decisions/`. It consumes:
+
+- `POST /v1/action-proposals:evaluate` with exact subject, intended recipient,
+  action, and available inspection/authorized-person repair fields;
+- `POST /v1/action-outcomes:commit` with the evaluated proposal and decision
+  IDs plus exact execution times, status, and observed effects.
+
+The view answers “Should this robot act on this memory now?” in the fixed order
+Safety → Policy → Authority → Memory → Planner. Higher-stage denial leaves all
+lower stages visibly `NOT_EVALUATED`. It preserves exact proposal, decision,
+Belief, history, Claim, version, epoch, hash, reason, and expiry receipts.
+Commit controls are available only for `USE`; `INSPECT`, `ASK`, `ABSTAIN`, and
+`DENY` do not imply an Execution. An Outcome appears only after a successful
+commit whose receipt matches the evaluated proposal, decision, and snapshot.
+
 All sequence and nanosecond values stay as decimal strings. An event evidence
 reference can select its exact start time, but the current `EventEnvelope`
 reference does not carry an MCAP relative path or authoritative MCAP log-time
 mapping. Configure the relative file separately; the Inspector never invents
 or rounds a locator.
 
-This is a localhost alpha, not formal `M1-009` or `M2-009` completion. Rerun
-integration, full entity/claim routes, record-time scrubbing, corrections,
+This is a localhost alpha, not formal `M1-009`, `M2-009`, or `M8-012`
+completion. Live decision API integration, replay, risk inputs/frontier/budget
+visualization, full entity/claim routes, record-time scrubbing, corrections,
 evidence traversal, type/time filters, million-event virtualization, and
-performance evidence remain deferred.
+performance evidence remain deferred. The browser never invents Authority,
+risk, evidence, or execution fields that the API did not return.
