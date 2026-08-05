@@ -2165,3 +2165,61 @@ corresponding entry.
   requires fresh real receipts and hostile fixtures for every emitted form.
   Reverting this correction restores a false rejection on classic Docker; it
   changes no image, volume, credential, external data, deployment, or release.
+
+## 2026-08-05 — M1-001 proposed EventEnvelope contract checkpoint
+
+- **Completion state and provenance:** M1-001 remains `TODO`; its RFC remains
+  `Draft`/`Pending`, and the task graph is unchanged. The isolated local branch
+  carries rebased signed RFC commit `bd0a4d2` and implementation candidate
+  `a35d660` on exact closeout head `ad67d19`. No M1 push, PR update, merge,
+  release, deployment, external-data mutation, or task-status change occurred.
+- **Candidate shape:** Add the `engram-core` workspace crate, a bounded
+  schema-registry admission API, immutable-envelope validation, explicit
+  resource limits, generated four-language EMP bindings, protocol/RFC docs,
+  and a draft compatibility baseline. The crate inherits workspace version
+  `0.1.0-dev.0`. Schema keys and registrations render only length-based
+  `Debug`; attacker-controlled event type, type URL, and version values never
+  enter diagnostics. Surrounding whitespace means the fixed ASCII set HT, LF,
+  VT, FF, CR, and space; non-ASCII whitespace remains opaque and exact registry
+  matching remains bytewise.
+- **Proposed source-sequence choice and compatibility edge:** Represent
+  `source_sequence` as proto3 `optional uint64` and require robot ID, boot ID,
+  and sequence presence as one tuple. Non-robot events omit all three; a robot
+  sequence of explicit zero is valid. This matches the accepted database's
+  lossless presence rule, but Buf FILE correctly rejects the generated-API
+  change from the M0 implicit scalar field. Wire encoding is unchanged. Do not
+  weaken or bypass the gate: RFC acceptance must either authorize the
+  pre-release API break and advance the immutable baseline, or choose and
+  document a different zero-as-absence rule.
+- **Deliberately unclaimed replay boundary:** The current
+  `SchemaValidatedEventEnvelope` proves only schema-stage admission. It does not
+  retain a registry snapshot, descriptor hash, validator identities/versions,
+  admission profile, or integrity profile. Before durable append can claim
+  replayability, return a bounded validation receipt and persist it in M1-004,
+  or require append-time revalidation against a pinned snapshot and store that
+  exact receipt. Do not invent unresolved identifiers or treat the present
+  wrapper as a durable audit receipt.
+- **Other decisions still required:** Resolve size/count/depth limits, causal
+  ordering, unknown-schema handling, registry cardinality, `recorded_at`
+  transaction/import ownership, unsigned profiles, unknown/duplicate/map/float
+  canonicalization, evidence-frame authority, outer-versus-payload authority
+  for site/source/privacy/retention, privacy/retention defaults and conflicts,
+  and HLC/timestamp/node bounds. The known-field projection cannot be called a
+  universal integrity input until raw unknown/duplicate wire behavior is
+  decided. A production validator/catalog is also absent; current bounded
+  concrete payload scanners are test-only.
+- **Evidence and edge cases:** Twenty-six core tests, strict Clippy, workspace
+  tests, lock drift, docs, root lint, eleven version contracts, all four
+  language conformance runtimes, and every separable proto stage/negative
+  control pass. Direct hostile tests cover schema-key/registration diagnostics,
+  tuple presence including zero, and ASCII versus NBSP/EM SPACE boundaries.
+  The only executable red gate is the intentional Buf FILE compatibility
+  decision. Future hardening must add differential/property/fuzz coverage for
+  duplicate fields, wire-type errors, varint/tag bounds, truncation, and group
+  mismatch; add a cross-language `SchemaRegistryEntry.event_type` round trip.
+- **Guidance, sequencing, and rollback:** Keep this candidate isolated until
+  the RFC decisions, replay receipt, and compatibility gate are resolved. M1-005
+  may advance only in event-independent local lanes; its EventEnvelope adapter
+  and formal completion wait on M1-001. Revert only the two local M1 commits to
+  discard the candidate; the accepted M0 closeout, database, containers,
+  volumes, credentials, remote state, and user data are unaffected.
