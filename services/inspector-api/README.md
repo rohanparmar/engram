@@ -18,7 +18,7 @@ loopback address. The evidence root must be absolute; lookup paths are relative
 and the MCAP adapter rejects traversal and symlink resolution. The server adds
 browser CORS headers but does not serve static UI files.
 
-PostgreSQL ownership, action, and simulated procedure routes are enabled only
+PostgreSQL ownership, action, and procedure routes are enabled only
 when all five variables are present:
 
 ```text
@@ -36,6 +36,23 @@ every PostgreSQL transaction. The current schema has no runtime login-role
 provisioning, so the disposable tracer uses its bootstrap connection; a real
 deployment must provide a trusted service credential that may assume
 `engram_app` without giving SQL clients control of trusted context.
+
+Procedure execution defaults to the existing in-process simulator. A trusted
+robot-local process can instead be selected only when this complete server-side
+set is present:
+
+```text
+ENGRAM_PROCEDURE_ADAPTER_PROGRAM=/absolute/path/to/executable
+ENGRAM_PROCEDURE_ADAPTER_ID=engram-vendor/adapter-name
+ENGRAM_PROCEDURE_ADAPTER_VERSION=v1
+ENGRAM_PROCEDURE_ADAPTER_TIMEOUT_MS=10000
+```
+
+A partial set, missing/non-file or relative executable path, padded identity,
+or deadline outside 1–300000 ms fails startup. The request client cannot choose the executable or
+adapter identity. The process receives one private v0 JSON command on stdin and
+returns one bounded JSON observation report on stdout; no shell is involved.
+This is an internal prototype seam, not the public EMP/gRPC runtime protocol.
 
 ## Prototype routes
 
@@ -304,8 +321,8 @@ disputed ownership follows available `INSPECT`, authorized `ASK`, then
 
 ### `POST /v1/procedure-runs:execute`
 
-Executes only the deterministic simulated target tied to a still-current `USE`
-Decision for `put_away_personal_item`:
+Executes only the exact runtime target tied to a still-current `USE` Decision
+for `put_away_personal_item`:
 
 ```json
 {
@@ -334,33 +351,38 @@ The flat response is the exact durable run receipt:
 }
 ```
 
-`capability` is
-`DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT`. One canonical
+`capability` is `DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT` for the default
+adapter or `EXTERNAL_ROBOT_LOCAL_PROCESS_PILOT` for the configured process.
+One canonical
 `put_away_personal_item@7` source procedure binds to distinct server-owned
 profiles: Robot A uses `rgb_inspect`, `parallel_jaw_grasp`,
 `differential_drive_nav`, and `parallel_jaw_place`; Robot B uses
 `depth_inspect`, `vacuum_pick`, `omni_nav`, and `vacuum_release`. Source hashes
-match, while manifest versions and binding hashes differ. Both targets carry
-the shared `engram-sim/in-process@v0` adapter identity.
+match, while manifest versions and binding hashes differ. Evaluation receipts
+the selected adapter ID/version; execute must match that same identity.
 
-The Robot B simulator fails the first `grasp` attempt with `GRASP_FAILED`, then
+The bundled software fixtures fail Robot B's first `grasp` attempt with
+`GRASP_FAILED`, then
 uses bounded `alternative_grasp` recovery and records the passed
 `held($item)` checkpoint. The final run and Outcome are `SUCCEEDED`. Before
-simulation the service reserves the scoped idempotency key and immutable
+dispatch the service reserves the scoped idempotency key and immutable
 proposal/Decision/execution target; after simulation it persists the tied
-Action Outcome, simulation receipt, and response receipt. An identical replay
+Action Outcome, runtime receipt, and response receipt. An identical replay
 returns HTTP 200 with the stored response and only `replayed` changed to
 `true`; it creates neither a second run receipt nor a second Outcome. Reusing
 the key for a different semantic request returns HTTP 409
 `ENGRAM_IDEMPOTENCY_CONFLICT`; attempting the same proposal and Decision under
 an alternate key returns the same conflict rather than creating a duplicate
 execution. A reservation without a durable receipt returns
-`ENGRAM_EXECUTION_RECONCILIATION_REQUIRED` and refuses to redispatch the
-simulation.
+`ENGRAM_EXECUTION_RECONCILIATION_REQUIRED` and refuses to redispatch.
 
-This endpoint is deterministic in-process simulation only. It does not operate
-a real robot, execute BehaviorTree.CPP, dispatch a ROS action server, measure
-hardware performance, or make a production-safety claim.
+The process report may state only ordered local attempts, recovery actions, and
+observations. Engram validates exact target identity, slots, skills, attempts,
+declared recovery, byte/event limits, and observed effects, then constructs the
+checkpoint, postcondition, canonical status, and Outcome itself. The included
+process adapter is still a deterministic software fixture. No real robot,
+BehaviorTree.CPP runtime, ROS action server, hardware result, or production
+safety claim is exercised here.
 
 ### `POST /v1/action-outcomes:commit`
 

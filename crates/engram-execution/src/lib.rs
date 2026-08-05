@@ -1,4 +1,4 @@
-//! Deterministic in-process execution adapter for simulated robot procedures.
+//! Procedure execution adapters and canonical, Engram-owned run receipts.
 
 #![forbid(unsafe_code)]
 
@@ -9,6 +9,13 @@ use std::fmt;
 use engram_decision::ExecutionReceipt;
 use engram_skill::BoundProcedure;
 use serde::Serialize;
+
+mod process;
+
+pub use process::{
+    ProcessRobot, ProcessRunReport, ProcessRunRequest, ProcessStepCommand, RobotRunEvent,
+    PROCESS_PROTOCOL_VERSION,
+};
 
 pub const ADAPTER_ID: &str = "engram-sim/in-process";
 pub const ADAPTER_VERSION: &str = "v0";
@@ -60,8 +67,8 @@ pub struct ProcedureRunReceipt {
     target_binding_hash: String,
     robot_id: String,
     robot_manifest_version: String,
-    adapter_id: &'static str,
-    adapter_version: &'static str,
+    adapter_id: String,
+    adapter_version: String,
     trace: Vec<ProcedureRunEvent>,
     status: ProcedureRunStatus,
     observed_effects: Vec<String>,
@@ -104,13 +111,13 @@ impl ProcedureRunReceipt {
     }
 
     #[must_use]
-    pub const fn adapter_id(&self) -> &'static str {
-        self.adapter_id
+    pub fn adapter_id(&self) -> &str {
+        &self.adapter_id
     }
 
     #[must_use]
-    pub const fn adapter_version(&self) -> &'static str {
-        self.adapter_version
+    pub fn adapter_version(&self) -> &str {
+        &self.adapter_version
     }
 
     #[must_use]
@@ -149,12 +156,24 @@ pub enum ExecutionError {
     IdempotencyConflict {
         idempotency_key: String,
     },
+    AdapterLaunchFailed,
+    AdapterIoFailed,
+    AdapterTimedOut {
+        timeout_millis: u64,
+    },
+    AdapterExited,
+    AdapterOutputTooLarge,
+    MalformedAdapterReport,
+    AdapterReportMismatch,
+    InvalidAdapterTrace,
 }
 
 impl fmt::Display for ExecutionError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidConfiguration => formatter.write_str("simulator configuration is invalid"),
+            Self::InvalidConfiguration => {
+                formatter.write_str("execution adapter configuration is invalid")
+            }
             Self::RobotBindingMismatch { .. } => {
                 formatter.write_str("bound procedure does not match simulator robot manifest")
             }
@@ -163,6 +182,24 @@ impl fmt::Display for ExecutionError {
             ),
             Self::IdempotencyConflict { .. } => {
                 formatter.write_str("idempotency key was reused for different execution input")
+            }
+            Self::AdapterLaunchFailed => {
+                formatter.write_str("robot-local adapter failed to launch")
+            }
+            Self::AdapterIoFailed => formatter.write_str("robot-local adapter I/O failed"),
+            Self::AdapterTimedOut { .. } => formatter.write_str("robot-local adapter timed out"),
+            Self::AdapterExited => formatter.write_str("robot-local adapter exited unsuccessfully"),
+            Self::AdapterOutputTooLarge => {
+                formatter.write_str("robot-local adapter report exceeded its byte limit")
+            }
+            Self::MalformedAdapterReport => {
+                formatter.write_str("robot-local adapter report is malformed")
+            }
+            Self::AdapterReportMismatch => {
+                formatter.write_str("robot-local adapter report does not match the authorized run")
+            }
+            Self::InvalidAdapterTrace => {
+                formatter.write_str("robot-local adapter trace is invalid")
             }
         }
     }
@@ -320,8 +357,8 @@ impl SimRobot {
             target_binding_hash: request.procedure.binding_hash().to_owned(),
             robot_id: self.robot_id.clone(),
             robot_manifest_version: self.manifest_version.clone(),
-            adapter_id: ADAPTER_ID,
-            adapter_version: ADAPTER_VERSION,
+            adapter_id: ADAPTER_ID.to_owned(),
+            adapter_version: ADAPTER_VERSION.to_owned(),
             trace: evidence.trace,
             status: evidence.status,
             observed_effects: evidence.observed_effects,

@@ -4,6 +4,7 @@ mod actions;
 mod memory;
 mod ownership;
 mod procedure_fixtures;
+mod procedure_runtime;
 
 use std::fmt::Write as _;
 use std::net::SocketAddr;
@@ -42,6 +43,7 @@ use crate::actions::{
 };
 use crate::memory::{MemoryCompileBody, MemoryCompileError, MemoryStore};
 use crate::ownership::{OwnershipStore, OwnershipStoreError, OwnershipTrace};
+use crate::procedure_runtime::ProcedureRuntime;
 
 const DEFAULT_LISTEN: &str = "127.0.0.1:8081";
 const USAGE: &str = "usage: engram-http [--listen 127.0.0.1:8081] --database <sqlite-path> --evidence-root <absolute-directory>";
@@ -59,6 +61,7 @@ struct AppState {
     evidence_root: Arc<PathBuf>,
     ownership: Option<Arc<OwnershipStore>>,
     memory: Option<Arc<MemoryStore>>,
+    procedure_runtime: Arc<ProcedureRuntime>,
 }
 
 #[derive(Debug)]
@@ -80,11 +83,13 @@ async fn run() -> Result<(), String> {
     let config = Config::from_args()?;
     let ledger = EdgeLedger::open(&config.database).map_err(|_| "ledger open failed".to_owned())?;
     let ownership = OwnershipStore::from_environment()?.map(Arc::new);
+    let procedure_runtime = Arc::new(ProcedureRuntime::from_environment()?);
     let state = AppState {
         ledger: Arc::new(Mutex::new(ledger)),
         evidence_root: Arc::new(config.evidence_root),
         memory: MemoryStore::from_environment(ownership.clone())?.map(Arc::new),
         ownership,
+        procedure_runtime,
     };
     let app = Router::new()
         .route("/healthz", get(health))
@@ -357,6 +362,7 @@ async fn evaluate_action_proposal(
         .ok_or_else(ApiError::action_loop_not_configured)?;
     actions::evaluate_action(
         store,
+        state.procedure_runtime.as_ref(),
         EvaluateActionInput {
             subject_entity_id: Uuid::from_bytes(parse_uuid(&body.subject_entity_id)?),
             intended_recipient_id: Uuid::from_bytes(parse_uuid(&body.intended_recipient_id)?),
@@ -436,6 +442,7 @@ async fn execute_procedure_run(
         .ok_or_else(ApiError::action_loop_not_configured)?;
     actions::execute_procedure(
         store,
+        state.procedure_runtime.as_ref(),
         ExecuteProcedureInput {
             proposal_id: Uuid::from_bytes(parse_uuid(&body.proposal_id)?),
             decision_id: Uuid::from_bytes(parse_uuid(&body.decision_id)?),

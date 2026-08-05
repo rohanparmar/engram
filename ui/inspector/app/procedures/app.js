@@ -3,7 +3,10 @@ const UUID_V7 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const RFC3339_EXACT =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
-const PILOT_CAPABILITY = "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT";
+const PILOT_CAPABILITIES = new Set([
+  "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT",
+  "EXTERNAL_ROBOT_LOCAL_PROCESS_PILOT",
+]);
 const PILOT_ROBOTS = new Set(["robot_a", "robot_b"]);
 const ROBOT_LOCAL_MARKERS = [
   "controller_gain",
@@ -111,8 +114,8 @@ function validateProcedureRun(run) {
   if (!run || typeof run !== "object") {
     throw new Error("Procedure run response must be an object.");
   }
-  if (run.capability !== PILOT_CAPABILITY) {
-    throw new Error(`capability must be ${PILOT_CAPABILITY}.`);
+  if (!PILOT_CAPABILITIES.has(run.capability)) {
+    throw new Error("capability is not a supported procedure pilot.");
   }
   if (typeof run.replayed !== "boolean") {
     throw new Error("replayed must be true or false.");
@@ -626,6 +629,13 @@ function renderRunStep(step) {
 
 export function renderProcedureRun(run) {
   validateProcedureRun(run);
+  const externalProcess = run.capability === "EXTERNAL_ROBOT_LOCAL_PROCESS_PILOT";
+  const pilotLabel = externalProcess
+    ? "EXTERNAL ROBOT-LOCAL PROCESS PILOT"
+    : "DETERMINISTIC SIMULATED TWO-EMBODIMENT PILOT";
+  const honestyBoundary = externalProcess
+    ? "EXTERNAL ROBOT-LOCAL PROCESS · Verify the adapter identity and deployment before making any hardware claim."
+    : "SIMULATED — NOT A REAL ROBOT · No BehaviorTree.CPP or ROS dispatch is claimed.";
   const replay = run.replayed
     ? "REPLAYED — NO SECOND OUTCOME"
     : "EXECUTED — NEW OUTCOME";
@@ -633,10 +643,10 @@ export function renderProcedureRun(run) {
   return `<article class="live-run-receipt" data-replayed="${run.replayed}">
     <header class="run-verdict">
       <div>
-        <p class="pilot-label">DETERMINISTIC SIMULATED TWO-EMBODIMENT PILOT</p>
+        <p class="pilot-label">${pilotLabel}</p>
         <p class="eyebrow">${escapeHtml(label(run.capability))}</p>
         <h3>${escapeHtml(run.robot_id)} · ${escapeHtml(label(run.status))}</h3>
-        <p>SIMULATED — NOT A REAL ROBOT · No BehaviorTree.CPP or ROS dispatch is claimed.</p>
+        <p>${honestyBoundary}</p>
       </div>
       <span class="replay-badge">${replay}</span>
     </header>
@@ -653,7 +663,7 @@ export function renderProcedureRun(run) {
       <div><dt>Execution ID</dt><dd>${exact(run.execution_id)}</dd></div>
     </dl>
 
-    <section class="run-steps" aria-label="Ordered simulated procedure steps">
+    <section class="run-steps" aria-label="Ordered procedure steps">
       <div class="run-subheading"><span>ORDERED EXECUTION RECEIPT</span><strong>${run.steps.length} local skill steps</strong></div>
       <ol>${run.steps.map(renderRunStep).join("")}</ol>
     </section>
@@ -672,7 +682,7 @@ function renderError(error) {
 }
 
 function renderRunError(error) {
-  return `<div class="state-card error"><strong>Simulated procedure run unavailable</strong><span>${escapeHtml(error?.message || "The procedure run could not be executed.")}</span></div>`;
+  return `<div class="state-card error"><strong>Procedure run unavailable</strong><span>${escapeHtml(error?.message || "The procedure run could not be executed.")}</span></div>`;
 }
 
 function setupLiveProcedureRuns() {
@@ -686,9 +696,9 @@ function setupLiveProcedureRuns() {
     const submit = form.querySelector('button[type="submit"]');
     submit.disabled = true;
     status.dataset.tone = "loading";
-    status.textContent = "Executing the deterministic simulated procedure…";
+    status.textContent = "Executing the authorized procedure target…";
     result.innerHTML =
-      '<div class="state-card loading"><strong>Simulated run in progress</strong><span>Binding semantic slots to the selected local adapter.</span></div>';
+      '<div class="state-card loading"><strong>Procedure run in progress</strong><span>Dispatching the exact manifest-bound target to the trusted local adapter.</span></div>';
     try {
       const run = await executeProcedureRun(form.elements.apiBase.value, {
         proposalId: form.elements.proposalId.value,
@@ -699,8 +709,8 @@ function setupLiveProcedureRuns() {
       result.innerHTML = renderProcedureRun(run);
       status.dataset.tone = "success";
       status.textContent = run.replayed
-        ? "Loaded the prior durable simulated run; no second Outcome was created."
-        : `Recorded one deterministic simulated ${run.robot_id} procedure run.`;
+        ? "Loaded the prior durable run; no second Outcome was created."
+        : `Recorded one ${run.robot_id} procedure run through ${run.adapter_id}.`;
     } catch (error) {
       result.innerHTML = renderRunError(error);
       status.dataset.tone = "error";

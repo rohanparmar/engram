@@ -187,6 +187,19 @@ test("live Procedure Inspector renders exact lineage, ordered recovery, effects,
   assert.doesNotMatch(html, /BehaviorTree\.CPP executed|ROS dispatched/);
 });
 
+test("live Procedure Inspector accepts the external robot-local process capability", () => {
+  const run = robotBRun();
+  run.capability = "EXTERNAL_ROBOT_LOCAL_PROCESS_PILOT";
+  run.adapter_id = "engram-sim/process-fixture";
+
+  const html = renderProcedureRun(run);
+
+  assert.ok(html.includes("EXTERNAL ROBOT-LOCAL PROCESS PILOT"));
+  assert.ok(html.includes("engram-sim/process-fixture"));
+  assert.ok(html.includes("EXTERNAL ROBOT-LOCAL PROCESS"));
+  assert.ok(!html.includes("SIMULATED — NOT A REAL ROBOT"));
+});
+
 test("live Procedure Inspector rejects malformed lineage instead of inventing it", () => {
   const malformed = robotBRun();
   delete malformed.binding_hash;

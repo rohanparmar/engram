@@ -1,0 +1,588 @@
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::time::Duration;
+
+use serde::{Deserialize, Serialize};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::process::Command;
+use tokio::time;
+
+use super::{
+    is_exact_text, record_checkpoints, record_effect, recovery_retries, CachedRun,
+    ExecuteAuthorized, ExecutionError, ProcedureRunEvent, ProcedureRunReceipt, ProcedureRunStatus,
+    RunEvidence, RunInput,
+};
+
+pub const PROCESS_PROTOCOL_VERSION: &str = "engram.execution.process.v0";
+
+const MAX_COMMAND_BYTES: usize = 1_048_576;
+const MAX_REPORT_BYTES: usize = 1_048_576;
+const MAX_REPORT_EVENTS: usize = 256;
+const MAX_EFFECTS_PER_STEP: usize = 64;
+const MAX_TEXT_BYTES: usize = 4_096;
+const MAX_TIMEOUT_MILLIS: u128 = 300_000;
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProcessStepCommand {
+    pub slot: String,
+    pub skill_id: String,
+    pub skill_version: String,
+    pub required_effect: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProcessRunRequest {
+    pub protocol_version: String,
+    pub idempotency_key: String,
+    pub decision_execution_id: String,
+    pub decision_snapshot_hash: String,
+    pub procedure_id: String,
+    pub procedure_version: String,
+    pub source_procedure_hash: String,
+    pub target_binding_hash: String,
+    pub robot_id: String,
+    pub robot_manifest_version: String,
+    pub adapter_id: String,
+    pub adapter_version: String,
+    pub target_document: String,
+    pub steps: Vec<ProcessStepCommand>,
+    pub failure_recovery: BTreeMap<String, Vec<String>>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProcessRunReport {
+    pub protocol_version: String,
+    pub idempotency_key: String,
+    pub decision_execution_id: String,
+    pub decision_snapshot_hash: String,
+    pub procedure_id: String,
+    pub procedure_version: String,
+    pub source_procedure_hash: String,
+    pub target_binding_hash: String,
+    pub robot_id: String,
+    pub robot_manifest_version: String,
+    pub adapter_id: String,
+    pub adapter_version: String,
+    pub events: Vec<RobotRunEvent>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "SCREAMING_SNAKE_CASE", deny_unknown_fields)]
+pub enum RobotRunEvent {
+    Step {
+        slot: String,
+        skill_id: String,
+        skill_version: String,
+        attempt: u32,
+        observed_effects: Vec<String>,
+        failure_code: Option<String>,
+    },
+    Recovery {
+        failure_code: String,
+        actions: Vec<String>,
+    },
+}
+
+#[derive(Debug)]
+pub struct ProcessRobot {
+    robot_id: String,
+    manifest_version: String,
+    adapter_id: String,
+    adapter_version: String,
+    program: PathBuf,
+    timeout: Duration,
+    timeout_millis: u64,
+    runs: BTreeMap<String, CachedRun>,
+}
+
+impl ProcessRobot {
+    /// Configures one trusted robot-local executable without invoking a shell.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ExecutionError::InvalidConfiguration`] unless all identities are exact,
+    /// the executable path is absolute, and the deadline is between 1 ms and 5 minutes.
+    pub fn new(
+        robot_id: impl Into<String>,
+        manifest_version: impl Into<String>,
+        adapter_id: impl Into<String>,
+        adapter_version: impl Into<String>,
+        program: impl AsRef<Path>,
+        timeout: Duration,
+    ) -> Result<Self, ExecutionError> {
+        let robot_id = robot_id.into();
+        let manifest_version = manifest_version.into();
+        let adapter_id = adapter_id.into();
+        let adapter_version = adapter_version.into();
+        let timeout_millis = timeout.as_millis();
+        if !valid_identity(&robot_id)
+            || !valid_identity(&manifest_version)
+            || !valid_identity(&adapter_id)
+            || !valid_identity(&adapter_version)
+            || !program.as_ref().is_absolute()
+            || timeout_millis == 0
+            || timeout_millis > MAX_TIMEOUT_MILLIS
+        {
+            return Err(ExecutionError::InvalidConfiguration);
+        }
+        Ok(Self {
+            robot_id,
+            manifest_version,
+            adapter_id,
+            adapter_version,
+            program: program.as_ref().to_path_buf(),
+            timeout,
+            timeout_millis: u64::try_from(timeout_millis)
+                .map_err(|_| ExecutionError::InvalidConfiguration)?,
+            runs: BTreeMap::new(),
+        })
+    }
+
+    #[must_use]
+    pub fn adapter_id(&self) -> &str {
+        &self.adapter_id
+    }
+
+    #[must_use]
+    pub fn adapter_version(&self) -> &str {
+        &self.adapter_version
+    }
+
+    /// Dispatches one already-authorized bound procedure to the configured process.
+    ///
+    /// The process can report robot-local attempts, recovery actions, and observations. Engram
+    /// independently validates those reports and alone constructs checkpoints, success, and the
+    /// canonical run receipt.
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`ExecutionError`] before launch for target or idempotency conflicts, or after
+    /// launch when the process fails, times out, or returns an invalid report.
+    pub async fn execute_authorized(
+        &mut self,
+        request: ExecuteAuthorized<'_>,
+    ) -> Result<ProcedureRunReceipt, ExecutionError> {
+        if !valid_idempotency_key(request.idempotency_key) {
+            return Err(ExecutionError::InvalidConfiguration);
+        }
+        if request.procedure.robot_id() != self.robot_id
+            || request.procedure.robot_manifest_version() != self.manifest_version
+        {
+            return Err(ExecutionError::RobotBindingMismatch {
+                adapter_robot_id: self.robot_id.clone(),
+                adapter_manifest_version: self.manifest_version.clone(),
+                bound_robot_id: request.procedure.robot_id().to_owned(),
+                bound_manifest_version: request.procedure.robot_manifest_version().to_owned(),
+            });
+        }
+        if !self.target_matches(request) {
+            return Err(ExecutionError::ExecutionTargetMismatch);
+        }
+
+        let input = RunInput {
+            decision_execution_id: request.execution.execution_id().as_str().to_owned(),
+            decision_snapshot_hash: request.execution.input_snapshot_hash().to_owned(),
+            target_binding_hash: request.procedure.binding_hash().to_owned(),
+        };
+        if let Some(cached) = self.runs.get(request.idempotency_key) {
+            return if cached.input == input {
+                Ok(cached.receipt.clone())
+            } else {
+                Err(ExecutionError::IdempotencyConflict {
+                    idempotency_key: request.idempotency_key.to_owned(),
+                })
+            };
+        }
+
+        let command = self.command(request);
+        let wire =
+            serde_json::to_vec(&command).map_err(|_| ExecutionError::InvalidConfiguration)?;
+        if wire.len() > MAX_COMMAND_BYTES {
+            return Err(ExecutionError::InvalidConfiguration);
+        }
+        let report = self.run_process(&wire).await?;
+        Self::validate_report_header(&command, &report)?;
+        let evidence = validate_report_trace(request.procedure, &report.events)?;
+        let receipt = ProcedureRunReceipt {
+            decision_execution_id: input.decision_execution_id.clone(),
+            procedure_id: request.procedure.procedure_id().to_owned(),
+            procedure_version: request.procedure.procedure_version().to_owned(),
+            source_procedure_hash: request.procedure.source_procedure_hash().to_owned(),
+            target_binding_hash: request.procedure.binding_hash().to_owned(),
+            robot_id: self.robot_id.clone(),
+            robot_manifest_version: self.manifest_version.clone(),
+            adapter_id: self.adapter_id.clone(),
+            adapter_version: self.adapter_version.clone(),
+            trace: evidence.trace,
+            status: evidence.status,
+            observed_effects: evidence.observed_effects,
+        };
+        self.runs.insert(
+            request.idempotency_key.to_owned(),
+            CachedRun {
+                input,
+                receipt: receipt.clone(),
+            },
+        );
+        Ok(receipt)
+    }
+
+    fn target_matches(&self, request: ExecuteAuthorized<'_>) -> bool {
+        request.execution.execution_target().is_some_and(|target| {
+            target.procedure_id() == request.procedure.procedure_id()
+                && target.procedure_version() == request.procedure.procedure_version()
+                && target.source_procedure_hash() == request.procedure.source_procedure_hash()
+                && target.binding_hash() == request.procedure.binding_hash()
+                && target.robot_id() == request.procedure.robot_id()
+                && target.robot_manifest_version() == request.procedure.robot_manifest_version()
+                && target.adapter_id() == self.adapter_id
+                && target.adapter_version() == self.adapter_version
+        })
+    }
+
+    fn command(&self, request: ExecuteAuthorized<'_>) -> ProcessRunRequest {
+        ProcessRunRequest {
+            protocol_version: PROCESS_PROTOCOL_VERSION.to_owned(),
+            idempotency_key: request.idempotency_key.to_owned(),
+            decision_execution_id: request.execution.execution_id().as_str().to_owned(),
+            decision_snapshot_hash: request.execution.input_snapshot_hash().to_owned(),
+            procedure_id: request.procedure.procedure_id().to_owned(),
+            procedure_version: request.procedure.procedure_version().to_owned(),
+            source_procedure_hash: request.procedure.source_procedure_hash().to_owned(),
+            target_binding_hash: request.procedure.binding_hash().to_owned(),
+            robot_id: request.procedure.robot_id().to_owned(),
+            robot_manifest_version: request.procedure.robot_manifest_version().to_owned(),
+            adapter_id: self.adapter_id.clone(),
+            adapter_version: self.adapter_version.clone(),
+            target_document: request.procedure.target_document().to_owned(),
+            steps: request
+                .procedure
+                .bindings()
+                .iter()
+                .map(|binding| ProcessStepCommand {
+                    slot: binding.slot().to_owned(),
+                    skill_id: binding.skill_id().to_owned(),
+                    skill_version: binding.skill_version().to_owned(),
+                    required_effect: binding.required_effect().to_owned(),
+                })
+                .collect(),
+            failure_recovery: request.procedure.failure_recovery().clone(),
+        }
+    }
+
+    async fn run_process(&self, wire: &[u8]) -> Result<ProcessRunReport, ExecutionError> {
+        let mut child = Command::new(&self.program)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .kill_on_drop(true)
+            .spawn()
+            .map_err(|_| ExecutionError::AdapterLaunchFailed)?;
+        let mut stdin = child.stdin.take().ok_or(ExecutionError::AdapterIoFailed)?;
+        let mut stdout = child.stdout.take().ok_or(ExecutionError::AdapterIoFailed)?;
+
+        let operation = async {
+            stdin
+                .write_all(wire)
+                .await
+                .map_err(|_| ExecutionError::AdapterIoFailed)?;
+            stdin
+                .shutdown()
+                .await
+                .map_err(|_| ExecutionError::AdapterIoFailed)?;
+            drop(stdin);
+
+            let (output, too_large) = read_bounded(&mut stdout).await?;
+            let status = child
+                .wait()
+                .await
+                .map_err(|_| ExecutionError::AdapterIoFailed)?;
+            if too_large {
+                return Err(ExecutionError::AdapterOutputTooLarge);
+            }
+            if !status.success() {
+                return Err(ExecutionError::AdapterExited);
+            }
+            serde_json::from_slice::<ProcessRunReport>(&output)
+                .map_err(|_| ExecutionError::MalformedAdapterReport)
+        };
+
+        let Ok(result) = time::timeout(self.timeout, operation).await else {
+            let _ = child.kill().await;
+            let _ = child.wait().await;
+            return Err(ExecutionError::AdapterTimedOut {
+                timeout_millis: self.timeout_millis,
+            });
+        };
+        result
+    }
+
+    fn validate_report_header(
+        command: &ProcessRunRequest,
+        report: &ProcessRunReport,
+    ) -> Result<(), ExecutionError> {
+        let matches = report.protocol_version == PROCESS_PROTOCOL_VERSION
+            && report.idempotency_key == command.idempotency_key
+            && report.decision_execution_id == command.decision_execution_id
+            && report.decision_snapshot_hash == command.decision_snapshot_hash
+            && report.procedure_id == command.procedure_id
+            && report.procedure_version == command.procedure_version
+            && report.source_procedure_hash == command.source_procedure_hash
+            && report.target_binding_hash == command.target_binding_hash
+            && report.robot_id == command.robot_id
+            && report.robot_manifest_version == command.robot_manifest_version
+            && report.adapter_id == command.adapter_id
+            && report.adapter_version == command.adapter_version;
+        matches
+            .then_some(())
+            .ok_or(ExecutionError::AdapterReportMismatch)
+    }
+}
+
+#[derive(Debug)]
+enum TraceState {
+    Ready,
+    AwaitingRecovery {
+        failure_code: String,
+        actions: Vec<String>,
+    },
+    ReadyRetry,
+    Terminal,
+}
+
+struct TraceValidation<'a> {
+    procedure: &'a engram_skill::BoundProcedure,
+    trace: Vec<ProcedureRunEvent>,
+    observed_effects: Vec<String>,
+    observed_set: BTreeSet<String>,
+    all_checkpoints_passed: bool,
+    binding_index: usize,
+    sequence: u32,
+    state: TraceState,
+}
+
+impl<'a> TraceValidation<'a> {
+    fn new(procedure: &'a engram_skill::BoundProcedure) -> Self {
+        Self {
+            procedure,
+            trace: Vec::new(),
+            observed_effects: Vec::new(),
+            observed_set: BTreeSet::new(),
+            all_checkpoints_passed: true,
+            binding_index: 0,
+            sequence: 0,
+            state: TraceState::Ready,
+        }
+    }
+
+    fn apply(&mut self, event: &RobotRunEvent) -> Result<(), ExecutionError> {
+        match event {
+            RobotRunEvent::Step { .. } => self.apply_step(event),
+            RobotRunEvent::Recovery { .. } => self.apply_recovery(event),
+        }
+    }
+
+    fn apply_step(&mut self, event: &RobotRunEvent) -> Result<(), ExecutionError> {
+        let RobotRunEvent::Step {
+            slot,
+            skill_id,
+            skill_version,
+            attempt,
+            observed_effects: local_observations,
+            failure_code,
+        } = event
+        else {
+            unreachable!("caller selects step events");
+        };
+        let expected_attempt = match &self.state {
+            TraceState::Ready => 1,
+            TraceState::ReadyRetry => 2,
+            TraceState::AwaitingRecovery { .. } | TraceState::Terminal => {
+                return Err(ExecutionError::InvalidAdapterTrace);
+            }
+        };
+        let binding = self
+            .procedure
+            .bindings()
+            .get(self.binding_index)
+            .ok_or(ExecutionError::InvalidAdapterTrace)?;
+        if *attempt != expected_attempt
+            || slot != binding.slot()
+            || skill_id != binding.skill_id()
+            || skill_version != binding.skill_version()
+            || !valid_observations(local_observations)
+            || failure_code
+                .as_deref()
+                .is_some_and(|code| !valid_identity(code))
+        {
+            return Err(ExecutionError::InvalidAdapterTrace);
+        }
+        for effect in local_observations {
+            record_effect(&mut self.observed_effects, effect);
+            self.observed_set.insert(effect.clone());
+        }
+        let expected_effect_observed = local_observations
+            .iter()
+            .any(|effect| effect == binding.required_effect());
+        let succeeded = failure_code.is_none() && expected_effect_observed;
+        let canonical_failure = (!succeeded).then(|| {
+            failure_code
+                .clone()
+                .unwrap_or_else(|| "expected_effect_not_observed".to_owned())
+        });
+        self.sequence += 1;
+        self.trace.push(ProcedureRunEvent::Step {
+            sequence: self.sequence,
+            slot: slot.clone(),
+            skill_id: skill_id.clone(),
+            skill_version: skill_version.clone(),
+            attempt: *attempt,
+            succeeded,
+            observed_effects: local_observations.clone(),
+            failure_code: canonical_failure.clone(),
+        });
+        if succeeded {
+            self.binding_index += 1;
+            self.state = TraceState::Ready;
+            self.all_checkpoints_passed &= record_checkpoints(
+                self.procedure,
+                binding.slot(),
+                &self.observed_set,
+                &mut self.trace,
+                &mut self.sequence,
+            );
+        } else if expected_attempt == 2 {
+            self.state = TraceState::Terminal;
+        } else if let Some(actions) = canonical_failure
+            .as_ref()
+            .and_then(|code| self.procedure.failure_recovery().get(code))
+        {
+            self.state = TraceState::AwaitingRecovery {
+                failure_code: canonical_failure
+                    .expect("failure code exists for failed observation"),
+                actions: actions.clone(),
+            };
+        } else {
+            self.state = TraceState::Terminal;
+        }
+        Ok(())
+    }
+
+    fn apply_recovery(&mut self, event: &RobotRunEvent) -> Result<(), ExecutionError> {
+        let RobotRunEvent::Recovery {
+            failure_code,
+            actions,
+        } = event
+        else {
+            unreachable!("caller selects recovery events");
+        };
+        let TraceState::AwaitingRecovery {
+            failure_code: expected_code,
+            actions: expected_actions,
+        } = &self.state
+        else {
+            return Err(ExecutionError::InvalidAdapterTrace);
+        };
+        if failure_code != expected_code || actions != expected_actions || !valid_actions(actions) {
+            return Err(ExecutionError::InvalidAdapterTrace);
+        }
+        self.sequence += 1;
+        self.trace.push(ProcedureRunEvent::Recovery {
+            sequence: self.sequence,
+            failure_code: failure_code.clone(),
+            actions: actions.clone(),
+        });
+        self.state = if recovery_retries(actions) {
+            TraceState::ReadyRetry
+        } else {
+            TraceState::Terminal
+        };
+        Ok(())
+    }
+
+    fn finish(mut self) -> Result<RunEvidence, ExecutionError> {
+        if matches!(self.state, TraceState::Ready)
+            && self.binding_index != self.procedure.bindings().len()
+        {
+            return Err(ExecutionError::InvalidAdapterTrace);
+        }
+        let goal = self.procedure.goal_expression();
+        let postcondition_passed = self.observed_set.contains(&goal);
+        self.sequence += 1;
+        self.trace.push(ProcedureRunEvent::Postcondition {
+            sequence: self.sequence,
+            expected_effect: goal,
+            passed: postcondition_passed,
+        });
+        Ok(RunEvidence {
+            trace: self.trace,
+            status: if self.binding_index == self.procedure.bindings().len()
+                && matches!(self.state, TraceState::Ready)
+                && self.all_checkpoints_passed
+                && postcondition_passed
+            {
+                ProcedureRunStatus::Succeeded
+            } else {
+                ProcedureRunStatus::Failed
+            },
+            observed_effects: self.observed_effects,
+        })
+    }
+}
+
+fn validate_report_trace(
+    procedure: &engram_skill::BoundProcedure,
+    events: &[RobotRunEvent],
+) -> Result<RunEvidence, ExecutionError> {
+    if events.len() > MAX_REPORT_EVENTS {
+        return Err(ExecutionError::InvalidAdapterTrace);
+    }
+    let mut validation = TraceValidation::new(procedure);
+    for event in events {
+        validation.apply(event)?;
+    }
+    validation.finish()
+}
+
+async fn read_bounded(
+    reader: &mut (impl AsyncReadExt + Unpin),
+) -> Result<(Vec<u8>, bool), ExecutionError> {
+    let mut output = Vec::new();
+    let mut too_large = false;
+    let mut buffer = [0_u8; 8_192];
+    loop {
+        let read = reader
+            .read(&mut buffer)
+            .await
+            .map_err(|_| ExecutionError::AdapterIoFailed)?;
+        if read == 0 {
+            break;
+        }
+        let remaining = MAX_REPORT_BYTES.saturating_sub(output.len());
+        output.extend_from_slice(&buffer[..read.min(remaining)]);
+        too_large |= read > remaining;
+    }
+    Ok((output, too_large))
+}
+
+fn valid_identity(value: &str) -> bool {
+    is_exact_text(value) && value.len() <= MAX_TEXT_BYTES && !value.contains('\0')
+}
+
+fn valid_idempotency_key(value: &str) -> bool {
+    valid_identity(value) && value.len() <= 128
+}
+
+fn valid_observations(values: &[String]) -> bool {
+    values.len() <= MAX_EFFECTS_PER_STEP && values.iter().all(|value| valid_identity(value))
+}
+
+fn valid_actions(values: &[String]) -> bool {
+    !values.is_empty()
+        && values.len() <= MAX_EFFECTS_PER_STEP
+        && values.iter().all(|value| valid_identity(value))
+}

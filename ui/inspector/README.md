@@ -102,9 +102,11 @@ source commit `770e1ea1e00b4607cc16954d352f0680823c36f2`. It shows:
 
 The transfer and live-run banners are intentionally explicit: controller gains,
 joint trajectories, calibration, and actuator commands stay robot-local. A
-successful binding is not itself an execution or Outcome. The live path is a
-deterministic two-profile software simulation; it does not operate a real
-robot, execute BehaviorTree.CPP, dispatch a ROS action server, provide a
+successful binding is not itself an execution or Outcome. The live path accepts
+the default deterministic two-profile simulator and the configured external
+robot-local process capability, rendering the exact adapter identity returned
+by the server. The bundled pilots remain software-only; they do not operate a
+real robot, execute BehaviorTree.CPP, dispatch a ROS action server, provide a
 hardware benchmark, or support a production-safety claim.
 
 The memory compiler view is available at

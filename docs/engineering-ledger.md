@@ -3162,3 +3162,81 @@ corresponding entry.
   robot, BehaviorTree.CPP runtime, ROS action server, hardware benchmark,
   foundation-model pilot, production deployment, or production-safety result
   was exercised or is claimed here.
+
+## 2026-08-05 — External robot-local process execution seam
+
+- **Completion state:** The capability-first procedure spine can now execute
+  outside the Inspector process through one trusted, server-configured
+  robot-local executable. Evaluation commits the configured adapter ID/version
+  into `ExecutionTargetReceipt`; execute rechecks that exact procedure,
+  source/binding hash, robot/manifest, and adapter target before launch. The
+  scoped idempotency reservation still commits before dispatch, and the final
+  process-derived run receipt and Action Outcome retain the existing Proposal →
+  Decision → Execution → Outcome lineage. This is a bounded private prototype,
+  not formal M3-002/M3-008/M3-009/M10-004/M10-005/M10-006/M10-010 completion.
+- **Interface decision:** Three materially different seams were compared. A
+  child-generated canonical `ProcedureRunReceipt` was rejected because it lets
+  robot-local code redefine Engram success. One RPC/process interaction per
+  skill slot was deferred because it introduces session, cancellation, and
+  lifecycle machinery before the first external boundary. The selected deep
+  module sends one immutable authorized plan and accepts only ordered local
+  step observations and declared recovery actions. `engram-execution` owns
+  exact target validation, deadlines, byte/event/attempt bounds, idempotent
+  in-memory replay, recovery validation, checkpoints, postconditions, canonical
+  status, and receipt construction. Inspector owns current commit-time
+  Decision checks, durable reservation, Outcome creation, and PostgreSQL
+  persistence. This keeps robot-specific process mechanics local without
+  leaking ROS, controller, trajectory, or calibration data into Skill IR.
+- **Working capability:** `ProcessRobot` launches an absolute executable path
+  directly, never through a shell, writes one
+  `engram.execution.process.v0` JSON command to stdin, and reads one bounded JSON
+  observation report from stdout. The report must echo the idempotency key,
+  Decision execution/snapshot, procedure/source/binding, robot/manifest, and
+  adapter identities exactly. Its events may contain only known ordered
+  slot/skill/version attempts, observed effects, native failure codes, and the
+  exact declared bounded recovery. Engram derives `succeeded`, checkpoints,
+  final postcondition, run status, and Outcome. Complete server configuration
+  requires program, adapter ID, adapter version, and a 1–300000 ms deadline;
+  partial or client-selected configuration is rejected. With no process
+  configuration the prior in-process simulator remains the explicit default.
+- **Observed end-to-end receipt:**
+  `just demo-two-robot-process-pilot-smoke` built a separate adapter executable,
+  started the Inspector with `engram-sim/process-fixture@v0`, applied migrations
+  `0001`–`0004` to fresh PostgreSQL 18 state, and ended with `smoke=PASS`.
+  Robot A and Robot B evaluation/execution each returned HTTP 200 and a tied
+  `SUCCEEDED` Outcome. One source hash, two binding hashes, two manifests, two
+  robot-local skill sets, one external adapter identity, two reservations, two
+  runtime receipts, and two Outcomes persisted. Robot B reported one failed
+  grasp, the exact `reobserve`/`alternative_grasp` recovery, and a successful
+  second attempt; Engram independently passed `held($item)` and the final goal.
+  Same-key replay returned HTTP 200 without another Outcome, alternate-key reuse
+  returned HTTP 409, and cross-embodiment use returned HTTP 400 before process
+  dispatch. The original simulator smoke remains a separate regression target.
+- **Focused test evidence:** A red public-seam test first failed because
+  `ProcessRobot`, async runtime support, the fixture binary, and error variants
+  did not exist. The green execution suite now passes 15 tests: ten existing
+  simulator cases plus external happy/recovery/effect verification, target
+  mismatch before launch, malformed and identity-mismatched reports, a hard
+  timeout, and same-key replay/different-input conflict. The Procedure
+  Inspector contract passes both simulator and external capabilities, and the
+  focused `engram-execution` all-target Clippy gate passes with warnings denied.
+- **Edge cases and failure guidance:** Empty/padded/oversized identities or
+  idempotency keys, relative programs, deadlines outside the configured bound,
+  target drift, launch/I/O/non-zero exit, oversized or malformed output,
+  identity mismatch, unknown/reordered skills, excess attempts/events/effects,
+  undeclared recovery, and missing silent steps all fail closed. A timeout or
+  invalid report after reservation is ambiguous: Inspector returns the durable
+  reconciliation-required execution ID and never automatically redispatches.
+  The private process adapter itself has only in-memory successful-run replay;
+  do not connect physical actuation until the owned robot-local runtime has a
+  durable start-or-get journal keyed by Execution plus exact command digest.
+- **Future protocol and decision guidance:** Keep this JSON process seam private.
+  The public runtime protocol needs an accepted RFC before adding gRPC/EMP
+  semantics. That protocol should add runtime description/manifest hash,
+  content-addressed target artifact, signed and expiring dispatch grant,
+  durable robot-side idempotency, accept/resume reconciliation, monotonic raw
+  observation/Evidence events, cancellation/safe-stop, intermediate Authority
+  gates, and explicit `OUTCOME_UNKNOWN`. Then implement generic gRPC first,
+  with BehaviorTree.CPP and ROS 2 hidden behind robot-local adapters. No physical
+  endpoint was supplied or invoked in this slice; explicit human approval and
+  exact hardware endpoints remain mandatory before any physical dispatch.

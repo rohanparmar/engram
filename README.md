@@ -213,6 +213,28 @@ real robot, load generated XML in BehaviorTree.CPP, dispatch a ROS action,
 exercise hardware, establish a benchmark, or support a production-safety
 claim.
 
+## Robot-local process boundary pilot
+
+Run the same two-embodiment path with execution outside the Inspector process:
+
+```bash
+just demo-two-robot-process-pilot-smoke
+```
+
+The smoke builds a separate deterministic adapter executable and launches it
+for each authorized Robot A/B run. Evaluation commits
+`engram-sim/process-fixture@v0`; reservation, dispatch, the bounded observation
+report, Engram-owned checkpoint/postcondition verification, the run receipt,
+and the Action Outcome preserve that exact identity. The adapter cannot declare
+canonical success. Target drift stops before launch, malformed or mismatched
+reports fail closed, and the existing durable reservation prevents automatic
+redispatch after an ambiguous process failure.
+
+This proves an external robot-local process seam, not a physical robot or the
+future public gRPC/ROS/BehaviorTree.CPP protocol. Hardware dispatch still
+requires explicit approval, exact endpoints, and the missing runtime-side
+idempotency and reconciliation contract.
+
 ## Cross-robot Skill IR demo
 
 Run the first body-independent procedure proof with:

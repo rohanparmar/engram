@@ -6,6 +6,7 @@ mode="${1:-}"
 action_loop=0
 product_spine=0
 two_robot_pilot=0
+process_pilot=0
 smoke=0
 api_port="${ENGRAM_DEMO_API_PORT:-8081}"
 ui_port="${ENGRAM_DEMO_UI_PORT:-4173}"
@@ -32,7 +33,7 @@ memory_on_behalf_of_id=01920000-0000-7000-8000-000000001003
 world_at=2026-08-04T00:00:00.000000789Z
 
 usage() {
-  printf 'Usage: %s [--smoke|--action-loop|--action-loop-smoke|--product-spine-smoke|--two-robot-pilot-smoke]\n' "$0" >&2
+  printf 'Usage: %s [--smoke|--action-loop|--action-loop-smoke|--product-spine-smoke|--two-robot-pilot-smoke|--two-robot-process-pilot-smoke]\n' "$0" >&2
   exit 2
 }
 
@@ -243,6 +244,7 @@ case "$mode" in
   --action-loop-smoke) action_loop=1; smoke=1 ;;
   --product-spine-smoke) action_loop=1; product_spine=1; smoke=1 ;;
   --two-robot-pilot-smoke) action_loop=1; two_robot_pilot=1; smoke=1 ;;
+  --two-robot-process-pilot-smoke) action_loop=1; two_robot_pilot=1; process_pilot=1; smoke=1 ;;
   *) usage ;;
 esac
 (( $# <= 1 )) || usage
@@ -297,11 +299,20 @@ trap 'exit 143' TERM
 
 cd "$repo_root"
 "${cargo_command[@]}" build --locked --quiet -p engram-inspector-api --bin engram-http
+if (( process_pilot )); then
+  "${cargo_command[@]}" build --locked --quiet -p engram-execution \
+    --bin engram-process-adapter-fixture
+fi
 
 target_dir="${CARGO_TARGET_DIR:-$repo_root/target}"
 [[ "$target_dir" == /* ]] || target_dir="$repo_root/$target_dir"
 api_binary="$target_dir/debug/engram-http"
 [[ -x "$api_binary" ]] || fail "built API binary is unavailable: $api_binary"
+process_adapter_binary="$target_dir/debug/engram-process-adapter-fixture"
+if (( process_pilot )); then
+  [[ -x "$process_adapter_binary" ]] \
+    || fail "built process adapter is unavailable: $process_adapter_binary"
+fi
 
 if ! "${docker_command[@]}" image inspect "$image" >/dev/null 2>&1; then
   "${docker_command[@]}" build --quiet --tag "$image" "$repo_root/db/container" \
@@ -440,15 +451,25 @@ database="$demo_dir/ledger.sqlite"
 evidence_root="$demo_dir/mcap"
 mkdir "$evidence_root"
 
-ENGRAM_DATABASE_URL="$database_url" \
-ENGRAM_TENANT_ID="$tenant_id" \
-ENGRAM_SITE_ID="$site_id" \
-ENGRAM_ACTOR_ID="$actor_id" \
-ENGRAM_PURPOSE=household \
-ENGRAM_MEMORY_PRINCIPAL_ID="$memory_principal_id" \
-ENGRAM_MEMORY_ON_BEHALF_OF_ID="$memory_on_behalf_of_id" \
-ENGRAM_MEMORY_ALLOWED_PRIVACY_CLASSES=PERSONAL \
-  "$api_binary" \
+api_environment=(
+  "ENGRAM_DATABASE_URL=$database_url"
+  "ENGRAM_TENANT_ID=$tenant_id"
+  "ENGRAM_SITE_ID=$site_id"
+  "ENGRAM_ACTOR_ID=$actor_id"
+  "ENGRAM_PURPOSE=household"
+  "ENGRAM_MEMORY_PRINCIPAL_ID=$memory_principal_id"
+  "ENGRAM_MEMORY_ON_BEHALF_OF_ID=$memory_on_behalf_of_id"
+  "ENGRAM_MEMORY_ALLOWED_PRIVACY_CLASSES=PERSONAL"
+)
+if (( process_pilot )); then
+  api_environment+=(
+    "ENGRAM_PROCEDURE_ADAPTER_PROGRAM=$process_adapter_binary"
+    "ENGRAM_PROCEDURE_ADAPTER_ID=engram-sim/process-fixture"
+    "ENGRAM_PROCEDURE_ADAPTER_VERSION=v0"
+    "ENGRAM_PROCEDURE_ADAPTER_TIMEOUT_MS=10000"
+  )
+fi
+env "${api_environment[@]}" "$api_binary" \
     --listen "127.0.0.1:$api_port" \
     --database "$database" \
     --evidence-root "$evidence_root" \
@@ -483,7 +504,7 @@ wait_for_listener \
   "$alice_id" "$bob_id" "$alice_claim_id" "$bob_claim_id" \
   "$alice_late_claim_id" \
   "$event_id" "$memory_task_id" "$world_at" "$action_loop" "$product_spine" \
-  "$two_robot_pilot" \
+  "$two_robot_pilot" "$process_pilot" \
   "$demo_dir/action-receipt.json" <<'PY'
 import json
 import sys
@@ -512,6 +533,7 @@ from uuid import UUID
     action_loop,
     product_spine,
     two_robot_pilot,
+    process_pilot,
     action_receipt_path,
 ) = sys.argv[1:]
 opener = build_opener(ProxyHandler({}))
@@ -705,10 +727,19 @@ if product_spine == "1":
 if two_robot_pilot == "1":
     procedure_ui_status, procedure_ui_body = open_request(Request(procedure_url))
     assert procedure_ui_status == 200
-    assert b"LIVE SIMULATED PROCEDURE RUN" in procedure_ui_body
-    assert b"Deterministic two-embodiment simulation only" in procedure_ui_body
+    assert b"LIVE PROCEDURE RUN" in procedure_ui_body
 
 if two_robot_pilot == "1":
+    expected_adapter_id = (
+        "engram-sim/process-fixture"
+        if process_pilot == "1"
+        else "engram-sim/in-process"
+    )
+    expected_capability = (
+        "EXTERNAL_ROBOT_LOCAL_PROCESS_PILOT"
+        if process_pilot == "1"
+        else "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT"
+    )
     pilot_runs = []
     for robot_id, key in (
         ("robot_a", "two-robot-pilot-a"),
@@ -739,7 +770,7 @@ if two_robot_pilot == "1":
             "manifest-a3",
             "manifest-b9",
         }
-        assert execution_target["adapter_id"] == "engram-sim/in-process"
+        assert execution_target["adapter_id"] == expected_adapter_id
         assert execution_target["adapter_version"] == "v0"
         assert decision["final_decision"] == "USE"
         assert decision["stages"]["policy"] == "ALLOW"
@@ -771,7 +802,7 @@ if two_robot_pilot == "1":
                 "idempotency_key": key,
             },
         )
-        assert run["capability"] == "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT"
+        assert run["capability"] == expected_capability
         assert run["replayed"] is False
         assert run["idempotency_key"] == key
         assert run["proposal_id"] == proposal["proposal_id"]
@@ -781,7 +812,7 @@ if two_robot_pilot == "1":
         assert run["procedure_version"] == "7"
         assert len(run["source_procedure_hash"]) == 64
         assert run["robot_id"] == robot_id
-        assert run["adapter_id"] == "engram-sim/in-process"
+        assert run["adapter_id"] == expected_adapter_id
         assert run["adapter_version"] == "v0"
         assert len(run["binding_hash"]) == 64
         for target_field in (
@@ -1025,6 +1056,8 @@ if two_robot_pilot == "1":
     print("pilot_distinct_binding_hashes=true")
     print("pilot_distinct_local_skills=true")
     print("pilot_b_bounded_recovery=GRASP_FAILED->alternative_grasp@1")
+    print(f"pilot_capability={expected_capability}")
+    print(f"pilot_adapter_id={expected_adapter_id}")
     print(f"procedure_ui_http_status={procedure_ui_status}")
     print(f"decision_ui_http_status={decision_ui_status}")
 elif action_loop == "1":
@@ -1133,7 +1166,7 @@ PY
          AND response_receipt IS NOT NULL)::text")"
   [[ "$pilot_persistence" == '2|2|2|2|2|2|2|2|1|2|2|2|1|2' ]] \
     || fail "unexpected persisted two-robot pilot receipt: $pilot_persistence"
-  printf 'pilot_persistence=PROPOSAL:2,BELIEF_LINK:2,CLAIM_LINK:2,DECISION:2,OUTCOME:2,RESERVATION:2,PROCEDURE_RECEIPT:2,TIED_SUCCEEDED:2,SOURCE_HASH:1,BINDING_HASH:2,ROBOT:2,MANIFEST:2,ADAPTER:1,SIMULATION_RECEIPT:2\n'
+  printf 'pilot_persistence=PROPOSAL:2,BELIEF_LINK:2,CLAIM_LINK:2,DECISION:2,OUTCOME:2,RESERVATION:2,PROCEDURE_RECEIPT:2,TIED_SUCCEEDED:2,SOURCE_HASH:1,BINDING_HASH:2,ROBOT:2,MANIFEST:2,ADAPTER:1,RUNTIME_RECEIPT:2\n'
 
 elif (( action_loop )); then
   read -r bob_proposal_id bob_decision_id execution_id outcome_id \

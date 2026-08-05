@@ -185,6 +185,10 @@ demo-product-spine-smoke:
 demo-two-robot-pilot-smoke:
     ./scripts/demo-ownership.sh --two-robot-pilot-smoke
 
+# Prove the same two-embodiment pilot across a real robot-local process boundary.
+demo-two-robot-process-pilot-smoke:
+    ./scripts/demo-ownership.sh --two-robot-process-pilot-smoke
+
 # Bind one portable semantic procedure to two different robot manifests.
 demo-skill-transfer:
     ./scripts/mise.sh exec -- cargo run --quiet -p engram-skill --bin engram-skill-demo

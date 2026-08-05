@@ -11,7 +11,7 @@ use engram_decision::{
     VersionStamp, DECISION_LOGIC_VERSION, LOW_RISK_MAX_TTL_MS, PROTECTED_MAX_TTL_MS,
 };
 use engram_execution::{
-    ExecuteAuthorized, ProcedureRunEvent, ProcedureRunReceipt, ProcedureRunStatus, SimRobot,
+    ExecuteAuthorized, ProcedureRunEvent, ProcedureRunReceipt, ProcedureRunStatus,
 };
 use engram_skill::BoundProcedure;
 use serde::{Deserialize, Serialize};
@@ -21,6 +21,7 @@ use uuid::Uuid;
 
 use crate::ownership::{OwnershipStore, OwnershipStoreError};
 use crate::procedure_fixtures::{bind_for, PROCEDURE_ID};
+use crate::procedure_runtime::ProcedureRuntime;
 
 const POLICY_NAME: &str = "engram-http/starter-policy";
 const POLICY_VERSION: &str = "v1";
@@ -282,6 +283,7 @@ struct StoredProcedureReservation {
 
 pub(crate) async fn evaluate_action(
     store: &OwnershipStore,
+    procedure_runtime: &ProcedureRuntime,
     input: EvaluateActionInput,
 ) -> Result<Option<EvaluateActionResponse>, ActionLoopError> {
     let mut client = store.connect().await?;
@@ -312,7 +314,11 @@ pub(crate) async fn evaluate_action(
     let task_id: Uuid = identity_row.get("task_id");
     let evaluated_at: DateTime<Utc> = identity_row.get("evaluated_at");
     let evaluated_at_ms = unix_millis(evaluated_at)?;
-    let execution_target = execution_target_for_action(&input.action, input.robot_id.as_deref())?;
+    let execution_target = execution_target_for_action(
+        &input.action,
+        input.robot_id.as_deref(),
+        Some(procedure_runtime),
+    )?;
     let policy_plan = starter_policy(&input.action, evaluated_at_ms)?;
     let authority_epoch = authority_epoch_text(&policy_plan.authority);
     let decision_ttl = match policy_plan.effect_risk {
@@ -450,7 +456,7 @@ pub(crate) async fn commit_action(
     if stored.execution_target.is_some() {
         return Err(ActionLoopError::InvalidInput);
     }
-    let original_trace = reconstruct_trace(&stored)?;
+    let original_trace = reconstruct_trace(&stored, None)?;
     let current_memory = load_current_memory(&transaction, store, stored.subject_entity_id)
         .await?
         .ok_or(ActionLoopError::DecisionRejected {
@@ -572,6 +578,7 @@ pub(crate) async fn commit_action(
 
 pub(crate) async fn execute_procedure(
     store: &OwnershipStore,
+    procedure_runtime: &ProcedureRuntime,
     input: ExecuteProcedureInput,
 ) -> Result<Option<ExecuteProcedureResponse>, ActionLoopError> {
     if !valid_idempotency_key(&input.idempotency_key)
@@ -580,8 +587,8 @@ pub(crate) async fn execute_procedure(
         return Err(ActionLoopError::InvalidInput);
     }
     let bound = bind_for(&input.robot_id).map_err(|_| ActionLoopError::InvalidStoredState)?;
-    let execution_target = execution_target_for_bound(&bound)?;
-    let request_hash = procedure_request_hash(&input, &bound);
+    let execution_target = execution_target_for_bound(&bound, procedure_runtime)?;
+    let request_hash = procedure_request_hash(&input, &bound, procedure_runtime);
     let lock_keys = procedure_lock_keys(store, &input);
 
     let mut client = store.connect().await?;
@@ -627,7 +634,7 @@ pub(crate) async fn execute_procedure(
     {
         return Err(ActionLoopError::InvalidInput);
     }
-    let original_trace = reconstruct_trace(&stored)?;
+    let original_trace = reconstruct_trace(&stored, Some(procedure_runtime))?;
     let current_memory = load_current_memory(&transaction, store, stored.subject_entity_id)
         .await?
         .ok_or(ActionLoopError::DecisionRejected {
@@ -702,8 +709,8 @@ pub(crate) async fn execute_procedure(
                 &bound.binding_hash(),
                 &bound.robot_id(),
                 &bound.robot_manifest_version(),
-                &engram_execution::ADAPTER_ID,
-                &engram_execution::ADAPTER_VERSION,
+                &procedure_runtime.adapter_id(),
+                &procedure_runtime.adapter_version(),
                 &committed_at,
                 &store.context().purpose.as_ref(),
             ],
@@ -711,26 +718,18 @@ pub(crate) async fn execute_procedure(
         .await?;
     transaction.commit().await?;
 
-    let simulator = SimRobot::new(bound.robot_id(), bound.robot_manifest_version())
-        .map_err(|_| ActionLoopError::InvalidStoredState)?;
-    let mut simulator = if input.robot_id == "robot_b" {
-        simulator
-            .with_fail_once("grasp", "grasp_failed")
-            .map_err(|_| ActionLoopError::InvalidStoredState)?
-    } else {
-        simulator
-    };
     let started_at = whole_millisecond_now();
-    let simulation = simulator
+    let run = procedure_runtime
         .execute_authorized(ExecuteAuthorized {
             idempotency_key: &input.idempotency_key,
             execution: &execution,
             procedure: &bound,
         })
-        .map_err(|_| ActionLoopError::InvalidStoredState)?;
+        .await
+        .map_err(|_| ActionLoopError::ExecutionPending { execution_id })?;
     let ended_at = whole_millisecond_now();
-    let outcome_status = procedure_outcome_status(simulation.status());
-    let observed_effects = simulation.observed_effects().to_vec();
+    let outcome_status = procedure_outcome_status(run.status());
+    let observed_effects = run.observed_effects().to_vec();
     let decision_effects = observed_effects
         .iter()
         .map(|effect| {
@@ -758,24 +757,24 @@ pub(crate) async fn execute_procedure(
         return Err(ActionLoopError::InvalidStoredState);
     }
 
-    let status = procedure_status_text(simulation.status()).to_owned();
+    let status = procedure_status_text(run.status()).to_owned();
     let response = ExecuteProcedureResponse {
-        capability: "DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT".to_owned(),
+        capability: procedure_runtime.capability().to_owned(),
         replayed: false,
         idempotency_key: input.idempotency_key.clone(),
         proposal_id: stored.proposal_id,
         decision_id: stored.decision_id,
         execution_id,
-        procedure_id: simulation.procedure_id().to_owned(),
-        procedure_version: simulation.procedure_version().to_owned(),
-        source_procedure_hash: simulation.source_procedure_hash().to_owned(),
-        robot_id: simulation.robot_id().to_owned(),
-        robot_manifest_version: simulation.robot_manifest_version().to_owned(),
-        adapter_id: simulation.adapter_id().to_owned(),
-        adapter_version: simulation.adapter_version().to_owned(),
-        binding_hash: simulation.target_binding_hash().to_owned(),
+        procedure_id: run.procedure_id().to_owned(),
+        procedure_version: run.procedure_version().to_owned(),
+        source_procedure_hash: run.source_procedure_hash().to_owned(),
+        robot_id: run.robot_id().to_owned(),
+        robot_manifest_version: run.robot_manifest_version().to_owned(),
+        adapter_id: run.adapter_id().to_owned(),
+        adapter_version: run.adapter_version().to_owned(),
+        binding_hash: run.target_binding_hash().to_owned(),
         status: status.clone(),
-        steps: project_procedure_steps(&bound, &simulation)?,
+        steps: project_procedure_steps(&bound, &run)?,
         outcome: ProcedureOutcomeResponse {
             outcome_id,
             status: status.clone(),
@@ -784,8 +783,8 @@ pub(crate) async fn execute_procedure(
             observed_effects: observed_effects.clone(),
         },
     };
-    let simulation_receipt =
-        serde_json::to_value(&simulation).map_err(|_| ActionLoopError::InvalidStoredState)?;
+    let runtime_receipt =
+        serde_json::to_value(&run).map_err(|_| ActionLoopError::InvalidStoredState)?;
     let response_receipt =
         serde_json::to_value(&response).map_err(|_| ActionLoopError::InvalidStoredState)?;
     let observed_effects_receipt = Value::Array(
@@ -877,7 +876,7 @@ pub(crate) async fn execute_procedure(
                 &store.context().site_id,
                 &outcome_id,
                 &status,
-                &simulation_receipt,
+                &runtime_receipt,
                 &response_receipt,
                 &store.context().purpose.as_ref(),
             ],
@@ -981,7 +980,11 @@ fn valid_idempotency_key(value: &str) -> bool {
     !value.is_empty() && value.len() <= 128 && value.trim() == value && !value.contains('\0')
 }
 
-fn procedure_request_hash(input: &ExecuteProcedureInput, bound: &BoundProcedure) -> Vec<u8> {
+fn procedure_request_hash(
+    input: &ExecuteProcedureInput,
+    bound: &BoundProcedure,
+    procedure_runtime: &ProcedureRuntime,
+) -> Vec<u8> {
     let proposal_id = input.proposal_id.to_string();
     let decision_id = input.decision_id.to_string();
     let values = [
@@ -992,8 +995,8 @@ fn procedure_request_hash(input: &ExecuteProcedureInput, bound: &BoundProcedure)
         bound.procedure_version(),
         bound.source_procedure_hash(),
         bound.binding_hash(),
-        engram_execution::ADAPTER_ID,
-        engram_execution::ADAPTER_VERSION,
+        procedure_runtime.adapter_id(),
+        procedure_runtime.adapter_version(),
     ];
     let mut hasher = blake3::Hasher::new();
     hasher.update(b"engram/http/procedure-run-request/v2\0");
@@ -1430,6 +1433,7 @@ async fn load_stored_evaluation(
 
 fn reconstruct_trace(
     stored: &StoredEvaluation,
+    procedure_runtime: Option<&ProcedureRuntime>,
 ) -> Result<engram_decision::DecisionTrace, ActionLoopError> {
     let decided_at_ms = unix_millis(stored.decided_at)?;
     let policy_plan = starter_policy(&stored.action, decided_at_ms)?;
@@ -1449,6 +1453,7 @@ fn reconstruct_trace(
             .execution_target
             .as_ref()
             .map(ExecutionTargetReceipt::robot_id),
+        procedure_runtime,
     )
     .map_err(|_| ActionLoopError::InvalidStoredState)?;
     if expected_target != stored.execution_target {
@@ -1707,11 +1712,13 @@ async fn persist_evaluation(
 fn execution_target_for_action(
     action: &str,
     robot_id: Option<&str>,
+    procedure_runtime: Option<&ProcedureRuntime>,
 ) -> Result<Option<ExecutionTargetReceipt>, ActionLoopError> {
     if action == PROCEDURE_ID {
         let robot_id = robot_id.ok_or(ActionLoopError::InvalidInput)?;
+        let procedure_runtime = procedure_runtime.ok_or(ActionLoopError::InvalidStoredState)?;
         let bound = bind_for(robot_id).map_err(|_| ActionLoopError::InvalidInput)?;
-        return execution_target_for_bound(&bound).map(Some);
+        return execution_target_for_bound(&bound, procedure_runtime).map(Some);
     }
     if robot_id.is_some() {
         return Err(ActionLoopError::InvalidInput);
@@ -1721,6 +1728,7 @@ fn execution_target_for_action(
 
 fn execution_target_for_bound(
     bound: &BoundProcedure,
+    procedure_runtime: &ProcedureRuntime,
 ) -> Result<ExecutionTargetReceipt, ActionLoopError> {
     ExecutionTargetReceipt::new(
         bound.procedure_id(),
@@ -1729,8 +1737,8 @@ fn execution_target_for_bound(
         bound.binding_hash(),
         bound.robot_id(),
         bound.robot_manifest_version(),
-        engram_execution::ADAPTER_ID,
-        engram_execution::ADAPTER_VERSION,
+        procedure_runtime.adapter_id(),
+        procedure_runtime.adapter_version(),
     )
     .map_err(|_| ActionLoopError::InvalidStoredState)
 }
@@ -2018,29 +2026,38 @@ mod tests {
 
     #[test]
     fn semantic_request_hash_is_stable_and_robot_scoped() {
+        let runtime = ProcedureRuntime::Simulator;
         let robot_a = input("robot_a");
         let robot_b = input("robot_b");
         let bound_a = bind_for("robot_a").expect("Robot A binds");
         let bound_b = bind_for("robot_b").expect("Robot B binds");
 
         assert_eq!(
-            procedure_request_hash(&robot_a, &bound_a),
-            procedure_request_hash(&robot_a, &bound_a)
+            procedure_request_hash(&robot_a, &bound_a, &runtime),
+            procedure_request_hash(&robot_a, &bound_a, &runtime)
         );
         assert_ne!(
-            procedure_request_hash(&robot_a, &bound_a),
-            procedure_request_hash(&robot_b, &bound_b)
+            procedure_request_hash(&robot_a, &bound_a, &runtime),
+            procedure_request_hash(&robot_b, &bound_b, &runtime)
         );
-        assert_eq!(procedure_request_hash(&robot_a, &bound_a).len(), 32);
+        assert_eq!(
+            procedure_request_hash(&robot_a, &bound_a, &runtime).len(),
+            32
+        );
     }
 
     #[test]
     fn procedure_evaluation_requires_and_receipts_the_exact_embodiment() {
-        assert!(execution_target_for_action(PROCEDURE_ID, None).is_err());
-        assert!(execution_target_for_action(PROCEDURE_ID, Some("unknown")).is_err());
-        assert!(execution_target_for_action("handoff_item", Some("robot_a")).is_err());
+        let runtime = ProcedureRuntime::Simulator;
+        assert!(execution_target_for_action(PROCEDURE_ID, None, Some(&runtime)).is_err());
+        assert!(
+            execution_target_for_action(PROCEDURE_ID, Some("unknown"), Some(&runtime)).is_err()
+        );
+        assert!(
+            execution_target_for_action("handoff_item", Some("robot_a"), Some(&runtime)).is_err()
+        );
 
-        let target = execution_target_for_action(PROCEDURE_ID, Some("robot_a"))
+        let target = execution_target_for_action(PROCEDURE_ID, Some("robot_a"), Some(&runtime))
             .expect("known robot is accepted")
             .expect("procedure has a target");
         assert_eq!(target.robot_id(), "robot_a");

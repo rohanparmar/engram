@@ -28,22 +28,23 @@
           <h1>Can Robot B reuse the procedure—not Robot A’s body?</h1>
           <p class="lede">
             Inspect one semantic procedure, two deterministic robot-local
-            bindings, one live simulated execution receipt, the checks that
+            bindings, one live execution receipt, the checks that
             remain live, and the assumptions that fail closed.
           </p>
         </div>
-        <span class="environment">SIMULATED PILOT + STATIC BINDING</span>
+        <span class="environment">TRUSTED RUNTIME + STATIC BINDING</span>
       </header>
 
       <section class="pilot-run-panel" aria-labelledby="pilot-run-title">
         <div class="section-heading">
           <div>
-            <p class="kicker">01 / LIVE SIMULATED PROCEDURE RUN</p>
+            <p class="kicker">01 / LIVE PROCEDURE RUN</p>
             <h2 id="pilot-run-title">Execute the semantics on Robot A or B</h2>
           </div>
           <p>
-            Deterministic two-embodiment simulation only. This does not operate
-            a real robot, BehaviorTree.CPP runtime, or ROS action server.
+            The Decision commits the exact server-configured adapter identity.
+            Included pilots are software-only; inspect every receipt before
+            making a robot, BehaviorTree.CPP, or ROS dispatch claim.
           </p>
         </div>
 
@@ -99,7 +100,7 @@
             />
           </label>
           <button class="primary-action" type="submit">
-            Run simulated procedure
+            Run procedure
           </button>
         </form>
         <p
@@ -109,11 +110,11 @@
           aria-live="polite"
         >
           Submit a current <code>USE</code> proposal and Decision to create one
-          exact simulated run receipt.
+          exact procedure run receipt.
         </p>
         <div id="procedure-run-result">
           <div class="state-card empty">
-            <strong>No simulated run loaded</strong>
+            <strong>No procedure run loaded</strong>
             <span
               >The existing static binding explanation remains available
               below.</span
