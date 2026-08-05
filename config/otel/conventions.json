@@ -12,9 +12,9 @@
   },
   "propagation": {
     "format": "w3c-trace-context",
-    "fields": ["traceparent", "tracestate"],
+    "fields": ["traceparent"],
     "baggage_enabled": false,
-    "maximum_fields": 2,
+    "maximum_fields": 1,
     "maximum_total_bytes": 1024
   },
   "spans": [

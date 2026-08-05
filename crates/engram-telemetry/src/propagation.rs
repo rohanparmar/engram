@@ -8,7 +8,7 @@ use opentelemetry_sdk::propagation::TraceContextPropagator;
 
 const TRACEPARENT: &str = "traceparent";
 const TRACESTATE: &str = "tracestate";
-const MAX_FIELDS: usize = 2;
+const MAX_FIELDS: usize = 1;
 const MAX_TOTAL_BYTES: usize = 1024;
 
 /// The only metadata that Engram propagates between services.
@@ -32,8 +32,9 @@ impl PropagationFields {
 
 impl Injector for PropagationFields {
     fn set(&mut self, key: &str, value: String) {
-        if !value.is_empty() {
-            self.0.insert(key.to_ascii_lowercase(), value);
+        let key = key.to_ascii_lowercase();
+        if key == TRACEPARENT && !value.is_empty() {
+            self.0.insert(key, value);
         }
     }
 }
@@ -54,6 +55,7 @@ pub enum PropagationError {
     MissingTraceparent,
     DuplicateField(String),
     InvalidTextField(String),
+    ForbiddenField(String),
     InvalidTraceContext,
     BudgetExceeded,
 }
@@ -69,6 +71,9 @@ impl fmt::Display for PropagationError {
                     "propagation field {field} is not bounded visible ASCII"
                 )
             }
+            Self::ForbiddenField(field) => {
+                write!(formatter, "propagation field {field} is forbidden")
+            }
             Self::InvalidTraceContext => formatter.write_str("W3C trace context is invalid"),
             Self::BudgetExceeded => {
                 formatter.write_str("trace propagation metadata exceeds its budget")
@@ -79,7 +84,7 @@ impl fmt::Display for PropagationError {
 
 impl std::error::Error for PropagationError {}
 
-/// Create gRPC ASCII metadata containing only W3C Trace Context.
+/// Create gRPC ASCII metadata containing only W3C `traceparent`.
 ///
 /// # Errors
 ///
@@ -89,7 +94,7 @@ pub fn inject_grpc_metadata(context: &Context) -> Result<PropagationFields, Prop
     inject(context)
 }
 
-/// Create NATS headers containing only W3C Trace Context.
+/// Create NATS headers containing only W3C `traceparent`.
 ///
 /// # Errors
 ///
@@ -145,7 +150,11 @@ where
     let mut fields = PropagationFields::default();
     for (raw_key, raw_value) in pairs {
         let key = raw_key.to_ascii_lowercase();
-        if key != TRACEPARENT && key != TRACESTATE {
+        if key == TRACESTATE {
+            // Reject before the OpenTelemetry parser can inspect the caller value.
+            return Err(PropagationError::ForbiddenField(TRACESTATE.to_owned()));
+        }
+        if key != TRACEPARENT {
             continue;
         }
         if fields.0.contains_key(&key) {
@@ -247,6 +256,21 @@ mod tests {
         assert!(matches!(
             extract_nats_headers([("traceparent", "not-w3c")]),
             Err(PropagationError::InvalidTraceContext)
+        ));
+    }
+
+    #[test]
+    fn tracestate_is_rejected_before_trace_context_extraction() {
+        let fields = [
+            (
+                "traceparent",
+                "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+            ),
+            ("TraceState", "raw-private-sentinel=value"),
+        ];
+        assert!(matches!(
+            extract_nats_headers(fields),
+            Err(PropagationError::ForbiddenField(field)) if field == "tracestate"
         ));
     }
 }

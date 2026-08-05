@@ -8,5 +8,6 @@ Internal Rust telemetry foundation for Engram. It provides:
 - W3C Trace Context injection/extraction for gRPC metadata and NATS headers;
 - small hello instrumentation used by the cross-transport integration tests.
 
-Only `traceparent` and `tracestate` propagate. Baggage is intentionally not
-supported. This crate does not define EMP messages or application APIs.
+Only `traceparent` propagates. Incoming `tracestate` is rejected before trace
+context extraction, and baggage is intentionally not supported. This crate
+does not define EMP messages or application APIs.

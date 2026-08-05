@@ -1866,3 +1866,68 @@ corresponding entry.
   compatibility. Roll back only this correction commit if necessary; doing so
   reopens both reviewed proof bypasses and does not resolve the upstream image
   blocker or authorize suppression, exception, deployment, or task completion.
+
+## 2026-08-05 — M0-009 transport-runtime boundary repair
+
+- **Completion state:** M0-009 remains `TODO`. This signed local frozen-review
+  repair does not claim integrated exact-head or hosted acceptance, merge,
+  deployment, production telemetry, credentials/TLS, or task-graph completion.
+  It deliberately uses one disposable NATS container instead of repeating the
+  complete 15-service lifecycle.
+- **Finding:** The genuine loopback chain still trusted ambient process state at
+  runtime. gRPC C-core could route its numeric-loopback HTTP/2 connection through
+  `grpc_proxy`; default OTLP Requests sessions honored proxy and `OTEL_*`
+  endpoint/header/credential/compression/timeout settings; both SDKs propagated
+  `tracestate`, whose parser could report a rejected raw value; nats-py 2.15.0
+  collapsed exact duplicate raw HMSG lines and skipped malformed lines before
+  Engram validated the mapping. Per-operation timeouts did not independently
+  bound async cleanup, provider shutdown could hang, and a shutdown failure
+  could mask the primary failure or occur after a printed success receipt.
+- **Decision D-0057 — seal transport runtime input and termination:** Disable
+  gRPC HTTP proxies on the private channel. Give trace, metric, and log OTLP
+  exporters separate direct `requests.Session(trust_env=False)` objects plus
+  reviewed endpoints, non-empty safe headers, no compression, two-second
+  request/export bounds, and fixed queue/batch/schedule timing; exclude ambient
+  `OTEL_*` input during their pinned construction. Bound every async transport
+  cleanup and each synchronous provider shutdown independently. Preserve the
+  primary failure, report a secondary cleanup failure only when no primary
+  exists, and render success only after shutdown succeeds. Propagate only
+  `traceparent`; reject `tracestate` before either OpenTelemetry extractor.
+  Override the exact pinned nats-py raw-header hook in a dedicated core-NATS
+  client and validate the complete byte block before normalization, returning
+  only canonical traceparent or an empty value-free rejection verdict.
+- **Dependency and compatibility choice:** Pin direct `requests==2.34.2` because
+  the runtime now constructs Sessions, and direct
+  `opentelemetry-proto==1.44.0` for the coordinated collector hostile fixture.
+  Keep `nats-py==2.15.0`; its private `_process_headers` hook is explicitly
+  version-sensitive and limited to this non-JetStream private hello. The
+  isolated broker proof uses the integrated exact NATS 2.14.4 digest. This
+  branch predates that Compose pin, so retain the newer image/lock receipt when
+  resolving the expected integration conflict.
+- **Hostile proof:** Twenty-three static policy/source mutations, eight Rust
+  tests plus Clippy, and thirty-one Python tests pass. Executable loopback trap
+  proxies receive zero gRPC CONNECT or OTLP HTTP requests under hostile
+  lower/upper-case proxy variables and credential-bearing/unbounded `OTEL_*`
+  settings; trace, metric, and log requests reach only the reviewed numeric
+  collector fixture. Exact
+  `nats:2.14.4-alpine@sha256:f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66`
+  relays seven hostile raw HPUB cases: exact and mixed-case duplicates,
+  malformed/no-colon input, authorization, baggage, non-ASCII name, and
+  non-ASCII value. All fail before nats-py normalization; a canonical follow-up
+  yields one remote parent and PING/PONG proves the reader remains live. The
+  disposable labelled container is removed. Never-returning and raising async
+  and synchronous shutdown doubles prove individual deadlines, continued
+  cleanup, value-free errors, primary precedence, and no premature receipt.
+- **Guidance, edge cases, and future tasks:** Do not replace the raw hook with a
+  post-dictionary check: the lost duplicate/malformed evidence cannot be
+  reconstructed. Re-review and real-wire test the hook on every nats-py update;
+  add a separate parser before using JetStream status/control HMSGs. Re-prove
+  explicit arguments and environment isolation on every OpenTelemetry or
+  Requests update. Keep numeric loopback, empty bodies, canonical lowercase
+  traceparent, sensitive/extra-field rejection, and value-free errors. Ambient
+  environment mutation is excluded during startup construction, not offered as
+  a general concurrent environment sandbox. Production interceptors, NATS
+  authentication/TLS, proxy policy, exporter trust, key distribution,
+  sampling/retention, and durable backends remain future service/security work.
+  Rollback reopens proxy escape, raw-header collapse, tracestate reporting, and
+  termination-hang risks; it is not a containment or incident-response action.

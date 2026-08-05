@@ -30,6 +30,8 @@ async def run() -> int:
         service_version=release_version,
         collector_base_url=os.environ.get("ENGRAM_OTEL_HTTP_BASE_URL", "http://127.0.0.1:4318"),
     )
+    receipt = None
+    primary_error: BaseException | None = None
     try:
         receipt = await run_hello_chain(
             tracer=runtime.tracer_provider.get_tracer("engram.telemetry.hello"),
@@ -42,9 +44,18 @@ async def run() -> int:
             nats_url=os.environ.get("ENGRAM_NATS_URL", "nats://127.0.0.1:4222"),
             log_emitter=runtime.emit_log,
         )
-        print(receipt.render_transport_receipt())
-    finally:
+    except BaseException as error:
+        primary_error = error
+    try:
         runtime.shutdown()
+    except BaseException:
+        if primary_error is None:
+            raise
+    if primary_error is not None:
+        raise primary_error
+    if receipt is None:
+        raise RuntimeError("private telemetry hello returned no receipt")
+    print(receipt.render_transport_receipt())
     return 0
 
 

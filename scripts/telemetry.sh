@@ -24,6 +24,10 @@ test_telemetry() {
     --verbose
 }
 
+runtime_telemetry() {
+  ./tests/telemetry_transport_runtime.sh
+}
+
 case "${1:-check}" in
   lint)
     lint
@@ -35,8 +39,11 @@ case "${1:-check}" in
     lint
     test_telemetry
     ;;
+  runtime)
+    runtime_telemetry
+    ;;
   *)
-    printf 'Usage: %s {lint|test|check}\n' "$0" >&2
+    printf 'Usage: %s {lint|test|check|runtime}\n' "$0" >&2
     exit 2
     ;;
 esac

@@ -30,10 +30,13 @@ COLLECTOR = ROOT / "deploy/compose/otel/collector.yaml"
 RUST_HELLO = ROOT / "crates/engram-telemetry/src/hello.rs"
 RUST_PROPAGATION = ROOT / "crates/engram-telemetry/src/propagation.rs"
 PYTHON_PROPAGATION = ROOT / "python/engram/telemetry/propagation.py"
+PYTHON_NATS_BOUNDARY = ROOT / "python/engram/telemetry/nats_boundary.py"
 PYTHON_IDENTITY = ROOT / "python/engram/telemetry/identity.py"
 PYTHON_REDACTION = ROOT / "python/engram/telemetry/redaction.py"
 PYTHON_HELLO = ROOT / "python/engram/telemetry/hello.py"
+PYTHON_RUNTIME = ROOT / "python/engram/telemetry/runtime.py"
 HELLO_SERVICE = ROOT / "services/hello-telemetry/main.py"
+TRANSPORT_RUNTIME = ROOT / "tests/telemetry_transport_runtime.sh"
 COMPOSE_LIFECYCLE = ROOT / "tests/compose_lifecycle.sh"
 LOCAL_COMPOSE_WORKFLOW = ROOT / ".github/workflows/local-compose.yml"
 PYPROJECT = ROOT / "pyproject.toml"
@@ -55,11 +58,11 @@ def validate_policy(policy: dict[str, Any]) -> list[str]:
         failures.append("telemetry policy must have the reviewed internal schema receipt")
     if propagation.get("format") != "w3c-trace-context":
         failures.append("propagation format must be W3C Trace Context")
-    if propagation.get("fields") != ["traceparent", "tracestate"]:
-        failures.append("only traceparent and tracestate may propagate")
+    if propagation.get("fields") != ["traceparent"]:
+        failures.append("only traceparent may propagate")
     if propagation.get("baggage_enabled") is not False:
         failures.append("baggage must remain disabled")
-    if propagation.get("maximum_fields") != 2 or propagation.get("maximum_total_bytes") != 1024:
+    if propagation.get("maximum_fields") != 1 or propagation.get("maximum_total_bytes") != 1024:
         failures.append("trace propagation must retain exact field and byte budgets")
     if resource.get("service_namespace") != SERVICE_NAMESPACE:
         failures.append("resource namespace differs between policy and SDK")
@@ -110,9 +113,11 @@ def validate_sources(policy: dict[str, Any], sources: dict[str, str]) -> list[st
     rust_hello = sources["rust_hello"]
     rust_propagation = sources["rust_propagation"]
     python_propagation = sources["python_propagation"]
+    python_nats_boundary = sources["python_nats_boundary"]
     python_identity = sources["python_identity"]
     python_redaction = sources["python_redaction"]
     python_hello = sources["python_hello"]
+    python_runtime = sources["python_runtime"]
     hello_service = sources["hello_service"]
     compose_lifecycle = sources["compose_lifecycle"]
     local_compose_workflow = sources["local_compose_workflow"]
@@ -132,9 +137,13 @@ def validate_sources(policy: dict[str, Any], sources: dict[str, str]) -> list[st
         ("Python", python_propagation),
     ):
         if "traceparent" not in source or "tracestate" not in source:
-            failures.append(f"{source_name} propagation lacks W3C fields")
+            failures.append(f"{source_name} propagation lacks the traceparent-only boundary")
         if re.search(r"inject.*baggage|BaggagePropagator", source, flags=re.IGNORECASE):
             failures.append(f"{source_name} propagation enables baggage")
+    if "PropagationReason.FORBIDDEN_FIELD, TRACESTATE" not in python_propagation:
+        failures.append("Python propagation does not reject tracestate before extraction")
+    if "PropagationError::ForbiddenField(TRACESTATE.to_owned())" not in rust_propagation:
+        failures.append("Rust propagation does not reject tracestate before extraction")
 
     identity_seal_fragments = (
         "_CONSTRUCTION_SEAL: Final = object()",
@@ -153,7 +162,8 @@ def validate_sources(policy: dict[str, Any], sources: dict[str, str]) -> list[st
         "grpc.method_handlers_generic_handler(",
         'server.add_insecure_port("127.0.0.1:0")',
         "grpc.aio.insecure_channel(",
-        "await nats.connect(",
+        "nats_client = StrictNatsClient()",
+        "await nats_client.connect(",
         "await nats_client.publish(",
         "await subscription.next_msg(",
         "context.invocation_metadata()",
@@ -161,6 +171,39 @@ def validate_sources(policy: dict[str, Any], sources: dict[str, str]) -> list[st
     )
     if any(fragment not in python_hello for fragment in real_transport_fragments):
         failures.append("Python hello lacks the reviewed real gRPC and NATS transport wiring")
+    runtime_fragments = (
+        "session.trust_env = False",
+        "headers=dict(_OTLP_HEADERS)",
+        "timeout=_EXPORTER_TIMEOUT_SECONDS",
+        "compression=Compression.NoCompression",
+        "export_timeout_millis=_PROCESSOR_EXPORT_TIMEOUT_MILLIS",
+        "_run_bounded_call(callback",
+    )
+    if any(fragment not in python_runtime for fragment in runtime_fragments):
+        failures.append("Python OTLP runtime lacks explicit proxy/env/timeout shutdown bounds")
+    if '("grpc.enable_http_proxy", 0)' not in python_hello:
+        failures.append("private gRPC client does not disable ambient HTTP proxies")
+    if "await asyncio.wait_for(cleanup(), timeout=timeout_seconds)" not in python_hello:
+        failures.append("private transport cleanup steps are not independently bounded")
+    nats_boundary_fragments = (
+        "class StrictNatsClient(NatsClient)",
+        "async def _process_headers",
+        "len(set(lowered_names)) != len(lowered_names)",
+        "extract_nats_headers(normalized)",
+        "RawValidatedNatsHeaders",
+    )
+    if any(fragment not in python_nats_boundary for fragment in nats_boundary_fragments):
+        failures.append("private NATS client lacks pre-collapse raw HMSG validation")
+    shutdown_position = hello_service.find("runtime.shutdown()")
+    receipt_position = hello_service.find("print(receipt.render_transport_receipt())")
+    if shutdown_position < 0 or receipt_position < shutdown_position:
+        failures.append("private hello can claim success before bounded telemetry shutdown")
+    runtime_proof = sources["transport_runtime"]
+    if (
+        "nats:2.14.4-alpine@sha256:f2123f533c2b0cada" not in runtime_proof
+        or "127.0.0.1::4222/tcp" not in runtime_proof
+    ):
+        failures.append("isolated raw NATS proof lacks the exact loopback 2.14.4 broker")
     if 'add_insecure_port("0.0.0.0' in python_hello or 'add_insecure_port("[::]' in python_hello:
         failures.append("private gRPC server must bind an ephemeral IPv4 loopback socket")
     if "in-process representation" in python_hello:
@@ -226,12 +269,19 @@ def validate_versions() -> list[str]:
         "opentelemetry_rust": "0.32.0",
         "opentelemetry_rust_sdk": "0.32.1",
         "opentelemetry_python": "1.44.0",
+        "opentelemetry_proto": "1.44.0",
+        "requests_python": "2.34.2",
         "w3c_trace_context": "2",
     }:
         failures.append("telemetry dependency/protocol version receipt drifted")
     with PYPROJECT.open("rb") as handle:
         dependencies = set(tomllib.load(handle).get("project", {}).get("dependencies", []))
-    if not {"grpcio==1.82.1", "nats-py==2.15.0"} <= dependencies:
+    if not {
+        "grpcio==1.82.1",
+        "nats-py==2.15.0",
+        "opentelemetry-proto==1.44.0",
+        "requests==2.34.2",
+    } <= dependencies:
         failures.append("real telemetry transport dependencies are not exact product pins")
     grafana = versions.get("containers", {}).get("grafana_13_1_2", {})
     if grafana.get("reference") != (
@@ -275,6 +325,13 @@ def run_negative_controls(policy: dict[str, Any], sources: dict[str, str]) -> No
             "baggage enabled",
             lambda item: item["propagation"].update({"baggage_enabled": True}),
             "baggage must remain disabled",
+        ),
+        (
+            "tracestate enabled",
+            lambda item: item["propagation"].update(
+                {"fields": ["traceparent", "tracestate"], "maximum_fields": 2}
+            ),
+            "only traceparent may propagate",
         ),
         (
             "raw tenant attribute",
@@ -395,10 +452,62 @@ def run_negative_controls(policy: dict[str, Any], sources: dict[str, str]) -> No
             {
                 **sources,
                 "python_hello": sources["python_hello"].replace(
-                    "await nats.connect(", "await fake_nats.connect(", 1
+                    "nats_client = StrictNatsClient()", "nats_client = NatsClient()", 1
                 ),
             },
             "real gRPC and NATS transport wiring",
+        ),
+        (
+            "gRPC proxy escape",
+            {
+                **sources,
+                "python_hello": sources["python_hello"].replace(
+                    '("grpc.enable_http_proxy", 0)', '("grpc.enable_http_proxy", 1)', 1
+                ),
+            },
+            "disable ambient HTTP proxies",
+        ),
+        (
+            "OTLP ambient proxy trust",
+            {
+                **sources,
+                "python_runtime": sources["python_runtime"].replace(
+                    "session.trust_env = False", "session.trust_env = True", 1
+                ),
+            },
+            "explicit proxy/env/timeout shutdown bounds",
+        ),
+        (
+            "NATS duplicate collapse",
+            {
+                **sources,
+                "python_nats_boundary": sources["python_nats_boundary"].replace(
+                    "len(set(lowered_names)) != len(lowered_names)", "False", 1
+                ),
+            },
+            "pre-collapse raw HMSG validation",
+        ),
+        (
+            "unbounded async cleanup",
+            {
+                **sources,
+                "python_hello": sources["python_hello"].replace(
+                    "await asyncio.wait_for(cleanup(), timeout=timeout_seconds)",
+                    "await cleanup()",
+                    1,
+                ),
+            },
+            "cleanup steps are not independently bounded",
+        ),
+        (
+            "success before shutdown",
+            {
+                **sources,
+                "hello_service": sources["hello_service"].replace(
+                    "runtime.shutdown()", "runtime.unbounded_shutdown()", 1
+                ),
+            },
+            "claim success before bounded telemetry shutdown",
         ),
         (
             "external lifecycle NATS",
@@ -440,10 +549,13 @@ def main() -> int:
             "rust_hello": RUST_HELLO.read_text(),
             "rust_propagation": RUST_PROPAGATION.read_text(),
             "python_propagation": PYTHON_PROPAGATION.read_text(),
+            "python_nats_boundary": PYTHON_NATS_BOUNDARY.read_text(),
             "python_identity": PYTHON_IDENTITY.read_text(),
             "python_redaction": PYTHON_REDACTION.read_text(),
             "python_hello": PYTHON_HELLO.read_text(),
+            "python_runtime": PYTHON_RUNTIME.read_text(),
             "hello_service": HELLO_SERVICE.read_text(),
+            "transport_runtime": TRANSPORT_RUNTIME.read_text(),
             "compose_lifecycle": COMPOSE_LIFECYCLE.read_text(),
             "local_compose_workflow": LOCAL_COMPOSE_WORKFLOW.read_text(),
             "datasource": GRAFANA_DATASOURCE.read_text(),

@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+import asyncio
 import json
+import os
+import time
 import unittest
 from dataclasses import replace
+from unittest import mock
 
+import grpc
 from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import InMemoryMetricReader
 
@@ -14,6 +19,8 @@ from engram.telemetry.hello import (
     SpanHop,
     TransportConfigurationError,
     TransportIntegrityError,
+    _GRPC_CHANNEL_OPTIONS,
+    _run_bounded_cleanup_steps,
     _validate_loopback_nats_url,
 )
 
@@ -113,6 +120,93 @@ class NetworkHelloContractTest(unittest.TestCase):
             )
         finally:
             provider.shutdown()
+
+
+class NetworkHelloRuntimeHostileTest(unittest.IsolatedAsyncioTestCase):
+    async def test_grpc_channel_ignores_all_ambient_proxy_routes(self) -> None:
+        proxy_connections: list[bytes] = []
+
+        async def trap_proxy(
+            reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+        ) -> None:
+            proxy_connections.append(await reader.read(4096))
+            writer.close()
+            await writer.wait_closed()
+
+        proxy = await asyncio.start_server(trap_proxy, "127.0.0.1", 0)
+        proxy_port = proxy.sockets[0].getsockname()[1]
+        proxy_url = f"http://127.0.0.1:{proxy_port}"
+        server = grpc.aio.server()
+        grpc_port = server.add_insecure_port("127.0.0.1:0")
+        await server.start()
+        channel: grpc.aio.Channel | None = None
+        hostile = {
+            "grpc_proxy": proxy_url,
+            "GRPC_PROXY": proxy_url,
+            "http_proxy": proxy_url,
+            "HTTP_PROXY": proxy_url,
+            "https_proxy": proxy_url,
+            "HTTPS_PROXY": proxy_url,
+            "all_proxy": proxy_url,
+            "ALL_PROXY": proxy_url,
+            "no_proxy": "",
+            "NO_PROXY": "",
+        }
+        try:
+            with mock.patch.dict(os.environ, hostile, clear=False):
+                channel = grpc.aio.insecure_channel(
+                    f"127.0.0.1:{grpc_port}", options=_GRPC_CHANNEL_OPTIONS
+                )
+                await asyncio.wait_for(channel.channel_ready(), timeout=2)
+            await asyncio.sleep(0.05)
+            self.assertEqual(proxy_connections, [])
+        finally:
+            if channel is not None:
+                await channel.close()
+            await server.stop(0)
+            proxy.close()
+            await proxy.wait_closed()
+
+    async def test_each_cleanup_is_bounded_and_primary_error_wins(self) -> None:
+        calls: list[str] = []
+
+        async def never() -> None:
+            calls.append("never")
+            await asyncio.Event().wait()
+
+        async def fail() -> None:
+            calls.append("fail")
+            raise RuntimeError("raw-cleanup-sentinel")
+
+        async def succeed() -> None:
+            calls.append("succeed")
+
+        steps = (("never", never), ("fail", fail), ("succeed", succeed))
+        started = time.monotonic()
+        with self.assertRaises(TransportIntegrityError) as raised:
+            await _run_bounded_cleanup_steps(
+                steps, timeout_seconds=0.02, primary_failure=False
+            )
+        self.assertLess(time.monotonic() - started, 0.2)
+        self.assertEqual(calls, ["never", "fail", "succeed"])
+        self.assertNotIn("raw-cleanup-sentinel", str(raised.exception))
+
+        calls.clear()
+        await _run_bounded_cleanup_steps(steps, timeout_seconds=0.02, primary_failure=True)
+        self.assertEqual(calls, ["never", "fail", "succeed"])
+
+        async def cancel() -> None:
+            calls.append("cancel")
+            raise asyncio.CancelledError
+
+        calls.clear()
+        with self.assertRaises(asyncio.CancelledError):
+            await _run_bounded_cleanup_steps(
+                (("cancel", cancel), ("succeed", succeed)),
+                timeout_seconds=0.02,
+                primary_failure=False,
+            )
+        self.assertEqual(calls, ["cancel", "succeed"])
 
 
 if __name__ == "__main__":

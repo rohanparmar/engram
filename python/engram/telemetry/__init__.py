@@ -23,7 +23,7 @@ from .propagation import (
     inject_nats_headers,
 )
 from .redaction import LogEvent, LogLevel, Redactor, SafeJsonLog, SafeLogError
-from .runtime import OtlpHttpRuntime, RuntimeConfigurationError
+from .runtime import OtlpHttpRuntime, RuntimeConfigurationError, RuntimeShutdownError
 
 __all__ = [
     "HELLO_DURATION",
@@ -40,6 +40,7 @@ __all__ = [
     "PropagationReason",
     "Redactor",
     "RuntimeConfigurationError",
+    "RuntimeShutdownError",
     "SafeIdentity",
     "SafeJsonLog",
     "SafeLogError",

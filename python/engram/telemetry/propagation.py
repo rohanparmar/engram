@@ -13,7 +13,7 @@ from .conventions import MAX_PROPAGATION_BYTES
 
 TRACEPARENT = "traceparent"
 TRACESTATE = "tracestate"
-PROPAGATION_FIELDS = frozenset({TRACEPARENT, TRACESTATE})
+PROPAGATION_FIELDS = frozenset({TRACEPARENT})
 
 type GrpcMetadata = Sequence[tuple[str, str | bytes]]
 type NatsHeaders = Mapping[str, str | Sequence[str]]
@@ -26,6 +26,7 @@ class PropagationReason(StrEnum):
     INVALID_TEXT = "INVALID_TEXT"
     INVALID_TRACE_CONTEXT = "INVALID_TRACE_CONTEXT"
     BUDGET_EXCEEDED = "BUDGET_EXCEEDED"
+    FORBIDDEN_FIELD = "FORBIDDEN_FIELD"
 
 
 class PropagationError(ValueError):
@@ -64,7 +65,8 @@ def extract_nats_headers(headers: NatsHeaders) -> Context:
 def _inject(context: Context | None) -> dict[str, str]:
     carrier: dict[str, str] = {}
     TraceContextTextMapPropagator().inject(carrier, context=context)
-    fields = {key.lower(): value for key, value in carrier.items() if value}
+    traceparent = carrier.get(TRACEPARENT)
+    fields = {TRACEPARENT: traceparent} if traceparent else {}
     _validate_budget(fields)
     if TRACEPARENT not in fields:
         raise PropagationError(PropagationReason.INVALID_TRACE_CONTEXT, TRACEPARENT)
@@ -75,6 +77,9 @@ def _extract(pairs: Iterable[tuple[str, str | bytes]]) -> Context:
     fields: dict[str, str] = {}
     for raw_key, raw_value in pairs:
         key = raw_key.lower()
+        if key == TRACESTATE:
+            # Reject before OpenTelemetry can parse or report the caller value.
+            raise PropagationError(PropagationReason.FORBIDDEN_FIELD, TRACESTATE)
         if key not in PROPAGATION_FIELDS:
             continue
         if key in fields:

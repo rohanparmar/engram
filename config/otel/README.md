@@ -6,10 +6,11 @@ valid YAML and can be parsed by every supported language without adding another
 configuration parser.
 
 The contract uses OpenTelemetry resources, traces, metrics, and logs plus W3C
-Trace Context. Only `traceparent` and `tracestate` cross gRPC and NATS transport
-boundaries. W3C baggage is deliberately disabled: a caller-controlled baggage
-value can become a cross-tenant data leak and an unbounded-cardinality metric
-label.
+Trace Context. Only `traceparent` crosses gRPC and NATS transport boundaries.
+Incoming `tracestate` is rejected before an OpenTelemetry parser can inspect or
+report its value. W3C baggage is deliberately disabled: a caller-controlled
+baggage value can become a cross-tenant data leak and an unbounded-cardinality
+metric label.
 
 Raw tenant, site, robot, object, evidence, prompt, payload, credential, and
 personal-content values are not telemetry attributes. The application library

@@ -254,6 +254,8 @@ nats_python = "2.15.0"
 opentelemetry_rust = "0.32.0"
 opentelemetry_rust_sdk = "0.32.1"
 opentelemetry_python = "1.44.0"
+opentelemetry_proto = "1.44.0"
+requests_python = "2.34.2"
 w3c_trace_context = "2"
 
 [database]

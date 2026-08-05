@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from time import perf_counter
 from urllib.parse import urlparse
 
 import grpc
-import nats
 from nats.aio.client import Client as NatsClient
 from nats.aio.subscription import Subscription
 from opentelemetry import metrics, trace
@@ -19,6 +18,7 @@ from opentelemetry.trace import Span, SpanContext, SpanKind, Tracer
 
 from .conventions import FORBIDDEN_KEY_FRAGMENTS, HELLO_DURATION, HELLO_REQUESTS
 from .identity import SafeIdentity
+from .nats_boundary import RawValidatedNatsHeaders, StrictNatsClient
 from .propagation import (
     PROPAGATION_FIELDS,
     TRACEPARENT,
@@ -39,6 +39,11 @@ SPAN_CHAIN = (
     "hello.nats.publish",
     "hello.nats.consume",
 )
+_GRPC_MESSAGE_OPTIONS = (
+    ("grpc.max_receive_message_length", 1),
+    ("grpc.max_send_message_length", 1),
+)
+_GRPC_CHANNEL_OPTIONS = (("grpc.enable_http_proxy", 0), *_GRPC_MESSAGE_OPTIONS)
 
 
 class TransportConfigurationError(ValueError):
@@ -144,6 +149,7 @@ async def run_hello_chain(
     nats_url: str = "nats://127.0.0.1:4222",
     service: str = "engram-hello",
     timeout_seconds: float = 10.0,
+    cleanup_timeout_seconds: float = 1.0,
     log_emitter: Callable[[SafeJsonLog], None] | None = None,
 ) -> HelloReceipt:
     """Cross a real loopback HTTP/2 gRPC hop and a real loopback NATS broker."""
@@ -155,6 +161,14 @@ async def run_hello_chain(
         or not 0 < timeout_seconds <= 30
     ):
         raise TransportConfigurationError("timeout_seconds must be greater than 0 and at most 30")
+    if (
+        isinstance(cleanup_timeout_seconds, bool)
+        or not isinstance(cleanup_timeout_seconds, (int, float))
+        or not 0 < cleanup_timeout_seconds <= 5
+    ):
+        raise TransportConfigurationError(
+            "cleanup_timeout_seconds must be greater than 0 and at most 5"
+        )
 
     try:
         async with asyncio.timeout(timeout_seconds):
@@ -166,6 +180,7 @@ async def run_hello_chain(
                 nats_url=reviewed_nats_url,
                 service=service,
                 timeout_seconds=float(timeout_seconds),
+                cleanup_timeout_seconds=float(cleanup_timeout_seconds),
                 log_emitter=log_emitter,
             )
     except TimeoutError as error:
@@ -183,6 +198,7 @@ async def _run_network_chain(
     nats_url: str,
     service: str,
     timeout_seconds: float,
+    cleanup_timeout_seconds: float,
     log_emitter: Callable[[SafeJsonLog], None] | None,
 ) -> HelloReceipt:
     log_lines: list[str] = []
@@ -255,7 +271,8 @@ async def _run_network_chain(
         return b""
 
     try:
-        nats_client = await nats.connect(
+        nats_client = StrictNatsClient()
+        await nats_client.connect(
             servers=[nats_url],
             name="engram-private-hello",
             allow_reconnect=False,
@@ -275,12 +292,7 @@ async def _run_network_chain(
         subscription = await nats_client.subscribe(PRIVATE_NATS_SUBJECT)
         await nats_client.flush(timeout=timeout_seconds)
 
-        server = grpc.aio.server(
-            options=(
-                ("grpc.max_receive_message_length", 1),
-                ("grpc.max_send_message_length", 1),
-            )
-        )
+        server = grpc.aio.server(options=_GRPC_MESSAGE_OPTIONS)
         method_handler = grpc.unary_unary_rpc_method_handler(
             relay,
             request_deserializer=lambda payload: payload,
@@ -296,10 +308,7 @@ async def _run_network_chain(
 
         channel = grpc.aio.insecure_channel(
             f"127.0.0.1:{grpc_port}",
-            options=(
-                ("grpc.max_receive_message_length", 1),
-                ("grpc.max_send_message_length", 1),
-            ),
+            options=_GRPC_CHANNEL_OPTIONS,
         )
         relay_call = channel.unary_unary(
             PRIVATE_GRPC_METHOD,
@@ -355,7 +364,15 @@ async def _run_network_chain(
             message = await subscription.next_msg(timeout=timeout_seconds)
             if message.subject != PRIVATE_NATS_SUBJECT or message.data != b"" or message.reply:
                 raise TransportIntegrityError("private NATS message shape drifted")
-            observed_headers: Mapping[str, str | Sequence[str]] = message.headers or {}
+            if not isinstance(message.headers, RawValidatedNatsHeaders):
+                raise TransportIntegrityError(
+                    "private NATS headers bypassed raw boundary validation"
+                )
+            if message.headers.rejection is not None:
+                raise TransportIntegrityError(
+                    "private NATS headers failed raw boundary validation"
+                )
+            observed_headers: Mapping[str, str | Sequence[str]] = message.headers
             nats_observed_fields = _validate_nats_observed_fields(observed_headers)
             nats_parent = extract_nats_headers(observed_headers)
             consume_started = perf_counter()
@@ -408,23 +425,49 @@ async def _run_network_chain(
         primary_failure = True
         raise
     finally:
-        cleanup_error: BaseException | None = None
         cleanup_steps = (
-            None if channel is None else channel.close,
-            None if server is None else lambda: server.stop(0),
-            None if subscription is None else subscription.unsubscribe,
-            None if nats_client is None or nats_client.is_closed else nats_client.close,
+            ("grpc-channel", None if channel is None else channel.close),
+            ("grpc-server", None if server is None else lambda: server.stop(0)),
+            ("nats-subscription", None if subscription is None else subscription.unsubscribe),
+            (
+                "nats-client",
+                None if nats_client is None or nats_client.is_closed else nats_client.close,
+            ),
         )
-        for cleanup in cleanup_steps:
-            if cleanup is None:
-                continue
-            try:
-                await cleanup()
-            except BaseException as error:
-                if cleanup_error is None:
-                    cleanup_error = error
-        if cleanup_error is not None and not primary_failure:
-            raise TransportIntegrityError("private transport cleanup failed") from cleanup_error
+        await _run_bounded_cleanup_steps(
+            cleanup_steps,
+            timeout_seconds=cleanup_timeout_seconds,
+            primary_failure=primary_failure,
+        )
+
+
+async def _run_bounded_cleanup_steps(
+    steps: Sequence[tuple[str, Callable[[], Awaitable[object]] | None]],
+    *,
+    timeout_seconds: float,
+    primary_failure: bool,
+) -> None:
+    """Run each cooperative async cleanup under its own independent deadline."""
+
+    cleanup_failed = False
+    cancellation: asyncio.CancelledError | None = None
+    for _name, cleanup in steps:
+        if cleanup is None:
+            continue
+        try:
+            await asyncio.wait_for(cleanup(), timeout=timeout_seconds)
+        except asyncio.CancelledError as error:
+            if cancellation is None:
+                cancellation = error
+            cleanup_failed = True
+        except BaseException:
+            cleanup_failed = True
+    if primary_failure:
+        return
+    if cancellation is not None:
+        raise cancellation
+    if cleanup_failed:
+        raise TransportIntegrityError("private transport cleanup failed") from None
 
 
 def _validate_loopback_nats_url(value: str) -> str:
