@@ -2290,3 +2290,28 @@ corresponding entry.
   and the viewer remain future work. The user explicitly chose a working
   localhost prototype before those gates. Preserve these skips as open work;
   do not reinterpret this receipt as release or production evidence.
+
+## 2026-08-05 — Functionality-first local event CLI prototype
+
+- **Completion and observed proof:** M1-007 remains `TODO`, but the product
+  spine now has an executable `engram` Protobuf path for verify, ingest, exact
+  get, replay, and exclusive sequence resume. A process-level test and direct
+  smoke run observed `VERIFIED`, `ACCEPTED`, `DUPLICATE`, `FOUND`, one stored
+  replay event, then zero events after checkpoint `9007199254740993`.
+- **Decisions:** Successful output is always one stable JSON line for this
+  prototype. UUIDs are canonical text; `u64` values and timestamp seconds/nanos
+  are decimal strings. Reads verify schema, content hash, signature, and index
+  identity again before rendering. Ingest stores the original Protobuf bytes.
+- **Edge cases and guidance:** Repeated identity currently means `DUPLICATE`
+  even if a conflicting payload reused it. Exact get scans one boot through the
+  existing replay seam. Malformed canonical-UUID-shaped input fails with stable
+  JSON rather than reaching an unchecked string slice, and event reads stop one
+  byte beyond the 1 MiB EMP limit instead of allocating an unbounded file. Keep
+  both ceilings visible until conflict receipts and an indexed lookup API land;
+  never turn duplicate into a second append.
+- **Deferred work:** The frozen evidence schema/key, Protobuf-only input,
+  direct SQLite access, and sequence-only replay are prototype boundaries.
+  MCAP/JSONL/batches, service-backed admission, time stops, key/schema stores,
+  help/human mode, root gates, fault/security suites, and hosted CI move to the
+  later hardening sweep. No task status, protocol, migration, deployment, or
+  external data changed.
