@@ -111,12 +111,14 @@
             <div>
               <span>LIFECYCLE CONTROL</span>
               <strong id="procedure-session-title"
-                >Reconnect or request a safe stop</strong
+                >Reconnect, inspect, or request a safe stop</strong
               >
             </div>
             <p>
-              Uses the API base URL above. Reconnect only observes durable
-              state; a cancellation request is not proof that work stopped.
+              Uses the API base URL above. The assessment workspace can load a
+              terminal receipt, current projection, history, and append gate
+              directly from an Execution ID. A cancellation request is not proof
+              that work stopped.
             </p>
           </div>
           <label class="field session-execution-field">
@@ -163,6 +165,20 @@
               spellcheck="false"
             />
           </label>
+          <label class="field session-capability-field">
+            <span>Assessment capability (local Draft Interface)</span>
+            <input
+              name="assessmentCapability"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="assessment-capability-boundary"
+            />
+            <small id="assessment-capability-boundary">
+              Sent only as <code>X-Engram-Assessment-Capability</code> to load
+              or append an assessment. It is never rendered as Authority.
+            </small>
+          </label>
           <div class="session-actions">
             <button
               class="secondary-action"
@@ -176,9 +192,17 @@
               class="secondary-action"
               type="submit"
               name="sessionAction"
+              value="assessment-workspace"
+            >
+              Load assessment workspace
+            </button>
+            <button
+              class="secondary-action legacy-projection-action"
+              type="submit"
+              name="sessionAction"
               value="latest-assessment"
             >
-              Load latest assessment
+              Legacy latest projection
             </button>
             <button
               class="secondary-action cancel-action"
@@ -190,6 +214,7 @@
             </button>
           </div>
         </form>
+        <div id="procedure-assessment-workspace" hidden></div>
         <form
           id="procedure-assessment-form"
           class="procedure-assessment-form"
@@ -204,9 +229,10 @@
               >
             </div>
             <p>
-              Load the latest assessment first. This appends an attributed
-              projection revision; it does not edit the Outcome, admit new
-              evidence, prove a physical effect, or authorize any action.
+              Load the assessment workspace first. This appends an attributed
+              projection revision through its exact current gate; it does not
+              edit the Outcome, admit new evidence, prove a physical effect, or
+              authorize any action.
             </p>
           </div>
           <label class="field">
@@ -240,9 +266,11 @@
             <div class="assessment-evidence-options"></div>
           </fieldset>
           <p id="assessment-boundary" class="assessment-boundary">
-            The browser generates one caller UUIDv7 and retains it for an exact
-            retry. A stale cursor or conflicting identity requires loading the
-            latest projection and making a new explicit assessment.
+            The browser generates one caller UUIDv7. An ambiguous retry seals
+            the exact endpoint, capability token, gate hash, cursor, verdict,
+            and evidence selection. A stale cursor or conflicting identity
+            requires loading a new workspace and making a new explicit
+            assessment.
           </p>
           <button class="primary-action" type="submit">
             Append post-run assessment

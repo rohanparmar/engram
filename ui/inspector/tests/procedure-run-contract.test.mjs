@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
@@ -7,23 +8,35 @@ import {
   executeProcedureRun,
   generateProcedureAssessmentId,
   latestProcedureProjection,
+  loadProcedureAssessmentWorkspace,
+  mergeProcedureAssessmentWorkspaceHistory,
+  prepareProcedureAssessmentForm,
+  procedureAssessmentWorkspaceState,
   procedureSessionAnnouncement,
   reconciliationSessionFromError,
   reconnectProcedureRun,
+  renderProcedureAssessmentWorkspace,
   renderProcedureRun,
   renderProcedureSession,
   setProcedureAssessmentPending,
 } from "../app/procedures/app.js";
 
 const PROPOSAL_ID = "01940000-0000-7000-8000-000000000801";
+const TENANT_ID = "01940000-0000-7000-8000-000000000701";
+const SITE_ID = "01940000-0000-7000-8000-000000000702";
 const DECISION_ID = "01940000-0000-7000-8000-000000000901";
 const EXECUTION_ID = "01940000-0000-7000-8000-000000000902";
 const CANCEL_REQUEST_ID = "01940000-0000-7000-8000-000000000903";
+const ASSESSMENT_ACTOR_ID = "01940000-0000-7000-8000-000000000904";
 const OUTCOME_ID = "01940000-0000-7000-8000-000000000a01";
 const SOURCE_HASH =
   "e1fb4a1f0465ffdab1fd213b6fb92fe0be70a1f3d467d3d7c7a514165c3bf832";
 const BINDING_HASH =
   "2f48abd65d0e2c5dcfa1327b31504b60f831ea9ffa840c68f2a39db09edb0140";
+const ASSESSMENT_GATE_HASH = "d".repeat(64);
+const ASSESSMENT_CONFIGURATION_HASH = "e".repeat(64);
+const ASSESSMENT_CAPABILITY = "draft capability token with spaces";
+const SECOND_ASSESSMENT_ID = "01940000-0000-7000-8000-000000000802";
 const PROCESS_EVIDENCE_REFS = [
   `fixture://${EXECUTION_ID}/robot_b/inspect_item/1`,
   `fixture://${EXECUTION_ID}/robot_b/grasp/2`,
@@ -330,6 +343,181 @@ function completedRunWithOperatorProjection() {
   return run;
 }
 
+function assessmentAccessReceipt({
+  gateHash = ASSESSMENT_GATE_HASH,
+  evaluatedAt = "2026-08-06T09:59:00Z",
+} = {}) {
+  return {
+    receipt: {
+      schema_version: 1,
+      decision: "ALLOWED",
+      actor_id: ASSESSMENT_ACTOR_ID,
+      mechanism: "DRAFT_LOCAL_CAPABILITY_V1",
+      tenant_id: TENANT_ID,
+      site_id: SITE_ID,
+      purpose: "procedure-assessment",
+      operation: "APPEND",
+      execution_id: EXECUTION_ID,
+      policy_version: "assessment-access-draft-1",
+      configuration_hash: ASSESSMENT_CONFIGURATION_HASH,
+      evaluated_at: evaluatedAt,
+      expires_at: "2026-08-07T10:00:00Z",
+      authority_evaluated: false,
+      assessment_gate_hash: gateHash,
+    },
+    receipt_hash: "8".repeat(64),
+  };
+}
+
+function assessmentHistoryFixtures() {
+  const immutableRun = cancelledRunWithOperatorProjection();
+  const evidence = [
+    immutableRun.operator_projection.effects[0].evidence_refs[0],
+    immutableRun.operator_projection.termination.evidence_ref,
+  ];
+  const firstProjection = structuredClone(immutableRun.operator_projection);
+  firstProjection.revision = 1;
+  firstProjection.effects[0] = {
+    ...firstProjection.effects[0],
+    verdict: "UNKNOWN",
+    reason_code: "LATE_EVIDENCE_INCONCLUSIVE",
+    evidence_refs: evidence,
+  };
+  firstProjection.compensation.reason_codes = [
+    "EFFECTS_UNRESOLVED",
+    "NO_COMPENSATION_POLICY_DECISION",
+  ];
+  const firstCursor = { revision: 1, projection_hash: "a".repeat(64) };
+  const firstAssessment = {
+    assessment_id: PROPOSAL_ID,
+    execution_id: EXECUTION_ID,
+    revision: 1,
+    based_on: { revision: 0, projection_hash: "b".repeat(64) },
+    command_hash: "c".repeat(64),
+    projection_hash: firstCursor.projection_hash,
+    actor_id: ASSESSMENT_ACTOR_ID,
+    projector_id: "engram-http/procedure-assessment",
+    projector_version: "draft-1",
+    recorded_at: "2026-08-06T10:00:00Z",
+    effect_refinements: [
+      {
+        sequence: 1,
+        verdict: "UNKNOWN",
+        reason_code: "LATE_EVIDENCE_INCONCLUSIVE",
+        evidence_refs: evidence,
+      },
+    ],
+    resulting_projection: firstProjection,
+  };
+
+  const secondProjection = structuredClone(firstProjection);
+  secondProjection.revision = 2;
+  secondProjection.effects[0] = {
+    ...secondProjection.effects[0],
+    verdict: "ACHIEVED",
+    reason_code: "LATE_EVIDENCE_SUPPORTS_EFFECT",
+  };
+  secondProjection.compensation.reason_codes = [
+    "ACHIEVED_EFFECTS_REMAIN",
+    "EFFECTS_UNRESOLVED",
+    "NO_COMPENSATION_POLICY_DECISION",
+  ];
+  const secondCursor = { revision: 2, projection_hash: "f".repeat(64) };
+  const secondAssessment = {
+    assessment_id: SECOND_ASSESSMENT_ID,
+    execution_id: EXECUTION_ID,
+    revision: 2,
+    based_on: firstCursor,
+    command_hash: "9".repeat(64),
+    projection_hash: secondCursor.projection_hash,
+    actor_id: ASSESSMENT_ACTOR_ID,
+    projector_id: "engram-http/procedure-assessment",
+    projector_version: "draft-1",
+    recorded_at: "2026-08-06T11:00:00Z",
+    effect_refinements: [
+      {
+        sequence: 1,
+        verdict: "ACHIEVED",
+        reason_code: "LATE_EVIDENCE_SUPPORTS_EFFECT",
+        evidence_refs: evidence,
+      },
+    ],
+    resulting_projection: secondProjection,
+  };
+  return {
+    immutableRun,
+    evidence,
+    firstCursor,
+    firstAssessment,
+    secondCursor,
+    secondAssessment,
+    secondProjection,
+  };
+}
+
+function assessmentWorkspace({ items, nextPageCursor = "page-2" } = {}) {
+  const fixtures = assessmentHistoryFixtures();
+  const historyItems = items ?? [
+    {
+      assessment: fixtures.secondAssessment,
+      access_receipt: assessmentAccessReceipt(),
+    },
+    { assessment: fixtures.firstAssessment, access_receipt: null },
+  ];
+  return {
+    terminal_receipt: fixtures.immutableRun,
+    snapshot: {
+      cursor: fixtures.secondCursor,
+      current_projection: fixtures.secondProjection,
+    },
+    append_gate: {
+      gate_hash: ASSESSMENT_GATE_HASH,
+      actor_id: ASSESSMENT_ACTOR_ID,
+      mechanism: "DRAFT_LOCAL_CAPABILITY_V1",
+      policy_version: "assessment-access-draft-1",
+      configuration_hash: ASSESSMENT_CONFIGURATION_HASH,
+      expires_at: "2026-08-07T10:00:00Z",
+      authority_evaluated: false,
+    },
+    history: {
+      snapshot_cursor: fixtures.secondCursor,
+      items: historyItems,
+      next_page_cursor: nextPageCursor,
+    },
+    evidence_references: [
+      {
+        reference: fixtures.evidence[0],
+        origins: [{ kind: "EFFECT", effect_sequence: 1 }],
+        reuse_count: 2,
+        latest_reuse_revision: 2,
+        catalog_status: "RECEIPT_ONLY",
+      },
+      {
+        reference: fixtures.evidence[1],
+        origins: [{ kind: "SAFE_STOP" }],
+        reuse_count: 2,
+        latest_reuse_revision: 2,
+        catalog_status: "RECEIPT_ONLY",
+      },
+    ],
+  };
+}
+
+test("Procedure Inspector exposes the one-load password workspace controls", () => {
+  const page = readFileSync(
+    new URL("../app/procedures/index.html", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(page, /name="assessmentCapability"[\s\S]*type="password"/);
+  assert.match(page, /value="assessment-workspace"/);
+  assert.match(page, /id="procedure-assessment-workspace"/);
+  assert.match(
+    page,
+    /exact endpoint, capability token, gate hash, cursor, verdict/i,
+  );
+});
+
 test("live Procedure Inspector submits the exact simulated run request", async () => {
   const expected = robotBRun();
   const calls = [];
@@ -494,6 +682,250 @@ test("live Procedure Inspector accepts a later projection revision without chang
   assert.ok(html.includes("Projection schema 1 · revision 7"));
 });
 
+test("Procedure Inspector loads one capability-bound assessment workspace without prior reconnect", async () => {
+  const expected = assessmentWorkspace();
+  let request;
+
+  const workspace = await loadProcedureAssessmentWorkspace(
+    "http://127.0.0.1:8081/",
+    {
+      executionId: EXECUTION_ID,
+      capability: ASSESSMENT_CAPABILITY,
+    },
+    async (url, options) => {
+      request = { url, options };
+      return response(expected);
+    },
+  );
+
+  assert.deepEqual(request, {
+    url: `http://127.0.0.1:8081/v1/procedure-runs/${EXECUTION_ID}/assessment-workspace`,
+    options: {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        "X-Engram-Assessment-Capability": ASSESSMENT_CAPABILITY,
+      },
+    },
+  });
+  assert.equal(workspace.terminal_receipt.operator_projection.revision, 0);
+  assert.equal(workspace.snapshot.current_projection.revision, 2);
+  assert.equal(workspace.run.operator_projection.revision, 2);
+  assert.equal(expected.terminal_receipt.operator_projection.revision, 0);
+});
+
+test("Procedure Inspector renders draft permission, immutable history, audit state, and receipt-only evidence", () => {
+  const workspace = assessmentWorkspace();
+  const html = renderProcedureAssessmentWorkspace(workspace);
+
+  for (const copy of [
+    "DRAFT LOCAL CAPABILITY",
+    "NOT AUTHORITY",
+    "DRAFT LOCAL CAPABILITY V1",
+    "assessment-access-draft-1",
+    "LEGACY ACCESS RECEIPT NOT RECORDED",
+    "RECEIPT ONLY",
+    "No evidence blob is returned",
+    "not physical proof",
+    "Load next older page",
+  ]) {
+    assert.ok(html.includes(copy), `workspace must render: ${copy}`);
+  }
+  assert.ok(
+    html.indexOf("REVISION 2") < html.indexOf("REVISION 1"),
+    "history must be newest first",
+  );
+  assert.ok(html.includes(ASSESSMENT_GATE_HASH));
+  assert.ok(html.includes(ASSESSMENT_CONFIGURATION_HASH));
+  assert.ok(html.includes('data-page-cursor="page-2"'));
+  assert.ok(html.includes("EFFECT · sequence 1"));
+  assert.ok(html.includes("Latest reuse revision 2"));
+});
+
+test("Procedure Inspector derives immutable authoring state and populates the form from the workspace catalog", () => {
+  const workspace = assessmentWorkspace();
+  const state = procedureAssessmentWorkspaceState(workspace);
+  const effectSequence = { innerHTML: "", value: "" };
+  const assessmentId = { value: "" };
+  const evidenceOptions = { innerHTML: "" };
+  const submit = { disabled: true };
+  const form = {
+    hidden: true,
+    dataset: {},
+    elements: { effectSequence, assessmentId },
+    querySelector(selector) {
+      if (selector === ".assessment-evidence-options") {
+        return evidenceOptions;
+      }
+      if (selector === 'button[type="submit"]') return submit;
+      throw new Error(`unexpected selector ${selector}`);
+    },
+  };
+
+  const prepared = prepareProcedureAssessmentForm(form, state, {
+    generateAssessmentId: () => SECOND_ASSESSMENT_ID,
+  });
+
+  assert.equal(state.immutableRun.operator_projection.revision, 0);
+  assert.equal(state.snapshot.current_projection.revision, 2);
+  assert.equal(state.snapshot.latest_assessment.revision, 2);
+  assert.equal(state.appendGate.gate_hash, ASSESSMENT_GATE_HASH);
+  assert.equal(form.dataset.assessmentGateHash, ASSESSMENT_GATE_HASH);
+  assert.equal(effectSequence.value, "2");
+  assert.equal(assessmentId.value, SECOND_ASSESSMENT_ID);
+  assert.ok(evidenceOptions.innerHTML.includes("RECEIPT ONLY"));
+  assert.equal(form.hidden, false);
+  assert.equal(form.dataset.ready, "true");
+  assert.equal(submit.disabled, false);
+  assert.equal(prepared.snapshot.cursor.revision, 2);
+});
+
+test("Procedure Inspector loads and merges the next immutable older history page", async () => {
+  const fixtures = assessmentHistoryFixtures();
+  const newest = assessmentWorkspace({
+    items: [
+      {
+        assessment: fixtures.secondAssessment,
+        access_receipt: assessmentAccessReceipt(),
+      },
+    ],
+    nextPageCursor: "older/2?",
+  });
+  const older = assessmentWorkspace({
+    items: [
+      {
+        assessment: fixtures.firstAssessment,
+        access_receipt: null,
+      },
+    ],
+    nextPageCursor: null,
+  });
+  let requestUrl;
+  const olderPage = await loadProcedureAssessmentWorkspace(
+    "http://127.0.0.1:8081",
+    {
+      executionId: EXECUTION_ID,
+      capability: ASSESSMENT_CAPABILITY,
+      pageCursor: "older/2?",
+    },
+    async (url) => {
+      requestUrl = url;
+      return response(older);
+    },
+  );
+  const merged = mergeProcedureAssessmentWorkspaceHistory(newest, olderPage);
+
+  assert.equal(
+    requestUrl,
+    `http://127.0.0.1:8081/v1/procedure-runs/${EXECUTION_ID}/assessment-workspace?page_cursor=older%2F2%3F`,
+  );
+  assert.deepEqual(
+    merged.history.items.map((item) => item.assessment.revision),
+    [2, 1],
+  );
+  assert.equal(merged.history.next_page_cursor, null);
+  assert.throws(
+    () => mergeProcedureAssessmentWorkspaceHistory(newest, newest),
+    /older projection-hash chain|duplicate/i,
+  );
+});
+
+test("Procedure Inspector fails closed on malformed workspace trust and lineage fields", async () => {
+  const invalidCases = [
+    {
+      label: "authority claim",
+      mutate: (workspace) => {
+        workspace.append_gate.authority_evaluated = true;
+      },
+      error: /authority_evaluated must be false/i,
+    },
+    {
+      label: "snapshot rewrite",
+      mutate: (workspace) => {
+        workspace.snapshot.current_projection.termination.kind = "COMPLETED";
+      },
+      error: /preserve immutable|CANCELLED Outcome requires SAFE_STOPPED/i,
+    },
+    {
+      label: "history order",
+      mutate: (workspace) => {
+        workspace.history.items.reverse();
+      },
+      error: /newest-first|current snapshot revision/i,
+    },
+    {
+      label: "half access receipt",
+      mutate: (workspace) => {
+        workspace.history.items[0].access_receipt = {
+          receipt: null,
+          receipt_hash: "8".repeat(64),
+        };
+      },
+      error: /access receipt/i,
+    },
+    {
+      label: "expired-before-evaluation receipt",
+      mutate: (workspace) => {
+        workspace.history.items[0].access_receipt.receipt.evaluated_at =
+          "2026-08-08T10:00:00Z";
+      },
+      error: /expire after evaluation/i,
+    },
+    {
+      label: "evidence boundary",
+      mutate: (workspace) => {
+        workspace.evidence_references[0].catalog_status = "BLOB_AVAILABLE";
+      },
+      error: /RECEIPT_ONLY/i,
+    },
+    {
+      label: "invented physical origin",
+      mutate: (workspace) => {
+        workspace.evidence_references[0].origins[0].kind = "PHYSICAL_PROOF";
+      },
+      error: /EFFECT or SAFE_STOP receipt lineage/i,
+    },
+    {
+      label: "broken history hash chain",
+      mutate: (workspace) => {
+        workspace.history.items[1].assessment.projection_hash = "7".repeat(64);
+      },
+      error: /projection-hash chain/i,
+    },
+  ];
+
+  for (const { label, mutate, error } of invalidCases) {
+    const invalid = assessmentWorkspace();
+    mutate(invalid);
+    await assert.rejects(
+      loadProcedureAssessmentWorkspace(
+        "http://127.0.0.1:8081",
+        {
+          executionId: EXECUTION_ID,
+          capability: ASSESSMENT_CAPABILITY,
+        },
+        async () => response(invalid),
+      ),
+      error,
+      label,
+    );
+  }
+
+  let dispatchCount = 0;
+  await assert.rejects(
+    loadProcedureAssessmentWorkspace(
+      "http://127.0.0.1:8081",
+      { executionId: EXECUTION_ID, capability: "" },
+      async () => {
+        dispatchCount += 1;
+        return response(assessmentWorkspace());
+      },
+    ),
+    /capability/i,
+  );
+  assert.equal(dispatchCount, 0);
+});
+
 test("live Procedure Inspector loads a hash-bound latest assessment without rewriting the receipt", async () => {
   const immutableRun = cancelledRunWithOperatorProjection();
   const currentProjection = structuredClone(immutableRun.operator_projection);
@@ -512,7 +944,7 @@ test("live Procedure Inspector loads a hash-bound latest assessment without rewr
     based_on: { revision: 0, projection_hash: "b".repeat(64) },
     command_hash: "c".repeat(64),
     projection_hash: cursor.projection_hash,
-    actor_id: DECISION_ID,
+    actor_id: ASSESSMENT_ACTOR_ID,
     projector_id: "engram-http/procedure-assessment",
     projector_version: "draft-1",
     recorded_at: "2026-08-06T10:00:00Z",
@@ -530,7 +962,11 @@ test("live Procedure Inspector loads a hash-bound latest assessment without rewr
 
   const latest = await latestProcedureProjection(
     "http://127.0.0.1:8081",
-    { executionId: EXECUTION_ID, immutableRun },
+    {
+      executionId: EXECUTION_ID,
+      immutableRun,
+      capability: ASSESSMENT_CAPABILITY,
+    },
     async (url, options) => {
       request = { url, options };
       return response({
@@ -547,6 +983,10 @@ test("live Procedure Inspector loads a hash-bound latest assessment without rewr
     `http://127.0.0.1:8081/v1/procedure-runs/${EXECUTION_ID}/projection`,
   );
   assert.equal(request.options.method, "GET");
+  assert.equal(
+    request.options.headers["X-Engram-Assessment-Capability"],
+    ASSESSMENT_CAPABILITY,
+  );
   assert.equal(latest.run.operator_projection.revision, 1);
   assert.equal(immutableRun.operator_projection.revision, 0);
   assert.match(renderProcedureRun(latest.run), /revision 1/);
@@ -583,7 +1023,7 @@ test("live Procedure Inspector appends one assessment from the exact loaded proj
     based_on: basedOn.cursor,
     command_hash: "c".repeat(64),
     projection_hash: cursor.projection_hash,
-    actor_id: DECISION_ID,
+    actor_id: ASSESSMENT_ACTOR_ID,
     projector_id: "engram-http/procedure-assessment",
     projector_version: "draft-1",
     recorded_at: "2026-08-06T10:00:00Z",
@@ -605,6 +1045,8 @@ test("live Procedure Inspector appends one assessment from the exact loaded proj
       assessmentId: PROPOSAL_ID,
       immutableRun,
       basedOn,
+      assessmentGateHash: ASSESSMENT_GATE_HASH,
+      capability: ASSESSMENT_CAPABILITY,
       refinement: {
         sequence: 1,
         verdict: "UNKNOWN",
@@ -614,20 +1056,29 @@ test("live Procedure Inspector appends one assessment from the exact loaded proj
     async (url, options) => {
       request = { url, options };
       return response({
-        execution_id: EXECUTION_ID,
         replayed: false,
         assessment,
-        cursor,
-        current_projection: currentProjection,
+        access_receipt: assessmentAccessReceipt(),
+        latest: {
+          execution_id: EXECUTION_ID,
+          cursor,
+          latest_assessment: assessment,
+          current_projection: currentProjection,
+        },
       });
     },
   );
 
   assert.equal(request.url, "http://127.0.0.1:8081/v1/procedure-runs:assess");
+  assert.equal(
+    request.options.headers["X-Engram-Assessment-Capability"],
+    ASSESSMENT_CAPABILITY,
+  );
   assert.deepEqual(JSON.parse(request.options.body), {
     assessment_id: PROPOSAL_ID,
     execution_id: EXECUTION_ID,
     based_on: basedOn.cursor,
+    assessment_gate_hash: ASSESSMENT_GATE_HASH,
     effect_refinements: [
       {
         sequence: 1,
@@ -639,9 +1090,56 @@ test("live Procedure Inspector appends one assessment from the exact loaded proj
   });
   assert.equal(appended.replayed, false);
   assert.equal(appended.assessment.assessment_id, PROPOSAL_ID);
+  assert.equal(
+    appended.access_receipt.receipt.assessment_gate_hash,
+    ASSESSMENT_GATE_HASH,
+  );
   assert.equal(appended.snapshot.cursor.revision, 1);
   assert.equal(appended.snapshot.run.operator_projection.revision, 1);
   assert.equal(immutableRun.operator_projection.revision, 0);
+});
+
+test("Procedure Inspector preserves the actual latest head when an older assessment replays", async () => {
+  const fixtures = assessmentHistoryFixtures();
+  const basedOn = {
+    execution_id: EXECUTION_ID,
+    cursor: fixtures.firstAssessment.based_on,
+    latest_assessment: null,
+    current_projection: fixtures.immutableRun.operator_projection,
+  };
+
+  const replay = await appendProcedureAssessment(
+    "http://127.0.0.1:8081",
+    {
+      assessmentId: fixtures.firstAssessment.assessment_id,
+      immutableRun: fixtures.immutableRun,
+      basedOn,
+      assessmentGateHash: ASSESSMENT_GATE_HASH,
+      capability: ASSESSMENT_CAPABILITY,
+      refinement: {
+        sequence: 1,
+        verdict: "UNKNOWN",
+        evidenceRefs: fixtures.evidence,
+      },
+    },
+    async () =>
+      response({
+        replayed: true,
+        assessment: fixtures.firstAssessment,
+        access_receipt: null,
+        latest: {
+          execution_id: EXECUTION_ID,
+          cursor: fixtures.secondCursor,
+          latest_assessment: fixtures.secondAssessment,
+          current_projection: fixtures.secondProjection,
+        },
+      }),
+  );
+
+  assert.equal(replay.assessment.revision, 1);
+  assert.equal(replay.access_receipt, null);
+  assert.equal(replay.snapshot.cursor.revision, 2);
+  assert.equal(replay.snapshot.latest_assessment.revision, 2);
 });
 
 test("live Procedure Inspector creates a deterministic-shape UUIDv7 assessment identity", () => {
@@ -663,6 +1161,7 @@ test("live Procedure Inspector blocks competing actions while an exact assessmen
   const verdict = { disabled: false };
   const evidence = [{ disabled: false }, { disabled: false }];
   const apiInput = { disabled: false };
+  const capabilityInput = { disabled: false };
   const competingActions = [{ disabled: false }, { disabled: false }];
   const submit = { textContent: "Append post-run assessment" };
   const attributes = {};
@@ -682,26 +1181,40 @@ test("live Procedure Inspector blocks competing actions while an exact assessmen
     },
   };
 
-  setProcedureAssessmentPending(form, apiInput, true, competingActions);
+  setProcedureAssessmentPending(form, apiInput, true, competingActions, [
+    capabilityInput,
+  ]);
 
   assert.equal(form.dataset.pending, "true");
   assert.equal(attributes["aria-busy"], "true");
   assert.equal(submit.textContent, "Retry exact post-run assessment");
   assert.ok(
-    [effectSequence, verdict, ...evidence, apiInput, ...competingActions].every(
-      (control) => control.disabled,
-    ),
+    [
+      effectSequence,
+      verdict,
+      ...evidence,
+      apiInput,
+      capabilityInput,
+      ...competingActions,
+    ].every((control) => control.disabled),
   );
 
-  setProcedureAssessmentPending(form, apiInput, false, competingActions);
+  setProcedureAssessmentPending(form, apiInput, false, competingActions, [
+    capabilityInput,
+  ]);
 
   assert.equal(form.dataset.pending, "false");
   assert.equal(attributes["aria-busy"], "false");
   assert.equal(submit.textContent, "Append post-run assessment");
   assert.ok(
-    [effectSequence, verdict, ...evidence, apiInput, ...competingActions].every(
-      (control) => !control.disabled,
-    ),
+    [
+      effectSequence,
+      verdict,
+      ...evidence,
+      apiInput,
+      capabilityInput,
+      ...competingActions,
+    ].every((control) => !control.disabled),
   );
 });
 
@@ -764,6 +1277,8 @@ test("live Procedure Inspector rejects unavailable identity and invalid refineme
         assessmentId: PROPOSAL_ID,
         immutableRun,
         basedOn,
+        assessmentGateHash: ASSESSMENT_GATE_HASH,
+        capability: ASSESSMENT_CAPABILITY,
         refinement: { sequence: 1, verdict: "UNKNOWN", evidenceRefs: [] },
       },
       fetcher,
@@ -777,6 +1292,8 @@ test("live Procedure Inspector rejects unavailable identity and invalid refineme
         assessmentId: PROPOSAL_ID,
         immutableRun,
         basedOn,
+        assessmentGateHash: ASSESSMENT_GATE_HASH,
+        capability: ASSESSMENT_CAPABILITY,
         refinement: {
           sequence: 99,
           verdict: "UNKNOWN",
@@ -802,7 +1319,11 @@ test("live Procedure Inspector rejects a later projection that rewrites revision
   await assert.rejects(
     latestProcedureProjection(
       "http://127.0.0.1:8081",
-      { executionId: EXECUTION_ID, immutableRun },
+      {
+        executionId: EXECUTION_ID,
+        immutableRun,
+        capability: ASSESSMENT_CAPABILITY,
+      },
       async () =>
         response({
           execution_id: EXECUTION_ID,
@@ -854,7 +1375,11 @@ test("live Procedure Inspector rejects later evidence that reverses revision-zer
   await assert.rejects(
     latestProcedureProjection(
       "http://127.0.0.1:8081",
-      { executionId: EXECUTION_ID, immutableRun },
+      {
+        executionId: EXECUTION_ID,
+        immutableRun,
+        capability: ASSESSMENT_CAPABILITY,
+      },
       async () =>
         response({
           execution_id: EXECUTION_ID,
