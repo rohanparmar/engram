@@ -193,6 +193,7 @@ pub(crate) async fn append(
             let access_record = workspace.accept_new_append(permit, gate, submitted_gate)?;
             workspace.validate_access_record_binding(
                 &binding_permit,
+                &snapshot.revision_zero,
                 record,
                 Some(&access_record),
             )?;
@@ -272,7 +273,12 @@ async fn load_snapshot(
     for row in &rows {
         let record = row_to_record(row)?;
         let access_record = row_to_access_record(row)?;
-        workspace.validate_access_record_binding(permit, &record, access_record.as_ref())?;
+        workspace.validate_access_record_binding(
+            permit,
+            &revision_zero.projection,
+            &record,
+            access_record.as_ref(),
+        )?;
         records.push(record);
         access_records.push(access_record);
     }

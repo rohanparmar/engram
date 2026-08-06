@@ -20,12 +20,12 @@ use axum::extract::{Path as AxumPath, Query, Request, State};
 use axum::http::header::{
     ACCESS_CONTROL_ALLOW_HEADERS, ACCESS_CONTROL_ALLOW_METHODS, ACCESS_CONTROL_ALLOW_ORIGIN,
 };
-use axum::http::{HeaderValue, Method, StatusCode};
+use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use ed25519_dalek::VerifyingKey;
 use engram_core::event::{
     decode_and_validate, EventSchemaRegistration, PayloadResourceLimits, PayloadValidationError,
@@ -50,14 +50,21 @@ use crate::memory::{MemoryCompileBody, MemoryCompileError, MemoryStore};
 use crate::ownership::{OwnershipStore, OwnershipStoreError, OwnershipTrace};
 use crate::procedure_assessment_postgres::PostgresAssessmentError;
 use crate::procedure_assessment_sqlite::{SqliteAssessmentError, SqliteAssessmentJournal};
+use crate::procedure_assessments::workspace::{
+    AssessmentAccessAttempt, AssessmentAccessOperation, AssessmentAccessRecord,
+    AssessmentAppendGate, AssessmentHistoryCursor, AssessmentPermit, AssessmentScope,
+    AssessmentWorkspace, DraftAccessMechanism, EvidenceReferenceOrigin, EvidenceReferenceStatus,
+    WorkspaceError,
+};
 use crate::procedure_assessments::{
-    projection_cursor, AppendAssessmentCommand, AssessmentAppend, AssessmentError,
-    AssessmentProvenance, EffectRefinement, ProcedureAssessmentRecord, ProcedureOperatorProjection,
-    ProjectionCursor, MAX_PROJECTION_REVISION,
+    AppendAssessmentCommand, AssessmentAppend, AssessmentError, AssessmentProvenance,
+    EffectRefinement, ProcedureAssessmentRecord, ProcedureOperatorProjection, ProjectionCursor,
+    MAX_PROJECTION_REVISION,
 };
 use crate::procedure_runtime::ProcedureRuntime;
 
 const DEFAULT_LISTEN: &str = "127.0.0.1:8081";
+const ASSESSMENT_CAPABILITY_HEADER: &str = "x-engram-assessment-capability";
 const USAGE: &str = "usage: engram-http [--listen 127.0.0.1:8081] --database <sqlite-path> --evidence-root <absolute-directory>";
 const KEY_ID: [u8; 16] = [
     0x6c, 0x31, 0x04, 0x12, 0x68, 0xf4, 0x71, 0x60, 0x9c, 0x79, 0xf5, 0xf2, 0xdb, 0xcc, 0x38, 0xe4,
@@ -75,6 +82,7 @@ struct AppState {
     memory: Option<Arc<MemoryStore>>,
     procedure_runtime: Arc<ProcedureRuntime>,
     assessment_journal: AssessmentJournal,
+    assessment_workspace: Arc<AssessmentWorkspace>,
 }
 
 #[derive(Clone)]
@@ -104,6 +112,8 @@ async fn run() -> Result<(), String> {
     let ownership = OwnershipStore::from_environment()?.map(Arc::new);
     let procedure_runtime = Arc::new(ProcedureRuntime::from_environment()?);
     let assessment_journal = AssessmentJournal::from_environment(&config.database)?;
+    let assessment_workspace =
+        Arc::new(assessment_workspace_from_environment(ownership.as_deref())?);
     let state = AppState {
         ledger: Arc::new(Mutex::new(ledger)),
         evidence_root: Arc::new(config.evidence_root),
@@ -111,6 +121,7 @@ async fn run() -> Result<(), String> {
         ownership,
         procedure_runtime,
         assessment_journal,
+        assessment_workspace,
     };
     let app = Router::new()
         .route("/healthz", get(health))
@@ -138,6 +149,10 @@ async fn run() -> Result<(), String> {
         .route(
             "/v1/procedure-runs/{execution_id}/projection",
             get(latest_procedure_projection),
+        )
+        .route(
+            "/v1/procedure-runs/{execution_id}/assessment-workspace",
+            get(procedure_assessment_workspace),
         )
         .fallback(not_found)
         .layer(middleware::from_fn(cors))
@@ -211,6 +226,73 @@ impl AssessmentJournal {
     }
 }
 
+fn assessment_workspace_from_environment(
+    ownership: Option<&OwnershipStore>,
+) -> Result<AssessmentWorkspace, String> {
+    const TOKEN: &str = "ENGRAM_ASSESSMENT_CAPABILITY_TOKEN";
+    const POLICY: &str = "ENGRAM_ASSESSMENT_CAPABILITY_POLICY_VERSION";
+    const EXPIRES: &str = "ENGRAM_ASSESSMENT_CAPABILITY_EXPIRES_AT";
+    const CURSOR_KEY: &str = "ENGRAM_ASSESSMENT_HISTORY_CURSOR_KEY";
+
+    let token = std::env::var(TOKEN).ok();
+    let policy_version = std::env::var(POLICY).ok();
+    let expires_at = std::env::var(EXPIRES).ok();
+    let cursor_secret = std::env::var(CURSOR_KEY).ok();
+    let configured = [
+        (TOKEN, token.is_some()),
+        (POLICY, policy_version.is_some()),
+        (EXPIRES, expires_at.is_some()),
+        (CURSOR_KEY, cursor_secret.is_some()),
+    ];
+    if configured.iter().all(|(_, present)| !present) {
+        return Ok(AssessmentWorkspace::deny_all([0; 32]));
+    }
+    let missing = configured
+        .iter()
+        .filter_map(|(name, present)| (!present).then_some(*name))
+        .collect::<Vec<_>>();
+    if !missing.is_empty() {
+        return Err(format!(
+            "incomplete assessment capability configuration; missing {}",
+            missing.join(", ")
+        ));
+    }
+    let store = ownership.ok_or_else(|| {
+        "assessment capability configuration requires complete ownership configuration".to_owned()
+    })?;
+    let (Some(token), Some(policy_version), Some(expires_at), Some(cursor_secret)) =
+        (token, policy_version, expires_at, cursor_secret)
+    else {
+        unreachable!("presence checked above");
+    };
+    if token.as_bytes().len() < 32 {
+        return Err(format!("{TOKEN} must contain at least 32 UTF-8 bytes"));
+    }
+    if cursor_secret.as_bytes().len() < 32 {
+        return Err(format!("{CURSOR_KEY} must contain at least 32 UTF-8 bytes"));
+    }
+    let expires_at = DateTime::parse_from_rfc3339(&expires_at)
+        .map_err(|_| format!("{EXPIRES} must be an RFC 3339 timestamp"))?
+        .with_timezone(&Utc);
+    let scope = assessment_scope(store)
+        .map_err(|_| "ownership scope is invalid for assessment access".to_owned())?;
+    let cursor_key = blake3::derive_key(
+        "engram.procedure-assessment.history-cursor-key.v1",
+        cursor_secret.as_bytes(),
+    );
+    AssessmentWorkspace::local_capability(scope, policy_version, &token, expires_at, cursor_key)
+        .map_err(|_| "assessment capability configuration is invalid".to_owned())
+}
+
+fn assessment_scope(store: &OwnershipStore) -> Result<AssessmentScope, WorkspaceError> {
+    AssessmentScope::new(
+        store.context().tenant_id,
+        store.context().site_id,
+        store.context().actor_id,
+        store.context().purpose.to_string(),
+    )
+}
+
 async fn cors(request: Request, next: Next) -> Response {
     let mut response = if request.method() == Method::OPTIONS {
         StatusCode::NO_CONTENT.into_response()
@@ -225,7 +307,7 @@ async fn cors(request: Request, next: Next) -> Response {
     );
     headers.insert(
         ACCESS_CONTROL_ALLOW_HEADERS,
-        HeaderValue::from_static("Content-Type"),
+        HeaderValue::from_static("Content-Type, X-Engram-Assessment-Capability"),
     );
     response
 }
@@ -554,6 +636,7 @@ async fn cancel_procedure_run(
 
 async fn append_procedure_assessment(
     State(state): State<AppState>,
+    headers: HeaderMap,
     body: Result<Json<AppendProcedureAssessmentBody>, JsonRejection>,
 ) -> Result<Json<ProcedureAssessmentResponse>, ApiError> {
     let Json(body) = body.map_err(|_| ApiError::invalid("invalid procedure assessment JSON"))?;
@@ -567,6 +650,7 @@ async fn append_procedure_assessment(
             "based_on.revision exceeds the exact supported projection range",
         ));
     }
+    validate_assessment_gate_hash(&body.assessment_gate_hash)?;
     let command = AppendAssessmentCommand {
         assessment_id: Uuid::from_bytes(parse_uuid(&body.assessment_id)?),
         execution_id: Uuid::from_bytes(parse_uuid(&body.execution_id)?),
@@ -574,13 +658,34 @@ async fn append_procedure_assessment(
         effect_refinements: body.effect_refinements,
     };
     let execution_id = command.execution_id;
-    let (outcome, current_projection, cursor) = match &state.assessment_journal {
+    let capability = assessment_capability(&headers)?;
+    let permit = assessment_permit(
+        state.assessment_workspace.as_ref(),
+        store,
+        execution_id,
+        AssessmentAccessOperation::Append,
+        capability,
+        Utc::now(),
+    )?;
+    let (outcome, access_receipt, latest) = match &state.assessment_journal {
         AssessmentJournal::Postgres => {
-            let result = procedure_assessment_postgres::append(store, &command)
-                .await
-                .map_err(|error| procedure_assessment_error(error, execution_id))?
-                .ok_or_else(ApiError::procedure_execution_not_found)?;
-            (result.outcome, result.current, result.cursor)
+            let result = procedure_assessment_postgres::append(
+                store,
+                state.assessment_workspace.as_ref(),
+                &command,
+                permit,
+                &body.assessment_gate_hash,
+            )
+            .await
+            .map_err(|error| procedure_assessment_error(error, execution_id))?
+            .ok_or_else(ApiError::procedure_execution_not_found)?;
+            let latest = ProcedureProjectionResponse {
+                execution_id,
+                cursor: result.latest.cursor,
+                latest_assessment: result.latest.records.last().cloned(),
+                current_projection: result.latest.current,
+            };
+            (result.outcome, result.access_record, latest)
         }
         AssessmentJournal::Sqlite(journal) => {
             let revision_zero = procedure_assessment_postgres::revision_zero(store, execution_id)
@@ -596,16 +701,22 @@ async fn append_procedure_assessment(
             let outcome = journal
                 .lock()
                 .map_err(|_| ApiError::internal("SQLite assessment journal lock failed"))?
-                .append(&revision_zero, &command, &provenance)
+                .append(
+                    &revision_zero,
+                    &command,
+                    &provenance,
+                    state.assessment_workspace.as_ref(),
+                    permit,
+                    &body.assessment_gate_hash,
+                )
                 .map_err(|error| sqlite_assessment_error(error, execution_id))?;
-            let current = match &outcome {
-                AssessmentAppend::Appended(record) | AssessmentAppend::Replayed(record) => {
-                    record.resulting_projection.clone()
-                }
+            let latest = ProcedureProjectionResponse {
+                execution_id,
+                cursor: outcome.latest.cursor,
+                latest_assessment: outcome.latest.records.last().cloned(),
+                current_projection: outcome.latest.current,
             };
-            let cursor = projection_cursor(&current)
-                .map_err(|error| assessment_domain_error(error, execution_id))?;
-            (outcome, current, cursor)
+            (outcome.outcome, outcome.access_record, latest)
         }
     };
     let (replayed, assessment) = match outcome {
@@ -616,13 +727,14 @@ async fn append_procedure_assessment(
         execution_id,
         replayed,
         assessment,
-        cursor,
-        current_projection,
+        access_receipt,
+        latest,
     }))
 }
 
 async fn latest_procedure_projection(
     State(state): State<AppState>,
+    headers: HeaderMap,
     AxumPath(execution_id): AxumPath<String>,
 ) -> Result<Json<ProcedureProjectionResponse>, ApiError> {
     let execution_id = Uuid::from_bytes(parse_uuid(&execution_id)?);
@@ -630,12 +742,26 @@ async fn latest_procedure_projection(
         .ownership
         .as_deref()
         .ok_or_else(ApiError::action_loop_not_configured)?;
+    let capability = assessment_capability(&headers)?;
+    let permit = assessment_permit(
+        state.assessment_workspace.as_ref(),
+        store,
+        execution_id,
+        AssessmentAccessOperation::ReadLatest,
+        capability,
+        Utc::now(),
+    )?;
     let response = match &state.assessment_journal {
         AssessmentJournal::Postgres => {
-            let snapshot = procedure_assessment_postgres::latest(store, execution_id)
-                .await
-                .map_err(|error| procedure_assessment_error(error, execution_id))?
-                .ok_or_else(ApiError::procedure_execution_not_found)?;
+            let snapshot = procedure_assessment_postgres::latest(
+                store,
+                state.assessment_workspace.as_ref(),
+                &permit,
+                execution_id,
+            )
+            .await
+            .map_err(|error| procedure_assessment_error(error, execution_id))?
+            .ok_or_else(ApiError::procedure_execution_not_found)?;
             ProcedureProjectionResponse {
                 execution_id,
                 cursor: snapshot.cursor,
@@ -652,7 +778,12 @@ async fn latest_procedure_projection(
                 .lock()
                 .map_err(|_| ApiError::internal("SQLite assessment journal lock failed"))?;
             let snapshot = journal
-                .snapshot(execution_id, &revision_zero)
+                .snapshot(
+                    execution_id,
+                    &revision_zero,
+                    state.assessment_workspace.as_ref(),
+                    &permit,
+                )
                 .map_err(|error| sqlite_assessment_error(error, execution_id))?;
             ProcedureProjectionResponse {
                 execution_id,
@@ -663,6 +794,226 @@ async fn latest_procedure_projection(
         }
     };
     Ok(Json(response))
+}
+
+async fn procedure_assessment_workspace(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumPath(execution_id): AxumPath<String>,
+    query: Result<Query<AssessmentWorkspaceQuery>, QueryRejection>,
+) -> Result<Json<ProcedureAssessmentWorkspaceResponse>, ApiError> {
+    let execution_id = Uuid::from_bytes(parse_uuid(&execution_id)?);
+    let Query(query) = query.map_err(|_| ApiError::invalid("invalid assessment history query"))?;
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::action_loop_not_configured)?;
+    let capability = assessment_capability(&headers)?;
+    let evaluated_at = Utc::now();
+    let history_permit = assessment_permit(
+        state.assessment_workspace.as_ref(),
+        store,
+        execution_id,
+        AssessmentAccessOperation::ReadHistory,
+        capability,
+        evaluated_at,
+    )?;
+    let gate_permit = assessment_permit(
+        state.assessment_workspace.as_ref(),
+        store,
+        execution_id,
+        AssessmentAccessOperation::ReadLatest,
+        capability,
+        evaluated_at,
+    )?;
+    let provenance_permit = assessment_permit(
+        state.assessment_workspace.as_ref(),
+        store,
+        execution_id,
+        AssessmentAccessOperation::ReadEvidenceProvenance,
+        capability,
+        evaluated_at,
+    )?;
+    let (terminal_receipt, revision_zero, records, access_records) = match &state.assessment_journal
+    {
+        AssessmentJournal::Postgres => {
+            let snapshot = procedure_assessment_postgres::latest(
+                store,
+                state.assessment_workspace.as_ref(),
+                &history_permit,
+                execution_id,
+            )
+            .await
+            .map_err(|error| procedure_assessment_error(error, execution_id))?
+            .ok_or_else(ApiError::procedure_execution_not_found)?;
+            (
+                snapshot.terminal_receipt,
+                snapshot.revision_zero,
+                snapshot.records,
+                snapshot.access_records,
+            )
+        }
+        AssessmentJournal::Sqlite(journal) => {
+            let (terminal_receipt, revision_zero) =
+                procedure_assessment_postgres::terminal(store, execution_id)
+                    .await
+                    .map_err(|error| procedure_assessment_error(error, execution_id))?
+                    .ok_or_else(ApiError::procedure_execution_not_found)?;
+            let snapshot = journal
+                .lock()
+                .map_err(|_| ApiError::internal("SQLite assessment journal lock failed"))?
+                .snapshot(
+                    execution_id,
+                    &revision_zero,
+                    state.assessment_workspace.as_ref(),
+                    &history_permit,
+                )
+                .map_err(|error| sqlite_assessment_error(error, execution_id))?;
+            (
+                terminal_receipt,
+                revision_zero,
+                snapshot.records,
+                snapshot.access_records,
+            )
+        }
+    };
+    if records.len() != access_records.len() {
+        return Err(ApiError::internal(
+            "procedure assessment access history is misaligned",
+        ));
+    }
+    let cursor = query.page_cursor.map(AssessmentHistoryCursor);
+    let page = state
+        .assessment_workspace
+        .history_page(
+            &history_permit,
+            &revision_zero,
+            &records,
+            cursor.as_ref(),
+            evaluated_at,
+        )
+        .map_err(workspace_error)?;
+    let frozen_records = records_at_snapshot(&records, page.snapshot.revision)?;
+    let current_projection =
+        projection_at_snapshot(execution_id, &revision_zero, frozen_records, &page.snapshot)?;
+    let append_gate = state
+        .assessment_workspace
+        .append_gate(&gate_permit, &page.snapshot, &revision_zero)
+        .map_err(workspace_error)?;
+    let evidence_references = state
+        .assessment_workspace
+        .evidence_provenance_all(&provenance_permit, &revision_zero, frozen_records)
+        .map_err(workspace_error)?
+        .into_iter()
+        .map(AssessmentEvidenceReferenceResponse::from)
+        .collect();
+    let history_items = page
+        .records
+        .into_iter()
+        .map(|assessment| {
+            let index = usize::try_from(assessment.revision - 1)
+                .map_err(|_| ApiError::internal("assessment revision cannot be indexed"))?;
+            let stored = records
+                .get(index)
+                .ok_or_else(|| ApiError::internal("assessment history is incomplete"))?;
+            if stored.assessment_id != assessment.assessment_id {
+                return Err(ApiError::internal("assessment history order is invalid"));
+            }
+            Ok(ProcedureAssessmentHistoryItem {
+                assessment,
+                access_receipt: access_records[index].clone(),
+            })
+        })
+        .collect::<Result<Vec<_>, ApiError>>()?;
+    Ok(Json(ProcedureAssessmentWorkspaceResponse {
+        execution_id,
+        terminal_receipt,
+        snapshot: ProcedureAssessmentWorkspaceSnapshot {
+            cursor: page.snapshot.clone(),
+            current_projection,
+        },
+        append_gate: ProcedureAssessmentAppendGateResponse::from(append_gate),
+        history: ProcedureAssessmentHistoryResponse {
+            snapshot_cursor: page.snapshot,
+            items: history_items,
+            next_page_cursor: page.next_cursor.map(|cursor| cursor.0),
+        },
+        evidence_references,
+    }))
+}
+
+fn assessment_capability(headers: &HeaderMap) -> Result<&str, ApiError> {
+    let token = headers
+        .get(ASSESSMENT_CAPABILITY_HEADER)
+        .and_then(|value| value.to_str().ok())
+        .filter(|value| !value.is_empty() && !value.contains('\0'))
+        .ok_or_else(ApiError::assessment_access_denied)?;
+    Ok(token)
+}
+
+fn assessment_permit(
+    workspace: &AssessmentWorkspace,
+    store: &OwnershipStore,
+    execution_id: Uuid,
+    operation: AssessmentAccessOperation,
+    capability: &str,
+    evaluated_at: DateTime<Utc>,
+) -> Result<AssessmentPermit, ApiError> {
+    let scope = assessment_scope(store).map_err(workspace_error)?;
+    workspace
+        .authorize(&AssessmentAccessAttempt::new(
+            scope,
+            operation,
+            execution_id,
+            capability,
+            evaluated_at,
+        ))
+        .map_err(workspace_error)
+}
+
+fn records_at_snapshot(
+    records: &[ProcedureAssessmentRecord],
+    revision: u64,
+) -> Result<&[ProcedureAssessmentRecord], ApiError> {
+    let length = usize::try_from(revision)
+        .map_err(|_| ApiError::internal("assessment snapshot cannot be indexed"))?;
+    records
+        .get(..length)
+        .ok_or_else(|| ApiError::internal("assessment snapshot exceeds durable history"))
+}
+
+fn projection_at_snapshot(
+    execution_id: Uuid,
+    revision_zero: &ProcedureOperatorProjection,
+    records: &[ProcedureAssessmentRecord],
+    cursor: &ProjectionCursor,
+) -> Result<ProcedureOperatorProjection, ApiError> {
+    let projection = records.last().map_or_else(
+        || revision_zero.clone(),
+        |record| record.resulting_projection.clone(),
+    );
+    let actual = crate::procedure_assessments::projection_cursor(&projection)
+        .map_err(|error| assessment_domain_error(error, execution_id))?;
+    if actual != *cursor {
+        return Err(ApiError::internal(
+            "assessment snapshot projection does not match its cursor",
+        ));
+    }
+    Ok(projection)
+}
+
+fn validate_assessment_gate_hash(hash: &str) -> Result<(), ApiError> {
+    if hash.len() == 64
+        && hash
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    {
+        Ok(())
+    } else {
+        Err(ApiError::invalid(
+            "assessment_gate_hash must be exactly 64 lowercase hexadecimal characters",
+        ))
+    }
 }
 
 fn validate_projection_hash(hash: &str) -> Result<(), ApiError> {
@@ -751,6 +1102,7 @@ fn procedure_assessment_error(error: PostgresAssessmentError, execution_id: Uuid
             ApiError::internal("stored procedure assessment history is invalid")
         }
         PostgresAssessmentError::Assessment(error) => assessment_domain_error(error, execution_id),
+        PostgresAssessmentError::Workspace(error) => workspace_error(error),
     }
 }
 
@@ -764,10 +1116,31 @@ fn sqlite_assessment_error(error: SqliteAssessmentError, execution_id: Uuid) -> 
             "Retry the identical assessment ID after SQLite is available.",
         ),
         SqliteAssessmentError::Assessment(error) => assessment_domain_error(error, execution_id),
+        SqliteAssessmentError::Workspace(error) => workspace_error(error),
         SqliteAssessmentError::Json(_)
         | SqliteAssessmentError::Timestamp(_)
         | SqliteAssessmentError::InvalidStoredState(_) => {
             ApiError::internal("edge-local procedure assessment history is invalid")
+        }
+    }
+}
+
+fn workspace_error(error: WorkspaceError) -> ApiError {
+    match error {
+        WorkspaceError::AccessDenied => ApiError::assessment_access_denied(),
+        WorkspaceError::GateMismatch => ApiError::assessment_gate_stale(),
+        WorkspaceError::CursorRejected => ApiError::assessment_cursor_rejected(),
+        WorkspaceError::InvalidConfiguration => {
+            ApiError::internal("procedure assessment access configuration is invalid")
+        }
+        WorkspaceError::InvalidAccessRecord => {
+            ApiError::internal("procedure assessment access receipt is invalid")
+        }
+        WorkspaceError::InvalidHistory => {
+            ApiError::internal("procedure assessment history is invalid")
+        }
+        WorkspaceError::EvidenceReferenceNotFound => {
+            ApiError::internal("procedure assessment evidence lineage is invalid")
         }
     }
 }
@@ -1209,6 +1582,7 @@ struct AppendProcedureAssessmentBody {
     execution_id: String,
     based_on: ProjectionCursor,
     effect_refinements: Vec<EffectRefinement>,
+    assessment_gate_hash: String,
 }
 
 #[derive(Serialize)]
@@ -1216,8 +1590,8 @@ struct ProcedureAssessmentResponse {
     execution_id: Uuid,
     replayed: bool,
     assessment: ProcedureAssessmentRecord,
-    cursor: ProjectionCursor,
-    current_projection: ProcedureOperatorProjection,
+    access_receipt: Option<AssessmentAccessRecord>,
+    latest: ProcedureProjectionResponse,
 }
 
 #[derive(Serialize)]
@@ -1226,6 +1600,113 @@ struct ProcedureProjectionResponse {
     cursor: ProjectionCursor,
     latest_assessment: Option<ProcedureAssessmentRecord>,
     current_projection: ProcedureOperatorProjection,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AssessmentWorkspaceQuery {
+    page_cursor: Option<String>,
+}
+
+#[derive(Serialize)]
+struct ProcedureAssessmentWorkspaceResponse {
+    execution_id: Uuid,
+    terminal_receipt: serde_json::Value,
+    snapshot: ProcedureAssessmentWorkspaceSnapshot,
+    append_gate: ProcedureAssessmentAppendGateResponse,
+    history: ProcedureAssessmentHistoryResponse,
+    evidence_references: Vec<AssessmentEvidenceReferenceResponse>,
+}
+
+#[derive(Serialize)]
+struct ProcedureAssessmentWorkspaceSnapshot {
+    cursor: ProjectionCursor,
+    current_projection: ProcedureOperatorProjection,
+}
+
+#[derive(Serialize)]
+struct ProcedureAssessmentAppendGateResponse {
+    gate_hash: String,
+    actor_id: Uuid,
+    mechanism: DraftAccessMechanism,
+    policy_version: String,
+    configuration_hash: String,
+    expires_at: DateTime<Utc>,
+    authority_evaluated: bool,
+}
+
+impl From<AssessmentAppendGate> for ProcedureAssessmentAppendGateResponse {
+    fn from(gate: AssessmentAppendGate) -> Self {
+        Self {
+            gate_hash: gate.assessment_gate_hash,
+            actor_id: gate.actor_id,
+            mechanism: gate.mechanism,
+            policy_version: gate.policy_version,
+            configuration_hash: gate.configuration_hash,
+            expires_at: gate.expires_at,
+            authority_evaluated: gate.authority_evaluated,
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct ProcedureAssessmentHistoryResponse {
+    snapshot_cursor: ProjectionCursor,
+    items: Vec<ProcedureAssessmentHistoryItem>,
+    next_page_cursor: Option<String>,
+}
+
+#[derive(Serialize)]
+struct ProcedureAssessmentHistoryItem {
+    assessment: ProcedureAssessmentRecord,
+    access_receipt: Option<AssessmentAccessRecord>,
+}
+
+#[derive(Serialize)]
+struct AssessmentEvidenceReferenceResponse {
+    reference: String,
+    origins: Vec<AssessmentEvidenceOriginResponse>,
+    reuse_count: u64,
+    latest_reuse_revision: Option<u64>,
+    catalog_status: EvidenceReferenceStatus,
+}
+
+impl From<crate::procedure_assessments::workspace::EvidenceReferenceProvenance>
+    for AssessmentEvidenceReferenceResponse
+{
+    fn from(
+        provenance: crate::procedure_assessments::workspace::EvidenceReferenceProvenance,
+    ) -> Self {
+        Self {
+            reference: provenance.evidence_ref,
+            origins: provenance
+                .origins
+                .into_iter()
+                .map(AssessmentEvidenceOriginResponse::from)
+                .collect(),
+            reuse_count: provenance.assessment_reuse_count,
+            latest_reuse_revision: provenance.latest_reuse_revision,
+            catalog_status: provenance.status,
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "SCREAMING_SNAKE_CASE")]
+enum AssessmentEvidenceOriginResponse {
+    Effect { effect_sequence: u32 },
+    SafeStop,
+}
+
+impl From<EvidenceReferenceOrigin> for AssessmentEvidenceOriginResponse {
+    fn from(origin: EvidenceReferenceOrigin) -> Self {
+        match origin {
+            EvidenceReferenceOrigin::Effect { sequence } => Self::Effect {
+                effect_sequence: sequence,
+            },
+            EvidenceReferenceOrigin::SafeStop => Self::SafeStop,
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -1346,6 +1827,36 @@ impl ApiError {
             "action evaluation is not configured",
             false,
             "Set all five documented ENGRAM ownership database variables and restart.",
+        )
+    }
+
+    fn assessment_access_denied() -> Self {
+        Self::new(
+            StatusCode::FORBIDDEN,
+            "ENGRAM_ASSESSMENT_ACCESS_DENIED",
+            "procedure assessment access was denied",
+            false,
+            "Present the configured Draft local assessment capability.",
+        )
+    }
+
+    fn assessment_gate_stale() -> Self {
+        Self::new(
+            StatusCode::CONFLICT,
+            "ENGRAM_ASSESSMENT_GATE_STALE",
+            "procedure assessment append gate no longer matches the current snapshot",
+            false,
+            "Load the assessment workspace again and make an explicit new decision.",
+        )
+    }
+
+    fn assessment_cursor_rejected() -> Self {
+        Self::new(
+            StatusCode::BAD_REQUEST,
+            "ENGRAM_ASSESSMENT_CURSOR_REJECTED",
+            "assessment history cursor is invalid, expired, or outside the current scope",
+            false,
+            "Reload the first assessment workspace page.",
         )
     }
 
@@ -1493,6 +2004,70 @@ impl IntoResponse for ApiError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn assessment_wire_requires_gate_and_capability() {
+        let body = serde_json::json!({
+            "assessment_id": "01940000-0000-7000-8000-000000000801",
+            "execution_id": "01940000-0000-7000-8000-000000000701",
+            "based_on": {"revision": 0, "projection_hash": "0".repeat(64)},
+            "effect_refinements": []
+        });
+        assert!(serde_json::from_value::<AppendProcedureAssessmentBody>(body).is_err());
+        assert!(validate_assessment_gate_hash(&"0".repeat(64)).is_ok());
+        for invalid in ["", "0", &"A".repeat(64), &"0".repeat(65)] {
+            assert!(validate_assessment_gate_hash(invalid).is_err());
+        }
+
+        let mut headers = HeaderMap::new();
+        assert_eq!(
+            assessment_capability(&headers).unwrap_err().status,
+            StatusCode::FORBIDDEN
+        );
+        headers.insert(
+            ASSESSMENT_CAPABILITY_HEADER,
+            HeaderValue::from_static("a capability token"),
+        );
+        assert_eq!(
+            assessment_capability(&headers).ok(),
+            Some("a capability token")
+        );
+    }
+
+    #[test]
+    fn assessment_workspace_errors_are_typed_without_resource_facts() {
+        let denied = workspace_error(WorkspaceError::AccessDenied);
+        assert_eq!(denied.status, StatusCode::FORBIDDEN);
+        assert_eq!(denied.body.error.code, "ENGRAM_ASSESSMENT_ACCESS_DENIED");
+        assert!(denied.body.error.related_object_ids.is_empty());
+
+        let stale = workspace_error(WorkspaceError::GateMismatch);
+        assert_eq!(stale.status, StatusCode::CONFLICT);
+        assert_eq!(stale.body.error.code, "ENGRAM_ASSESSMENT_GATE_STALE");
+
+        let cursor = workspace_error(WorkspaceError::CursorRejected);
+        assert_eq!(cursor.status, StatusCode::BAD_REQUEST);
+        assert_eq!(cursor.body.error.code, "ENGRAM_ASSESSMENT_CURSOR_REJECTED");
+    }
+
+    #[test]
+    fn internal_gate_maps_to_the_stable_public_envelope() {
+        let gate = AssessmentAppendGate {
+            assessment_gate_hash: "0".repeat(64),
+            actor_id: Uuid::parse_str("01940000-0000-7000-8000-000000000801").unwrap(),
+            mechanism: DraftAccessMechanism::DraftLocalCapabilityV1,
+            policy_version: "assessment-access-draft-1".to_owned(),
+            configuration_hash: "1".repeat(64),
+            expires_at: "2026-08-07T10:00:00Z".parse().unwrap(),
+            authority_evaluated: false,
+        };
+        let value = serde_json::to_value(ProcedureAssessmentAppendGateResponse::from(gate))
+            .expect("gate serializes");
+        assert_eq!(value["gate_hash"], "0".repeat(64));
+        assert_eq!(value["mechanism"], "DRAFT_LOCAL_CAPABILITY_V1");
+        assert_eq!(value["authority_evaluated"], false);
+        assert!(value.get("assessment_gate_hash").is_none());
+    }
 
     #[test]
     fn procedure_resume_cursor_is_an_exact_uint64_decimal_string() {
