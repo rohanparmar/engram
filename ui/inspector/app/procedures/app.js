@@ -2134,7 +2134,12 @@ function renderRunError(error) {
   return `<div class="state-card error"><strong>Procedure run unavailable</strong><span>${escapeHtml(error?.message || "The procedure run could not be executed.")}</span></div>`;
 }
 
-function setProcedureAssessmentPending(form, apiInput, pending) {
+export function setProcedureAssessmentPending(
+  form,
+  apiInput,
+  pending,
+  competingActions = [],
+) {
   if (!form) return;
   form.dataset.pending = pending ? "true" : "false";
   form.setAttribute("aria-busy", pending ? "true" : "false");
@@ -2144,14 +2149,15 @@ function setProcedureAssessmentPending(form, apiInput, pending) {
     .querySelectorAll('input[name="evidenceRef"]')
     .forEach((input) => (input.disabled = pending));
   if (apiInput) apiInput.disabled = pending;
+  competingActions.forEach((action) => (action.disabled = pending));
   form.querySelector('button[type="submit"]').textContent = pending
     ? "Retry exact post-run assessment"
     : "Append post-run assessment";
 }
 
-function resetProcedureAssessmentForm(form, apiInput) {
+function resetProcedureAssessmentForm(form, apiInput, competingActions = []) {
   if (!form) return;
-  setProcedureAssessmentPending(form, apiInput, false);
+  setProcedureAssessmentPending(form, apiInput, false, competingActions);
   form.hidden = true;
   form.dataset.ready = "false";
   form.elements.assessmentId.value = "";
@@ -2214,18 +2220,30 @@ function setupLiveProcedureRuns() {
   const assessmentForm = document.querySelector("#procedure-assessment-form");
   const status = document.querySelector("#procedure-run-status");
   const result = document.querySelector("#procedure-run-result");
+  const competingAssessmentActions = [
+    form?.querySelector('button[type="submit"]'),
+    ...(sessionForm?.querySelectorAll('button[type="submit"]') ?? []),
+  ].filter(Boolean);
   let immutableTerminalRun = null;
   let assessmentSnapshot = null;
   let pendingAssessmentAttempt = null;
   if (!form || !status || !result) return;
-  resetProcedureAssessmentForm(assessmentForm, form.elements.apiBase);
+  resetProcedureAssessmentForm(
+    assessmentForm,
+    form.elements.apiBase,
+    competingAssessmentActions,
+  );
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     immutableTerminalRun = null;
     assessmentSnapshot = null;
     pendingAssessmentAttempt = null;
-    resetProcedureAssessmentForm(assessmentForm, form.elements.apiBase);
+    resetProcedureAssessmentForm(
+      assessmentForm,
+      form.elements.apiBase,
+      competingAssessmentActions,
+    );
     const submit = form.querySelector('button[type="submit"]');
     submit.disabled = true;
     status.dataset.tone = "loading";
@@ -2274,6 +2292,13 @@ function setupLiveProcedureRuns() {
     event.preventDefault();
     const action = event.submitter?.value || "reconnect";
     const buttons = sessionForm.querySelectorAll('button[type="submit"]');
+    assessmentSnapshot = null;
+    pendingAssessmentAttempt = null;
+    resetProcedureAssessmentForm(
+      assessmentForm,
+      form.elements.apiBase,
+      competingAssessmentActions,
+    );
     buttons.forEach((button) => {
       button.disabled = true;
     });
@@ -2291,9 +2316,6 @@ function setupLiveProcedureRuns() {
           ? "Loading latest assessment"
           : "Reconnecting"
     }</strong><span>Observing the existing software-fixture Execution. This cannot create a new dispatch.</span></div>`;
-    assessmentSnapshot = null;
-    pendingAssessmentAttempt = null;
-    resetProcedureAssessmentForm(assessmentForm, form.elements.apiBase);
     try {
       const inputs = {
         executionId: sessionForm.elements.executionId.value,
@@ -2389,6 +2411,7 @@ function setupLiveProcedureRuns() {
         assessmentForm,
         form.elements.apiBase,
         true,
+        competingAssessmentActions,
       );
       const appended = await appendProcedureAssessment(
         pendingAssessmentAttempt.apiBase,
@@ -2405,6 +2428,7 @@ function setupLiveProcedureRuns() {
         assessmentForm,
         form.elements.apiBase,
         false,
+        competingAssessmentActions,
       );
       assessmentSnapshot = null;
       assessmentForm.dataset.ready = "false";
@@ -2418,7 +2442,11 @@ function setupLiveProcedureRuns() {
       if (mustReload) {
         pendingAssessmentAttempt = null;
         assessmentSnapshot = null;
-        resetProcedureAssessmentForm(assessmentForm, form.elements.apiBase);
+        resetProcedureAssessmentForm(
+          assessmentForm,
+          form.elements.apiBase,
+          competingAssessmentActions,
+        );
         status.textContent = `${error.message} Load latest and make a new explicit assessment.`;
       } else if (
         dispatched &&
@@ -2428,6 +2456,7 @@ function setupLiveProcedureRuns() {
           assessmentForm,
           form.elements.apiBase,
           true,
+          competingAssessmentActions,
         );
         status.textContent = `${error.message} The exact endpoint, UUID, cursor, verdict, and evidence selection are sealed for retry.`;
       } else {
@@ -2436,6 +2465,7 @@ function setupLiveProcedureRuns() {
           assessmentForm,
           form.elements.apiBase,
           false,
+          competingAssessmentActions,
         );
         status.textContent = error.message;
       }

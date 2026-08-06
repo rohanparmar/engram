@@ -167,9 +167,11 @@ latest projection remains rendered but assessment authoring stays disabled.
 
 On first submit, the browser seals the API target, UUID, cloned immutable
 receipt and loaded snapshot/cursor, effect, verdict, and evidence selection.
-The form becomes `aria-busy`; the API and decision controls stay disabled while
-that exact attempt is pending. Submission uses the sealed
-`(revision, projection_hash)` cursor with
+The form becomes `aria-busy`; its API and decision controls plus the competing
+**Execute**, **Reconnect**, **Load latest assessment**, and **Request
+cancellation** actions stay disabled while that exact attempt is pending. This
+prevents another UI path from discarding the sealed attempt. Submission uses
+the sealed `(revision, projection_hash)` cursor with
 `POST /v1/procedure-runs:assess`. If a dispatched request ends ambiguously due
 to a network failure, retryable API error, or response-protocol failure, the UI
 exposes **Retry exact post-run assessment** and resends only those sealed
@@ -187,10 +189,11 @@ read and explicit assessment; neither is blindly rebased or retried.
 This control appends an actor-attributed projection refinement; it does not
 establish who is permitted to assess, evaluate or create Authority, attach or
 admit evidence, expose full history, decide compensation, resume an Execution,
-or dispatch an Action. The current Node contract suite passed all 57 tests,
-including the exact authoring request and deterministic UUIDv7-shape cases. A
-2026-08-06 real-browser smoke used the persistent local PostgreSQL, API,
-Inspector UI, and process fixture for Execution
+or dispatch an Action. The current Node contract suite passed all 59 tests,
+including the exact authoring request, deterministic UUIDv7 shape, pending-state
+action blocking/`aria-busy` contract, and fail-closed invalid-input cases before
+dispatch. A 2026-08-06 real-browser smoke used the persistent local PostgreSQL,
+API, Inspector UI, and process fixture for Execution
 `019fd5ac-5c47-7893-bd91-a578fb175caa`. The browser appended revision 1. An
 offline POST then failed with `net::ERR_INTERNET_DISCONNECTED` while UUID
 `019fd5b1-b69e-7877-9ef8-5889a5d4566d` and the disabled decision/API controls

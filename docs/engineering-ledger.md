@@ -4151,8 +4151,10 @@ corresponding entry.
   `ENGRAM_PROJECTION_STALE` and `ENGRAM_IDEMPOTENCY_CONFLICT` clear and hide the
   form, requiring a fresh latest read plus explicit operator decision; the UI
   never silently rebases or blindly retries them. While an exact attempt is
-  pending, the form is `aria-busy` and the API/decision controls remain
-  disabled. An ambiguous dispatched network failure, retryable API error, or
+  pending, the form is `aria-busy`; the API/assessment decision controls and
+  competing Execute, Reconnect, Load latest assessment, and Request cancellation
+  actions remain disabled so no UI path can discard the sealed attempt. An
+  ambiguous dispatched network failure, retryable API error, or
   response-protocol failure exposes **Retry exact post-run assessment** and
   resends only the sealed attempt. The response must echo the submitted
   identity, Execution, cursor, and canonical one-effect refinement before the
@@ -4171,11 +4173,13 @@ corresponding entry.
   the form. `ui/inspector/README.md`, the Draft RFC, M10-008 task report, and
   this append-only entry document it.
 - **Observed validation:** `node --test ui/inspector/tests/*.test.mjs` passed
-  57/57 with 0 failures. The two new contracts prove the exact one-effect POST
-  body, derived reason, canonical revision-0 evidence ordering, immutable
-  receipt/result binding, and deterministic UUIDv7 shape. A 2026-08-06
-  real-browser smoke used the persistent local PostgreSQL, API, Inspector UI,
-  and process fixture for Execution
+  59/59 with 0 failures. The four authoring contracts prove the exact one-effect
+  POST body, derived reason, canonical revision-0 evidence ordering, immutable
+  receipt/result binding, deterministic UUIDv7 shape, disabled competing-action
+  and `aria-busy` state, and fail-closed unavailable-UUID, empty-evidence, and
+  unknown-effect inputs before dispatch. A 2026-08-06 real-browser smoke used
+  the persistent local PostgreSQL, API, Inspector UI, and process fixture for
+  Execution
   `019fd5ac-5c47-7893-bd91-a578fb175caa`. The browser appended revision 1. An
   offline POST failed with `net::ERR_INTERNET_DISCONNECTED` while sealed UUID
   `019fd5b1-b69e-7877-9ef8-5889a5d4566d` and the API/decision controls stayed
@@ -4186,6 +4190,16 @@ corresponding entry.
   one stale POST 409, with no automatic rebase or second POST. This remains
   software-only evidence, not visual, accessibility, cross-browser, hardware,
   physical, authorization, or safety proof.
+- **Root-gate evidence:** `just fmt` exited 0 and left the changed procedure
+  files unchanged. It also reformatted the unrelated
+  `ui/inspector/app/compiler/app.js`; that out-of-scope formatting drift was
+  removed. `just lint` failed in unchanged
+  `crates/engram-state/src/lib.rs` at lines 301 and 469 on
+  `missing_errors_doc`, `too_many_lines`, and `needless_pass_by_value`.
+  `just test` passed all preceding checks, then failed because Cargo reported
+  that `Cargo.lock` would need an update while Cargo was running with
+  `--locked`; no Cargo file is changed by this diff. These root gates are not
+  claimed green.
 - **Edge cases and limitations:** The form is hidden until latest is loaded;
   it supports one effect per append even though the private server command can
   accept more than one refinement; and it cannot assess a revision-zero
@@ -4196,7 +4210,7 @@ corresponding entry.
   full-history, recovery, and synchronization decisions remain unresolved.
 - **Rollback, merge, and future guidance:** This browser-only slice may be
   reverted without schema rollback, but no accepted assessment row may be
-  deleted or rewritten. Merge it with these reconciled documents and 57-test
+  deleted or rewritten. Merge it with these reconciled documents and 59-test
   receipt, keep RFC/task statuses unchanged, and do not extend the observed
   browser smoke into a hardware or safety claim. Next define assessment
   access/authorization and audit semantics, then evidence

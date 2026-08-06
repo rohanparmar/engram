@@ -393,9 +393,11 @@ browser seals the API target, UUID, cloned immutable receipt and loaded
 snapshot/cursor, effect, verdict, and evidence selection. It derives the
 required reason code from the selected verdict and sorts selected references
 into revision-0 order before sending the sealed cursor to
-`POST /v1/procedure-runs:assess`. The form is `aria-busy`, and its API and
-decision controls remain disabled while an exact attempt is pending. It accepts
-no free-form reason code or evidence reference.
+`POST /v1/procedure-runs:assess`. The form is `aria-busy`; its API and decision
+controls and the competing Execute, Reconnect, Load latest, and Cancel actions
+remain disabled while an exact attempt is pending. This prevents another UI
+path from discarding the sealed attempt. The form accepts no free-form reason
+code or evidence reference.
 
 If a dispatched request has an ambiguous network failure, a retryable API
 error, or a response-protocol failure, the Inspector exposes **Retry exact
@@ -519,7 +521,9 @@ The assessment implementation includes focused validation surfaces:
 - Inspector contract tests for loading the hash-bound latest projection onto a
   clone, constructing the exact one-effect append command from revision-0
   evidence, preserving the immutable receipt, and generating the expected
-  UUIDv7 shape from injected clock/randomness.
+  UUIDv7 shape from injected clock/randomness; blocking competing actions with
+  an `aria-busy` exact-retry state; and rejecting unavailable UUID generation,
+  empty evidence, and unknown effect sequences before dispatch.
 
 **Assessment-slice local execution status: observed.** The final local slice
 passed 52 Inspector API unit tests plus one HTTP test, all 55 Inspector
@@ -542,10 +546,12 @@ readiness.
 
 **Browser-authoring follow-on status: observed at the Node contract Seam and in
 one real-browser software-fixture smoke.** The complete Inspector JavaScript
-suite passes 57/57 tests. The two added contracts prove the exact one-effect
-POST body and deterministic UUIDv7 shape under injected clock/randomness. On
-2026-08-06, the persistent local demo used real PostgreSQL, API, Inspector UI,
-and process-fixture processes for Execution
+suite passes 59/59 tests. Four authoring contracts prove the exact one-effect
+POST body, deterministic UUIDv7 shape under injected clock/randomness,
+pending-state action blocking/`aria-busy` behavior, and fail-closed
+UUID/empty-evidence/unknown-effect inputs before dispatch. On 2026-08-06, the
+persistent local demo used real PostgreSQL, API, Inspector UI, and
+process-fixture processes for Execution
 `019fd5ac-5c47-7893-bd91-a578fb175caa`. The browser appended revision 1. An
 offline POST then failed with `net::ERR_INTERNET_DISCONNECTED` while UUID
 `019fd5b1-b69e-7877-9ef8-5889a5d4566d` and the API/decision controls remained
