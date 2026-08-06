@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  appendProcedureAssessment,
   cancelProcedureRun,
   executeProcedureRun,
+  generateProcedureAssessmentId,
   latestProcedureProjection,
   procedureSessionAnnouncement,
   reconciliationSessionFromError,
@@ -547,6 +549,112 @@ test("live Procedure Inspector loads a hash-bound latest assessment without rewr
   assert.equal(latest.run.operator_projection.revision, 1);
   assert.equal(immutableRun.operator_projection.revision, 0);
   assert.match(renderProcedureRun(latest.run), /revision 1/);
+});
+
+test("live Procedure Inspector appends one assessment from the exact loaded projection", async () => {
+  const immutableRun = cancelledRunWithOperatorProjection();
+  const basedOn = {
+    execution_id: EXECUTION_ID,
+    cursor: { revision: 0, projection_hash: "b".repeat(64) },
+    latest_assessment: null,
+    current_projection: immutableRun.operator_projection,
+    run: structuredClone(immutableRun),
+  };
+  const inspectEvidence =
+    immutableRun.operator_projection.effects[0].evidence_refs[0];
+  const safeStopEvidence =
+    immutableRun.operator_projection.termination.evidence_ref;
+  const canonicalEvidence = [inspectEvidence, safeStopEvidence];
+  const currentProjection = structuredClone(immutableRun.operator_projection);
+  currentProjection.revision = 1;
+  currentProjection.effects[0].verdict = "UNKNOWN";
+  currentProjection.effects[0].reason_code = "LATE_EVIDENCE_INCONCLUSIVE";
+  currentProjection.effects[0].evidence_refs = canonicalEvidence;
+  currentProjection.compensation.reason_codes = [
+    "EFFECTS_UNRESOLVED",
+    "NO_COMPENSATION_POLICY_DECISION",
+  ];
+  const cursor = { revision: 1, projection_hash: "a".repeat(64) };
+  const assessment = {
+    assessment_id: PROPOSAL_ID,
+    execution_id: EXECUTION_ID,
+    revision: 1,
+    based_on: basedOn.cursor,
+    command_hash: "c".repeat(64),
+    projection_hash: cursor.projection_hash,
+    actor_id: DECISION_ID,
+    projector_id: "engram-http/procedure-assessment",
+    projector_version: "draft-1",
+    recorded_at: "2026-08-06T10:00:00Z",
+    effect_refinements: [
+      {
+        sequence: 1,
+        verdict: "UNKNOWN",
+        reason_code: "LATE_EVIDENCE_INCONCLUSIVE",
+        evidence_refs: canonicalEvidence,
+      },
+    ],
+    resulting_projection: currentProjection,
+  };
+  let request;
+
+  const appended = await appendProcedureAssessment(
+    "http://127.0.0.1:8081",
+    {
+      assessmentId: PROPOSAL_ID,
+      immutableRun,
+      basedOn,
+      refinement: {
+        sequence: 1,
+        verdict: "UNKNOWN",
+        evidenceRefs: [safeStopEvidence, inspectEvidence],
+      },
+    },
+    async (url, options) => {
+      request = { url, options };
+      return response({
+        execution_id: EXECUTION_ID,
+        replayed: false,
+        assessment,
+        cursor,
+        current_projection: currentProjection,
+      });
+    },
+  );
+
+  assert.equal(request.url, "http://127.0.0.1:8081/v1/procedure-runs:assess");
+  assert.deepEqual(JSON.parse(request.options.body), {
+    assessment_id: PROPOSAL_ID,
+    execution_id: EXECUTION_ID,
+    based_on: basedOn.cursor,
+    effect_refinements: [
+      {
+        sequence: 1,
+        verdict: "UNKNOWN",
+        reason_code: "LATE_EVIDENCE_INCONCLUSIVE",
+        evidence_refs: canonicalEvidence,
+      },
+    ],
+  });
+  assert.equal(appended.replayed, false);
+  assert.equal(appended.assessment.assessment_id, PROPOSAL_ID);
+  assert.equal(appended.snapshot.cursor.revision, 1);
+  assert.equal(appended.snapshot.run.operator_projection.revision, 1);
+  assert.equal(immutableRun.operator_projection.revision, 0);
+});
+
+test("live Procedure Inspector creates a deterministic-shape UUIDv7 assessment identity", () => {
+  const assessmentId = generateProcedureAssessmentId({
+    now: 0x019400000000,
+    cryptography: {
+      getRandomValues(bytes) {
+        bytes.fill(0xab);
+        return bytes;
+      },
+    },
+  });
+
+  assert.equal(assessmentId, "01940000-0000-7bab-abab-abababababab");
 });
 
 test("live Procedure Inspector rejects a later projection that rewrites revision-zero facts", async () => {

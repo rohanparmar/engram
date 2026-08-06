@@ -151,9 +151,56 @@ cursor, validates the returned assessment/projection against the immutable
 terminal receipt, and overlays that projection on a clone for rendering. The
 stored receipt remains revision 0 and is never mutated. Revision 0 must have
 `latest_assessment: null`; later cursors must name an assessment at the same
-revision. The browser exposes no assessment append form, evidence-attachment
-control, history/pagination view, compensation decision, or compensation
+revision.
+
+After **Load latest assessment** succeeds, the browser exposes one bounded
+**POST-RUN ASSESSMENT / DRAFT RFC** form. It generates a read-only caller
+UUIDv7 from the current millisecond plus secure browser randomness. The
+operator may select exactly one existing effect, one `ACHIEVED`,
+`NOT_ACHIEVED`, or `UNKNOWN` later verdict, and one or more checkboxes populated
+only from evidence references already present in the immutable revision-0
+projection, including safe-stop evidence. The browser derives the required
+later reason code from the verdict and canonicalizes the selected references
+into revision-0 first-seen order; it accepts no reason-code or
+evidence-reference free text. If UUID generation is unavailable, the validated
+latest projection remains rendered but assessment authoring stays disabled.
+
+On first submit, the browser seals the API target, UUID, cloned immutable
+receipt and loaded snapshot/cursor, effect, verdict, and evidence selection.
+The form becomes `aria-busy`; the API and decision controls stay disabled while
+that exact attempt is pending. Submission uses the sealed
+`(revision, projection_hash)` cursor with
+`POST /v1/procedure-runs:assess`. If a dispatched request ends ambiguously due
+to a network failure, retryable API error, or response-protocol failure, the UI
+exposes **Retry exact post-run assessment** and resends only those sealed
+inputs. It does not recapture changed controls or silently construct a new
 command.
+
+The response must match the submitted Execution, assessment identity, cursor,
+and canonical refinement before its projection is overlaid on a clone for
+display. The original receipt remains revision 0. An exact replay is labeled as
+such. A successful append or replay consumes the loaded snapshot and requires
+another latest read before a further assessment. A stale cursor or
+changed-content identity conflict clears and hides the form, requiring a new
+read and explicit assessment; neither is blindly rebased or retried.
+
+This control appends an actor-attributed projection refinement; it does not
+establish who is permitted to assess, evaluate or create Authority, attach or
+admit evidence, expose full history, decide compensation, resume an Execution,
+or dispatch an Action. The current Node contract suite passed all 57 tests,
+including the exact authoring request and deterministic UUIDv7-shape cases. A
+2026-08-06 real-browser smoke used the persistent local PostgreSQL, API,
+Inspector UI, and process fixture for Execution
+`019fd5ac-5c47-7893-bd91-a578fb175caa`. The browser appended revision 1. An
+offline POST then failed with `net::ERR_INTERNET_DISCONNECTED` while UUID
+`019fd5b1-b69e-7877-9ef8-5889a5d4566d` and the disabled decision/API controls
+remained sealed; one online **Retry exact** POST returned HTTP 200 and recorded
+revision 2. After an external revision 3 and a new latest read, one stale
+browser POST returned HTTP 409 and the form disappeared. The captured request
+sequence contained the failed POST, one retry POST 200, the latest GET, and one
+stale POST 409, with no automatic rebase or second POST. This is software-only
+interaction evidence, not accessibility, cross-browser, hardware, physical,
+authorization, or safety proof.
 
 Below the live form, the preserved static compatibility explanation reads the
 checked-in exact JSON receipt emitted by the `engram-skill` two-robot demo at
@@ -230,7 +277,7 @@ This is a localhost alpha, not formal `M1-009`, `M2-009`, `M6-011`, `M8-012`,
 or `M10-008` completion. Generic procedure storage/history, source-episode
 linkage, full compatibility reports, calibrated risk inputs/frontier/budget
 visualization, full entity/claim routes, record-time scrubbing, corrections,
-evidence attachment/traversal, assessment authoring and full-history
+evidence attachment/traversal, assessment authorization and full-history
 pagination, compensation execution, type/time filters, million-event
 virtualization, and performance evidence remain deferred. The browser never
 invents Authority, risk, evidence, execution, or procedure lineage fields that

@@ -40,6 +40,12 @@ policy, authorize compensating execution, or establish physical-world proof.
 Its code and fixtures are implementation evidence only; they are not accepted
 public semantics.
 
+The current Procedure Inspector also exposes a bounded browser authoring
+control over that private Interface. It can append one refinement of one
+existing effect using only revision-0 evidence references. It adds no
+assessment-authorization policy, evidence admission, history read,
+compensation, resumption, or physical action.
+
 ## Motivation
 
 The glossary defines an Outcome as the observed result of an Execution,
@@ -370,6 +376,44 @@ designed, while preventing this endpoint from inventing or uploading evidence.
 The resulting projection remains an observational read model, not physical
 proof.
 
+#### Browser authoring prototype
+
+The Procedure Inspector reuses the existing latest and append HTTP Interface;
+it adds no endpoint or persistence Adapter. The authoring form remains hidden
+until the operator loads and validates the latest projection against an
+immutable terminal receipt. It then exposes exactly one existing effect, one
+later verdict, and a checkbox list populated only from the first-seen
+revision-0 evidence-reference set, including safe-stop evidence when present.
+If revision 0 contains no evidence reference, the control remains disabled.
+
+The browser generates the caller's UUIDv7 from the current millisecond and
+secure browser randomness. If UUID generation fails, the validated latest
+projection remains rendered but authoring is disabled. On first submit, the
+browser seals the API target, UUID, cloned immutable receipt and loaded
+snapshot/cursor, effect, verdict, and evidence selection. It derives the
+required reason code from the selected verdict and sorts selected references
+into revision-0 order before sending the sealed cursor to
+`POST /v1/procedure-runs:assess`. The form is `aria-busy`, and its API and
+decision controls remain disabled while an exact attempt is pending. It accepts
+no free-form reason code or evidence reference.
+
+If a dispatched request has an ambiguous network failure, a retryable API
+error, or a response-protocol failure, the Inspector exposes **Retry exact
+post-run assessment** and resends only the sealed attempt; it does not recapture
+edited controls. The returned assessment must match the submitted identity,
+Execution, cursor, and canonical refinement, and the returned projection must
+pass the same immutable-revision-zero validation as the latest read before the
+Inspector renders it on a clone.
+
+After an append or exact replay, the browser consumes the loaded snapshot and
+requires another latest read before a further assessment.
+`ENGRAM_PROJECTION_STALE` and `ENGRAM_IDEMPOTENCY_CONFLICT` clear and hide the
+form, requiring a fresh read plus an explicit operator decision; the browser
+does not silently rebase or retry them. This is actor-attributed prototype
+authoring, not an accepted rule for who may assess. It neither evaluates nor
+creates Authority and cannot attach evidence, read full history, decide
+compensation, resume an Execution, or dispatch an Action.
+
 PostgreSQL and SQLite are local-substitutable journal Adapters behind that
 Seam, not concurrent replicas. PostgreSQL is selected by default and uses the
 existing tenant/site/purpose RLS context, an append-only table, unique scoped
@@ -443,7 +487,9 @@ The assessment append path derives tenant, site, actor, and purpose from the
 server context. It never accepts those fields from JSON. Cross-scope absence is
 reported as not found, and a supplied evidence reference must already occur in
 the frozen revision-0 projection. An assessment records who made a refinement;
-it does not prove the referenced evidence or grant access to it.
+it does not prove the referenced evidence or grant access to it. The browser
+authoring control adds no assessment-authorization policy and must not be
+presented as proof that its operator was permitted to assess.
 
 Operator strings and reason codes are validated against bounded shapes and
 known sets where applicable, and UI rendering escapes projected text. A
@@ -470,8 +516,10 @@ The assessment implementation includes focused validation surfaces:
   previously unknown evidence references, and immutable revision-0 fields;
 - SQLite Adapter test cases for append/replay and persistence/immutability
   behavior; and
-- an Inspector contract test for loading the hash-bound latest projection onto
-  a clone while preserving the immutable revision-0 receipt.
+- Inspector contract tests for loading the hash-bound latest projection onto a
+  clone, constructing the exact one-effect append command from revision-0
+  evidence, preserving the immutable receipt, and generating the expected
+  UUIDv7 shape from injected clock/randomness.
 
 **Assessment-slice local execution status: observed.** The final local slice
 passed 52 Inspector API unit tests plus one HTTP test, all 55 Inspector
@@ -492,11 +540,29 @@ PostgreSQL global same-ID race across two Executions produced one append, one
 only, not physical proof, accepted public semantics, or production/safety
 readiness.
 
-Still unobserved in this slice are browser-driven UI smoke, cross-scope live
-HTTP probing, injected persistence/disk-full and corrupt-history recovery,
-backup/restore, full-history pagination, and remote exact-head integration
-gates. The repository-wide strict Clippy profile also remains baseline-red in
-older unrelated Modules and is not claimed here.
+**Browser-authoring follow-on status: observed at the Node contract Seam and in
+one real-browser software-fixture smoke.** The complete Inspector JavaScript
+suite passes 57/57 tests. The two added contracts prove the exact one-effect
+POST body and deterministic UUIDv7 shape under injected clock/randomness. On
+2026-08-06, the persistent local demo used real PostgreSQL, API, Inspector UI,
+and process-fixture processes for Execution
+`019fd5ac-5c47-7893-bd91-a578fb175caa`. The browser appended revision 1. An
+offline POST then failed with `net::ERR_INTERNET_DISCONNECTED` while UUID
+`019fd5b1-b69e-7877-9ef8-5889a5d4566d` and the API/decision controls remained
+sealed and disabled; one online **Retry exact** POST returned HTTP 200 and
+recorded revision 2. After an external revision 3 and a new latest read, one
+browser stale POST returned HTTP 409 and the form disappeared. The captured
+request sequence contained exactly the failed POST, one retry POST 200, the
+latest GET, and one stale POST 409; there was no automatic rebase or second
+POST.
+
+That smoke does not prove visual correctness, accessibility, cross-browser
+behavior, UUID collision freedom or monotonic ordering, assessment authority,
+hardware behavior, physical evidence, or safety readiness. Still unobserved in
+this slice are cross-scope live HTTP probing, injected persistence/disk-full and
+corrupt-history recovery, backup/restore, full-history pagination, and remote
+exact-head integration gates. The repository-wide strict Clippy profile also
+remains baseline-red in older unrelated Modules and is not claimed here.
 
 Acceptance would additionally require cross-component contract tests against
 persisted receipts, old/new reader tests, explicit failure diagnostics, and
