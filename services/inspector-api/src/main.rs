@@ -19,6 +19,7 @@ use axum::extract::rejection::{JsonRejection, QueryRejection};
 use axum::extract::{Path as AxumPath, Query, Request, State};
 use axum::http::header::{
     ACCESS_CONTROL_ALLOW_HEADERS, ACCESS_CONTROL_ALLOW_METHODS, ACCESS_CONTROL_ALLOW_ORIGIN,
+    CACHE_CONTROL, VARY,
 };
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::{self, Next};
@@ -736,7 +737,7 @@ async fn latest_procedure_projection(
     State(state): State<AppState>,
     headers: HeaderMap,
     AxumPath(execution_id): AxumPath<String>,
-) -> Result<Json<ProcedureProjectionResponse>, ApiError> {
+) -> Result<Response, ApiError> {
     let execution_id = Uuid::from_bytes(parse_uuid(&execution_id)?);
     let store = state
         .ownership
@@ -793,7 +794,7 @@ async fn latest_procedure_projection(
             }
         }
     };
-    Ok(Json(response))
+    Ok(private_assessment_response(response))
 }
 
 async fn procedure_assessment_workspace(
@@ -801,7 +802,7 @@ async fn procedure_assessment_workspace(
     headers: HeaderMap,
     AxumPath(execution_id): AxumPath<String>,
     query: Result<Query<AssessmentWorkspaceQuery>, QueryRejection>,
-) -> Result<Json<ProcedureAssessmentWorkspaceResponse>, ApiError> {
+) -> Result<Response, ApiError> {
     let execution_id = Uuid::from_bytes(parse_uuid(&execution_id)?);
     let Query(query) = query.map_err(|_| ApiError::invalid("invalid assessment history query"))?;
     let store = state
@@ -925,21 +926,34 @@ async fn procedure_assessment_workspace(
             })
         })
         .collect::<Result<Vec<_>, ApiError>>()?;
-    Ok(Json(ProcedureAssessmentWorkspaceResponse {
-        execution_id,
-        terminal_receipt,
-        snapshot: ProcedureAssessmentWorkspaceSnapshot {
-            cursor: page.snapshot.clone(),
-            current_projection,
+    Ok(private_assessment_response(
+        ProcedureAssessmentWorkspaceResponse {
+            execution_id,
+            terminal_receipt,
+            snapshot: ProcedureAssessmentWorkspaceSnapshot {
+                cursor: page.snapshot.clone(),
+                current_projection,
+            },
+            append_gate: ProcedureAssessmentAppendGateResponse::from(append_gate),
+            history: ProcedureAssessmentHistoryResponse {
+                snapshot_cursor: page.snapshot,
+                items: history_items,
+                next_page_cursor: page.next_cursor.map(|cursor| cursor.0),
+            },
+            evidence_references,
         },
-        append_gate: ProcedureAssessmentAppendGateResponse::from(append_gate),
-        history: ProcedureAssessmentHistoryResponse {
-            snapshot_cursor: page.snapshot,
-            items: history_items,
-            next_page_cursor: page.next_cursor.map(|cursor| cursor.0),
-        },
-        evidence_references,
-    }))
+    ))
+}
+
+fn private_assessment_response<T: Serialize>(body: T) -> Response {
+    (
+        [
+            (CACHE_CONTROL, "no-store"),
+            (VARY, "X-Engram-Assessment-Capability"),
+        ],
+        Json(body),
+    )
+        .into_response()
 }
 
 fn assessment_capability(headers: &HeaderMap) -> Result<&str, ApiError> {
@@ -2031,6 +2045,19 @@ mod tests {
         assert_eq!(
             assessment_capability(&headers).ok(),
             Some("a capability token")
+        );
+    }
+
+    #[test]
+    fn capability_protected_assessment_reads_are_not_cacheable() {
+        let response = private_assessment_response(serde_json::json!({"status": "draft"}));
+        assert_eq!(
+            response.headers().get(CACHE_CONTROL),
+            Some(&HeaderValue::from_static("no-store"))
+        );
+        assert_eq!(
+            response.headers().get(VARY),
+            Some(&HeaderValue::from_static("X-Engram-Assessment-Capability"))
         );
     }
 

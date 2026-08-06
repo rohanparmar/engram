@@ -1161,10 +1161,31 @@ function validateAssessmentEvidenceCatalog(catalog, immutableRun, revision) {
 
 function validateProcedureAssessmentWorkspace(
   response,
-  { requireCurrentHistory = true } = {},
+  { requireCurrentHistory = true, expectedExecutionId = null } = {},
 ) {
   if (!response || typeof response !== "object") {
     throw new Error("Procedure assessment workspace must be an object.");
+  }
+  const executionId = requireUuid(
+    response.execution_id,
+    "assessment workspace execution_id",
+  );
+  if (expectedExecutionId !== null && executionId !== expectedExecutionId) {
+    throw new Error(
+      "Assessment workspace execution_id must match the requested Execution.",
+    );
+  }
+  const receiptExecutionId = requireUuid(
+    response.terminal_receipt?.execution_id,
+    "assessment workspace terminal_receipt execution_id",
+  );
+  if (
+    receiptExecutionId !== executionId ||
+    (expectedExecutionId !== null && receiptExecutionId !== expectedExecutionId)
+  ) {
+    throw new Error(
+      "Assessment workspace terminal_receipt execution_id must match the requested Execution.",
+    );
   }
   const immutableRun = validateProcedureRun(response.terminal_receipt);
   if (immutableRun.operator_projection?.revision !== 0) {
@@ -1681,7 +1702,25 @@ function validateProcedureSession(session) {
   return session;
 }
 
+function requireCapabilityTransport(url, options) {
+  if (
+    !Object.hasOwn(options?.headers ?? {}, "X-Engram-Assessment-Capability")
+  ) {
+    return;
+  }
+  const requestUrl = new URL(url);
+  if (
+    requestUrl.protocol === "http:" &&
+    !["localhost", "127.0.0.1", "[::1]"].includes(requestUrl.hostname)
+  ) {
+    throw new Error(
+      "Draft assessment capability requires HTTPS or a literal loopback host.",
+    );
+  }
+}
+
 async function requestPilotJson(fetcher, url, options, validate) {
+  requireCapabilityTransport(url, options);
   if (typeof fetcher !== "function") {
     throw new Error("Fetch is unavailable in this browser.");
   }
@@ -1754,11 +1793,14 @@ export async function loadProcedureAssessmentWorkspace(
   fetcher = globalThis.fetch,
 ) {
   const capabilityToken = requireAssessmentCapability(capability);
+  const requestedExecutionId = requireUuid(executionId, "Execution ID");
   return requestPilotJson(
     fetcher,
-    procedureAssessmentWorkspaceUrl(apiBase, executionId, pageCursor).href,
+    procedureAssessmentWorkspaceUrl(apiBase, requestedExecutionId, pageCursor)
+      .href,
     {
       method: "GET",
+      cache: "no-store",
       headers: {
         Accept: "application/json",
         "X-Engram-Assessment-Capability": capabilityToken,
@@ -1767,6 +1809,7 @@ export async function loadProcedureAssessmentWorkspace(
     (response) =>
       validateProcedureAssessmentWorkspace(response, {
         requireCurrentHistory: pageCursor == null,
+        expectedExecutionId: requestedExecutionId,
       }),
   );
 }
@@ -1905,6 +1948,7 @@ export async function latestProcedureProjection(
     procedureProjectionUrl(apiBase, executionId).href,
     {
       method: "GET",
+      cache: "no-store",
       headers: {
         Accept: "application/json",
         "X-Engram-Assessment-Capability": capabilityToken,
@@ -2836,6 +2880,14 @@ export function setProcedureAssessmentPending(
     : "Append post-run assessment";
 }
 
+export function procedureAssessmentRequiresFreshWorkspace(error) {
+  return [
+    "ENGRAM_ASSESSMENT_GATE_STALE",
+    "ENGRAM_PROJECTION_STALE",
+    "ENGRAM_IDEMPOTENCY_CONFLICT",
+  ].includes(error?.apiError?.code);
+}
+
 function resetProcedureAssessmentForm(
   form,
   apiInput,
@@ -3277,11 +3329,7 @@ function setupLiveProcedureRuns() {
       status.textContent = `${appended.replayed ? "Replayed exact" : "Recorded"} assessment revision ${appended.assessment.revision}; current head is revision ${appended.snapshot.cursor.revision}. The immutable receipt remains revision 0. Load a fresh workspace before another assessment.`;
     } catch (error) {
       status.dataset.tone = "error";
-      const mustReload = new Set([
-        "ENGRAM_PROJECTION_STALE",
-        "ENGRAM_IDEMPOTENCY_CONFLICT",
-      ]).has(error?.apiError?.code);
-      if (mustReload) {
+      if (procedureAssessmentRequiresFreshWorkspace(error)) {
         pendingAssessmentAttempt = null;
         assessmentSnapshot = null;
         clearWorkspace();

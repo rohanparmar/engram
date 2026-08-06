@@ -11,6 +11,7 @@ import {
   loadProcedureAssessmentWorkspace,
   mergeProcedureAssessmentWorkspaceHistory,
   prepareProcedureAssessmentForm,
+  procedureAssessmentRequiresFreshWorkspace,
   procedureAssessmentWorkspaceState,
   procedureSessionAnnouncement,
   reconciliationSessionFromError,
@@ -25,7 +26,7 @@ const PROPOSAL_ID = "01940000-0000-7000-8000-000000000801";
 const TENANT_ID = "01940000-0000-7000-8000-000000000701";
 const SITE_ID = "01940000-0000-7000-8000-000000000702";
 const DECISION_ID = "01940000-0000-7000-8000-000000000901";
-const EXECUTION_ID = "01940000-0000-7000-8000-000000000902";
+const EXECUTION_ID = "01940000-0000-7000-8000-000000000a02";
 const CANCEL_REQUEST_ID = "01940000-0000-7000-8000-000000000903";
 const ASSESSMENT_ACTOR_ID = "01940000-0000-7000-8000-000000000904";
 const OUTCOME_ID = "01940000-0000-7000-8000-000000000a01";
@@ -465,6 +466,7 @@ function assessmentWorkspace({ items, nextPageCursor = "page-2" } = {}) {
     { assessment: fixtures.firstAssessment, access_receipt: null },
   ];
   return {
+    execution_id: EXECUTION_ID,
     terminal_receipt: fixtures.immutableRun,
     snapshot: {
       cursor: fixtures.secondCursor,
@@ -689,7 +691,7 @@ test("Procedure Inspector loads one capability-bound assessment workspace withou
   const workspace = await loadProcedureAssessmentWorkspace(
     "http://127.0.0.1:8081/",
     {
-      executionId: EXECUTION_ID,
+      executionId: EXECUTION_ID.toUpperCase(),
       capability: ASSESSMENT_CAPABILITY,
     },
     async (url, options) => {
@@ -702,6 +704,7 @@ test("Procedure Inspector loads one capability-bound assessment workspace withou
     url: `http://127.0.0.1:8081/v1/procedure-runs/${EXECUTION_ID}/assessment-workspace`,
     options: {
       method: "GET",
+      cache: "no-store",
       headers: {
         Accept: "application/json",
         "X-Engram-Assessment-Capability": ASSESSMENT_CAPABILITY,
@@ -833,6 +836,21 @@ test("Procedure Inspector loads and merges the next immutable older history page
 test("Procedure Inspector fails closed on malformed workspace trust and lineage fields", async () => {
   const invalidCases = [
     {
+      label: "response Execution mismatch",
+      mutate: (workspace) => {
+        workspace.execution_id = DECISION_ID;
+      },
+      error: /workspace execution_id must match the requested Execution/i,
+    },
+    {
+      label: "terminal receipt Execution mismatch",
+      mutate: (workspace) => {
+        workspace.terminal_receipt.execution_id = DECISION_ID;
+      },
+      error:
+        /terminal_receipt execution_id must match the requested Execution/i,
+    },
+    {
       label: "authority claim",
       mutate: (workspace) => {
         workspace.append_gate.authority_evaluated = true;
@@ -926,6 +944,82 @@ test("Procedure Inspector fails closed on malformed workspace trust and lineage 
   assert.equal(dispatchCount, 0);
 });
 
+test("Procedure Inspector never dispatches a Draft capability over non-loopback plaintext HTTP", async () => {
+  const state = procedureAssessmentWorkspaceState(assessmentWorkspace());
+  let dispatchCount = 0;
+  const forbiddenFetcher = async () => {
+    dispatchCount += 1;
+    throw new Error("Draft capability was dispatched");
+  };
+  const calls = [
+    () =>
+      loadProcedureAssessmentWorkspace(
+        "http://localhost.example.com:8081",
+        { executionId: EXECUTION_ID, capability: ASSESSMENT_CAPABILITY },
+        forbiddenFetcher,
+      ),
+    () =>
+      latestProcedureProjection(
+        "http://localhost.example.com:8081",
+        {
+          executionId: EXECUTION_ID,
+          immutableRun: state.immutableRun,
+          capability: ASSESSMENT_CAPABILITY,
+        },
+        forbiddenFetcher,
+      ),
+    () =>
+      appendProcedureAssessment(
+        "http://localhost.example.com:8081",
+        {
+          assessmentId: OUTCOME_ID,
+          immutableRun: state.immutableRun,
+          basedOn: state.snapshot,
+          assessmentGateHash: ASSESSMENT_GATE_HASH,
+          capability: ASSESSMENT_CAPABILITY,
+          refinement: {
+            sequence: 1,
+            verdict: "UNKNOWN",
+            evidenceRefs: state.evidenceReferences.map(
+              (evidence) => evidence.reference,
+            ),
+          },
+        },
+        forbiddenFetcher,
+      ),
+  ];
+
+  for (const call of calls) {
+    await assert.rejects(call(), /HTTPS or a literal loopback host/i);
+  }
+  assert.equal(dispatchCount, 0);
+});
+
+test("Procedure Inspector permits Draft capabilities over HTTPS and literal loopback HTTP", async () => {
+  const requests = [];
+
+  for (const apiBase of [
+    "https://api.example.com",
+    "http://localhost:8081",
+    "http://[::1]:8081",
+  ]) {
+    await loadProcedureAssessmentWorkspace(
+      apiBase,
+      { executionId: EXECUTION_ID, capability: ASSESSMENT_CAPABILITY },
+      async (url, options) => {
+        requests.push({ url, options });
+        return response(assessmentWorkspace());
+      },
+    );
+  }
+
+  assert.deepEqual(
+    requests.map(({ url }) => new URL(url).hostname),
+    ["api.example.com", "localhost", "[::1]"],
+  );
+  assert.ok(requests.every(({ options }) => options.cache === "no-store"));
+});
+
 test("live Procedure Inspector loads a hash-bound latest assessment without rewriting the receipt", async () => {
   const immutableRun = cancelledRunWithOperatorProjection();
   const currentProjection = structuredClone(immutableRun.operator_projection);
@@ -983,6 +1077,7 @@ test("live Procedure Inspector loads a hash-bound latest assessment without rewr
     `http://127.0.0.1:8081/v1/procedure-runs/${EXECUTION_ID}/projection`,
   );
   assert.equal(request.options.method, "GET");
+  assert.equal(request.options.cache, "no-store");
   assert.equal(
     request.options.headers["X-Engram-Assessment-Capability"],
     ASSESSMENT_CAPABILITY,
@@ -1154,6 +1249,15 @@ test("live Procedure Inspector creates a deterministic-shape UUIDv7 assessment i
   });
 
   assert.equal(assessmentId, "01940000-0000-7bab-abab-abababababab");
+});
+
+test("Procedure Inspector requires a fresh workspace after an assessment gate conflict", () => {
+  assert.equal(
+    procedureAssessmentRequiresFreshWorkspace({
+      apiError: { code: "ENGRAM_ASSESSMENT_GATE_STALE" },
+    }),
+    true,
+  );
 });
 
 test("live Procedure Inspector blocks competing actions while an exact assessment retry is pending", () => {
