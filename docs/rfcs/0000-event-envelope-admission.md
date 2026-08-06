@@ -20,8 +20,9 @@ This RFC proposes production admission semantics for the current unreleased
   retaining zero as a valid first sequence;
 - producer, first-durable-recorder, and later Hub receipt-time ownership;
 - exact `(event_type, type_url, schema_version)` payload registration with a
-  unique match, bounded payload validator, redacted diagnostics, and a separate
-  untrusted quarantine boundary for unknown schemas;
+  unique match, bounded payload validator, fixed schema-stage provenance
+  receipt, redacted diagnostics, and a separate untrusted quarantine boundary
+  for unknown schemas;
 - canonical ordering and validation of at most 256 causal-parent identifiers;
 - at most 256 evidence references, 4,096 aggregate metadata nodes, and 32
   recursive metadata containers per envelope;
@@ -77,7 +78,10 @@ made public semantic choices while filling the gaps:
 10. it coupled explicit `source_sequence` presence to the robot identity tuple;
     and
 11. it defined surrounding whitespace as a fixed ASCII set rather than a
-    runtime-dependent Unicode trim operation.
+    runtime-dependent Unicode trim operation; and
+12. it made successful schema validation return a fixed receipt identifying the
+    admission profile, registry snapshot, selected entry, descriptor, and
+    validator manifest without claiming integrity or durable append.
 
 Those choices affect producers, relays, validators, ledgers, hashes, replay,
 and compatibility. Under `GOVERNANCE.md`, `CONTRIBUTING.md`, and
@@ -106,6 +110,7 @@ machine and prose sources:
 - whether robot sequence presence is coupled to the robot identity tuple, and
   whether generated APIs should expose explicit presence;
 - the portable definition of surrounding whitespace for protocol strings;
+- the bounded identifier and persistence shape for replaying schema admission;
 - production signature-profile requirements and key lifecycle; and
 - a released EMP version-negotiation boundary.
 
@@ -125,9 +130,10 @@ An accepting edge or Hub path performs these operations in order:
    allocating the typed message;
 5. decode a typed view while retaining the exact original bytes;
 6. apply structural checks and invoke the bounded validator registered for the
-   exact event/payload schema triple;
+   exact event/payload schema triple, producing the fixed schema-stage receipt;
 7. apply the active integrity/source-profile checks defined by M1-002; and
-8. only then attempt an idempotent durable ledger append.
+8. only then attempt an idempotent durable ledger append that atomically retains
+   the exact wire and both stage receipts.
 
 Exactly 1,048,576 octets is accepted by the size boundary. The measurement is
 the individual decompressed serialized envelope, including unknown and
@@ -237,10 +243,10 @@ infers this binding by comparing `event_type` with the message name in
 guessing are forbidden.
 
 Exactly one registration may match the requested triple. No match returns an
-unregistered-schema result; more than one match returns an ambiguous/duplicate
-registration result before any validator runs. Registration administration is
-responsible for persistent uniqueness, while the candidate's static registry
-adapter independently detects duplicates rather than selecting the first entry.
+unregistered-schema result. More than one match is invalid registry
+configuration: the candidate `SchemaAdmission` constructor rejects duplicate
+exact keys before it serves an event or invokes a validator. Registration
+administration remains responsible for persistent uniqueness.
 
 Resolution alone is insufficient. The exact registration supplies a
 descriptor-aware or otherwise exact validator that decodes the raw `Any.value`
@@ -249,6 +255,67 @@ rules. Only that callback's success produces a schema-validated wrapper. The
 embedded value may be empty only if the exact registered schema and validator
 permit its default instance. This stage still does not verify content hashes,
 signatures, source trust, authorization, or durable append.
+
+#### Schema-stage replay provenance
+
+Successful validation returns a fixed `SchemaAdmissionReceipt` beside the
+typed event and exact original wire. Receipt format 1 contains five SHA-256
+values:
+
+| Field | Exact identity |
+|---|---|
+| `admission_profile_sha256` | Exact bytes of `config/event-admission/draft-m1-001-profile.json`, identifying the declared ordered outer validators, rules, and limits for this stage. |
+| `registry_snapshot_sha256` | Domain-separated digest of the sorted complete set of schema-entry digests. Registration order does not change it. |
+| `schema_entry_sha256` | Domain-separated digest binding the exact three-part schema key, descriptor digest, and validator-manifest digest. |
+| `descriptor_sha256` | Exact descriptor set used to decode and interpret `Any.value`. |
+| `validator_manifest_sha256` | Exact ordered validator/version/configuration manifest used for the selected payload. |
+
+The entry preimage is `ENGRAM\0SCHEMA_ENTRY\0V1\0` followed by each field as
+an unsigned 64-bit big-endian byte length and exact bytes, in this order:
+`event_type`, `payload.type_url`, `schema_version`, descriptor SHA-256, and
+validator-manifest SHA-256. The registry preimage is
+`ENGRAM\0SCHEMA_REGISTRY\0V1\0`, an unsigned 64-bit big-endian entry count, and
+the lexicographically sorted 32-byte entry digests. Profile and validator
+manifest identities are SHA-256 over exact checked-in file bytes.
+
+These are declared-artifact identities, not binary attestation. The admission
+profile explicitly declares that implementation attestation is out of scope;
+the receipt cannot by itself prove that a running binary matches the declared
+validator identifiers. Build provenance and authorization of the manifest-to-
+implementation mapping remain release and registry responsibilities.
+
+For the bundled frozen EvidenceObject registration, the independent known
+receipt vector is:
+
+```text
+admission_profile_sha256 = 539b19b10199bbb830e3f4bc1954d7c8b6c06869beac9e457e23fbbf0eb971c8
+registry_snapshot_sha256 = 8939b6d5ccde5e177a989e7f4302601e50a1ba6ce232ad3eb7390587168d75a3
+schema_entry_sha256       = 2821cdad75df0e85d838e44d5f20d5315d3ac5bcbbd3bde1f44891fefc0bbcdf
+descriptor_sha256         = 03f834fee3f4a173207d4691211703efe8f15bffc46ff4aa9096ab9b465aa416
+validator_manifest_sha256 = a692ce06b2fccd0ed00465b5f184114f95e469e466396283a87286ce008619dd
+```
+
+The receipt repeats no attacker-controlled schema strings because the exact
+event wire already carries them and `schema_entry_sha256` binds them. Default
+receipt diagnostics expose the format and field names but redact every digest.
+The receipt is fixed at one format octet plus five 32-byte values and cannot
+grow with validator count: the validator manifest carries the ordered set.
+The receipt has no public constructor or clone/copy path. Borrowed diagnostic
+validation returns no receipt; owned validation keeps the receipt with the
+typed event and exact first encoding. Explicitly leaving that wrapper discards
+the receipt so it cannot be reused for a subsequently mutated event. Before
+encoding, the owned path applies the recursive typed-value safety guard; every
+successful value then traverses the same wire preflight, decode, and validation
+profile as inbound bytes. Receipt format 1 therefore never identifies a
+validator path that a successful event skipped.
+
+This is schema-stage provenance, not a durable admission receipt. M1-002 owns a
+separate integrity result and integrity-profile identity. M1-003/M1-004 own a
+reviewed serialization and atomic persistence of the schema and integrity
+receipts with exact event wire. This RFC adds no receipt field to
+`EventEnvelope`, no database migration, and no claim that a caller-supplied
+registration is honest; schema registration remains a privileged versioned
+operation.
 
 Typed errors may retain the exact bounded schema key for programmatic recovery
 and quarantine routing, but default `Debug` and `Display` formatting must not
@@ -377,14 +444,22 @@ empty event-type binding is invalid under this proposal and requires migration
 before acceptance. The frozen 901-byte event and 757-byte content fixture
 already encode nonzero source sequence and remain byte-compatible.
 
-The repository's immutable-base Buf FILE policy classifies implicit-to-explicit
-scalar presence as a cardinality break even though the wire type is unchanged.
-The full `proto-check` therefore stops at that comparison against
-`678c99495c47923d3388eebcf3b800cba4485043`. Source/generator policy, descriptor
-build and binding, manifest history, syntax, byte-idempotence, reservation
-checks, and negative controls pass separately. Accepting the generated-API break
-or revising this proposal is an explicit RFC compatibility decision, not a gate
-to bypass.
+The repository's immutable-base Buf FILE policy classified the original
+implicit-to-explicit scalar-presence proposal as a cardinality break against
+pre-change base `678c99495c47923d3388eebcf3b800cba4485043`, even though the wire
+type is unchanged. Those candidate bytes are now present in closeout base
+`e6a399d79089734d4f76bda2f2e9912a32f59a85`, so the current receipt-only
+closeout passes `proto-breaking` and changes no generated file. A later green
+comparison against a base that already contains the interface change does not
+retroactively authorize the original compatibility choice. Accepting or
+revising it remains an explicit RFC decision, not a gate to bypass.
+
+The schema-stage receipt adds no Protobuf field or generated binding. It changes
+the unreleased Rust admission interface: registration now supplies descriptor
+and validator-manifest SHA-256 values, duplicate configuration fails at
+`SchemaAdmission` construction, and a successful wrapper carries the fixed
+receipt. Callers using the existing convenience functions retain their decode
+shape while receiving the richer wrapper.
 
 ### Behavioral compatibility
 
@@ -451,10 +526,11 @@ returning success without decoding the payload is non-conforming. Quarantine
 must isolate untrusted bytes, disable projection/model/authorization use,
 enforce retention and tenant scope, and expose auditable promotion. Schema
 registration itself is a privileged, versioned operation outside M1-001.
-Duplicate exact registrations fail closed in the static candidate adapter, but
-the callback trait cannot make an arbitrary external registry implementation or
-validator honest; deployed registry storage, uniqueness constraints, validator
-catalogs, and rollout policy remain later integration work.
+Duplicate exact registrations and zero provenance digests fail during concrete
+`SchemaAdmission` construction, before event processing. A digest receipt
+cannot make a privileged registration or callback honest; deployed registry
+storage, artifact verification, uniqueness constraints, validator catalogs,
+and rollout policy remain later integration work.
 
 Canonical causal ordering and immutable-content membership reduce equivalent
 outer-message representations that could otherwise create divergent hashes or
@@ -508,18 +584,20 @@ acceptance remains separate and requires:
 - later M1-003/M1-004 transaction tests proving invalid/quarantined events do
   not advance durable source acknowledgement.
 
-The current M1-001 port contains 26 focused Rust tests covering the named error
-families, payload decoding, redacted diagnostics, raw-wire retention, immutable
-projection, registry ambiguity, coordinate frames, and resource boundaries.
-Focused Rust tests, strict Clippy, locked workspace tests, docs, root lint, and
-four-language conformance pass on provisional closeout base
-`678c99495c47923d3388eebcf3b800cba4485043`. Cargo.lock, generated bindings,
-the generated manifest, and the sequence-2 descriptor reproduce byte-for-byte
-with the pinned tools. Every separable Protobuf stage passes, but the full gate
-correctly rejects the proposed implicit-to-explicit presence API change as
-described above. These results must be repeated after the final PR #18 head is
-integrated and on any later review head. Even complete implementation evidence
-cannot substitute for RFC acceptance.
+The current M1-001 candidate contains 30 focused Rust tests covering the named
+error families, payload decoding, redacted diagnostics, raw-wire retention,
+immutable projection, registry configuration, coordinate frames, resource
+boundaries, fixed receipt vectors, order-independent snapshot identity, and
+provenance mutation. On closeout base
+`e6a399d79089734d4f76bda2f2e9912a32f59a85`, focused Rust tests and strict
+M1-001 Clippy pass; root format, strict docs, protocol lint/build/breaking
+comparison, the complete Foundation test gate, Docker-backed migrations, and
+four-language conformance also pass. Generated bindings remain byte-idempotent.
+Root lint reaches the M1-001 crates and then fails on three pre-existing Clippy
+findings in untouched `crates/engram-state/src/lib.rs`; that repository-wide
+gate is not claimed green. These results must be refreshed on the final
+reviewed commit. Even complete implementation evidence cannot substitute for
+RFC acceptance.
 
 Operational implementations should emit tenant-safe metrics by stable error
 code for accepted, rejected, quarantined, oversized, malformed,
@@ -532,13 +610,12 @@ raw schema-key strings. M0-009 owns shared telemetry conventions.
 Replay validation must be able to show which admission profile, schema entry,
 integrity profile, and validator versions accepted an event. An unknown schema
 promotion records its original quarantine receipt and exact revalidation
-evidence. The current `SchemaRegistry` callback returns only success/failure and
-`SchemaValidatedEventEnvelope` deliberately carries no registry snapshot,
-descriptor hash, validator version, admission profile, or integrity profile.
-It is therefore a schema-stage value, not a durable admission receipt. The
-bounded receipt schema and identifier formats remain an implementation blocker
-that must be resolved in this RFC or explicitly assigned to an owning task
-before M1-001 can be accepted.
+evidence. `SchemaValidatedEventEnvelope` now carries the fixed schema-stage
+receipt defined above. M1-002 must pair it with a non-optional integrity result;
+M1-003/M1-004 must atomically persist the stage receipts and exact wire before
+durable acknowledgement. Receipt serialization, relational layout, and
+retention remain explicitly assigned to those ledger tasks rather than being
+silently invented in M1-001.
 
 ## Migration
 
@@ -680,6 +757,26 @@ encodes a nonzero sequence, so its bytes do not change.
 
 ## Unresolved questions
 
+The implementation candidate recommends the following coherent resolution set.
+These are not accepted until the maintainer records the decision below.
+
+| Question | Candidate resolution |
+|---:|---|
+| 1 | Accept the inclusive global 1 MiB envelope limit. Transport and evidence limits remain separate. |
+| 2 | Accept 256 causal parents, 256 evidence references, 4,096 aggregate metadata nodes, and depth 32. Require a superseding RFC to change the profile. |
+| 3 | Treat causal parents as set-like membership transmitted in strict unsigned-bytewise sorted order; reject rather than normalize. |
+| 4 | Canonical acceptance always rejects unknown schemas. M1-004 owns isolated quarantine storage/promotion/retention; quarantine never advances durable source acknowledgement. |
+| 5 | Accept the exact three-part registry key, singular additive `event_type = 10`, unique configuration, and redacted diagnostics. |
+| 6 | Accept first-durable-recorder ownership of immutable `recorded_at`; later receipts are outside the envelope. |
+| 7 | Accept proto3 optional sequence presence coupled to the complete robot tuple, including explicit zero. Authorize the unreleased generated-interface break and advance the Draft baseline after acceptance. |
+| 8 | M1-001 validates signature shape only. M1-002 must define signed/unsigned source profiles, keys, rotation, revocation, and ledger eligibility. |
+| 9 | Assign maps, `Struct`, floats, duplicate fields, unknown fields, and canonical bytes entirely to M1-002; this RFC fixes field membership only. |
+| 10 | Keep the outer evidence frame optional and require byte-exact equality with a present nested Region3D frame. |
+| 11 | Require protocol/domain, compatibility, security, privacy/retention, and edge/Hub ledger review. The sole maintainer must record the actual reviewer decision and any additional human approval. |
+| 12 | Assign permanent number `EMP-RFC 0001` and retain pull request #7 as the public discussion history. |
+| 13 | Accept fixed receipt format 1; M1-002 adds integrity provenance and M1-003/M1-004 persist both receipts atomically with exact wire. |
+| 14 | Accept the fixed six-code-point ASCII boundary and opaque non-ASCII content. |
+
 1. Does the maintainer accept the global 1 MiB inclusive maximum, or require a
    different evidence-backed value?
 2. Does the maintainer accept the 256 causal-parent, 256 evidence-reference,
@@ -710,9 +807,9 @@ encodes a nonzero sequence, so its bytes do not change.
    necessary beyond normal RFC acceptance?
 12. What permanent EMP-RFC number should replace the temporary number, and
     should pull request #7 remain the canonical discussion URL?
-13. What bounded immutable receipt must identify the registry snapshot, exact
-    schema/descriptor, validator versions, admission profile, and integrity
-    profile for replay, and which task owns its persistence?
+13. Does the maintainer accept receipt format 1 and its five exact SHA-256
+    identities, with M1-002 owning the non-optional integrity receipt and
+    M1-003/M1-004 owning atomic serialization/persistence beside exact wire?
 14. Does the maintainer accept the fixed six-code-point ASCII boundary rule and
     opaque non-ASCII content, or require a stricter ASCII grammar?
 

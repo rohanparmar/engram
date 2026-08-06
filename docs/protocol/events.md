@@ -31,8 +31,10 @@ An acceptance path must apply these steps in order:
 5. Decode the Protobuf message while retaining the original bytes for lossless
    persistence and forwarding.
 6. Apply the structural checks, resolve an exact event/schema registration, and
-   have its bounded validator decode and validate the raw `Any.value` bytes.
+   have its bounded validator decode and validate the raw `Any.value` bytes;
+   return the fixed schema-stage receipt only after success.
 7. Apply the active integrity and source-policy profile before ledger acceptance.
+8. Atomically retain the exact wire and both stage receipts with durable append.
 
 The 1 MiB value is an M1-001 proposal because the supplied product specification
 required a limit but supplied no number. It remains an open RFC choice. The
@@ -41,22 +43,29 @@ evidence store. Compressed size, gRPC message size, event-batch count, and
 evidence-upload size are separate limits. An oversized envelope is rejected,
 not truncated.
 
-The candidate Rust boundary exposes `MAX_EVENT_ENVELOPE_BYTES`,
-`decode_and_validate`, and `validate_event` from `engram_core::event`. The
-wire-oriented function checks the raw length and allocation-amplifying fields
-before Prost decode, then retains the exact bytes in
+The candidate Rust boundary exposes `SchemaAdmission`,
+`MAX_EVENT_ENVELOPE_BYTES`, `decode_and_validate`, and `validate_event` from
+`engram_core::event`. The wire-oriented path checks the raw length and
+allocation-amplifying fields before Prost decode, then retains the exact bytes in
 `SchemaValidatedEventEnvelope`. That name is deliberate: the wrapper proves
 structural and registered-payload validation only. It does not prove content
-hashes, signatures, source trust, authorization, or durable append. It also
-carries no immutable registry snapshot, descriptor, validator-version,
-admission-profile, or integrity-profile receipt, so it cannot serve as durable
-replay evidence.
+hashes, signatures, source trust, authorization, or durable append. It carries
+a fixed schema-stage receipt identifying the admission profile, registry
+snapshot, selected entry, descriptor, and validator manifest. It carries no
+integrity result or durable acknowledgement, so it is not by itself a durable
+admission receipt.
 
-For an already constructed typed message, `validate_event` checks recursive
-collection counts and depth before calling Prost's recursive `encoded_len`.
-This ordering is part of the resource boundary: caller-constructed hostile
-metadata must receive a typed resource error instead of reaching an unbounded
-size traversal first.
+For an already constructed typed message, borrowed `validate_event` checks
+recursive collection counts and depth before calling Prost's recursive
+`encoded_len`. It returns no receipt because the caller can mutate the event
+afterward. Owned `SchemaAdmission::validate` instead retains the first exact
+encoding, then converges through the same wire preflight, decode, and validation
+profile as inbound bytes before returning the typed event and receipt in one
+wrapper. Explicitly leaving that wrapper discards the receipt. This ordering and
+ownership are part of the resource and provenance boundary: caller-constructed
+hostile metadata receives a typed resource error before unbounded size
+traversal, every emitted receipt describes validators that ran, and no
+transferable receipt can outlive the value it describes.
 
 ## Identifiers and sequence
 
@@ -121,13 +130,34 @@ Ledger acceptance requires an exact registry match on:
 `SchemaRegistryEntry.event_type` makes the semantic binding explicit; it is not
 inferred from `Any.type_url`. Aliases, version fallback, and payload guessing
 are forbidden. Exactly one registration may claim a triple: zero matches return
-`UnregisteredSchema`, while multiple matches return
-`AmbiguousSchemaRegistration` before any payload callback runs. Registry
-resolution must return a descriptor-aware or otherwise exact bounded validator.
+`UnregisteredSchema`, while multiple matches make the registry configuration
+invalid before any event or payload callback is processed. Registry resolution
+must select a descriptor-aware or otherwise exact bounded validator.
 That validator decodes the raw `Any.value` bytes and applies schema-specific
 rules before the outer wrapper can be constructed. An empty Any value may still
 be a valid default instance only if that exact registered schema and validator
 permit one.
+
+`SchemaAdmission` compiles one in-process immutable registration snapshot. Each
+registration supplies the exact descriptor SHA-256 and the SHA-256 of an ordered
+validator/version/configuration manifest. Successful validation returns receipt
+format 1 with five fixed SHA-256 fields:
+
+- admission-profile manifest;
+- sorted registry snapshot;
+- selected schema entry, binding the exact three-part key and its two artifact
+  digests;
+- descriptor set; and
+- validator manifest.
+
+The profile and bundled EvidenceObject validator manifests live under
+`config/event-admission/` and `config/schema-registry/`. Hash preimages, domains,
+the independent known vector, and task ownership are normative in
+[`EMP-RFC 0000`](../rfcs/0000-event-envelope-admission.md). Receipt diagnostics
+redact every digest. These digests identify declared artifact bytes; they are
+not compiled-binary attestation or proof that a privileged registration is
+honest. M1-002 adds the non-optional integrity result;
+M1-003/M1-004 own atomic persistence of both receipts with exact event wire.
 
 The exact bounded schema key remains available to error handlers for recovery or
 quarantine routing. Default `Debug` and `Display` output redacts those

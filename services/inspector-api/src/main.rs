@@ -29,11 +29,9 @@ use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use ed25519_dalek::VerifyingKey;
 use engram_core::event::{
-    decode_and_validate, EventSchemaRegistration, PayloadResourceLimits, PayloadValidationError,
+    decode_and_validate, evidence_object_schema_registration, EventSchemaRegistration,
 };
-use engram_core::proto::{
-    EventEnvelope, EvidenceObject, EvidenceReference, PrivacyClass, RetentionClass,
-};
+use engram_core::proto::{EventEnvelope, EvidenceReference, PrivacyClass, RetentionClass};
 use engram_core::signature::{verify, IntegrityError};
 use engram_decision::RepairAvailability;
 use engram_ledger::{AppendOutcome, EdgeLedger, LedgerEvent};
@@ -1197,29 +1195,14 @@ async fn not_found() -> ApiError {
     )
 }
 
-fn validate_evidence_object(
-    wire: &[u8],
-    _limits: PayloadResourceLimits,
-) -> Result<(), PayloadValidationError> {
-    EvidenceObject::decode(wire)
-        .map(|_| ())
-        .map_err(|_| PayloadValidationError::Malformed)
-}
-
 fn registry() -> [EventSchemaRegistration<'static>; 1] {
-    [EventSchemaRegistration {
-        event_type: "engram.evidence.image.observed",
-        payload_type_url: "type.googleapis.com/engram.v1.EvidenceObject",
-        schema_version: "draft-0001",
-        validator: validate_evidence_object,
-    }]
+    [evidence_object_schema_registration()]
 }
 
 fn validation_error(error: &engram_core::event::EventValidationError) -> ApiError {
     if matches!(
         error,
         engram_core::event::EventValidationError::UnregisteredSchema(_)
-            | engram_core::event::EventValidationError::AmbiguousSchemaRegistration(_)
     ) {
         ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,

@@ -1,7 +1,4 @@
-import {
-  compiledMemoryFixture,
-  compilerFixtureInput,
-} from "./fixture.js";
+import { compiledMemoryFixture, compilerFixtureInput } from "./fixture.js";
 
 const UUID_V7 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -115,10 +112,8 @@ export function createCompileRequest(input) {
   }
   return {
     task_id: requireUuid(input?.taskId, "Task ID"),
-    entity_hints: requireList(
-      input?.entityHints,
-      "Entity hints",
-      (value) => requireUuid(value, "Entity hint"),
+    entity_hints: requireList(input?.entityHints, "Entity hints", (value) =>
+      requireUuid(value, "Entity hint"),
     ),
     predicates: requireList(input?.predicates, "Predicates", requirePredicate),
     world_at: requireTimestamp(input?.worldAt, "World at"),
@@ -213,8 +208,7 @@ export function effectiveActionability(status, mask, current = true) {
   return {
     actionable: backendActionable && !forcedBlocked,
     backendActionable,
-    verificationRequired:
-      mask?.verification_required === true || forcedBlocked,
+    verificationRequired: mask?.verification_required === true || forcedBlocked,
     forcedBlocked,
   };
 }
@@ -259,7 +253,9 @@ function actionabilityPanel(status, mask, validity) {
     mask,
     validity?.current !== false,
   );
-  const display = effective.actionable ? "DISPLAY ACTIONABLE" : "DISPLAY BLOCKED";
+  const display = effective.actionable
+    ? "DISPLAY ACTIONABLE"
+    : "DISPLAY BLOCKED";
   const mismatch = effective.forcedBlocked && effective.backendActionable;
   return `<section class="mask actionability-mask ${effective.actionable ? "actionable" : "blocked"}" data-effective-actionable="${effective.actionable}">
     <div class="mask-heading">
@@ -351,7 +347,8 @@ function renderEntities(entities) {
   }
   return `<ul class="entity-grid">${entities
     .map(
-      (entity) => `<li><span>${escapeHtml(entity?.entity_type ?? "UNKNOWN")}</span><strong>${escapeHtml(entity?.display_name ?? "Unnamed entity")}</strong>${exact(entity?.entity_id)}</li>`,
+      (entity) =>
+        `<li><span>${escapeHtml(entity?.entity_type ?? "UNKNOWN")}</span><strong>${escapeHtml(entity?.display_name ?? "Unnamed entity")}</strong>${exact(entity?.entity_id)}</li>`,
     )
     .join("")}</ul>`;
 }
@@ -412,7 +409,8 @@ function renderOmissions(omissions) {
   }
   return `<ol class="omission-list">${omissions
     .map(
-      (omission) => `<li><span>${exact(omission?.reason)}</span><strong>${escapeHtml(omission?.predicate ?? "Predicate not returned")}</strong>${exact(omission?.belief_id)}</li>`,
+      (omission) =>
+        `<li><span>${exact(omission?.reason)}</span><strong>${escapeHtml(omission?.predicate ?? "Predicate not returned")}</strong>${exact(omission?.belief_id)}</li>`,
     )
     .join("")}</ol>`;
 }
@@ -492,9 +490,9 @@ function formInput() {
     worldAt: document.querySelector("#world-at")?.value,
     maxItems: document.querySelector("#max-items")?.value,
     maxTextBytes: document.querySelector("#max-text-bytes")?.value,
-    formats: [...document.querySelectorAll('input[name="formats"]:checked')].map(
-      (input) => input.value,
-    ),
+    formats: [
+      ...document.querySelectorAll('input[name="formats"]:checked'),
+    ].map((input) => input.value),
   };
 }
 

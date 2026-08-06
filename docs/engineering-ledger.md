@@ -4333,3 +4333,96 @@ WITHOUT ROWID` journal in the same file as
   telemetry; (5) synchronization only under an accepted disconnected-conflict
   contract; then (6) compensation/resumption as a new Action proposal, current
   Decision, Execution, and Outcome with fresh accepted Authority.
+
+## 2026-08-06 — M1-001 schema-admission provenance closeout candidate
+
+- **Completion boundary:** The remaining implementation blocker in M1-001 is
+  closed on `task/M1-001-event-envelope`: successful owned schema validation
+  now preserves fixed declared-artifact provenance with exact wire and the typed
+  event. M1-001 remains `TODO`; EMP-RFC 0000 remains `Draft` / `Pending`, and
+  the explicit `source_sequence` generated-interface break still requires a
+  maintainer decision. This is not protocol publication, durable admission,
+  production registry deployment, or release authority.
+- **Live governance state:** On 2026-08-06, RFC PR #7 is open as Draft,
+  `CONFLICTING`, and has no submitted reviews. Its older branch checks are not
+  implementation-head evidence. Maintainer acceptance and conflict resolution
+  remain the completion boundary.
+- **Interface decision:** Replace the single-adapter `SchemaRegistry` trait with
+  concrete `SchemaAdmission`. It compiles an immutable in-process registration
+  snapshot, rejects malformed keys, zero provenance, and duplicate exact keys
+  before processing events, and returns one deep result containing raw wire,
+  typed Event, and receipt. Database/network ports are deferred until a real
+  second adapter exists.
+- **Receipt decision:** Format 1 is fixed at one format octet plus five SHA-256
+  identities: outer admission-profile manifest, sorted registry snapshot,
+  selected schema entry, descriptor set, and ordered validator manifest. Entry
+  and registry hashes are domain-separated and length/count framed; registry
+  input order is non-semantic. Digest bytes and attacker-controlled schema keys
+  are redacted from default diagnostics.
+- **Validator correction:** The CLI, ledger demo, Inspector API, and integrity
+  tests previously used local EvidenceObject callbacks that decoded the payload
+  but ignored `PayloadResourceLimits`. They now use the shared bounded core
+  validator and checked-in profile/validator manifests. A privileged
+  registration may still lie about an artifact; later persistent-registry work
+  must authorize and verify immutable manifests rather than treating a digest
+  as authority by itself.
+- **Association correction:** The fixed receipt has no public clone/copy path.
+  Borrowed diagnostic validation returns no receipt, owned validation retains
+  receipt/event/wire together, and `into_unvalidated_parts` destroys the
+  receipt. After a pre-encoding recursive-value guard, the owned path converges
+  through the same wire preflight/decode profile as inbound bytes. This prevents
+  a transferable receipt from being applied to a subsequently mutated event or
+  claiming validators that did not run. The payload manifest now lists actual
+  execution order: metadata budget, decode, UUIDs, then required fields.
+- **Attestation boundary:** The profile now enumerates the complete ordered
+  outer validator identifiers and declares its scope as policy/resource
+  identity. Its digest does not attest a compiled binary or source checkout;
+  release provenance and authorization of manifest-to-code mapping remain
+  later integration responsibilities.
+- **Observed evidence:** The public-seam tracer first failed because
+  `SchemaAdmission` and registration provenance did not exist, then passed.
+  Core tests pass 30/30 plus 2/2 integrity tests. CLI/ledger/Inspector consumers
+  pass 74 focused tests, workspace compilation passes, and focused strict
+  Clippy/Rust formatting pass. Root format, strict docs, protocol
+  lint/build/breaking, and the full Foundation test gate pass, including Docker
+  migrations and four-language conformance. Root lint reaches the M1-001 crates
+  but remains red on three pre-existing Clippy findings in untouched
+  `crates/engram-state/src/lib.rs`; no failing gate is represented as green.
+- **Dependency provenance:** Direct `sha2 0.10.9` and regenerated transitive
+  `android_system_properties 0.1.6` come from crates.io, are each licensed
+  `MIT OR Apache-2.0`, and are locked by checksums `a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283`
+  and `ae221649c9976a6f6c56ae1facf410f3ddb33cc661c4b7b61020a912d4237fbc`.
+  The pinned Cargo 1.97.1 lock workflow generated the bytes. Redistribution is
+  under either listed license with notices; no model/data artifact is bundled.
+- **Review disposition:** Independent Standards and Spec axes found detachable
+  receipt state, profile/path overclaiming, payload-manifest order drift,
+  missing configuration negatives, stale evidence, and dependency-provenance
+  gaps; all were corrected before publication. A non-blocking primitive-
+  obsession note remains for the five private digest arrays. Role-specific
+  getters, private construction, and fixed vectors are sufficient for format 1;
+  introduce digest newtypes only when another public receipt role makes
+  substitution a demonstrated API risk.
+- **Known receipt vector:** profile
+  `539b19b10199bbb830e3f4bc1954d7c8b6c06869beac9e457e23fbbf0eb971c8`,
+  registry
+  `8939b6d5ccde5e177a989e7f4302601e50a1ba6ce232ad3eb7390587168d75a3`,
+  entry
+  `2821cdad75df0e85d838e44d5f20d5315d3ac5bcbbd3bde1f44891fefc0bbcdf`,
+  descriptor
+  `03f834fee3f4a173207d4691211703efe8f15bffc46ff4aa9096ab9b465aa416`,
+  and validator
+  `a692ce06b2fccd0ed00465b5f184114f95e469e466396283a87286ce008619dd`.
+  Ruby/OpenSSL independently produced these values from the documented
+  preimages before the fixed Rust assertions passed.
+- **Guidance and future ownership:** M1-002 must add a separate non-optional
+  integrity result; an optional field would conflate unsigned, unchecked,
+  unsupported, and not-yet-evaluated. M1-003/M1-004 must atomically persist both
+  stage receipts with exact event wire before acknowledgement. Quarantine and
+  persistent registry authorization remain later work. Do not add a receipt to
+  `EventEnvelope`, infer truth/authority from schema success, or bypass the Buf
+  compatibility decision.
+- **Rollback:** Before any durable receipt row exists, revert the core,
+  manifests, consumer migrations, and documentation together. Existing fixture
+  bytes and event rows are unchanged. After later ledgers persist format 1,
+  disable new admission if necessary but retain immutable wire and receipts;
+  semantic repair requires a new profile/RFC rather than rewriting history.

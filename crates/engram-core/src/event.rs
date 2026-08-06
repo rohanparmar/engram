@@ -5,8 +5,11 @@ use std::fmt::{Debug, Display, Formatter};
 
 use prost::Message;
 use prost_types::{value::Kind, Struct, Timestamp, Value};
+use sha2::{Digest, Sha256};
 
-use crate::proto::{EventEnvelope, EvidenceReference, PrivacyClass, RetentionClass};
+use crate::proto::{
+    EventEnvelope, EvidenceObject, EvidenceReference, PrivacyClass, RetentionClass,
+};
 
 /// Maximum encoded size of one decompressed `EventEnvelope`, in octets.
 pub const MAX_EVENT_ENVELOPE_BYTES: usize = 1024 * 1024;
@@ -20,6 +23,30 @@ pub const MAX_METADATA_NODES: usize = 4096;
 pub const MAX_METADATA_NESTING_DEPTH: usize = 32;
 
 const MAX_UNKNOWN_GROUP_NESTING_DEPTH: usize = 32;
+
+const SCHEMA_ADMISSION_RECEIPT_FORMAT_VERSION: u8 = 1;
+const SCHEMA_ENTRY_HASH_DOMAIN: &[u8] = b"ENGRAM\0SCHEMA_ENTRY\0V1\0";
+const SCHEMA_REGISTRY_HASH_DOMAIN: &[u8] = b"ENGRAM\0SCHEMA_REGISTRY\0V1\0";
+const ADMISSION_PROFILE_MANIFEST: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../config/event-admission/draft-m1-001-profile.json"
+));
+const EVIDENCE_OBJECT_VALIDATOR_MANIFEST: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../config/schema-registry/evidence-object-draft-0001-validator.json"
+));
+
+/// Exact event type used by the frozen M0-005 evidence fixture.
+pub const EVIDENCE_OBJECT_EVENT_TYPE: &str = "engram.evidence.image.observed";
+/// Exact payload type URL used by the frozen M0-005 evidence fixture.
+pub const EVIDENCE_OBJECT_TYPE_URL: &str = "type.googleapis.com/engram.v1.EvidenceObject";
+/// Exact schema version used by the frozen M0-005 evidence fixture.
+pub const EVIDENCE_OBJECT_SCHEMA_VERSION: &str = "draft-0001";
+/// SHA-256 of the Draft sequence-2 EMP descriptor set.
+pub const EVIDENCE_OBJECT_DESCRIPTOR_SHA256: [u8; 32] = [
+    0x03, 0xf8, 0x34, 0xfe, 0xe3, 0xf4, 0xa1, 0x73, 0x20, 0x7d, 0x46, 0x91, 0x21, 0x17, 0x03, 0xef,
+    0xe8, 0xf1, 0x5b, 0xff, 0xc4, 0x6f, 0xf4, 0xaa, 0x90, 0x96, 0xab, 0x9b, 0x46, 0x5a, 0xa4, 0x16,
+];
 
 const MIN_TIMESTAMP_SECONDS: i64 = -62_135_596_800;
 const MAX_TIMESTAMP_SECONDS: i64 = 253_402_300_799;
@@ -111,10 +138,6 @@ pub enum PayloadResource {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum PayloadValidationError {
-    /// No exact `(event_type, type_url, schema_version)` mapping exists.
-    Unregistered,
-    /// More than one static registration claims the same exact key.
-    AmbiguousRegistration,
     /// Payload bytes cannot be decoded as the registered schema.
     Malformed,
     /// Decoding succeeded but a schema rule failed; the code is non-sensitive.
@@ -133,10 +156,6 @@ pub enum PayloadValidationError {
 impl Display for PayloadValidationError {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Unregistered => formatter.write_str("schema mapping is unregistered"),
-            Self::AmbiguousRegistration => {
-                formatter.write_str("schema mapping has duplicate registrations")
-            }
             Self::Malformed => formatter.write_str("payload is malformed for registered schema"),
             Self::SchemaViolation(code) => write!(formatter, "payload schema violation: {code}"),
             Self::ResourceLimit {
@@ -169,6 +188,10 @@ pub struct EventSchemaRegistration<'a> {
     pub payload_type_url: &'a str,
     /// Exact payload schema version.
     pub schema_version: &'a str,
+    /// SHA-256 of the exact descriptor set used to decode this payload.
+    pub descriptor_sha256: [u8; 32],
+    /// SHA-256 of the immutable ordered validator/version/configuration manifest.
+    pub validator_manifest_sha256: [u8; 32],
     /// Descriptor-aware bounded payload validator.
     pub validator: PayloadValidator,
 }
@@ -180,51 +203,297 @@ impl Debug for EventSchemaRegistration<'_> {
             .field("event_type_bytes", &self.event_type.len())
             .field("payload_type_url_bytes", &self.payload_type_url.len())
             .field("schema_version_bytes", &self.schema_version.len())
+            .field("descriptor_sha256", &"<redacted>")
+            .field("validator_manifest_sha256", &"<redacted>")
             .field("validator", &"<function>")
             .finish_non_exhaustive()
     }
 }
 
-/// Exact registry lookup and payload-validation boundary used by M1-001.
+/// Provenance field that made a schema-admission configuration invalid.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SchemaProvenanceField {
+    /// Exact schema descriptor digest.
+    DescriptorSha256,
+    /// Ordered validator manifest digest.
+    ValidatorManifestSha256,
+}
+
+/// Failures found while compiling one immutable schema-admission snapshot.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum SchemaAdmissionConfigError {
+    /// A registration key is empty or has forbidden surrounding ASCII whitespace.
+    InvalidSchemaKey(OwnedEventSchemaKey),
+    /// A registration uses the all-zero sentinel instead of an artifact digest.
+    MissingProvenance {
+        /// Exact key, redacted by default formatting.
+        schema: OwnedEventSchemaKey,
+        /// Missing artifact identity.
+        field: SchemaProvenanceField,
+    },
+    /// More than one registration claims one exact schema key.
+    DuplicateRegistration(OwnedEventSchemaKey),
+}
+
+impl Display for SchemaAdmissionConfigError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InvalidSchemaKey(_) => formatter.write_str("schema registration key is invalid"),
+            Self::MissingProvenance { field, .. } => {
+                write!(formatter, "schema registration lacks {field:?}")
+            }
+            Self::DuplicateRegistration(_) => {
+                formatter.write_str("schema registration key is duplicated")
+            }
+        }
+    }
+}
+
+impl Error for SchemaAdmissionConfigError {}
+
+/// Fixed schema-stage provenance produced only after successful validation.
 ///
-/// Implementations must resolve all three key components and validate raw
-/// payload bytes with a descriptor-aware bounded decoder. Returning success is
-/// a schema-stage result only; it does not verify content hashes, signatures,
-/// source trust, authorization, or durable append.
-pub trait SchemaRegistry {
-    /// Resolves and validates an exact event/payload schema mapping.
+/// Every digest is SHA-256 over an immutable artifact or a domain-separated
+/// manifest projection. The receipt deliberately excludes integrity, source
+/// trust, authorization, and durable-append results owned by later stages.
+#[derive(PartialEq, Eq)]
+pub struct SchemaAdmissionReceipt {
+    format_version: u8,
+    admission_profile_sha256: [u8; 32],
+    registry_snapshot_sha256: [u8; 32],
+    schema_entry_sha256: [u8; 32],
+    descriptor_sha256: [u8; 32],
+    validator_manifest_sha256: [u8; 32],
+}
+
+impl Debug for SchemaAdmissionReceipt {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("SchemaAdmissionReceipt")
+            .field("format_version", &self.format_version)
+            .field("admission_profile_sha256", &"<redacted>")
+            .field("registry_snapshot_sha256", &"<redacted>")
+            .field("schema_entry_sha256", &"<redacted>")
+            .field("descriptor_sha256", &"<redacted>")
+            .field("validator_manifest_sha256", &"<redacted>")
+            .finish()
+    }
+}
+
+impl SchemaAdmissionReceipt {
+    /// Receipt format revision.
+    #[must_use]
+    pub const fn format_version(&self) -> u8 {
+        self.format_version
+    }
+
+    /// SHA-256 of the exact outer admission-profile manifest.
+    #[must_use]
+    pub const fn admission_profile_sha256(&self) -> &[u8; 32] {
+        &self.admission_profile_sha256
+    }
+
+    /// SHA-256 of the sorted immutable schema-entry snapshot.
+    #[must_use]
+    pub const fn registry_snapshot_sha256(&self) -> &[u8; 32] {
+        &self.registry_snapshot_sha256
+    }
+
+    /// SHA-256 of the exact selected schema entry.
+    #[must_use]
+    pub const fn schema_entry_sha256(&self) -> &[u8; 32] {
+        &self.schema_entry_sha256
+    }
+
+    /// SHA-256 of the exact descriptor set used for payload decoding.
+    #[must_use]
+    pub const fn descriptor_sha256(&self) -> &[u8; 32] {
+        &self.descriptor_sha256
+    }
+
+    /// SHA-256 of the ordered validator/version/configuration manifest.
+    #[must_use]
+    pub const fn validator_manifest_sha256(&self) -> &[u8; 32] {
+        &self.validator_manifest_sha256
+    }
+}
+
+/// Compiled immutable schema snapshot and the M1-001 admission workflow.
+///
+/// Construction rejects invalid provenance and duplicate exact keys once.
+/// Successful decode or owned validation returns the typed event, exact wire,
+/// and fixed declared-artifact provenance together.
+pub struct SchemaAdmission<'a> {
+    registrations: &'a [EventSchemaRegistration<'a>],
+    admission_profile_sha256: [u8; 32],
+    registry_snapshot_sha256: [u8; 32],
+}
+
+impl Debug for SchemaAdmission<'_> {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("SchemaAdmission")
+            .field("registration_count", &self.registrations.len())
+            .field("admission_profile_sha256", &"<redacted>")
+            .field("registry_snapshot_sha256", &"<redacted>")
+            .finish()
+    }
+}
+
+impl<'a> SchemaAdmission<'a> {
+    /// Compiles one immutable in-process schema snapshot.
     ///
     /// # Errors
     ///
-    /// Returns [`PayloadValidationError::Unregistered`] when the exact triple
-    /// is absent and another typed payload failure when its validator rejects.
+    /// Returns [`SchemaAdmissionConfigError`] for invalid keys, missing
+    /// provenance digests, or duplicate exact registrations.
+    pub fn new(
+        registrations: &'a [EventSchemaRegistration<'a>],
+    ) -> Result<Self, SchemaAdmissionConfigError> {
+        let mut entry_hashes = Vec::with_capacity(registrations.len());
+        for (index, registration) in registrations.iter().enumerate() {
+            let key = registration.key();
+            if !valid_registration_text(key.event_type)
+                || !valid_registration_text(key.payload_type_url)
+                || !valid_registration_text(key.schema_version)
+            {
+                return Err(SchemaAdmissionConfigError::InvalidSchemaKey(key.to_owned()));
+            }
+            if registration.descriptor_sha256 == [0; 32] {
+                return Err(SchemaAdmissionConfigError::MissingProvenance {
+                    schema: key.to_owned(),
+                    field: SchemaProvenanceField::DescriptorSha256,
+                });
+            }
+            if registration.validator_manifest_sha256 == [0; 32] {
+                return Err(SchemaAdmissionConfigError::MissingProvenance {
+                    schema: key.to_owned(),
+                    field: SchemaProvenanceField::ValidatorManifestSha256,
+                });
+            }
+            if registrations[..index]
+                .iter()
+                .any(|candidate| candidate.key() == key)
+            {
+                return Err(SchemaAdmissionConfigError::DuplicateRegistration(
+                    key.to_owned(),
+                ));
+            }
+            entry_hashes.push(schema_entry_sha256(registration));
+        }
+        entry_hashes.sort_unstable();
+        let registry_snapshot_sha256 = registry_snapshot_sha256(&entry_hashes);
+        Ok(Self {
+            registrations,
+            admission_profile_sha256: sha256(ADMISSION_PROFILE_MANIFEST),
+            registry_snapshot_sha256,
+        })
+    }
+
+    /// Decodes exact wire through the schema-validation stage.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EventValidationError`] for wire, resource, structural,
+    /// registry, or registered-payload validation failure.
+    pub fn decode(
+        &self,
+        wire: &[u8],
+    ) -> Result<SchemaValidatedEventEnvelope, EventValidationError> {
+        validate_size(wire.len())?;
+        preflight_envelope_wire(wire)?;
+        let event = EventEnvelope::decode(wire)
+            .map_err(|_| EventValidationError::DecodeFailed(WireViolation::ProstDecode))?;
+        validate_collection_limits(&event)?;
+        let schema_receipt = validate_fields(&event, self)?;
+        Ok(SchemaValidatedEventEnvelope {
+            original_wire: wire.into(),
+            event,
+            schema_receipt,
+        })
+    }
+
+    /// Validates an owned typed event and retains its first exact encoding.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EventValidationError`] for size, resource, structural,
+    /// registry, or registered-payload validation failure.
+    pub fn validate(
+        &self,
+        event: EventEnvelope,
+    ) -> Result<SchemaValidatedEventEnvelope, EventValidationError> {
+        // Guard caller-constructed recursive values before Prost walks them.
+        // A successful value then converges through the same wire admission
+        // profile as an inbound event, so its receipt describes one real path.
+        validate_collection_limits(&event)?;
+        validate_size(event.encoded_len())?;
+        let original_wire = event.encode_to_vec();
+        drop(event);
+        self.decode(&original_wire)
+    }
+
+    /// Validates a borrowed typed event without producing transferable proof.
+    ///
+    /// A borrowed event can be mutated after this call. Use [`Self::validate`]
+    /// when the schema receipt, typed event, and exact first encoding must stay
+    /// associated.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EventValidationError`] for size, resource, structural,
+    /// registry, or registered-payload validation failure.
+    pub fn validate_event(&self, event: &EventEnvelope) -> Result<(), EventValidationError> {
+        self.validate_event_with_receipt(event).map(|_| ())
+    }
+
+    fn validate_event_with_receipt(
+        &self,
+        event: &EventEnvelope,
+    ) -> Result<SchemaAdmissionReceipt, EventValidationError> {
+        validate_collection_limits(event)?;
+        validate_size(event.encoded_len())?;
+        validate_fields(event, self)
+    }
+
     fn validate_payload(
         &self,
-        key: EventSchemaKey<'_>,
+        schema: EventSchemaKey<'_>,
         payload: &[u8],
         limits: PayloadResourceLimits,
-    ) -> Result<(), PayloadValidationError>;
+    ) -> Result<SchemaAdmissionReceipt, EventValidationError> {
+        let Some(registration) = self
+            .registrations
+            .iter()
+            .find(|registration| registration.key() == schema)
+        else {
+            return Err(EventValidationError::UnregisteredSchema(schema.to_owned()));
+        };
+        (registration.validator)(payload, limits).map_err(|source| {
+            EventValidationError::InvalidPayload {
+                schema: schema.to_owned(),
+                source,
+            }
+        })?;
+        Ok(SchemaAdmissionReceipt {
+            format_version: SCHEMA_ADMISSION_RECEIPT_FORMAT_VERSION,
+            admission_profile_sha256: self.admission_profile_sha256,
+            registry_snapshot_sha256: self.registry_snapshot_sha256,
+            schema_entry_sha256: schema_entry_sha256(registration),
+            descriptor_sha256: registration.descriptor_sha256,
+            validator_manifest_sha256: registration.validator_manifest_sha256,
+        })
+    }
 }
 
-impl SchemaRegistry for [EventSchemaRegistration<'_>] {
-    fn validate_payload(
-        &self,
-        key: EventSchemaKey<'_>,
-        payload: &[u8],
-        limits: PayloadResourceLimits,
-    ) -> Result<(), PayloadValidationError> {
-        let mut registrations = self.iter().filter(|entry| {
-            entry.event_type == key.event_type
-                && entry.payload_type_url == key.payload_type_url
-                && entry.schema_version == key.schema_version
-        });
-        let Some(registration) = registrations.next() else {
-            return Err(PayloadValidationError::Unregistered);
-        };
-        if registrations.next().is_some() {
-            return Err(PayloadValidationError::AmbiguousRegistration);
+impl EventSchemaRegistration<'_> {
+    fn key(&self) -> EventSchemaKey<'_> {
+        EventSchemaKey {
+            event_type: self.event_type,
+            payload_type_url: self.payload_type_url,
+            schema_version: self.schema_version,
         }
-        (registration.validator)(payload, limits)
     }
 }
 
@@ -235,13 +504,13 @@ impl SchemaRegistry for [EventSchemaRegistration<'_>] {
 /// stages. Its custom `Debug` representation never prints raw wire, payload,
 /// identifiers, or decoded event fields.
 ///
-/// It also does not carry a registry snapshot, descriptor, validator-version,
-/// admission-profile, or integrity-profile receipt. Callers must not persist
-/// this schema-stage wrapper as proof of durable admission or replay provenance.
-#[derive(Clone)]
+/// Its schema receipt identifies the immutable admission profile, registry
+/// snapshot, descriptor, and validator manifest used at this stage. It carries
+/// no integrity-profile, source-trust, authorization, or durable-append result.
 pub struct SchemaValidatedEventEnvelope {
     original_wire: Box<[u8]>,
     event: EventEnvelope,
+    schema_receipt: SchemaAdmissionReceipt,
 }
 
 impl Debug for SchemaValidatedEventEnvelope {
@@ -250,6 +519,7 @@ impl Debug for SchemaValidatedEventEnvelope {
             .debug_struct("SchemaValidatedEventEnvelope")
             .field("wire_len", &self.original_wire.len())
             .field("event", &"<redacted>")
+            .field("schema_receipt", &"<redacted>")
             .finish()
     }
 }
@@ -267,13 +537,19 @@ impl SchemaValidatedEventEnvelope {
         &self.event
     }
 
+    /// Returns immutable provenance for the completed schema-validation stage.
+    #[must_use]
+    pub const fn schema_receipt(&self) -> &SchemaAdmissionReceipt {
+        &self.schema_receipt
+    }
+
     /// Leaves the schema-validated type state and returns its ordinary parts.
     ///
     /// The returned `EventEnvelope` can be mutated and the raw bytes can be
     /// separated, so callers must not treat either value as still validated or
     /// immutable. Any mutation requires validation and integrity metadata again.
     #[must_use]
-    pub fn into_parts(self) -> (EventEnvelope, Box<[u8]>) {
+    pub fn into_unvalidated_parts(self) -> (EventEnvelope, Box<[u8]>) {
         (self.event, self.original_wire)
     }
 }
@@ -382,6 +658,7 @@ pub enum WireViolation {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum EventValidationError {
+    InvalidSchemaRegistry(SchemaAdmissionConfigError),
     EnvelopeTooLarge {
         actual: usize,
         maximum: usize,
@@ -412,7 +689,6 @@ pub enum EventValidationError {
         violation: EvidenceViolation,
     },
     UnregisteredSchema(OwnedEventSchemaKey),
-    AmbiguousSchemaRegistration(OwnedEventSchemaKey),
     InvalidPayload {
         schema: OwnedEventSchemaKey,
         source: PayloadValidationError,
@@ -422,6 +698,12 @@ pub enum EventValidationError {
 impl Display for EventValidationError {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::InvalidSchemaRegistry(source) => {
+                write!(
+                    formatter,
+                    "schema registry configuration is invalid: {source}"
+                )
+            }
             Self::EnvelopeTooLarge { actual, maximum } => write!(
                 formatter,
                 "event envelope is {actual} bytes; maximum is {maximum}"
@@ -479,9 +761,6 @@ impl Display for EventValidationError {
             Self::UnregisteredSchema(_) => {
                 formatter.write_str("event/payload schema is unregistered")
             }
-            Self::AmbiguousSchemaRegistration(_) => {
-                formatter.write_str("event/payload schema has duplicate registrations")
-            }
             Self::InvalidPayload { source, .. } => {
                 write!(formatter, "payload failed registered schema: {source}")
             }
@@ -492,6 +771,7 @@ impl Display for EventValidationError {
 impl Error for EventValidationError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
+            Self::InvalidSchemaRegistry(source) => Some(source),
             Self::InvalidPayload { source, .. } => Some(source),
             _ => None,
         }
@@ -508,20 +788,13 @@ impl Error for EventValidationError {
 ///
 /// Returns [`EventValidationError`] for wire, resource, structural, registry,
 /// or registered-payload validation failure.
-pub fn decode_and_validate<R: SchemaRegistry + ?Sized>(
+pub fn decode_and_validate<'a>(
     wire: &[u8],
-    registry: &R,
+    registry: &'a [EventSchemaRegistration<'a>],
 ) -> Result<SchemaValidatedEventEnvelope, EventValidationError> {
-    validate_size(wire.len())?;
-    preflight_envelope_wire(wire)?;
-    let event = EventEnvelope::decode(wire)
-        .map_err(|_| EventValidationError::DecodeFailed(WireViolation::ProstDecode))?;
-    validate_collection_limits(&event)?;
-    validate_fields(&event, registry)?;
-    Ok(SchemaValidatedEventEnvelope {
-        original_wire: wire.into(),
-        event,
-    })
+    SchemaAdmission::new(registry)
+        .map_err(EventValidationError::InvalidSchemaRegistry)?
+        .decode(wire)
 }
 
 /// Validates a newly constructed typed event through the payload-schema stage.
@@ -533,16 +806,13 @@ pub fn decode_and_validate<R: SchemaRegistry + ?Sized>(
 ///
 /// Returns [`EventValidationError`] for size, resource, structural, registry,
 /// or registered-payload validation failure.
-pub fn validate_event<R: SchemaRegistry + ?Sized>(
+pub fn validate_event<'a>(
     event: &EventEnvelope,
-    registry: &R,
+    registry: &'a [EventSchemaRegistration<'a>],
 ) -> Result<(), EventValidationError> {
-    // Prost's `encoded_len` recursively walks nested messages. Bound every
-    // caller-constructed recursive collection before invoking it so typed
-    // validation has the same fail-closed depth boundary as wire admission.
-    validate_collection_limits(event)?;
-    validate_size(event.encoded_len())?;
-    validate_fields(event, registry)
+    SchemaAdmission::new(registry)
+        .map_err(EventValidationError::InvalidSchemaRegistry)?
+        .validate_event(event)
 }
 
 /// Returns the field projection proposed for content canonicalizers.
@@ -558,6 +828,95 @@ pub fn immutable_content_projection(event: &EventEnvelope) -> EventEnvelope {
     content
 }
 
+/// Returns the shared bounded registration for the frozen evidence payload.
+#[must_use]
+pub fn evidence_object_schema_registration() -> EventSchemaRegistration<'static> {
+    EventSchemaRegistration {
+        event_type: EVIDENCE_OBJECT_EVENT_TYPE,
+        payload_type_url: EVIDENCE_OBJECT_TYPE_URL,
+        schema_version: EVIDENCE_OBJECT_SCHEMA_VERSION,
+        descriptor_sha256: EVIDENCE_OBJECT_DESCRIPTOR_SHA256,
+        validator_manifest_sha256: sha256(EVIDENCE_OBJECT_VALIDATOR_MANIFEST),
+        validator: validate_evidence_object_payload,
+    }
+}
+
+/// Decodes and validates the registered Draft `EvidenceObject` payload under
+/// the supplied resource limits.
+///
+/// # Errors
+///
+/// Returns a stable [`PayloadValidationError`] for malformed wire, resource
+/// excess, missing `UUIDv7` identity, or missing required evidence fields.
+pub fn validate_evidence_object_payload(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    preflight_payload_struct_fields(wire, &[14], limits)?;
+    let payload = EvidenceObject::decode(wire).map_err(|_| PayloadValidationError::Malformed)?;
+    if !is_uuid_v7(&payload.evidence_id)
+        || !is_uuid_v7(&payload.site_id)
+        || !is_uuid_v7(&payload.source_actor_id)
+    {
+        return Err(PayloadValidationError::SchemaViolation("required_uuid_v7"));
+    }
+    if payload.uri.is_empty() || payload.mime_type.is_empty() || payload.sha256.len() != 32 {
+        return Err(PayloadValidationError::SchemaViolation(
+            "required_evidence_fields",
+        ));
+    }
+    Ok(())
+}
+
+fn valid_registration_text(value: &str) -> bool {
+    !value.is_empty() && !has_surrounding_ascii_whitespace(value)
+}
+
+fn sha256(bytes: &[u8]) -> [u8; 32] {
+    Sha256::digest(bytes).into()
+}
+
+fn schema_entry_sha256(registration: &EventSchemaRegistration<'_>) -> [u8; 32] {
+    hash_length_prefixed(
+        SCHEMA_ENTRY_HASH_DOMAIN,
+        &[
+            registration.event_type.as_bytes(),
+            registration.payload_type_url.as_bytes(),
+            registration.schema_version.as_bytes(),
+            &registration.descriptor_sha256,
+            &registration.validator_manifest_sha256,
+        ],
+    )
+}
+
+fn registry_snapshot_sha256(entry_hashes: &[[u8; 32]]) -> [u8; 32] {
+    let mut hasher = Sha256::new();
+    hasher.update(SCHEMA_REGISTRY_HASH_DOMAIN);
+    hasher.update(
+        u64::try_from(entry_hashes.len())
+            .expect("schema registration count fits u64")
+            .to_be_bytes(),
+    );
+    for entry_hash in entry_hashes {
+        hasher.update(entry_hash);
+    }
+    hasher.finalize().into()
+}
+
+fn hash_length_prefixed(domain: &[u8], parts: &[&[u8]]) -> [u8; 32] {
+    let mut hasher = Sha256::new();
+    hasher.update(domain);
+    for part in parts {
+        hasher.update(
+            u64::try_from(part.len())
+                .expect("schema artifact field length fits u64")
+                .to_be_bytes(),
+        );
+        hasher.update(part);
+    }
+    hasher.finalize().into()
+}
+
 fn validate_size(actual: usize) -> Result<(), EventValidationError> {
     if actual > MAX_EVENT_ENVELOPE_BYTES {
         return Err(EventValidationError::EnvelopeTooLarge {
@@ -568,10 +927,10 @@ fn validate_size(actual: usize) -> Result<(), EventValidationError> {
     Ok(())
 }
 
-fn validate_fields<R: SchemaRegistry + ?Sized>(
+fn validate_fields(
     event: &EventEnvelope,
-    registry: &R,
-) -> Result<(), EventValidationError> {
+    admission: &SchemaAdmission<'_>,
+) -> Result<SchemaAdmissionReceipt, EventValidationError> {
     for (field, value) in [
         (EventField::EventId, event.event_id.as_slice()),
         (EventField::TenantId, event.tenant_id.as_slice()),
@@ -619,23 +978,8 @@ fn validate_fields<R: SchemaRegistry + ?Sized>(
         payload_type_url: &payload.type_url,
         schema_version: &event.schema_version,
     };
-    match registry.validate_payload(schema, &payload.value, DEFAULT_PAYLOAD_RESOURCE_LIMITS) {
-        Ok(()) => {}
-        Err(PayloadValidationError::Unregistered) => {
-            return Err(EventValidationError::UnregisteredSchema(schema.to_owned()));
-        }
-        Err(PayloadValidationError::AmbiguousRegistration) => {
-            return Err(EventValidationError::AmbiguousSchemaRegistration(
-                schema.to_owned(),
-            ));
-        }
-        Err(source) => {
-            return Err(EventValidationError::InvalidPayload {
-                schema: schema.to_owned(),
-                source,
-            });
-        }
-    }
+    let schema_receipt =
+        admission.validate_payload(schema, &payload.value, DEFAULT_PAYLOAD_RESOURCE_LIMITS)?;
 
     validate_causal_parents(event)?;
     for (index, reference) in event.evidence_refs.iter().enumerate() {
@@ -668,7 +1012,8 @@ fn validate_fields<R: SchemaRegistry + ?Sized>(
         validate_timestamp(EventField::RecordedAt, signature.signed_at.as_ref())
             .map_err(|_| EventValidationError::InvalidSignature(SignatureViolation::SignedAt))?;
     }
-    validate_classifications(event)
+    validate_classifications(event)?;
+    Ok(schema_receipt)
 }
 
 fn validate_collection_limits(event: &EventEnvelope) -> Result<(), EventValidationError> {
@@ -1257,7 +1602,6 @@ fn scan_list(wire: &[u8], depth: usize, budget: &mut WireBudget) -> Result<(), P
     Ok(())
 }
 
-#[cfg(test)]
 fn preflight_payload_struct_fields(
     wire: &[u8],
     struct_tags: &[u32],
@@ -1285,7 +1629,6 @@ fn preflight_payload_struct_fields(
     Ok(())
 }
 
-#[cfg(test)]
 fn payload_preflight_error(error: PreflightError) -> PayloadValidationError {
     match error {
         PreflightError::Malformed(_) => PayloadValidationError::Malformed,
@@ -1326,38 +1669,32 @@ mod tests {
         env!("CARGO_MANIFEST_DIR"),
         "/../../tests/fixtures/golden_event.content.pb"
     ));
-    const GOLDEN_EVENT_TYPE: &str = "engram.evidence.image.observed";
-    const GOLDEN_TYPE_URL: &str = "type.googleapis.com/engram.v1.EvidenceObject";
-    const GOLDEN_SCHEMA_VERSION: &str = "draft-0001";
-
-    fn validate_evidence_payload(
-        wire: &[u8],
-        limits: PayloadResourceLimits,
-    ) -> Result<(), PayloadValidationError> {
-        preflight_payload_struct_fields(wire, &[14], limits)?;
-        let payload =
-            EvidenceObject::decode(wire).map_err(|_| PayloadValidationError::Malformed)?;
-        if !is_uuid_v7(&payload.evidence_id)
-            || !is_uuid_v7(&payload.site_id)
-            || !is_uuid_v7(&payload.source_actor_id)
-        {
-            return Err(PayloadValidationError::SchemaViolation("required_uuid_v7"));
-        }
-        if payload.uri.is_empty() || payload.mime_type.is_empty() || payload.sha256.len() != 32 {
-            return Err(PayloadValidationError::SchemaViolation(
-                "required_evidence_fields",
-            ));
-        }
-        Ok(())
-    }
+    const GOLDEN_EVENT_TYPE: &str = EVIDENCE_OBJECT_EVENT_TYPE;
+    const GOLDEN_TYPE_URL: &str = EVIDENCE_OBJECT_TYPE_URL;
+    const GOLDEN_SCHEMA_VERSION: &str = EVIDENCE_OBJECT_SCHEMA_VERSION;
+    const GOLDEN_ADMISSION_PROFILE_SHA256: [u8; 32] = [
+        0x53, 0x9b, 0x19, 0xb1, 0x01, 0x99, 0xbb, 0xb8, 0x30, 0xe3, 0xf4, 0xbc, 0x19, 0x54, 0xd7,
+        0xc8, 0xb6, 0xc0, 0x68, 0x69, 0xbe, 0xac, 0x9e, 0x45, 0x7e, 0x23, 0xfb, 0xbf, 0x0e, 0xb9,
+        0x71, 0xc8,
+    ];
+    const GOLDEN_VALIDATOR_MANIFEST_SHA256: [u8; 32] = [
+        0xa6, 0x92, 0xce, 0x06, 0xb2, 0xfc, 0xcd, 0x0e, 0xd0, 0x04, 0x65, 0xb5, 0xf1, 0x84, 0x11,
+        0x4f, 0x95, 0xe4, 0x69, 0xe4, 0x66, 0x39, 0x62, 0x83, 0xa8, 0x72, 0x86, 0xce, 0x00, 0x86,
+        0x19, 0xdd,
+    ];
+    const GOLDEN_SCHEMA_ENTRY_SHA256: [u8; 32] = [
+        0x28, 0x21, 0xcd, 0xad, 0x75, 0xdf, 0x0e, 0x85, 0xd8, 0x38, 0xe4, 0x4d, 0x5f, 0x20, 0xd5,
+        0x31, 0x5d, 0x3a, 0xc5, 0xbc, 0xbb, 0xd3, 0xbd, 0xe1, 0xf4, 0x48, 0x91, 0xfe, 0xfc, 0x0b,
+        0xbc, 0xdf,
+    ];
+    const GOLDEN_REGISTRY_SNAPSHOT_SHA256: [u8; 32] = [
+        0x89, 0x39, 0xb6, 0xd5, 0xcc, 0xde, 0x5e, 0x17, 0x7a, 0x98, 0x9e, 0x7f, 0x43, 0x02, 0x60,
+        0x1e, 0x50, 0xa1, 0xba, 0x6c, 0xe2, 0x32, 0xad, 0x3e, 0xb7, 0x39, 0x05, 0x87, 0x16, 0x8d,
+        0x75, 0xa3,
+    ];
 
     fn registry() -> [EventSchemaRegistration<'static>; 1] {
-        [EventSchemaRegistration {
-            event_type: GOLDEN_EVENT_TYPE,
-            payload_type_url: GOLDEN_TYPE_URL,
-            schema_version: GOLDEN_SCHEMA_VERSION,
-            validator: validate_evidence_payload,
-        }]
+        [evidence_object_schema_registration()]
     }
 
     fn event() -> EventEnvelope {
@@ -1383,9 +1720,150 @@ mod tests {
         let debug = format!("{validated:?}");
         assert_eq!(
             debug,
-            "SchemaValidatedEventEnvelope { wire_len: 901, event: \"<redacted>\" }"
+            "SchemaValidatedEventEnvelope { wire_len: 901, event: \"<redacted>\", schema_receipt: \"<redacted>\" }"
         );
         assert!(!debug.contains("mcap://"));
+    }
+
+    #[test]
+    fn schema_admission_carries_fixed_declared_artifact_provenance() {
+        let registrations = [EventSchemaRegistration {
+            event_type: GOLDEN_EVENT_TYPE,
+            payload_type_url: GOLDEN_TYPE_URL,
+            schema_version: GOLDEN_SCHEMA_VERSION,
+            descriptor_sha256: [0x22; 32],
+            validator_manifest_sha256: [0x33; 32],
+            validator: validate_evidence_object_payload,
+        }];
+        let admission = SchemaAdmission::new(&registrations).unwrap();
+
+        let from_wire = admission.decode(GOLDEN_WIRE).unwrap();
+        let from_typed = admission.validate(event()).unwrap();
+        let receipt = from_wire.schema_receipt();
+
+        assert_eq!(receipt.format_version(), 1);
+        assert_ne!(receipt.admission_profile_sha256(), &[0; 32]);
+        assert_ne!(receipt.registry_snapshot_sha256(), &[0; 32]);
+        assert_ne!(receipt.schema_entry_sha256(), &[0; 32]);
+        assert_eq!(receipt.descriptor_sha256(), &[0x22; 32]);
+        assert_eq!(receipt.validator_manifest_sha256(), &[0x33; 32]);
+        assert_eq!(from_typed.schema_receipt(), receipt);
+        assert_eq!(from_wire.original_wire(), GOLDEN_WIRE);
+    }
+
+    #[test]
+    fn shared_schema_admission_receipt_matches_independent_known_vectors() {
+        let registrations = registry();
+        let admission = SchemaAdmission::new(&registrations).unwrap();
+        let validated = admission.decode(GOLDEN_WIRE).unwrap();
+        let receipt = validated.schema_receipt();
+
+        assert_eq!(
+            receipt.admission_profile_sha256(),
+            &GOLDEN_ADMISSION_PROFILE_SHA256
+        );
+        assert_eq!(
+            receipt.registry_snapshot_sha256(),
+            &GOLDEN_REGISTRY_SNAPSHOT_SHA256
+        );
+        assert_eq!(receipt.schema_entry_sha256(), &GOLDEN_SCHEMA_ENTRY_SHA256);
+        assert_eq!(
+            receipt.descriptor_sha256(),
+            &EVIDENCE_OBJECT_DESCRIPTOR_SHA256
+        );
+        assert_eq!(
+            receipt.validator_manifest_sha256(),
+            &GOLDEN_VALIDATOR_MANIFEST_SHA256
+        );
+    }
+
+    #[test]
+    fn registry_snapshot_is_order_independent_and_tracks_entry_revisions() {
+        let primary = evidence_object_schema_registration();
+        let secondary = EventSchemaRegistration {
+            event_type: "engram.evidence.image.secondary",
+            ..primary
+        };
+        let forward = [primary, secondary];
+        let reverse = [secondary, primary];
+        let forward_event = SchemaAdmission::new(&forward)
+            .unwrap()
+            .decode(GOLDEN_WIRE)
+            .unwrap();
+        let reverse_event = SchemaAdmission::new(&reverse)
+            .unwrap()
+            .decode(GOLDEN_WIRE)
+            .unwrap();
+        assert_eq!(
+            forward_event.schema_receipt().registry_snapshot_sha256(),
+            reverse_event.schema_receipt().registry_snapshot_sha256()
+        );
+
+        let mut changed = primary;
+        changed.validator_manifest_sha256[0] ^= 1;
+        let changed_registry = [changed, secondary];
+        let changed_event = SchemaAdmission::new(&changed_registry)
+            .unwrap()
+            .decode(GOLDEN_WIRE)
+            .unwrap();
+        assert_ne!(
+            changed_event.schema_receipt().schema_entry_sha256(),
+            forward_event.schema_receipt().schema_entry_sha256()
+        );
+        assert_ne!(
+            changed_event.schema_receipt().registry_snapshot_sha256(),
+            forward_event.schema_receipt().registry_snapshot_sha256()
+        );
+    }
+
+    #[test]
+    fn schema_admission_rejects_missing_provenance_with_redacted_diagnostics() {
+        let descriptor_missing = EventSchemaRegistration {
+            event_type: "private-event-name",
+            descriptor_sha256: [0; 32],
+            ..evidence_object_schema_registration()
+        };
+        let registrations = [descriptor_missing];
+        let error = SchemaAdmission::new(&registrations).unwrap_err();
+        assert!(matches!(
+            error,
+            SchemaAdmissionConfigError::MissingProvenance {
+                field: SchemaProvenanceField::DescriptorSha256,
+                ..
+            }
+        ));
+        assert!(!format!("{error:?}").contains(descriptor_missing.event_type));
+        assert!(!error.to_string().contains(descriptor_missing.event_type));
+
+        let validator_missing = EventSchemaRegistration {
+            event_type: "another-private-event-name",
+            validator_manifest_sha256: [0; 32],
+            ..evidence_object_schema_registration()
+        };
+        let registrations = [validator_missing];
+        let error = SchemaAdmission::new(&registrations).unwrap_err();
+        assert!(matches!(
+            error,
+            SchemaAdmissionConfigError::MissingProvenance {
+                field: SchemaProvenanceField::ValidatorManifestSha256,
+                ..
+            }
+        ));
+        assert!(!format!("{error:?}").contains(validator_missing.event_type));
+        assert!(!error.to_string().contains(validator_missing.event_type));
+
+        let invalid_key = EventSchemaRegistration {
+            event_type: " surrounding-space ",
+            ..evidence_object_schema_registration()
+        };
+        let registrations = [invalid_key];
+        let error = SchemaAdmission::new(&registrations).unwrap_err();
+        assert!(matches!(
+            error,
+            SchemaAdmissionConfigError::InvalidSchemaKey(_)
+        ));
+        assert!(!format!("{error:?}").contains(invalid_key.event_type));
+        assert!(!error.to_string().contains(invalid_key.event_type));
     }
 
     #[test]
@@ -1419,8 +1897,8 @@ mod tests {
         let registration = registry()[0];
         let duplicate_registry = [registration, registration];
         assert!(matches!(
-            validate_event(&event(), duplicate_registry.as_slice()),
-            Err(EventValidationError::AmbiguousSchemaRegistration(_))
+            SchemaAdmission::new(&duplicate_registry),
+            Err(SchemaAdmissionConfigError::DuplicateRegistration(_))
         ));
     }
 
@@ -1480,7 +1958,7 @@ mod tests {
             event_type: "private-event\nforged-log-line",
             payload_type_url: "type.googleapis.com/private\rPayload",
             schema_version: "private\tversion",
-            validator: validate_evidence_payload,
+            ..evidence_object_schema_registration()
         };
 
         let debug = format!("{registration:?}");
@@ -1635,9 +2113,7 @@ mod tests {
         candidate.event_type = format!("\u{00a0}{GOLDEN_EVENT_TYPE}\u{2003}");
         let exact_registration = [EventSchemaRegistration {
             event_type: &candidate.event_type,
-            payload_type_url: GOLDEN_TYPE_URL,
-            schema_version: GOLDEN_SCHEMA_VERSION,
-            validator: validate_evidence_payload,
+            ..evidence_object_schema_registration()
         }];
         validate_event(&candidate, exact_registration.as_slice()).unwrap();
     }
@@ -2176,9 +2652,9 @@ mod tests {
     }
 
     #[test]
-    fn into_parts_explicitly_discards_validated_type_state() {
+    fn into_unvalidated_parts_discards_receipt_and_validated_type_state() {
         let validated = decode_and_validate(GOLDEN_WIRE, registry().as_slice()).unwrap();
-        let (event, wire) = validated.into_parts();
+        let (event, wire) = validated.into_unvalidated_parts();
         assert_eq!(wire.as_ref(), GOLDEN_WIRE);
         assert_eq!(event.event_id, self::event().event_id);
     }

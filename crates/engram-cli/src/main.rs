@@ -8,13 +8,11 @@ use std::process::ExitCode;
 
 use ed25519_dalek::VerifyingKey;
 use engram_core::event::{
-    decode_and_validate, EventSchemaRegistration, PayloadResourceLimits, PayloadValidationError,
+    decode_and_validate, evidence_object_schema_registration, EventSchemaRegistration,
     SchemaValidatedEventEnvelope, MAX_EVENT_ENVELOPE_BYTES,
 };
-use engram_core::proto::EvidenceObject;
 use engram_core::signature::verify;
 use engram_ledger::{AppendOutcome, EdgeLedger, LedgerEvent, StoredEvent};
-use prost::Message;
 use serde_json::{json, Value};
 
 const KEY_ID: [u8; 16] = [
@@ -231,22 +229,8 @@ fn timestamp_json(timestamp: Option<&prost_types::Timestamp>) -> Result<Value, C
     }))
 }
 
-fn validate_evidence_payload(
-    wire: &[u8],
-    _limits: PayloadResourceLimits,
-) -> Result<(), PayloadValidationError> {
-    EvidenceObject::decode(wire)
-        .map(|_| ())
-        .map_err(|_| PayloadValidationError::Malformed)
-}
-
 fn registry() -> [EventSchemaRegistration<'static>; 1] {
-    [EventSchemaRegistration {
-        event_type: "engram.evidence.image.observed",
-        payload_type_url: "type.googleapis.com/engram.v1.EvidenceObject",
-        schema_version: "draft-0001",
-        validator: validate_evidence_payload,
-    }]
+    [evidence_object_schema_registration()]
 }
 
 fn parse_options(
