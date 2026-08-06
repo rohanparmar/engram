@@ -1,0 +1,6 @@
+# No vulnerability is suppressed in the M0-011 baseline.
+#
+# A future entry requires a public advisory ID, affected artifact and digest,
+# compensating control, owner, expiry, removal condition, and security review in
+# the same pull request. A comment is not a waiver and this file must never use
+# wildcard or blanket exclusions.

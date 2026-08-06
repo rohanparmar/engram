@@ -242,7 +242,7 @@ fn construct_unsigned_event() -> EventEnvelope {
         source_actor_id: source_actor_id(),
         robot_id: robot_id(),
         robot_boot_id: robot_boot_id(),
-        source_sequence: SOURCE_SEQUENCE,
+        source_sequence: Some(SOURCE_SEQUENCE),
         observed_at: Some(timestamp(OBSERVED_SECONDS, OBSERVED_NANOS)),
         recorded_at: Some(timestamp(RECORDED_SECONDS, RECORDED_NANOS)),
         clock_uncertainty_ms: 37,
@@ -467,7 +467,12 @@ fn semantic_projection(event: &EventEnvelope) -> Result<String, VerificationErro
     line!("source_actor_id={}", hex_encode(&event.source_actor_id));
     line!("robot_id={}", hex_encode(&event.robot_id));
     line!("robot_boot_id={}", hex_encode(&event.robot_boot_id));
-    line!("source_sequence={}", event.source_sequence);
+    line!(
+        "source_sequence={}",
+        event.source_sequence.ok_or_else(|| {
+            VerificationError::detail("PROFILE_VIOLATION", "missing source_sequence")
+        })?
+    );
     line!("observed_at={}:{}", observed.seconds, observed.nanos);
     line!("recorded_at={}:{}", recorded.seconds, recorded.nanos);
     line!("clock_uncertainty_ms={}", event.clock_uncertainty_ms);

@@ -16,6 +16,17 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}$")
+MIGRATOR_CONTEXT_ALLOWLIST = [
+    "**",
+    "!db/",
+    "!db/container/",
+    "!db/container/gosu-wrapper.sh",
+    "!deploy/",
+    "!deploy/compose/",
+    "!deploy/compose/migrator/",
+    "!deploy/compose/migrator/Dockerfile",
+    "!deploy/compose/migrator/run.sh",
+]
 
 
 def dockerfile_instructions(source: str) -> list[tuple[str, str]]:
@@ -155,6 +166,79 @@ def verify_database_dockerfile(versions: dict[str, object], root: Path = ROOT) -
     return failures
 
 
+def verify_migrator_dockerfile(versions: dict[str, object], root: Path = ROOT) -> list[str]:
+    """Bind the migration runner to its base, direct packages, wrapper, and user."""
+    dockerfile = root / "deploy/compose/migrator/Dockerfile"
+    source = dockerfile.read_text()
+    failures: list[str] = []
+    expected_base = str(versions["containers"]["postgres_18_4"]["reference"])
+    instructions = dockerfile_instructions(source)
+    from_values = [value for keyword, value in instructions if keyword == "FROM"]
+    if from_values != [expected_base]:
+        failures.append("migrator Dockerfile base differs from versions.lock")
+
+    compose = versions["compose"]
+    expected_packages = [
+        f"git={compose['migrator_git']}",
+        f"python3-minimal={compose['migrator_python']}",
+    ]
+    run_values = [value for keyword, value in instructions if keyword == "RUN"]
+    executable = " ; ".join(run_values)
+    install_patterns = re.findall(
+        r"\bapt-get\s+install\s+--yes\s+--no-install-recommends\s+"
+        r"(.*?)\s*;\s*git\s+--version\b",
+        executable,
+        flags=re.DOTALL,
+    )
+    install_expression = install_patterns[0] if len(install_patterns) == 1 else ""
+    if len(re.findall(r"\bapt-get\s+install\b", executable)) != 1 or len(install_patterns) != 1:
+        failures.append("migrator Dockerfile must have one exact-package apt-get install")
+    else:
+        installed_packages = shell_words(
+            install_expression, "migrator apt-get install package list", failures
+        )
+        if installed_packages != expected_packages:
+            failures.append("migrator Dockerfile apt-get install differs from locked packages")
+
+    for package in expected_packages:
+        package_name = package.partition("=")[0]
+        unpinned = re.compile(
+            rf"(?<![A-Za-z0-9_.+-]){re.escape(package_name)}"
+            rf"(?![A-Za-z0-9_.+-]|=)"
+        )
+        if unpinned.search(install_expression):
+            failures.append(f"migrator Dockerfile uses unpinned executable package {package_name}")
+
+    copy_values = [value for keyword, value in instructions if keyword == "COPY"]
+    expected_copies = [
+        "--chmod=0755 db/container/gosu-wrapper.sh /usr/local/bin/gosu",
+        "--chmod=0555 deploy/compose/migrator/run.sh /engram/bin/run-migration",
+    ]
+    if copy_values != expected_copies:
+        failures.append("migrator Dockerfile copies must use the tracked wrappers exactly once")
+
+    ignore_file = root / "deploy/compose/migrator/Dockerfile.dockerignore"
+    if not ignore_file.is_file():
+        failures.append("migrator root build context has no Dockerfile-specific allowlist")
+    else:
+        active_patterns = [
+            line.strip()
+            for line in ignore_file.read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        if active_patterns != MIGRATOR_CONTEXT_ALLOWLIST:
+            failures.append("migrator Dockerfile context allowlist differs from the exact policy")
+
+    user_values = [value for keyword, value in instructions if keyword == "USER"]
+    if not user_values or user_values[-1] != "postgres":
+        failures.append("migrator Dockerfile must finish as USER postgres")
+    if re.search(r"^\s*ARG\s+", source, re.MULTILINE | re.IGNORECASE):
+        failures.append("migrator build locks must not be caller-overridable arguments")
+    if re.search(r"\bapt(?:-get)?\s+(?:dist-)?upgrade\b", source, re.IGNORECASE):
+        failures.append("migrator Dockerfile must not upgrade distribution packages")
+    return failures
+
+
 def verify_remote(name: str, container: dict[str, object]) -> list[str]:
     reference = str(container["reference"])
     try:
@@ -206,6 +290,7 @@ def main() -> int:
 
     failures = scan_dockerfiles()
     failures.extend(verify_database_dockerfile(versions))
+    failures.extend(verify_migrator_dockerfile(versions))
     for name, container in containers.items():
         reference = container["reference"]
         index_digest = container["index_digest"]

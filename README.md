@@ -8,9 +8,11 @@ beliefs, compile scoped memory for different planners, and keep permission
 separate from truth.
 
 The repository is being implemented milestone by milestone from the versioned
-specification bundle. The current foundation contains the cross-language
-workspace and developer command surface; it does not yet claim product runtime
-behavior.
+specification bundle. Its functionality-first localhost spine now exercises
+signed evidence, immutable Claims, deterministic Beliefs, scoped query and
+memory compilation, commit-time Decisions and Outcomes, and cross-robot Skill
+IR. These are working prototype capabilities; formal task acceptance,
+production hardening, and physical dispatch remain explicitly separate.
 
 ## Local development
 
@@ -24,6 +26,7 @@ just bootstrap
 just fmt
 just lint
 just test
+./engram version --json
 ```
 
 `just doctor` is intentionally non-mutating. It reports whether the exact
@@ -52,6 +55,255 @@ honest `NOT_IMPLEMENTED` placeholders. `just dev-down` preserves named data.
 PostgreSQL/Temporal, NATS, and MinIO volumes. Read the
 [`local development stack guide`](docs/local-development.md) before resetting
 data or operating from a linked worktree.
+
+## Event-ledger localhost demo
+
+Run the functionality-first M1 product spine with one command:
+
+```bash
+just demo-event-ledger
+```
+
+The command builds and starts the signed-event HTTP API on
+`127.0.0.1:8081`, serves the Inspector on `127.0.0.1:4173`, creates a fresh
+temporary SQLite ledger, accepts the bundled signed EventEnvelope, proves its
+replay is `DUPLICATE`, and checks exact bundled MCAP evidence. It prints the
+fixture robot and boot IDs plus both local URLs, then remains running until
+Ctrl-C. Shutdown removes only the command's temporary database and logs.
+
+Run the same path unattended and clean it up immediately with:
+
+```bash
+just demo-event-ledger-smoke
+```
+
+Ports can be changed with `ENGRAM_DEMO_API_PORT` and
+`ENGRAM_DEMO_UI_PORT`; both must be distinct canonical integers from 1 through
+65535 and remain bound to literal loopback. Linked worktrees whose Mise trust
+has not been established may point `ENGRAM_DEMO_CARGO` and
+`ENGRAM_DEMO_PYTHON` at explicit executable paths. Normal runs use the
+repository-managed tools through `scripts/mise.sh exec --`.
+
+This is a localhost alpha, not formal M1-011 completion. It uses synthetic and
+public-test fixtures only; production identity, authorization, restart/chaos
+proof, and authoritative event-to-MCAP locator semantics remain deferred.
+
+## Ownership-transfer localhost demo
+
+Run the M2 ownership product spine with one command:
+
+```bash
+just demo-ownership
+```
+
+The command builds `engram-http`, starts a fresh migrated PostgreSQL 18
+container on a random loopback host port, and seeds one scoped synthetic Event,
+the blue mug, Alice, Bob, and immutable ownership Claims through Engram's
+existing CLIs. The Bob transfer command atomically appends
+`Bob-claim SUPERSEDES Alice-claim`; a finite older-world Alice Claim is then
+recorded after Bob to prove arrival time does not overwrite world-time truth.
+The exact `2026-08-04T00:00:00.000000789Z` projection returns Bob now and Alice
+then Bob in history.
+
+The same command starts the real ownership API with a fresh SQLite ledger and
+MCAP root, serves both Inspector pages on loopback, prints every fixture ID and
+local URL, and monitors PostgreSQL, API, and UI until Ctrl-C. It removes only
+its captured processes, exact container, and validated temporary directory.
+Run the deterministic path unattended with:
+
+```bash
+just demo-ownership-smoke
+```
+
+The demo shares `ENGRAM_DEMO_API_PORT`, `ENGRAM_DEMO_UI_PORT`,
+`ENGRAM_DEMO_CARGO`, and `ENGRAM_DEMO_PYTHON` with the M1 demo and additionally
+accepts `ENGRAM_DEMO_DOCKER`. Port inputs must be distinct canonical integers;
+executable overrides must resolve to one executable. See the
+[claims-and-beliefs tutorial](docs/tutorials/claims-beliefs.md) for the exact
+fixture, receipts, UI query, and trust boundary.
+
+This is bounded product-spine evidence, not formal M2-012 completion. Its task
+dependencies, correction flow, clean-machine acceptance run, root gates,
+security hardening, and release evidence remain outstanding.
+
+## Ownership-to-action localhost demo
+
+Run the connected operational loop with one command:
+
+```bash
+just demo-action-loop
+```
+
+The command reuses the ownership demo's fresh PostgreSQL 18 setup, projects the
+blue mug's current owner as Bob, evaluates a low-risk handoff to Bob as `USE`,
+and commits one tied `SUCCEEDED` Outcome. It then evaluates the same handoff to
+Alice as `INSPECT`, proves commit returns HTTP 409, and verifies no Outcome was
+written for that conservative path. The ownership, Event, and action-decision
+Inspector pages are served on loopback. Interactive mode prints every fixture
+and action receipt ID, both action endpoint URLs, all Inspector URLs, and the
+random PostgreSQL port, then monitors the database, API, and UI until Ctrl-C.
+
+Run the same fresh-state proof unattended with:
+
+```bash
+just demo-action-loop-smoke
+```
+
+The action recipes use the same validated port and executable overrides as
+`demo-ownership`; cleanup targets only the captured processes, exact owned
+container, and validated temporary directory. See the
+[ownership-to-action tutorial](docs/tutorials/action-loop.md) for the exact
+HTTP and persistence receipts. This is synthetic localhost product-spine
+evidence, not formal M8-010/M8-012 completion or physical dispatch.
+
+## Unified product-spine smoke
+
+Run the complete functionality-first localhost slice with one command:
+
+```bash
+just demo-product-spine-smoke
+```
+
+From fresh disposable state, this proves the Event/Claim/Belief ownership
+trace, trusted parameterized memory query, native three-view memory compiler,
+Bob `USE` and tied `SUCCEEDED` Outcome, Alice `INSPECT` and rejected commit,
+all Inspector routes, and one semantic procedure bound to two different robot
+manifests without transferring body-local commands. It also replays the live
+compiled snapshot byte-identically and validates the standalone query,
+compiler, and Skill receipts twice. Successful completion prints `smoke=PASS`
+and removes its exact PostgreSQL container, listeners, and temporary state.
+
+This target is the capability-first localhost v0 receipt. It is not a formal
+task-graph, production-readiness, safety-certification, or physical-robot
+acceptance claim; those gates remain intentionally deferred.
+
+## Deterministic simulated two-embodiment procedure pilot
+
+Run the connected procedure path from fresh disposable state with:
+
+```bash
+just demo-two-robot-pilot-smoke
+```
+
+The pilot projects Bob as the current owner, then evaluates
+`put_away_personal_item` once for `robot_a` and once for `robot_b`. That action
+requires `robot_id` during `POST /v1/action-proposals:evaluate`; each `USE`
+proposal returns the exact `execution_target` receipt authorized by its
+Decision. `POST /v1/procedure-runs:execute` accepts only that `proposal_id`,
+`decision_id`, the matching `robot_id`, and a stable `idempotency_key`.
+Targeted procedure Decisions cannot use the generic Outcome-commit route.
+
+Both executions use the same canonical `put_away_personal_item@7` procedure and
+source hash. Robot A binds RGB inspection, parallel-jaw manipulation, and
+differential-drive navigation; Robot B binds depth inspection, vacuum
+manipulation, and omni-drive navigation. Their manifest versions, local skills,
+and binding hashes stay distinct, while both use the shared
+`engram-sim/in-process@v0` adapter identity. Robot B deterministically fails its
+first grasp attempt, applies the bounded `alternative_grasp` recovery, passes
+the `held($item)` checkpoint, and completes. Replaying Robot B with the same
+semantic request and idempotency key returns the stored run with
+`replayed: true` and does not create a second Outcome. Reservations, simulation
+receipts, response receipts, and the Action proposal → Decision → Execution →
+Outcome lineage are persisted under the scoped PostgreSQL context.
+Reusing that proposal and Decision under an alternate idempotency key is
+rejected rather than creating a duplicate execution.
+
+This is a deterministic two-profile software simulation. It does not operate a
+real robot, load generated XML in BehaviorTree.CPP, dispatch a ROS action,
+exercise hardware, establish a benchmark, or support a production-safety
+claim.
+
+## Out-of-process bundled software-fixture pilot
+
+Run the same two-embodiment path with execution outside the Inspector process:
+
+```bash
+just demo-two-robot-process-pilot-smoke
+```
+
+The smoke builds the deterministic `engram-process-adapter-fixture` beside the
+`engram-http` executable and launches it for each authorized Robot A/B run. The
+runtime accepts only that canonical sibling filename with the fixed
+`engram-sim/process-fixture@v4` identity; arbitrary external executables and
+adapter identities fail startup. Reservation, dispatch, the bounded
+observation report, Engram-owned checkpoint/postcondition verification, the
+run receipt, and the Action Outcome preserve that exact identity. Each
+successful process-fixture Outcome also returns four synthetic `fixture://`
+evidence references. The fixture cannot declare canonical success. Target
+drift stops before launch, malformed or mismatched reports fail closed, and the
+existing durable reservation prevents automatic redispatch after an ambiguous
+process failure.
+
+The private v4 fixture durably appends each robot-run event before advancing to
+later work. A crash before terminalization therefore leaves an immutable local
+progress prefix but no central receipt or Outcome. A successful reconnect now
+returns that full Engram-validated prefix as explicitly robot-local provisional
+progress while the run is `RUNNING` or `CANCEL_REQUESTED`. Its progress version
+is independent of the lifecycle cursor, and cancellation intent does not freeze
+an in-flight append. No raw adapter event, final status, receipt, or Outcome is
+exposed through the active projection. After restart, cancellation terminalizes
+exactly that prefix plus the final safe-stop proof; completed or recovered steps
+retain their verified effects and evidence while untouched steps remain
+cancelled. Reconnect then replays the same partial `CANCELLED` receipt, and the
+central service records exactly one Outcome only after the terminal report
+exists. A v4 Start without its robot-local journal fails before work rather than
+falling back to an indistinguishable in-memory report.
+
+Terminal procedure responses also separate how execution ended from what the
+available evidence establishes about its effects. The existing `CANCELLED`
+status remains the compatibility Outcome status, while an additive revisioned
+operator projection reports `SAFE_STOPPED`, preserves achieved prefix effects,
+exposes the aggregate terminal effect verdict, marks unverified suffix and goal
+effects `UNKNOWN`, and leaves compensation `UNKNOWN` and unauthorized. The
+aggregate remains unknown when unmapped/conflicting evidence cannot be assigned
+to a named effect even if every named row is achieved. The immutable terminal
+receipt records the terminal-time conclusion; late evidence is explicitly
+append-and-reproject and requires fresh authorization for any follow-up action.
+The private HTTP Interface now appends actor-attributed assessments and reads
+the deterministic latest projection without rewriting revision 0. PostgreSQL
+is the default journal. `ENGRAM_ASSESSMENT_STORE=sqlite` substitutes an
+edge-local journal in the existing edge database file; PostgreSQL still owns
+the immutable terminal receipt and revision 0, and the two journals are not
+replicas and do not synchronize. This bounded slice may refine only an
+existing effect's verdict, required reason, and revision-0 evidence-reference
+set. It cannot change execution history, termination, the Outcome or its
+terminal aggregate, admit evidence, authorize compensation, or dispatch a
+physical action. See the [Inspector API prototype](services/inspector-api/README.md)
+for the append/latest contract and remaining limits.
+
+This proves an out-of-process software-fixture seam, not a physical robot or
+the future public gRPC/ROS/BehaviorTree.CPP protocol. The synthetic references
+are test-fixture lineage, not physical evidence. Hardware dispatch still
+requires explicit approval, exact endpoints, and the missing runtime-side
+idempotency and reconciliation contract.
+
+## Cross-robot Skill IR demo
+
+Run the first body-independent procedure proof with:
+
+```bash
+just demo-skill-transfer
+```
+
+One immutable `put_away_personal_item@7` semantic procedure binds to Robot A's
+RGB, parallel-jaw, and differential-drive skills and Robot B's depth, vacuum,
+and omni-drive skills. Both bindings retain the same source-procedure hash but
+produce different robot-manifest-bound hashes and BehaviorTree.CPP XML. Memory,
+current-authority, and post-effect verification checkpoints are inserted; raw
+controller gains, trajectories, and actuator commands stay in each robot's
+manifest and are never copied into the portable result.
+
+This is a deterministic prototype slice of M10-001/M10-003/M10-004/M10-010,
+not formal completion. It does not persist procedure versions, load the XML in
+BehaviorTree.CPP, bind ROS actions, execute recovery, or connect an Outcome.
+The exact boundary and receipts are in
+[`docs/task-reports/M10-003.md`](docs/task-reports/M10-003.md).
+
+`./engram version --json` reports the development release, exact checkout SHA
+and dirty marker, build timestamp, draft EMP compatibility, database schema,
+and active model/policy versions. The current empty model and policy inventories
+mean no such artifact is active; they are not missing or inferred values. See
+the [versioning contract](docs/versioning.md).
 
 The first bootstrap needs Git plus either Docker or curl. Supported hosts,
 architecture boundaries, the ROS Python split, and the controlled upgrade
@@ -87,6 +339,32 @@ documentation. See [`docs/repository-layout.md`](docs/repository-layout.md).
 - Deterministic policy and current authority run before MemTrust.
 - Protected physical effects are reauthorized at commit time.
 - Every consequential decision is replayable.
+
+## Functionality-first ownership bridge
+
+The localhost Inspector API can optionally project the fixed `owned_by`
+prototype from the accepted PostgreSQL schema. It loads immutable Claims and
+`SUPERSEDES` lineage under transaction-local RLS context, delegates all
+adjudication to `engram_state::project_ownership`, and persists current/history
+Beliefs plus Claim lineage. The existing SQLite event and MCAP evidence routes
+still run when ownership is not configured.
+
+Build the API and run the disposable real-PostgreSQL tracer with:
+
+```bash
+./scripts/mise.sh exec -- cargo build -p engram-inspector-api
+tests/ownership_projection_api.sh
+```
+
+The tracer proves Alice-to-Bob current/history, late-recorded input immunity,
+stable Belief identity on a material reprojection, and idempotent
+`UNCHANGED` replay. See
+[`services/inspector-api/README.md`](services/inspector-api/README.md) for the
+five required environment variables and exact JSON interface.
+
+This is product-spine evidence only. M2 task statuses remain unchanged, and
+the complete validator, outbox, recorded-as-of, evidence-independence,
+hardening, and release gates remain future work.
 
 ## Contributing and project policy
 

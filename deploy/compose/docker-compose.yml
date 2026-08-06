@@ -54,7 +54,11 @@ services:
       # The upstream image starts a temporary bootstrap postmaster on a Unix
       # socket. TCP readiness proves that the final steady-state postmaster is
       # accepting connections before the migration one-shot can run.
-      test: ["CMD-SHELL", "pg_isready --host 127.0.0.1 --port 5432 --username postgres --dbname engram"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready --host 127.0.0.1 --port 5432 --username postgres --dbname engram",
+        ]
       interval: 5s
       timeout: 3s
       retries: 30
@@ -68,8 +72,8 @@ services:
   database-migrate:
     image: ${ENGRAM_DATABASE_MIGRATOR_IMAGE:-engram-db-migrator:m0-008-local}
     build:
-      context: ./migrator
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: deploy/compose/migrator/Dockerfile
       pull: false
     restart: "no"
     entrypoint: ["/engram/bin/run-migration"]
@@ -86,6 +90,13 @@ services:
       GIT_DIR: ${ENGRAM_CONTAINER_GIT_DIR:-/git-common}
       GIT_WORK_TREE: /workspace
     volumes:
+      # The client-only image inherits the PostgreSQL base's parent VOLUME.
+      # Cover it with ephemeral memory so Docker cannot allocate an anonymous
+      # volume that escapes the exact three-volume reset contract.
+      - type: tmpfs
+        target: /var/lib/postgresql
+        tmpfs:
+          size: 65536
       - type: bind
         source: ../..
         target: /workspace
@@ -104,7 +115,7 @@ services:
       io.engram.migration-source: canonical-db-runner
 
   nats:
-    image: docker.io/library/nats:2.14.0-alpine@sha256:df3dbf7615519c64c1ecf5bff1811e0f1349e980e12cf8edac882a53cf3f9dd9
+    image: docker.io/library/nats:2.14.4-alpine@sha256:f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66
     restart: unless-stopped
     command: ["nats-server", "--config", "/etc/nats/nats-server.conf"]
     ports:
@@ -130,7 +141,11 @@ services:
       retries: 20
       start_period: 5s
     networks:
-      - engram-local
+      engram-nats-loopback:
+        priority: 1000
+        gw_priority: 1
+      engram-local:
+        priority: 0
     labels:
       io.engram.stack: local-compose
       io.engram.data-scope: local-development-only
@@ -149,7 +164,8 @@ services:
   minio:
     image: docker.io/alpine/minio:RELEASE.2025-10-15T17-29-55Z@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4
     restart: unless-stopped
-    command: ["server", "/data", "--address", ":9000", "--console-address", ":9001"]
+    command:
+      ["server", "/data", "--address", ":9000", "--console-address", ":9001"]
     environment:
       MINIO_BROWSER: "off"
       MINIO_ROOT_PASSWORD: ${ENGRAM_MINIO_ROOT_PASSWORD:-engram-local-minio-password}
@@ -162,7 +178,14 @@ services:
     volumes:
       - minio_data:/data
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:9000/minio/health/live"]
+      test:
+        [
+          "CMD",
+          "wget",
+          "--spider",
+          "-q",
+          "http://127.0.0.1:9000/minio/health/live",
+        ]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -235,7 +258,16 @@ services:
     environment:
       TEMPORAL_ADDRESS: temporal:7233
     healthcheck:
-      test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "temporal:7233"]
+      test:
+        [
+          "CMD",
+          "temporal",
+          "operator",
+          "cluster",
+          "health",
+          "--address",
+          "temporal:7233",
+        ]
       interval: 10s
       timeout: 5s
       retries: 20
@@ -272,15 +304,120 @@ services:
     volumes:
       - ./otel/collector.yaml:/etc/otelcol-contrib/engram-local.yaml:ro
     healthcheck:
-      test: ["CMD", "/engram/bin/busybox", "wget", "--spider", "-q", "http://127.0.0.1:13133/"]
+      test:
+        [
+          "CMD",
+          "/engram/bin/busybox",
+          "wget",
+          "--spider",
+          "-q",
+          "http://127.0.0.1:13133/",
+        ]
       interval: 5s
       timeout: 3s
       retries: 20
       start_period: 5s
     networks:
+      engram-observability-loopback:
+        priority: 1000
+        gw_priority: 1
+      engram-local:
+        priority: 0
+    labels:
+      io.engram.stack: local-compose
+
+  prometheus:
+    image: docker.io/prom/prometheus:v3.13.1-distroless@sha256:214f8427c8fba80c327bb94a75feb802ae12f2d6ca30812aa6e7d22f09bbea80
+    restart: unless-stopped
+    read_only: true
+    user: "65532:65532"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=1h
+      - --storage.tsdb.retention.size=48MB
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    tmpfs:
+      - /prometheus:size=64m,uid=65532,gid=65532,mode=0750
+    healthcheck:
+      test:
+        - CMD
+        - /bin/promtool
+        - check
+        - ready
+        - --url=http://127.0.0.1:9090
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    depends_on:
+      otel-collector:
+        condition: service_healthy
+    networks:
       - engram-local
     labels:
       io.engram.stack: local-compose
+      io.engram.data-scope: local-development-only
+
+  grafana:
+    image: docker.io/grafana/grafana:13.1.2@sha256:d177053ab62253815f130d81504f77063baf5fd4ca93299d6048453bd31e047a
+    restart: unless-stopped
+    read_only: true
+    user: "472:0"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PATHS_DATA: /var/lib/grafana
+      GF_PATHS_LOGS: /var/log/grafana
+      GF_PATHS_PROVISIONING: /etc/grafana/provisioning
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_SERVER_HTTP_ADDR: 0.0.0.0
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - target: 3000
+        published: ${ENGRAM_GRAFANA_PORT:-3001}
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/engram-dashboards:ro
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+      - /var/lib/grafana:size=32m,uid=472,gid=0,mode=0750
+      - /var/log/grafana:size=8m,uid=472,gid=0,mode=0750
+    healthcheck:
+      test: ["CMD-SHELL", "wget --spider -q http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    networks:
+      engram-observability-loopback:
+        priority: 1000
+        gw_priority: 1
+      engram-local:
+        priority: 0
+    labels:
+      io.engram.stack: local-compose
+      io.engram.data-scope: local-development-only
 
   engram-hub:
     <<: *placeholder
@@ -340,6 +477,20 @@ services:
         condition: service_healthy
 
 networks:
+  engram-nats-loopback:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.host_binding_ipv4: 127.0.0.1
+    labels:
+      io.engram.stack: local-compose
+      io.engram.data-scope: local-development-only
+  engram-observability-loopback:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.host_binding_ipv4: 127.0.0.1
+    labels:
+      io.engram.stack: local-compose
+      io.engram.data-scope: local-development-only
   engram-local:
     driver: bridge
     internal: true

@@ -22,6 +22,10 @@ test:
 doctor:
     ./scripts/doctor.sh
 
+# Report the complete source-checkout build identity as stable JSON.
+version:
+    ./scripts/mise.sh exec -- ./engram version --json
+
 # Verify every installed tool against the cross-language version lock.
 toolchain-check:
     ./scripts/mise.sh exec -- python tests/toolchain_conformance.py --installed
@@ -124,6 +128,14 @@ compose-test:
     ./tests/dev_reset_scope.sh
     ENGRAM_COMPOSE_INTEGRATION=1 ./tests/compose_lifecycle.sh
 
+# Check telemetry conventions, redaction, transport propagation, and both SDKs.
+telemetry-test:
+    ./scripts/mise.sh exec -- ./scripts/telemetry.sh check
+
+# Emit the private hello trace/metrics/logs into a running local collector.
+telemetry-hello:
+    PYTHONPATH=python ./scripts/mise.sh exec -- uv run --frozen python services/hello-telemetry/main.py
+
 # Regenerate the committed signed EventEnvelope fixture.
 golden-fixtures:
     ./scripts/mise.sh exec -- ./scripts/conformance.sh fixtures-generate
@@ -131,6 +143,55 @@ golden-fixtures:
 # Prove fixture generation is byte-idempotent and manifest-bound.
 golden-fixtures-check:
     ./scripts/mise.sh exec -- ./scripts/conformance.sh fixtures-check
+
+# Regenerate the policy-neutral synthetic MCAP raw-facts fixture.
+mcap-fixtures:
+    ./scripts/mise.sh exec -- python3 adapters/mcap/fixtures/generate_synthetic_fixture.py
+
+# Prove MCAP fixture byte identity, raw shape, and corruption controls.
+mcap-fixtures-check:
+    ./scripts/mise.sh exec -- python3 adapters/mcap/fixtures/generate_synthetic_fixture.py --check
+    ./scripts/mise.sh exec -- python3 tests/mcap_fixture_contracts.py
+
+# Run the functionality-first event ledger and Inspector demo on loopback.
+demo-event-ledger:
+    ./scripts/demo-event-ledger.sh
+
+# Prove the same demo path end to end, then remove its temporary state.
+demo-event-ledger-smoke:
+    ./scripts/demo-event-ledger.sh --smoke
+
+# Run the ownership-transfer Claims, Belief, API, and Inspector demo.
+demo-ownership:
+    ./scripts/demo-ownership.sh
+
+# Prove the same ownership demo path, then remove its disposable state.
+demo-ownership-smoke:
+    ./scripts/demo-ownership.sh --smoke
+
+# Run ownership projection through action evaluation, commit, and Inspector.
+demo-action-loop:
+    ./scripts/demo-ownership.sh --action-loop
+
+# Prove the same action loop from disposable state, then clean it up.
+demo-action-loop-smoke:
+    ./scripts/demo-ownership.sh --action-loop-smoke
+
+# Prove the integrated action/UI spine and all deterministic compiler receipts.
+demo-product-spine-smoke:
+    ./scripts/demo-ownership.sh --product-spine-smoke
+
+# Prove the deterministic simulated two-embodiment procedure pilot end to end.
+demo-two-robot-pilot-smoke:
+    ./scripts/demo-ownership.sh --two-robot-pilot-smoke
+
+# Prove the same two-embodiment pilot across the bundled software-fixture process boundary.
+demo-two-robot-process-pilot-smoke:
+    ./scripts/demo-ownership.sh --two-robot-process-pilot-smoke
+
+# Bind one portable semantic procedure to two different robot manifests.
+demo-skill-transfer:
+    ./scripts/mise.sh exec -- cargo run --quiet -p engram-skill --bin engram-skill-demo
 
 # Run static checks for all golden-event conformance implementations.
 conformance-lint:
@@ -189,11 +250,23 @@ ci-licenses:
 
 # Run the checksum-pinned OSV dependency vulnerability scanner (networked).
 dependency-scan:
-    ./scripts/mise.sh exec -- ./scripts/ci_security.sh dependencies
+    ./scripts/mise.sh exec -- ./scripts/security.sh dependencies
 
-# Run locally reproducible secret and dependency-license policy.
+# Prove the dependency gate rejects a known-vulnerable disposable lockfile.
+dependency-vulnerability-fixture:
+    ./scripts/mise.sh exec -- ./scripts/security.sh dependency-fixture
+
+# Build and scan every repository-built image, validate runtime privilege, and emit SBOMs.
+container-security:
+    ./scripts/mise.sh exec -- ./scripts/security.sh container
+
+# Run locally reproducible secret, dependency-license, and Rust source policy.
 ci-security-policy:
-    ./scripts/mise.sh exec -- ./scripts/ci_security.sh policy
+    ./scripts/mise.sh exec -- ./scripts/security.sh policy
+
+# Run the complete networked M0-011 security baseline, including its hostile fixture.
+security-all:
+    ./scripts/mise.sh exec -- ./scripts/security.sh all
 
 # Run only the fast, host-native M0-006 subset; this omits inherited required
 # workflows, hosted multiarch proof, and the separately networked OSV query.

@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Inspect Engram action proposals, fixed-order decisions, commit receipts, and tied outcomes."
+    />
+    <title>Action decision · Engram Inspector</title>
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell decision-shell">
+      <nav class="inspector-nav" aria-label="Inspector views">
+        <a href="../../">Product overview</a>
+        <a href="../events/">Event timeline</a>
+        <a href="../ownership/">Ownership trace</a>
+        <a href="../compiler/">Memory compiler</a>
+        <a href="./" aria-current="page">Action decision</a>
+        <a href="../procedures/">Procedure reuse</a>
+      </nav>
+
+      <header class="masthead">
+        <div>
+          <p class="product-mark">ENGRAM / ACTION BOUNDARY</p>
+          <h1>Should this robot act on this memory now?</h1>
+          <p class="lede">
+            Trace one proposed effect through safety, policy, authority, memory,
+            and planner—then record an outcome only when the decision permits
+            execution.
+          </p>
+        </div>
+        <span class="environment">LOCALHOST ALPHA</span>
+      </header>
+
+      <section class="query-panel" aria-labelledby="evaluate-title">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">01 / ACTION PROPOSAL</p>
+            <h2 id="evaluate-title">Evaluate a bounded action</h2>
+          </div>
+          <p>
+            UUIDs, hashes, epochs, and timestamps remain exact strings. The
+            browser never invents Authority, evidence, or risk.
+          </p>
+        </div>
+
+        <form id="action-evaluate-form" class="action-evaluate-form">
+          <label class="field api-field">
+            <span>API base URL</span>
+            <input
+              id="api-base"
+              name="api_base"
+              type="url"
+              value="http://127.0.0.1:8081"
+              autocomplete="url"
+              spellcheck="false"
+              required
+            />
+          </label>
+          <label class="field">
+            <span>Subject entity ID</span>
+            <input
+              id="subject-entity-id"
+              name="subject_entity_id"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="UUIDv7"
+              required
+            />
+          </label>
+          <label class="field">
+            <span>Intended recipient ID</span>
+            <input
+              id="recipient-entity-id"
+              name="intended_recipient_id"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="UUIDv7"
+              required
+            />
+          </label>
+          <label class="field action-field">
+            <span>Action</span>
+            <input
+              id="action-name"
+              name="action"
+              type="text"
+              value="handoff_item"
+              autocomplete="off"
+              spellcheck="false"
+              required
+            />
+          </label>
+          <label class="field">
+            <span>Procedure robot</span>
+            <select id="procedure-robot-id" name="robot_id">
+              <option value="robot_a">robot_a · RGB / parallel jaw</option>
+              <option value="robot_b">robot_b · depth / vacuum</option>
+            </select>
+            <small>Sent only for <code>put_away_personal_item</code>.</small>
+          </label>
+          <fieldset class="repair-options">
+            <legend>Available repair paths</legend>
+            <label>
+              <input id="repair-inspect" type="checkbox" checked />
+              <span>Physical inspection</span>
+            </label>
+            <label>
+              <input id="repair-ask" type="checkbox" checked />
+              <span>Ask authorized person</span>
+            </label>
+          </fieldset>
+          <button id="evaluate-action" class="primary-action" type="submit">
+            Evaluate action
+          </button>
+        </form>
+      </section>
+
+      <section class="decision-results-panel" aria-labelledby="decision-title">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">02 / DECISION TRACE</p>
+            <h2 id="decision-title">Why this result?</h2>
+          </div>
+          <p>
+            A Decision governs memory use. It is not a Claim, Belief, Authority
+            grant, Execution, or Outcome.
+          </p>
+        </div>
+        <p id="decision-status" class="status" role="status" aria-live="polite">
+          Enter an action proposal to inspect the fixed decision order.
+        </p>
+        <div id="decision-results">
+          <div class="state-card">
+            <strong>No decision loaded</strong>
+            <span>
+              Proposal, stage receipts, memory lineage, versions, reasons, and
+              expiry will appear here.
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section class="commit-panel" aria-labelledby="commit-title">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">03 / COMMIT + OUTCOME</p>
+            <h2 id="commit-title">Record what actually happened</h2>
+          </div>
+          <p>
+            Commit is available only for a current <code>USE</code> receipt.
+            Other decisions never imply execution.
+          </p>
+        </div>
+        <p
+          id="commit-availability"
+          class="commit-availability"
+          data-tone="locked"
+        >
+          No executable decision receipt is loaded.
+        </p>
+
+        <form
+          id="outcome-commit-form"
+          class="outcome-commit-form"
+          data-executable="false"
+        >
+          <fieldset id="commit-fields" disabled>
+            <legend>Execution and observed outcome</legend>
+            <label class="field">
+              <span>Started at</span>
+              <input
+                id="started-at"
+                name="started_at"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="2026-08-05T12:00:01.100000004Z"
+                required
+              />
+            </label>
+            <label class="field">
+              <span>Ended at</span>
+              <input
+                id="ended-at"
+                name="ended_at"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="2026-08-05T12:00:02.000000005Z"
+                required
+              />
+            </label>
+            <label class="field">
+              <span>Outcome status</span>
+              <select id="outcome-status" name="status">
+                <option value="SUCCEEDED">SUCCEEDED</option>
+                <option value="FAILED">FAILED</option>
+                <option value="CANCELLED">CANCELLED</option>
+                <option value="OUTCOME_UNKNOWN">OUTCOME_UNKNOWN</option>
+              </select>
+            </label>
+            <label class="field effects-field">
+              <span>Observed effects (JSON)</span>
+              <textarea
+                id="observed-effects"
+                name="observed_effects"
+                rows="5"
+                spellcheck="false"
+                required
+              >
+[{"effect":"handoff_completed","detail":"recipient=bob"}]</textarea
+              >
+            </label>
+            <button id="commit-outcome" class="commit-action" type="submit">
+              Commit tied outcome
+            </button>
+          </fieldset>
+        </form>
+
+        <p id="commit-status" class="status" role="status" aria-live="polite">
+          No commit attempted.
+        </p>
+        <div id="outcome-results">
+          <div class="state-card">
+            <strong>No outcome recorded</strong>
+            <span
+              >Evaluate a USE decision, then commit an observed result.</span
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

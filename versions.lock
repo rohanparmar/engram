@@ -170,13 +170,13 @@ index_digest = "3a82e1f56c8f0f5616a11103ac3d47e632c3938698946a7ad26da0df1334744a
 linux_amd64 = "d93de42662696f278fb34354b06fdaa90ad7ca3106d6f72fbd01d16da006d2cf"
 linux_arm64 = "f1dd3522a7fde8bf8e505f42583ecdc00b4967a4b94d32ba1f890d118fe17335"
 
-[containers.nats_2_14_0]
-reference = "docker.io/library/nats:2.14.0-alpine@sha256:df3dbf7615519c64c1ecf5bff1811e0f1349e980e12cf8edac882a53cf3f9dd9"
-index_digest = "df3dbf7615519c64c1ecf5bff1811e0f1349e980e12cf8edac882a53cf3f9dd9"
+[containers.nats_2_14_4]
+reference = "docker.io/library/nats:2.14.4-alpine@sha256:f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66"
+index_digest = "f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66"
 
-[containers.nats_2_14_0.platform_digests]
-linux_amd64 = "4e4b6c6da8e5dd1c1972aef235279bb99a4554e3277969c25baf06fe75bf3a47"
-linux_arm64 = "d12972d669f1b377199d2741e1fa077ea1168ce25e2c42404f250313a187fe43"
+[containers.nats_2_14_4.platform_digests]
+linux_amd64 = "304a5f13020ccab5f50fe8d5549855cf99a9ed424560b95660c0c0a98b7c9e9a"
+linux_arm64 = "862c0b3de443e209f342b8d224a88a54f4981834816849e27c40f4fc6b221b5c"
 
 [containers.minio_2025_10_15]
 reference = "docker.io/alpine/minio:RELEASE.2025-10-15T17-29-55Z@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4"
@@ -210,6 +210,22 @@ index_digest = "c5918f78992ee73b0d6f0e599423ac5ec52dd5d9726733114d6eca53d5a32ed5
 linux_amd64 = "e290476fa9a75f7a84a28798832bde7068d27825745de67bc38957e22949a64c"
 linux_arm64 = "51e1afc9d762a359387723170be5cecccad2c09e73a5a2061361c62c60855ccf"
 
+[containers.grafana_13_1_2]
+reference = "docker.io/grafana/grafana:13.1.2@sha256:d177053ab62253815f130d81504f77063baf5fd4ca93299d6048453bd31e047a"
+index_digest = "d177053ab62253815f130d81504f77063baf5fd4ca93299d6048453bd31e047a"
+
+[containers.grafana_13_1_2.platform_digests]
+linux_amd64 = "6392a5c821b0b0312ae3a707a6bb9468b083b3795a4ecdfbfac2e61fbd213339"
+linux_arm64 = "266d4d7e286f5c3316242f4d92cec4a3e1dd47f543d656485e526777a95c230d"
+
+[containers.prometheus_3_13_1_distroless]
+reference = "docker.io/prom/prometheus:v3.13.1-distroless@sha256:214f8427c8fba80c327bb94a75feb802ae12f2d6ca30812aa6e7d22f09bbea80"
+index_digest = "214f8427c8fba80c327bb94a75feb802ae12f2d6ca30812aa6e7d22f09bbea80"
+
+[containers.prometheus_3_13_1_distroless.platform_digests]
+linux_amd64 = "335b5796a6e4355530475575253f84de20b8ad07bf899f65ed218451ce4c60b4"
+linux_arm64 = "be7b6aa8ab8e2939a498312207f9efd9e0a838399bb46596970c9d72f763fb75"
+
 [containers.busybox_1_37_0_uclibc]
 reference = "docker.io/library/busybox:1.37.0-uclibc@sha256:8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84"
 index_digest = "8d7b1636e974e0adfd8d945955fca609304f0a56c18799dfd032d6e661382d84"
@@ -219,14 +235,28 @@ linux_amd64 = "39a19081c6dc060c4efa25ca5845dc867e3f476e86ba8e7ee9da97bc1c2752ca"
 linux_arm64 = "1ed5eefee8538fa03f8e53b8e823f79ac3375e30574abc5a48fe9dd1e93b79d1"
 
 [compose]
-nats = "2.14.0"
+nats = "2.14.4"
 minio_source_tag = "RELEASE.2025-10-15T17-29-55Z"
 minio_binary_sha256_linux_arm64 = "5623663f604114e7a100f76dff96a004f5e9adeef7961b53b36b5db9e69432ad"
 temporal_server = "1.31.2"
 temporal_cli = "1.7.3"
 temporal_samples_revision = "ca1106b647c34323876bd6f221f4310271096dd8"
 otel_collector_contrib = "0.158.0"
+grafana = "13.1.2"
+prometheus = "3.13.1"
 busybox = "1.37.0-uclibc"
+migrator_git = "1:2.47.3-0+deb13u1"
+migrator_python = "3.13.5-1"
+
+[telemetry]
+grpc_python = "1.82.1"
+nats_python = "2.15.0"
+opentelemetry_rust = "0.32.0"
+opentelemetry_rust_sdk = "0.32.1"
+opentelemetry_python = "1.44.0"
+opentelemetry_proto = "1.44.0"
+requests_python = "2.34.2"
+w3c_trace_context = "2"
 
 [database]
 postgresql = "18.4"
@@ -275,6 +305,65 @@ name = "osv-scanner_linux_arm64"
 sha256 = "8158b18edd2d03b1a30d905ca91b032bc62262167be8f206c27114f08823e27c"
 bytes = 54460578
 
+[security.cargo_deny]
+version = "0.20.2"
+source = "https://github.com/EmbarkStudios/cargo-deny/releases/tag/0.20.2"
+license = "Apache-2.0 OR MIT"
+
+[security.cargo_deny.assets.darwin_amd64]
+name = "cargo-deny-0.20.2-x86_64-apple-darwin.tar.gz"
+sha256 = "248da7f581724e470071990c088ffc55c811981715f4cbdb258621fb79f8b7a6"
+bytes = 4731454
+member = "cargo-deny-0.20.2-x86_64-apple-darwin/cargo-deny"
+
+[security.cargo_deny.assets.darwin_arm64]
+name = "cargo-deny-0.20.2-aarch64-apple-darwin.tar.gz"
+sha256 = "fe67d82a10d8597a3549364cb733a3f9cc1bfff9031b7ae46384a9f2a72090c3"
+bytes = 4517865
+member = "cargo-deny-0.20.2-aarch64-apple-darwin/cargo-deny"
+
+[security.cargo_deny.assets.linux_amd64]
+name = "cargo-deny-0.20.2-x86_64-unknown-linux-musl.tar.gz"
+sha256 = "9f12ed4c49936e09b48bf862b595cde2fe64fcbd9d74dfacac6131ca824c8d5f"
+bytes = 4936832
+member = "cargo-deny-0.20.2-x86_64-unknown-linux-musl/cargo-deny"
+
+[security.cargo_deny.assets.linux_arm64]
+name = "cargo-deny-0.20.2-aarch64-unknown-linux-musl.tar.gz"
+sha256 = "995c82be0defc7a025cae49a2aa2644ce8245c9a3318fc4103907c6a285e8c7d"
+bytes = 4631618
+member = "cargo-deny-0.20.2-aarch64-unknown-linux-musl/cargo-deny"
+
+[security.trivy]
+version = "0.70.0"
+source = "https://github.com/aquasecurity/trivy/releases/tag/v0.70.0"
+license = "Apache-2.0"
+release_immutable = true
+
+[security.trivy.assets.darwin_amd64]
+name = "trivy_0.70.0_macOS-64bit.tar.gz"
+sha256 = "52d531452b19e7593da29366007d02a810e1e0080d02f9cf6a1afb46c35aaa93"
+bytes = 48723993
+member = "trivy"
+
+[security.trivy.assets.darwin_arm64]
+name = "trivy_0.70.0_macOS-ARM64.tar.gz"
+sha256 = "68e543c51dcc96e1c344053a4fde9660cf602c25565d9f09dc17dd41e13b838a"
+bytes = 45331240
+member = "trivy"
+
+[security.trivy.assets.linux_amd64]
+name = "trivy_0.70.0_Linux-64bit.tar.gz"
+sha256 = "8b4376d5d6befe5c24d503f10ff136d9e0c49f9127a4279fd110b727929a5aa9"
+bytes = 47748408
+member = "trivy"
+
+[security.trivy.assets.linux_arm64]
+name = "trivy_0.70.0_Linux-ARM64.tar.gz"
+sha256 = "2f6bb988b553a1bbac6bdd1ce890f5e412439564e17522b88a4541b4f364fc8d"
+bytes = 43159403
+member = "trivy"
+
 [ci.coverage]
 rust_component = "llvm-tools-preview"
 
@@ -298,11 +387,20 @@ postgresql = "https://git.postgresql.org/gitweb/?p=postgresql.git;a=tag;h=refs/t
 postgis = "https://github.com/postgis/postgis/releases/tag/3.6.4"
 pgvector = "https://github.com/pgvector/pgvector/releases/tag/v0.8.6"
 osv_scanner = "https://github.com/google/osv-scanner/releases/tag/v2.3.8"
-nats = "https://github.com/nats-io/nats-server/releases/tag/v2.14.0"
-nats_image = "https://github.com/nats-io/nats-docker/tree/1f357727beebab29147240e66ede94df14b33d44"
+nats = "https://github.com/nats-io/nats-server/releases/tag/v2.14.4"
+nats_image = "https://github.com/nats-io/nats-docker/tree/2240af2a7067772eaa6453e3aa801c2c28657440"
 minio = "https://github.com/minio/minio/releases/tag/RELEASE.2025-10-15T17-29-55Z"
 minio_image = "https://github.com/alpine-docker/minio/tree/951e1468353ee69da88142c9e082777751820c25"
 temporal = "https://github.com/temporalio/temporal/releases/tag/v1.31.2"
 temporal_samples = "https://github.com/temporalio/samples-server/tree/ca1106b647c34323876bd6f221f4310271096dd8/compose"
 otel_collector = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.158.0"
+grafana = "https://github.com/grafana/grafana/releases/tag/v13.1.2"
+prometheus = "https://github.com/prometheus/prometheus/releases/tag/v3.13.1"
+opentelemetry_rust = "https://github.com/open-telemetry/opentelemetry-rust/releases/tag/v0.32.0"
+opentelemetry_python = "https://github.com/open-telemetry/opentelemetry-python/releases/tag/v1.44.0"
+w3c_trace_context = "https://www.w3.org/TR/trace-context-2/"
 busybox_image = "https://github.com/docker-library/busybox/tree/70ce0fb98bee360bbcce132660d727bf6ce55a99"
+migrator_git = "https://packages.debian.org/trixie/git"
+migrator_python = "https://packages.debian.org/trixie/python3-minimal"
+cargo_deny = "https://github.com/EmbarkStudios/cargo-deny/releases/tag/0.20.2"
+trivy = "https://github.com/aquasecurity/trivy/releases/tag/v0.70.0"

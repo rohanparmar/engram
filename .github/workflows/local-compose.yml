@@ -31,14 +31,14 @@ jobs:
           ./tests/dev_reset_scope.sh
           ./scripts/check-container-digests.sh
 
-      - name: Run clean start, restart, failure, and reset acceptance
+      - name: Run clean start, real gRPC and NATS, restart, failure, and reset acceptance
         env:
           ENGRAM_COMPOSE_INTEGRATION: "1"
         run: ./tests/compose_lifecycle.sh
 
       - name: Reject task-owned drift
         run: |
-          drift="$(git status --porcelain -- deploy/compose scripts/dev.sh tests versions.lock justfile)"
+          drift="$(git status --porcelain -- .github/workflows/local-compose.yml deploy/compose pyproject.toml python/engram/telemetry scripts/dev.sh services/hello-telemetry tests uv.lock versions.lock justfile)"
           if [[ -n "$drift" ]]; then
             printf '%s\n' "$drift" >&2
             exit 1

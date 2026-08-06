@@ -40,6 +40,12 @@ supporting infrastructure.
 All development and product surfaces can run locally. Public-cloud access is
 never mandatory for critical query, policy, or authorization behavior.
 
+OpenTelemetry trace context follows cross-service operations over gRPC and
+NATS. Default telemetry is a lossy operational view, not evidence or canonical
+history: it carries keyed identity pseudonyms, bounded object references, and
+stable reason codes, never raw evidence or tenant-controlled baggage. See the
+[observability contract](observability.md).
+
 ## Hard boundaries
 
 ### Evidence versus meaning

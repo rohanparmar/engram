@@ -1,0 +1,12 @@
+# The migrator needs the repository-root build context only for these two
+# tracked wrapper sources. Fail closed against caches, ignored files, .env
+# files, credentials, Git metadata, and every future path by default.
+**
+!db/
+!db/container/
+!db/container/gosu-wrapper.sh
+!deploy/
+!deploy/compose/
+!deploy/compose/migrator/
+!deploy/compose/migrator/Dockerfile
+!deploy/compose/migrator/run.sh

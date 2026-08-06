@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "policy_scope": "Resolved development and test dependencies used by the M0 quality gate",
+  "policy_scope": "Resolved development/test dependencies plus model-weight and plugin intake defaults",
   "allowed_spdx_identifiers": [
     "0BSD",
     "Apache-2.0",
@@ -28,9 +28,59 @@
     "LGPL-",
     "SSPL-"
   ],
+  "artifact_intake": {
+    "model_weights": {
+      "default": "unsupported",
+      "approved_licenses": [],
+      "unsupported_conditions": [
+        "missing or custom terms",
+        "research-only or evaluation-only use",
+        "non-commercial or field-of-use restrictions",
+        "no documented redistribution rights when bundled",
+        "no source, version, content digest, or provenance",
+        "license or acceptable-use terms that conflict with the intended site"
+      ],
+      "activation_requirements": [
+        "site-specific human approval",
+        "recorded source and immutable content digest",
+        "recorded license text and intended use",
+        "security review and isolated model-worker capability manifest"
+      ]
+    },
+    "plugins": {
+      "default": "unsupported",
+      "source_license_review_allowlist": [
+        "0BSD",
+        "Apache-2.0",
+        "BSD-2-Clause",
+        "BSD-3-Clause",
+        "ISC",
+        "MIT",
+        "MIT-0",
+        "MPL-2.0",
+        "Unicode-3.0",
+        "Zlib"
+      ],
+      "unsupported_conditions": [
+        "unknown, missing, proprietary, or custom terms",
+        "AGPL, GPL, LGPL, SSPL, BUSL, Elastic, or field-of-use restrictions without explicit review",
+        "no publisher identity, source, version, digest, signature, or provenance",
+        "undeclared network, filesystem, evidence, GPU, or physical-action capability"
+      ],
+      "activation_requirements": [
+        "license and redistribution review",
+        "publisher and signature verification",
+        "capability manifest review",
+        "isolated execution by default",
+        "no direct robot-control or canonical-belief authority"
+      ]
+    }
+  },
   "notes": [
     "Allowlisting is an executable intake policy, not a legal opinion.",
     "Unknown, missing, custom, and denied identifiers fail closed.",
-    "Complete SBOM, transitive C++ OSV mapping, provenance, and container policy remain M0-011 work."
+    "An SPDX OR passes only when at least one complete branch is selectable under the allowlist; every obligation in an AND branch must be approved.",
+    "A dependency allowlist entry is not approval to activate a model weight or plugin.",
+    "Artifact activation remains unsupported until every class-specific requirement is evidenced."
   ]
 }

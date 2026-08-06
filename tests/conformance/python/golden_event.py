@@ -341,6 +341,8 @@ def verify_wire(wire: bytes) -> event_pb2.EventEnvelope:
 
 def semantic_projection(event: event_pb2.EventEnvelope) -> str:
     payload = decode_payload(event)
+    if not event.HasField("source_sequence"):
+        raise VerificationError("PROFILE_VIOLATION", "missing source_sequence")
     lines = [
         f"profile={PROFILE}",
         f"event_id={event.event_id.hex()}",

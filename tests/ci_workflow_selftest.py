@@ -90,11 +90,19 @@ class WorkflowContractSelfTest(unittest.TestCase):
             ),
             (
                 "security.yml",
-                "run: ./scripts/mise.sh exec -- ./scripts/ci_security.sh policy",
+                "run: ./scripts/mise.sh exec -- ./scripts/security.sh policy",
             ),
             (
                 "security.yml",
-                "run: ./scripts/mise.sh exec -- ./scripts/ci_security.sh dependencies",
+                "run: ./scripts/mise.sh exec -- ./scripts/security.sh dependencies",
+            ),
+            (
+                "security.yml",
+                "run: ./scripts/mise.sh exec -- ./scripts/security.sh dependency-fixture",
+            ),
+            (
+                "security.yml",
+                "run: ./scripts/mise.sh exec -- ./scripts/security.sh container",
             ),
         )
         for workflow, command in cases:
@@ -133,6 +141,24 @@ class WorkflowContractSelfTest(unittest.TestCase):
         text = path.read_text(encoding="utf-8").replace(
             "DEPENDENCY_RESULT: ${{ needs.dependency-vulnerabilities.result }}",
             "DEPENDENCY_RESULT: success",
+            1,
+        )
+        path.write_text(text, encoding="utf-8")
+        self.assert_rejected(root, "job 'security-gate' lost required")
+
+    def test_container_security_sentinel_dependency_cannot_be_removed(self) -> None:
+        root = self.fixture()
+        path = root / ".github/workflows/security.yml"
+        text = path.read_text(encoding="utf-8").replace("      - container-security\n", "", 1)
+        path.write_text(text, encoding="utf-8")
+        self.assert_rejected(root, "job 'security-gate' lost required")
+
+    def test_container_security_sentinel_result_cannot_be_forged(self) -> None:
+        root = self.fixture()
+        path = root / ".github/workflows/security.yml"
+        text = path.read_text(encoding="utf-8").replace(
+            "CONTAINER_RESULT: ${{ needs.container-security.result }}",
+            "CONTAINER_RESULT: success",
             1,
         )
         path.write_text(text, encoding="utf-8")
@@ -280,7 +306,7 @@ class WorkflowContractSelfTest(unittest.TestCase):
         path = root / ".github/workflows/security.yml"
         text = path.read_text(encoding="utf-8").replace(
             "            .cache/conformance/cpp-deps\n",
-            "            .cache/conformance/cpp-deps\n            .cache/unverified-bin\n",
+            "            .cache/conformance/cpp-deps\n            .cache/trivy\n",
             1,
         )
         path.write_text(text, encoding="utf-8")

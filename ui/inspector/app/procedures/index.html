@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Inspect one portable Engram procedure across two robot-local skill bindings."
+    />
+    <title>Procedure reuse · Engram Inspector</title>
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell procedure-shell">
+      <nav class="inspector-nav" aria-label="Inspector views">
+        <a href="../../">Product overview</a>
+        <a href="../events/">Event timeline</a>
+        <a href="../ownership/">Ownership trace</a>
+        <a href="../compiler/">Memory compiler</a>
+        <a href="../decisions/">Action decision</a>
+        <a href="./" aria-current="page">Procedure reuse</a>
+      </nav>
+
+      <header class="masthead">
+        <div>
+          <p class="product-mark">ENGRAM / PORTABLE PROCEDURAL MEMORY</p>
+          <h1>Can Robot B reuse the procedure—not Robot A’s body?</h1>
+          <p class="lede">
+            Inspect one semantic procedure, two deterministic robot-local
+            bindings, one live execution receipt, the checks that remain live,
+            and the assumptions that fail closed.
+          </p>
+        </div>
+        <span class="environment">SOFTWARE FIXTURES + STATIC BINDING</span>
+      </header>
+
+      <section class="pilot-run-panel" aria-labelledby="pilot-run-title">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">01 / LIVE PROCEDURE RUN</p>
+            <h2 id="pilot-run-title">Execute the semantics on Robot A or B</h2>
+          </div>
+          <p>
+            The Decision commits the exact server-configured adapter identity.
+            Only the in-process simulator or bundled process fixture is accepted
+            here. Both are software-only; inspect every receipt before making a
+            robot, BehaviorTree.CPP, or ROS dispatch claim.
+          </p>
+        </div>
+
+        <form id="procedure-run-form" class="procedure-run-form">
+          <label class="field api-field">
+            <span>API base URL</span>
+            <input
+              name="apiBase"
+              type="url"
+              value="http://127.0.0.1:8081"
+              required
+              spellcheck="false"
+            />
+          </label>
+          <label class="field">
+            <span>Proposal UUIDv7</span>
+            <input
+              name="proposalId"
+              type="text"
+              placeholder="0194…"
+              required
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <label class="field">
+            <span>Decision UUIDv7</span>
+            <input
+              name="decisionId"
+              type="text"
+              placeholder="0194…"
+              required
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <label class="field">
+            <span>Robot-local adapter</span>
+            <select name="robotId" required>
+              <option value="robot_a">robot_a · RGB / parallel jaw</option>
+              <option value="robot_b">robot_b · depth / vacuum</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Idempotency key</span>
+            <input
+              name="idempotencyKey"
+              type="text"
+              value="pilot-robot-a"
+              required
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <button class="primary-action" type="submit">Run procedure</button>
+        </form>
+        <form
+          id="procedure-session-form"
+          class="procedure-session-form"
+          aria-labelledby="procedure-session-title"
+        >
+          <div class="session-control-heading">
+            <div>
+              <span>LIFECYCLE CONTROL</span>
+              <strong id="procedure-session-title"
+                >Reconnect or request a safe stop</strong
+              >
+            </div>
+            <p>
+              Uses the API base URL above. Reconnect only observes durable
+              state; a cancellation request is not proof that work stopped.
+            </p>
+          </div>
+          <label class="field session-execution-field">
+            <span>Execution UUIDv7</span>
+            <input
+              name="executionId"
+              type="text"
+              placeholder="0194…"
+              required
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <label class="field">
+            <span>Resume after cursor</span>
+            <input
+              name="afterCursor"
+              type="text"
+              value="0"
+              inputmode="numeric"
+              pattern="0|[1-9][0-9]*"
+              required
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <label class="field">
+            <span>Cancel request UUIDv7</span>
+            <input
+              name="cancelRequestId"
+              type="text"
+              placeholder="Required only to request cancellation"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <label class="field">
+            <span>Exact cancellation reason (256 UTF-8 bytes max)</span>
+            <input
+              name="reason"
+              type="text"
+              value="operator_requested"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <div class="session-actions">
+            <button
+              class="secondary-action"
+              type="submit"
+              name="sessionAction"
+              value="reconnect"
+            >
+              Reconnect
+            </button>
+            <button
+              class="secondary-action"
+              type="submit"
+              name="sessionAction"
+              value="latest-assessment"
+            >
+              Load latest assessment
+            </button>
+            <button
+              class="secondary-action cancel-action"
+              type="submit"
+              name="sessionAction"
+              value="cancel"
+            >
+              Request cancellation
+            </button>
+          </div>
+        </form>
+        <p
+          id="procedure-run-status"
+          class="status"
+          role="status"
+          aria-live="polite"
+        >
+          Submit a current <code>USE</code> proposal and Decision to create one
+          exact procedure run receipt.
+        </p>
+        <div id="procedure-run-result">
+          <div class="state-card empty">
+            <strong>No procedure run loaded</strong>
+            <span
+              >The existing static binding explanation remains available
+              below.</span
+            >
+          </div>
+        </div>
+      </section>
+
+      <section class="procedure-results-panel" aria-labelledby="receipt-title">
+        <div class="section-heading receipt-heading">
+          <div>
+            <p class="kicker">02 / STATIC CROSS-EMBODIMENT BINDING</p>
+            <h2 id="receipt-title">What moved—and what stayed local?</h2>
+          </div>
+          <p>
+            Static output from the serialized <code>BoundProcedure</code> demo
+            contract. No backend or execution is implied.
+          </p>
+        </div>
+        <p
+          id="procedure-status"
+          class="status"
+          role="status"
+          aria-live="polite"
+        >
+          Loading the exact two-robot Skill IR receipt…
+        </p>
+        <div id="procedure-results">
+          <div class="state-card loading">
+            <strong>Loading procedure receipt</strong>
+            <span>Reading the checked-in deterministic demo artifact.</span>
+          </div>
+        </div>
+      </section>
+
+      <footer class="procedure-provenance">
+        <span>READ-ONLY SOURCE CONTRACT</span>
+        <code>engram-skill@770e1ea1e00b4607cc16954d352f0680823c36f2</code>
+      </footer>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

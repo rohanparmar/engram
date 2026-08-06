@@ -1,0 +1,23 @@
+[package]
+name = "engram-mcap-adapter"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Bounded raw MCAP evidence indexing for Engram"
+
+[[bin]]
+name = "engram-mcap"
+path = "src/main.rs"
+
+[dependencies]
+crc32fast = "=1.5.0"
+mcap = "=0.25.0"
+sha2 = "=0.10.9"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "=1.1.4", features = ["fs"] }
+
+[lints]
+workspace = true

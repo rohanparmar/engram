@@ -470,7 +470,7 @@ function semanticProjection(event: EventEnvelope): string {
     `source_actor_id=${toHex(event.sourceActorId)}`,
     `robot_id=${toHex(event.robotId)}`,
     `robot_boot_id=${toHex(event.robotBootId)}`,
-    `source_sequence=${event.sourceSequence.toString()}`,
+    `source_sequence=${required(event.sourceSequence, "source_sequence").toString()}`,
     `observed_at=${observed.seconds.toString()}:${observed.nanos.toString()}`,
     `recorded_at=${recorded.seconds.toString()}:${recorded.nanos.toString()}`,
     `clock_uncertainty_ms=${event.clockUncertaintyMs.toString()}`,
