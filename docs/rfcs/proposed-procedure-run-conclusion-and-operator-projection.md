@@ -30,21 +30,26 @@ boundary for later evidence.
 
 This Draft changes no accepted EMP enum, Protobuf contract, or database enum,
 and does not change the private child-process protocol from v4. This
-product-spine slice adds a private append-only assessment journal and a
-deterministic append/latest HTTP Interface. PostgreSQL is the default journal;
-edge-local SQLite may substitute for assessment revisions while PostgreSQL
-continues to supply the immutable terminal receipt and revision 0. The two
-Adapters are not replicas and do not synchronize. The slice does **not** admit
-new evidence, define an accepted assurance vocabulary, select compensation
-policy, authorize compensating execution, or establish physical-world proof.
-Its code and fixtures are implementation evidence only; they are not accepted
-public semantics.
+product-spine slice adds a private append-only assessment journal and
+deterministic append/latest/workspace HTTP Interfaces. Its trust/history
+follow-on default-denies those routes behind a local Draft capability, records
+immutable access receipts, and exposes fixed-snapshot history plus a
+`RECEIPT_ONLY` evidence catalog. PostgreSQL is the default journal; edge-local
+SQLite may substitute for assessment revisions while PostgreSQL continues to
+supply the immutable terminal receipt and revision 0. The two Adapters are not
+replicas and do not synchronize. The slice does **not** implement accepted
+Authority, admit new evidence, define an accepted assurance vocabulary, select
+compensation policy, authorize compensating execution, or establish
+physical-world proof. Its code and fixtures are implementation evidence only;
+they are not accepted public semantics.
 
 The current Procedure Inspector also exposes a bounded browser authoring
-control over that private Interface. It can append one refinement of one
-existing effect using only revision-0 evidence references. It adds no
-assessment-authorization policy, evidence admission, history read,
-compensation, resumption, or physical action.
+control over that private Interface. It can inspect immutable history and
+append one refinement of one existing effect using only revision-0 evidence
+references after local Draft admission. That admission records
+`authority_evaluated: false`; it is not an accepted assessment-Authority
+policy. The control adds no evidence admission, compensation, resumption, or
+physical action.
 
 ## Motivation
 
@@ -296,8 +301,11 @@ revision assignment, folding, projection hashing, and compensation-reason
 recomputation. Its HTTP Interface exposes
 `POST /v1/procedure-runs:assess` to append one assessment and
 `GET /v1/procedure-runs/{execution_id}/projection` to read the deterministic
-latest projection. Callers do not assign revisions, fold records, implement
-database races, or choose PostgreSQL-specific versus SQLite-specific semantics.
+latest projection. The bounded trust/history follow-on also exposes
+`GET /v1/procedure-runs/{execution_id}/assessment-workspace` for an auditable,
+fixed-snapshot operator view. All three routes require the same local Draft
+capability. Callers do not assign revisions, fold records, implement database
+races, or choose PostgreSQL-specific versus SQLite-specific semantics.
 
 An append command contains:
 
@@ -305,6 +313,8 @@ An append command contains:
   idempotency identity;
 - the UUIDv7 `execution_id`;
 - the exact `(revision, projection_hash)` cursor observed by the caller; and
+- the exact `assessment_gate_hash` issued for that cursor and Draft access
+  configuration; and
 - one or more effect refinements, each naming an existing one-based effect
   sequence, a verdict, a bounded reason code, and non-empty evidence references.
 
@@ -333,20 +343,23 @@ enforce the same ceiling. Exhausting that bound fails closed; it never wraps.
 
 Replaying an `assessment_id` for its original scoped Execution with identical
 canonical command content returns the exact originally stored assessment and
-resulting projection, even if newer revisions now exist. Reusing that identity
-for different content is an idempotency conflict. Neither case appends a row.
-Because an exact replay intentionally returns its original result rather than
-the actual latest state, a caller that needs current state must use the latest-
-projection Interface.
+its original nullable access receipt, even if newer revisions now exist.
+Reusing that identity for different content is an idempotency conflict. Neither
+case appends a row. Replay requires a currently valid Draft capability but
+deliberately skips comparison with the current append gate: it recovers the
+original receipt instead of making a new append decision.
 
 The append response returns `replayed`, the immutable assessment record, its
-cursor, and its resulting projection. A stale cursor is HTTP 409
+original access receipt, and a separate `latest` projection envelope. `latest`
+always reports the actual current head, so an old replay cannot masquerade as a
+latest read. A new append has a non-null access receipt; only a legacy
+schema-v6 row may return null. A stale cursor is HTTP 409
 `ENGRAM_PROJECTION_STALE` with the actual current cursor in the error metadata;
 it is not safe to retry without a new operator decision. Changed content under
-an existing identity is HTTP 409 `ENGRAM_IDEMPOTENCY_CONFLICT`. The latest read
-returns the current cursor and projection plus `latest_assessment`, which is
-`null` at revision 0. Cross-scope absence is indistinguishable from not found.
-This Interface does not expose full history or pagination.
+an existing identity is HTTP 409 `ENGRAM_IDEMPOTENCY_CONFLICT`; a mismatched
+append gate is HTTP 409 `ENGRAM_ASSESSMENT_GATE_STALE`. The latest read returns
+the current cursor and projection plus `latest_assessment`, which is `null` at
+revision 0. Cross-scope absence is indistinguishable from not found.
 
 The version-1 fold freezes all revision-0 execution facts: schema version,
 termination, effect verdict at termination, effect identity/order/expected
@@ -378,43 +391,48 @@ proof.
 
 #### Browser authoring prototype
 
-The Procedure Inspector reuses the existing latest and append HTTP Interface;
-it adds no endpoint or persistence Adapter. The authoring form remains hidden
-until the operator loads and validates the latest projection against an
-immutable terminal receipt. It then exposes exactly one existing effect, one
-later verdict, and a checkbox list populated only from the first-seen
-revision-0 evidence-reference set, including safe-stop evidence when present.
-If revision 0 contains no evidence reference, the control remains disabled.
+The Procedure Inspector uses the capability-bound workspace and append HTTP
+Interface. The authoring form remains hidden until the operator supplies the
+local Draft capability and loads a workspace whose exact terminal receipt,
+fixed current snapshot, append gate, history, access receipts, and evidence
+catalog all validate. It then exposes exactly one existing effect, one later
+verdict, and a checkbox list populated only from the `RECEIPT_ONLY` catalog. If
+revision 0 contains no evidence reference, the control remains disabled. The
+older latest-projection action remains a read-only compatibility path and does
+not unlock authoring.
 
 The browser generates the caller's UUIDv7 from the current millisecond and
 secure browser randomness. If UUID generation fails, the validated latest
-projection remains rendered but authoring is disabled. On first submit, the
-browser seals the API target, UUID, cloned immutable receipt and loaded
-snapshot/cursor, effect, verdict, and evidence selection. It derives the
+workspace remains rendered but authoring is disabled. On first submit, the
+browser seals the API target, capability, UUID, cloned immutable receipt,
+loaded snapshot/cursor, gate hash, effect, verdict, and evidence selection. It derives the
 required reason code from the selected verdict and sorts selected references
 into revision-0 order before sending the sealed cursor to
 `POST /v1/procedure-runs:assess`. The form is `aria-busy`; its API and decision
-controls and the competing Execute, Reconnect, Load latest, and Cancel actions
-remain disabled while an exact attempt is pending. This prevents another UI
-path from discarding the sealed attempt. The form accepts no free-form reason
-code or evidence reference.
+controls and the competing Execute, Reconnect, Load workspace, Legacy latest,
+and Cancel actions remain disabled while an exact attempt is pending. This
+prevents another UI path from discarding the sealed attempt. The form accepts
+no free-form reason code or evidence reference.
 
 If a dispatched request has an ambiguous network failure, a retryable API
 error, or a response-protocol failure, the Inspector exposes **Retry exact
 post-run assessment** and resends only the sealed attempt; it does not recapture
 edited controls. The returned assessment must match the submitted identity,
-Execution, cursor, and canonical refinement, and the returned projection must
-pass the same immutable-revision-zero validation as the latest read before the
-Inspector renders it on a clone.
+Execution, cursor, canonical refinement, and gate-bound access receipt. A new
+append must return a receipt; an exact legacy replay may return null. The
+separate `latest` envelope must pass immutable-revision-zero validation and
+name the actual current head before the Inspector renders it on a clone.
 
-After an append or exact replay, the browser consumes the loaded snapshot and
-requires another latest read before a further assessment.
-`ENGRAM_PROJECTION_STALE` and `ENGRAM_IDEMPOTENCY_CONFLICT` clear and hide the
-form, requiring a fresh read plus an explicit operator decision; the browser
-does not silently rebase or retry them. This is actor-attributed prototype
-authoring, not an accepted rule for who may assess. It neither evaluates nor
-creates Authority and cannot attach evidence, read full history, decide
-compensation, resume an Execution, or dispatch an Action.
+After an append or exact replay, the browser consumes the loaded workspace and
+requires another workspace load before a further assessment.
+`ENGRAM_ASSESSMENT_GATE_STALE`, `ENGRAM_PROJECTION_STALE`, and
+`ENGRAM_IDEMPOTENCY_CONFLICT` clear and hide the form, requiring a fresh
+workspace plus an explicit operator decision; the browser does not silently
+rebase or retry them. Older-history navigation validates one contiguous
+newest-first chain and never changes the fixed head or append decision. This is
+actor-attributed private Draft authoring, not an accepted rule for who may
+assess. It neither evaluates nor creates Authority and cannot attach evidence,
+decide compensation, resume an Execution, or dispatch an Action.
 
 PostgreSQL and SQLite are local-substitutable journal Adapters behind that
 Seam, not concurrent replicas. PostgreSQL is selected by default and uses the
@@ -433,16 +451,90 @@ command codec, projection hash, validation, and fold. No replication,
 disconnected multi-writer merge, store switching, or cross-store reconciliation
 is claimed; those require an accepted synchronization contract.
 
+#### Draft access, append gates, and receipts
+
+This follow-on is a bounded private Draft prototype. It does not select or
+implement accepted assessment Authority. The server defaults assessment access
+to deny. The local mechanism is enabled only when all four inputs are present:
+
+- `ENGRAM_ASSESSMENT_CAPABILITY_TOKEN`;
+- `ENGRAM_ASSESSMENT_CAPABILITY_POLICY_VERSION`;
+- `ENGRAM_ASSESSMENT_CAPABILITY_EXPIRES_AT`; and
+- `ENGRAM_ASSESSMENT_HISTORY_CURSOR_KEY`.
+
+All four absent leaves access denied; a partial configuration fails startup.
+The token and cursor secret must each contain at least 32 UTF-8 bytes, the
+expiry is RFC 3339, and the server's existing tenant/site/actor/purpose scope
+must be complete. Clients present the opaque token only in
+`X-Engram-Assessment-Capability`. The token is hashed in server memory and is
+not serializable response material.
+
+Authorization produces a short-lived permit for one of append, latest read,
+history read, or evidence-provenance read. The visible append gate binds the
+tenant, site, actor, purpose, Execution, `DRAFT_LOCAL_CAPABILITY_V1` mechanism,
+Draft policy/configuration identity, current projection cursor, and canonical
+revision-0 evidence-reference set. Evaluation time is excluded so independent
+GET and POST requests can reproduce the same gate before expiry. The gate and
+every access receipt state `authority_evaluated: false`.
+
+Only a genuinely new append compares the submitted gate with the current
+server-derived gate. Its assessment row and access receipt commit in one
+transaction. The immutable flat receipt records `ALLOWED`, the Draft mechanism,
+server-owned scope/actor/purpose, append operation, Execution, policy version,
+evaluation and expiry, configuration hash, and assessment gate hash. A
+canonical receipt hash detects stored mutation. On every read, the receipt hash
+and scope are checked, and the historical gate is recomputed from that
+assessment's `based_on` cursor plus canonical revision-0 references so a valid
+receipt cannot be reassigned to another assessment revision.
+
+PostgreSQL schema version 7 adds
+`procedure_assessment_access_receipts`, a forced-RLS, insert/select-only,
+immutable table with a scoped foreign key to the assessment journal. SQLite
+uses an equivalent private immutable table. Schema-v6 assessment rows are not
+backfilled: a missing joined receipt is an explicit legacy state, not proof of
+access. New append success cannot produce that state.
+
+#### Fixed-snapshot workspace and receipt-lineage catalog
+
+The assessment-workspace response contains the exact terminal receipt,
+snapshot cursor/current projection, current append gate, newest-first history,
+and evidence catalog. History pages contain at most 25 records. The first page
+freezes the current cursor; an opaque keyed cursor retrieves older records from
+that same prefix even if later appends occur. Cursor material is bound to
+tenant, site, actor, purpose, Execution, snapshot, and an expiry no later than
+15 minutes or the Draft permit expiry. Tampering, expiry, scope drift, gaps,
+hash-chain drift, or a missing frozen prefix fails closed. A fresh first-page
+request is the only way to observe a newer head.
+
+Every history item pairs its assessment with the nullable access record at the
+same revision. The catalog enumerates each reference in the immutable terminal
+receipt, preserving its `EFFECT` sequence and/or `SAFE_STOP` origins, later
+reuse count, and latest reuse revision through the frozen snapshot. Its status
+is exactly `RECEIPT_ONLY`: it proves only that the identifier appears in the
+validated receipt lineage. It returns no evidence bytes and makes no claim
+about availability, admission, integrity, access permission, confidence, or a
+physical effect.
+
+The selected operator workflow is load workspace → inspect fixed snapshot and
+visible Draft boundary → make one assessment decision → append with the exact
+gate. A stale gate, stale projection, or identity/content conflict requires a
+fresh workspace and explicit decision. The only automatic retry case is
+re-sending an already dispatched, byte-equivalent sealed attempt. Page cursors
+are transient navigation capabilities, not durable history identifiers.
+
 ## Compatibility
 
 The prototype preserves these compatibility boundaries:
 
 - `ProcedureRunStatus`, accepted `ActionOutcomeStatus` values, the PostgreSQL
   `action_outcome_status` enum, and existing status strings are unchanged.
-- PostgreSQL schema version 6 adds only the append-only
-  `procedure_run_assessments` table. Existing receipt, Outcome, status, and
-  enum rows are untouched. Edge-local SQLite adds a private equivalent journal
-  without changing accepted EMP storage contracts.
+- PostgreSQL schema version 6 adds the append-only
+  `procedure_run_assessments` table. Schema version 7 adds its scoped
+  assessment key and the append-only
+  `procedure_assessment_access_receipts` table. Existing terminal receipt,
+  Outcome, status, enum, and assessment rows are untouched. Edge-local SQLite
+  adds private equivalent journals without changing accepted EMP storage
+  contracts.
 - No EMP message or generated binding changes.
 - The private child-process protocol remains
   `engram.execution.process.v4`. The child continues reporting completed or
@@ -463,9 +555,11 @@ update before new writers are enabled.
 
 Rollback must not delete or rewrite already stored response receipts. A
 rollback reader must tolerate the additive field or replay the stored JSON
-opaqely. No legacy-row backfill is proposed: absence means legacy data, not an
-implicit revision-0 projection. Rollback also preserves every assessment row;
-an older reader may ignore the journal but must not rewrite revision 0.
+opaquely. No terminal-projection or access-receipt backfill is proposed:
+absence means legacy data, not an inferred decision. Rollback also preserves
+every assessment and assessment-access-receipt row; an older reader may ignore
+the journals but must not rewrite revision 0 or down-migrate schema version 7
+by dropping immutable history.
 
 ## Security, privacy, and safety
 
@@ -485,13 +579,16 @@ attachment or retrieval must independently enforce tenant/site scope,
 purpose, privacy, retention, integrity, deletion, and read authorization. A
 visible reference does not grant access to its target.
 
-The assessment append path derives tenant, site, actor, and purpose from the
-server context. It never accepts those fields from JSON. Cross-scope absence is
-reported as not found, and a supplied evidence reference must already occur in
-the frozen revision-0 projection. An assessment records who made a refinement;
-it does not prove the referenced evidence or grant access to it. The browser
-authoring control adds no assessment-authorization policy and must not be
-presented as proof that its operator was permitted to assess.
+The assessment routes derive tenant, site, actor, and purpose from the server
+context. They never accept those fields from JSON. With no Draft capability
+configuration they deny access; partial configuration fails startup. The
+presented token is neither serialized nor persisted, and history cursors are
+keyed, scope/snapshot/expiry bound, and rejected on tamper or drift. Cross-scope
+absence is reported as not found, and a supplied evidence reference must
+already occur in the frozen revision-0 projection. An access receipt proves
+only that this private Draft mechanism allowed an append under the recorded
+configuration. It neither proves the referenced evidence nor grants access to
+it, and must not be presented as accepted assessment Authority.
 
 Operator strings and reason codes are validated against bounded shapes and
 known sets where applicable, and UI rendering escapes projected text. A
@@ -563,13 +660,30 @@ request sequence contained exactly the failed POST, one retry POST 200, the
 latest GET, and one stale POST 409; there was no automatic rebase or second
 POST.
 
-That smoke does not prove visual correctness, accessibility, cross-browser
-behavior, UUID collision freedom or monotonic ordering, assessment authority,
+**Trust/history follow-on status: observed at database, core/Adapter, and
+Inspector contract Seams.** `just db-verify` and `just db-test` passed the exact
+schema-v7 migration source plus fresh/no-op apply, snapshot/catalog equality,
+RLS/ACL/immutability, concurrency, corruption, and failed-migration atomicity.
+The focused Inspector API assessment suite passed 20/20 tests, including
+default-deny/exact Draft capability matching, gate and receipt-to-assessment
+binding, legacy null compatibility, cursor tamper/expiry/scope, frozen
+pagination under concurrent append, provenance, both Adapters, exact replay,
+and immutable history. The Procedure Inspector contract passed 55/55 tests,
+including one-load workspace, visible Draft boundary, receipt audit state,
+`RECEIPT_ONLY` catalog, cross-page hash-chain validation, exact gate append,
+legacy receipt rendering, and old-replay/actual-latest separation.
+
+The browser smoke and trust/history contract evidence do not prove visual
+correctness, accessibility, cross-browser
+behavior, UUID collision freedom or monotonic ordering, assessment Authority,
 hardware behavior, physical evidence, or safety readiness. Still unobserved in
-this slice are cross-scope live HTTP probing, injected persistence/disk-full and
-corrupt-history recovery, backup/restore, full-history pagination, and remote
-exact-head integration gates. The repository-wide strict Clippy profile also
-remains baseline-red in older unrelated Modules and is not claimed here.
+that predecessor slice are cross-scope live HTTP probing, injected
+persistence/disk-full and corrupt-history recovery, backup/restore, and remote
+exact-head integration gates. The trust/history follow-on adds bounded
+pagination contracts but does not by itself prove high-volume history,
+cursor-key rotation, backup/restore, or fault recovery. The repository-wide
+strict Clippy profile also remains baseline-red in older unrelated Modules and
+is not claimed here.
 
 Acceptance would additionally require cross-component contract tests against
 persisted receipts, old/new reader tests, explicit failure diagnostics, and
@@ -585,16 +699,22 @@ text, or high-cardinality evidence references.
 The private child protocol remains unchanged. PostgreSQL migration 0006 creates
 the append-only assessment journal with RLS, scoped foreign keys, unique
 assessment/revision identities, immutable triggers, hashes, provenance, and
-stored resulting projections. Existing rows require no backfill. If this RFC
-is accepted, release ordering should be:
+stored resulting projections. Migration 0007 advances database schema version
+to 7 and adds immutable RLS-scoped access receipts plus a scoped assessment
+foreign-key target. Existing rows require no backfill and appear as legacy null
+access receipts. If this RFC is accepted, release ordering should be:
 
 1. deploy readers that tolerate absence and validate supported present
    projections;
 2. deploy execution and API writers that emit the conclusion and
    `operator_projection` version 1 revision 0;
 3. deploy schema version 6 and assessment readers before enabling appenders;
-4. deploy the operator UI; and
-5. verify new terminal persistence, assessment replay/fold, reconnect replay,
+4. deploy schema version 7 and readers that tolerate legacy null access
+   receipts before enabling capability-gated writers;
+5. configure all four Draft capability inputs or intentionally retain
+   default-deny, then deploy the operator UI; and
+6. verify new terminal persistence, assessment replay/fold, access-receipt
+   binding, fixed-snapshot pagination, reconnect replay,
    PostgreSQL/SQLite behavior, and legacy fallback
    before broad enablement.
 
@@ -639,9 +759,9 @@ These are prototype trade-offs, not a maintainer's final decision.
 4. Should a public HTTP Interface expose the aggregate terminal effect verdict
    directly, or only the immutable conclusion receipt plus per-effect
    projection?
-5. What bounded history/pagination Interface is needed beyond the latest
-   projection, and when may assessment records synchronize across disconnected
-   stores?
+5. What accepted public history retention/export and cursor-key rotation rules
+   replace this private bounded pagination prototype, and when may assessment
+   records synchronize across disconnected stores?
 6. Does evidence attachment itself require a distinct authority object, and
    which follow-up operations require fresh physical-action authorization?
 7. When accepted, which terms enter the canonical glossary and which remain

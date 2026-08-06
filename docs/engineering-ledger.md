@@ -4222,3 +4222,114 @@ WITHOUT ROWID` journal in the same file as
   admission/provenance/access/retention and bounded history. Model compensation
   or resumption only as a new Action proposal, current Decision, Execution, and
   Outcome with fresh Authority.
+
+## 2026-08-06 — Draft procedure-assessment trust and fixed-snapshot history
+
+- **Completion boundary:** The bounded private Draft slice now secures
+  assessment projection, workspace, and append; persists immutable access
+  receipts; pages a fixed history snapshot; and renders the receipt-lineage
+  workspace. M10-008 and its formal dependencies M10-002/M10-003/M10-006/
+  M10-007 remain `TODO`. The procedure-conclusion RFC remains `Draft` /
+  `Pending`, and accepted Authority tasks remain `TODO`. This is not EMP
+  publication, accepted Authority, evidence admission, physical proof,
+  production readiness, or task completion.
+- **Schema and persistence:** PostgreSQL database schema version 7 preserves
+  schema-v6 assessments, adds their scoped assessment key, and creates the
+  forced-RLS immutable `procedure_assessment_access_receipts` table. A new
+  assessment and its exact JSON receipt/32-byte hash commit atomically under a
+  scoped foreign key; SQLite has a private equivalent. Existing assessment
+  rows are not backfilled and remain readable with a null access receipt.
+- **Access decision:** The server is default-deny. Local Draft access exists
+  only when `ENGRAM_ASSESSMENT_CAPABILITY_TOKEN`,
+  `ENGRAM_ASSESSMENT_CAPABILITY_POLICY_VERSION`,
+  `ENGRAM_ASSESSMENT_CAPABILITY_EXPIRES_AT`, and
+  `ENGRAM_ASSESSMENT_HISTORY_CURSOR_KEY` are all configured. All absent denies;
+  a partial set fails startup. Clients present the opaque token in
+  `X-Engram-Assessment-Capability`. Receipts record
+  `DRAFT_LOCAL_CAPABILITY_V1` and `authority_evaluated: false`; this mechanism
+  is intentionally not named or treated as accepted Authority.
+- **Gate decision:** A gate binds tenant/site/actor/purpose, Execution, Draft
+  policy/configuration, current projection cursor, and canonical revision-0
+  evidence references. Only a genuinely new append compares it and writes a
+  receipt. Stored receipt hash/scope and the historical gate are revalidated
+  against the assessment's `based_on` cursor, so a valid receipt cannot be
+  reassigned to another revision.
+- **Replay decision:** Exact ID/content replay still requires a currently valid
+  Draft capability but skips the current-gate comparison and returns the
+  original assessment plus original nullable access receipt. The append
+  response's separate `latest` envelope always reports the actual current head.
+  Thus old receipt recovery remains idempotent without presenting an old
+  projection as current. Changed content conflicts and appends nothing.
+- **History decision:** The workspace returns the exact terminal receipt,
+  snapshot cursor/current projection, append gate, newest-first history, and
+  evidence catalog. Pages contain at most 25 rows. The opaque keyed cursor is
+  bound to tenant/site/actor/purpose/Execution, the first-page snapshot, and an
+  expiry bounded by 15 minutes and capability expiry. Concurrent later appends
+  remain outside that sequence. A fresh first page is the explicit latest read.
+- **Evidence decision:** The catalog preserves terminal-receipt reference
+  identity, `EFFECT` sequence and/or `SAFE_STOP` origins, reuse count, and latest
+  reuse revision through the snapshot. `RECEIPT_ONLY` means no blob,
+  availability, admission, integrity, retrieval permission, confidence, or
+  physical-effect proof. A visible reference never grants access to evidence.
+- **UI/operator workflow:** Enter the terminal Execution and Draft capability,
+  choose **Load assessment workspace**, inspect the visible **NOT AUTHORITY**
+  banner/gate/snapshot/history/catalog, then make one append decision. Older
+  pages extend only the frozen hash chain. The legacy latest-projection action
+  is read-only and cannot unlock authoring. The browser seals capability, UUID,
+  gate, cursor, verdict, and references for an ambiguous exact retry.
+- **Failure and edge guidance:** Missing/partial/expired capability, cursor
+  tamper/expiry/scope drift, history gap/hash drift, access receipt mutation or
+  reassignment, invalid gate, and misaligned receipt history fail closed. A
+  null receipt is accepted only as legacy compatibility and is visibly labeled
+  `LEGACY_MISSING`. `ENGRAM_ASSESSMENT_GATE_STALE`,
+  `ENGRAM_PROJECTION_STALE`, or changed-content identity conflict requires a
+  fresh workspace and explicit decision; never blind-retry, silently rebase,
+  decode/merge cursors, or switch stores expecting history recovery.
+- **Observed validation:** `just db-verify` and `just db-test` passed schema-v7
+  source, fresh/no-op apply, snapshot/catalog, RLS/ACL/immutability,
+  concurrency, corruption, and migration-atomicity checks. Focused Inspector
+  API assessment tests passed 20/20. The Procedure Inspector contract passed
+  55/55, including workspace trust fields, receipt audit/legacy state,
+  fixed-snapshot and cross-page chains, exact gate append, and old-replay/latest
+  separation. These are deterministic software/database results, not live
+  accessibility, cross-browser, cross-scope, hardware, Authority, or safety
+  proof. Pinned Prettier 3.6.2, `just docs-check`, the targeted six-file link
+  checker, diff hygiene, and exact documentation-only scope also passed.
+- **Live dual-store receipt:**
+  `ENGRAM_DEMO_API_PORT=18081 ENGRAM_DEMO_UI_PORT=14173 ./scripts/demo-ownership.sh --two-robot-process-pilot-smoke`
+  exited 0. The exact dual-store receipts were
+  `assessment_postgres_history=NEWEST_FIRST_REVISIONS_2_1`,
+  `assessment_sqlite_history=NEWEST_FIRST_REVISIONS_2_1`,
+  `assessment_postgres_access_receipts=PERSISTED_AND_HISTORY_LINKED`,
+  `assessment_sqlite_access_receipts=PERSISTED_AND_HISTORY_LINKED`,
+  `assessment_postgres_evidence_catalog=RECEIPT_ONLY`,
+  `assessment_sqlite_evidence_catalog=RECEIPT_ONLY`,
+  `assessment_postgres_old_replay_access_receipt=EXACT_ORIGINAL`,
+  `assessment_sqlite_old_replay_access_receipt=EXACT_ORIGINAL`,
+  `assessment_postgres_old_replay=EXACT_REVISION_1_LATEST_STAYS_REVISION_2`, and
+  `assessment_sqlite_old_replay=EXACT_REVISION_1_LATEST_STAYS_REVISION_2`.
+  PostgreSQL also emitted
+  `assessment_postgres_global_identity=ONE_APPEND_ONE_IDEMPOTENCY_CONFLICT`,
+  `assessment_postgres_global_identity_rows=1`, and
+  `assessment_postgres_global_identity_access_receipt_rows=1`. The live local
+  software fixture therefore observed newest-first revisions 2 then 1,
+  persisted/history-linked access receipts, a receipt-only catalog, the exact
+  original receipt on an old replay with actual latest still revision 2, and
+  one global assessment paired with one access-receipt row. It did not observe
+  accepted Authority, hardware, physical effects, real-site behavior, or safety
+  readiness.
+- **Rollback guidance:** Before any schema-v7 row is accepted, revert the
+  coherent schema/code/UI/docs slice. Afterwards disable workspace/append
+  traffic but preserve terminal receipts, assessment rows, and access receipts.
+  Never delete, rewrite, backfill, or down-migrate immutable history; retain
+  tolerant readers or use a reviewed forward repair. Store switching is not
+  rollback because PostgreSQL and SQLite are not replicas.
+- **Future task order:** (1) accepted assessment Authority, revocation,
+  rotation, multi-operator policy, and audit; (2) evidence admission,
+  integrity, access, privacy, retention/deletion, corrections, and physical
+  proof grades; (3) cursor-key rotation, history retention/export, high-volume
+  pagination, backup/restore, disk-full/corruption, and SQLite upgrades; (4)
+  live cross-scope and old/new compatibility probes plus bounded redacted
+  telemetry; (5) synchronization only under an accepted disconnected-conflict
+  contract; then (6) compensation/resumption as a new Action proposal, current
+  Decision, Execution, and Outcome with fresh accepted Authority.
