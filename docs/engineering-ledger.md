@@ -4432,3 +4432,53 @@ WITHOUT ROWID` journal in the same file as
   bytes and event rows are unchanged. After later ledgers persist format 1,
   disable new admission if necessary but retain immutable wire and receipts;
   semantic repair requires a new profile/RFC rather than rewriting history.
+
+## 2026-08-06 — M1-001 inherited gate triage correction
+
+- **Status and completion boundary:** This corrects the earlier impression that
+  five Clippy findings described the complete root-lint baseline. They were
+  only the first compiler stop. M1-001 remains implemented but `TODO`; EMP-RFC
+  0000 remains `Draft` / `Pending`. This entry neither accepts the RFC nor
+  claims a green repository gate.
+- **Diagnostic evidence:** A disposable worktree at exact `origin/main`
+  `e6a399d` repaired the five first-reported findings and a subsequently exposed
+  133-line state integration test without changing public behavior. Strict
+  all-target Clippy for CLI, ledger, and state then passed, as did their ten
+  integration tests. Root lint advanced to the unchanged Inspector API and
+  emitted 67 binary / 74 test-target errors. Parallel read-only triage found a
+  mix of mechanical cleanup and behavior-sensitive procedure, authorization,
+  privacy-lineage, transaction-ordering, and projection refactors. Root test
+  on the baseline also stopped because `Cargo.lock` needs regeneration while
+  the gate runs `--locked`; the M1-001 branch's regenerated lock and complete
+  Foundation test gate already pass.
+- **CI evidence:** At PR #22 head `cef1f16e`, database migrations, local
+  Compose, Protobuf contracts, and the Rust, Python, TypeScript, and C++ unit
+  matrices for both architectures pass. Six direct jobs fail: three stop on
+  unchanged state Clippy, one on existing duplicate/unmatched dependency-policy
+  warnings, the actionable-vulnerability scan of the unchanged external MinIO
+  image exits 1, and OSV exits 1. Retained logs separately show that MinIO uses
+  end-of-life Alpine 3.20.8, but neither security scan's JSON report was
+  uploaded. Their exact advisories, and the OSV result's causal attribution,
+  therefore remain unknown. Two aggregate gates fail only because those jobs
+  fail. No retained log identifies an M1-001 behavior regression.
+- **Decision and acceleration guidance:** Do not stop parallel feature
+  implementation for a multi-day lint-hardening track, add broad lint
+  suppressions, or mix behavior-sensitive Inspector refactors into the
+  event-contract review. Required local and CI gates remain merge and `DONE`
+  blockers under governance; they must be repaired in separate reviewable
+  slices before M1-001 merges. Schedule the mechanical Inspector batch and the
+  deeper lifecycle/persistence refactors independently. Improve CI artifact
+  retention before relying on security aggregate status to identify a specific
+  advisory.
+- **Edge cases and future tasks:** Removing the first compiler failure exposes
+  later failures, so counts from an early-stop root gate are lower bounds, not a
+  complete inventory. The external image and OSV state can change independently
+  of this branch and must be re-read when their dedicated remediation begins.
+  M1-001's remaining semantic blocker is maintainer acceptance of the RFC's
+  optional `source_sequence` compatibility decision. Required red gates are
+  separate process blockers to merge and `DONE`, even while later feature
+  implementation proceeds in parallel.
+- **Rollback and worktree guidance:** The diagnostic edits carry no product
+  data or migration state and need not be merged with M1-001. Remove their
+  disposable worktree after this evidence is preserved; keep only the active
+  M1-001 worktree until the RFC and task merge.
