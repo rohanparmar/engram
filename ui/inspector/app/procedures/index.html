@@ -190,6 +190,64 @@
             </button>
           </div>
         </form>
+        <form
+          id="procedure-assessment-form"
+          class="procedure-assessment-form"
+          aria-labelledby="procedure-assessment-title"
+          hidden
+        >
+          <div class="assessment-control-heading">
+            <div>
+              <span>POST-RUN ASSESSMENT / DRAFT RFC</span>
+              <strong id="procedure-assessment-title"
+                >Refine one existing effect from frozen evidence</strong
+              >
+            </div>
+            <p>
+              Load the latest assessment first. This appends an attributed
+              projection revision; it does not edit the Outcome, admit new
+              evidence, prove a physical effect, or authorize any action.
+            </p>
+          </div>
+          <label class="field">
+            <span>Assessment UUIDv7</span>
+            <input
+              name="assessmentId"
+              type="text"
+              readonly
+              required
+              aria-describedby="assessment-boundary"
+            />
+          </label>
+          <label class="field">
+            <span>Existing effect</span>
+            <select name="effectSequence" required></select>
+          </label>
+          <label class="field">
+            <span>Later verdict</span>
+            <select name="verdict" required>
+              <option value="ACHIEVED">ACHIEVED · evidence supports</option>
+              <option value="NOT_ACHIEVED">
+                NOT ACHIEVED · evidence contradicts
+              </option>
+              <option value="UNKNOWN" selected>
+                UNKNOWN · evidence remains inconclusive
+              </option>
+            </select>
+          </label>
+          <fieldset class="assessment-evidence">
+            <legend>Frozen revision-0 evidence references</legend>
+            <div class="assessment-evidence-options"></div>
+          </fieldset>
+          <p id="assessment-boundary" class="assessment-boundary">
+            The browser generates one caller UUIDv7 and retains it for an exact
+            retry. A stale cursor or conflicting identity requires loading the
+            latest projection and making a new explicit assessment.
+          </p>
+          <button class="primary-action" type="submit">
+            Append post-run assessment
+          </button>
+        </form>
         <p
           id="procedure-run-status"
           class="status"

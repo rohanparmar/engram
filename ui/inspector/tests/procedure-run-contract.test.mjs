@@ -2,14 +2,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  appendProcedureAssessment,
   cancelProcedureRun,
   executeProcedureRun,
+  generateProcedureAssessmentId,
   latestProcedureProjection,
   procedureSessionAnnouncement,
   reconciliationSessionFromError,
   reconnectProcedureRun,
   renderProcedureRun,
   renderProcedureSession,
+  setProcedureAssessmentPending,
 } from "../app/procedures/app.js";
 
 const PROPOSAL_ID = "01940000-0000-7000-8000-000000000801";
@@ -547,6 +550,246 @@ test("live Procedure Inspector loads a hash-bound latest assessment without rewr
   assert.equal(latest.run.operator_projection.revision, 1);
   assert.equal(immutableRun.operator_projection.revision, 0);
   assert.match(renderProcedureRun(latest.run), /revision 1/);
+});
+
+test("live Procedure Inspector appends one assessment from the exact loaded projection", async () => {
+  const immutableRun = cancelledRunWithOperatorProjection();
+  const basedOn = {
+    execution_id: EXECUTION_ID,
+    cursor: { revision: 0, projection_hash: "b".repeat(64) },
+    latest_assessment: null,
+    current_projection: immutableRun.operator_projection,
+    run: structuredClone(immutableRun),
+  };
+  const inspectEvidence =
+    immutableRun.operator_projection.effects[0].evidence_refs[0];
+  const safeStopEvidence =
+    immutableRun.operator_projection.termination.evidence_ref;
+  const canonicalEvidence = [inspectEvidence, safeStopEvidence];
+  const currentProjection = structuredClone(immutableRun.operator_projection);
+  currentProjection.revision = 1;
+  currentProjection.effects[0].verdict = "UNKNOWN";
+  currentProjection.effects[0].reason_code = "LATE_EVIDENCE_INCONCLUSIVE";
+  currentProjection.effects[0].evidence_refs = canonicalEvidence;
+  currentProjection.compensation.reason_codes = [
+    "EFFECTS_UNRESOLVED",
+    "NO_COMPENSATION_POLICY_DECISION",
+  ];
+  const cursor = { revision: 1, projection_hash: "a".repeat(64) };
+  const assessment = {
+    assessment_id: PROPOSAL_ID,
+    execution_id: EXECUTION_ID,
+    revision: 1,
+    based_on: basedOn.cursor,
+    command_hash: "c".repeat(64),
+    projection_hash: cursor.projection_hash,
+    actor_id: DECISION_ID,
+    projector_id: "engram-http/procedure-assessment",
+    projector_version: "draft-1",
+    recorded_at: "2026-08-06T10:00:00Z",
+    effect_refinements: [
+      {
+        sequence: 1,
+        verdict: "UNKNOWN",
+        reason_code: "LATE_EVIDENCE_INCONCLUSIVE",
+        evidence_refs: canonicalEvidence,
+      },
+    ],
+    resulting_projection: currentProjection,
+  };
+  let request;
+
+  const appended = await appendProcedureAssessment(
+    "http://127.0.0.1:8081",
+    {
+      assessmentId: PROPOSAL_ID,
+      immutableRun,
+      basedOn,
+      refinement: {
+        sequence: 1,
+        verdict: "UNKNOWN",
+        evidenceRefs: [safeStopEvidence, inspectEvidence],
+      },
+    },
+    async (url, options) => {
+      request = { url, options };
+      return response({
+        execution_id: EXECUTION_ID,
+        replayed: false,
+        assessment,
+        cursor,
+        current_projection: currentProjection,
+      });
+    },
+  );
+
+  assert.equal(request.url, "http://127.0.0.1:8081/v1/procedure-runs:assess");
+  assert.deepEqual(JSON.parse(request.options.body), {
+    assessment_id: PROPOSAL_ID,
+    execution_id: EXECUTION_ID,
+    based_on: basedOn.cursor,
+    effect_refinements: [
+      {
+        sequence: 1,
+        verdict: "UNKNOWN",
+        reason_code: "LATE_EVIDENCE_INCONCLUSIVE",
+        evidence_refs: canonicalEvidence,
+      },
+    ],
+  });
+  assert.equal(appended.replayed, false);
+  assert.equal(appended.assessment.assessment_id, PROPOSAL_ID);
+  assert.equal(appended.snapshot.cursor.revision, 1);
+  assert.equal(appended.snapshot.run.operator_projection.revision, 1);
+  assert.equal(immutableRun.operator_projection.revision, 0);
+});
+
+test("live Procedure Inspector creates a deterministic-shape UUIDv7 assessment identity", () => {
+  const assessmentId = generateProcedureAssessmentId({
+    now: 0x019400000000,
+    cryptography: {
+      getRandomValues(bytes) {
+        bytes.fill(0xab);
+        return bytes;
+      },
+    },
+  });
+
+  assert.equal(assessmentId, "01940000-0000-7bab-abab-abababababab");
+});
+
+test("live Procedure Inspector blocks competing actions while an exact assessment retry is pending", () => {
+  const effectSequence = { disabled: false };
+  const verdict = { disabled: false };
+  const evidence = [{ disabled: false }, { disabled: false }];
+  const apiInput = { disabled: false };
+  const competingActions = [{ disabled: false }, { disabled: false }];
+  const submit = { textContent: "Append post-run assessment" };
+  const attributes = {};
+  const form = {
+    dataset: {},
+    elements: { effectSequence, verdict },
+    setAttribute(name, value) {
+      attributes[name] = value;
+    },
+    querySelectorAll(selector) {
+      assert.equal(selector, 'input[name="evidenceRef"]');
+      return evidence;
+    },
+    querySelector(selector) {
+      assert.equal(selector, 'button[type="submit"]');
+      return submit;
+    },
+  };
+
+  setProcedureAssessmentPending(form, apiInput, true, competingActions);
+
+  assert.equal(form.dataset.pending, "true");
+  assert.equal(attributes["aria-busy"], "true");
+  assert.equal(submit.textContent, "Retry exact post-run assessment");
+  assert.ok(
+    [effectSequence, verdict, ...evidence, apiInput, ...competingActions].every(
+      (control) => control.disabled,
+    ),
+  );
+
+  setProcedureAssessmentPending(form, apiInput, false, competingActions);
+
+  assert.equal(form.dataset.pending, "false");
+  assert.equal(attributes["aria-busy"], "false");
+  assert.equal(submit.textContent, "Append post-run assessment");
+  assert.ok(
+    [effectSequence, verdict, ...evidence, apiInput, ...competingActions].every(
+      (control) => !control.disabled,
+    ),
+  );
+});
+
+test("clearing idle assessment state does not release controls owned by another request", () => {
+  const effectSequence = { disabled: false };
+  const verdict = { disabled: false };
+  const evidence = [{ disabled: false }];
+  const apiInput = { disabled: true };
+  const competingActions = [{ disabled: true }, { disabled: true }];
+  const submit = { textContent: "Append post-run assessment" };
+  const form = {
+    dataset: { pending: "false" },
+    elements: { effectSequence, verdict },
+    setAttribute() {},
+    querySelectorAll(selector) {
+      assert.equal(selector, 'input[name="evidenceRef"]');
+      return evidence;
+    },
+    querySelector(selector) {
+      assert.equal(selector, 'button[type="submit"]');
+      return submit;
+    },
+  };
+
+  setProcedureAssessmentPending(form, apiInput, false, competingActions);
+
+  assert.equal(apiInput.disabled, true);
+  assert.ok(competingActions.every((action) => action.disabled));
+  assert.equal(form.dataset.pending, "false");
+});
+
+test("live Procedure Inspector rejects unavailable identity and invalid refinement inputs before dispatch", async () => {
+  assert.throws(
+    () =>
+      generateProcedureAssessmentId({
+        now: 0x019400000000,
+        cryptography: null,
+      }),
+    /secure browser randomness/i,
+  );
+
+  const immutableRun = cancelledRunWithOperatorProjection();
+  const basedOn = {
+    execution_id: EXECUTION_ID,
+    cursor: { revision: 0, projection_hash: "b".repeat(64) },
+    latest_assessment: null,
+    current_projection: immutableRun.operator_projection,
+    run: structuredClone(immutableRun),
+  };
+  let dispatchCount = 0;
+  const fetcher = async () => {
+    dispatchCount += 1;
+    throw new Error("must not dispatch");
+  };
+
+  await assert.rejects(
+    appendProcedureAssessment(
+      "http://127.0.0.1:8081",
+      {
+        assessmentId: PROPOSAL_ID,
+        immutableRun,
+        basedOn,
+        refinement: { sequence: 1, verdict: "UNKNOWN", evidenceRefs: [] },
+      },
+      fetcher,
+    ),
+    /must contain revision-0 evidence/i,
+  );
+  await assert.rejects(
+    appendProcedureAssessment(
+      "http://127.0.0.1:8081",
+      {
+        assessmentId: PROPOSAL_ID,
+        immutableRun,
+        basedOn,
+        refinement: {
+          sequence: 99,
+          verdict: "UNKNOWN",
+          evidenceRefs: [
+            immutableRun.operator_projection.effects[0].evidence_refs[0],
+          ],
+        },
+      },
+      fetcher,
+    ),
+    /must name an existing effect/i,
+  );
+  assert.equal(dispatchCount, 0);
 });
 
 test("live Procedure Inspector rejects a later projection that rewrites revision-zero facts", async () => {

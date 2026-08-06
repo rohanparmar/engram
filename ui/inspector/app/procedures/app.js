@@ -117,6 +117,36 @@ function requireUuid(value, path) {
   return id.toLowerCase();
 }
 
+export function generateProcedureAssessmentId({
+  now = Date.now(),
+  cryptography = globalThis.crypto,
+} = {}) {
+  if (
+    !Number.isSafeInteger(now) ||
+    now < 0 ||
+    now > 0xffffffffffff ||
+    typeof cryptography?.getRandomValues !== "function"
+  ) {
+    throw new Error(
+      "A supported clock and secure browser randomness are required for a procedure assessment UUIDv7.",
+    );
+  }
+  const bytes = new Uint8Array(16);
+  let timestamp = BigInt(now);
+  for (let index = 5; index >= 0; index -= 1) {
+    bytes[index] = Number(timestamp & 0xffn);
+    timestamp >>= 8n;
+  }
+  cryptography.getRandomValues(bytes.subarray(6));
+  bytes[6] = 0x70 | (bytes[6] & 0x0f);
+  bytes[8] = 0x80 | (bytes[8] & 0x3f);
+  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, "0"));
+  return requireUuid(
+    `${hex.slice(0, 4).join("")}-${hex.slice(4, 6).join("")}-${hex.slice(6, 8).join("")}-${hex.slice(8, 10).join("")}-${hex.slice(10).join("")}`,
+    "Generated procedure assessment ID",
+  );
+}
+
 function requireExactText(value, path) {
   if (typeof value !== "string" || !value || value !== value.trim()) {
     throw new Error(`${path} must be exact non-empty text.`);
@@ -171,6 +201,45 @@ function sameJsonValue(left, right) {
       (key, index) =>
         key === rightKeys[index] && sameJsonValue(left[key], right[key]),
     )
+  );
+}
+
+function revisionZeroEvidenceReferences(revisionZero) {
+  const references = [];
+  const seen = new Set();
+  const remember = (reference) => {
+    if (!seen.has(reference)) {
+      seen.add(reference);
+      references.push(reference);
+    }
+  };
+  revisionZero.effects.forEach((effect) =>
+    effect.evidence_refs.forEach(remember),
+  );
+  if (revisionZero.termination.kind === "SAFE_STOPPED") {
+    remember(revisionZero.termination.evidence_ref);
+  }
+  return references;
+}
+
+function canonicalRevisionZeroEvidence(revisionZero, references, path) {
+  requireExactStringArray(references, path);
+  if (!references.length) {
+    throw new Error(`${path} must contain revision-0 evidence.`);
+  }
+  const evidenceOrder = revisionZeroEvidenceReferences(revisionZero);
+  const evidenceRank = new Map(
+    evidenceOrder.map((reference, index) => [reference, index]),
+  );
+  const seen = new Set();
+  for (const reference of references) {
+    if (seen.has(reference) || !evidenceRank.has(reference)) {
+      throw new Error(`${path} must contain unique revision-0 evidence.`);
+    }
+    seen.add(reference);
+  }
+  return [...references].sort(
+    (left, right) => evidenceRank.get(left) - evidenceRank.get(right),
   );
 }
 
@@ -678,20 +747,9 @@ function validateLatestAssessmentRecord(
       "Later assessment must preserve immutable revision-0 execution facts.",
     );
   }
-  const revisionZeroEvidenceOrder = [];
-  const revisionZeroEvidence = new Set();
-  const rememberRevisionZeroEvidence = (reference) => {
-    if (!revisionZeroEvidence.has(reference)) {
-      revisionZeroEvidence.add(reference);
-      revisionZeroEvidenceOrder.push(reference);
-    }
-  };
-  revisionZero.effects.forEach((effect) =>
-    effect.evidence_refs.forEach(rememberRevisionZeroEvidence),
-  );
-  if (revisionZero.termination.kind === "SAFE_STOPPED") {
-    rememberRevisionZeroEvidence(revisionZero.termination.evidence_ref);
-  }
+  const revisionZeroEvidenceOrder =
+    revisionZeroEvidenceReferences(revisionZero);
+  const revisionZeroEvidence = new Set(revisionZeroEvidenceOrder);
   const revisionZeroEvidenceRank = new Map(
     revisionZeroEvidenceOrder.map((reference, index) => [reference, index]),
   );
@@ -1343,6 +1401,82 @@ export async function latestProcedureProjection(
     },
     (response) => validateProcedureProjectionResponse(response, immutableRun),
   );
+}
+
+export async function appendProcedureAssessment(
+  apiBase,
+  { assessmentId, immutableRun, basedOn, refinement },
+  fetcher = globalThis.fetch,
+) {
+  const snapshot = validateProcedureProjectionResponse(basedOn, immutableRun);
+  const assessmentIdValue = requireUuid(
+    assessmentId,
+    "Procedure assessment ID",
+  );
+  const sequence = refinement?.sequence;
+  if (!Number.isSafeInteger(sequence) || sequence < 1) {
+    throw new Error(
+      "Assessment effect sequence must be a positive safe integer.",
+    );
+  }
+  if (
+    !snapshot.current_projection.effects.some(
+      (effect) => effect.sequence === sequence,
+    )
+  ) {
+    throw new Error("Assessment effect sequence must name an existing effect.");
+  }
+  const verdict = requireStatus(
+    refinement?.verdict,
+    "Assessment verdict",
+    OPERATOR_EFFECT_VERDICTS,
+    "effect verdict",
+  );
+  const evidenceRefs = canonicalRevisionZeroEvidence(
+    immutableRun.operator_projection,
+    refinement?.evidenceRefs,
+    "Assessment evidence references",
+  );
+  const effectRefinement = {
+    sequence,
+    verdict,
+    reason_code: LATE_OPERATOR_EFFECT_REASONS[verdict],
+    evidence_refs: evidenceRefs,
+  };
+  const command = {
+    assessment_id: assessmentIdValue,
+    execution_id: immutableRun.execution_id,
+    based_on: snapshot.cursor,
+    effect_refinements: [effectRefinement],
+  };
+  return postPilotJson(apiBase, "assess", command, fetcher, (response) => {
+    if (
+      !response ||
+      typeof response !== "object" ||
+      typeof response.replayed !== "boolean" ||
+      response.assessment?.assessment_id !== command.assessment_id ||
+      response.execution_id !== command.execution_id ||
+      !sameJsonValue(response.assessment?.based_on, command.based_on) ||
+      !sameJsonValue(
+        response.assessment?.effect_refinements,
+        command.effect_refinements,
+      )
+    ) {
+      throw new Error(
+        "Procedure assessment response must exactly match the submitted command.",
+      );
+    }
+    const validatedSnapshot = validateProcedureProjectionResponse(
+      {
+        execution_id: response.execution_id,
+        cursor: response.cursor,
+        latest_assessment: response.assessment,
+        current_projection: response.current_projection,
+      },
+      immutableRun,
+    );
+    return { ...response, snapshot: validatedSnapshot };
+  });
 }
 
 function validateBoundProcedure(bound, path) {
@@ -2000,16 +2134,119 @@ function renderRunError(error) {
   return `<div class="state-card error"><strong>Procedure run unavailable</strong><span>${escapeHtml(error?.message || "The procedure run could not be executed.")}</span></div>`;
 }
 
+export function setProcedureAssessmentPending(
+  form,
+  apiInput,
+  pending,
+  competingActions = [],
+) {
+  if (!form) return;
+  const wasPending = form.dataset.pending === "true";
+  form.dataset.pending = pending ? "true" : "false";
+  form.setAttribute("aria-busy", pending ? "true" : "false");
+  form.elements.effectSequence.disabled = pending;
+  form.elements.verdict.disabled = pending;
+  form
+    .querySelectorAll('input[name="evidenceRef"]')
+    .forEach((input) => (input.disabled = pending));
+  if (pending || wasPending) {
+    if (apiInput) apiInput.disabled = pending;
+    competingActions.forEach((action) => (action.disabled = pending));
+  }
+  form.querySelector('button[type="submit"]').textContent = pending
+    ? "Retry exact post-run assessment"
+    : "Append post-run assessment";
+}
+
+function resetProcedureAssessmentForm(form, apiInput, competingActions = []) {
+  if (!form) return;
+  setProcedureAssessmentPending(form, apiInput, false, competingActions);
+  form.hidden = true;
+  form.dataset.ready = "false";
+  form.elements.assessmentId.value = "";
+  form.elements.effectSequence.replaceChildren();
+  form.querySelector(".assessment-evidence-options").replaceChildren();
+  form.querySelector('button[type="submit"]').disabled = true;
+}
+
+function prepareProcedureAssessmentForm(form, immutableRun, basedOn) {
+  const snapshot = validateProcedureProjectionResponse(basedOn, immutableRun);
+  const effectSelect = form.elements.effectSequence;
+  effectSelect.innerHTML = snapshot.current_projection.effects
+    .map(
+      (effect) =>
+        `<option value="${effect.sequence}">${effect.sequence} · ${escapeHtml(effect.effect)} · current ${escapeHtml(effect.verdict)}</option>`,
+    )
+    .join("");
+  const preferredEffect = snapshot.current_projection.effects.find(
+    (effect) => effect.verdict === "UNKNOWN",
+  );
+  effectSelect.value = String(
+    preferredEffect?.sequence ??
+      snapshot.current_projection.effects[0].sequence,
+  );
+
+  const evidence = revisionZeroEvidenceReferences(
+    immutableRun.operator_projection,
+  );
+  const evidenceOptions = form.querySelector(".assessment-evidence-options");
+  evidenceOptions.innerHTML = evidence.length
+    ? evidence
+        .map(
+          (
+            reference,
+            index,
+          ) => `<label class="assessment-evidence-choice" for="assessment-evidence-${index}">
+              <input id="assessment-evidence-${index}" name="evidenceRef" type="checkbox" value="${escapeHtml(reference)}" />
+              <code>${escapeHtml(reference)}</code>
+            </label>`,
+        )
+        .join("")
+    : "<p>No revision-0 evidence is available, so this run cannot be assessed through the current Draft Interface.</p>";
+  let authoringError = null;
+  try {
+    form.elements.assessmentId.value = generateProcedureAssessmentId();
+  } catch (error) {
+    form.elements.assessmentId.value = "";
+    authoringError = error;
+  }
+  form.hidden = false;
+  form.dataset.ready = evidence.length && !authoringError ? "true" : "false";
+  form.querySelector('button[type="submit"]').disabled =
+    !evidence.length || Boolean(authoringError);
+  return { snapshot, authoringError };
+}
+
 function setupLiveProcedureRuns() {
   const form = document.querySelector("#procedure-run-form");
   const sessionForm = document.querySelector("#procedure-session-form");
+  const assessmentForm = document.querySelector("#procedure-assessment-form");
   const status = document.querySelector("#procedure-run-status");
   const result = document.querySelector("#procedure-run-result");
+  const competingAssessmentActions = [
+    form?.querySelector('button[type="submit"]'),
+    ...(sessionForm?.querySelectorAll('button[type="submit"]') ?? []),
+  ].filter(Boolean);
   let immutableTerminalRun = null;
+  let assessmentSnapshot = null;
+  let pendingAssessmentAttempt = null;
   if (!form || !status || !result) return;
+  resetProcedureAssessmentForm(
+    assessmentForm,
+    form.elements.apiBase,
+    competingAssessmentActions,
+  );
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    immutableTerminalRun = null;
+    assessmentSnapshot = null;
+    pendingAssessmentAttempt = null;
+    resetProcedureAssessmentForm(
+      assessmentForm,
+      form.elements.apiBase,
+      competingAssessmentActions,
+    );
     const submit = form.querySelector('button[type="submit"]');
     submit.disabled = true;
     status.dataset.tone = "loading";
@@ -2058,6 +2295,13 @@ function setupLiveProcedureRuns() {
     event.preventDefault();
     const action = event.submitter?.value || "reconnect";
     const buttons = sessionForm.querySelectorAll('button[type="submit"]');
+    assessmentSnapshot = null;
+    pendingAssessmentAttempt = null;
+    resetProcedureAssessmentForm(
+      assessmentForm,
+      form.elements.apiBase,
+      competingAssessmentActions,
+    );
     buttons.forEach((button) => {
       button.disabled = true;
     });
@@ -2090,11 +2334,22 @@ function setupLiveProcedureRuns() {
             immutableRun: immutableTerminalRun,
           },
         );
+        const prepared = prepareProcedureAssessmentForm(
+          assessmentForm,
+          immutableTerminalRun,
+          latest,
+        );
+        assessmentSnapshot = prepared.snapshot;
         result.innerHTML = renderProcedureRun(latest.run);
-        status.dataset.tone = "success";
-        status.textContent = latest.latest_assessment
-          ? `Loaded assessment revision ${latest.cursor.revision}; the immutable receipt remains revision 0.`
-          : "No later assessment exists; showing immutable projection revision 0.";
+        if (prepared.authoringError) {
+          status.dataset.tone = "error";
+          status.textContent = `Loaded projection revision ${latest.cursor.revision}; authoring is disabled: ${prepared.authoringError.message}`;
+        } else {
+          status.dataset.tone = "success";
+          status.textContent = latest.latest_assessment
+            ? `Loaded assessment revision ${latest.cursor.revision}; the immutable receipt remains revision 0.`
+            : "No later assessment exists; showing immutable projection revision 0.";
+        }
         return;
       }
       const session =
@@ -2102,9 +2357,10 @@ function setupLiveProcedureRuns() {
           ? await cancelProcedureRun(form.elements.apiBase.value, inputs)
           : await reconnectProcedureRun(form.elements.apiBase.value, inputs);
       sessionForm.elements.afterCursor.value = session.state.cursor;
-      if (session.state.kind === "TERMINAL") {
-        immutableTerminalRun = structuredClone(session.state.receipt);
-      }
+      immutableTerminalRun =
+        session.state.kind === "TERMINAL"
+          ? structuredClone(session.state.receipt)
+          : null;
       result.innerHTML = renderProcedureSession(session);
       status.dataset.tone =
         session.state.kind === "TERMINAL" ? "success" : "loading";
@@ -2117,6 +2373,107 @@ function setupLiveProcedureRuns() {
       buttons.forEach((button) => {
         button.disabled = false;
       });
+    }
+  });
+
+  if (!assessmentForm) return;
+  assessmentForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submit = assessmentForm.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    status.dataset.tone = "loading";
+    status.textContent =
+      "Appending one actor-attributed post-run assessment without rewriting the receipt…";
+    let dispatched = false;
+    try {
+      if (!immutableTerminalRun || !assessmentSnapshot) {
+        throw new Error(
+          "Load the latest assessment before making a new post-run assessment.",
+        );
+      }
+      if (!pendingAssessmentAttempt) {
+        pendingAssessmentAttempt = {
+          apiBase: form.elements.apiBase.value,
+          input: {
+            assessmentId: assessmentForm.elements.assessmentId.value,
+            immutableRun: structuredClone(immutableTerminalRun),
+            basedOn: structuredClone(assessmentSnapshot),
+            refinement: {
+              sequence: Number(assessmentForm.elements.effectSequence.value),
+              verdict: assessmentForm.elements.verdict.value,
+              evidenceRefs: [
+                ...assessmentForm.querySelectorAll(
+                  'input[name="evidenceRef"]:checked',
+                ),
+              ].map((input) => input.value),
+            },
+          },
+        };
+      }
+      setProcedureAssessmentPending(
+        assessmentForm,
+        form.elements.apiBase,
+        true,
+        competingAssessmentActions,
+      );
+      const appended = await appendProcedureAssessment(
+        pendingAssessmentAttempt.apiBase,
+        pendingAssessmentAttempt.input,
+        (url, options) => {
+          dispatched = true;
+          return globalThis.fetch(url, options);
+        },
+      );
+      result.innerHTML = renderProcedureRun(appended.snapshot.run);
+      status.dataset.tone = "success";
+      pendingAssessmentAttempt = null;
+      setProcedureAssessmentPending(
+        assessmentForm,
+        form.elements.apiBase,
+        false,
+        competingAssessmentActions,
+      );
+      assessmentSnapshot = null;
+      assessmentForm.dataset.ready = "false";
+      status.textContent = `${appended.replayed ? "Replayed exact" : "Recorded"} assessment revision ${appended.cursor.revision}; the immutable receipt remains revision 0. Load latest before making another assessment.`;
+    } catch (error) {
+      status.dataset.tone = "error";
+      const mustReload = new Set([
+        "ENGRAM_PROJECTION_STALE",
+        "ENGRAM_IDEMPOTENCY_CONFLICT",
+      ]).has(error?.apiError?.code);
+      if (mustReload) {
+        pendingAssessmentAttempt = null;
+        assessmentSnapshot = null;
+        resetProcedureAssessmentForm(
+          assessmentForm,
+          form.elements.apiBase,
+          competingAssessmentActions,
+        );
+        status.textContent = `${error.message} Load latest and make a new explicit assessment.`;
+      } else if (
+        dispatched &&
+        (error?.status === undefined || error?.apiError?.retryable === true)
+      ) {
+        setProcedureAssessmentPending(
+          assessmentForm,
+          form.elements.apiBase,
+          true,
+          competingAssessmentActions,
+        );
+        status.textContent = `${error.message} The exact endpoint, UUID, cursor, verdict, and evidence selection are sealed for retry.`;
+      } else {
+        pendingAssessmentAttempt = null;
+        setProcedureAssessmentPending(
+          assessmentForm,
+          form.elements.apiBase,
+          false,
+          competingAssessmentActions,
+        );
+        status.textContent = error.message;
+      }
+    } finally {
+      submit.disabled = assessmentForm.dataset.ready !== "true";
     }
   });
 }

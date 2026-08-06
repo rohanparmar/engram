@@ -284,7 +284,7 @@ corresponding entry.
   descriptor, field-allocation policy, real positive/negative controls, root
   recipes/gates, and an all-push/pull-request workflow.
 - **Evidence:** Clean `just proto-check`, `just fmt`, `just lint`, and `just
-  test` passed. Generated output has 90 SHA-256 receipts and is byte-idempotent.
+test` passed. Generated output has 90 SHA-256 receipts and is byte-idempotent.
   GitHub runs
   [30936569293](https://github.com/rohanparmar/engram/actions/runs/30936569293)
   and
@@ -356,7 +356,7 @@ corresponding entry.
   the recorded source gap remain unchanged.
 - **Receipt:** PR [#1](https://github.com/rohanparmar/engram/pull/1) merged into
   `main` at `579b8f5429b9cdc317bba46c234a8d148d27e8ec` (`Merge
-  task/M0-004-protobuf`).
+task/M0-004-protobuf`).
 - **Post-merge evidence:** Push runs
   [30937225157](https://github.com/rohanparmar/engram/actions/runs/30937225157)
   (`protobuf-contracts`) and
@@ -667,7 +667,7 @@ corresponding entry.
   `20aba3e2d7a56a7a5a4710ce8109f09d939054b7`, passed the complete native
   M0-007 PostgreSQL/PostGIS/pgvector migration and security suite, then passed
   Python/Rust/TypeScript/C++ golden-event conformance. `just
-  conformance-offline` and CTest `engram_golden_conformance` also passed; both
+conformance-offline` and CTest `engram_golden_conformance` also passed; both
   cached and unstaged diff checks must remain clean before commit.
 - **Status and future guidance:** M0-005 remains `TODO` until the synchronized
   signed implementation commit and its exact branch CI receipts exist. Future
@@ -1170,7 +1170,7 @@ corresponding entry.
   those three declarative hardenings preserve the Compose job while bringing it
   under the repository-wide M0-006 policy.
 - **Integrated local evidence:** After repair, `just ci-format-check`, `just
-  ci-contracts`, `just lint`, and the full `just test` gate passed. The latter
+ci-contracts`, `just lint`, and the full `just test` gate passed. The latter
   includes all 57 CI adversarial/selftest cases, native database migration and
   security integration, Compose source/reset controls, and four-language golden
   conformance. Final DCO, secret, diff, and hosted exact-head receipts remain
@@ -1657,6 +1657,7 @@ corresponding entry.
   commit after also reverting its parent D-0052 repair if needed; no graph
   status, database, Compose resource, external system, credential, release,
   deployment, or user data changed.
+
 ## 2026-08-05 — M0 closeout complete Compose-image inventory
 
 - **Decision D-0053 — scan every unique deployable Compose image:** D-0045's
@@ -2485,6 +2486,7 @@ corresponding entry.
   outbox writes, property/idempotency coverage, and API/Inspector integration.
   Broad root gates, hosted CI, security hardening, and formal review were
   intentionally deferred until the end-to-end localhost product spine works.
+
 ## 2026-08-05 — One-command M1 event-ledger demo prototype
 
 - **Completion state:** `just demo-event-ledger` now runs the signed-event,
@@ -2619,6 +2621,7 @@ corresponding entry.
   adapters, calibrated MemTrust/repair models, persistence/idempotency,
   HTTP/gRPC, event re-entry, dispatch, telemetry, full gates, and randomized
   deny-dominance before a production or formal task-completion claim.
+
 ## 2026-08-05 — Atomic PostgreSQL ownership-transfer command prototype
 
 - **Completion and observed proof:** M2-003 remains `TODO`, but the product
@@ -3056,7 +3059,7 @@ corresponding entry.
   product-spine checkout, and the deliberately preserved dirty
   `engram-ready-task-blocker-audit` checkout (20 commits behind `origin/main`,
   with its ledger edit and untracked audit report intact). `git worktree prune
-  --dry-run --verbose` reports nothing to prune. Never force-remove that dirty
+--dry-run --verbose` reports nothing to prune. Never force-remove that dirty
   audit checkout; reconcile or archive its two user artifacts first.
 - **Decisions and edge guidance:** Client scope never installs PostgreSQL RLS;
   trusted server configuration does. Memory remains distinct from Authority,
@@ -3129,6 +3132,7 @@ corresponding entry.
   checkpoint, stale-world, idempotency, and manifest mismatch cases. The
   migration manifest and regenerated schema snapshot both verified against a
   clean PostgreSQL 18.4 database.
+
 - **Decisions and guidance:** Keep evaluation, authorization, binding,
   execution, and Outcome as separate receipts. The procedure Decision commits
   one exact robot-manifest/binding/adapter target; execute must match it instead
@@ -3256,7 +3260,7 @@ corresponding entry.
   avoid widening this slice, while the changed Rust, JavaScript, shell, and diff
   surfaces pass their focused format/syntax checks. `just lint` stopped on the
   pre-existing repository version-contract mismatch `database_schema_version 3
-  != latest migration 4`; this slice changes neither value. Per the explicit
+!= latest migration 4`; this slice changes neither value. Per the explicit
   capability-first direction, the broad `just test` foundation gate remains
   deferred after the focused suites and both end-to-end smokes passed.
 - **Dependency provenance:** `engram-execution` expands the already-pinned
@@ -3883,8 +3887,8 @@ corresponding entry.
   identity, lineage, ordering, or safe-stop proof remains an error.
 - **Operator/API contract:** Every new terminal response persists optional-
   compatible `operator_projection = {schema_version: 1, revision: 0,
-  termination, effect_verdict_at_termination, effects, compensation,
-  late_evidence}`. Expected effects are
+termination, effect_verdict_at_termination, effects, compensation,
+late_evidence}`. Expected effects are
   stable and deduplicated in binding order, followed by a distinct goal and
   then unexpected observed effects. Achieved rows retain trace evidence.
   Unattempted effects are unknown. A failed command or skill attempt without
@@ -3971,11 +3975,11 @@ corresponding entry.
   Seam and reuse one codec/fold, keeping journal-specific concurrency and
   persistence details local. PostgreSQL is the default Adapter. It uses the
   existing server-owned tenant/site/actor/purpose context, RLS, a `READ
-  COMMITTED` transaction with transaction-scoped advisory locks acquired in
+COMMITTED` transaction with transaction-scoped advisory locks acquired in
   fixed global-assessment-ID then per-Execution order, and the schema-v6
   append-only `procedure_run_assessments` table. The
   `ENGRAM_ASSESSMENT_STORE=sqlite` setting substitutes an edge-local `STRICT,
-  WITHOUT ROWID` journal in the same file as
+WITHOUT ROWID` journal in the same file as
   `--database`, using `BEGIN IMMEDIATE`, WAL, `synchronous = FULL`, append-only
   triggers, and fixed-width revision storage. SQLite mode still obtains scope
   and immutable revision 0 from PostgreSQL; it is not a standalone hub.
@@ -4112,3 +4116,109 @@ corresponding entry.
   assurance only after its vocabulary is accepted; and (7) model compensation
   or resumption as a new Action proposal, current Decision, Execution, and
   Outcome with fresh authority and exactly-once logical identity.
+
+## 2026-08-06 — Browser post-run assessment authoring prototype
+
+- **Status and completion boundary:** The Procedure Inspector now authors one
+  bounded post-run assessment after an explicit latest read. M10-008 and its
+  dependencies remain `TODO`, and the procedure-conclusion RFC remains
+  `Draft` / `Pending`. This does not publish EMP, establish who may assess,
+  admit evidence, expose history, decide or authorize compensation, resume an
+  Execution, dispatch an Action, prove a physical effect, or establish
+  production/safety readiness.
+- **Current behavior:** **Load latest assessment** validates the hash-bound
+  projection against an immutable revision-0 terminal receipt, then reveals a
+  one-effect form. It lists only existing effects, defaults to the first
+  current `UNKNOWN` effect, offers the three supported later verdicts, and
+  exposes only checkbox references already present anywhere in revision 0,
+  including safe-stop evidence. With no revision-0 reference, append stays
+  disabled.
+- **Interface and Locality decision:** The browser reuses the existing
+  `GET /v1/procedure-runs/{execution_id}/projection` and
+  `POST /v1/procedure-runs:assess` Interface. No endpoint, persistence Adapter,
+  dependency, history model, or client class was added. Verdict-to-reason
+  mapping, revision-0 evidence ordering, exact command construction, and
+  response binding stay inside the Procedure Inspector Module rather than
+  leaking into DOM event handlers or the operator's inputs.
+- **Identity and replay decision:** The browser generates the caller's
+  read-only UUIDv7 from the current millisecond plus secure browser randomness
+  and seals it on first submit with the API target, cloned immutable receipt and
+  loaded snapshot/cursor, effect, verdict, and evidence selection. A successful
+  append or exact replay is rendered on a clone and consumes the loaded
+  snapshot; the immutable receipt remains revision 0 and another assessment
+  requires another latest read. The deterministic test proves shape under
+  injected inputs, not collision freedom or monotonic same-millisecond
+  ordering. If UUID generation fails, the latest read remains rendered while
+  authoring is disabled.
+- **Concurrency and failure guidance:** The command uses the exact loaded
+  `(revision, projection_hash)` cursor. HTTP 409
+  `ENGRAM_PROJECTION_STALE` and `ENGRAM_IDEMPOTENCY_CONFLICT` clear and hide the
+  form, requiring a fresh latest read plus explicit operator decision; the UI
+  never silently rebases or blindly retries them. While an exact attempt is
+  pending, the form is `aria-busy`; the API/assessment decision controls and
+  competing Execute, Reconnect, Load latest assessment, and Request cancellation
+  actions remain disabled so no UI path can discard the sealed attempt. An
+  ambiguous dispatched network failure, retryable API error, or
+  response-protocol failure exposes **Retry exact post-run assessment** and
+  resends only the sealed attempt. The response must echo the submitted
+  identity, Execution, cursor, and canonical one-effect refinement before the
+  existing projection validator accepts it.
+- **Evidence, Authority, and immutable-history boundary:** The form accepts
+  references, not evidence, and has no free-text reason or reference field.
+  Existing revision-0 references may be reassociated with one existing effect;
+  no new reference or evidence bytes can enter. The form neither evaluates nor
+  creates Authority and does not define who is permitted to assess. Tenant,
+  site, actor, purpose, assigned revision, time, hashes, and projector
+  provenance remain server-owned. It cannot rewrite termination, terminal
+  aggregate, Outcome/status, trace, effect identity/order/expected flags, or
+  the late-evidence safety declaration.
+- **Files:** `ui/inspector/app/procedures/app.js`, `index.html`, `styles.css`,
+  and `ui/inspector/tests/procedure-run-contract.test.mjs` implement and cover
+  the form. `ui/inspector/README.md`, the Draft RFC, M10-008 task report, and
+  this append-only entry document it.
+- **Observed validation:** `node --test ui/inspector/tests/*.test.mjs` passed
+  60/60 with 0 failures. The five authoring contracts prove the exact one-effect
+  POST body, derived reason, canonical revision-0 evidence ordering, immutable
+  receipt/result binding, deterministic UUIDv7 shape, disabled competing-action
+  and `aria-busy` state, preservation of controls owned by another in-flight
+  request, and fail-closed unavailable-UUID, empty-evidence, and unknown-effect
+  inputs before dispatch. A 2026-08-06 real-browser smoke used
+  the persistent local PostgreSQL, API, Inspector UI, and process fixture for
+  Execution
+  `019fd5ac-5c47-7893-bd91-a578fb175caa`. The browser appended revision 1. An
+  offline POST failed with `net::ERR_INTERNET_DISCONNECTED` while sealed UUID
+  `019fd5b1-b69e-7877-9ef8-5889a5d4566d` and the API/decision controls stayed
+  disabled; one online **Retry exact** POST returned HTTP 200 and recorded
+  revision 2. After an external revision 3 and a new latest read, one stale
+  browser POST returned HTTP 409 and the form disappeared. The request trace
+  contained exactly the failed POST, one retry POST 200, the latest GET, and
+  one stale POST 409, with no automatic rebase or second POST. This remains
+  software-only evidence, not visual, accessibility, cross-browser, hardware,
+  physical, authorization, or safety proof.
+- **Root-gate evidence:** `just fmt` exited 0 and left the changed procedure
+  files unchanged. It also reformatted the unrelated
+  `ui/inspector/app/compiler/app.js`; that out-of-scope formatting drift was
+  removed. `just lint` failed in unchanged
+  `crates/engram-state/src/lib.rs` at lines 301 and 469 on
+  `missing_errors_doc`, `too_many_lines`, and `needless_pass_by_value`.
+  `just test` passed all preceding checks, then failed because Cargo reported
+  that `Cargo.lock` would need an update while Cargo was running with
+  `--locked`; no Cargo file is changed by this diff. These root gates are not
+  claimed green.
+- **Edge cases and limitations:** The form is hidden until latest is loaded;
+  it supports one effect per append even though the private server command can
+  accept more than one refinement; and it cannot assess a revision-zero
+  projection containing no evidence reference. UUID failure disables authoring
+  without discarding the latest rendered read. Exact replay may return an older
+  assessment result, so the UI labels replay and requires latest again rather
+  than calling that result current. The assessment-authorization, new-evidence,
+  full-history, recovery, and synchronization decisions remain unresolved.
+- **Rollback, merge, and future guidance:** This browser-only slice may be
+  reverted without schema rollback, but no accepted assessment row may be
+  deleted or rewritten. Merge it with these reconciled documents and 60-test
+  receipt, keep RFC/task statuses unchanged, and do not extend the observed
+  browser smoke into a hardware or safety claim. Next define assessment
+  access/authorization and audit semantics, then evidence
+  admission/provenance/access/retention and bounded history. Model compensation
+  or resumption only as a new Action proposal, current Decision, Execution, and
+  Outcome with fresh Authority.

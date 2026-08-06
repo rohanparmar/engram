@@ -89,6 +89,98 @@ body {
   background: rgba(17, 20, 17, 0.94);
 }
 
+.procedure-assessment-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 14px;
+  margin-bottom: 18px;
+  border: 1px solid rgba(255, 211, 125, 0.34);
+  border-radius: var(--radius);
+  padding: 20px;
+  background: rgba(255, 211, 125, 0.045);
+}
+
+.procedure-assessment-form[hidden] {
+  display: none;
+}
+
+.assessment-control-heading {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
+}
+
+.assessment-control-heading > div {
+  display: grid;
+  gap: 6px;
+}
+
+.assessment-control-heading span,
+.assessment-evidence legend {
+  color: var(--procedure);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.assessment-control-heading p {
+  max-width: 560px;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.assessment-evidence {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 10px;
+  margin: 0;
+  border: 1px solid var(--line);
+  padding: 14px;
+}
+
+.assessment-evidence-options {
+  display: grid;
+  gap: 8px;
+}
+
+.assessment-evidence-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.assessment-evidence-choice input {
+  flex: 0 0 auto;
+  margin-top: 0.2rem;
+}
+
+.assessment-boundary {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.procedure-assessment-form .primary-action {
+  justify-self: start;
+  background: var(--procedure);
+  color: #181205;
+}
+
+.procedure-assessment-form button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
 .session-control-heading {
   display: flex;
   grid-column: 1 / -1;
@@ -1282,6 +1374,7 @@ body {
 @media (max-width: 700px) {
   .procedure-run-form,
   .procedure-session-form,
+  .procedure-assessment-form,
   .session-receipt,
   .run-lineage,
   .run-outcome,
@@ -1301,6 +1394,7 @@ body {
 
   .run-verdict,
   .session-control-heading,
+  .assessment-control-heading,
   .session-verdict,
   .active-progress > header,
   .run-subheading {
