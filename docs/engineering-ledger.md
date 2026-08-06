@@ -4347,6 +4347,10 @@ WITHOUT ROWID` journal in the same file as
   `CONFLICTING`, and has no submitted reviews. Its older branch checks are not
   implementation-head evidence. Maintainer acceptance and conflict resolution
   remain the completion boundary.
+- **Publication receipt:** DCO-signed implementation commit
+  `68c24e23c27758c76a27f98e0cb0ccefa67b838a` was pushed and opened as Draft PR
+  [#22](https://github.com/rohanparmar/engram/pull/22). The PR is a review
+  vehicle only; it does not authorize the Draft RFC or mark M1-001 `DONE`.
 - **Interface decision:** Replace the single-adapter `SchemaRegistry` trait with
   concrete `SchemaAdmission`. It compiles an immutable in-process registration
   snapshot, rejects malformed keys, zero provenance, and duplicate exact keys
@@ -4385,9 +4389,11 @@ WITHOUT ROWID` journal in the same file as
   pass 74 focused tests, workspace compilation passes, and focused strict
   Clippy/Rust formatting pass. Root format, strict docs, protocol
   lint/build/breaking, and the full Foundation test gate pass, including Docker
-  migrations and four-language conformance. Root lint reaches the M1-001 crates
-  but remains red on three pre-existing Clippy findings in untouched
-  `crates/engram-state/src/lib.rs`; no failing gate is represented as green.
+  migrations and four-language conformance. Root lint remains red on five
+  inherited findings outside the modified hunks: ledger-test `&PathBuf`, CLI
+  pass-by-value, and three `engram-state` documentation/length/pass-by-value
+  findings. Focused changed-core Clippy passes; no failing gate is represented
+  as green.
 - **Dependency provenance:** Direct `sha2 0.10.9` and regenerated transitive
   `android_system_properties 0.1.6` come from crates.io, are each licensed
   `MIT OR Apache-2.0`, and are locked by checksums `a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283`

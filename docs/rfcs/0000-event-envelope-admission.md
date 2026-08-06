@@ -593,11 +593,12 @@ provenance mutation. On closeout base
 M1-001 Clippy pass; root format, strict docs, protocol lint/build/breaking
 comparison, the complete Foundation test gate, Docker-backed migrations, and
 four-language conformance also pass. Generated bindings remain byte-idempotent.
-Root lint reaches the M1-001 crates and then fails on three pre-existing Clippy
-findings in untouched `crates/engram-state/src/lib.rs`; that repository-wide
-gate is not claimed green. These results must be refreshed on the final
-reviewed commit. Even complete implementation evidence cannot substitute for
-RFC acceptance.
+Root lint remains red on five inherited findings outside this closeout's
+modified hunks: one ledger-test `&PathBuf`, one CLI pass-by-value, and three
+`engram-state` documentation/length/pass-by-value findings. Focused strict
+Clippy for changed core code passes; the repository-wide gate is not claimed
+green. These results must be refreshed on the final reviewed commit. Even
+complete implementation evidence cannot substitute for RFC acceptance.
 
 Operational implementations should emit tenant-safe metrics by stable error
 code for accepted, rejected, quarantined, oversized, malformed,
