@@ -82,7 +82,9 @@ The lifecycle controls use the resulting `execution_id` to call:
   `after_cursor` canonical unsigned 64-bit decimal string; and
 - `POST /v1/procedure-runs:cancel` with exact `execution_id`, a canonical UUIDv7
   `cancel_request_id`, and an exact non-empty `reason` of at most 256
-  UTF-8 bytes with no NUL.
+  UTF-8 bytes with no NUL; and
+- `GET /v1/procedure-runs/{execution_id}/projection` through **Load latest
+  assessment**, after an immutable terminal receipt is available.
 
 When execute returns HTTP 503
 `ENGRAM_EXECUTION_RECONCILIATION_REQUIRED`, the Inspector enters lifecycle
@@ -144,8 +146,14 @@ described as append-and-reproject: it may refine a later projection revision but
 cannot rewrite the Outcome, execution history, or recorded termination. Any
 follow-up action requires fresh authorization. The renderer accepts legacy
 persisted receipts that lack the field, but does not infer effect quality from
-their status. This prototype has no evidence-attachment control, later-revision
-writer, or compensation command.
+their status. **Load latest assessment** reads the server's hash-bound latest
+cursor, validates the returned assessment/projection against the immutable
+terminal receipt, and overlays that projection on a clone for rendering. The
+stored receipt remains revision 0 and is never mutated. Revision 0 must have
+`latest_assessment: null`; later cursors must name an assessment at the same
+revision. The browser exposes no assessment append form, evidence-attachment
+control, history/pagination view, compensation decision, or compensation
+command.
 
 Below the live form, the preserved static compatibility explanation reads the
 checked-in exact JSON receipt emitted by the `engram-skill` two-robot demo at
@@ -222,8 +230,8 @@ This is a localhost alpha, not formal `M1-009`, `M2-009`, `M6-011`, `M8-012`,
 or `M10-008` completion. Generic procedure storage/history, source-episode
 linkage, full compatibility reports, calibrated risk inputs/frontier/budget
 visualization, full entity/claim routes, record-time scrubbing, corrections,
-evidence attachment/traversal, assessment revisions, compensation execution,
-type/time filters, million-event virtualization, and performance evidence
-remain deferred. The browser never invents Authority, risk, evidence,
-execution, or procedure lineage fields that its source contracts did not
-return.
+evidence attachment/traversal, assessment authoring and full-history
+pagination, compensation execution, type/time filters, million-event
+virtualization, and performance evidence remain deferred. The browser never
+invents Authority, risk, evidence, execution, or procedure lineage fields that
+its source contracts did not return.

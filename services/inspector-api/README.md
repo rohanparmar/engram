@@ -37,6 +37,23 @@ provisioning, so the disposable tracer uses its bootstrap connection; a real
 deployment must provide a trusted service credential that may assume
 `engram_app` without giving SQL clients control of trusted context.
 
+The post-run assessment journal uses PostgreSQL by default. Its Adapter can be
+selected at startup with:
+
+```text
+ENGRAM_ASSESSMENT_STORE=postgres|sqlite
+```
+
+`postgres` stores assessment revisions in the scoped append-only PostgreSQL
+journal. `sqlite` substitutes an edge-local journal in the same file passed to
+`--database`; it does not create a PostgreSQL replica. Using the assessment
+routes in either mode still requires all five PostgreSQL variables above
+because the immutable terminal receipt and revision-0 projection remain in
+PostgreSQL. There is no replication,
+reconciliation, import, or merge between the Adapters, so changing the setting
+selects a different journal rather than combining their histories. Any other
+value fails startup.
+
 Procedure execution defaults to the existing in-process simulator. The bundled
 out-of-process software fixture can instead be selected only when this complete
 server-side set is present:
@@ -384,8 +401,8 @@ observations and keep conflicting, failed-but-unverified, or unattempted effects
 occur. Compensation remains unknown and unauthorized, including when an
 unmapped observation makes the aggregate verdict unknown despite achieved named
 effects. The late-evidence object states the future append-and-reproject
-boundary; this prototype has no attachment endpoint, assessment store, later-
-revision writer, or compensation dispatcher.
+boundary. The assessment routes below append bounded later revisions and read
+the latest projection, but do not attach evidence or dispatch compensation.
 
 `capability` is `DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT` for the default
 adapter or `OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT` for the exact bundled
@@ -609,6 +626,103 @@ bundled out-of-process software fixture described above. They are not a public
 robot protocol, physical safe-stop mechanism, hardware result, ROS action, or
 production-safety claim.
 
+### `POST /v1/procedure-runs:assess`
+
+Appends one immutable, actor-attributed refinement against the exact projection
+cursor the caller observed:
+
+```json
+{
+  "assessment_id": "<caller-generated UUIDv7>",
+  "execution_id": "<terminal Execution UUIDv7>",
+  "based_on": {
+    "revision": 0,
+    "projection_hash": "<64 lowercase hexadecimal characters>"
+  },
+  "effect_refinements": [
+    {
+      "sequence": 1,
+      "verdict": "ACHIEVED",
+      "reason_code": "LATE_EVIDENCE_SUPPORTS_EFFECT",
+      "evidence_refs": ["<reference already present in revision 0>"]
+    }
+  ]
+}
+```
+
+The body rejects unknown fields. `effect_refinements` must be non-empty, name
+distinct existing one-based effect sequences, and cite distinct non-empty
+evidence references already present anywhere in the immutable revision-0
+projection, including its safe-stop evidence. The other exact verdict/reason
+pairs are `NOT_ACHIEVED` / `LATE_EVIDENCE_CONTRADICTS_EFFECT` and `UNKNOWN` /
+`LATE_EVIDENCE_INCONCLUSIVE`.
+
+Refinement-array order and evidence-list order carry no semantic meaning for
+command identity. The command hash sorts refinements by effect sequence and
+evidence identifiers lexically. Stored and returned refinements are separately
+canonicalized by sequence and revision-0 first-seen evidence order. Returned
+evidence lists are ordered subsequences of that frozen order, which clients
+validate rather than preserving caller ordering.
+PostgreSQL appends acquire transaction-scoped advisory locks in fixed global-
+assessment-ID then per-Execution order.
+
+The server derives tenant, site, actor, purpose, assigned revision, recorded
+time, and projector identity. Revisions are contiguous JSON safe integers from
+1 through `9007199254740991`; their order, not recorded time, defines the fold.
+The response contains:
+
+```text
+{
+  execution_id,
+  replayed,
+  assessment: {
+    assessment_id, execution_id, revision, based_on,
+    command_hash, projection_hash,
+    actor_id, projector_id, projector_version, recorded_at,
+    effect_refinements, resulting_projection
+  },
+  cursor: {revision, projection_hash},
+  current_projection
+}
+```
+
+An identical reuse of `assessment_id` returns the exact originally stored
+assessment, cursor, and resulting projection with `replayed: true`, even when a
+newer revision exists. Reusing the ID for changed content returns HTTP 409
+`ENGRAM_IDEMPOTENCY_CONFLICT`. A cursor race returns HTTP 409
+`ENGRAM_PROJECTION_STALE` and places the current `revision:projection_hash`
+cursor after the Execution ID in `error.related_object_ids`; it is not an
+automatic retry signal. Read latest, review the changed state, and make an
+explicit new assessment decision.
+
+Revision 0 remains immutable. This Interface can update only the selected
+effect rows' current verdict, required reason code, and evidence-reference set;
+it deterministically recomputes compensation reason codes while keeping
+compensation `UNKNOWN` and `action_authorized: false`. It cannot alter effect
+identity/order/text/expected flags, schema, termination, terminal aggregate,
+receipt, trace, Outcome/status, or the late-evidence authorization boundary.
+It admits no evidence and creates no Action, Decision, Execution, Outcome,
+resumption, or compensation dispatch.
+
+### `GET /v1/procedure-runs/{execution_id}/projection`
+
+Returns the deterministic latest projection from the selected journal Adapter:
+
+```text
+{
+  execution_id,
+  cursor: {revision, projection_hash},
+  latest_assessment: null | <the record at the current revision>,
+  current_projection
+}
+```
+
+Revision 0 returns `latest_assessment: null`. Unknown and cross-scope
+Executions are indistinguishable not-found results. Unavailable persistence
+fails with HTTP 503; corrupt or non-contiguous stored history fails closed with
+HTTP 500. There is no full-history or pagination Interface, evidence admission,
+cross-journal synchronization, or compensation authority in this slice.
+
 ### `POST /v1/action-outcomes:commit`
 
 Commits an observed Outcome only for a still-current `USE` Decision:
@@ -712,6 +826,10 @@ connection pooling/timeouts, validator-result tables, evidence-dependency
 roots, recorded-as-of projection, transactional outbox, calibrated
 adjudication/MemTrust, Cedar bundles, materialized Authority grants/epochs,
 durable generic handoff execution receipts, outcome event/outbox re-entry,
-idempotent generic commit, normalized database errors, TLS, observability,
+idempotent generic commit, assessment-history pagination, evidence admission and
+read authorization, assessment-authority policy, edge-journal upgrade/recovery,
+cross-journal synchronization, normalized database errors, TLS, observability,
 concurrency/fault/scale/security suites, root gates, hosted CI, and static UI
-hosting remain follow-up work.
+hosting remain follow-up work. Compensation need, current assurance, evidence
+attachment, and any compensating or resumed Execution require separate accepted
+contracts; the present assessment Interface refines effect rows only.

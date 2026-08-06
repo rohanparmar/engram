@@ -13,7 +13,7 @@ path = "src/main.rs"
 [dependencies]
 axum = "=0.8.9"
 blake3 = "=1.8.5"
-chrono = "=0.4.45"
+chrono = { version = "=0.4.45", features = ["serde"] }
 ed25519-dalek = "=2.2.0"
 engram-core = { path = "../../crates/engram-core" }
 engram-compiler = { path = "../../crates/engram-compiler" }
@@ -26,6 +26,7 @@ engram-skill = { path = "../../crates/engram-skill" }
 engram-state = { path = "../../crates/engram-state" }
 prost = "=0.14.1"
 prost-types = "=0.14.1"
+rusqlite = { version = "=0.37.0", features = ["bundled"] }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.151"
 tokio = { version = "=1.53.1", features = ["macros", "net", "rt-multi-thread"] }

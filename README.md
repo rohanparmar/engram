@@ -259,9 +259,17 @@ aggregate remains unknown when unmapped/conflicting evidence cannot be assigned
 to a named effect even if every named row is achieved. The immutable terminal
 receipt records the terminal-time conclusion; late evidence is explicitly
 append-and-reproject and requires fresh authorization for any follow-up action.
-This slice publishes that contract and projection only: it does not yet provide
-an evidence-attachment endpoint, assessment-history store, or compensation
-dispatcher.
+The private HTTP Interface now appends actor-attributed assessments and reads
+the deterministic latest projection without rewriting revision 0. PostgreSQL
+is the default journal. `ENGRAM_ASSESSMENT_STORE=sqlite` substitutes an
+edge-local journal in the existing edge database file; PostgreSQL still owns
+the immutable terminal receipt and revision 0, and the two journals are not
+replicas and do not synchronize. This bounded slice may refine only an
+existing effect's verdict, required reason, and revision-0 evidence-reference
+set. It cannot change execution history, termination, the Outcome or its
+terminal aggregate, admit evidence, authorize compensation, or dispatch a
+physical action. See the [Inspector API prototype](services/inspector-api/README.md)
+for the append/latest contract and remaining limits.
 
 This proves an out-of-process software-fixture seam, not a physical robot or
 the future public gRPC/ROS/BehaviorTree.CPP protocol. The synthetic references

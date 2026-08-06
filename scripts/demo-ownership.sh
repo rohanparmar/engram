@@ -237,6 +237,446 @@ if action_loop == "1":
 PY
 }
 
+run_assessment_store_smoke() {
+  local store="$1"
+  local execution_id="$2"
+  local assessment_id="$3"
+  local stale_assessment_id="$4"
+  local race_assessment_id_a="$5"
+  local race_assessment_id_b="$6"
+  "${python_command[@]}" - \
+    "$api_url" "$store" "$execution_id" "$assessment_id" \
+    "$stale_assessment_id" "$race_assessment_id_a" \
+    "$race_assessment_id_b" "$database" \
+    "${docker_command[0]}" "$container" <<'PY'
+import copy
+import json
+import sqlite3
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+from urllib.error import HTTPError
+from urllib.request import ProxyHandler, Request, build_opener
+from uuid import UUID
+
+(
+    api_url,
+    store,
+    execution_id,
+    assessment_id,
+    stale_assessment_id,
+    race_assessment_id_a,
+    race_assessment_id_b,
+    sqlite_path,
+    docker_program,
+    container_name,
+) = sys.argv[1:]
+opener = build_opener(ProxyHandler({}))
+
+
+def request_json(request, expected_status=200):
+    try:
+        with opener.open(request, timeout=3) as response:
+            status, raw = response.status, response.read()
+    except HTTPError as response:
+        status, raw = response.code, response.read()
+    payload = json.loads(raw)
+    expected_statuses = (
+        expected_status
+        if isinstance(expected_status, tuple)
+        else (expected_status,)
+    )
+    if status not in expected_statuses:
+        raise RuntimeError(f"{request.full_url} returned HTTP {status}: {payload!r}")
+    return status, payload
+
+
+def get_json(path):
+    return request_json(
+        Request(f"{api_url}{path}", headers={"Accept": "application/json"})
+    )
+
+
+def post_json(path, body, expected_status=200):
+    return request_json(
+        Request(
+            f"{api_url}{path}",
+            data=json.dumps(body, separators=(",", ":")).encode(),
+            headers={"Accept": "application/json", "Content-Type": "application/json"},
+            method="POST",
+        ),
+        expected_status,
+    )
+
+
+def postgres_count():
+    query = (
+        "SELECT count(*) FROM engram.procedure_run_assessments "
+        f"WHERE execution_id = '{execution_id}'"
+    )
+    return int(
+        subprocess.run(
+            [
+                docker_program,
+                "exec",
+                container_name,
+                "psql",
+                "--no-psqlrc",
+                "--tuples-only",
+                "--no-align",
+                "--username",
+                "postgres",
+                "--dbname",
+                "engram",
+                "--command",
+                query,
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+    )
+
+
+def sqlite_count():
+    with sqlite3.connect(f"file:{sqlite_path}?mode=ro", uri=True) as database:
+        exists = database.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+            "AND name = 'procedure_run_assessments'"
+        ).fetchone()
+        if exists is None:
+            return 0
+        return database.execute(
+            "SELECT count(*) FROM procedure_run_assessments WHERE execution_id = ?1",
+            (UUID(execution_id).bytes,),
+        ).fetchone()[0]
+
+
+postgres_before = postgres_count()
+sqlite_before = sqlite_count()
+initial_status, initial = get_json(
+    f"/v1/procedure-runs/{execution_id}/projection"
+)
+assert initial_status == 200
+assert initial["execution_id"] == execution_id
+assert initial["cursor"]["revision"] == 0
+assert len(initial["cursor"]["projection_hash"]) == 64
+assert initial["latest_assessment"] is None
+revision_zero = initial["current_projection"]
+assert revision_zero["revision"] == 0
+assert revision_zero["schema_version"] == 1
+assert revision_zero["effects"][0]["evidence_refs"]
+
+command = {
+    "assessment_id": assessment_id,
+    "execution_id": execution_id,
+    "based_on": initial["cursor"],
+    "effect_refinements": [
+        {
+            "sequence": 1,
+            "verdict": "ACHIEVED",
+            "reason_code": "LATE_EVIDENCE_SUPPORTS_EFFECT",
+            "evidence_refs": revision_zero["effects"][0]["evidence_refs"],
+        }
+    ],
+}
+append_status, appended = post_json("/v1/procedure-runs:assess", command)
+assert append_status == 200
+assert appended["execution_id"] == execution_id
+assert appended["replayed"] is False
+assert appended["assessment"]["assessment_id"] == assessment_id
+assert appended["assessment"]["revision"] == 1
+assert appended["assessment"]["based_on"] == initial["cursor"]
+assert len(appended["assessment"]["command_hash"]) == 64
+assert appended["assessment"]["projection_hash"] == appended["cursor"]["projection_hash"]
+assert appended["cursor"]["revision"] == 1
+assert appended["current_projection"] == appended["assessment"]["resulting_projection"]
+assert appended["current_projection"]["revision"] == 1
+assert appended["current_projection"]["termination"] == revision_zero["termination"]
+assert (
+    appended["current_projection"]["effect_verdict_at_termination"]
+    == revision_zero["effect_verdict_at_termination"]
+)
+
+replay_status, replayed = post_json("/v1/procedure-runs:assess", command)
+expected_replay = copy.deepcopy(appended)
+expected_replay["replayed"] = True
+assert replay_status == 200
+assert replayed == expected_replay
+
+drift = copy.deepcopy(command)
+drift["effect_refinements"][0]["verdict"] = "UNKNOWN"
+drift["effect_refinements"][0]["reason_code"] = "LATE_EVIDENCE_INCONCLUSIVE"
+conflict_status, conflict = post_json(
+    "/v1/procedure-runs:assess", drift, expected_status=409
+)
+assert conflict_status == 409
+assert conflict["error"]["code"] == "ENGRAM_IDEMPOTENCY_CONFLICT"
+assert conflict["error"]["retryable"] is False
+assert conflict["error"]["related_object_ids"] == [assessment_id]
+
+stale = copy.deepcopy(command)
+stale["assessment_id"] = stale_assessment_id
+stale_status, stale_response = post_json(
+    "/v1/procedure-runs:assess", stale, expected_status=409
+)
+assert stale_status == 409
+assert stale_response["error"]["code"] == "ENGRAM_PROJECTION_STALE"
+assert stale_response["error"]["retryable"] is False
+assert stale_response["error"]["related_object_ids"] == [
+    execution_id,
+    f"1:{appended['cursor']['projection_hash']}",
+]
+
+latest_status, latest = get_json(
+    f"/v1/procedure-runs/{execution_id}/projection"
+)
+assert latest_status == 200
+assert latest["execution_id"] == execution_id
+assert latest["cursor"] == appended["cursor"]
+assert latest["latest_assessment"] == appended["assessment"]
+assert latest["current_projection"] == appended["current_projection"]
+
+reconnect_status, reconnected = post_json(
+    "/v1/procedure-runs:reconnect",
+    {"execution_id": execution_id, "after_cursor": "0"},
+)
+assert reconnect_status == 200
+assert reconnected["state"]["kind"] == "TERMINAL"
+immutable_receipt_projection = reconnected["state"]["receipt"]["operator_projection"]
+assert immutable_receipt_projection == revision_zero
+assert immutable_receipt_projection["revision"] == 0
+assert latest["current_projection"]["revision"] == 1
+
+race_barrier = Barrier(2)
+
+
+def race_append(race_assessment_id):
+    race_command = copy.deepcopy(command)
+    race_command["assessment_id"] = race_assessment_id
+    race_command["based_on"] = appended["cursor"]
+    race_command["effect_refinements"][0]["verdict"] = "UNKNOWN"
+    race_command["effect_refinements"][0]["reason_code"] = (
+        "LATE_EVIDENCE_INCONCLUSIVE"
+    )
+    race_barrier.wait()
+    return post_json(
+        "/v1/procedure-runs:assess", race_command, expected_status=(200, 409)
+    )
+
+
+with ThreadPoolExecutor(max_workers=2) as executor:
+    race_results = list(
+        executor.map(race_append, [race_assessment_id_a, race_assessment_id_b])
+    )
+assert sorted(status for status, _ in race_results) == [200, 409]
+race_winner = next(payload for status, payload in race_results if status == 200)
+race_loser = next(payload for status, payload in race_results if status == 409)
+assert race_winner["replayed"] is False
+assert race_winner["assessment"]["revision"] == 2
+assert race_winner["assessment"]["based_on"] == appended["cursor"]
+assert race_winner["cursor"]["revision"] == 2
+assert race_loser["error"]["code"] == "ENGRAM_PROJECTION_STALE"
+assert race_loser["error"]["related_object_ids"] == [
+    execution_id,
+    f"2:{race_winner['cursor']['projection_hash']}",
+]
+race_latest_status, race_latest = get_json(
+    f"/v1/procedure-runs/{execution_id}/projection"
+)
+assert race_latest_status == 200
+assert race_latest["cursor"] == race_winner["cursor"]
+assert race_latest["latest_assessment"] == race_winner["assessment"]
+assert race_latest["current_projection"] == race_winner["current_projection"]
+
+old_replay_status, old_replay = post_json("/v1/procedure-runs:assess", command)
+assert old_replay_status == 200
+assert old_replay == expected_replay
+after_old_replay_status, after_old_replay = get_json(
+    f"/v1/procedure-runs/{execution_id}/projection"
+)
+assert after_old_replay_status == 200
+assert after_old_replay == race_latest
+
+postgres_after = postgres_count()
+sqlite_after = sqlite_count()
+if store == "postgres":
+    assert postgres_before == 0
+    assert postgres_after == 2
+    assert sqlite_after == sqlite_before
+elif store == "sqlite":
+    assert sqlite_before == 0
+    assert sqlite_after == 2
+    assert postgres_after == postgres_before
+else:
+    raise AssertionError(store)
+
+print(f"assessment_{store}_initial=REVISION_0")
+print(f"assessment_{store}_append=REVISION_1")
+print(f"assessment_{store}_replay=EXACT")
+print(f"assessment_{store}_content_conflict=REJECTED")
+print(f"assessment_{store}_stale_cursor=REJECTED")
+print(f"assessment_{store}_latest=REVISION_1")
+print(f"assessment_{store}_reconnect_receipt=IMMUTABLE_REVISION_0")
+print(f"assessment_{store}_concurrent_same_cursor=ONE_APPEND_ONE_STALE")
+print(f"assessment_{store}_race_latest=REVISION_2")
+print(f"assessment_{store}_old_replay=EXACT_REVISION_1_LATEST_STAYS_REVISION_2")
+print(
+    f"assessment_{store}_persistence="
+    f"POSTGRES:{postgres_after},SQLITE:{sqlite_after}"
+)
+PY
+}
+
+run_global_assessment_identity_smoke() {
+  local execution_id_a="$1"
+  local execution_id_b="$2"
+  local assessment_id="$3"
+  "${python_command[@]}" - \
+    "$api_url" "$execution_id_a" "$execution_id_b" "$assessment_id" \
+    "${docker_command[0]}" "$container" <<'PY'
+import copy
+import json
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+from urllib.error import HTTPError
+from urllib.request import ProxyHandler, Request, build_opener
+
+(
+    api_url,
+    execution_id_a,
+    execution_id_b,
+    assessment_id,
+    docker_program,
+    container_name,
+) = sys.argv[1:]
+
+
+def request_json(request, expected_status):
+    opener = build_opener(ProxyHandler({}))
+    try:
+        with opener.open(request, timeout=3) as response:
+            status, raw = response.status, response.read()
+    except HTTPError as response:
+        status, raw = response.code, response.read()
+    payload = json.loads(raw)
+    if status not in expected_status:
+        raise RuntimeError(f"{request.full_url} returned HTTP {status}: {payload!r}")
+    return status, payload
+
+
+def get_projection(execution_id):
+    return request_json(
+        Request(
+            f"{api_url}/v1/procedure-runs/{execution_id}/projection",
+            headers={"Accept": "application/json"},
+        ),
+        (200,),
+    )[1]
+
+
+roots = {
+    execution_id: get_projection(execution_id)
+    for execution_id in (execution_id_a, execution_id_b)
+}
+for root in roots.values():
+    assert root["cursor"]["revision"] == 0
+    assert root["latest_assessment"] is None
+
+
+def command_for(execution_id):
+    root = roots[execution_id]
+    effect = next(
+        effect
+        for effect in root["current_projection"]["effects"]
+        if effect["evidence_refs"]
+    )
+    return {
+        "assessment_id": assessment_id,
+        "execution_id": execution_id,
+        "based_on": root["cursor"],
+        "effect_refinements": [
+            {
+                "sequence": effect["sequence"],
+                "verdict": "ACHIEVED",
+                "reason_code": "LATE_EVIDENCE_SUPPORTS_EFFECT",
+                "evidence_refs": effect["evidence_refs"],
+            }
+        ],
+    }
+
+
+barrier = Barrier(2)
+
+
+def append(execution_id):
+    body = command_for(execution_id)
+    barrier.wait()
+    return request_json(
+        Request(
+            f"{api_url}/v1/procedure-runs:assess",
+            data=json.dumps(body, separators=(",", ":")).encode(),
+            headers={"Accept": "application/json", "Content-Type": "application/json"},
+            method="POST",
+        ),
+        (200, 409),
+    )
+
+
+with ThreadPoolExecutor(max_workers=2) as executor:
+    results = list(executor.map(append, (execution_id_a, execution_id_b)))
+assert sorted(status for status, _ in results) == [200, 409]
+winner = next(payload for status, payload in results if status == 200)
+loser = next(payload for status, payload in results if status == 409)
+assert winner["assessment"]["assessment_id"] == assessment_id
+assert winner["assessment"]["revision"] == 1
+assert loser["error"]["code"] == "ENGRAM_IDEMPOTENCY_CONFLICT"
+assert loser["error"]["related_object_ids"] == [assessment_id]
+
+winner_execution = winner["execution_id"]
+loser_execution = (
+    execution_id_b if winner_execution == execution_id_a else execution_id_a
+)
+winner_latest = get_projection(winner_execution)
+loser_latest = get_projection(loser_execution)
+assert winner_latest["cursor"]["revision"] == 1
+assert winner_latest["latest_assessment"]["assessment_id"] == assessment_id
+assert loser_latest["cursor"]["revision"] == 0
+assert loser_latest["latest_assessment"] is None
+
+row_count = subprocess.run(
+    [
+        docker_program,
+        "exec",
+        container_name,
+        "psql",
+        "--no-psqlrc",
+        "--tuples-only",
+        "--no-align",
+        "--username",
+        "postgres",
+        "--dbname",
+        "engram",
+        "--command",
+        (
+            "SELECT count(*) FROM engram.procedure_run_assessments "
+            f"WHERE assessment_id = '{assessment_id}'"
+        ),
+    ],
+    check=True,
+    capture_output=True,
+    text=True,
+).stdout.strip()
+assert row_count == "1"
+
+print("assessment_postgres_global_identity=ONE_APPEND_ONE_IDEMPOTENCY_CONFLICT")
+print("assessment_postgres_global_identity_rows=1")
+PY
+}
+
 case "$mode" in
   "") ;;
   --smoke) smoke=1 ;;
@@ -470,15 +910,20 @@ if (( process_pilot )); then
     "ENGRAM_PROCEDURE_ADAPTER_JOURNAL_PATH=$demo_dir/process-adapter-journal.sqlite"
   )
 fi
-env "${api_environment[@]}" "$api_binary" \
-    --listen "127.0.0.1:$api_port" \
-    --database "$database" \
-    --evidence-root "$evidence_root" \
-    >"$demo_dir/api.log" 2>&1 &
-api_pid=$!
+start_api() {
+  local assessment_store="$1"
+  env "${api_environment[@]}" "ENGRAM_ASSESSMENT_STORE=$assessment_store" \
+      "$api_binary" \
+      --listen "127.0.0.1:$api_port" \
+      --database "$database" \
+      --evidence-root "$evidence_root" \
+      >"$demo_dir/api.log" 2>&1 &
+  api_pid=$!
+  wait_for_listener \
+    "the ownership API" "$api_pid" "$demo_dir/api.log" "listening=$api_url"
+}
 
-wait_for_listener \
-  "the ownership API" "$api_pid" "$demo_dir/api.log" "listening=$api_url"
+start_api postgres
 
 "${python_command[@]}" - "$ui_port" "$repo_root/ui/inspector" \
   >"$demo_dir/inspector.log" 2>&1 <<'PY' &
@@ -1673,6 +2118,30 @@ print(*(receipt[key] for key in (
 )))
 PY
     )
+
+    run_assessment_store_smoke \
+      postgres "$cancel_execution_id" \
+      01920000-0000-7000-8000-00000000a001 \
+      01920000-0000-7000-8000-00000000a011 \
+      01920000-0000-7000-8000-00000000a021 \
+      01920000-0000-7000-8000-00000000a031
+
+    stop_process "$api_pid"
+    api_pid=""
+    start_api sqlite
+    run_assessment_store_smoke \
+      sqlite "$cancel_execution_id" \
+      01920000-0000-7000-8000-00000000a002 \
+      01920000-0000-7000-8000-00000000a012 \
+      01920000-0000-7000-8000-00000000a022 \
+      01920000-0000-7000-8000-00000000a032
+
+    stop_process "$api_pid"
+    api_pid=""
+    start_api postgres
+    run_global_assessment_identity_smoke \
+      "$pilot_a_execution_id" "$pilot_b_execution_id" \
+      01920000-0000-7000-8000-00000000a041
   fi
 
   pilot_persistence="$("${docker_command[@]}" exec "$container" psql \

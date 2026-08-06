@@ -22,6 +22,10 @@ use tokio_postgres::{Client, IsolationLevel, Row, Transaction};
 use uuid::Uuid;
 
 use crate::ownership::{OwnershipStore, OwnershipStoreError};
+use crate::procedure_assessments::{
+    ProcedureCompensationProjection, ProcedureLateEvidenceProjection, ProcedureOperatorEffect,
+    ProcedureOperatorProjection, ProcedureOperatorTermination,
+};
 use crate::procedure_fixtures::{bind_for, PROCEDURE_ID};
 use crate::procedure_runtime::{
     ProcedureRuntime, PROCESS_FIXTURE_CAPABILITY, SIMULATOR_CAPABILITY,
@@ -167,52 +171,6 @@ pub(crate) struct ExecuteProcedureResponse {
     operator_projection: Option<ProcedureOperatorProjection>,
     steps: Vec<ProcedureStepResponse>,
     outcome: ProcedureOutcomeResponse,
-}
-
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-struct ProcedureOperatorProjection {
-    schema_version: u8,
-    revision: u64,
-    termination: ProcedureOperatorTermination,
-    effect_verdict_at_termination: ProcedureEffectVerdict,
-    effects: Vec<ProcedureOperatorEffect>,
-    compensation: ProcedureCompensationProjection,
-    late_evidence: ProcedureLateEvidenceProjection,
-}
-
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(tag = "kind", rename_all = "SCREAMING_SNAKE_CASE")]
-enum ProcedureOperatorTermination {
-    Completed,
-    SafeStopped {
-        cancellation_id: String,
-        evidence_ref: String,
-    },
-}
-
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-struct ProcedureOperatorEffect {
-    sequence: u32,
-    effect: String,
-    expected: bool,
-    verdict: String,
-    reason_code: String,
-    evidence_refs: Vec<String>,
-}
-
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-struct ProcedureCompensationProjection {
-    needed: String,
-    reason_codes: Vec<String>,
-    action_authorized: bool,
-}
-
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-struct ProcedureLateEvidenceProjection {
-    apply_as: String,
-    fresh_authorization_required: bool,
-    may_change: Vec<String>,
-    cannot_change: Vec<String>,
 }
 
 fn deserialize_present_operator_projection<'de, D>(

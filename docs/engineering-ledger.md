@@ -3945,3 +3945,170 @@ corresponding entry.
   public synchronization/EMP contracts and physical-adapter evidence. Keep
   GitHub/CI hardening behind these product slices unless it blocks a concrete
   publish or merge.
+
+## 2026-08-06 — Append/latest post-run assessment product slice
+
+- **Completion boundary:** The working tree contains the next bounded product
+  slice: an append-only post-run assessment journal, a deterministic latest-
+  projection HTTP Interface, and an Inspector latest-read control. It does not
+  complete M10-008 or its dependencies, accept the Draft procedure-conclusion
+  RFC, publish an EMP contract, admit evidence, decide or authorize
+  compensation, dispatch or resume work, prove physical effects, or establish
+  production/safety readiness. Focused local implementation validation is
+  complete; remote integration, RFC acceptance, and the larger roadmap remain
+  open.
+- **Current notes:** The private assessment Module owns canonical command
+  hashing, canonical projection hashing, validation, contiguous revision
+  assignment, deterministic folding, replay classification, and compensation-
+  reason recomputation. The HTTP Interface exposes
+  `POST /v1/procedure-runs:assess` and
+  `GET /v1/procedure-runs/{execution_id}/projection`. Append returns the
+  immutable record, `replayed`, its hash-bound cursor, and its resulting
+  projection. Latest returns the current cursor and projection plus a nullable
+  latest record. There is deliberately no full-history/pagination Interface in
+  this slice.
+- **Depth and Locality:** Both persistence Adapters sit behind the same internal
+  Seam and reuse one codec/fold, keeping journal-specific concurrency and
+  persistence details local. PostgreSQL is the default Adapter. It uses the
+  existing server-owned tenant/site/actor/purpose context, RLS, a `READ
+  COMMITTED` transaction with transaction-scoped advisory locks acquired in
+  fixed global-assessment-ID then per-Execution order, and the schema-v6
+  append-only `procedure_run_assessments` table. The
+  `ENGRAM_ASSESSMENT_STORE=sqlite` setting substitutes an edge-local `STRICT,
+  WITHOUT ROWID` journal in the same file as
+  `--database`, using `BEGIN IMMEDIATE`, WAL, `synchronous = FULL`, append-only
+  triggers, and fixed-width revision storage. SQLite mode still obtains scope
+  and immutable revision 0 from PostgreSQL; it is not a standalone hub.
+- **Store decision and rejected interpretations:** PostgreSQL remains the
+  default because it is the scoped source for terminal receipts and supports
+  RLS plus transactional serialization. SQLite is a local operational
+  substitute for assessment rows when edge-local durability is desired. The
+  Adapters are not replicas. No synchronization, reconciliation, import,
+  export, conflict merge, or automatic history movement exists. Switching the
+  environment setting selects a separate journal; operators must not infer
+  that histories combine. A replica/sync design remains a future accepted-
+  contract decision.
+- **Ordering decision and options:** The selected model is a linear optimistic
+  cursor `(revision, projection_hash)`, with server-assigned contiguous
+  revisions. It rejects silent last-writer-wins behavior and makes the operator
+  reconsider after concurrent change. A merge DAG, timestamp order, actor-ID
+  order, and automatic conflict resolution were not selected because none has
+  accepted semantics for competing physical-effect assessments. Revision is
+  capped at `9007199254740991` so every supported JSON/JavaScript reader can
+  represent it exactly; exhaustion fails closed rather than wrapping.
+- **Canonical command-order decision:** Refinement-array order and evidence-list
+  order are semantic-free for command identity. The command hash sorts
+  refinements by effect sequence and evidence identifiers lexically. Stored and
+  returned refinements are separately canonicalized by sequence and revision-0
+  first-seen evidence order. Clients validate returned evidence lists as
+  ordered subsequences of that frozen order rather than treating caller order
+  as meaning.
+- **Idempotency decision:** A caller-generated global UUIDv7 is the logical
+  assessment identity. Repeating the same canonical command returns the exact
+  originally stored record and its resulting projection even when later
+  revisions exist. Changed content under that identity conflicts. This favors
+  exact replay receipts over making append masquerade as a latest read; callers
+  use GET when they need current state.
+- **Refinement decision:** Revision 0 is immutable. The only implemented axis is
+  an existing effect row's current verdict, its exact required reason code, and
+  a non-empty evidence-reference set already present in revision 0. Effects
+  cannot be added, removed, renamed, reordered, or have their `expected` flags
+  changed. Schema, termination, terminal aggregate, Outcome/status, trace, and
+  the late-evidence authorization boundary remain frozen. Compensation stays
+  `UNKNOWN` and `action_authorized: false`; only its reason codes are rebuilt
+  from current effect rows. `COMPENSATION_NEEDED` and `CURRENT_ASSURANCE`
+  remain declared future permissions, not implemented command fields or
+  accepted vocabularies.
+- **Evidence decision:** Assessment accepts references, not evidence. Every
+  cited reference must already occur in revision 0, including safe-stop
+  evidence where applicable. This enables ordering and projection mechanics
+  without silently inventing admission, upload, proof, access, retention, or
+  deletion semantics. A visible reference grants neither access nor confidence
+  in the underlying evidence. New evidence requires a separately designed and
+  authorized admission Interface.
+- **Edge cases and failure guidance:** An empty refinement list, duplicate or
+  unknown effect sequence, empty or duplicate reference list, revision-0-
+  absent reference, or verdict/reason mismatch is invalid. Concurrent appends
+  from one cursor have one winner; the loser receives HTTP 409
+  `ENGRAM_PROJECTION_STALE`, reads latest, and makes a new explicit decision
+  instead of blind retry. Changed content under an existing assessment ID is
+  HTTP 409 `ENGRAM_IDEMPOTENCY_CONFLICT`. Revision 0 has
+  `latest_assessment: null`. Unknown and cross-scope Executions share the same
+  not-found behavior. Temporary persistence failure is HTTP 503. Malformed,
+  non-contiguous, hash-inconsistent, over-limit, or otherwise corrupt stored
+  history fails closed as HTTP 500 rather than projecting partial confidence.
+  Selecting the other Adapter does not recover or merge history from the first.
+- **Security and safety notes:** JSON cannot supply tenant, site, actor,
+  purpose, assigned revision, recorded time, or projector identity. PostgreSQL
+  installs those trusted values server-side. SQLite rows do not duplicate RLS
+  scope columns, so that Adapter is safe only inside the bounded local-file
+  deployment with PostgreSQL-backed scope and revision 0; it must not be
+  presented as a multi-tenant replica. Neither route creates an Action,
+  Decision, Execution, Outcome, resumption, compensation, authority grant, or
+  physical dispatch.
+- **Inspector behavior:** **Load latest assessment** is a read-only control
+  available after an immutable terminal receipt exists. The Inspector validates
+  execution identity, safe-integer/hash cursor shape, projection revision, and
+  latest-record consistency, including ordered evidence subsequences; clones
+  the immutable terminal response; overlays only the current projection for
+  display; and keeps revision 0 unchanged. It does not expose assessment
+  authoring, evidence attachment, full history, compensation, or resumption.
+- **Observed local validation:** Rust formatting passed. The Inspector API
+  passed all 52 unit tests plus one HTTP test; the Inspector passed all 55
+  JavaScript contract tests; and version contracts passed all 11 tests.
+  Focused Clippy checks for the new assessment surfaces and `just db-verify`
+  passed. The final full dual-store smoke passed. Its concurrent same-cursor
+  probe produced exactly one revision-2 append and one HTTP 409 stale loser in
+  PostgreSQL and SQLite; each store then returned the exact old revision-1
+  replay while latest stayed at revision 2. The exact receipts were
+  `assessment_postgres_concurrent_same_cursor=ONE_APPEND_ONE_STALE`,
+  `assessment_sqlite_concurrent_same_cursor=ONE_APPEND_ONE_STALE`,
+  `assessment_postgres_old_replay=EXACT_REVISION_1_LATEST_STAYS_REVISION_2`, and
+  `assessment_sqlite_old_replay=EXACT_REVISION_1_LATEST_STAYS_REVISION_2`. Its
+  PostgreSQL global same-ID race across two Executions produced one append, one
+  `ENGRAM_IDEMPOTENCY_CONFLICT`, and exactly one stored row, recorded as
+  `assessment_postgres_global_identity=ONE_APPEND_ONE_IDEMPOTENCY_CONFLICT` and
+  `assessment_postgres_global_identity_rows=1`. The UI tests also reject a later
+  response that rewrites frozen revision-0 facts. All of this is deterministic
+  software-fixture evidence, not hardware or safety proof.
+- **Validation still open:** Browser-driven UI smoke, live cross-scope probing,
+  injected PostgreSQL/SQLite outage, disk-full and corrupt-history recovery,
+  backup/restore and edge-journal upgrade, remote exact-head workflows, merge,
+  and post-merge evidence remain pending. Repository-wide strict Clippy remains
+  baseline-red in older unrelated Modules; only focused new-surface lint is
+  claimed. The Draft RFC and M10-008 status are unchanged.
+- **Documentation-only checks observed:** Targeted `git diff --check` passed for
+  the six documentation files in this slice. Targeted pinned-Prettier check
+  passed for the root, API, UI, RFC, and task-report files, and a direct
+  formatter comparison passed for this newly appended ledger entry. A whole-
+  file ledger Prettier check remains baseline-red on older append-only history;
+  that history was intentionally not rewritten. These documentation checks are
+  recorded separately from the implementation evidence above.
+- **Rollback guidance:** Before any deployment or accepted assessment row, this
+  in-progress vertical slice can be reverted by removing the routes, Adapters,
+  schema-v6 migration/version update, UI control, and matching documentation as
+  one coherent change. After any row is accepted, do not delete, rewrite, or
+  down-migrate assessment history or revision 0. Disable appenders first,
+  preserve journal bytes, retain tolerant readers or let older readers ignore
+  the additive journal, and create a reviewed forward migration for any repair.
+  Switching to the other Adapter is not rollback because it selects different
+  history.
+- **Merge guidance:** Stabilize canonical migration bytes before regenerating
+  the manifest/schema snapshot. Merge schema, server Module/Adapters/Interface,
+  UI, RFC/report/ledger, and evidence together rather than publishing docs or a
+  writer against absent schema. Deploy schema version 6 and tolerant readers
+  before enabling PostgreSQL writers; configure the intended Adapter
+  explicitly at each deployment. Keep the RFC `Draft`, M10-008 `TODO`, and all
+  unobserved gates labeled pending. Use DCO sign-off and do not convert fixture,
+  unit, or smoke results into hardware or safety claims.
+- **Future task order:** (1) add injected outage, corruption, disk-full,
+  backup/restore, and both-Adapter recovery evidence; (2) add bounded full-
+  history/pagination reads and
+  explicit retention/export behavior; (3) design evidence admission,
+  provenance, integrity, access, retention/deletion, corrections, and
+  assessment authority; (4) add corruption, disk-full, backup, restore, and
+  journal-upgrade recovery; (5) design accepted synchronization and disconnected
+  conflict semantics if replication is actually required; (6) model current
+  assurance only after its vocabulary is accepted; and (7) model compensation
+  or resumption as a new Action proposal, current Decision, Execution, and
+  Outcome with fresh authority and exactly-once logical identity.

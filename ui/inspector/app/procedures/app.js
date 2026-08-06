@@ -33,6 +33,11 @@ const OPERATOR_EFFECT_REASONS = {
     "EFFECT_EVIDENCE_UNRESOLVED",
   ]),
 };
+const LATE_OPERATOR_EFFECT_REASONS = {
+  ACHIEVED: "LATE_EVIDENCE_SUPPORTS_EFFECT",
+  NOT_ACHIEVED: "LATE_EVIDENCE_CONTRADICTS_EFFECT",
+  UNKNOWN: "LATE_EVIDENCE_INCONCLUSIVE",
+};
 const LATE_EVIDENCE_MAY_CHANGE = [
   "EFFECT_VERDICTS",
   "COMPENSATION_NEEDED",
@@ -138,6 +143,35 @@ function requireExactStringArray(value, path, expected = null) {
     throw new Error(`${path} must match the supported ordered values.`);
   }
   return value;
+}
+
+function sameJsonValue(left, right) {
+  if (Object.is(left, right)) return true;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return (
+      Array.isArray(left) &&
+      Array.isArray(right) &&
+      left.length === right.length &&
+      left.every((value, index) => sameJsonValue(value, right[index]))
+    );
+  }
+  if (
+    !left ||
+    !right ||
+    typeof left !== "object" ||
+    typeof right !== "object"
+  ) {
+    return false;
+  }
+  const leftKeys = Object.keys(left).sort();
+  const rightKeys = Object.keys(right).sort();
+  return (
+    leftKeys.length === rightKeys.length &&
+    leftKeys.every(
+      (key, index) =>
+        key === rightKeys[index] && sameJsonValue(left[key], right[key]),
+    )
+  );
 }
 
 function expectedOperatorEffectClassification({
@@ -263,6 +297,7 @@ function validateOperatorProjection(run, cancelRequestId) {
   }
   const projectedEffectNames = new Set();
   let unexpectedEffectSeen = false;
+  const laterAssessment = projection.revision > 0;
   for (const [index, effect] of projection.effects.entries()) {
     const path = `operator_projection.effects[${index}]`;
     if (effect?.sequence !== index + 1) {
@@ -287,10 +322,16 @@ function validateOperatorProjection(run, cancelRequestId) {
     const reason = requireStatus(
       effect.reason_code,
       `${path}.reason_code`,
-      OPERATOR_EFFECT_REASONS[verdict],
+      laterAssessment
+        ? new Set([
+            ...OPERATOR_EFFECT_REASONS[verdict],
+            LATE_OPERATOR_EFFECT_REASONS[verdict],
+          ])
+        : OPERATOR_EFFECT_REASONS[verdict],
       `${verdict} effect reason`,
     );
     if (
+      !laterAssessment &&
       verdict === "ACHIEVED" &&
       effect.expected !== (reason === "EXPECTED_EFFECT_OBSERVED")
     ) {
@@ -298,15 +339,19 @@ function validateOperatorProjection(run, cancelRequestId) {
         `${path}.expected must agree with its achieved effect reason.`,
       );
     }
-    if (verdict === "NOT_ACHIEVED" && effect.expected !== true) {
+    if (
+      !laterAssessment &&
+      verdict === "NOT_ACHIEVED" &&
+      effect.expected !== true
+    ) {
       throw new Error(`${path}.NOT_ACHIEVED must describe an expected effect.`);
     }
     if (!effect.expected) {
-      if (verdict !== "ACHIEVED") {
+      if (!laterAssessment && verdict !== "ACHIEVED") {
         throw new Error(`${path}.unexpected effect must be ACHIEVED.`);
       }
       unexpectedEffectSeen = true;
-    } else if (unexpectedEffectSeen) {
+    } else if (effect.expected && unexpectedEffectSeen) {
       throw new Error(
         "operator_projection expected effects must precede unexpected effects.",
       );
@@ -369,9 +414,9 @@ function validateOperatorProjection(run, cancelRequestId) {
       attempted,
     });
     if (
-      !classification ||
-      effect.verdict !== classification[0] ||
-      effect.reason_code !== classification[1]
+      (!laterAssessment && !classification) ||
+      (!laterAssessment && effect.verdict !== classification[0]) ||
+      (!laterAssessment && effect.reason_code !== classification[1])
     ) {
       throw new Error(
         "operator_projection expected effect verdict and reason must match its exact terminal evidence matrix.",
@@ -379,6 +424,7 @@ function validateOperatorProjection(run, cancelRequestId) {
     }
   }
   if (
+    !laterAssessment &&
     terminalEffectVerdict === "ACHIEVED" &&
     projection.effects.some(
       (effect) => effect.expected && effect.verdict !== "ACHIEVED",
@@ -392,12 +438,13 @@ function validateOperatorProjection(run, cancelRequestId) {
     .filter((effect) => effect.verdict === "ACHIEVED")
     .map((effect) => effect.effect);
   if (
-    new Set(projectedAchievedEffects).size !==
+    !laterAssessment &&
+    (new Set(projectedAchievedEffects).size !==
       projectedAchievedEffects.length ||
-    new Set(outcomeObservedEffects).size !== outcomeObservedEffects.length ||
-    projectedAchievedEffects.some(
-      (effect) => !outcomeObservedEffects.includes(effect),
-    )
+      new Set(outcomeObservedEffects).size !== outcomeObservedEffects.length ||
+      projectedAchievedEffects.some(
+        (effect) => !outcomeObservedEffects.includes(effect),
+      ))
   ) {
     throw new Error(
       "operator_projection ACHIEVED effects must be supported by Outcome observations.",
@@ -504,6 +551,228 @@ function pilotApiUrl(apiBase, action) {
   url.search = "";
   url.hash = "";
   return url;
+}
+
+function procedureProjectionUrl(apiBase, executionId) {
+  const url = pilotApiUrl(apiBase, "projection");
+  url.pathname = url.pathname.replace(
+    "/v1/procedure-runs:projection",
+    `/v1/procedure-runs/${requireUuid(executionId, "Execution ID")}/projection`,
+  );
+  return url;
+}
+
+function validateProcedureProjectionResponse(response, immutableRun) {
+  if (!response || typeof response !== "object") {
+    throw new Error("Procedure projection response must be an object.");
+  }
+  const executionId = requireUuid(
+    response.execution_id,
+    "procedure projection execution_id",
+  );
+  if (executionId !== immutableRun.execution_id) {
+    throw new Error(
+      "Procedure projection execution_id must match the receipt.",
+    );
+  }
+  if (!response.cursor || typeof response.cursor !== "object") {
+    throw new Error("Procedure projection cursor must be an object.");
+  }
+  if (
+    !Number.isSafeInteger(response.cursor.revision) ||
+    response.cursor.revision < 0 ||
+    !HASH.test(response.cursor.projection_hash)
+  ) {
+    throw new Error(
+      "Procedure projection cursor must be exact and hash-bound.",
+    );
+  }
+  if (
+    response.current_projection?.revision !== response.cursor.revision ||
+    response.current_projection?.schema_version !== 1
+  ) {
+    throw new Error(
+      "Procedure projection cursor must match its current projection.",
+    );
+  }
+  if (
+    (response.cursor.revision === 0 && response.latest_assessment !== null) ||
+    (response.cursor.revision > 0 &&
+      (!response.latest_assessment ||
+        response.latest_assessment.revision !== response.cursor.revision))
+  ) {
+    throw new Error(
+      "Procedure projection latest assessment must match the current revision.",
+    );
+  }
+  const revisionZero = immutableRun.operator_projection;
+  if (revisionZero?.schema_version !== 1 || revisionZero?.revision !== 0) {
+    throw new Error(
+      "Latest assessment requires the immutable revision-0 terminal projection.",
+    );
+  }
+  if (response.cursor.revision === 0) {
+    if (!sameJsonValue(response.current_projection, revisionZero)) {
+      throw new Error(
+        "Revision 0 must exactly match the immutable terminal projection.",
+      );
+    }
+  } else {
+    validateLatestAssessmentRecord(
+      response.latest_assessment,
+      response.cursor,
+      response.current_projection,
+      revisionZero,
+      executionId,
+    );
+  }
+  const run = structuredClone(immutableRun);
+  run.operator_projection = response.current_projection;
+  validateProcedureRun(run);
+  return { ...response, run };
+}
+
+function validateLatestAssessmentRecord(
+  assessment,
+  cursor,
+  current,
+  revisionZero,
+  executionId,
+) {
+  requireUuid(assessment.assessment_id, "latest_assessment.assessment_id");
+  if (
+    requireUuid(assessment.execution_id, "latest_assessment.execution_id") !==
+    executionId
+  ) {
+    throw new Error("Latest assessment must name the immutable Execution.");
+  }
+  if (
+    assessment.revision !== cursor.revision ||
+    !assessment.based_on ||
+    assessment.based_on.revision !== cursor.revision - 1 ||
+    !HASH.test(assessment.based_on.projection_hash) ||
+    !HASH.test(assessment.command_hash) ||
+    assessment.projection_hash !== cursor.projection_hash ||
+    !sameJsonValue(assessment.resulting_projection, current)
+  ) {
+    throw new Error(
+      "Latest assessment record, cursor, and resulting projection must be exactly bound.",
+    );
+  }
+  requireUuid(assessment.actor_id, "latest_assessment.actor_id");
+  requireExactText(assessment.projector_id, "latest_assessment.projector_id");
+  requireExactText(
+    assessment.projector_version,
+    "latest_assessment.projector_version",
+  );
+  requireTimestamp(assessment.recorded_at, "latest_assessment.recorded_at");
+
+  if (
+    !sameJsonValue(current.termination, revisionZero.termination) ||
+    current.effect_verdict_at_termination !==
+      revisionZero.effect_verdict_at_termination ||
+    !sameJsonValue(current.late_evidence, revisionZero.late_evidence) ||
+    current.effects?.length !== revisionZero.effects?.length
+  ) {
+    throw new Error(
+      "Later assessment must preserve immutable revision-0 execution facts.",
+    );
+  }
+  const revisionZeroEvidenceOrder = [];
+  const revisionZeroEvidence = new Set();
+  const rememberRevisionZeroEvidence = (reference) => {
+    if (!revisionZeroEvidence.has(reference)) {
+      revisionZeroEvidence.add(reference);
+      revisionZeroEvidenceOrder.push(reference);
+    }
+  };
+  revisionZero.effects.forEach((effect) =>
+    effect.evidence_refs.forEach(rememberRevisionZeroEvidence),
+  );
+  if (revisionZero.termination.kind === "SAFE_STOPPED") {
+    rememberRevisionZeroEvidence(revisionZero.termination.evidence_ref);
+  }
+  const revisionZeroEvidenceRank = new Map(
+    revisionZeroEvidenceOrder.map((reference, index) => [reference, index]),
+  );
+  const followsRevisionZeroEvidenceOrder = (references) => {
+    let previousRank = -1;
+    return references.every((reference) => {
+      const rank = revisionZeroEvidenceRank.get(reference);
+      if (rank === undefined || rank <= previousRank) return false;
+      previousRank = rank;
+      return true;
+    });
+  };
+  for (const [index, effect] of current.effects.entries()) {
+    const original = revisionZero.effects[index];
+    if (
+      effect.sequence !== original.sequence ||
+      effect.effect !== original.effect ||
+      effect.expected !== original.expected ||
+      new Set(effect.evidence_refs).size !== effect.evidence_refs.length ||
+      effect.evidence_refs.some(
+        (reference) => !revisionZeroEvidence.has(reference),
+      ) ||
+      !followsRevisionZeroEvidenceOrder(effect.evidence_refs)
+    ) {
+      throw new Error(
+        "Later assessment may change only existing effect verdicts, reasons, and revision-0 evidence references in revision-0 evidence order.",
+      );
+    }
+  }
+
+  requireArray(
+    assessment.effect_refinements,
+    "latest_assessment.effect_refinements",
+  );
+  if (!assessment.effect_refinements.length) {
+    throw new Error("Latest assessment must contain an effect refinement.");
+  }
+  const refinedSequences = new Set();
+  for (const [index, refinement] of assessment.effect_refinements.entries()) {
+    const path = `latest_assessment.effect_refinements[${index}]`;
+    if (
+      !Number.isSafeInteger(refinement?.sequence) ||
+      refinement.sequence < 1 ||
+      refinedSequences.has(refinement.sequence)
+    ) {
+      throw new Error(`${path}.sequence must name one effect exactly once.`);
+    }
+    refinedSequences.add(refinement.sequence);
+    const verdict = requireStatus(
+      refinement.verdict,
+      `${path}.verdict`,
+      OPERATOR_EFFECT_VERDICTS,
+      "effect verdict",
+    );
+    if (refinement.reason_code !== LATE_OPERATOR_EFFECT_REASONS[verdict]) {
+      throw new Error(`${path}.reason_code must match its later verdict.`);
+    }
+    requireExactStringArray(refinement.evidence_refs, `${path}.evidence_refs`);
+    if (
+      !refinement.evidence_refs.length ||
+      new Set(refinement.evidence_refs).size !==
+        refinement.evidence_refs.length ||
+      refinement.evidence_refs.some(
+        (reference) => !revisionZeroEvidence.has(reference),
+      ) ||
+      !followsRevisionZeroEvidenceOrder(refinement.evidence_refs)
+    ) {
+      throw new Error(
+        `${path}.evidence_refs must be unique revision-0 evidence in revision-0 evidence order.`,
+      );
+    }
+    const effect = current.effects[refinement.sequence - 1];
+    if (
+      !effect ||
+      effect.verdict !== verdict ||
+      effect.reason_code !== refinement.reason_code ||
+      !sameJsonValue(effect.evidence_refs, refinement.evidence_refs)
+    ) {
+      throw new Error(`${path} must exactly match its resulting effect.`);
+    }
+  }
 }
 
 function validateProcedureRun(run, cancelRequestId = null) {
@@ -1052,6 +1321,27 @@ export async function cancelProcedureRun(
     },
     fetcher,
     validateProcedureSession,
+  );
+}
+
+export async function latestProcedureProjection(
+  apiBase,
+  { executionId, immutableRun },
+  fetcher = globalThis.fetch,
+) {
+  if (!immutableRun || immutableRun.execution_id !== executionId) {
+    throw new Error(
+      "Reconnect the immutable terminal receipt before loading its latest projection.",
+    );
+  }
+  return requestPilotJson(
+    fetcher,
+    procedureProjectionUrl(apiBase, executionId).href,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+    },
+    (response) => validateProcedureProjectionResponse(response, immutableRun),
   );
 }
 
@@ -1715,6 +2005,7 @@ function setupLiveProcedureRuns() {
   const sessionForm = document.querySelector("#procedure-session-form");
   const status = document.querySelector("#procedure-run-status");
   const result = document.querySelector("#procedure-run-result");
+  let immutableTerminalRun = null;
   if (!form || !status || !result) return;
 
   form.addEventListener("submit", async (event) => {
@@ -1732,6 +2023,7 @@ function setupLiveProcedureRuns() {
         robotId: form.elements.robotId.value,
         idempotencyKey: form.elements.idempotencyKey.value,
       });
+      immutableTerminalRun = structuredClone(run);
       result.innerHTML = renderProcedureRun(run);
       if (sessionForm) {
         sessionForm.elements.executionId.value = run.execution_id;
@@ -1773,9 +2065,15 @@ function setupLiveProcedureRuns() {
     status.textContent =
       action === "cancel"
         ? "Recording the exact cancellation request and asking the runtime to stop safely…"
-        : "Reconnecting to durable robot-local state without starting work…";
+        : action === "latest-assessment"
+          ? "Loading the deterministic latest assessment without rewriting the receipt…"
+          : "Reconnecting to durable robot-local state without starting work…";
     result.innerHTML = `<div class="state-card loading"><strong>${
-      action === "cancel" ? "Cancellation request in progress" : "Reconnecting"
+      action === "cancel"
+        ? "Cancellation request in progress"
+        : action === "latest-assessment"
+          ? "Loading latest assessment"
+          : "Reconnecting"
     }</strong><span>Observing the existing software-fixture Execution. This cannot create a new dispatch.</span></div>`;
     try {
       const inputs = {
@@ -1784,11 +2082,29 @@ function setupLiveProcedureRuns() {
         cancelRequestId: sessionForm.elements.cancelRequestId.value,
         reason: sessionForm.elements.reason.value,
       };
+      if (action === "latest-assessment") {
+        const latest = await latestProcedureProjection(
+          form.elements.apiBase.value,
+          {
+            executionId: inputs.executionId,
+            immutableRun: immutableTerminalRun,
+          },
+        );
+        result.innerHTML = renderProcedureRun(latest.run);
+        status.dataset.tone = "success";
+        status.textContent = latest.latest_assessment
+          ? `Loaded assessment revision ${latest.cursor.revision}; the immutable receipt remains revision 0.`
+          : "No later assessment exists; showing immutable projection revision 0.";
+        return;
+      }
       const session =
         action === "cancel"
           ? await cancelProcedureRun(form.elements.apiBase.value, inputs)
           : await reconnectProcedureRun(form.elements.apiBase.value, inputs);
       sessionForm.elements.afterCursor.value = session.state.cursor;
+      if (session.state.kind === "TERMINAL") {
+        immutableTerminalRun = structuredClone(session.state.receipt);
+      }
       result.innerHTML = renderProcedureSession(session);
       status.dataset.tone =
         session.state.kind === "TERMINAL" ? "success" : "loading";

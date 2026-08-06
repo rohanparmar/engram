@@ -3,6 +3,9 @@
 mod actions;
 mod memory;
 mod ownership;
+mod procedure_assessment_postgres;
+mod procedure_assessment_sqlite;
+mod procedure_assessments;
 mod procedure_fixtures;
 mod procedure_runtime;
 
@@ -22,6 +25,7 @@ use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use chrono::Utc;
 use ed25519_dalek::VerifyingKey;
 use engram_core::event::{
     decode_and_validate, EventSchemaRegistration, PayloadResourceLimits, PayloadValidationError,
@@ -44,6 +48,13 @@ use crate::actions::{
 };
 use crate::memory::{MemoryCompileBody, MemoryCompileError, MemoryStore};
 use crate::ownership::{OwnershipStore, OwnershipStoreError, OwnershipTrace};
+use crate::procedure_assessment_postgres::PostgresAssessmentError;
+use crate::procedure_assessment_sqlite::{SqliteAssessmentError, SqliteAssessmentJournal};
+use crate::procedure_assessments::{
+    projection_cursor, AppendAssessmentCommand, AssessmentAppend, AssessmentError,
+    AssessmentProvenance, EffectRefinement, ProcedureAssessmentRecord, ProcedureOperatorProjection,
+    ProjectionCursor, MAX_PROJECTION_REVISION,
+};
 use crate::procedure_runtime::ProcedureRuntime;
 
 const DEFAULT_LISTEN: &str = "127.0.0.1:8081";
@@ -63,6 +74,13 @@ struct AppState {
     ownership: Option<Arc<OwnershipStore>>,
     memory: Option<Arc<MemoryStore>>,
     procedure_runtime: Arc<ProcedureRuntime>,
+    assessment_journal: AssessmentJournal,
+}
+
+#[derive(Clone)]
+enum AssessmentJournal {
+    Postgres,
+    Sqlite(Arc<Mutex<SqliteAssessmentJournal>>),
 }
 
 #[derive(Debug)]
@@ -85,12 +103,14 @@ async fn run() -> Result<(), String> {
     let ledger = EdgeLedger::open(&config.database).map_err(|_| "ledger open failed".to_owned())?;
     let ownership = OwnershipStore::from_environment()?.map(Arc::new);
     let procedure_runtime = Arc::new(ProcedureRuntime::from_environment()?);
+    let assessment_journal = AssessmentJournal::from_environment(&config.database)?;
     let state = AppState {
         ledger: Arc::new(Mutex::new(ledger)),
         evidence_root: Arc::new(config.evidence_root),
         memory: MemoryStore::from_environment(ownership.clone())?.map(Arc::new),
         ownership,
         procedure_runtime,
+        assessment_journal,
     };
     let app = Router::new()
         .route("/healthz", get(health))
@@ -111,6 +131,14 @@ async fn run() -> Result<(), String> {
             post(reconnect_procedure_run),
         )
         .route("/v1/procedure-runs:cancel", post(cancel_procedure_run))
+        .route(
+            "/v1/procedure-runs:assess",
+            post(append_procedure_assessment),
+        )
+        .route(
+            "/v1/procedure-runs/{execution_id}/projection",
+            get(latest_procedure_projection),
+        )
         .fallback(not_found)
         .layer(middleware::from_fn(cors))
         .with_state(state);
@@ -165,6 +193,21 @@ impl Config {
             database,
             evidence_root,
         })
+    }
+}
+
+impl AssessmentJournal {
+    fn from_environment(database: &FsPath) -> Result<Self, String> {
+        match std::env::var("ENGRAM_ASSESSMENT_STORE")
+            .unwrap_or_else(|_| "postgres".to_owned())
+            .as_str()
+        {
+            "postgres" => Ok(Self::Postgres),
+            "sqlite" => SqliteAssessmentJournal::open(database)
+                .map(|journal| Self::Sqlite(Arc::new(Mutex::new(journal))))
+                .map_err(|_| "SQLite assessment journal open failed".to_owned()),
+            _ => Err("ENGRAM_ASSESSMENT_STORE must be postgres or sqlite".to_owned()),
+        }
     }
 }
 
@@ -509,6 +552,133 @@ async fn cancel_procedure_run(
     .ok_or_else(ApiError::procedure_execution_not_found)
 }
 
+async fn append_procedure_assessment(
+    State(state): State<AppState>,
+    body: Result<Json<AppendProcedureAssessmentBody>, JsonRejection>,
+) -> Result<Json<ProcedureAssessmentResponse>, ApiError> {
+    let Json(body) = body.map_err(|_| ApiError::invalid("invalid procedure assessment JSON"))?;
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::action_loop_not_configured)?;
+    validate_projection_hash(&body.based_on.projection_hash)?;
+    if body.based_on.revision > MAX_PROJECTION_REVISION {
+        return Err(ApiError::invalid(
+            "based_on.revision exceeds the exact supported projection range",
+        ));
+    }
+    let command = AppendAssessmentCommand {
+        assessment_id: Uuid::from_bytes(parse_uuid(&body.assessment_id)?),
+        execution_id: Uuid::from_bytes(parse_uuid(&body.execution_id)?),
+        based_on: body.based_on,
+        effect_refinements: body.effect_refinements,
+    };
+    let execution_id = command.execution_id;
+    let (outcome, current_projection, cursor) = match &state.assessment_journal {
+        AssessmentJournal::Postgres => {
+            let result = procedure_assessment_postgres::append(store, &command)
+                .await
+                .map_err(|error| procedure_assessment_error(error, execution_id))?
+                .ok_or_else(ApiError::procedure_execution_not_found)?;
+            (result.outcome, result.current, result.cursor)
+        }
+        AssessmentJournal::Sqlite(journal) => {
+            let revision_zero = procedure_assessment_postgres::revision_zero(store, execution_id)
+                .await
+                .map_err(|error| procedure_assessment_error(error, execution_id))?
+                .ok_or_else(ApiError::procedure_execution_not_found)?;
+            let provenance = AssessmentProvenance {
+                actor_id: store.context().actor_id,
+                projector_id: "engram-http/procedure-assessment".to_owned(),
+                projector_version: "draft-1".to_owned(),
+                recorded_at: Utc::now(),
+            };
+            let outcome = journal
+                .lock()
+                .map_err(|_| ApiError::internal("SQLite assessment journal lock failed"))?
+                .append(&revision_zero, &command, &provenance)
+                .map_err(|error| sqlite_assessment_error(error, execution_id))?;
+            let current = match &outcome {
+                AssessmentAppend::Appended(record) | AssessmentAppend::Replayed(record) => {
+                    record.resulting_projection.clone()
+                }
+            };
+            let cursor = projection_cursor(&current)
+                .map_err(|error| assessment_domain_error(error, execution_id))?;
+            (outcome, current, cursor)
+        }
+    };
+    let (replayed, assessment) = match outcome {
+        AssessmentAppend::Appended(record) => (false, record),
+        AssessmentAppend::Replayed(record) => (true, record),
+    };
+    Ok(Json(ProcedureAssessmentResponse {
+        execution_id,
+        replayed,
+        assessment,
+        cursor,
+        current_projection,
+    }))
+}
+
+async fn latest_procedure_projection(
+    State(state): State<AppState>,
+    AxumPath(execution_id): AxumPath<String>,
+) -> Result<Json<ProcedureProjectionResponse>, ApiError> {
+    let execution_id = Uuid::from_bytes(parse_uuid(&execution_id)?);
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::action_loop_not_configured)?;
+    let response = match &state.assessment_journal {
+        AssessmentJournal::Postgres => {
+            let snapshot = procedure_assessment_postgres::latest(store, execution_id)
+                .await
+                .map_err(|error| procedure_assessment_error(error, execution_id))?
+                .ok_or_else(ApiError::procedure_execution_not_found)?;
+            ProcedureProjectionResponse {
+                execution_id,
+                cursor: snapshot.cursor,
+                latest_assessment: snapshot.records.last().cloned(),
+                current_projection: snapshot.current,
+            }
+        }
+        AssessmentJournal::Sqlite(journal) => {
+            let revision_zero = procedure_assessment_postgres::revision_zero(store, execution_id)
+                .await
+                .map_err(|error| procedure_assessment_error(error, execution_id))?
+                .ok_or_else(ApiError::procedure_execution_not_found)?;
+            let journal = journal
+                .lock()
+                .map_err(|_| ApiError::internal("SQLite assessment journal lock failed"))?;
+            let snapshot = journal
+                .snapshot(execution_id, &revision_zero)
+                .map_err(|error| sqlite_assessment_error(error, execution_id))?;
+            ProcedureProjectionResponse {
+                execution_id,
+                cursor: snapshot.cursor,
+                latest_assessment: snapshot.records.last().cloned(),
+                current_projection: snapshot.current,
+            }
+        }
+    };
+    Ok(Json(response))
+}
+
+fn validate_projection_hash(hash: &str) -> Result<(), ApiError> {
+    if hash.len() == 64
+        && hash
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    {
+        Ok(())
+    } else {
+        Err(ApiError::invalid(
+            "projection_hash must be exactly 64 lowercase hexadecimal characters",
+        ))
+    }
+}
+
 fn ownership_error(error: OwnershipStoreError) -> ApiError {
     if error.retryable() {
         ApiError::new(
@@ -564,6 +734,68 @@ fn action_loop_error(error: ActionLoopError) -> ApiError {
         ActionLoopError::InvalidInput => ApiError::invalid("action request input is invalid"),
         ActionLoopError::InvalidStoredState => {
             ApiError::internal("action projection or persisted lineage is invalid")
+        }
+    }
+}
+
+fn procedure_assessment_error(error: PostgresAssessmentError, execution_id: Uuid) -> ApiError {
+    match error {
+        PostgresAssessmentError::Database => ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_RETRYABLE",
+            "procedure assessment persistence is temporarily unavailable",
+            true,
+            "Retry the identical assessment ID after PostgreSQL is available.",
+        ),
+        PostgresAssessmentError::InvalidStoredState => {
+            ApiError::internal("stored procedure assessment history is invalid")
+        }
+        PostgresAssessmentError::Assessment(error) => assessment_domain_error(error, execution_id),
+    }
+}
+
+fn sqlite_assessment_error(error: SqliteAssessmentError, execution_id: Uuid) -> ApiError {
+    match error {
+        SqliteAssessmentError::Database(_) => ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_RETRYABLE",
+            "edge-local procedure assessment persistence is temporarily unavailable",
+            true,
+            "Retry the identical assessment ID after SQLite is available.",
+        ),
+        SqliteAssessmentError::Assessment(error) => assessment_domain_error(error, execution_id),
+        SqliteAssessmentError::Json(_)
+        | SqliteAssessmentError::Timestamp(_)
+        | SqliteAssessmentError::InvalidStoredState(_) => {
+            ApiError::internal("edge-local procedure assessment history is invalid")
+        }
+    }
+}
+
+fn assessment_domain_error(error: AssessmentError, execution_id: Uuid) -> ApiError {
+    match error {
+        AssessmentError::StaleCursor { current, .. } => {
+            ApiError::assessment_stale(execution_id, current)
+        }
+        AssessmentError::IdempotencyConflict(assessment_id) => {
+            ApiError::assessment_idempotency_conflict(assessment_id)
+        }
+        AssessmentError::InvalidRevisionZero
+        | AssessmentError::InvalidHistory
+        | AssessmentError::InvalidMetadata
+        | AssessmentError::RevisionOverflow
+        | AssessmentError::Hashing => {
+            ApiError::internal("procedure assessment projection or history is invalid")
+        }
+        AssessmentError::ExecutionMismatch
+        | AssessmentError::EmptyRefinements
+        | AssessmentError::DuplicateSequence(_)
+        | AssessmentError::UnknownSequence(_)
+        | AssessmentError::EmptyEvidence(_)
+        | AssessmentError::DuplicateEvidence(_)
+        | AssessmentError::UnknownRevisionZeroEvidence { .. }
+        | AssessmentError::InvalidReasonVerdict(_) => {
+            ApiError::invalid("procedure assessment refinement is invalid")
         }
     }
 }
@@ -970,6 +1202,32 @@ struct CancelProcedureBody {
     reason: String,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AppendProcedureAssessmentBody {
+    assessment_id: String,
+    execution_id: String,
+    based_on: ProjectionCursor,
+    effect_refinements: Vec<EffectRefinement>,
+}
+
+#[derive(Serialize)]
+struct ProcedureAssessmentResponse {
+    execution_id: Uuid,
+    replayed: bool,
+    assessment: ProcedureAssessmentRecord,
+    cursor: ProjectionCursor,
+    current_projection: ProcedureOperatorProjection,
+}
+
+#[derive(Serialize)]
+struct ProcedureProjectionResponse {
+    execution_id: Uuid,
+    cursor: ProjectionCursor,
+    latest_assessment: Option<ProcedureAssessmentRecord>,
+    current_projection: ProcedureOperatorProjection,
+}
+
 #[derive(Serialize)]
 struct EvidenceResponse {
     file: EvidenceFileJson,
@@ -1171,6 +1429,45 @@ impl ApiError {
                     related_object_ids: vec![execution_id.to_string()],
                     reason_code: None,
                     suggested_recovery: "Retry the identical request and idempotency key to reconcile robot-local state without duplicate dispatch.",
+                },
+            },
+        }
+    }
+
+    fn assessment_stale(execution_id: Uuid, current: ProjectionCursor) -> Self {
+        Self {
+            status: StatusCode::CONFLICT,
+            body: ErrorEnvelope {
+                error: ErrorBody {
+                    code: "ENGRAM_PROJECTION_STALE",
+                    message: "procedure assessment was based on a stale projection",
+                    retryable: false,
+                    trace_id: None,
+                    related_object_ids: vec![
+                        execution_id.to_string(),
+                        format!("{}:{}", current.revision, current.projection_hash),
+                    ],
+                    reason_code: None,
+                    suggested_recovery:
+                        "Read the latest projection and make an explicit new assessment decision.",
+                },
+            },
+        }
+    }
+
+    fn assessment_idempotency_conflict(assessment_id: Uuid) -> Self {
+        Self {
+            status: StatusCode::CONFLICT,
+            body: ErrorEnvelope {
+                error: ErrorBody {
+                    code: "ENGRAM_IDEMPOTENCY_CONFLICT",
+                    message: "assessment ID was already used for different content",
+                    retryable: false,
+                    trace_id: None,
+                    related_object_ids: vec![assessment_id.to_string()],
+                    reason_code: None,
+                    suggested_recovery:
+                        "Replay the exact original command or use a new UUIDv7 assessment ID.",
                 },
             },
         }

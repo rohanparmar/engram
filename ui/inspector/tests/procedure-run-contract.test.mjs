@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   cancelProcedureRun,
   executeProcedureRun,
+  latestProcedureProjection,
   procedureSessionAnnouncement,
   reconciliationSessionFromError,
   reconnectProcedureRun,
@@ -488,6 +489,159 @@ test("live Procedure Inspector accepts a later projection revision without chang
   const html = renderProcedureRun(run);
 
   assert.ok(html.includes("Projection schema 1 · revision 7"));
+});
+
+test("live Procedure Inspector loads a hash-bound latest assessment without rewriting the receipt", async () => {
+  const immutableRun = cancelledRunWithOperatorProjection();
+  const currentProjection = structuredClone(immutableRun.operator_projection);
+  currentProjection.revision = 1;
+  currentProjection.effects[0].verdict = "UNKNOWN";
+  currentProjection.effects[0].reason_code = "LATE_EVIDENCE_INCONCLUSIVE";
+  currentProjection.compensation.reason_codes = [
+    "EFFECTS_UNRESOLVED",
+    "NO_COMPENSATION_POLICY_DECISION",
+  ];
+  const cursor = { revision: 1, projection_hash: "a".repeat(64) };
+  const latestAssessment = {
+    assessment_id: PROPOSAL_ID,
+    execution_id: EXECUTION_ID,
+    revision: 1,
+    based_on: { revision: 0, projection_hash: "b".repeat(64) },
+    command_hash: "c".repeat(64),
+    projection_hash: cursor.projection_hash,
+    actor_id: DECISION_ID,
+    projector_id: "engram-http/procedure-assessment",
+    projector_version: "draft-1",
+    recorded_at: "2026-08-06T10:00:00Z",
+    effect_refinements: [
+      {
+        sequence: 1,
+        verdict: "UNKNOWN",
+        reason_code: "LATE_EVIDENCE_INCONCLUSIVE",
+        evidence_refs: currentProjection.effects[0].evidence_refs,
+      },
+    ],
+    resulting_projection: currentProjection,
+  };
+  let request;
+
+  const latest = await latestProcedureProjection(
+    "http://127.0.0.1:8081",
+    { executionId: EXECUTION_ID, immutableRun },
+    async (url, options) => {
+      request = { url, options };
+      return response({
+        execution_id: EXECUTION_ID,
+        cursor,
+        latest_assessment: latestAssessment,
+        current_projection: currentProjection,
+      });
+    },
+  );
+
+  assert.equal(
+    request.url,
+    `http://127.0.0.1:8081/v1/procedure-runs/${EXECUTION_ID}/projection`,
+  );
+  assert.equal(request.options.method, "GET");
+  assert.equal(latest.run.operator_projection.revision, 1);
+  assert.equal(immutableRun.operator_projection.revision, 0);
+  assert.match(renderProcedureRun(latest.run), /revision 1/);
+});
+
+test("live Procedure Inspector rejects a later projection that rewrites revision-zero facts", async () => {
+  const immutableRun = cancelledRunWithOperatorProjection();
+  const currentProjection = structuredClone(immutableRun.operator_projection);
+  currentProjection.revision = 1;
+  currentProjection.effects[0].effect = "rewritten($item)";
+  const cursor = { revision: 1, projection_hash: "a".repeat(64) };
+
+  await assert.rejects(
+    latestProcedureProjection(
+      "http://127.0.0.1:8081",
+      { executionId: EXECUTION_ID, immutableRun },
+      async () =>
+        response({
+          execution_id: EXECUTION_ID,
+          cursor,
+          latest_assessment: {
+            assessment_id: PROPOSAL_ID,
+            execution_id: EXECUTION_ID,
+            revision: 1,
+            based_on: { revision: 0, projection_hash: "b".repeat(64) },
+            command_hash: "c".repeat(64),
+            projection_hash: cursor.projection_hash,
+            actor_id: DECISION_ID,
+            projector_id: "engram-http/procedure-assessment",
+            projector_version: "draft-1",
+            recorded_at: "2026-08-06T10:00:00Z",
+            effect_refinements: [
+              {
+                sequence: 1,
+                verdict: currentProjection.effects[0].verdict,
+                reason_code: "LATE_EVIDENCE_SUPPORTS_EFFECT",
+                evidence_refs: currentProjection.effects[0].evidence_refs,
+              },
+            ],
+            resulting_projection: currentProjection,
+          },
+          current_projection: currentProjection,
+        }),
+    ),
+    /preserve immutable revision-0|may change only existing effect/i,
+  );
+});
+
+test("live Procedure Inspector rejects later evidence that reverses revision-zero order", async () => {
+  const immutableRun = cancelledRunWithOperatorProjection();
+  const currentProjection = structuredClone(immutableRun.operator_projection);
+  const safeStopEvidence = currentProjection.termination.evidence_ref;
+  const inspectEvidence = currentProjection.effects[0].evidence_refs[0];
+  const reversedEvidence = [safeStopEvidence, inspectEvidence];
+  currentProjection.revision = 1;
+  currentProjection.effects[0].verdict = "UNKNOWN";
+  currentProjection.effects[0].reason_code = "LATE_EVIDENCE_INCONCLUSIVE";
+  currentProjection.effects[0].evidence_refs = reversedEvidence;
+  currentProjection.compensation.reason_codes = [
+    "EFFECTS_UNRESOLVED",
+    "NO_COMPENSATION_POLICY_DECISION",
+  ];
+  const cursor = { revision: 1, projection_hash: "a".repeat(64) };
+
+  await assert.rejects(
+    latestProcedureProjection(
+      "http://127.0.0.1:8081",
+      { executionId: EXECUTION_ID, immutableRun },
+      async () =>
+        response({
+          execution_id: EXECUTION_ID,
+          cursor,
+          latest_assessment: {
+            assessment_id: PROPOSAL_ID,
+            execution_id: EXECUTION_ID,
+            revision: 1,
+            based_on: { revision: 0, projection_hash: "b".repeat(64) },
+            command_hash: "c".repeat(64),
+            projection_hash: cursor.projection_hash,
+            actor_id: DECISION_ID,
+            projector_id: "engram-http/procedure-assessment",
+            projector_version: "draft-1",
+            recorded_at: "2026-08-06T10:00:00Z",
+            effect_refinements: [
+              {
+                sequence: 1,
+                verdict: currentProjection.effects[0].verdict,
+                reason_code: currentProjection.effects[0].reason_code,
+                evidence_refs: reversedEvidence,
+              },
+            ],
+            resulting_projection: currentProjection,
+          },
+          current_projection: currentProjection,
+        }),
+    ),
+    /revision-0 evidence order/i,
+  );
 });
 
 test("live Procedure Inspector exposes aggregate uncertainty beyond named effect rows", () => {
