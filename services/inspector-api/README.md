@@ -54,6 +54,33 @@ reconciliation, import, or merge between the Adapters, so changing the setting
 selects a different journal rather than combining their histories. Any other
 value fails startup.
 
+Assessment projection, workspace, and append routes are default-deny. Enable
+their bounded local Draft capability only with the complete four-variable set:
+
+```text
+ENGRAM_ASSESSMENT_CAPABILITY_TOKEN
+ENGRAM_ASSESSMENT_CAPABILITY_POLICY_VERSION
+ENGRAM_ASSESSMENT_CAPABILITY_EXPIRES_AT
+ENGRAM_ASSESSMENT_HISTORY_CURSOR_KEY
+```
+
+With all four absent, the server starts with assessment access denied. A
+partial set fails startup and names the missing variables. The capability and
+cursor-key inputs must each contain at least 32 UTF-8 bytes, expiry must be an
+RFC 3339 timestamp, and complete PostgreSQL ownership scope must also be
+configured. Present the exact capability value as
+`X-Engram-Assessment-Capability`; it is server-hashed and is neither serialized
+into access receipts nor returned by the API. This mechanism is explicitly
+`DRAFT_LOCAL_CAPABILITY_V1` with `authority_evaluated: false`. It is private
+Interface admission for the localhost prototype, not accepted Authority,
+authentication for a deployment, or permission to cause a physical effect.
+
+PostgreSQL database schema version 7 retains the schema-v6 assessment journal
+and adds the immutable, RLS-scoped
+`procedure_assessment_access_receipts` table. New assessment and access-receipt
+rows commit atomically. Existing assessment rows need no backfill and remain
+readable with a null access receipt.
+
 Procedure execution defaults to the existing in-process simulator. The bundled
 out-of-process software fixture can instead be selected only when this complete
 server-side set is present:
@@ -639,6 +666,7 @@ cursor the caller observed:
     "revision": 0,
     "projection_hash": "<64 lowercase hexadecimal characters>"
   },
+  "assessment_gate_hash": "<gate_hash from the current assessment workspace>",
   "effect_refinements": [
     {
       "sequence": 1,
@@ -650,7 +678,12 @@ cursor the caller observed:
 }
 ```
 
-The body rejects unknown fields. `effect_refinements` must be non-empty, name
+The route requires `X-Engram-Assessment-Capability`. The body rejects unknown
+fields. `assessment_gate_hash` must be the exact current gate returned by the
+capability-bound workspace; it binds the server-owned scope and Draft policy
+configuration to the observed projection cursor and immutable revision-0
+evidence-reference set. A new append whose gate no longer matches returns HTTP
+409 `ENGRAM_ASSESSMENT_GATE_STALE`. `effect_refinements` must be non-empty, name
 distinct existing one-based effect sequences, and cite distinct non-empty
 evidence references already present anywhere in the immutable revision-0
 projection, including its safe-stop evidence. The other exact verdict/reason
@@ -681,14 +714,38 @@ The response contains:
     actor_id, projector_id, projector_version, recorded_at,
     effect_refinements, resulting_projection
   },
-  cursor: {revision, projection_hash},
-  current_projection
+  access_receipt: null | {
+    receipt: {
+      schema_version, decision, mechanism,
+      tenant_id, site_id, actor_id, purpose, operation, execution_id,
+      policy_version, evaluated_at, expires_at, configuration_hash,
+      authority_evaluated, assessment_gate_hash
+    },
+    receipt_hash
+  },
+  latest: {
+    execution_id,
+    cursor: {revision, projection_hash},
+    latest_assessment,
+    current_projection
+  }
 }
 ```
 
+Every new append carries an immutable access receipt and its canonical hash.
+The receipt records `ALLOWED`, `DRAFT_LOCAL_CAPABILITY_V1`, the server-owned
+scope and actor, purpose, append operation, Execution, Draft policy/configuration
+identity, evaluation/expiry time, `authority_evaluated: false`, and the accepted
+gate hash. The stored hash and gate binding are revalidated on reads.
+
 An identical reuse of `assessment_id` returns the exact originally stored
-assessment, cursor, and resulting projection with `replayed: true`, even when a
-newer revision exists. Reusing the ID for changed content returns HTTP 409
+assessment and its original access receipt with `replayed: true`, even when a
+newer revision exists. Replay still requires a currently valid Draft capability
+but deliberately does not compare the submitted gate with the current head; it
+is idempotent receipt recovery, not a new append decision. A legacy schema-v6
+assessment replays with `access_receipt: null`. In both cases `latest` reports
+the actual current head, so an old replay cannot masquerade as a latest read.
+Reusing the ID for changed content returns HTTP 409
 `ENGRAM_IDEMPOTENCY_CONFLICT`. A cursor race returns HTTP 409
 `ENGRAM_PROJECTION_STALE` and places the current `revision:projection_hash`
 cursor after the Execution ID in `error.related_object_ids`; it is not an
@@ -706,7 +763,8 @@ resumption, or compensation dispatch.
 
 ### `GET /v1/procedure-runs/{execution_id}/projection`
 
-Returns the deterministic latest projection from the selected journal Adapter:
+Requires `X-Engram-Assessment-Capability` and returns the deterministic latest
+projection from the selected journal Adapter:
 
 ```text
 {
@@ -720,8 +778,63 @@ Returns the deterministic latest projection from the selected journal Adapter:
 Revision 0 returns `latest_assessment: null`. Unknown and cross-scope
 Executions are indistinguishable not-found results. Unavailable persistence
 fails with HTTP 503; corrupt or non-contiguous stored history fails closed with
-HTTP 500. There is no full-history or pagination Interface, evidence admission,
-cross-journal synchronization, or compensation authority in this slice.
+HTTP 500. This compatibility read omits history and receipt metadata; use the
+workspace route when an operator needs the auditable Draft view. There is no
+evidence admission, cross-journal synchronization, or compensation Authority in
+this slice.
+
+### `GET /v1/procedure-runs/{execution_id}/assessment-workspace`
+
+Requires `X-Engram-Assessment-Capability` and returns one fixed-snapshot
+operator workspace:
+
+```text
+{
+  execution_id,
+  terminal_receipt,
+  snapshot: {cursor, current_projection},
+  append_gate: {
+    gate_hash, actor_id, mechanism, policy_version,
+    configuration_hash, expires_at, authority_evaluated
+  },
+  history: {
+    snapshot_cursor,
+    items: [{assessment, access_receipt: null | <access record>}],
+    next_page_cursor
+  },
+  evidence_references: [{
+    reference, origins, reuse_count, latest_reuse_revision,
+    catalog_status: "RECEIPT_ONLY"
+  }]
+}
+```
+
+History is newest first, contiguous, and limited to 25 rows per page. Pass the
+opaque `next_page_cursor` back as `?page_cursor=...` to read the next older
+page. The keyed cursor is bound to tenant, site, actor, purpose, Execution, the
+first page's projection snapshot, and an expiry no later than 15 minutes or the
+Draft capability expiry. Concurrent appends after page one are excluded from
+that pagination sequence. Reload without a cursor to obtain a new current
+snapshot; never edit, decode, combine, or persist a page cursor as durable
+history identity.
+
+Each history row is hash-chain validated. New rows carry their immutable Draft
+access record; a null record is accepted only as legacy compatibility and means
+the historical capability decision cannot be reconstructed. The evidence
+catalog enumerates references already present in the immutable terminal
+receipt, their `EFFECT` or `SAFE_STOP` receipt origins, and later assessment
+reuse through the fixed snapshot. `RECEIPT_ONLY` means no evidence blob,
+availability check, admission decision, access grant, integrity proof, or
+physical-effect proof is returned.
+
+Operationally, load the workspace, inspect its visible `NOT AUTHORITY` boundary
+and current gate, make one explicit assessment decision, and submit that exact
+gate. On gate/stale-cursor conflict, discard the authoring state and reload; do
+not rebase or blind-retry. Only an ambiguous dispatched request may retry the
+same sealed ID, gate, cursor, and content. For rollback after schema version 7
+has accepted rows, disable workspace/append traffic while preserving both
+assessment and access-receipt rows. Do not drop, delete, rewrite, or backfill
+them; keep tolerant readers or repair through a reviewed forward migration.
 
 ### `POST /v1/action-outcomes:commit`
 
@@ -826,8 +939,9 @@ connection pooling/timeouts, validator-result tables, evidence-dependency
 roots, recorded-as-of projection, transactional outbox, calibrated
 adjudication/MemTrust, Cedar bundles, materialized Authority grants/epochs,
 durable generic handoff execution receipts, outcome event/outbox re-entry,
-idempotent generic commit, assessment-history pagination, evidence admission and
-read authorization, assessment-authority policy, edge-journal upgrade/recovery,
+idempotent generic commit, assessment-history retention/export, evidence
+admission and read authorization, accepted assessment-Authority policy,
+edge-journal upgrade/recovery,
 cross-journal synchronization, normalized database errors, TLS, observability,
 concurrency/fault/scale/security suites, root gates, hosted CI, and static UI
 hosting remain follow-up work. Compensation need, current assurance, evidence

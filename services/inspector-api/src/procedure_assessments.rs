@@ -7,6 +7,9 @@ use engram_execution::ProcedureEffectVerdict;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+#[path = "procedure_assessment_workspace.rs"]
+pub(crate) mod workspace;
+
 const SCHEMA_VERSION: u8 = 1;
 pub(crate) const MAX_PROJECTION_REVISION: u64 = 9_007_199_254_740_991;
 const LATE_SUPPORTS: &str = "LATE_EVIDENCE_SUPPORTS_EFFECT";

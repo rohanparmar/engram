@@ -181,6 +181,298 @@ body {
   opacity: 0.48;
 }
 
+.session-capability-field {
+  grid-column: span 2;
+}
+
+.session-capability-field small,
+.assessment-evidence-choice small {
+  display: block;
+  margin-top: 6px;
+  color: var(--faint);
+  line-height: 1.45;
+}
+
+#procedure-assessment-workspace[hidden] {
+  display: none;
+}
+
+.procedure-assessment-workspace {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.assessment-workspace-verdict,
+.assessment-gate,
+.assessment-history,
+.assessment-evidence-catalog {
+  overflow: hidden;
+  border: 1px solid rgba(255, 211, 125, 0.34);
+  border-radius: var(--radius);
+  background: rgba(17, 20, 17, 0.96);
+}
+
+.assessment-workspace-verdict {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 18px;
+  border-top: 3px solid var(--procedure);
+  padding: 20px;
+}
+
+.assessment-workspace-verdict > div,
+.assessment-gate > header,
+.assessment-history > header > div,
+.assessment-evidence-catalog > header > div {
+  display: grid;
+  gap: 5px;
+}
+
+.assessment-workspace-verdict span,
+.assessment-gate > header span,
+.assessment-history > header span,
+.assessment-evidence-catalog > header span {
+  color: var(--procedure);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.assessment-workspace-verdict p,
+.assessment-workspace-verdict small,
+.assessment-gate p,
+.assessment-history > header p,
+.assessment-evidence-catalog > header p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.assessment-workspace-verdict > p {
+  color: var(--procedure);
+  font-weight: 850;
+}
+
+.assessment-gate > header,
+.assessment-history > header,
+.assessment-evidence-catalog > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
+  padding: 18px 20px;
+}
+
+.assessment-gate dl,
+.assessment-history-binding,
+.assessment-access-receipt dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+
+.assessment-gate dl > div,
+.assessment-history-binding > div,
+.assessment-access-receipt dl > div {
+  min-width: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 14px 18px;
+}
+
+.assessment-gate dt,
+.assessment-history-binding dt,
+.assessment-access-receipt dt {
+  margin-bottom: 7px;
+  color: var(--faint);
+  font-size: 0.65rem;
+  font-weight: 850;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.assessment-gate dd,
+.assessment-history-binding dd,
+.assessment-access-receipt dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.assessment-snapshot-boundary {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--procedure);
+  padding: 13px 16px;
+  background: rgba(255, 211, 125, 0.045);
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.assessment-history-items {
+  display: grid;
+}
+
+.assessment-history-item {
+  min-width: 0;
+  border-bottom: 1px solid rgba(255, 211, 125, 0.26);
+}
+
+.assessment-history-item > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 20px;
+  background: rgba(255, 211, 125, 0.045);
+}
+
+.assessment-history-item > header > div {
+  display: grid;
+  gap: 6px;
+}
+
+.assessment-history-item > header span {
+  color: var(--procedure);
+  font-size: 0.7rem;
+  font-weight: 900;
+}
+
+.assessment-history-item time {
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+}
+
+.assessment-refinements {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.assessment-refinements > li {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 14px 18px;
+}
+
+.assessment-refinements > li > span,
+.assessment-refinements > li > small {
+  color: var(--muted);
+}
+
+.assessment-refinements > li > ul {
+  grid-column: 1 / -1;
+}
+
+.assessment-access-receipt {
+  margin: 16px;
+  border: 1px solid rgba(114, 229, 209, 0.24);
+  background: rgba(114, 229, 209, 0.035);
+}
+
+.assessment-access-receipt > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding: 13px 16px;
+}
+
+.assessment-access-receipt > header span,
+.assessment-access-receipt > header strong {
+  color: var(--local);
+  font-size: 0.7rem;
+}
+
+.assessment-access-receipt > p,
+.legacy-access-receipt {
+  margin: 0;
+  padding: 14px 16px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.legacy-access-receipt {
+  border-color: rgba(255, 134, 122, 0.38);
+  background: rgba(255, 134, 122, 0.045);
+}
+
+.legacy-access-receipt strong {
+  color: var(--incompatible);
+}
+
+.assessment-history-next {
+  margin: 18px 20px;
+  cursor: pointer;
+}
+
+.assessment-history-end,
+.assessment-history-empty {
+  margin: 0;
+  padding: 18px 20px;
+  color: var(--faint);
+}
+
+.assessment-evidence-catalog > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.assessment-evidence-reference {
+  min-width: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 17px 18px;
+}
+
+.assessment-evidence-reference > header {
+  display: grid;
+  gap: 8px;
+}
+
+.assessment-evidence-reference > header span {
+  color: var(--procedure);
+  font-size: 0.68rem;
+  font-weight: 900;
+}
+
+.assessment-evidence-reference > div > span {
+  color: var(--faint);
+  font-size: 0.64rem;
+  font-weight: 850;
+}
+
+.assessment-evidence-reference ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.assessment-evidence-reference li {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 8px;
+  color: var(--muted);
+  font-size: 0.69rem;
+}
+
+.assessment-evidence-reference p {
+  margin: 12px 0 0;
+  color: var(--muted);
+}
+
 .session-control-heading {
   display: flex;
   grid-column: 1 / -1;
@@ -1375,6 +1667,11 @@ body {
   .procedure-run-form,
   .procedure-session-form,
   .procedure-assessment-form,
+  .assessment-workspace-verdict,
+  .assessment-gate dl,
+  .assessment-history-binding,
+  .assessment-access-receipt dl,
+  .assessment-evidence-catalog > div,
   .session-receipt,
   .run-lineage,
   .run-outcome,
@@ -1392,13 +1689,36 @@ body {
     grid-column: auto;
   }
 
+  .session-capability-field {
+    grid-column: auto;
+  }
+
   .run-verdict,
   .session-control-heading,
   .assessment-control-heading,
+  .assessment-gate > header,
+  .assessment-history > header,
+  .assessment-evidence-catalog > header,
+  .assessment-history-item > header,
   .session-verdict,
   .active-progress > header,
   .run-subheading {
     display: grid;
+  }
+
+  .assessment-refinements > li {
+    grid-template-columns: 1fr;
+  }
+
+  .assessment-refinements > li > ul {
+    grid-column: auto;
+  }
+
+  .assessment-gate dl > div,
+  .assessment-history-binding > div,
+  .assessment-access-receipt dl > div,
+  .assessment-evidence-reference {
+    border-right: 0;
   }
 
   .replay-badges {

@@ -259,17 +259,33 @@ aggregate remains unknown when unmapped/conflicting evidence cannot be assigned
 to a named effect even if every named row is achieved. The immutable terminal
 receipt records the terminal-time conclusion; late evidence is explicitly
 append-and-reproject and requires fresh authorization for any follow-up action.
-The private HTTP Interface now appends actor-attributed assessments and reads
-the deterministic latest projection without rewriting revision 0. PostgreSQL
-is the default journal. `ENGRAM_ASSESSMENT_STORE=sqlite` substitutes an
-edge-local journal in the existing edge database file; PostgreSQL still owns
+The private HTTP Interface now appends actor-attributed assessments and exposes
+a capability-bound assessment workspace without rewriting revision 0.
+Projection reads, workspace reads, and appends default-deny unless the same
+bounded local Draft capability is configured and presented. This capability is
+an Interface admission mechanism with `authority_evaluated: false`; it is not
+accepted Engram Authority and cannot authorize a physical effect.
+
+The workspace returns the exact terminal receipt, the current projection at a
+fixed history snapshot, newest-first immutable history pages, a snapshot-bound
+append gate, and a `RECEIPT_ONLY` evidence-reference catalog. PostgreSQL schema
+version 7 adds an immutable, RLS-scoped access receipt and receipt hash for each
+new assessment. Existing schema-v6 assessment rows remain readable with a null
+access receipt, which means only that their historical Draft admission cannot
+be reconstructed. An exact assessment replay returns its original assessment
+and original nullable access receipt while a separate `latest` envelope reports
+the actual current head.
+
+PostgreSQL is the default journal. `ENGRAM_ASSESSMENT_STORE=sqlite` substitutes
+an edge-local journal in the existing edge database file; PostgreSQL still owns
 the immutable terminal receipt and revision 0, and the two journals are not
-replicas and do not synchronize. This bounded slice may refine only an
-existing effect's verdict, required reason, and revision-0 evidence-reference
-set. It cannot change execution history, termination, the Outcome or its
-terminal aggregate, admit evidence, authorize compensation, or dispatch a
-physical action. See the [Inspector API prototype](services/inspector-api/README.md)
-for the append/latest contract and remaining limits.
+replicas and do not synchronize. This bounded private Draft slice may refine
+only an existing effect's verdict, required reason, and revision-0
+evidence-reference set. It cannot change execution history, termination, the
+Outcome or its terminal aggregate, admit evidence, decide or grant Authority,
+authorize compensation, or dispatch a physical action. See the
+[Inspector API prototype](services/inspector-api/README.md) for configuration,
+operator guidance, and the exact workspace/append contract.
 
 This proves an out-of-process software-fixture seam, not a physical robot or
 the future public gRPC/ROS/BehaviorTree.CPP protocol. The synthetic references

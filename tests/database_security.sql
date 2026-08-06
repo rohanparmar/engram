@@ -290,6 +290,7 @@ INSERT INTO expected_scoped_tables (table_name) VALUES
     ('procedure_run_receipts'),
     ('procedure_run_cancel_requests'),
     ('procedure_run_assessments'),
+    ('procedure_assessment_access_receipts'),
     ('commitments'),
     ('audit_events');
 
@@ -329,6 +330,7 @@ INSERT INTO expected_app_table_privileges (table_name, privilege_type) VALUES
     ('procedure_run_receipts', 'INSERT'),
     ('procedure_run_cancel_requests', 'INSERT'),
     ('procedure_run_assessments', 'INSERT'),
+    ('procedure_assessment_access_receipts', 'INSERT'),
     ('commitments', 'INSERT'),
     ('audit_events', 'INSERT');
 

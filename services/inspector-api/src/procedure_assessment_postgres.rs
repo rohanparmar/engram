@@ -9,6 +9,10 @@ use tokio_postgres::{IsolationLevel, Row, Transaction};
 use uuid::Uuid;
 
 use crate::ownership::{OwnershipStore, OwnershipStoreError};
+use crate::procedure_assessments::workspace::{
+    AssessmentAccessReceipt, AssessmentAccessRecord, AssessmentPermit, AssessmentWorkspace,
+    WorkspaceError,
+};
 use crate::procedure_assessments::{
     append_assessment, fold_assessments, projection_cursor, AppendAssessmentCommand,
     AssessmentAppend, AssessmentError, AssessmentProvenance, EffectRefinement,
@@ -20,17 +24,19 @@ const PROJECTOR_VERSION: &str = "draft-1";
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct PostgresAssessmentSnapshot {
+    pub(crate) terminal_receipt: Value,
     pub(crate) revision_zero: ProcedureOperatorProjection,
     pub(crate) current: ProcedureOperatorProjection,
     pub(crate) records: Vec<ProcedureAssessmentRecord>,
+    pub(crate) access_records: Vec<Option<AssessmentAccessRecord>>,
     pub(crate) cursor: ProjectionCursor,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct PostgresAssessmentAppend {
     pub(crate) outcome: AssessmentAppend,
-    pub(crate) current: ProcedureOperatorProjection,
-    pub(crate) cursor: ProjectionCursor,
+    pub(crate) access_record: Option<AssessmentAccessRecord>,
+    pub(crate) latest: PostgresAssessmentSnapshot,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -38,6 +44,7 @@ pub(crate) enum PostgresAssessmentError {
     Database,
     InvalidStoredState,
     Assessment(AssessmentError),
+    Workspace(WorkspaceError),
 }
 
 impl fmt::Display for PostgresAssessmentError {
@@ -46,6 +53,7 @@ impl fmt::Display for PostgresAssessmentError {
             Self::Database => "procedure assessment database operation failed",
             Self::InvalidStoredState => "stored procedure assessment state is invalid",
             Self::Assessment(_) => "procedure assessment rejected",
+            Self::Workspace(_) => "procedure assessment workspace rejected",
         })
     }
 }
@@ -75,8 +83,16 @@ impl From<AssessmentError> for PostgresAssessmentError {
     }
 }
 
+impl From<WorkspaceError> for PostgresAssessmentError {
+    fn from(error: WorkspaceError) -> Self {
+        Self::Workspace(error)
+    }
+}
+
 pub(crate) async fn latest(
     store: &OwnershipStore,
+    workspace: &AssessmentWorkspace,
+    permit: &AssessmentPermit,
     execution_id: Uuid,
 ) -> Result<Option<PostgresAssessmentSnapshot>, PostgresAssessmentError> {
     let mut client = store.connect().await?;
@@ -86,7 +102,7 @@ pub(crate) async fn latest(
         .start()
         .await?;
     store.scope_transaction(&transaction).await?;
-    let snapshot = load_snapshot(&transaction, store, execution_id).await?;
+    let snapshot = load_snapshot(&transaction, store, workspace, permit, execution_id).await?;
     transaction.commit().await?;
     Ok(snapshot)
 }
@@ -95,6 +111,15 @@ pub(crate) async fn revision_zero(
     store: &OwnershipStore,
     execution_id: Uuid,
 ) -> Result<Option<ProcedureOperatorProjection>, PostgresAssessmentError> {
+    Ok(terminal(store, execution_id)
+        .await?
+        .map(|(_, projection)| projection))
+}
+
+pub(crate) async fn terminal(
+    store: &OwnershipStore,
+    execution_id: Uuid,
+) -> Result<Option<(Value, ProcedureOperatorProjection)>, PostgresAssessmentError> {
     let mut client = store.connect().await?;
     let transaction = client
         .build_transaction()
@@ -102,14 +127,19 @@ pub(crate) async fn revision_zero(
         .start()
         .await?;
     store.scope_transaction(&transaction).await?;
-    let revision_zero = load_revision_zero(&transaction, store, execution_id).await?;
+    let revision_zero = load_revision_zero(&transaction, store, execution_id)
+        .await?
+        .map(|loaded| (loaded.terminal_receipt, loaded.projection));
     transaction.commit().await?;
     Ok(revision_zero)
 }
 
 pub(crate) async fn append(
     store: &OwnershipStore,
+    workspace: &AssessmentWorkspace,
     command: &AppendAssessmentCommand,
+    permit: AssessmentPermit,
+    submitted_gate: &str,
 ) -> Result<Option<PostgresAssessmentAppend>, PostgresAssessmentError> {
     let mut client = store.connect().await?;
     let transaction = client
@@ -123,7 +153,15 @@ pub(crate) async fn append(
         .await?;
     store.scope_transaction(&transaction).await?;
     acquire_append_locks(&transaction, store, command).await?;
-    let Some(snapshot) = load_snapshot(&transaction, store, command.execution_id).await? else {
+    let Some(snapshot) = load_snapshot(
+        &transaction,
+        store,
+        workspace,
+        &permit,
+        command.execution_id,
+    )
+    .await?
+    else {
         transaction.commit().await?;
         return Ok(None);
     };
@@ -148,25 +186,56 @@ pub(crate) async fn append(
         command,
         &provenance,
     )?;
-    let current = match &outcome {
+    let binding_permit = permit.clone();
+    match &outcome {
         AssessmentAppend::Appended(record) => {
+            let gate = workspace.append_gate(&permit, &snapshot.cursor, &snapshot.revision_zero)?;
+            let access_record = workspace.accept_new_append(permit, gate, submitted_gate)?;
+            workspace.validate_access_record_binding(
+                &binding_permit,
+                &snapshot.revision_zero,
+                record,
+                Some(&access_record),
+            )?;
             insert_record(&transaction, store, record).await?;
-            record.resulting_projection.clone()
+            insert_access_record(&transaction, store, record, &access_record).await?;
         }
-        AssessmentAppend::Replayed(record) => record.resulting_projection.clone(),
+        AssessmentAppend::Replayed(_) => {}
+    }
+    let latest = match &outcome {
+        AssessmentAppend::Appended(_) => load_snapshot(
+            &transaction,
+            store,
+            workspace,
+            &binding_permit,
+            command.execution_id,
+        )
+        .await?
+        .ok_or(PostgresAssessmentError::InvalidStoredState)?,
+        AssessmentAppend::Replayed(_) => snapshot,
     };
-    let cursor = projection_cursor(&current)?;
+    let assessment_id = match &outcome {
+        AssessmentAppend::Appended(record) | AssessmentAppend::Replayed(record) => {
+            record.assessment_id
+        }
+    };
+    let access_record = access_record_for(&latest, assessment_id)?;
+    if matches!(&outcome, AssessmentAppend::Appended(_)) && access_record.is_none() {
+        return Err(PostgresAssessmentError::InvalidStoredState);
+    }
     transaction.commit().await?;
     Ok(Some(PostgresAssessmentAppend {
         outcome,
-        current,
-        cursor,
+        access_record,
+        latest,
     }))
 }
 
 async fn load_snapshot(
     transaction: &Transaction<'_>,
     store: &OwnershipStore,
+    workspace: &AssessmentWorkspace,
+    permit: &AssessmentPermit,
     execution_id: Uuid,
 ) -> Result<Option<PostgresAssessmentSnapshot>, PostgresAssessmentError> {
     let Some(revision_zero) = load_revision_zero(transaction, store, execution_id).await? else {
@@ -174,13 +243,24 @@ async fn load_snapshot(
     };
     let rows = transaction
         .query(
-            "SELECT assessment_id, execution_id, revision, request_hash,
-                    previous_projection_hash, projection_hash, refinement,
-                    resulting_projection, assessed_by, projector_id,
-                    projector_version, recorded_at
-             FROM engram.procedure_run_assessments
-             WHERE tenant_id = $1 AND site_id = $2 AND execution_id = $3
-             ORDER BY revision ASC",
+            "SELECT assessment.assessment_id, assessment.execution_id,
+                    assessment.revision, assessment.request_hash,
+                    assessment.previous_projection_hash,
+                    assessment.projection_hash, assessment.refinement,
+                    assessment.resulting_projection, assessment.assessed_by,
+                    assessment.projector_id, assessment.projector_version,
+                    assessment.recorded_at,
+                    access.receipt AS access_receipt,
+                    access.receipt_hash AS access_receipt_hash
+             FROM engram.procedure_run_assessments AS assessment
+             LEFT JOIN engram.procedure_assessment_access_receipts AS access
+               ON access.tenant_id = assessment.tenant_id
+              AND access.site_id = assessment.site_id
+              AND access.execution_id = assessment.execution_id
+              AND access.assessment_id = assessment.assessment_id
+             WHERE assessment.tenant_id = $1 AND assessment.site_id = $2
+               AND assessment.execution_id = $3
+             ORDER BY assessment.revision ASC",
             &[
                 &store.context().tenant_id,
                 &store.context().site_id,
@@ -188,25 +268,42 @@ async fn load_snapshot(
             ],
         )
         .await?;
-    let records = rows
-        .iter()
-        .map(row_to_record)
-        .collect::<Result<Vec<_>, _>>()?;
-    let current = fold_assessments(execution_id, &revision_zero, &records)?;
+    let mut records = Vec::with_capacity(rows.len());
+    let mut access_records = Vec::with_capacity(rows.len());
+    for row in &rows {
+        let record = row_to_record(row)?;
+        let access_record = row_to_access_record(row)?;
+        workspace.validate_access_record_binding(
+            permit,
+            &revision_zero.projection,
+            &record,
+            access_record.as_ref(),
+        )?;
+        records.push(record);
+        access_records.push(access_record);
+    }
+    let current = fold_assessments(execution_id, &revision_zero.projection, &records)?;
     let cursor = projection_cursor(&current)?;
     Ok(Some(PostgresAssessmentSnapshot {
-        revision_zero,
+        terminal_receipt: revision_zero.terminal_receipt,
+        revision_zero: revision_zero.projection,
         current,
         records,
+        access_records,
         cursor,
     }))
+}
+
+struct LoadedRevisionZero {
+    terminal_receipt: Value,
+    projection: ProcedureOperatorProjection,
 }
 
 async fn load_revision_zero(
     transaction: &Transaction<'_>,
     store: &OwnershipStore,
     execution_id: Uuid,
-) -> Result<Option<ProcedureOperatorProjection>, PostgresAssessmentError> {
+) -> Result<Option<LoadedRevisionZero>, PostgresAssessmentError> {
     let row = transaction
         .query_opt(
             "SELECT receipt.response_receipt
@@ -234,9 +331,12 @@ async fn load_revision_zero(
     if value.is_null() {
         return Err(PostgresAssessmentError::InvalidStoredState);
     }
-    let revision_zero = serde_json::from_value::<ProcedureOperatorProjection>(value.clone())
+    let projection = serde_json::from_value::<ProcedureOperatorProjection>(value.clone())
         .map_err(|_| PostgresAssessmentError::InvalidStoredState)?;
-    Ok(Some(revision_zero))
+    Ok(Some(LoadedRevisionZero {
+        terminal_receipt: response,
+        projection,
+    }))
 }
 
 async fn acquire_append_locks(
@@ -303,6 +403,40 @@ fn row_to_record(row: &Row) -> Result<ProcedureAssessmentRecord, PostgresAssessm
     })
 }
 
+fn row_to_access_record(
+    row: &Row,
+) -> Result<Option<AssessmentAccessRecord>, PostgresAssessmentError> {
+    let receipt = row.get::<_, Option<Value>>("access_receipt");
+    let receipt_hash = row.get::<_, Option<Vec<u8>>>("access_receipt_hash");
+    let (receipt, stored_hash) = match (receipt, receipt_hash) {
+        (None, None) => return Ok(None),
+        (Some(receipt), Some(stored_hash)) => (receipt, stored_hash),
+        _ => return Err(PostgresAssessmentError::InvalidStoredState),
+    };
+    let receipt = serde_json::from_value::<AssessmentAccessReceipt>(receipt)
+        .map_err(|_| PostgresAssessmentError::InvalidStoredState)?;
+    let access_record = AssessmentAccessRecord::from_stored(receipt, hash_text(&stored_hash)?)
+        .map_err(|_| PostgresAssessmentError::InvalidStoredState)?;
+    Ok(Some(access_record))
+}
+
+fn access_record_for(
+    snapshot: &PostgresAssessmentSnapshot,
+    assessment_id: Uuid,
+) -> Result<Option<AssessmentAccessRecord>, PostgresAssessmentError> {
+    if snapshot.records.len() != snapshot.access_records.len() {
+        return Err(PostgresAssessmentError::InvalidStoredState);
+    }
+    snapshot
+        .records
+        .iter()
+        .zip(&snapshot.access_records)
+        .find_map(|(record, access_record)| {
+            (record.assessment_id == assessment_id).then(|| access_record.clone())
+        })
+        .ok_or(PostgresAssessmentError::InvalidStoredState)
+}
+
 async fn insert_record(
     transaction: &Transaction<'_>,
     store: &OwnershipStore,
@@ -353,6 +487,36 @@ async fn insert_record(
         }
         Err(_) => Err(PostgresAssessmentError::Database),
     }
+}
+
+async fn insert_access_record(
+    transaction: &Transaction<'_>,
+    store: &OwnershipStore,
+    assessment: &ProcedureAssessmentRecord,
+    access_record: &AssessmentAccessRecord,
+) -> Result<(), PostgresAssessmentError> {
+    let receipt = serde_json::to_value(&access_record.receipt)
+        .map_err(|_| PostgresAssessmentError::InvalidStoredState)?;
+    transaction
+        .execute(
+            "INSERT INTO engram.procedure_assessment_access_receipts (
+                 assessment_id, execution_id, tenant_id, site_id,
+                 receipt, receipt_hash, purpose_scope
+             ) VALUES (
+                 $1, $2, $3, $4, $5, $6, ARRAY[$7::text]
+             )",
+            &[
+                &assessment.assessment_id,
+                &assessment.execution_id,
+                &store.context().tenant_id,
+                &store.context().site_id,
+                &receipt,
+                &hash_bytes(&access_record.receipt_hash)?,
+                &store.context().purpose.as_ref(),
+            ],
+        )
+        .await?;
+    Ok(())
 }
 
 fn assessment_id_constraint_conflict(error: &tokio_postgres::Error) -> bool {
@@ -408,4 +572,30 @@ fn hash_text(bytes: &[u8]) -> Result<String, PostgresAssessmentError> {
             .map_err(|_| PostgresAssessmentError::InvalidStoredState)?;
     }
     Ok(encoded)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{hash_bytes, hash_text, PostgresAssessmentError};
+
+    #[test]
+    fn persisted_receipt_hash_codec_is_exact_and_round_trips() {
+        let text = "0123456789abcdef".repeat(4);
+        let bytes = hash_bytes(&text).expect("valid BLAKE3 hex");
+
+        assert_eq!(bytes.len(), 32);
+        assert_eq!(hash_text(&bytes), Ok(text));
+        assert_eq!(
+            hash_bytes(&"A".repeat(64)),
+            Err(PostgresAssessmentError::InvalidStoredState)
+        );
+        assert_eq!(
+            hash_bytes(&"0".repeat(62)),
+            Err(PostgresAssessmentError::InvalidStoredState)
+        );
+        assert_eq!(
+            hash_text(&[0; 31]),
+            Err(PostgresAssessmentError::InvalidStoredState)
+        );
+    }
 }

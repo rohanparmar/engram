@@ -154,6 +154,34 @@ function requireExactText(value, path) {
   return value;
 }
 
+function requireAssessmentCapability(value) {
+  if (
+    typeof value !== "string" ||
+    !value.length ||
+    new TextEncoder().encode(value).byteLength > 4096 ||
+    /[\r\n\0]/.test(value)
+  ) {
+    throw new Error(
+      "Assessment capability must be non-empty opaque header text without line breaks or NUL bytes.",
+    );
+  }
+  return value;
+}
+
+function requirePageCursor(value, path = "page_cursor") {
+  if (
+    typeof value !== "string" ||
+    !value.length ||
+    new TextEncoder().encode(value).byteLength > 2048 ||
+    /[\r\n\0]/.test(value)
+  ) {
+    throw new Error(
+      `${path} must be a non-empty opaque cursor without line breaks or NUL bytes.`,
+    );
+  }
+  return value;
+}
+
 function requireStatus(value, path, allowed, domain) {
   const status = requireExactText(value, path);
   if (!allowed.has(status)) {
@@ -631,6 +659,18 @@ function procedureProjectionUrl(apiBase, executionId) {
   return url;
 }
 
+function procedureAssessmentWorkspaceUrl(apiBase, executionId, pageCursor) {
+  const url = pilotApiUrl(apiBase, "assessment-workspace");
+  url.pathname = url.pathname.replace(
+    "/v1/procedure-runs:assessment-workspace",
+    `/v1/procedure-runs/${requireUuid(executionId, "Execution ID")}/assessment-workspace`,
+  );
+  if (pageCursor != null) {
+    url.searchParams.set("page_cursor", requirePageCursor(pageCursor));
+  }
+  return url;
+}
+
 function validateProcedureProjectionResponse(response, immutableRun) {
   if (!response || typeof response !== "object") {
     throw new Error("Procedure projection response must be an object.");
@@ -831,6 +871,410 @@ function validateLatestAssessmentRecord(
       throw new Error(`${path} must exactly match its resulting effect.`);
     }
   }
+}
+
+function validateProjectionCursor(cursor, path) {
+  if (
+    !cursor ||
+    typeof cursor !== "object" ||
+    !Number.isSafeInteger(cursor.revision) ||
+    cursor.revision < 0 ||
+    !HASH.test(cursor.projection_hash)
+  ) {
+    throw new Error(`${path} must be exact and hash-bound.`);
+  }
+  return cursor;
+}
+
+function validateWorkspaceProjection(snapshot, immutableRun) {
+  if (!snapshot || typeof snapshot !== "object") {
+    throw new Error("assessment workspace snapshot must be an object.");
+  }
+  const cursor = validateProjectionCursor(
+    snapshot.cursor,
+    "assessment workspace snapshot.cursor",
+  );
+  const current = snapshot.current_projection;
+  if (
+    !current ||
+    current.schema_version !== 1 ||
+    current.revision !== cursor.revision
+  ) {
+    throw new Error(
+      "Assessment workspace snapshot cursor must match its current projection.",
+    );
+  }
+  const revisionZero = immutableRun.operator_projection;
+  if (revisionZero?.schema_version !== 1 || revisionZero.revision !== 0) {
+    throw new Error(
+      "Assessment workspace terminal_receipt must carry immutable projection revision 0.",
+    );
+  }
+  if (cursor.revision === 0) {
+    if (!sameJsonValue(current, revisionZero)) {
+      throw new Error(
+        "Assessment workspace revision 0 must exactly match the terminal receipt.",
+      );
+    }
+  } else {
+    if (
+      !sameJsonValue(current.termination, revisionZero.termination) ||
+      current.effect_verdict_at_termination !==
+        revisionZero.effect_verdict_at_termination ||
+      !sameJsonValue(current.late_evidence, revisionZero.late_evidence) ||
+      current.effects?.length !== revisionZero.effects.length
+    ) {
+      throw new Error(
+        "Assessment workspace projection must preserve immutable revision-0 execution facts.",
+      );
+    }
+    const evidenceOrder = revisionZeroEvidenceReferences(revisionZero);
+    const evidenceRank = new Map(
+      evidenceOrder.map((reference, index) => [reference, index]),
+    );
+    for (const [index, effect] of current.effects.entries()) {
+      const original = revisionZero.effects[index];
+      let previousRank = -1;
+      if (
+        effect.sequence !== original.sequence ||
+        effect.effect !== original.effect ||
+        effect.expected !== original.expected ||
+        new Set(effect.evidence_refs).size !== effect.evidence_refs.length ||
+        !effect.evidence_refs.every((reference) => {
+          const rank = evidenceRank.get(reference);
+          if (rank === undefined || rank <= previousRank) return false;
+          previousRank = rank;
+          return true;
+        })
+      ) {
+        throw new Error(
+          "Assessment workspace projection may change only verdicts, reasons, and ordered revision-0 evidence references.",
+        );
+      }
+    }
+  }
+  const run = structuredClone(immutableRun);
+  run.operator_projection = structuredClone(current);
+  validateProcedureRun(run);
+  return run;
+}
+
+function validateAssessmentGate(gate) {
+  if (!gate || typeof gate !== "object") {
+    throw new Error("Assessment workspace append_gate must be an object.");
+  }
+  if (!HASH.test(gate.gate_hash)) {
+    throw new Error(
+      "Assessment workspace append_gate.gate_hash must be a lowercase 64-character hex string.",
+    );
+  }
+  requireUuid(gate.actor_id, "assessment workspace append_gate.actor_id");
+  if (gate.mechanism !== "DRAFT_LOCAL_CAPABILITY_V1") {
+    throw new Error(
+      "Assessment workspace append_gate.mechanism must be DRAFT_LOCAL_CAPABILITY_V1.",
+    );
+  }
+  requireExactText(
+    gate.policy_version,
+    "assessment workspace append_gate.policy_version",
+  );
+  if (!HASH.test(gate.configuration_hash)) {
+    throw new Error(
+      "Assessment workspace append_gate.configuration_hash must be a lowercase 64-character hex string.",
+    );
+  }
+  requireTimestamp(
+    gate.expires_at,
+    "assessment workspace append_gate.expires_at",
+  );
+  if (gate.authority_evaluated !== false) {
+    throw new Error(
+      "Assessment workspace append_gate.authority_evaluated must be false.",
+    );
+  }
+  return gate;
+}
+
+function validateAssessmentAccessReceipt(accessReceipt, assessment, path) {
+  if (accessReceipt === null) return null;
+  if (
+    !accessReceipt ||
+    typeof accessReceipt !== "object" ||
+    !accessReceipt.receipt ||
+    typeof accessReceipt.receipt !== "object" ||
+    !HASH.test(accessReceipt.receipt_hash)
+  ) {
+    throw new Error(
+      `${path} access receipt must be null for a legacy row or carry a semantic receipt and receipt_hash.`,
+    );
+  }
+  const receipt = accessReceipt.receipt;
+  if (receipt.schema_version !== 1 || receipt.decision !== "ALLOWED") {
+    throw new Error(
+      `${path} access receipt must be schema 1 with decision ALLOWED.`,
+    );
+  }
+  requireUuid(receipt.tenant_id, `${path}.receipt.tenant_id`);
+  requireUuid(receipt.site_id, `${path}.receipt.site_id`);
+  const actorId = requireUuid(receipt.actor_id, `${path}.receipt.actor_id`);
+  if (assessment && actorId !== assessment.actor_id) {
+    throw new Error(`${path} access receipt actor must match the assessment.`);
+  }
+  if (receipt.mechanism !== "DRAFT_LOCAL_CAPABILITY_V1") {
+    throw new Error(
+      `${path}.receipt.mechanism must be DRAFT_LOCAL_CAPABILITY_V1.`,
+    );
+  }
+  requireExactText(receipt.purpose, `${path}.receipt.purpose`);
+  if (receipt.operation !== "APPEND") {
+    throw new Error(`${path}.receipt.operation must be APPEND.`);
+  }
+  const executionId = requireUuid(
+    receipt.execution_id,
+    `${path}.receipt.execution_id`,
+  );
+  if (assessment && executionId !== assessment.execution_id) {
+    throw new Error(`${path} access receipt execution_id must match.`);
+  }
+  requireExactText(receipt.policy_version, `${path}.receipt.policy_version`);
+  if (!HASH.test(receipt.configuration_hash)) {
+    throw new Error(
+      `${path}.receipt.configuration_hash must be a lowercase 64-character hex string.`,
+    );
+  }
+  const evaluatedAt = requireTimestamp(
+    receipt.evaluated_at,
+    `${path}.receipt.evaluated_at`,
+  );
+  const expiresAt = requireTimestamp(
+    receipt.expires_at,
+    `${path}.receipt.expires_at`,
+  );
+  if (
+    !Number.isFinite(Date.parse(evaluatedAt)) ||
+    !Number.isFinite(Date.parse(expiresAt)) ||
+    Date.parse(evaluatedAt) >= Date.parse(expiresAt)
+  ) {
+    throw new Error(`${path} access receipt must expire after evaluation.`);
+  }
+  if (receipt.authority_evaluated !== false) {
+    throw new Error(`${path}.receipt.authority_evaluated must be false.`);
+  }
+  if (!HASH.test(receipt.assessment_gate_hash)) {
+    throw new Error(`${path}.receipt.assessment_gate_hash must be hash-bound.`);
+  }
+  return accessReceipt;
+}
+
+function validateAssessmentEvidenceCatalog(catalog, immutableRun, revision) {
+  requireArray(catalog, "assessment workspace evidence_references");
+  const expected = revisionZeroEvidenceReferences(
+    immutableRun.operator_projection,
+  );
+  if (
+    catalog.length !== expected.length ||
+    catalog.some((item, index) => item?.reference !== expected[index])
+  ) {
+    throw new Error(
+      "Assessment workspace evidence_references must exactly catalog revision-0 receipt lineage in canonical order.",
+    );
+  }
+  for (const [index, item] of catalog.entries()) {
+    const path = `assessment workspace evidence_references[${index}]`;
+    requireExactText(item.reference, `${path}.reference`);
+    requireArray(item.origins, `${path}.origins`);
+    if (!item.origins.length) {
+      throw new Error(`${path}.origins must not be empty.`);
+    }
+    const expectedOrigins = immutableRun.operator_projection.effects
+      .filter((effect) => effect.evidence_refs.includes(item.reference))
+      .map((effect) => `EFFECT:${effect.sequence}`);
+    if (
+      immutableRun.operator_projection.termination.kind === "SAFE_STOPPED" &&
+      immutableRun.operator_projection.termination.evidence_ref ===
+        item.reference
+    ) {
+      expectedOrigins.push("SAFE_STOP");
+    }
+    const actualOrigins = [];
+    for (const [originIndex, origin] of item.origins.entries()) {
+      const originPath = `${path}.origins[${originIndex}]`;
+      if (!origin || typeof origin !== "object") {
+        throw new Error(`${originPath} must be an object.`);
+      }
+      if (origin.kind === "EFFECT") {
+        const effect = immutableRun.operator_projection.effects.find(
+          (candidate) => candidate.sequence === origin.effect_sequence,
+        );
+        if (!effect || !effect.evidence_refs.includes(item.reference)) {
+          throw new Error(
+            `${originPath} EFFECT origin must name an effect that owns this receipt reference.`,
+          );
+        }
+        actualOrigins.push(`EFFECT:${origin.effect_sequence}`);
+      } else if (origin.kind === "SAFE_STOP") {
+        if (
+          Object.hasOwn(origin, "effect_sequence") ||
+          immutableRun.operator_projection.termination.kind !==
+            "SAFE_STOPPED" ||
+          immutableRun.operator_projection.termination.evidence_ref !==
+            item.reference
+        ) {
+          throw new Error(
+            `${originPath} SAFE_STOP origin must own the terminal receipt reference.`,
+          );
+        }
+        actualOrigins.push("SAFE_STOP");
+      } else {
+        throw new Error(
+          `${originPath}.kind must be EFFECT or SAFE_STOP receipt lineage.`,
+        );
+      }
+    }
+    if (
+      actualOrigins.length !== expectedOrigins.length ||
+      new Set(actualOrigins).size !== actualOrigins.length ||
+      expectedOrigins.some((origin) => !actualOrigins.includes(origin))
+    ) {
+      throw new Error(`${path}.origins must exactly match receipt lineage.`);
+    }
+    if (!Number.isSafeInteger(item.reuse_count) || item.reuse_count < 0) {
+      throw new Error(`${path}.reuse_count must be a non-negative integer.`);
+    }
+    if (
+      (item.reuse_count === 0 && item.latest_reuse_revision !== null) ||
+      (item.reuse_count > 0 &&
+        (!Number.isSafeInteger(item.latest_reuse_revision) ||
+          item.latest_reuse_revision < 1 ||
+          item.latest_reuse_revision > revision))
+    ) {
+      throw new Error(
+        `${path}.latest_reuse_revision must match the bounded reuse count.`,
+      );
+    }
+    if (item.catalog_status !== "RECEIPT_ONLY") {
+      throw new Error(`${path}.catalog_status must be RECEIPT_ONLY.`);
+    }
+  }
+  return catalog;
+}
+
+function validateProcedureAssessmentWorkspace(
+  response,
+  { requireCurrentHistory = true, expectedExecutionId = null } = {},
+) {
+  if (!response || typeof response !== "object") {
+    throw new Error("Procedure assessment workspace must be an object.");
+  }
+  const executionId = requireUuid(
+    response.execution_id,
+    "assessment workspace execution_id",
+  );
+  if (expectedExecutionId !== null && executionId !== expectedExecutionId) {
+    throw new Error(
+      "Assessment workspace execution_id must match the requested Execution.",
+    );
+  }
+  const receiptExecutionId = requireUuid(
+    response.terminal_receipt?.execution_id,
+    "assessment workspace terminal_receipt execution_id",
+  );
+  if (
+    receiptExecutionId !== executionId ||
+    (expectedExecutionId !== null && receiptExecutionId !== expectedExecutionId)
+  ) {
+    throw new Error(
+      "Assessment workspace terminal_receipt execution_id must match the requested Execution.",
+    );
+  }
+  const immutableRun = validateProcedureRun(response.terminal_receipt);
+  if (immutableRun.operator_projection?.revision !== 0) {
+    throw new Error(
+      "Procedure assessment workspace terminal_receipt must retain immutable projection revision 0.",
+    );
+  }
+  const run = validateWorkspaceProjection(response.snapshot, immutableRun);
+  validateAssessmentGate(response.append_gate);
+  const history = response.history;
+  if (!history || typeof history !== "object") {
+    throw new Error("Assessment workspace history must be an object.");
+  }
+  if (!sameJsonValue(history.snapshot_cursor, response.snapshot.cursor)) {
+    throw new Error(
+      "Assessment workspace history.snapshot_cursor must match the frozen snapshot cursor.",
+    );
+  }
+  requireArray(history.items, "assessment workspace history.items");
+  let previousAssessment = null;
+  for (const [index, item] of history.items.entries()) {
+    const path = `assessment workspace history.items[${index}]`;
+    if (!item || typeof item !== "object" || !item.assessment) {
+      throw new Error(`${path} must carry an assessment.`);
+    }
+    const assessment = item.assessment;
+    if (
+      !Number.isSafeInteger(assessment.revision) ||
+      assessment.revision < 1 ||
+      (previousAssessment &&
+        (assessment.revision !== previousAssessment.revision - 1 ||
+          previousAssessment.based_on?.projection_hash !==
+            assessment.projection_hash)) ||
+      assessment.revision > response.snapshot.cursor.revision
+    ) {
+      throw new Error(
+        "Assessment workspace history must be a contiguous newest-first projection-hash chain within the frozen snapshot.",
+      );
+    }
+    previousAssessment = assessment;
+    validateProcedureProjectionResponse(
+      {
+        execution_id: immutableRun.execution_id,
+        cursor: {
+          revision: assessment.revision,
+          projection_hash: assessment.projection_hash,
+        },
+        latest_assessment: assessment,
+        current_projection: assessment.resulting_projection,
+      },
+      immutableRun,
+    );
+    validateAssessmentAccessReceipt(item.access_receipt, assessment, path);
+  }
+  if (
+    requireCurrentHistory &&
+    response.snapshot.cursor.revision > 0 &&
+    (history.items[0]?.assessment?.revision !==
+      response.snapshot.cursor.revision ||
+      history.items[0]?.assessment?.projection_hash !==
+        response.snapshot.cursor.projection_hash ||
+      !sameJsonValue(
+        history.items[0]?.assessment?.resulting_projection,
+        response.snapshot.current_projection,
+      ))
+  ) {
+    throw new Error(
+      "Assessment workspace first history page must exactly bind the current snapshot revision.",
+    );
+  }
+  if (
+    history.next_page_cursor !== null &&
+    history.next_page_cursor !== undefined
+  ) {
+    requirePageCursor(
+      history.next_page_cursor,
+      "assessment workspace history.next_page_cursor",
+    );
+  } else if (history.next_page_cursor !== null) {
+    throw new Error(
+      "Assessment workspace history.next_page_cursor must be opaque text or null.",
+    );
+  }
+  validateAssessmentEvidenceCatalog(
+    response.evidence_references,
+    immutableRun,
+    response.snapshot.cursor.revision,
+  );
+  return { ...response, run };
 }
 
 function validateProcedureRun(run, cancelRequestId = null) {
@@ -1258,7 +1702,25 @@ function validateProcedureSession(session) {
   return session;
 }
 
+function requireCapabilityTransport(url, options) {
+  if (
+    !Object.hasOwn(options?.headers ?? {}, "X-Engram-Assessment-Capability")
+  ) {
+    return;
+  }
+  const requestUrl = new URL(url);
+  if (
+    requestUrl.protocol === "http:" &&
+    !["localhost", "127.0.0.1", "[::1]"].includes(requestUrl.hostname)
+  ) {
+    throw new Error(
+      "Draft assessment capability requires HTTPS or a literal loopback host.",
+    );
+  }
+}
+
 async function requestPilotJson(fetcher, url, options, validate) {
+  requireCapabilityTransport(url, options);
   if (typeof fetcher !== "function") {
     throw new Error("Fetch is unavailable in this browser.");
   }
@@ -1301,7 +1763,14 @@ export function reconciliationSessionFromError(error) {
   });
 }
 
-function postPilotJson(apiBase, action, body, fetcher, validate) {
+function postPilotJson(
+  apiBase,
+  action,
+  body,
+  fetcher,
+  validate,
+  extraHeaders = {},
+) {
   return requestPilotJson(
     fetcher,
     pilotApiUrl(apiBase, action).href,
@@ -1310,11 +1779,92 @@ function postPilotJson(apiBase, action, body, fetcher, validate) {
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
+        ...extraHeaders,
       },
       body: JSON.stringify(body),
     },
     validate,
   );
+}
+
+export async function loadProcedureAssessmentWorkspace(
+  apiBase,
+  { executionId, capability, pageCursor = null },
+  fetcher = globalThis.fetch,
+) {
+  const capabilityToken = requireAssessmentCapability(capability);
+  const requestedExecutionId = requireUuid(executionId, "Execution ID");
+  return requestPilotJson(
+    fetcher,
+    procedureAssessmentWorkspaceUrl(apiBase, requestedExecutionId, pageCursor)
+      .href,
+    {
+      method: "GET",
+      cache: "no-store",
+      headers: {
+        Accept: "application/json",
+        "X-Engram-Assessment-Capability": capabilityToken,
+      },
+    },
+    (response) =>
+      validateProcedureAssessmentWorkspace(response, {
+        requireCurrentHistory: pageCursor == null,
+        expectedExecutionId: requestedExecutionId,
+      }),
+  );
+}
+
+export function mergeProcedureAssessmentWorkspaceHistory(current, older) {
+  const currentWorkspace = validateProcedureAssessmentWorkspace(current);
+  const olderWorkspace = validateProcedureAssessmentWorkspace(older, {
+    requireCurrentHistory: false,
+  });
+  for (const field of [
+    "terminal_receipt",
+    "snapshot",
+    "append_gate",
+    "evidence_references",
+  ]) {
+    if (!sameJsonValue(currentWorkspace[field], olderWorkspace[field])) {
+      throw new Error(
+        `Older assessment history page must preserve the workspace ${field}.`,
+      );
+    }
+  }
+  const currentItems = currentWorkspace.history.items;
+  const olderItems = olderWorkspace.history.items;
+  if (
+    olderItems.length &&
+    currentItems.length &&
+    (olderItems[0].assessment.revision !==
+      currentItems.at(-1).assessment.revision - 1 ||
+      currentItems.at(-1).assessment.based_on.projection_hash !==
+        olderItems[0].assessment.projection_hash)
+  ) {
+    throw new Error(
+      "The next assessment history page must continue the exact older projection-hash chain.",
+    );
+  }
+  if (!olderItems.length && olderWorkspace.history.next_page_cursor !== null) {
+    throw new Error(
+      "An empty assessment history page cannot advertise another older page.",
+    );
+  }
+  const items = [...currentItems, ...olderItems];
+  if (
+    new Set(items.map((item) => item.assessment.revision)).size !== items.length
+  ) {
+    throw new Error("Assessment history pages must not contain duplicates.");
+  }
+  return {
+    ...currentWorkspace,
+    append_gate: olderWorkspace.append_gate,
+    history: {
+      ...currentWorkspace.history,
+      items,
+      next_page_cursor: olderWorkspace.history.next_page_cursor,
+    },
+  };
 }
 
 export async function executeProcedureRun(
@@ -1384,9 +1934,10 @@ export async function cancelProcedureRun(
 
 export async function latestProcedureProjection(
   apiBase,
-  { executionId, immutableRun },
+  { executionId, immutableRun, capability },
   fetcher = globalThis.fetch,
 ) {
+  const capabilityToken = requireAssessmentCapability(capability);
   if (!immutableRun || immutableRun.execution_id !== executionId) {
     throw new Error(
       "Reconnect the immutable terminal receipt before loading its latest projection.",
@@ -1397,7 +1948,11 @@ export async function latestProcedureProjection(
     procedureProjectionUrl(apiBase, executionId).href,
     {
       method: "GET",
-      headers: { Accept: "application/json" },
+      cache: "no-store",
+      headers: {
+        Accept: "application/json",
+        "X-Engram-Assessment-Capability": capabilityToken,
+      },
     },
     (response) => validateProcedureProjectionResponse(response, immutableRun),
   );
@@ -1405,9 +1960,22 @@ export async function latestProcedureProjection(
 
 export async function appendProcedureAssessment(
   apiBase,
-  { assessmentId, immutableRun, basedOn, refinement },
+  {
+    assessmentId,
+    immutableRun,
+    basedOn,
+    assessmentGateHash,
+    capability,
+    refinement,
+  },
   fetcher = globalThis.fetch,
 ) {
+  const capabilityToken = requireAssessmentCapability(capability);
+  if (!HASH.test(assessmentGateHash)) {
+    throw new Error(
+      "Assessment gate hash must be a lowercase 64-character hex string.",
+    );
+  }
   const snapshot = validateProcedureProjectionResponse(basedOn, immutableRun);
   const assessmentIdValue = requireUuid(
     assessmentId,
@@ -1447,36 +2015,80 @@ export async function appendProcedureAssessment(
     assessment_id: assessmentIdValue,
     execution_id: immutableRun.execution_id,
     based_on: snapshot.cursor,
+    assessment_gate_hash: assessmentGateHash,
     effect_refinements: [effectRefinement],
   };
-  return postPilotJson(apiBase, "assess", command, fetcher, (response) => {
-    if (
-      !response ||
-      typeof response !== "object" ||
-      typeof response.replayed !== "boolean" ||
-      response.assessment?.assessment_id !== command.assessment_id ||
-      response.execution_id !== command.execution_id ||
-      !sameJsonValue(response.assessment?.based_on, command.based_on) ||
-      !sameJsonValue(
-        response.assessment?.effect_refinements,
-        command.effect_refinements,
-      )
-    ) {
-      throw new Error(
-        "Procedure assessment response must exactly match the submitted command.",
+  return postPilotJson(
+    apiBase,
+    "assess",
+    command,
+    fetcher,
+    (response) => {
+      if (
+        !response ||
+        typeof response !== "object" ||
+        typeof response.replayed !== "boolean" ||
+        response.assessment?.assessment_id !== command.assessment_id ||
+        response.assessment?.execution_id !== command.execution_id ||
+        !sameJsonValue(response.assessment?.based_on, command.based_on) ||
+        !sameJsonValue(
+          response.assessment?.effect_refinements,
+          command.effect_refinements,
+        )
+      ) {
+        throw new Error(
+          "Procedure assessment response must exactly match the submitted command.",
+        );
+      }
+      const submittedAssessment = validateProcedureProjectionResponse(
+        {
+          execution_id: response.assessment.execution_id,
+          cursor: {
+            revision: response.assessment.revision,
+            projection_hash: response.assessment.projection_hash,
+          },
+          latest_assessment: response.assessment,
+          current_projection: response.assessment.resulting_projection,
+        },
+        immutableRun,
       );
-    }
-    const validatedSnapshot = validateProcedureProjectionResponse(
-      {
-        execution_id: response.execution_id,
-        cursor: response.cursor,
-        latest_assessment: response.assessment,
-        current_projection: response.current_projection,
-      },
-      immutableRun,
-    );
-    return { ...response, snapshot: validatedSnapshot };
-  });
+      const accessReceipt = validateAssessmentAccessReceipt(
+        response.access_receipt,
+        response.assessment,
+        "procedure assessment response.access_receipt",
+      );
+      if (!accessReceipt && !response.replayed) {
+        throw new Error(
+          "New procedure assessment response must carry its access receipt.",
+        );
+      }
+      if (
+        !response.replayed &&
+        accessReceipt.receipt.assessment_gate_hash !== assessmentGateHash
+      ) {
+        throw new Error(
+          "Procedure assessment access receipt must match the submitted gate hash.",
+        );
+      }
+      const validatedSnapshot = validateProcedureProjectionResponse(
+        response.latest,
+        immutableRun,
+      );
+      if (
+        validatedSnapshot.cursor.revision <
+          submittedAssessment.cursor.revision ||
+        (!response.replayed &&
+          validatedSnapshot.latest_assessment?.assessment_id !==
+            response.assessment.assessment_id)
+      ) {
+        throw new Error(
+          "Procedure assessment latest envelope must be the actual current head.",
+        );
+      }
+      return { ...response, snapshot: validatedSnapshot };
+    },
+    { "X-Engram-Assessment-Capability": capabilityToken },
+  );
 }
 
 function validateBoundProcedure(bound, path) {
@@ -1900,6 +2512,114 @@ function renderActiveProgress(progress) {
   </section>`;
 }
 
+function renderAssessmentAccessReceipt(accessReceipt) {
+  if (accessReceipt === null) {
+    return `<section class="assessment-access-receipt legacy-access-receipt" data-access-state="LEGACY_MISSING">
+      <strong>LEGACY ACCESS RECEIPT NOT RECORDED</strong>
+      <p>This assessment predates durable access-receipt capture. Its actor attribution is preserved, but the historical capability check cannot be reconstructed.</p>
+    </section>`;
+  }
+  const receipt = accessReceipt.receipt;
+  return `<section class="assessment-access-receipt" data-access-state="RECORDED">
+    <header><span>ACCESS RECEIPT</span><strong>${escapeHtml(label(receipt.decision))}</strong></header>
+    <dl>
+      <div><dt>Actor</dt><dd>${exact(receipt.actor_id)}</dd></div>
+      <div><dt>Mechanism</dt><dd>${escapeHtml(label(receipt.mechanism))}</dd></div>
+      <div><dt>Policy</dt><dd>${exact(receipt.policy_version)}</dd></div>
+      <div><dt>Purpose / operation</dt><dd>${escapeHtml(receipt.purpose)} · ${escapeHtml(label(receipt.operation))}</dd></div>
+      <div><dt>Evaluated / expires</dt><dd>${exact(receipt.evaluated_at)}${exact(receipt.expires_at)}</dd></div>
+      <div><dt>Configuration hash</dt><dd>${exact(receipt.configuration_hash)}</dd></div>
+      <div><dt>Assessment gate hash</dt><dd>${exact(receipt.assessment_gate_hash)}</dd></div>
+      <div><dt>Receipt hash</dt><dd>${exact(accessReceipt.receipt_hash)}</dd></div>
+    </dl>
+    <p>Draft capability admission was recorded. Authority was not evaluated.</p>
+  </section>`;
+}
+
+function renderAssessmentHistoryItem(item) {
+  const assessment = item.assessment;
+  const refinements = assessment.effect_refinements
+    .map(
+      (refinement) => `<li>
+        <span>Effect ${refinement.sequence}</span>
+        <strong>${escapeHtml(label(refinement.verdict))}</strong>
+        <small>${escapeHtml(label(refinement.reason_code))}</small>
+        ${renderRunEffects(refinement.evidence_refs, "No evidence references")}
+      </li>`,
+    )
+    .join("");
+  return `<article class="assessment-history-item" data-assessment-revision="${assessment.revision}">
+    <header>
+      <div><span>REVISION ${assessment.revision}</span><strong>${exact(assessment.assessment_id)}</strong></div>
+      <time datetime="${escapeHtml(assessment.recorded_at)}">${escapeHtml(assessment.recorded_at)}</time>
+    </header>
+    <dl class="assessment-history-binding">
+      <div><dt>Actor</dt><dd>${exact(assessment.actor_id)}</dd></div>
+      <div><dt>Based on</dt><dd>revision ${assessment.based_on.revision}${exact(assessment.based_on.projection_hash)}</dd></div>
+      <div><dt>Projection hash</dt><dd>${exact(assessment.projection_hash)}</dd></div>
+      <div><dt>Command hash</dt><dd>${exact(assessment.command_hash)}</dd></div>
+    </dl>
+    <ol class="assessment-refinements">${refinements}</ol>
+    ${renderAssessmentAccessReceipt(item.access_receipt)}
+  </article>`;
+}
+
+function renderEvidenceCatalogItem(item) {
+  const origins = item.origins
+    .map(
+      (origin) =>
+        `<li>${escapeHtml(label(origin.kind))}${Object.hasOwn(origin, "effect_sequence") ? ` · sequence ${origin.effect_sequence}` : ""}</li>`,
+    )
+    .join("");
+  const latestReuse =
+    item.latest_reuse_revision === null
+      ? "Never reused by a later assessment"
+      : `Latest reuse revision ${item.latest_reuse_revision}`;
+  return `<article class="assessment-evidence-reference" data-catalog-status="${item.catalog_status}">
+    <header><strong>${exact(item.reference)}</strong><span>${escapeHtml(label(item.catalog_status))}</span></header>
+    <div><span>RECEIPT ORIGINS</span><ul>${origins}</ul></div>
+    <p>${item.reuse_count} later ${item.reuse_count === 1 ? "reuse" : "reuses"} · ${latestReuse}</p>
+  </article>`;
+}
+
+export function renderProcedureAssessmentWorkspace(workspace) {
+  const validated = validateProcedureAssessmentWorkspace(workspace);
+  const gate = validated.append_gate;
+  const nextPage = validated.history.next_page_cursor
+    ? `<button class="secondary-action assessment-history-next" type="button" data-page-cursor="${escapeHtml(validated.history.next_page_cursor)}">Load next older page</button>`
+    : '<p class="assessment-history-end">Complete history through revision 1.</p>';
+  const history = validated.history.items.length
+    ? validated.history.items.map(renderAssessmentHistoryItem).join("")
+    : '<p class="assessment-history-empty">No later assessment exists. The immutable terminal projection remains revision 0.</p>';
+  return `<section class="procedure-assessment-workspace" aria-label="Procedure assessment workspace">
+    <header class="assessment-workspace-verdict" role="status" aria-live="polite">
+      <div><span>CURRENT PERMISSION</span><strong>DRAFT LOCAL CAPABILITY</strong></div>
+      <p>NOT AUTHORITY · local Draft Interface admission only</p>
+      <small>Authority evaluated: false</small>
+    </header>
+    <section class="assessment-gate" aria-label="Current append gate">
+      <header><span>APPEND GATE</span><strong>${escapeHtml(label(gate.mechanism))}</strong></header>
+      <dl>
+        <div><dt>Actor</dt><dd>${exact(gate.actor_id)}</dd></div>
+        <div><dt>Policy version</dt><dd>${exact(gate.policy_version)}</dd></div>
+        <div><dt>Expires</dt><dd>${exact(gate.expires_at)}</dd></div>
+        <div><dt>Gate hash</dt><dd>${exact(gate.gate_hash)}</dd></div>
+        <div><dt>Configuration hash</dt><dd>${exact(gate.configuration_hash)}</dd></div>
+      </dl>
+    </section>
+    <p class="assessment-snapshot-boundary">Immutable terminal receipt revision 0 · current projection revision ${validated.snapshot.cursor.revision} · history snapshot ${exact(validated.snapshot.cursor.projection_hash)}</p>
+    <section class="assessment-history" aria-label="Immutable assessment history">
+      <header><div><span>IMMUTABLE ASSESSMENT HISTORY</span><strong>Newest first</strong></div><p>Every row is append-only and bound to its prior projection hash.</p></header>
+      <div class="assessment-history-items">${history}</div>
+      ${nextPage}
+    </section>
+    <section class="assessment-evidence-catalog" aria-label="Receipt evidence lineage catalog">
+      <header><div><span>RECEIPT-LINEAGE CATALOG</span><strong>RECEIPT ONLY</strong></div><p>No evidence blob is returned; these receipt references are not physical proof.</p></header>
+      <div>${validated.evidence_references.map(renderEvidenceCatalogItem).join("")}</div>
+    </section>
+  </section>`;
+}
+
 function renderOperatorEffect(effect) {
   const expectation = effect.expected ? "EXPECTED EFFECT" : "UNEXPECTED EFFECT";
   return `<li class="operator-effect" data-verdict="${effect.verdict}">
@@ -2139,6 +2859,7 @@ export function setProcedureAssessmentPending(
   apiInput,
   pending,
   competingActions = [],
+  sealedInputs = [],
 ) {
   if (!form) return;
   const wasPending = form.dataset.pending === "true";
@@ -2152,25 +2873,89 @@ export function setProcedureAssessmentPending(
   if (pending || wasPending) {
     if (apiInput) apiInput.disabled = pending;
     competingActions.forEach((action) => (action.disabled = pending));
+    sealedInputs.forEach((input) => (input.disabled = pending));
   }
   form.querySelector('button[type="submit"]').textContent = pending
     ? "Retry exact post-run assessment"
     : "Append post-run assessment";
 }
 
-function resetProcedureAssessmentForm(form, apiInput, competingActions = []) {
+export function procedureAssessmentRequiresFreshWorkspace(error) {
+  return [
+    "ENGRAM_ASSESSMENT_GATE_STALE",
+    "ENGRAM_PROJECTION_STALE",
+    "ENGRAM_IDEMPOTENCY_CONFLICT",
+  ].includes(error?.apiError?.code);
+}
+
+function resetProcedureAssessmentForm(
+  form,
+  apiInput,
+  competingActions = [],
+  sealedInputs = [],
+) {
   if (!form) return;
-  setProcedureAssessmentPending(form, apiInput, false, competingActions);
+  setProcedureAssessmentPending(
+    form,
+    apiInput,
+    false,
+    competingActions,
+    sealedInputs,
+  );
   form.hidden = true;
   form.dataset.ready = "false";
+  delete form.dataset.assessmentGateHash;
   form.elements.assessmentId.value = "";
   form.elements.effectSequence.replaceChildren();
   form.querySelector(".assessment-evidence-options").replaceChildren();
   form.querySelector('button[type="submit"]').disabled = true;
 }
 
-function prepareProcedureAssessmentForm(form, immutableRun, basedOn) {
-  const snapshot = validateProcedureProjectionResponse(basedOn, immutableRun);
+export function procedureAssessmentWorkspaceState(workspace) {
+  const validated = validateProcedureAssessmentWorkspace(workspace);
+  const immutableRun = structuredClone(validated.terminal_receipt);
+  const latestAssessment =
+    validated.snapshot.cursor.revision === 0
+      ? null
+      : validated.history.items[0].assessment;
+  const snapshot = validateProcedureProjectionResponse(
+    {
+      execution_id: immutableRun.execution_id,
+      cursor: structuredClone(validated.snapshot.cursor),
+      latest_assessment: structuredClone(latestAssessment),
+      current_projection: structuredClone(
+        validated.snapshot.current_projection,
+      ),
+    },
+    immutableRun,
+  );
+  return {
+    immutableRun,
+    snapshot,
+    appendGate: structuredClone(validated.append_gate),
+    evidenceReferences: structuredClone(validated.evidence_references),
+  };
+}
+
+export function prepareProcedureAssessmentForm(
+  form,
+  workspaceState,
+  { generateAssessmentId = generateProcedureAssessmentId } = {},
+) {
+  if (!form || !workspaceState || typeof workspaceState !== "object") {
+    throw new Error("Assessment form requires a validated workspace state.");
+  }
+  const immutableRun = validateProcedureRun(workspaceState.immutableRun);
+  const snapshot = validateProcedureProjectionResponse(
+    workspaceState.snapshot,
+    immutableRun,
+  );
+  const gate = validateAssessmentGate(workspaceState.appendGate);
+  validateAssessmentEvidenceCatalog(
+    workspaceState.evidenceReferences,
+    immutableRun,
+    snapshot.cursor.revision,
+  );
   const effectSelect = form.elements.effectSequence;
   effectSelect.innerHTML = snapshot.current_projection.effects
     .map(
@@ -2186,31 +2971,30 @@ function prepareProcedureAssessmentForm(form, immutableRun, basedOn) {
       snapshot.current_projection.effects[0].sequence,
   );
 
-  const evidence = revisionZeroEvidenceReferences(
-    immutableRun.operator_projection,
-  );
+  const evidence = workspaceState.evidenceReferences;
   const evidenceOptions = form.querySelector(".assessment-evidence-options");
   evidenceOptions.innerHTML = evidence.length
     ? evidence
         .map(
           (
-            reference,
+            item,
             index,
           ) => `<label class="assessment-evidence-choice" for="assessment-evidence-${index}">
-              <input id="assessment-evidence-${index}" name="evidenceRef" type="checkbox" value="${escapeHtml(reference)}" />
-              <code>${escapeHtml(reference)}</code>
+              <input id="assessment-evidence-${index}" name="evidenceRef" type="checkbox" value="${escapeHtml(item.reference)}" />
+              <span><code>${escapeHtml(item.reference)}</code><small>${escapeHtml(label(item.catalog_status))} · ${item.origins.length} receipt ${item.origins.length === 1 ? "origin" : "origins"}</small></span>
             </label>`,
         )
         .join("")
     : "<p>No revision-0 evidence is available, so this run cannot be assessed through the current Draft Interface.</p>";
   let authoringError = null;
   try {
-    form.elements.assessmentId.value = generateProcedureAssessmentId();
+    form.elements.assessmentId.value = generateAssessmentId();
   } catch (error) {
     form.elements.assessmentId.value = "";
     authoringError = error;
   }
   form.hidden = false;
+  form.dataset.assessmentGateHash = gate.gate_hash;
   form.dataset.ready = evidence.length && !authoringError ? "true" : "false";
   form.querySelector('button[type="submit"]').disabled =
     !evidence.length || Boolean(authoringError);
@@ -2221,20 +3005,35 @@ function setupLiveProcedureRuns() {
   const form = document.querySelector("#procedure-run-form");
   const sessionForm = document.querySelector("#procedure-session-form");
   const assessmentForm = document.querySelector("#procedure-assessment-form");
+  const workspaceContainer = document.querySelector(
+    "#procedure-assessment-workspace",
+  );
   const status = document.querySelector("#procedure-run-status");
   const result = document.querySelector("#procedure-run-result");
   const competingAssessmentActions = [
     form?.querySelector('button[type="submit"]'),
     ...(sessionForm?.querySelectorAll('button[type="submit"]') ?? []),
   ].filter(Boolean);
+  const assessmentCapabilityInput =
+    sessionForm?.elements.assessmentCapability ?? null;
+  const sealedAssessmentInputs = [assessmentCapabilityInput].filter(Boolean);
   let immutableTerminalRun = null;
   let assessmentSnapshot = null;
+  let loadedAssessmentWorkspace = null;
   let pendingAssessmentAttempt = null;
   if (!form || !status || !result) return;
+  const clearWorkspace = () => {
+    loadedAssessmentWorkspace = null;
+    if (workspaceContainer) {
+      workspaceContainer.hidden = true;
+      workspaceContainer.replaceChildren();
+    }
+  };
   resetProcedureAssessmentForm(
     assessmentForm,
     form.elements.apiBase,
     competingAssessmentActions,
+    sealedAssessmentInputs,
   );
 
   form.addEventListener("submit", async (event) => {
@@ -2242,10 +3041,12 @@ function setupLiveProcedureRuns() {
     immutableTerminalRun = null;
     assessmentSnapshot = null;
     pendingAssessmentAttempt = null;
+    clearWorkspace();
     resetProcedureAssessmentForm(
       assessmentForm,
       form.elements.apiBase,
       competingAssessmentActions,
+      sealedAssessmentInputs,
     );
     const submit = form.querySelector('button[type="submit"]');
     submit.disabled = true;
@@ -2295,29 +3096,39 @@ function setupLiveProcedureRuns() {
     event.preventDefault();
     const action = event.submitter?.value || "reconnect";
     const buttons = sessionForm.querySelectorAll('button[type="submit"]');
+    const requestLocks = [
+      ...buttons,
+      form.querySelector('button[type="submit"]'),
+      form.elements.apiBase,
+      assessmentCapabilityInput,
+    ].filter(Boolean);
     assessmentSnapshot = null;
     pendingAssessmentAttempt = null;
+    clearWorkspace();
     resetProcedureAssessmentForm(
       assessmentForm,
       form.elements.apiBase,
       competingAssessmentActions,
+      sealedAssessmentInputs,
     );
-    buttons.forEach((button) => {
-      button.disabled = true;
-    });
+    requestLocks.forEach((control) => (control.disabled = true));
     status.dataset.tone = "loading";
     status.textContent =
       action === "cancel"
         ? "Recording the exact cancellation request and asking the runtime to stop safely…"
-        : action === "latest-assessment"
-          ? "Loading the deterministic latest assessment without rewriting the receipt…"
-          : "Reconnecting to durable robot-local state without starting work…";
+        : action === "assessment-workspace"
+          ? "Loading the terminal receipt, current projection, immutable history, and Draft Interface append gate…"
+          : action === "latest-assessment"
+            ? "Loading the deterministic latest assessment without rewriting the receipt…"
+            : "Reconnecting to durable robot-local state without starting work…";
     result.innerHTML = `<div class="state-card loading"><strong>${
       action === "cancel"
         ? "Cancellation request in progress"
-        : action === "latest-assessment"
-          ? "Loading latest assessment"
-          : "Reconnecting"
+        : action === "assessment-workspace"
+          ? "Loading assessment workspace"
+          : action === "latest-assessment"
+            ? "Loading latest assessment"
+            : "Reconnecting"
     }</strong><span>Observing the existing software-fixture Execution. This cannot create a new dispatch.</span></div>`;
     try {
       const inputs = {
@@ -2325,31 +3136,51 @@ function setupLiveProcedureRuns() {
         afterCursor: sessionForm.elements.afterCursor.value,
         cancelRequestId: sessionForm.elements.cancelRequestId.value,
         reason: sessionForm.elements.reason.value,
+        capability: assessmentCapabilityInput?.value ?? "",
       };
+      if (action === "assessment-workspace") {
+        const workspace = await loadProcedureAssessmentWorkspace(
+          form.elements.apiBase.value,
+          {
+            executionId: inputs.executionId,
+            capability: inputs.capability,
+          },
+        );
+        const workspaceState = procedureAssessmentWorkspaceState(workspace);
+        const prepared = prepareProcedureAssessmentForm(
+          assessmentForm,
+          workspaceState,
+        );
+        immutableTerminalRun = workspaceState.immutableRun;
+        assessmentSnapshot = prepared.snapshot;
+        loadedAssessmentWorkspace = workspace;
+        result.innerHTML = renderProcedureRun(workspace.run);
+        if (workspaceContainer) {
+          workspaceContainer.innerHTML =
+            renderProcedureAssessmentWorkspace(workspace);
+          workspaceContainer.hidden = false;
+        }
+        if (prepared.authoringError) {
+          status.dataset.tone = "error";
+          status.textContent = `Loaded assessment workspace at revision ${workspace.snapshot.cursor.revision}; authoring is disabled: ${prepared.authoringError.message}`;
+        } else {
+          status.dataset.tone = "success";
+          status.textContent = `Loaded immutable receipt revision 0, current projection revision ${workspace.snapshot.cursor.revision}, ${workspace.history.items.length} history ${workspace.history.items.length === 1 ? "row" : "rows"}, and one Draft Interface append gate. This is not Authority.`;
+        }
+        return;
+      }
       if (action === "latest-assessment") {
         const latest = await latestProcedureProjection(
           form.elements.apiBase.value,
           {
             executionId: inputs.executionId,
             immutableRun: immutableTerminalRun,
+            capability: inputs.capability,
           },
         );
-        const prepared = prepareProcedureAssessmentForm(
-          assessmentForm,
-          immutableTerminalRun,
-          latest,
-        );
-        assessmentSnapshot = prepared.snapshot;
         result.innerHTML = renderProcedureRun(latest.run);
-        if (prepared.authoringError) {
-          status.dataset.tone = "error";
-          status.textContent = `Loaded projection revision ${latest.cursor.revision}; authoring is disabled: ${prepared.authoringError.message}`;
-        } else {
-          status.dataset.tone = "success";
-          status.textContent = latest.latest_assessment
-            ? `Loaded assessment revision ${latest.cursor.revision}; the immutable receipt remains revision 0.`
-            : "No later assessment exists; showing immutable projection revision 0.";
-        }
+        status.dataset.tone = "success";
+        status.textContent = `Loaded legacy read-only projection revision ${latest.cursor.revision}. Load the capability-bound assessment workspace to inspect history or append.`;
         return;
       }
       const session =
@@ -2370,9 +3201,55 @@ function setupLiveProcedureRuns() {
       status.dataset.tone = "error";
       status.textContent = error.message;
     } finally {
-      buttons.forEach((button) => {
-        button.disabled = false;
-      });
+      requestLocks.forEach((control) => (control.disabled = false));
+    }
+  });
+
+  workspaceContainer?.addEventListener("click", async (event) => {
+    const nextButton = event.target.closest?.(
+      "button.assessment-history-next[data-page-cursor]",
+    );
+    if (!nextButton) return;
+    const pageCursor = nextButton.dataset.pageCursor;
+    if (!loadedAssessmentWorkspace || !pageCursor) return;
+    const controls = [
+      nextButton,
+      ...competingAssessmentActions,
+      assessmentForm?.querySelector('button[type="submit"]'),
+      form.elements.apiBase,
+      assessmentCapabilityInput,
+    ].filter(Boolean);
+    controls.forEach((control) => (control.disabled = true));
+    status.dataset.tone = "loading";
+    status.textContent = "Loading the next older immutable history page…";
+    try {
+      const olderPage = await loadProcedureAssessmentWorkspace(
+        form.elements.apiBase.value,
+        {
+          executionId: loadedAssessmentWorkspace.terminal_receipt.execution_id,
+          capability: assessmentCapabilityInput.value,
+          pageCursor,
+        },
+      );
+      loadedAssessmentWorkspace = mergeProcedureAssessmentWorkspaceHistory(
+        loadedAssessmentWorkspace,
+        olderPage,
+      );
+      workspaceContainer.innerHTML = renderProcedureAssessmentWorkspace(
+        loadedAssessmentWorkspace,
+      );
+      status.dataset.tone = "success";
+      status.textContent = `Loaded ${loadedAssessmentWorkspace.history.items.length} immutable assessment history rows, newest first.`;
+    } catch (error) {
+      status.dataset.tone = "error";
+      status.textContent = error.message;
+    } finally {
+      controls.forEach((control) => (control.disabled = false));
+      if (assessmentForm?.dataset.ready !== "true") {
+        assessmentForm
+          ?.querySelector('button[type="submit"]')
+          ?.setAttribute("disabled", "");
+      }
     }
   });
 
@@ -2386,9 +3263,13 @@ function setupLiveProcedureRuns() {
       "Appending one actor-attributed post-run assessment without rewriting the receipt…";
     let dispatched = false;
     try {
-      if (!immutableTerminalRun || !assessmentSnapshot) {
+      if (
+        !immutableTerminalRun ||
+        !assessmentSnapshot ||
+        !loadedAssessmentWorkspace
+      ) {
         throw new Error(
-          "Load the latest assessment before making a new post-run assessment.",
+          "Load the assessment workspace before making a new post-run assessment.",
         );
       }
       if (!pendingAssessmentAttempt) {
@@ -2398,6 +3279,8 @@ function setupLiveProcedureRuns() {
             assessmentId: assessmentForm.elements.assessmentId.value,
             immutableRun: structuredClone(immutableTerminalRun),
             basedOn: structuredClone(assessmentSnapshot),
+            assessmentGateHash: assessmentForm.dataset.assessmentGateHash,
+            capability: assessmentCapabilityInput.value,
             refinement: {
               sequence: Number(assessmentForm.elements.effectSequence.value),
               verdict: assessmentForm.elements.verdict.value,
@@ -2415,6 +3298,7 @@ function setupLiveProcedureRuns() {
         form.elements.apiBase,
         true,
         competingAssessmentActions,
+        sealedAssessmentInputs,
       );
       const appended = await appendProcedureAssessment(
         pendingAssessmentAttempt.apiBase,
@@ -2424,7 +3308,7 @@ function setupLiveProcedureRuns() {
           return globalThis.fetch(url, options);
         },
       );
-      result.innerHTML = renderProcedureRun(appended.snapshot.run);
+      result.innerHTML = `${renderProcedureRun(appended.snapshot.run)}${renderAssessmentAccessReceipt(appended.access_receipt)}`;
       status.dataset.tone = "success";
       pendingAssessmentAttempt = null;
       setProcedureAssessmentPending(
@@ -2432,25 +3316,30 @@ function setupLiveProcedureRuns() {
         form.elements.apiBase,
         false,
         competingAssessmentActions,
+        sealedAssessmentInputs,
       );
       assessmentSnapshot = null;
-      assessmentForm.dataset.ready = "false";
-      status.textContent = `${appended.replayed ? "Replayed exact" : "Recorded"} assessment revision ${appended.cursor.revision}; the immutable receipt remains revision 0. Load latest before making another assessment.`;
+      clearWorkspace();
+      resetProcedureAssessmentForm(
+        assessmentForm,
+        form.elements.apiBase,
+        competingAssessmentActions,
+        sealedAssessmentInputs,
+      );
+      status.textContent = `${appended.replayed ? "Replayed exact" : "Recorded"} assessment revision ${appended.assessment.revision}; current head is revision ${appended.snapshot.cursor.revision}. The immutable receipt remains revision 0. Load a fresh workspace before another assessment.`;
     } catch (error) {
       status.dataset.tone = "error";
-      const mustReload = new Set([
-        "ENGRAM_PROJECTION_STALE",
-        "ENGRAM_IDEMPOTENCY_CONFLICT",
-      ]).has(error?.apiError?.code);
-      if (mustReload) {
+      if (procedureAssessmentRequiresFreshWorkspace(error)) {
         pendingAssessmentAttempt = null;
         assessmentSnapshot = null;
+        clearWorkspace();
         resetProcedureAssessmentForm(
           assessmentForm,
           form.elements.apiBase,
           competingAssessmentActions,
+          sealedAssessmentInputs,
         );
-        status.textContent = `${error.message} Load latest and make a new explicit assessment.`;
+        status.textContent = `${error.message} Load a fresh workspace and make a new explicit assessment.`;
       } else if (
         dispatched &&
         (error?.status === undefined || error?.apiError?.retryable === true)
@@ -2460,8 +3349,9 @@ function setupLiveProcedureRuns() {
           form.elements.apiBase,
           true,
           competingAssessmentActions,
+          sealedAssessmentInputs,
         );
-        status.textContent = `${error.message} The exact endpoint, UUID, cursor, verdict, and evidence selection are sealed for retry.`;
+        status.textContent = `${error.message} The exact endpoint, capability token, gate hash, UUID, cursor, verdict, and evidence selection are sealed for retry.`;
       } else {
         pendingAssessmentAttempt = null;
         setProcedureAssessmentPending(
@@ -2469,6 +3359,7 @@ function setupLiveProcedureRuns() {
           form.elements.apiBase,
           false,
           competingAssessmentActions,
+          sealedAssessmentInputs,
         );
         status.textContent = error.message;
       }

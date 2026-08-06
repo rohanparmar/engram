@@ -1135,6 +1135,30 @@ ALTER TABLE ONLY engram.evidence_segments FORCE ROW LEVEL SECURITY;
 ALTER TABLE engram.evidence_segments OWNER TO engram_owner;
 
 --
+-- Name: procedure_assessment_access_receipts; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.procedure_assessment_access_receipts (
+    assessment_id uuid NOT NULL,
+    execution_id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    receipt jsonb NOT NULL,
+    receipt_hash bytea NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT procedure_assessment_access_receipts_assessment_id_check CHECK ((NOT (uuid_extract_version(assessment_id) IS DISTINCT FROM 7))),
+    CONSTRAINT procedure_assessment_access_receipts_execution_id_check CHECK ((NOT (uuid_extract_version(execution_id) IS DISTINCT FROM 7))),
+    CONSTRAINT procedure_assessment_access_receipts_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT procedure_assessment_access_receipts_receipt_check CHECK ((jsonb_typeof(receipt) = 'object'::text)),
+    CONSTRAINT procedure_assessment_access_receipts_receipt_hash_check CHECK ((octet_length(receipt_hash) = 32))
+);
+
+ALTER TABLE ONLY engram.procedure_assessment_access_receipts FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.procedure_assessment_access_receipts OWNER TO engram_owner;
+
+--
 -- Name: procedure_demonstrations; Type: TABLE; Schema: engram; Owner: engram_owner
 --
 
@@ -1701,6 +1725,14 @@ ALTER TABLE ONLY engram.evidence_segments
 
 
 --
+-- Name: procedure_assessment_access_receipts procedure_assessment_access_receipts_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_assessment_access_receipts
+    ADD CONSTRAINT procedure_assessment_access_receipts_pkey PRIMARY KEY (assessment_id);
+
+
+--
 -- Name: procedure_demonstrations procedure_demonstrations_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -1714,6 +1746,14 @@ ALTER TABLE ONLY engram.procedure_demonstrations
 
 ALTER TABLE ONLY engram.procedure_run_assessments
     ADD CONSTRAINT procedure_run_assessments_pkey PRIMARY KEY (assessment_id);
+
+
+--
+-- Name: procedure_run_assessments procedure_run_assessments_scoped_assessment_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_assessments
+    ADD CONSTRAINT procedure_run_assessments_scoped_assessment_key UNIQUE (tenant_id, site_id, execution_id, assessment_id);
 
 
 --
@@ -1973,6 +2013,13 @@ CREATE INDEX evidence_segments_region_3d_idx ON engram.evidence_segments USING g
 
 
 --
+-- Name: procedure_assessment_access_receipts_execution_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX procedure_assessment_access_receipts_execution_idx ON engram.procedure_assessment_access_receipts USING btree (tenant_id, site_id, execution_id, assessment_id);
+
+
+--
 -- Name: actors reject_actor_identity_rewrite; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
@@ -2152,6 +2199,13 @@ CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON 
 --
 
 CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.evidence_segments FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: procedure_assessment_access_receipts reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.procedure_assessment_access_receipts FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
 
 
 --
@@ -2617,6 +2671,14 @@ ALTER TABLE ONLY engram.evidence_segments
 
 
 --
+-- Name: procedure_assessment_access_receipts procedure_assessment_access_r_tenant_id_site_id_execution__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_assessment_access_receipts
+    ADD CONSTRAINT procedure_assessment_access_r_tenant_id_site_id_execution__fkey FOREIGN KEY (tenant_id, site_id, execution_id, assessment_id) REFERENCES engram.procedure_run_assessments(tenant_id, site_id, execution_id, assessment_id);
+
+
+--
 -- Name: procedure_demonstrations procedure_demonstrations_tenant_id_site_id_evidence_segmen_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -2973,6 +3035,13 @@ CREATE POLICY engram_app_operation ON engram.evidence_segments TO engram_app USI
 
 
 --
+-- Name: procedure_assessment_access_receipts engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.procedure_assessment_access_receipts TO engram_app USING (true) WITH CHECK (true);
+
+
+--
 -- Name: procedure_demonstrations engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -3180,6 +3249,13 @@ CREATE POLICY engram_context_guard ON engram.evidence_objects AS RESTRICTIVE TO 
 --
 
 CREATE POLICY engram_context_guard ON engram.evidence_segments AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: procedure_assessment_access_receipts engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.procedure_assessment_access_receipts AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
 
 
 --
@@ -3393,6 +3469,13 @@ CREATE POLICY engram_readonly_operation ON engram.evidence_segments FOR SELECT T
 
 
 --
+-- Name: procedure_assessment_access_receipts engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.procedure_assessment_access_receipts FOR SELECT TO engram_readonly USING (true);
+
+
+--
 -- Name: procedure_demonstrations engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -3489,6 +3572,12 @@ ALTER TABLE engram.evidence_objects ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE engram.evidence_segments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: procedure_assessment_access_receipts; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.procedure_assessment_access_receipts ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: procedure_demonstrations; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
@@ -4018,6 +4107,14 @@ GRANT SELECT ON TABLE engram.evidence_objects TO engram_readonly;
 
 GRANT SELECT,INSERT ON TABLE engram.evidence_segments TO engram_app;
 GRANT SELECT ON TABLE engram.evidence_segments TO engram_readonly;
+
+
+--
+-- Name: TABLE procedure_assessment_access_receipts; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.procedure_assessment_access_receipts TO engram_app;
+GRANT SELECT ON TABLE engram.procedure_assessment_access_receipts TO engram_readonly;
 
 
 --

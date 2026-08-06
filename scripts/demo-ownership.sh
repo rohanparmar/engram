@@ -31,6 +31,10 @@ memory_task_id=01920000-0000-7000-8000-000000001001
 memory_principal_id=01920000-0000-7000-8000-000000001002
 memory_on_behalf_of_id=01920000-0000-7000-8000-000000001003
 world_at=2026-08-04T00:00:00.000000789Z
+assessment_capability=engram-demo-assessment-capability-2026-v1
+assessment_policy_version=engram-demo-assessment-draft-v1
+assessment_capability_expires_at=2099-12-31T23:59:59Z
+assessment_history_cursor_key=engram-demo-assessment-history-cursor-key-2026-v1
 
 usage() {
   printf 'Usage: %s [--smoke|--action-loop|--action-loop-smoke|--product-spine-smoke|--two-robot-pilot-smoke|--two-robot-process-pilot-smoke]\n' "$0" >&2
@@ -247,7 +251,7 @@ run_assessment_store_smoke() {
   "${python_command[@]}" - \
     "$api_url" "$store" "$execution_id" "$assessment_id" \
     "$stale_assessment_id" "$race_assessment_id_a" \
-    "$race_assessment_id_b" "$database" \
+    "$race_assessment_id_b" "$database" "$assessment_capability" \
     "${docker_command[0]}" "$container" <<'PY'
 import copy
 import json
@@ -269,10 +273,15 @@ from uuid import UUID
     race_assessment_id_a,
     race_assessment_id_b,
     sqlite_path,
+    assessment_capability,
     docker_program,
     container_name,
 ) = sys.argv[1:]
 opener = build_opener(ProxyHandler({}))
+assessment_headers = {
+    "Accept": "application/json",
+    "X-Engram-Assessment-Capability": assessment_capability,
+}
 
 
 def request_json(request, expected_status=200):
@@ -293,9 +302,7 @@ def request_json(request, expected_status=200):
 
 
 def get_json(path):
-    return request_json(
-        Request(f"{api_url}{path}", headers={"Accept": "application/json"})
-    )
+    return request_json(Request(f"{api_url}{path}", headers=assessment_headers))
 
 
 def post_json(path, body, expected_status=200):
@@ -303,7 +310,7 @@ def post_json(path, body, expected_status=200):
         Request(
             f"{api_url}{path}",
             data=json.dumps(body, separators=(",", ":")).encode(),
-            headers={"Accept": "application/json", "Content-Type": "application/json"},
+            headers={**assessment_headers, "Content-Type": "application/json"},
             method="POST",
         ),
         expected_status,
@@ -313,6 +320,35 @@ def post_json(path, body, expected_status=200):
 def postgres_count():
     query = (
         "SELECT count(*) FROM engram.procedure_run_assessments "
+        f"WHERE execution_id = '{execution_id}'"
+    )
+    return int(
+        subprocess.run(
+            [
+                docker_program,
+                "exec",
+                container_name,
+                "psql",
+                "--no-psqlrc",
+                "--tuples-only",
+                "--no-align",
+                "--username",
+                "postgres",
+                "--dbname",
+                "engram",
+                "--command",
+                query,
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+    )
+
+
+def postgres_access_count():
+    query = (
+        "SELECT count(*) FROM engram.procedure_assessment_access_receipts "
         f"WHERE execution_id = '{execution_id}'"
     )
     return int(
@@ -353,33 +389,77 @@ def sqlite_count():
         ).fetchone()[0]
 
 
+def sqlite_access_count():
+    with sqlite3.connect(f"file:{sqlite_path}?mode=ro", uri=True) as database:
+        exists = database.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+            "AND name = 'procedure_assessment_access_receipts'"
+        ).fetchone()
+        if exists is None:
+            return 0
+        return database.execute(
+            "SELECT count(*) FROM procedure_assessment_access_receipts AS access "
+            "JOIN procedure_run_assessments AS assessment USING (assessment_id) "
+            "WHERE assessment.execution_id = ?1",
+            (UUID(execution_id).bytes,),
+        ).fetchone()[0]
+
+
+def workspace(execution, page_cursor=None):
+    path = f"/v1/procedure-runs/{execution}/assessment-workspace"
+    if page_cursor is not None:
+        path = f"{path}?page_cursor={page_cursor}"
+    return get_json(path)
+
+
+def assert_access_record(record, assessment, gate_hash):
+    assert record is not None
+    assert len(record["receipt_hash"]) == 64
+    receipt = record["receipt"]
+    assert receipt["schema_version"] == 1
+    assert receipt["decision"] == "ALLOWED"
+    assert receipt["mechanism"] == "DRAFT_LOCAL_CAPABILITY_V1"
+    assert receipt["operation"] == "APPEND"
+    assert receipt["execution_id"] == execution_id
+    assert receipt["actor_id"] == assessment["actor_id"]
+    assert receipt["assessment_gate_hash"] == gate_hash
+    assert receipt["authority_evaluated"] is False
+
+
 postgres_before = postgres_count()
+postgres_access_before = postgres_access_count()
 sqlite_before = sqlite_count()
-initial_status, initial = get_json(
-    f"/v1/procedure-runs/{execution_id}/projection"
-)
+sqlite_access_before = sqlite_access_count()
+initial_status, initial = workspace(execution_id)
 assert initial_status == 200
 assert initial["execution_id"] == execution_id
-assert initial["cursor"]["revision"] == 0
-assert len(initial["cursor"]["projection_hash"]) == 64
-assert initial["latest_assessment"] is None
-revision_zero = initial["current_projection"]
+assert initial["snapshot"]["cursor"]["revision"] == 0
+assert len(initial["snapshot"]["cursor"]["projection_hash"]) == 64
+assert initial["history"]["snapshot_cursor"] == initial["snapshot"]["cursor"]
+assert initial["history"]["items"] == []
+assert initial["history"]["next_page_cursor"] is None
+assert initial["append_gate"]["mechanism"] == "DRAFT_LOCAL_CAPABILITY_V1"
+assert initial["append_gate"]["authority_evaluated"] is False
+assert len(initial["append_gate"]["gate_hash"]) == 64
+revision_zero = initial["snapshot"]["current_projection"]
+assert initial["terminal_receipt"]["operator_projection"] == revision_zero
 assert revision_zero["revision"] == 0
 assert revision_zero["schema_version"] == 1
-assert revision_zero["effects"][0]["evidence_refs"]
+effect = next(effect for effect in revision_zero["effects"] if effect["evidence_refs"])
 
 command = {
     "assessment_id": assessment_id,
     "execution_id": execution_id,
-    "based_on": initial["cursor"],
+    "based_on": initial["snapshot"]["cursor"],
     "effect_refinements": [
         {
-            "sequence": 1,
+            "sequence": effect["sequence"],
             "verdict": "ACHIEVED",
             "reason_code": "LATE_EVIDENCE_SUPPORTS_EFFECT",
-            "evidence_refs": revision_zero["effects"][0]["evidence_refs"],
+            "evidence_refs": effect["evidence_refs"],
         }
     ],
+    "assessment_gate_hash": initial["append_gate"]["gate_hash"],
 }
 append_status, appended = post_json("/v1/procedure-runs:assess", command)
 assert append_status == 200
@@ -387,16 +467,31 @@ assert appended["execution_id"] == execution_id
 assert appended["replayed"] is False
 assert appended["assessment"]["assessment_id"] == assessment_id
 assert appended["assessment"]["revision"] == 1
-assert appended["assessment"]["based_on"] == initial["cursor"]
+assert appended["assessment"]["based_on"] == initial["snapshot"]["cursor"]
 assert len(appended["assessment"]["command_hash"]) == 64
-assert appended["assessment"]["projection_hash"] == appended["cursor"]["projection_hash"]
-assert appended["cursor"]["revision"] == 1
-assert appended["current_projection"] == appended["assessment"]["resulting_projection"]
-assert appended["current_projection"]["revision"] == 1
-assert appended["current_projection"]["termination"] == revision_zero["termination"]
 assert (
-    appended["current_projection"]["effect_verdict_at_termination"]
+    appended["assessment"]["projection_hash"]
+    == appended["latest"]["cursor"]["projection_hash"]
+)
+assert appended["latest"]["cursor"]["revision"] == 1
+assert appended["latest"]["latest_assessment"] == appended["assessment"]
+assert (
+    appended["latest"]["current_projection"]
+    == appended["assessment"]["resulting_projection"]
+)
+assert appended["latest"]["current_projection"]["revision"] == 1
+assert (
+    appended["latest"]["current_projection"]["termination"]
+    == revision_zero["termination"]
+)
+assert (
+    appended["latest"]["current_projection"]["effect_verdict_at_termination"]
     == revision_zero["effect_verdict_at_termination"]
+)
+assert_access_record(
+    appended["access_receipt"],
+    appended["assessment"],
+    initial["append_gate"]["gate_hash"],
 )
 
 replay_status, replayed = post_json("/v1/procedure-runs:assess", command)
@@ -426,17 +521,18 @@ assert stale_response["error"]["code"] == "ENGRAM_PROJECTION_STALE"
 assert stale_response["error"]["retryable"] is False
 assert stale_response["error"]["related_object_ids"] == [
     execution_id,
-    f"1:{appended['cursor']['projection_hash']}",
+    f"1:{appended['latest']['cursor']['projection_hash']}",
 ]
 
-latest_status, latest = get_json(
-    f"/v1/procedure-runs/{execution_id}/projection"
-)
+latest_status, latest = workspace(execution_id)
 assert latest_status == 200
-assert latest["execution_id"] == execution_id
-assert latest["cursor"] == appended["cursor"]
-assert latest["latest_assessment"] == appended["assessment"]
-assert latest["current_projection"] == appended["current_projection"]
+assert latest["snapshot"] == {
+    "cursor": appended["latest"]["cursor"],
+    "current_projection": appended["latest"]["current_projection"],
+}
+assert latest["history"]["items"][0]["assessment"] == appended["assessment"]
+assert latest["history"]["items"][0]["access_receipt"] == appended["access_receipt"]
+assert latest["append_gate"]["gate_hash"] != initial["append_gate"]["gate_hash"]
 
 reconnect_status, reconnected = post_json(
     "/v1/procedure-runs:reconnect",
@@ -447,7 +543,6 @@ assert reconnected["state"]["kind"] == "TERMINAL"
 immutable_receipt_projection = reconnected["state"]["receipt"]["operator_projection"]
 assert immutable_receipt_projection == revision_zero
 assert immutable_receipt_projection["revision"] == 0
-assert latest["current_projection"]["revision"] == 1
 
 race_barrier = Barrier(2)
 
@@ -455,7 +550,8 @@ race_barrier = Barrier(2)
 def race_append(race_assessment_id):
     race_command = copy.deepcopy(command)
     race_command["assessment_id"] = race_assessment_id
-    race_command["based_on"] = appended["cursor"]
+    race_command["based_on"] = latest["snapshot"]["cursor"]
+    race_command["assessment_gate_hash"] = latest["append_gate"]["gate_hash"]
     race_command["effect_refinements"][0]["verdict"] = "UNKNOWN"
     race_command["effect_refinements"][0]["reason_code"] = (
         "LATE_EVIDENCE_INCONCLUSIVE"
@@ -475,45 +571,94 @@ race_winner = next(payload for status, payload in race_results if status == 200)
 race_loser = next(payload for status, payload in race_results if status == 409)
 assert race_winner["replayed"] is False
 assert race_winner["assessment"]["revision"] == 2
-assert race_winner["assessment"]["based_on"] == appended["cursor"]
-assert race_winner["cursor"]["revision"] == 2
+assert race_winner["assessment"]["based_on"] == latest["snapshot"]["cursor"]
+assert race_winner["latest"]["cursor"]["revision"] == 2
+assert race_winner["latest"]["latest_assessment"] == race_winner["assessment"]
+assert_access_record(
+    race_winner["access_receipt"],
+    race_winner["assessment"],
+    latest["append_gate"]["gate_hash"],
+)
 assert race_loser["error"]["code"] == "ENGRAM_PROJECTION_STALE"
 assert race_loser["error"]["related_object_ids"] == [
     execution_id,
-    f"2:{race_winner['cursor']['projection_hash']}",
+    f"2:{race_winner['latest']['cursor']['projection_hash']}",
 ]
-race_latest_status, race_latest = get_json(
+
+race_latest_status, race_latest = workspace(execution_id)
+assert race_latest_status == 200
+assert race_latest["snapshot"] == {
+    "cursor": race_winner["latest"]["cursor"],
+    "current_projection": race_winner["latest"]["current_projection"],
+}
+assert race_latest["history"]["snapshot_cursor"] == race_latest["snapshot"]["cursor"]
+assert [
+    item["assessment"]["revision"] for item in race_latest["history"]["items"]
+] == [2, 1]
+assert race_latest["history"]["next_page_cursor"] is None
+expected_access = {
+    appended["assessment"]["assessment_id"]: appended["access_receipt"],
+    race_winner["assessment"]["assessment_id"]: race_winner["access_receipt"],
+}
+for item in race_latest["history"]["items"]:
+    assert item["access_receipt"] == expected_access[
+        item["assessment"]["assessment_id"]
+    ]
+for evidence in race_latest["evidence_references"]:
+    assert evidence["catalog_status"] == "RECEIPT_ONLY"
+    assert evidence["origins"]
+catalog = {
+    evidence["reference"]: evidence for evidence in race_latest["evidence_references"]
+}
+for reference in effect["evidence_refs"]:
+    evidence = catalog[reference]
+    assert evidence["reuse_count"] == 2
+    assert evidence["latest_reuse_revision"] == 2
+    assert {
+        "kind": "EFFECT",
+        "effect_sequence": effect["sequence"],
+    } in evidence["origins"]
+
+projection_status, projection = get_json(
     f"/v1/procedure-runs/{execution_id}/projection"
 )
-assert race_latest_status == 200
-assert race_latest["cursor"] == race_winner["cursor"]
-assert race_latest["latest_assessment"] == race_winner["assessment"]
-assert race_latest["current_projection"] == race_winner["current_projection"]
+assert projection_status == 200
+assert projection == race_winner["latest"]
 
 old_replay_status, old_replay = post_json("/v1/procedure-runs:assess", command)
 assert old_replay_status == 200
-assert old_replay == expected_replay
-after_old_replay_status, after_old_replay = get_json(
-    f"/v1/procedure-runs/{execution_id}/projection"
-)
+assert old_replay["replayed"] is True
+assert old_replay["assessment"] == appended["assessment"]
+assert old_replay["access_receipt"] == appended["access_receipt"]
+assert old_replay["latest"] == race_winner["latest"]
+after_old_replay_status, after_old_replay = workspace(execution_id)
 assert after_old_replay_status == 200
-assert after_old_replay == race_latest
+assert after_old_replay["snapshot"] == race_latest["snapshot"]
+assert after_old_replay["history"] == race_latest["history"]
 
 postgres_after = postgres_count()
+postgres_access_after = postgres_access_count()
 sqlite_after = sqlite_count()
+sqlite_access_after = sqlite_access_count()
 if store == "postgres":
-    assert postgres_before == 0
-    assert postgres_after == 2
-    assert sqlite_after == sqlite_before
+    assert (postgres_before, postgres_access_before) == (0, 0)
+    assert (postgres_after, postgres_access_after) == (2, 2)
+    assert (sqlite_after, sqlite_access_after) == (
+        sqlite_before,
+        sqlite_access_before,
+    )
 elif store == "sqlite":
-    assert sqlite_before == 0
-    assert sqlite_after == 2
-    assert postgres_after == postgres_before
+    assert (sqlite_before, sqlite_access_before) == (0, 0)
+    assert (sqlite_after, sqlite_access_after) == (2, 2)
+    assert (postgres_after, postgres_access_after) == (
+        postgres_before,
+        postgres_access_before,
+    )
 else:
     raise AssertionError(store)
 
 print(f"assessment_{store}_initial=REVISION_0")
-print(f"assessment_{store}_append=REVISION_1")
+print(f"assessment_{store}_append=REVISION_1_WITH_ACCESS_RECEIPT")
 print(f"assessment_{store}_replay=EXACT")
 print(f"assessment_{store}_content_conflict=REJECTED")
 print(f"assessment_{store}_stale_cursor=REJECTED")
@@ -521,7 +666,11 @@ print(f"assessment_{store}_latest=REVISION_1")
 print(f"assessment_{store}_reconnect_receipt=IMMUTABLE_REVISION_0")
 print(f"assessment_{store}_concurrent_same_cursor=ONE_APPEND_ONE_STALE")
 print(f"assessment_{store}_race_latest=REVISION_2")
+print(f"assessment_{store}_history=NEWEST_FIRST_REVISIONS_2_1")
+print(f"assessment_{store}_evidence_catalog=RECEIPT_ONLY")
+print(f"assessment_{store}_access_receipts=PERSISTED_AND_HISTORY_LINKED")
 print(f"assessment_{store}_old_replay=EXACT_REVISION_1_LATEST_STAYS_REVISION_2")
+print(f"assessment_{store}_old_replay_access_receipt=EXACT_ORIGINAL")
 print(
     f"assessment_{store}_persistence="
     f"POSTGRES:{postgres_after},SQLITE:{sqlite_after}"
@@ -535,8 +684,8 @@ run_global_assessment_identity_smoke() {
   local assessment_id="$3"
   "${python_command[@]}" - \
     "$api_url" "$execution_id_a" "$execution_id_b" "$assessment_id" \
+    "$assessment_capability" \
     "${docker_command[0]}" "$container" <<'PY'
-import copy
 import json
 import subprocess
 import sys
@@ -550,9 +699,14 @@ from urllib.request import ProxyHandler, Request, build_opener
     execution_id_a,
     execution_id_b,
     assessment_id,
+    assessment_capability,
     docker_program,
     container_name,
 ) = sys.argv[1:]
+assessment_headers = {
+    "Accept": "application/json",
+    "X-Engram-Assessment-Capability": assessment_capability,
+}
 
 
 def request_json(request, expected_status):
@@ -568,36 +722,38 @@ def request_json(request, expected_status):
     return status, payload
 
 
-def get_projection(execution_id):
+def get_workspace(execution_id):
     return request_json(
         Request(
-            f"{api_url}/v1/procedure-runs/{execution_id}/projection",
-            headers={"Accept": "application/json"},
+            f"{api_url}/v1/procedure-runs/{execution_id}/assessment-workspace",
+            headers=assessment_headers,
         ),
         (200,),
     )[1]
 
 
 roots = {
-    execution_id: get_projection(execution_id)
+    execution_id: get_workspace(execution_id)
     for execution_id in (execution_id_a, execution_id_b)
 }
 for root in roots.values():
-    assert root["cursor"]["revision"] == 0
-    assert root["latest_assessment"] is None
+    assert root["snapshot"]["cursor"]["revision"] == 0
+    assert root["history"]["items"] == []
+    assert root["append_gate"]["mechanism"] == "DRAFT_LOCAL_CAPABILITY_V1"
+    assert root["append_gate"]["authority_evaluated"] is False
 
 
 def command_for(execution_id):
     root = roots[execution_id]
     effect = next(
         effect
-        for effect in root["current_projection"]["effects"]
+        for effect in root["snapshot"]["current_projection"]["effects"]
         if effect["evidence_refs"]
     )
     return {
         "assessment_id": assessment_id,
         "execution_id": execution_id,
-        "based_on": root["cursor"],
+        "based_on": root["snapshot"]["cursor"],
         "effect_refinements": [
             {
                 "sequence": effect["sequence"],
@@ -606,6 +762,7 @@ def command_for(execution_id):
                 "evidence_refs": effect["evidence_refs"],
             }
         ],
+        "assessment_gate_hash": root["append_gate"]["gate_hash"],
     }
 
 
@@ -619,7 +776,7 @@ def append(execution_id):
         Request(
             f"{api_url}/v1/procedure-runs:assess",
             data=json.dumps(body, separators=(",", ":")).encode(),
-            headers={"Accept": "application/json", "Content-Type": "application/json"},
+            headers={**assessment_headers, "Content-Type": "application/json"},
             method="POST",
         ),
         (200, 409),
@@ -633,6 +790,8 @@ winner = next(payload for status, payload in results if status == 200)
 loser = next(payload for status, payload in results if status == 409)
 assert winner["assessment"]["assessment_id"] == assessment_id
 assert winner["assessment"]["revision"] == 1
+assert winner["access_receipt"] is not None
+assert winner["access_receipt"]["receipt"]["authority_evaluated"] is False
 assert loser["error"]["code"] == "ENGRAM_IDEMPOTENCY_CONFLICT"
 assert loser["error"]["related_object_ids"] == [assessment_id]
 
@@ -640,14 +799,19 @@ winner_execution = winner["execution_id"]
 loser_execution = (
     execution_id_b if winner_execution == execution_id_a else execution_id_a
 )
-winner_latest = get_projection(winner_execution)
-loser_latest = get_projection(loser_execution)
-assert winner_latest["cursor"]["revision"] == 1
-assert winner_latest["latest_assessment"]["assessment_id"] == assessment_id
-assert loser_latest["cursor"]["revision"] == 0
-assert loser_latest["latest_assessment"] is None
+winner_latest = get_workspace(winner_execution)
+loser_latest = get_workspace(loser_execution)
+assert winner_latest["snapshot"]["cursor"]["revision"] == 1
+assert winner_latest["history"]["items"][0]["assessment"]["assessment_id"] == assessment_id
+assert winner_latest["history"]["items"][0]["access_receipt"] == winner["access_receipt"]
+assert all(
+    evidence["catalog_status"] == "RECEIPT_ONLY"
+    for evidence in winner_latest["evidence_references"]
+)
+assert loser_latest["snapshot"]["cursor"]["revision"] == 0
+assert loser_latest["history"]["items"] == []
 
-row_count = subprocess.run(
+row_counts = subprocess.run(
     [
         docker_program,
         "exec",
@@ -662,18 +826,22 @@ row_count = subprocess.run(
         "engram",
         "--command",
         (
-            "SELECT count(*) FROM engram.procedure_run_assessments "
-            f"WHERE assessment_id = '{assessment_id}'"
+            "SELECT "
+            "(SELECT count(*) FROM engram.procedure_run_assessments "
+            f"WHERE assessment_id = '{assessment_id}')::text || '|' || "
+            "(SELECT count(*) FROM engram.procedure_assessment_access_receipts "
+            f"WHERE assessment_id = '{assessment_id}')::text"
         ),
     ],
     check=True,
     capture_output=True,
     text=True,
 ).stdout.strip()
-assert row_count == "1"
+assert row_counts == "1|1"
 
 print("assessment_postgres_global_identity=ONE_APPEND_ONE_IDEMPOTENCY_CONFLICT")
 print("assessment_postgres_global_identity_rows=1")
+print("assessment_postgres_global_identity_access_receipt_rows=1")
 PY
 }
 
@@ -900,6 +1068,10 @@ api_environment=(
   "ENGRAM_MEMORY_PRINCIPAL_ID=$memory_principal_id"
   "ENGRAM_MEMORY_ON_BEHALF_OF_ID=$memory_on_behalf_of_id"
   "ENGRAM_MEMORY_ALLOWED_PRIVACY_CLASSES=PERSONAL"
+  "ENGRAM_ASSESSMENT_CAPABILITY_TOKEN=$assessment_capability"
+  "ENGRAM_ASSESSMENT_CAPABILITY_POLICY_VERSION=$assessment_policy_version"
+  "ENGRAM_ASSESSMENT_CAPABILITY_EXPIRES_AT=$assessment_capability_expires_at"
+  "ENGRAM_ASSESSMENT_HISTORY_CURSOR_KEY=$assessment_history_cursor_key"
 )
 if (( process_pilot )); then
   api_environment+=(
