@@ -705,6 +705,34 @@ test("live Procedure Inspector blocks competing actions while an exact assessmen
   );
 });
 
+test("clearing idle assessment state does not release controls owned by another request", () => {
+  const effectSequence = { disabled: false };
+  const verdict = { disabled: false };
+  const evidence = [{ disabled: false }];
+  const apiInput = { disabled: true };
+  const competingActions = [{ disabled: true }, { disabled: true }];
+  const submit = { textContent: "Append post-run assessment" };
+  const form = {
+    dataset: { pending: "false" },
+    elements: { effectSequence, verdict },
+    setAttribute() {},
+    querySelectorAll(selector) {
+      assert.equal(selector, 'input[name="evidenceRef"]');
+      return evidence;
+    },
+    querySelector(selector) {
+      assert.equal(selector, 'button[type="submit"]');
+      return submit;
+    },
+  };
+
+  setProcedureAssessmentPending(form, apiInput, false, competingActions);
+
+  assert.equal(apiInput.disabled, true);
+  assert.ok(competingActions.every((action) => action.disabled));
+  assert.equal(form.dataset.pending, "false");
+});
+
 test("live Procedure Inspector rejects unavailable identity and invalid refinement inputs before dispatch", async () => {
   assert.throws(
     () =>

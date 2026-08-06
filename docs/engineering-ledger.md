@@ -284,7 +284,7 @@ corresponding entry.
   descriptor, field-allocation policy, real positive/negative controls, root
   recipes/gates, and an all-push/pull-request workflow.
 - **Evidence:** Clean `just proto-check`, `just fmt`, `just lint`, and `just
-  test` passed. Generated output has 90 SHA-256 receipts and is byte-idempotent.
+test` passed. Generated output has 90 SHA-256 receipts and is byte-idempotent.
   GitHub runs
   [30936569293](https://github.com/rohanparmar/engram/actions/runs/30936569293)
   and
@@ -356,7 +356,7 @@ corresponding entry.
   the recorded source gap remain unchanged.
 - **Receipt:** PR [#1](https://github.com/rohanparmar/engram/pull/1) merged into
   `main` at `579b8f5429b9cdc317bba46c234a8d148d27e8ec` (`Merge
-  task/M0-004-protobuf`).
+task/M0-004-protobuf`).
 - **Post-merge evidence:** Push runs
   [30937225157](https://github.com/rohanparmar/engram/actions/runs/30937225157)
   (`protobuf-contracts`) and
@@ -667,7 +667,7 @@ corresponding entry.
   `20aba3e2d7a56a7a5a4710ce8109f09d939054b7`, passed the complete native
   M0-007 PostgreSQL/PostGIS/pgvector migration and security suite, then passed
   Python/Rust/TypeScript/C++ golden-event conformance. `just
-  conformance-offline` and CTest `engram_golden_conformance` also passed; both
+conformance-offline` and CTest `engram_golden_conformance` also passed; both
   cached and unstaged diff checks must remain clean before commit.
 - **Status and future guidance:** M0-005 remains `TODO` until the synchronized
   signed implementation commit and its exact branch CI receipts exist. Future
@@ -1170,7 +1170,7 @@ corresponding entry.
   those three declarative hardenings preserve the Compose job while bringing it
   under the repository-wide M0-006 policy.
 - **Integrated local evidence:** After repair, `just ci-format-check`, `just
-  ci-contracts`, `just lint`, and the full `just test` gate passed. The latter
+ci-contracts`, `just lint`, and the full `just test` gate passed. The latter
   includes all 57 CI adversarial/selftest cases, native database migration and
   security integration, Compose source/reset controls, and four-language golden
   conformance. Final DCO, secret, diff, and hosted exact-head receipts remain
@@ -1657,6 +1657,7 @@ corresponding entry.
   commit after also reverting its parent D-0052 repair if needed; no graph
   status, database, Compose resource, external system, credential, release,
   deployment, or user data changed.
+
 ## 2026-08-05 — M0 closeout complete Compose-image inventory
 
 - **Decision D-0053 — scan every unique deployable Compose image:** D-0045's
@@ -2485,6 +2486,7 @@ corresponding entry.
   outbox writes, property/idempotency coverage, and API/Inspector integration.
   Broad root gates, hosted CI, security hardening, and formal review were
   intentionally deferred until the end-to-end localhost product spine works.
+
 ## 2026-08-05 — One-command M1 event-ledger demo prototype
 
 - **Completion state:** `just demo-event-ledger` now runs the signed-event,
@@ -2619,6 +2621,7 @@ corresponding entry.
   adapters, calibrated MemTrust/repair models, persistence/idempotency,
   HTTP/gRPC, event re-entry, dispatch, telemetry, full gates, and randomized
   deny-dominance before a production or formal task-completion claim.
+
 ## 2026-08-05 — Atomic PostgreSQL ownership-transfer command prototype
 
 - **Completion and observed proof:** M2-003 remains `TODO`, but the product
@@ -3056,7 +3059,7 @@ corresponding entry.
   product-spine checkout, and the deliberately preserved dirty
   `engram-ready-task-blocker-audit` checkout (20 commits behind `origin/main`,
   with its ledger edit and untracked audit report intact). `git worktree prune
-  --dry-run --verbose` reports nothing to prune. Never force-remove that dirty
+--dry-run --verbose` reports nothing to prune. Never force-remove that dirty
   audit checkout; reconcile or archive its two user artifacts first.
 - **Decisions and edge guidance:** Client scope never installs PostgreSQL RLS;
   trusted server configuration does. Memory remains distinct from Authority,
@@ -3129,6 +3132,7 @@ corresponding entry.
   checkpoint, stale-world, idempotency, and manifest mismatch cases. The
   migration manifest and regenerated schema snapshot both verified against a
   clean PostgreSQL 18.4 database.
+
 - **Decisions and guidance:** Keep evaluation, authorization, binding,
   execution, and Outcome as separate receipts. The procedure Decision commits
   one exact robot-manifest/binding/adapter target; execute must match it instead
@@ -3256,7 +3260,7 @@ corresponding entry.
   avoid widening this slice, while the changed Rust, JavaScript, shell, and diff
   surfaces pass their focused format/syntax checks. `just lint` stopped on the
   pre-existing repository version-contract mismatch `database_schema_version 3
-  != latest migration 4`; this slice changes neither value. Per the explicit
+!= latest migration 4`; this slice changes neither value. Per the explicit
   capability-first direction, the broad `just test` foundation gate remains
   deferred after the focused suites and both end-to-end smokes passed.
 - **Dependency provenance:** `engram-execution` expands the already-pinned
@@ -3883,8 +3887,8 @@ corresponding entry.
   identity, lineage, ordering, or safe-stop proof remains an error.
 - **Operator/API contract:** Every new terminal response persists optional-
   compatible `operator_projection = {schema_version: 1, revision: 0,
-  termination, effect_verdict_at_termination, effects, compensation,
-  late_evidence}`. Expected effects are
+termination, effect_verdict_at_termination, effects, compensation,
+late_evidence}`. Expected effects are
   stable and deduplicated in binding order, followed by a distinct goal and
   then unexpected observed effects. Achieved rows retain trace evidence.
   Unattempted effects are unknown. A failed command or skill attempt without
@@ -3971,11 +3975,11 @@ corresponding entry.
   Seam and reuse one codec/fold, keeping journal-specific concurrency and
   persistence details local. PostgreSQL is the default Adapter. It uses the
   existing server-owned tenant/site/actor/purpose context, RLS, a `READ
-  COMMITTED` transaction with transaction-scoped advisory locks acquired in
+COMMITTED` transaction with transaction-scoped advisory locks acquired in
   fixed global-assessment-ID then per-Execution order, and the schema-v6
   append-only `procedure_run_assessments` table. The
   `ENGRAM_ASSESSMENT_STORE=sqlite` setting substitutes an edge-local `STRICT,
-  WITHOUT ROWID` journal in the same file as
+WITHOUT ROWID` journal in the same file as
   `--database`, using `BEGIN IMMEDIATE`, WAL, `synchronous = FULL`, append-only
   triggers, and fixed-width revision storage. SQLite mode still obtains scope
   and immutable revision 0 from PostgreSQL; it is not a standalone hub.
@@ -4173,11 +4177,12 @@ corresponding entry.
   the form. `ui/inspector/README.md`, the Draft RFC, M10-008 task report, and
   this append-only entry document it.
 - **Observed validation:** `node --test ui/inspector/tests/*.test.mjs` passed
-  59/59 with 0 failures. The four authoring contracts prove the exact one-effect
+  60/60 with 0 failures. The five authoring contracts prove the exact one-effect
   POST body, derived reason, canonical revision-0 evidence ordering, immutable
   receipt/result binding, deterministic UUIDv7 shape, disabled competing-action
-  and `aria-busy` state, and fail-closed unavailable-UUID, empty-evidence, and
-  unknown-effect inputs before dispatch. A 2026-08-06 real-browser smoke used
+  and `aria-busy` state, preservation of controls owned by another in-flight
+  request, and fail-closed unavailable-UUID, empty-evidence, and unknown-effect
+  inputs before dispatch. A 2026-08-06 real-browser smoke used
   the persistent local PostgreSQL, API, Inspector UI, and process fixture for
   Execution
   `019fd5ac-5c47-7893-bd91-a578fb175caa`. The browser appended revision 1. An
@@ -4210,7 +4215,7 @@ corresponding entry.
   full-history, recovery, and synchronization decisions remain unresolved.
 - **Rollback, merge, and future guidance:** This browser-only slice may be
   reverted without schema rollback, but no accepted assessment row may be
-  deleted or rewritten. Merge it with these reconciled documents and 59-test
+  deleted or rewritten. Merge it with these reconciled documents and 60-test
   receipt, keep RFC/task statuses unchanged, and do not extend the observed
   browser smoke into a hardware or safety claim. Next define assessment
   access/authorization and audit semantics, then evidence

@@ -546,9 +546,10 @@ readiness.
 
 **Browser-authoring follow-on status: observed at the Node contract Seam and in
 one real-browser software-fixture smoke.** The complete Inspector JavaScript
-suite passes 59/59 tests. Four authoring contracts prove the exact one-effect
+suite passes 60/60 tests. Five authoring contracts prove the exact one-effect
 POST body, deterministic UUIDv7 shape under injected clock/randomness,
-pending-state action blocking/`aria-busy` behavior, and fail-closed
+pending-state action blocking/`aria-busy` behavior, preservation of controls
+owned by another in-flight request, and fail-closed
 UUID/empty-evidence/unknown-effect inputs before dispatch. On 2026-08-06, the
 persistent local demo used real PostgreSQL, API, Inspector UI, and
 process-fixture processes for Execution

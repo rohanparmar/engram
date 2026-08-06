@@ -2141,6 +2141,7 @@ export function setProcedureAssessmentPending(
   competingActions = [],
 ) {
   if (!form) return;
+  const wasPending = form.dataset.pending === "true";
   form.dataset.pending = pending ? "true" : "false";
   form.setAttribute("aria-busy", pending ? "true" : "false");
   form.elements.effectSequence.disabled = pending;
@@ -2148,8 +2149,10 @@ export function setProcedureAssessmentPending(
   form
     .querySelectorAll('input[name="evidenceRef"]')
     .forEach((input) => (input.disabled = pending));
-  if (apiInput) apiInput.disabled = pending;
-  competingActions.forEach((action) => (action.disabled = pending));
+  if (pending || wasPending) {
+    if (apiInput) apiInput.disabled = pending;
+    competingActions.forEach((action) => (action.disabled = pending));
+  }
   form.querySelector('button[type="submit"]').textContent = pending
     ? "Retry exact post-run assessment"
     : "Append post-run assessment";

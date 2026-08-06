@@ -189,10 +189,11 @@ read and explicit assessment; neither is blindly rebased or retried.
 This control appends an actor-attributed projection refinement; it does not
 establish who is permitted to assess, evaluate or create Authority, attach or
 admit evidence, expose full history, decide compensation, resume an Execution,
-or dispatch an Action. The current Node contract suite passed all 59 tests,
+or dispatch an Action. The current Node contract suite passed all 60 tests,
 including the exact authoring request, deterministic UUIDv7 shape, pending-state
-action blocking/`aria-busy` contract, and fail-closed invalid-input cases before
-dispatch. A 2026-08-06 real-browser smoke used the persistent local PostgreSQL,
+action blocking/`aria-busy` contract, preservation of controls owned by another
+in-flight request, and fail-closed invalid-input cases before dispatch. A
+2026-08-06 real-browser smoke used the persistent local PostgreSQL,
 API, Inspector UI, and process fixture for Execution
 `019fd5ac-5c47-7893-bd91-a578fb175caa`. The browser appended revision 1. An
 offline POST then failed with `net::ERR_INTERNET_DISCONNECTED` while UUID
