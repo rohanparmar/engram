@@ -1,162 +1,445 @@
 #![forbid(unsafe_code)]
 
-//! Prototype `SQLite` edge event ledger.
+//! Crash-safe local `SQLite` storage for source-policy-matched robot events.
 //!
-//! This module is deliberately only a storage seam. [`LedgerEvent`] must be
-//! populated from an already validated `EventEnvelope`; hash, signature, and
-//! durable-admission verification remain the caller's responsibility.
-//! [`AppendOutcome::Accepted`] means only that the local transaction committed.
-//! Crash injection, concurrent writers, disk-full behavior, encryption,
-//! migrations, and release compatibility remain deferred; M1-003 stays TODO.
-//! Causal/world-time ordering and durable checkpoints remain deferred; M1-008
-//! stays TODO.
+//! [`EdgeLedger::open`] is the production-shaped entry point and deliberately
+//! has no policy activation authority yet: [`EdgeLedger::append`] fails closed.
+//! [`EdgeLedger::open_local_candidate`] and
+//! [`EdgeLedger::append_local_candidate`] form an explicitly local-development
+//! seam for the repository's unapproved Draft fixture. They prove storage
+//! mechanics, not policy authentication, approval, activation, or completion.
 
+use std::error::Error;
+use std::fmt::{Debug, Display, Formatter};
 use std::path::Path;
+use std::time::Duration;
 
+use engram_core::event::SchemaAdmissionReceipt;
+use engram_core::signature::IntegrityReceipt;
+use engram_core::source_admission::{
+    KeyLifecycle, SourceAdmissionPolicySnapshot, SourcePolicyMatchReceipt,
+    SourcePolicyMatchedEventEnvelope,
+};
+use rusqlite::ffi::ErrorCode;
 use rusqlite::types::Type;
-use rusqlite::{params, Connection, TransactionBehavior};
+use rusqlite::{
+    params, Connection, OpenFlags, OptionalExtension, Transaction, TransactionBehavior,
+};
 
-const SCHEMA: &str = r"
-CREATE TABLE IF NOT EXISTS edge_events (
-    event_id BLOB PRIMARY KEY CHECK (length(event_id) = 16),
-    robot_id BLOB NOT NULL CHECK (length(robot_id) = 16),
-    robot_boot_id BLOB NOT NULL CHECK (length(robot_boot_id) = 16),
-    source_sequence TEXT NOT NULL CHECK (
-        length(source_sequence) = 20
-        AND source_sequence NOT GLOB '*[^0-9]*'
-    ),
-    protobuf BLOB NOT NULL CHECK (length(protobuf) > 0),
-    UNIQUE (robot_id, robot_boot_id, source_sequence)
-) STRICT, WITHOUT ROWID;
+const MIGRATION: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../db/edge/0001_event_ledger.sql"
+));
+const LOCAL_SCOPE: &str = "local-development-only";
+const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
-CREATE TRIGGER IF NOT EXISTS edge_events_reject_update
-BEFORE UPDATE ON edge_events
-BEGIN
-    SELECT RAISE(ABORT, 'edge_events is append-only');
-END;
+#[derive(Clone, Copy)]
+struct PolicyIdentity {
+    digest: [u8; 32],
+    epoch: u64,
+}
 
-CREATE TRIGGER IF NOT EXISTS edge_events_reject_delete
-BEFORE DELETE ON edge_events
-BEGIN
-    SELECT RAISE(ABORT, 'edge_events is append-only');
-END;
-";
+struct PreparedCandidateEvent<'a> {
+    event_id: [u8; 16],
+    tenant_id: [u8; 16],
+    site_id: [u8; 16],
+    source_actor_id: [u8; 16],
+    robot_id: [u8; 16],
+    robot_boot_id: [u8; 16],
+    source_sequence: u64,
+    source_sequence_text: String,
+    observed_at_seconds: i64,
+    observed_at_nanos: u32,
+    recorded_at_seconds: i64,
+    recorded_at_nanos: u32,
+    clock_uncertainty_ms: u32,
+    hlc_physical_time_ms: i64,
+    hlc_logical_counter: u32,
+    hlc_node_id: &'a [u8],
+    hlc_source_clock_uncertainty_ms: u32,
+    event_type: &'a str,
+    schema_version: &'a str,
+    payload_type_url: &'a str,
+    trace_id: &'a [u8],
+    content_hash: &'a [u8],
+    privacy_class: i32,
+    retention_class: i32,
+    wire: &'a [u8],
+    schema_receipt: Vec<u8>,
+    integrity_profile: &'static str,
+    integrity_receipt: Vec<u8>,
+    source_policy_profile: &'static str,
+    source_policy_receipt: Vec<u8>,
+}
 
-/// Indexed identity and exact Protobuf bytes supplied by the admission caller.
-#[derive(Clone, Copy, Debug)]
-pub struct LedgerEvent<'a> {
-    /// Globally unique event UUID bytes.
-    pub event_id: &'a [u8],
-    /// Robot UUID bytes.
-    pub robot_id: &'a [u8],
-    /// Robot boot/session UUID bytes.
-    pub robot_boot_id: &'a [u8],
-    /// Monotonic sequence within the robot boot/session.
-    pub source_sequence: u64,
-    /// Exact validated `EventEnvelope` wire bytes.
-    pub protobuf: &'a [u8],
+/// Exact admission provenance stored beside one immutable event.
+#[derive(Clone, PartialEq, Eq)]
+pub struct StoredAdmissionReceipts {
+    /// Fixed, versioned schema-admission receipt bytes.
+    pub schema: Vec<u8>,
+    /// Integrity profile identifier attached to the fixed receipt encoding.
+    pub integrity_profile: String,
+    /// Fixed, versioned integrity receipt bytes.
+    pub integrity: Vec<u8>,
+    /// Source-policy profile identifier attached to the fixed receipt encoding.
+    pub source_policy_profile: String,
+    /// Fixed, versioned source-policy match receipt bytes.
+    pub source_policy: Vec<u8>,
+}
+
+impl Debug for StoredAdmissionReceipts {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("StoredAdmissionReceipts")
+            .field("schema_bytes", &self.schema.len())
+            .field("integrity_profile", &"<redacted>")
+            .field("integrity_bytes", &self.integrity.len())
+            .field("source_policy_profile", &"<redacted>")
+            .field("source_policy_bytes", &self.source_policy.len())
+            .finish()
+    }
 }
 
 /// One event read from the local ledger.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct StoredEvent {
     /// Globally unique event UUID bytes.
     pub event_id: Vec<u8>,
+    /// Tenant UUID bytes.
+    pub tenant_id: Vec<u8>,
+    /// Site UUID bytes.
+    pub site_id: Vec<u8>,
+    /// Source actor UUID bytes.
+    pub source_actor_id: Vec<u8>,
     /// Robot UUID bytes.
     pub robot_id: Vec<u8>,
     /// Robot boot/session UUID bytes.
     pub robot_boot_id: Vec<u8>,
     /// Monotonic sequence within the robot boot/session.
     pub source_sequence: u64,
-    /// Exact validated `EventEnvelope` wire bytes.
+    /// Producer observation timestamp seconds.
+    pub observed_at_seconds: i64,
+    /// Producer observation timestamp nanoseconds.
+    pub observed_at_nanos: u32,
+    /// First durable-record timestamp seconds carried by the envelope.
+    pub recorded_at_seconds: i64,
+    /// First durable-record timestamp nanoseconds carried by the envelope.
+    pub recorded_at_nanos: u32,
+    /// Producer-declared clock uncertainty in milliseconds.
+    pub clock_uncertainty_ms: u32,
+    /// Hybrid logical clock physical component.
+    pub hlc_physical_time_ms: i64,
+    /// Hybrid logical clock logical component.
+    pub hlc_logical_counter: u32,
+    /// Hybrid logical clock node identifier.
+    pub hlc_node_id: Vec<u8>,
+    /// Hybrid logical clock source uncertainty in milliseconds.
+    pub hlc_source_clock_uncertainty_ms: u32,
+    /// Exact event type used for indexed reads.
+    pub event_type: String,
+    /// Exact schema version used for indexed reads.
+    pub schema_version: String,
+    /// Exact payload type URL used for indexed reads.
+    pub payload_type_url: String,
+    /// Distributed trace identifier bytes.
+    pub trace_id: Vec<u8>,
+    /// Verified immutable-content digest.
+    pub content_hash: Vec<u8>,
+    /// Numeric privacy classification from the admitted envelope.
+    pub privacy_class: i32,
+    /// Numeric retention classification from the admitted envelope.
+    pub retention_class: i32,
+    /// Exact validated and signed `EventEnvelope` wire bytes.
     pub protobuf: Vec<u8>,
+    /// All three admission-stage receipts.
+    pub receipts: StoredAdmissionReceipts,
+    /// Exact policy digest that was locally current when the transaction committed.
+    pub policy_snapshot_sha256: [u8; 32],
+    /// Policy epoch that was locally current when the transaction committed.
+    pub policy_epoch: u64,
 }
 
-/// One deterministic source-sequence replay and its resumable receipt.
+impl Debug for StoredEvent {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("StoredEvent")
+            .field("event_id", &"<redacted>")
+            .field("robot_id", &"<redacted>")
+            .field("robot_boot_id", &"<redacted>")
+            .field("source_sequence", &self.source_sequence)
+            .field("event_type_bytes", &self.event_type.len())
+            .field("schema_version_bytes", &self.schema_version.len())
+            .field("protobuf_bytes", &self.protobuf.len())
+            .field("receipts", &self.receipts)
+            .field("policy_snapshot_sha256", &"<redacted>")
+            .field("policy_epoch", &"<redacted>")
+            .finish_non_exhaustive()
+    }
+}
+
+/// One deterministic source-sequence replay and its resumable read cursor.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Replay {
-    /// Stored events, including their exact validated envelope bytes.
+    /// Stored events, including their exact validated envelope and receipt bytes.
     pub events: Vec<StoredEvent>,
-    /// Last emitted source sequence, or the supplied checkpoint when empty.
+    /// Last emitted source sequence, or the supplied cursor when empty.
     pub checkpoint: Option<u64>,
+}
+
+/// Durable acknowledgement produced only after the append transaction commits.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct DurableAcknowledgement {
+    /// Globally unique event UUID bytes for the durable row.
+    pub event_id: [u8; 16],
+    /// Robot UUID bytes for the durable row.
+    pub robot_id: [u8; 16],
+    /// Boot/session UUID bytes for the durable row.
+    pub robot_boot_id: [u8; 16],
+    /// Source sequence of the durable row.
+    pub source_sequence: u64,
+}
+
+impl Debug for DurableAcknowledgement {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("DurableAcknowledgement")
+            .field("event_id", &"<redacted>")
+            .field("robot_id", &"<redacted>")
+            .field("robot_boot_id", &"<redacted>")
+            .field("source_sequence", &self.source_sequence)
+            .finish()
+    }
 }
 
 /// Result of one committed append attempt.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AppendOutcome {
-    /// A new row was committed.
-    Accepted,
-    /// The event ID or robot/boot/source-sequence identity already existed.
-    Duplicate,
+pub enum LocalCandidateAppendOutcome {
+    /// A new immutable row committed before this acknowledgement was returned.
+    Accepted(DurableAcknowledgement),
+    /// An identity was already durable; the acknowledgement describes that row.
+    Duplicate(DurableAcknowledgement),
+}
+
+/// Stable failures at the ledger boundary.
+#[derive(Debug)]
+pub enum LedgerError {
+    /// The caller used the production-shaped ledger before an authority exists.
+    PolicyAuthorityUnavailable,
+    /// The matched snapshot is no longer the locally selected candidate.
+    StalePolicyMatch,
+    /// A local candidate attempted to move to a lower epoch.
+    LocalCandidatePolicyRegression,
+    /// Different local candidate bytes claimed the same epoch.
+    LocalCandidatePolicyEpochCollision,
+    /// A pre-M1-003 prototype table exists and cannot be upgraded losslessly.
+    LegacySchemaDetected,
+    /// The namespaced edge-ledger schema version is absent or unsupported.
+    SchemaVersionMismatch,
+    /// A stored row or admitted event violated the indexed storage contract.
+    InvalidIndexedEvent,
+    /// An existing identity was reused with different immutable event material.
+    DuplicateIdentityConflict,
+    /// The database remained busy beyond the bounded wait.
+    Busy,
+    /// The append could not allocate durable database space.
+    DiskFull,
+    /// The database file failed an integrity or format check.
+    StorageCorrupt,
+    /// Another bounded storage operation failed.
+    StorageFailure,
+}
+
+impl Display for LedgerError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(match self {
+            Self::PolicyAuthorityUnavailable => "authenticated active-policy authority unavailable",
+            Self::StalePolicyMatch => "event does not match the selected local policy candidate",
+            Self::LocalCandidatePolicyRegression => "local policy candidate epoch regressed",
+            Self::LocalCandidatePolicyEpochCollision => {
+                "different local policy candidates claimed one epoch"
+            }
+            Self::LegacySchemaDetected => "legacy edge ledger requires an explicit migration",
+            Self::SchemaVersionMismatch => "edge ledger schema version is unsupported",
+            Self::InvalidIndexedEvent => "event or stored index is invalid",
+            Self::DuplicateIdentityConflict => {
+                "event identity is already bound to different immutable bytes"
+            }
+            Self::Busy => "edge ledger remained busy beyond its bounded wait",
+            Self::DiskFull => "edge ledger has no durable storage space available",
+            Self::StorageCorrupt => "edge ledger storage is corrupt or not a database",
+            Self::StorageFailure => "edge ledger storage operation failed",
+        })
+    }
+}
+
+impl Error for LedgerError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        None
+    }
+}
+
+impl From<rusqlite::Error> for LedgerError {
+    fn from(error: rusqlite::Error) -> Self {
+        match error.sqlite_error_code() {
+            Some(ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked) => Self::Busy,
+            Some(ErrorCode::DiskFull) => Self::DiskFull,
+            Some(ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase) => Self::StorageCorrupt,
+            _ => Self::StorageFailure,
+        }
+    }
 }
 
 /// A local `SQLite` event ledger.
 pub struct EdgeLedger {
     connection: Connection,
+    local_candidate: Option<PolicyIdentity>,
 }
 
 impl EdgeLedger {
     /// Opens or creates a `SQLite` ledger in WAL mode.
     ///
+    /// This production-shaped mode can read events, but append fails closed
+    /// until a separately authenticated active-policy authority is implemented.
+    ///
     /// # Errors
     ///
-    /// Returns the underlying `SQLite` error when the database cannot be opened
-    /// or initialized.
-    pub fn open(path: impl AsRef<Path>) -> rusqlite::Result<Self> {
-        let connection = Connection::open(path)?;
+    /// Returns [`LedgerError`] when the database cannot be opened or initialized,
+    /// or when the unsafe prototype schema is already present.
+    pub fn open(path: impl AsRef<Path>) -> Result<Self, LedgerError> {
+        let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
+            | OpenFlags::SQLITE_OPEN_CREATE
+            | OpenFlags::SQLITE_OPEN_URI
+            | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+        let mut connection = Connection::open_with_flags(path, flags)?;
+        connection.busy_timeout(BUSY_TIMEOUT)?;
+        connection.pragma_update(None, "foreign_keys", true)?;
+        connection.pragma_update(None, "recursive_triggers", true)?;
         connection.pragma_update(None, "journal_mode", "WAL")?;
+        let journal_mode: String =
+            connection.pragma_query_value(None, "journal_mode", |row| row.get(0))?;
+        if !journal_mode.eq_ignore_ascii_case("wal") {
+            return Err(LedgerError::StorageFailure);
+        }
         connection.pragma_update(None, "synchronous", "FULL")?;
-        connection.execute_batch(SCHEMA)?;
-        Ok(Self { connection })
-    }
-
-    /// Commits an event and reports either a new append or an idempotent duplicate.
-    ///
-    /// # Errors
-    ///
-    /// Returns the underlying `SQLite` error when validation by the table or the
-    /// explicit transaction fails.
-    pub fn append(&mut self, event: LedgerEvent<'_>) -> rusqlite::Result<AppendOutcome> {
-        let transaction = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let inserted = transaction.execute(
-            "INSERT INTO edge_events (
-                event_id, robot_id, robot_boot_id, source_sequence, protobuf
-             ) VALUES (?1, ?2, ?3, ?4, ?5)
-             ON CONFLICT DO NOTHING",
-            params![
-                event.event_id,
-                event.robot_id,
-                event.robot_boot_id,
-                encode_sequence(event.source_sequence),
-                event.protobuf,
-            ],
-        )?;
-        transaction.commit()?;
-
-        Ok(if inserted == 1 {
-            AppendOutcome::Accepted
-        } else {
-            AppendOutcome::Duplicate
+        initialize_schema(&mut connection)?;
+        Ok(Self {
+            connection,
+            local_candidate: None,
         })
     }
 
-    /// Replays one boot session after an exclusive source-sequence checkpoint.
+    /// Opens a ledger in an explicit local-development Draft-candidate mode.
+    ///
+    /// This function does not authenticate, approve, or activate `candidate`.
+    /// It exists only to exercise storage mechanics while the authority contract
+    /// remains an unresolved prerequisite. Production code must use [`Self::open`].
     ///
     /// # Errors
     ///
-    /// Returns the underlying `SQLite` error when the query fails or a stored
-    /// source sequence is malformed.
+    /// Returns [`LedgerError`] when open fails, an existing local candidate has a
+    /// newer epoch, or different candidate bytes claim the same epoch.
+    pub fn open_local_candidate(
+        path: impl AsRef<Path>,
+        candidate: &SourceAdmissionPolicySnapshot,
+    ) -> Result<Self, LedgerError> {
+        let mut ledger = Self::open(path)?;
+        let identity = PolicyIdentity {
+            digest: *candidate.sha256(),
+            epoch: candidate.policy_epoch(),
+        };
+        ledger.record_local_candidate(candidate, identity)?;
+        ledger.local_candidate = Some(identity);
+        Ok(ledger)
+    }
+
+    /// Atomically appends a source-policy-matched robot event.
+    ///
+    /// Freshness is checked inside the same `BEGIN IMMEDIATE` transaction as
+    /// duplicate classification and insertion. An acknowledgement is constructed
+    /// only after `COMMIT` returns successfully.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LedgerError`] when no authority/candidate is selected, the match
+    /// is stale, the event is not robot-scoped, storage is corrupt, or `SQLite`
+    /// cannot commit the transaction.
+    pub fn append(
+        &mut self,
+        _matched: SourcePolicyMatchedEventEnvelope,
+    ) -> Result<DurableAcknowledgement, LedgerError> {
+        Err(LedgerError::PolicyAuthorityUnavailable)
+    }
+
+    /// Exercises append mechanics under the explicit local Draft candidate.
+    ///
+    /// This must not be mapped to a production acceptance claim. It exists so
+    /// local demos can verify durability while policy authority is unresolved.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LedgerError`] when this ledger was not opened in local-candidate
+    /// mode, the match is stale, storage is invalid, or `SQLite` cannot commit.
+    pub fn append_local_candidate(
+        &mut self,
+        matched: SourcePolicyMatchedEventEnvelope,
+    ) -> Result<LocalCandidateAppendOutcome, LedgerError> {
+        let selected = self
+            .local_candidate
+            .ok_or(LedgerError::PolicyAuthorityUnavailable)?;
+        let match_receipt = matched.source_policy_match_receipt();
+        if match_receipt.policy_snapshot_sha256() != &selected.digest
+            || match_receipt.policy_epoch() != selected.epoch
+        {
+            return Err(LedgerError::StalePolicyMatch);
+        }
+        let prepared = prepare_candidate_event(&matched)?;
+
+        let transaction = self
+            .connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        ensure_local_candidate_current(&transaction, selected)?;
+        if let Some(acknowledgement) = classify_duplicate(&transaction, &prepared)? {
+            transaction.commit()?;
+            drop(prepared);
+            drop(matched);
+            return Ok(LocalCandidateAppendOutcome::Duplicate(acknowledgement));
+        }
+        insert_prepared_event(&transaction, &prepared, selected)?;
+        transaction.commit()?;
+        let acknowledgement = DurableAcknowledgement {
+            event_id: prepared.event_id,
+            robot_id: prepared.robot_id,
+            robot_boot_id: prepared.robot_boot_id,
+            source_sequence: prepared.source_sequence,
+        };
+        drop(prepared);
+        drop(matched);
+        Ok(LocalCandidateAppendOutcome::Accepted(acknowledgement))
+    }
+
+    /// Replays one boot session after an exclusive source-sequence cursor.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LedgerError`] when the query fails or a stored field is invalid.
     pub fn read_boot(
         &self,
         robot_id: &[u8],
         robot_boot_id: &[u8],
         resume_after: Option<u64>,
-    ) -> rusqlite::Result<Replay> {
+    ) -> Result<Replay, LedgerError> {
         let mut statement = self.connection.prepare(
-            "SELECT event_id, robot_id, robot_boot_id, source_sequence, protobuf
-             FROM edge_events
+            "SELECT event_id, tenant_id, site_id, source_actor_id, robot_id,
+                    robot_boot_id, source_sequence, observed_at_seconds,
+                    observed_at_nanos, recorded_at_seconds, recorded_at_nanos,
+                    clock_uncertainty_ms, hlc_physical_time_ms,
+                    hlc_logical_counter, hlc_node_id,
+                    hlc_source_clock_uncertainty_ms, event_type, schema_version,
+                    payload_type_url, trace_id, content_hash, privacy_class,
+                    retention_class, protobuf, schema_receipt, integrity_profile,
+                    integrity_receipt, source_policy_profile,
+                    source_policy_receipt, policy_snapshot_sha256, policy_epoch
+             FROM edge_events_v1
              WHERE robot_id = ?1 AND robot_boot_id = ?2
                AND (?3 IS NULL OR source_sequence > ?3)
              ORDER BY source_sequence ASC",
@@ -164,20 +447,8 @@ impl EdgeLedger {
 
         let events: Vec<StoredEvent> = statement
             .query_map(
-                params![robot_id, robot_boot_id, resume_after.map(encode_sequence)],
-                |row| {
-                    let encoded_sequence: String = row.get(3)?;
-                    let source_sequence = encoded_sequence.parse().map_err(|error| {
-                        rusqlite::Error::FromSqlConversionFailure(3, Type::Text, Box::new(error))
-                    })?;
-                    Ok(StoredEvent {
-                        event_id: row.get(0)?,
-                        robot_id: row.get(1)?,
-                        robot_boot_id: row.get(2)?,
-                        source_sequence,
-                        protobuf: row.get(4)?,
-                    })
-                },
+                params![robot_id, robot_boot_id, resume_after.map(encode_u64)],
+                stored_event_from_row,
             )?
             .collect::<rusqlite::Result<_>>()?;
         let checkpoint = events
@@ -185,8 +456,410 @@ impl EdgeLedger {
             .map_or(resume_after, |event| Some(event.source_sequence));
         Ok(Replay { events, checkpoint })
     }
+
+    fn record_local_candidate(
+        &mut self,
+        candidate: &SourceAdmissionPolicySnapshot,
+        identity: PolicyIdentity,
+    ) -> Result<(), LedgerError> {
+        let transaction = self
+            .connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let existing = transaction
+            .query_row(
+                "SELECT policy_snapshot_sha256, policy_epoch, exact_policy
+                 FROM edge_local_candidate_policy
+                 WHERE singleton = 1 AND scope = ?1",
+                [LOCAL_SCOPE],
+                |row| {
+                    let digest: Vec<u8> = row.get(0)?;
+                    let epoch: String = row.get(1)?;
+                    let exact: Vec<u8> = row.get(2)?;
+                    Ok((digest, parse_u64_column(&epoch, 1)?, exact))
+                },
+            )
+            .optional()?;
+        match existing {
+            None => {
+                transaction.execute(
+                    "INSERT INTO edge_local_candidate_policy (
+                        singleton, scope, policy_snapshot_sha256, policy_epoch, exact_policy
+                     ) VALUES (1, ?1, ?2, ?3, ?4)",
+                    params![
+                        LOCAL_SCOPE,
+                        identity.digest,
+                        encode_u64(identity.epoch),
+                        candidate.exact_bytes(),
+                    ],
+                )?;
+            }
+            Some((digest, epoch, exact))
+                if digest.as_slice() == identity.digest
+                    && epoch == identity.epoch
+                    && exact == candidate.exact_bytes() => {}
+            Some((_, epoch, _)) if epoch > identity.epoch => {
+                return Err(LedgerError::LocalCandidatePolicyRegression);
+            }
+            Some((_, epoch, _)) if epoch == identity.epoch => {
+                return Err(LedgerError::LocalCandidatePolicyEpochCollision);
+            }
+            Some(_) => {
+                transaction.execute(
+                    "UPDATE edge_local_candidate_policy
+                     SET policy_snapshot_sha256 = ?1, policy_epoch = ?2, exact_policy = ?3
+                     WHERE singleton = 1 AND scope = ?4",
+                    params![
+                        identity.digest,
+                        encode_u64(identity.epoch),
+                        candidate.exact_bytes(),
+                        LOCAL_SCOPE,
+                    ],
+                )?;
+            }
+        }
+        transaction.commit()?;
+        Ok(())
+    }
 }
 
-fn encode_sequence(source_sequence: u64) -> String {
-    format!("{source_sequence:020}")
+fn prepare_candidate_event(
+    matched: &SourcePolicyMatchedEventEnvelope,
+) -> Result<PreparedCandidateEvent<'_>, LedgerError> {
+    let event = matched.event();
+    let observed_at = event
+        .observed_at
+        .as_ref()
+        .ok_or(LedgerError::InvalidIndexedEvent)?;
+    let recorded_at = event
+        .recorded_at
+        .as_ref()
+        .ok_or(LedgerError::InvalidIndexedEvent)?;
+    let hlc = event.hlc.as_ref().ok_or(LedgerError::InvalidIndexedEvent)?;
+    let payload = event
+        .payload
+        .as_ref()
+        .ok_or(LedgerError::InvalidIndexedEvent)?;
+    let source_sequence = event
+        .source_sequence
+        .ok_or(LedgerError::InvalidIndexedEvent)?;
+    let match_receipt = matched.source_policy_match_receipt();
+    Ok(PreparedCandidateEvent {
+        event_id: uuid(&event.event_id)?,
+        tenant_id: uuid(&event.tenant_id)?,
+        site_id: uuid(&event.site_id)?,
+        source_actor_id: uuid(&event.source_actor_id)?,
+        robot_id: uuid(&event.robot_id)?,
+        robot_boot_id: uuid(&event.robot_boot_id)?,
+        source_sequence,
+        source_sequence_text: encode_u64(source_sequence),
+        observed_at_seconds: observed_at.seconds,
+        observed_at_nanos: u32::try_from(observed_at.nanos)
+            .map_err(|_| LedgerError::InvalidIndexedEvent)?,
+        recorded_at_seconds: recorded_at.seconds,
+        recorded_at_nanos: u32::try_from(recorded_at.nanos)
+            .map_err(|_| LedgerError::InvalidIndexedEvent)?,
+        clock_uncertainty_ms: event.clock_uncertainty_ms,
+        hlc_physical_time_ms: hlc.physical_time_ms,
+        hlc_logical_counter: hlc.logical_counter,
+        hlc_node_id: &hlc.node_id,
+        hlc_source_clock_uncertainty_ms: hlc.source_clock_uncertainty_ms,
+        event_type: &event.event_type,
+        schema_version: &event.schema_version,
+        payload_type_url: &payload.type_url,
+        trace_id: &event.trace_id,
+        content_hash: &event.content_hash,
+        privacy_class: event.privacy_class,
+        retention_class: event.retention_class,
+        wire: matched.original_wire(),
+        schema_receipt: encode_schema_receipt(matched.schema_receipt()),
+        integrity_profile: matched.integrity_receipt().profile(),
+        integrity_receipt: encode_integrity_receipt(matched.integrity_receipt()),
+        source_policy_profile: match_receipt.profile(),
+        source_policy_receipt: encode_source_policy_receipt(match_receipt),
+    })
+}
+
+fn ensure_local_candidate_current(
+    transaction: &Transaction<'_>,
+    selected: PolicyIdentity,
+) -> Result<(), LedgerError> {
+    let persisted_policy = transaction
+        .query_row(
+            "SELECT policy_snapshot_sha256, policy_epoch
+             FROM edge_local_candidate_policy
+             WHERE singleton = 1 AND scope = ?1",
+            [LOCAL_SCOPE],
+            |row| {
+                let digest: Vec<u8> = row.get(0)?;
+                let epoch: String = row.get(1)?;
+                Ok((digest, parse_u64_column(&epoch, 1)?))
+            },
+        )
+        .optional()?;
+    if persisted_policy.as_ref().is_none_or(|(digest, epoch)| {
+        digest.as_slice() != selected.digest || *epoch != selected.epoch
+    }) {
+        return Err(LedgerError::StalePolicyMatch);
+    }
+    Ok(())
+}
+
+fn classify_duplicate(
+    transaction: &Transaction<'_>,
+    event: &PreparedCandidateEvent<'_>,
+) -> Result<Option<DurableAcknowledgement>, LedgerError> {
+    let duplicate = transaction
+        .query_row(
+            "SELECT event_id, robot_id, robot_boot_id, source_sequence, protobuf
+             FROM edge_events_v1
+             WHERE event_id = ?1
+                OR (robot_id = ?2 AND robot_boot_id = ?3 AND source_sequence = ?4)
+             LIMIT 1",
+            params![
+                event.event_id,
+                event.robot_id,
+                event.robot_boot_id,
+                event.source_sequence_text,
+            ],
+            |row| {
+                Ok((
+                    acknowledgement_from_row(row, 0, 1, 2, 3)?,
+                    row.get::<_, Vec<u8>>(4)?,
+                ))
+            },
+        )
+        .optional()?;
+    let Some((acknowledgement, stored_wire)) = duplicate else {
+        return Ok(None);
+    };
+    if acknowledgement.event_id != event.event_id
+        || acknowledgement.robot_id != event.robot_id
+        || acknowledgement.robot_boot_id != event.robot_boot_id
+        || acknowledgement.source_sequence != event.source_sequence
+        || stored_wire != event.wire
+    {
+        return Err(LedgerError::DuplicateIdentityConflict);
+    }
+    Ok(Some(acknowledgement))
+}
+
+fn insert_prepared_event(
+    transaction: &Transaction<'_>,
+    event: &PreparedCandidateEvent<'_>,
+    selected: PolicyIdentity,
+) -> Result<(), LedgerError> {
+    transaction.execute(
+        "INSERT INTO edge_events_v1 (
+            event_id, tenant_id, site_id, source_actor_id, robot_id,
+            robot_boot_id, source_sequence, observed_at_seconds,
+            observed_at_nanos, recorded_at_seconds, recorded_at_nanos,
+            clock_uncertainty_ms, hlc_physical_time_ms,
+            hlc_logical_counter, hlc_node_id,
+            hlc_source_clock_uncertainty_ms, event_type, schema_version,
+            payload_type_url, trace_id, content_hash, privacy_class,
+            retention_class, protobuf, schema_receipt, integrity_profile,
+            integrity_receipt, source_policy_profile, source_policy_receipt,
+            admission_scope, policy_snapshot_sha256, policy_epoch
+         ) VALUES (
+            ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12,
+            ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23,
+            ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32
+         )",
+        params![
+            event.event_id,
+            event.tenant_id,
+            event.site_id,
+            event.source_actor_id,
+            event.robot_id,
+            event.robot_boot_id,
+            event.source_sequence_text,
+            event.observed_at_seconds,
+            event.observed_at_nanos,
+            event.recorded_at_seconds,
+            event.recorded_at_nanos,
+            event.clock_uncertainty_ms,
+            event.hlc_physical_time_ms,
+            event.hlc_logical_counter,
+            event.hlc_node_id,
+            event.hlc_source_clock_uncertainty_ms,
+            event.event_type,
+            event.schema_version,
+            event.payload_type_url,
+            event.trace_id,
+            event.content_hash,
+            event.privacy_class,
+            event.retention_class,
+            event.wire,
+            event.schema_receipt,
+            event.integrity_profile,
+            event.integrity_receipt,
+            event.source_policy_profile,
+            event.source_policy_receipt,
+            LOCAL_SCOPE,
+            selected.digest,
+            encode_u64(selected.epoch),
+        ],
+    )?;
+    Ok(())
+}
+
+fn initialize_schema(connection: &mut Connection) -> Result<(), LedgerError> {
+    let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    if table_exists(&transaction, "edge_events")? {
+        return Err(LedgerError::LegacySchemaDetected);
+    }
+    if !table_exists(&transaction, "edge_events_v1")? {
+        transaction.execute_batch(MIGRATION)?;
+    }
+    let migration_id = transaction
+        .query_row(
+            "SELECT migration_id FROM edge_schema_migrations WHERE version = 1",
+            [],
+            |row| row.get::<_, String>(0),
+        )
+        .optional()?;
+    if migration_id.as_deref() != Some("engram.edge-event-ledger/0001-local-candidate") {
+        return Err(LedgerError::SchemaVersionMismatch);
+    }
+    transaction.commit()?;
+    Ok(())
+}
+
+fn table_exists(connection: &Connection, name: &str) -> rusqlite::Result<bool> {
+    connection.query_row(
+        "SELECT EXISTS (
+            SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = ?1
+         )",
+        [name],
+        |row| row.get(0),
+    )
+}
+
+fn acknowledgement_from_row(
+    row: &rusqlite::Row<'_>,
+    event_id_column: usize,
+    robot_id_column: usize,
+    robot_boot_id_column: usize,
+    source_sequence_column: usize,
+) -> rusqlite::Result<DurableAcknowledgement> {
+    let event_id: Vec<u8> = row.get(event_id_column)?;
+    let robot_id: Vec<u8> = row.get(robot_id_column)?;
+    let robot_boot_id: Vec<u8> = row.get(robot_boot_id_column)?;
+    let source_sequence: String = row.get(source_sequence_column)?;
+    Ok(DurableAcknowledgement {
+        event_id: fixed_blob(event_id, event_id_column)?,
+        robot_id: fixed_blob(robot_id, robot_id_column)?,
+        robot_boot_id: fixed_blob(robot_boot_id, robot_boot_id_column)?,
+        source_sequence: parse_u64_column(&source_sequence, source_sequence_column)?,
+    })
+}
+
+fn stored_event_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredEvent> {
+    let source_sequence: String = row.get(6)?;
+    let observed_at_nanos: i64 = row.get(8)?;
+    let recorded_at_nanos: i64 = row.get(10)?;
+    let policy_digest: Vec<u8> = row.get(29)?;
+    let policy_epoch: String = row.get(30)?;
+    Ok(StoredEvent {
+        event_id: row.get(0)?,
+        tenant_id: row.get(1)?,
+        site_id: row.get(2)?,
+        source_actor_id: row.get(3)?,
+        robot_id: row.get(4)?,
+        robot_boot_id: row.get(5)?,
+        source_sequence: parse_u64_column(&source_sequence, 6)?,
+        observed_at_seconds: row.get(7)?,
+        observed_at_nanos: u32::try_from(observed_at_nanos).map_err(|error| {
+            rusqlite::Error::FromSqlConversionFailure(8, Type::Integer, Box::new(error))
+        })?,
+        recorded_at_seconds: row.get(9)?,
+        recorded_at_nanos: u32::try_from(recorded_at_nanos).map_err(|error| {
+            rusqlite::Error::FromSqlConversionFailure(10, Type::Integer, Box::new(error))
+        })?,
+        clock_uncertainty_ms: row.get(11)?,
+        hlc_physical_time_ms: row.get(12)?,
+        hlc_logical_counter: row.get(13)?,
+        hlc_node_id: row.get(14)?,
+        hlc_source_clock_uncertainty_ms: row.get(15)?,
+        event_type: row.get(16)?,
+        schema_version: row.get(17)?,
+        payload_type_url: row.get(18)?,
+        trace_id: row.get(19)?,
+        content_hash: row.get(20)?,
+        privacy_class: row.get(21)?,
+        retention_class: row.get(22)?,
+        protobuf: row.get(23)?,
+        receipts: StoredAdmissionReceipts {
+            schema: row.get(24)?,
+            integrity_profile: row.get(25)?,
+            integrity: row.get(26)?,
+            source_policy_profile: row.get(27)?,
+            source_policy: row.get(28)?,
+        },
+        policy_snapshot_sha256: fixed_blob(policy_digest, 29)?,
+        policy_epoch: parse_u64_column(&policy_epoch, 30)?,
+    })
+}
+
+fn uuid(value: &[u8]) -> Result<[u8; 16], LedgerError> {
+    value
+        .try_into()
+        .map_err(|_| LedgerError::InvalidIndexedEvent)
+}
+
+fn fixed_blob<const N: usize>(value: Vec<u8>, column: usize) -> rusqlite::Result<[u8; N]> {
+    value.try_into().map_err(|_| {
+        rusqlite::Error::FromSqlConversionFailure(
+            column,
+            Type::Blob,
+            "stored blob has an invalid length".into(),
+        )
+    })
+}
+
+fn parse_u64_column(value: &str, column: usize) -> rusqlite::Result<u64> {
+    value.parse().map_err(|error| {
+        rusqlite::Error::FromSqlConversionFailure(column, Type::Text, Box::new(error))
+    })
+}
+
+fn encode_u64(value: u64) -> String {
+    format!("{value:020}")
+}
+
+fn encode_schema_receipt(receipt: &SchemaAdmissionReceipt) -> Vec<u8> {
+    let mut encoded = Vec::with_capacity(161);
+    encoded.push(receipt.format_version());
+    encoded.extend_from_slice(receipt.admission_profile_sha256());
+    encoded.extend_from_slice(receipt.registry_snapshot_sha256());
+    encoded.extend_from_slice(receipt.schema_entry_sha256());
+    encoded.extend_from_slice(receipt.descriptor_sha256());
+    encoded.extend_from_slice(receipt.validator_manifest_sha256());
+    encoded
+}
+
+fn encode_integrity_receipt(receipt: &IntegrityReceipt) -> Vec<u8> {
+    let mut encoded = Vec::with_capacity(125);
+    encoded.push(receipt.format_version());
+    encoded.extend_from_slice(receipt.integrity_profile_sha256());
+    encoded.extend_from_slice(receipt.exact_wire_sha256());
+    encoded.extend_from_slice(receipt.content_hash());
+    encoded.extend_from_slice(receipt.key_id());
+    encoded.extend_from_slice(&receipt.signed_at_seconds().to_be_bytes());
+    encoded.extend_from_slice(&receipt.signed_at_nanos().to_be_bytes());
+    encoded
+}
+
+fn encode_source_policy_receipt(receipt: &SourcePolicyMatchReceipt) -> Vec<u8> {
+    let mut encoded = Vec::with_capacity(42);
+    encoded.push(receipt.format_version());
+    encoded.extend_from_slice(receipt.policy_snapshot_sha256());
+    encoded.extend_from_slice(&receipt.policy_epoch().to_be_bytes());
+    encoded.push(match receipt.key_lifecycle() {
+        KeyLifecycle::Active => 1,
+        KeyLifecycle::Retired => 2,
+        KeyLifecycle::Revoked => 3,
+        KeyLifecycle::Compromised => 4,
+    });
+    encoded
 }

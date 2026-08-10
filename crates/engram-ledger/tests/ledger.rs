@@ -1,110 +1,142 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use engram_ledger::{AppendOutcome, EdgeLedger, LedgerEvent, Replay, StoredEvent};
+use ed25519_dalek::SigningKey;
+use engram_core::event::{decode_and_validate, evidence_object_schema_registration};
+use engram_core::proto::EventEnvelope;
+use engram_core::signature::{sign, KeyValidity, SigningKeyRecord};
+use engram_core::source_admission::{
+    SourceAdmissionPolicySnapshot, SourcePolicyMatchedEventEnvelope,
+};
+use engram_ledger::{EdgeLedger, LedgerError, LocalCandidateAppendOutcome, Replay};
+use prost::Message;
 
-const ROBOT_ID: [u8; 16] = [0x11; 16];
-const BOOT_ID: [u8; 16] = [0x22; 16];
+const GOLDEN_WIRE: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../tests/fixtures/golden_event.pb"
+));
+const POLICY: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../config/event-source-admission/draft-m1-002-source-profile.json"
+));
+const SIGNING_SEED: [u8; 32] = [
+    0x9d, 0x61, 0xb1, 0x9d, 0xef, 0xfd, 0x5a, 0x60, 0xba, 0x84, 0x4a, 0xf4, 0x92, 0xec, 0x2c, 0xc4,
+    0x44, 0x49, 0xc5, 0x69, 0x7b, 0x32, 0x69, 0x19, 0x70, 0x3b, 0xac, 0x03, 0x1c, 0xae, 0x7f, 0x60,
+];
 
 #[test]
-fn accepted_events_survive_reopen_and_read_in_source_sequence_order() {
-    let database = TestDatabase::new("reopen");
+fn accepted_events_survive_reopen_and_cover_the_full_u64_order() {
+    let database = TestDatabase::new("reopen-order");
+    let policy = policy();
+    let base = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
+    let robot_id = base.robot_id.clone();
+    let robot_boot_id = base.robot_boot_id.clone();
 
     {
-        let mut ledger = EdgeLedger::open(database.path()).unwrap();
-        assert_eq!(
-            ledger
-                .append(event(&[0x02; 16], 2, b"envelope-two"))
-                .unwrap(),
-            AppendOutcome::Accepted
-        );
-        assert_eq!(
-            ledger
-                .append(event(&[0x01; 16], 1, b"envelope-one"))
-                .unwrap(),
-            AppendOutcome::Accepted
-        );
+        let mut ledger = EdgeLedger::open_local_candidate(database.path(), &policy).unwrap();
+        for (index, sequence) in [u64::MAX, 10, 2, 0, 9].into_iter().enumerate() {
+            assert!(matches!(
+                ledger.append_local_candidate(matched(
+                    &policy,
+                    u8::try_from(index).unwrap() + 1,
+                    sequence,
+                    None,
+                )),
+                Ok(LocalCandidateAppendOutcome::Accepted(_))
+            ));
+        }
     }
 
     let ledger = EdgeLedger::open(database.path()).unwrap();
+    let replay = ledger.read_boot(&robot_id, &robot_boot_id, None).unwrap();
     assert_eq!(
-        ledger.read_boot(&ROBOT_ID, &BOOT_ID, None).unwrap().events,
-        vec![
-            stored([0x01; 16], 1, b"envelope-one"),
-            stored([0x02; 16], 2, b"envelope-two"),
-        ]
+        replay
+            .events
+            .iter()
+            .map(|event| event.source_sequence)
+            .collect::<Vec<_>>(),
+        [0, 2, 9, 10, u64::MAX]
+    );
+    assert_eq!(replay.checkpoint, Some(u64::MAX));
+    assert_eq!(
+        ledger
+            .read_boot(&robot_id, &robot_boot_id, Some(9))
+            .unwrap()
+            .events
+            .iter()
+            .map(|event| event.source_sequence)
+            .collect::<Vec<_>>(),
+        [10, u64::MAX]
     );
 }
 
 #[test]
-fn duplicate_event_id_or_boot_sequence_does_not_add_a_second_row() {
+fn conflicting_identities_are_rejected_without_replacement_or_acknowledgement() {
     let database = TestDatabase::new("duplicate");
-    let mut ledger = EdgeLedger::open(database.path()).unwrap();
+    let policy = policy();
+    let mut ledger = EdgeLedger::open_local_candidate(database.path(), &policy).unwrap();
 
-    assert_eq!(
-        ledger.append(event(&[0x01; 16], 1, b"original")).unwrap(),
-        AppendOutcome::Accepted
-    );
-    assert_eq!(
-        ledger
-            .append(event(&[0x01; 16], 2, b"same-event-id"))
-            .unwrap(),
-        AppendOutcome::Duplicate
-    );
-    assert_eq!(
-        ledger
-            .append(event(&[0x02; 16], 1, b"same-source-sequence"))
-            .unwrap(),
-        AppendOutcome::Duplicate
-    );
-    assert_eq!(
-        ledger.read_boot(&ROBOT_ID, &BOOT_ID, None).unwrap().events,
-        vec![stored([0x01; 16], 1, b"original")]
-    );
+    let accepted = match ledger
+        .append_local_candidate(matched(&policy, 1, 1, None))
+        .unwrap()
+    {
+        LocalCandidateAppendOutcome::Accepted(acknowledgement) => acknowledgement,
+        LocalCandidateAppendOutcome::Duplicate(_) => panic!("fresh event must be accepted"),
+    };
+    assert!(matches!(
+        ledger.append_local_candidate(matched(&policy, 1, 2, None)),
+        Err(LedgerError::DuplicateIdentityConflict)
+    ));
+
+    assert!(matches!(
+        ledger.append_local_candidate(matched(&policy, 2, 1, None)),
+        Err(LedgerError::DuplicateIdentityConflict)
+    ));
+
+    let base = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
+    let events = ledger
+        .read_boot(&base.robot_id, &base.robot_boot_id, None)
+        .unwrap()
+        .events;
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].source_sequence, 1);
+    assert_eq!(accepted.source_sequence, 1);
 }
 
 #[test]
-fn replay_is_deterministic_and_resumes_after_the_checkpoint() {
+fn replay_is_deterministic_and_resumes_exclusively() {
     let database = TestDatabase::new("replay");
-    let mut ledger = EdgeLedger::open(database.path()).unwrap();
+    let policy = policy();
+    let base = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
+    let mut ledger = EdgeLedger::open_local_candidate(database.path(), &policy).unwrap();
 
-    for (event_id, source_sequence, protobuf) in [
-        ([0x03; 16], 30, b"envelope-thirty".as_slice()),
-        ([0x01; 16], 10, b"envelope-ten".as_slice()),
-        ([0x02; 16], 20, b"envelope-twenty".as_slice()),
-    ] {
-        assert_eq!(
-            ledger
-                .append(event(&event_id, source_sequence, protobuf))
-                .unwrap(),
-            AppendOutcome::Accepted
-        );
+    for (index, sequence) in [(3, 30), (1, 10), (2, 20)] {
+        assert!(matches!(
+            ledger.append_local_candidate(matched(&policy, index, sequence, None)),
+            Ok(LocalCandidateAppendOutcome::Accepted(_))
+        ));
     }
-
-    let expected = Replay {
-        events: vec![
-            stored([0x01; 16], 10, b"envelope-ten"),
-            stored([0x02; 16], 20, b"envelope-twenty"),
-            stored([0x03; 16], 30, b"envelope-thirty"),
-        ],
-        checkpoint: Some(30),
-    };
-    let first = ledger.read_boot(&ROBOT_ID, &BOOT_ID, None).unwrap();
-    let second = ledger.read_boot(&ROBOT_ID, &BOOT_ID, None).unwrap();
-
-    assert_eq!(first, expected);
-    assert_eq!(second, first);
-    let resumed = ledger.read_boot(&ROBOT_ID, &BOOT_ID, Some(10)).unwrap();
+    let first = ledger
+        .read_boot(&base.robot_id, &base.robot_boot_id, None)
+        .unwrap();
+    let second = ledger
+        .read_boot(&base.robot_id, &base.robot_boot_id, None)
+        .unwrap();
+    assert_eq!(first, second);
+    assert_eq!(first.checkpoint, Some(30));
     assert_eq!(
-        resumed,
-        Replay {
-            events: expected.events[1..].to_vec(),
-            checkpoint: Some(30),
-        }
+        ledger
+            .read_boot(&base.robot_id, &base.robot_boot_id, Some(10))
+            .unwrap()
+            .events
+            .iter()
+            .map(|event| event.source_sequence)
+            .collect::<Vec<_>>(),
+        [20, 30]
     );
     assert_eq!(
         ledger
-            .read_boot(&ROBOT_ID, &BOOT_ID, resumed.checkpoint)
+            .read_boot(&base.robot_id, &base.robot_boot_id, Some(30))
             .unwrap(),
         Replay {
             events: Vec::new(),
@@ -113,24 +145,35 @@ fn replay_is_deterministic_and_resumes_after_the_checkpoint() {
     );
 }
 
-fn event<'a>(event_id: &'a [u8; 16], source_sequence: u64, protobuf: &'a [u8]) -> LedgerEvent<'a> {
-    LedgerEvent {
-        event_id,
-        robot_id: &ROBOT_ID,
-        robot_boot_id: &BOOT_ID,
-        source_sequence,
-        protobuf,
-    }
+fn policy() -> SourceAdmissionPolicySnapshot {
+    SourceAdmissionPolicySnapshot::compile(POLICY.into()).unwrap()
 }
 
-fn stored(event_id: [u8; 16], source_sequence: u64, protobuf: &[u8]) -> StoredEvent {
-    StoredEvent {
-        event_id: event_id.to_vec(),
-        robot_id: ROBOT_ID.to_vec(),
-        robot_boot_id: BOOT_ID.to_vec(),
-        source_sequence,
-        protobuf: protobuf.to_vec(),
+fn matched(
+    policy: &SourceAdmissionPolicySnapshot,
+    event_discriminator: u8,
+    source_sequence: u64,
+    boot_discriminator: Option<u8>,
+) -> SourcePolicyMatchedEventEnvelope {
+    let mut event = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
+    *event.event_id.last_mut().unwrap() = event_discriminator;
+    if let Some(discriminator) = boot_discriminator {
+        *event.robot_boot_id.last_mut().unwrap() = discriminator;
     }
+    event.source_sequence = Some(source_sequence);
+    event.content_hash.clear();
+    event.signature = None;
+    let unsigned = decode_and_validate(
+        &event.encode_to_vec(),
+        &[evidence_object_schema_registration()],
+    )
+    .unwrap();
+    let signing_key = SigningKey::from_bytes(&SIGNING_SEED);
+    let validity = KeyValidity::new(1_600_000_000, 0, 2_000_000_000, 0).unwrap();
+    let signed = sign(&unsigned, &SigningKeyRecord::new(&signing_key, validity)).unwrap();
+    let validated =
+        decode_and_validate(signed.wire(), &[evidence_object_schema_registration()]).unwrap();
+    policy.evaluate(validated).unwrap()
 }
 
 struct TestDatabase(PathBuf);
