@@ -42,9 +42,15 @@ _PROFILE_MANIFEST: Final = (
 ).read_bytes()
 _PROFILE_SHA256: Final = hashlib.sha256(_PROFILE_MANIFEST).digest()
 _CONSTRUCTOR_TOKEN: Final = object()
-# Complete low-order compressed-point encodings from the C2SP CCTV Ed25519
-# validation vectors, pinned at commit 5ea85644bd035c555900a2f707f7e4c31ea65ced:
+# Complete low-order compressed-point encodings manually transcribed, without
+# transformation or generated code, from the displayed table in C2SP CCTV's
+# ed25519vectors/README.md, pinned at commit
+# 5ea85644bd035c555900a2f707f7e4c31ea65ced (blob
+# a6a638c82308edd5bb57989de558da6124d101ef):
 # https://github.com/C2SP/CCTV/tree/5ea85644bd035c555900a2f707f7e4c31ea65ced/ed25519vectors
+# The BSD-3-Clause source permits redistribution with its copyright notice,
+# conditions, and disclaimer retained; the complete required text and
+# attribution are in the repository NOTICE. No endorsement is claimed.
 # This is the explicit Python equivalent of ed25519-dalek's pinned
 # VerifyingKey::is_weak plus verify_strict rejection scope.
 _LOW_ORDER_ED25519_ENCODINGS: Final = frozenset(

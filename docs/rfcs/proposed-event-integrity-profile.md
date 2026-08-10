@@ -198,6 +198,15 @@ backend. The backend still rejects canonical encodings that do not represent
 valid points. These checks match the Rust strict rejection scope without
 adding another cryptography implementation or dependency.
 
+The 14 literals were manually transcribed without transformation or generated
+code from the upstream README's low-order-point table at that commit (blob
+`a6a638c82308edd5bb57989de558da6124d101ef`) and preserved in its displayed
+order. The upstream BSD-3-Clause terms permit source and binary redistribution,
+with or without modification, when the copyright notice, conditions, and
+disclaimer are retained, and prohibit using contributor names for endorsement
+without prior permission. The repository `NOTICE` retains the complete required
+text and attribution; Engram claims no endorsement.
+
 Public verification-key lookup, workload/source binding, registry
 authorization, compromise-time evaluation, revocation, emergency disablement,
 historical trust, and unsigned-source behavior require the bounded M1-002

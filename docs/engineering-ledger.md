@@ -5084,3 +5084,34 @@ WITHOUT ROWID` journal in the same file as
 - **Rollback:** Re-enable with the repository Actions permissions API and
   verify the readback. This is a reversible repository setting; do not edit or
   delete workflow files merely to represent the temporary pause.
+
+## 2026-08-10 — M1-002 lineage and vector-provenance review correction
+
+- **Completion state:** M1-002 remains `TODO`, its RFC remains `Draft`, and no
+  protocol, admission policy, release, or deployment is approved. This entry
+  appends review evidence; it does not rewrite either earlier M1-002 record.
+- **Exact lineage:** The reviewed code range is
+  `04bb500ae3760cf8e2dc918a906f8280b87d1cc8..5ab5658efca4b96e484eb72b5e4c2c0f274b5f76`.
+  The first SHA is the refreshed M1-001 candidate base and the second is the
+  M1-002 implementation head. Documentation-only publication corrections may
+  follow without changing that implementation range. Before merge, rollback is
+  branch closure/deletion; after merge, revert the one recorded PR integration
+  commit rather than individually reverting the seven internal commits and
+  merge topology.
+- **Provenance decision:** The 14 low-order Ed25519 encodings were manually
+  transcribed without transformation or generated code from the displayed
+  low-order-point table in C2SP CCTV `ed25519vectors/README.md` at commit
+  `5ea85644bd035c555900a2f707f7e4c31ea65ced`, source blob
+  `a6a638c82308edd5bb57989de558da6124d101ef`, and preserved in display order.
+  Regressions exercise every literal in public-key and signature-`R` positions.
+- **License and redistribution:** The source is BSD-3-Clause, Copyright 2019
+  Google LLC and Copyright 2022 Filippo Valsorda. Source and binary
+  redistribution, with or without modification, requires retention of the
+  copyright notice, conditions, and disclaimer and forbids contributor-name
+  endorsement without permission. The full required text now lives in
+  `NOTICE`; no endorsement or third-party model-weight distribution is claimed.
+- **Edge guidance:** Keep the notice with every source distribution containing
+  these literals. Future vector changes require a new pinned revision or
+  digest, recorded extraction/transformation method, license and redistribution
+  review, hostile fixtures, and a fresh cross-language aggregate; never cite a
+  floating branch or silently replace this set.
