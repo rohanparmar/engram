@@ -5567,9 +5567,11 @@ WITHOUT ROWID` journal in the same file as
   file path. `McapIndexSource` now receives a mandatory expected digest and an
   optional authoritative byte count: `None` only for first digest-authorized
   indexing and `Some` for replay/read.
-- **Defense-in-depth decision:** The source is responsible for enforcing the
-  expectation early enough to bound I/O, but the facade rechecks both digest
-  and final byte count before publication or event selection. Fixed-base Spec
+- **Defense-in-depth decision:** Every source enforces the expectation before
+  returning, while a future remote source must additionally use the byte count
+  to bound network I/O before and during body collection. The facade rechecks
+  both digest and final byte count before publication or event selection.
+  Fixed-base Spec
   review caught a transient regression where digest verification could fall
   through to `CatalogConflict` when the replay request omitted its own digest;
   an adversarial fake now locks `ContentChanged` for same-size changed content

@@ -113,6 +113,25 @@ async fn a_wrong_declared_content_hash_never_publishes_a_catalog() {
 }
 
 #[tokio::test]
+async fn local_source_rejects_an_authoritative_size_mismatch() {
+    let fixture_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/mcap/fixtures");
+    let fixture_path = fixture_root.join("synthetic-two-channel.mcap");
+    let actual_file_bytes = std::fs::metadata(fixture_path).unwrap().len();
+    let source = LocalMcapSource::new("fixture-root", &fixture_root, fixture_limits()).unwrap();
+    let locator = StableLocator::Local(
+        LocalLocator::new("fixture-root", "synthetic-two-channel.mcap").unwrap(),
+    );
+    let expected = ExpectedMcapObject::new(fixture_digest(), Some(actual_file_bytes - 1));
+
+    assert_eq!(
+        source
+            .index(&locator, &ReadCapability::CatalogLocator, expected)
+            .await,
+        Err(EvidenceCatalogError::ContentChanged)
+    );
+}
+
+#[tokio::test]
 async fn a_source_cannot_bypass_authoritative_content_or_size_on_replay() {
     let fixture_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/mcap/fixtures");
     let raw = index_file(
