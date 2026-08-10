@@ -172,6 +172,7 @@ pub enum IndexError {
     ReadFailed,
     SourceChanged,
     HashMismatch,
+    SizeMismatch,
     LimitExceeded(LimitKind),
     Corrupt(CorruptionKind),
     DuplicateDefinition(DefinitionKind),
@@ -188,6 +189,7 @@ impl fmt::Display for IndexError {
             Self::HashMismatch => {
                 formatter.write_str("MCAP adapter byte-integrity receipt mismatch")
             }
+            Self::SizeMismatch => formatter.write_str("MCAP object byte size mismatch"),
             Self::LimitExceeded(kind) => write!(formatter, "MCAP limit exceeded: {kind:?}"),
             Self::Corrupt(kind) => write!(formatter, "MCAP content rejected: {kind:?}"),
             Self::DuplicateDefinition(kind) => {
@@ -200,6 +202,103 @@ impl fmt::Display for IndexError {
 }
 
 impl std::error::Error for IndexError {}
+
+/// Incrementally collects and indexes one complete MCAP object.
+///
+/// The transport supplies body chunks in order. No catalog facts are exposed
+/// until [`Self::finish`] verifies the complete byte stream and parses it.
+pub struct WholeObjectMcapIndexer {
+    bytes: Vec<u8>,
+    digest: Sha256,
+    expected_file_bytes: Option<u64>,
+    declared_file_bytes: Option<u64>,
+    expected_byte_integrity_sha256: Option<AdapterByteSha256>,
+    limits: IndexLimits,
+}
+
+impl WholeObjectMcapIndexer {
+    /// Starts one whole-object collection.
+    ///
+    /// # Errors
+    ///
+    /// Returns a bounded [`IndexError`] when the declared or authoritative
+    /// object facts cannot be admitted.
+    pub fn new(
+        expected_file_bytes: Option<u64>,
+        declared_file_bytes: Option<u64>,
+        expected_byte_integrity_sha256: Option<AdapterByteSha256>,
+        limits: &IndexLimits,
+    ) -> Result<Self, IndexError> {
+        if expected_file_bytes.is_some_and(|bytes| bytes > limits.max_file_bytes)
+            || declared_file_bytes.is_some_and(|bytes| bytes > limits.max_file_bytes)
+        {
+            return Err(IndexError::LimitExceeded(LimitKind::FileBytes));
+        }
+        if expected_file_bytes
+            .zip(declared_file_bytes)
+            .is_some_and(|(expected, declared)| expected != declared)
+        {
+            return Err(IndexError::SizeMismatch);
+        }
+        Ok(Self {
+            bytes: Vec::new(),
+            digest: Sha256::new(),
+            expected_file_bytes,
+            declared_file_bytes,
+            expected_byte_integrity_sha256,
+            limits: limits.clone(),
+        })
+    }
+
+    /// Adds the next transport body chunk in order.
+    ///
+    /// # Errors
+    ///
+    /// Returns a bounded [`IndexError`] when the accumulated body cannot be
+    /// admitted.
+    pub fn push(&mut self, chunk: &[u8]) -> Result<(), IndexError> {
+        let current = u64::try_from(self.bytes.len())
+            .map_err(|_| IndexError::LimitExceeded(LimitKind::FileBytes))?;
+        let added = u64::try_from(chunk.len())
+            .map_err(|_| IndexError::LimitExceeded(LimitKind::FileBytes))?;
+        let next = current
+            .checked_add(added)
+            .ok_or(IndexError::LimitExceeded(LimitKind::FileBytes))?;
+        enforce(next, self.limits.max_file_bytes, LimitKind::FileBytes)?;
+        let exact_file_bytes = self.expected_file_bytes.or(self.declared_file_bytes);
+        if exact_file_bytes.is_some_and(|expected| next > expected) {
+            return Err(IndexError::SizeMismatch);
+        }
+        self.bytes
+            .try_reserve(chunk.len())
+            .map_err(|_| IndexError::LimitExceeded(LimitKind::FileBytes))?;
+        self.digest.update(chunk);
+        self.bytes.extend_from_slice(chunk);
+        Ok(())
+    }
+
+    /// Verifies and indexes the complete object.
+    ///
+    /// # Errors
+    ///
+    /// Returns a bounded [`IndexError`] for size, digest, resource, or MCAP
+    /// validation failure.
+    pub fn finish(self) -> Result<RawMcapIndex, IndexError> {
+        let file_bytes = u64::try_from(self.bytes.len())
+            .map_err(|_| IndexError::LimitExceeded(LimitKind::FileBytes))?;
+        let exact_file_bytes = self.expected_file_bytes.or(self.declared_file_bytes);
+        if exact_file_bytes.is_some_and(|expected| file_bytes != expected) {
+            return Err(IndexError::SizeMismatch);
+        }
+        let digest = AdapterByteSha256(self.digest.finalize().into());
+        index_hashed_bytes(
+            &self.bytes,
+            digest,
+            self.expected_byte_integrity_sha256,
+            &self.limits,
+        )
+    }
+}
 
 /// Indexes one already-read MCAP byte stream under the same integrity and
 /// parser budgets as [`index_file`].
@@ -221,8 +320,20 @@ pub fn index_bytes(
     let byte_count =
         u64::try_from(bytes.len()).map_err(|_| IndexError::LimitExceeded(LimitKind::FileBytes))?;
     enforce(byte_count, limits.max_file_bytes, LimitKind::FileBytes)?;
-
     let digest = AdapterByteSha256(Sha256::digest(bytes).into());
+    index_hashed_bytes(bytes, digest, expected_byte_integrity_sha256, limits)
+}
+
+fn index_hashed_bytes(
+    bytes: &[u8],
+    digest: AdapterByteSha256,
+    expected_byte_integrity_sha256: Option<AdapterByteSha256>,
+    limits: &IndexLimits,
+) -> Result<RawMcapIndex, IndexError> {
+    let byte_count =
+        u64::try_from(bytes.len()).map_err(|_| IndexError::LimitExceeded(LimitKind::FileBytes))?;
+    enforce(byte_count, limits.max_file_bytes, LimitKind::FileBytes)?;
+
     if expected_byte_integrity_sha256.is_some_and(|expected| expected != digest) {
         return Err(IndexError::HashMismatch);
     }

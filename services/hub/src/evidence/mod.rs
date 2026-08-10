@@ -10,6 +10,7 @@ use std::fmt::{self, Debug, Display, Formatter};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use axum::http::Uri;
 use engram_core::proto::{EventEnvelope, EvidenceReference};
 use engram_evidence::{
     CatalogError, CatalogedMcap, ChannelId, ContentSha256, EvidenceId, McapChannel, McapMessage,
@@ -499,6 +500,7 @@ impl Debug for ReadCapability {
 #[derive(Clone, Eq, PartialEq)]
 pub struct PresignedReadCapability {
     url: String,
+    uri: Uri,
     expires_at_unix_seconds: u64,
 }
 
@@ -507,28 +509,69 @@ impl PresignedReadCapability {
     ///
     /// # Errors
     ///
-    /// Rejects non-HTTPS, fragment-bearing, control-bearing, queryless, or
-    /// over-budget values. Provider signature validation still belongs to the
-    /// concrete source adapter.
+    /// Rejects malformed or non-HTTPS absolute URIs, missing or empty queries,
+    /// user information, authority escapes, fragments, controls, and
+    /// over-budget values. Path and query contents remain opaque; provider,
+    /// signature, and maximum-TTL policy belong to the concrete transport.
     pub fn new(url: &str, expires_at_unix_seconds: u64) -> Result<Self, EvidenceCatalogError> {
         if url.is_empty()
             || url.len() > MAX_PRESIGNED_URL_BYTES
-            || !url.starts_with("https://")
-            || !url.contains('?')
             || url.contains('#')
             || url.chars().any(char::is_control)
         {
             return Err(EvidenceCatalogError::InvalidCapability);
         }
+        let uri = url
+            .parse::<Uri>()
+            .map_err(|_| EvidenceCatalogError::InvalidCapability)?;
+        let authority = uri
+            .authority()
+            .ok_or(EvidenceCatalogError::InvalidCapability)?;
+        if uri.scheme_str() != Some("https")
+            || uri.host().is_none_or(str::is_empty)
+            || authority.as_str().contains('@')
+            || authority.as_str().contains('%')
+            || !authority_has_valid_optional_port(authority)
+            || uri.query().is_none_or(str::is_empty)
+        {
+            return Err(EvidenceCatalogError::InvalidCapability);
+        }
         Ok(Self {
             url: url.to_owned(),
+            uri,
             expires_at_unix_seconds,
         })
     }
 
-    #[must_use]
-    pub fn url(&self) -> &str {
-        &self.url
+    /// Validates this capability immediately before one S3-compatible GET.
+    ///
+    /// The current stable endpoint must use HTTPS and have exactly the same
+    /// authority bytes as the presigned URI. Object-key encoding, query
+    /// semantics, issuer trust, and maximum TTL remain transport and policy
+    /// decisions.
+    ///
+    /// # Errors
+    ///
+    /// Rejects non-S3 locators, non-HTTPS or different endpoint authorities,
+    /// and capabilities at or beyond their injected expiry boundary.
+    pub fn validate_for_s3_get_at(
+        &self,
+        locator: &StableLocator,
+        now_unix_seconds: u64,
+    ) -> Result<ValidatedPresignedGet<'_>, EvidenceCatalogError> {
+        let StableLocator::S3Compatible(locator) = locator else {
+            return Err(EvidenceCatalogError::InvalidCapability);
+        };
+        let locator_authority = locator
+            .endpoint_origin()
+            .strip_prefix("https://")
+            .ok_or(EvidenceCatalogError::InvalidCapability)?;
+        if self.uri.authority().map(axum::http::uri::Authority::as_str) != Some(locator_authority)
+            || now_unix_seconds >= self.expires_at_unix_seconds
+        {
+            return Err(EvidenceCatalogError::InvalidCapability);
+        }
+        Ok(ValidatedPresignedGet { capability: self })
     }
 
     #[must_use]
@@ -537,12 +580,50 @@ impl PresignedReadCapability {
     }
 }
 
+fn authority_has_valid_optional_port(authority: &axum::http::uri::Authority) -> bool {
+    let Some(suffix) = authority.as_str().strip_prefix(authority.host()) else {
+        return false;
+    };
+    if suffix.is_empty() {
+        return true;
+    }
+    suffix.strip_prefix(':').is_some_and(|raw_port| {
+        authority
+            .port()
+            .is_some_and(|port| port.as_str() == raw_port)
+    })
+}
+
 impl Debug for PresignedReadCapability {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
         formatter
             .debug_struct("PresignedReadCapability")
             .field("url", &"[REDACTED]")
+            .field("uri", &"[REDACTED]")
             .field("expires_at_unix_seconds", &self.expires_at_unix_seconds)
+            .finish()
+    }
+}
+
+/// A structurally valid, locator-bound, unexpired presigned GET.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub struct ValidatedPresignedGet<'a> {
+    capability: &'a PresignedReadCapability,
+}
+
+impl ValidatedPresignedGet<'_> {
+    /// Returns the exact, uninterpreted URI bytes supplied to the capability.
+    #[must_use]
+    pub fn request_uri(&self) -> &str {
+        &self.capability.url
+    }
+}
+
+impl Debug for ValidatedPresignedGet<'_> {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("ValidatedPresignedGet")
+            .field("request_uri", &"[REDACTED]")
             .finish()
     }
 }
@@ -1265,7 +1346,7 @@ fn map_index_error(error: &IndexError) -> EvidenceCatalogError {
         IndexError::Path(PathErrorKind::Missing | PathErrorKind::Unavailable) => {
             EvidenceCatalogError::NotFound
         }
-        IndexError::HashMismatch => EvidenceCatalogError::ContentChanged,
+        IndexError::HashMismatch | IndexError::SizeMismatch => EvidenceCatalogError::ContentChanged,
         IndexError::LimitExceeded(
             LimitKind::FileBytes
             | LimitKind::RecordBytes
@@ -1292,4 +1373,13 @@ fn map_index_error(error: &IndexError) -> EvidenceCatalogError {
             EvidenceCatalogError::UnsupportedSource
         }
     }
+}
+
+#[cfg(test)]
+#[test]
+fn size_mismatch_maps_to_content_changed() {
+    assert_eq!(
+        map_index_error(&IndexError::SizeMismatch),
+        EvidenceCatalogError::ContentChanged
+    );
 }

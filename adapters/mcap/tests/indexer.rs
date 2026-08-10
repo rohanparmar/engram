@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use engram_mcap_adapter::{
     index_bytes, index_file, AdapterByteSha256, CorruptionKind, DefinitionKind, IndexError,
-    IndexLimits, LimitKind, PathErrorKind,
+    IndexLimits, LimitKind, PathErrorKind, WholeObjectMcapIndexer,
 };
 use mcap::records::{MessageHeader, Metadata};
 use mcap::{Compression, WriteOptions};
@@ -157,6 +157,125 @@ fn bounded_bytes_share_file_integrity_and_indexing_semantics() {
         ),
         Err(IndexError::LimitExceeded(LimitKind::FileBytes))
     );
+}
+
+#[test]
+fn incremental_whole_object_index_matches_the_one_shot_byte_seam() {
+    let bytes = fixture(FixtureOptions::default());
+    let expected = digest(&bytes);
+    let file_bytes = bytes.len() as u64;
+    let limits = test_limits();
+    let mut indexer =
+        WholeObjectMcapIndexer::new(Some(file_bytes), Some(file_bytes), Some(expected), &limits)
+            .expect("accept valid whole-object preflight");
+
+    for chunk in bytes.chunks(7) {
+        indexer.push(chunk).expect("accept bounded body chunk");
+    }
+
+    let incremental = indexer.finish().expect("finish incremental index");
+    let one_shot = index_bytes(&bytes, Some(expected), &limits).expect("index one-shot bytes");
+    assert_eq!(incremental, one_shot);
+}
+
+#[test]
+fn incremental_whole_object_preflight_rejects_size_conflicts_and_oversize() {
+    let limits = IndexLimits {
+        max_file_bytes: 8,
+        ..test_limits()
+    };
+
+    assert!(matches!(
+        WholeObjectMcapIndexer::new(None, Some(9), None, &limits),
+        Err(IndexError::LimitExceeded(LimitKind::FileBytes))
+    ));
+    assert!(matches!(
+        WholeObjectMcapIndexer::new(Some(9), None, None, &limits),
+        Err(IndexError::LimitExceeded(LimitKind::FileBytes))
+    ));
+    assert!(matches!(
+        WholeObjectMcapIndexer::new(Some(7), Some(6), None, &limits),
+        Err(IndexError::SizeMismatch)
+    ));
+}
+
+#[test]
+fn incremental_whole_object_push_rejects_cap_and_exact_size_overflow() {
+    let capped_limits = IndexLimits {
+        max_file_bytes: 3,
+        ..test_limits()
+    };
+    let mut capped = WholeObjectMcapIndexer::new(None, None, None, &capped_limits).unwrap();
+    capped.push(b"abc").unwrap();
+    assert_eq!(
+        capped.push(b"d"),
+        Err(IndexError::LimitExceeded(LimitKind::FileBytes))
+    );
+
+    let exact_limits = IndexLimits {
+        max_file_bytes: 4,
+        ..test_limits()
+    };
+    for (expected, declared) in [(Some(3), None), (None, Some(3))] {
+        let mut exact =
+            WholeObjectMcapIndexer::new(expected, declared, None, &exact_limits).unwrap();
+        exact.push(b"ab").unwrap();
+        assert_eq!(exact.push(b"cd"), Err(IndexError::SizeMismatch));
+    }
+
+    let bytes = fixture(FixtureOptions::default());
+    let file_bytes = bytes.len() as u64;
+    let reusable_limits = IndexLimits {
+        max_file_bytes: file_bytes + 1,
+        ..test_limits()
+    };
+    let mut reusable = WholeObjectMcapIndexer::new(
+        Some(file_bytes),
+        None,
+        Some(digest(&bytes)),
+        &reusable_limits,
+    )
+    .unwrap();
+    reusable.push(&bytes).unwrap();
+    assert_eq!(reusable.push(b"x"), Err(IndexError::SizeMismatch));
+    reusable
+        .finish()
+        .expect("rejected push must leave the collector usable");
+}
+
+#[test]
+fn incremental_whole_object_finish_requires_the_exact_size() {
+    let bytes = fixture(FixtureOptions::default());
+    let file_bytes = bytes.len() as u64;
+    let expected_digest = digest(&bytes);
+
+    for (expected, declared) in [(Some(file_bytes), None), (None, Some(file_bytes))] {
+        let mut indexer =
+            WholeObjectMcapIndexer::new(expected, declared, Some(expected_digest), &test_limits())
+                .unwrap();
+        indexer.push(&bytes[..bytes.len() - 1]).unwrap();
+        assert_eq!(indexer.finish(), Err(IndexError::SizeMismatch));
+    }
+
+    let error = IndexError::SizeMismatch;
+    assert_eq!(error.to_string(), "MCAP object byte size mismatch");
+    assert_eq!(format!("{error:?}"), "SizeMismatch");
+}
+
+#[test]
+fn incremental_whole_object_finish_verifies_digest_before_parsing() {
+    let bytes = b"not an MCAP object";
+    let file_bytes = bytes.len() as u64;
+    let mut indexer = WholeObjectMcapIndexer::new(
+        Some(file_bytes),
+        None,
+        Some(AdapterByteSha256::from_bytes([0x44; 32])),
+        &test_limits(),
+    )
+    .unwrap();
+    indexer.push(bytes).unwrap();
+
+    assert_eq!(indexer.finish(), Err(IndexError::HashMismatch));
 }
 
 #[test]

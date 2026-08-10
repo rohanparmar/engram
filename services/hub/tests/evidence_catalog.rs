@@ -33,6 +33,155 @@ struct ObservedRemoteRead {
     expected_file_bytes: Option<u64>,
 }
 
+#[test]
+fn presigned_capability_rejects_malformed_absolute_https_uris() {
+    let valid = "https://objects.site.example/bucket/key%2Fpart?signature=opaque%2Bvalue";
+    assert!(PresignedReadCapability::new(valid, 1_800_000_000).is_ok());
+
+    for (case_index, invalid) in [
+        "https://",
+        "https://?signature=value",
+        "https:///bucket/key?signature=value",
+        "http://objects.site.example/bucket/key?signature=value",
+        "bucket/key?signature=value",
+        "https://objects.site.example/bucket/key",
+        "https://objects.site.example/bucket/key?",
+        "https://user:password@objects.site.example/bucket/key?signature=value",
+        "https://objects%2esite.example/bucket/key?signature=value",
+        "https://objects.site.example:invalid/bucket/key?signature=value",
+        "https://objects.site.example:65536/bucket/key?signature=value",
+        "https://objects.site.example:/bucket/key?signature=value",
+        "https://objects.site.example/bucket/key?signature=value#secret",
+        "https://objects.site.example/bucket key?signature=value",
+        "https://objects.site.example/bucket/key?signature=control\n",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        assert_eq!(
+            PresignedReadCapability::new(invalid, 1_800_000_000),
+            Err(EvidenceCatalogError::InvalidCapability),
+            "accepted invalid presigned URI case {case_index}"
+        );
+    }
+
+    let over_budget = format!(
+        "https://objects.site.example/{}?signature=value",
+        "k".repeat(8_192)
+    );
+    assert_eq!(
+        PresignedReadCapability::new(&over_budget, 1_800_000_000),
+        Err(EvidenceCatalogError::InvalidCapability)
+    );
+}
+
+#[test]
+fn presigned_capability_binds_the_exact_https_authority_and_preserves_uri_bytes() {
+    let request_uri = "https://objects.site.example:9443/not-canonical/%2Fkey?z=2&signature=a%2Bb";
+    let capability = PresignedReadCapability::new(request_uri, 1_800_000_000).unwrap();
+    let locator = StableLocator::S3Compatible(
+        S3CompatibleLocator::new(
+            "https://objects.site.example:9443",
+            "robot-evidence",
+            "canonical/key.mcap",
+        )
+        .unwrap(),
+    );
+
+    let validated = capability
+        .validate_for_s3_get_at(&locator, 1_799_999_999)
+        .unwrap();
+    assert_eq!(validated.request_uri(), request_uri);
+
+    for rejected_locator in [
+        StableLocator::Local(LocalLocator::new("fixture-root", "evidence.mcap").unwrap()),
+        StableLocator::S3Compatible(
+            S3CompatibleLocator::new(
+                "http://objects.site.example:9443",
+                "robot-evidence",
+                "canonical/key.mcap",
+            )
+            .unwrap(),
+        ),
+        StableLocator::S3Compatible(
+            S3CompatibleLocator::new(
+                "https://other.site.example:9443",
+                "robot-evidence",
+                "canonical/key.mcap",
+            )
+            .unwrap(),
+        ),
+        StableLocator::S3Compatible(
+            S3CompatibleLocator::new(
+                "https://objects.site.example",
+                "robot-evidence",
+                "canonical/key.mcap",
+            )
+            .unwrap(),
+        ),
+    ] {
+        assert_eq!(
+            capability.validate_for_s3_get_at(&rejected_locator, 1_799_999_999),
+            Err(EvidenceCatalogError::InvalidCapability)
+        );
+    }
+}
+
+#[test]
+fn presigned_capability_expires_at_the_injected_clock_boundary() {
+    let capability = PresignedReadCapability::new(
+        "https://objects.site.example/bucket/key?signature=secret",
+        1_800_000_000,
+    )
+    .unwrap();
+    let locator = StableLocator::S3Compatible(
+        S3CompatibleLocator::new("https://objects.site.example", "bucket", "key").unwrap(),
+    );
+
+    assert!(capability
+        .validate_for_s3_get_at(&locator, 1_799_999_999)
+        .is_ok());
+    for now in [1_800_000_000, 1_800_000_001] {
+        assert_eq!(
+            capability.validate_for_s3_get_at(&locator, now),
+            Err(EvidenceCatalogError::InvalidCapability)
+        );
+    }
+}
+
+#[test]
+fn presigned_capability_diagnostics_redact_host_path_and_query() {
+    let request_uri =
+        "https://private-origin.example/person/alice/session.mcap?signature=secret-token";
+    let capability = PresignedReadCapability::new(request_uri, 1_800_000_000).unwrap();
+    let locator = StableLocator::S3Compatible(
+        S3CompatibleLocator::new("https://private-origin.example", "bucket", "key").unwrap(),
+    );
+    let validated = capability
+        .validate_for_s3_get_at(&locator, 1_799_999_999)
+        .unwrap();
+
+    for rendered in [
+        format!("{capability:?}"),
+        format!("{:?}", ReadCapability::Presigned(capability.clone())),
+        format!("{validated:?}"),
+    ] {
+        for secret in ["private-origin", "alice", "session.mcap", "secret-token"] {
+            assert!(!rendered.contains(secret));
+        }
+    }
+
+    let rejected = PresignedReadCapability::new(
+        "https://user:password@private-origin.example/key?signature=secret-token",
+        1_800_000_000,
+    )
+    .unwrap_err();
+    let rendered = format!("{rejected:?} {rejected}");
+    assert!(!rendered.contains("password"));
+    assert!(!rendered.contains("private-origin"));
+    assert!(!rendered.contains("secret-token"));
+}
+
 #[tokio::test]
 async fn local_catalog_indexes_links_and_reopens_an_exact_signed_event_reference() {
     let fixture_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/mcap/fixtures");
@@ -309,9 +458,11 @@ impl McapIndexSource for PresignedFixtureSource {
         let ReadCapability::Presigned(capability) = capability else {
             return Err(EvidenceCatalogError::InvalidCapability);
         };
-        let marker = if capability.url().contains("first-secret") {
+        let validated = capability.validate_for_s3_get_at(locator, 1_700_000_000)?;
+        let request_uri = validated.request_uri();
+        let marker = if request_uri.contains("first-secret") {
             "first-secret"
-        } else if capability.url().contains("second-secret") {
+        } else if request_uri.contains("second-secret") {
             "second-secret"
         } else {
             return Err(EvidenceCatalogError::InvalidCapability);
