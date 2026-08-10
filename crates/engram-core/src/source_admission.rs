@@ -275,25 +275,27 @@ impl SourceAdmissionPolicySnapshot {
             })
             .ok()
             .map(|index| &self.sources[index])
-            .ok_or(SourceAdmissionError::SourceNotRegistered)?;
+            .ok_or(SourceAdmissionError::SourceAuthenticationRejected)?;
         let signature_key_id: [u8; 16] = signature
             .key_id
             .as_slice()
             .try_into()
-            .map_err(|_| SourceAdmissionError::KeyNotRegisteredForSource)?;
+            .map_err(|_| SourceAdmissionError::SourceAuthenticationRejected)?;
         let key = source
             .keys
             .binary_search_by_key(&signature_key_id, |candidate| candidate.key_id)
             .ok()
             .map(|index| &source.keys[index])
-            .ok_or(SourceAdmissionError::KeyNotRegisteredForSource)?;
+            .ok_or(SourceAdmissionError::SourceAuthenticationRejected)?;
         let verification_record = VerificationKeyRecord::new(&key.public_key, key.validity);
         let verified = verify(event, &verification_record).map_err(|error| {
             if key.lifecycle == KeyLifecycle::Retired && error == IntegrityError::KeyOutsideValidity
             {
                 SourceAdmissionError::KeyRetiredOutsideHistoricalWindow
-            } else {
+            } else if error == IntegrityError::KeyOutsideValidity {
                 SourceAdmissionError::IntegrityRejected(error)
+            } else {
+                SourceAdmissionError::SourceAuthenticationRejected
             }
         })?;
         match key.lifecycle {
@@ -364,12 +366,10 @@ impl Error for SourceAdmissionPolicyError {}
 pub enum SourceAdmissionError {
     /// Canonical ledger admission requires a signature.
     SignatureRequired,
-    /// No exact source binding exists in the immutable snapshot.
-    SourceNotRegistered,
+    /// Source, key, or signature authentication failed without registry disclosure.
+    SourceAuthenticationRejected,
     /// The source is not allowed to emit this exact event type.
     SourceCapabilityDenied,
-    /// The event key is not registered for the exact source binding.
-    KeyNotRegisteredForSource,
     /// A retired key signed outside its historical interval.
     KeyRetiredOutsideHistoricalWindow,
     /// The selected key is revoked in the current snapshot.
@@ -384,9 +384,8 @@ impl Display for SourceAdmissionError {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
         formatter.write_str(match self {
             Self::SignatureRequired => "signed source is required",
-            Self::SourceNotRegistered => "event source is not registered",
+            Self::SourceAuthenticationRejected => "event source authentication is rejected",
             Self::SourceCapabilityDenied => "event source capability is denied",
-            Self::KeyNotRegisteredForSource => "event key is not registered for source",
             Self::KeyRetiredOutsideHistoricalWindow => {
                 "retired event key is outside its historical interval"
             }

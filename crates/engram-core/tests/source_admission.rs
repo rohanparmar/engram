@@ -163,7 +163,7 @@ fn exact_scope_capability_and_source_key_are_default_deny() {
             compile(&value)
                 .evaluate(validated(GOLDEN_WIRE))
                 .unwrap_err(),
-            SourceAdmissionError::SourceNotRegistered,
+            SourceAdmissionError::SourceAuthenticationRejected,
             "scope field {field}"
         );
     }
@@ -183,7 +183,7 @@ fn exact_scope_capability_and_source_key_are_default_deny() {
         .to_bytes()));
     assert_eq!(
         compile(&key).evaluate(validated(GOLDEN_WIRE)).unwrap_err(),
-        SourceAdmissionError::KeyNotRegisteredForSource
+        SourceAdmissionError::SourceAuthenticationRejected
     );
 
     let unicode_event_type = "\u{00a0}engram.evidence.image.observed\u{2003}";
@@ -220,7 +220,7 @@ fn unsigned_invalid_revoked_and_compromised_events_never_fall_back() {
         policy
             .evaluate(validated(&invalid.encode_to_vec()))
             .unwrap_err(),
-        SourceAdmissionError::IntegrityRejected(IntegrityError::InvalidSignature)
+        SourceAdmissionError::SourceAuthenticationRejected
     );
 
     let mut denied_capability = policy_value();
@@ -230,7 +230,7 @@ fn unsigned_invalid_revoked_and_compromised_events_never_fall_back() {
         compile(&denied_capability)
             .evaluate(validated(&invalid.encode_to_vec()))
             .unwrap_err(),
-        SourceAdmissionError::IntegrityRejected(IntegrityError::InvalidSignature)
+        SourceAdmissionError::SourceAuthenticationRejected
     );
 
     let mut revoked = policy_value();
@@ -239,7 +239,7 @@ fn unsigned_invalid_revoked_and_compromised_events_never_fall_back() {
         compile(&revoked)
             .evaluate(validated(&invalid.encode_to_vec()))
             .unwrap_err(),
-        SourceAdmissionError::IntegrityRejected(IntegrityError::InvalidSignature)
+        SourceAdmissionError::SourceAuthenticationRejected
     );
     assert_eq!(
         compile(&revoked)
@@ -305,7 +305,7 @@ fn validity_boundaries_and_retired_history_are_exact() {
         retired
             .evaluate(validated(&forged.encode_to_vec()))
             .unwrap_err(),
-        SourceAdmissionError::IntegrityRejected(IntegrityError::InvalidSignature)
+        SourceAdmissionError::SourceAuthenticationRejected
     );
     assert_eq!(
         retired.evaluate(signed_event_at(end.0, end.1)).unwrap_err(),
