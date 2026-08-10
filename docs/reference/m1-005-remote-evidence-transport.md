@@ -9,6 +9,28 @@ Research date: 2026-08-11. The proposal covers bounded HTTPS reads,
 S3-compatible `GetObject`, and short-lived presigned `GET` for exact MCAP
 evidence.
 
+## Implemented prerequisites
+
+Candidate head `1c48ddea1e9d62eebcb51865a587b049becc4058` implements
+transport-independent prerequisites only:
+
+- `WholeObjectMcapIndexer` accepts ordered chunks, rejects declared or
+  authoritative size conflicts, enforces the configured cap and exact-size
+  ceiling without appending a rejected chunk, poisons the collector on its
+  first failure, requires an authoritative SHA-256 at construction, and
+  withholds catalog facts until final size, digest, and MCAP parsing succeed.
+- `PresignedReadCapability` structurally parses an exact HTTPS URI and exposes
+  its preserved bearer bytes only after the authorized stable endpoint
+  authority matches and an injected clock is strictly before expiry. The
+  authority-only preflight repeats that expiry check at URI release immediately
+  before every dispatch or retry.
+
+This does not implement network I/O, TLS, S3 signing, credential custody,
+redirect/status handling, deadlines, or canonical bucket/key binding. In
+particular, authority-and-expiry preflight is not a trusted presign contract;
+D5 and D7 must still decide object-path encoding, issuer/signature rules,
+signed headers, TTL, and effective credential expiry.
+
 ## Proposed architecture
 
 Add one bounded `RemoteObjectReader` seam with two adapters after Engram access

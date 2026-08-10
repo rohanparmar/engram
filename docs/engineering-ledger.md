@@ -5601,3 +5601,52 @@ WITHOUT ROWID` journal in the same file as
   timeout/cancellation, secret-safe diagnostics, and a pinned S3-compatible
   server. Keep M1-005 `TODO` until M1-001 and D5-D9 are accepted and all
   required runtime/acceptance evidence exists.
+
+## 2026-08-11 — M1-005 streamed-object and presign preflight
+
+- **Completion:** Signed candidate head
+  `1c48ddea1e9d62eebcb51865a587b049becc4058` adds the final
+  dependency-independent transport core. It does not claim a concrete remote
+  reader. Five focused streamed-index tests, fifteen Hub catalog tests, the Hub
+  size-error mapping test, combined strict MCAP/Hub Clippy, formatting, and diff
+  hygiene pass offline.
+- **Streamed-body decision:** `WholeObjectMcapIndexer` is the small interface
+  shared by future AWS and presigned adapters: construct with optional
+  authoritative and declared sizes plus a mandatory expected digest, push
+  ordered body chunks, then finish into `RawMcapIndex`. It rejects oversized or
+  conflicting declarations before collection, does not append a cap/exact-size
+  overflow chunk, poisons the collector with that first failure, and checks
+  exact final size and SHA-256 before MCAP parsing. The existing one-shot byte
+  path remains zero-copy.
+- **Capability decision:** A presigned URI is structurally parsed once and its
+  raw bearer getter is removed. A source receives the exact preserved URI bytes
+  only through an unconstructible authority preflight value after the stable locator is
+  S3-compatible, both origins are HTTPS with exactly matching authority bytes,
+  and the injected use-time clock is strictly before expiry. URI release repeats
+  that expiry check immediately before every dispatch or retry. Debug output
+  for both values remains redacted.
+- **Edge cases:** Malformed/relative/non-HTTPS URIs, missing or empty queries,
+  userinfo, authority escapes, invalid/overflowing ports, fragments, controls,
+  over-budget input, local/HTTP/different/default-port locators, and expiry at
+  the exact boundary fail closed. A rejected streamed overflow does not append
+  its bytes but does poison the collector, so `finish` returns the first error;
+  an undersized final body and a digest mismatch also fail before
+  parsing/publication.
+- **Compatibility and security boundary:** No EMP, SQL, generated binding, or
+  durable locator representation changed. Authority equality is deliberately
+  byte-exact and performs no host/default-port normalization. The preflight
+  does not yet bind bucket/key path encoding, validate a provider signature or
+  signed headers, establish issuer trust, cap original TTL, or account for an
+  earlier credential expiry. Those are D5/D7 decisions, so the preflight value
+  is a pre-dispatch structural gate rather than proof of a trusted presign.
+- **Unattended boundary:** No dependencies were fetched or installed and no
+  deletion, cleanup, Docker/database teardown, root cleanup-capable gate, or
+  hosted Action ran. The required AWS SDK, Hyper/Rustls connector, trust-root
+  choice, four-host compile receipts, and TLS/MinIO runtime fixtures remain the
+  next attended implementation step.
+- **Future guidance:** The concrete remote source should validate capability
+  immediately before every dispatch/retry, stream every body frame through the
+  existing collector under one absolute deadline, reject redirects/ranges/
+  content decoding in whole-object v0, and let the facade recheck final digest
+  and size. Do not call authority-only validation an object binding: add exact
+  canonical bucket/key/version binding only after D5 is accepted.
