@@ -241,8 +241,8 @@ identity from the configured Ed25519 public key, rejects ambiguous source or
 key reuse, performs strict integrity verification before exposing lifecycle
 state, applies the immutable key lifecycle and half-open validity interval, and
 only then grants the exact event-type capability. Capabilities follow the
-EventEnvelope exact-text rule, including opaque non-ASCII content, while
-wildcards remain forbidden. The returned wrapper exposes only upstream event
+EventEnvelope exact-text rule, including opaque non-ASCII content and a literal
+asterisk. Matching is exact, so the asterisk has no wildcard semantics. The returned wrapper exposes only upstream event
 proofs plus a receipt bound to the policy SHA-256 and monotonic epoch; it does
 not expose the multi-source registry bytes. Revoked and compromised keys fail
 closed under the evaluated snapshot.

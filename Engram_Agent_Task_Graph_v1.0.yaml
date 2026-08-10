@@ -642,19 +642,18 @@ tasks:
   - Exclude mutable transport metadata from the content hash.
   - Evaluate signed events against a bounded immutable source, key, lifecycle,
     and event-type policy snapshot without claiming that the snapshot is active.
-  - Keep the policy-match receipt attached to the exact event; durable append
-    must atomically compare its digest and epoch with current activated policy.
+  - Keep the policy-match receipt and its digest/epoch attached to the exact
+    event so the later durable append can enforce current activated policy.
   acceptance_criteria:
   - Known vectors match across Rust and Python.
   - Tampering with payload, time, actor, or evidence refs is detected.
   - Unregistered scope, wrong key, invalid signature, denied capability,
-    revoked/compromised lifecycle, ambiguous policy, and stale active-policy
-    digest are denied before durable append.
+    revoked/compromised lifecycle, and ambiguous policy are denied.
   required_tests:
   - Known-vector tests.
   - Property test over randomized events.
   - Signature rotation test.
-  - Source-policy matching and active-policy freshness tests.
+  - Source-policy matching and receipt-binding tests.
   risk_notes:
   - A policy match is not activation proof; a stale or unapproved snapshot must
     never be sufficient for ledger eligibility.
@@ -687,17 +686,23 @@ tasks:
   - tests/edge-ledger/
   implementation_requirements:
   - Use SQLite WAL with explicit transactions.
+  - Accept only the owning M1-002 policy-match result and atomically compare its
+    digest and epoch with current authenticated policy inside the append
+    transaction.
   - Enforce unique robot boot sequence and event ID.
-  - Store Protobuf bytes plus indexed envelope fields.
+  - Store Protobuf bytes, all admission receipts, and indexed envelope fields.
   - Never update or delete committed event rows.
   acceptance_criteria:
   - Append survives process kill after acknowledgement.
   - Duplicate append returns DUPLICATE, not a second row.
   - Sequential reads preserve source sequence.
+  - A stale or unapproved source-policy match cannot append or advance an
+    acknowledgement.
   required_tests:
   - Crash-injection tests.
   - Concurrent writer tests.
   - Disk-full behavior test.
+  - Active-policy digest and epoch freshness tests.
   risk_notes: []
   completion_report:
     required: true

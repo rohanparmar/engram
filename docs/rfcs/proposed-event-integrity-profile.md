@@ -4,6 +4,7 @@
 - **Authors:** Engram contributors
 - **Created:** 2026-08-10
 - **Discussion:** [Draft PR #34](https://github.com/rohanparmar/engram/pull/34)
+- **Source-policy continuation:** [Draft PR #35](https://github.com/rohanparmar/engram/pull/35)
 - **Supersedes:** None
 - **Superseded by:** None
 
@@ -79,7 +80,8 @@ time, and the exact SHA-256 of the integrity profile manifest; at most 4,096
 strictly sorted unique source records; at most 256 strictly sorted unique
 event-type capabilities per source; and at most 64 key versions per source.
 Capabilities use the EventEnvelope exact-text rule, including opaque non-ASCII
-content, but reject wildcard syntax. Unknown fields, malformed UUIDv7 scope
+content and a literal asterisk. Matching is exact and never expands the
+asterisk as a wildcard. Unknown fields, malformed UUIDv7 scope
 identifiers, weak or noncanonical Ed25519 keys, duplicate source bindings,
 public-key reuse across sources, overlapping key intervals, and unsupported
 lifecycle shapes fail closed.
