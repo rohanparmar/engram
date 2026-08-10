@@ -4,6 +4,7 @@
 
 pub mod append;
 pub mod events;
+pub mod evidence;
 pub mod grpc;
 pub mod http;
 pub mod site_append;

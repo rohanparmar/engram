@@ -8,6 +8,7 @@
 #![forbid(unsafe_code)]
 
 mod bounded;
+mod catalog;
 mod identity;
 mod index;
 mod locator;
@@ -16,6 +17,10 @@ mod read_plan;
 mod routing;
 mod time;
 
+pub use catalog::{
+    CatalogError, CatalogReference, CatalogedMcap, EvidenceId, McapChannel, McapMessage,
+    McapSelection, ResolvedEvidence, MCAP_SELECTOR_PROFILE,
+};
 pub use identity::{ContentSha256, HashError};
 pub use index::{
     ChannelId, FrameIndex, MessageRecordOffset, OpaqueMessageOrder, PerChannelMessageOrder,
