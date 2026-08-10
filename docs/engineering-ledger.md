@@ -4538,3 +4538,67 @@ WITHOUT ROWID` journal in the same file as
   work depends on the borrowed interfaces or helper seams, preserve those
   callers and revert only the relevant formatter or lint repair with its tests;
   do not delete immutable evidence or rewrite task history.
+
+## 2026-08-10 — Complete M0-012 version and release metadata
+
+- **Status and completion boundary:** M0-012 is `DONE`. Its dependencies M0-004
+  and M0-006 are `DONE`; the version implementation and three reviewed
+  build-identity repairs already live on main. The closeout branch merged exact
+  main `9a05104153c8d47d64633f6bed10f9a5c78f8914` in signed merge
+  `cec7615eece4bd6bec83d0abc7a5be4896f168a0`, then changed only the task row,
+  completion report, and this append-only receipt. This is not a public
+  release, stable EMP, tag, artifact publication, deployment, production
+  service, model/policy activation, hardware result, or safety approval.
+- **Acceptance receipt:** Clean integrated head `cec7615` returned release
+  `0.1.0-dev.0`, build `0.1.0-dev.0+gcec7615eece4`, its full Git SHA, clean
+  state, RFC 3339 and Unix build timestamps, metadata schema 1, draft EMP
+  `1.0.0-draft.1`, database schema 7, and empty model/policy inventories from
+  `./engram version --json`. The complete Python version contract passed 11/11,
+  Rust version tests passed 7/7, and task Clippy passed with warnings denied.
+- **Service-health evidence:** The final endpoint criterion reuses the
+  separately completed M0-009 exact-main Compose lifecycle receipt from signed
+  merge `69c398ddea3bc909f02a37f3f6cc9787f7743d2a`, whose source parent is the same
+  exact main `9a05104`. Project
+  `engram-dev-m0009-5c4e30f22edf3aac7ad23e75` passed clean start with all 15
+  services healthy, hostile-OTLP sanitization, retained restart, NATS
+  failure/recovery, scoped reset, foreign-volume preservation, clean
+  recreation/teardown, and zero labeled containers, volumes, or networks after
+  teardown. The relevant-path `git diff --quiet 69c398d cec7615 -- ...`
+  comparison across version, runtime, Compose, migration, configuration,
+  manifests, and version tests exited 0; the complete commit diff contains only
+  the two task reports and ledger. A duplicate M0-012 lifecycle was interrupted
+  and is not evidence. Its exact project
+  `engram-dev-m0009-9894074f5ba499cdb0c271f5` was deleted through the guarded
+  reset path; post-cleanup queries found no matching container, volume,
+  network, or nonce-named volume.
+- **Required gates rerun:** On the integrated source tree, `just fmt` exited 0
+  without changing tracked files; `just lint`, `just test`, `just docs-check`,
+  and `git diff --check` exited 0. The lint gate reached workspace Clippy,
+  TypeScript, and golden-conformance checks. The foundation test included all
+  11 version contracts, lock regeneration, docs, Protobuf generation and
+  compatibility, schema-v7 database migration/security integration, MCAP,
+  Compose static contracts, telemetry, the Rust workspace, TypeScript, and
+  four-language golden-event conformance. The signed contribution range is
+  rechecked after the closeout commit.
+- **Compatibility, safety, security, and provenance:** No EMP/API/schema/config
+  behavior, generated binding, dependency, license, fixture, data, prompt,
+  model, credential, authorization order, privacy scope, physical effect, or
+  external production state changes in this closeout. Application, EMP,
+  database, model, and policy identities remain independent; empty artifact
+  inventories never imply defaults, and EMP remains `DRAFT_NOT_RELEASED`.
+- **Decision and edge guidance:** A live receipt may be shared across closeouts
+  only with an explicit byte-identity comparison of every relevant runtime and
+  configuration source. Any source drift requires a fresh lifecycle run. The
+  four service entries remain honest `NOT_IMPLEMENTED` placeholders; their
+  release-bearing health proves configuration consistency, not production
+  implementation or full build identity.
+- **Future guidance:** Real service owners must embed
+  `engram_version::BuildInfo`; M12-001 owns stable EMP negotiation and M12-006
+  owns signed reproducible artifacts, checksums, SBOMs, and release provenance.
+  M0-011's hosted security-policy decision remains separate from this task.
+- **Rollback:** Revert the signed closeout commit to restore M0-012 to `TODO`
+  and remove only its final report and ledger receipt. Reverting functionality
+  requires a separate reviewed reversal of the implementation and all three
+  build-identity repairs already on main. No retained Compose data, database
+  row, release, tag, artifact, credential, deployment, user data, or physical
+  state was created by this closeout.

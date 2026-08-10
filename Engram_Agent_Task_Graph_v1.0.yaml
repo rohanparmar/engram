@@ -546,7 +546,7 @@ tasks:
   workstream: WS-I
   title: Implement version and release metadata
   objective: Make every build and artifact identifiable.
-  status: TODO
+  status: DONE
   priority: P0
   depends_on:
   - M0-004
