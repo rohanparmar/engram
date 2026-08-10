@@ -1,5 +1,7 @@
 use ed25519_dalek::SigningKey;
-use engram_core::event::{decode_and_validate, evidence_object_schema_registration};
+use engram_core::event::{
+    decode_and_validate, evidence_object_schema_registration, EventSchemaRegistration,
+};
 use engram_core::proto::EventEnvelope;
 use engram_core::signature::{sign, IntegrityError, KeyValidity, SigningKeyRecord};
 use engram_core::source_admission::{
@@ -25,10 +27,10 @@ fn exact_default_deny_snapshot_admits_only_its_signed_fixture() {
         decode_and_validate(GOLDEN_WIRE, &[evidence_object_schema_registration()]).unwrap();
     assert_eq!(
         policy.sha256(),
-        &hex_32("62ff33e49ebb77aba0d316099501f3cde082cedf0510892be78e506f30124dc6")
+        &hex_32("b3f5147beb428dd0b28b8aacda6243fa63589e6401964206949c3dcf57a4aa82")
     );
     assert_eq!(policy.exact_bytes(), POLICY);
-    let admitted = policy.admit(validated).unwrap();
+    let admitted = policy.evaluate(validated).unwrap();
 
     assert_eq!(admitted.original_wire(), GOLDEN_WIRE);
     assert_eq!(
@@ -40,20 +42,22 @@ fn exact_default_deny_snapshot_admits_only_its_signed_fixture() {
     );
     assert_eq!(admitted.schema_receipt().format_version(), 1);
     assert_eq!(admitted.integrity_receipt().format_version(), 1);
-    assert_eq!(admitted.source_admission_receipt().format_version(), 1);
+    assert_eq!(admitted.source_policy_match_receipt().format_version(), 1);
+    assert_eq!(admitted.source_policy_match_receipt().policy_epoch(), 1);
     assert_eq!(
-        admitted.source_admission_receipt().profile(),
+        admitted.source_policy_match_receipt().profile(),
         SOURCE_ADMISSION_PROFILE
     );
     assert_eq!(
-        admitted.source_admission_receipt().policy_snapshot_sha256(),
-        &hex_32("62ff33e49ebb77aba0d316099501f3cde082cedf0510892be78e506f30124dc6")
+        admitted
+            .source_policy_match_receipt()
+            .policy_snapshot_sha256(),
+        &hex_32("b3f5147beb428dd0b28b8aacda6243fa63589e6401964206949c3dcf57a4aa82")
     );
     assert_eq!(
-        admitted.source_admission_receipt().key_lifecycle(),
+        admitted.source_policy_match_receipt().key_lifecycle(),
         KeyLifecycle::Active
     );
-    assert_eq!(admitted.policy_snapshot_bytes(), POLICY);
 
     let debug = format!("{admitted:?}");
     for secret in [
@@ -75,6 +79,13 @@ fn policy_compilation_rejects_malformed_unsupported_and_unsafe_records() {
     profile["profile"] = json!("engram.event-source-admission/unknown");
     assert_policy_error(
         &profile,
+        SourceAdmissionPolicyError::UnsupportedPolicyProfile,
+    );
+
+    let mut zero_epoch = policy_value();
+    zero_epoch["policy_epoch"] = json!(0);
+    assert_policy_error(
+        &zero_epoch,
         SourceAdmissionPolicyError::UnsupportedPolicyProfile,
     );
 
@@ -105,6 +116,14 @@ fn policy_compilation_rejects_malformed_unsupported_and_unsafe_records() {
         interval["sources"][0]["keys"][0]["not_before"].clone();
     assert_policy_error(&interval, SourceAdmissionPolicyError::InvalidKeyRecord);
 
+    let mut future_retired = policy_value();
+    future_retired["sources"][0]["keys"][0]["lifecycle"] = json!("RETIRED");
+    set_interval(&mut future_retired, (1_800_000_001, 0), (1_800_000_002, 0));
+    assert_policy_error(
+        &future_retired,
+        SourceAdmissionPolicyError::InvalidKeyRecord,
+    );
+
     let mut duplicate_source = policy_value();
     let duplicate = duplicate_source["sources"][0].clone();
     duplicate_source["sources"]
@@ -128,9 +147,13 @@ fn policy_compilation_rejects_malformed_unsupported_and_unsafe_records() {
         SourceAdmissionPolicyError::DuplicateOrAmbiguousKey,
     );
 
-    let mut compromised = policy_value();
-    compromised["sources"][0]["keys"][0]["lifecycle"] = json!("COMPROMISED");
-    assert_policy_error(&compromised, SourceAdmissionPolicyError::InvalidKeyRecord);
+    let mut unknown_compromise_time = policy_value();
+    unknown_compromise_time["sources"][0]["keys"][0]["compromised_at"] =
+        json!({"seconds": 1_785_853_800_i64, "nanos": 0});
+    assert_policy_error(
+        &unknown_compromise_time,
+        SourceAdmissionPolicyError::MalformedPolicy,
+    );
 
     assert_eq!(
         SourceAdmissionPolicySnapshot::compile(vec![b' '; 1_048_577].into()).unwrap_err(),
@@ -144,7 +167,9 @@ fn exact_scope_capability_and_source_key_are_default_deny() {
         let mut value = policy_value();
         value["sources"][0][field] = json!("01989abc000070008000000000000006");
         assert_eq!(
-            compile(&value).admit(validated(GOLDEN_WIRE)).unwrap_err(),
+            compile(&value)
+                .evaluate(validated(GOLDEN_WIRE))
+                .unwrap_err(),
             SourceAdmissionError::SourceNotRegistered,
             "scope field {field}"
         );
@@ -154,7 +179,7 @@ fn exact_scope_capability_and_source_key_are_default_deny() {
     capability["sources"][0]["allowed_event_types"] = json!(["engram.evidence.image.secondary"]);
     assert_eq!(
         compile(&capability)
-            .admit(validated(GOLDEN_WIRE))
+            .evaluate(validated(GOLDEN_WIRE))
             .unwrap_err(),
         SourceAdmissionError::SourceCapabilityDenied
     );
@@ -164,9 +189,16 @@ fn exact_scope_capability_and_source_key_are_default_deny() {
         .verifying_key()
         .to_bytes()));
     assert_eq!(
-        compile(&key).admit(validated(GOLDEN_WIRE)).unwrap_err(),
+        compile(&key).evaluate(validated(GOLDEN_WIRE)).unwrap_err(),
         SourceAdmissionError::KeyNotRegisteredForSource
     );
+
+    let unicode_event_type = "\u{00a0}engram.evidence.image.observed\u{2003}";
+    let mut unicode_capability = policy_value();
+    unicode_capability["sources"][0]["allowed_event_types"] = json!([unicode_event_type]);
+    compile(&unicode_capability)
+        .evaluate(signed_event_with_type(unicode_event_type))
+        .unwrap();
 }
 
 #[test]
@@ -177,7 +209,7 @@ fn unsigned_invalid_revoked_and_compromised_events_never_fall_back() {
     unsigned.signature = None;
     assert_eq!(
         policy
-            .admit(validated(&unsigned.encode_to_vec()))
+            .evaluate(validated(&unsigned.encode_to_vec()))
             .unwrap_err(),
         SourceAdmissionError::SignatureRequired
     );
@@ -186,7 +218,7 @@ fn unsigned_invalid_revoked_and_compromised_events_never_fall_back() {
     invalid.signature.as_mut().unwrap().value[0] ^= 1;
     assert_eq!(
         policy
-            .admit(validated(&invalid.encode_to_vec()))
+            .evaluate(validated(&invalid.encode_to_vec()))
             .unwrap_err(),
         SourceAdmissionError::IntegrityRejected(IntegrityError::InvalidSignature)
     );
@@ -196,7 +228,7 @@ fn unsigned_invalid_revoked_and_compromised_events_never_fall_back() {
         json!(["engram.evidence.image.secondary"]);
     assert_eq!(
         compile(&denied_capability)
-            .admit(validated(&invalid.encode_to_vec()))
+            .evaluate(validated(&invalid.encode_to_vec()))
             .unwrap_err(),
         SourceAdmissionError::IntegrityRejected(IntegrityError::InvalidSignature)
     );
@@ -204,17 +236,23 @@ fn unsigned_invalid_revoked_and_compromised_events_never_fall_back() {
     let mut revoked = policy_value();
     revoked["sources"][0]["keys"][0]["lifecycle"] = json!("REVOKED");
     assert_eq!(
-        compile(&revoked).admit(validated(GOLDEN_WIRE)).unwrap_err(),
+        compile(&revoked)
+            .evaluate(validated(&invalid.encode_to_vec()))
+            .unwrap_err(),
+        SourceAdmissionError::IntegrityRejected(IntegrityError::InvalidSignature)
+    );
+    assert_eq!(
+        compile(&revoked)
+            .evaluate(validated(GOLDEN_WIRE))
+            .unwrap_err(),
         SourceAdmissionError::KeyRevoked
     );
 
     let mut compromised = policy_value();
     compromised["sources"][0]["keys"][0]["lifecycle"] = json!("COMPROMISED");
-    compromised["sources"][0]["keys"][0]["compromised_at"] =
-        json!({"seconds": 1_785_853_800_i64, "nanos": 0});
     assert_eq!(
         compile(&compromised)
-            .admit(validated(GOLDEN_WIRE))
+            .evaluate(validated(GOLDEN_WIRE))
             .unwrap_err(),
         SourceAdmissionError::KeyCompromised
     );
@@ -230,21 +268,21 @@ fn validity_boundaries_and_retired_history_are_exact() {
     let active = compile(&active);
     assert_eq!(
         active
-            .admit(signed_event_at(start.0, start.1 - 1))
+            .evaluate(signed_event_at(start.0, start.1 - 1))
             .unwrap_err(),
         SourceAdmissionError::IntegrityRejected(IntegrityError::KeyOutsideValidity)
     );
     assert_eq!(
         active
-            .admit(signed_event_at(start.0, start.1))
+            .evaluate(signed_event_at(start.0, start.1))
             .unwrap()
-            .source_admission_receipt()
+            .source_policy_match_receipt()
             .key_lifecycle(),
         KeyLifecycle::Active
     );
-    active.admit(signed_event_at(end.0, end.1 - 1)).unwrap();
+    active.evaluate(signed_event_at(end.0, end.1 - 1)).unwrap();
     assert_eq!(
-        active.admit(signed_event_at(end.0, end.1)).unwrap_err(),
+        active.evaluate(signed_event_at(end.0, end.1)).unwrap_err(),
         SourceAdmissionError::IntegrityRejected(IntegrityError::KeyOutsideValidity)
     );
 
@@ -254,14 +292,14 @@ fn validity_boundaries_and_retired_history_are_exact() {
     let retired = compile(&retired);
     assert_eq!(
         retired
-            .admit(signed_event_at(start.0, start.1))
+            .evaluate(signed_event_at(start.0, start.1))
             .unwrap()
-            .source_admission_receipt()
+            .source_policy_match_receipt()
             .key_lifecycle(),
         KeyLifecycle::Retired
     );
     assert_eq!(
-        retired.admit(signed_event_at(end.0, end.1)).unwrap_err(),
+        retired.evaluate(signed_event_at(end.0, end.1)).unwrap_err(),
         SourceAdmissionError::KeyRetiredOutsideHistoricalWindow
     );
 }
@@ -296,24 +334,66 @@ fn rotation_allows_gaps_but_rejects_overlap() {
 }
 
 #[test]
+fn source_rotation_selects_each_registered_signing_key() {
+    let start = (1_785_853_802_i64, 223_456_789_u32);
+    let boundary = (start.0, start.1 + 2);
+    let end = (start.0, start.1 + 4);
+    let second_seed = hex_32("4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb");
+
+    let mut policy = policy_value();
+    set_interval(&mut policy, start, boundary);
+    policy["sources"][0]["keys"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({
+            "public_key": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+            "not_before": {"seconds": boundary.0, "nanos": boundary.1},
+            "not_after": {"seconds": end.0, "nanos": end.1},
+            "lifecycle": "ACTIVE"
+        }));
+    let policy = compile(&policy);
+
+    policy
+        .evaluate(signed_event_at(start.0, boundary.1 - 1))
+        .unwrap();
+    policy
+        .evaluate(signed_event_at_with_key(
+            boundary.0,
+            boundary.1,
+            &second_seed,
+        ))
+        .unwrap();
+    assert_eq!(
+        policy
+            .evaluate(signed_event_at(boundary.0, boundary.1))
+            .unwrap_err(),
+        SourceAdmissionError::IntegrityRejected(IntegrityError::KeyOutsideValidity)
+    );
+}
+
+#[test]
 fn immutable_snapshots_preserve_historical_receipts_after_revocation() {
     let active = compile(&policy_value());
-    let admitted = active.admit(validated(GOLDEN_WIRE)).unwrap();
+    let admitted = active.evaluate(validated(GOLDEN_WIRE)).unwrap();
     let admitted_wire = admitted.original_wire().to_vec();
-    let active_sha = *admitted.source_admission_receipt().policy_snapshot_sha256();
+    let active_sha = *admitted
+        .source_policy_match_receipt()
+        .policy_snapshot_sha256();
 
     let mut revoked = policy_value();
     revoked["sources"][0]["keys"][0]["lifecycle"] = json!("REVOKED");
     let revoked = compile(&revoked);
     assert_ne!(revoked.sha256(), &active_sha);
     assert_eq!(
-        revoked.admit(validated(GOLDEN_WIRE)).unwrap_err(),
+        revoked.evaluate(validated(GOLDEN_WIRE)).unwrap_err(),
         SourceAdmissionError::KeyRevoked
     );
 
     assert_eq!(admitted.original_wire(), admitted_wire);
     assert_eq!(
-        admitted.source_admission_receipt().policy_snapshot_sha256(),
+        admitted
+            .source_policy_match_receipt()
+            .policy_snapshot_sha256(),
         &active_sha
     );
 }
@@ -323,6 +403,18 @@ fn validated(wire: &[u8]) -> engram_core::event::SchemaValidatedEventEnvelope {
 }
 
 fn signed_event_at(seconds: i64, nanos: u32) -> engram_core::event::SchemaValidatedEventEnvelope {
+    signed_event_at_with_key(
+        seconds,
+        nanos,
+        &hex_32("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"),
+    )
+}
+
+fn signed_event_at_with_key(
+    seconds: i64,
+    nanos: u32,
+    seed: &[u8; 32],
+) -> engram_core::event::SchemaValidatedEventEnvelope {
     let mut event = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
     event.content_hash.clear();
     event.signature = None;
@@ -330,12 +422,28 @@ fn signed_event_at(seconds: i64, nanos: u32) -> engram_core::event::SchemaValida
     recorded_at.seconds = seconds;
     recorded_at.nanos = i32::try_from(nanos).unwrap();
     let unsigned = validated(&event.encode_to_vec());
+    let signing_key = SigningKey::from_bytes(seed);
+    let validity = KeyValidity::new(1_600_000_000, 0, 2_000_000_000, 0).unwrap();
+    let signed = sign(&unsigned, &SigningKeyRecord::new(&signing_key, validity)).unwrap();
+    validated(signed.wire())
+}
+
+fn signed_event_with_type(event_type: &str) -> engram_core::event::SchemaValidatedEventEnvelope {
+    let registration = EventSchemaRegistration {
+        event_type,
+        ..evidence_object_schema_registration()
+    };
+    let mut event = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
+    event_type.clone_into(&mut event.event_type);
+    event.content_hash.clear();
+    event.signature = None;
+    let unsigned = decode_and_validate(&event.encode_to_vec(), &[registration]).unwrap();
     let signing_key = SigningKey::from_bytes(&hex_32(
         "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
     ));
     let validity = KeyValidity::new(1_600_000_000, 0, 2_000_000_000, 0).unwrap();
     let signed = sign(&unsigned, &SigningKeyRecord::new(&signing_key, validity)).unwrap();
-    validated(signed.wire())
+    decode_and_validate(signed.wire(), &[registration]).unwrap()
 }
 
 fn policy_value() -> Value {

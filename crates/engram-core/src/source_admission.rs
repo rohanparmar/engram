@@ -9,7 +9,7 @@ use ed25519_dalek::VerifyingKey;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
-use crate::event::{SchemaAdmissionReceipt, SchemaValidatedEventEnvelope};
+use crate::event::{valid_registration_text, SchemaAdmissionReceipt, SchemaValidatedEventEnvelope};
 use crate::proto::EventEnvelope;
 use crate::signature::{
     has_canonical_compressed_y, key_id, verify, IntegrityError, IntegrityReceipt,
@@ -43,27 +43,29 @@ pub enum KeyLifecycle {
     Compromised,
 }
 
-/// Immutable receipt retained only inside a source-admitted event envelope.
+/// Immutable receipt retained only inside a source-policy-matched envelope.
 #[derive(PartialEq, Eq)]
-pub struct SourceAdmissionReceipt {
+pub struct SourcePolicyMatchReceipt {
     format_version: u8,
     policy_snapshot_sha256: [u8; 32],
+    policy_epoch: u64,
     key_lifecycle: KeyLifecycle,
 }
 
-impl Debug for SourceAdmissionReceipt {
+impl Debug for SourcePolicyMatchReceipt {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
         formatter
-            .debug_struct("SourceAdmissionReceipt")
+            .debug_struct("SourcePolicyMatchReceipt")
             .field("format_version", &self.format_version)
             .field("profile", &SOURCE_ADMISSION_PROFILE)
             .field("policy_snapshot_sha256", &"<redacted>")
+            .field("policy_epoch", &"<redacted>")
             .field("key_lifecycle", &self.key_lifecycle)
             .finish()
     }
 }
 
-impl SourceAdmissionReceipt {
+impl SourcePolicyMatchReceipt {
     /// Receipt format revision.
     #[must_use]
     pub const fn format_version(&self) -> u8 {
@@ -82,6 +84,12 @@ impl SourceAdmissionReceipt {
         &self.policy_snapshot_sha256
     }
 
+    /// Monotonic epoch declared by the exact policy snapshot.
+    #[must_use]
+    pub const fn policy_epoch(&self) -> u64 {
+        self.policy_epoch
+    }
+
     /// Lifecycle state applied by the immutable snapshot.
     #[must_use]
     pub const fn key_lifecycle(&self) -> KeyLifecycle {
@@ -89,26 +97,28 @@ impl SourceAdmissionReceipt {
     }
 }
 
-/// An integrity-verified event that also owns its source-admission proof.
-pub struct SourceAdmittedEventEnvelope {
+/// An integrity-verified event that matches one exact source-policy snapshot.
+///
+/// This type does not prove that the snapshot is currently activated. A ledger
+/// must atomically compare the receipt digest and policy epoch with its active
+/// authority before append.
+pub struct SourcePolicyMatchedEventEnvelope {
     verified: IntegrityVerifiedEventEnvelope,
-    policy_snapshot: Arc<[u8]>,
-    receipt: SourceAdmissionReceipt,
+    receipt: SourcePolicyMatchReceipt,
 }
 
-impl Debug for SourceAdmittedEventEnvelope {
+impl Debug for SourcePolicyMatchedEventEnvelope {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
         formatter
-            .debug_struct("SourceAdmittedEventEnvelope")
+            .debug_struct("SourcePolicyMatchedEventEnvelope")
             .field("verified", &"<redacted>")
-            .field("policy_snapshot", &"<redacted>")
             .field("receipt", &"<redacted>")
             .finish()
     }
 }
 
-impl SourceAdmittedEventEnvelope {
-    /// Returns the source-admitted typed event by borrow.
+impl SourcePolicyMatchedEventEnvelope {
+    /// Returns the source-policy-matched typed event by borrow.
     #[must_use]
     pub const fn event(&self) -> &EventEnvelope {
         self.verified.event()
@@ -132,15 +142,9 @@ impl SourceAdmittedEventEnvelope {
         self.verified.integrity_receipt()
     }
 
-    /// Returns the exact immutable source-policy bytes used by this decision.
+    /// Returns the source-policy match receipt by borrow.
     #[must_use]
-    pub fn policy_snapshot_bytes(&self) -> &[u8] {
-        &self.policy_snapshot
-    }
-
-    /// Returns the source-admission receipt by borrow.
-    #[must_use]
-    pub const fn source_admission_receipt(&self) -> &SourceAdmissionReceipt {
+    pub const fn source_policy_match_receipt(&self) -> &SourcePolicyMatchReceipt {
         &self.receipt
     }
 }
@@ -149,6 +153,7 @@ impl SourceAdmittedEventEnvelope {
 pub struct SourceAdmissionPolicySnapshot {
     exact_bytes: Arc<[u8]>,
     sha256: [u8; 32],
+    policy_epoch: u64,
     sources: Vec<SourceRecord>,
 }
 
@@ -158,6 +163,7 @@ impl Debug for SourceAdmissionPolicySnapshot {
             .debug_struct("SourceAdmissionPolicySnapshot")
             .field("exact_bytes", &"<redacted>")
             .field("sha256", &"<redacted>")
+            .field("policy_epoch", &"<redacted>")
             .field("source_count", &self.sources.len())
             .finish()
     }
@@ -184,6 +190,9 @@ impl SourceAdmissionPolicySnapshot {
         if document.profile != SOURCE_ADMISSION_PROFILE || document.status != POLICY_STATUS {
             return Err(SourceAdmissionPolicyError::UnsupportedPolicyProfile);
         }
+        if document.policy_epoch == 0 {
+            return Err(SourceAdmissionPolicyError::UnsupportedPolicyProfile);
+        }
         let expected_integrity_digest: [u8; 32] = Sha256::digest(INTEGRITY_PROFILE_MANIFEST).into();
         let declared_integrity_digest = decode_hex::<32>(&document.integrity_profile_sha256)
             .ok_or(SourceAdmissionPolicyError::UnsupportedIntegrityProfile)?;
@@ -192,6 +201,7 @@ impl SourceAdmissionPolicySnapshot {
         {
             return Err(SourceAdmissionPolicyError::UnsupportedIntegrityProfile);
         }
+        let effective_at = compile_timestamp(document.effective_at)?;
         if document.sources.is_empty() || document.sources.len() > MAX_SOURCES {
             return Err(SourceAdmissionPolicyError::InvalidSourceBinding);
         }
@@ -200,7 +210,7 @@ impl SourceAdmissionPolicySnapshot {
         let mut global_key_ids = BTreeSet::new();
         let mut previous_binding = None;
         for source in document.sources {
-            let compiled = compile_source(source)?;
+            let compiled = compile_source(source, effective_at)?;
             let binding = compiled.binding.sort_key();
             if previous_binding
                 .as_ref()
@@ -221,6 +231,7 @@ impl SourceAdmissionPolicySnapshot {
         Ok(Self {
             exact_bytes: Arc::from(exact_policy_bytes),
             sha256,
+            policy_epoch: document.policy_epoch,
             sources,
         })
     }
@@ -237,19 +248,20 @@ impl SourceAdmissionPolicySnapshot {
         &self.exact_bytes
     }
 
-    /// Verifies one signed event using only a uniquely matched source policy.
+    /// Verifies one signed event against one uniquely matched source policy.
     ///
-    /// This decision grants ledger-source eligibility only. It grants no
-    /// physical-action authority, truth status, or durable acknowledgement.
+    /// This decision proves a match under these exact snapshot bytes only. It
+    /// grants no current-policy status, ledger eligibility, physical-action
+    /// authority, truth status, or durable acknowledgement.
     ///
     /// # Errors
     ///
     /// Returns [`SourceAdmissionError`] when the source, capability, key,
     /// lifecycle, profile, or cryptographic integrity is not admitted.
-    pub fn admit(
+    pub fn evaluate(
         &self,
         event: SchemaValidatedEventEnvelope,
-    ) -> Result<SourceAdmittedEventEnvelope, SourceAdmissionError> {
+    ) -> Result<SourcePolicyMatchedEventEnvelope, SourceAdmissionError> {
         let signature = event
             .event()
             .signature
@@ -275,12 +287,6 @@ impl SourceAdmissionPolicySnapshot {
             .ok()
             .map(|index| &source.keys[index])
             .ok_or(SourceAdmissionError::KeyNotRegisteredForSource)?;
-        match key.lifecycle {
-            KeyLifecycle::Revoked => return Err(SourceAdmissionError::KeyRevoked),
-            KeyLifecycle::Compromised => return Err(SourceAdmissionError::KeyCompromised),
-            KeyLifecycle::Active | KeyLifecycle::Retired => {}
-        }
-
         let verification_record = VerificationKeyRecord::new(&key.public_key, key.validity);
         let verified = verify(event, &verification_record).map_err(|error| {
             if key.lifecycle == KeyLifecycle::Retired && error == IntegrityError::KeyOutsideValidity
@@ -290,6 +296,11 @@ impl SourceAdmissionPolicySnapshot {
                 SourceAdmissionError::IntegrityRejected(error)
             }
         })?;
+        match key.lifecycle {
+            KeyLifecycle::Revoked => return Err(SourceAdmissionError::KeyRevoked),
+            KeyLifecycle::Compromised => return Err(SourceAdmissionError::KeyCompromised),
+            KeyLifecycle::Active | KeyLifecycle::Retired => {}
+        }
         if source
             .allowed_event_types
             .binary_search(&verified.event().event_type)
@@ -297,16 +308,13 @@ impl SourceAdmissionPolicySnapshot {
         {
             return Err(SourceAdmissionError::SourceCapabilityDenied);
         }
-        let receipt = SourceAdmissionReceipt {
+        let receipt = SourcePolicyMatchReceipt {
             format_version: DECISION_FORMAT_VERSION,
             policy_snapshot_sha256: self.sha256,
+            policy_epoch: self.policy_epoch,
             key_lifecycle: key.lifecycle,
         };
-        Ok(SourceAdmittedEventEnvelope {
-            verified,
-            policy_snapshot: Arc::clone(&self.exact_bytes),
-            receipt,
-        })
+        Ok(SourcePolicyMatchedEventEnvelope { verified, receipt })
     }
 }
 
@@ -453,7 +461,10 @@ struct Timestamp {
     nanos: u32,
 }
 
-fn compile_source(source: SourceDocument) -> Result<SourceRecord, SourceAdmissionPolicyError> {
+fn compile_source(
+    source: SourceDocument,
+    effective_at: Timestamp,
+) -> Result<SourceRecord, SourceAdmissionPolicyError> {
     let binding = SourceBinding {
         tenant: decode_uuid_v7(&source.tenant_id)?,
         site: decode_uuid_v7(&source.site_id)?,
@@ -478,8 +489,11 @@ fn compile_source(source: SourceDocument) -> Result<SourceRecord, SourceAdmissio
     let mut source_key_ids = BTreeSet::new();
     let mut previous_not_before = None;
     let mut previous_not_after = None;
-    for document in source.keys {
+    for document in &source.keys {
         let key = compile_key(document)?;
+        if key.lifecycle == KeyLifecycle::Retired && key.not_after > effective_at {
+            return Err(SourceAdmissionPolicyError::InvalidKeyRecord);
+        }
         if previous_not_before.is_some_and(|previous| previous >= key.not_before)
             || previous_not_after.is_some_and(|previous| previous > key.not_before)
         {
@@ -500,7 +514,7 @@ fn compile_source(source: SourceDocument) -> Result<SourceRecord, SourceAdmissio
     })
 }
 
-fn compile_key(document: KeyDocument) -> Result<KeyRecord, SourceAdmissionPolicyError> {
+fn compile_key(document: &KeyDocument) -> Result<KeyRecord, SourceAdmissionPolicyError> {
     let public_key_bytes = decode_hex::<32>(&document.public_key)
         .ok_or(SourceAdmissionPolicyError::InvalidKeyRecord)?;
     let public_key = VerifyingKey::from_bytes(&public_key_bytes)
@@ -518,13 +532,11 @@ fn compile_key(document: KeyDocument) -> Result<KeyRecord, SourceAdmissionPolicy
         not_after.nanos,
     )
     .map_err(|_| SourceAdmissionPolicyError::InvalidKeyRecord)?;
-    let compromised_at = document.compromised_at.map(compile_timestamp).transpose()?;
-    let lifecycle = match (document.lifecycle, compromised_at) {
-        (LifecycleDocument::Active, None) => KeyLifecycle::Active,
-        (LifecycleDocument::Retired, None) => KeyLifecycle::Retired,
-        (LifecycleDocument::Revoked, None) => KeyLifecycle::Revoked,
-        (LifecycleDocument::Compromised, Some(_)) => KeyLifecycle::Compromised,
-        _ => return Err(SourceAdmissionPolicyError::InvalidKeyRecord),
+    let lifecycle = match document.lifecycle {
+        LifecycleDocument::Active => KeyLifecycle::Active,
+        LifecycleDocument::Retired => KeyLifecycle::Retired,
+        LifecycleDocument::Revoked => KeyLifecycle::Revoked,
+        LifecycleDocument::Compromised => KeyLifecycle::Compromised,
     };
     Ok(KeyRecord {
         public_key,
@@ -582,12 +594,7 @@ fn strictly_sorted<T: Ord>(values: &[T]) -> bool {
 }
 
 fn valid_event_type(value: &str) -> bool {
-    !value.is_empty()
-        && value.len() <= 256
-        && value
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_' | b'/'))
-        && !value.contains('*')
+    valid_registration_text(value) && !value.contains('*')
 }
 
 #[derive(Deserialize)]
@@ -595,8 +602,10 @@ fn valid_event_type(value: &str) -> bool {
 struct PolicyDocument {
     profile: String,
     status: String,
+    policy_epoch: u64,
     integrity_profile: String,
     integrity_profile_sha256: String,
+    effective_at: TimestampDocument,
     sources: Vec<SourceDocument>,
 }
 
@@ -618,7 +627,6 @@ struct KeyDocument {
     not_before: TimestampDocument,
     not_after: TimestampDocument,
     lifecycle: LifecycleDocument,
-    compromised_at: Option<TimestampDocument>,
 }
 
 #[derive(Clone, Copy, Deserialize)]

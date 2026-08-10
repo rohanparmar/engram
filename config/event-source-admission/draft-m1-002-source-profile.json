@@ -1,8 +1,10 @@
 {
   "profile": "engram.event-source-admission/draft-m1-002-v1",
   "status": "draft-candidate-not-approved",
+  "policy_epoch": 1,
   "integrity_profile": "engram.event-integrity/draft-m1-002-v1",
   "integrity_profile_sha256": "b69f10334dea3e9535108e45cce48ba57d35a1e9a0588039f05eb6ec374e066d",
+  "effective_at": { "seconds": 1800000000, "nanos": 0 },
   "sources": [
     {
       "tenant_id": "01989abc000070008000000000000002",

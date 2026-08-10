@@ -633,19 +633,32 @@ tasks:
   primary_files:
   - crates/engram-core/src/hash.rs
   - crates/engram-core/src/signature.rs
+  - crates/engram-core/src/source_admission.rs
   - python/engram/crypto.py
+  - config/event-source-admission/
   implementation_requirements:
   - Use a documented canonical byte representation.
   - Hash with BLAKE3; sign the hash with workload/device key.
   - Exclude mutable transport metadata from the content hash.
+  - Evaluate signed events against a bounded immutable source, key, lifecycle,
+    and event-type policy snapshot without claiming that the snapshot is active.
+  - Keep the policy-match receipt attached to the exact event; durable append
+    must atomically compare its digest and epoch with current activated policy.
   acceptance_criteria:
   - Known vectors match across Rust and Python.
   - Tampering with payload, time, actor, or evidence refs is detected.
+  - Unregistered scope, wrong key, invalid signature, denied capability,
+    revoked/compromised lifecycle, ambiguous policy, and stale active-policy
+    digest are denied before durable append.
   required_tests:
   - Known-vector tests.
   - Property test over randomized events.
   - Signature rotation test.
-  risk_notes: []
+  - Source-policy matching and active-policy freshness tests.
+  risk_notes:
+  - A policy match is not activation proof; a stale or unapproved snapshot must
+    never be sufficient for ledger eligibility.
+  - Event-facing results must not expose unrelated source-policy registry bytes.
   completion_report:
     required: true
     fields:
