@@ -2802,6 +2802,10 @@ pub struct EventAppendResult {
     pub status: i32,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorDetail>,
+    #[prost(enumeration="EventAppendReasonCode", tag="4")]
+    pub reason_code: i32,
+    #[prost(enumeration="EventAdmissionScope", tag="5")]
+    pub admission_scope: i32,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct AppendEventsRequest {
@@ -2809,19 +2813,27 @@ pub struct AppendEventsRequest {
     pub context: ::core::option::Option<RequestContext>,
     #[prost(bytes="vec", tag="2")]
     pub robot_boot_id: ::prost::alloc::vec::Vec<u8>,
+    /// Deprecated because decoding and re-encoding cannot preserve the exact
+    /// signed EventEnvelope wire bytes required by the M1-006 candidate contract.
+    #[deprecated]
     #[prost(message, repeated, tag="3")]
     pub events: ::prost::alloc::vec::Vec<EventEnvelope>,
     #[prost(enumeration="Compression", tag="4")]
     pub compression: i32,
     #[prost(bytes="vec", tag="5")]
     pub batch_hash: ::prost::alloc::vec::Vec<u8>,
+    /// Exact serialized EventEnvelope messages; the draft M1-006 append path uses
+    /// these bytes as received for signature, hash, and durable ledger evidence.
+    #[prost(bytes="vec", repeated, tag="6")]
+    pub event_wires: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct AppendEventsResponse {
     #[prost(message, repeated, tag="1")]
     pub results: ::prost::alloc::vec::Vec<EventAppendResult>,
-    #[prost(uint64, tag="2")]
-    pub highest_durable_source_sequence: u64,
+    /// Absent when no contiguous durable acknowledgement can safely be claimed.
+    #[prost(uint64, optional, tag="2")]
+    pub highest_durable_source_sequence: ::core::option::Option<u64>,
     #[prost(message, repeated, tag="3")]
     pub update_hints: ::prost::alloc::vec::Vec<ArtifactVersion>,
     #[prost(message, optional, tag="4")]
@@ -3137,6 +3149,89 @@ impl EventAppendStatus {
             "EVENT_APPEND_STATUS_REJECTED" => Some(Self::Rejected),
             "EVENT_APPEND_STATUS_QUARANTINED" => Some(Self::Quarantined),
             "EVENT_APPEND_STATUS_RETRYABLE_ERROR" => Some(Self::RetryableError),
+            _ => None,
+        }
+    }
+}
+/// Stable append-specific candidate reasons. This draft enum is not a released
+/// protocol guarantee and must not be treated as a complete policy taxonomy.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum EventAppendReasonCode {
+    Unspecified = 0,
+    InvalidEnvelope = 1,
+    UnknownSchema = 2,
+    IntegrityOrSourceRejected = 3,
+    ScopeMismatch = 4,
+    StalePolicyMatch = 5,
+    IdentityConflict = 6,
+    BatchHashMismatch = 7,
+    UnsupportedCompression = 8,
+    IdempotencyConflict = 9,
+    StorageUnavailable = 10,
+}
+impl EventAppendReasonCode {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "EVENT_APPEND_REASON_CODE_UNSPECIFIED",
+            Self::InvalidEnvelope => "EVENT_APPEND_REASON_CODE_INVALID_ENVELOPE",
+            Self::UnknownSchema => "EVENT_APPEND_REASON_CODE_UNKNOWN_SCHEMA",
+            Self::IntegrityOrSourceRejected => "EVENT_APPEND_REASON_CODE_INTEGRITY_OR_SOURCE_REJECTED",
+            Self::ScopeMismatch => "EVENT_APPEND_REASON_CODE_SCOPE_MISMATCH",
+            Self::StalePolicyMatch => "EVENT_APPEND_REASON_CODE_STALE_POLICY_MATCH",
+            Self::IdentityConflict => "EVENT_APPEND_REASON_CODE_IDENTITY_CONFLICT",
+            Self::BatchHashMismatch => "EVENT_APPEND_REASON_CODE_BATCH_HASH_MISMATCH",
+            Self::UnsupportedCompression => "EVENT_APPEND_REASON_CODE_UNSUPPORTED_COMPRESSION",
+            Self::IdempotencyConflict => "EVENT_APPEND_REASON_CODE_IDEMPOTENCY_CONFLICT",
+            Self::StorageUnavailable => "EVENT_APPEND_REASON_CODE_STORAGE_UNAVAILABLE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "EVENT_APPEND_REASON_CODE_UNSPECIFIED" => Some(Self::Unspecified),
+            "EVENT_APPEND_REASON_CODE_INVALID_ENVELOPE" => Some(Self::InvalidEnvelope),
+            "EVENT_APPEND_REASON_CODE_UNKNOWN_SCHEMA" => Some(Self::UnknownSchema),
+            "EVENT_APPEND_REASON_CODE_INTEGRITY_OR_SOURCE_REJECTED" => Some(Self::IntegrityOrSourceRejected),
+            "EVENT_APPEND_REASON_CODE_SCOPE_MISMATCH" => Some(Self::ScopeMismatch),
+            "EVENT_APPEND_REASON_CODE_STALE_POLICY_MATCH" => Some(Self::StalePolicyMatch),
+            "EVENT_APPEND_REASON_CODE_IDENTITY_CONFLICT" => Some(Self::IdentityConflict),
+            "EVENT_APPEND_REASON_CODE_BATCH_HASH_MISMATCH" => Some(Self::BatchHashMismatch),
+            "EVENT_APPEND_REASON_CODE_UNSUPPORTED_COMPRESSION" => Some(Self::UnsupportedCompression),
+            "EVENT_APPEND_REASON_CODE_IDEMPOTENCY_CONFLICT" => Some(Self::IdempotencyConflict),
+            "EVENT_APPEND_REASON_CODE_STORAGE_UNAVAILABLE" => Some(Self::StorageUnavailable),
+            _ => None,
+        }
+    }
+}
+/// Candidate admission scopes make development-only acceptance explicit.
+/// Additional scopes require a later accepted protocol decision.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum EventAdmissionScope {
+    Unspecified = 0,
+    LocalDevelopmentOnly = 1,
+}
+impl EventAdmissionScope {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "EVENT_ADMISSION_SCOPE_UNSPECIFIED",
+            Self::LocalDevelopmentOnly => "EVENT_ADMISSION_SCOPE_LOCAL_DEVELOPMENT_ONLY",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "EVENT_ADMISSION_SCOPE_UNSPECIFIED" => Some(Self::Unspecified),
+            "EVENT_ADMISSION_SCOPE_LOCAL_DEVELOPMENT_ONLY" => Some(Self::LocalDevelopmentOnly),
             _ => None,
         }
     }

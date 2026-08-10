@@ -29,6 +29,25 @@ class EventAppendStatus(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     EVENT_APPEND_STATUS_QUARANTINED: _ClassVar[EventAppendStatus]
     EVENT_APPEND_STATUS_RETRYABLE_ERROR: _ClassVar[EventAppendStatus]
 
+class EventAppendReasonCode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    EVENT_APPEND_REASON_CODE_UNSPECIFIED: _ClassVar[EventAppendReasonCode]
+    EVENT_APPEND_REASON_CODE_INVALID_ENVELOPE: _ClassVar[EventAppendReasonCode]
+    EVENT_APPEND_REASON_CODE_UNKNOWN_SCHEMA: _ClassVar[EventAppendReasonCode]
+    EVENT_APPEND_REASON_CODE_INTEGRITY_OR_SOURCE_REJECTED: _ClassVar[EventAppendReasonCode]
+    EVENT_APPEND_REASON_CODE_SCOPE_MISMATCH: _ClassVar[EventAppendReasonCode]
+    EVENT_APPEND_REASON_CODE_STALE_POLICY_MATCH: _ClassVar[EventAppendReasonCode]
+    EVENT_APPEND_REASON_CODE_IDENTITY_CONFLICT: _ClassVar[EventAppendReasonCode]
+    EVENT_APPEND_REASON_CODE_BATCH_HASH_MISMATCH: _ClassVar[EventAppendReasonCode]
+    EVENT_APPEND_REASON_CODE_UNSUPPORTED_COMPRESSION: _ClassVar[EventAppendReasonCode]
+    EVENT_APPEND_REASON_CODE_IDEMPOTENCY_CONFLICT: _ClassVar[EventAppendReasonCode]
+    EVENT_APPEND_REASON_CODE_STORAGE_UNAVAILABLE: _ClassVar[EventAppendReasonCode]
+
+class EventAdmissionScope(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    EVENT_ADMISSION_SCOPE_UNSPECIFIED: _ClassVar[EventAdmissionScope]
+    EVENT_ADMISSION_SCOPE_LOCAL_DEVELOPMENT_ONLY: _ClassVar[EventAdmissionScope]
+
 class BackpressureDirective(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
     BACKPRESSURE_DIRECTIVE_UNSPECIFIED: _ClassVar[BackpressureDirective]
@@ -47,6 +66,19 @@ EVENT_APPEND_STATUS_DUPLICATE: EventAppendStatus
 EVENT_APPEND_STATUS_REJECTED: EventAppendStatus
 EVENT_APPEND_STATUS_QUARANTINED: EventAppendStatus
 EVENT_APPEND_STATUS_RETRYABLE_ERROR: EventAppendStatus
+EVENT_APPEND_REASON_CODE_UNSPECIFIED: EventAppendReasonCode
+EVENT_APPEND_REASON_CODE_INVALID_ENVELOPE: EventAppendReasonCode
+EVENT_APPEND_REASON_CODE_UNKNOWN_SCHEMA: EventAppendReasonCode
+EVENT_APPEND_REASON_CODE_INTEGRITY_OR_SOURCE_REJECTED: EventAppendReasonCode
+EVENT_APPEND_REASON_CODE_SCOPE_MISMATCH: EventAppendReasonCode
+EVENT_APPEND_REASON_CODE_STALE_POLICY_MATCH: EventAppendReasonCode
+EVENT_APPEND_REASON_CODE_IDENTITY_CONFLICT: EventAppendReasonCode
+EVENT_APPEND_REASON_CODE_BATCH_HASH_MISMATCH: EventAppendReasonCode
+EVENT_APPEND_REASON_CODE_UNSUPPORTED_COMPRESSION: EventAppendReasonCode
+EVENT_APPEND_REASON_CODE_IDEMPOTENCY_CONFLICT: EventAppendReasonCode
+EVENT_APPEND_REASON_CODE_STORAGE_UNAVAILABLE: EventAppendReasonCode
+EVENT_ADMISSION_SCOPE_UNSPECIFIED: EventAdmissionScope
+EVENT_ADMISSION_SCOPE_LOCAL_DEVELOPMENT_ONLY: EventAdmissionScope
 BACKPRESSURE_DIRECTIVE_UNSPECIFIED: BackpressureDirective
 BACKPRESSURE_DIRECTIVE_REDUCE_BATCH_SIZE: BackpressureDirective
 BACKPRESSURE_DIRECTIVE_PAUSE_EVIDENCE_UPLOAD: BackpressureDirective
@@ -55,28 +87,34 @@ BACKPRESSURE_DIRECTIVE_RETAIN_SELECTED_LOCALLY: BackpressureDirective
 BACKPRESSURE_DIRECTIVE_DROP_POLICY_PERMITTED_PAYLOADS: BackpressureDirective
 
 class EventAppendResult(_message.Message):
-    __slots__ = ("event_id", "status", "error")
+    __slots__ = ("event_id", "status", "error", "reason_code", "admission_scope")
     EVENT_ID_FIELD_NUMBER: _ClassVar[int]
     STATUS_FIELD_NUMBER: _ClassVar[int]
     ERROR_FIELD_NUMBER: _ClassVar[int]
+    REASON_CODE_FIELD_NUMBER: _ClassVar[int]
+    ADMISSION_SCOPE_FIELD_NUMBER: _ClassVar[int]
     event_id: bytes
     status: EventAppendStatus
     error: _common_pb2.ErrorDetail
-    def __init__(self, event_id: _Optional[bytes] = ..., status: _Optional[_Union[EventAppendStatus, str]] = ..., error: _Optional[_Union[_common_pb2.ErrorDetail, _Mapping]] = ...) -> None: ...
+    reason_code: EventAppendReasonCode
+    admission_scope: EventAdmissionScope
+    def __init__(self, event_id: _Optional[bytes] = ..., status: _Optional[_Union[EventAppendStatus, str]] = ..., error: _Optional[_Union[_common_pb2.ErrorDetail, _Mapping]] = ..., reason_code: _Optional[_Union[EventAppendReasonCode, str]] = ..., admission_scope: _Optional[_Union[EventAdmissionScope, str]] = ...) -> None: ...
 
 class AppendEventsRequest(_message.Message):
-    __slots__ = ("context", "robot_boot_id", "events", "compression", "batch_hash")
+    __slots__ = ("context", "robot_boot_id", "events", "compression", "batch_hash", "event_wires")
     CONTEXT_FIELD_NUMBER: _ClassVar[int]
     ROBOT_BOOT_ID_FIELD_NUMBER: _ClassVar[int]
     EVENTS_FIELD_NUMBER: _ClassVar[int]
     COMPRESSION_FIELD_NUMBER: _ClassVar[int]
     BATCH_HASH_FIELD_NUMBER: _ClassVar[int]
+    EVENT_WIRES_FIELD_NUMBER: _ClassVar[int]
     context: _common_pb2.RequestContext
     robot_boot_id: bytes
     events: _containers.RepeatedCompositeFieldContainer[_event_pb2.EventEnvelope]
     compression: Compression
     batch_hash: bytes
-    def __init__(self, context: _Optional[_Union[_common_pb2.RequestContext, _Mapping]] = ..., robot_boot_id: _Optional[bytes] = ..., events: _Optional[_Iterable[_Union[_event_pb2.EventEnvelope, _Mapping]]] = ..., compression: _Optional[_Union[Compression, str]] = ..., batch_hash: _Optional[bytes] = ...) -> None: ...
+    event_wires: _containers.RepeatedScalarFieldContainer[bytes]
+    def __init__(self, context: _Optional[_Union[_common_pb2.RequestContext, _Mapping]] = ..., robot_boot_id: _Optional[bytes] = ..., events: _Optional[_Iterable[_Union[_event_pb2.EventEnvelope, _Mapping]]] = ..., compression: _Optional[_Union[Compression, str]] = ..., batch_hash: _Optional[bytes] = ..., event_wires: _Optional[_Iterable[bytes]] = ...) -> None: ...
 
 class AppendEventsResponse(_message.Message):
     __slots__ = ("results", "highest_durable_source_sequence", "update_hints", "server_time")

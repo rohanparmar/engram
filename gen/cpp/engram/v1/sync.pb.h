@@ -64,6 +64,10 @@ enum BackpressureDirective : int;
 extern const uint32_t BackpressureDirective_internal_data_[];
 enum Compression : int;
 extern const uint32_t Compression_internal_data_[];
+enum EventAdmissionScope : int;
+extern const uint32_t EventAdmissionScope_internal_data_[];
+enum EventAppendReasonCode : int;
+extern const uint32_t EventAppendReasonCode_internal_data_[];
 enum EventAppendStatus : int;
 extern const uint32_t EventAppendStatus_internal_data_[];
 class AppendEventsRequest;
@@ -245,6 +249,12 @@ template <>
 internal::EnumTraitsT<::engram::v1::Compression_internal_data_>
     internal::EnumTraitsImpl::value<::engram::v1::Compression>;
 template <>
+internal::EnumTraitsT<::engram::v1::EventAdmissionScope_internal_data_>
+    internal::EnumTraitsImpl::value<::engram::v1::EventAdmissionScope>;
+template <>
+internal::EnumTraitsT<::engram::v1::EventAppendReasonCode_internal_data_>
+    internal::EnumTraitsImpl::value<::engram::v1::EventAppendReasonCode>;
+template <>
 internal::EnumTraitsT<::engram::v1::EventAppendStatus_internal_data_>
     internal::EnumTraitsImpl::value<::engram::v1::EventAppendStatus>;
 }  // namespace protobuf
@@ -336,6 +346,95 @@ template <>
 [[nodiscard]] inline bool EventAppendStatus_Parse(
     ::absl::string_view name, EventAppendStatus* PROTOBUF_NONNULL value) {
   return ::google::protobuf::internal::ParseNamedEnum<EventAppendStatus>(EventAppendStatus_descriptor(), name,
+                                           value);
+}
+enum EventAppendReasonCode : int {
+  EVENT_APPEND_REASON_CODE_UNSPECIFIED = 0,
+  EVENT_APPEND_REASON_CODE_INVALID_ENVELOPE = 1,
+  EVENT_APPEND_REASON_CODE_UNKNOWN_SCHEMA = 2,
+  EVENT_APPEND_REASON_CODE_INTEGRITY_OR_SOURCE_REJECTED = 3,
+  EVENT_APPEND_REASON_CODE_SCOPE_MISMATCH = 4,
+  EVENT_APPEND_REASON_CODE_STALE_POLICY_MATCH = 5,
+  EVENT_APPEND_REASON_CODE_IDENTITY_CONFLICT = 6,
+  EVENT_APPEND_REASON_CODE_BATCH_HASH_MISMATCH = 7,
+  EVENT_APPEND_REASON_CODE_UNSUPPORTED_COMPRESSION = 8,
+  EVENT_APPEND_REASON_CODE_IDEMPOTENCY_CONFLICT = 9,
+  EVENT_APPEND_REASON_CODE_STORAGE_UNAVAILABLE = 10,
+  EventAppendReasonCode_INT_MIN_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::min(),
+  EventAppendReasonCode_INT_MAX_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::max(),
+};
+
+extern const uint32_t EventAppendReasonCode_internal_data_[];
+inline constexpr EventAppendReasonCode EventAppendReasonCode_MIN =
+    static_cast<EventAppendReasonCode>(0);
+inline constexpr EventAppendReasonCode EventAppendReasonCode_MAX =
+    static_cast<EventAppendReasonCode>(10);
+[[nodiscard]] inline bool EventAppendReasonCode_IsValid(int value) {
+  return 0 <= value && value <= 10;
+}
+inline constexpr int EventAppendReasonCode_ARRAYSIZE = 10 + 1;
+[[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
+EventAppendReasonCode_descriptor();
+[[nodiscard]] inline auto ProtobufInternalGetEnumDescriptor(EventAppendReasonCode) {
+  return EventAppendReasonCode_descriptor();
+}
+template <typename T>
+[[nodiscard]] const ::std::string& EventAppendReasonCode_Name(T value) {
+  static_assert(::std::is_same<T, EventAppendReasonCode>::value ||
+                    ::std::is_integral<T>::value,
+                "Incorrect type passed to EventAppendReasonCode_Name().");
+  return EventAppendReasonCode_Name(static_cast<EventAppendReasonCode>(value));
+}
+template <>
+[[nodiscard]] inline const ::std::string& EventAppendReasonCode_Name(EventAppendReasonCode value) {
+  return ::google::protobuf::internal::NameOfDenseEnum<EventAppendReasonCode_descriptor, 0, 10>(
+      static_cast<int>(value));
+}
+[[nodiscard]] inline bool EventAppendReasonCode_Parse(
+    ::absl::string_view name, EventAppendReasonCode* PROTOBUF_NONNULL value) {
+  return ::google::protobuf::internal::ParseNamedEnum<EventAppendReasonCode>(EventAppendReasonCode_descriptor(), name,
+                                           value);
+}
+enum EventAdmissionScope : int {
+  EVENT_ADMISSION_SCOPE_UNSPECIFIED = 0,
+  EVENT_ADMISSION_SCOPE_LOCAL_DEVELOPMENT_ONLY = 1,
+  EventAdmissionScope_INT_MIN_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::min(),
+  EventAdmissionScope_INT_MAX_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::max(),
+};
+
+extern const uint32_t EventAdmissionScope_internal_data_[];
+inline constexpr EventAdmissionScope EventAdmissionScope_MIN =
+    static_cast<EventAdmissionScope>(0);
+inline constexpr EventAdmissionScope EventAdmissionScope_MAX =
+    static_cast<EventAdmissionScope>(1);
+[[nodiscard]] inline bool EventAdmissionScope_IsValid(int value) {
+  return 0 <= value && value <= 1;
+}
+inline constexpr int EventAdmissionScope_ARRAYSIZE = 1 + 1;
+[[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
+EventAdmissionScope_descriptor();
+[[nodiscard]] inline auto ProtobufInternalGetEnumDescriptor(EventAdmissionScope) {
+  return EventAdmissionScope_descriptor();
+}
+template <typename T>
+[[nodiscard]] const ::std::string& EventAdmissionScope_Name(T value) {
+  static_assert(::std::is_same<T, EventAdmissionScope>::value ||
+                    ::std::is_integral<T>::value,
+                "Incorrect type passed to EventAdmissionScope_Name().");
+  return EventAdmissionScope_Name(static_cast<EventAdmissionScope>(value));
+}
+template <>
+[[nodiscard]] inline const ::std::string& EventAdmissionScope_Name(EventAdmissionScope value) {
+  return ::google::protobuf::internal::NameOfDenseEnum<EventAdmissionScope_descriptor, 0, 1>(
+      static_cast<int>(value));
+}
+[[nodiscard]] inline bool EventAdmissionScope_Parse(
+    ::absl::string_view name, EventAdmissionScope* PROTOBUF_NONNULL value) {
+  return ::google::protobuf::internal::ParseNamedEnum<EventAdmissionScope>(EventAdmissionScope_descriptor(), name,
                                            value);
 }
 enum BackpressureDirective : int {
@@ -2883,6 +2982,8 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED EventAppendResult final : public ::
     kEventIdFieldNumber = 1,
     kErrorFieldNumber = 3,
     kStatusFieldNumber = 2,
+    kReasonCodeFieldNumber = 4,
+    kAdmissionScopeFieldNumber = 5,
   };
   // bytes event_id = 1 [json_name = "eventId"];
   void clear_event_id() ;
@@ -2925,11 +3026,31 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED EventAppendResult final : public ::
   void _internal_set_status(::engram::v1::EventAppendStatus value);
 
   public:
+  // .engram.v1.EventAppendReasonCode reason_code = 4 [json_name = "reasonCode"];
+  void clear_reason_code() ;
+  [[nodiscard]] ::engram::v1::EventAppendReasonCode reason_code() const;
+  void set_reason_code(::engram::v1::EventAppendReasonCode value);
+
+  private:
+  ::engram::v1::EventAppendReasonCode _internal_reason_code() const;
+  void _internal_set_reason_code(::engram::v1::EventAppendReasonCode value);
+
+  public:
+  // .engram.v1.EventAdmissionScope admission_scope = 5 [json_name = "admissionScope"];
+  void clear_admission_scope() ;
+  [[nodiscard]] ::engram::v1::EventAdmissionScope admission_scope() const;
+  void set_admission_scope(::engram::v1::EventAdmissionScope value);
+
+  private:
+  ::engram::v1::EventAdmissionScope _internal_admission_scope() const;
+  void _internal_set_admission_scope(::engram::v1::EventAdmissionScope value);
+
+  public:
   // @@protoc_insertion_point(class_scope:engram.v1.EventAppendResult)
  private:
   class _Internal;
   using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<2, 3,
+      ::google::protobuf::internal::TcParseTable<3, 5,
                           1, 0,
                           2>;
   static constexpr ParseTableT_ InternalGenerateParseTable_(
@@ -2961,6 +3082,8 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED EventAppendResult final : public ::
     ::google::protobuf::internal::ArenaStringPtr event_id_;
     ::engram::v1::ErrorDetail* PROTOBUF_NULLABLE error_;
     int status_;
+    int reason_code_;
+    int admission_scope_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
@@ -4665,7 +4788,9 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED AppendEventsResponse final : public
   ::google::protobuf::Timestamp* PROTOBUF_NONNULL _internal_mutable_server_time();
 
   public:
-  // uint64 highest_durable_source_sequence = 2 [json_name = "highestDurableSourceSequence"];
+  // optional uint64 highest_durable_source_sequence = 2 [json_name = "highestDurableSourceSequence"];
+  [[nodiscard]] bool has_highest_durable_source_sequence()
+      const;
   void clear_highest_durable_source_sequence() ;
   [[nodiscard]] ::uint64_t highest_durable_source_sequence() const;
   void set_highest_durable_source_sequence(::uint64_t value);
@@ -5461,30 +5586,58 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED AppendEventsRequest final : public 
   // accessors -------------------------------------------------------
   enum : int {
     kEventsFieldNumber = 3,
+    kEventWiresFieldNumber = 6,
     kRobotBootIdFieldNumber = 2,
     kBatchHashFieldNumber = 5,
     kContextFieldNumber = 1,
     kCompressionFieldNumber = 4,
   };
-  // repeated .engram.v1.EventEnvelope events = 3 [json_name = "events"];
-  [[nodiscard]] int events_size()
+  // repeated .engram.v1.EventEnvelope events = 3 [json_name = "events", deprecated = true];
+  [[nodiscard]] [[deprecated]]  int events_size()
       const;
   private:
   int _internal_events_size() const;
 
   public:
-  void clear_events() ;
-  [[nodiscard]] const ::engram::v1::EventEnvelope& events(int index) const;
-  [[nodiscard]] ::engram::v1::EventEnvelope* PROTOBUF_NONNULL mutable_events(int index);
-  ::engram::v1::EventEnvelope* PROTOBUF_NONNULL add_events();
-  [[nodiscard]] const ::google::protobuf::RepeatedPtrField<::engram::v1::EventEnvelope>&
+  [[deprecated]]  void clear_events() ;
+  [[nodiscard]] [[deprecated]] const ::engram::v1::EventEnvelope& events(int index) const;
+  [[nodiscard]] [[deprecated]] ::engram::v1::EventEnvelope* PROTOBUF_NONNULL mutable_events(int index);
+  [[deprecated]] ::engram::v1::EventEnvelope* PROTOBUF_NONNULL add_events();
+  [[nodiscard]] [[deprecated]] const ::google::protobuf::RepeatedPtrField<::engram::v1::EventEnvelope>&
   events() const;
-  [[nodiscard]] ::google::protobuf::RepeatedPtrField<::engram::v1::EventEnvelope>* PROTOBUF_NONNULL
+  [[nodiscard]] [[deprecated]] ::google::protobuf::RepeatedPtrField<::engram::v1::EventEnvelope>* PROTOBUF_NONNULL
   mutable_events();
 
   private:
   const ::google::protobuf::RepeatedPtrField<::engram::v1::EventEnvelope>& _internal_events() const;
   ::google::protobuf::RepeatedPtrField<::engram::v1::EventEnvelope>* PROTOBUF_NONNULL _internal_mutable_events();
+
+  public:
+  // repeated bytes event_wires = 6 [json_name = "eventWires"];
+  [[nodiscard]] int event_wires_size()
+      const;
+  private:
+  int _internal_event_wires_size() const;
+
+  public:
+  void clear_event_wires() ;
+  [[nodiscard]] const ::std::string& event_wires(int index) const;
+  ::std::string* PROTOBUF_NONNULL mutable_event_wires(int index);
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_event_wires(int index, Arg_&& value, Args_... args);
+  ::std::string* PROTOBUF_NONNULL add_event_wires();
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void add_event_wires(Arg_&& value, Args_... args);
+  [[nodiscard]] const
+      ::google::protobuf::RepeatedPtrField<::std::string>&
+      event_wires() const;
+  [[nodiscard]] ::google::protobuf::RepeatedPtrField<::std::string>*
+      PROTOBUF_NONNULL
+      mutable_event_wires();
+
+  private:
+  const ::google::protobuf::RepeatedPtrField<::std::string>& _internal_event_wires() const;
+  ::google::protobuf::RepeatedPtrField<::std::string>* PROTOBUF_NONNULL _internal_mutable_event_wires();
 
   public:
   // bytes robot_boot_id = 2 [json_name = "robotBootId"];
@@ -5547,7 +5700,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED AppendEventsRequest final : public 
  private:
   class _Internal;
   using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<3, 5,
+      ::google::protobuf::internal::TcParseTable<3, 6,
                           2, 0,
                           2>;
   static constexpr ParseTableT_ InternalGenerateParseTable_(
@@ -5577,6 +5730,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED AppendEventsRequest final : public 
     ::google::protobuf::internal::HasBits<1> _has_bits_;
     ::google::protobuf::internal::CachedSize _cached_size_;
     ::google::protobuf::RepeatedPtrField< ::engram::v1::EventEnvelope > events_;
+    ::google::protobuf::RepeatedPtrField<::std::string> event_wires_;
     ::google::protobuf::internal::ArenaStringPtr robot_boot_id_;
     ::google::protobuf::internal::ArenaStringPtr batch_hash_;
     ::engram::v1::RequestContext* PROTOBUF_NULLABLE context_;
@@ -6427,13 +6581,61 @@ inline void EventAppendResult::set_allocated_error(::engram::v1::ErrorDetail* PR
   // @@protoc_insertion_point(field_set_allocated:engram.v1.EventAppendResult.error)
 }
 
+// .engram.v1.EventAppendReasonCode reason_code = 4 [json_name = "reasonCode"];
+inline void EventAppendResult::clear_reason_code() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.reason_code_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+}
+inline ::engram::v1::EventAppendReasonCode EventAppendResult::reason_code() const {
+  // @@protoc_insertion_point(field_get:engram.v1.EventAppendResult.reason_code)
+  return _internal_reason_code();
+}
+inline void EventAppendResult::set_reason_code(::engram::v1::EventAppendReasonCode value) {
+  _internal_set_reason_code(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  // @@protoc_insertion_point(field_set:engram.v1.EventAppendResult.reason_code)
+}
+inline ::engram::v1::EventAppendReasonCode EventAppendResult::_internal_reason_code() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return static_cast<::engram::v1::EventAppendReasonCode>(_impl_.reason_code_);
+}
+inline void EventAppendResult::_internal_set_reason_code(::engram::v1::EventAppendReasonCode value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.reason_code_ = value;
+}
+
+// .engram.v1.EventAdmissionScope admission_scope = 5 [json_name = "admissionScope"];
+inline void EventAppendResult::clear_admission_scope() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.admission_scope_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+}
+inline ::engram::v1::EventAdmissionScope EventAppendResult::admission_scope() const {
+  // @@protoc_insertion_point(field_get:engram.v1.EventAppendResult.admission_scope)
+  return _internal_admission_scope();
+}
+inline void EventAppendResult::set_admission_scope(::engram::v1::EventAdmissionScope value) {
+  _internal_set_admission_scope(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  // @@protoc_insertion_point(field_set:engram.v1.EventAppendResult.admission_scope)
+}
+inline ::engram::v1::EventAdmissionScope EventAppendResult::_internal_admission_scope() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return static_cast<::engram::v1::EventAdmissionScope>(_impl_.admission_scope_);
+}
+inline void EventAppendResult::_internal_set_admission_scope(::engram::v1::EventAdmissionScope value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.admission_scope_ = value;
+}
+
 // -------------------------------------------------------------------
 
 // AppendEventsRequest
 
 // .engram.v1.RequestContext context = 1 [json_name = "context"];
 inline bool AppendEventsRequest::has_context() const {
-  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000008U);
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000010U);
   PROTOBUF_ASSUME(!value || _impl_.context_ != nullptr);
   return value;
 }
@@ -6454,16 +6656,16 @@ inline void AppendEventsRequest::unsafe_arena_set_allocated_context(
   }
   _impl_.context_ = reinterpret_cast<::engram::v1::RequestContext*>(value);
   if (value != nullptr) {
-    SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+    SetHasBit(_impl_._has_bits_[0], 0x00000010U);
   } else {
-    ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+    ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
   }
   // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.v1.AppendEventsRequest.context)
 }
 inline ::engram::v1::RequestContext* PROTOBUF_NULLABLE AppendEventsRequest::release_context() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
 
-  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
   ::engram::v1::RequestContext* released = _impl_.context_;
   _impl_.context_ = nullptr;
   if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
@@ -6483,7 +6685,7 @@ inline ::engram::v1::RequestContext* PROTOBUF_NULLABLE AppendEventsRequest::unsa
   ::google::protobuf::internal::TSanWrite(&_impl_);
   // @@protoc_insertion_point(field_release:engram.v1.AppendEventsRequest.context)
 
-  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
   ::engram::v1::RequestContext* temp = _impl_.context_;
   _impl_.context_ = nullptr;
   return temp;
@@ -6498,7 +6700,7 @@ inline ::engram::v1::RequestContext* PROTOBUF_NONNULL AppendEventsRequest::_inte
 }
 inline ::engram::v1::RequestContext* PROTOBUF_NONNULL AppendEventsRequest::mutable_context()
     ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
   ::engram::v1::RequestContext* _msg = _internal_mutable_context();
   // @@protoc_insertion_point(field_mutable:engram.v1.AppendEventsRequest.context)
   return _msg;
@@ -6515,9 +6717,9 @@ inline void AppendEventsRequest::set_allocated_context(::engram::v1::RequestCont
     if (message_arena != submessage_arena) {
       value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
     }
-    SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+    SetHasBit(_impl_._has_bits_[0], 0x00000010U);
   } else {
-    ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+    ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
   }
 
   _impl_.context_ = reinterpret_cast<::engram::v1::RequestContext*>(value);
@@ -6528,7 +6730,7 @@ inline void AppendEventsRequest::set_allocated_context(::engram::v1::RequestCont
 inline void AppendEventsRequest::clear_robot_boot_id() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.robot_boot_id_.ClearToEmpty();
-  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
 }
 inline const ::std::string& AppendEventsRequest::robot_boot_id() const
     ABSL_ATTRIBUTE_LIFETIME_BOUND {
@@ -6538,13 +6740,13 @@ inline const ::std::string& AppendEventsRequest::robot_boot_id() const
 template <typename Arg_, typename... Args_>
 PROTOBUF_ALWAYS_INLINE void AppendEventsRequest::set_robot_boot_id(Arg_&& arg, Args_... args) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
-  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
   _impl_.robot_boot_id_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
   // @@protoc_insertion_point(field_set:engram.v1.AppendEventsRequest.robot_boot_id)
 }
 inline ::std::string* PROTOBUF_NONNULL AppendEventsRequest::mutable_robot_boot_id()
     ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
   ::std::string* _s = _internal_mutable_robot_boot_id();
   // @@protoc_insertion_point(field_mutable:engram.v1.AppendEventsRequest.robot_boot_id)
   return _s;
@@ -6564,10 +6766,10 @@ inline ::std::string* PROTOBUF_NONNULL AppendEventsRequest::_internal_mutable_ro
 inline ::std::string* PROTOBUF_NULLABLE AppendEventsRequest::release_robot_boot_id() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   // @@protoc_insertion_point(field_release:engram.v1.AppendEventsRequest.robot_boot_id)
-  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000002U)) {
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000004U)) {
     return nullptr;
   }
-  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
   auto* released = _impl_.robot_boot_id_.Release();
   if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
     _impl_.robot_boot_id_.Set("", GetArena());
@@ -6577,9 +6779,9 @@ inline ::std::string* PROTOBUF_NULLABLE AppendEventsRequest::release_robot_boot_
 inline void AppendEventsRequest::set_allocated_robot_boot_id(::std::string* PROTOBUF_NULLABLE value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   if (value != nullptr) {
-    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+    SetHasBit(_impl_._has_bits_[0], 0x00000004U);
   } else {
-    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+    ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
   }
   _impl_.robot_boot_id_.SetAllocated(value, GetArena());
   if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.robot_boot_id_.IsDefault()) {
@@ -6588,7 +6790,7 @@ inline void AppendEventsRequest::set_allocated_robot_boot_id(::std::string* PROT
   // @@protoc_insertion_point(field_set_allocated:engram.v1.AppendEventsRequest.robot_boot_id)
 }
 
-// repeated .engram.v1.EventEnvelope events = 3 [json_name = "events"];
+// repeated .engram.v1.EventEnvelope events = 3 [json_name = "events", deprecated = true];
 inline int AppendEventsRequest::_internal_events_size() const {
   return _internal_events().size();
 }
@@ -6642,7 +6844,7 @@ AppendEventsRequest::_internal_mutable_events() {
 inline void AppendEventsRequest::clear_compression() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.compression_ = 0;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
 }
 inline ::engram::v1::Compression AppendEventsRequest::compression() const {
   // @@protoc_insertion_point(field_get:engram.v1.AppendEventsRequest.compression)
@@ -6650,7 +6852,7 @@ inline ::engram::v1::Compression AppendEventsRequest::compression() const {
 }
 inline void AppendEventsRequest::set_compression(::engram::v1::Compression value) {
   _internal_set_compression(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000020U);
   // @@protoc_insertion_point(field_set:engram.v1.AppendEventsRequest.compression)
 }
 inline ::engram::v1::Compression AppendEventsRequest::_internal_compression() const {
@@ -6666,7 +6868,7 @@ inline void AppendEventsRequest::_internal_set_compression(::engram::v1::Compres
 inline void AppendEventsRequest::clear_batch_hash() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.batch_hash_.ClearToEmpty();
-  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
 }
 inline const ::std::string& AppendEventsRequest::batch_hash() const
     ABSL_ATTRIBUTE_LIFETIME_BOUND {
@@ -6676,13 +6878,13 @@ inline const ::std::string& AppendEventsRequest::batch_hash() const
 template <typename Arg_, typename... Args_>
 PROTOBUF_ALWAYS_INLINE void AppendEventsRequest::set_batch_hash(Arg_&& arg, Args_... args) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
-  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
   _impl_.batch_hash_.SetBytes(static_cast<Arg_&&>(arg), args..., GetArena());
   // @@protoc_insertion_point(field_set:engram.v1.AppendEventsRequest.batch_hash)
 }
 inline ::std::string* PROTOBUF_NONNULL AppendEventsRequest::mutable_batch_hash()
     ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
   ::std::string* _s = _internal_mutable_batch_hash();
   // @@protoc_insertion_point(field_mutable:engram.v1.AppendEventsRequest.batch_hash)
   return _s;
@@ -6702,10 +6904,10 @@ inline ::std::string* PROTOBUF_NONNULL AppendEventsRequest::_internal_mutable_ba
 inline ::std::string* PROTOBUF_NULLABLE AppendEventsRequest::release_batch_hash() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   // @@protoc_insertion_point(field_release:engram.v1.AppendEventsRequest.batch_hash)
-  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000004U)) {
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000008U)) {
     return nullptr;
   }
-  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
   auto* released = _impl_.batch_hash_.Release();
   if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
     _impl_.batch_hash_.Set("", GetArena());
@@ -6715,15 +6917,87 @@ inline ::std::string* PROTOBUF_NULLABLE AppendEventsRequest::release_batch_hash(
 inline void AppendEventsRequest::set_allocated_batch_hash(::std::string* PROTOBUF_NULLABLE value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   if (value != nullptr) {
-    SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+    SetHasBit(_impl_._has_bits_[0], 0x00000008U);
   } else {
-    ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+    ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
   }
   _impl_.batch_hash_.SetAllocated(value, GetArena());
   if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.batch_hash_.IsDefault()) {
     _impl_.batch_hash_.Set("", GetArena());
   }
   // @@protoc_insertion_point(field_set_allocated:engram.v1.AppendEventsRequest.batch_hash)
+}
+
+// repeated bytes event_wires = 6 [json_name = "eventWires"];
+inline int AppendEventsRequest::_internal_event_wires_size() const {
+  return _internal_event_wires().size();
+}
+inline int AppendEventsRequest::event_wires_size() const {
+  return _internal_event_wires_size();
+}
+inline void AppendEventsRequest::clear_event_wires() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.event_wires_.Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline ::std::string* PROTOBUF_NONNULL AppendEventsRequest::add_event_wires()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::std::string* _s =
+      _internal_mutable_event_wires()->InternalAddWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), GetArena());
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  // @@protoc_insertion_point(field_add_mutable:engram.v1.AppendEventsRequest.event_wires)
+  return _s;
+}
+inline const ::std::string& AppendEventsRequest::event_wires(int index) const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.v1.AppendEventsRequest.event_wires)
+  return _internal_event_wires().Get(index);
+}
+inline ::std::string* PROTOBUF_NONNULL AppendEventsRequest::mutable_event_wires(int index)
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_mutable:engram.v1.AppendEventsRequest.event_wires)
+  return _internal_mutable_event_wires()->Mutable(index);
+}
+template <typename Arg_, typename... Args_>
+inline void AppendEventsRequest::set_event_wires(int index, Arg_&& value, Args_... args) {
+  ::google::protobuf::internal::AssignToString(
+      *_internal_mutable_event_wires()->Mutable(index),
+      ::std::forward<Arg_>(value), args... , ::google::protobuf::internal::BytesTag{});
+  // @@protoc_insertion_point(field_set:engram.v1.AppendEventsRequest.event_wires)
+}
+template <typename Arg_, typename... Args_>
+inline void AppendEventsRequest::add_event_wires(Arg_&& value, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::google::protobuf::internal::AddToRepeatedPtrField(
+      ::google::protobuf::MessageLite::internal_visibility(), GetArena(),
+      *_internal_mutable_event_wires(), ::std::forward<Arg_>(value),
+      args... , ::google::protobuf::internal::BytesTag{});
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  // @@protoc_insertion_point(field_add:engram.v1.AppendEventsRequest.event_wires)
+}
+inline const ::google::protobuf::RepeatedPtrField<::std::string>& AppendEventsRequest::event_wires()
+    const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_list:engram.v1.AppendEventsRequest.event_wires)
+  return _internal_event_wires();
+}
+inline ::google::protobuf::RepeatedPtrField<::std::string>* PROTOBUF_NONNULL
+AppendEventsRequest::mutable_event_wires() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  // @@protoc_insertion_point(field_mutable_list:engram.v1.AppendEventsRequest.event_wires)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _internal_mutable_event_wires();
+}
+inline const ::google::protobuf::RepeatedPtrField<::std::string>&
+AppendEventsRequest::_internal_event_wires() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.event_wires_;
+}
+inline ::google::protobuf::RepeatedPtrField<::std::string>* PROTOBUF_NONNULL
+AppendEventsRequest::_internal_mutable_event_wires() {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return &_impl_.event_wires_;
 }
 
 // -------------------------------------------------------------------
@@ -6785,7 +7059,11 @@ AppendEventsResponse::_internal_mutable_results() {
   return &_impl_.results_;
 }
 
-// uint64 highest_durable_source_sequence = 2 [json_name = "highestDurableSourceSequence"];
+// optional uint64 highest_durable_source_sequence = 2 [json_name = "highestDurableSourceSequence"];
+inline bool AppendEventsResponse::has_highest_durable_source_sequence() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000008U);
+  return value;
+}
 inline void AppendEventsResponse::clear_highest_durable_source_sequence() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.highest_durable_source_sequence_ = ::uint64_t{0u};
@@ -12721,6 +12999,18 @@ struct is_proto_enum<::engram::v1::EventAppendStatus> : std::true_type {};
 template <>
 inline const EnumDescriptor* PROTOBUF_NONNULL GetEnumDescriptor<::engram::v1::EventAppendStatus>() {
   return ::engram::v1::EventAppendStatus_descriptor();
+}
+template <>
+struct is_proto_enum<::engram::v1::EventAppendReasonCode> : std::true_type {};
+template <>
+inline const EnumDescriptor* PROTOBUF_NONNULL GetEnumDescriptor<::engram::v1::EventAppendReasonCode>() {
+  return ::engram::v1::EventAppendReasonCode_descriptor();
+}
+template <>
+struct is_proto_enum<::engram::v1::EventAdmissionScope> : std::true_type {};
+template <>
+inline const EnumDescriptor* PROTOBUF_NONNULL GetEnumDescriptor<::engram::v1::EventAdmissionScope>() {
+  return ::engram::v1::EventAdmissionScope_descriptor();
 }
 template <>
 struct is_proto_enum<::engram::v1::BackpressureDirective> : std::true_type {};

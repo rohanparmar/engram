@@ -25,6 +25,29 @@ enum EventAppendStatus {
   EVENT_APPEND_STATUS_RETRYABLE_ERROR = 5;
 }
 
+// Stable append-specific candidate reasons. This draft enum is not a released
+// protocol guarantee and must not be treated as a complete policy taxonomy.
+enum EventAppendReasonCode {
+  EVENT_APPEND_REASON_CODE_UNSPECIFIED = 0;
+  EVENT_APPEND_REASON_CODE_INVALID_ENVELOPE = 1;
+  EVENT_APPEND_REASON_CODE_UNKNOWN_SCHEMA = 2;
+  EVENT_APPEND_REASON_CODE_INTEGRITY_OR_SOURCE_REJECTED = 3;
+  EVENT_APPEND_REASON_CODE_SCOPE_MISMATCH = 4;
+  EVENT_APPEND_REASON_CODE_STALE_POLICY_MATCH = 5;
+  EVENT_APPEND_REASON_CODE_IDENTITY_CONFLICT = 6;
+  EVENT_APPEND_REASON_CODE_BATCH_HASH_MISMATCH = 7;
+  EVENT_APPEND_REASON_CODE_UNSUPPORTED_COMPRESSION = 8;
+  EVENT_APPEND_REASON_CODE_IDEMPOTENCY_CONFLICT = 9;
+  EVENT_APPEND_REASON_CODE_STORAGE_UNAVAILABLE = 10;
+}
+
+// Candidate admission scopes make development-only acceptance explicit.
+// Additional scopes require a later accepted protocol decision.
+enum EventAdmissionScope {
+  EVENT_ADMISSION_SCOPE_UNSPECIFIED = 0;
+  EVENT_ADMISSION_SCOPE_LOCAL_DEVELOPMENT_ONLY = 1;
+}
+
 enum BackpressureDirective {
   BACKPRESSURE_DIRECTIVE_UNSPECIFIED = 0;
   BACKPRESSURE_DIRECTIVE_REDUCE_BATCH_SIZE = 1;
@@ -38,19 +61,27 @@ message EventAppendResult {
   bytes event_id = 1;
   EventAppendStatus status = 2;
   ErrorDetail error = 3;
+  EventAppendReasonCode reason_code = 4;
+  EventAdmissionScope admission_scope = 5;
 }
 
 message AppendEventsRequest {
   RequestContext context = 1;
   bytes robot_boot_id = 2;
-  repeated EventEnvelope events = 3;
+  // Deprecated because decoding and re-encoding cannot preserve the exact
+  // signed EventEnvelope wire bytes required by the M1-006 candidate contract.
+  repeated EventEnvelope events = 3 [deprecated = true];
   Compression compression = 4;
   bytes batch_hash = 5;
+  // Exact serialized EventEnvelope messages; the draft M1-006 append path uses
+  // these bytes as received for signature, hash, and durable ledger evidence.
+  repeated bytes event_wires = 6;
 }
 
 message AppendEventsResponse {
   repeated EventAppendResult results = 1;
-  uint64 highest_durable_source_sequence = 2;
+  // Absent when no contiguous durable acknowledgement can safely be claimed.
+  optional uint64 highest_durable_source_sequence = 2;
   repeated ArtifactVersion update_hints = 3;
   google.protobuf.Timestamp server_time = 4;
 }
