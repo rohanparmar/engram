@@ -15,6 +15,111 @@ use engram_mcap_adapter::{
 };
 
 const MAX_PRESIGNED_URL_BYTES: usize = 8_192;
+const MAX_PURPOSE_BYTES: usize = 256;
+
+/// Authenticated tenant/site/actor/purpose facts installed by the caller.
+#[derive(Clone, Eq, PartialEq)]
+pub struct EvidenceAccessContext {
+    tenant_id: [u8; 16],
+    site_id: [u8; 16],
+    actor_id: [u8; 16],
+    purpose: String,
+}
+
+impl EvidenceAccessContext {
+    /// Builds a bounded access context after request authentication.
+    ///
+    /// # Errors
+    ///
+    /// Rejects empty, surrounding-whitespace, control-bearing, or over-budget
+    /// purposes. Policy verification still belongs to [`EvidenceAccessPolicy`].
+    pub fn new(
+        tenant_id: [u8; 16],
+        site_id: [u8; 16],
+        actor_id: [u8; 16],
+        purpose: &str,
+    ) -> Result<Self, EvidenceCatalogError> {
+        if purpose.is_empty()
+            || purpose.len() > MAX_PURPOSE_BYTES
+            || purpose.trim() != purpose
+            || purpose.chars().any(char::is_control)
+        {
+            return Err(EvidenceCatalogError::InvalidContext);
+        }
+        Ok(Self {
+            tenant_id,
+            site_id,
+            actor_id,
+            purpose: purpose.to_owned(),
+        })
+    }
+
+    #[must_use]
+    pub const fn tenant_id(&self) -> &[u8; 16] {
+        &self.tenant_id
+    }
+
+    #[must_use]
+    pub const fn site_id(&self) -> &[u8; 16] {
+        &self.site_id
+    }
+
+    #[must_use]
+    pub const fn actor_id(&self) -> &[u8; 16] {
+        &self.actor_id
+    }
+
+    #[must_use]
+    pub fn purpose(&self) -> &str {
+        &self.purpose
+    }
+}
+
+impl Debug for EvidenceAccessContext {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("EvidenceAccessContext")
+            .field("tenant_id", &"[REDACTED]")
+            .field("site_id", &"[REDACTED]")
+            .field("actor_id", &"[REDACTED]")
+            .field("purpose", &"[REDACTED]")
+            .finish()
+    }
+}
+
+/// Catalog operation independently authorized before evidence I/O.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum EvidenceOperation {
+    Index,
+    OpenEventReference,
+}
+
+/// Policy port invoked on the real index and open paths before storage I/O.
+pub trait EvidenceAccessPolicy {
+    fn authorize(
+        &self,
+        context: &EvidenceAccessContext,
+        operation: EvidenceOperation,
+        evidence_id: EvidenceId,
+        privacy: PrivacyClass,
+    ) -> bool;
+}
+
+/// Default production shape: no policy authority means no evidence access.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct DenyAllEvidencePolicy;
+
+impl EvidenceAccessPolicy for DenyAllEvidencePolicy {
+    fn authorize(
+        &self,
+        _context: &EvidenceAccessContext,
+        _operation: EvidenceOperation,
+        _evidence_id: EvidenceId,
+        _privacy: PrivacyClass,
+    ) -> bool {
+        false
+    }
+}
 
 /// One catalog ingestion request. It references existing evidence and cannot upload it.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -172,16 +277,29 @@ impl McapIndexSource for LocalMcapSource {
 }
 
 /// Deep event-first facade over source indexing and exact selector resolution.
-pub struct EvidenceCatalog<Source> {
+pub struct EvidenceCatalog<Source, Policy = DenyAllEvidencePolicy> {
     source: Source,
-    entries: HashMap<EvidenceId, CatalogedMcap>,
+    policy: Policy,
+    entries: HashMap<CatalogKey, CatalogedMcap>,
 }
 
-impl<Source: McapIndexSource> EvidenceCatalog<Source> {
+impl<Source: McapIndexSource> EvidenceCatalog<Source, DenyAllEvidencePolicy> {
     #[must_use]
     pub fn new(source: Source) -> Self {
         Self {
             source,
+            policy: DenyAllEvidencePolicy,
+            entries: HashMap::new(),
+        }
+    }
+}
+
+impl<Source: McapIndexSource, Policy: EvidenceAccessPolicy> EvidenceCatalog<Source, Policy> {
+    #[must_use]
+    pub fn with_policy(source: Source, policy: Policy) -> Self {
+        Self {
+            source,
+            policy,
             entries: HashMap::new(),
         }
     }
@@ -196,10 +314,20 @@ impl<Source: McapIndexSource> EvidenceCatalog<Source> {
     /// Returns a stable source, parse, limit, conflict, or catalog error.
     pub fn index_mcap(
         &mut self,
+        context: &EvidenceAccessContext,
         request: &IndexMcap,
         capability: &ReadCapability,
     ) -> Result<IndexReceipt, EvidenceCatalogError> {
-        let existing = self.entries.get(&request.evidence_id);
+        if !self.policy.authorize(
+            context,
+            EvidenceOperation::Index,
+            request.evidence_id,
+            request.privacy,
+        ) {
+            return Err(EvidenceCatalogError::PolicyDenied);
+        }
+        let key = CatalogKey::new(context, request.evidence_id);
+        let existing = self.entries.get(&key);
         if existing.is_some_and(|catalog| {
             request
                 .expected_content
@@ -219,7 +347,7 @@ impl<Source: McapIndexSource> EvidenceCatalog<Source> {
             return Err(EvidenceCatalogError::CatalogConflict);
         }
         let receipt = IndexReceipt::from_catalog(&candidate, false);
-        self.entries.insert(request.evidence_id, candidate);
+        self.entries.insert(key, candidate);
         Ok(receipt)
     }
 
@@ -235,19 +363,32 @@ impl<Source: McapIndexSource> EvidenceCatalog<Source> {
     /// bytes, ambiguous selector, or source failure.
     pub fn open_event_reference(
         &mut self,
+        context: &EvidenceAccessContext,
         event: &EventEnvelope,
         reference_ordinal: usize,
         capability: &ReadCapability,
     ) -> Result<ResolvedEvidence, EvidenceCatalogError> {
+        if !event_scope_matches(context, event) {
+            return Err(EvidenceCatalogError::ScopeMismatch);
+        }
         let reference = event
             .evidence_refs
             .get(reference_ordinal)
             .ok_or(EvidenceCatalogError::InvalidReference)?;
         let evidence_id = evidence_id(reference)?;
+        let key = CatalogKey::new(context, evidence_id);
         let catalog = self
             .entries
-            .get(&evidence_id)
+            .get(&key)
             .ok_or(EvidenceCatalogError::NotFound)?;
+        if !self.policy.authorize(
+            context,
+            EvidenceOperation::OpenEventReference,
+            evidence_id,
+            catalog.privacy(),
+        ) {
+            return Err(EvidenceCatalogError::PolicyDenied);
+        }
         let selection = event_selection(reference)?;
         let bound = catalog.reference(selection).map_err(map_catalog_error)?;
         let raw = self
@@ -255,6 +396,23 @@ impl<Source: McapIndexSource> EvidenceCatalog<Source> {
             .index(catalog.locator(), capability, Some(catalog.content()))?;
         let observed = ContentSha256::from_bytes(*raw.byte_integrity_sha256.as_bytes());
         catalog.resolve(&bound, observed).map_err(map_catalog_error)
+    }
+}
+
+#[derive(Clone, Copy, Eq, Hash, PartialEq)]
+struct CatalogKey {
+    tenant: [u8; 16],
+    site: [u8; 16],
+    evidence: EvidenceId,
+}
+
+impl CatalogKey {
+    const fn new(context: &EvidenceAccessContext, evidence_id: EvidenceId) -> Self {
+        Self {
+            tenant: *context.tenant_id(),
+            site: *context.site_id(),
+            evidence: evidence_id,
+        }
     }
 }
 
@@ -315,6 +473,7 @@ impl IndexReceipt {
 /// Stable value-free failure at the evidence facade.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum EvidenceCatalogError {
+    InvalidContext,
     InvalidCapability,
     InvalidSource,
     InvalidReference,
@@ -327,11 +486,14 @@ pub enum EvidenceCatalogError {
     StorageUnavailable,
     UnsupportedSource,
     CatalogConflict,
+    ScopeMismatch,
+    PolicyDenied,
 }
 
 impl Display for EvidenceCatalogError {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
+            Self::InvalidContext => "evidence access context is invalid",
             Self::InvalidCapability => "evidence read capability is invalid",
             Self::InvalidSource => "evidence source is invalid",
             Self::InvalidReference => "event evidence reference is invalid",
@@ -344,11 +506,18 @@ impl Display for EvidenceCatalogError {
             Self::StorageUnavailable => "evidence storage is unavailable",
             Self::UnsupportedSource => "evidence source is unsupported",
             Self::CatalogConflict => "evidence identity conflicts with the catalog",
+            Self::ScopeMismatch => "event evidence scope does not match the access context",
+            Self::PolicyDenied => "evidence access policy denied the operation",
         })
     }
 }
 
 impl Error for EvidenceCatalogError {}
+
+fn event_scope_matches(context: &EvidenceAccessContext, event: &EventEnvelope) -> bool {
+    event.tenant_id.as_slice() == context.tenant_id()
+        && event.site_id.as_slice() == context.site_id()
+}
 
 fn catalog_from_raw(
     request: &IndexMcap,
