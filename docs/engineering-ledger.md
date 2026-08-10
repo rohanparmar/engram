@@ -5264,3 +5264,57 @@ WITHOUT ROWID` journal in the same file as
   do not reconstruct hidden registry membership from logs, metrics, timing, or
   transport status. M1-003 must keep authentication and current-policy freshness
   inside the append transaction without widening outward diagnostics.
+
+## 2026-08-10 — M1-003 SQLite edge-ledger feature candidate
+
+- **Completion:** Reviewed code range
+  `6e124af7c83bacd68f8db9fc84ca7e6bb1fb50f7..5727379d1a31423568db7b58169c71941da4a8f9`
+  is pushed on
+  `task/M1-003-sqlite-ledger` and published as stacked Draft PR #36. M1-003
+  remains `TODO`: M1-001/M1-002 and authenticated source-policy activation are
+  unresolved. Hosted Actions remain disabled through 2026-08-31, so no hosted
+  gate is claimed.
+- **Implemented:** Removed caller-assembled raw ledger events; the storage seam
+  now consumes the owning policy-match wrapper. Added verified WAL/FULL mode,
+  bounded busy waits, namespaced schema evidence, full indexed envelope fields,
+  exact signed wire, fixed receipt encodings, local policy digest/epoch
+  freshness, post-commit acknowledgement, full-`u64` order, and immutable-row
+  guards. CLI, HTTP, and demo paths explicitly opt into the local Draft
+  candidate and now expose that scope in their results. Open also performs a
+  bounded quick corruption check and exposes passive WAL checkpoint counters.
+- **Decision:** A compiled Draft snapshot is identity, not authority.
+  Production `open`/`append` fails closed; only separately named
+  `open_local_candidate`/`append_local_candidate` exercises mechanics, and every
+  such row stores `local-development-only`. Do not promote that scope or rename
+  its outcome into production evidence later.
+- **Duplicate edge:** Freshness is checked before idempotency. Only matching
+  event ID, robot/boot/sequence, and exact signed wire is a duplicate. A reused
+  ID or sequence for different bytes is a conflict with no acknowledgement.
+  Stored receipt equality is intentionally not identity, so a fresh retry after
+  later policy rotation can identify the immutable prior event without
+  replacing its original receipts.
+- **Append-only edge:** Ordinary update/delete triggers alone do not stop
+  SQLite `INSERT OR REPLACE`. A pre-insert collision trigger now blocks replace
+  and upsert mutation paths; direct regression probes cover all four forms.
+- **Evidence:** Focused tests cover immediate process kill after acknowledgement,
+  two independent writers, transactional `SQLITE_FULL` rollback and retry,
+  stale epoch rotation, exact receipt persistence, identity conflicts, and
+  sequences through `u64::MAX`. Strict Clippy for ledger/CLI/Inspector and their
+  complete package tests pass locally. The complete root `just test` gate also
+  passes through database integration and four-language event conformance.
+- **Dependency correction:** Primary-source review confirmed the prior bundled
+  SQLite 3.50.2 was inside SQLite's likely affected WAL-reset race range. All
+  direct pins now use `rusqlite 0.39.0` with `bundled,fallible_uint`, resolving
+  SQLite 3.51.3, the first fixed mainline release. Deterministic initialization
+  precedes the two-connection append race; simultaneous first-open contention
+  is not mislabeled as append evidence.
+- **Known limits:** Process kill is not power loss; logical `SQLITE_FULL` is not
+  filesystem ENOSPC; the concurrency test is not stress; the receipt format is
+  not yet a Hub contract; the replay checkpoint is only an exclusive read
+  cursor; legacy receiptless rows fail closed. The fixed engine and focused race
+  do not replace long-running checkpoint/write stress.
+- **Future guidance:** Implement authenticated policy activation before wiring
+  production append. Coordinate receipts with M1-004, keep crash/ENOSPC/stress
+  expansion in M1-010, define gap/contiguous acknowledgement semantics, and
+  never invent receipts, mutate history, or reinterpret the local scope as
+  approved authority.
