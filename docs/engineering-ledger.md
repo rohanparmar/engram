@@ -5036,8 +5036,9 @@ WITHOUT ROWID` journal in the same file as
   14/14. The latter covers a canonical exactly-1-MiB envelope, exact/over
   collection and metadata boundaries, overflowing and malformed varints,
   truncated lengths, outer-versus-payload group context, all 14 low-order
-  encodings in public-key and signature-`R` positions, noncanonical points,
-  and `S >= L`. Workspace compilation, core/CLI/ledger tests (46 total),
+  encodings in public-key and signature-`R` positions, the shared
+  noncanonical public-key/signature-`R` point, and `S >= L`. Workspace
+  compilation, core/CLI/ledger tests (46 total),
   Inspector API tests (67 unit plus one HTTP), focused strict Clippy, Ruff,
   formatting, documentation, and `git diff --check` passed.
 - **Edge cases and future guidance:** The explicit Python checks establish
