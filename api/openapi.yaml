@@ -158,7 +158,9 @@ components:
             server validates and stores these received bytes; it must not
             reconstruct them from typed JSON.
           items:
-            $ref: '#/components/schemas/Base64Bytes'
+            allOf:
+              - $ref: '#/components/schemas/Base64Bytes'
+            maxLength: 1398104
         compression:
           type: string
           const: COMPRESSION_NONE

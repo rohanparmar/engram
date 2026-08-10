@@ -28,7 +28,7 @@ const PURPOSE: &str = "fixture";
 
 #[tokio::test]
 #[allow(clippy::too_many_lines, reason = "one ordered HTTP contract scenario")]
-async fn http_append_requires_content_bound_idempotency_and_replays_without_effects() {
+async fn http_append_requires_event_batch_bound_idempotency_and_replays_without_effects() {
     let database = temporary_database();
     let policy = SourceAdmissionPolicySnapshot::compile(POLICY.into()).unwrap();
     let ledger = EdgeLedger::open_local_candidate(&database, &policy).unwrap();
@@ -100,6 +100,54 @@ async fn http_append_requires_content_bound_idempotency_and_replays_without_effe
         response_json(conflict).await["reasonCode"],
         "EVENT_APPEND_REASON_CODE_IDEMPOTENCY_CONFLICT"
     );
+
+    let conflicting_key = "sha256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+    for keys in [
+        [key.as_str(), conflicting_key],
+        [conflicting_key, key.as_str()],
+    ] {
+        let duplicate_headers = app
+            .clone()
+            .oneshot(request_with_keys(&body, &keys))
+            .await
+            .unwrap();
+        assert_eq!(duplicate_headers.status(), StatusCode::CONFLICT);
+        assert_eq!(
+            response_json(duplicate_headers).await["reasonCode"],
+            "EVENT_APPEND_REASON_CODE_IDEMPOTENCY_CONFLICT"
+        );
+    }
+
+    let mut too_many_empty_wires: Value = serde_json::from_slice(&body).unwrap();
+    too_many_empty_wires["eventWires"] = Value::Array(vec![Value::String(String::new()); 65]);
+    let too_many_empty_wires = serde_json::to_vec(&too_many_empty_wires).unwrap();
+    let bounded = app
+        .clone()
+        .oneshot(request(&too_many_empty_wires, Some(&key)))
+        .await
+        .unwrap();
+    assert_eq!(bounded.status(), StatusCode::BAD_REQUEST);
+
+    let mut oversized_encoded_wire: Value = serde_json::from_slice(&body).unwrap();
+    let maximum_encoded_wire = (1024_usize * 1024).div_ceil(3) * 4;
+    oversized_encoded_wire["eventWires"] = json!(["A".repeat(maximum_encoded_wire + 1)]);
+    let oversized_encoded_wire = serde_json::to_vec(&oversized_encoded_wire).unwrap();
+    let bounded = app
+        .clone()
+        .oneshot(request(&oversized_encoded_wire, Some(&key)))
+        .await
+        .unwrap();
+    assert_eq!(bounded.status(), StatusCode::PAYLOAD_TOO_LARGE);
+
+    let mut spoofed_limit_error: Value = serde_json::from_slice(&body).unwrap();
+    spoofed_limit_error["an encoded eventWires entry exceeds 1 MiB"] = json!(true);
+    let spoofed_limit_error = serde_json::to_vec(&spoofed_limit_error).unwrap();
+    let malformed = app
+        .clone()
+        .oneshot(request(&spoofed_limit_error, Some(&key)))
+        .await
+        .unwrap();
+    assert_eq!(malformed.status(), StatusCode::BAD_REQUEST);
 
     let mut bad_hash_body: Value = serde_json::from_slice(&body).unwrap();
     bad_hash_body["batchHash"] = json!(STANDARD.encode([0; 32]));
@@ -183,12 +231,16 @@ fn idempotency_key() -> String {
 }
 
 fn request(body: &[u8], key: Option<&str>) -> Request<Body> {
+    request_with_keys(body, key.as_slice())
+}
+
+fn request_with_keys(body: &[u8], keys: &[&str]) -> Request<Body> {
     let mut builder = Request::builder()
         .method("POST")
         .uri("/v1/events:append")
         .header("content-type", "application/json");
-    if let Some(key) = key {
-        builder = builder.header("idempotency-key", key);
+    for key in keys {
+        builder = builder.header("idempotency-key", *key);
     }
     builder.body(Body::from(body.to_vec())).unwrap()
 }

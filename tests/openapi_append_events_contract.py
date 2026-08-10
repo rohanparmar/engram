@@ -75,6 +75,7 @@ for literal in (
     "updateHints",
     "serverTime",
     "contentEncoding: base64",
+    "maxLength: 1398104",
     "application/problem+json",
     "engram.append-events.batch-hash/draft-v1",
 ):
@@ -122,8 +123,13 @@ require(
     "robotBootId must be base64 bytes",
 )
 require(
-    request["properties"]["eventWires"]["items"]["$ref"] == "#/components/schemas/Base64Bytes",
-    "each eventWire must be base64 bytes",
+    request["properties"]["eventWires"]["items"]["allOf"][0]["$ref"]
+    == "#/components/schemas/Base64Bytes",
+    "each eventWire must retain the base64 byte schema",
+)
+require(
+    request["properties"]["eventWires"]["items"]["maxLength"] == 1_398_104,
+    "each encoded eventWire must retain the 1 MiB decoded limit",
 )
 require(
     schemas["RequestContextAssertion"]["required"]

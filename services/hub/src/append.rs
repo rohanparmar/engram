@@ -16,8 +16,10 @@ use engram_ledger::{EdgeLedger, LedgerError, LocalCandidateAppendOutcome};
 use sha2::{Digest, Sha256};
 use uuid::{Uuid, Variant};
 
-const MAX_BATCH_EVENTS: usize = 64;
-const MAX_BATCH_BYTES: usize = 4 * 1024 * 1024;
+/// Maximum number of exact Event wires admitted in one candidate batch.
+pub const MAX_BATCH_EVENTS: usize = 64;
+/// Maximum aggregate exact Event wire bytes admitted in one candidate batch.
+pub const MAX_BATCH_BYTES: usize = 4 * 1024 * 1024;
 const DRAFT_BATCH_HASH_DOMAIN: &[u8] = b"engram.append-events.batch-hash/draft-v1\0";
 
 /// Server-owned Scope. Request fields are assertions checked against this value.

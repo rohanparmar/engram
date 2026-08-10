@@ -1,5 +1,6 @@
 //! HTTP/JSON adapter for exact-wire Event append.
 
+use std::fmt;
 use std::sync::Arc;
 use std::time::SystemTime;
 
@@ -13,17 +14,20 @@ use axum::{Json, Router};
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
 use chrono::{DateTime, SecondsFormat, Utc};
+use engram_core::event::MAX_EVENT_ENVELOPE_BYTES;
 use engram_core::proto::{ArtifactVersion, Compression, RequestContext};
-use serde::{Deserialize, Serialize};
+use serde::de::{DeserializeSeed, IgnoredAny, SeqAccess, Visitor};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::append::{
     draft_batch_hash, AppendCall, AppendError, AppendEventResult, AppendEvents, AppendReason,
-    AppendReply, AppendStatus, EventBatchSink, TrustedEventScope,
+    AppendReply, AppendStatus, EventBatchSink, TrustedEventScope, MAX_BATCH_EVENTS,
 };
 
 const IDEMPOTENCY_HEADER: &str = "idempotency-key";
 const IDEMPOTENCY_PREFIX: &str = "sha256:";
 const MAX_HTTP_JSON_BYTES: usize = 6 * 1024 * 1024;
+const MAX_EVENT_WIRE_BASE64_BYTES: usize = MAX_EVENT_ENVELOPE_BYTES.div_ceil(3) * 4;
 
 struct HttpState<B> {
     append: Arc<AppendEvents<B>>,
@@ -59,8 +63,20 @@ where
     B: EventBatchSink + 'static,
 {
     let Json(body) = body.map_err(|error| HttpError::from_json_rejection(&error))?;
-    let event_wires = body
-        .event_wires
+    let encoded_event_wires = match body.event_wires {
+        HttpEventWires::Values(wires) => wires,
+        HttpEventWires::TooMany => {
+            return Err(HttpError::bad_request(
+                "eventWires must contain at most 64 entries",
+            ));
+        }
+        HttpEventWires::EventTooLarge => {
+            return Err(HttpError::payload_too_large(
+                "an exact Event wire exceeds 1 MiB",
+            ));
+        }
+    };
+    let event_wires = encoded_event_wires
         .iter()
         .map(|wire| decode(wire, "eventWires must contain padded base64"))
         .collect::<Result<Vec<_>, _>>()?;
@@ -68,10 +84,17 @@ where
     if batch_hash.len() != 32 {
         return Err(HttpError::bad_request("batchHash must contain 32 bytes"));
     }
-    let idempotency_key = headers
-        .get(IDEMPOTENCY_HEADER)
-        .and_then(|value| value.to_str().ok())
-        .ok_or_else(|| HttpError::bad_request("Idempotency-Key is required"))?;
+    let mut idempotency_values = headers.get_all(IDEMPOTENCY_HEADER).iter();
+    let idempotency_key = idempotency_values
+        .next()
+        .ok_or_else(|| HttpError::bad_request("Idempotency-Key is required"))?
+        .to_str()
+        .map_err(|_| HttpError::bad_request("Idempotency-Key must be visible ASCII"))?;
+    if idempotency_values.next().is_some() {
+        return Err(HttpError::conflict(
+            "Idempotency-Key must appear exactly once",
+        ));
+    }
     let expected_key = format!("{IDEMPOTENCY_PREFIX}{}", body.batch_hash);
     if idempotency_key != expected_key {
         return Err(HttpError::conflict(
@@ -107,9 +130,112 @@ where
 struct HttpAppendRequest {
     context: HttpRequestContext,
     robot_boot_id: String,
-    event_wires: Vec<String>,
+    event_wires: HttpEventWires,
     compression: String,
     batch_hash: String,
+}
+
+enum HttpEventWires {
+    Values(Vec<String>),
+    TooMany,
+    EventTooLarge,
+}
+
+impl<'de> Deserialize<'de> for HttpEventWires {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        deserializer.deserialize_seq(EventWiresVisitor)
+    }
+}
+
+struct EventWiresVisitor;
+
+impl<'de> Visitor<'de> for EventWiresVisitor {
+    type Value = HttpEventWires;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            formatter,
+            "at most {MAX_BATCH_EVENTS} padded-base64 EventEnvelope wires"
+        )
+    }
+
+    fn visit_seq<A>(self, mut sequence: A) -> Result<Self::Value, A::Error>
+    where
+        A: SeqAccess<'de>,
+    {
+        let mut wires = Vec::with_capacity(MAX_BATCH_EVENTS);
+        while wires.len() < MAX_BATCH_EVENTS {
+            let Some(wire) = sequence.next_element_seed(EventWireStringSeed)? else {
+                return Ok(HttpEventWires::Values(wires));
+            };
+            match wire {
+                EventWireString::Value(wire) => wires.push(wire),
+                EventWireString::TooLarge => {
+                    while sequence.next_element::<IgnoredAny>()?.is_some() {}
+                    return Ok(HttpEventWires::EventTooLarge);
+                }
+            }
+        }
+        if sequence.next_element::<IgnoredAny>()?.is_some() {
+            while sequence.next_element::<IgnoredAny>()?.is_some() {}
+            return Ok(HttpEventWires::TooMany);
+        }
+        Ok(HttpEventWires::Values(wires))
+    }
+}
+
+enum EventWireString {
+    Value(String),
+    TooLarge,
+}
+
+struct EventWireStringSeed;
+
+impl<'de> DeserializeSeed<'de> for EventWireStringSeed {
+    type Value = EventWireString;
+
+    fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        deserializer.deserialize_string(EventWireStringVisitor)
+    }
+}
+
+struct EventWireStringVisitor;
+
+impl Visitor<'_> for EventWireStringVisitor {
+    type Value = EventWireString;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            formatter,
+            "a padded-base64 EventEnvelope no longer than {MAX_EVENT_WIRE_BASE64_BYTES} bytes"
+        )
+    }
+
+    fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
+    where
+        E: serde::de::Error,
+    {
+        if value.len() > MAX_EVENT_WIRE_BASE64_BYTES {
+            return Ok(EventWireString::TooLarge);
+        }
+        Ok(EventWireString::Value(value.to_owned()))
+    }
+
+    fn visit_string<E>(self, value: String) -> Result<Self::Value, E>
+    where
+        E: serde::de::Error,
+    {
+        if value.len() > MAX_EVENT_WIRE_BASE64_BYTES {
+            return Ok(EventWireString::TooLarge);
+        }
+        Ok(EventWireString::Value(value))
+    }
 }
 
 #[derive(Deserialize)]
@@ -262,16 +388,20 @@ struct HttpError {
 impl HttpError {
     fn from_json_rejection(rejection: &JsonRejection) -> Self {
         if rejection.status() == StatusCode::PAYLOAD_TOO_LARGE {
-            Self {
-                status: StatusCode::PAYLOAD_TOO_LARGE,
-                body: ErrorBody {
-                    reason_code: "EVENT_APPEND_REASON_CODE_INVALID_ENVELOPE",
-                    human_safe_message: "AppendEvents JSON exceeds 6 MiB".to_owned(),
-                    retryable: false,
-                },
-            }
+            Self::payload_too_large("AppendEvents JSON exceeds 6 MiB")
         } else {
             Self::bad_request("invalid AppendEvents JSON")
+        }
+    }
+
+    fn payload_too_large(message: impl Into<String>) -> Self {
+        Self {
+            status: StatusCode::PAYLOAD_TOO_LARGE,
+            body: ErrorBody {
+                reason_code: "EVENT_APPEND_REASON_CODE_INVALID_ENVELOPE",
+                human_safe_message: message.into(),
+                retryable: false,
+            },
         }
     }
 

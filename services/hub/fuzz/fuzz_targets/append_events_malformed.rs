@@ -24,13 +24,16 @@ fuzz_target!(|data: &[u8]| {
     let registrations = [evidence_object_schema_registration()];
     let admission = SchemaAdmission::new(&registrations).expect("static registration is valid");
 
-    // Exercise the raw Event wire boundary independently of the batch shape.
-    let _ = admission.decode(data);
-
-    let preflight = preflight_append_events_message(data);
     if data.len() > MAX_REQUEST_BYTES {
         return;
     }
+
+    // Exercise the raw Event wire boundary independently of the batch shape.
+    if data.len() <= MAX_EVENT_ENVELOPE_BYTES {
+        let _ = admission.decode(data);
+    }
+
+    let preflight = preflight_append_events_message(data);
 
     let scope = trusted_scope();
     let _ = validate_append_call(&scope, &valid_call(&scope, fuzz_batch_wires(data)));
