@@ -287,6 +287,9 @@ Receipt format 1 contains:
 The manifest SHA-256 for this candidate is fixed in the Rust and Python known
 vectors. It identifies declared profile configuration, not the compiled
 implementation. Diagnostics redact event, key, hash, wire, and receipt values.
+The source-policy evaluator additionally collapses unknown source, unknown key,
+and invalid-signature outcomes into one non-disclosing authentication error;
+specific lifecycle or capability denials require a valid signature first.
 M1-003 and M1-004 must define persistence and atomicity; the in-memory receipt
 format does not claim a released database or wire representation.
 

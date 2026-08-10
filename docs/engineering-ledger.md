@@ -5242,3 +5242,25 @@ WITHOUT ROWID` journal in the same file as
   sequence; M1-004 owns Hub persistence and quarantine routing. Never accept a
   match wrapper alone, expose its source registry to event consumers, or emit
   current key lifecycle telemetry for an unauthenticated event.
+
+## 2026-08-10 — M1-002 pre-authentication error redaction
+
+- **Finding and correction:** Final hostile review found that the public Draft
+  evaluator returned distinct unknown-source, unknown-key, and invalid-signature
+  errors before authentication, allowing registry-membership probing. Code head
+  `29e6177838095d79bc6ba01c52fdfc00e6ad2b9d` replaces those outcomes with one
+  `SourceAuthenticationRejected` family.
+- **Decision boundary:** An authenticated signature outside its key interval may
+  still return the relevant validity or Retired-history denial; authenticated
+  revoked, compromised, and capability denials also remain specific. Missing or
+  malformed source/key/signature evidence never reveals whether a registry
+  record exists.
+- **Evidence and edge cases:** The focused 8-test source-policy suite now proves
+  identical redacted failures for changed tenant/site/source/robot scope,
+  unregistered key identity, forged signatures, denied-capability forgeries,
+  revoked-key forgeries, and out-of-window Retired forgeries. Correctly signed
+  interval, lifecycle, and capability cases retain their typed outcomes.
+- **Future guidance:** Any external adapter must preserve this error collapse;
+  do not reconstruct hidden registry membership from logs, metrics, timing, or
+  transport status. M1-003 must keep authentication and current-policy freshness
+  inside the append transaction without widening outward diagnostics.

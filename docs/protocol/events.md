@@ -245,7 +245,10 @@ EventEnvelope exact-text rule, including opaque non-ASCII content and a literal
 asterisk. Matching is exact, so the asterisk has no wildcard semantics. The returned wrapper exposes only upstream event
 proofs plus a receipt bound to the policy SHA-256 and monotonic epoch; it does
 not expose the multi-source registry bytes. Revoked and compromised keys fail
-closed under the evaluated snapshot.
+closed under the evaluated snapshot. Before authentication succeeds, unknown
+source bindings, unknown key IDs, and malformed or invalid signatures all
+return the same non-disclosing source-authentication error. Lifecycle and
+capability errors are available only for an authenticated event.
 
 That implementation remains a Draft evaluator, not an activated trust store or
 ledger-eligibility proof. M1-003 must atomically compare the receipt digest and
