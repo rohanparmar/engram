@@ -1,4 +1,5 @@
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use engram_core::proto::{EventEnvelope, EvidenceReference};
@@ -24,7 +25,13 @@ const ACTOR_ID: [u8; 16] = [0x33; 16];
 const EVENT_ID: [u8; 16] = [0x44; 16];
 const MATCH_TIME: u64 = 1_700_000_000_000_000_101;
 
-type ObservedRemoteReads = Arc<Mutex<Vec<(&'static str, Option<u64>)>>>;
+type ObservedRemoteReads = Arc<Mutex<Vec<ObservedRemoteRead>>>;
+
+#[derive(Debug, Eq, PartialEq)]
+struct ObservedRemoteRead {
+    marker: &'static str,
+    expected_file_bytes: Option<u64>,
+}
 
 #[tokio::test]
 async fn local_catalog_indexes_links_and_reopens_an_exact_signed_event_reference() {
@@ -106,6 +113,83 @@ async fn a_wrong_declared_content_hash_never_publishes_a_catalog() {
 }
 
 #[tokio::test]
+async fn a_source_cannot_bypass_authoritative_content_or_size_on_replay() {
+    let fixture_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/mcap/fixtures");
+    let raw = index_file(
+        &fixture_root,
+        Path::new("synthetic-two-channel.mcap"),
+        Some(AdapterByteSha256::from_bytes(*fixture_digest().as_bytes())),
+        &fixture_limits(),
+    )
+    .unwrap();
+
+    for mutation in [ReplayMutation::Content, ReplayMutation::FileBytes] {
+        let source = MutatingReplaySource {
+            raw: raw.clone(),
+            reads: AtomicUsize::new(0),
+            mutation,
+        };
+        let mut catalog = EvidenceCatalog::with_policy(source, FixturePolicy);
+        let mut request = IndexMcap {
+            evidence_id: EvidenceId::new(EVIDENCE_ID),
+            locator: StableLocator::Local(
+                LocalLocator::new("fixture-root", "synthetic-two-channel.mcap").unwrap(),
+            ),
+            expected_content: Some(fixture_digest()),
+            privacy: PrivacyClass::SensitivePersonal,
+        };
+        catalog
+            .index_mcap(&access_context(), &request, &ReadCapability::CatalogLocator)
+            .await
+            .unwrap();
+
+        request.expected_content = None;
+        assert_eq!(
+            catalog
+                .index_mcap(&access_context(), &request, &ReadCapability::CatalogLocator)
+                .await,
+            Err(EvidenceCatalogError::ContentChanged)
+        );
+    }
+}
+
+#[derive(Clone, Copy)]
+enum ReplayMutation {
+    Content,
+    FileBytes,
+}
+
+struct MutatingReplaySource {
+    raw: RawMcapIndex,
+    reads: AtomicUsize,
+    mutation: ReplayMutation,
+}
+
+impl McapIndexSource for MutatingReplaySource {
+    #[allow(
+        clippy::unused_async,
+        reason = "deterministic fake matches the source port"
+    )]
+    async fn index(
+        &self,
+        _locator: &StableLocator,
+        _capability: &ReadCapability,
+        _expected: ExpectedMcapObject,
+    ) -> Result<RawMcapIndex, EvidenceCatalogError> {
+        let mut raw = self.raw.clone();
+        if self.reads.fetch_add(1, Ordering::Relaxed) > 0 {
+            match self.mutation {
+                ReplayMutation::Content => {
+                    raw.byte_integrity_sha256 = AdapterByteSha256::from_bytes([0x44; 32]);
+                }
+                ReplayMutation::FileBytes => raw.file_bytes += 1,
+            }
+        }
+        Ok(raw)
+    }
+}
+
+#[tokio::test]
 async fn s3_identity_and_presigned_read_authority_remain_separate() {
     let fixture_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/mcap/fixtures");
     let raw = index_file(
@@ -172,8 +256,14 @@ async fn s3_identity_and_presigned_read_authority_remain_separate() {
     assert_eq!(
         observed.as_slice(),
         [
-            ("first-secret", None),
-            ("second-secret", Some(expected_file_bytes)),
+            ObservedRemoteRead {
+                marker: "first-secret",
+                expected_file_bytes: None,
+            },
+            ObservedRemoteRead {
+                marker: "second-secret",
+                expected_file_bytes: Some(expected_file_bytes),
+            },
         ]
     );
 }
@@ -210,10 +300,10 @@ impl McapIndexSource for PresignedFixtureSource {
         if expected.content() != fixture_digest() {
             return Err(EvidenceCatalogError::ContentChanged);
         }
-        self.observed
-            .lock()
-            .unwrap()
-            .push((marker, expected.file_bytes()));
+        self.observed.lock().unwrap().push(ObservedRemoteRead {
+            marker,
+            expected_file_bytes: expected.file_bytes(),
+        });
         Ok(self.raw.clone())
     }
 }

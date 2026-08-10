@@ -802,12 +802,7 @@ where
             .source
             .index(&request.locator, capability, expected)
             .await?;
-        if expected
-            .file_bytes()
-            .is_some_and(|bytes| bytes != raw.file_bytes)
-        {
-            return Err(EvidenceCatalogError::ContentChanged);
-        }
+        verify_expected_object(expected, &raw)?;
         let candidate = catalog_from_raw(request, &raw)?;
         let replayed = self
             .store
@@ -878,14 +873,12 @@ where
         }
         let selection = event_selection(reference)?;
         let bound = catalog.reference(selection).map_err(map_catalog_error)?;
+        let expected = ExpectedMcapObject::new(catalog.content(), Some(catalog.file_bytes()));
         let raw = self
             .source
-            .index(
-                catalog.locator(),
-                capability,
-                ExpectedMcapObject::new(catalog.content(), Some(catalog.file_bytes())),
-            )
+            .index(catalog.locator(), capability, expected)
             .await?;
+        verify_expected_object(expected, &raw)?;
         let stored_fingerprint = self
             .store
             .fingerprint(context, evidence_id)
@@ -1250,6 +1243,21 @@ fn map_catalog_error(error: CatalogError) -> EvidenceCatalogError {
         CatalogError::SelectionAmbiguous => EvidenceCatalogError::SelectionAmbiguous,
         CatalogError::ContentChanged => EvidenceCatalogError::ContentChanged,
     }
+}
+
+fn verify_expected_object(
+    expected: ExpectedMcapObject,
+    raw: &RawMcapIndex,
+) -> Result<(), EvidenceCatalogError> {
+    let observed = ContentSha256::from_bytes(*raw.byte_integrity_sha256.as_bytes());
+    if observed != expected.content()
+        || expected
+            .file_bytes()
+            .is_some_and(|bytes| bytes != raw.file_bytes)
+    {
+        return Err(EvidenceCatalogError::ContentChanged);
+    }
+    Ok(())
 }
 
 fn map_index_error(error: &IndexError) -> EvidenceCatalogError {
