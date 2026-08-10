@@ -558,7 +558,7 @@ impl PresignedReadCapability {
         &self,
         locator: &StableLocator,
         now_unix_seconds: u64,
-    ) -> Result<ValidatedPresignedGet<'_>, EvidenceCatalogError> {
+    ) -> Result<PresignedGetPreflight<'_>, EvidenceCatalogError> {
         let StableLocator::S3Compatible(locator) = locator else {
             return Err(EvidenceCatalogError::InvalidCapability);
         };
@@ -571,7 +571,7 @@ impl PresignedReadCapability {
         {
             return Err(EvidenceCatalogError::InvalidCapability);
         }
-        Ok(ValidatedPresignedGet { capability: self })
+        Ok(PresignedGetPreflight { capability: self })
     }
 
     #[must_use]
@@ -605,24 +605,33 @@ impl Debug for PresignedReadCapability {
     }
 }
 
-/// A structurally valid, locator-bound, unexpired presigned GET.
+/// Structurally valid, authority-matched presigned GET preflight.
 #[derive(Clone, Copy, Eq, PartialEq)]
-pub struct ValidatedPresignedGet<'a> {
+pub struct PresignedGetPreflight<'a> {
     capability: &'a PresignedReadCapability,
 }
 
-impl ValidatedPresignedGet<'_> {
-    /// Returns the exact, uninterpreted URI bytes supplied to the capability.
-    #[must_use]
-    pub fn request_uri(&self) -> &str {
-        &self.capability.url
+impl PresignedGetPreflight<'_> {
+    /// Rechecks expiry and returns the exact, uninterpreted URI bytes.
+    ///
+    /// Concrete transports must call this immediately before every dispatch or
+    /// retry rather than retaining a previously released bearer.
+    ///
+    /// # Errors
+    ///
+    /// Rejects capabilities at or beyond their injected expiry boundary.
+    pub fn request_uri_at(&self, now_unix_seconds: u64) -> Result<&str, EvidenceCatalogError> {
+        if now_unix_seconds >= self.capability.expires_at_unix_seconds {
+            return Err(EvidenceCatalogError::InvalidCapability);
+        }
+        Ok(&self.capability.url)
     }
 }
 
-impl Debug for ValidatedPresignedGet<'_> {
+impl Debug for PresignedGetPreflight<'_> {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
         formatter
-            .debug_struct("ValidatedPresignedGet")
+            .debug_struct("PresignedGetPreflight")
             .field("request_uri", &"[REDACTED]")
             .finish()
     }

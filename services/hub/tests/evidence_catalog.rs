@@ -91,7 +91,10 @@ fn presigned_capability_binds_the_exact_https_authority_and_preserves_uri_bytes(
     let validated = capability
         .validate_for_s3_get_at(&locator, 1_799_999_999)
         .unwrap();
-    assert_eq!(validated.request_uri(), request_uri);
+    assert_eq!(
+        validated.request_uri_at(1_799_999_999).unwrap(),
+        request_uri
+    );
 
     for rejected_locator in [
         StableLocator::Local(LocalLocator::new("fixture-root", "evidence.mcap").unwrap()),
@@ -141,6 +144,13 @@ fn presigned_capability_expires_at_the_injected_clock_boundary() {
     assert!(capability
         .validate_for_s3_get_at(&locator, 1_799_999_999)
         .is_ok());
+    let preflight = capability
+        .validate_for_s3_get_at(&locator, 1_799_999_999)
+        .unwrap();
+    assert_eq!(
+        preflight.request_uri_at(1_800_000_000),
+        Err(EvidenceCatalogError::InvalidCapability)
+    );
     for now in [1_800_000_000, 1_800_000_001] {
         assert_eq!(
             capability.validate_for_s3_get_at(&locator, now),
@@ -459,7 +469,7 @@ impl McapIndexSource for PresignedFixtureSource {
             return Err(EvidenceCatalogError::InvalidCapability);
         };
         let validated = capability.validate_for_s3_get_at(locator, 1_700_000_000)?;
-        let request_uri = validated.request_uri();
+        let request_uri = validated.request_uri_at(1_700_000_000)?;
         let marker = if request_uri.contains("first-secret") {
             "first-secret"
         } else if request_uri.contains("second-secret") {

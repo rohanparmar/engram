@@ -210,9 +210,9 @@ impl std::error::Error for IndexError {}
 pub struct WholeObjectMcapIndexer {
     bytes: Vec<u8>,
     digest: Sha256,
-    expected_file_bytes: Option<u64>,
-    declared_file_bytes: Option<u64>,
-    expected_byte_integrity_sha256: Option<AdapterByteSha256>,
+    exact_file_bytes: Option<u64>,
+    expected_byte_integrity_sha256: AdapterByteSha256,
+    failure: Option<IndexError>,
     limits: IndexLimits,
 }
 
@@ -226,7 +226,7 @@ impl WholeObjectMcapIndexer {
     pub fn new(
         expected_file_bytes: Option<u64>,
         declared_file_bytes: Option<u64>,
-        expected_byte_integrity_sha256: Option<AdapterByteSha256>,
+        expected_byte_integrity_sha256: AdapterByteSha256,
         limits: &IndexLimits,
     ) -> Result<Self, IndexError> {
         if expected_file_bytes.is_some_and(|bytes| bytes > limits.max_file_bytes)
@@ -243,9 +243,9 @@ impl WholeObjectMcapIndexer {
         Ok(Self {
             bytes: Vec::new(),
             digest: Sha256::new(),
-            expected_file_bytes,
-            declared_file_bytes,
+            exact_file_bytes: expected_file_bytes.or(declared_file_bytes),
             expected_byte_integrity_sha256,
+            failure: None,
             limits: limits.clone(),
         })
     }
@@ -255,8 +255,20 @@ impl WholeObjectMcapIndexer {
     /// # Errors
     ///
     /// Returns a bounded [`IndexError`] when the accumulated body cannot be
-    /// admitted.
+    /// admitted. The first failure poisons the collector so [`Self::finish`]
+    /// cannot authenticate only a previously accepted prefix.
     pub fn push(&mut self, chunk: &[u8]) -> Result<(), IndexError> {
+        if let Some(error) = &self.failure {
+            return Err(error.clone());
+        }
+        if let Err(error) = self.try_push(chunk) {
+            self.failure = Some(error.clone());
+            return Err(error);
+        }
+        Ok(())
+    }
+
+    fn try_push(&mut self, chunk: &[u8]) -> Result<(), IndexError> {
         let current = u64::try_from(self.bytes.len())
             .map_err(|_| IndexError::LimitExceeded(LimitKind::FileBytes))?;
         let added = u64::try_from(chunk.len())
@@ -265,8 +277,10 @@ impl WholeObjectMcapIndexer {
             .checked_add(added)
             .ok_or(IndexError::LimitExceeded(LimitKind::FileBytes))?;
         enforce(next, self.limits.max_file_bytes, LimitKind::FileBytes)?;
-        let exact_file_bytes = self.expected_file_bytes.or(self.declared_file_bytes);
-        if exact_file_bytes.is_some_and(|expected| next > expected) {
+        if self
+            .exact_file_bytes
+            .is_some_and(|expected| next > expected)
+        {
             return Err(IndexError::SizeMismatch);
         }
         self.bytes
@@ -284,17 +298,22 @@ impl WholeObjectMcapIndexer {
     /// Returns a bounded [`IndexError`] for size, digest, resource, or MCAP
     /// validation failure.
     pub fn finish(self) -> Result<RawMcapIndex, IndexError> {
+        if let Some(error) = self.failure {
+            return Err(error);
+        }
         let file_bytes = u64::try_from(self.bytes.len())
             .map_err(|_| IndexError::LimitExceeded(LimitKind::FileBytes))?;
-        let exact_file_bytes = self.expected_file_bytes.or(self.declared_file_bytes);
-        if exact_file_bytes.is_some_and(|expected| file_bytes != expected) {
+        if self
+            .exact_file_bytes
+            .is_some_and(|expected| file_bytes != expected)
+        {
             return Err(IndexError::SizeMismatch);
         }
         let digest = AdapterByteSha256(self.digest.finalize().into());
         index_hashed_bytes(
             &self.bytes,
             digest,
-            self.expected_byte_integrity_sha256,
+            Some(self.expected_byte_integrity_sha256),
             &self.limits,
         )
     }

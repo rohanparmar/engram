@@ -15,6 +15,7 @@ use mcap::{Compression, WriteOptions};
 use sha2::{Digest, Sha256};
 
 static NEXT_ROOT: AtomicU64 = AtomicU64::new(0);
+const PLACEHOLDER_DIGEST: AdapterByteSha256 = AdapterByteSha256::from_bytes([0; 32]);
 
 struct TestRoot {
     path: PathBuf,
@@ -166,7 +167,7 @@ fn incremental_whole_object_index_matches_the_one_shot_byte_seam() {
     let file_bytes = bytes.len() as u64;
     let limits = test_limits();
     let mut indexer =
-        WholeObjectMcapIndexer::new(Some(file_bytes), Some(file_bytes), Some(expected), &limits)
+        WholeObjectMcapIndexer::new(Some(file_bytes), Some(file_bytes), expected, &limits)
             .expect("accept valid whole-object preflight");
 
     for chunk in bytes.chunks(7) {
@@ -186,15 +187,15 @@ fn incremental_whole_object_preflight_rejects_size_conflicts_and_oversize() {
     };
 
     assert!(matches!(
-        WholeObjectMcapIndexer::new(None, Some(9), None, &limits),
+        WholeObjectMcapIndexer::new(None, Some(9), PLACEHOLDER_DIGEST, &limits),
         Err(IndexError::LimitExceeded(LimitKind::FileBytes))
     ));
     assert!(matches!(
-        WholeObjectMcapIndexer::new(Some(9), None, None, &limits),
+        WholeObjectMcapIndexer::new(Some(9), None, PLACEHOLDER_DIGEST, &limits),
         Err(IndexError::LimitExceeded(LimitKind::FileBytes))
     ));
     assert!(matches!(
-        WholeObjectMcapIndexer::new(Some(7), Some(6), None, &limits),
+        WholeObjectMcapIndexer::new(Some(7), Some(6), PLACEHOLDER_DIGEST, &limits),
         Err(IndexError::SizeMismatch)
     ));
 }
@@ -205,7 +206,8 @@ fn incremental_whole_object_push_rejects_cap_and_exact_size_overflow() {
         max_file_bytes: 3,
         ..test_limits()
     };
-    let mut capped = WholeObjectMcapIndexer::new(None, None, None, &capped_limits).unwrap();
+    let mut capped =
+        WholeObjectMcapIndexer::new(None, None, PLACEHOLDER_DIGEST, &capped_limits).unwrap();
     capped.push(b"abc").unwrap();
     assert_eq!(
         capped.push(b"d"),
@@ -218,7 +220,8 @@ fn incremental_whole_object_push_rejects_cap_and_exact_size_overflow() {
     };
     for (expected, declared) in [(Some(3), None), (None, Some(3))] {
         let mut exact =
-            WholeObjectMcapIndexer::new(expected, declared, None, &exact_limits).unwrap();
+            WholeObjectMcapIndexer::new(expected, declared, PLACEHOLDER_DIGEST, &exact_limits)
+                .unwrap();
         exact.push(b"ab").unwrap();
         assert_eq!(exact.push(b"cd"), Err(IndexError::SizeMismatch));
     }
@@ -229,18 +232,12 @@ fn incremental_whole_object_push_rejects_cap_and_exact_size_overflow() {
         max_file_bytes: file_bytes + 1,
         ..test_limits()
     };
-    let mut reusable = WholeObjectMcapIndexer::new(
-        Some(file_bytes),
-        None,
-        Some(digest(&bytes)),
-        &reusable_limits,
-    )
-    .unwrap();
+    let mut reusable =
+        WholeObjectMcapIndexer::new(Some(file_bytes), None, digest(&bytes), &reusable_limits)
+            .unwrap();
     reusable.push(&bytes).unwrap();
     assert_eq!(reusable.push(b"x"), Err(IndexError::SizeMismatch));
-    reusable
-        .finish()
-        .expect("rejected push must leave the collector usable");
+    assert_eq!(reusable.finish(), Err(IndexError::SizeMismatch));
 }
 
 #[test]
@@ -251,7 +248,7 @@ fn incremental_whole_object_finish_requires_the_exact_size() {
 
     for (expected, declared) in [(Some(file_bytes), None), (None, Some(file_bytes))] {
         let mut indexer =
-            WholeObjectMcapIndexer::new(expected, declared, Some(expected_digest), &test_limits())
+            WholeObjectMcapIndexer::new(expected, declared, expected_digest, &test_limits())
                 .unwrap();
         indexer.push(&bytes[..bytes.len() - 1]).unwrap();
         assert_eq!(indexer.finish(), Err(IndexError::SizeMismatch));
@@ -269,7 +266,7 @@ fn incremental_whole_object_finish_verifies_digest_before_parsing() {
     let mut indexer = WholeObjectMcapIndexer::new(
         Some(file_bytes),
         None,
-        Some(AdapterByteSha256::from_bytes([0x44; 32])),
+        AdapterByteSha256::from_bytes([0x44; 32]),
         &test_limits(),
     )
     .unwrap();
