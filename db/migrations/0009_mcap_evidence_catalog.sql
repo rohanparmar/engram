@@ -127,7 +127,7 @@ CREATE TABLE engram.mcap_channels (
             evidence_id,
             schema_id
         ),
-    CHECK (channel_id BETWEEN 1 AND 65535),
+    CHECK (channel_id BETWEEN 0 AND 65535),
     CHECK (record_ordinal BETWEEN 0 AND 18446744073709551615),
     CHECK (schema_id IS NULL OR schema_id BETWEEN 1 AND 65535),
     CHECK (btrim(topic) <> ''),

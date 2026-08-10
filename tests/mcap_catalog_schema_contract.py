@@ -87,6 +87,7 @@ class McapCatalogSchemaContract(unittest.TestCase):
                 f"require_complete_mcap_catalog_after_{child_suffix}", self.source
             )
         self.assertIn("CHECK (selector_profile = 'mcap-log-time-channel-order-half-open-v0')", self.source)
+        self.assertIn("CHECK (channel_id BETWEEN 0 AND 65535)", self.source)
         self.assertIn("CHECK (time_mode IN ('ALL', 'POINT', 'HALF_OPEN'))", self.source)
         self.assertIn("CHECK (reference_ordinal BETWEEN 0 AND 255)", self.source)
 
