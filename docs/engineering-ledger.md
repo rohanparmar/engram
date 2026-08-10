@@ -4482,3 +4482,83 @@ WITHOUT ROWID` journal in the same file as
   data or migration state and need not be merged with M1-001. Remove their
   disposable worktree after this evidence is preserved; keep only the active
   M1-001 worktree until the RFC and task merge.
+## 2026-08-10 — Refresh the Rust dependency lock baseline
+
+- **Status and completion boundary:** Complete on
+  `chore/refresh-cargo-lock`; publication and merge remain pending. This repair
+  restores deterministic lock validation for the existing workspace and does
+  not change a direct dependency manifest, public API, schema, configuration,
+  task status, or pending RFC decision. Compiled transitive code does change;
+  runtime equivalence is supported by the recorded tests, not assumed.
+- **Root cause:** The committed `Cargo.lock` no longer matched the dependency
+  graph selected by the pinned Cargo 1.97.1 resolver against the current
+  crates.io index. Consequently `cargo generate-lockfile --locked` failed in
+  the bootstrap phase on both hosted architectures before the affected jobs
+  reached their language, schema, database, documentation, or security gates.
+- **Completion:** Regenerated only `Cargo.lock` with the repository-pinned Rust
+  1.97.1 toolchain. `Cargo.lock` remains at 241 package records while Cargo
+  reports locking 227 resolved external packages; 15 compatible transitive
+  packages moved to newer semver-compatible releases. All direct Cargo
+  manifests are byte-unchanged.
+- **Exact dependency provenance:** Every changed package is resolved from
+  `registry+https://github.com/rust-lang/crates.io-index`. The transitions are
+  `android_system_properties` 0.1.5 to 0.1.6, `async-trait` 0.1.91 to 0.1.92,
+  `cc` 1.4.0 to 1.4.2, `find-msvc-tools` 0.1.9 to 0.1.10, `js-sys` 0.3.103 to
+  0.3.104, `portable-atomic` 1.14.0 to 1.15.0, `thiserror` and
+  `thiserror-impl` 2.0.19 to 2.0.20, `wasm-bindgen`, `wasm-bindgen-macro`,
+  `wasm-bindgen-macro-support`, and `wasm-bindgen-shared` 0.2.126 to 0.2.127,
+  `web-sys` 0.3.103 to 0.3.104, and `zerocopy` plus `zerocopy-derive` 0.8.55 to
+  0.8.56. The resolved inventory records MIT OR Apache-2.0 for the first group
+  except `portable-atomic` (Apache-2.0 OR MIT) and the two `zerocopy` packages
+  (BSD-2-Clause OR Apache-2.0 OR MIT). The license gate found no new license
+  family or failure, so this unbundled crates.io refresh requires no NOTICE
+  change; redistribution remains subject to those permissive terms.
+- **Generation method:** The initial refresh used official
+  `rust:1.97.1-slim-bookworm` image digest
+  `sha256:96c0af8cf054fd006435089f0076729716784ec9be485bd655de59c55df105ce`
+  with `cargo generate-lockfile`. Repository-pinned
+  `./scripts/mise.sh exec -- cargo generate-lockfile --locked` then reproduced
+  the exact bytes on macOS arm64; the Linux arm64 and x86_64 verification used
+  the same Cargo command in that image.
+- **Decision:** Preserve the existing lock-freshness contract for this bounded
+  repair and refresh the generated artifact. Replacing regeneration with a
+  presence-only `cargo metadata --locked` check would reduce recurring drift,
+  but it changes repository policy and is deferred so this branch can unblock
+  feature delivery without broadening scope.
+- **Observed evidence:** On the exact unmodified `origin/main` baseline,
+  `cargo generate-lockfile --locked` failed under the official Rust 1.97.1
+  Linux arm64 image with exit 101, matching hosted CI. After regeneration, the
+  same command passed under official Rust 1.97.1 Linux arm64 and x86_64 images.
+  The complete repository `scripts/check-lockfiles.sh` also passed on macOS
+  arm64, proving that Cargo, uv, pnpm, mise, and version locks remained stable.
+  `cargo test --workspace --locked --all-targets` and the complete
+  `scripts/test.sh` foundation gate passed. The resolved 309-package license
+  inventory passed.
+- **Required root-gate evidence:** `just fmt` exited 0 but reformatted the
+  unchanged `ui/inspector/app/compiler/app.js`; that out-of-scope inherited
+  formatting drift was removed. `just lint` reached Rust Clippy and failed on
+  the unchanged `crates/engram-state/src/lib.rs` at lines 301 and 469 with
+  `missing_errors_doc`, `too_many_lines`, and `needless_pass_by_value`.
+  `just test` passed. `just docs-check` and `git diff --check` passed. The lock
+  repair does not claim the inherited lint or formatting baseline green. The
+  DCO range check passed for the signed contribution commit against immutable
+  base `e6a399d79089734d4f76bda2f2e9912a32f59a85`.
+- **Inherited gate debt:** The broader security policy still rejects duplicate
+  Rust versions already present in `origin/main`, and the networked OSV scan
+  still reports the pre-existing unmaintained `paste` 1.0.15 advisory
+  `RUSTSEC-2024-0436`. This refresh neither adds nor changes that package and
+  does not claim those repository-wide security gates green.
+- **Edge cases and limitations:** This gate intentionally consults a moving
+  registry index, so a future compatible release can make an unchanged branch
+  red again. The refreshed target-specific `wasm-bindgen`, `web-sys`, and
+  Android packages are resolved even when they are not compiled on the current
+  host. This receipt proves dependency resolution and repository software
+  tests only; it is not hardware, production, or safety evidence.
+- **Future guidance:** Rebase active feature branches onto the merged repair so
+  CI reaches their real gates. If lock freshness continues to interrupt feature
+  work, decide separately whether CI should verify immutable committed locks or
+  require the newest compatible graph on every run; do not silently weaken that
+  policy in an unrelated product task.
+- **Rollback:** Revert the lock refresh before accepting dependent commits. If
+  it has already become their base, regenerate with the pinned resolver and
+  review the resulting graph instead of manually restoring stale checksums.
