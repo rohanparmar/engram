@@ -5491,3 +5491,49 @@ WITHOUT ROWID` journal in the same file as
   before enabling production, define boot/gap/reorder checkpoints before using
   the batch maximum as a cursor, and keep transport retry identity distinct
   from immutable Event identity.
+
+## 2026-08-11 — M1-005 event-first MCAP catalog candidate
+
+- **Completion:** The reviewed catalog foundation at implementation head
+  `31d03a6aece25bbe2670b1e17afd8cf95bd20dfd` is pushed on
+  `task/M1-005-evidence-catalog` and published as stacked Draft PR #39. M1-005
+  remains `TODO`: concrete remote reads, event-linked Inspector delivery,
+  PostgreSQL runtime/snapshot evidence, M1-001, and the selector RFC remain
+  open. Hosted Actions stay disabled through 2026-08-31.
+- **Implemented:** A bounded MCAP adapter and evidence domain now preserve exact
+  file and record digests, raw nanosecond clocks, physical/per-channel order,
+  topics, frame ranges, metadata, privacy, and stable local/S3-compatible
+  locators without storing payload bytes. The Hub facade indexes only existing
+  objects and opens one exact signed event reference; unsupported axes fail
+  closed. Presigned HTTPS is a transient redacted capability, never identity.
+- **Durability and authority decision:** Migration 0009 and the PostgreSQL store
+  persist immutable header/schema/channel/message/metadata projections and
+  exact admitted-wire event links under forced purpose-aware RLS. Parent digest,
+  size, privacy, and purpose are loaded before evidence I/O; policy separately
+  authorizes the stable source. The first authorized publication binds the
+  typed retrieval locator, while the parent URI remains logical provenance.
+- **Integrity edges:** Exact event wire must match both the decoded envelope and
+  `event_admission_records.protobuf`. A deterministic full-index fingerprint and
+  reconstructed projection must match before selection. Deferred constraints
+  fire on parent and every child insert, rejecting partial publication and late
+  appends. Channel ID zero is valid; schema ID zero becomes SQL `NULL`.
+- **Evidence:** Nine Hub catalog tests, 22 evidence tests, strict Hub Clippy, two
+  static schema cases, six static version checks, migration-source and manifest
+  verification, DCO across every stacked commit, and diff hygiene pass.
+  Fixed-base review found no remaining Rust/store implementation defect.
+- **Deferred by unattended safety boundary:** No deletion, worktree removal,
+  Docker, database cleanup, or root cleanup-capable gate ran. Consequently the
+  generated `db/schema.sql`, live PostgreSQL typing/RLS/rollback/late-child/
+  concurrency/restart cases, root gates, security gates, and hosted checks are
+  not claimed.
+- **Known product gaps:** The concrete source is local-only; S3/presigned has a
+  fake port test. The current Inspector still reconstructs lookup from a caller
+  filename/time and is not acceptance. Add an event-ID/reference-ordinal-only
+  route backed by exact admitted bytes and the durable catalog, then wire the
+  UI directly. Exact message coordinates do not yet provide M1-009 media/Rerun
+  playback.
+- **Future guidance:** Preserve the no-upload architecture and never add caller
+  filename/topic/time/frame fields to the event-open route. Regenerate and test
+  the database snapshot when cleanup is permitted, add bounded real remote
+  readers, configure production policy/identity authority, and complete the
+  event-linked Inspector before considering M1-005 functionally complete.
