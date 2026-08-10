@@ -5650,3 +5650,68 @@ WITHOUT ROWID` journal in the same file as
   content decoding in whole-object v0, and let the facade recheck final digest
   and size. Do not call authority-only validation an object binding: add exact
   canonical bucket/key/version binding only after D5 is accepted.
+
+## 2026-08-11 — M1-007 local event CLI functionality candidate
+
+- **Completion:** Implementation commit
+  `9eceee9828b8465ad8483978a9e9a1e089045a34` completes the bounded M1-007
+  command and acceptance-test slice on `task/M1-007-cli`. The formal task stays
+  `TODO` because M1-005 and M1-006 remain formally `TODO`; no task graph status,
+  accepted contract, migration, or generated binding changed.
+- **Implemented:** `engram ingest`, `engram replay`, `engram event get`, and
+  `engram event verify` now support default human output and compact stable
+  `--json`. Ingest accepts raw Event, preflighted Protobuf batch, strict JSONL,
+  and a strict exact-event MCAP profile, then routes exact signed wires through
+  the M1-006 `AppendEvents<EdgeEventBatchSink>` path into the local SQLite
+  ledger. Get uses the event-ID index; replay uses source-sequence order with
+  exclusive resume and inclusive sequence/recorded-time bounds.
+- **Input and authority decisions:** JSONL is exactly one canonical padded-base64
+  `eventWire` field per nonblank line. MCAP messages contain already-signed
+  EventEnvelope bytes on `/engram/events` with exact Protobuf schema/encoding;
+  no raw sensor conversion occurs. A separate strict 16 KiB local scope file
+  supplies trusted canonical UUIDv7 tenant/site/principal/robot/boot authority,
+  so untrusted session content never defines request scope.
+- **Bounds and failure semantics:** Reads admit at most 64 events, 1 MiB per
+  event, and 4 MiB aggregate event bytes, with independent file/decoded-MCAP
+  caps and value-free errors. Ordered accepted/duplicate/rejected/quarantined/
+  retryable dispositions are projected without a second admission vocabulary.
+  A per-event rejection is a successful append response; invalid input,
+  configuration, append, and storage failures exit 2 with stable JSON stderr.
+- **Replay decisions:** `--after-sequence` is exclusive;
+  `--through-sequence` and RFC3339 `--at` are inclusive. Time means persisted
+  Event `recorded_at`, not causal or world time. Time-filtered output deliberately
+  has a null checkpoint because the last selected event is not a safe
+  sequence-only resume cursor.
+- **Evidence:** Eight input adapter tests, three original CLI process tests,
+  four cross-format/replay process tests, and one Hub vocabulary test pass
+  offline. The session suite reports one accepted plus one invalid-signature
+  rejection for Protobuf batch, JSONL, and MCAP; exact repeat and cross-format
+  replay report duplicates without extra durable effects. Strict all-target CLI
+  Clippy, Rustfmt, repository-aware documentation links, and diff hygiene pass.
+- **Bundled session:** `examples/event-ledger/session.jsonl` commits the same
+  valid-then-invalid exact-wire pair used by the format tests, so developers can
+  directly observe accepted/rejected counts and duplicate/rejected counts on
+  exact replay without first generating an input artifact. Two direct runs of
+  the built binary against a preserved temporary ledger produced exactly those
+  summaries.
+- **Edge cases:** JSONL rejects duplicate/unknown fields and noncanonical
+  base64; MCAP rejects missing or mixed profiles; Protobuf batch rejects the
+  deprecated typed-event field before decode; oversized input fails before
+  semantics; IDs require canonical lowercase RFC 4122 UUIDv7. Exact recorded
+  time includes the event, while one nanosecond earlier excludes it.
+- **Known limits:** The repository's raw sensor MCAP is intentionally not a
+  compatible CLI event session. The Draft policy and fixture schema registry
+  are local-only, SQLite is opened directly, and production auth, policy/key
+  authority, remote catalog, causal replay, Inspector demo, failure-mode,
+  clean-machine, root, and hosted gates remain outside this slice.
+- **Unattended boundary:** No install, deletion, worktree cleanup, Docker or
+  database teardown, root cleanup-capable gate, or hosted Action ran. One agent
+  accidentally let Cargo download twelve already-locked crate sources before
+  stopping; no package was installed and no repository source or lockfile was
+  changed by the download. Every subsequent dependency-resolving command used
+  `--offline`.
+- **Future guidance:** Keep formal M1-007 open until M1-005/M1-006 are formally
+  closed. M1-008 should own deterministic causal/world replay; M1-011 should
+  own the redistributable/generated session and clean-stack demo. Preserve
+  exact signed wires, independent trusted scope, lossless decimal rendering,
+  and the null time-filtered checkpoint when extending the interface.
