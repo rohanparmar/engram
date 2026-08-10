@@ -500,8 +500,11 @@ fn valid_projection_reason(effect: &ProcedureOperatorEffect, revision: u64) -> b
         (true, "ACHIEVED", "EXPECTED_EFFECT_OBSERVED")
             | (false, "ACHIEVED", "UNEXPECTED_EFFECT_OBSERVED")
             | (true, "NOT_ACHIEVED", "EXPECTED_EFFECT_NOT_ACHIEVED")
-            | (true, "UNKNOWN", "SAFE_STOPPED_BEFORE_EFFECT_VERIFIED")
-            | (true, "UNKNOWN", "EFFECT_EVIDENCE_UNRESOLVED")
+            | (
+                true,
+                "UNKNOWN",
+                "SAFE_STOPPED_BEFORE_EFFECT_VERIFIED" | "EFFECT_EVIDENCE_UNRESOLVED",
+            )
     );
     terminal_reason
         || (revision > 0

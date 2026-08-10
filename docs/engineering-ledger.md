@@ -4482,3 +4482,57 @@ WITHOUT ROWID` journal in the same file as
   dependent service adoption, guarded-reset only the validated local project.
   Do not delete unrelated M0-008 data or reopen a reviewed privacy/transport
   bypass as a rollback shortcut.
+
+## 2026-08-10 — Clear the root formatting and lint baseline
+
+- **Status and completion boundary:** Implementation and local validation are
+  complete on `chore/clear-root-lint-baseline-v2`; publication and merge remain
+  pending. This maintenance slice clears the inherited root formatting and
+  Clippy baseline without changing a task status, public contract, schema,
+  accepted RFC decision, release claim, hardware behavior, or safety claim.
+- **Root cause:** The fail-fast root lint gate first exposed five Rust
+  diagnostics. After those were repaired, it revealed 74 additional Inspector
+  API diagnostics that had been masked by the earlier failures. The compiler UI
+  also contained inherited Prettier drift.
+- **Implementation:** Applied direct documentation, borrowing, iterator,
+  matching, range, checked-conversion, and small helper-extraction repairs;
+  split oversized tests at public-behavior boundaries; boxed the internal API
+  error body to reduce the error value size without changing its JSON response;
+  and formatted the compiler UI with the repository formatter. Exact
+  function-level `#[expect]` markers with reasons cover existing large
+  prototype transactions, queries, state machines, and scenario tests; five
+  small workspace methods whose receiver preserves the authorized interface;
+  and one numeric-conversion helper whose preceding finite `0..=1` check proves
+  the cast bounds. No blanket or module-level suppression was added.
+- **Observed evidence:** On the exact source tree, `just fmt`, `just lint`,
+  `just test`, and `git diff --check` exited 0. The test gate included repository
+  policy checks, all 11 version tests, lock and documentation checks, protocol
+  generation and negative controls, database and MCAP checks, Compose and
+  telemetry tests, the Rust workspace, TypeScript, and cross-language golden
+  event conformance. Inspector API Clippy with warnings denied, 67 unit tests,
+  one HTTP test, and the live PostgreSQL ownership and memory tracers also
+  passed. `just docs-check` also passed. The DCO range check passed against the
+  signed contribution commit and remains a mandatory final pre-push check after
+  any amendment.
+- **Edge cases and limitations:** Compiler-checked expectations must remain
+  fulfilled and will fail if the named lint disappears, preventing silent
+  accumulation of stale exceptions. The marked prototype functions remain
+  structural debt; this change proves current software behavior through tests
+  but does not make those paths production-, hardware-, or safety-ready. The
+  separate M0-011 hosted security-policy failure remains unresolved, so this
+  entry does not claim every CI job green.
+- **Decision guidance:** Keep feature delivery and structural hardening as
+  separate lanes. Remove each exact expectation when the owning function is
+  redesigned, and do not broaden or copy the suppressions into new code. A new
+  suppression requires a precise reason and should not substitute for a small,
+  behavior-preserving repair when one is available.
+- **Future task order:** After merge, rebase the M0-009 and M0-012 evidence
+  branches, rerun their exact gates, mark those task rows DONE only with
+  exact-head receipts, and merge them. Refresh RFC 0001 and M1-001 afterwards;
+  acceptance still requires the recorded human product decisions. Resolve
+  M0-011 through an explicit security-policy choice rather than weakening its
+  gate inside this maintenance branch.
+- **Rollback:** Revert this maintenance commit as one slice. If later feature
+  work depends on the borrowed interfaces or helper seams, preserve those
+  callers and revert only the relevant formatter or lint repair with its tests;
+  do not delete immutable evidence or rewrite task history.
