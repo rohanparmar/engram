@@ -86,6 +86,8 @@ WITH expected_columns (table_name, column_name, type_name) AS (
         ('event_projection_outbox', 'outbox_sequence', 'bigint'),
         ('event_quarantine', 'quarantine_id', 'uuid'),
         ('event_quarantine', 'claimed_source_actor_id', 'uuid'),
+        ('event_quarantine', 'claimed_privacy_class', 'engram.privacy_class'),
+        ('event_quarantine', 'claimed_retention_class', 'engram.retention_class'),
         ('event_quarantine', 'admission_scope', 'text'),
         ('site_event_local_policy', 'policy_epoch', 'numeric(20,0)'),
         ('evidence_objects', 'byte_size', 'numeric(20,0)'),

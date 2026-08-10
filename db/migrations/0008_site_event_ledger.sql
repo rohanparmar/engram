@@ -140,6 +140,8 @@ CREATE TABLE engram.event_quarantine (
     protobuf bytea NOT NULL,
     wire_sha256 bytea NOT NULL,
     reason_code text NOT NULL,
+    claimed_privacy_class engram.privacy_class NOT NULL,
+    claimed_retention_class engram.retention_class NOT NULL,
     privacy_class engram.privacy_class NOT NULL,
     retention_class engram.retention_class NOT NULL,
     admission_scope text NOT NULL DEFAULT 'local-development-only',

@@ -5359,7 +5359,9 @@ WITHOUT ROWID` journal in the same file as
   bytes are unavailable to the readonly role and never enter projection,
   belief, model, authorization, or acknowledgement paths. Its claimed source
   actor is retained as explicitly untrusted metadata without a canonical actor
-  foreign key. Both no-TLS constructors reject non-loopback,
+  foreign key. Claimed privacy and retention values are also separate from the
+  enforced `SAFETY_CRITICAL` and `AUDIT_REQUIRED` quarantine labels. Both
+  no-TLS constructors reject non-loopback,
   non-`localhost`, non-Unix-socket endpoints; production connectivity requires
   authenticated TLS.
 - **Evidence:** Seven isolated PostgreSQL 18 cases pass: exact append/replay,

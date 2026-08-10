@@ -22,6 +22,8 @@ use tokio_postgres::{Client, Config, NoTls, Transaction};
 use uuid::Uuid;
 
 const LOCAL_ADMISSION_SCOPE: &str = "local-development-only";
+const QUARANTINE_PRIVACY_CLASS: &str = "SAFETY_CRITICAL";
+const QUARANTINE_RETENTION_CLASS: &str = "AUDIT_REQUIRED";
 
 /// Trusted tenant/site scope installed transaction-locally before ledger access.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -338,8 +340,8 @@ struct PreparedQuarantine {
     claimed_source_actor_id: Uuid,
     exact_wire: Vec<u8>,
     exact_wire_sha256: [u8; 32],
-    privacy_class: &'static str,
-    retention_class: &'static str,
+    claimed_privacy_class: &'static str,
+    claimed_retention_class: &'static str,
 }
 
 struct PreparedEvent {
@@ -642,13 +644,15 @@ async fn quarantine_unknown_schema(
         .execute(
             "INSERT INTO engram.event_quarantine (
                 tenant_id, site_id, claimed_source_actor_id, protobuf, wire_sha256,
-                reason_code, privacy_class, retention_class, admission_scope,
-                purpose_scope
+                reason_code, claimed_privacy_class, claimed_retention_class,
+                privacy_class, retention_class, admission_scope, purpose_scope
              ) VALUES (
                 $1, $2, $3, $4, $5, 'UNKNOWN_SCHEMA',
                 $6::text::engram.privacy_class,
                 $7::text::engram.retention_class,
-                $8, ARRAY[$9::text]::text[]
+                $8::text::engram.privacy_class,
+                $9::text::engram.retention_class,
+                $10, ARRAY[$11::text]::text[]
              )
              ON CONFLICT (tenant_id, site_id, wire_sha256) DO NOTHING",
             &[
@@ -657,8 +661,10 @@ async fn quarantine_unknown_schema(
                 &event.claimed_source_actor_id,
                 &event.exact_wire,
                 &event.exact_wire_sha256.as_slice(),
-                &event.privacy_class,
-                &event.retention_class,
+                &event.claimed_privacy_class,
+                &event.claimed_retention_class,
+                &QUARANTINE_PRIVACY_CLASS,
+                &QUARANTINE_RETENTION_CLASS,
                 &LOCAL_ADMISSION_SCOPE,
                 &context.purpose,
             ],
@@ -741,10 +747,10 @@ fn prepare_unknown_schema_quarantine(
     if tenant_id != context.tenant_id || site_id != context.site_id {
         return Ok(rejected(Some(event_id), EventAppendReason::ScopeMismatch));
     }
-    let Ok(privacy_class) = privacy_class(event.privacy_class) else {
+    let Ok(claimed_privacy_class) = privacy_class(event.privacy_class) else {
         return Ok(rejected(Some(event_id), EventAppendReason::InvalidEnvelope));
     };
-    let Ok(retention_class) = retention_class(event.retention_class) else {
+    let Ok(claimed_retention_class) = retention_class(event.retention_class) else {
         return Ok(rejected(Some(event_id), EventAppendReason::InvalidEnvelope));
     };
     Ok(PreparedBatchItem::Quarantine(PreparedQuarantine {
@@ -754,8 +760,8 @@ fn prepare_unknown_schema_quarantine(
         claimed_source_actor_id: required_uuid(&event.source_actor_id)?,
         exact_wire: wire.to_vec(),
         exact_wire_sha256: Sha256::digest(wire).into(),
-        privacy_class,
-        retention_class,
+        claimed_privacy_class,
+        claimed_retention_class,
     }))
 }
 

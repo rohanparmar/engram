@@ -1,5 +1,5 @@
 use engram_core::event::evidence_object_schema_registration;
-use engram_core::proto::EventEnvelope;
+use engram_core::proto::{EventEnvelope, PrivacyClass, RetentionClass};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_hub::events::{
     EventAppendDisposition, EventAppendReason, SiteEventContext, SiteEventLedger,
@@ -64,6 +64,8 @@ fn unknown_schema_wire_from_unregistered_actor() -> Vec<u8> {
     let mut event = EventEnvelope::decode(QUARANTINED_WIRE)
         .expect("checked-in unknown-schema envelope decodes structurally");
     event.source_actor_id = uuid(UNREGISTERED_SOURCE_ACTOR_ID).as_bytes().to_vec();
+    event.privacy_class = PrivacyClass::Public as i32;
+    event.retention_class = RetentionClass::DeleteOnCompletion as i32;
     event.encode_to_vec()
 }
 
@@ -283,6 +285,22 @@ async fn batch_preserves_accepted_duplicate_rejected_and_quarantined_order() {
         .expect("untrusted quarantine metadata remains inspectable by administrators")
         .get(0);
     assert_eq!(claimed_source_actor_id, uuid(UNREGISTERED_SOURCE_ACTOR_ID));
+    let labels = admin
+        .query_one(
+            "SELECT
+                claimed_privacy_class::text,
+                claimed_retention_class::text,
+                privacy_class::text,
+                retention_class::text
+             FROM engram.event_quarantine",
+            &[],
+        )
+        .await
+        .expect("quarantine claim and enforced labels remain distinct");
+    assert_eq!(labels.get::<_, String>(0), "PUBLIC");
+    assert_eq!(labels.get::<_, String>(1), "DELETE_ON_COMPLETION");
+    assert_eq!(labels.get::<_, String>(2), "SAFETY_CRITICAL");
+    assert_eq!(labels.get::<_, String>(3), "AUDIT_REQUIRED");
 }
 
 #[tokio::test]

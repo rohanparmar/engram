@@ -31,7 +31,10 @@ match. Reused identities with different bytes, or a collision with a legacy
 conflicts. A same-scope envelope with an unregistered schema is retained in
 `event_quarantine`; it creates no event, projection outbox row, or durable
 source acknowledgement. Its `claimed_source_actor_id` is explicitly untrusted
-metadata and has no foreign key to the authenticated actor registry.
+metadata and has no foreign key to the authenticated actor registry. Claimed
+privacy/retention labels are also stored separately; the local candidate
+enforces `SAFETY_CRITICAL` plus `AUDIT_REQUIRED` for every quarantine row so an
+unauthenticated envelope cannot weaken visibility or retention.
 
 Every ledger transaction switches to `engram_app` and installs tenant, site,
 actor, and purpose with `SET LOCAL`. Migration `0008` forces RLS on local
