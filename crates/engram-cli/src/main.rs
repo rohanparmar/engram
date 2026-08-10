@@ -1,217 +1,407 @@
 #![forbid(unsafe_code)]
 
+mod scope;
+
 use std::collections::BTreeMap;
 use std::env;
-use std::fs::File;
-use std::io::Read;
+use std::path::Path;
 use std::process::ExitCode;
 
-use ed25519_dalek::VerifyingKey;
+use chrono::{DateTime, FixedOffset};
+use engram_cli::{read as read_input, InputError, InputKind};
 use engram_core::event::{
     decode_and_validate, evidence_object_schema_registration, EventSchemaRegistration,
-    MAX_EVENT_ENVELOPE_BYTES,
 };
-use engram_core::signature::{
-    verify, IntegrityVerifiedEventEnvelope, KeyValidity, VerificationKeyRecord,
-};
+use engram_core::proto::{AppendEventsRequest, Compression, EventEnvelope};
 use engram_core::source_admission::{
     SourceAdmissionPolicySnapshot, SourcePolicyMatchedEventEnvelope,
 };
-use engram_ledger::{AdmissionScope, EdgeLedger, LocalCandidateAppendOutcome, StoredEvent};
+use engram_hub::append::{
+    draft_batch_hash, AppendCall, AppendEventResult, AppendEvents, AppendReply, AppendStatus,
+    EdgeEventBatchSink,
+};
+use engram_ledger::{AdmissionScope, EdgeLedger, StoredEvent};
 use serde_json::{json, Value};
 
-const FIXTURE_PUBLIC_KEY: [u8; 32] = [
-    0xd7, 0x5a, 0x98, 0x01, 0x82, 0xb1, 0x0a, 0xb7, 0xd5, 0x4b, 0xfe, 0xd3, 0xc9, 0x64, 0x07, 0x3a,
-    0x0e, 0xe1, 0x72, 0xf3, 0xda, 0xa6, 0x23, 0x25, 0xaf, 0x02, 0x1a, 0x68, 0xf7, 0x07, 0x51, 0x1a,
-];
+use scope::LocalScope;
+
 const SOURCE_POLICY: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../config/event-source-admission/draft-m1-002-source-profile.json"
 ));
 
-fn main() -> ExitCode {
-    let arguments = env::args().skip(1).collect::<Vec<_>>();
-    match run(&arguments) {
+#[tokio::main]
+async fn main() -> ExitCode {
+    let raw_arguments = env::args().skip(1).collect::<Vec<_>>();
+    let (mode, arguments) = match OutputMode::extract(&raw_arguments) {
+        Ok(parsed) => parsed,
+        Err(error) => return render_error(&error),
+    };
+    match run(&arguments).await {
         Ok(output) => {
-            println!("{output}");
+            println!("{}", output.render(mode));
             ExitCode::SUCCESS
         }
-        Err(error) => {
-            eprintln!(
-                "{}",
-                json!({"error": {"code": error.code, "message": error.message}})
-            );
-            ExitCode::from(error.exit_code)
-        }
+        Err(error) => render_error(&error),
     }
 }
 
-fn run(arguments: &[String]) -> Result<Value, CliError> {
+async fn run(arguments: &[String]) -> Result<CommandOutput, CliError> {
     match arguments {
-        [command, rest @ ..] if command == "ingest" => ingest(rest),
+        [] => Ok(CommandOutput::help(root_help())),
+        [help] if is_help(help) => Ok(CommandOutput::help(root_help())),
+        [command, help] if command == "ingest" && is_help(help) => {
+            Ok(CommandOutput::help(ingest_help()))
+        }
+        [event, command, help] if event == "event" && command == "verify" && is_help(help) => {
+            Ok(CommandOutput::help(verify_help()))
+        }
+        [event, command, help] if event == "event" && command == "get" && is_help(help) => {
+            Ok(CommandOutput::help(get_help()))
+        }
+        [command, help] if command == "replay" && is_help(help) => {
+            Ok(CommandOutput::help(replay_help()))
+        }
+        [command, rest @ ..] if command == "ingest" => ingest(rest).await,
         [event, command, rest @ ..] if event == "event" && command == "verify" => {
             verify_event(rest)
         }
         [event, command, rest @ ..] if event == "event" && command == "get" => get_event(rest),
         [command, rest @ ..] if command == "replay" => replay(rest),
         _ => Err(CliError::usage(
-            "expected ingest, event verify, event get, or replay",
+            "expected ingest, event verify, event get, replay, or --help",
         )),
     }
 }
 
-fn verify_event(arguments: &[String]) -> Result<Value, CliError> {
-    let options = parse_options(arguments, &["--event"])?;
-    let event = read_verified(required(&options, "--event")?)?;
-    Ok(json!({
-        "command": "event.verify",
-        "content_hash": hex(&event.event().content_hash),
-        "event_id": uuid(&event.event().event_id)?,
-        "status": "VERIFIED",
-    }))
-}
+async fn ingest(arguments: &[String]) -> Result<CommandOutput, CliError> {
+    let options = parse_options(
+        arguments,
+        &[
+            "--db",
+            "--scope",
+            "--event",
+            "--protobuf-batch",
+            "--jsonl",
+            "--mcap",
+        ],
+    )?;
+    let database = required(&options, "--db")?;
+    let scope = LocalScope::load(Path::new(required(&options, "--scope")?))
+        .map_err(|error| CliError::operation("LOCAL_SCOPE_INVALID", error.to_string()))?;
+    let (kind, input_path) = exactly_one_input(&options)?;
+    let parsed = read_input(kind, Path::new(input_path))
+        .map_err(|error| CliError::operation("INGEST_INPUT_INVALID", error.to_string()))?;
 
-fn ingest(arguments: &[String]) -> Result<Value, CliError> {
-    let options = parse_options(arguments, &["--db", "--event"])?;
-    let policy = SourceAdmissionPolicySnapshot::compile(SOURCE_POLICY.into()).map_err(|_| {
+    let policy = local_policy()?;
+    let ledger = EdgeLedger::open_local_candidate(database, &policy)
+        .map_err(|_| CliError::operation("LEDGER_OPEN_FAILED", "could not open edge ledger"))?;
+    let sink = EdgeEventBatchSink::new(ledger, registry().into(), policy).map_err(|_| {
         CliError::operation(
-            "SOURCE_POLICY_INVALID",
-            "local source-policy candidate is invalid",
+            "APPEND_CONFIGURATION_INVALID",
+            "append configuration is invalid",
         )
     })?;
-    let event = read_matched(required(&options, "--event")?, &policy)?;
-    let envelope = event.event();
-    let _source_sequence = robot_sequence(envelope.source_sequence)?;
-    let event_id = envelope.event_id.clone();
-    let mut ledger = EdgeLedger::open_local_candidate(required(&options, "--db")?, &policy)
-        .map_err(|_| CliError::operation("LEDGER_OPEN_FAILED", "could not open edge ledger"))?;
-    let outcome = ledger
-        .append_local_candidate(event)
-        .map_err(|_| CliError::operation("LEDGER_APPEND_FAILED", "could not append event"))?;
-    let (status, accepted, duplicate) = match outcome {
-        LocalCandidateAppendOutcome::Accepted(_) => ("ACCEPTED", "1", "0"),
-        LocalCandidateAppendOutcome::Duplicate(_) => ("DUPLICATE", "0", "1"),
-    };
-
-    Ok(json!({
-        "accepted": accepted,
-        "admission_scope": AdmissionScope::LocalDevelopmentOnly.as_str(),
-        "command": "ingest",
-        "duplicate": duplicate,
-        "event_id": uuid(&event_id)?,
-        "rejected": "0",
-        "status": status,
-    }))
+    let append = AppendEvents::new(sink);
+    let call = append_call(parsed.request, parsed.event_wires, &scope)?;
+    let reply = append
+        .append(scope.trusted(), call)
+        .await
+        .map_err(|error| CliError::operation("APPEND_FAILED", error.to_string()))?;
+    Ok(ingest_output(&reply))
 }
 
-fn get_event(arguments: &[String]) -> Result<Value, CliError> {
-    let options = parse_options(
-        arguments,
-        &["--db", "--robot-id", "--boot-id", "--sequence"],
-    )?;
-    let robot_id = parse_uuid(required(&options, "--robot-id")?)?;
-    let robot_boot_id = parse_uuid(required(&options, "--boot-id")?)?;
-    let sequence = parse_sequence(required(&options, "--sequence")?)?;
+fn append_call(
+    request: Option<AppendEventsRequest>,
+    event_wires: Vec<Vec<u8>>,
+    scope: &LocalScope,
+) -> Result<AppendCall, CliError> {
+    if let Some(request) = request {
+        return Ok(AppendCall {
+            request_context: request.context,
+            robot_boot_id: request.robot_boot_id,
+            event_wires: request.event_wires,
+            compression: request.compression,
+            batch_hash: request.batch_hash,
+        });
+    }
+    if event_wires.is_empty() {
+        return Err(CliError::operation(
+            "INGEST_INPUT_INVALID",
+            "event input is empty",
+        ));
+    }
+    Ok(AppendCall {
+        request_context: Some(scope.request_context()),
+        robot_boot_id: scope.robot_boot_id().as_bytes().to_vec(),
+        batch_hash: draft_batch_hash(&event_wires).to_vec(),
+        event_wires,
+        compression: Compression::None as i32,
+    })
+}
+
+fn ingest_output(reply: &AppendReply) -> CommandOutput {
+    let mut accepted = 0_u64;
+    let mut duplicate = 0_u64;
+    let mut rejected = 0_u64;
+    let mut quarantined = 0_u64;
+    let mut retryable_error = 0_u64;
+    for result in &reply.results {
+        match result.status {
+            AppendStatus::Accepted => accepted += 1,
+            AppendStatus::Duplicate => duplicate += 1,
+            AppendStatus::Rejected => rejected += 1,
+            AppendStatus::Quarantined => quarantined += 1,
+            AppendStatus::RetryableError => retryable_error += 1,
+        }
+    }
+    let results = reply
+        .results
+        .iter()
+        .map(append_result_json)
+        .collect::<Vec<_>>();
+    let highest = reply
+        .highest_durable_source_sequence
+        .map(|value| value.to_string());
+    let value = json!({
+        "accepted": accepted.to_string(),
+        "command": "ingest",
+        "duplicate": duplicate.to_string(),
+        "highest_durable_source_sequence": highest,
+        "quarantined": quarantined.to_string(),
+        "rejected": rejected.to_string(),
+        "results": results,
+        "retryable_error": retryable_error.to_string(),
+        "status": "OK",
+    });
+    let human = format!(
+        "ingest complete: accepted={accepted} duplicate={duplicate} rejected={rejected} quarantined={quarantined} retryable_error={retryable_error}"
+    );
+    CommandOutput::new(value, human)
+}
+
+fn append_result_json(result: &AppendEventResult) -> Value {
+    json!({
+        "admission_scope": result.admission_scope.as_str(),
+        "event_id": result.event_id.map(|value| value.to_string()),
+        "reason": result.reason.map(engram_hub::append::AppendReason::as_str),
+        "status": result.status.as_str(),
+    })
+}
+
+fn verify_event(arguments: &[String]) -> Result<CommandOutput, CliError> {
+    let options = parse_options(arguments, &["--event"])?;
+    let parsed = read_input(InputKind::Event, Path::new(required(&options, "--event")?))
+        .map_err(event_input_error)?;
+    let wire = parsed
+        .event_wires
+        .into_iter()
+        .next()
+        .ok_or_else(|| CliError::operation("EVENT_READ_FAILED", "event input is empty"))?;
+    let event = match_policy(&wire, &local_policy()?)?;
+    let envelope = event.event();
+    let event_id = uuid(&envelope.event_id)?;
+    let content_hash = hex(&envelope.content_hash);
+    let human = format!("event {event_id} VERIFIED content_hash={content_hash}");
+    Ok(CommandOutput::new(
+        json!({
+            "command": "event.verify",
+            "content_hash": content_hash,
+            "event_id": event_id,
+            "status": "VERIFIED",
+        }),
+        human,
+    ))
+}
+
+fn event_input_error(error: InputError) -> CliError {
+    match error {
+        InputError::InputTooLarge | InputError::EventTooLarge => {
+            CliError::operation("EVENT_TOO_LARGE", "event exceeds maximum size")
+        }
+        InputError::ReadFailed => {
+            CliError::operation("EVENT_READ_FAILED", "could not read event file")
+        }
+        _ => CliError::operation("EVENT_INPUT_INVALID", error.to_string()),
+    }
+}
+
+fn get_event(arguments: &[String]) -> Result<CommandOutput, CliError> {
+    let options = parse_options(arguments, &["--db", "--event-id"])?;
+    let event_id = parse_uuid(required(&options, "--event-id")?)?;
     let ledger = EdgeLedger::open(required(&options, "--db")?)
         .map_err(|_| CliError::operation("LEDGER_OPEN_FAILED", "could not open edge ledger"))?;
-
-    // ponytail: scan one boot until the ledger exposes an exact indexed read seam.
     let stored = ledger
-        .read_boot(&robot_id, &robot_boot_id, None)
+        .read_event(&event_id)
         .map_err(|_| CliError::operation("LEDGER_READ_FAILED", "could not read edge ledger"))?
-        .events
-        .into_iter()
-        .find(|event| event.source_sequence == sequence)
         .ok_or_else(|| CliError::operation("EVENT_NOT_FOUND", "event was not found"))?;
-    let event = verified_stored(&stored)?;
-
-    Ok(json!({
-        "command": "event.get",
-        "event": event_json(&event, stored.admission_scope)?,
-        "status": "FOUND",
-    }))
+    let event = verified_stored(&stored, &local_policy()?)?;
+    let rendered = event_json(event.event(), stored.admission_scope)?;
+    let sequence = event
+        .event()
+        .source_sequence
+        .map_or_else(|| "none".to_owned(), |value| value.to_string());
+    Ok(CommandOutput::new(
+        json!({
+            "command": "event.get",
+            "event": rendered,
+            "status": "FOUND",
+        }),
+        format!(
+            "event {} FOUND source_sequence={sequence}",
+            uuid(&stored.event_id)?
+        ),
+    ))
 }
 
-fn replay(arguments: &[String]) -> Result<Value, CliError> {
+fn replay(arguments: &[String]) -> Result<CommandOutput, CliError> {
     let options = parse_options(
         arguments,
-        &["--db", "--robot-id", "--boot-id", "--after-sequence"],
+        &[
+            "--db",
+            "--robot-id",
+            "--boot-id",
+            "--after-sequence",
+            "--through-sequence",
+            "--at",
+        ],
     )?;
     let robot_id = parse_uuid(required(&options, "--robot-id")?)?;
     let robot_boot_id = parse_uuid(required(&options, "--boot-id")?)?;
-    let after_sequence = options
-        .get("--after-sequence")
-        .map(|value| parse_sequence(value))
+    let after_sequence = optional_sequence(&options, "--after-sequence")?;
+    let through_sequence = optional_sequence(&options, "--through-sequence")?;
+    if after_sequence
+        .zip(through_sequence)
+        .is_some_and(|(after, through)| after >= through)
+    {
+        return Err(CliError::usage(
+            "through-sequence must be greater than after-sequence",
+        ));
+    }
+    let at = options
+        .get("--at")
+        .map(|value| parse_rfc3339(value))
         .transpose()?;
     let ledger = EdgeLedger::open(required(&options, "--db")?)
         .map_err(|_| CliError::operation("LEDGER_OPEN_FAILED", "could not open edge ledger"))?;
     let replay = ledger
         .read_boot(&robot_id, &robot_boot_id, after_sequence)
         .map_err(|_| CliError::operation("LEDGER_READ_FAILED", "could not read edge ledger"))?;
-    let events = replay
+    let policy = local_policy()?;
+    let selected = replay
         .events
         .iter()
+        .filter(|stored| {
+            through_sequence.is_none_or(|through| stored.source_sequence <= through)
+                && at.is_none_or(|cutoff| recorded_at(stored) <= cutoff)
+        })
+        .collect::<Vec<_>>();
+    let events = selected
+        .iter()
         .map(|stored| {
-            verified_stored(stored).and_then(|event| event_json(&event, stored.admission_scope))
+            verified_stored(stored, &policy)
+                .and_then(|event| event_json(event.event(), stored.admission_scope))
         })
         .collect::<Result<Vec<_>, _>>()?;
-
-    Ok(json!({
-        "checkpoint": replay.checkpoint.map(|value| value.to_string()),
+    let event_count = events.len();
+    let checkpoint = if at.is_some() {
+        None
+    } else {
+        selected
+            .last()
+            .map_or(after_sequence, |event| Some(event.source_sequence))
+            .map(|value| value.to_string())
+    };
+    let value = json!({
+        "checkpoint": checkpoint,
         "command": "replay",
-        "count": events.len().to_string(),
+        "count": event_count.to_string(),
         "events": events,
+        "ordering": "SOURCE_SEQUENCE",
         "robot_boot_id": uuid(&robot_boot_id)?,
         "robot_id": uuid(&robot_id)?,
         "status": "OK",
-    }))
+        "time_mode": "RECORD_TIME",
+    });
+    Ok(CommandOutput::new(
+        value,
+        format!(
+            "replay complete: count={event_count} ordering=SOURCE_SEQUENCE time_mode=RECORD_TIME"
+        ),
+    ))
 }
 
-fn read_verified(path: &str) -> Result<IntegrityVerifiedEventEnvelope, CliError> {
-    let wire = read_wire(path)?;
-    verified_wire(&wire)
+fn recorded_at(stored: &StoredEvent) -> (i64, u32) {
+    (stored.recorded_at_seconds, stored.recorded_at_nanos)
 }
 
-fn read_matched(
-    path: &str,
+fn parse_rfc3339(value: &str) -> Result<(i64, u32), CliError> {
+    let parsed: DateTime<FixedOffset> = DateTime::parse_from_rfc3339(value)
+        .map_err(|_| CliError::usage("at must be an RFC3339 timestamp"))?;
+    Ok((parsed.timestamp(), parsed.timestamp_subsec_nanos()))
+}
+
+fn exactly_one_input(options: &BTreeMap<String, String>) -> Result<(InputKind, &str), CliError> {
+    let selected = [
+        ("--event", InputKind::Event),
+        ("--protobuf-batch", InputKind::ProtobufBatch),
+        ("--jsonl", InputKind::JsonLines),
+        ("--mcap", InputKind::Mcap),
+    ]
+    .into_iter()
+    .filter_map(|(name, kind)| options.get(name).map(|path| (kind, path.as_str())))
+    .collect::<Vec<_>>();
+    match selected.as_slice() {
+        [(kind, path)] if !path.is_empty() => Ok((*kind, path)),
+        _ => Err(CliError::usage(
+            "exactly one of --event, --protobuf-batch, --jsonl, or --mcap is required",
+        )),
+    }
+}
+
+fn local_policy() -> Result<SourceAdmissionPolicySnapshot, CliError> {
+    SourceAdmissionPolicySnapshot::compile(SOURCE_POLICY.into()).map_err(|_| {
+        CliError::operation(
+            "SOURCE_POLICY_INVALID",
+            "local source-policy candidate is invalid",
+        )
+    })
+}
+
+fn match_policy(
+    wire: &[u8],
     policy: &SourceAdmissionPolicySnapshot,
 ) -> Result<SourcePolicyMatchedEventEnvelope, CliError> {
-    let wire = read_wire(path)?;
-    let validated = decode_and_validate(&wire, registry().as_slice()).map_err(|_| {
+    let validated = decode_and_validate(wire, registry().as_slice()).map_err(|_| {
         CliError::operation("EVENT_SCHEMA_INVALID", "event failed schema validation")
     })?;
     policy.evaluate(validated).map_err(|_| {
         CliError::operation(
             "EVENT_SOURCE_POLICY_REJECTED",
-            "event failed source-policy admission",
+            "event failed integrity or source-policy admission",
         )
     })
 }
 
-fn read_wire(path: &str) -> Result<Vec<u8>, CliError> {
-    let file = File::open(path)
-        .map_err(|_| CliError::operation("EVENT_READ_FAILED", "could not read event file"))?;
-    let limit = u64::try_from(MAX_EVENT_ENVELOPE_BYTES).expect("the envelope limit fits u64") + 1;
-    let mut wire = Vec::new();
-    file.take(limit)
-        .read_to_end(&mut wire)
-        .map_err(|_| CliError::operation("EVENT_READ_FAILED", "could not read event file"))?;
-    if wire.len() > MAX_EVENT_ENVELOPE_BYTES {
+fn verified_stored(
+    stored: &StoredEvent,
+    policy: &SourceAdmissionPolicySnapshot,
+) -> Result<SourcePolicyMatchedEventEnvelope, CliError> {
+    if stored.policy_snapshot_sha256 != *policy.sha256()
+        || stored.policy_epoch != policy.policy_epoch()
+    {
         return Err(CliError::operation(
-            "EVENT_TOO_LARGE",
-            "event exceeds maximum size",
+            "LEDGER_POLICY_MISMATCH",
+            "stored admission policy does not match the local replay policy",
         ));
     }
-    Ok(wire)
-}
-
-fn verified_stored(stored: &StoredEvent) -> Result<IntegrityVerifiedEventEnvelope, CliError> {
-    let event = verified_wire(&stored.protobuf)?;
+    let event = match_policy(&stored.protobuf, policy)?;
     let envelope = event.event();
     if envelope.event_id != stored.event_id
         || envelope.robot_id != stored.robot_id
         || envelope.robot_boot_id != stored.robot_boot_id
         || envelope.source_sequence != Some(stored.source_sequence)
+        || envelope.content_hash != stored.content_hash
     {
         return Err(CliError::operation(
             "LEDGER_IDENTITY_MISMATCH",
@@ -221,40 +411,18 @@ fn verified_stored(stored: &StoredEvent) -> Result<IntegrityVerifiedEventEnvelop
     Ok(event)
 }
 
-fn verified_wire(wire: &[u8]) -> Result<IntegrityVerifiedEventEnvelope, CliError> {
-    let event = decode_and_validate(wire, registry().as_slice()).map_err(|_| {
-        CliError::operation("EVENT_SCHEMA_INVALID", "event failed schema validation")
-    })?;
-    let verifying_key = VerifyingKey::from_bytes(&FIXTURE_PUBLIC_KEY)
-        .expect("the embedded prototype fixture key is valid");
-    let validity = KeyValidity::new(1_700_000_000, 0, 1_900_000_000, 0)
-        .expect("the embedded fixture key interval is valid");
-    let event =
-        verify(event, &VerificationKeyRecord::new(&verifying_key, validity)).map_err(|_| {
-            CliError::operation(
-                "EVENT_INTEGRITY_INVALID",
-                "event failed integrity verification",
-            )
-        })?;
-    Ok(event)
-}
-
-fn event_json(
-    event: &IntegrityVerifiedEventEnvelope,
-    admission_scope: AdmissionScope,
-) -> Result<Value, CliError> {
-    let envelope = event.event();
+fn event_json(event: &EventEnvelope, admission_scope: AdmissionScope) -> Result<Value, CliError> {
     Ok(json!({
         "admission_scope": admission_scope.as_str(),
-        "content_hash": hex(&envelope.content_hash),
-        "event_id": uuid(&envelope.event_id)?,
-        "event_type": envelope.event_type,
-        "observed_at": timestamp_json(envelope.observed_at.as_ref())?,
-        "recorded_at": timestamp_json(envelope.recorded_at.as_ref())?,
-        "robot_boot_id": uuid(&envelope.robot_boot_id)?,
-        "robot_id": uuid(&envelope.robot_id)?,
-        "schema_version": envelope.schema_version,
-        "source_sequence": robot_sequence(envelope.source_sequence)?.to_string(),
+        "content_hash": hex(&event.content_hash),
+        "event_id": uuid(&event.event_id)?,
+        "event_type": event.event_type,
+        "observed_at": timestamp_json(event.observed_at.as_ref())?,
+        "recorded_at": timestamp_json(event.recorded_at.as_ref())?,
+        "robot_boot_id": uuid(&event.robot_boot_id)?,
+        "robot_id": uuid(&event.robot_id)?,
+        "schema_version": event.schema_version,
+        "source_sequence": robot_sequence(event.source_sequence)?.to_string(),
     }))
 }
 
@@ -298,6 +466,16 @@ fn required<'a>(options: &'a BTreeMap<String, String>, name: &str) -> Result<&'a
         .ok_or_else(|| CliError::usage("required option is missing"))
 }
 
+fn optional_sequence(
+    options: &BTreeMap<String, String>,
+    name: &str,
+) -> Result<Option<u64>, CliError> {
+    options
+        .get(name)
+        .map(|value| parse_sequence(value))
+        .transpose()
+}
+
 fn parse_sequence(value: &str) -> Result<u64, CliError> {
     value
         .parse()
@@ -311,37 +489,22 @@ fn robot_sequence(value: Option<u64>) -> Result<u64, CliError> {
 }
 
 fn parse_uuid(value: &str) -> Result<[u8; 16], CliError> {
-    let bytes = value.as_bytes();
-    if !value.is_ascii()
-        || bytes.len() != 36
-        || [8, 13, 18, 23].iter().any(|&index| bytes[index] != b'-')
+    let parsed = uuid::Uuid::parse_str(value)
+        .map_err(|_| CliError::usage("ID must be a canonical UUIDv7"))?;
+    if parsed.to_string() != value
+        || parsed.get_version_num() != 7
+        || parsed.get_variant() != uuid::Variant::RFC4122
     {
-        return Err(CliError::usage("ID must be a canonical UUID"));
+        return Err(CliError::usage("ID must be a canonical UUIDv7"));
     }
-    let compact = value.replace('-', "");
-    if compact.len() != 32 || !compact.as_bytes().iter().all(u8::is_ascii_hexdigit) {
-        return Err(CliError::usage("ID must be a canonical UUID"));
-    }
-    let mut output = [0_u8; 16];
-    for (index, byte) in output.iter_mut().enumerate() {
-        *byte = u8::from_str_radix(&compact[index * 2..index * 2 + 2], 16)
-            .map_err(|_| CliError::usage("ID must be a canonical UUID"))?;
-    }
-    Ok(output)
+    Ok(*parsed.as_bytes())
 }
 
 fn uuid(value: &[u8]) -> Result<String, CliError> {
-    let value: &[u8; 16] = value
+    let value: [u8; 16] = value
         .try_into()
         .map_err(|_| CliError::operation("EVENT_SCHEMA_INVALID", "event ID is not a UUID"))?;
-    Ok(format!(
-        "{}-{}-{}-{}-{}",
-        hex(&value[..4]),
-        hex(&value[4..6]),
-        hex(&value[6..8]),
-        hex(&value[8..10]),
-        hex(&value[10..])
-    ))
+    Ok(uuid::Uuid::from_bytes(value).to_string())
 }
 
 fn hex(value: &[u8]) -> String {
@@ -356,27 +519,105 @@ fn hex(value: &[u8]) -> String {
     )
 }
 
+fn is_help(value: &str) -> bool {
+    value == "--help" || value == "-h"
+}
+
+fn root_help() -> &'static str {
+    "Engram local event CLI\n\nCommands:\n  ingest       append exact event wires from Event, JSONL, Protobuf batch, or MCAP\n  event verify verify one exact signed EventEnvelope\n  event get    get one immutable event by event ID\n  replay       replay one robot boot in source-sequence order\n\nUse '<command> --help' for command options. Add --json anywhere for stable JSON output."
+}
+
+fn ingest_help() -> &'static str {
+    "Usage: engram ingest --db <sqlite> --scope <local-scope.json> (--event <pb> | --protobuf-batch <pb> | --jsonl <jsonl> | --mcap <mcap>) [--json]"
+}
+
+fn verify_help() -> &'static str {
+    "Usage: engram event verify --event <event.pb> [--json]"
+}
+
+fn get_help() -> &'static str {
+    "Usage: engram event get --db <sqlite> --event-id <uuid> [--json]"
+}
+
+fn replay_help() -> &'static str {
+    "Usage: engram replay --db <sqlite> --robot-id <uuid> --boot-id <uuid> [--after-sequence <u64>] [--through-sequence <u64>] [--at <RFC3339>] [--json]"
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum OutputMode {
+    Human,
+    Json,
+}
+
+impl OutputMode {
+    fn extract(arguments: &[String]) -> Result<(Self, Vec<String>), CliError> {
+        let mut mode = Self::Human;
+        let mut retained = Vec::with_capacity(arguments.len());
+        for argument in arguments {
+            if argument == "--json" {
+                if mode == Self::Json {
+                    return Err(CliError::usage("duplicate --json option"));
+                }
+                mode = Self::Json;
+            } else {
+                retained.push(argument.clone());
+            }
+        }
+        Ok((mode, retained))
+    }
+}
+
+struct CommandOutput {
+    json: Value,
+    human: String,
+}
+
+impl CommandOutput {
+    fn new(json: Value, human: String) -> Self {
+        Self { json, human }
+    }
+
+    fn help(human: &'static str) -> Self {
+        Self::new(json!({"command": "help", "text": human}), human.to_owned())
+    }
+
+    fn render(&self, mode: OutputMode) -> String {
+        match mode {
+            OutputMode::Human => self.human.clone(),
+            OutputMode::Json => self.json.to_string(),
+        }
+    }
+}
+
 #[derive(Debug)]
 struct CliError {
     code: &'static str,
-    message: &'static str,
+    message: String,
     exit_code: u8,
 }
 
 impl CliError {
-    const fn usage(message: &'static str) -> Self {
+    fn usage(message: impl Into<String>) -> Self {
         Self {
             code: "INVALID_ARGUMENT",
-            message,
+            message: message.into(),
             exit_code: 2,
         }
     }
 
-    const fn operation(code: &'static str, message: &'static str) -> Self {
+    fn operation(code: &'static str, message: impl Into<String>) -> Self {
         Self {
             code,
-            message,
+            message: message.into(),
             exit_code: 1,
         }
     }
+}
+
+fn render_error(error: &CliError) -> ExitCode {
+    eprintln!(
+        "{}",
+        json!({"error": {"code": error.code, "message": error.message}})
+    );
+    ExitCode::from(error.exit_code)
 }

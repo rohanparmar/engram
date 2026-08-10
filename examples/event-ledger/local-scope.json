@@ -1,0 +1,9 @@
+{
+  "profile": "engram.local-event-cli-scope/v0",
+  "tenant_id": "01989abc-0000-7000-8000-000000000002",
+  "site_id": "01989abc-0000-7000-8000-000000000003",
+  "principal_id": "01989abc-0000-7000-8000-000000000004",
+  "robot_id": "01989abc-0000-7000-8000-000000000005",
+  "robot_boot_id": "01989abc-0000-7000-8000-000000000006",
+  "purpose": "fixture"
+}

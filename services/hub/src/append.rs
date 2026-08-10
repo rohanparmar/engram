@@ -108,6 +108,20 @@ pub enum AppendStatus {
     RetryableError,
 }
 
+impl AppendStatus {
+    /// Stable uppercase spelling for CLI and transport projections.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Accepted => "ACCEPTED",
+            Self::Duplicate => "DUPLICATE",
+            Self::Rejected => "REJECTED",
+            Self::Quarantined => "QUARANTINED",
+            Self::RetryableError => "RETRYABLE_ERROR",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AppendReason {
     InvalidEnvelope,
@@ -119,9 +133,35 @@ pub enum AppendReason {
     StorageUnavailable,
 }
 
+impl AppendReason {
+    /// Stable uppercase spelling for CLI and transport projections.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::InvalidEnvelope => "INVALID_ENVELOPE",
+            Self::UnknownSchema => "UNKNOWN_SCHEMA",
+            Self::IntegrityOrSourceRejected => "INTEGRITY_OR_SOURCE_REJECTED",
+            Self::ScopeMismatch => "SCOPE_MISMATCH",
+            Self::StalePolicyMatch => "STALE_POLICY_MATCH",
+            Self::IdentityConflict => "IDENTITY_CONFLICT",
+            Self::StorageUnavailable => "STORAGE_UNAVAILABLE",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AppendAdmissionScope {
     LocalDevelopmentOnly,
+}
+
+impl AppendAdmissionScope {
+    /// Stable uppercase spelling for CLI and transport projections.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::LocalDevelopmentOnly => "LOCAL_DEVELOPMENT_ONLY",
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -512,5 +552,41 @@ fn ledger_error_result(event_id: Option<Uuid>, error: &LedgerError) -> AppendEve
             AppendStatus::RetryableError,
             Some(AppendReason::StorageUnavailable),
         ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{AppendAdmissionScope, AppendReason, AppendStatus};
+
+    #[test]
+    fn append_result_vocabulary_has_stable_uppercase_spellings() {
+        assert_eq!(AppendStatus::Accepted.as_str(), "ACCEPTED");
+        assert_eq!(AppendStatus::Duplicate.as_str(), "DUPLICATE");
+        assert_eq!(AppendStatus::Rejected.as_str(), "REJECTED");
+        assert_eq!(AppendStatus::Quarantined.as_str(), "QUARANTINED");
+        assert_eq!(AppendStatus::RetryableError.as_str(), "RETRYABLE_ERROR");
+
+        assert_eq!(AppendReason::InvalidEnvelope.as_str(), "INVALID_ENVELOPE");
+        assert_eq!(AppendReason::UnknownSchema.as_str(), "UNKNOWN_SCHEMA");
+        assert_eq!(
+            AppendReason::IntegrityOrSourceRejected.as_str(),
+            "INTEGRITY_OR_SOURCE_REJECTED"
+        );
+        assert_eq!(AppendReason::ScopeMismatch.as_str(), "SCOPE_MISMATCH");
+        assert_eq!(
+            AppendReason::StalePolicyMatch.as_str(),
+            "STALE_POLICY_MATCH"
+        );
+        assert_eq!(AppendReason::IdentityConflict.as_str(), "IDENTITY_CONFLICT");
+        assert_eq!(
+            AppendReason::StorageUnavailable.as_str(),
+            "STORAGE_UNAVAILABLE"
+        );
+
+        assert_eq!(
+            AppendAdmissionScope::LocalDevelopmentOnly.as_str(),
+            "LOCAL_DEVELOPMENT_ONLY"
+        );
     }
 }
