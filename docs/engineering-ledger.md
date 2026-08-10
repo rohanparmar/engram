@@ -5401,12 +5401,14 @@ WITHOUT ROWID` journal in the same file as
 ## 2026-08-11 — M1-006 exact-wire append transport candidate
 
 - **Completion:** The functionality-first Edge/gRPC/HTTP implementation is
-  green on focused local tests and pushed in recoverable checkpoints on
-  `task/M1-006-append-events`. M1-006 remains `TODO`: the generated-client Hub
-  PostgreSQL case is compiled and registered but its disposable Docker runtime
-  is deferred while destructive cleanup is disallowed; dependency acceptance,
-  production authority, and the Draft RFC also remain open. Hosted Actions stay
-  disabled through 2026-08-31 and are not used as evidence.
+  green on focused local tests. Reviewed implementation head
+  `3db4ad394f9580aeaea838310883dab539e9e6f3` is pushed on
+  `task/M1-006-append-events` and published as stacked Draft PR #38. M1-006
+  remains `TODO`: the generated-client Hub PostgreSQL case is compiled and
+  registered but its disposable Docker runtime is deferred while destructive
+  cleanup is disallowed; dependency acceptance, production authority, and the
+  Draft RFC also remain open. Hosted Actions stay disabled through 2026-08-31
+  and are not used as evidence.
 - **Implemented:** One transport-neutral module validates batch bounds, trusted
   Scope assertions, UUIDv7 boot identity, compression, and an ordered exact-wire
   SHA-256 batch hash before delegating to real SQLite Edge or PostgreSQL Site
@@ -5422,6 +5424,13 @@ WITHOUT ROWID` journal in the same file as
   `tracestate` and binary trace fields fail closed. The allowlisted
   `hub.persist` span records actual header/trailer success or error status, and
   per-event errors carry the validated trace ID.
+- **HTTP repair:** Exactly one `Idempotency-Key` is required, so conflicting
+  duplicates fail in either order. A typed JSON visitor retains at most 64
+  bounded base64 Event wires, reports an oversized encoded wire as 413, keeps
+  over-count input at 400, and cannot be tricked into reclassification through
+  attacker-controlled error text. The fuzz target now applies its 5 MiB guard
+  before any decode and exercises raw Event admission only within the real
+  1 MiB Event limit.
 - **Decision D-0063 — preserve exact wire and additive compatibility:** The
   pre-existing typed `events` field remains allocated and deprecated; the
   candidate adds `event_wires` because decode/re-encode cannot preserve signed
@@ -5465,14 +5474,20 @@ WITHOUT ROWID` journal in the same file as
   executable, so the aggregate lock gate is not claimed. No explicit deletion,
   Docker cleanup, or stale-worktree removal ran while unattended approval was
   unavailable.
+- **Review closeout:** Fixed-base Spec and Standards reviews found and closed
+  raw gRPC repeated-field allocation, codec error metadata, trace propagation,
+  nested fuzz-policy integration, duplicate HTTP keys, JSON vector
+  amplification, unreachable fuzz input, and spoofable error-classification
+  findings. Final re-reviews returned `PASS` on the reviewed implementation
+  head above.
 - **Known limits:** No production authentication, authorization, mTLS,
   production database TLS/roles, schema/policy activation, persistent HTTP
   response journal, nonempty update hints, compression, or gap-free source
   checkpoint exists. The fuzz target has not run a sustained campaign. Root
   gates and the disposable Hub runtime are not claimed until run.
 - **Future guidance:** Run the deferred Hub case and root gates once cleanup is
-  permitted, then complete fixed-base review and publish the stacked Draft PR.
-  Later work must add trusted authority and identity before enabling production,
-  define boot/gap/reorder checkpoints before using the batch maximum as a
-  cursor, and keep transport retry identity distinct from immutable Event
-  identity.
+  permitted, then keep PR #38 Draft until its prerequisite stack and authority
+  contracts are accepted. Later work must add trusted authority and identity
+  before enabling production, define boot/gap/reorder checkpoints before using
+  the batch maximum as a cursor, and keep transport retry identity distinct
+  from immutable Event identity.
