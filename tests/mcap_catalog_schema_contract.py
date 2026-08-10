@@ -35,7 +35,14 @@ class McapCatalogSchemaContract(unittest.TestCase):
             "log_time_ns numeric(20, 0)",
             "publish_time_ns numeric(20, 0)",
             "data_byte_sha256 bytea",
+            "evidence_kind engram.evidence_kind",
+            "file_bytes numeric(20, 0)",
+            "content_sha256 bytea",
             "selector_profile text",
+            "schema_count numeric(20, 0)",
+            "channel_count numeric(20, 0)",
+            "message_count numeric(20, 0)",
+            "metadata_count numeric(20, 0)",
             "reference_ordinal integer",
             "time_start_ns numeric(20, 0)",
             "time_end_exclusive_ns numeric(20, 0)",
@@ -45,7 +52,10 @@ class McapCatalogSchemaContract(unittest.TestCase):
             self.assertIn(exact_fact, self.source)
 
         self.assertNotRegex(self.source, re.compile(r"\b(message|schema)_data\s+bytea\b"))
-        self.assertNotIn("presigned", self.source.lower())
+        self.assertNotRegex(
+            self.source,
+            re.compile(r"\b(?:uri|url|credential|bearer_token)\s+[a-z]", re.IGNORECASE),
+        )
 
     def test_catalog_is_scoped_immutable_and_fail_closed(self) -> None:
         for table in (
@@ -62,9 +72,12 @@ class McapCatalogSchemaContract(unittest.TestCase):
         self.assertIn("engram.context_matches(tenant_id, site_id, purpose_scope)", self.source)
         self.assertIn("EXECUTE FUNCTION engram.reject_immutable_mutation()", self.source)
         self.assertIn("REFERENCES engram.evidence_objects", self.source)
-        self.assertIn("REFERENCES engram.events", self.source)
+        self.assertIn("REFERENCES engram.event_admission_records", self.source)
+        self.assertIn("CREATE FUNCTION engram.require_complete_mcap_catalog()", self.source)
+        self.assertIn("DEFERRABLE INITIALLY DEFERRED", self.source)
         self.assertIn("CHECK (selector_profile = 'mcap-log-time-channel-order-half-open-v0')", self.source)
         self.assertIn("CHECK (time_mode IN ('ALL', 'POINT', 'HALF_OPEN'))", self.source)
+        self.assertIn("CHECK (reference_ordinal BETWEEN 0 AND 255)", self.source)
 
 
 if __name__ == "__main__":
