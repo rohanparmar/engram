@@ -32,7 +32,7 @@ EXPECTED_HASH = bytes.fromhex("7c06023974bbe1e608ccb416fd7374547f11843ad2e08726f
 KEY_ID = bytes.fromhex("6c31041268f471609c79f5f2dbcc38e4")
 TEST_SEED = bytes.fromhex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
 TEST_PUBLIC_KEY = bytes.fromhex("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a")
-RANDOM_AGGREGATE = "b2e23ea3edd0161ce553492494211d694b1829546b673fb751567265162c401b"
+RANDOM_AGGREGATE = "04dc503b80d572adfc3c1f7556e2d60b808d0b8334688ee90c587d97bf9f0bbc"
 
 
 def broad_validity() -> KeyValidity:
@@ -67,7 +67,7 @@ class EventIntegrityTest(unittest.TestCase):
         self.assertEqual(verified.profile, INTEGRITY_PROFILE)
         self.assertEqual(
             verified.integrity_profile_sha256.hex(),
-            "832d0171b8f8cc4c436bdef954c0afef37420ee1ddcbebf857141476c87a7839",
+            "b455900a37734d67fc3be44a6ba35683b905247c80776239297785616c473a52",
         )
         self.assertEqual(
             verified.exact_wire_sha256.hex(),
@@ -190,6 +190,13 @@ class EventIntegrityTest(unittest.TestCase):
             evidence_id = bytearray(event.evidence_refs[0].evidence_id)
             evidence_id[15] = evidence_byte & 0xFF
             event.evidence_refs[0].evidence_id = bytes(evidence_id)
+            metadata = event.evidence_refs[0].metadata.fields
+            metadata["alpha"].bool_value = bool(byte_size & 1)
+            metadata["list"].list_value.values.add().null_value = 0
+            metadata["list"].list_value.values.add().string_value = "fixed"
+            metadata["negative-zero"].number_value = -0.0
+            metadata["zeta"].number_value = (byte_size & 0xFFFF) / 16.0
+            metadata["é"].string_value = "utf8"
             event.recorded_at.nanos = random_nanos % 1_000_000_000
             payload = event_pb2.EvidenceObject.FromString(event.payload.value)
             payload.byte_size = byte_size

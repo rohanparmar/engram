@@ -4880,7 +4880,9 @@ WITHOUT ROWID` journal in the same file as
   focused tests covering the independent vector, four tamper surfaces,
   noncanonical/finite-number failures, adjacent key windows, and a matching
   64-case aggregate
-  `b2e23ea3edd0161ce553492494211d694b1829546b673fb751567265162c401b`.
+  `04dc503b80d572adfc3c1f7556e2d60b808d0b8334688ee90c587d97bf9f0bbc`;
+  those cases also exercise UTF-8-sorted `Struct` maps, nested values, finite
+  numbers, and oneof negative zero.
 - **Repository receipts:** Workspace compilation, focused strict Rust Clippy,
   Python Ruff, 43 core/CLI/ledger tests, 68 Inspector tests, `just fmt`,
   `just docs-check`, root `just lint`, and the complete Docker-backed

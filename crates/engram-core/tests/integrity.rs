@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use blake3::Hasher;
 use ed25519_dalek::{SigningKey, VerifyingKey};
 use engram_core::event::{
@@ -11,6 +13,7 @@ use engram_core::signature::{
     INTEGRITY_PROFILE,
 };
 use prost::Message;
+use prost_types::{value::Kind, ListValue, Struct, Value};
 
 const GOLDEN_WIRE: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -75,7 +78,7 @@ fn independent_golden_vector_canonicalizes_hashes_signs_and_verifies() {
     assert_eq!(receipt.profile(), INTEGRITY_PROFILE);
     assert_eq!(
         receipt.integrity_profile_sha256(),
-        &hex_32("832d0171b8f8cc4c436bdef954c0afef37420ee1ddcbebf857141476c87a7839")
+        &hex_32("b455900a37734d67fc3be44a6ba35683b905247c80776239297785616c473a52")
     );
     assert_eq!(
         receipt.exact_wire_sha256(),
@@ -253,6 +256,7 @@ fn seeded_property_cases_have_a_frozen_cross_language_aggregate() {
         let mut event = unsigned_golden();
         event.source_actor_id[15] = actor_byte;
         event.evidence_refs[0].evidence_id[15] = evidence_byte;
+        event.evidence_refs[0].metadata = Some(randomized_metadata(byte_size));
         event.recorded_at.as_mut().unwrap().nanos = nanos;
         let payload = event.payload.as_mut().unwrap();
         let mut evidence = EvidenceObject::decode(payload.value.as_slice()).unwrap();
@@ -267,7 +271,7 @@ fn seeded_property_cases_have_a_frozen_cross_language_aggregate() {
 
     assert_eq!(
         aggregate.finalize().to_hex().as_str(),
-        "b2e23ea3edd0161ce553492494211d694b1829546b673fb751567265162c401b"
+        "04dc503b80d572adfc3c1f7556e2d60b808d0b8334688ee90c587d97bf9f0bbc"
     );
 }
 
@@ -276,6 +280,54 @@ fn next_random(state: &mut u64) -> u64 {
     *state ^= *state >> 7;
     *state ^= *state << 17;
     *state
+}
+
+fn randomized_metadata(random: u64) -> Struct {
+    Struct {
+        fields: BTreeMap::from([
+            (
+                "alpha".to_owned(),
+                Value {
+                    kind: Some(Kind::BoolValue(random & 1 == 1)),
+                },
+            ),
+            (
+                "list".to_owned(),
+                Value {
+                    kind: Some(Kind::ListValue(ListValue {
+                        values: vec![
+                            Value {
+                                kind: Some(Kind::NullValue(0)),
+                            },
+                            Value {
+                                kind: Some(Kind::StringValue("fixed".to_owned())),
+                            },
+                        ],
+                    })),
+                },
+            ),
+            (
+                "negative-zero".to_owned(),
+                Value {
+                    kind: Some(Kind::NumberValue(-0.0)),
+                },
+            ),
+            (
+                "zeta".to_owned(),
+                Value {
+                    kind: Some(Kind::NumberValue(
+                        f64::from(u16::try_from(random & 0xffff).unwrap()) / 16.0,
+                    )),
+                },
+            ),
+            (
+                "é".to_owned(),
+                Value {
+                    kind: Some(Kind::StringValue("utf8".to_owned())),
+                },
+            ),
+        ]),
+    }
 }
 
 fn hex_32(value: &str) -> [u8; 32] {

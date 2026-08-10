@@ -96,10 +96,12 @@ requires byte-for-byte equality with the exact retained input:
 - unknown fields, duplicate known fields, non-minimal outer encodings, and
   non-profile field order are rejected by the exact comparison.
 
-The full field/type procedure is fixed by the profile manifest at
-`config/event-integrity/draft-m1-002-profile.json`. Adding or changing an outer
-field or reachable message requires a new reviewed integrity profile; silently
-falling back to a generated serializer is forbidden.
+The reviewed RFC and code define the full field/type procedure. The profile
+manifest at `config/event-integrity/draft-m1-002-profile.json` is the immutable
+declared-configuration artifact carried by receipts, including domains and
+framing; its digest is not binary or source-code attestation. Adding or changing
+an outer field or reachable message requires a new reviewed integrity profile;
+silently falling back to a generated serializer is forbidden.
 
 ### `Any.value` boundary
 
@@ -195,11 +197,11 @@ Receipt format 1 contains:
 - derived 16-byte key ID; and
 - exact signed-at seconds and nanoseconds.
 
-The manifest SHA-256 for this candidate is
-`832d0171b8f8cc4c436bdef954c0afef37420ee1ddcbebf857141476c87a7839`.
-Diagnostics redact event, key, hash, wire, and receipt values. M1-003 and M1-004
-must define persistence and atomicity; the in-memory receipt format does not
-claim a released database or wire representation.
+The manifest SHA-256 for this candidate is fixed in the Rust and Python known
+vectors. It identifies declared profile configuration, not the compiled
+implementation. Diagnostics redact event, key, hash, wire, and receipt values.
+M1-003 and M1-004 must define persistence and atomicity; the in-memory receipt
+format does not claim a released database or wire representation.
 
 ## Compatibility
 
@@ -253,8 +255,9 @@ Acceptance evidence for the candidate includes:
 - exact signed-wire equality across both implementations;
 - payload, recorded-time, source-actor, and evidence-reference tamper cases;
 - unknown outer wire and non-finite metadata rejection;
-- a 64-case seeded cross-language aggregate over actor, evidence, time, and
-  payload-size mutations;
+- a 64-case seeded cross-language aggregate over actor, evidence, time,
+  payload-size, UTF-8 map ordering, nested values, finite numbers, and oneof
+  negative-zero mutations;
 - old/new adjacent key intervals, stale-key rejection, and cross-key rejection;
   and
 - strict Rust/Python package dependency declarations and repository gates.
