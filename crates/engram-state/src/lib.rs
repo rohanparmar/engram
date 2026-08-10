@@ -298,6 +298,11 @@ struct Assessment {
 ///
 /// The implementation canonicalizes set inputs before adjudication. Record
 /// time remains lineage metadata and never breaks a world-state tie.
+///
+/// # Errors
+///
+/// Returns [`OwnershipProjectionError`] when claim identities conflict or
+/// transfer lineage is self-referential, dangling, or crosses subjects.
 pub fn project_ownership(
     request: OwnershipProjectionRequest,
 ) -> Result<OwnershipProjection, OwnershipProjectionError> {
@@ -309,88 +314,12 @@ pub fn project_ownership(
     } = request;
 
     claims.sort();
-    claims = unique_claims(claims)?;
+    claims = unique_claims(&claims)?;
     transfers.sort();
     transfers.dedup();
 
-    let claim_indexes = claims
-        .iter()
-        .enumerate()
-        .map(|(index, claim)| (claim.claim_id, index))
-        .collect::<BTreeMap<_, _>>();
-    let mut assessments = claims
-        .iter()
-        .map(|claim| {
-            if claim.subject_entity_id != subject_entity_id {
-                Assessment {
-                    verdict: ValidatorVerdict::Unknown,
-                    reasons: BTreeSet::from([OwnershipValidationReason::SubjectMismatch]),
-                    usable: false,
-                }
-            } else if !claim.valid_time.is_well_formed() {
-                Assessment {
-                    verdict: ValidatorVerdict::Contradict,
-                    reasons: BTreeSet::from([OwnershipValidationReason::InvalidWorldValidInterval]),
-                    usable: false,
-                }
-            } else {
-                Assessment {
-                    verdict: ValidatorVerdict::Support,
-                    reasons: BTreeSet::from([OwnershipValidationReason::UncontestedOwnershipClaim]),
-                    usable: true,
-                }
-            }
-        })
-        .collect::<Vec<_>>();
-
-    let mut valid_transfers = Vec::new();
-    for transfer in transfers {
-        if transfer.superseding_claim_id == transfer.superseded_claim_id {
-            return Err(OwnershipProjectionError::SelfTransfer(
-                transfer.superseding_claim_id,
-            ));
-        }
-        let &superseding_index = claim_indexes.get(&transfer.superseding_claim_id).ok_or(
-            OwnershipProjectionError::UnknownSupersedingClaim(transfer.superseding_claim_id),
-        )?;
-        let &superseded_index = claim_indexes.get(&transfer.superseded_claim_id).ok_or(
-            OwnershipProjectionError::UnknownSupersededClaim(transfer.superseded_claim_id),
-        )?;
-        let superseding = &claims[superseding_index];
-        let superseded = &claims[superseded_index];
-        if superseding.subject_entity_id != superseded.subject_entity_id {
-            return Err(OwnershipProjectionError::TransferSubjectMismatch);
-        }
-        if superseding.valid_time.start() <= superseded.valid_time.start() {
-            let assessment = &mut assessments[superseding_index];
-            assessment.verdict = ValidatorVerdict::Contradict;
-            assessment.reasons =
-                BTreeSet::from([OwnershipValidationReason::TransferNotLaterInWorldTime]);
-            assessment.usable = false;
-            continue;
-        }
-        valid_transfers.push((superseding_index, superseded_index));
-    }
-
-    let mut effective_ends = claims
-        .iter()
-        .map(|claim| claim.valid_time.end())
-        .collect::<Vec<_>>();
-    for (superseding_index, superseded_index) in valid_transfers {
-        if !assessments[superseding_index].usable || !assessments[superseded_index].usable {
-            continue;
-        }
-        let transfer_time = claims[superseding_index].valid_time.start();
-        if effective_ends[superseded_index].is_none_or(|end| transfer_time < end) {
-            effective_ends[superseded_index] = Some(transfer_time);
-        }
-        assessments[superseding_index]
-            .reasons
-            .insert(OwnershipValidationReason::ValidOwnershipTransfer);
-        assessments[superseded_index]
-            .reasons
-            .insert(OwnershipValidationReason::SupersededAtLaterWorldTime);
-    }
+    let mut assessments = assess_claims(subject_entity_id, &claims);
+    let effective_ends = apply_transfers(&claims, &transfers, &mut assessments)?;
 
     let mut boundaries = BTreeSet::new();
     for (index, claim) in claims.iter().enumerate() {
@@ -465,8 +394,96 @@ pub fn project_ownership(
     })
 }
 
+fn assess_claims(subject_entity_id: EntityId, claims: &[OwnershipClaim]) -> Vec<Assessment> {
+    claims
+        .iter()
+        .map(|claim| {
+            if claim.subject_entity_id != subject_entity_id {
+                Assessment {
+                    verdict: ValidatorVerdict::Unknown,
+                    reasons: BTreeSet::from([OwnershipValidationReason::SubjectMismatch]),
+                    usable: false,
+                }
+            } else if !claim.valid_time.is_well_formed() {
+                Assessment {
+                    verdict: ValidatorVerdict::Contradict,
+                    reasons: BTreeSet::from([OwnershipValidationReason::InvalidWorldValidInterval]),
+                    usable: false,
+                }
+            } else {
+                Assessment {
+                    verdict: ValidatorVerdict::Support,
+                    reasons: BTreeSet::from([OwnershipValidationReason::UncontestedOwnershipClaim]),
+                    usable: true,
+                }
+            }
+        })
+        .collect()
+}
+
+fn apply_transfers(
+    claims: &[OwnershipClaim],
+    transfers: &[OwnershipTransfer],
+    assessments: &mut [Assessment],
+) -> Result<Vec<Option<WorldTime>>, OwnershipProjectionError> {
+    let claim_indexes = claims
+        .iter()
+        .enumerate()
+        .map(|(index, claim)| (claim.claim_id, index))
+        .collect::<BTreeMap<_, _>>();
+    let mut valid_transfers = Vec::new();
+    for transfer in transfers {
+        if transfer.superseding_claim_id == transfer.superseded_claim_id {
+            return Err(OwnershipProjectionError::SelfTransfer(
+                transfer.superseding_claim_id,
+            ));
+        }
+        let &superseding_index = claim_indexes.get(&transfer.superseding_claim_id).ok_or(
+            OwnershipProjectionError::UnknownSupersedingClaim(transfer.superseding_claim_id),
+        )?;
+        let &superseded_index = claim_indexes.get(&transfer.superseded_claim_id).ok_or(
+            OwnershipProjectionError::UnknownSupersededClaim(transfer.superseded_claim_id),
+        )?;
+        let superseding = &claims[superseding_index];
+        let superseded = &claims[superseded_index];
+        if superseding.subject_entity_id != superseded.subject_entity_id {
+            return Err(OwnershipProjectionError::TransferSubjectMismatch);
+        }
+        if superseding.valid_time.start() <= superseded.valid_time.start() {
+            let assessment = &mut assessments[superseding_index];
+            assessment.verdict = ValidatorVerdict::Contradict;
+            assessment.reasons =
+                BTreeSet::from([OwnershipValidationReason::TransferNotLaterInWorldTime]);
+            assessment.usable = false;
+            continue;
+        }
+        valid_transfers.push((superseding_index, superseded_index));
+    }
+
+    let mut effective_ends = claims
+        .iter()
+        .map(|claim| claim.valid_time.end())
+        .collect::<Vec<_>>();
+    for (superseding_index, superseded_index) in valid_transfers {
+        if !assessments[superseding_index].usable || !assessments[superseded_index].usable {
+            continue;
+        }
+        let transfer_time = claims[superseding_index].valid_time.start();
+        if effective_ends[superseded_index].is_none_or(|end| transfer_time < end) {
+            effective_ends[superseded_index] = Some(transfer_time);
+        }
+        assessments[superseding_index]
+            .reasons
+            .insert(OwnershipValidationReason::ValidOwnershipTransfer);
+        assessments[superseded_index]
+            .reasons
+            .insert(OwnershipValidationReason::SupersededAtLaterWorldTime);
+    }
+    Ok(effective_ends)
+}
+
 fn unique_claims(
-    claims: Vec<OwnershipClaim>,
+    claims: &[OwnershipClaim],
 ) -> Result<Vec<OwnershipClaim>, OwnershipProjectionError> {
     let mut unique = Vec::with_capacity(claims.len());
     let mut index = 0;

@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -37,7 +37,7 @@ fn signed_fixture_verifies_and_appends_idempotently() {
     remove_database(&database);
 }
 
-fn remove_database(path: &PathBuf) {
+fn remove_database(path: &Path) {
     for suffix in ["", "-shm", "-wal"] {
         let candidate = PathBuf::from(format!("{}{suffix}", path.display()));
         let _ = std::fs::remove_file(candidate);
