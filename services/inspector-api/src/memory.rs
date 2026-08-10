@@ -33,7 +33,7 @@ pub(crate) struct MemoryStore {
     allowed_privacy_classes: Vec<PrivacyClass>,
 }
 
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum MemoryCompileError {
     InvalidRequest,
     Database,
@@ -140,6 +140,10 @@ impl MemoryStore {
         }))
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "prototype query kept local until formal task"
+    )]
     pub(crate) async fn compile(
         &self,
         body: MemoryCompileBody,
@@ -161,7 +165,7 @@ impl MemoryStore {
             entity_hints: request.entity_hints.clone(),
             predicates: request.predicates.clone(),
             temporal: TemporalQuery::Current {
-                world_at: Some(timestamp_micros(request.world_at)?),
+                world_at: Some(timestamp_micros(request.world_at)),
             },
             include_disputed_claims: true,
             include_unresolved_identity: true,
@@ -229,14 +233,16 @@ impl MemoryStore {
             .iter()
             .filter(|entity_id| visible_entity_ids.contains(entity_id))
             .flat_map(|entity_id| {
-                request.predicates.iter().filter_map(|predicate| {
-                    (!keys.contains(&(*entity_id, predicate.clone()))).then(|| MemoryUnknown {
+                request
+                    .predicates
+                    .iter()
+                    .filter(|predicate| !keys.contains(&(*entity_id, (*predicate).clone())))
+                    .map(|predicate| MemoryUnknown {
                         subject_entity_id: *entity_id,
                         predicate: predicate.clone(),
                         reason: "no current belief is available in the authorized scope".to_owned(),
                         recommended_verification: "INSPECT_OR_ASK_AUTHORIZED_PERSON".to_owned(),
                     })
-                })
             })
             .collect::<Vec<_>>();
         let conflicts = build_conflicts(&retrieved);
@@ -258,7 +264,7 @@ impl MemoryStore {
             query_id,
             scope,
             snapshot_version: format!("pg-current/blake3:{fingerprint}"),
-            expires_at: timestamp_micros(expires_at)?,
+            expires_at: timestamp_micros(expires_at),
             entities,
             beliefs,
             conflicts,
@@ -278,9 +284,9 @@ impl MemoryStore {
                     .map_err(|_| MemoryCompileError::InvalidRequest)?,
                 max_text_bytes: request.max_text_bytes,
             },
-            now: timestamp_micros(now)?,
+            now: timestamp_micros(now),
         };
-        let compiled = compile(compiler_request).map_err(map_compiler_error)?;
+        let compiled = compile(compiler_request).map_err(|error| map_compiler_error(&error))?;
         transaction.commit().await?;
         Ok(compiled)
     }
@@ -415,12 +421,10 @@ async fn retrieve_belief(
         allowed_privacy_classes,
     )
     .await?;
-    let alternatives = parse_entity_values(row.get("alternative_values"))?;
+    let alternatives = parse_entity_values(&row.get("alternative_values"))?;
     let selected = parse_optional_entity_value(row.get("selected_value"))?;
     let probability: f64 = row.get("probability");
-    if !probability.is_finite() || !(0.0..=1.0).contains(&probability) {
-        return Err(MemoryCompileError::InvalidStoredState);
-    }
+    let probability_ppm = probability_ppm(probability)?;
     let valid_to: Option<DateTime<Utc>> = row.get("valid_to");
     let projection_version: String = row.get("projection_version");
     let adjudicator_version: String = row.get("adjudicator_version");
@@ -472,7 +476,7 @@ async fn retrieve_belief(
             predicate,
             selected_value,
             alternative_values: output_alternatives,
-            probability_ppm: (probability * 1_000_000.0).round() as u32,
+            probability_ppm,
             status,
             actionability,
             supporting_claim_ids: lineage.supporting_claim_ids,
@@ -487,6 +491,10 @@ async fn retrieve_belief(
     })
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "prototype query kept local until formal task"
+)]
 async fn load_lineage(
     transaction: &Transaction<'_>,
     belief_id: Uuid,
@@ -918,7 +926,7 @@ fn consumer_manifest() -> ConsumerManifest {
     }
 }
 
-fn map_compiler_error(error: CompilerError) -> MemoryCompileError {
+fn map_compiler_error(error: &CompilerError) -> MemoryCompileError {
     match error {
         CompilerError::InvalidBudget
         | CompilerError::BudgetCannotPreserveRequired { .. }
@@ -948,7 +956,7 @@ fn parse_optional_entity_value(
     value.map(|value| parse_entity_value(&value)).transpose()
 }
 
-fn parse_entity_values(value: Value) -> Result<Vec<MemoryValue>, MemoryCompileError> {
+fn parse_entity_values(value: &Value) -> Result<Vec<MemoryValue>, MemoryCompileError> {
     value
         .as_array()
         .ok_or(MemoryCompileError::InvalidStoredState)?
@@ -1025,8 +1033,20 @@ fn parse_privacy_name(value: &str) -> Result<PrivacyClass, MemoryCompileError> {
     }
 }
 
-fn timestamp_micros(value: DateTime<Utc>) -> Result<TimestampMicros, MemoryCompileError> {
-    Ok(TimestampMicros::new(value.timestamp_micros()))
+fn timestamp_micros(value: DateTime<Utc>) -> TimestampMicros {
+    TimestampMicros::new(value.timestamp_micros())
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "the finite 0..=1 check proves the rounded result is within 0..=1_000_000"
+)]
+fn probability_ppm(probability: f64) -> Result<u32, MemoryCompileError> {
+    if !probability.is_finite() || !(0.0..=1.0).contains(&probability) {
+        return Err(MemoryCompileError::InvalidStoredState);
+    }
+    Ok((probability * 1_000_000.0).round() as u32)
 }
 
 fn deterministic_uuid(seed: &[u8]) -> Uuid {

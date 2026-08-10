@@ -266,10 +266,10 @@ fn assessment_workspace_from_environment(
     else {
         unreachable!("presence checked above");
     };
-    if token.as_bytes().len() < 32 {
+    if token.len() < 32 {
         return Err(format!("{TOKEN} must contain at least 32 UTF-8 bytes"));
     }
-    if cursor_secret.as_bytes().len() < 32 {
+    if cursor_secret.len() < 32 {
         return Err(format!("{CURSOR_KEY} must contain at least 32 UTF-8 bytes"));
     }
     let expires_at = DateTime::parse_from_rfc3339(&expires_at)
@@ -572,7 +572,7 @@ async fn execute_procedure_run(
         .ownership
         .as_deref()
         .ok_or_else(ApiError::action_loop_not_configured)?;
-    actions::execute_procedure(
+    Box::pin(actions::execute_procedure(
         store,
         state.procedure_runtime.as_ref(),
         ExecuteProcedureInput {
@@ -581,7 +581,7 @@ async fn execute_procedure_run(
             robot_id: body.robot_id,
             idempotency_key: body.idempotency_key,
         },
-    )
+    ))
     .await
     .map_err(action_loop_error)?
     .map(Json)
@@ -707,7 +707,7 @@ async fn append_procedure_assessment(
                     &command,
                     &provenance,
                     state.assessment_workspace.as_ref(),
-                    permit,
+                    &permit,
                     &body.assessment_gate_hash,
                 )
                 .map_err(|error| sqlite_assessment_error(error, execution_id))?;
@@ -835,49 +835,12 @@ async fn procedure_assessment_workspace(
         capability,
         evaluated_at,
     )?;
-    let (terminal_receipt, revision_zero, records, access_records) = match &state.assessment_journal
-    {
-        AssessmentJournal::Postgres => {
-            let snapshot = procedure_assessment_postgres::latest(
-                store,
-                state.assessment_workspace.as_ref(),
-                &history_permit,
-                execution_id,
-            )
-            .await
-            .map_err(|error| procedure_assessment_error(error, execution_id))?
-            .ok_or_else(ApiError::procedure_execution_not_found)?;
-            (
-                snapshot.terminal_receipt,
-                snapshot.revision_zero,
-                snapshot.records,
-                snapshot.access_records,
-            )
-        }
-        AssessmentJournal::Sqlite(journal) => {
-            let (terminal_receipt, revision_zero) =
-                procedure_assessment_postgres::terminal(store, execution_id)
-                    .await
-                    .map_err(|error| procedure_assessment_error(error, execution_id))?
-                    .ok_or_else(ApiError::procedure_execution_not_found)?;
-            let snapshot = journal
-                .lock()
-                .map_err(|_| ApiError::internal("SQLite assessment journal lock failed"))?
-                .snapshot(
-                    execution_id,
-                    &revision_zero,
-                    state.assessment_workspace.as_ref(),
-                    &history_permit,
-                )
-                .map_err(|error| sqlite_assessment_error(error, execution_id))?;
-            (
-                terminal_receipt,
-                revision_zero,
-                snapshot.records,
-                snapshot.access_records,
-            )
-        }
-    };
+    let AssessmentHistory {
+        terminal_receipt,
+        revision_zero,
+        records,
+        access_records,
+    } = load_assessment_history(&state, store, &history_permit, execution_id).await?;
     if records.len() != access_records.len() {
         return Err(ApiError::internal(
             "procedure assessment access history is misaligned",
@@ -908,24 +871,7 @@ async fn procedure_assessment_workspace(
         .into_iter()
         .map(AssessmentEvidenceReferenceResponse::from)
         .collect();
-    let history_items = page
-        .records
-        .into_iter()
-        .map(|assessment| {
-            let index = usize::try_from(assessment.revision - 1)
-                .map_err(|_| ApiError::internal("assessment revision cannot be indexed"))?;
-            let stored = records
-                .get(index)
-                .ok_or_else(|| ApiError::internal("assessment history is incomplete"))?;
-            if stored.assessment_id != assessment.assessment_id {
-                return Err(ApiError::internal("assessment history order is invalid"));
-            }
-            Ok(ProcedureAssessmentHistoryItem {
-                assessment,
-                access_receipt: access_records[index].clone(),
-            })
-        })
-        .collect::<Result<Vec<_>, ApiError>>()?;
+    let history_items = assessment_history_items(page.records, &records, &access_records)?;
     Ok(private_assessment_response(
         ProcedureAssessmentWorkspaceResponse {
             execution_id,
@@ -943,6 +889,87 @@ async fn procedure_assessment_workspace(
             evidence_references,
         },
     ))
+}
+
+fn assessment_history_items(
+    page_records: Vec<ProcedureAssessmentRecord>,
+    records: &[ProcedureAssessmentRecord],
+    access_records: &[Option<AssessmentAccessRecord>],
+) -> Result<Vec<ProcedureAssessmentHistoryItem>, ApiError> {
+    page_records
+        .into_iter()
+        .map(|assessment| {
+            let index = usize::try_from(assessment.revision - 1)
+                .map_err(|_| ApiError::internal("assessment revision cannot be indexed"))?;
+            let stored = records
+                .get(index)
+                .ok_or_else(|| ApiError::internal("assessment history is incomplete"))?;
+            if stored.assessment_id != assessment.assessment_id {
+                return Err(ApiError::internal("assessment history order is invalid"));
+            }
+            Ok(ProcedureAssessmentHistoryItem {
+                assessment,
+                access_receipt: access_records[index].clone(),
+            })
+        })
+        .collect()
+}
+
+struct AssessmentHistory {
+    terminal_receipt: serde_json::Value,
+    revision_zero: ProcedureOperatorProjection,
+    records: Vec<ProcedureAssessmentRecord>,
+    access_records: Vec<Option<AssessmentAccessRecord>>,
+}
+
+async fn load_assessment_history(
+    state: &AppState,
+    store: &OwnershipStore,
+    permit: &AssessmentPermit,
+    execution_id: Uuid,
+) -> Result<AssessmentHistory, ApiError> {
+    match &state.assessment_journal {
+        AssessmentJournal::Postgres => {
+            let snapshot = procedure_assessment_postgres::latest(
+                store,
+                state.assessment_workspace.as_ref(),
+                permit,
+                execution_id,
+            )
+            .await
+            .map_err(|error| procedure_assessment_error(error, execution_id))?
+            .ok_or_else(ApiError::procedure_execution_not_found)?;
+            Ok(AssessmentHistory {
+                terminal_receipt: snapshot.terminal_receipt,
+                revision_zero: snapshot.revision_zero,
+                records: snapshot.records,
+                access_records: snapshot.access_records,
+            })
+        }
+        AssessmentJournal::Sqlite(journal) => {
+            let (terminal_receipt, revision_zero) =
+                procedure_assessment_postgres::terminal(store, execution_id)
+                    .await
+                    .map_err(|error| procedure_assessment_error(error, execution_id))?
+                    .ok_or_else(ApiError::procedure_execution_not_found)?;
+            let snapshot = journal
+                .lock()
+                .map_err(|_| ApiError::internal("SQLite assessment journal lock failed"))?
+                .snapshot(
+                    execution_id,
+                    &revision_zero,
+                    state.assessment_workspace.as_ref(),
+                    permit,
+                )
+                .map_err(|error| sqlite_assessment_error(error, execution_id))?;
+            Ok(AssessmentHistory {
+                terminal_receipt,
+                revision_zero,
+                records: snapshot.records,
+                access_records: snapshot.access_records,
+            })
+        }
+    }
 }
 
 fn private_assessment_response<T: Serialize>(body: T) -> Response {
@@ -1162,7 +1189,7 @@ fn workspace_error(error: WorkspaceError) -> ApiError {
 fn assessment_domain_error(error: AssessmentError, execution_id: Uuid) -> ApiError {
     match error {
         AssessmentError::StaleCursor { current, .. } => {
-            ApiError::assessment_stale(execution_id, current)
+            ApiError::assessment_stale(execution_id, &current)
         }
         AssessmentError::IdempotencyConflict(assessment_id) => {
             ApiError::assessment_idempotency_conflict(assessment_id)
@@ -1767,7 +1794,7 @@ struct ErrorBody {
 
 struct ApiError {
     status: StatusCode,
-    body: ErrorEnvelope,
+    body: Box<ErrorEnvelope>,
 }
 
 impl ApiError {
@@ -1780,7 +1807,7 @@ impl ApiError {
     ) -> Self {
         Self {
             status,
-            body: ErrorEnvelope {
+            body: Box::new(ErrorEnvelope {
                 error: ErrorBody {
                     code,
                     message,
@@ -1790,7 +1817,7 @@ impl ApiError {
                     reason_code: None,
                     suggested_recovery,
                 },
-            },
+            }),
         }
     }
 
@@ -1911,7 +1938,7 @@ impl ApiError {
     ) -> Self {
         Self {
             status: StatusCode::CONFLICT,
-            body: ErrorEnvelope {
+            body: Box::new(ErrorEnvelope {
                 error: ErrorBody {
                     code: "ENGRAM_DECISION_REJECTED",
                     message: "action outcome was not committed",
@@ -1921,14 +1948,14 @@ impl ApiError {
                     reason_code: Some(actions::rejection_reason_code(reason)),
                     suggested_recovery: "Evaluate again against current policy and memory.",
                 },
-            },
+            }),
         }
     }
 
     fn idempotency_conflict(idempotency_key: String) -> Self {
         Self {
             status: StatusCode::CONFLICT,
-            body: ErrorEnvelope {
+            body: Box::new(ErrorEnvelope {
                 error: ErrorBody {
                     code: "ENGRAM_IDEMPOTENCY_CONFLICT",
                     message: "idempotency key or Decision was already reserved for another procedure request",
@@ -1938,14 +1965,14 @@ impl ApiError {
                     reason_code: None,
                     suggested_recovery: "Replay the original request and key, or evaluate a new proposal and Decision for a new dispatch.",
                 },
-            },
+            }),
         }
     }
 
     fn execution_pending(execution_id: Uuid) -> Self {
         Self {
             status: StatusCode::SERVICE_UNAVAILABLE,
-            body: ErrorEnvelope {
+            body: Box::new(ErrorEnvelope {
                 error: ErrorBody {
                     code: "ENGRAM_EXECUTION_RECONCILIATION_REQUIRED",
                     message: "procedure execution has no central durable receipt yet",
@@ -1955,14 +1982,14 @@ impl ApiError {
                     reason_code: None,
                     suggested_recovery: "Retry the identical request and idempotency key to reconcile robot-local state without duplicate dispatch.",
                 },
-            },
+            }),
         }
     }
 
-    fn assessment_stale(execution_id: Uuid, current: ProjectionCursor) -> Self {
+    fn assessment_stale(execution_id: Uuid, current: &ProjectionCursor) -> Self {
         Self {
             status: StatusCode::CONFLICT,
-            body: ErrorEnvelope {
+            body: Box::new(ErrorEnvelope {
                 error: ErrorBody {
                     code: "ENGRAM_PROJECTION_STALE",
                     message: "procedure assessment was based on a stale projection",
@@ -1976,14 +2003,14 @@ impl ApiError {
                     suggested_recovery:
                         "Read the latest projection and make an explicit new assessment decision.",
                 },
-            },
+            }),
         }
     }
 
     fn assessment_idempotency_conflict(assessment_id: Uuid) -> Self {
         Self {
             status: StatusCode::CONFLICT,
-            body: ErrorEnvelope {
+            body: Box::new(ErrorEnvelope {
                 error: ErrorBody {
                     code: "ENGRAM_IDEMPOTENCY_CONFLICT",
                     message: "assessment ID was already used for different content",
@@ -1994,7 +2021,7 @@ impl ApiError {
                     suggested_recovery:
                         "Replay the exact original command or use a new UUIDv7 assessment ID.",
                 },
-            },
+            }),
         }
     }
 
@@ -2011,7 +2038,7 @@ impl ApiError {
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        (self.status, Json(self.body)).into_response()
+        (self.status, Json(*self.body)).into_response()
     }
 }
 

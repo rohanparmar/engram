@@ -107,7 +107,14 @@ fn ownership_transfer_is_world_ordered_and_arrival_order_independent() {
     assert!(bob_validation
         .reason_codes
         .contains(&OwnershipValidationReason::ValidOwnershipTransfer));
+}
 
+#[test]
+fn overlapping_owners_without_transfer_lineage_are_disputed() {
+    let object = entity_id(1);
+    let alice = entity_id(2);
+    let bob = entity_id(3);
+    let bob_claim_id = claim_id(11);
     // A different owner at the same world-valid time without transfer lineage
     // is an unresolved conflict, not whichever claim happened to arrive last.
     let conflicting_claim_id = claim_id(12);

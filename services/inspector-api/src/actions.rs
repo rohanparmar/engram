@@ -427,6 +427,10 @@ fn existing_runtime_invocation(
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "prototype transaction kept local until its formal task"
+)]
 pub(crate) async fn evaluate_action(
     store: &OwnershipStore,
     procedure_runtime: &ProcedureRuntime,
@@ -581,6 +585,10 @@ pub(crate) async fn evaluate_action(
     Ok(Some(response))
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "prototype transaction kept local until its formal task"
+)]
 pub(crate) async fn commit_action(
     store: &OwnershipStore,
     input: CommitActionInput,
@@ -722,6 +730,10 @@ pub(crate) async fn commit_action(
     Ok(Some(response))
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "prototype procedure state machine kept local until its formal task"
+)]
 pub(crate) async fn execute_procedure(
     store: &OwnershipStore,
     procedure_runtime: &ProcedureRuntime,
@@ -1041,6 +1053,10 @@ pub(crate) async fn cancel_procedure(
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "prototype procedure state machine kept local until its formal task"
+)]
 async fn prepare_existing_procedure(
     store: &OwnershipStore,
     procedure_runtime: &ProcedureRuntime,
@@ -1401,8 +1417,7 @@ fn reconcile_observed_cancel_intent(
     lifecycle_history: &[ProcessLifecycleEvent],
 ) -> Result<Option<Uuid>, ActionLoopError> {
     match (prepared_id, prepared_reason, durable_id, durable_reason) {
-        (None, None, None, None) => {}
-        (None, None, Some(_), Some(_)) => {}
+        (None, None, None, None) | (None, None, Some(_), Some(_)) => {}
         (Some(prepared_id), Some(prepared_reason), Some(durable_id), Some(durable_reason))
             if prepared_id == durable_id && prepared_reason == durable_reason => {}
         _ => return Err(ActionLoopError::InvalidStoredState),
@@ -1547,6 +1562,10 @@ fn validate_rehydrated_execution(
     Ok(())
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "prototype procedure state machine kept local until its formal task"
+)]
 async fn execute_and_finalize_procedure(
     store: &OwnershipStore,
     procedure_runtime: &ProcedureRuntime,
@@ -1775,7 +1794,11 @@ fn bounded_procedure_runtime_window(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    clippy::too_many_lines,
+    reason = "prototype procedure state machine kept local until its formal task"
+)]
 async fn finalize_procedure(
     store: &OwnershipStore,
     procedure_runtime: &ProcedureRuntime,
@@ -2306,6 +2329,10 @@ fn project_procedure_steps(
     Ok(steps)
 }
 
+#[expect(
+    clippy::fn_params_excessive_bools,
+    reason = "prototype procedure state machine kept local until its formal task"
+)]
 fn procedure_expected_effect_verdict(
     safe_stopped: bool,
     effect_verdict_at_termination: ProcedureEffectVerdict,
@@ -2446,6 +2473,10 @@ fn validate_stored_operator_projection(
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "prototype procedure state machine kept local until its formal task"
+)]
 fn validate_stored_operator_projection_shape(
     response: &ExecuteProcedureResponse,
     bound: &BoundProcedure,
@@ -2847,7 +2878,6 @@ fn project_procedure_steps_from_trace(
             ) {
                 (true, true, _, _) => "RECOVERED",
                 (true, false, _, _) => "SUCCEEDED",
-                (false, _, true, ProcedureRunStatus::Cancelled) => "FAILED",
                 (false, _, false, ProcedureRunStatus::Cancelled) => "CANCELLED",
                 (false, _, _, ProcedureRunStatus::OutcomeUnknown) => "OUTCOME_UNKNOWN",
                 (false, _, _, _) => "FAILED",
@@ -3262,6 +3292,10 @@ async fn load_current_memory(
     }))
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "prototype transaction kept local until its formal task"
+)]
 async fn load_stored_evaluation(
     transaction: &Transaction<'_>,
     store: &OwnershipStore,
@@ -3553,7 +3587,11 @@ fn decision_memory_with_versions(
     })
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    clippy::too_many_lines,
+    reason = "prototype transaction kept local until its formal task"
+)]
 async fn persist_evaluation(
     transaction: &Transaction<'_>,
     store: &OwnershipStore,
@@ -4686,6 +4724,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "prototype procedure state-machine scenario kept local until its formal task"
+    )]
     fn cancelled_projection_preserves_completed_failed_and_unattempted_steps() {
         let bound = bind_for("robot_b").expect("fixture procedure binds");
         let trace = vec![
@@ -4983,6 +5025,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "prototype procedure state-machine scenario kept local until its formal task"
+    )]
     fn reconnect_refreshes_a_cancel_committed_after_its_initial_snapshot() {
         let execution_id =
             Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
@@ -5476,6 +5522,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "prototype procedure state-machine scenario kept local until its formal task"
+    )]
     fn procedure_session_projection_keeps_nonterminal_runtime_states_explicit() {
         let execution_id =
             Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
