@@ -1,9 +1,11 @@
-//! Bounded, event-independent evidence primitives.
+//! Bounded evidence primitives and a provisional MCAP catalog model.
 //!
-//! This crate intentionally stops before MCAP parsing, persistence, concrete
-//! storage clients, and event adaptation. Stable locators never contain a
-//! presigned URL. Off-site routing is pure and default-deny: a caller must
-//! obtain an [`AuthorizedReadPlan`] before a future I/O adapter is invoked.
+//! This crate does not parse MCAP, persist catalogs, adapt `EventEnvelope`, or
+//! provide concrete storage clients. Its functionality-first catalog candidate
+//! uses the explicitly provisional selector profile exported as
+//! [`MCAP_SELECTOR_PROFILE`]. Stable locators never contain a presigned URL.
+//! Off-site routing remains pure and default-deny: a caller must obtain an
+//! [`AuthorizedReadPlan`] before a future I/O adapter is invoked.
 
 #![forbid(unsafe_code)]
 

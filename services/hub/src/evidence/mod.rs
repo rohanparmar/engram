@@ -409,7 +409,13 @@ fn evidence_id(reference: &EvidenceReference) -> Result<EvidenceId, EvidenceCata
 }
 
 fn event_selection(reference: &EvidenceReference) -> Result<McapSelection, EvidenceCatalogError> {
-    if reference.channel_or_topic.is_empty() {
+    if reference.channel_or_topic.is_empty()
+        || reference.region_2d.is_some()
+        || reference.region_3d.is_some()
+        || !reference.coordinate_frame.is_empty()
+        || !reference.transcript_span.is_empty()
+        || reference.metadata.is_some()
+    {
         return Err(EvidenceCatalogError::InvalidReference);
     }
     let mut selection = match (&reference.start_time, &reference.end_time) {

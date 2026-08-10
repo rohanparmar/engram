@@ -187,6 +187,31 @@ fn an_event_cannot_reconstruct_or_broaden_a_missing_catalog_reference() {
     );
 }
 
+#[test]
+fn unsupported_reference_axes_fail_closed_instead_of_broadening_the_selection() {
+    let fixture_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/mcap/fixtures");
+    let source = LocalMcapSource::new("fixture-root", fixture_root, fixture_limits()).unwrap();
+    let mut catalog = EvidenceCatalog::new(source);
+    let request = IndexMcap {
+        evidence_id: EvidenceId::new(EVIDENCE_ID),
+        locator: StableLocator::Local(
+            LocalLocator::new("fixture-root", "synthetic-two-channel.mcap").unwrap(),
+        ),
+        expected_content: Some(fixture_digest()),
+        privacy: PrivacyClass::SensitivePersonal,
+    };
+    catalog
+        .index_mcap(&request, &ReadCapability::CatalogLocator)
+        .unwrap();
+
+    let mut event = fixture_event();
+    event.evidence_refs[0].transcript_span = "silently-broadened".to_owned();
+    assert_eq!(
+        catalog.open_event_reference(&event, 0, &ReadCapability::CatalogLocator),
+        Err(EvidenceCatalogError::InvalidReference)
+    );
+}
+
 fn fixture_event() -> EventEnvelope {
     EventEnvelope {
         evidence_refs: vec![EvidenceReference {
@@ -197,7 +222,7 @@ fn fixture_event() -> EventEnvelope {
             frame_end: None,
             region_2d: None,
             region_3d: None,
-            coordinate_frame: "camera_front_optical".to_owned(),
+            coordinate_frame: String::new(),
             channel_or_topic: "/camera/front/raw".to_owned(),
             transcript_span: String::new(),
             metadata: None,

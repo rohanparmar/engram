@@ -1,13 +1,23 @@
 # `engram-evidence`
 
-This candidate crate contains only bounded, event-independent evidence domain
-types and a pure routing gate. It does not parse MCAP, access the filesystem or
-an object store, mint presigned URLs, adapt `EventEnvelope`, or persist data.
+This candidate crate contains bounded evidence domain types, a pure routing
+gate, and a functionality-first MCAP catalog model. It does not parse MCAP,
+access the filesystem or an object store, mint presigned URLs, adapt
+`EventEnvelope`, or persist data.
 
 `ProvisionalReadPlan` is deliberately not a wire or persistence contract. A
-future selector must decide how log time, publish time, opaque source order,
-per-channel order, and frame facts become a read. This crate preserves those
-facts without choosing one as authoritative.
+future accepted RFC must still decide how log time, publish time, opaque source
+order, per-channel order, and frame facts become an authoritative read. The
+current `mcap-log-time-channel-order-half-open-v0` profile is explicitly
+provisional: it uses exact MCAP log-time nanoseconds, half-open ranges, and
+zero-based per-channel message ordinals so the vertical slice can be exercised
+without claiming final EMP semantics.
+
+`CatalogedMcap` stores index facts but never payload bytes. It resolves an exact
+digest-bound reference only after the caller supplies the currently observed
+content digest. Event adaptation, tenant/site/actor/purpose authorization,
+durable catalog storage, and viewer wiring belong to the Hub boundary and are
+not implied by this crate.
 
 Stable locators store either a logical local-root ID plus a traversal-safe
 relative path, or an S3-compatible endpoint origin plus separate bucket and
