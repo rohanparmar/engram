@@ -5495,11 +5495,12 @@ WITHOUT ROWID` journal in the same file as
 ## 2026-08-11 — M1-005 event-first MCAP catalog candidate
 
 - **Completion:** The reviewed catalog foundation at implementation head
-  `31d03a6aece25bbe2670b1e17afd8cf95bd20dfd` is pushed on
+  `31d03a6aece25bbe2670b1e17afd8cf95bd20dfd` and bounded local Inspector
+  integration at `2216d29867e957dc47d256f9abb7900970c8ff92` are on
   `task/M1-005-evidence-catalog` and published as stacked Draft PR #39. M1-005
-  remains `TODO`: concrete remote reads, event-linked Inspector delivery,
-  PostgreSQL runtime/snapshot evidence, M1-001, and the selector RFC remain
-  open. Hosted Actions stay disabled through 2026-08-31.
+  remains `TODO`: concrete remote reads, PostgreSQL runtime/snapshot evidence,
+  production Authority, M1-001, and the selector RFC remain open. Hosted
+  Actions stay disabled through 2026-08-31.
 - **Implemented:** A bounded MCAP adapter and evidence domain now preserve exact
   file and record digests, raw nanosecond clocks, physical/per-channel order,
   topics, frame ranges, metadata, privacy, and stable local/S3-compatible
@@ -5520,20 +5521,33 @@ WITHOUT ROWID` journal in the same file as
 - **Evidence:** Nine Hub catalog tests, 22 evidence tests, strict Hub Clippy, two
   static schema cases, six static version checks, migration-source and manifest
   verification, DCO across every stacked commit, and diff hygiene pass.
-  Fixed-base review found no remaining Rust/store implementation defect.
+  Fixed-base review found no remaining Rust/store implementation defect. The
+  local HTTP append→event→evidence runtime passes with exact signed selection,
+  two physical-order messages, uniform pre-lookup capability denial,
+  missing/invalid cases, and signed-parent conflict. Strict Inspector Clippy and
+  all 70 Inspector Node tests pass. Runtime artifacts were deliberately
+  preserved; no unattended cleanup ran.
 - **Deferred by unattended safety boundary:** No deletion, worktree removal,
   Docker, database cleanup, or root cleanup-capable gate ran. Consequently the
   generated `db/schema.sql`, live PostgreSQL typing/RLS/rollback/late-child/
   concurrency/restart cases, root gates, security gates, and hosted checks are
   not claimed.
+- **Local Inspector decision:** The old caller file/time route is removed.
+  `GET /v1/events/{event_id}/evidence/{reference_ordinal}` loads exact admitted
+  wire and accepts no locator or reconstructed selector. A separately supplied,
+  server-hashed 32–256 printable-ASCII Draft capability is denied before event
+  lookup. The signed parent must match catalog ID, MCAP kind, site, digest, size,
+  and privacy. The UI binds event, ordinal, and signed evidence ID, validates
+  the returned selector/profile and exact decimals, and prevents stale response
+  overwrite.
 - **Known product gaps:** The concrete source is local-only; S3/presigned has a
-  fake port test. The current Inspector still reconstructs lookup from a caller
-  filename/time and is not acceptance. Add an event-ID/reference-ordinal-only
-  route backed by exact admitted bytes and the durable catalog, then wire the
-  UI directly. Exact message coordinates do not yet provide M1-009 media/Rerun
-  playback.
+  fake port test. The local catalog is in memory and serializes reads without a
+  per-read deadline. Production caller authentication/authorization, durable
+  service composition, browser visual acceptance, and PostgreSQL runtime proof
+  remain open. Exact message coordinates and signed selector display do not yet
+  provide M1-009 media/Rerun playback.
 - **Future guidance:** Preserve the no-upload architecture and never add caller
   filename/topic/time/frame fields to the event-open route. Regenerate and test
   the database snapshot when cleanup is permitted, add bounded real remote
-  readers, configure production policy/identity authority, and complete the
-  event-linked Inspector before considering M1-005 functionally complete.
+  readers, replace the local capability with production policy/identity
+  authority, and add browser/Rerun acceptance before formal completion.
