@@ -4536,3 +4536,48 @@ WITHOUT ROWID` journal in the same file as
   work depends on the borrowed interfaces or helper seams, preserve those
   callers and revert only the relevant formatter or lint repair with its tests;
   do not delete immutable evidence or rewrite task history.
+
+## 2026-08-10 — Complete M0-009 observability foundations
+
+- **Completion:** M0-009 moves from `TODO` to `DONE`. The implementation was
+  accepted through merged PR #18 at
+  `ad67d198e2e5fb00c468eab2711e509e169317f6`. The closeout branch merged exact
+  `origin/main` `9a05104153c8d47d64633f6bed10f9a5c78f8914` through signed merge
+  `69c398ddea3bc909f02a37f3f6cc9787f7743d2a`; the final closeout commit carries
+  only the graph transition, completion report, and this append-only receipt.
+- **Acceptance evidence:** `telemetry.sh check` passed 32 hostile mutations, 7
+  collector-shape negatives, 5 OTLP-response negatives, 8 Rust tests, and 31
+  Python tests. `telemetry.sh runtime` rejected seven hostile raw NATS messages
+  and preserved remote context for the canonical follow-up. Isolated Compose
+  project `engram-dev-m0009-5c4e30f22edf3aac7ad23e75` passed clean start,
+  15-service health, hostile trace/metric/log export, retained restart, NATS
+  failure/recovery, scoped reset, foreign-volume preservation, clean
+  recreation, and teardown; exact label queries then found zero remaining
+  project containers, volumes, or networks.
+- **Root receipts:** Exact-branch `just fmt`, `just lint`, and `just test`
+  exited 0. The test gate covered database integration, telemetry, the Rust
+  workspace, Inspector API, TypeScript, and Python/Rust/TypeScript/C++ golden
+  conformance. Final `just docs-check` and `git diff --check` also passed; the
+  DCO range is rechecked after creating the signed closeout commit and reported
+  in the handoff.
+- **Decisions:** Keep the accepted W3C-only propagation, fixed-schema logs,
+  keyed pseudonyms, collector fail-closed policy, and bounded localhost
+  visualization. No public EMP message, cloud exporter, physical action,
+  authorization semantic, retention policy, or locked decision changed.
+- **Edge cases and guidance:** This closes M0-009 but not all NFR-OBS-001.
+  Production services still own interceptor wiring; M8-012 and M13-008 own
+  Inspector/incident traceability. Exponential histogram, summary, and hostile
+  histogram attributes need equivalent post-transform proof before untrusted
+  admission. Authentication/TLS, key distribution, retention, durable storage,
+  alerts, HA, backup, tenant-authorized views, and production proxy policy stay
+  with deployment/security owners. Local arm64 Compose evidence is not a
+  production, availability, performance, or hardware-safety claim.
+- **Future tasks:** Preserve hostile transport, redaction, collector, and
+  cleanup fixtures as production owners adopt the foundation. Add new signal
+  shapes or exporters only with bounded schemas, privacy review, and executable
+  post-transform evidence.
+- **Rollback:** Revert the signed closeout commit to reopen the task and remove
+  only its final graph/report/ledger transition. Reverting the accepted
+  implementation requires dependent-service coordination and guarded,
+  project-scoped cleanup; never delete unrelated volumes or reopen a reviewed
+  privacy boundary.
