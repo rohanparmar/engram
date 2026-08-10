@@ -2831,9 +2831,9 @@ pub struct AppendEventsRequest {
 pub struct AppendEventsResponse {
     #[prost(message, repeated, tag="1")]
     pub results: ::prost::alloc::vec::Vec<EventAppendResult>,
-    /// Absent when no contiguous durable acknowledgement can safely be claimed.
-    #[prost(uint64, optional, tag="2")]
-    pub highest_durable_source_sequence: ::core::option::Option<u64>,
+    /// Zero when no contiguous durable acknowledgement can safely be claimed.
+    #[prost(uint64, tag="2")]
+    pub highest_durable_source_sequence: u64,
     #[prost(message, repeated, tag="3")]
     pub update_hints: ::prost::alloc::vec::Vec<ArtifactVersion>,
     #[prost(message, optional, tag="4")]

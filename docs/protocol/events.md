@@ -90,6 +90,40 @@ The Hub separately enforces uniqueness of `event_id` and the product-spec
 idempotency key `(robot_id, robot_boot_id, source_sequence)`. Message validation
 cannot prove monotonicity without prior ledger state.
 
+## Exact-wire batch transport candidate
+
+The M1-006 candidate projects `AppendEvents` over generated gRPC bindings and
+HTTP without treating a decoded-and-re-encoded envelope as its signed bytes.
+The existing typed `events` field remains allocated but is deprecated for this
+path; callers send each exact message in `event_wires`. This is an additive
+Draft change, recorded in draft compatibility baseline 3, not a released EMP
+guarantee.
+
+The draft batch hash is SHA-256 over:
+
+```text
+"engram.append-events.batch-hash/draft-v1\0"
+|| event_count_u64_be
+|| repeated(event_length_u64_be || exact_event_wire)
+```
+
+The local candidate permits 64 events, 1 MiB per event, and 4 MiB of decoded
+wire per batch; only `COMPRESSION_NONE` is accepted. HTTP additionally caps the
+base64 JSON representation at 6 MiB and requires the exact header
+`Idempotency-Key: sha256:<padded-base64-batchHash>`. The header is a strict
+content binding, not yet a persisted response journal. An uncertain identical
+retry is effect-safe through immutable event identity but can return
+`DUPLICATE` instead of replaying the earlier `ACCEPTED` response.
+
+Each result preserves input order and exposes an explicit status, stable Draft
+reason code, and `LOCAL_DEVELOPMENT_ONLY` admission scope. A zero gRPC
+`highest_durable_source_sequence` and an omitted HTTP field mean that the sink
+cannot prove a contiguous per-boot checkpoint. Empty `update_hints` mean no
+refresh hint is available, not that the active artifacts were authenticated.
+The request context is only an assertion checked against trusted server Scope;
+this code does not implement workload identity, authorization, mTLS, or
+production policy/schema authority.
+
 ## Time ownership
 
 `observed_at` is when the source says the event happened. The producer sets it

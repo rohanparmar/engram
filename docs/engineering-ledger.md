@@ -5397,3 +5397,57 @@ WITHOUT ROWID` journal in the same file as
   not infer authority from a stored Draft policy, mutate or delete outbox and
   quarantine history, invent receipts for legacy rows, reconstruct exact wire
   from lossy projections, or expose quarantine content to downstream models.
+
+## 2026-08-11 — M1-006 exact-wire append transport candidate
+
+- **Completion:** The functionality-first Edge/gRPC/HTTP implementation is
+  green on focused local tests and pushed in recoverable checkpoints on
+  `task/M1-006-append-events`. M1-006 remains `TODO`: the generated-client Hub
+  PostgreSQL case is compiled and registered but its disposable Docker runtime
+  is deferred while destructive cleanup is disallowed; dependency acceptance,
+  production authority, and the Draft RFC also remain open. Hosted Actions stay
+  disabled through 2026-08-31 and are not used as evidence.
+- **Implemented:** One transport-neutral module validates batch bounds, trusted
+  Scope assertions, UUIDv7 boot identity, compression, and an ordered exact-wire
+  SHA-256 batch hash before delegating to real SQLite Edge or PostgreSQL Site
+  sinks. Generated gRPC and hand-edited HTTP adapters return ordered Draft
+  statuses, stable reasons, explicit local-only scope, update-hint shape, and
+  server time. HTTP also enforces a 6 MiB JSON limit and problem+json failures.
+- **Decision D-0063 — preserve exact wire and additive compatibility:** The
+  pre-existing typed `events` field remains allocated and deprecated; the
+  candidate adds `event_wires` because decode/re-encode cannot preserve signed
+  input. The pre-existing scalar watermark field remains scalar after the Buf
+  compatibility gate caught an attempted presence change. Zero means no proven
+  contiguous checkpoint. Draft descriptor sequence 3 binds this additive
+  schema without claiming a released EMP version.
+- **Idempotency decision:** HTTP requires the exact content-addressed key
+  `sha256:<padded-base64-batchHash>`. The key prevents accidental body/key drift
+  and immutable event identities prevent duplicate effects. There is no durable
+  key-to-response journal, so exact replay can return `DUPLICATE` rather than
+  the first `ACCEPTED` response; documentation and OpenAPI state this directly.
+- **Identity and scope edge:** An authenticated principal is not forced to equal
+  the signed source actor because delegated/service upload is valid. Source
+  actor authenticity remains admission-policy work. Tenant, site, robot, and
+  boot match trusted server Scope, while non-empty on-behalf-of assertions fail
+  closed until a trusted delegation source exists.
+- **Evidence:** Strict Hub Clippy passes. Edge generated-client gRPC proves
+  accepted golden wire, duplicate replay, invalid-signature rejection, typed
+  fallback denial, bad-hash denial, and untrusted delegation denial. HTTP proves
+  key binding, duplicate safety, Scope/compression errors, problem media type,
+  and body limits. A deterministic malformed corpus exercises every golden
+  truncation and one-byte mutation plus hostile batch seeds. OpenAPI checks pass
+  with and without PyYAML; manifest/build/breaking checks pass against the
+  immutable base. The Hub PostgreSQL test additionally asserts one event, one
+  admission, one outbox, and zero quarantine rows, but runtime evidence awaits
+  its deferred disposable-database command.
+- **Known limits:** No listener wiring, production authentication,
+  authorization, mTLS, production database TLS/roles, schema/policy activation,
+  persistent HTTP response journal, nonempty update hints, compression, or
+  contiguous source checkpoint exists. The malformed suite is bounded mutation
+  fuzzing, not continuous coverage-guided fuzzing. Root gates and the disposable
+  Hub runtime are not claimed until run.
+- **Future guidance:** Run the deferred Hub case and root gates once cleanup is
+  permitted, then complete fixed-base review and publish the stacked Draft PR.
+  Later work must add trusted authority and identity before enabling production,
+  define boot/gap/reorder checkpoints before returning a nonzero watermark, and
+  keep transport retry identity distinct from immutable Event identity.

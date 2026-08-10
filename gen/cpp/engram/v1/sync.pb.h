@@ -4788,9 +4788,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED AppendEventsResponse final : public
   ::google::protobuf::Timestamp* PROTOBUF_NONNULL _internal_mutable_server_time();
 
   public:
-  // optional uint64 highest_durable_source_sequence = 2 [json_name = "highestDurableSourceSequence"];
-  [[nodiscard]] bool has_highest_durable_source_sequence()
-      const;
+  // uint64 highest_durable_source_sequence = 2 [json_name = "highestDurableSourceSequence"];
   void clear_highest_durable_source_sequence() ;
   [[nodiscard]] ::uint64_t highest_durable_source_sequence() const;
   void set_highest_durable_source_sequence(::uint64_t value);
@@ -7059,11 +7057,7 @@ AppendEventsResponse::_internal_mutable_results() {
   return &_impl_.results_;
 }
 
-// optional uint64 highest_durable_source_sequence = 2 [json_name = "highestDurableSourceSequence"];
-inline bool AppendEventsResponse::has_highest_durable_source_sequence() const {
-  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000008U);
-  return value;
-}
+// uint64 highest_durable_source_sequence = 2 [json_name = "highestDurableSourceSequence"];
 inline void AppendEventsResponse::clear_highest_durable_source_sequence() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.highest_durable_source_sequence_ = ::uint64_t{0u};

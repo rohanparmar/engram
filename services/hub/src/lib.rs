@@ -2,4 +2,8 @@
 
 //! Site-scale Engram Hub modules.
 
+pub mod append;
 pub mod events;
+pub mod grpc;
+pub mod http;
+pub mod site_append;

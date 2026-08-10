@@ -17,6 +17,7 @@ python3 adapters/mcap/fixtures/generate_synthetic_fixture.py --check
 node -e 'JSON.parse(require("node:fs").readFileSync("package.json", "utf8")); JSON.parse(require("node:fs").readFileSync("colcon.meta", "utf8"));'
 python3 tests/toolchain_conformance.py
 python3 tests/version_contracts.py --static
+python3 tests/openapi_append_events_contract.py
 ./scripts/check-container-digests.sh
 ./tests/repository_structure.sh
 ./tests/dco_signoff.sh

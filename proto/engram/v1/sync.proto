@@ -80,8 +80,8 @@ message AppendEventsRequest {
 
 message AppendEventsResponse {
   repeated EventAppendResult results = 1;
-  // Absent when no contiguous durable acknowledgement can safely be claimed.
-  optional uint64 highest_durable_source_sequence = 2;
+  // Zero when no contiguous durable acknowledgement can safely be claimed.
+  uint64 highest_durable_source_sequence = 2;
   repeated ArtifactVersion update_hints = 3;
   google.protobuf.Timestamp server_time = 4;
 }
