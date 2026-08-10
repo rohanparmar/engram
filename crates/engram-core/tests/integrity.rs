@@ -302,25 +302,25 @@ fn strict_verification_rejects_noncanonical_public_key_signature_r_and_scalar() 
     );
 
     let fixture_key = VerifyingKey::from_bytes(&TEST_PUBLIC_KEY).unwrap();
-    let mut noncanonical_r_event = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
-    noncanonical_r_event.signature.as_mut().unwrap().value[..32]
+    let mut signature_point_event = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
+    signature_point_event.signature.as_mut().unwrap().value[..32]
         .copy_from_slice(&noncanonical_point);
     assert_eq!(
         verify(
-            validated(&noncanonical_r_event.encode_to_vec()),
+            validated(&signature_point_event.encode_to_vec()),
             &VerificationKeyRecord::new(&fixture_key, broad_validity()),
         )
         .unwrap_err(),
         IntegrityError::InvalidSignature
     );
 
-    let mut noncanonical_s_event = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
-    noncanonical_s_event.signature.as_mut().unwrap().value[32..].copy_from_slice(&hex_32(
+    let mut scalar_overflow_event = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
+    scalar_overflow_event.signature.as_mut().unwrap().value[32..].copy_from_slice(&hex_32(
         "edd3f55c1a631258d69cf7a2def9de1400000000000000000000000000000010",
     ));
     assert_eq!(
         verify(
-            validated(&noncanonical_s_event.encode_to_vec()),
+            validated(&scalar_overflow_event.encode_to_vec()),
             &VerificationKeyRecord::new(&fixture_key, broad_validity()),
         )
         .unwrap_err(),
