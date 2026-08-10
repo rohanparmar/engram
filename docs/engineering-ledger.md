@@ -5360,7 +5360,8 @@ WITHOUT ROWID` journal in the same file as
   belief, model, authorization, or acknowledgement paths. Its claimed source
   actor is retained as explicitly untrusted metadata without a canonical actor
   foreign key. Claimed privacy and retention values are also separate from the
-  enforced `SAFETY_CRITICAL` and `AUDIT_REQUIRED` quarantine labels. Both
+  `SAFETY_CRITICAL` and `AUDIT_REQUIRED` quarantine labels enforced by both
+  Rust and database constraints. Both
   no-TLS constructors reject non-loopback,
   non-`localhost`, non-Unix-socket endpoints; production connectivity requires
   authenticated TLS.

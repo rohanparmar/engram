@@ -840,6 +840,44 @@ SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
 SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000201';
 SET LOCAL engram.purpose = 'maintenance';
 SELECT pg_temp.expect_error(
+    '23514',
+    $statement$
+        INSERT INTO engram.event_quarantine (
+            tenant_id, site_id, claimed_source_actor_id, protobuf,
+            wire_sha256, reason_code, claimed_privacy_class,
+            claimed_retention_class, privacy_class, retention_class,
+            admission_scope, purpose_scope
+        ) VALUES (
+            '01900000-0000-7000-8000-000000000001',
+            '01900000-0000-7000-8000-000000000101',
+            '01900000-0000-7000-8000-000000000299',
+            decode('01', 'hex'), digest(decode('01', 'hex'), 'sha256'),
+            'UNKNOWN_SCHEMA', 'PUBLIC', 'DELETE_ON_COMPLETION',
+            'PUBLIC', 'AUDIT_REQUIRED', 'local-development-only',
+            ARRAY['maintenance']
+        )
+    $statement$
+);
+SELECT pg_temp.expect_error(
+    '23514',
+    $statement$
+        INSERT INTO engram.event_quarantine (
+            tenant_id, site_id, claimed_source_actor_id, protobuf,
+            wire_sha256, reason_code, claimed_privacy_class,
+            claimed_retention_class, privacy_class, retention_class,
+            admission_scope, purpose_scope
+        ) VALUES (
+            '01900000-0000-7000-8000-000000000001',
+            '01900000-0000-7000-8000-000000000101',
+            '01900000-0000-7000-8000-000000000299',
+            decode('02', 'hex'), digest(decode('02', 'hex'), 'sha256'),
+            'UNKNOWN_SCHEMA', 'PUBLIC', 'DELETE_ON_COMPLETION',
+            'SAFETY_CRITICAL', 'DELETE_ON_COMPLETION',
+            'local-development-only', ARRAY['maintenance']
+        )
+    $statement$
+);
+SELECT pg_temp.expect_error(
     '42501',
     $statement$
         INSERT INTO engram.events (

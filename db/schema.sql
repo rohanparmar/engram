@@ -1175,10 +1175,12 @@ CREATE TABLE engram.event_quarantine (
     purpose_scope text[] NOT NULL,
     CONSTRAINT event_quarantine_admission_scope_check CHECK ((admission_scope = 'local-development-only'::text)),
     CONSTRAINT event_quarantine_check CHECK ((wire_sha256 = public.digest(protobuf, 'sha256'::text))),
+    CONSTRAINT event_quarantine_privacy_class_check CHECK ((privacy_class = 'SAFETY_CRITICAL'::engram.privacy_class)),
     CONSTRAINT event_quarantine_protobuf_check CHECK (((octet_length(protobuf) >= 1) AND (octet_length(protobuf) <= 1048576))),
     CONSTRAINT event_quarantine_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
     CONSTRAINT event_quarantine_quarantine_id_check CHECK ((NOT (uuid_extract_version(quarantine_id) IS DISTINCT FROM 7))),
     CONSTRAINT event_quarantine_reason_code_check CHECK ((reason_code ~ '^[A-Z][A-Z0-9_]*$'::text)),
+    CONSTRAINT event_quarantine_retention_class_check CHECK ((retention_class = 'AUDIT_REQUIRED'::engram.retention_class)),
     CONSTRAINT event_quarantine_wire_sha256_check CHECK ((octet_length(wire_sha256) = 32))
 );
 

@@ -34,7 +34,9 @@ source acknowledgement. Its `claimed_source_actor_id` is explicitly untrusted
 metadata and has no foreign key to the authenticated actor registry. Claimed
 privacy/retention labels are also stored separately; the local candidate
 enforces `SAFETY_CRITICAL` plus `AUDIT_REQUIRED` for every quarantine row so an
-unauthenticated envelope cannot weaken visibility or retention.
+unauthenticated envelope cannot weaken visibility or retention. Migration
+`0008` repeats both invariants as database `CHECK` constraints, including for
+direct runtime-role inserts.
 
 Every ledger transaction switches to `engram_app` and installs tenant, site,
 actor, and purpose with `SET LOCAL`. Migration `0008` forces RLS on local

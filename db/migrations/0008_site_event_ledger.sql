@@ -154,6 +154,8 @@ CREATE TABLE engram.event_quarantine (
     CHECK (octet_length(wire_sha256) = 32),
     CHECK (wire_sha256 = digest(protobuf, 'sha256')),
     CHECK (reason_code ~ '^[A-Z][A-Z0-9_]*$'),
+    CHECK (privacy_class = 'SAFETY_CRITICAL'),
+    CHECK (retention_class = 'AUDIT_REQUIRED'),
     CHECK (admission_scope = 'local-development-only'),
     CHECK (cardinality(purpose_scope) > 0)
 );
