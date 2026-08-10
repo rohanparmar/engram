@@ -87,6 +87,23 @@ pub struct StoredAdmissionReceipts {
     pub source_policy: Vec<u8>,
 }
 
+/// Durable admission scope attached to a stored event row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AdmissionScope {
+    /// The event was stored only through the unapproved localhost candidate.
+    LocalDevelopmentOnly,
+}
+
+impl AdmissionScope {
+    /// Stable external spelling for the scope.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::LocalDevelopmentOnly => "LOCAL_DEVELOPMENT_ONLY",
+        }
+    }
+}
+
 impl Debug for StoredAdmissionReceipts {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
         formatter
@@ -153,6 +170,8 @@ pub struct StoredEvent {
     pub protobuf: Vec<u8>,
     /// All three admission-stage receipts.
     pub receipts: StoredAdmissionReceipts,
+    /// Explicit scope under which this immutable row was stored.
+    pub admission_scope: AdmissionScope,
     /// Exact policy digest that was locally current when the transaction committed.
     pub policy_snapshot_sha256: [u8; 32],
     /// Policy epoch that was locally current when the transaction committed.
@@ -171,6 +190,7 @@ impl Debug for StoredEvent {
             .field("schema_version_bytes", &self.schema_version.len())
             .field("protobuf_bytes", &self.protobuf.len())
             .field("receipts", &self.receipts)
+            .field("admission_scope", &self.admission_scope)
             .field("policy_snapshot_sha256", &"<redacted>")
             .field("policy_epoch", &"<redacted>")
             .finish_non_exhaustive()
@@ -199,6 +219,15 @@ pub struct DurableAcknowledgement {
     pub source_sequence: u64,
 }
 
+/// Future-safe outcome for production-shaped append.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AppendOutcome {
+    /// A new production-authorized row committed.
+    Accepted(DurableAcknowledgement),
+    /// The exact production-authorized event was already durable.
+    Duplicate(DurableAcknowledgement),
+}
+
 impl Debug for DurableAcknowledgement {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
         formatter
@@ -218,6 +247,17 @@ pub enum LocalCandidateAppendOutcome {
     Accepted(DurableAcknowledgement),
     /// An identity was already durable; the acknowledgement describes that row.
     Duplicate(DurableAcknowledgement),
+}
+
+/// Result counters from one explicit passive WAL checkpoint.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WalCheckpointStatus {
+    /// Whether another connection prevented the passive checkpoint from finishing.
+    pub busy: bool,
+    /// Number of frames present in the WAL at the checkpoint attempt.
+    pub log_frames: u64,
+    /// Number of frames checkpointed into the main database.
+    pub checkpointed_frames: u64,
 }
 
 /// Stable failures at the ledger boundary.
@@ -322,6 +362,11 @@ impl EdgeLedger {
         }
         connection.pragma_update(None, "synchronous", "FULL")?;
         initialize_schema(&mut connection)?;
+        let quick_check: String =
+            connection.query_row("PRAGMA quick_check(1)", [], |row| row.get(0))?;
+        if quick_check != "ok" {
+            return Err(LedgerError::StorageCorrupt);
+        }
         Ok(Self {
             connection,
             local_candidate: None,
@@ -366,7 +411,7 @@ impl EdgeLedger {
     pub fn append(
         &mut self,
         _matched: SourcePolicyMatchedEventEnvelope,
-    ) -> Result<DurableAcknowledgement, LedgerError> {
+    ) -> Result<AppendOutcome, LedgerError> {
         Err(LedgerError::PolicyAuthorityUnavailable)
     }
 
@@ -438,7 +483,8 @@ impl EdgeLedger {
                     payload_type_url, trace_id, content_hash, privacy_class,
                     retention_class, protobuf, schema_receipt, integrity_profile,
                     integrity_receipt, source_policy_profile,
-                    source_policy_receipt, policy_snapshot_sha256, policy_epoch
+                    source_policy_receipt, admission_scope,
+                    policy_snapshot_sha256, policy_epoch
              FROM edge_events_v1
              WHERE robot_id = ?1 AND robot_boot_id = ?2
                AND (?3 IS NULL OR source_sequence > ?3)
@@ -455,6 +501,25 @@ impl EdgeLedger {
             .last()
             .map_or(resume_after, |event| Some(event.source_sequence));
         Ok(Replay { events, checkpoint })
+    }
+
+    /// Runs a non-blocking passive WAL checkpoint and returns its frame counts.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LedgerError`] when `SQLite` cannot execute or decode the status.
+    pub fn checkpoint_passive(&self) -> Result<WalCheckpointStatus, LedgerError> {
+        let (busy, log_frames, checkpointed_frames): (i64, i64, i64) =
+            self.connection
+                .query_row("PRAGMA wal_checkpoint(PASSIVE)", [], |row| {
+                    Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+                })?;
+        Ok(WalCheckpointStatus {
+            busy: busy != 0,
+            log_frames: u64::try_from(log_frames).map_err(|_| LedgerError::StorageCorrupt)?,
+            checkpointed_frames: u64::try_from(checkpointed_frames)
+                .map_err(|_| LedgerError::StorageCorrupt)?,
+        })
     }
 
     fn record_local_candidate(
@@ -758,8 +823,9 @@ fn stored_event_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredEven
     let source_sequence: String = row.get(6)?;
     let observed_at_nanos: i64 = row.get(8)?;
     let recorded_at_nanos: i64 = row.get(10)?;
-    let policy_digest: Vec<u8> = row.get(29)?;
-    let policy_epoch: String = row.get(30)?;
+    let admission_scope: String = row.get(29)?;
+    let policy_digest: Vec<u8> = row.get(30)?;
+    let policy_epoch: String = row.get(31)?;
     Ok(StoredEvent {
         event_id: row.get(0)?,
         tenant_id: row.get(1)?,
@@ -796,8 +862,9 @@ fn stored_event_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredEven
             source_policy_profile: row.get(27)?,
             source_policy: row.get(28)?,
         },
-        policy_snapshot_sha256: fixed_blob(policy_digest, 29)?,
-        policy_epoch: parse_u64_column(&policy_epoch, 30)?,
+        admission_scope: parse_admission_scope(&admission_scope, 29)?,
+        policy_snapshot_sha256: fixed_blob(policy_digest, 30)?,
+        policy_epoch: parse_u64_column(&policy_epoch, 31)?,
     })
 }
 
@@ -821,6 +888,17 @@ fn parse_u64_column(value: &str, column: usize) -> rusqlite::Result<u64> {
     value.parse().map_err(|error| {
         rusqlite::Error::FromSqlConversionFailure(column, Type::Text, Box::new(error))
     })
+}
+
+fn parse_admission_scope(value: &str, column: usize) -> rusqlite::Result<AdmissionScope> {
+    match value {
+        LOCAL_SCOPE => Ok(AdmissionScope::LocalDevelopmentOnly),
+        _ => Err(rusqlite::Error::FromSqlConversionFailure(
+            column,
+            Type::Text,
+            "stored admission scope is unsupported".into(),
+        )),
+    }
 }
 
 fn encode_u64(value: u64) -> String {

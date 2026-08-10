@@ -103,15 +103,17 @@ fn crash_worker() {
 #[test]
 fn concurrent_candidate_writers_commit_one_row_and_one_duplicate() {
     let database = TestDatabase::new("concurrent");
+    let first_policy = policy(POLICY);
+    let first_ledger = EdgeLedger::open_local_candidate(database.path(), &first_policy).unwrap();
+    let first_match = matched(&first_policy);
+    let second_policy = policy(POLICY);
+    let second_ledger = EdgeLedger::open_local_candidate(database.path(), &second_policy).unwrap();
+    let second_match = matched(&second_policy);
     let barrier = Arc::new(Barrier::new(2));
     let mut workers = Vec::new();
-    for _ in 0..2 {
-        let database = database.path().to_owned();
+    for (mut ledger, matched) in [(first_ledger, first_match), (second_ledger, second_match)] {
         let barrier = Arc::clone(&barrier);
         workers.push(thread::spawn(move || {
-            let policy = policy(POLICY);
-            let mut ledger = EdgeLedger::open_local_candidate(database, &policy).unwrap();
-            let matched = matched(&policy);
             barrier.wait();
             ledger.append_local_candidate(matched).unwrap()
         }));
@@ -171,6 +173,57 @@ fn candidate_rotation_makes_an_older_match_stale_without_a_row_or_ack() {
         .unwrap()
         .events
         .is_empty());
+}
+
+#[test]
+fn candidate_digest_and_epoch_guards_are_independent() {
+    let digest_database = TestDatabase::new("digest-freshness");
+    let first = policy(POLICY);
+    let first_match = matched(&first);
+    let mut ledger = EdgeLedger::open_local_candidate(digest_database.path(), &first).unwrap();
+    let different_bytes = String::from_utf8(POLICY.to_vec())
+        .unwrap()
+        .replace(
+            "\"allowed_event_types\": [\"engram.evidence.image.observed\"]",
+            "\"allowed_event_types\": [\"engram.evidence.image.observed\", \"zz\"]",
+        )
+        .into_bytes();
+    let same_epoch_different_digest = policy(&different_bytes);
+    let control = Connection::open(digest_database.path()).unwrap();
+    control
+        .execute(
+            "UPDATE edge_local_candidate_policy
+             SET policy_snapshot_sha256 = ?1, exact_policy = ?2
+             WHERE singleton = 1",
+            rusqlite::params![
+                same_epoch_different_digest.sha256(),
+                same_epoch_different_digest.exact_bytes(),
+            ],
+        )
+        .unwrap();
+    assert!(matches!(
+        ledger.append_local_candidate(first_match),
+        Err(LedgerError::StalePolicyMatch)
+    ));
+
+    let collision_database = TestDatabase::new("epoch-collision");
+    let _ledger = EdgeLedger::open_local_candidate(collision_database.path(), &first).unwrap();
+    assert!(matches!(
+        EdgeLedger::open_local_candidate(collision_database.path(), &same_epoch_different_digest),
+        Err(LedgerError::LocalCandidatePolicyEpochCollision)
+    ));
+
+    let regression_database = TestDatabase::new("epoch-regression");
+    let second_bytes = String::from_utf8(POLICY.to_vec())
+        .unwrap()
+        .replace("\"policy_epoch\": 1", "\"policy_epoch\": 2")
+        .into_bytes();
+    let second = policy(&second_bytes);
+    let _ledger = EdgeLedger::open_local_candidate(regression_database.path(), &second).unwrap();
+    assert!(matches!(
+        EdgeLedger::open_local_candidate(regression_database.path(), &first),
+        Err(LedgerError::LocalCandidatePolicyRegression)
+    ));
 }
 
 #[test]

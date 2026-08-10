@@ -23,7 +23,7 @@ fn signed_fixture_verifies_and_appends_idempotently() {
     assert!(accepted.stderr.is_empty());
     assert_eq!(
         String::from_utf8(accepted.stdout).unwrap(),
-        "append=ACCEPTED stored=1 source_sequence=9007199254740993\n"
+        "append=ACCEPTED scope=LOCAL_DEVELOPMENT_ONLY stored=1 source_sequence=9007199254740993\n"
     );
 
     let duplicate = run();
@@ -31,7 +31,7 @@ fn signed_fixture_verifies_and_appends_idempotently() {
     assert!(duplicate.stderr.is_empty());
     assert_eq!(
         String::from_utf8(duplicate.stdout).unwrap(),
-        "append=DUPLICATE stored=1 source_sequence=9007199254740993\n"
+        "append=DUPLICATE scope=LOCAL_DEVELOPMENT_ONLY stored=1 source_sequence=9007199254740993\n"
     );
 
     remove_database(&database);

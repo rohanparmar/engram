@@ -58,7 +58,7 @@ fn run() -> Result<String, Box<dyn Error>> {
         LocalCandidateAppendOutcome::Duplicate(_) => "DUPLICATE",
     };
     Ok(format!(
-        "append={outcome} stored={} source_sequence={source_sequence}",
+        "append={outcome} scope=LOCAL_DEVELOPMENT_ONLY stored={} source_sequence={source_sequence}",
         replay.events.len()
     ))
 }

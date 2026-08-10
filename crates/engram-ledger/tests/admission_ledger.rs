@@ -1,7 +1,7 @@
 use engram_core::event::{decode_and_validate, evidence_object_schema_registration};
 use engram_core::signature::INTEGRITY_PROFILE;
 use engram_core::source_admission::{SourceAdmissionPolicySnapshot, SOURCE_ADMISSION_PROFILE};
-use engram_ledger::{EdgeLedger, LedgerError, LocalCandidateAppendOutcome};
+use engram_ledger::{AdmissionScope, EdgeLedger, LedgerError, LocalCandidateAppendOutcome};
 
 const GOLDEN_WIRE: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -57,8 +57,12 @@ fn local_candidate_event_is_committed_with_every_receipt_before_acknowledgement(
         SOURCE_ADMISSION_PROFILE
     );
     assert_eq!(stored.receipts.source_policy, expected_source);
+    assert_eq!(stored.admission_scope, AdmissionScope::LocalDevelopmentOnly);
     assert_eq!(stored.policy_snapshot_sha256, *policy.sha256());
     assert_eq!(stored.policy_epoch, 1);
+    let checkpoint = ledger.checkpoint_passive().unwrap();
+    assert!(!checkpoint.busy);
+    assert!(checkpoint.checkpointed_frames <= checkpoint.log_frames);
 
     remove_database(&database);
 }

@@ -17,7 +17,7 @@ use engram_core::signature::{
 use engram_core::source_admission::{
     SourceAdmissionPolicySnapshot, SourcePolicyMatchedEventEnvelope,
 };
-use engram_ledger::{EdgeLedger, LocalCandidateAppendOutcome, StoredEvent};
+use engram_ledger::{AdmissionScope, EdgeLedger, LocalCandidateAppendOutcome, StoredEvent};
 use serde_json::{json, Value};
 
 const FIXTURE_PUBLIC_KEY: [u8; 32] = [
@@ -95,6 +95,7 @@ fn ingest(arguments: &[String]) -> Result<Value, CliError> {
 
     Ok(json!({
         "accepted": accepted,
+        "admission_scope": AdmissionScope::LocalDevelopmentOnly.as_str(),
         "command": "ingest",
         "duplicate": duplicate,
         "event_id": uuid(&event_id)?,
@@ -126,7 +127,7 @@ fn get_event(arguments: &[String]) -> Result<Value, CliError> {
 
     Ok(json!({
         "command": "event.get",
-        "event": event_json(&event)?,
+        "event": event_json(&event, stored.admission_scope)?,
         "status": "FOUND",
     }))
 }
@@ -150,8 +151,9 @@ fn replay(arguments: &[String]) -> Result<Value, CliError> {
     let events = replay
         .events
         .iter()
-        .map(verified_stored)
-        .map(|result| result.and_then(|event| event_json(&event)))
+        .map(|stored| {
+            verified_stored(stored).and_then(|event| event_json(&event, stored.admission_scope))
+        })
         .collect::<Result<Vec<_>, _>>()?;
 
     Ok(json!({
@@ -237,9 +239,13 @@ fn verified_wire(wire: &[u8]) -> Result<IntegrityVerifiedEventEnvelope, CliError
     Ok(event)
 }
 
-fn event_json(event: &IntegrityVerifiedEventEnvelope) -> Result<Value, CliError> {
+fn event_json(
+    event: &IntegrityVerifiedEventEnvelope,
+    admission_scope: AdmissionScope,
+) -> Result<Value, CliError> {
     let envelope = event.event();
     Ok(json!({
+        "admission_scope": admission_scope.as_str(),
         "content_hash": hex(&envelope.content_hash),
         "event_id": uuid(&envelope.event_id)?,
         "event_type": envelope.event_type,

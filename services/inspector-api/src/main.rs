@@ -33,7 +33,9 @@ use engram_core::event::{
 use engram_core::proto::{EventEnvelope, EvidenceReference, PrivacyClass, RetentionClass};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_decision::RepairAvailability;
-use engram_ledger::{EdgeLedger, LocalCandidateAppendOutcome};
+use engram_ledger::{
+    AdmissionScope, EdgeLedger, LedgerError, LocalCandidateAppendOutcome, StoredEvent,
+};
 use engram_mcap_adapter::{index_file, AdapterByteSha256, IndexError, IndexLimits, PathErrorKind};
 use prost::Message;
 use serde::{Deserialize, Serialize};
@@ -344,8 +346,9 @@ async fn append_event(
         .map_err(|_| ApiError::internal("ledger lock failed"))?;
     let outcome = ledger
         .append_local_candidate(matched)
-        .map_err(|_| ApiError::internal("ledger append failed"))?;
+        .map_err(|error| ledger_error(&error))?;
     Ok(Json(AppendResponse {
+        admission_scope: AdmissionScope::LocalDevelopmentOnly.as_str(),
         status: match outcome {
             LocalCandidateAppendOutcome::Accepted(_) => "ACCEPTED",
             LocalCandidateAppendOutcome::Duplicate(_) => "DUPLICATE",
@@ -376,7 +379,7 @@ async fn list_events(
     let events = replay
         .events
         .iter()
-        .map(|stored| EventJson::decode(&stored.protobuf))
+        .map(EventJson::decode)
         .collect::<Result<Vec<_>, _>>()?;
     Ok(Json(EventsResponse {
         events,
@@ -1241,6 +1244,48 @@ fn validation_error(error: &engram_core::event::EventValidationError) -> ApiErro
     }
 }
 
+fn ledger_error(error: &LedgerError) -> ApiError {
+    match error {
+        LedgerError::Busy => ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_RETRYABLE",
+            "edge ledger is temporarily busy",
+            true,
+            "Retry the identical event after a bounded delay.",
+        ),
+        LedgerError::DiskFull => ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_DEGRADED_MODE",
+            "edge ledger has no durable storage space available",
+            false,
+            "Restore edge storage capacity before retrying the identical event.",
+        ),
+        LedgerError::PolicyAuthorityUnavailable | LedgerError::StalePolicyMatch => ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_AUTHORITY_STALE",
+            "edge source-policy authority is unavailable or stale",
+            true,
+            "Refresh the server-owned policy state before retrying the identical event.",
+        ),
+        LedgerError::DuplicateIdentityConflict => ApiError::new(
+            StatusCode::CONFLICT,
+            "ENGRAM_EVENT_DUPLICATE",
+            "event identity is already bound to different immutable bytes",
+            false,
+            "Use the original exact event or create a new event identity.",
+        ),
+        LedgerError::InvalidIndexedEvent => {
+            ApiError::invalid("event is not a valid robot-scoped ledger input")
+        }
+        LedgerError::LocalCandidatePolicyRegression
+        | LedgerError::LocalCandidatePolicyEpochCollision
+        | LedgerError::LegacySchemaDetected
+        | LedgerError::SchemaVersionMismatch
+        | LedgerError::StorageCorrupt
+        | LedgerError::StorageFailure => ApiError::internal("edge ledger state is invalid"),
+    }
+}
+
 fn evidence_error(error: &IndexError) -> ApiError {
     match error {
         IndexError::Path(PathErrorKind::Missing | PathErrorKind::Unavailable) => {
@@ -1378,6 +1423,7 @@ struct HealthResponse {
 
 #[derive(Serialize)]
 struct AppendResponse {
+    admission_scope: &'static str,
     status: &'static str,
 }
 
@@ -1396,6 +1442,7 @@ struct EventsResponse {
 
 #[derive(Serialize)]
 struct EventJson {
+    admission_scope: &'static str,
     event_id: String,
     tenant_id: String,
     site_id: String,
@@ -1417,8 +1464,8 @@ struct EventJson {
 }
 
 impl EventJson {
-    fn decode(wire: &[u8]) -> Result<Self, ApiError> {
-        let event = EventEnvelope::decode(wire)
+    fn decode(stored: &StoredEvent) -> Result<Self, ApiError> {
+        let event = EventEnvelope::decode(stored.protobuf.as_slice())
             .map_err(|_| ApiError::internal("stored event Protobuf is corrupt"))?;
         let source_sequence = event
             .source_sequence
@@ -1442,6 +1489,7 @@ impl EventJson {
             .map(EvidenceReferenceJson::from_event)
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Self {
+            admission_scope: stored.admission_scope.as_str(),
             event_id: uuid_text(&event.event_id)?,
             tenant_id: uuid_text(&event.tenant_id)?,
             site_id: uuid_text(&event.site_id)?,

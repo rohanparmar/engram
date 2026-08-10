@@ -27,11 +27,23 @@ fn localhost_http_tracer_accepts_deduplicates_lists_and_resolves_exact_evidence(
 
     let accepted = server.request("POST", "/v1/events:append", GOLDEN_WIRE);
     assert_eq!(accepted.status, 200);
-    assert_eq!(accepted.json, serde_json::json!({"status": "ACCEPTED"}));
+    assert_eq!(
+        accepted.json,
+        serde_json::json!({
+            "admission_scope": "LOCAL_DEVELOPMENT_ONLY",
+            "status": "ACCEPTED"
+        })
+    );
 
     let duplicate = server.request("POST", "/v1/events:append", GOLDEN_WIRE);
     assert_eq!(duplicate.status, 200);
-    assert_eq!(duplicate.json, serde_json::json!({"status": "DUPLICATE"}));
+    assert_eq!(
+        duplicate.json,
+        serde_json::json!({
+            "admission_scope": "LOCAL_DEVELOPMENT_ONLY",
+            "status": "DUPLICATE"
+        })
+    );
 
     let events = server.request(
         "GET",
@@ -42,6 +54,10 @@ fn localhost_http_tracer_accepts_deduplicates_lists_and_resolves_exact_evidence(
     assert_eq!(
         events.json["events"][0]["event_id"],
         "01989abc-0000-7000-8000-000000000001"
+    );
+    assert_eq!(
+        events.json["events"][0]["admission_scope"],
+        "LOCAL_DEVELOPMENT_ONLY"
     );
     assert_eq!(
         events.json["events"][0]["source_sequence"],
