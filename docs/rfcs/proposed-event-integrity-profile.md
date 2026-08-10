@@ -3,7 +3,7 @@
 - **Status:** Draft
 - **Authors:** Engram contributors
 - **Created:** 2026-08-10
-- **Discussion:** Not opened
+- **Discussion:** [Draft PR #34](https://github.com/rohanparmar/engram/pull/34)
 - **Supersedes:** None
 - **Superseded by:** None
 
