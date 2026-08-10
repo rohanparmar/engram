@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import platform
 import shutil
@@ -184,6 +185,8 @@ def trivy_command(script: str, output_name: str) -> str:
     start = max(
         script.rfind("  run_tool trivy image \\\n", 0, output_offset),
         script.rfind("  run_tool trivy config \\\n", 0, output_offset),
+        script.rfind("  if ! run_tool trivy image \\\n", 0, output_offset),
+        script.rfind("    if ! run_tool trivy config \\\n", 0, output_offset),
         script.rfind("    run_tool trivy image \\\n", 0, output_offset),
         script.rfind("    run_tool trivy config \\\n", 0, output_offset),
     )
@@ -210,7 +213,7 @@ def trivy_command(script: str, output_name: str) -> str:
 
 def trivy_image_command(script: str, output_name: str) -> str:
     command = trivy_command(script, output_name)
-    if not command.startswith("  run_tool trivy image \\\n"):
+    if not command.startswith(("  run_tool trivy image \\\n", "  if ! run_tool trivy image \\\n")):
         raise ValueError(f"Trivy command for {output_name} is not an image scan")
     if '    "$image_id"' not in command:
         raise ValueError(f"Trivy image command for {output_name} has no immutable image-ID target")
@@ -259,7 +262,7 @@ def container_scan_contract_failures(script: str) -> list[str]:
         "--scanners vuln",
         "--severity HIGH,CRITICAL",
         "--ignore-unfixed",
-        "--exit-code 1",
+        "--exit-code 0",
         '"$@"',
     ):
         if required not in actionable:
@@ -272,7 +275,7 @@ def container_scan_contract_failures(script: str) -> list[str]:
         "--severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL",
         "--config /dev/null",
         "--secret-config config/trivy-secret.yaml",
-        "--exit-code 1",
+        "--exit-code 0",
         "--format json",
     ):
         if required not in secrets:
@@ -297,6 +300,8 @@ def run_container_report_verifier(
     include_misconfigurations: bool = True,
     include_image_inspect: bool = True,
     expected_image_reference: str | None = None,
+    image_id: str = "nats",
+    policy_path: Path | None = None,
 ) -> subprocess.CompletedProcess[str]:
     if expected_image_reference is None:
         expected_image_reference = (
@@ -315,9 +320,13 @@ def run_container_report_verifier(
         str(paths["sbom"]),
         "--image-source",
         image_source,
+        "--image-id",
+        image_id,
         "--expected-image-reference",
         expected_image_reference,
     ]
+    if policy_path is not None:
+        command.extend(("--policy", str(policy_path)))
     if include_image_inspect:
         command.extend(("--image-inspect", str(paths["inspect"])))
     if include_misconfigurations:
@@ -605,6 +614,11 @@ class SecurityBaselineSelfTest(unittest.TestCase):
     def test_container_secrets_are_a_separate_all_severity_gate(self) -> None:
         security_script = (ROOT / "scripts/security.sh").read_text()
         self.assertEqual(container_scan_contract_failures(security_script), [])
+        self.assertIn("local -a failed_slugs=()", security_script)
+        self.assertIn("if ! scan_security_image \\\n", security_script)
+        self.assertIn("failed after complete inventory traversal", security_script)
+        self.assertIn('--image-id "$slug"', security_script)
+        self.assertIn("--policy config/container-vulnerability-policy.json", security_script)
 
         hostile_mutations = {
             "severity filter": security_script.replace(
@@ -733,6 +747,34 @@ class SecurityBaselineSelfTest(unittest.TestCase):
 
             def verify_fixture() -> subprocess.CompletedProcess[str]:
                 return verify(fixture_policy, fixture_compose, fixture_root)
+
+            reset_fixture()
+            schema_four = json.loads(baseline_policy)
+            schema_four["schema_version"] = 4
+            schema_four["local_development_risk_acceptance"] = {
+                "id": "synthetic-inventory-acceptance",
+                "owner": "synthetic-security-owner",
+                "reviewer": "synthetic-security-reviewer",
+                "approved_at": "2026-08-01T00:00:00Z",
+                "expires_at": "2026-09-01T00:00:00Z",
+                "scope": "local-development-only",
+                "production_or_release_allowed": False,
+                "compensating_controls": [
+                    "Digest-bound images are reachable only through the local stack."
+                ],
+                "removal_condition": "Remove when fixed upstream images are digest-pinned.",
+                "images": [
+                    {
+                        "id": "nats",
+                        "source": "external",
+                        "compose_reference": schema_four["image_inventory"][3]["compose_reference"],
+                        "advisory_ids": ["CVE-2026-10001"],
+                    }
+                ],
+            }
+            fixture_policy.write_text(json.dumps(schema_four), encoding="utf-8")
+            completed = verify_fixture()
+            self.assertEqual(completed.returncode, 0, completed.stderr)
 
             reset_fixture()
             missing = baseline_compose + (
@@ -1175,6 +1217,8 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     str(image_inspect),
                     "--image-source",
                     "repository-build",
+                    "--image-id",
+                    "database",
                     "--expected-image-reference",
                     TEST_IMAGE_REFERENCE,
                 ],
@@ -1481,6 +1525,431 @@ class SecurityBaselineSelfTest(unittest.TestCase):
                     completed = verify(base_report, candidate_sbom)
                     self.assertNotEqual(completed.returncode, 0)
                     self.assertIn(expected, completed.stderr)
+
+    def test_local_development_risk_acceptance_is_exact_and_expires_fail_closed(self) -> None:
+        with (ROOT / "versions.lock").open("rb") as handle:
+            trivy_version = tomllib.load(handle)["security"]["trivy"]["version"]
+        base_policy = json.loads(
+            (ROOT / "config/container-vulnerability-policy.json").read_text(encoding="utf-8")
+        )
+        nats = next(entry for entry in base_policy["image_inventory"] if entry["id"] == "nats")
+        expected_reference = nats["compose_reference"]
+        repository, digest = (
+            expected_reference.removeprefix("docker.io/library/").split(":", 1)[0],
+            expected_reference.rsplit("@", 1)[1],
+        )
+        repository_digest = f"{repository}@{digest}"
+        advisory_ids = ["CVE-2026-10001", "CVE-2026-10002"]
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+
+        def timestamp(value: datetime) -> str:
+            return value.isoformat().replace("+00:00", "Z")
+
+        acceptance = {
+            "id": "synthetic-local-development-acceptance",
+            "owner": "synthetic-security-owner",
+            "reviewer": "synthetic-security-reviewer",
+            "approved_at": timestamp(now - timedelta(days=1)),
+            "expires_at": timestamp(now + timedelta(days=1)),
+            "scope": "local-development-only",
+            "production_or_release_allowed": False,
+            "compensating_controls": [
+                "Digest-bound images are reachable only through the local development stack."
+            ],
+            "removal_condition": "Remove when fixed upstream images are digest-pinned.",
+            "images": [
+                {
+                    "id": "nats",
+                    "source": "external",
+                    "compose_reference": expected_reference,
+                    "advisory_ids": advisory_ids,
+                }
+            ],
+        }
+
+        def policy_with(candidate: dict) -> dict:
+            return {
+                **base_policy,
+                "schema_version": 4,
+                "local_development_risk_acceptance": candidate,
+            }
+
+        metadata = complete_image_metadata(
+            repo_digests=[repository_digest],
+        )
+
+        def report(*, vulnerabilities: list[dict] | None = None) -> dict:
+            results = []
+            if vulnerabilities is not None:
+                results = [
+                    {
+                        "Target": TEST_ARTIFACT_NAME,
+                        "Class": "os-pkgs",
+                        "Type": "alpine",
+                        "Vulnerabilities": vulnerabilities,
+                    }
+                ]
+            return {
+                "SchemaVersion": 2,
+                "ArtifactName": TEST_ARTIFACT_NAME,
+                "ArtifactType": "container_image",
+                "ArtifactID": TEST_IMAGE_ID,
+                "Metadata": metadata,
+                "Results": results,
+                "CreatedAt": TEST_CREATED_AT,
+                "Trivy": {"Version": trivy_version},
+            }
+
+        def vulnerabilities(ids: list[str]) -> list[dict]:
+            return [
+                {
+                    "VulnerabilityID": advisory_id,
+                    "PkgName": "synthetic-package",
+                    "InstalledVersion": "1.0",
+                    "FixedVersion": "1.1",
+                    "Severity": "HIGH",
+                }
+                for advisory_id in ids
+            ]
+
+        accepted_findings = vulnerabilities(advisory_ids)
+        sbom = cyclonedx_sbom(
+            trivy_version=trivy_version,
+            repo_digests=[repository_digest],
+            components=[
+                {
+                    "bom-ref": "pkg:generic/synthetic-package@1.0",
+                    "type": "library",
+                    "name": "synthetic-package",
+                    "version": "1.0",
+                }
+            ],
+        )
+
+        with tempfile.TemporaryDirectory(prefix="engram-risk-acceptance-") as temporary:
+            fixture_root = Path(temporary)
+            paths = {
+                name: fixture_root / f"{name}.json"
+                for name in ("inventory", "actionable", "secrets", "sbom", "inspect")
+            }
+            paths["inventory"].write_text(
+                json.dumps(
+                    {
+                        **report(vulnerabilities=accepted_findings),
+                        "ReportID": TEST_REPORT_IDS["inventory"],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            paths["secrets"].write_text(
+                json.dumps({**report(), "ReportID": TEST_REPORT_IDS["secrets"]}),
+                encoding="utf-8",
+            )
+            paths["sbom"].write_text(json.dumps(sbom), encoding="utf-8")
+            paths["inspect"].write_text(
+                json.dumps(docker_inspect_payload(repo_digests=[repository_digest])),
+                encoding="utf-8",
+            )
+            policy_path = fixture_root / "policy.json"
+
+            def verify(
+                candidate_acceptance: dict,
+                observed_ids: list[str] = advisory_ids,
+                *,
+                reference: str = expected_reference,
+            ) -> subprocess.CompletedProcess[str]:
+                policy_path.write_text(
+                    json.dumps(policy_with(candidate_acceptance)), encoding="utf-8"
+                )
+                paths["inventory"].write_text(
+                    json.dumps(
+                        {
+                            **report(vulnerabilities=vulnerabilities(observed_ids)),
+                            "ReportID": TEST_REPORT_IDS["inventory"],
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+                paths["actionable"].write_text(
+                    json.dumps(
+                        {
+                            **report(vulnerabilities=vulnerabilities(observed_ids)),
+                            "ReportID": TEST_REPORT_IDS["actionable"],
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+                return run_container_report_verifier(
+                    paths,
+                    image_source="external",
+                    include_misconfigurations=False,
+                    expected_image_reference=reference,
+                    image_id="nats",
+                    policy_path=policy_path,
+                )
+
+            completed = verify(acceptance)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertIn("2 accepted local-development-only advisory IDs", completed.stdout)
+
+            policy_path.write_text(json.dumps(base_policy), encoding="utf-8")
+            completed = run_container_report_verifier(
+                paths,
+                image_source="external",
+                include_misconfigurations=False,
+                expected_image_reference=expected_reference,
+                image_id="nats",
+                policy_path=policy_path,
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("Actionable vulnerability report is not empty", completed.stderr)
+
+            receipt_cases = (
+                (
+                    "future approval",
+                    {
+                        **acceptance,
+                        "approved_at": timestamp(now + timedelta(hours=1)),
+                        "expires_at": timestamp(now + timedelta(days=1)),
+                    },
+                    advisory_ids,
+                    "not yet effective",
+                ),
+                (
+                    "expired",
+                    {**acceptance, "expires_at": timestamp(now - timedelta(seconds=1))},
+                    advisory_ids,
+                    "expired",
+                ),
+                (
+                    "new advisory",
+                    acceptance,
+                    [*advisory_ids, "CVE-2026-99999"],
+                    "unaccepted advisory IDs",
+                ),
+                (
+                    "missing advisory",
+                    acceptance,
+                    advisory_ids[:-1],
+                    "accepted advisory IDs missing",
+                ),
+            )
+            for label, candidate, observed_ids, expected in receipt_cases:
+                with self.subTest(receipt=label):
+                    completed = verify(candidate, observed_ids)
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn(expected, completed.stderr)
+
+            wrong_reference = expected_reference.replace(digest, "sha256:" + "0" * 64)
+            wrong_digest_acceptance = {
+                **acceptance,
+                "images": [{**acceptance["images"][0], "compose_reference": wrong_reference}],
+            }
+            completed = verify(wrong_digest_acceptance)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("reference", completed.stderr)
+
+            structure_cases = (
+                (
+                    "acceptance ID",
+                    {**acceptance, "id": "synthetic acceptance"},
+                    "ID is invalid",
+                ),
+                ("scope", {**acceptance, "scope": "production"}, "local-development-only"),
+                (
+                    "owner",
+                    {key: value for key, value in acceptance.items() if key != "owner"},
+                    "fields",
+                ),
+                (
+                    "blank owner",
+                    {**acceptance, "owner": ""},
+                    "owner must be bounded non-empty text",
+                ),
+                (
+                    "reviewer",
+                    {key: value for key, value in acceptance.items() if key != "reviewer"},
+                    "fields",
+                ),
+                (
+                    "blank reviewer",
+                    {**acceptance, "reviewer": ""},
+                    "reviewer must be bounded non-empty text",
+                ),
+                (
+                    "malformed approval",
+                    {**acceptance, "approved_at": "2026-08-10"},
+                    "approved_at must be an RFC3339 UTC timestamp",
+                ),
+                (
+                    "malformed expiry",
+                    {**acceptance, "expires_at": "2026-08-11T00:00:00+00:00"},
+                    "expires_at must be an RFC3339 UTC timestamp",
+                ),
+                (
+                    "non-forward expiry",
+                    {
+                        **acceptance,
+                        "expires_at": acceptance["approved_at"],
+                    },
+                    "expire after approval",
+                ),
+                (
+                    "production or release",
+                    {**acceptance, "production_or_release_allowed": True},
+                    "forbid production",
+                ),
+                (
+                    "empty controls",
+                    {**acceptance, "compensating_controls": []},
+                    "compensating controls",
+                ),
+                (
+                    "duplicate controls",
+                    {
+                        **acceptance,
+                        "compensating_controls": [
+                            acceptance["compensating_controls"][0],
+                            acceptance["compensating_controls"][0],
+                        ],
+                    },
+                    "compensating controls",
+                ),
+                (
+                    "empty removal condition",
+                    {**acceptance, "removal_condition": ""},
+                    "removal condition",
+                ),
+                (
+                    "empty images",
+                    {**acceptance, "images": []},
+                    "at least one external image",
+                ),
+                (
+                    "image schema",
+                    {
+                        **acceptance,
+                        "images": [{**acceptance["images"][0], "unexpected": True}],
+                    },
+                    "exact schema",
+                ),
+                (
+                    "unknown image",
+                    {
+                        **acceptance,
+                        "images": [{**acceptance["images"][0], "id": "unknown"}],
+                    },
+                    "absent from the inventory",
+                ),
+                (
+                    "source drift",
+                    {
+                        **acceptance,
+                        "images": [{**acceptance["images"][0], "source": "repository-build"}],
+                    },
+                    "must be external",
+                ),
+                (
+                    "duplicate image ID",
+                    {
+                        **acceptance,
+                        "images": [acceptance["images"][0], acceptance["images"][0]],
+                    },
+                    "valid and unique",
+                ),
+                (
+                    "wildcard",
+                    {
+                        **acceptance,
+                        "images": [{**acceptance["images"][0], "advisory_ids": ["*"]}],
+                    },
+                    "advisory",
+                ),
+                (
+                    "empty advisory IDs",
+                    {
+                        **acceptance,
+                        "images": [{**acceptance["images"][0], "advisory_ids": []}],
+                    },
+                    "advisory IDs",
+                ),
+                (
+                    "unsorted advisory IDs",
+                    {
+                        **acceptance,
+                        "images": [
+                            {
+                                **acceptance["images"][0],
+                                "advisory_ids": list(reversed(advisory_ids)),
+                            }
+                        ],
+                    },
+                    "sorted",
+                ),
+                (
+                    "duplicate advisory IDs",
+                    {
+                        **acceptance,
+                        "images": [
+                            {
+                                **acceptance["images"][0],
+                                "advisory_ids": [advisory_ids[0], advisory_ids[0]],
+                            }
+                        ],
+                    },
+                    "unique",
+                ),
+                (
+                    "overlong",
+                    {**acceptance, "expires_at": timestamp(now + timedelta(days=32))},
+                    "31 days",
+                ),
+            )
+            for label, candidate, expected in structure_cases:
+                with self.subTest(policy=label):
+                    completed = verify(candidate)
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn(expected, completed.stderr)
+
+            invalid_advisory_ids = (
+                "CVE-2026",
+                "GHSA-AAAA",
+                "GHSA-69FQ-XP46-6X23",
+                "FAKE-ID",
+                "OSV-2026-1001",
+            )
+            for invalid_advisory_id in invalid_advisory_ids:
+                with self.subTest(invalid_advisory_id=invalid_advisory_id):
+                    candidate = {
+                        **acceptance,
+                        "images": [
+                            {
+                                **acceptance["images"][0],
+                                "advisory_ids": [invalid_advisory_id],
+                            }
+                        ],
+                    }
+                    completed = verify(candidate, [invalid_advisory_id])
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn("public identifiers", completed.stderr)
+
+            supported_public_advisory_ids = (
+                "CVE-2026-10001",
+                "GHSA-69fq-xp46-6x23",
+            )
+            for supported_advisory_id in supported_public_advisory_ids:
+                with self.subTest(supported_advisory_id=supported_advisory_id):
+                    candidate = {
+                        **acceptance,
+                        "images": [
+                            {
+                                **acceptance["images"][0],
+                                "advisory_ids": [supported_advisory_id],
+                            }
+                        ],
+                    }
+                    completed = verify(candidate, [supported_advisory_id])
+                    self.assertEqual(completed.returncode, 0, completed.stderr)
 
     def test_classic_daemon_local_sbom_binds_config_id_without_a_purl(self) -> None:
         with (ROOT / "versions.lock").open("rb") as handle:
