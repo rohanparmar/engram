@@ -1,0 +1,19 @@
+[package]
+name = "engram-hub"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+chrono = "=0.4.45"
+engram-core = { path = "../../crates/engram-core" }
+prost = "=0.14.1"
+sha2 = "=0.10.9"
+tokio = { version = "=1.53.1", features = ["macros", "rt-multi-thread"] }
+tokio-postgres = { version = "=0.7.18", features = ["with-chrono-0_4", "with-uuid-1"] }
+uuid = "=1.24.0"
+
+[lints]
+workspace = true

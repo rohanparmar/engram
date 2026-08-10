@@ -1,4 +1,85 @@
-# Hub prototype commands
+# Hub
+
+## Typed site event ledger candidate
+
+`services/hub/src/events.rs` is the current PostgreSQL site-ledger interface.
+It accepts exact `EventEnvelope` wire bytes, performs typed schema, integrity,
+and source-policy admission, and returns ordered `ACCEPTED`, `DUPLICATE`,
+`REJECTED`, or `QUARANTINED` results only after the database transaction
+commits.
+
+The two constructors deliberately have different safety meanings:
+
+- `SiteEventLedger::open` is production-shaped and fail-closed;
+  `append_batch` returns `PolicyAuthorityUnavailable` because no authenticated
+  active-policy authority exists.
+- `SiteEventLedger::open_local_candidate` records or verifies one append-once
+  policy candidate and enables `append_local_candidate_batch`. Every result and
+  durable candidate row is marked `local-development-only`.
+
+For an accepted event, one transaction inserts the relational `events`
+projection and its canonical `event_admission_records` sidecar. The sidecar
+preserves the exact signed envelope, payload type URL, exact observed/recorded
+seconds and nanoseconds, and the schema, integrity, and source-policy receipts.
+A database trigger creates the one-to-one `event_projection_outbox` row; the
+runtime role cannot insert into that outbox or use its sequence directly. A
+failed transaction exposes no durable result.
+
+An exact retry is `DUPLICATE` only when both durable identities and exact wire
+match. Reused identities with different bytes, or a collision with a legacy
+`events` row that lacks an admission sidecar, are `REJECTED` identity
+conflicts. A same-scope envelope with an unregistered schema is retained in
+`event_quarantine`; it creates no event, projection outbox row, or durable
+source acknowledgement.
+
+Every ledger transaction switches to `engram_app` and installs tenant, site,
+actor, and purpose with `SET LOCAL`. Migration `0008` forces RLS on local
+policy, admission, quarantine, and outbox rows, makes them immutable, withholds
+raw quarantine/local-policy reads from `engram_readonly`, and gives the
+application no direct outbox write capability. These GUCs remain trusted
+context, not authentication; production identity and role provisioning are
+still absent.
+
+Run the disposable PostgreSQL acceptance path with:
+
+```text
+./tests/site-ledger/postgres.sh
+```
+
+### Superseded JSON prototype
+
+`services/hub/src/events/append_batch.sql` remains in the tree for historical
+comparison but is not the site-ledger interface. It accepts caller-built JSON,
+does not perform typed schema/signature/source-policy admission, does not retain
+exact wire or receipts, and previously classified every conflict as a
+duplicate. After migration `0008`, its event-only insert also fails the deferred
+admission-sidecar constraint. Do not invoke it; the typed Rust candidate
+supersedes it even though deletion is deferred to a separate reviewed cleanup.
+
+### Production blockers and rollback
+
+Production append remains blocked on all of the following:
+
+- authenticated source-policy issuance, signing, distribution, activation,
+  retirement, rollback, revocation, and emergency disable;
+- an authenticated executable schema-registry package with compatibility,
+  activation/rollback, validator, descriptor, and projection-handler
+  provenance;
+- acceptance of the EventEnvelope admission RFC and receipt serialization as a
+  released cross-node contract;
+- quarantine retention/promotion governance and ordered relational
+  causal/evidence references; and
+- production Hub authentication and database role provisioning.
+
+Rollback is operational and forward-only: stop candidate writers, keep the
+`0008` relations and immutable rows, then restore a compatible typed Hub or add
+a reviewed corrective migration. Never edit the applied migration/checksum,
+backfill legacy rows with invented receipts, delete outbox/quarantine rows, or
+fall back to the JSON prototype. The append-once local policy cannot be rotated
+in place; use a fresh disposable development database until a real activation
+model exists.
+
+## Ownership prototype commands
 
 The Hub currently exposes a trusted, localhost-oriented PostgreSQL command for
 the entity and ownership slice. It requires `psql` plus a database connection

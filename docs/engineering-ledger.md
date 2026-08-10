@@ -5318,3 +5318,65 @@ WITHOUT ROWID` journal in the same file as
   expansion in M1-010, define gap/contiguous acknowledgement semantics, and
   never invent receipts, mutate history, or reinterpret the local scope as
   approved authority.
+
+## 2026-08-10 — M1-004 PostgreSQL site-ledger feature candidate
+
+- **Completion:** A typed PostgreSQL candidate is implemented on
+  `task/M1-004-site-event-ledger`; signed commit and stacked Draft PR identities
+  remain `PENDING`. M1-004 remains `TODO` because M1-001/M1-002, the admission
+  RFC, authenticated registry activation, and authenticated source-policy
+  authority are unresolved. Hosted Actions remain disabled through 2026-08-31,
+  so no hosted gate is claimed.
+- **Implemented:** Migration 0008 adds one lossless admission sidecar per newly
+  accepted event, trigger-atomic projection outbox, isolated unknown-schema
+  quarantine, and an append-once local policy candidate. The Hub library owns
+  raw-wire schema/integrity/source admission, exact duplicate classification,
+  transaction-local RLS context, commit-time policy digest/epoch comparison,
+  atomic append, and ordered `ACCEPTED`, `DUPLICATE`, `REJECTED`, or
+  `QUARANTINED` results returned only after commit.
+- **Decision D-0062 — pair the legacy query row with lossless admission
+  evidence:** `engram.events` remains the normalized query projection because
+  downstream foreign keys already target it. Canonical candidate admission is
+  the event plus `event_admission_records`, which stores exact signed wire,
+  exact seconds/nanoseconds, payload type identity, and all three receipts.
+  Existing sidecar-less rows remain legacy/unverified and are never backfilled,
+  projected, or reported as exact duplicates.
+- **Authority decision:** A static registration and compiled Draft policy prove
+  candidate mechanics, not production activation. Production append remains
+  fail-closed; only explicitly named local-candidate methods write rows, and
+  every result and candidate row carries `local-development-only`. The local
+  policy is append-once and one-per-site; use a fresh disposable database for a
+  different candidate until a real authority owns activation and rollback.
+- **Duplicate and batch edges:** Duplicate requires the same event ID,
+  robot/boot/sequence tuple, and exact wire. Reused identity, split identity, or
+  collision with a legacy row is `REJECTED(IdentityConflict)`. Mixed batches
+  preserve input order. Rejected/quarantined entries create no event or outbox;
+  any database failure aborts the entire transaction and returns no receipt.
+- **Security and outbox edges:** Each transaction assumes `engram_app` and sets
+  tenant, site, actor, and purpose locally. All four new relations force
+  purpose-aware RLS and reject mutation. A security-definer trigger creates the
+  outbox row; the app cannot insert it or use its sequence. Exact quarantine
+  bytes are unavailable to the readonly role and never enter projection,
+  belief, model, authorization, or acknowledgement paths.
+- **Evidence:** Seven isolated PostgreSQL 18 cases pass: exact append/replay,
+  ordered four-status batch, legacy identity conflict, tenant/site/purpose
+  escape, injected outbox rollback, production fail-closed, and append-once
+  candidate rotation rejection. The first case also proves exact wire,
+  nanoseconds, receipt lengths, scope, and epoch. The complete migration suite
+  passes fresh/no-op apply, populated 0007-to-0008 preservation, snapshot and
+  catalog equality, RLS/ACL invariants, hostile history, concurrent migration,
+  and failed-migration atomicity. `just fmt`, complete root `just lint`, and the
+  complete root `just test` gate pass; fixed-base two-axis review is still
+  pending here.
+- **Known limits:** The schema registry is static; quarantine governance and
+  promotion are unresolved; normalized causal/evidence references still omit
+  order; there is no production workload identity, connection pool, public
+  append transport, delivery worker/cursor, or durable-gap acknowledgement.
+  Concurrency, crash/restart, disk-full, and network fault expansion remains
+  M1-010 work. The superseded JSON prototype is retained only for historical
+  comparison and cannot satisfy the deferred admission constraint.
+- **Future guidance:** Implement M1-006 against this typed raw-wire seam, while
+  keeping transport retries separate from the four durable dispositions. Do
+  not infer authority from a stored Draft policy, mutate or delete outbox and
+  quarantine history, invent receipts for legacy rows, reconstruct exact wire
+  from lossy projections, or expose quarantine content to downstream models.
