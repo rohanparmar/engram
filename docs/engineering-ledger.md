@@ -4863,3 +4863,60 @@ WITHOUT ROWID` journal in the same file as
   implementation requires dependent-service coordination and guarded,
   project-scoped cleanup; never delete unrelated volumes or reopen a reviewed
   privacy boundary.
+
+## 2026-08-10 — M1-002 bounded integrity candidate
+
+- **Status and completion boundary:** The Rust/Python implementation candidate
+  is complete, but M1-002 remains `TODO`. It is intentionally stacked on the
+  M1-001 candidate at `cb95609e6a4a1c2578022fb4a9d47971a30138ff` while M1-001
+  and M0-011 remain `TODO`. The proposed integrity RFC is `Draft` with no
+  discussion PR or maintainer decision. This receipt is candidate evidence,
+  not accepted EMP semantics, durable admission, deployment, or task closeout.
+- **Implementation and evidence:** A handwritten schema-specific outer encoder
+  now avoids generated deterministic Protobuf as a canonicality authority,
+  rejects ambiguous outer wire, binds registered `Any.value` bytes exactly,
+  reproduces the 757-byte content vector and frozen BLAKE3/Ed25519 result, and
+  returns an exact-wire-owning verified wrapper. Rust and Python each pass six
+  focused tests covering the independent vector, four tamper surfaces,
+  noncanonical/finite-number failures, adjacent key windows, and a matching
+  64-case aggregate
+  `b2e23ea3edd0161ce553492494211d694b1829546b673fb751567265162c401b`.
+- **Repository receipts:** Workspace compilation, focused strict Rust Clippy,
+  Python Ruff, 43 core/CLI/ledger tests, 68 Inspector tests, `just fmt`,
+  `just docs-check`, root `just lint`, and the complete Docker-backed
+  Foundation `just test` gate pass. The first full test correctly rejected an
+  earlier manually created generated-binding `__pycache__`; after removal, the
+  Python integrity suite was added to the contained conformance cache and the
+  complete rerun passed without generated-tree residue.
+- **Decisions:** Keep fields 1-17 and 20-21 as content; retain the frozen hash
+  and signature domains only for vector compatibility; sort `Struct` keys by
+  UTF-8 bytes; normalize ordinary floating zero but preserve finite oneof
+  number bits; treat schema-validated payload bytes as opaque and content-
+  significant; derive 16-byte key IDs from public keys; require
+  `signed_at == recorded_at`; and use half-open key-version windows. Exact
+  signed wire is re-admitted before verification. No generated serializer,
+  detachable success token, caller-selected key ID, or unbounded key is a
+  canonical authority.
+- **Edge cases and guidance:** Outer unknown, duplicate, reordered, and
+  non-minimal encodings fail closed. Payload variants remain distinct when the
+  registered validator permits them. Schema additions require a new reviewed
+  profile/domain instead of fallback behavior. The Python adapter covers only
+  the bundled Draft EvidenceObject profile; Rust M1-001 remains the general
+  schema/provenance candidate. Fixture consumers use an explicit fixture-only
+  key interval, not production trust policy.
+- **Security and unresolved choices:** A valid signature does not authorize a
+  source, prove truth/evidence availability, defeat replay, or acknowledge a
+  ledger append. M0-011 still owns key authority, source binding, revocation,
+  compromise time, KMS/HSM custody, emergency disablement, and unsigned-source
+  policy. M1-003/M1-004 own atomic persistence of exact wire plus schema and
+  integrity receipts. No secret, database row, external system, policy bundle,
+  physical action, or task status changed.
+- **Future tasks:** Resolve M1-001 and M0-011 first; open and review the proposed
+  integrity RFC; decide payload canonicality per schema and profile negotiation;
+  define quarantine/failure policy; persist both receipts atomically; replace
+  fixture key records with the accepted authority; and add vectors for every
+  future schema/profile revision.
+- **Rollback:** Revert the signed candidate commit as one slice while retaining
+  the M1-001 base. Do not reinterpret invalid signed events as unsigned, mutate
+  signed bytes, reuse hashes/signatures after mutation, widen key windows,
+  delete audit data, or rewrite this append-only ledger.

@@ -86,7 +86,9 @@ static_checks() {
     tests/conformance/fetch_cpp_dependencies.py \
     tests/conformance/fetch_cpp_dependencies_selftest.py \
     tests/conformance/python/golden_event.py \
-    tests/conformance/python/test_golden_event_unit.py
+    tests/conformance/python/test_golden_event_unit.py \
+    python/engram/crypto.py \
+    python/engram/tests/test_crypto.py
   python3 tests/conformance/fetch_cpp_dependencies_selftest.py
   ./tests/conformance_shell_selftest.sh
   cargo fmt --all --check
@@ -177,6 +179,8 @@ run_suite() {
 
   uv run --frozen --group conformance python -m unittest discover \
     -s tests/conformance/python -p 'test_*.py'
+  PYTHONPATH=python:gen/python uv run --frozen --group conformance \
+    python -m unittest discover -s python/engram/tests -p 'test_crypto.py'
   cargo test --workspace --locked --all-targets
   pnpm install --frozen-lockfile --ignore-scripts
   pnpm --filter @engram/golden-conformance run test

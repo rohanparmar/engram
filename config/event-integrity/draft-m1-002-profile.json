@@ -1,0 +1,24 @@
+{
+  "profile": "engram.event-integrity/draft-m1-002-v1",
+  "status": "draft-candidate-not-approved",
+  "receipt_format_version": 1,
+  "content_fields": [
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, 21
+  ],
+  "excluded_self_referential_fields": [18, 19],
+  "canonical_outer_encoding": "engram-schema-specific-protobuf-v1",
+  "outer_field_order": "ascending-field-number",
+  "varints": "shortest-encoding",
+  "struct_map_order": "ascending-utf8-bytes",
+  "ordinary_float_zero": "normalize-positive-and-negative-zero-to-default-omission",
+  "metadata_oneof_float": "finite-exact-ieee754-bits",
+  "any_value": "opaque-exact-schema-validated-bytes",
+  "unknown_outer_fields": "reject",
+  "duplicate_outer_fields": "reject-by-exact-canonical-wire",
+  "content_hash": "blake3-256",
+  "signature": "ed25519",
+  "key_id": "first-16-bytes-of-blake3-256-public-key",
+  "signed_at": "exact-recorded_at",
+  "key_validity": "half-open-not-before-not-after",
+  "source_authorization_and_revocation": "unresolved-m0-011"
+}

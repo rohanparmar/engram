@@ -1,0 +1,345 @@
+# Proposed EMP event-integrity profile
+
+- **Status:** Draft
+- **Authors:** Engram contributors
+- **Created:** 2026-08-10
+- **Discussion:** Not opened
+- **Supersedes:** None
+- **Superseded by:** None
+
+## Summary
+
+This RFC proposes the first portable integrity profile for the Draft
+`engram.v1.EventEnvelope`. It defines a schema-specific canonical outer
+encoding, a BLAKE3-256 immutable-content hash, Ed25519 signatures, derived key
+identifiers, bounded key-version windows, and an owning verification result.
+
+The proposal deliberately does not treat any Protobuf runtime's deterministic
+serialization option as a canonical format. It preserves exact registered
+`Any.value` bytes, rejects noncanonical outer wire, and reproduces the
+independent M0-005 golden event without changing its content hash or signature.
+
+This RFC remains `Draft`. M1-002 remains `TODO` because M1-001 and M0-011 are
+not `DONE`, the related EventEnvelope RFC is not accepted, and no authorized
+maintainer has approved this integrity profile. The implementation is a bounded
+candidate, not released EMP semantics or permission for durable acceptance.
+
+## Motivation
+
+The EventEnvelope contract fixes immutable field membership but intentionally
+does not define portable bytes, hash framing, a signature suite, or key
+lifecycle. Protobuf explicitly separates deterministic serialization from
+cross-runtime canonical serialization. Hashing a generated runtime's output can
+therefore let language, version, map ordering, unknown fields, duplicate fields,
+or floating-point behavior change an event identity.
+
+Engram needs Rust and Python producers and verifiers to agree exactly, reject
+outer-wire ambiguity, detect mutation of payload, time, actor, and evidence
+selectors, and support an adjacent key rotation without granting source trust.
+The result must remain attached to the exact schema-validated event it proves.
+
+## Detailed design
+
+### Scope and stage order
+
+The profile applies only after the M1-001 schema stage returns an exact-wire
+`SchemaValidatedEventEnvelope`. The stages are:
+
+1. preserve and schema-validate exact inbound bytes under an immutable registry
+   snapshot;
+2. require those bytes to match the canonical outer encoding below;
+3. compute canonical immutable-content bytes and BLAKE3-256;
+4. verify Ed25519 metadata, selected key identity, key validity, and signature;
+5. return one owning wrapper containing the schema result and integrity result;
+6. apply source authorization, revocation, replay, sequence, and ledger rules;
+   and
+7. atomically persist exact wire and reviewed receipts before acknowledgement.
+
+Steps 6 and 7 are outside M1-002. A successful signature is not source
+authorization, durable admission, evidence availability, or truth.
+
+The candidate Python adapter implements the same exact-wire boundary only for
+the checked-in Draft `EvidenceObject` registration. It is not a general Python
+schema registry and does not replace the M1-001 Rust admission provenance.
+
+### Canonical outer encoding
+
+Profile `engram.event-integrity/draft-m1-002-v1` uses
+`engram-schema-specific-protobuf-v1`. It is a handwritten encoding of the
+current `EventEnvelope` and its reachable outer messages. Generated
+`SerializeToString(deterministic=true)`, Prost `encode`, and equivalent runtime
+options are not canonicality authorities.
+
+Before content hashing or verification, the implementation encodes the entire
+typed envelope, including fields 18 and 19 when present, using these rules and
+requires byte-for-byte equality with the exact retained input:
+
+- known fields appear once in ascending field-number order, except repeated
+  values and map entries described below;
+- field keys and integer values use the shortest permitted Protobuf varint;
+- length-delimited sizes use the shortest varint and exact contained length;
+- ordinary proto3 scalar defaults are omitted;
+- an explicitly present `optional` scalar is encoded even when its value is
+  zero;
+- an explicitly present message is encoded even when its body is empty;
+- repeated values retain transmitted semantic order and are never sorted;
+- strings are their exact UTF-8 bytes, without Unicode normalization;
+- signed `int32`/`int64` values use ordinary Protobuf two's-complement varints;
+- fixed-width IEEE-754 values use little-endian wire bits;
+- ordinary double `+0.0` and `-0.0` both normalize to omitted default fields;
+- region doubles must already be finite under schema admission;
+- `google.protobuf.Struct` map entries sort by unsigned UTF-8 key bytes;
+- a `google.protobuf.Value.number_value` must be finite and retains its exact
+  IEEE-754 bits, including the sign of zero, because it is a oneof value;
+- other `Value` oneof scalars retain presence even at their scalar default;
+- `Struct` and `ListValue` recurse under the M1-001 depth and node budgets; and
+- unknown fields, duplicate known fields, non-minimal outer encodings, and
+  non-profile field order are rejected by the exact comparison.
+
+The full field/type procedure is fixed by the profile manifest at
+`config/event-integrity/draft-m1-002-profile.json`. Adding or changing an outer
+field or reachable message requires a new reviewed integrity profile; silently
+falling back to a generated serializer is forbidden.
+
+### `Any.value` boundary
+
+`payload.type_url` is canonically encoded as an ordinary outer string.
+`payload.value` is different: after exact registered schema validation, it is
+an opaque byte string and its bytes are copied without decoding or
+re-encoding. Payload unknown fields, duplicates, field order, and minimality
+are therefore accepted only when the selected schema validator accepts them,
+and every byte remains content-significant. Two semantically equivalent
+payload encodings may intentionally produce different event hashes.
+
+This rule prevents the integrity layer from inventing payload semantics or
+discarding schema-version data. A future registry profile may require a stricter
+payload encoding, but it must do so at schema admission and identify that
+validator in the schema receipt.
+
+### Immutable content bytes and hash
+
+Canonical content is the same schema-specific encoding with fields 18
+`content_hash` and 19 `signature` omitted. Fields 1 through 17 and 20 through 21
+remain content. In particular, `recorded_at`, causal-parent and evidence order,
+privacy, and retention are bound.
+
+Compression, RPC metadata, queue offsets, batch digests, retries, database
+identifiers, later receipt timestamps, and other transport/storage metadata are
+not EventEnvelope fields and are excluded.
+
+The BLAKE3-256 preimage is:
+
+```text
+"ENGRAM\0GOLDEN_EVENT_HASH\0V1\0"
+|| uint64_be(canonical_content_length)
+|| canonical_content_bytes
+```
+
+The compatibility-era domain name is retained because the independent vector
+already commits to it. It is the domain of this Draft profile; a future profile
+that changes any rule must use a new domain and cannot reuse the version.
+
+### Signature and key identity
+
+The only algorithm in this profile is Ed25519. A workload/device key signs the
+following preimage:
+
+```text
+"ENGRAM\0GOLDEN_EVENT_SIGNATURE\0V1\0"
+|| uint32_be(32)
+|| content_hash
+|| uint32_be(len("Ed25519"))
+|| "Ed25519"
+|| uint32_be(len(key_id))
+|| key_id
+|| int64_be(signed_at.seconds)
+|| uint32_be(signed_at.nanos)
+```
+
+`key_id` is the first 16 bytes of BLAKE3-256 over the raw 32-byte Ed25519 public
+key. `signed_at` must equal `recorded_at` exactly, including nanoseconds. The
+candidate signs only an unsigned schema-validated envelope and emits exact
+custom-canonical signed wire, which is schema-admitted again before verify. If
+adding integrity metadata would exceed the 1 MiB envelope boundary, signing
+fails instead of emitting wire that cannot be re-admitted.
+
+A selected key record contains the key and one half-open validity interval
+`[not_before, not_after)`. Signing and verification require `signed_at` inside
+that interval. Adjacent old/new intervals support rotation without an overlap
+or gap at their shared boundary. Verification also derives the selected public
+key ID and requires it to match the event before cryptographic verification.
+
+Key lookup, workload/source binding, registry authorization, compromise time,
+revocation, emergency disablement, KMS/HSM custody, and historical trust are
+unresolved M0-011 policy. The candidate accepts an explicitly selected bounded
+record; it does not invent a trust store.
+
+### Owning result and receipt
+
+Rust verification consumes `SchemaValidatedEventEnvelope` and returns
+`IntegrityVerifiedEventEnvelope`. The wrapper owns the exact wire, typed event,
+schema receipt, and a private non-`Clone`, non-`Copy` integrity receipt. It
+offers only borrowed access and no method that extracts ordinary mutable parts.
+
+Python returns an analogous owning wrapper and exposes receipt fields only on
+that wrapper; it does not export a detachable receipt class. Python cannot
+enforce move semantics, so its admitted wrapper retains immutable bytes and
+returns only detached typed copies to callers.
+
+Receipt format 1 contains:
+
+- format version 1;
+- SHA-256 of the exact integrity-profile manifest;
+- SHA-256 of the exact signed outer wire;
+- verified BLAKE3 content hash;
+- derived 16-byte key ID; and
+- exact signed-at seconds and nanoseconds.
+
+The manifest SHA-256 for this candidate is
+`832d0171b8f8cc4c436bdef954c0afef37420ee1ddcbebf857141476c87a7839`.
+Diagnostics redact event, key, hash, wire, and receipt values. M1-003 and M1-004
+must define persistence and atomicity; the in-memory receipt format does not
+claim a released database or wire representation.
+
+## Compatibility
+
+The profile preserves the independent M0-005 fixture:
+
+```text
+signed outer wire length  = 901
+canonical content length  = 757
+content hash              = 7c06023974bbe1e608ccb416fd7374547f11843ad2e08726f77c84a6ee5cc27a
+key ID                    = 6c31041268f471609c79f5f2dbcc38e4
+signed outer wire SHA-256 = 3f4f2c822f2602d5a623538dc5d51ec9cf04f903f0c2933e307d66c77c90c3c7
+```
+
+Compatibility is byte/profile based, not serializer based. A reader that does
+not implement the exact profile fails closed. Previously tolerated outer
+unknown fields, duplicate fields, alternative field order, or non-minimal
+encodings are rejected by integrity even if schema decoding retained them.
+Payload wire variants remain distinct but verifiable when their exact schema
+validator admits them.
+
+This is a Draft profile over an unreleased protocol. There is no stable-reader
+or deployed migration claim. A later outer schema change requires negotiation
+and a new profile/version/domain rather than a silent encoder update.
+
+## Security, privacy, and safety
+
+The hash binds every immutable envelope field but does not prove that a value is
+true, permitted, available, or safe. Signature verification runs after schema
+validation and before source authorization and ledger admission. An attacker
+cannot use a valid key for a different key ID or validity window, but this
+candidate does not decide which source may use a key.
+
+Exact outer-wire comparison prevents ignored outer fields, duplicates, and
+non-minimal aliases from sharing one integrity identity. Opaque payload binding
+prevents unknown payload bytes from being discarded by the integrity layer.
+Finite metadata enforcement prevents NaN payloads with unstable cross-runtime
+representations. Length and recursion limits remain owned by M1-001.
+
+No private key, credential, event, evidence, hash, or signature is logged by the
+candidate. The checked-in Ed25519 seed is an RFC test fixture only and must
+never be used as a production key. The profile causes no physical dispatch,
+model promotion, policy activation, retention change, or real-site deployment.
+Those actions still require their specified human approvals.
+
+## Validation and observability
+
+Acceptance evidence for the candidate includes:
+
+- the independent fixed signed event/content/hash/signature vector in Rust and
+  Python;
+- exact signed-wire equality across both implementations;
+- payload, recorded-time, source-actor, and evidence-reference tamper cases;
+- unknown outer wire and non-finite metadata rejection;
+- a 64-case seeded cross-language aggregate over actor, evidence, time, and
+  payload-size mutations;
+- old/new adjacent key intervals, stale-key rejection, and cross-key rejection;
+  and
+- strict Rust/Python package dependency declarations and repository gates.
+
+Stable error families distinguish canonical content, metadata, key ID,
+validity, signed-time, content-hash, and signature failures without embedding
+attacker-controlled values. Production metrics must use those bounded families,
+not event IDs, source strings, key IDs, or hashes as labels.
+
+## Migration
+
+No production rollout is authorized by this Draft. If accepted after M1-001 and
+M0-011:
+
+1. freeze and publish the accepted profile manifest and vectors;
+2. issue authorized workload/device key records and validity windows;
+3. deploy schema admission and verify-only support before requiring signatures;
+4. update producers to emit the custom-canonical signed bytes;
+5. deploy atomic exact-wire plus dual-receipt persistence;
+6. enable source authorization, replay, and sequence policy; and
+7. require the profile only after compatibility telemetry shows all supported
+   writers and readers agree.
+
+Rollback disables this profile at the policy boundary and returns affected
+events to explicit quarantine/retry. It must not reinterpret a failed event as
+unsigned, mutate signed bytes, reuse integrity metadata after mutation, delete
+committed audit history, or widen key validity.
+
+## Alternatives
+
+### Generated deterministic Protobuf serialization
+
+Rejected. It is not a cross-language canonical format and does not specify
+stable behavior across implementations or versions.
+
+### Hash exact complete outer wire
+
+Rejected because `content_hash` and `signature` would create self-reference.
+Hashing exact wire after merely clearing bytes also leaves generated runtime
+behavior in the canonical path.
+
+### Decode and canonicalize registered payload messages
+
+Rejected for this profile. The integrity layer would need every schema's
+semantics and could discard unknown forward-compatible data. Exact opaque bytes
+keep that decision at registered schema admission.
+
+### JSON/JCS or a new non-Protobuf envelope
+
+Deferred. Either would break the frozen protocol/vector and add a second public
+representation. A future EMP version may choose one through a separate RFC.
+
+### Caller-supplied key IDs and unbounded keys
+
+Rejected. Key IDs are derived from public keys, and a selected key version must
+have an explicit validity window. Source authorization still remains separate.
+
+### Detachable integrity receipt
+
+Rejected. A copied success token can be applied to a different or mutated event
+unless every caller re-establishes the association. The verified wrapper owns
+both stage results and exact wire.
+
+## Unresolved questions
+
+1. Will maintainers accept, revise, or reject the related EventEnvelope RFC and
+   its generated-interface compatibility break?
+2. Which authority creates, signs, distributes, and revokes workload/device key
+   records under M0-011?
+3. How are compromise time and historical signatures evaluated after
+   revocation?
+4. Which source profiles require signatures, and may any unsigned event reach a
+   canonical ledger?
+5. Will opaque payload wire variants remain permitted for every registered
+   schema, or must selected validators require schema-specific canonical bytes?
+6. What stable identifier and negotiation mechanism selects an accepted
+   integrity profile on ingest and replay?
+7. What database/wire schema persists schema and integrity receipts atomically
+   with exact event bytes?
+8. Which reviewers and human approvals are required before this Draft can
+   become an accepted EMP RFC?
+
+## Decision
+
+Pending. No non-conflicted maintainer decision, reviewer set, permanent RFC
+number, M0-011 security-policy approval, or deployment authorization has been
+recorded. The implementation and evidence remain a candidate while M1-001,
+M0-011, and M1-002 stay `TODO`.

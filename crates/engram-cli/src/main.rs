@@ -9,15 +9,14 @@ use std::process::ExitCode;
 use ed25519_dalek::VerifyingKey;
 use engram_core::event::{
     decode_and_validate, evidence_object_schema_registration, EventSchemaRegistration,
-    SchemaValidatedEventEnvelope, MAX_EVENT_ENVELOPE_BYTES,
+    MAX_EVENT_ENVELOPE_BYTES,
 };
-use engram_core::signature::verify;
+use engram_core::signature::{
+    verify, IntegrityVerifiedEventEnvelope, KeyValidity, VerificationKeyRecord,
+};
 use engram_ledger::{AppendOutcome, EdgeLedger, LedgerEvent, StoredEvent};
 use serde_json::{json, Value};
 
-const KEY_ID: [u8; 16] = [
-    0x6c, 0x31, 0x04, 0x12, 0x68, 0xf4, 0x71, 0x60, 0x9c, 0x79, 0xf5, 0xf2, 0xdb, 0xcc, 0x38, 0xe4,
-];
 const FIXTURE_PUBLIC_KEY: [u8; 32] = [
     0xd7, 0x5a, 0x98, 0x01, 0x82, 0xb1, 0x0a, 0xb7, 0xd5, 0x4b, 0xfe, 0xd3, 0xc9, 0x64, 0x07, 0x3a,
     0x0e, 0xe1, 0x72, 0xf3, 0xda, 0xa6, 0x23, 0x25, 0xaf, 0x02, 0x1a, 0x68, 0xf7, 0x07, 0x51, 0x1a,
@@ -158,7 +157,7 @@ fn replay(arguments: &[String]) -> Result<Value, CliError> {
     }))
 }
 
-fn read_verified(path: &str) -> Result<SchemaValidatedEventEnvelope, CliError> {
+fn read_verified(path: &str) -> Result<IntegrityVerifiedEventEnvelope, CliError> {
     let file = File::open(path)
         .map_err(|_| CliError::operation("EVENT_READ_FAILED", "could not read event file"))?;
     let limit = u64::try_from(MAX_EVENT_ENVELOPE_BYTES).expect("the envelope limit fits u64") + 1;
@@ -175,7 +174,7 @@ fn read_verified(path: &str) -> Result<SchemaValidatedEventEnvelope, CliError> {
     verified_wire(&wire)
 }
 
-fn verified_stored(stored: &StoredEvent) -> Result<SchemaValidatedEventEnvelope, CliError> {
+fn verified_stored(stored: &StoredEvent) -> Result<IntegrityVerifiedEventEnvelope, CliError> {
     let event = verified_wire(&stored.protobuf)?;
     let envelope = event.event();
     if envelope.event_id != stored.event_id
@@ -191,22 +190,25 @@ fn verified_stored(stored: &StoredEvent) -> Result<SchemaValidatedEventEnvelope,
     Ok(event)
 }
 
-fn verified_wire(wire: &[u8]) -> Result<SchemaValidatedEventEnvelope, CliError> {
+fn verified_wire(wire: &[u8]) -> Result<IntegrityVerifiedEventEnvelope, CliError> {
     let event = decode_and_validate(wire, registry().as_slice()).map_err(|_| {
         CliError::operation("EVENT_SCHEMA_INVALID", "event failed schema validation")
     })?;
     let verifying_key = VerifyingKey::from_bytes(&FIXTURE_PUBLIC_KEY)
         .expect("the embedded prototype fixture key is valid");
-    verify(&event, &KEY_ID, &verifying_key).map_err(|_| {
-        CliError::operation(
-            "EVENT_INTEGRITY_INVALID",
-            "event failed integrity verification",
-        )
-    })?;
+    let validity = KeyValidity::new(1_700_000_000, 0, 1_900_000_000, 0)
+        .expect("the embedded fixture key interval is valid");
+    let event =
+        verify(event, &VerificationKeyRecord::new(&verifying_key, validity)).map_err(|_| {
+            CliError::operation(
+                "EVENT_INTEGRITY_INVALID",
+                "event failed integrity verification",
+            )
+        })?;
     Ok(event)
 }
 
-fn event_json(event: &SchemaValidatedEventEnvelope) -> Result<Value, CliError> {
+fn event_json(event: &IntegrityVerifiedEventEnvelope) -> Result<Value, CliError> {
     let envelope = event.event();
     Ok(json!({
         "content_hash": hex(&envelope.content_hash),
