@@ -1,10 +1,15 @@
 use std::path::Path;
+use std::sync::{Arc, Mutex};
 
 use engram_core::proto::{EventEnvelope, EvidenceReference};
-use engram_evidence::{EvidenceId, LocalLocator, PrivacyClass, StableLocator};
-use engram_hub::evidence::{
-    EvidenceCatalog, EvidenceCatalogError, IndexMcap, LocalMcapSource, ReadCapability,
+use engram_evidence::{
+    ContentSha256, EvidenceId, LocalLocator, PrivacyClass, S3CompatibleLocator, StableLocator,
 };
+use engram_hub::evidence::{
+    EvidenceCatalog, EvidenceCatalogError, IndexMcap, LocalMcapSource, McapIndexSource,
+    PresignedReadCapability, ReadCapability,
+};
+use engram_mcap_adapter::{index_file, AdapterByteSha256, RawMcapIndex};
 use prost_types::Timestamp;
 
 const EVIDENCE_ID: [u8; 16] = [
@@ -22,6 +27,7 @@ fn local_catalog_indexes_links_and_reopens_an_exact_signed_event_reference() {
         locator: StableLocator::Local(
             LocalLocator::new("fixture-root", "synthetic-two-channel.mcap").unwrap(),
         ),
+        expected_content: Some(fixture_digest()),
         privacy: PrivacyClass::SensitivePersonal,
     };
 
@@ -45,6 +51,124 @@ fn local_catalog_indexes_links_and_reopens_an_exact_signed_event_reference() {
     assert_eq!(opened.messages()[0].message_order(), 0);
     assert_eq!(opened.messages()[1].message_order(), 2);
     assert_eq!(opened.topic(), "/camera/front/raw");
+}
+
+#[test]
+fn a_wrong_declared_content_hash_never_publishes_a_catalog() {
+    let fixture_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/mcap/fixtures");
+    let source = LocalMcapSource::new("fixture-root", fixture_root, fixture_limits()).unwrap();
+    let mut catalog = EvidenceCatalog::new(source);
+    let request = IndexMcap {
+        evidence_id: EvidenceId::new(EVIDENCE_ID),
+        locator: StableLocator::Local(
+            LocalLocator::new("fixture-root", "synthetic-two-channel.mcap").unwrap(),
+        ),
+        expected_content: Some(ContentSha256::digest(b"wrong")),
+        privacy: PrivacyClass::SensitivePersonal,
+    };
+
+    assert_eq!(
+        catalog.index_mcap(&request, &ReadCapability::CatalogLocator),
+        Err(EvidenceCatalogError::ContentChanged)
+    );
+    assert_eq!(
+        catalog.open_event_reference(&fixture_event(), 0, &ReadCapability::CatalogLocator,),
+        Err(EvidenceCatalogError::NotFound)
+    );
+}
+
+#[test]
+fn s3_identity_and_presigned_read_authority_remain_separate() {
+    let fixture_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/mcap/fixtures");
+    let raw = index_file(
+        &fixture_root,
+        Path::new("synthetic-two-channel.mcap"),
+        Some(AdapterByteSha256::from_bytes(*fixture_digest().as_bytes())),
+        &fixture_limits(),
+    )
+    .unwrap();
+    let observed = Arc::new(Mutex::new(Vec::new()));
+    let source = PresignedFixtureSource {
+        raw,
+        observed: observed.clone(),
+    };
+    let mut catalog = EvidenceCatalog::new(source);
+    let request = IndexMcap {
+        evidence_id: EvidenceId::new(EVIDENCE_ID),
+        locator: StableLocator::S3Compatible(
+            S3CompatibleLocator::new(
+                "https://objects.site.example",
+                "robot-evidence",
+                "sessions/synthetic-two-channel.mcap",
+            )
+            .unwrap(),
+        ),
+        expected_content: Some(fixture_digest()),
+        privacy: PrivacyClass::SensitivePersonal,
+    };
+    let first_capability = PresignedReadCapability::new(
+        "https://objects.site.example/robot-evidence/sessions/synthetic-two-channel.mcap?X-Amz-Signature=first-secret",
+        1_800_000_000,
+    )
+    .unwrap();
+    assert!(!format!("{first_capability:?}").contains("first-secret"));
+    catalog
+        .index_mcap(
+            &request,
+            &ReadCapability::Presigned(first_capability.clone()),
+        )
+        .unwrap();
+
+    let second_capability = PresignedReadCapability::new(
+        "https://objects.site.example/robot-evidence/sessions/synthetic-two-channel.mcap?X-Amz-Signature=second-secret",
+        1_800_000_100,
+    )
+    .unwrap();
+    let opened = catalog
+        .open_event_reference(
+            &fixture_event(),
+            0,
+            &ReadCapability::Presigned(second_capability),
+        )
+        .unwrap();
+    assert_eq!(opened.content(), fixture_digest());
+    assert!(matches!(opened.locator(), StableLocator::S3Compatible(_)));
+
+    let observed = observed.lock().unwrap();
+    assert_eq!(observed.as_slice(), ["first-secret", "second-secret"]);
+}
+
+struct PresignedFixtureSource {
+    raw: RawMcapIndex,
+    observed: Arc<Mutex<Vec<&'static str>>>,
+}
+
+impl McapIndexSource for PresignedFixtureSource {
+    fn index(
+        &self,
+        locator: &StableLocator,
+        capability: &ReadCapability,
+        expected_content: Option<ContentSha256>,
+    ) -> Result<RawMcapIndex, EvidenceCatalogError> {
+        if !matches!(locator, StableLocator::S3Compatible(_)) {
+            return Err(EvidenceCatalogError::InvalidSource);
+        }
+        let ReadCapability::Presigned(capability) = capability else {
+            return Err(EvidenceCatalogError::InvalidCapability);
+        };
+        let marker = if capability.url().contains("first-secret") {
+            "first-secret"
+        } else if capability.url().contains("second-secret") {
+            "second-secret"
+        } else {
+            return Err(EvidenceCatalogError::InvalidCapability);
+        };
+        if expected_content.is_some_and(|expected| expected != fixture_digest()) {
+            return Err(EvidenceCatalogError::ContentChanged);
+        }
+        self.observed.lock().unwrap().push(marker);
+        Ok(self.raw.clone())
+    }
 }
 
 #[test]
@@ -106,4 +230,12 @@ fn fixture_limits() -> engram_mcap_adapter::IndexLimits {
         max_string_bytes: 64 * 1_024,
         max_attachment_records: 1_024,
     }
+}
+
+fn fixture_digest() -> ContentSha256 {
+    ContentSha256::from_bytes([
+        0x24, 0xca, 0x1e, 0x65, 0xa0, 0x61, 0x64, 0xe3, 0xaf, 0x1b, 0x49, 0xf8, 0x6b, 0xf2, 0xad,
+        0x85, 0x18, 0x88, 0x91, 0x58, 0x82, 0xa1, 0x34, 0xb3, 0xfa, 0x3c, 0x14, 0x0d, 0x39, 0x7e,
+        0x91, 0x87,
+    ])
 }

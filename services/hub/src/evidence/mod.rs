@@ -21,6 +21,7 @@ const MAX_PRESIGNED_URL_BYTES: usize = 8_192;
 pub struct IndexMcap {
     pub evidence_id: EvidenceId,
     pub locator: StableLocator,
+    pub expected_content: Option<ContentSha256>,
     pub privacy: PrivacyClass,
 }
 
@@ -199,7 +200,16 @@ impl<Source: McapIndexSource> EvidenceCatalog<Source> {
         capability: &ReadCapability,
     ) -> Result<IndexReceipt, EvidenceCatalogError> {
         let existing = self.entries.get(&request.evidence_id);
-        let expected = existing.map(CatalogedMcap::content);
+        if existing.is_some_and(|catalog| {
+            request
+                .expected_content
+                .is_some_and(|expected| expected != catalog.content())
+        }) {
+            return Err(EvidenceCatalogError::CatalogConflict);
+        }
+        let expected = existing
+            .map(CatalogedMcap::content)
+            .or(request.expected_content);
         let raw = self.source.index(&request.locator, capability, expected)?;
         let candidate = catalog_from_raw(request, raw)?;
         if let Some(existing) = existing {
@@ -370,10 +380,17 @@ fn catalog_from_raw(
             )
         })
         .collect();
+    let content = ContentSha256::from_bytes(*raw.byte_integrity_sha256.as_bytes());
+    if request
+        .expected_content
+        .is_some_and(|expected| expected != content)
+    {
+        return Err(EvidenceCatalogError::ContentChanged);
+    }
     CatalogedMcap::new(
         request.evidence_id,
         request.locator.clone(),
-        ContentSha256::from_bytes(*raw.byte_integrity_sha256.as_bytes()),
+        content,
         raw.file_bytes,
         request.privacy,
         channels,
