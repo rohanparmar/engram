@@ -70,11 +70,11 @@ impl ProcedureRuntime {
         let current_executable = std::env::current_exe()
             .map_err(|_| "current engram-http executable path is unavailable".to_owned())?;
         configured_process_fixture(
-            PathBuf::from(program),
+            Path::new(&program),
             PathBuf::from(journal_path),
-            adapter_id,
-            adapter_version,
-            timeout,
+            &adapter_id,
+            &adapter_version,
+            &timeout,
             &current_executable,
         )
     }
@@ -174,11 +174,11 @@ impl ProcedureRuntime {
 }
 
 fn configured_process_fixture(
-    program: PathBuf,
+    program: &Path,
     journal_path: PathBuf,
-    adapter_id: String,
-    adapter_version: String,
-    timeout: String,
+    adapter_id: &str,
+    adapter_version: &str,
+    timeout: &str,
     current_executable: &Path,
 ) -> Result<ProcedureRuntime, String> {
     if adapter_id != PROCESS_FIXTURE_ADAPTER_ID {
@@ -298,11 +298,11 @@ mod tests {
         current_executable: &Path,
     ) -> Result<ProcedureRuntime, String> {
         configured_process_fixture(
-            program.to_path_buf(),
+            program,
             journal_path.to_path_buf(),
-            adapter_id.to_owned(),
-            adapter_version.to_owned(),
-            "10000".to_owned(),
+            adapter_id,
+            adapter_version,
+            "10000",
             current_executable,
         )
     }

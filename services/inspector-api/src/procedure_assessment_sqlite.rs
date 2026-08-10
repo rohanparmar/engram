@@ -209,7 +209,7 @@ impl SqliteAssessmentJournal {
         command: &AppendAssessmentCommand,
         provenance: &AssessmentProvenance,
         workspace: &AssessmentWorkspace,
-        permit: AssessmentPermit,
+        permit: &AssessmentPermit,
         submitted_gate: &str,
     ) -> Result<SqliteAssessmentAppend, SqliteAssessmentError> {
         let transaction = self
@@ -231,7 +231,7 @@ impl SqliteAssessmentJournal {
         let (mut records, mut access_records) = load_entries(&transaction, command.execution_id)?;
         for (record, access_record) in records.iter().zip(&access_records) {
             workspace.validate_access_record_binding(
-                &permit,
+                permit,
                 revision_zero,
                 record,
                 access_record.as_ref(),
@@ -248,11 +248,11 @@ impl SqliteAssessmentJournal {
             AssessmentAppend::Appended(record) => {
                 let current = fold_assessments(command.execution_id, revision_zero, &records)?;
                 let gate =
-                    workspace.append_gate(&permit, &projection_cursor(&current)?, revision_zero)?;
+                    workspace.append_gate(permit, &projection_cursor(&current)?, revision_zero)?;
                 let access_record =
                     workspace.accept_new_append(permit.clone(), gate, submitted_gate)?;
                 workspace.validate_access_record_binding(
-                    &permit,
+                    permit,
                     revision_zero,
                     record,
                     Some(&access_record),
@@ -671,7 +671,7 @@ mod tests {
                 &command,
                 &provenance(),
                 &workspace,
-                append_permit,
+                &append_permit,
                 &gate,
             )
             .expect("first command appends");
@@ -687,7 +687,7 @@ mod tests {
                 &command,
                 &provenance(),
                 &workspace,
-                replay_permit,
+                &replay_permit,
                 &replay_gate,
             )
             .expect("identical command replays");
@@ -717,7 +717,7 @@ mod tests {
                 &command,
                 &provenance(),
                 &workspace,
-                append_permit,
+                &append_permit,
                 &gate,
             )
             .expect("first command appends");
@@ -732,7 +732,7 @@ mod tests {
                 &conflict,
                 &provenance(),
                 &workspace,
-                conflict_permit,
+                &conflict_permit,
                 &conflict_gate,
             ),
             Err(SqliteAssessmentError::Assessment(
@@ -749,7 +749,7 @@ mod tests {
                 &stale,
                 &provenance(),
                 &workspace,
-                stale_permit,
+                &stale_permit,
                 &stale_gate,
             ),
             Err(SqliteAssessmentError::Assessment(
@@ -819,7 +819,7 @@ mod tests {
                 &command,
                 &provenance(),
                 &workspace,
-                append_permit,
+                &append_permit,
                 &"0".repeat(64),
             ),
             Err(SqliteAssessmentError::Workspace(

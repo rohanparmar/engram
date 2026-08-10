@@ -4414,3 +4414,304 @@ WITHOUT ROWID` journal in the same file as
 - **Rollback:** Revert the lock refresh before accepting dependent commits. If
   it has already become their base, regenerate with the pinned resolver and
   review the resulting graph instead of manually restoring stale checksums.
+
+## 2026-08-10 — M0-012 version and release metadata closeout candidate
+
+- **Status and completion boundary:** Implementation and task-specific
+  acceptance are complete on `task/M0-012-version-closeout`, but M0-012 remains
+  `TODO`. The implementation and its three Git-identity repairs already live
+  on `origin/main`. The required root `just lint` gate is red on three observed
+  unchanged `engram-state` Clippy findings, so this evidence-only slice
+  refreshes the task report and appends this receipt without changing the task
+  graph. It does not claim a public release, stable EMP, tag, published
+  artifact, deployment, production runtime, activated model/policy, hardware
+  result, or safety approval.
+- **Dependencies and exact base:** M0-004 and M0-006 are `DONE`. Task-specific
+  acceptance ran from clean current-main baseline
+  `29d383c04a7b49a14f5b7fd0bbfd09a24908ff19`, which includes the merged Rust
+  lock refresh.
+- **Identity receipt:** `./engram version --json` exited 0 with release
+  `0.1.0-dev.0`, build `0.1.0-dev.0+g29d383c04a7b`, the exact clean Git SHA,
+  an RFC 3339/Unix timestamp pair, metadata schema 1, draft EMP
+  `1.0.0-draft.1` with compatible major 1, database schema 7, and honestly
+  empty model and policy arrays.
+- **Task tests:** `python3 tests/version_contracts.py` passed 11/11 source,
+  compiled, consistency, dirty-tree, hostile Git-environment, reproducibility,
+  and compatibility checks. `cargo test --locked -p engram-version
+  --all-targets` passed 7/7 Rust tests, and task-scoped Clippy passed with
+  warnings denied.
+- **Live endpoint evidence:** `just compose-test` exited 0. The unique project
+  `engram-dev-m0009-ac6c04ef0b1eb24f653b7355` repeatedly validated all four
+  release-bearing placeholder `/healthz` and `/version` receipts through clean
+  start, retained-data restart, stopped-service failure, database-tamper
+  detection, project-scoped reset, foreign-volume preservation, fresh-data
+  restart, and clean final reset. Post-run inspection found no residual project
+  container, volume, or network. Hosted local Compose also passed at exact PR
+  #27 head `f7d5511a3a2576d3afbb5340688cf5cfe5dfc2e7` in run `31389139533`.
+- **Required root gates:** After enabling repository-pinned Corepack/pnpm in
+  the fresh worktree, `just fmt` exited 0. It reformatted unchanged
+  `ui/inspector/app/compiler/app.js`; that inherited out-of-scope drift was
+  reverted and is absent from the task diff. `just test` passed the complete
+  foundation gate. `just docs-check` and `git diff --check` passed. The signed
+  contribution range passes `./tests/dco_signoff.sh origin/main`.
+- **Inherited lint boundary:** `just lint` exited 101 during workspace Clippy
+  after reporting three unchanged `engram-state` findings:
+  `missing_errors_doc` and `too_many_lines` at
+  `crates/engram-state/src/lib.rs:301`, plus `needless_pass_by_value` at line
+  469. The fail-fast gate did not reach its later golden-conformance TypeScript
+  checks, so this receipt makes no claim about those checks from the lint run.
+  This candidate does not suppress, weaken, fix, or claim the repository-wide
+  gate green. Task-specific `engram-version` Clippy is green.
+- **Decision guidance:** Close a task only when its declared dependencies,
+  implementation requirements, acceptance criteria, required tests, runtime
+  evidence, report, signed reviewable transition, and Engram-required root
+  gates are satisfied. Record inherited failures exactly; when a required gate
+  is red, keep the task open and repair that narrow gate without folding
+  unrelated hardening into the task's semantics.
+- **Edge cases and future guidance:** Application, EMP, database, model, and
+  policy versions remain independent. Empty artifact inventories never imply a
+  default. The EMP remains `DRAFT_NOT_RELEASED`; M12-001 owns stable protocol
+  negotiation and M12-006 owns signed reproducible releases, SBOMs, checksums,
+  and provenance. Honest placeholders prove release consistency only; each
+  real service must embed the shared full build identity.
+- **Next action:** Land the narrow inherited Clippy repair, rebase this
+  candidate, rerun `just fmt`, `just lint`, `just test`, the task-specific
+  version checks, and live Compose on the exact signed head, then change
+  M0-012 to `DONE` in the same reviewed closeout.
+- **Rollback:** Revert this evidence-only candidate to remove its refreshed
+  report and ledger receipt; the task graph already remains `TODO`. Reverting
+  the already-merged implementation requires a separate reviewed slice
+  covering the original implementation and all three Git-identity repairs.
+  This candidate created no database row, retained Compose data, release, tag,
+  artifact, credential, deployment, user data, or physical state.
+
+## 2026-08-10 — Refresh M0-009 observability closeout evidence
+
+- **Status boundary:** M0-009 remains `TODO`. Its implementation entered the
+  repository through merged PR #18 at
+  `ad67d198e2e5fb00c468eab2711e509e169317f6`, an ancestor of closeout base
+  `29d383c04a7b49a14f5b7fd0bbfd09a24908ff19`. This refresh changes only the
+  task report and append-only ledger; it does not change a task status,
+  protocol, runtime, schema, policy, dependency, image, or locked decision.
+  README requires the closeout branch to pass the root quality gate before the
+  graph can move to `DONE`; the inherited red lint/test baseline therefore
+  remains a formal blocker despite green task-local evidence.
+- **Task acceptance:** The fresh telemetry gate passed 32 hostile policy/source
+  mutations, 7 collector-fixture shape negatives, 5 OTLP-response negatives,
+  8 Rust tests, and 31 Python tests. The real raw-NATS probe rejected seven
+  hostile HPUB messages before library normalization and accepted one canonical
+  continuation with a remote parent. These receipts cover both required tests:
+  trace propagation integration and log-redaction units.
+- **Live runtime receipt:** Unique project
+  `engram-dev-m0009-b7855976e23a42473aae8ced` passed the complete 15-service
+  lifecycle on Docker 29.1.3, Linux/arm64. The run observed all service health,
+  real loopback gRPC to NATS to OTLP continuity, safe hello spans/metrics/logs,
+  the hostile collector fixture, Prometheus/Grafana queries, retained-volume
+  restart, dependency failure and recovery, scoped reset, foreign-volume
+  preservation, clean recreation, and final zero project resources. No raw
+  identity sentinel, pseudonym key, collector sentinel, or unreviewed scope
+  data appeared in the checked outputs.
+- **Hosted provenance:** PR #18's exact implementation head passed hosted
+  `ci-quality`, `local-compose`, `toolchain-locks`, database, Protobuf, and
+  four-language conformance workflows before merge. Later current-main workflow
+  failures include unauthenticated GitHub rate limits and unrelated formatting,
+  dependency-policy, and container-security findings; they are not claimed as
+  telemetry receipts.
+- **Global-gate limitations:** `just lint` reached and passed the task-local
+  telemetry gate, then failed on five unchanged findings: `engram-state`
+  missing `# Errors` documentation, its 155-line `project_ownership`, and an
+  unconsumed `Vec` parameter in `unique_claims`; `engram-ledger` taking
+  `&PathBuf`; and `engram-cli` taking an unconsumed `Vec`. After exact tool bootstrap,
+  `just test` passed all stages through database, telemetry, and generated
+  fixtures, then two unchanged `engram-execution` cancellation-race tests
+  failed because their journal did not reach lifecycle cursor 1. Their immediate
+  isolated rerun passed 2/2, but the aggregate gate remains recorded failed.
+  `just fmt` exited 0 and reformatted unchanged
+  `ui/inspector/app/compiler/app.js`; that out-of-scope drift was removed.
+  Neither global lint nor test is claimed green.
+- **Decisions and rejected choices:** Reuse the accepted private hello, W3C-only
+  propagation, fixed-log API, keyed pseudonyms, collector fail-closed policy,
+  and bounded local visualization. Adding a public Hello RPC, baggage,
+  `tracestate`, generic messages, raw identifiers, cloud exporters, a durable
+  backend, or production policy merely to close the task was rejected as
+  unowned scope or a privacy/compatibility regression.
+- **Edge and future guidance:** The foundation is not full NFR-OBS-001 closure;
+  M8-012 and M13-008 still own Inspector and incident traceability. Production
+  service owners must install real interceptors and preserve hostile tests.
+  Exponential histogram, summary, and hostile histogram attributes need new
+  post-transform runtime proof before untrusted admission. Authentication/TLS,
+  key distribution, retention, durable storage, alerts, HA, backup, and
+  tenant-authorized views remain future deployment/security work.
+- **Next closeout action:** Repair the five inherited Clippy findings and the
+  aggregate execution-test instability in their owning changes, rebase this
+  evidence branch, and rerun exact-head `just fmt`, `just lint`, `just test`,
+  plus the telemetry and live lifecycle gates. Change the graph to `DONE` only
+  after all of those receipts are green.
+- **Rollback:** Revert this documentation-only readiness refresh. If the
+  already-accepted telemetry implementation itself must be reverted before
+  dependent service adoption, guarded-reset only the validated local project.
+  Do not delete unrelated M0-008 data or reopen a reviewed privacy/transport
+  bypass as a rollback shortcut.
+
+## 2026-08-10 — Clear the root formatting and lint baseline
+
+- **Status and completion boundary:** Implementation and local validation are
+  complete on `chore/clear-root-lint-baseline-v2`; publication and merge remain
+  pending. This maintenance slice clears the inherited root formatting and
+  Clippy baseline without changing a task status, public contract, schema,
+  accepted RFC decision, release claim, hardware behavior, or safety claim.
+- **Root cause:** The fail-fast root lint gate first exposed five Rust
+  diagnostics. After those were repaired, it revealed 74 additional Inspector
+  API diagnostics that had been masked by the earlier failures. The compiler UI
+  also contained inherited Prettier drift.
+- **Implementation:** Applied direct documentation, borrowing, iterator,
+  matching, range, checked-conversion, and small helper-extraction repairs;
+  split oversized tests at public-behavior boundaries; boxed the internal API
+  error body to reduce the error value size without changing its JSON response;
+  and formatted the compiler UI with the repository formatter. Exact
+  function-level `#[expect]` markers with reasons cover existing large
+  prototype transactions, queries, state machines, and scenario tests; five
+  small workspace methods whose receiver preserves the authorized interface;
+  and one numeric-conversion helper whose preceding finite `0..=1` check proves
+  the cast bounds. No blanket or module-level suppression was added.
+- **Observed evidence:** On the exact source tree, `just fmt`, `just lint`,
+  `just test`, and `git diff --check` exited 0. The test gate included repository
+  policy checks, all 11 version tests, lock and documentation checks, protocol
+  generation and negative controls, database and MCAP checks, Compose and
+  telemetry tests, the Rust workspace, TypeScript, and cross-language golden
+  event conformance. Inspector API Clippy with warnings denied, 67 unit tests,
+  one HTTP test, and the live PostgreSQL ownership and memory tracers also
+  passed. `just docs-check` also passed. The DCO range check passed against the
+  signed contribution commit and remains a mandatory final pre-push check after
+  any amendment.
+- **Edge cases and limitations:** Compiler-checked expectations must remain
+  fulfilled and will fail if the named lint disappears, preventing silent
+  accumulation of stale exceptions. The marked prototype functions remain
+  structural debt; this change proves current software behavior through tests
+  but does not make those paths production-, hardware-, or safety-ready. The
+  separate M0-011 hosted security-policy failure remains unresolved, so this
+  entry does not claim every CI job green.
+- **Decision guidance:** Keep feature delivery and structural hardening as
+  separate lanes. Remove each exact expectation when the owning function is
+  redesigned, and do not broaden or copy the suppressions into new code. A new
+  suppression requires a precise reason and should not substitute for a small,
+  behavior-preserving repair when one is available.
+- **Future task order:** After merge, rebase the M0-009 and M0-012 evidence
+  branches, rerun their exact gates, mark those task rows DONE only with
+  exact-head receipts, and merge them. Refresh RFC 0001 and M1-001 afterwards;
+  acceptance still requires the recorded human product decisions. Resolve
+  M0-011 through an explicit security-policy choice rather than weakening its
+  gate inside this maintenance branch.
+- **Rollback:** Revert this maintenance commit as one slice. If later feature
+  work depends on the borrowed interfaces or helper seams, preserve those
+  callers and revert only the relevant formatter or lint repair with its tests;
+  do not delete immutable evidence or rewrite task history.
+
+## 2026-08-10 — Complete M0-012 version and release metadata
+
+- **Status and completion boundary:** M0-012 is `DONE`. Its dependencies M0-004
+  and M0-006 are `DONE`; the version implementation and three reviewed
+  build-identity repairs already live on main. The closeout branch merged exact
+  main `9a05104153c8d47d64633f6bed10f9a5c78f8914` in signed merge
+  `cec7615eece4bd6bec83d0abc7a5be4896f168a0`, then changed only the task row,
+  completion report, and this append-only receipt. This is not a public
+  release, stable EMP, tag, artifact publication, deployment, production
+  service, model/policy activation, hardware result, or safety approval.
+- **Acceptance receipt:** Clean integrated head `cec7615` returned release
+  `0.1.0-dev.0`, build `0.1.0-dev.0+gcec7615eece4`, its full Git SHA, clean
+  state, RFC 3339 and Unix build timestamps, metadata schema 1, draft EMP
+  `1.0.0-draft.1`, database schema 7, and empty model/policy inventories from
+  `./engram version --json`. The complete Python version contract passed 11/11,
+  Rust version tests passed 7/7, and task Clippy passed with warnings denied.
+- **Service-health evidence:** The final endpoint criterion reuses the
+  separately completed M0-009 exact-main Compose lifecycle receipt from signed
+  merge `69c398ddea3bc909f02a37f3f6cc9787f7743d2a`, whose source parent is the same
+  exact main `9a05104`. Project
+  `engram-dev-m0009-5c4e30f22edf3aac7ad23e75` passed clean start with all 15
+  services healthy, hostile-OTLP sanitization, retained restart, NATS
+  failure/recovery, scoped reset, foreign-volume preservation, clean
+  recreation/teardown, and zero labeled containers, volumes, or networks after
+  teardown. The relevant-path `git diff --quiet 69c398d cec7615 -- ...`
+  comparison across version, runtime, Compose, migration, configuration,
+  manifests, and version tests exited 0; the complete commit diff contains only
+  the two task reports and ledger. A duplicate M0-012 lifecycle was interrupted
+  and is not evidence. Its exact project
+  `engram-dev-m0009-9894074f5ba499cdb0c271f5` was deleted through the guarded
+  reset path; post-cleanup queries found no matching container, volume,
+  network, or nonce-named volume.
+- **Required gates rerun:** On the integrated source tree, `just fmt` exited 0
+  without changing tracked files; `just lint`, `just test`, `just docs-check`,
+  and `git diff --check` exited 0. The lint gate reached workspace Clippy,
+  TypeScript, and golden-conformance checks. The foundation test included all
+  11 version contracts, lock regeneration, docs, Protobuf generation and
+  compatibility, schema-v7 database migration/security integration, MCAP,
+  Compose static contracts, telemetry, the Rust workspace, TypeScript, and
+  four-language golden-event conformance. The signed contribution range is
+  rechecked after the closeout commit.
+- **Compatibility, safety, security, and provenance:** No EMP/API/schema/config
+  behavior, generated binding, dependency, license, fixture, data, prompt,
+  model, credential, authorization order, privacy scope, physical effect, or
+  external production state changes in this closeout. Application, EMP,
+  database, model, and policy identities remain independent; empty artifact
+  inventories never imply defaults, and EMP remains `DRAFT_NOT_RELEASED`.
+- **Decision and edge guidance:** A live receipt may be shared across closeouts
+  only with an explicit byte-identity comparison of every relevant runtime and
+  configuration source. Any source drift requires a fresh lifecycle run. The
+  four service entries remain honest `NOT_IMPLEMENTED` placeholders; their
+  release-bearing health proves configuration consistency, not production
+  implementation or full build identity.
+- **Future guidance:** Real service owners must embed
+  `engram_version::BuildInfo`; M12-001 owns stable EMP negotiation and M12-006
+  owns signed reproducible artifacts, checksums, SBOMs, and release provenance.
+  M0-011's hosted security-policy decision remains separate from this task.
+- **Rollback:** Revert the signed closeout commit to restore M0-012 to `TODO`
+  and remove only its final report and ledger receipt. Reverting functionality
+  requires a separate reviewed reversal of the implementation and all three
+  build-identity repairs already on main. No retained Compose data, database
+  row, release, tag, artifact, credential, deployment, user data, or physical
+  state was created by this closeout.
+
+## 2026-08-10 — Complete M0-009 observability foundations
+
+- **Completion:** M0-009 moves from `TODO` to `DONE`. The implementation was
+  accepted through merged PR #18 at
+  `ad67d198e2e5fb00c468eab2711e509e169317f6`. The closeout branch merged exact
+  `origin/main` `9a05104153c8d47d64633f6bed10f9a5c78f8914` through signed merge
+  `69c398ddea3bc909f02a37f3f6cc9787f7743d2a`; the final closeout commit carries
+  only the graph transition, completion report, and this append-only receipt.
+- **Acceptance evidence:** `telemetry.sh check` passed 32 hostile mutations, 7
+  collector-shape negatives, 5 OTLP-response negatives, 8 Rust tests, and 31
+  Python tests. `telemetry.sh runtime` rejected seven hostile raw NATS messages
+  and preserved remote context for the canonical follow-up. Isolated Compose
+  project `engram-dev-m0009-5c4e30f22edf3aac7ad23e75` passed clean start,
+  15-service health, hostile trace/metric/log export, retained restart, NATS
+  failure/recovery, scoped reset, foreign-volume preservation, clean
+  recreation, and teardown; exact label queries then found zero remaining
+  project containers, volumes, or networks.
+- **Root receipts:** Exact-branch `just fmt`, `just lint`, and `just test`
+  exited 0. The test gate covered database integration, telemetry, the Rust
+  workspace, Inspector API, TypeScript, and Python/Rust/TypeScript/C++ golden
+  conformance. Final `just docs-check` and `git diff --check` also passed; the
+  DCO range is rechecked after creating the signed closeout commit and reported
+  in the handoff.
+- **Decisions:** Keep the accepted W3C-only propagation, fixed-schema logs,
+  keyed pseudonyms, collector fail-closed policy, and bounded localhost
+  visualization. No public EMP message, cloud exporter, physical action,
+  authorization semantic, retention policy, or locked decision changed.
+- **Edge cases and guidance:** This closes M0-009 but not all NFR-OBS-001.
+  Production services still own interceptor wiring; M8-012 and M13-008 own
+  Inspector/incident traceability. Exponential histogram, summary, and hostile
+  histogram attributes need equivalent post-transform proof before untrusted
+  admission. Authentication/TLS, key distribution, retention, durable storage,
+  alerts, HA, backup, tenant-authorized views, and production proxy policy stay
+  with deployment/security owners. Local arm64 Compose evidence is not a
+  production, availability, performance, or hardware-safety claim.
+- **Future tasks:** Preserve hostile transport, redaction, collector, and
+  cleanup fixtures as production owners adopt the foundation. Add new signal
+  shapes or exporters only with bounded schemas, privacy review, and executable
+  post-transform evidence.
+- **Rollback:** Revert the signed closeout commit to reopen the task and remove
+  only its final graph/report/ledger transition. Reverting the accepted
+  implementation requires dependent-service coordination and guarded,
+  project-scoped cleanup; never delete unrelated volumes or reopen a reviewed
+  privacy boundary.
