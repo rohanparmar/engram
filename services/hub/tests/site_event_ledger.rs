@@ -1,9 +1,11 @@
 use engram_core::event::evidence_object_schema_registration;
+use engram_core::proto::EventEnvelope;
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_hub::events::{
     EventAppendDisposition, EventAppendReason, SiteEventContext, SiteEventLedger,
     SiteEventLedgerError,
 };
+use prost::Message;
 use tokio_postgres::{Client, NoTls, Row};
 use uuid::Uuid;
 
@@ -19,6 +21,7 @@ const EVENT_ID: &str = "01989abc-0000-7000-8000-000000000001";
 const TENANT_ID: &str = "01989abc-0000-7000-8000-000000000002";
 const SITE_ID: &str = "01989abc-0000-7000-8000-000000000003";
 const SOURCE_ACTOR_ID: &str = "01989abc-0000-7000-8000-000000000004";
+const UNREGISTERED_SOURCE_ACTOR_ID: &str = "01989abc-0000-7000-8000-000000000099";
 const PURPOSE: &str = "fixture";
 
 #[derive(Debug, PartialEq, Eq)]
@@ -55,6 +58,13 @@ fn context() -> SiteEventContext {
 fn policy(bytes: &[u8]) -> SourceAdmissionPolicySnapshot {
     SourceAdmissionPolicySnapshot::compile(bytes.to_vec().into_boxed_slice())
         .expect("checked-in policy candidate compiles")
+}
+
+fn unknown_schema_wire_from_unregistered_actor() -> Vec<u8> {
+    let mut event = EventEnvelope::decode(QUARANTINED_WIRE)
+        .expect("checked-in unknown-schema envelope decodes structurally");
+    event.source_actor_id = uuid(UNREGISTERED_SOURCE_ACTOR_ID).as_bytes().to_vec();
+    event.encode_to_vec()
 }
 
 async fn connect(database_url: &str) -> Client {
@@ -226,8 +236,14 @@ async fn batch_preserves_accepted_duplicate_rejected_and_quarantined_order() {
             .await
             .expect("candidate ledger opens");
 
+    let quarantine_wire = unknown_schema_wire_from_unregistered_actor();
     let receipt = ledger
-        .append_local_candidate_batch(&[GOLDEN_WIRE, GOLDEN_WIRE, REJECTED_WIRE, QUARANTINED_WIRE])
+        .append_local_candidate_batch(&[
+            GOLDEN_WIRE,
+            GOLDEN_WIRE,
+            REJECTED_WIRE,
+            quarantine_wire.as_slice(),
+        ])
         .await
         .expect("mixed batch commits");
     assert_eq!(receipt.results.len(), 4);
@@ -257,6 +273,32 @@ async fn batch_preserves_accepted_duplicate_rejected_and_quarantined_order() {
             quarantines: 1,
         }
     );
+    let admin = connect(&admin_url).await;
+    let claimed_source_actor_id: Uuid = admin
+        .query_one(
+            "SELECT claimed_source_actor_id FROM engram.event_quarantine",
+            &[],
+        )
+        .await
+        .expect("untrusted quarantine metadata remains inspectable by administrators")
+        .get(0);
+    assert_eq!(claimed_source_actor_id, uuid(UNREGISTERED_SOURCE_ACTOR_ID));
+}
+
+#[tokio::test]
+async fn no_tls_candidate_rejects_nonlocal_database_endpoints() {
+    let registry = [evidence_object_schema_registration()];
+    let result = SiteEventLedger::open_local_candidate(
+        "postgresql://engram:secret@db.example.com/engram",
+        context(),
+        &registry,
+        policy(POLICY),
+    )
+    .await;
+    assert!(matches!(
+        result,
+        Err(SiteEventLedgerError::LocalDatabaseRequired)
+    ));
 }
 
 #[tokio::test]

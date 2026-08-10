@@ -135,7 +135,7 @@ CREATE TABLE engram.event_quarantine (
     quarantine_id uuid PRIMARY KEY DEFAULT uuidv7(),
     tenant_id uuid NOT NULL,
     site_id uuid NOT NULL,
-    source_actor_id uuid NOT NULL,
+    claimed_source_actor_id uuid NOT NULL,
     received_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     protobuf bytea NOT NULL,
     wire_sha256 bytea NOT NULL,
@@ -147,8 +147,6 @@ CREATE TABLE engram.event_quarantine (
     UNIQUE (tenant_id, site_id, wire_sha256),
     FOREIGN KEY (tenant_id, site_id)
         REFERENCES engram.sites (tenant_id, site_id),
-    FOREIGN KEY (tenant_id, site_id, source_actor_id)
-        REFERENCES engram.actors (tenant_id, site_id, actor_id),
     CHECK (uuid_extract_version(quarantine_id) IS NOT DISTINCT FROM 7),
     CHECK (octet_length(protobuf) BETWEEN 1 AND 1048576),
     CHECK (octet_length(wire_sha256) = 32),

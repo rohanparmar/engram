@@ -30,7 +30,8 @@ match. Reused identities with different bytes, or a collision with a legacy
 `events` row that lacks an admission sidecar, are `REJECTED` identity
 conflicts. A same-scope envelope with an unregistered schema is retained in
 `event_quarantine`; it creates no event, projection outbox row, or durable
-source acknowledgement.
+source acknowledgement. Its `claimed_source_actor_id` is explicitly untrusted
+metadata and has no foreign key to the authenticated actor registry.
 
 Every ledger transaction switches to `engram_app` and installs tenant, site,
 actor, and purpose with `SET LOCAL`. Migration `0008` forces RLS on local
@@ -39,6 +40,13 @@ raw quarantine/local-policy reads from `engram_readonly`, and gives the
 application no direct outbox write capability. These GUCs remain trusted
 context, not authentication; production identity and role provisioning are
 still absent.
+
+The candidate uses `NoTls`, so both constructors reject database URLs whose
+hosts are not loopback addresses, `localhost`, or Unix sockets. This prevents
+the local-only seam from sending credentials or exact envelope bytes to a
+remote PostgreSQL endpoint in plaintext. A production connector must replace
+`NoTls` with authenticated TLS before the fail-closed production append method
+can be enabled.
 
 Run the disposable PostgreSQL acceptance path with:
 
@@ -68,8 +76,10 @@ Production append remains blocked on all of the following:
 - acceptance of the EventEnvelope admission RFC and receipt serialization as a
   released cross-node contract;
 - quarantine retention/promotion governance and ordered relational
-  causal/evidence references; and
-- production Hub authentication and database role provisioning.
+  causal/evidence references;
+- production Hub authentication and database role provisioning; and
+- accepted source-sequence gap, reorder-window, and robot-boot transition
+  semantics, including their durable/client-visible result taxonomy.
 
 Rollback is operational and forward-only: stop candidate writers, keep the
 `0008` relations and immutable rows, then restore a compatible typed Hub or add

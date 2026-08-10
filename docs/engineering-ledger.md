@@ -5357,13 +5357,19 @@ WITHOUT ROWID` journal in the same file as
   purpose-aware RLS and reject mutation. A security-definer trigger creates the
   outbox row; the app cannot insert it or use its sequence. Exact quarantine
   bytes are unavailable to the readonly role and never enter projection,
-  belief, model, authorization, or acknowledgement paths.
+  belief, model, authorization, or acknowledgement paths. Its claimed source
+  actor is retained as explicitly untrusted metadata without a canonical actor
+  foreign key. Both no-TLS constructors reject non-loopback,
+  non-`localhost`, non-Unix-socket endpoints; production connectivity requires
+  authenticated TLS.
 - **Evidence:** Seven isolated PostgreSQL 18 cases pass: exact append/replay,
   ordered four-status batch, legacy identity conflict, tenant/site/purpose
   escape, injected outbox rollback, production fail-closed, and append-once
   candidate rotation rejection. The first case also proves exact wire,
-  nanoseconds, receipt lengths, scope, and epoch. The complete migration suite
-  passes fresh/no-op apply, populated 0007-to-0008 preservation, snapshot and
+  nanoseconds, receipt lengths, scope, and epoch. A separate constructor test
+  proves that a nonlocal database URL is rejected before connection. The
+  complete migration suite passes fresh/no-op apply, populated 0007-to-0008
+  preservation, snapshot and
   catalog equality, RLS/ACL invariants, hostile history, concurrent migration,
   and failed-migration atomicity. `just fmt`, complete root `just lint`, and the
   complete root `just test` gate pass; fixed-base two-axis review is still
@@ -5375,6 +5381,9 @@ WITHOUT ROWID` journal in the same file as
   Concurrency, crash/restart, disk-full, and network fault expansion remains
   M1-010 work. The superseded JSON prototype is retained only for historical
   comparison and cannot satisfy the deferred admission constraint.
+  Exact replay and identity collision are classified, but source-sequence gaps,
+  bounded reordering, and impossible robot-boot transitions remain undefined
+  and unimplemented pending an accepted contract.
 - **Future guidance:** Implement M1-006 against this typed raw-wire seam, while
   keeping transport retries separate from the four durable dispositions. Do
   not infer authority from a stored Draft policy, mutate or delete outbox and

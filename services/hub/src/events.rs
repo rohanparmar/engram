@@ -2,6 +2,8 @@
 
 use std::error::Error;
 use std::fmt::{Display, Formatter};
+use std::net::IpAddr;
+use std::str::FromStr;
 
 use chrono::{DateTime, Utc};
 use engram_core::event::{
@@ -15,7 +17,8 @@ use engram_core::source_admission::{
 };
 use prost::Message;
 use sha2::{Digest, Sha256};
-use tokio_postgres::{Client, NoTls, Transaction};
+use tokio_postgres::config::Host;
+use tokio_postgres::{Client, Config, NoTls, Transaction};
 use uuid::Uuid;
 
 const LOCAL_ADMISSION_SCOPE: &str = "local-development-only";
@@ -119,6 +122,7 @@ pub struct BatchAppendReceipt {
 pub enum SiteEventLedgerError {
     InvalidContext,
     InvalidSchemaRegistry,
+    LocalDatabaseRequired,
     PolicyAuthorityUnavailable,
     Database,
     InvalidStoredState,
@@ -129,6 +133,9 @@ impl Display for SiteEventLedgerError {
         formatter.write_str(match self {
             Self::InvalidContext => "site event context is invalid",
             Self::InvalidSchemaRegistry => "event schema registry is invalid",
+            Self::LocalDatabaseRequired => {
+                "the no-TLS site ledger candidate requires a loopback or Unix-socket database"
+            }
             Self::PolicyAuthorityUnavailable => {
                 "authenticated active source-policy authority is unavailable"
             }
@@ -160,8 +167,8 @@ impl<'registry> SiteEventLedger<'registry> {
     ///
     /// # Errors
     ///
-    /// Returns an error when the schema registry is invalid or the database
-    /// connection cannot be established.
+    /// Returns an error when the schema registry is invalid, the no-TLS
+    /// database endpoint is not local, or the connection cannot be established.
     pub async fn open(
         database_url: &str,
         context: SiteEventContext,
@@ -169,7 +176,8 @@ impl<'registry> SiteEventLedger<'registry> {
     ) -> Result<Self, SiteEventLedgerError> {
         let schema_admission = SchemaAdmission::new(registry)
             .map_err(|_| SiteEventLedgerError::InvalidSchemaRegistry)?;
-        let (client, connection) = tokio_postgres::connect(database_url, NoTls).await?;
+        let database_config = local_database_config(database_url)?;
+        let (client, connection) = database_config.connect(NoTls).await?;
         tokio::spawn(async move {
             let _ = connection.await;
         });
@@ -327,7 +335,7 @@ struct PreparedQuarantine {
     event_id: Uuid,
     tenant_id: Uuid,
     site_id: Uuid,
-    source_actor_id: Uuid,
+    claimed_source_actor_id: Uuid,
     exact_wire: Vec<u8>,
     exact_wire_sha256: [u8; 32],
     privacy_class: &'static str,
@@ -633,7 +641,7 @@ async fn quarantine_unknown_schema(
     transaction
         .execute(
             "INSERT INTO engram.event_quarantine (
-                tenant_id, site_id, source_actor_id, protobuf, wire_sha256,
+                tenant_id, site_id, claimed_source_actor_id, protobuf, wire_sha256,
                 reason_code, privacy_class, retention_class, admission_scope,
                 purpose_scope
              ) VALUES (
@@ -646,7 +654,7 @@ async fn quarantine_unknown_schema(
             &[
                 &event.tenant_id,
                 &event.site_id,
-                &event.source_actor_id,
+                &event.claimed_source_actor_id,
                 &event.exact_wire,
                 &event.exact_wire_sha256.as_slice(),
                 &event.privacy_class,
@@ -743,12 +751,32 @@ fn prepare_unknown_schema_quarantine(
         event_id,
         tenant_id,
         site_id,
-        source_actor_id: required_uuid(&event.source_actor_id)?,
+        claimed_source_actor_id: required_uuid(&event.source_actor_id)?,
         exact_wire: wire.to_vec(),
         exact_wire_sha256: Sha256::digest(wire).into(),
         privacy_class,
         retention_class,
     }))
+}
+
+fn local_database_config(database_url: &str) -> Result<Config, SiteEventLedgerError> {
+    let config = Config::from_str(database_url).map_err(|_| SiteEventLedgerError::Database)?;
+    let hosts_are_local = !config.get_hosts().is_empty()
+        && config.get_hosts().iter().all(|host| match host {
+            Host::Tcp(hostname) => {
+                hostname.eq_ignore_ascii_case("localhost")
+                    || hostname
+                        .parse::<IpAddr>()
+                        .is_ok_and(|address| address.is_loopback())
+            }
+            #[cfg(unix)]
+            Host::Unix(_) => true,
+        });
+    let addresses_are_local = config.get_hostaddrs().iter().all(IpAddr::is_loopback);
+    if !hosts_are_local || !addresses_are_local {
+        return Err(SiteEventLedgerError::LocalDatabaseRequired);
+    }
+    Ok(config)
 }
 
 fn rejected(event_id: Option<Uuid>, reason: EventAppendReason) -> PreparedBatchItem {

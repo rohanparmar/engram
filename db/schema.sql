@@ -1162,7 +1162,7 @@ CREATE TABLE engram.event_quarantine (
     quarantine_id uuid DEFAULT uuidv7() NOT NULL,
     tenant_id uuid NOT NULL,
     site_id uuid NOT NULL,
-    source_actor_id uuid NOT NULL,
+    claimed_source_actor_id uuid NOT NULL,
     received_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     protobuf bytea NOT NULL,
     wire_sha256 bytea NOT NULL,
@@ -2972,14 +2972,6 @@ ALTER TABLE ONLY engram.event_projection_outbox
 
 ALTER TABLE ONLY engram.event_quarantine
     ADD CONSTRAINT event_quarantine_tenant_id_site_id_fkey FOREIGN KEY (tenant_id, site_id) REFERENCES engram.sites(tenant_id, site_id);
-
-
---
--- Name: event_quarantine event_quarantine_tenant_id_site_id_source_actor_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
---
-
-ALTER TABLE ONLY engram.event_quarantine
-    ADD CONSTRAINT event_quarantine_tenant_id_site_id_source_actor_id_fkey FOREIGN KEY (tenant_id, site_id, source_actor_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
 
 
 --

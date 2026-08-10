@@ -24,7 +24,7 @@ signature verification, source-policy freshness, or exact-wire retention.
 |---|---|
 | `event_admission_records` | Stores the exact signed `EventEnvelope` wire bytes, payload type URL, exact observed/recorded seconds and nanoseconds, all three admission receipts, their profile names, and the matching local policy digest/epoch. Receipt sizes, format bytes, exact-wire digest, timestamp domains, and local admission scope are checked. |
 | `event_projection_outbox` | Contains exactly one immutable enqueue row per admitted event. An `AFTER INSERT` trigger on the admission sidecar creates it in the same transaction; `engram_app` has no direct insert or sequence privilege. Projection consumers must keep processing cursors or delivery receipts separately rather than mutate or delete this table. |
-| `event_quarantine` | Retains the exact wire and its SHA-256 for a same-scope, decodable envelope whose schema is not registered. It carries a stable reason, privacy/retention labels, and `local-development-only` scope, but creates no canonical event, outbox row, or durable source acknowledgement. |
+| `event_quarantine` | Retains the exact wire and its SHA-256 for a same-scope, decodable envelope whose schema is not registered. It carries a stable reason, privacy/retention labels, `local-development-only` scope, and the envelope's untrusted `claimed_source_actor_id` without a canonical actor foreign key, but creates no canonical event, outbox row, or durable source acknowledgement. |
 | `site_event_local_policy` | Holds one append-once candidate policy per tenant/site, including exact policy bytes, digest, epoch, purpose scope, and the mandatory `local-development-only` marker. Admission rows have a foreign key to that exact identity. This table is a development seam, not an authenticated production activation authority. |
 
 The ordinary `events.observed_at` and `events.recorded_at` values remain
@@ -44,6 +44,10 @@ trigger-function capability. A deferred trigger requires each new event
 inserted while acting as `engram_app` to gain its admission sidecar before
 commit; the sidecar trigger then creates the outbox row. A database error rolls
 back the event, sidecar, quarantine, and outbox effects together.
+
+The current Rust candidate connects with `NoTls` and therefore rejects every
+database URL that is not loopback, `localhost`, or a Unix socket. Production
+connectivity requires authenticated TLS rather than widening that exception.
 
 Migration `0008` deliberately does not backfill any existing event, fabricate
 receipts, or enqueue historical projections. The typed Hub candidate treats a
