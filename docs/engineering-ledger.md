@@ -5142,3 +5142,54 @@ WITHOUT ROWID` journal in the same file as
   accepted signature after verification. Do not widen the envelope limit,
   suppress the size error, or silently substitute a backend to make the test
   pass.
+
+## 2026-08-10 — M1-002 Draft source-admission candidate
+
+- **Completion state and lineage:** The bounded implementation is pushed at
+  `953b6545d4c2f210a39cd38be7fde4534fae136e` on
+  `task/M1-002-source-admission`, stacked directly on reviewed integrity head
+  `dbaa77d694dc0283bf220beb1897ea8e294c7b24`. M1-002 remains `TODO`; M1-001
+  and M0-011 remain unresolved dependencies, the RFC remains `Draft`, and no
+  production policy, durable append, deployment, or physical use is approved.
+- **Implementation:** Added one bounded Rust module that compiles exact Draft
+  JSON policy bytes and admits a schema-valid envelope only through an exact
+  tenant/site/source/optional-robot binding, a public-key-derived key ID, a
+  current lifecycle and half-open validity interval, strict integrity
+  verification, and an exact event-type capability. Success is a non-forgeable
+  owning `SourceAdmittedEventEnvelope` retaining the exact event wire, all
+  upstream receipts, exact policy bytes, and a policy-digest-bound receipt.
+- **Decision:** Use `SourceAdmittedEventEnvelope`, not “authorized,” because
+  source admission establishes ledger-source eligibility only and must not be
+  confused with physical-action `Authority`. Keep one deep `compile` plus
+  `admit` module rather than a generic policy framework. Derive key IDs from
+  public keys, forbid the same key across sources, reject interval overlap but
+  permit explicit gaps, deny current `REVOKED` and `COMPROMISED` keys, verify
+  cryptography before evaluating event-type capability, and retain immutable
+  historical snapshot proof on successful wrappers.
+- **Evidence:** The red tracer first failed because the module did not exist.
+  Review-red cases then exposed duplicate-source error precedence and
+  capability-before-integrity ordering. The focused suite passes 7/7 and strict
+  core Clippy passes at the checkpoint. The exact fixture-policy SHA-256 is
+  `62ff33e49ebb77aba0d316099501f3cde082cedf0510892be78e506f30124dc6`;
+  the fixture contains only the public RFC 8032 test key and is explicitly
+  `draft-candidate-not-approved`.
+- **Edge cases:** Policy input is capped at 1 MiB; source, key, and capability
+  counts are bounded; source records and capabilities must be strictly sorted;
+  unknown fields, wildcard capabilities, malformed UUIDv7 values,
+  weak/noncanonical keys, duplicate/ambiguous bindings, key reuse, invalid
+  lifecycles, and overlapping rotations fail closed. Active and Retired keys
+  admit only inside `[not_before, not_after)`; a newer revoked snapshot rejects
+  the event while an already admitted wrapper retains its earlier exact proof.
+- **Future guidance:** Before acceptance, decide and implement authenticated
+  snapshot issuance, signing, distribution, activation, rollback, emergency
+  disablement, and historical re-evaluation after revocation/compromise; obtain
+  the M0-011 and RFC human decisions. M1-003 must accept this owning wrapper,
+  enforce replay/sequence/idempotency, and atomically retain exact wire plus all
+  three receipts. M1-004 owns Hub persistence and quarantine routing. Do not
+  let a crypto-only wrapper or fixture key reach a canonical ledger.
+- **Hosted checks and rollback:** GitHub Actions remain disabled through August
+  2026 under the separately recorded allowance pause, so no hosted check is
+  claimed. Before merge, rollback is closing the Draft PR and deleting this
+  branch. After integration, revert its recorded merge commit as one slice; do
+  not mutate signed bytes, reinterpret a denial as unsigned admission, delete
+  append-only history, or rewrite earlier ledger entries.

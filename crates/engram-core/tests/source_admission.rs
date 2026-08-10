@@ -25,7 +25,7 @@ fn exact_default_deny_snapshot_admits_only_its_signed_fixture() {
         decode_and_validate(GOLDEN_WIRE, &[evidence_object_schema_registration()]).unwrap();
     assert_eq!(
         policy.sha256(),
-        &hex_32("95117bcad3caf6169533bf31aae7416e6aa9a1d35586c6f776e9f33a68a91b73")
+        &hex_32("62ff33e49ebb77aba0d316099501f3cde082cedf0510892be78e506f30124dc6")
     );
     assert_eq!(policy.exact_bytes(), POLICY);
     let admitted = policy.admit(validated).unwrap();
@@ -47,7 +47,7 @@ fn exact_default_deny_snapshot_admits_only_its_signed_fixture() {
     );
     assert_eq!(
         admitted.source_admission_receipt().policy_snapshot_sha256(),
-        &hex_32("95117bcad3caf6169533bf31aae7416e6aa9a1d35586c6f776e9f33a68a91b73")
+        &hex_32("62ff33e49ebb77aba0d316099501f3cde082cedf0510892be78e506f30124dc6")
     );
     assert_eq!(
         admitted.source_admission_receipt().key_lifecycle(),

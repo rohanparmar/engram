@@ -1,4 +1,20 @@
-# CI configuration authorities
+# Configuration authorities
+
+## Draft event source admission
+
+- `event-source-admission/draft-m1-002-source-profile.json` is the exact,
+  immutable input fixture for the bounded M1-002 Rust source-admission
+  candidate. It binds one source scope, event-type capability, public key,
+  half-open validity interval, and lifecycle state to the current Draft
+  integrity-profile manifest. Its SHA-256 is
+  `62ff33e49ebb77aba0d316099501f3cde082cedf0510892be78e506f30124dc6`.
+  The document is explicitly `draft-candidate-not-approved`: checking it in or
+  compiling it does not activate a production trust policy. It contains only
+  the public RFC 8032 fixture key and no private key. Snapshot issuance,
+  signing, distribution, activation, and rollback require a later accepted
+  governance and operational path.
+
+## CI configuration
 
 - `actions.lock.json` locks the allowed GitHub Actions tags to reviewed full
   commit SHAs.

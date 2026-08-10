@@ -34,7 +34,8 @@ An acceptance path must apply these steps in order:
    have its bounded validator decode and validate the raw `Any.value` bytes;
    return the fixed schema-stage receipt only after success.
 7. Apply the active integrity and source-policy profile before ledger acceptance.
-8. Atomically retain the exact wire and both stage receipts with durable append.
+8. Atomically retain the exact wire and all three stage receipts with durable
+   append.
 
 The 1 MiB value is an M1-001 proposal because the supplied product specification
 required a limit but supplied no number. It remains an open RFC choice. The
@@ -228,9 +229,25 @@ integrity metadata; it cannot reuse the old hash or signature.
 
 At this schema-validation stage, a signature is structurally valid only when a
 32-byte `content_hash` is also present. M1-001 still does not hash a Prost
-re-encoding. The M1-002 candidate consumes that schema wrapper, requires exact
-outer wire to match its profile encoder, and returns an owning schema-plus-
-integrity wrapper. Key source authorization, revocation, replay, persistence,
-and durable acknowledgement remain later policy and ledger stages. The bounded
-source-admission policy is an M1-002 continuation; M0-011 supplies its threat-
-model dependency rather than owning source/key authority.
+re-encoding. The M1-002 integrity candidate consumes that schema wrapper,
+requires exact outer wire to match its profile encoder, and returns an owning
+schema-plus-integrity wrapper.
+
+The bounded M1-002 Rust continuation compiles exact bytes for Draft profile
+`engram.event-source-admission/draft-m1-002-v1`, then consumes the schema
+wrapper and returns a non-forgeable `SourceAdmittedEventEnvelope`. It requires
+an exact tenant/site/source/optional-robot registration, derives key identity
+from the configured Ed25519 public key, rejects ambiguous source or key reuse,
+applies the current immutable key lifecycle and half-open validity interval,
+performs strict integrity verification, and only then grants the exact
+event-type capability. The returned wrapper owns the exact policy bytes and a
+receipt bound to their SHA-256. Revoked and compromised keys fail closed under
+the current snapshot; an earlier admitted wrapper retains its historical
+snapshot proof.
+
+That implementation remains a Draft candidate, not an activated trust store.
+It grants ledger-source eligibility only, not truth, physical-action
+Authority, replay acceptance, persistence, or durable acknowledgement. M0-011
+supplies its threat-model dependency rather than owning source/key authority;
+snapshot issuance/signing/distribution still requires an accepted operational
+decision, and replay plus persistence remain M1-003/M1-004 work.
