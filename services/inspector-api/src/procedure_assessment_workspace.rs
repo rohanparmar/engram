@@ -88,7 +88,7 @@ impl<'a> AssessmentAccessAttempt<'a> {
     }
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum WorkspaceError {
     AccessDenied,
     GateMismatch,
@@ -391,6 +391,10 @@ impl AssessmentWorkspace {
     /// Binds a prospective append to the current projection and every reference
     /// eligible from revision zero. Evaluation time is intentionally excluded so
     /// GET and POST can independently compute the same gate.
+    #[expect(
+        clippy::unused_self,
+        reason = "keeps the operation on the authorized workspace interface"
+    )]
     pub(crate) fn append_gate(
         &self,
         permit: &AssessmentPermit,
@@ -425,6 +429,10 @@ impl AssessmentWorkspace {
     /// This is called only after the adapter has excluded exact replay. Replays
     /// return their originally stored access record and deliberately skip this
     /// current-head comparison.
+    #[expect(
+        clippy::unused_self,
+        reason = "keeps the operation on the authorized workspace interface"
+    )]
     pub(crate) fn accept_new_append(
         &self,
         permit: AssessmentPermit,
@@ -434,6 +442,10 @@ impl AssessmentWorkspace {
         accept_new_append_record(permit, gate, submitted_gate_hash)
     }
 
+    #[expect(
+        clippy::unused_self,
+        reason = "keeps the operation on the authorized workspace interface"
+    )]
     pub(crate) fn validate_access_record_binding(
         &self,
         permit: &AssessmentPermit,
@@ -528,6 +540,10 @@ impl AssessmentWorkspace {
     }
 
     #[cfg(test)]
+    #[expect(
+        clippy::unused_self,
+        reason = "keeps the operation on the authorized workspace interface"
+    )]
     pub(crate) fn evidence_provenance(
         &self,
         permit: &AssessmentPermit,
@@ -547,6 +563,10 @@ impl AssessmentWorkspace {
         build_evidence_provenance(revision_zero, records, evidence_ref)
     }
 
+    #[expect(
+        clippy::unused_self,
+        reason = "keeps the operation on the authorized workspace interface"
+    )]
     pub(crate) fn evidence_provenance_all(
         &self,
         permit: &AssessmentPermit,
@@ -888,7 +908,7 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 fn unhex(value: &str) -> Option<Vec<u8>> {
-    if value.len() % 2 != 0 {
+    if !value.len().is_multiple_of(2) {
         return None;
     }
     value
@@ -915,7 +935,7 @@ fn valid_hash(value: &str) -> bool {
 
 fn valid_lower_hex(value: &str) -> bool {
     !value.is_empty()
-        && value.len() % 2 == 0
+        && value.len().is_multiple_of(2)
         && value
             .bytes()
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
@@ -1363,7 +1383,7 @@ mod tests {
     }
 
     #[test]
-    fn access_receipt_binding_hash_and_legacy_state_are_validated() {
+    fn access_receipt_binding_and_legacy_state_are_validated() {
         let workspace = workspace();
         let root = revision_zero();
         let append_permit = permit(AssessmentAccessOperation::Append, 100);
@@ -1432,6 +1452,22 @@ mod tests {
             ),
             Ok(AssessmentAccessRecordStatus::Validated)
         );
+    }
+
+    #[test]
+    fn access_receipt_rejects_scope_receipt_and_hash_tampering() {
+        let workspace = workspace();
+        let root = revision_zero();
+        let append_permit = permit(AssessmentAccessOperation::Append, 100);
+        let gate = workspace
+            .append_gate(&append_permit, &projection_cursor(&root).unwrap(), &root)
+            .unwrap();
+        let record = workspace
+            .accept_new_append(append_permit, gate.clone(), &gate.assessment_gate_hash)
+            .unwrap();
+        let (history_root, assessments) = history(2);
+        let read_permit = permit(AssessmentAccessOperation::ReadHistory, 101);
+
         let mut wrong_scope = read_permit.clone();
         wrong_scope.scope.purpose = "other-purpose".to_owned();
         assert_eq!(
@@ -1507,10 +1543,8 @@ mod tests {
             .position(|byte| (b'a'..=b'f').contains(&byte))
             .unwrap()
             + 3;
-        let uppercase = noncanonical.0[changed..changed + 1].to_uppercase();
-        noncanonical
-            .0
-            .replace_range(changed..changed + 1, &uppercase);
+        let uppercase = noncanonical.0[changed..=changed].to_uppercase();
+        noncanonical.0.replace_range(changed..=changed, &uppercase);
         assert_eq!(
             workspace.history_page(
                 &history_permit,

@@ -26,7 +26,8 @@ const FIXTURE_PUBLIC_KEY: [u8; 32] = [
 ];
 
 fn main() -> ExitCode {
-    match run(env::args().skip(1).collect()) {
+    let arguments = env::args().skip(1).collect::<Vec<_>>();
+    match run(&arguments) {
         Ok(output) => {
             println!("{output}");
             ExitCode::SUCCESS
@@ -41,8 +42,8 @@ fn main() -> ExitCode {
     }
 }
 
-fn run(arguments: Vec<String>) -> Result<Value, CliError> {
-    match arguments.as_slice() {
+fn run(arguments: &[String]) -> Result<Value, CliError> {
+    match arguments {
         [command, rest @ ..] if command == "ingest" => ingest(rest),
         [event, command, rest @ ..] if event == "event" && command == "verify" => {
             verify_event(rest)

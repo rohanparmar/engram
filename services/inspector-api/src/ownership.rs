@@ -32,7 +32,7 @@ pub(crate) struct DatabaseContext {
     pub(crate) purpose: Arc<str>,
 }
 
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum OwnershipStoreError {
     Database,
     InvalidStoredState,
@@ -40,7 +40,7 @@ pub(crate) enum OwnershipStoreError {
 }
 
 impl OwnershipStoreError {
-    pub(crate) const fn retryable(&self) -> bool {
+    pub(crate) const fn retryable(self) -> bool {
         matches!(self, Self::Database)
     }
 }
@@ -141,7 +141,7 @@ impl OwnershipStore {
         .map_err(|_| OwnershipStoreError::Projection)?;
 
         let receipts = claim_receipts(&projection.history, &projection.validations);
-        let history = stored_history(&projection.current, &projection.history, &claims, receipts)?;
+        let history = stored_history(&projection.current, &projection.history, &claims, &receipts)?;
         let material = material_belief(&projection.current, &claims)?;
         let existing = self.load_current(&transaction, subject_entity_id).await?;
 
@@ -267,7 +267,7 @@ impl OwnershipStore {
         transaction: &Transaction<'_>,
         subject_entity_id: Uuid,
     ) -> Result<Option<EntityRecord>, OwnershipStoreError> {
-        transaction
+        Ok(transaction
             .query_opt(
                 "SELECT entity_id, display_name, status::text AS status
              FROM engram.entities
@@ -280,8 +280,8 @@ impl OwnershipStore {
                 ],
             )
             .await?
-            .map(EntityRecord::from_row)
-            .transpose()
+            .as_ref()
+            .map(EntityRecord::from_row))
     }
 
     async fn load_claims(
@@ -422,7 +422,7 @@ impl OwnershipStore {
             computed_at: format_time(computed_at),
             material: MaterialBelief {
                 selected_owner_entity_id: selected_owner(row.get("selected_value"))?,
-                alternative_owner_entity_ids: alternative_owners(row.get("alternative_values"))?,
+                alternative_owner_entity_ids: alternative_owners(&row.get("alternative_values"))?,
                 probability: row.get("probability"),
                 status: row.get("status"),
                 valid_from: format_time(valid_from),
@@ -483,6 +483,11 @@ impl OwnershipStore {
             .collect()
     }
 
+    #[expect(
+        clippy::too_many_arguments,
+        clippy::too_many_lines,
+        reason = "prototype transaction kept local until formal task"
+    )]
     async fn persist(
         &self,
         transaction: &Transaction<'_>,
@@ -700,12 +705,12 @@ struct EntityRecord {
 }
 
 impl EntityRecord {
-    fn from_row(row: Row) -> Result<Self, OwnershipStoreError> {
-        Ok(Self {
+    fn from_row(row: &Row) -> Self {
+        Self {
             entity_id: row.get("entity_id"),
             display_name: row.get("display_name"),
             status: row.get("status"),
-        })
+        }
     }
 }
 
@@ -824,11 +829,10 @@ fn format_time(value: DateTime<Utc>) -> String {
 }
 
 fn time_from_nanos(value: i64) -> Result<DateTime<Utc>, OwnershipStoreError> {
-    DateTime::from_timestamp(
-        value.div_euclid(1_000_000_000),
-        value.rem_euclid(1_000_000_000) as u32,
-    )
-    .ok_or(OwnershipStoreError::InvalidStoredState)
+    let nanos = u32::try_from(value.rem_euclid(1_000_000_000))
+        .map_err(|_| OwnershipStoreError::InvalidStoredState)?;
+    DateTime::from_timestamp(value.div_euclid(1_000_000_000), nanos)
+        .ok_or(OwnershipStoreError::InvalidStoredState)
 }
 
 fn uuid_from_entity(value: EntityId) -> Uuid {
@@ -899,7 +903,7 @@ fn stored_history(
     current: &OwnershipBeliefSnapshot,
     projected: &[OwnershipBeliefSnapshot],
     claims: &[ClaimRecord],
-    receipts: Vec<StoredClaimReceipt>,
+    receipts: &[StoredClaimReceipt],
 ) -> Result<Vec<StoredHistorySnapshot>, OwnershipStoreError> {
     let mut snapshots = projected.to_vec();
     if !snapshots.contains(current) {
@@ -945,7 +949,7 @@ fn stored_history(
                 projection_version: snapshot.projection_version.to_owned(),
                 adjudicator_version: snapshot.adjudicator_version.to_owned(),
                 claims: if ordinal == 0 {
-                    receipts.clone()
+                    receipts.to_vec()
                 } else {
                     Vec::new()
                 },
@@ -1002,7 +1006,7 @@ fn selected_owner(value: Option<Value>) -> Result<Option<Uuid>, OwnershipStoreEr
     value.map(|value| owner_id_from_value(&value)).transpose()
 }
 
-fn alternative_owners(value: Value) -> Result<Vec<Uuid>, OwnershipStoreError> {
+fn alternative_owners(value: &Value) -> Result<Vec<Uuid>, OwnershipStoreError> {
     value
         .as_array()
         .ok_or(OwnershipStoreError::InvalidStoredState)?
@@ -1152,11 +1156,10 @@ fn build_trace(
         .iter()
         .map(|claim| (claim.owner.entity_id, claim.owner.clone()))
         .collect::<BTreeMap<_, _>>();
-    let receipts = history
+    let receipts: &[StoredClaimReceipt] = history
         .iter()
         .find(|snapshot| !snapshot.claims.is_empty())
-        .map(|snapshot| snapshot.claims.as_slice())
-        .unwrap_or(&[]);
+        .map_or(&[], |snapshot| snapshot.claims.as_slice());
     let claim_records = claims
         .iter()
         .map(|claim| (claim.claim_id, claim))
