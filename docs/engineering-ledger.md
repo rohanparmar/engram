@@ -4933,3 +4933,33 @@ WITHOUT ROWID` journal in the same file as
   exact current advisory inventory, compensating controls, and removal trigger;
   then run all ten images at the frozen head and retain hosted, merge, and
   post-merge evidence. None of those receipts is claimed here.
+
+## 2026-08-10 — Temporary GitHub Actions pause after allowance exhaustion
+
+- **Operational decision:** Repository-level GitHub Actions permissions were
+  changed from `enabled: true, allowed_actions: all` to `enabled: false` after
+  the free hosted Actions allowance was exhausted. The intended pause covers
+  the remainder of August 2026; re-enable on or after **2026-09-01** once the
+  allowance reset is confirmed. This changes hosted automation only and does
+  not alter product code, task status, protocol semantics, deployment state,
+  credentials, data, or physical systems.
+- **Verification:** A read-after-write query to
+  `GET /repos/rohanparmar/engram/actions/permissions` returned
+  `{"enabled":false,"sha_pinning_required":false}`. No workflow should be
+  represented as running during the pause. Local focused checks and repository
+  gates remain required and their exact observed results must still be recorded.
+- **Merge guidance and edge cases:** Required hosted checks may be absent or
+  remain pending while Actions is disabled. A merge during the pause therefore
+  needs explicit local evidence and, when branch protection requires it, the
+  authorized administrative merge path; never relabel a skipped hosted check
+  as passing. Disabling Actions does not cancel already completed historical
+  runs or remove their evidence.
+- **Re-enable task:** GitHub issue #32 records the 2026-09-01 checklist. After
+  confirming the allowance reset, set repository Actions permissions back to
+  `enabled: true`, verify `allowed_actions: all`, run one representative
+  workflow, record the result, and only then close the issue. If the allowance
+  has not reset, leave Actions disabled and record the revised decision rather
+  than silently consuming paid minutes.
+- **Rollback:** Re-enable with the repository Actions permissions API and
+  verify the readback. This is a reversible repository setting; do not edit or
+  delete workflow files merely to represent the temporary pause.
