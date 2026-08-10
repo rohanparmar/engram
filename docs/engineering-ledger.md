@@ -4868,7 +4868,7 @@ WITHOUT ROWID` journal in the same file as
 
 - **Status and completion boundary:** The Rust/Python implementation candidate
   is complete, but M1-002 remains `TODO`. It is intentionally stacked on the
-  M1-001 candidate at `cb95609e6a4a1c2578022fb4a9d47971a30138ff` while M1-001
+  M1-001 candidate at `3bc84249525d7f70520155b4a1d03a342e3a702f` while M1-001
   and M0-011 remain `TODO`. The proposed integrity RFC is `Draft` with no
   discussion PR or maintainer decision. This receipt is candidate evidence,
   not accepted EMP semantics, durable admission, deployment, or task closeout.
@@ -4922,3 +4922,73 @@ WITHOUT ROWID` journal in the same file as
   the M1-001 base. Do not reinterpret invalid signed events as unsigned, mutate
   signed bytes, reuse hashes/signatures after mutation, widen key windows,
   delete audit data, or rewrite this append-only ledger.
+
+## 2026-08-10 — Dormant M0-011 local-development risk-acceptance machinery
+
+- **Completion state:** M0-011 remains `TODO`; its task-graph status and
+  acceptance wording are unchanged. The checked-in container vulnerability
+  policy remains schema 3 with no risk-acceptance object, so every actionable
+  finding still fails. This candidate implements a possible mechanism but does
+  not grant approval, accept the known five-image findings, change a service,
+  push a branch, create a release, or touch production/robot state.
+- **Decision and implementation:** Reserve schema 4 for one named,
+  owner/reviewer-assigned, `local-development-only` acceptance lasting at most
+  31 days in system UTC. Bind each covered external image to its exact policy
+  ID, source, and digest-bearing Compose reference and require the complete
+  sorted unique public advisory-ID set. The receipt verifier requires exact
+  equality with observed actionable IDs while preserving the full inventory;
+  schema 3 remains the no-acceptance path.
+- **Evidence completeness:** Trivy finding commands now emit reports with
+  finding-independent exit status; the independent verifier still fails
+  actionable vulnerabilities, secrets, and repository misconfigurations unless
+  the exact schema-v4 actionable set is effective. The container runner
+  attempts all per-image reports, traverses every inventory entry, aggregates
+  failed image IDs, and returns nonzero after traversal instead of hiding later
+  evidence behind the first vulnerable image.
+- **Hostile cases:** Synthetic public-CLI receipts cover a valid pre-expiry
+  exact set plus expired, new, missing, digest-drifted, wrong-scope,
+  missing-owner, wildcard, and over-31-day cases. The same fixture proves the
+  unchanged schema-v3 rejection path. Existing secret, report identity,
+  Compose inventory, image digest, SBOM, runtime, and no-suppression cases stay
+  in force.
+- **Edge cases and future guidance:** Duplicate vulnerability occurrences may
+  share one advisory ID, but every unique actionable ID must match exactly;
+  unfixed inventory findings may remain outside the actionable set. A new ID or
+  a disappeared accepted ID is deliberate review pressure, not an automatic
+  widening or silent cleanup. Activation requires a separately reviewed schema-
+  4 policy change with real owner/reviewer, exact current IDs, controls, removal
+  trigger, and one complete frozen-head ten-image run. Never copy synthetic
+  fixture identities into policy or use this local-only mechanism for a release
+  or production deployment.
+- **Rollback:** Revert the candidate commit to restore first-finding runner
+  termination and schema-v3-only parsing. Reports are ignored reproducible
+  local evidence; rollback must not delete unrelated caches, images, volumes,
+  credentials, external data, deployments, or append-only history.
+
+## 2026-08-10 — M0-011 dormant risk-acceptance review correction
+
+- **Completion state:** M0-011 remains `TODO`, schema 3 remains active, and no
+  vulnerability is accepted. This append-only correction records the review
+  findings and does not identify an approver, alter the task graph, push a
+  branch, or authorize production/release use.
+- **Decision:** Replace the permissive generic advisory token with explicit
+  public identifier patterns for CVE and GHSA. OSV delegates each entry grammar
+  to its home database, so unknown or malformed families fail closed and
+  require a reviewed validator extension; `CVE-2026`, `GHSA-AAAA`, and
+  `FAKE-ID` are rejected.
+- **Evidence:** Red-first hostile receipts proved the generic pattern accepted
+  all three malformed examples. The focused receipt then passed with exact CVE
+  and GHSA representatives after the correction. The same fixture now covers
+  the previously missing negative evidence for timing, reviewer, release
+  prohibition, controls, removal condition, external source, image uniqueness,
+  and complete sorted unique advisory IDs.
+- **Edge cases and guidance:** Identifier shape establishes a bounded public
+  namespace, not that a record exists or remains applicable. Activation still
+  requires a human-reviewed exact current advisory set and exact equality with
+  the observed actionable receipt. Add a future public namespace only with its
+  authoritative grammar and positive/hostile fixtures; never restore a generic
+  token or wildcard.
+- **Future tasks:** Obtain the active policy decision, real owner/reviewer,
+  exact current advisory inventory, compensating controls, and removal trigger;
+  then run all ten images at the frozen head and retain hosted, merge, and
+  post-merge evidence. None of those receipts is claimed here.
