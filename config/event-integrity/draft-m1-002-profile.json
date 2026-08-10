@@ -16,6 +16,7 @@
   "repeated_order": "preserve",
   "unicode_normalization": "none-exact-utf8",
   "struct_map_order": "ascending-utf8-bytes",
+  "struct_map_key_default": "omit-empty-key-field-as-ordinary-scalar-default",
   "ordinary_float_zero": "normalize-positive-and-negative-zero-to-default-omission",
   "metadata_oneof_float": "finite-exact-ieee754-bits",
   "any_value": "opaque-exact-schema-validated-bytes",
@@ -25,11 +26,14 @@
   "hash_domain_hex": "454e4752414d00474f4c44454e5f4556454e545f4841534800563100",
   "hash_length_framing": "uint64-big-endian",
   "signature": "ed25519",
+  "signature_verification": "strict-canonical-and-reject-low-order-public-key-and-signature-r",
   "signature_domain_hex": "454e4752414d00474f4c44454e5f4556454e545f5349474e415455524500563100",
   "signature_preimage": "content-hash-algorithm-key-id-signed-at-with-uint32-big-endian-variable-lengths",
   "key_id": "first-16-bytes-of-blake3-256-public-key",
   "signed_at": "exact-recorded_at",
   "key_validity": "half-open-not-before-not-after",
   "maximum_signed_envelope_bytes": 1048576,
-  "source_authorization_and_revocation": "unresolved-m0-011"
+  "python_wire_preflight": "before-decode-m1-001-size-collection-metadata-and-group-bounds",
+  "source_admission_policy": "required-m1-002-public-verification-key-continuation-not-implemented",
+  "threat_model_dependency": "m0-011"
 }

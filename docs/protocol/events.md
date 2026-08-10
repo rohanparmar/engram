@@ -231,4 +231,6 @@ At this schema-validation stage, a signature is structurally valid only when a
 re-encoding. The M1-002 candidate consumes that schema wrapper, requires exact
 outer wire to match its profile encoder, and returns an owning schema-plus-
 integrity wrapper. Key source authorization, revocation, replay, persistence,
-and durable acknowledgement remain later policy and ledger stages.
+and durable acknowledgement remain later policy and ledger stages. The bounded
+source-admission policy is an M1-002 continuation; M0-011 supplies its threat-
+model dependency rather than owning source/key authority.

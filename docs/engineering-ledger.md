@@ -4992,3 +4992,64 @@ WITHOUT ROWID` journal in the same file as
   exact current advisory inventory, compensating controls, and removal trigger;
   then run all ten images at the frozen head and retain hosted, merge, and
   post-merge evidence. None of those receipts is claimed here.
+
+## 2026-08-10 — M1-002 integrity candidate review correction
+
+- **Completion state and scope:** M1-002 remains `TODO` and its RFC remains
+  `Draft`. This isolated correction is based exactly on
+  `d0d32b33a42b531dcac7f5b81a831bee3474fc28`; it does not integrate the later
+  `origin/main`, change the task graph, authorize ledger admission, or claim a
+  released protocol. The original M1-002 worktree was not modified.
+- **Red-first findings and fixes:** The permissive Rust/Python verification
+  paths accepted low-order Ed25519 cases; Python decoded before a bounded raw
+  preflight; and the custom encoders forced an empty `Struct` map key field
+  even though the ordinary-default rule omits it. Rust now uses pinned
+  `ed25519-dalek 2.2.0` weak-key checks and `verify_strict`, plus an explicit
+  canonical public-key compressed-`y` check. Python rejects the complete
+  14-encoding low-order set, canonicalizes compressed-point and scalar
+  acceptance before backend verify, and adds no dependency or curve
+  arithmetic. The set is pinned to C2SP CCTV commit
+  `5ea85644bd035c555900a2f707f7e4c31ea65ced` and its BSD-3-Clause source.
+- **Raw-boundary decision:** The Python adapter now scans raw envelope and
+  bundled `EvidenceObject` bytes before their respective Protobuf decodes. It
+  enforces exact inclusive M1-001 boundaries for 1 MiB, 256 causal parents,
+  256 evidence references, 4,096 aggregate metadata nodes, depth 32, and
+  unknown groups. Malformed envelope wire remains `DECODE_ERROR`; malformed
+  registered payload wire is `INVALID_PAYLOAD`; resource-limit families are
+  preserved. Envelope-context groups, including groups inside evidence
+  metadata, report `UNKNOWN_GROUP_DEPTH_LIMIT`; payload groups report the
+  payload nesting family.
+- **Cross-language edge decision:** An empty `Struct` key preserves its map
+  entry and value while omitting the ordinary-default key field. Rust and
+  Python freeze the same signed-wire aggregate
+  `7e960f70fffc4eac4d067b599cb7d40a93301c736efd26a7e3378298b865e714`.
+  The updated declared-profile manifest SHA-256 is
+  `b69f10334dea3e9535108e45cce48ba57d35a1e9a0588039f05eb6ec374e066d`.
+- **Ownership correction:** This entry supersedes the earlier ledger wording
+  that assigned source/key authority to M0-011. M0-011 is the threat-model
+  dependency. A bounded M1-002 continuation owns public verification-key and
+  source binding, signed-only eligibility, key lifecycle/revocation and
+  compromise-time decisions, and bounded eligibility reasons. Private-key
+  KMS/HSM custody remains later operational-security/release work; quarantine
+  storage and routing remain M1-004/M1-006 work.
+- **Observed evidence:** Rust integrity passed 9/9 and Python integrity passed
+  14/14. The latter covers a canonical exactly-1-MiB envelope, exact/over
+  collection and metadata boundaries, overflowing and malformed varints,
+  truncated lengths, outer-versus-payload group context, all 14 low-order
+  encodings in public-key and signature-`R` positions, noncanonical points,
+  and `S >= L`. Workspace compilation, core/CLI/ledger tests (46 total),
+  Inspector API tests (67 unit plus one HTTP), focused strict Clippy, Ruff,
+  formatting, documentation, and `git diff --check` passed.
+- **Edge cases and future guidance:** The explicit Python checks establish
+  strict encoding and low-order rejection; the audited backend still owns
+  rejection of canonical encodings that are not points. Generated Protobuf
+  serializers remain non-authoritative, including for empty map keys. Complete
+  and review the M1-002 source-admission slice before allowing a valid
+  signature to establish eligibility, then let the persistence/routing owners
+  consume its bounded decision. Add new cryptographic or wire-profile vectors
+  only from pinned primary sources and never relax a boundary to admit a
+  failing fixture.
+- **Rollback:** Revert this signed review-correction commit as one slice. Do
+  not reinterpret rejected signatures as unsigned, mutate signed bytes, widen
+  validity windows, integrate unrelated `origin/main` changes into the fixed
+  review diff, delete accepted history, or rewrite prior ledger entries.

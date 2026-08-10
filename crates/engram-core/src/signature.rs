@@ -3,7 +3,7 @@
 use std::error::Error;
 use std::fmt::{Debug, Display, Formatter};
 
-use ed25519_dalek::{Signature as Ed25519Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature as Ed25519Signature, Signer, SigningKey, VerifyingKey};
 use sha2::{Digest, Sha256};
 
 use crate::event::{
@@ -266,6 +266,8 @@ pub enum IntegrityError {
     MissingSignature,
     UnsupportedAlgorithm,
     KeyIdMismatch,
+    WeakVerificationKey,
+    SmallOrderSignatureR,
     InvalidSignatureMetadata,
     InvalidKeyValidity,
     KeyOutsideValidity,
@@ -283,6 +285,8 @@ impl Display for IntegrityError {
             Self::MissingSignature => "event signature is missing",
             Self::UnsupportedAlgorithm => "event signature algorithm is unsupported",
             Self::KeyIdMismatch => "event signature key ID does not match the selected key",
+            Self::WeakVerificationKey => "selected event verification key has low order",
+            Self::SmallOrderSignatureR => "event signature R has low order",
             Self::InvalidSignatureMetadata => "event signature metadata is invalid",
             Self::InvalidKeyValidity => "key validity interval is invalid",
             Self::KeyOutsideValidity => "event signed time is outside the key validity interval",
@@ -354,8 +358,8 @@ pub fn sign(
 /// Consumes a schema-validated envelope and returns an owning verified wrapper.
 ///
 /// Successful cryptographic verification does not grant source authority,
-/// apply revocation policy, or acknowledge durable append; M0-011 and later
-/// admission tasks own those decisions.
+/// apply revocation policy, or acknowledge durable append; the bounded M1-002
+/// source-admission continuation and later ledger tasks own those decisions.
 ///
 /// # Errors
 ///
@@ -372,6 +376,12 @@ pub fn verify(
         .ok_or(IntegrityError::MissingSignature)?;
     if signature.algorithm != SIGNATURE_ALGORITHM {
         return Err(IntegrityError::UnsupportedAlgorithm);
+    }
+    if verifying_key.key.is_weak() {
+        return Err(IntegrityError::WeakVerificationKey);
+    }
+    if !has_canonical_compressed_y(&verifying_key.key.to_bytes()) {
+        return Err(IntegrityError::InvalidSignature);
     }
     let expected_key_id = key_id(verifying_key.key);
     if signature.key_id != expected_key_id {
@@ -403,9 +413,15 @@ pub fn verify(
     }
     let parsed = Ed25519Signature::from_slice(&signature.value)
         .map_err(|_| IntegrityError::InvalidSignature)?;
+    let signature_r: &[u8; 32] = signature.value[..32]
+        .try_into()
+        .map_err(|_| IntegrityError::InvalidSignature)?;
+    if VerifyingKey::from_bytes(signature_r).is_ok_and(|point| point.is_weak()) {
+        return Err(IntegrityError::SmallOrderSignatureR);
+    }
     verifying_key
         .key
-        .verify(&signature_preimage(event.event())?, &parsed)
+        .verify_strict(&signature_preimage(event.event())?, &parsed)
         .map_err(|_| IntegrityError::InvalidSignature)?;
 
     let receipt = IntegrityReceipt {
@@ -418,6 +434,21 @@ pub fn verify(
         signed_at_nanos: signed_nanos,
     };
     Ok(IntegrityVerifiedEventEnvelope { event, receipt })
+}
+
+fn has_canonical_compressed_y(encoded: &[u8; 32]) -> bool {
+    const FIELD_MODULUS: [u8; 32] = [
+        0xed, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0x7f,
+    ];
+    let mut encoded_y = *encoded;
+    encoded_y[31] &= 0x7f;
+    encoded_y
+        .iter()
+        .rev()
+        .cmp(FIELD_MODULUS.iter().rev())
+        .is_lt()
 }
 
 /// Derives the stable 16-byte identity of an Ed25519 public key.

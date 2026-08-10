@@ -51,12 +51,17 @@ The profile applies only after the M1-001 schema stage returns an exact-wire
 3. compute canonical immutable-content bytes and BLAKE3-256;
 4. verify Ed25519 metadata, selected key identity, key validity, and signature;
 5. return one owning wrapper containing the schema result and integrity result;
-6. apply source authorization, revocation, replay, sequence, and ledger rules;
-   and
+6. apply the M1-002 source-admission policy for signed-only eligibility,
+   public verification-key/source binding, key lifecycle and revocation,
+   compromise-time decisions, and a bounded eligibility reason, then apply
+   replay and sequence rules; and
 7. atomically persist exact wire and reviewed receipts before acknowledgement.
 
-Steps 6 and 7 are outside M1-002. A successful signature is not source
-authorization, durable admission, evidence availability, or truth.
+Step 6 requires a second bounded M1-002 vertical slice and is not implemented
+by this cryptographic primitive candidate. Step 7 remains M1-003/M1-004 work.
+A successful signature is not source authorization, durable admission,
+evidence availability, or truth. M0-011 is a threat-model dependency; it does
+not own the source-admission policy.
 
 The candidate Python adapter implements the same exact-wire boundary only for
 the checked-in Draft `EvidenceObject` registration. It is not a general Python
@@ -89,6 +94,8 @@ requires byte-for-byte equality with the exact retained input:
 - ordinary double `+0.0` and `-0.0` both normalize to omitted default fields;
 - region doubles must already be finite under schema admission;
 - `google.protobuf.Struct` map entries sort by unsigned UTF-8 key bytes;
+- the map entry remains present for an empty `Struct` key, but its field 1 key
+  is omitted as an ordinary empty proto3 string default;
 - a `google.protobuf.Value.number_value` must be finite and retains its exact
   IEEE-754 bits, including the sign of zero, because it is a oneof value;
 - other `Value` oneof scalars retain presence even at their scalar default;
@@ -117,6 +124,15 @@ This rule prevents the integrity layer from inventing payload semantics or
 discarding schema-version data. A future registry profile may require a stricter
 payload encoding, but it must do so at schema admission and identify that
 validator in the schema receipt.
+
+The bounded Python adapter scans the raw outer envelope before Protobuf decode
+and scans the raw bundled `EvidenceObject` before its payload decode. It applies
+the M1-001 1 MiB, 256 causal-parent, 256 evidence-reference, 4,096 aggregate
+metadata-node, depth-32, and unknown-group boundaries without first allocating
+the typed collection or recursively canonicalizing metadata. Malformed outer
+wire reports an envelope decode failure; malformed registered payload wire
+reports an invalid payload. This mirrors the candidate boundary without
+claiming a general Python registry.
 
 ### Immutable content bytes and hash
 
@@ -171,10 +187,25 @@ that interval. Adjacent old/new intervals support rotation without an overlap
 or gap at their shared boundary. Verification also derives the selected public
 key ID and requires it to match the event before cryptographic verification.
 
-Key lookup, workload/source binding, registry authorization, compromise time,
-revocation, emergency disablement, KMS/HSM custody, and historical trust are
-unresolved M0-011 policy. The candidate accepts an explicitly selected bounded
-record; it does not invent a trust store.
+Verification is strict. Rust uses the pinned `ed25519-dalek` `is_weak` and
+`verify_strict` APIs, explicitly requires the public key's compressed `y` to
+be canonical, and rejects low-order public keys and signature `R` points.
+Python explicitly rejects the complete 14-encoding low-order set from
+the pinned [C2SP CCTV Ed25519 validation vectors](https://github.com/C2SP/CCTV/tree/5ea85644bd035c555900a2f707f7e4c31ea65ced/ed25519vectors),
+requires canonical compressed-point `y` encodings for the public key and `R`,
+and requires `S` to be less than the Ed25519 group order before invoking the
+backend. The backend still rejects canonical encodings that do not represent
+valid points. These checks match the Rust strict rejection scope without
+adding another cryptography implementation or dependency.
+
+Public verification-key lookup, workload/source binding, registry
+authorization, compromise-time evaluation, revocation, emergency disablement,
+historical trust, and unsigned-source behavior require the bounded M1-002
+source-admission-policy continuation. This candidate accepts an explicitly
+selected bounded record; it does not invent a trust store. M0-011 supplies
+threat-model input only. Private-key generation and KMS/HSM custody remain later
+operational-security/release work; quarantine storage and routing remain
+M1-004/M1-006 work.
 
 ### Owning result and receipt
 
@@ -222,6 +253,12 @@ encodings are rejected by integrity even if schema decoding retained them.
 Payload wire variants remain distinct but verifiable when their exact schema
 validator admits them.
 
+An empty `Struct` map key is a cross-runtime edge case: the map entry and value
+remain content, while the empty key field is omitted. The frozen signed-wire
+aggregate for that case is
+`7e960f70fffc4eac4d067b599cb7d40a93301c736efd26a7e3378298b865e714` in
+both Rust and Python.
+
 This is a Draft profile over an unreleased protocol. There is no stable-reader
 or deployed migration claim. A later outer schema change requires negotiation
 and a new profile/version/domain rather than a silent encoder update.
@@ -238,7 +275,8 @@ Exact outer-wire comparison prevents ignored outer fields, duplicates, and
 non-minimal aliases from sharing one integrity identity. Opaque payload binding
 prevents unknown payload bytes from being discarded by the integrity layer.
 Finite metadata enforcement prevents NaN payloads with unstable cross-runtime
-representations. Length and recursion limits remain owned by M1-001.
+representations. M1-001 owns the limit definitions; the bounded Python adapter
+now enforces matching limits before its outer and registered-payload decodes.
 
 No private key, credential, event, evidence, hash, or signature is logged by the
 candidate. The checked-in Ed25519 seed is an RFC test fixture only and must
@@ -255,6 +293,12 @@ Acceptance evidence for the candidate includes:
 - exact signed-wire equality across both implementations;
 - payload, recorded-time, source-actor, and evidence-reference tamper cases;
 - unknown outer wire and non-finite metadata rejection;
+- all 14 pinned C2SP low-order encodings in public-key and signature-`R`
+  positions, plus noncanonical point and scalar rejection;
+- inclusive and over-limit Python raw-wire cases for 1 MiB size, outer
+  collections, metadata nodes/depth, unknown groups, malformed varints, and
+  truncated lengths before decode;
+- an empty-`Struct`-key cross-language signed-wire aggregate;
 - a 64-case seeded cross-language aggregate over actor, evidence, time,
   payload-size, UTF-8 map ordering, nested values, finite numbers, and oneof
   negative-zero mutations;
@@ -269,11 +313,12 @@ not event IDs, source strings, key IDs, or hashes as labels.
 
 ## Migration
 
-No production rollout is authorized by this Draft. If accepted after M1-001 and
-M0-011:
+No production rollout is authorized by this Draft. If accepted after M1-001,
+the M0-011 threat-model dependency, and the M1-002 source-admission continuation:
 
 1. freeze and publish the accepted profile manifest and vectors;
-2. issue authorized workload/device key records and validity windows;
+2. accept the M1-002 source-admission policy and issue authorized
+   workload/device key records and validity windows;
 3. deploy schema admission and verify-only support before requiring signatures;
 4. update producers to emit the custom-canonical signed bytes;
 5. deploy atomic exact-wire plus dual-receipt persistence;
@@ -325,8 +370,8 @@ both stage results and exact wire.
 
 1. Will maintainers accept, revise, or reject the related EventEnvelope RFC and
    its generated-interface compatibility break?
-2. Which authority creates, signs, distributes, and revokes workload/device key
-   records under M0-011?
+2. Which M1-002 source-admission authority creates, signs, distributes, and
+   revokes workload/device key records after applying the M0-011 threat model?
 3. How are compromise time and historical signatures evaluated after
    revocation?
 4. Which source profiles require signatures, and may any unsigned event reach a
@@ -343,6 +388,7 @@ both stage results and exact wire.
 ## Decision
 
 Pending. No non-conflicted maintainer decision, reviewer set, permanent RFC
-number, M0-011 security-policy approval, or deployment authorization has been
-recorded. The implementation and evidence remain a candidate while M1-001,
-M0-011, and M1-002 stay `TODO`.
+number, completed M0-011 threat-model dependency, accepted M1-002
+source-admission policy, or deployment authorization has been recorded. The
+implementation and evidence remain a candidate while M1-001, M0-011, and
+M1-002 stay `TODO`.

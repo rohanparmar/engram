@@ -38,6 +38,22 @@ const TEST_PUBLIC_KEY: [u8; 32] = [
     0xd7, 0x5a, 0x98, 0x01, 0x82, 0xb1, 0x0a, 0xb7, 0xd5, 0x4b, 0xfe, 0xd3, 0xc9, 0x64, 0x07, 0x3a,
     0x0e, 0xe1, 0x72, 0xf3, 0xda, 0xa6, 0x23, 0x25, 0xaf, 0x02, 0x1a, 0x68, 0xf7, 0x07, 0x51, 0x1a,
 ];
+const LOW_ORDER_ED25519_ENCODINGS: [&str; 14] = [
+    "0000000000000000000000000000000000000000000000000000000000000000",
+    "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+    "0000000000000000000000000000000000000000000000000000000000000080",
+    "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "0100000000000000000000000000000000000000000000000000000000000000",
+    "0100000000000000000000000000000000000000000000000000000000000080",
+    "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+    "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+    "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85",
+    "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+    "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+    "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+    "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+];
 
 fn registry() -> [EventSchemaRegistration<'static>; 1] {
     [evidence_object_schema_registration()]
@@ -78,7 +94,7 @@ fn independent_golden_vector_canonicalizes_hashes_signs_and_verifies() {
     assert_eq!(receipt.profile(), INTEGRITY_PROFILE);
     assert_eq!(
         receipt.integrity_profile_sha256(),
-        &hex_32("b455900a37734d67fc3be44a6ba35683b905247c80776239297785616c473a52")
+        &hex_32("b69f10334dea3e9535108e45cce48ba57d35a1e9a0588039f05eb6ec374e066d")
     );
     assert_eq!(
         receipt.exact_wire_sha256(),
@@ -238,6 +254,100 @@ fn adjacent_key_windows_support_rotation_without_cross_key_acceptance() {
         &VerificationKeyRecord::new(&new_key.verifying_key(), new_validity)
     )
     .is_ok());
+}
+
+#[test]
+fn strict_verification_rejects_low_order_public_key_and_signature_r() {
+    let fixture_key = VerifyingKey::from_bytes(&TEST_PUBLIC_KEY).unwrap();
+    for encoded in LOW_ORDER_ED25519_ENCODINGS {
+        let low_order = hex_32(encoded);
+        if let Ok(weak_key) = VerifyingKey::from_bytes(&low_order) {
+            let weak_result = verify(
+                validated(GOLDEN_WIRE),
+                &VerificationKeyRecord::new(&weak_key, broad_validity()),
+            );
+            assert_eq!(
+                weak_result.unwrap_err(),
+                IntegrityError::WeakVerificationKey,
+                "low-order A encoding {encoded}"
+            );
+        }
+
+        let mut small_order_r_event = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
+        small_order_r_event.signature.as_mut().unwrap().value[..32].copy_from_slice(&low_order);
+        let small_order_r_result = verify(
+            validated(&small_order_r_event.encode_to_vec()),
+            &VerificationKeyRecord::new(&fixture_key, broad_validity()),
+        );
+        assert_eq!(
+            small_order_r_result.unwrap_err(),
+            IntegrityError::SmallOrderSignatureR,
+            "low-order R encoding {encoded}"
+        );
+    }
+}
+
+#[test]
+fn strict_verification_rejects_noncanonical_public_key_and_scalar() {
+    let noncanonical_key = VerifyingKey::from_bytes(&hex_32(
+        "f0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+    ))
+    .unwrap();
+    assert_eq!(
+        verify(
+            validated(GOLDEN_WIRE),
+            &VerificationKeyRecord::new(&noncanonical_key, broad_validity()),
+        )
+        .unwrap_err(),
+        IntegrityError::InvalidSignature
+    );
+
+    let fixture_key = VerifyingKey::from_bytes(&TEST_PUBLIC_KEY).unwrap();
+    let mut noncanonical_s_event = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
+    noncanonical_s_event.signature.as_mut().unwrap().value[32..].copy_from_slice(&hex_32(
+        "edd3f55c1a631258d69cf7a2def9de1400000000000000000000000000000010",
+    ));
+    assert_eq!(
+        verify(
+            validated(&noncanonical_s_event.encode_to_vec()),
+            &VerificationKeyRecord::new(&fixture_key, broad_validity()),
+        )
+        .unwrap_err(),
+        IntegrityError::InvalidSignature
+    );
+}
+
+#[test]
+fn empty_struct_map_key_uses_ordinary_default_omission() {
+    let mut event = unsigned_golden();
+    event.evidence_refs[0].metadata = Some(Struct {
+        fields: BTreeMap::from([(
+            String::new(),
+            Value {
+                kind: Some(Kind::StringValue("empty-key".to_owned())),
+            },
+        )]),
+    });
+    let admitted = validated(&event.encode_to_vec());
+    let signing_key = SigningKey::from_bytes(&TEST_SEED);
+    let signed = sign(
+        &admitted,
+        &SigningKeyRecord::new(&signing_key, broad_validity()),
+    )
+    .unwrap();
+    verify(
+        validated(signed.wire()),
+        &VerificationKeyRecord::new(&signing_key.verifying_key(), broad_validity()),
+    )
+    .unwrap();
+    let mut aggregate = Hasher::new();
+    aggregate.update(b"ENGRAM\0M1-002_EMPTY_STRUCT_KEY\0V1\0");
+    aggregate.update(&u32::try_from(signed.wire().len()).unwrap().to_be_bytes());
+    aggregate.update(signed.wire());
+    assert_eq!(
+        aggregate.finalize().to_hex().as_str(),
+        "7e960f70fffc4eac4d067b599cb7d40a93301c736efd26a7e3378298b865e714"
+    );
 }
 
 #[test]

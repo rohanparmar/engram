@@ -218,7 +218,7 @@ fn encode_struct(value: &Struct) -> Result<Vec<u8>, CanonicalContentError> {
     let mut out = Vec::new();
     for (key, child) in entries {
         let mut entry = Vec::new();
-        bytes_field(&mut entry, 1, key.as_bytes(), true);
+        bytes_field(&mut entry, 1, key.as_bytes(), false);
         message_field(&mut entry, 2, &encode_value(child)?);
         message_field(&mut out, 1, &entry);
     }

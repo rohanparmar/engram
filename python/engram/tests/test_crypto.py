@@ -10,6 +10,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
     Ed25519PublicKey,
 )
 
+import engram.crypto as crypto
 from engram.crypto import (
     INTEGRITY_PROFILE,
     IntegrityError,
@@ -33,6 +34,7 @@ KEY_ID = bytes.fromhex("6c31041268f471609c79f5f2dbcc38e4")
 TEST_SEED = bytes.fromhex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
 TEST_PUBLIC_KEY = bytes.fromhex("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a")
 RANDOM_AGGREGATE = "04dc503b80d572adfc3c1f7556e2d60b808d0b8334688ee90c587d97bf9f0bbc"
+EMPTY_STRUCT_KEY_AGGREGATE = "7e960f70fffc4eac4d067b599cb7d40a93301c736efd26a7e3378298b865e714"
 
 
 def broad_validity() -> KeyValidity:
@@ -67,7 +69,7 @@ class EventIntegrityTest(unittest.TestCase):
         self.assertEqual(verified.profile, INTEGRITY_PROFILE)
         self.assertEqual(
             verified.integrity_profile_sha256.hex(),
-            "b455900a37734d67fc3be44a6ba35683b905247c80776239297785616c473a52",
+            "b69f10334dea3e9535108e45cce48ba57d35a1e9a0588039f05eb6ec374e066d",
         )
         self.assertEqual(
             verified.exact_wire_sha256.hex(),
@@ -172,6 +174,202 @@ class EventIntegrityTest(unittest.TestCase):
             VerificationKeyRecord(new_key.public_key(), new_validity),
         )
 
+    def test_strict_verification_rejects_low_order_public_key_and_signature_r(self) -> None:
+        fixture_key = VerificationKeyRecord(
+            Ed25519PublicKey.from_public_bytes(TEST_PUBLIC_KEY), broad_validity()
+        )
+        for low_order in sorted(crypto._LOW_ORDER_ED25519_ENCODINGS):
+            with self.subTest(encoded=low_order.hex(), component="A"):
+                weak_key = Ed25519PublicKey.from_public_bytes(low_order)
+                with self.assertRaises(IntegrityError) as weak_failure:
+                    verify(
+                        admit_event_wire(GOLDEN_WIRE),
+                        VerificationKeyRecord(weak_key, broad_validity()),
+                    )
+                self.assertEqual(weak_failure.exception.code, "WEAK_VERIFICATION_KEY")
+
+            with self.subTest(encoded=low_order.hex(), component="R"):
+                small_order_r_event = event_pb2.EventEnvelope.FromString(GOLDEN_WIRE)
+                small_order_r_event.signature.value = (
+                    low_order + small_order_r_event.signature.value[32:]
+                )
+                with self.assertRaises(IntegrityError) as small_order_r_failure:
+                    verify(
+                        admit_event_wire(small_order_r_event.SerializeToString(deterministic=True)),
+                        fixture_key,
+                    )
+                self.assertEqual(small_order_r_failure.exception.code, "SMALL_ORDER_SIGNATURE_R")
+
+    def test_strict_verification_rejects_noncanonical_points_and_scalar(self) -> None:
+        noncanonical_point = (crypto._ED25519_FIELD_MODULUS + 3).to_bytes(32, "little")
+        self.assertFalse(crypto._is_canonical_ed25519_point(noncanonical_point))
+        with self.assertRaises(IntegrityError) as key_failure:
+            verify(
+                admit_event_wire(GOLDEN_WIRE),
+                VerificationKeyRecord(
+                    Ed25519PublicKey.from_public_bytes(noncanonical_point), broad_validity()
+                ),
+            )
+        self.assertEqual(key_failure.exception.code, "INVALID_SIGNATURE")
+
+        fixture_key = VerificationKeyRecord(
+            Ed25519PublicKey.from_public_bytes(TEST_PUBLIC_KEY), broad_validity()
+        )
+        noncanonical_r_event = event_pb2.EventEnvelope.FromString(GOLDEN_WIRE)
+        noncanonical_r_event.signature.value = (
+            noncanonical_point + noncanonical_r_event.signature.value[32:]
+        )
+        with self.assertRaises(IntegrityError) as r_failure:
+            verify(
+                admit_event_wire(noncanonical_r_event.SerializeToString(deterministic=True)),
+                fixture_key,
+            )
+        self.assertEqual(r_failure.exception.code, "INVALID_SIGNATURE")
+
+        noncanonical_s = crypto._ED25519_SCALAR_ORDER.to_bytes(32, "little")
+        self.assertFalse(crypto._is_canonical_ed25519_scalar(noncanonical_s))
+        noncanonical_s_event = event_pb2.EventEnvelope.FromString(GOLDEN_WIRE)
+        noncanonical_s_event.signature.value = (
+            noncanonical_s_event.signature.value[:32] + noncanonical_s
+        )
+        with self.assertRaises(IntegrityError) as s_failure:
+            verify(
+                admit_event_wire(noncanonical_s_event.SerializeToString(deterministic=True)),
+                fixture_key,
+            )
+        self.assertEqual(s_failure.exception.code, "INVALID_SIGNATURE")
+
+    def test_raw_wire_preflight_rejects_outer_collection_bombs(self) -> None:
+        causal_at_limit = GOLDEN_WIRE + _length_delimited_field(15, bytes(16)) * 254
+        crypto._preflight_envelope_wire(causal_at_limit)
+        causal_bomb = causal_at_limit + _length_delimited_field(15, bytes(16))
+        with self.assertRaises(IntegrityError) as causal_failure:
+            admit_event_wire(causal_bomb)
+        self.assertEqual(causal_failure.exception.code, "CAUSAL_PARENT_LIMIT")
+
+        evidence_at_limit = GOLDEN_WIRE + _length_delimited_field(16, b"") * 254
+        crypto._preflight_envelope_wire(evidence_at_limit)
+        evidence_bomb = evidence_at_limit + _length_delimited_field(16, b"")
+        with self.assertRaises(IntegrityError) as evidence_failure:
+            admit_event_wire(evidence_bomb)
+        self.assertEqual(evidence_failure.exception.code, "EVIDENCE_REFERENCE_LIMIT")
+
+    def test_raw_wire_preflight_rejects_metadata_bombs_before_canonicalization(self) -> None:
+        depth_at_limit = GOLDEN_WIRE + _length_delimited_field(
+            16, _length_delimited_field(11, _nested_struct_wire(32))
+        )
+        crypto._preflight_envelope_wire(depth_at_limit)
+        depth_bomb = GOLDEN_WIRE + _length_delimited_field(
+            16, _length_delimited_field(11, _nested_struct_wire(33))
+        )
+        with self.assertRaises(IntegrityError) as depth_failure:
+            admit_event_wire(depth_bomb)
+        self.assertEqual(depth_failure.exception.code, "METADATA_DEPTH_LIMIT")
+
+        node = _length_delimited_field(1, _length_delimited_field(2, b""))
+        node_at_limit = GOLDEN_WIRE + _length_delimited_field(
+            16, _length_delimited_field(11, node * 4096)
+        )
+        crypto._preflight_envelope_wire(node_at_limit)
+        node_bomb = GOLDEN_WIRE + _length_delimited_field(
+            16, _length_delimited_field(11, node * 4097)
+        )
+        with self.assertRaises(IntegrityError) as node_failure:
+            admit_event_wire(node_bomb)
+        self.assertEqual(node_failure.exception.code, "METADATA_NODE_LIMIT")
+
+    def test_raw_wire_preflight_rejects_outer_and_payload_unknown_group_bombs(self) -> None:
+        group_at_limit = _nested_unknown_groups(32)
+        crypto._preflight_envelope_wire(GOLDEN_WIRE + group_at_limit)
+        group_bomb = _nested_unknown_groups(33)
+        with self.assertRaises(IntegrityError) as outer_failure:
+            admit_event_wire(GOLDEN_WIRE + group_bomb)
+        self.assertEqual(outer_failure.exception.code, "UNKNOWN_GROUP_DEPTH_LIMIT")
+
+        metadata_group_at_limit = GOLDEN_WIRE + _length_delimited_field(
+            16, _length_delimited_field(11, group_at_limit)
+        )
+        crypto._preflight_envelope_wire(metadata_group_at_limit)
+        metadata_group_bomb = GOLDEN_WIRE + _length_delimited_field(
+            16, _length_delimited_field(11, group_bomb)
+        )
+        with self.assertRaises(IntegrityError) as metadata_group_failure:
+            admit_event_wire(metadata_group_bomb)
+        self.assertEqual(metadata_group_failure.exception.code, "UNKNOWN_GROUP_DEPTH_LIMIT")
+
+        payload_group_event = event_pb2.EventEnvelope.FromString(GOLDEN_WIRE)
+        payload_group_event.payload.value += group_bomb
+        with self.assertRaises(IntegrityError) as payload_group_failure:
+            admit_event_wire(payload_group_event.SerializeToString(deterministic=True))
+        self.assertEqual(payload_group_failure.exception.code, "METADATA_DEPTH_LIMIT")
+
+        payload_node_event = event_pb2.EventEnvelope.FromString(GOLDEN_WIRE)
+        payload_node_event.payload.value += _length_delimited_field(
+            14, _length_delimited_field(1, _length_delimited_field(2, b"")) * 4097
+        )
+        with self.assertRaises(IntegrityError) as payload_node_failure:
+            admit_event_wire(payload_node_event.SerializeToString(deterministic=True))
+        self.assertEqual(payload_node_failure.exception.code, "METADATA_NODE_LIMIT")
+
+    def test_raw_wire_preflight_size_and_malformed_boundaries(self) -> None:
+        at_limit = _canonical_evidence_event_wire_at_size(crypto._MAX_WIRE_BYTES)
+        self.assertEqual(len(at_limit), crypto._MAX_WIRE_BYTES)
+        self.assertEqual(admit_event_wire(at_limit).original_wire, at_limit)
+
+        with self.assertRaises(IntegrityError) as over_limit_failure:
+            admit_event_wire(at_limit + b"\x00")
+        self.assertEqual(over_limit_failure.exception.code, "ENVELOPE_TOO_LARGE")
+
+        for malformed in (
+            b"\x80",
+            b"\x80" * 9 + b"\x02",
+            _varint(100 << 3 | 2) + b"\x01",
+        ):
+            with self.assertRaises(IntegrityError) as envelope_failure:
+                admit_event_wire(GOLDEN_WIRE + malformed)
+            self.assertEqual(envelope_failure.exception.code, "DECODE_ERROR")
+
+        for malformed_payload in (b"\xff", b"\x72\x01"):
+            malformed_event = event_pb2.EventEnvelope.FromString(GOLDEN_WIRE)
+            malformed_event.payload.value = malformed_payload
+            with self.assertRaises(IntegrityError) as payload_failure:
+                admit_event_wire(malformed_event.SerializeToString(deterministic=True))
+            self.assertEqual(payload_failure.exception.code, "INVALID_PAYLOAD")
+
+    def test_payload_preflight_metadata_boundaries_are_inclusive(self) -> None:
+        depth_at_limit = _length_delimited_field(14, _nested_struct_wire(32))
+        crypto._preflight_bundled_payload_wire(depth_at_limit)
+        with self.assertRaises(IntegrityError) as depth_failure:
+            crypto._preflight_bundled_payload_wire(
+                _length_delimited_field(14, _nested_struct_wire(33))
+            )
+        self.assertEqual(depth_failure.exception.code, "METADATA_DEPTH_LIMIT")
+
+        node = _length_delimited_field(1, _length_delimited_field(2, b""))
+        crypto._preflight_bundled_payload_wire(_length_delimited_field(14, node * 4096))
+        with self.assertRaises(IntegrityError) as node_failure:
+            crypto._preflight_bundled_payload_wire(_length_delimited_field(14, node * 4097))
+        self.assertEqual(node_failure.exception.code, "METADATA_NODE_LIMIT")
+
+    def test_empty_struct_map_key_uses_ordinary_default_omission(self) -> None:
+        event = unsigned_golden()
+        event.evidence_refs[0].metadata.Clear()
+        event.evidence_refs[0].metadata.fields[""].string_value = "empty-key"
+        generated_wire = event.SerializeToString(deterministic=True)
+        canonical_wire = crypto._encode_event(event, include_integrity=True)
+        self.assertNotEqual(generated_wire, canonical_wire)
+        admitted = admit_event_wire(canonical_wire)
+        private_key = Ed25519PrivateKey.from_private_bytes(TEST_SEED)
+        signed = sign(admitted, SigningKeyRecord(private_key, broad_validity()))
+        verify(
+            admit_event_wire(signed.wire),
+            VerificationKeyRecord(private_key.public_key(), broad_validity()),
+        )
+        aggregate = blake3(b"ENGRAM\0M1-002_EMPTY_STRUCT_KEY\0V1\0")
+        aggregate.update(struct.pack(">I", len(signed.wire)))
+        aggregate.update(signed.wire)
+        self.assertEqual(aggregate.hexdigest(), EMPTY_STRUCT_KEY_AGGREGATE)
+
     def test_seeded_property_cases_match_frozen_rust_aggregate(self) -> None:
         private_key = Ed25519PrivateKey.from_private_bytes(TEST_SEED)
         signing = SigningKeyRecord(private_key, broad_validity())
@@ -217,6 +415,52 @@ def next_random(state: int) -> tuple[int, int]:
     state ^= state << 17 & mask
     state &= mask
     return state, state
+
+
+def _varint(value: int) -> bytes:
+    output = bytearray()
+    while value >= 0x80:
+        output.append(value & 0x7F | 0x80)
+        value >>= 7
+    output.append(value)
+    return bytes(output)
+
+
+def _length_delimited_field(field: int, value: bytes) -> bytes:
+    return _varint(field << 3 | 2) + _varint(len(value)) + value
+
+
+def _nested_struct_wire(depth: int) -> bytes:
+    value_wire = b"\x08\x00"
+    struct_wire = b""
+    for _ in range(depth):
+        struct_wire = _length_delimited_field(1, _length_delimited_field(2, value_wire))
+        value_wire = _length_delimited_field(5, struct_wire)
+    return struct_wire
+
+
+def _nested_unknown_groups(depth: int) -> bytes:
+    start = _varint(100 << 3 | 3)
+    end = _varint(100 << 3 | 4)
+    return start * depth + end * depth
+
+
+def _canonical_evidence_event_wire_at_size(size: int) -> bytes:
+    event = event_pb2.EventEnvelope.FromString(GOLDEN_WIRE)
+    payload = event_pb2.EvidenceObject.FromString(event.payload.value)
+    lower, upper = 1, size
+    while lower <= upper:
+        uri_length = (lower + upper) // 2
+        payload.uri = "x" * uri_length
+        event.payload.value = payload.SerializeToString(deterministic=True)
+        wire = crypto._encode_event(event, include_integrity=True)
+        if len(wire) < size:
+            lower = uri_length + 1
+        elif len(wire) > size:
+            upper = uri_length - 1
+        else:
+            return wire
+    raise AssertionError("canonical helper could not produce the requested size")
 
 
 if __name__ == "__main__":

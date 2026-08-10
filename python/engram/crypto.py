@@ -33,11 +33,41 @@ SIGNATURE_ALGORITHM: Final = "Ed25519"
 _HASH_DOMAIN: Final = b"ENGRAM\x00GOLDEN_EVENT_HASH\x00V1\x00"
 _SIGNATURE_DOMAIN: Final = b"ENGRAM\x00GOLDEN_EVENT_SIGNATURE\x00V1\x00"
 _MAX_WIRE_BYTES: Final = 1024 * 1024
+_MAX_CAUSAL_PARENT_IDS: Final = 256
+_MAX_EVIDENCE_REFERENCES: Final = 256
+_MAX_METADATA_NODES: Final = 4096
+_MAX_NESTING_DEPTH: Final = 32
 _PROFILE_MANIFEST: Final = (
     Path(__file__).resolve().parents[2] / "config/event-integrity/draft-m1-002-profile.json"
 ).read_bytes()
 _PROFILE_SHA256: Final = hashlib.sha256(_PROFILE_MANIFEST).digest()
 _CONSTRUCTOR_TOKEN: Final = object()
+# Complete low-order compressed-point encodings from the C2SP CCTV Ed25519
+# validation vectors, pinned at commit 5ea85644bd035c555900a2f707f7e4c31ea65ced:
+# https://github.com/C2SP/CCTV/tree/5ea85644bd035c555900a2f707f7e4c31ea65ced/ed25519vectors
+# This is the explicit Python equivalent of ed25519-dalek's pinned
+# VerifyingKey::is_weak plus verify_strict rejection scope.
+_LOW_ORDER_ED25519_ENCODINGS: Final = frozenset(
+    bytes.fromhex(value)
+    for value in (
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+        "0000000000000000000000000000000000000000000000000000000000000080",
+        "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "0100000000000000000000000000000000000000000000000000000000000000",
+        "0100000000000000000000000000000000000000000000000000000000000080",
+        "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+        "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+        "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85",
+        "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+        "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+        "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+        "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    )
+)
+_ED25519_FIELD_MODULUS: Final = (1 << 255) - 19
+_ED25519_SCALAR_ORDER: Final = 2**252 + 27742317777372353535851937790883648493
 
 
 class IntegrityError(ValueError):
@@ -46,6 +76,102 @@ class IntegrityError(ValueError):
     def __init__(self, code: str) -> None:
         super().__init__(code)
         self.code = code
+
+
+class _WireBudget:
+    __slots__ = ("metadata_nodes",)
+
+    def __init__(self) -> None:
+        self.metadata_nodes = 0
+
+    def add_metadata_node(self) -> None:
+        self.metadata_nodes += 1
+        if self.metadata_nodes > _MAX_METADATA_NODES:
+            raise IntegrityError("METADATA_NODE_LIMIT")
+
+    @staticmethod
+    def check_metadata_depth(depth: int) -> None:
+        if depth > _MAX_NESTING_DEPTH:
+            raise IntegrityError("METADATA_DEPTH_LIMIT")
+
+
+class _WireCursor:
+    __slots__ = ("_bytes", "_offset")
+
+    def __init__(self, wire: bytes | memoryview) -> None:
+        self._bytes = memoryview(wire)
+        self._offset = 0
+
+    def is_empty(self) -> bool:
+        return self._offset == len(self._bytes)
+
+    def read_varint(self) -> int:
+        value = 0
+        for shift in range(0, 70, 7):
+            if self._offset >= len(self._bytes):
+                raise IntegrityError("DECODE_ERROR")
+            byte = self._bytes[self._offset]
+            self._offset += 1
+            if shift == 63 and byte > 1:
+                raise IntegrityError("DECODE_ERROR")
+            value |= (byte & 0x7F) << shift
+            if byte < 0x80:
+                return value
+        raise IntegrityError("DECODE_ERROR")
+
+    def read_key(self) -> tuple[int, int]:
+        key = self.read_varint()
+        field = key >> 3
+        if field == 0 or field > 0xFFFF_FFFF:
+            raise IntegrityError("DECODE_ERROR")
+        return field, key & 0x07
+
+    def take(self, length: int) -> memoryview:
+        end = self._offset + length
+        if end > len(self._bytes):
+            raise IntegrityError("DECODE_ERROR")
+        value = self._bytes[self._offset : end]
+        self._offset = end
+        return value
+
+    def take_length_delimited(self) -> memoryview:
+        return self.take(self.read_varint())
+
+    def skip_field(
+        self,
+        field: int,
+        wire_type: int,
+        group_depth: int,
+        *,
+        group_limit_code: str,
+    ) -> None:
+        if wire_type == 0:
+            self.read_varint()
+        elif wire_type == 1:
+            self.take(8)
+        elif wire_type == 2:
+            self.take_length_delimited()
+        elif wire_type == 3:
+            if group_depth + 1 > _MAX_NESTING_DEPTH:
+                raise IntegrityError(group_limit_code)
+            while True:
+                inner_field, inner_wire_type = self.read_key()
+                if inner_wire_type == 4:
+                    if inner_field != field:
+                        raise IntegrityError("DECODE_ERROR")
+                    break
+                self.skip_field(
+                    inner_field,
+                    inner_wire_type,
+                    group_depth + 1,
+                    group_limit_code=group_limit_code,
+                )
+        elif wire_type == 4:
+            raise IntegrityError("DECODE_ERROR")
+        elif wire_type == 5:
+            self.take(4)
+        else:
+            raise IntegrityError("DECODE_ERROR")
 
 
 class KeyValidity:
@@ -235,6 +361,7 @@ def admit_event_wire(wire: bytes) -> SchemaValidatedEventEnvelope:
 
     if len(wire) > _MAX_WIRE_BYTES:
         raise IntegrityError("ENVELOPE_TOO_LARGE")
+    _preflight_envelope_wire(wire)
     event = event_pb2.EventEnvelope()
     try:
         event.ParseFromString(wire)
@@ -264,7 +391,7 @@ def content_hash(event: SchemaValidatedEventEnvelope) -> bytes:
 def key_id(verifying_key: Ed25519PublicKey) -> bytes:
     """Derive the stable 16-byte identity of an Ed25519 public key."""
 
-    raw = verifying_key.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    raw = _raw_public_key(verifying_key)
     return blake3(raw).digest(length=32)[:16]
 
 
@@ -307,7 +434,12 @@ def verify(
     signature = typed.signature
     if signature.algorithm != SIGNATURE_ALGORITHM:
         raise IntegrityError("UNSUPPORTED_ALGORITHM")
-    selected_key_id = key_id(verifying_key._key)
+    raw_verifying_key = _raw_public_key(verifying_key._key)
+    if raw_verifying_key in _LOW_ORDER_ED25519_ENCODINGS:
+        raise IntegrityError("WEAK_VERIFICATION_KEY")
+    if not _is_canonical_ed25519_point(raw_verifying_key):
+        raise IntegrityError("INVALID_SIGNATURE")
+    selected_key_id = blake3(raw_verifying_key).digest(length=32)[:16]
     if not hmac.compare_digest(signature.key_id, selected_key_id):
         raise IntegrityError("KEY_ID_MISMATCH")
     expected_hash = content_hash(event)
@@ -322,6 +454,14 @@ def verify(
         raise IntegrityError("KEY_OUTSIDE_VALIDITY")
     if len(signature.value) != 64:
         raise IntegrityError("INVALID_SIGNATURE")
+    signature_r = bytes(signature.value[:32])
+    signature_s = bytes(signature.value[32:])
+    if signature_r in _LOW_ORDER_ED25519_ENCODINGS:
+        raise IntegrityError("SMALL_ORDER_SIGNATURE_R")
+    if not _is_canonical_ed25519_point(signature_r) or not _is_canonical_ed25519_scalar(
+        signature_s
+    ):
+        raise IntegrityError("INVALID_SIGNATURE")
     try:
         verifying_key._key.verify(signature.value, _signature_preimage(typed))
     except (InvalidSignature, ValueError) as error:
@@ -333,6 +473,19 @@ def verify(
         selected_key_id,
         (signed_at.seconds, signed_at.nanos),
     )
+
+
+def _raw_public_key(verifying_key: Ed25519PublicKey) -> bytes:
+    return verifying_key.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+
+
+def _is_canonical_ed25519_point(value: bytes) -> bool:
+    encoded_y = int.from_bytes(value, "little") & ((1 << 255) - 1)
+    return len(value) == 32 and encoded_y < _ED25519_FIELD_MODULUS
+
+
+def _is_canonical_ed25519_scalar(value: bytes) -> bool:
+    return len(value) == 32 and int.from_bytes(value, "little") < _ED25519_SCALAR_ORDER
 
 
 def _validate_bundled_schema(event: event_pb2.EventEnvelope) -> None:
@@ -364,6 +517,12 @@ def _validate_bundled_schema(event: event_pb2.EventEnvelope) -> None:
         or event.payload.type_url != "type.googleapis.com/engram.v1.EvidenceObject"
     ):
         raise IntegrityError("UNREGISTERED_SCHEMA")
+    try:
+        _preflight_bundled_payload_wire(event.payload.value)
+    except IntegrityError as error:
+        if error.code == "DECODE_ERROR":
+            raise IntegrityError("INVALID_PAYLOAD") from error
+        raise
     try:
         payload = event_pb2.EvidenceObject.FromString(event.payload.value)
     except DecodeError as error:
@@ -453,6 +612,153 @@ def _validate_evidence_reference(reference: Message, node_budget: list[int]) -> 
         raise IntegrityError("INVALID_COORDINATE_FRAME")
     if reference.HasField("metadata"):
         _validate_metadata_budget(reference.metadata, 1, node_budget)
+
+
+def _preflight_envelope_wire(wire: bytes) -> None:
+    cursor = _WireCursor(wire)
+    causal_parents = 0
+    evidence_references = 0
+    budget = _WireBudget()
+    while not cursor.is_empty():
+        field, wire_type = cursor.read_key()
+        if field == 15 and wire_type == 2:
+            causal_parents += 1
+            if causal_parents > _MAX_CAUSAL_PARENT_IDS:
+                raise IntegrityError("CAUSAL_PARENT_LIMIT")
+            cursor.take_length_delimited()
+        elif field == 16 and wire_type == 2:
+            evidence_references += 1
+            if evidence_references > _MAX_EVIDENCE_REFERENCES:
+                raise IntegrityError("EVIDENCE_REFERENCE_LIMIT")
+            _scan_evidence_reference(cursor.take_length_delimited(), budget)
+        else:
+            cursor.skip_field(field, wire_type, 0, group_limit_code="UNKNOWN_GROUP_DEPTH_LIMIT")
+
+
+def _preflight_bundled_payload_wire(wire: bytes) -> None:
+    cursor = _WireCursor(wire)
+    budget = _WireBudget()
+    while not cursor.is_empty():
+        field, wire_type = cursor.read_key()
+        if field == 14 and wire_type == 2:
+            _scan_struct(
+                cursor.take_length_delimited(),
+                1,
+                budget,
+                group_limit_code="METADATA_DEPTH_LIMIT",
+            )
+        else:
+            cursor.skip_field(field, wire_type, 0, group_limit_code="METADATA_DEPTH_LIMIT")
+
+
+def _scan_evidence_reference(wire: memoryview, budget: _WireBudget) -> None:
+    cursor = _WireCursor(wire)
+    while not cursor.is_empty():
+        field, wire_type = cursor.read_key()
+        if field == 11 and wire_type == 2:
+            _scan_struct(
+                cursor.take_length_delimited(),
+                1,
+                budget,
+                group_limit_code="UNKNOWN_GROUP_DEPTH_LIMIT",
+            )
+        else:
+            cursor.skip_field(field, wire_type, 0, group_limit_code="UNKNOWN_GROUP_DEPTH_LIMIT")
+
+
+def _scan_struct(
+    wire: memoryview,
+    depth: int,
+    budget: _WireBudget,
+    *,
+    group_limit_code: str,
+) -> None:
+    budget.check_metadata_depth(depth)
+    cursor = _WireCursor(wire)
+    while not cursor.is_empty():
+        field, wire_type = cursor.read_key()
+        if field == 1 and wire_type == 2:
+            budget.add_metadata_node()
+            _scan_struct_entry(
+                cursor.take_length_delimited(),
+                depth,
+                budget,
+                group_limit_code=group_limit_code,
+            )
+        else:
+            cursor.skip_field(field, wire_type, 0, group_limit_code=group_limit_code)
+
+
+def _scan_struct_entry(
+    wire: memoryview,
+    depth: int,
+    budget: _WireBudget,
+    *,
+    group_limit_code: str,
+) -> None:
+    cursor = _WireCursor(wire)
+    while not cursor.is_empty():
+        field, wire_type = cursor.read_key()
+        if field == 2 and wire_type == 2:
+            _scan_value(
+                cursor.take_length_delimited(),
+                depth,
+                budget,
+                group_limit_code=group_limit_code,
+            )
+        else:
+            cursor.skip_field(field, wire_type, 0, group_limit_code=group_limit_code)
+
+
+def _scan_value(
+    wire: memoryview,
+    depth: int,
+    budget: _WireBudget,
+    *,
+    group_limit_code: str,
+) -> None:
+    cursor = _WireCursor(wire)
+    while not cursor.is_empty():
+        field, wire_type = cursor.read_key()
+        if field == 5 and wire_type == 2:
+            _scan_struct(
+                cursor.take_length_delimited(),
+                depth + 1,
+                budget,
+                group_limit_code=group_limit_code,
+            )
+        elif field == 6 and wire_type == 2:
+            _scan_list(
+                cursor.take_length_delimited(),
+                depth + 1,
+                budget,
+                group_limit_code=group_limit_code,
+            )
+        else:
+            cursor.skip_field(field, wire_type, 0, group_limit_code=group_limit_code)
+
+
+def _scan_list(
+    wire: memoryview,
+    depth: int,
+    budget: _WireBudget,
+    *,
+    group_limit_code: str,
+) -> None:
+    budget.check_metadata_depth(depth)
+    cursor = _WireCursor(wire)
+    while not cursor.is_empty():
+        field, wire_type = cursor.read_key()
+        if field == 1 and wire_type == 2:
+            budget.add_metadata_node()
+            _scan_value(
+                cursor.take_length_delimited(),
+                depth,
+                budget,
+                group_limit_code=group_limit_code,
+            )
+        else:
+            cursor.skip_field(field, wire_type, 0, group_limit_code=group_limit_code)
 
 
 def _validate_metadata_budget(value: Struct, depth: int, budget: list[int]) -> None:
@@ -632,7 +938,7 @@ def _encode_struct(value: Struct) -> bytes:
     out = bytearray()
     for map_key, child in sorted(value.fields.items(), key=lambda item: item[0].encode()):
         entry = bytearray()
-        _bytes_field(entry, 1, map_key.encode(), force=True)
+        _bytes_field(entry, 1, map_key.encode())
         _message_field(entry, 2, _encode_value(child))
         _message_field(out, 1, bytes(entry))
     return bytes(out)
