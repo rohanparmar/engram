@@ -433,7 +433,7 @@ tasks:
   workstream: WS-I
   title: Add observability foundations
   objective: Make every later component traceable from day one.
-  status: TODO
+  status: DONE
   priority: P0
   depends_on:
   - M0-001

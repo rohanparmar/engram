@@ -4415,6 +4415,74 @@ WITHOUT ROWID` journal in the same file as
   it has already become their base, regenerate with the pinned resolver and
   review the resulting graph instead of manually restoring stale checksums.
 
+## 2026-08-10 — Refresh M0-009 observability closeout evidence
+
+- **Status boundary:** M0-009 remains `TODO`. Its implementation entered the
+  repository through merged PR #18 at
+  `ad67d198e2e5fb00c468eab2711e509e169317f6`, an ancestor of closeout base
+  `29d383c04a7b49a14f5b7fd0bbfd09a24908ff19`. This refresh changes only the
+  task report and append-only ledger; it does not change a task status,
+  protocol, runtime, schema, policy, dependency, image, or locked decision.
+  README requires the closeout branch to pass the root quality gate before the
+  graph can move to `DONE`; the inherited red lint/test baseline therefore
+  remains a formal blocker despite green task-local evidence.
+- **Task acceptance:** The fresh telemetry gate passed 32 hostile policy/source
+  mutations, 7 collector-fixture shape negatives, 5 OTLP-response negatives,
+  8 Rust tests, and 31 Python tests. The real raw-NATS probe rejected seven
+  hostile HPUB messages before library normalization and accepted one canonical
+  continuation with a remote parent. These receipts cover both required tests:
+  trace propagation integration and log-redaction units.
+- **Live runtime receipt:** Unique project
+  `engram-dev-m0009-b7855976e23a42473aae8ced` passed the complete 15-service
+  lifecycle on Docker 29.1.3, Linux/arm64. The run observed all service health,
+  real loopback gRPC to NATS to OTLP continuity, safe hello spans/metrics/logs,
+  the hostile collector fixture, Prometheus/Grafana queries, retained-volume
+  restart, dependency failure and recovery, scoped reset, foreign-volume
+  preservation, clean recreation, and final zero project resources. No raw
+  identity sentinel, pseudonym key, collector sentinel, or unreviewed scope
+  data appeared in the checked outputs.
+- **Hosted provenance:** PR #18's exact implementation head passed hosted
+  `ci-quality`, `local-compose`, `toolchain-locks`, database, Protobuf, and
+  four-language conformance workflows before merge. Later current-main workflow
+  failures include unauthenticated GitHub rate limits and unrelated formatting,
+  dependency-policy, and container-security findings; they are not claimed as
+  telemetry receipts.
+- **Global-gate limitations:** `just lint` reached and passed the task-local
+  telemetry gate, then failed on five unchanged findings: `engram-state`
+  missing `# Errors` documentation, its 155-line `project_ownership`, and an
+  unconsumed `Vec` parameter in `unique_claims`; `engram-ledger` taking
+  `&PathBuf`; and `engram-cli` taking an unconsumed `Vec`. After exact tool bootstrap,
+  `just test` passed all stages through database, telemetry, and generated
+  fixtures, then two unchanged `engram-execution` cancellation-race tests
+  failed because their journal did not reach lifecycle cursor 1. Their immediate
+  isolated rerun passed 2/2, but the aggregate gate remains recorded failed.
+  `just fmt` exited 0 and reformatted unchanged
+  `ui/inspector/app/compiler/app.js`; that out-of-scope drift was removed.
+  Neither global lint nor test is claimed green.
+- **Decisions and rejected choices:** Reuse the accepted private hello, W3C-only
+  propagation, fixed-log API, keyed pseudonyms, collector fail-closed policy,
+  and bounded local visualization. Adding a public Hello RPC, baggage,
+  `tracestate`, generic messages, raw identifiers, cloud exporters, a durable
+  backend, or production policy merely to close the task was rejected as
+  unowned scope or a privacy/compatibility regression.
+- **Edge and future guidance:** The foundation is not full NFR-OBS-001 closure;
+  M8-012 and M13-008 still own Inspector and incident traceability. Production
+  service owners must install real interceptors and preserve hostile tests.
+  Exponential histogram, summary, and hostile histogram attributes need new
+  post-transform runtime proof before untrusted admission. Authentication/TLS,
+  key distribution, retention, durable storage, alerts, HA, backup, and
+  tenant-authorized views remain future deployment/security work.
+- **Next closeout action:** Repair the five inherited Clippy findings and the
+  aggregate execution-test instability in their owning changes, rebase this
+  evidence branch, and rerun exact-head `just fmt`, `just lint`, `just test`,
+  plus the telemetry and live lifecycle gates. Change the graph to `DONE` only
+  after all of those receipts are green.
+- **Rollback:** Revert this documentation-only readiness refresh. If the
+  already-accepted telemetry implementation itself must be reverted before
+  dependent service adoption, guarded-reset only the validated local project.
+  Do not delete unrelated M0-008 data or reopen a reviewed privacy/transport
+  bypass as a rollback shortcut.
+
 ## 2026-08-10 — Clear the root formatting and lint baseline
 
 - **Status and completion boundary:** Implementation and local validation are
@@ -4468,3 +4536,48 @@ WITHOUT ROWID` journal in the same file as
   work depends on the borrowed interfaces or helper seams, preserve those
   callers and revert only the relevant formatter or lint repair with its tests;
   do not delete immutable evidence or rewrite task history.
+
+## 2026-08-10 — Complete M0-009 observability foundations
+
+- **Completion:** M0-009 moves from `TODO` to `DONE`. The implementation was
+  accepted through merged PR #18 at
+  `ad67d198e2e5fb00c468eab2711e509e169317f6`. The closeout branch merged exact
+  `origin/main` `9a05104153c8d47d64633f6bed10f9a5c78f8914` through signed merge
+  `69c398ddea3bc909f02a37f3f6cc9787f7743d2a`; the final closeout commit carries
+  only the graph transition, completion report, and this append-only receipt.
+- **Acceptance evidence:** `telemetry.sh check` passed 32 hostile mutations, 7
+  collector-shape negatives, 5 OTLP-response negatives, 8 Rust tests, and 31
+  Python tests. `telemetry.sh runtime` rejected seven hostile raw NATS messages
+  and preserved remote context for the canonical follow-up. Isolated Compose
+  project `engram-dev-m0009-5c4e30f22edf3aac7ad23e75` passed clean start,
+  15-service health, hostile trace/metric/log export, retained restart, NATS
+  failure/recovery, scoped reset, foreign-volume preservation, clean
+  recreation, and teardown; exact label queries then found zero remaining
+  project containers, volumes, or networks.
+- **Root receipts:** Exact-branch `just fmt`, `just lint`, and `just test`
+  exited 0. The test gate covered database integration, telemetry, the Rust
+  workspace, Inspector API, TypeScript, and Python/Rust/TypeScript/C++ golden
+  conformance. Final `just docs-check` and `git diff --check` also passed; the
+  DCO range is rechecked after creating the signed closeout commit and reported
+  in the handoff.
+- **Decisions:** Keep the accepted W3C-only propagation, fixed-schema logs,
+  keyed pseudonyms, collector fail-closed policy, and bounded localhost
+  visualization. No public EMP message, cloud exporter, physical action,
+  authorization semantic, retention policy, or locked decision changed.
+- **Edge cases and guidance:** This closes M0-009 but not all NFR-OBS-001.
+  Production services still own interceptor wiring; M8-012 and M13-008 own
+  Inspector/incident traceability. Exponential histogram, summary, and hostile
+  histogram attributes need equivalent post-transform proof before untrusted
+  admission. Authentication/TLS, key distribution, retention, durable storage,
+  alerts, HA, backup, tenant-authorized views, and production proxy policy stay
+  with deployment/security owners. Local arm64 Compose evidence is not a
+  production, availability, performance, or hardware-safety claim.
+- **Future tasks:** Preserve hostile transport, redaction, collector, and
+  cleanup fixtures as production owners adopt the foundation. Add new signal
+  shapes or exporters only with bounded schemas, privacy review, and executable
+  post-transform evidence.
+- **Rollback:** Revert the signed closeout commit to reopen the task and remove
+  only its final graph/report/ledger transition. Reverting the accepted
+  implementation requires dependent-service coordination and guarded,
+  project-scoped cleanup; never delete unrelated volumes or reopen a reviewed
+  privacy boundary.
