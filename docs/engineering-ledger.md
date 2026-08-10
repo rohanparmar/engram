@@ -5322,11 +5322,12 @@ WITHOUT ROWID` journal in the same file as
 ## 2026-08-10 — M1-004 PostgreSQL site-ledger feature candidate
 
 - **Completion:** A typed PostgreSQL candidate is implemented on
-  `task/M1-004-site-event-ledger`; signed commit and stacked Draft PR identities
-  remain `PENDING`. M1-004 remains `TODO` because M1-001/M1-002, the admission
-  RFC, authenticated registry activation, and authenticated source-policy
-  authority are unresolved. Hosted Actions remain disabled through 2026-08-31,
-  so no hosted gate is claimed.
+  `task/M1-004-site-event-ledger`; reviewed implementation head
+  `0ad2d742b1519abbd804e625d63afa383bb7d87f` is published in stacked Draft PR
+  #37. M1-004 remains `TODO` because M1-001/M1-002, the admission RFC,
+  authenticated registry activation, and authenticated source-policy authority
+  are unresolved. Hosted Actions remain disabled through 2026-08-31, so no
+  hosted gate is claimed.
 - **Implemented:** Migration 0008 adds one lossless admission sidecar per newly
   accepted event, trigger-atomic projection outbox, isolated unknown-schema
   quarantine, and an append-once local policy candidate. The Hub library owns
@@ -5375,8 +5376,12 @@ WITHOUT ROWID` journal in the same file as
   preservation, snapshot and
   catalog equality, RLS/ACL invariants, hostile history, concurrent migration,
   and failed-migration atomicity. `just fmt`, complete root `just lint`, and the
-  complete root `just test` gate pass; fixed-base two-axis review is still
-  pending here.
+  complete root `just test` gate pass on the reviewed implementation head.
+  Fixed-base Standards and Spec review found and closed the quarantine actor,
+  no-TLS endpoint, gap/boot disclosure, quarantine classification, and direct
+  weak-label insert findings. Final Spec review had no actionable finding;
+  final Standards review's only remaining P3 was the table-rendering placement
+  corrected in the evidence-only closeout.
 - **Known limits:** The schema registry is static; quarantine governance and
   promotion are unresolved; normalized causal/evidence references still omit
   order; there is no production workload identity, connection pool, public

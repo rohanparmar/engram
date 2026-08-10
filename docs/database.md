@@ -25,10 +25,10 @@ signature verification, source-policy freshness, or exact-wire retention.
 | `event_admission_records` | Stores the exact signed `EventEnvelope` wire bytes, payload type URL, exact observed/recorded seconds and nanoseconds, all three admission receipts, their profile names, and the matching local policy digest/epoch. Receipt sizes, format bytes, exact-wire digest, timestamp domains, and local admission scope are checked. |
 | `event_projection_outbox` | Contains exactly one immutable enqueue row per admitted event. An `AFTER INSERT` trigger on the admission sidecar creates it in the same transaction; `engram_app` has no direct insert or sequence privilege. Projection consumers must keep processing cursors or delivery receipts separately rather than mutate or delete this table. |
 | `event_quarantine` | Retains the exact wire and its SHA-256 for a same-scope, decodable envelope whose schema is not registered. It carries a stable reason, `local-development-only` scope, and separately named untrusted source/privacy/retention claims without a canonical actor foreign key. Authoritative quarantine labels are fixed at `SAFETY_CRITICAL` and `AUDIT_REQUIRED`; the row creates no canonical event, outbox row, or durable source acknowledgement. |
+| `site_event_local_policy` | Holds one append-once candidate policy per tenant/site, including exact policy bytes, digest, epoch, purpose scope, and the mandatory `local-development-only` marker. Admission rows have a foreign key to that exact identity. This table is a development seam, not an authenticated production activation authority. |
 
 Database `CHECK` constraints enforce both authoritative quarantine labels even
 for direct runtime-role inserts; the Rust constants are not the sole guard.
-| `site_event_local_policy` | Holds one append-once candidate policy per tenant/site, including exact policy bytes, digest, epoch, purpose scope, and the mandatory `local-development-only` marker. Admission rows have a foreign key to that exact identity. This table is a development seam, not an authenticated production activation authority. |
 
 The ordinary `events.observed_at` and `events.recorded_at` values remain
 microsecond query projections. Exact Protobuf seconds/nanoseconds live in the
