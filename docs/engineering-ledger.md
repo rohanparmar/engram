@@ -4414,3 +4414,73 @@ WITHOUT ROWID` journal in the same file as
 - **Rollback:** Revert the lock refresh before accepting dependent commits. If
   it has already become their base, regenerate with the pinned resolver and
   review the resulting graph instead of manually restoring stale checksums.
+
+## 2026-08-10 — M0-012 version and release metadata closeout candidate
+
+- **Status and completion boundary:** Implementation and task-specific
+  acceptance are complete on `task/M0-012-version-closeout`, but M0-012 remains
+  `TODO`. The implementation and its three Git-identity repairs already live
+  on `origin/main`. The required root `just lint` gate is red on three observed
+  unchanged `engram-state` Clippy findings, so this evidence-only slice
+  refreshes the task report and appends this receipt without changing the task
+  graph. It does not claim a public release, stable EMP, tag, published
+  artifact, deployment, production runtime, activated model/policy, hardware
+  result, or safety approval.
+- **Dependencies and exact base:** M0-004 and M0-006 are `DONE`. Task-specific
+  acceptance ran from clean current-main baseline
+  `29d383c04a7b49a14f5b7fd0bbfd09a24908ff19`, which includes the merged Rust
+  lock refresh.
+- **Identity receipt:** `./engram version --json` exited 0 with release
+  `0.1.0-dev.0`, build `0.1.0-dev.0+g29d383c04a7b`, the exact clean Git SHA,
+  an RFC 3339/Unix timestamp pair, metadata schema 1, draft EMP
+  `1.0.0-draft.1` with compatible major 1, database schema 7, and honestly
+  empty model and policy arrays.
+- **Task tests:** `python3 tests/version_contracts.py` passed 11/11 source,
+  compiled, consistency, dirty-tree, hostile Git-environment, reproducibility,
+  and compatibility checks. `cargo test --locked -p engram-version
+  --all-targets` passed 7/7 Rust tests, and task-scoped Clippy passed with
+  warnings denied.
+- **Live endpoint evidence:** `just compose-test` exited 0. The unique project
+  `engram-dev-m0009-ac6c04ef0b1eb24f653b7355` repeatedly validated all four
+  release-bearing placeholder `/healthz` and `/version` receipts through clean
+  start, retained-data restart, stopped-service failure, database-tamper
+  detection, project-scoped reset, foreign-volume preservation, fresh-data
+  restart, and clean final reset. Post-run inspection found no residual project
+  container, volume, or network. Hosted local Compose also passed at exact PR
+  #27 head `f7d5511a3a2576d3afbb5340688cf5cfe5dfc2e7` in run `31389139533`.
+- **Required root gates:** After enabling repository-pinned Corepack/pnpm in
+  the fresh worktree, `just fmt` exited 0. It reformatted unchanged
+  `ui/inspector/app/compiler/app.js`; that inherited out-of-scope drift was
+  reverted and is absent from the task diff. `just test` passed the complete
+  foundation gate. `just docs-check` and `git diff --check` passed. The signed
+  contribution range passes `./tests/dco_signoff.sh origin/main`.
+- **Inherited lint boundary:** `just lint` exited 101 during workspace Clippy
+  after reporting three unchanged `engram-state` findings:
+  `missing_errors_doc` and `too_many_lines` at
+  `crates/engram-state/src/lib.rs:301`, plus `needless_pass_by_value` at line
+  469. The fail-fast gate did not reach its later golden-conformance TypeScript
+  checks, so this receipt makes no claim about those checks from the lint run.
+  This candidate does not suppress, weaken, fix, or claim the repository-wide
+  gate green. Task-specific `engram-version` Clippy is green.
+- **Decision guidance:** Close a task only when its declared dependencies,
+  implementation requirements, acceptance criteria, required tests, runtime
+  evidence, report, signed reviewable transition, and Engram-required root
+  gates are satisfied. Record inherited failures exactly; when a required gate
+  is red, keep the task open and repair that narrow gate without folding
+  unrelated hardening into the task's semantics.
+- **Edge cases and future guidance:** Application, EMP, database, model, and
+  policy versions remain independent. Empty artifact inventories never imply a
+  default. The EMP remains `DRAFT_NOT_RELEASED`; M12-001 owns stable protocol
+  negotiation and M12-006 owns signed reproducible releases, SBOMs, checksums,
+  and provenance. Honest placeholders prove release consistency only; each
+  real service must embed the shared full build identity.
+- **Next action:** Land the narrow inherited Clippy repair, rebase this
+  candidate, rerun `just fmt`, `just lint`, `just test`, the task-specific
+  version checks, and live Compose on the exact signed head, then change
+  M0-012 to `DONE` in the same reviewed closeout.
+- **Rollback:** Revert this evidence-only candidate to remove its refreshed
+  report and ledger receipt; the task graph already remains `TODO`. Reverting
+  the already-merged implementation requires a separate reviewed slice
+  covering the original implementation and all three Git-identity repairs.
+  This candidate created no database row, retained Compose data, release, tag,
+  artifact, credential, deployment, user data, or physical state.
