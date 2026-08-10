@@ -584,40 +584,21 @@ acceptance remains separate and requires:
 - later M1-003/M1-004 transaction tests proving invalid/quarantined events do
   not advance durable source acknowledgement.
 
-The separate implementation candidate in pull request #22 at exact head
-`e9b2aeb1247611532b5c795fedcfd1dfa0205923` contains 30 focused Rust tests
-covering the named error families, payload decoding, redacted diagnostics, raw-
-wire retention, immutable projection, registry configuration, coordinate
-frames, resource boundaries, fixed receipt vectors, order-independent snapshot
-identity, and provenance mutation. Its branch-local
-`docs/task-reports/M1-001.md` and `docs/engineering-ledger.md` are the evidence
-sources for that implementation; the older checkpoint files on `main` do not
-describe the receipt closeout.
-
-On closeout base `e6a399d79089734d4f76bda2f2e9912a32f59a85`, focused Rust
-tests and strict M1-001 Clippy pass; root format, strict docs, protocol
-lint/build/breaking comparison, the complete Foundation test gate,
-Docker-backed migrations, and four-language conformance also pass. Generated
-bindings remain byte-idempotent. Root lint first stops on five inherited
-findings outside that closeout's modified hunks. An isolated baseline diagnostic
-cleared those and one subsequently exposed state-test warning, then reached 67
-Inspector binary / 74 test-target diagnostics. Focused strict Clippy for changed
-core code passes; the repository-wide gate is not claimed green. These results
-must be refreshed on the final reviewed commit. Even complete implementation
-evidence cannot substitute for RFC acceptance.
-
-For pull request #7 reconciliation, the signed merge of exact `origin/main`
-`e6a399d79089734d4f76bda2f2e9912a32f59a85` selected the semantic Draft from
-the implementation branch while retaining `Status: Draft`, `Decision:
-Pending`, and all 14 choices as unaccepted candidate resolutions. On that
-resolved tree, `just docs-check`, DCO, and diff hygiene pass. `just lint` passes
-the preceding repository, documentation, protocol, database, Compose,
-telemetry, and conformance checks, then stops on the three unchanged
-`engram-state` Clippy findings. `just test` passes the preceding policy and CI
-contract suites, then its four temporary fixture-branch cases fail while their
-copied `mise.sh` attempts to trust each temporary `mise.toml` under the reused
-local tool root. No red or unavailable root gate is represented as green, and
-this reconciliation evidence is not implementation acceptance.
+The current M1-001 candidate contains 30 focused Rust tests covering the named
+error families, payload decoding, redacted diagnostics, raw-wire retention,
+immutable projection, registry configuration, coordinate frames, resource
+boundaries, fixed receipt vectors, order-independent snapshot identity, and
+provenance mutation. On closeout base
+`e6a399d79089734d4f76bda2f2e9912a32f59a85`, focused Rust tests and strict
+M1-001 Clippy pass; root format, strict docs, protocol lint/build/breaking
+comparison, the complete Foundation test gate, Docker-backed migrations, and
+four-language conformance also pass. Generated bindings remain byte-idempotent.
+Root lint remains red on five inherited findings outside this closeout's
+modified hunks: one ledger-test `&PathBuf`, one CLI pass-by-value, and three
+`engram-state` documentation/length/pass-by-value findings. Focused strict
+Clippy for changed core code passes; the repository-wide gate is not claimed
+green. These results must be refreshed on the final reviewed commit. Even
+complete implementation evidence cannot substitute for RFC acceptance.
 
 Operational implementations should emit tenant-safe metrics by stable error
 code for accepted, rejected, quarantined, oversized, malformed,
