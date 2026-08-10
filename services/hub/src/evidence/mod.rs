@@ -1,9 +1,14 @@
 //! Event-first MCAP evidence catalog facade.
 
+mod postgres;
+
+pub use postgres::PostgresMcapCatalogStore;
+
 use std::collections::HashMap;
 use std::error::Error;
 use std::fmt::{self, Debug, Display, Formatter};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 
 use engram_core::proto::{EventEnvelope, EvidenceReference};
 use engram_evidence::{
@@ -13,6 +18,8 @@ use engram_evidence::{
 use engram_mcap_adapter::{
     index_file, AdapterByteSha256, IndexError, IndexLimits, LimitKind, PathErrorKind, RawMcapIndex,
 };
+use prost::Message;
+use sha2::{Digest, Sha256};
 
 const MAX_PRESIGNED_URL_BYTES: usize = 8_192;
 const MAX_PURPOSE_BYTES: usize = 256;
@@ -96,12 +103,27 @@ pub enum EvidenceOperation {
 
 /// Policy port invoked on the real index and open paths before storage I/O.
 pub trait EvidenceAccessPolicy {
+    fn authorize_catalog_lookup(
+        &self,
+        context: &EvidenceAccessContext,
+        operation: EvidenceOperation,
+        evidence_id: EvidenceId,
+    ) -> bool;
+
     fn authorize(
         &self,
         context: &EvidenceAccessContext,
         operation: EvidenceOperation,
         evidence_id: EvidenceId,
         privacy: PrivacyClass,
+    ) -> bool;
+
+    fn authorize_source(
+        &self,
+        context: &EvidenceAccessContext,
+        operation: EvidenceOperation,
+        evidence_id: EvidenceId,
+        locator: &StableLocator,
     ) -> bool;
 }
 
@@ -110,6 +132,15 @@ pub trait EvidenceAccessPolicy {
 pub struct DenyAllEvidencePolicy;
 
 impl EvidenceAccessPolicy for DenyAllEvidencePolicy {
+    fn authorize_catalog_lookup(
+        &self,
+        _context: &EvidenceAccessContext,
+        _operation: EvidenceOperation,
+        _evidence_id: EvidenceId,
+    ) -> bool {
+        false
+    }
+
     fn authorize(
         &self,
         _context: &EvidenceAccessContext,
@@ -118,6 +149,224 @@ impl EvidenceAccessPolicy for DenyAllEvidencePolicy {
         _privacy: PrivacyClass,
     ) -> bool {
         false
+    }
+
+    fn authorize_source(
+        &self,
+        _context: &EvidenceAccessContext,
+        _operation: EvidenceOperation,
+        _evidence_id: EvidenceId,
+        _locator: &StableLocator,
+    ) -> bool {
+        false
+    }
+}
+
+/// Parent evidence facts that must be known before source I/O.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct EvidenceObjectAuthority {
+    content: ContentSha256,
+    file_bytes: u64,
+    privacy: PrivacyClass,
+}
+
+impl EvidenceObjectAuthority {
+    #[must_use]
+    pub const fn new(content: ContentSha256, file_bytes: u64, privacy: PrivacyClass) -> Self {
+        Self {
+            content,
+            file_bytes,
+            privacy,
+        }
+    }
+
+    #[must_use]
+    pub const fn content(self) -> ContentSha256 {
+        self.content
+    }
+
+    #[must_use]
+    pub const fn file_bytes(self) -> u64 {
+        self.file_bytes
+    }
+
+    #[must_use]
+    pub const fn privacy(self) -> PrivacyClass {
+        self.privacy
+    }
+}
+
+/// Durable catalog seam used by the event-first facade.
+#[allow(
+    async_fn_in_trait,
+    reason = "the generic store is never used as a trait object"
+)]
+pub trait McapCatalogStore {
+    async fn authority(
+        &mut self,
+        context: &EvidenceAccessContext,
+        evidence_id: EvidenceId,
+    ) -> Result<Option<EvidenceObjectAuthority>, EvidenceCatalogError>;
+
+    async fn load(
+        &mut self,
+        context: &EvidenceAccessContext,
+        evidence_id: EvidenceId,
+    ) -> Result<Option<CatalogedMcap>, EvidenceCatalogError>;
+
+    async fn fingerprint(
+        &mut self,
+        context: &EvidenceAccessContext,
+        evidence_id: EvidenceId,
+    ) -> Result<Option<ContentSha256>, EvidenceCatalogError>;
+
+    async fn publish(
+        &mut self,
+        context: &EvidenceAccessContext,
+        request: &IndexMcap,
+        raw: &RawMcapIndex,
+        candidate: &CatalogedMcap,
+    ) -> Result<bool, EvidenceCatalogError>;
+
+    async fn bind_event_reference(
+        &mut self,
+        context: &EvidenceAccessContext,
+        exact_event_wire: &[u8],
+        reference: &CatalogEventReference,
+    ) -> Result<(), EvidenceCatalogError>;
+}
+
+/// Cloneable candidate store used by unit tests and local single-process flows.
+#[derive(Clone, Default)]
+pub struct InMemoryMcapCatalogStore {
+    entries: Arc<Mutex<HashMap<CatalogKey, StoredCatalog>>>,
+    references: Arc<Mutex<HashMap<EventReferenceKey, CatalogEventReference>>>,
+}
+
+#[derive(Clone)]
+struct StoredCatalog {
+    catalog: CatalogedMcap,
+    fingerprint: ContentSha256,
+}
+
+impl McapCatalogStore for InMemoryMcapCatalogStore {
+    #[allow(
+        clippy::unused_async,
+        reason = "matches the PostgreSQL store call shape"
+    )]
+    async fn authority(
+        &mut self,
+        context: &EvidenceAccessContext,
+        evidence_id: EvidenceId,
+    ) -> Result<Option<EvidenceObjectAuthority>, EvidenceCatalogError> {
+        let entries = self
+            .entries
+            .lock()
+            .map_err(|_| EvidenceCatalogError::StorageUnavailable)?;
+        Ok(entries
+            .get(&CatalogKey::new(context, evidence_id))
+            .map(|stored| {
+                EvidenceObjectAuthority::new(
+                    stored.catalog.content(),
+                    stored.catalog.file_bytes(),
+                    stored.catalog.privacy(),
+                )
+            }))
+    }
+
+    #[allow(
+        clippy::unused_async,
+        reason = "matches the PostgreSQL store call shape"
+    )]
+    async fn load(
+        &mut self,
+        context: &EvidenceAccessContext,
+        evidence_id: EvidenceId,
+    ) -> Result<Option<CatalogedMcap>, EvidenceCatalogError> {
+        let entries = self
+            .entries
+            .lock()
+            .map_err(|_| EvidenceCatalogError::StorageUnavailable)?;
+        Ok(entries
+            .get(&CatalogKey::new(context, evidence_id))
+            .map(|stored| stored.catalog.clone()))
+    }
+
+    #[allow(
+        clippy::unused_async,
+        reason = "matches the PostgreSQL store call shape"
+    )]
+    async fn fingerprint(
+        &mut self,
+        context: &EvidenceAccessContext,
+        evidence_id: EvidenceId,
+    ) -> Result<Option<ContentSha256>, EvidenceCatalogError> {
+        let entries = self
+            .entries
+            .lock()
+            .map_err(|_| EvidenceCatalogError::StorageUnavailable)?;
+        Ok(entries
+            .get(&CatalogKey::new(context, evidence_id))
+            .map(|stored| stored.fingerprint))
+    }
+
+    #[allow(
+        clippy::unused_async,
+        reason = "matches the PostgreSQL store call shape"
+    )]
+    async fn publish(
+        &mut self,
+        context: &EvidenceAccessContext,
+        request: &IndexMcap,
+        raw: &RawMcapIndex,
+        candidate: &CatalogedMcap,
+    ) -> Result<bool, EvidenceCatalogError> {
+        let key = CatalogKey::new(context, request.evidence_id);
+        let fingerprint = catalog_fingerprint(raw);
+        let mut entries = self
+            .entries
+            .lock()
+            .map_err(|_| EvidenceCatalogError::StorageUnavailable)?;
+        if let Some(existing) = entries.get(&key) {
+            if existing.catalog == *candidate && existing.fingerprint == fingerprint {
+                return Ok(true);
+            }
+            return Err(EvidenceCatalogError::CatalogConflict);
+        }
+        entries.insert(
+            key,
+            StoredCatalog {
+                catalog: candidate.clone(),
+                fingerprint,
+            },
+        );
+        Ok(false)
+    }
+
+    #[allow(
+        clippy::unused_async,
+        reason = "matches the PostgreSQL store call shape"
+    )]
+    async fn bind_event_reference(
+        &mut self,
+        context: &EvidenceAccessContext,
+        _exact_event_wire: &[u8],
+        reference: &CatalogEventReference,
+    ) -> Result<(), EvidenceCatalogError> {
+        let key = EventReferenceKey::new(context, reference);
+        let mut references = self
+            .references
+            .lock()
+            .map_err(|_| EvidenceCatalogError::StorageUnavailable)?;
+        if let Some(existing) = references.get(&key) {
+            return if existing == reference {
+                Ok(())
+            } else {
+                Err(EvidenceCatalogError::CatalogConflict)
+            };
+        }
+        references.insert(key, reference.clone());
+        Ok(())
     }
 }
 
@@ -128,6 +377,104 @@ pub struct IndexMcap {
     pub locator: StableLocator,
     pub expected_content: Option<ContentSha256>,
     pub privacy: PrivacyClass,
+}
+
+/// Exact normalized projection of one admitted event reference.
+#[derive(Clone, Eq, PartialEq)]
+pub struct CatalogEventReference {
+    event_id: [u8; 16],
+    reference_ordinal: u8,
+    evidence_id: EvidenceId,
+    topic: String,
+    time_mode: CatalogTimeMode,
+    time_start_ns: Option<u64>,
+    time_end_exclusive_ns: Option<u64>,
+    frame_start: Option<u64>,
+    frame_end_exclusive: Option<u64>,
+}
+
+impl Debug for CatalogEventReference {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("CatalogEventReference")
+            .field("event_id", &"[REDACTED]")
+            .field("reference_ordinal", &self.reference_ordinal)
+            .field("evidence_id", &self.evidence_id)
+            .field("topic", &"[REDACTED]")
+            .field("time_mode", &self.time_mode)
+            .field("time_start_present", &self.time_start_ns.is_some())
+            .field(
+                "time_end_exclusive_present",
+                &self.time_end_exclusive_ns.is_some(),
+            )
+            .field("frame_start_present", &self.frame_start.is_some())
+            .field(
+                "frame_end_exclusive_present",
+                &self.frame_end_exclusive.is_some(),
+            )
+            .finish()
+    }
+}
+
+impl CatalogEventReference {
+    fn from_event(
+        event: &EventEnvelope,
+        reference_ordinal: usize,
+        reference: &EvidenceReference,
+    ) -> Result<Self, EvidenceCatalogError> {
+        let event_id: [u8; 16] = event
+            .event_id
+            .as_slice()
+            .try_into()
+            .map_err(|_| EvidenceCatalogError::InvalidReference)?;
+        let reference_ordinal =
+            u8::try_from(reference_ordinal).map_err(|_| EvidenceCatalogError::InvalidReference)?;
+        let evidence_id = evidence_id(reference)?;
+        event_selection(reference)?;
+        let (time_mode, time_start_ns, time_end_exclusive_ns) =
+            match (&reference.start_time, &reference.end_time) {
+                (None, None) => (CatalogTimeMode::All, None, None),
+                (Some(start), None) => (CatalogTimeMode::Point, Some(timestamp_ns(start)?), None),
+                (Some(start), Some(end)) => (
+                    CatalogTimeMode::HalfOpen,
+                    Some(timestamp_ns(start)?),
+                    Some(timestamp_ns(end)?),
+                ),
+                (None, Some(_)) => return Err(EvidenceCatalogError::InvalidReference),
+            };
+        let (frame_start, frame_end_exclusive) = match (reference.frame_start, reference.frame_end)
+        {
+            (None, None) => (None, None),
+            (Some(start), None) => (
+                Some(start),
+                Some(
+                    start
+                        .checked_add(1)
+                        .ok_or(EvidenceCatalogError::InvalidReference)?,
+                ),
+            ),
+            (Some(start), Some(end)) => (Some(start), Some(end)),
+            (None, Some(_)) => return Err(EvidenceCatalogError::InvalidReference),
+        };
+        Ok(Self {
+            event_id,
+            reference_ordinal,
+            evidence_id,
+            topic: reference.channel_or_topic.clone(),
+            time_mode,
+            time_start_ns,
+            time_end_exclusive_ns,
+            frame_start,
+            frame_end_exclusive,
+        })
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum CatalogTimeMode {
+    All,
+    Point,
+    HalfOpen,
 }
 
 /// Read authority supplied for one index or open operation.
@@ -201,6 +548,10 @@ impl Debug for PresignedReadCapability {
 }
 
 /// Narrow source port hidden behind [`EvidenceCatalog`].
+#[allow(
+    async_fn_in_trait,
+    reason = "the generic source is never used as a trait object"
+)]
 pub trait McapIndexSource {
     /// Reads, verifies, and indexes one locator through the supplied capability.
     ///
@@ -208,7 +559,7 @@ pub trait McapIndexSource {
     ///
     /// Returns only stable catalog failures; adapters must not leak locators,
     /// bearer queries, object keys, or parser-controlled values.
-    fn index(
+    async fn index(
         &self,
         locator: &StableLocator,
         capability: &ReadCapability,
@@ -249,7 +600,7 @@ impl LocalMcapSource {
 }
 
 impl McapIndexSource for LocalMcapSource {
-    fn index(
+    async fn index(
         &self,
         locator: &StableLocator,
         capability: &ReadCapability,
@@ -266,44 +617,69 @@ impl McapIndexSource for LocalMcapSource {
         }
         let expected =
             expected_content.map(|content| AdapterByteSha256::from_bytes(*content.as_bytes()));
-        index_file(
-            &self.root,
-            Path::new(locator.relative_path()),
-            expected,
-            &self.limits,
-        )
-        .map_err(|error| map_index_error(&error))
+        let root = self.root.clone();
+        let relative_path = PathBuf::from(locator.relative_path());
+        let limits = self.limits.clone();
+        tokio::task::spawn_blocking(move || {
+            index_file(&root, &relative_path, expected, &limits)
+                .map_err(|error| map_index_error(&error))
+        })
+        .await
+        .map_err(|_| EvidenceCatalogError::StorageUnavailable)?
     }
 }
 
 /// Deep event-first facade over source indexing and exact selector resolution.
-pub struct EvidenceCatalog<Source, Policy = DenyAllEvidencePolicy> {
+pub struct EvidenceCatalog<Source, Policy = DenyAllEvidencePolicy, Store = InMemoryMcapCatalogStore>
+{
     source: Source,
     policy: Policy,
-    entries: HashMap<CatalogKey, CatalogedMcap>,
+    store: Store,
 }
 
-impl<Source: McapIndexSource> EvidenceCatalog<Source, DenyAllEvidencePolicy> {
+impl<Source: McapIndexSource>
+    EvidenceCatalog<Source, DenyAllEvidencePolicy, InMemoryMcapCatalogStore>
+{
     #[must_use]
     pub fn new(source: Source) -> Self {
         Self {
             source,
             policy: DenyAllEvidencePolicy,
-            entries: HashMap::new(),
+            store: InMemoryMcapCatalogStore::default(),
         }
     }
 }
 
-impl<Source: McapIndexSource, Policy: EvidenceAccessPolicy> EvidenceCatalog<Source, Policy> {
+impl<Source: McapIndexSource, Policy: EvidenceAccessPolicy>
+    EvidenceCatalog<Source, Policy, InMemoryMcapCatalogStore>
+{
     #[must_use]
     pub fn with_policy(source: Source, policy: Policy) -> Self {
         Self {
             source,
             policy,
-            entries: HashMap::new(),
+            store: InMemoryMcapCatalogStore::default(),
         }
     }
+}
 
+impl<Source, Policy, Store> EvidenceCatalog<Source, Policy, Store> {
+    #[must_use]
+    pub fn with_policy_and_store(source: Source, policy: Policy, store: Store) -> Self {
+        Self {
+            source,
+            policy,
+            store,
+        }
+    }
+}
+
+impl<Source, Policy, Store> EvidenceCatalog<Source, Policy, Store>
+where
+    Source: McapIndexSource,
+    Policy: EvidenceAccessPolicy,
+    Store: McapCatalogStore,
+{
     /// Indexes an existing MCAP object atomically in this candidate catalog.
     ///
     /// Exact replay returns the existing identity. A changed object or a
@@ -312,43 +688,83 @@ impl<Source: McapIndexSource, Policy: EvidenceAccessPolicy> EvidenceCatalog<Sour
     /// # Errors
     ///
     /// Returns a stable source, parse, limit, conflict, or catalog error.
-    pub fn index_mcap(
+    pub async fn index_mcap(
         &mut self,
         context: &EvidenceAccessContext,
         request: &IndexMcap,
         capability: &ReadCapability,
     ) -> Result<IndexReceipt, EvidenceCatalogError> {
+        if !self.policy.authorize_catalog_lookup(
+            context,
+            EvidenceOperation::Index,
+            request.evidence_id,
+        ) {
+            return Err(EvidenceCatalogError::PolicyDenied);
+        }
+        let authority = self.store.authority(context, request.evidence_id).await?;
+        if authority.is_some_and(|authority| authority.privacy() != request.privacy) {
+            return Err(EvidenceCatalogError::CatalogConflict);
+        }
+        let authoritative_privacy =
+            authority.map_or(request.privacy, EvidenceObjectAuthority::privacy);
         if !self.policy.authorize(
             context,
             EvidenceOperation::Index,
             request.evidence_id,
-            request.privacy,
+            authoritative_privacy,
         ) {
             return Err(EvidenceCatalogError::PolicyDenied);
         }
-        let key = CatalogKey::new(context, request.evidence_id);
-        let existing = self.entries.get(&key);
-        if existing.is_some_and(|catalog| {
+        if !self.policy.authorize_source(
+            context,
+            EvidenceOperation::Index,
+            request.evidence_id,
+            &request.locator,
+        ) {
+            return Err(EvidenceCatalogError::PolicyDenied);
+        }
+        let existing = self.store.load(context, request.evidence_id).await?;
+        if existing.as_ref().is_some_and(|catalog| {
             request
                 .expected_content
                 .is_some_and(|expected| expected != catalog.content())
         }) {
             return Err(EvidenceCatalogError::CatalogConflict);
         }
-        let expected = existing
-            .map(CatalogedMcap::content)
-            .or(request.expected_content);
-        let raw = self.source.index(&request.locator, capability, expected)?;
-        let candidate = catalog_from_raw(request, raw)?;
-        if let Some(existing) = existing {
-            if existing == &candidate {
-                return Ok(IndexReceipt::from_catalog(existing, true));
+        if let Some(authority) = authority {
+            if request
+                .expected_content
+                .is_some_and(|expected| expected != authority.content())
+                || existing.as_ref().is_some_and(|catalog| {
+                    catalog.content() != authority.content()
+                        || catalog.file_bytes() != authority.file_bytes()
+                        || catalog.locator() != &request.locator
+                })
+            {
+                return Err(EvidenceCatalogError::CatalogConflict);
             }
-            return Err(EvidenceCatalogError::CatalogConflict);
         }
-        let receipt = IndexReceipt::from_catalog(&candidate, false);
-        self.entries.insert(key, candidate);
-        Ok(receipt)
+        let expected = authority
+            .map(EvidenceObjectAuthority::content)
+            .or_else(|| existing.as_ref().map(CatalogedMcap::content))
+            .or(request.expected_content)
+            .ok_or(EvidenceCatalogError::CatalogConflict)?;
+        let raw = self
+            .source
+            .index(&request.locator, capability, Some(expected))
+            .await?;
+        if authority.is_some_and(|authority| {
+            authority.content() != ContentSha256::from_bytes(*raw.byte_integrity_sha256.as_bytes())
+                || authority.file_bytes() != raw.file_bytes
+        }) {
+            return Err(EvidenceCatalogError::ContentChanged);
+        }
+        let candidate = catalog_from_raw(request, &raw)?;
+        let replayed = self
+            .store
+            .publish(context, request, &raw, &candidate)
+            .await?;
+        Ok(IndexReceipt::from_catalog(&candidate, replayed))
     }
 
     /// Opens one exact, immutable event reference by its signed ordinal.
@@ -361,13 +777,19 @@ impl<Source: McapIndexSource, Policy: EvidenceAccessPolicy> EvidenceCatalog<Sour
     ///
     /// Fails closed for a missing/invalid reference, absent catalog, changed
     /// bytes, ambiguous selector, or source failure.
-    pub fn open_event_reference(
+    pub async fn open_event_reference(
         &mut self,
         context: &EvidenceAccessContext,
+        exact_event_wire: &[u8],
         event: &EventEnvelope,
         reference_ordinal: usize,
         capability: &ReadCapability,
     ) -> Result<ResolvedEvidence, EvidenceCatalogError> {
+        let admitted_event = EventEnvelope::decode(exact_event_wire)
+            .map_err(|_| EvidenceCatalogError::InvalidReference)?;
+        if admitted_event != *event {
+            return Err(EvidenceCatalogError::InvalidReference);
+        }
         if !event_scope_matches(context, event) {
             return Err(EvidenceCatalogError::ScopeMismatch);
         }
@@ -375,11 +797,19 @@ impl<Source: McapIndexSource, Policy: EvidenceAccessPolicy> EvidenceCatalog<Sour
             .evidence_refs
             .get(reference_ordinal)
             .ok_or(EvidenceCatalogError::InvalidReference)?;
-        let evidence_id = evidence_id(reference)?;
-        let key = CatalogKey::new(context, evidence_id);
+        let projection = CatalogEventReference::from_event(event, reference_ordinal, reference)?;
+        let evidence_id = projection.evidence_id;
+        if !self.policy.authorize_catalog_lookup(
+            context,
+            EvidenceOperation::OpenEventReference,
+            evidence_id,
+        ) {
+            return Err(EvidenceCatalogError::PolicyDenied);
+        }
         let catalog = self
-            .entries
-            .get(&key)
+            .store
+            .load(context, evidence_id)
+            .await?
             .ok_or(EvidenceCatalogError::NotFound)?;
         if !self.policy.authorize(
             context,
@@ -389,13 +819,48 @@ impl<Source: McapIndexSource, Policy: EvidenceAccessPolicy> EvidenceCatalog<Sour
         ) {
             return Err(EvidenceCatalogError::PolicyDenied);
         }
+        if !self.policy.authorize_source(
+            context,
+            EvidenceOperation::OpenEventReference,
+            evidence_id,
+            catalog.locator(),
+        ) {
+            return Err(EvidenceCatalogError::PolicyDenied);
+        }
         let selection = event_selection(reference)?;
         let bound = catalog.reference(selection).map_err(map_catalog_error)?;
         let raw = self
             .source
-            .index(catalog.locator(), capability, Some(catalog.content()))?;
+            .index(catalog.locator(), capability, Some(catalog.content()))
+            .await?;
+        let stored_fingerprint = self
+            .store
+            .fingerprint(context, evidence_id)
+            .await?
+            .ok_or(EvidenceCatalogError::Corrupt)?;
+        if stored_fingerprint != catalog_fingerprint(&raw) {
+            return Err(EvidenceCatalogError::Corrupt);
+        }
+        let observed_catalog = catalog_from_raw(
+            &IndexMcap {
+                evidence_id,
+                locator: catalog.locator().clone(),
+                expected_content: Some(catalog.content()),
+                privacy: catalog.privacy(),
+            },
+            &raw,
+        )?;
+        if observed_catalog != catalog {
+            return Err(EvidenceCatalogError::Corrupt);
+        }
         let observed = ContentSha256::from_bytes(*raw.byte_integrity_sha256.as_bytes());
-        catalog.resolve(&bound, observed).map_err(map_catalog_error)
+        let resolved = catalog
+            .resolve(&bound, observed)
+            .map_err(map_catalog_error)?;
+        self.store
+            .bind_event_reference(context, exact_event_wire, &projection)
+            .await?;
+        Ok(resolved)
     }
 }
 
@@ -412,6 +877,25 @@ impl CatalogKey {
             tenant: *context.tenant_id(),
             site: *context.site_id(),
             evidence: evidence_id,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Eq, Hash, PartialEq)]
+struct EventReferenceKey {
+    tenant: [u8; 16],
+    site: [u8; 16],
+    event: [u8; 16],
+    ordinal: u8,
+}
+
+impl EventReferenceKey {
+    const fn new(context: &EvidenceAccessContext, reference: &CatalogEventReference) -> Self {
+        Self {
+            tenant: *context.tenant_id(),
+            site: *context.site_id(),
+            event: reference.event_id,
+            ordinal: reference.reference_ordinal,
         }
     }
 }
@@ -519,26 +1003,95 @@ fn event_scope_matches(context: &EvidenceAccessContext, event: &EventEnvelope) -
         && event.site_id.as_slice() == context.site_id()
 }
 
+fn catalog_fingerprint(raw: &RawMcapIndex) -> ContentSha256 {
+    let mut digest = Sha256::new();
+    digest.update(b"engram-mcap-catalog-v0\0");
+    digest.update(raw.byte_integrity_sha256.as_bytes());
+    hash_u64(&mut digest, raw.file_bytes);
+    hash_len(&mut digest, raw.schemas.len());
+    for schema in &raw.schemas {
+        digest.update([1]);
+        hash_u64(&mut digest, schema.record_ordinal);
+        digest.update(schema.id.to_be_bytes());
+        hash_text(&mut digest, &schema.name);
+        hash_text(&mut digest, &schema.encoding);
+        hash_u64(&mut digest, schema.data_bytes);
+        digest.update(schema.data_byte_sha256.as_bytes());
+    }
+    hash_len(&mut digest, raw.channels.len());
+    for channel in &raw.channels {
+        digest.update([2]);
+        hash_u64(&mut digest, channel.record_ordinal);
+        digest.update(channel.id.to_be_bytes());
+        digest.update(channel.schema_id.to_be_bytes());
+        hash_text(&mut digest, &channel.topic);
+        hash_text(&mut digest, &channel.message_encoding);
+        hash_len(&mut digest, channel.metadata.len());
+        for (key, value) in &channel.metadata {
+            hash_text(&mut digest, key);
+            hash_text(&mut digest, value);
+        }
+    }
+    hash_len(&mut digest, raw.messages.len());
+    for message in &raw.messages {
+        digest.update([3]);
+        hash_u64(&mut digest, message.record_ordinal);
+        hash_u64(&mut digest, message.message_ordinal);
+        hash_u64(&mut digest, message.channel_message_ordinal);
+        digest.update(message.channel_id.to_be_bytes());
+        digest.update(message.sequence.to_be_bytes());
+        hash_u64(&mut digest, message.log_time_ns);
+        hash_u64(&mut digest, message.publish_time_ns);
+        hash_u64(&mut digest, message.data_bytes);
+        digest.update(message.data_byte_sha256.as_bytes());
+    }
+    hash_len(&mut digest, raw.metadata.len());
+    for metadata in &raw.metadata {
+        digest.update([4]);
+        hash_u64(&mut digest, metadata.record_ordinal);
+        hash_text(&mut digest, &metadata.name);
+        hash_len(&mut digest, metadata.fields.len());
+        for (key, value) in &metadata.fields {
+            hash_text(&mut digest, key);
+            hash_text(&mut digest, value);
+        }
+    }
+    ContentSha256::from_bytes(digest.finalize().into())
+}
+
+fn hash_len(digest: &mut Sha256, length: usize) {
+    hash_u64(digest, u64::try_from(length).unwrap_or(u64::MAX));
+}
+
+fn hash_text(digest: &mut Sha256, value: &str) {
+    hash_len(digest, value.len());
+    digest.update(value.as_bytes());
+}
+
+fn hash_u64(digest: &mut Sha256, value: u64) {
+    digest.update(value.to_be_bytes());
+}
+
 fn catalog_from_raw(
     request: &IndexMcap,
-    raw: RawMcapIndex,
+    raw: &RawMcapIndex,
 ) -> Result<CatalogedMcap, EvidenceCatalogError> {
     let channels = raw
         .channels
-        .into_iter()
+        .iter()
         .map(|channel| {
             McapChannel::new(
                 ChannelId::new(channel.id),
                 &channel.topic,
                 &channel.message_encoding,
-                channel.metadata,
+                channel.metadata.clone(),
             )
             .map_err(map_catalog_error)
         })
         .collect::<Result<Vec<_>, _>>()?;
     let messages = raw
         .messages
-        .into_iter()
+        .iter()
         .map(|message| {
             McapMessage::new(
                 message.channel_id,

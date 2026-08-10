@@ -7,10 +7,11 @@ use engram_evidence::{
 };
 use engram_hub::evidence::{
     EvidenceAccessContext, EvidenceAccessPolicy, EvidenceCatalog, EvidenceCatalogError,
-    EvidenceOperation, IndexMcap, LocalMcapSource, McapIndexSource, PresignedReadCapability,
-    ReadCapability,
+    EvidenceOperation, InMemoryMcapCatalogStore, IndexMcap, LocalMcapSource, McapIndexSource,
+    PresignedReadCapability, ReadCapability,
 };
 use engram_mcap_adapter::{index_file, AdapterByteSha256, RawMcapIndex};
+use prost::Message;
 use prost_types::Timestamp;
 
 const EVIDENCE_ID: [u8; 16] = [
@@ -20,10 +21,11 @@ const TENANT_ID: [u8; 16] = [0x11; 16];
 const SITE_ID: [u8; 16] = [0x22; 16];
 const OTHER_SITE_ID: [u8; 16] = [0x23; 16];
 const ACTOR_ID: [u8; 16] = [0x33; 16];
+const EVENT_ID: [u8; 16] = [0x44; 16];
 const MATCH_TIME: u64 = 1_700_000_000_000_000_101;
 
-#[test]
-fn local_catalog_indexes_links_and_reopens_an_exact_signed_event_reference() {
+#[tokio::test]
+async fn local_catalog_indexes_links_and_reopens_an_exact_signed_event_reference() {
     let fixture_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/mcap/fixtures");
     let source = LocalMcapSource::new("fixture-root", fixture_root, fixture_limits()).unwrap();
     let mut catalog = EvidenceCatalog::with_policy(source, FixturePolicy);
@@ -38,12 +40,14 @@ fn local_catalog_indexes_links_and_reopens_an_exact_signed_event_reference() {
 
     let first = catalog
         .index_mcap(&access_context(), &request, &ReadCapability::CatalogLocator)
+        .await
         .unwrap();
     assert!(!first.replayed());
     assert_eq!(first.channel_count(), 2);
     assert_eq!(first.message_count(), 4);
     let replay = catalog
         .index_mcap(&access_context(), &request, &ReadCapability::CatalogLocator)
+        .await
         .unwrap();
     assert!(replay.replayed());
     assert_eq!(replay.content(), first.content());
@@ -51,10 +55,12 @@ fn local_catalog_indexes_links_and_reopens_an_exact_signed_event_reference() {
     let opened = catalog
         .open_event_reference(
             &access_context(),
+            &fixture_event_wire(),
             &fixture_event(),
             0,
             &ReadCapability::CatalogLocator,
         )
+        .await
         .unwrap();
     assert_eq!(opened.evidence_id(), EvidenceId::new(EVIDENCE_ID));
     assert_eq!(opened.messages().len(), 2);
@@ -63,8 +69,8 @@ fn local_catalog_indexes_links_and_reopens_an_exact_signed_event_reference() {
     assert_eq!(opened.topic(), "/camera/front/raw");
 }
 
-#[test]
-fn a_wrong_declared_content_hash_never_publishes_a_catalog() {
+#[tokio::test]
+async fn a_wrong_declared_content_hash_never_publishes_a_catalog() {
     let fixture_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/mcap/fixtures");
     let source = LocalMcapSource::new("fixture-root", fixture_root, fixture_limits()).unwrap();
     let mut catalog = EvidenceCatalog::with_policy(source, FixturePolicy);
@@ -78,22 +84,27 @@ fn a_wrong_declared_content_hash_never_publishes_a_catalog() {
     };
 
     assert_eq!(
-        catalog.index_mcap(&access_context(), &request, &ReadCapability::CatalogLocator),
+        catalog
+            .index_mcap(&access_context(), &request, &ReadCapability::CatalogLocator)
+            .await,
         Err(EvidenceCatalogError::ContentChanged)
     );
     assert_eq!(
-        catalog.open_event_reference(
-            &access_context(),
-            &fixture_event(),
-            0,
-            &ReadCapability::CatalogLocator,
-        ),
+        catalog
+            .open_event_reference(
+                &access_context(),
+                &fixture_event_wire(),
+                &fixture_event(),
+                0,
+                &ReadCapability::CatalogLocator,
+            )
+            .await,
         Err(EvidenceCatalogError::NotFound)
     );
 }
 
-#[test]
-fn s3_identity_and_presigned_read_authority_remain_separate() {
+#[tokio::test]
+async fn s3_identity_and_presigned_read_authority_remain_separate() {
     let fixture_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/mcap/fixtures");
     let raw = index_file(
         &fixture_root,
@@ -133,6 +144,7 @@ fn s3_identity_and_presigned_read_authority_remain_separate() {
             &request,
             &ReadCapability::Presigned(first_capability.clone()),
         )
+        .await
         .unwrap();
 
     let second_capability = PresignedReadCapability::new(
@@ -143,10 +155,12 @@ fn s3_identity_and_presigned_read_authority_remain_separate() {
     let opened = catalog
         .open_event_reference(
             &access_context(),
+            &fixture_event_wire(),
             &fixture_event(),
             0,
             &ReadCapability::Presigned(second_capability),
         )
+        .await
         .unwrap();
     assert_eq!(opened.content(), fixture_digest());
     assert!(matches!(opened.locator(), StableLocator::S3Compatible(_)));
@@ -161,7 +175,11 @@ struct PresignedFixtureSource {
 }
 
 impl McapIndexSource for PresignedFixtureSource {
-    fn index(
+    #[allow(
+        clippy::unused_async,
+        reason = "deterministic fake matches the source port"
+    )]
+    async fn index(
         &self,
         locator: &StableLocator,
         capability: &ReadCapability,
@@ -188,34 +206,40 @@ impl McapIndexSource for PresignedFixtureSource {
     }
 }
 
-#[test]
-fn an_event_cannot_reconstruct_or_broaden_a_missing_catalog_reference() {
+#[tokio::test]
+async fn an_event_cannot_reconstruct_or_broaden_a_missing_catalog_reference() {
     let fixture_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/mcap/fixtures");
     let source = LocalMcapSource::new("fixture-root", fixture_root, fixture_limits()).unwrap();
     let mut catalog = EvidenceCatalog::with_policy(source, FixturePolicy);
 
     assert_eq!(
-        catalog.open_event_reference(
-            &access_context(),
-            &fixture_event(),
-            0,
-            &ReadCapability::CatalogLocator,
-        ),
+        catalog
+            .open_event_reference(
+                &access_context(),
+                &fixture_event_wire(),
+                &fixture_event(),
+                0,
+                &ReadCapability::CatalogLocator,
+            )
+            .await,
         Err(EvidenceCatalogError::NotFound)
     );
     assert_eq!(
-        catalog.open_event_reference(
-            &access_context(),
-            &fixture_event(),
-            1,
-            &ReadCapability::CatalogLocator,
-        ),
+        catalog
+            .open_event_reference(
+                &access_context(),
+                &fixture_event_wire(),
+                &fixture_event(),
+                1,
+                &ReadCapability::CatalogLocator,
+            )
+            .await,
         Err(EvidenceCatalogError::InvalidReference)
     );
 }
 
-#[test]
-fn unsupported_reference_axes_fail_closed_instead_of_broadening_the_selection() {
+#[tokio::test]
+async fn unsupported_reference_axes_fail_closed_instead_of_broadening_the_selection() {
     let fixture_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/mcap/fixtures");
     let source = LocalMcapSource::new("fixture-root", fixture_root, fixture_limits()).unwrap();
     let mut catalog = EvidenceCatalog::with_policy(source, FixturePolicy);
@@ -229,23 +253,62 @@ fn unsupported_reference_axes_fail_closed_instead_of_broadening_the_selection() 
     };
     catalog
         .index_mcap(&access_context(), &request, &ReadCapability::CatalogLocator)
+        .await
         .unwrap();
 
     let mut event = fixture_event();
     event.evidence_refs[0].transcript_span = "silently-broadened".to_owned();
+    let event_wire = event.encode_to_vec();
     assert_eq!(
-        catalog.open_event_reference(
-            &access_context(),
-            &event,
-            0,
-            &ReadCapability::CatalogLocator,
-        ),
+        catalog
+            .open_event_reference(
+                &access_context(),
+                &event_wire,
+                &event,
+                0,
+                &ReadCapability::CatalogLocator,
+            )
+            .await,
         Err(EvidenceCatalogError::InvalidReference)
     );
 }
 
-#[test]
-fn default_policy_denies_before_storage_io() {
+#[tokio::test]
+async fn a_caller_envelope_must_match_the_exact_admitted_wire() {
+    let fixture_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/mcap/fixtures");
+    let source = LocalMcapSource::new("fixture-root", fixture_root, fixture_limits()).unwrap();
+    let mut catalog = EvidenceCatalog::with_policy(source, FixturePolicy);
+    let request = IndexMcap {
+        evidence_id: EvidenceId::new(EVIDENCE_ID),
+        locator: StableLocator::Local(
+            LocalLocator::new("fixture-root", "synthetic-two-channel.mcap").unwrap(),
+        ),
+        expected_content: Some(fixture_digest()),
+        privacy: PrivacyClass::SensitivePersonal,
+    };
+    catalog
+        .index_mcap(&access_context(), &request, &ReadCapability::CatalogLocator)
+        .await
+        .unwrap();
+    let mut forged = fixture_event();
+    forged.evidence_refs[0].channel_or_topic = "/camera/rear/raw".to_owned();
+
+    assert_eq!(
+        catalog
+            .open_event_reference(
+                &access_context(),
+                &fixture_event_wire(),
+                &forged,
+                0,
+                &ReadCapability::CatalogLocator,
+            )
+            .await,
+        Err(EvidenceCatalogError::InvalidReference)
+    );
+}
+
+#[tokio::test]
+async fn default_policy_denies_before_storage_io() {
     let fixture_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/mcap/fixtures");
     let source = LocalMcapSource::new("fixture-root", fixture_root, fixture_limits()).unwrap();
     let mut catalog = EvidenceCatalog::new(source);
@@ -259,13 +322,15 @@ fn default_policy_denies_before_storage_io() {
     };
 
     assert_eq!(
-        catalog.index_mcap(&access_context(), &request, &ReadCapability::CatalogLocator,),
+        catalog
+            .index_mcap(&access_context(), &request, &ReadCapability::CatalogLocator)
+            .await,
         Err(EvidenceCatalogError::PolicyDenied)
     );
 }
 
-#[test]
-fn event_scope_mismatch_fails_before_a_catalog_read() {
+#[tokio::test]
+async fn event_scope_mismatch_fails_before_a_catalog_read() {
     let fixture_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/mcap/fixtures");
     let source = LocalMcapSource::new("fixture-root", fixture_root, fixture_limits()).unwrap();
     let mut catalog = EvidenceCatalog::with_policy(source, FixturePolicy);
@@ -279,23 +344,65 @@ fn event_scope_mismatch_fails_before_a_catalog_read() {
     };
     catalog
         .index_mcap(&access_context(), &request, &ReadCapability::CatalogLocator)
+        .await
         .unwrap();
     let wrong_scope =
         EvidenceAccessContext::new(TENANT_ID, OTHER_SITE_ID, ACTOR_ID, "maintenance").unwrap();
 
     assert_eq!(
-        catalog.open_event_reference(
-            &wrong_scope,
-            &fixture_event(),
-            0,
-            &ReadCapability::CatalogLocator,
-        ),
+        catalog
+            .open_event_reference(
+                &wrong_scope,
+                &fixture_event_wire(),
+                &fixture_event(),
+                0,
+                &ReadCapability::CatalogLocator,
+            )
+            .await,
         Err(EvidenceCatalogError::ScopeMismatch)
     );
 }
 
+#[tokio::test]
+async fn a_new_facade_instance_reopens_a_catalog_from_its_store() {
+    let fixture_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters/mcap/fixtures");
+    let store = InMemoryMcapCatalogStore::default();
+    let source = LocalMcapSource::new("fixture-root", &fixture_root, fixture_limits()).unwrap();
+    let mut first = EvidenceCatalog::with_policy_and_store(source, FixturePolicy, store.clone());
+    let request = IndexMcap {
+        evidence_id: EvidenceId::new(EVIDENCE_ID),
+        locator: StableLocator::Local(
+            LocalLocator::new("fixture-root", "synthetic-two-channel.mcap").unwrap(),
+        ),
+        expected_content: Some(fixture_digest()),
+        privacy: PrivacyClass::SensitivePersonal,
+    };
+    first
+        .index_mcap(&access_context(), &request, &ReadCapability::CatalogLocator)
+        .await
+        .unwrap();
+    drop(first);
+
+    let source = LocalMcapSource::new("fixture-root", fixture_root, fixture_limits()).unwrap();
+    let mut restarted = EvidenceCatalog::with_policy_and_store(source, FixturePolicy, store);
+    let opened = restarted
+        .open_event_reference(
+            &access_context(),
+            &fixture_event_wire(),
+            &fixture_event(),
+            0,
+            &ReadCapability::CatalogLocator,
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(opened.content(), fixture_digest());
+    assert_eq!(opened.messages().len(), 2);
+}
+
 fn fixture_event() -> EventEnvelope {
     EventEnvelope {
+        event_id: EVENT_ID.to_vec(),
         tenant_id: TENANT_ID.to_vec(),
         site_id: SITE_ID.to_vec(),
         source_actor_id: ACTOR_ID.to_vec(),
@@ -316,6 +423,10 @@ fn fixture_event() -> EventEnvelope {
     }
 }
 
+fn fixture_event_wire() -> Vec<u8> {
+    fixture_event().encode_to_vec()
+}
+
 fn access_context() -> EvidenceAccessContext {
     EvidenceAccessContext::new(TENANT_ID, SITE_ID, ACTOR_ID, "maintenance").unwrap()
 }
@@ -323,19 +434,45 @@ fn access_context() -> EvidenceAccessContext {
 struct FixturePolicy;
 
 impl EvidenceAccessPolicy for FixturePolicy {
-    fn authorize(
+    fn authorize_catalog_lookup(
         &self,
         context: &EvidenceAccessContext,
         _operation: EvidenceOperation,
         evidence_id: EvidenceId,
-        privacy: PrivacyClass,
     ) -> bool {
         context.tenant_id() == &TENANT_ID
             && context.site_id() == &SITE_ID
             && context.actor_id() == &ACTOR_ID
             && context.purpose() == "maintenance"
             && evidence_id == EvidenceId::new(EVIDENCE_ID)
+    }
+
+    fn authorize(
+        &self,
+        context: &EvidenceAccessContext,
+        operation: EvidenceOperation,
+        evidence_id: EvidenceId,
+        privacy: PrivacyClass,
+    ) -> bool {
+        self.authorize_catalog_lookup(context, operation, evidence_id)
             && privacy == PrivacyClass::SensitivePersonal
+    }
+
+    fn authorize_source(
+        &self,
+        context: &EvidenceAccessContext,
+        operation: EvidenceOperation,
+        evidence_id: EvidenceId,
+        locator: &StableLocator,
+    ) -> bool {
+        self.authorize_catalog_lookup(context, operation, evidence_id)
+            && match locator {
+                StableLocator::Local(local) => local.root_id() == "fixture-root",
+                StableLocator::S3Compatible(s3) => {
+                    s3.endpoint_origin() == "https://objects.site.example"
+                        && s3.bucket() == "robot-evidence"
+                }
+            }
     }
 }
 

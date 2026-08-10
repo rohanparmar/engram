@@ -38,6 +38,13 @@ class McapCatalogSchemaContract(unittest.TestCase):
             "evidence_kind engram.evidence_kind",
             "file_bytes numeric(20, 0)",
             "content_sha256 bytea",
+            "catalog_sha256 bytea",
+            "locator_kind text",
+            "local_root_id text",
+            "relative_path text",
+            "endpoint_origin text",
+            "bucket text",
+            "object_key text",
             "selector_profile text",
             "schema_count numeric(20, 0)",
             "channel_count numeric(20, 0)",
@@ -74,7 +81,11 @@ class McapCatalogSchemaContract(unittest.TestCase):
         self.assertIn("REFERENCES engram.evidence_objects", self.source)
         self.assertIn("REFERENCES engram.event_admission_records", self.source)
         self.assertIn("CREATE FUNCTION engram.require_complete_mcap_catalog()", self.source)
-        self.assertIn("DEFERRABLE INITIALLY DEFERRED", self.source)
+        self.assertEqual(self.source.count("DEFERRABLE INITIALLY DEFERRED"), 5)
+        for child_suffix in ("schema", "channel", "message", "metadata"):
+            self.assertIn(
+                f"require_complete_mcap_catalog_after_{child_suffix}", self.source
+            )
         self.assertIn("CHECK (selector_profile = 'mcap-log-time-channel-order-half-open-v0')", self.source)
         self.assertIn("CHECK (time_mode IN ('ALL', 'POINT', 'HALF_OPEN'))", self.source)
         self.assertIn("CHECK (reference_ordinal BETWEEN 0 AND 255)", self.source)

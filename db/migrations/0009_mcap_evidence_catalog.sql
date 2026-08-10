@@ -2,8 +2,10 @@ SET LOCAL ROLE engram_owner;
 SET LOCAL search_path = engram, public, pg_catalog;
 
 -- An MCAP catalog is an immutable, digest-bound projection of an existing
--- evidence object. The evidence object remains authoritative for stable URI,
--- byte size, content digest, retention, privacy, and ownership.
+-- evidence object. The evidence object remains authoritative for byte size,
+-- content digest, retention, privacy, ownership, and its logical provenance
+-- URI. The first authorized catalog publication binds the immutable typed
+-- retrieval locator; subsequent reads never reconstruct one from that URI.
 ALTER TABLE engram.evidence_objects
     ADD CONSTRAINT evidence_objects_mcap_identity_unique
     UNIQUE (tenant_id, site_id, evidence_id, kind, byte_size, sha256);
@@ -15,6 +17,13 @@ CREATE TABLE engram.mcap_catalogs (
     evidence_kind engram.evidence_kind NOT NULL,
     file_bytes numeric(20, 0) NOT NULL,
     content_sha256 bytea NOT NULL,
+    catalog_sha256 bytea NOT NULL,
+    locator_kind text NOT NULL,
+    local_root_id text,
+    relative_path text,
+    endpoint_origin text,
+    bucket text,
+    object_key text,
     selector_profile text NOT NULL,
     schema_count numeric(20, 0) NOT NULL,
     channel_count numeric(20, 0) NOT NULL,
@@ -41,6 +50,28 @@ CREATE TABLE engram.mcap_catalogs (
     CHECK (evidence_kind = 'MCAP'),
     CHECK (file_bytes BETWEEN 0 AND 18446744073709551615),
     CHECK (octet_length(content_sha256) = 32),
+    CHECK (octet_length(catalog_sha256) = 32),
+    CHECK (locator_kind IN ('LOCAL', 'S3_COMPATIBLE')),
+    CHECK (
+        (locator_kind = 'LOCAL'
+            AND local_root_id IS NOT NULL
+            AND relative_path IS NOT NULL
+            AND endpoint_origin IS NULL
+            AND bucket IS NULL
+            AND object_key IS NULL)
+        OR
+        (locator_kind = 'S3_COMPATIBLE'
+            AND local_root_id IS NULL
+            AND relative_path IS NULL
+            AND endpoint_origin IS NOT NULL
+            AND bucket IS NOT NULL
+            AND object_key IS NOT NULL)
+    ),
+    CHECK (local_root_id IS NULL OR btrim(local_root_id) <> ''),
+    CHECK (relative_path IS NULL OR btrim(relative_path) <> ''),
+    CHECK (endpoint_origin IS NULL OR btrim(endpoint_origin) <> ''),
+    CHECK (bucket IS NULL OR btrim(bucket) <> ''),
+    CHECK (object_key IS NULL OR btrim(object_key) <> ''),
     CHECK (selector_profile = 'mcap-log-time-channel-order-half-open-v0'),
     CHECK (schema_count BETWEEN 0 AND 18446744073709551615),
     CHECK (channel_count BETWEEN 0 AND 18446744073709551615),
@@ -54,7 +85,7 @@ CREATE TABLE engram.mcap_schemas (
     tenant_id uuid NOT NULL,
     site_id uuid NOT NULL,
     evidence_id uuid NOT NULL,
-    schema_id integer,
+    schema_id integer NOT NULL,
     record_ordinal numeric(20, 0) NOT NULL,
     name text NOT NULL,
     encoding text NOT NULL,
@@ -65,13 +96,6 @@ CREATE TABLE engram.mcap_schemas (
     UNIQUE (tenant_id, site_id, evidence_id, record_ordinal),
     FOREIGN KEY (tenant_id, site_id, evidence_id)
         REFERENCES engram.mcap_catalogs (tenant_id, site_id, evidence_id),
-    FOREIGN KEY (tenant_id, site_id, evidence_id, schema_id)
-        REFERENCES engram.mcap_schemas (
-            tenant_id,
-            site_id,
-            evidence_id,
-            schema_id
-        ),
     CHECK (schema_id BETWEEN 1 AND 65535),
     CHECK (record_ordinal BETWEEN 0 AND 18446744073709551615),
     CHECK (btrim(name) <> ''),
@@ -87,7 +111,7 @@ CREATE TABLE engram.mcap_channels (
     evidence_id uuid NOT NULL,
     channel_id integer NOT NULL,
     record_ordinal numeric(20, 0) NOT NULL,
-    schema_id integer NOT NULL,
+    schema_id integer,
     topic text NOT NULL,
     message_encoding text NOT NULL,
     sensor_metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
@@ -96,6 +120,13 @@ CREATE TABLE engram.mcap_channels (
     UNIQUE (tenant_id, site_id, evidence_id, record_ordinal),
     FOREIGN KEY (tenant_id, site_id, evidence_id)
         REFERENCES engram.mcap_catalogs (tenant_id, site_id, evidence_id),
+    FOREIGN KEY (tenant_id, site_id, evidence_id, schema_id)
+        REFERENCES engram.mcap_schemas (
+            tenant_id,
+            site_id,
+            evidence_id,
+            schema_id
+        ),
     CHECK (channel_id BETWEEN 1 AND 65535),
     CHECK (record_ordinal BETWEEN 0 AND 18446744073709551615),
     CHECK (schema_id IS NULL OR schema_id BETWEEN 1 AND 65535),
@@ -253,20 +284,32 @@ CREATE INDEX event_mcap_evidence_object_idx
         reference_ordinal
     );
 
--- The parent row is the publication seal. This deferred check runs at commit,
--- after the transaction has inserted every child fact, and rejects a partial
--- or over-complete catalog atomically.
+-- The parent counts are the publication seal. Deferred checks run for the
+-- parent and every child insert, after the transaction has inserted every
+-- fact. They reject partial publication and any later append atomically.
 CREATE FUNCTION engram.require_complete_mcap_catalog()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = pg_catalog
 AS $function$
 DECLARE
+    catalog engram.mcap_catalogs%ROWTYPE;
     observed_schema_count numeric(20, 0);
     observed_channel_count numeric(20, 0);
     observed_message_count numeric(20, 0);
     observed_metadata_count numeric(20, 0);
 BEGIN
+    SELECT * INTO catalog
+    FROM engram.mcap_catalogs
+    WHERE tenant_id = NEW.tenant_id
+      AND site_id = NEW.site_id
+      AND evidence_id = NEW.evidence_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'MCAP catalog publication has no parent'
+            USING ERRCODE = '23503';
+    END IF;
+
     SELECT count(*) INTO observed_schema_count
     FROM engram.mcap_schemas
     WHERE tenant_id = NEW.tenant_id
@@ -291,37 +334,37 @@ BEGIN
       AND site_id = NEW.site_id
       AND evidence_id = NEW.evidence_id;
 
-    IF observed_schema_count <> NEW.schema_count
-       OR observed_channel_count <> NEW.channel_count
-       OR observed_message_count <> NEW.message_count
-       OR observed_metadata_count <> NEW.metadata_count
+    IF observed_schema_count <> catalog.schema_count
+       OR observed_channel_count <> catalog.channel_count
+       OR observed_message_count <> catalog.message_count
+       OR observed_metadata_count <> catalog.metadata_count
        OR EXISTS (
            SELECT 1 FROM engram.mcap_schemas
            WHERE tenant_id = NEW.tenant_id
              AND site_id = NEW.site_id
              AND evidence_id = NEW.evidence_id
-             AND purpose_scope IS DISTINCT FROM NEW.purpose_scope
+             AND purpose_scope IS DISTINCT FROM catalog.purpose_scope
        )
        OR EXISTS (
            SELECT 1 FROM engram.mcap_channels
            WHERE tenant_id = NEW.tenant_id
              AND site_id = NEW.site_id
              AND evidence_id = NEW.evidence_id
-             AND purpose_scope IS DISTINCT FROM NEW.purpose_scope
+             AND purpose_scope IS DISTINCT FROM catalog.purpose_scope
        )
        OR EXISTS (
            SELECT 1 FROM engram.mcap_messages
            WHERE tenant_id = NEW.tenant_id
              AND site_id = NEW.site_id
              AND evidence_id = NEW.evidence_id
-             AND purpose_scope IS DISTINCT FROM NEW.purpose_scope
+             AND purpose_scope IS DISTINCT FROM catalog.purpose_scope
        )
        OR EXISTS (
            SELECT 1 FROM engram.mcap_metadata_records
            WHERE tenant_id = NEW.tenant_id
              AND site_id = NEW.site_id
              AND evidence_id = NEW.evidence_id
-             AND purpose_scope IS DISTINCT FROM NEW.purpose_scope
+             AND purpose_scope IS DISTINCT FROM catalog.purpose_scope
        ) THEN
         RAISE EXCEPTION 'MCAP catalog publication is incomplete'
             USING ERRCODE = '23514';
@@ -332,6 +375,26 @@ $function$;
 
 CREATE CONSTRAINT TRIGGER require_complete_mcap_catalog
     AFTER INSERT ON engram.mcap_catalogs
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION engram.require_complete_mcap_catalog();
+
+CREATE CONSTRAINT TRIGGER require_complete_mcap_catalog_after_schema
+    AFTER INSERT ON engram.mcap_schemas
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION engram.require_complete_mcap_catalog();
+
+CREATE CONSTRAINT TRIGGER require_complete_mcap_catalog_after_channel
+    AFTER INSERT ON engram.mcap_channels
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION engram.require_complete_mcap_catalog();
+
+CREATE CONSTRAINT TRIGGER require_complete_mcap_catalog_after_message
+    AFTER INSERT ON engram.mcap_messages
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION engram.require_complete_mcap_catalog();
+
+CREATE CONSTRAINT TRIGGER require_complete_mcap_catalog_after_metadata
+    AFTER INSERT ON engram.mcap_metadata_records
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION engram.require_complete_mcap_catalog();
 
