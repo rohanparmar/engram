@@ -5193,3 +5193,47 @@ WITHOUT ROWID` journal in the same file as
   branch. After integration, revert its recorded merge commit as one slice; do
   not mutate signed bytes, reinterpret a denial as unsigned admission, delete
   append-only history, or rewrite earlier ledger entries.
+
+## 2026-08-10 — M1-002 source-policy hostile-review correction
+
+- **Correction and exact head:** This entry supersedes the preceding candidate
+  entry's claims that `SourceAdmittedEventEnvelope` established ledger-source
+  eligibility and safely exposed exact policy bytes. The corrected code head is
+  `90e69cb47783ae66b0c2862042d17b14cbd5f041`; M1-002 remains `TODO`, the
+  policy remains Draft and inert, and no current admission or append is
+  authorized.
+- **Review-red findings:** A caller-selected or stale Draft snapshot could mint
+  a type described as ledger eligible; the event-facing wrapper exposed the
+  whole multi-source registry; revoked/compromised state was returned before
+  authenticating the signature; the policy capability grammar rejected valid
+  opaque non-ASCII EventEnvelope types; Retired state had no snapshot-time
+  bound; and the source-policy suite compiled but did not sign with both keys in
+  a rotation.
+- **Corrected seam:** `SourceAdmissionPolicySnapshot::evaluate` now returns
+  `SourcePolicyMatchedEventEnvelope`. The non-`Clone`, non-`Copy` result proves
+  only that the exact signed event matches one exact snapshot. Its borrowed
+  receipt contains the policy SHA-256, nonzero monotonic epoch, and applied key
+  lifecycle; it exposes no registry bytes. M1-003 must atomically compare that
+  digest and epoch with current authenticated policy before append, so a stale
+  or unapproved match is insufficient by type contract and task contract.
+- **Ordering and lifecycle decisions:** Exact source and derived key selection
+  remain internal, but strict signature verification now precedes outward
+  lifecycle or capability errors. Active and Retired signatures still use
+  half-open key intervals; a Retired interval must end no later than the
+  snapshot `effective_at`. Revoked and Compromised remain deny-all under the
+  evaluated snapshot. Decorative `compromised_at` input was removed rather than
+  pretending the Draft reconstructs pre-compromise trust.
+- **Compatibility and evidence:** Capability strings now reuse the
+  EventEnvelope exact-text rule, preserving opaque non-ASCII values while
+  forbidding wildcard syntax. The focused suite passes 8/8, including Unicode
+  capability matching, invalid-signature-before-revocation disclosure,
+  effective-time-bounded Retired state, and real adjacent old/new key
+  selection. Strict core Clippy passes with warnings denied. The corrected
+  formatted fixture digest is
+  `b3f5147beb428dd0b28b8aacda6243fa63589e6401964206949c3dcf57a4aa82`.
+- **Future guidance:** Authenticated policy package signature, issuer,
+  distribution, activation, rollback, and current-state storage remain required
+  before ledger use. M1-003 owns the atomic freshness check with replay and
+  sequence; M1-004 owns Hub persistence and quarantine routing. Never accept a
+  match wrapper alone, expose its source registry to event consumers, or emit
+  current key lifecycle telemetry for an unauthenticated event.

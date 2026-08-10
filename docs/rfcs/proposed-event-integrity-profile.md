@@ -13,8 +13,8 @@ This RFC proposes the first portable integrity profile for the Draft
 `engram.v1.EventEnvelope`. It defines a schema-specific canonical outer
 encoding, a BLAKE3-256 immutable-content hash, Ed25519 signatures, derived key
 identifiers, bounded key-version windows, an owning verification result, and a
-bounded immutable source-admission snapshot that selects which signed events
-are eligible to enter a ledger.
+bounded immutable source-policy evaluator whose digest/epoch-bound match result
+must still pass a current-policy check before ledger eligibility.
 
 The proposal deliberately does not treat any Protobuf runtime's deterministic
 serialization option as a canonical format. It preserves exact registered
@@ -53,59 +53,64 @@ The profile applies only after the M1-001 schema stage returns an exact-wire
 3. compute canonical immutable-content bytes and BLAKE3-256;
 4. verify Ed25519 metadata, selected key identity, key validity, and signature;
 5. return one owning wrapper containing the schema result and integrity result,
-   or have the source-admission entry point select the exact registered key and
+   or have the source-policy evaluator select the exact registered key and
    perform the same strict verification internally;
 6. apply exact source binding, key lifecycle, and event-type capability, then
-   return one owning source-admitted wrapper;
-7. apply replay and sequence rules; and
-8. atomically persist exact wire and reviewed receipts before acknowledgement.
+   return one owning policy-match wrapper;
+7. atomically compare its digest and epoch with current authenticated policy,
+   then apply replay and sequence rules; and
+8. persist exact wire and reviewed receipts before acknowledgement.
 
 Step 6 now has a bounded Rust candidate. Steps 7 and 8 remain M1-003/M1-004
-work. A successful signature or source-admission receipt is not durable
-admission, evidence availability, truth, or physical-action Authority. M0-011
-is a threat-model dependency; it does not own the source-admission policy.
+work. A successful signature or policy-match receipt is not current source
+admission, durable admission, evidence availability, truth, or physical-action
+Authority. M0-011 is a threat-model dependency; it does not own source policy.
 
 The candidate Python adapter implements the same exact-wire boundary only for
 the checked-in Draft `EvidenceObject` registration. It is not a general Python
 schema registry and does not replace the M1-001 Rust admission provenance.
 
-### Draft source-admission snapshot
+### Draft source-policy snapshot
 
 Profile `engram.event-source-admission/draft-m1-002-v1` compiles at most 1 MiB
 of exact JSON bytes into one immutable `SourceAdmissionPolicySnapshot`. The
-compiler requires its Draft status and the exact SHA-256 of the integrity
-profile manifest, at most 4,096 strictly sorted unique source records, at most
-256 strictly sorted unique event-type capabilities per source, and at most 64
-key versions per source. Unknown fields, wildcard capabilities, malformed
-UUIDv7 scope identifiers, weak or noncanonical Ed25519 keys, duplicate source
-bindings, public-key reuse across sources, overlapping key intervals, and
-unsupported lifecycle shapes fail closed.
+compiler requires its Draft status, nonzero monotonic policy epoch, effective
+time, and the exact SHA-256 of the integrity profile manifest; at most 4,096
+strictly sorted unique source records; at most 256 strictly sorted unique
+event-type capabilities per source; and at most 64 key versions per source.
+Capabilities use the EventEnvelope exact-text rule, including opaque non-ASCII
+content, but reject wildcard syntax. Unknown fields, malformed UUIDv7 scope
+identifiers, weak or noncanonical Ed25519 keys, duplicate source bindings,
+public-key reuse across sources, overlapping key intervals, and unsupported
+lifecycle shapes fail closed.
 
 Each source record binds tenant, site, source actor, and an optional robot
 exactly. Each key ID derives from its public key. `ACTIVE` and `RETIRED` keys
-may admit signatures only inside their half-open validity interval; gaps are
-allowed, while overlap is rejected. `REVOKED` and `COMPROMISED` keys admit no
-event under the current snapshot. A compromised record must include a bounded
-`compromised_at` timestamp, but the current snapshot decision is deliberately
-deny-all rather than reconstructing pre-compromise trust.
+may match signatures only inside their half-open validity interval; gaps are
+allowed, while overlap is rejected. A Retired interval must end no later than
+the snapshot effective time. `REVOKED` and `COMPROMISED` keys match no validly
+signed event under the evaluated snapshot. Compromise is deliberately deny-all
+rather than pretending the Draft can reconstruct pre-compromise trust.
 
-`SourceAdmissionPolicySnapshot::admit` consumes a
+`SourceAdmissionPolicySnapshot::evaluate` consumes a
 `SchemaValidatedEventEnvelope`. It requires a signature, resolves the exact
-source and derived key ID, applies the current lifecycle, invokes the strict
-integrity verifier, and only after successful cryptographic verification
-checks the exact event-type capability. Success returns a non-`Clone`,
-non-`Copy` `SourceAdmittedEventEnvelope` owning the exact wire, schema receipt,
-integrity receipt, exact policy bytes, and source-admission receipt. Receipt
-format 1 exposes the profile, exact policy SHA-256, and applied lifecycle only
-by borrow. An older admitted wrapper therefore retains the exact historical
-snapshot proof even when a newer snapshot revokes the key.
+source and derived key ID internally, invokes strict integrity verification,
+and only after successful cryptographic verification exposes lifecycle denial
+or checks the exact event-type capability. Success returns a non-`Clone`,
+non-`Copy` `SourcePolicyMatchedEventEnvelope` owning the exact wire, schema
+receipt, integrity receipt, and policy-match receipt. It deliberately does not
+expose the snapshot registry bytes. Receipt format 1 exposes the profile, exact
+policy SHA-256, monotonic policy epoch, and applied lifecycle only by borrow.
+The result proves only a match under those bytes; M1-003 must reject it unless
+the append transaction confirms the digest and epoch are currently activated.
 
 The checked-in fixture snapshot has SHA-256
-`62ff33e49ebb77aba0d316099501f3cde082cedf0510892be78e506f30124dc6`
+`b3f5147beb428dd0b28b8aacda6243fa63589e6401964206949c3dcf57a4aa82`
 and contains only the public RFC 8032 fixture key. Its explicit status is
 `draft-candidate-not-approved`. The compiler does not authenticate, distribute,
 activate, or roll back policy bytes, and no production caller is wired to this
-fixture. Those operational authorities remain unresolved governance work.
+fixture. It therefore cannot mint ledger eligibility. Those operational
+authorities remain unresolved governance work.
 
 ### Canonical outer encoding
 
@@ -424,7 +429,7 @@ both stage results and exact wire.
 2. Which authority creates, authenticates, distributes, activates, and revokes
    immutable source-policy snapshots after applying the M0-011 threat model?
 3. Should a newer revoked or compromised snapshot retroactively invalidate an
-   event admitted under a retained older snapshot, or only govern new
+   event matched under a retained older snapshot, or only govern new
    admission decisions?
 4. The candidate is signed-only and exposes no unsigned ledger-eligibility
    path. Will maintainers retain that rule for every canonical source profile?
@@ -432,8 +437,8 @@ both stage results and exact wire.
    schema, or must selected validators require schema-specific canonical bytes?
 6. What stable identifier and negotiation mechanism selects an accepted
    integrity profile on ingest and replay?
-7. What database/wire schema persists schema, integrity, and source-admission
-   receipts atomically with exact event bytes?
+7. What database/wire schema persists schema, integrity, and source-policy
+   match receipts atomically with exact event bytes?
 8. Which reviewers and human approvals are required before this Draft can
    become an accepted EMP RFC?
 

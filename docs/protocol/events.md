@@ -235,19 +235,22 @@ schema-plus-integrity wrapper.
 
 The bounded M1-002 Rust continuation compiles exact bytes for Draft profile
 `engram.event-source-admission/draft-m1-002-v1`, then consumes the schema
-wrapper and returns a non-forgeable `SourceAdmittedEventEnvelope`. It requires
-an exact tenant/site/source/optional-robot registration, derives key identity
-from the configured Ed25519 public key, rejects ambiguous source or key reuse,
-applies the current immutable key lifecycle and half-open validity interval,
-performs strict integrity verification, and only then grants the exact
-event-type capability. The returned wrapper owns the exact policy bytes and a
-receipt bound to their SHA-256. Revoked and compromised keys fail closed under
-the current snapshot; an earlier admitted wrapper retains its historical
-snapshot proof.
+wrapper and returns a non-forgeable `SourcePolicyMatchedEventEnvelope`. It
+requires an exact tenant/site/source/optional-robot registration, derives key
+identity from the configured Ed25519 public key, rejects ambiguous source or
+key reuse, performs strict integrity verification before exposing lifecycle
+state, applies the immutable key lifecycle and half-open validity interval, and
+only then grants the exact event-type capability. Capabilities follow the
+EventEnvelope exact-text rule, including opaque non-ASCII content, while
+wildcards remain forbidden. The returned wrapper exposes only upstream event
+proofs plus a receipt bound to the policy SHA-256 and monotonic epoch; it does
+not expose the multi-source registry bytes. Revoked and compromised keys fail
+closed under the evaluated snapshot.
 
-That implementation remains a Draft candidate, not an activated trust store.
-It grants ledger-source eligibility only, not truth, physical-action
-Authority, replay acceptance, persistence, or durable acknowledgement. M0-011
+That implementation remains a Draft evaluator, not an activated trust store or
+ledger-eligibility proof. M1-003 must atomically compare the receipt digest and
+epoch with current authenticated policy; a stale or unapproved match must fail
+before append. It grants neither truth nor physical-action Authority. M0-011
 supplies its threat-model dependency rather than owning source/key authority;
 snapshot issuance/signing/distribution still requires an accepted operational
 decision, and replay plus persistence remain M1-003/M1-004 work.

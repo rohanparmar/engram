@@ -24,7 +24,7 @@ Implementations should not silently substitute weaker meanings.
 | Projection | Rebuildable state derived from append-only history. A projection is not the canonical source event. |
 | Recorded time | When Engram learned or durably stored a fact. It is distinct from world-valid time. |
 | Scope | The tenant, site, user, robot, task, place, or other boundary within which data or authority applies. |
-| Source admission | A deterministic, snapshot-bound decision that a schema-valid signed event matches one registered tenant/site/source/optional-robot binding, key lifecycle, validity interval, and event-type capability. It grants ledger-source eligibility only, not truth, physical-action Authority, replay acceptance, persistence, or acknowledgement. |
+| Source-policy match | A deterministic, snapshot-bound result that a schema-valid signed event matches one registered tenant/site/source/optional-robot binding, key lifecycle, validity interval, and event-type capability. It is not source admission or ledger eligibility until the append transaction confirms the receipt digest and epoch against current authenticated policy. It never grants truth or physical-action Authority. |
 | Skill IR | A portable procedure representation that separates semantic intent from embodiment-specific execution. |
 | Validator | A deterministic or model-backed worker that evaluates a claim and records a versioned verdict with evidence. |
 | World-valid time | The interval during which a claim applies to the physical world. |
