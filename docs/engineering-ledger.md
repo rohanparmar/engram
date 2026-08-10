@@ -5551,3 +5551,51 @@ WITHOUT ROWID` journal in the same file as
   the database snapshot when cleanup is permitted, add bounded real remote
   readers, replace the local capability with production policy/identity
   authority, and add browser/Rerun acceptance before formal completion.
+
+## 2026-08-11 — M1-005 bounded remote-read foundation
+
+- **Completion:** Signed code head
+  `814179a8ba444212fc93f1ecf890e969cf899b92` follows initial foundation commit
+  `02be82e4fa5140c715a9bd03a823899d4a2386d0` on
+  `task/M1-005-evidence-catalog`. It prepares the final remote path but does not
+  claim concrete S3-compatible or presigned transport completion. The focused
+  parser, authority, and adversarial replay checks plus combined strict MCAP/
+  Hub Clippy pass offline. Hosted Actions remain disabled through 2026-08-31.
+- **Implemented:** The MCAP adapter now accepts an already-read byte slice,
+  independently applies the completed-object cap, computes and verifies its
+  exact SHA-256, and reuses the same structural parser as the descriptor-safe
+  file path. `McapIndexSource` now receives a mandatory expected digest and an
+  optional authoritative byte count: `None` only for first digest-authorized
+  indexing and `Some` for replay/read.
+- **Defense-in-depth decision:** The source is responsible for enforcing the
+  expectation early enough to bound I/O, but the facade rechecks both digest
+  and final byte count before publication or event selection. Fixed-base Spec
+  review caught a transient regression where digest verification could fall
+  through to `CatalogConflict` when the replay request omitted its own digest;
+  an adversarial fake now locks `ContentChanged` for same-size changed content
+  and wrong-size replay output.
+- **Remote direction:** Primary-source research recommends an official AWS S3
+  client for authenticated S3-compatible `GetObject` and an HTTPS-only
+  Hyper/Rustls executor for internally minted presigned requests. The v0 shape
+  is whole-object only: no redirects, ranges, or content decoding; one absolute
+  deadline; declared and streamed byte caps; exact final size and catalog
+  SHA-256. This is exploratory rather than an accepted D5-D8 decision; see
+  `docs/reference/m1-005-remote-evidence-transport.md`.
+- **Edge cases and compatibility:** No protocol, schema, generated binding, or
+  durable catalog representation changed. The new source parameter is an
+  internal Rust interface change. A first index still requires a digest; a
+  replay gets its byte count from parent/catalog authority. A buggy source
+  cannot turn same-size substitution or length drift into publication.
+- **Deferred unattended work:** No dependency was fetched or installed, and no
+  deletion, worktree cleanup, Docker/database teardown, root cleanup-capable
+  gate, or GitHub Action ran. The current lock/cache has HTTP primitives but no
+  TLS/AWS client stack, so a production-credible concrete remote reader cannot
+  be compiled offline tonight.
+- **Future guidance:** When attended, resolve and provenance-check the exact
+  TLS/AWS dependency graph, then implement the concrete remote source against
+  the existing `ExpectedMcapObject` and `index_bytes` seams. Red tests should
+  cover capability expiry and locator binding before I/O, TLS identity,
+  redirects, status/content encoding, header and streamed size lies, absolute
+  timeout/cancellation, secret-safe diagnostics, and a pinned S3-compatible
+  server. Keep M1-005 `TODO` until M1-001 and D5-D9 are accepted and all
+  required runtime/acceptance evidence exists.
