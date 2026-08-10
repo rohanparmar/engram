@@ -116,10 +116,16 @@ retry is effect-safe through immutable event identity but can return
 `DUPLICATE` instead of replaying the earlier `ACCEPTED` response.
 
 Each result preserves input order and exposes an explicit status, stable Draft
-reason code, and `LOCAL_DEVELOPMENT_ONLY` admission scope. A zero gRPC
-`highest_durable_source_sequence` and an omitted HTTP field mean that the sink
-cannot prove a contiguous per-boot checkpoint. Empty `update_hints` mean no
-refresh hint is available, not that the active artifacts were authenticated.
+reason code, and `LOCAL_DEVELOPMENT_ONLY` admission scope. The highest durable
+source sequence is the greatest sequence accepted or identified as an exact
+duplicate in this batch; it is not a contiguous synchronization cursor. The
+scalar gRPC contract cannot distinguish an unavailable value from valid source
+sequence zero, while HTTP omits the field when no durable sequence exists.
+Empty `update_hints` mean no refresh hint is available, not that the active
+artifacts were authenticated.
+Whole-request gRPC failures expose the stable reason enum name through the
+ASCII `engram-append-reason-code` metadata key; per-event failures retain the
+reason in their ordered result.
 The request context is only an assertion checked against trusted server Scope;
 this code does not implement workload identity, authorization, mTLS, or
 production policy/schema authority.

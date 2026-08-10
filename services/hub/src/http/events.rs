@@ -73,10 +73,13 @@ where
         .and_then(|value| value.to_str().ok())
         .ok_or_else(|| HttpError::bad_request("Idempotency-Key is required"))?;
     let expected_key = format!("{IDEMPOTENCY_PREFIX}{}", body.batch_hash);
-    if idempotency_key != expected_key || draft_batch_hash(&event_wires).as_slice() != batch_hash {
+    if idempotency_key != expected_key {
         return Err(HttpError::conflict(
             "Idempotency-Key does not bind to the exact request batch",
         ));
+    }
+    if draft_batch_hash(&event_wires).as_slice() != batch_hash {
+        return Err(HttpError::from_append(AppendError::BatchHashMismatch));
     }
     let compression = match body.compression.as_str() {
         "COMPRESSION_NONE" => Compression::None as i32,

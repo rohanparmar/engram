@@ -4,12 +4,13 @@ use engram_core::event::evidence_object_schema_registration;
 use engram_core::proto::engram_memory_service_client::EngramMemoryServiceClient;
 use engram_core::proto::{
     AppendEventsRequest, Compression, EventAdmissionScope, EventAppendReasonCode,
-    EventAppendStatus, RequestContext,
+    EventAppendStatus, EventEnvelope, RequestContext,
 };
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_hub::append::{draft_batch_hash, AppendEvents, TrustedEventScope};
 use engram_hub::grpc::events::GrpcAppendEvents;
 use engram_hub::site_append::SiteEventBatchSink;
+use prost::Message;
 use tokio::sync::oneshot;
 use tokio_postgres::NoTls;
 use tokio_stream::wrappers::TcpListenerStream;
@@ -32,6 +33,10 @@ const PURPOSE: &str = "fixture";
 
 #[tokio::test]
 #[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one ordered generated-client durability scenario"
+)]
 async fn generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub() {
     let database_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL")
         .expect("site-ledger test URL supplied by harness");
@@ -81,7 +86,13 @@ async fn generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub() {
                 && result.reason_code == EventAppendReasonCode::Unspecified as i32
                 && result.admission_scope == EventAdmissionScope::LocalDevelopmentOnly as i32
     ));
-    assert_eq!(accepted.highest_durable_source_sequence, 0);
+    assert_eq!(
+        accepted.highest_durable_source_sequence,
+        EventEnvelope::decode(GOLDEN_WIRE)
+            .unwrap()
+            .source_sequence
+            .unwrap()
+    );
     assert!(accepted.update_hints.is_empty());
     assert!(accepted.server_time.is_some());
 
@@ -111,6 +122,18 @@ async fn generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub() {
                 && result.reason_code
                     == EventAppendReasonCode::IntegrityOrSourceRejected as i32
     ));
+
+    let mut wrong_boot = EventEnvelope::decode(TAMPERED_WIRE).unwrap();
+    wrong_boot.robot_boot_id = uuid(PRINCIPAL_ID).as_bytes().to_vec();
+    let rejected_before_scope_disclosure = client
+        .append_events(request(&wrong_boot.encode_to_vec()))
+        .await
+        .unwrap()
+        .into_inner();
+    assert_eq!(
+        rejected_before_scope_disclosure.results[0].reason_code,
+        EventAppendReasonCode::IntegrityOrSourceRejected as i32
+    );
 
     let (admin, connection) = tokio_postgres::connect(&admin_url, NoTls)
         .await

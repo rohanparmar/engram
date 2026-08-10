@@ -3,11 +3,22 @@
 
 from __future__ import annotations
 
+import argparse
+import json
 import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OPENAPI = ROOT / "api" / "openapi.yaml"
+
+parser = argparse.ArgumentParser()
+parser.add_argument(
+    "--runtime",
+    action="store_true",
+    help="validate representative live Axum responses against the parsed contract",
+)
+args = parser.parse_args()
 
 EXPECTED_STATUSES = [
     "EVENT_APPEND_STATUS_ACCEPTED",
@@ -75,6 +86,7 @@ for value in EXPECTED_STATUSES + EXPECTED_REASONS:
 try:
     import yaml  # type: ignore[import-not-found]
 except ImportError:
+    require(not args.runtime, "PyYAML is required for runtime OpenAPI conformance")
     print("AppendEvents OpenAPI bounded contract checks passed (PyYAML unavailable).")
     raise SystemExit(0)
 
@@ -110,8 +122,7 @@ require(
     "robotBootId must be base64 bytes",
 )
 require(
-    request["properties"]["eventWires"]["items"]["$ref"]
-    == "#/components/schemas/Base64Bytes",
+    request["properties"]["eventWires"]["items"]["$ref"] == "#/components/schemas/Base64Bytes",
     "each eventWire must be base64 bytes",
 )
 require(
@@ -122,7 +133,10 @@ require(
 require(schemas["Base64Bytes"]["contentEncoding"] == "base64", "opaque bytes must use base64")
 
 batch_hash = schemas["Sha256Base64"]
-require(batch_hash["minLength"] == batch_hash["maxLength"] == 44, "batchHash must encode exactly 32 bytes")
+require(
+    batch_hash["minLength"] == batch_hash["maxLength"] == 44,
+    "batchHash must encode exactly 32 bytes",
+)
 
 response = schemas["AppendEventsResponse"]
 require(
@@ -133,7 +147,9 @@ require(
     "highestDurableSourceSequence" not in response["required"],
     "highest durable sequence must remain optional",
 )
-require(response["properties"]["results"]["x-ordered"] is True, "results must preserve request order")
+require(
+    response["properties"]["results"]["x-ordered"] is True, "results must preserve request order"
+)
 result = schemas["EventAppendResult"]
 require(schemas["EventAppendStatus"]["enum"] == EXPECTED_STATUSES, "append status enum drifted")
 require(schemas["EventAppendReasonCode"]["enum"] == EXPECTED_REASONS, "append reason enum drifted")
@@ -165,8 +181,13 @@ for rejected in ("00", "-1", "18446744073709551616"):
         re.fullmatch(UINT64_DECIMAL_PATTERN, rejected) is None,
         f"uint64 pattern accepted {rejected}",
     )
-require(response["properties"]["serverTime"]["format"] == "date-time", "serverTime must be RFC 3339")
-require("reasonCode" in schemas["AppendEventsProblem"]["required"], "request failures need a stable reasonCode")
+require(
+    response["properties"]["serverTime"]["format"] == "date-time", "serverTime must be RFC 3339"
+)
+require(
+    "reasonCode" in schemas["AppendEventsProblem"]["required"],
+    "request failures need a stable reasonCode",
+)
 for status in ("400", "403", "409", "413", "503"):
     problem = post["responses"][status]["content"]["application/problem+json"]["schema"]
     require(
@@ -174,4 +195,127 @@ for status in ("400", "403", "409", "413", "503"):
         f"HTTP {status} must return a stable append problem",
     )
 
-print("AppendEvents OpenAPI conformance checks passed.")
+
+def require_object_shape(value: object, schema: dict, name: str) -> dict:
+    require(isinstance(value, dict), f"{name} must be an object")
+    required = set(schema.get("required", []))
+    properties = set(schema.get("properties", {}))
+    keys = set(value)
+    require(required <= keys, f"{name} omitted required fields: {sorted(required - keys)}")
+    if schema.get("additionalProperties") is False:
+        require(
+            keys <= properties, f"{name} returned undocumented fields: {sorted(keys - properties)}"
+        )
+    return value
+
+
+def validate_runtime_projection() -> None:
+    completed = subprocess.run(
+        [
+            str(ROOT / "scripts" / "mise.sh"),
+            "exec",
+            "--",
+            "cargo",
+            "run",
+            "--quiet",
+            "-p",
+            "engram-hub",
+            "--example",
+            "append_events_openapi_fixture",
+        ],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    require(
+        completed.returncode == 0,
+        f"AppendEvents runtime fixture failed: {completed.stderr.strip()}",
+    )
+    fixture = json.loads(completed.stdout.strip().splitlines()[-1])
+
+    success = require_object_shape(
+        fixture["success"],
+        {
+            "required": ["status", "contentType", "body"],
+            "properties": {"status": {}, "contentType": {}, "body": {}},
+            "additionalProperties": False,
+        },
+        "success fixture",
+    )
+    require(success["status"] == 200, "runtime success must use HTTP 200")
+    require(
+        success["contentType"].startswith("application/json"), "runtime success media type drifted"
+    )
+    success_body = require_object_shape(
+        success["body"], schemas["AppendEventsResponse"], "AppendEventsResponse"
+    )
+    require(
+        isinstance(success_body["results"], list) and len(success_body["results"]) == 1,
+        "runtime success must return one ordered result",
+    )
+    runtime_result = require_object_shape(
+        success_body["results"][0], schemas["EventAppendResult"], "EventAppendResult"
+    )
+    require(
+        runtime_result["status"] in schemas["EventAppendStatus"]["enum"],
+        "runtime status is outside the OpenAPI enum",
+    )
+    require(
+        runtime_result["reasonCode"] in schemas["EventAppendReasonCode"]["enum"],
+        "runtime reason is outside the OpenAPI enum",
+    )
+    require(
+        runtime_result["admissionScope"]
+        == schemas["EventAppendResult"]["properties"]["admissionScope"]["const"],
+        "runtime admission Scope drifted",
+    )
+    require(
+        re.fullmatch(UINT64_DECIMAL_PATTERN, success_body["highestDurableSourceSequence"]),
+        "runtime durable sequence is not a uint64 decimal string",
+    )
+    require(isinstance(success_body["updateHints"], list), "runtime updateHints must be an array")
+    for index, hint in enumerate(success_body["updateHints"]):
+        require_object_shape(hint, schemas["ArtifactVersionHint"], f"updateHints[{index}]")
+    require(
+        isinstance(success_body["serverTime"], str) and success_body["serverTime"].endswith("Z"),
+        "runtime serverTime must be an RFC 3339 UTC string",
+    )
+
+    problem = require_object_shape(
+        fixture["problem"],
+        {
+            "required": ["status", "contentType", "body"],
+            "properties": {"status": {}, "contentType": {}, "body": {}},
+            "additionalProperties": False,
+        },
+        "problem fixture",
+    )
+    require(problem["status"] == 400, "missing idempotency key must use HTTP 400")
+    require(
+        problem["contentType"] == "application/problem+json", "runtime problem media type drifted"
+    )
+    problem_body = require_object_shape(
+        problem["body"], schemas["AppendEventsProblem"], "AppendEventsProblem"
+    )
+    require(
+        problem_body["reasonCode"] in schemas["EventAppendReasonCode"]["enum"],
+        "runtime problem reason is outside the OpenAPI enum",
+    )
+    require(
+        isinstance(problem_body["humanSafeMessage"], str),
+        "runtime problem must contain a human-safe message",
+    )
+    require(
+        isinstance(problem_body["retryable"], bool), "runtime problem retryable must be boolean"
+    )
+
+
+if args.runtime:
+    validate_runtime_projection()
+
+print(
+    "AppendEvents OpenAPI runtime conformance checks passed."
+    if args.runtime
+    else "AppendEvents OpenAPI contract checks passed."
+)

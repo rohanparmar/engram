@@ -111,6 +111,15 @@ async fn malformed_batch_fuzz_seeds_fail_at_the_public_boundary() {
             },
             AppendError::InvalidRobotBootId,
         ),
+        (
+            AppendCall {
+                robot_boot_id: invalid_variant_uuid(uuid(ROBOT_BOOT_ID))
+                    .as_bytes()
+                    .to_vec(),
+                ..call(vec![GOLDEN_WIRE.to_vec()])
+            },
+            AppendError::InvalidRobotBootId,
+        ),
     ];
 
     for (candidate, expected) in cases {
@@ -123,6 +132,16 @@ async fn malformed_batch_fuzz_seeds_fail_at_the_public_boundary() {
     assert_eq!(
         TrustedEventScope::new(
             Uuid::nil(),
+            uuid(SITE_ID),
+            uuid(PRINCIPAL_ID),
+            uuid(ROBOT_ID),
+            PURPOSE,
+        ),
+        Err(AppendError::InvalidTrustedScope)
+    );
+    assert_eq!(
+        TrustedEventScope::new(
+            invalid_variant_uuid(uuid(TENANT_ID)),
             uuid(SITE_ID),
             uuid(PRINCIPAL_ID),
             uuid(ROBOT_ID),
@@ -166,6 +185,12 @@ fn context() -> RequestContext {
 
 fn uuid(value: &str) -> Uuid {
     Uuid::parse_str(value).unwrap()
+}
+
+fn invalid_variant_uuid(value: Uuid) -> Uuid {
+    let mut bytes = *value.as_bytes();
+    bytes[8] = (bytes[8] & 0x3f) | 0xc0;
+    Uuid::from_bytes(bytes)
 }
 
 fn temporary_database() -> std::path::PathBuf {

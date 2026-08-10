@@ -116,7 +116,8 @@ export type AppendEventsResponse = Message<"engram.v1.AppendEventsResponse"> & {
   results: EventAppendResult[];
 
   /**
-   * Zero when no contiguous durable acknowledgement can safely be claimed.
+   * Greatest source sequence durably accepted or identified as a duplicate in
+   * this batch. Zero is also a valid source sequence and is not a sync cursor.
    *
    * @generated from field: uint64 highest_durable_source_sequence = 2;
    */

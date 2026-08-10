@@ -2,9 +2,9 @@
 
 use std::error::Error;
 use std::fmt::{Display, Formatter};
-use std::future::{ready, Future, Ready};
+use std::future::Future;
 use std::pin::Pin;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
 use engram_core::event::{
@@ -14,7 +14,7 @@ use engram_core::proto::{ArtifactVersion, Compression, RequestContext};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_ledger::{EdgeLedger, LedgerError, LocalCandidateAppendOutcome};
 use sha2::{Digest, Sha256};
-use uuid::Uuid;
+use uuid::{Uuid, Variant};
 
 const MAX_BATCH_EVENTS: usize = 64;
 const MAX_BATCH_BYTES: usize = 4 * 1024 * 1024;
@@ -49,7 +49,7 @@ impl TrustedEventScope {
             || purpose.trim() != purpose
             || [tenant_id, site_id, principal_id, robot_id]
                 .iter()
-                .any(|value| value.get_version_num() != 7)
+                .any(|value| !valid_uuid_v7(*value))
         {
             return Err(AppendError::InvalidTrustedScope);
         }
@@ -133,7 +133,8 @@ pub struct AppendEventResult {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AppendReply {
     pub results: Vec<AppendEventResult>,
-    /// Contiguous durable source checkpoint, when the sink can prove one.
+    /// Greatest source sequence durably accepted or identified as a duplicate.
+    /// This is not a contiguous synchronization cursor.
     pub highest_durable_source_sequence: Option<u64>,
     /// Policy, model, schema, or projection versions the caller should refresh.
     pub update_hints: Vec<ArtifactVersion>,
@@ -215,7 +216,7 @@ impl<B: EventBatchSink> AppendEvents<B> {
         validate_context(scope, call.request_context.as_ref())?;
         let robot_boot_id =
             Uuid::from_slice(&call.robot_boot_id).map_err(|_| AppendError::InvalidRobotBootId)?;
-        if robot_boot_id.get_version_num() != 7 {
+        if !valid_uuid_v7(robot_boot_id) {
             return Err(AppendError::InvalidRobotBootId);
         }
         if draft_batch_hash(&call.event_wires).as_slice() != call.batch_hash {
@@ -292,7 +293,11 @@ fn validate_context(
 
 /// `SQLite` Edge adapter for the explicit local-development candidate.
 pub struct EdgeEventBatchSink<'registry> {
-    ledger: Mutex<EdgeLedger>,
+    state: Arc<Mutex<EdgeEventBatchState<'registry>>>,
+}
+
+struct EdgeEventBatchState<'registry> {
+    ledger: EdgeLedger,
     registrations: Vec<EventSchemaRegistration<'registry>>,
     policy: SourceAdmissionPolicySnapshot,
 }
@@ -311,25 +316,30 @@ impl<'registry> EdgeEventBatchSink<'registry> {
     ) -> Result<Self, AppendError> {
         SchemaAdmission::new(&registrations).map_err(|_| AppendError::InvalidSchemaRegistry)?;
         Ok(Self {
-            ledger: Mutex::new(ledger),
-            registrations,
-            policy,
+            state: Arc::new(Mutex::new(EdgeEventBatchState {
+                ledger,
+                registrations,
+                policy,
+            })),
         })
     }
 
     fn append_now(
-        &self,
+        state: &Mutex<EdgeEventBatchState<'registry>>,
         scope: &TrustedEventScope,
         robot_boot_id: Uuid,
         event_wires: Vec<Vec<u8>>,
     ) -> Result<AppendReply, AppendError> {
-        let admission = SchemaAdmission::new(&self.registrations)
-            .map_err(|_| AppendError::InvalidSchemaRegistry)?;
-        let mut ledger = self
-            .ledger
-            .lock()
-            .map_err(|_| AppendError::SinkUnavailable)?;
+        let mut state = state.lock().map_err(|_| AppendError::SinkUnavailable)?;
+        let EdgeEventBatchState {
+            ledger,
+            registrations,
+            policy,
+        } = &mut *state;
+        let admission =
+            SchemaAdmission::new(registrations).map_err(|_| AppendError::InvalidSchemaRegistry)?;
         let mut results = Vec::with_capacity(event_wires.len());
+        let mut highest_durable_source_sequence = None;
 
         for wire in event_wires {
             let validated = match admission.decode(&wire) {
@@ -352,7 +362,7 @@ impl<'registry> EdgeEventBatchSink<'registry> {
                 }
             };
             let event_id = Uuid::from_slice(&validated.event().event_id).ok();
-            let Ok(matched) = self.policy.evaluate(validated) else {
+            let Ok(matched) = policy.evaluate(validated) else {
                 results.push(result(
                     event_id,
                     AppendStatus::Rejected,
@@ -376,6 +386,10 @@ impl<'registry> EdgeEventBatchSink<'registry> {
 
             match ledger.append_local_candidate(matched) {
                 Ok(LocalCandidateAppendOutcome::Accepted(acknowledgement)) => {
+                    highest_durable_source_sequence = Some(max_sequence(
+                        highest_durable_source_sequence,
+                        acknowledgement.source_sequence,
+                    ));
                     results.push(result(
                         Some(Uuid::from_bytes(acknowledgement.event_id)),
                         AppendStatus::Accepted,
@@ -383,6 +397,10 @@ impl<'registry> EdgeEventBatchSink<'registry> {
                     ));
                 }
                 Ok(LocalCandidateAppendOutcome::Duplicate(acknowledgement)) => {
+                    highest_durable_source_sequence = Some(max_sequence(
+                        highest_durable_source_sequence,
+                        acknowledgement.source_sequence,
+                    ));
                     results.push(result(
                         Some(Uuid::from_bytes(acknowledgement.event_id)),
                         AppendStatus::Duplicate,
@@ -395,24 +413,40 @@ impl<'registry> EdgeEventBatchSink<'registry> {
 
         Ok(AppendReply {
             results,
-            // EdgeLedger does not yet expose a contiguous per-boot checkpoint.
-            highest_durable_source_sequence: None,
+            highest_durable_source_sequence,
             update_hints: Vec::new(),
             server_time: None,
         })
     }
 }
 
-impl EventBatchSink for EdgeEventBatchSink<'_> {
+impl EventBatchSink for EdgeEventBatchSink<'static> {
     fn append<'a>(
         &'a self,
         scope: &'a TrustedEventScope,
         robot_boot_id: Uuid,
         event_wires: Vec<Vec<u8>>,
     ) -> AppendFuture<'a> {
-        let outcome: Ready<Result<AppendReply, AppendError>> =
-            ready(self.append_now(scope, robot_boot_id, event_wires));
-        Box::pin(outcome)
+        let state = Arc::clone(&self.state);
+        let scope = scope.clone();
+        Box::pin(async move {
+            tokio::task::spawn_blocking(move || {
+                Self::append_now(&state, &scope, robot_boot_id, event_wires)
+            })
+            .await
+            .map_err(|_| AppendError::SinkUnavailable)?
+        })
+    }
+}
+
+const fn valid_uuid_v7(value: Uuid) -> bool {
+    value.get_version_num() == 7 && matches!(value.get_variant(), Variant::RFC4122)
+}
+
+const fn max_sequence(current: Option<u64>, candidate: u64) -> u64 {
+    match current {
+        Some(value) if value > candidate => value,
+        _ => candidate,
     }
 }
 

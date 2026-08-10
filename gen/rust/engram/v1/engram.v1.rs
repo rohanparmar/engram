@@ -2831,7 +2831,8 @@ pub struct AppendEventsRequest {
 pub struct AppendEventsResponse {
     #[prost(message, repeated, tag="1")]
     pub results: ::prost::alloc::vec::Vec<EventAppendResult>,
-    /// Zero when no contiguous durable acknowledgement can safely be claimed.
+    /// Greatest source sequence durably accepted or identified as a duplicate in
+    /// this batch. Zero is also a valid source sequence and is not a sync cursor.
     #[prost(uint64, tag="2")]
     pub highest_durable_source_sequence: u64,
     #[prost(message, repeated, tag="3")]

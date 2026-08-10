@@ -1,11 +1,12 @@
 use engram_core::event::evidence_object_schema_registration;
-use engram_core::proto::{Compression, RequestContext};
+use engram_core::proto::{Compression, EventEnvelope, RequestContext};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_hub::append::{
     draft_batch_hash, AppendAdmissionScope, AppendCall, AppendEvents, AppendReason, AppendStatus,
     EdgeEventBatchSink, TrustedEventScope,
 };
 use engram_ledger::EdgeLedger;
+use prost::Message;
 use uuid::Uuid;
 
 const GOLDEN_WIRE: &[u8] = include_bytes!("../../../tests/fixtures/golden_event.pb");
@@ -51,7 +52,10 @@ async fn edge_append_preserves_exact_event_replay_and_rejects_a_bad_signature() 
                 && result.reason.is_none()
                 && result.admission_scope == AppendAdmissionScope::LocalDevelopmentOnly
     ));
-    assert_eq!(accepted.highest_durable_source_sequence, None);
+    assert_eq!(
+        accepted.highest_durable_source_sequence,
+        EventEnvelope::decode(GOLDEN_WIRE).unwrap().source_sequence
+    );
     assert!(accepted.server_time.is_some());
 
     let duplicate = append

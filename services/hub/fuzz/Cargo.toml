@@ -1,0 +1,24 @@
+[package]
+name = "engram-hub-fuzz"
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+engram-core = { path = "../../../crates/engram-core" }
+libfuzzer-sys = "=0.4.10"
+prost = "=0.14.1"
+
+[[bin]]
+name = "append_events_malformed"
+path = "fuzz_targets/append_events_malformed.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+resolver = "2"

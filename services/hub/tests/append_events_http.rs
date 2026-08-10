@@ -5,10 +5,12 @@ use axum::http::{Request, StatusCode};
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
 use engram_core::event::evidence_object_schema_registration;
+use engram_core::proto::EventEnvelope;
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_hub::append::{draft_batch_hash, AppendEvents, EdgeEventBatchSink, TrustedEventScope};
 use engram_hub::http::events::router;
 use engram_ledger::EdgeLedger;
+use prost::Message;
 use serde_json::{json, Value};
 use tower::ServiceExt;
 use uuid::Uuid;
@@ -25,6 +27,7 @@ const ROBOT_BOOT_ID: &str = "01989abc-0000-7000-8000-000000000006";
 const PURPOSE: &str = "fixture";
 
 #[tokio::test]
+#[allow(clippy::too_many_lines, reason = "one ordered HTTP contract scenario")]
 async fn http_append_requires_content_bound_idempotency_and_replays_without_effects() {
     let database = temporary_database();
     let policy = SourceAdmissionPolicySnapshot::compile(POLICY.into()).unwrap();
@@ -51,9 +54,18 @@ async fn http_append_requires_content_bound_idempotency_and_replays_without_effe
         .await
         .unwrap();
     assert_eq!(accepted.status(), StatusCode::OK);
+    let accepted = response_json(accepted).await;
     assert_eq!(
-        response_json(accepted).await["results"][0]["status"],
+        accepted["results"][0]["status"],
         "EVENT_APPEND_STATUS_ACCEPTED"
+    );
+    assert_eq!(
+        accepted["highestDurableSourceSequence"],
+        EventEnvelope::decode(GOLDEN_WIRE)
+            .unwrap()
+            .source_sequence
+            .unwrap()
+            .to_string()
     );
 
     let duplicate = app
@@ -87,6 +99,23 @@ async fn http_append_requires_content_bound_idempotency_and_replays_without_effe
     assert_eq!(
         response_json(conflict).await["reasonCode"],
         "EVENT_APPEND_REASON_CODE_IDEMPOTENCY_CONFLICT"
+    );
+
+    let mut bad_hash_body: Value = serde_json::from_slice(&body).unwrap();
+    bad_hash_body["batchHash"] = json!(STANDARD.encode([0; 32]));
+    let bad_hash_body = serde_json::to_vec(&bad_hash_body).unwrap();
+    let bad_hash = app
+        .clone()
+        .oneshot(request(
+            &bad_hash_body,
+            Some("sha256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(bad_hash.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(
+        response_json(bad_hash).await["reasonCode"],
+        "EVENT_APPEND_REASON_CODE_BATCH_HASH_MISMATCH"
     );
 
     let mut delegated_body: Value = serde_json::from_slice(&body).unwrap();

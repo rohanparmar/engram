@@ -22,8 +22,19 @@ tenant, site, principal, robot, and purpose with a server-owned
 `TrustedEventScope`; non-empty delegation assertions fail closed because the
 candidate has no trusted delegation source. Production authentication, mTLS,
 authorization, policy/schema activation, and update-hint production remain
-outside this local-only seam. Both sinks return no source watermark because
-neither ledger can yet prove a contiguous per-boot checkpoint.
+outside this local-only seam. Both sinks return the greatest source sequence
+durably accepted or identified as a duplicate in the batch; that value is not
+a contiguous synchronization cursor.
+
+Whole-request gRPC failures carry the stable `EventAppendReasonCode` enum name
+in ASCII metadata key `engram-append-reason-code`. Per-event failures continue
+to carry their reason in the ordered response result.
+
+`engram-hub-local` is the runnable local-only composition. It requires explicit
+loopback gRPC/HTTP binds, a loopback or Unix-socket PostgreSQL URL, and trusted
+Scope fields through `ENGRAM_HUB_LOCAL_*` environment variables. It has no
+authentication or TLS and refuses non-loopback listeners, so it is not a
+production deployment entrypoint.
 
 Focused local checks are:
 
@@ -31,7 +42,8 @@ Focused local checks are:
 cargo test -p engram-hub --test append_events_contract \
   --test append_events_edge --test append_events_grpc \
   --test append_events_http --test append_events_malformed_fuzz
-python3 tests/openapi_append_events_contract.py
+uv run --frozen --group docs python3 \
+  tests/openapi_append_events_contract.py --runtime
 ./tests/site-ledger/postgres.sh \
   generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub
 ```

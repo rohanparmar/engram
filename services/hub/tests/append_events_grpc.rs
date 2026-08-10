@@ -8,7 +8,7 @@ use engram_core::proto::{
 };
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_hub::append::{draft_batch_hash, AppendEvents, EdgeEventBatchSink, TrustedEventScope};
-use engram_hub::grpc::events::GrpcAppendEvents;
+use engram_hub::grpc::events::{GrpcAppendEvents, APPEND_REASON_METADATA_KEY};
 use engram_ledger::EdgeLedger;
 use prost::Message;
 use tokio::sync::oneshot;
@@ -31,6 +31,10 @@ const PURPOSE: &str = "fixture";
 
 #[tokio::test]
 #[allow(deprecated)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one ordered network contract scenario"
+)]
 async fn generated_grpc_sdk_appends_exact_golden_wire_to_edge() {
     let database = temporary_database();
     let policy = SourceAdmissionPolicySnapshot::compile(POLICY.into()).unwrap();
@@ -72,6 +76,13 @@ async fn generated_grpc_sdk_appends_exact_golden_wire_to_edge() {
         accepted.results[0].admission_scope,
         EventAdmissionScope::LocalDevelopmentOnly as i32
     );
+    assert_eq!(
+        accepted.highest_durable_source_sequence,
+        EventEnvelope::decode(GOLDEN_WIRE)
+            .unwrap()
+            .source_sequence
+            .unwrap()
+    );
     assert!(accepted.server_time.is_some());
 
     let duplicate = client
@@ -98,25 +109,40 @@ async fn generated_grpc_sdk_appends_exact_golden_wire_to_edge() {
         EventAppendReasonCode::IntegrityOrSourceRejected as i32
     );
 
+    let mut wrong_boot = EventEnvelope::decode(TAMPERED_WIRE).unwrap();
+    wrong_boot.robot_boot_id = uuid(PRINCIPAL_ID).as_bytes().to_vec();
+    let rejected_before_scope_disclosure = client
+        .append_events(request(&wrong_boot.encode_to_vec()))
+        .await
+        .unwrap()
+        .into_inner();
+    assert_eq!(
+        rejected_before_scope_disclosure.results[0].reason_code,
+        EventAppendReasonCode::IntegrityOrSourceRejected as i32
+    );
+
     let mut typed = request(GOLDEN_WIRE);
     typed.events = vec![EventEnvelope::decode(GOLDEN_WIRE).unwrap()];
-    assert_eq!(
-        client.append_events(typed).await.unwrap_err().code(),
-        tonic::Code::InvalidArgument
+    assert_status(
+        &client.append_events(typed).await.unwrap_err(),
+        tonic::Code::InvalidArgument,
+        EventAppendReasonCode::InvalidEnvelope,
     );
 
     let mut bad_hash = request(GOLDEN_WIRE);
     bad_hash.batch_hash = vec![0; 32];
-    assert_eq!(
-        client.append_events(bad_hash).await.unwrap_err().code(),
-        tonic::Code::InvalidArgument
+    assert_status(
+        &client.append_events(bad_hash).await.unwrap_err(),
+        tonic::Code::InvalidArgument,
+        EventAppendReasonCode::BatchHashMismatch,
     );
 
     let mut delegated = request(GOLDEN_WIRE);
     delegated.context.as_mut().unwrap().on_behalf_of_id = uuid(PRINCIPAL_ID).as_bytes().to_vec();
-    assert_eq!(
-        client.append_events(delegated).await.unwrap_err().code(),
-        tonic::Code::PermissionDenied
+    assert_status(
+        &client.append_events(delegated).await.unwrap_err(),
+        tonic::Code::PermissionDenied,
+        EventAppendReasonCode::ScopeMismatch,
     );
 
     stop_tx.send(()).unwrap();
@@ -157,6 +183,19 @@ fn trusted_scope() -> TrustedEventScope {
 
 fn uuid(value: &str) -> Uuid {
     Uuid::parse_str(value).unwrap()
+}
+
+fn assert_status(status: &tonic::Status, code: tonic::Code, reason: EventAppendReasonCode) {
+    assert_eq!(status.code(), code);
+    assert_eq!(
+        status
+            .metadata()
+            .get(APPEND_REASON_METADATA_KEY)
+            .unwrap()
+            .to_str()
+            .unwrap(),
+        reason.as_str_name(),
+    );
 }
 
 fn temporary_database() -> std::path::PathBuf {

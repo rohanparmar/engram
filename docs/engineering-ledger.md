@@ -5413,13 +5413,16 @@ WITHOUT ROWID` journal in the same file as
   sinks. Generated gRPC and hand-edited HTTP adapters return ordered Draft
   statuses, stable reasons, explicit local-only scope, update-hint shape, and
   server time. HTTP also enforces a 6 MiB JSON limit and problem+json failures.
+  `engram-hub-local` composes both on explicit loopback listeners over the real
+  Site sink and refuses missing, nonlocal, or non-UUIDv7 configuration.
 - **Decision D-0063 — preserve exact wire and additive compatibility:** The
   pre-existing typed `events` field remains allocated and deprecated; the
   candidate adds `event_wires` because decode/re-encode cannot preserve signed
   input. The pre-existing scalar watermark field remains scalar after the Buf
-  compatibility gate caught an attempted presence change. Zero means no proven
-  contiguous checkpoint. Draft descriptor sequence 3 binds this additive
-  schema without claiming a released EMP version.
+  compatibility gate caught an attempted presence change. The value is the
+  greatest sequence made durable in the batch, not a gap-free sync cursor;
+  scalar zero remains ambiguous with valid sequence zero. Draft descriptor
+  sequence 3 binds this additive schema without claiming a released EMP version.
 - **Idempotency decision:** HTTP requires the exact content-addressed key
   `sha256:<padded-base64-batchHash>`. The key prevents accidental body/key drift
   and immutable event identities prevent duplicate effects. There is no durable
@@ -5434,20 +5437,30 @@ WITHOUT ROWID` journal in the same file as
   accepted golden wire, duplicate replay, invalid-signature rejection, typed
   fallback denial, bad-hash denial, and untrusted delegation denial. HTTP proves
   key binding, duplicate safety, Scope/compression errors, problem media type,
-  and body limits. A deterministic malformed corpus exercises every golden
-  truncation and one-byte mutation plus hostile batch seeds. OpenAPI checks pass
-  with and without PyYAML; manifest/build/breaking checks pass against the
-  immutable base. The Hub PostgreSQL test additionally asserts one event, one
-  admission, one outbox, and zero quarantine rows, but runtime evidence awaits
-  its deferred disposable-database command.
-- **Known limits:** No listener wiring, production authentication,
-  authorization, mTLS, production database TLS/roles, schema/policy activation,
-  persistent HTTP response journal, nonempty update hints, compression, or
-  contiguous source checkpoint exists. The malformed suite is bounded mutation
-  fuzzing, not continuous coverage-guided fuzzing. Root gates and the disposable
-  Hub runtime are not claimed until run.
+  and body limits. Live Axum output is checked against the parsed OpenAPI shape.
+  A deterministic malformed corpus exercises every golden truncation and
+  one-byte mutation plus hostile batch seeds, while an isolated cargo-fuzz target
+  compiles for arbitrary batch and Event inputs. gRPC request errors expose a
+  stable reason-name metadata field. Manifest/build/breaking checks pass against
+  the immutable base. The Hub PostgreSQL test additionally asserts one event,
+  one admission, one outbox, and zero quarantine rows, but runtime evidence
+  awaits its deferred disposable-database command.
+- **Local gate boundary:** Hub all-target Clippy, the complete non-Docker Hub
+  test package, live and dependency-free OpenAPI checks, the locked fuzz-target
+  build, protocol manifest/build/breaking checks, documentation links, DCO, and
+  diff checks are green. `scripts/check-lockfiles.sh` left all tracked lockfile
+  bytes unchanged but stopped because this workstation lacks the pinned `pnpm`
+  executable, so the aggregate lock gate is not claimed. No explicit deletion,
+  Docker cleanup, or stale-worktree removal ran while unattended approval was
+  unavailable.
+- **Known limits:** No production authentication, authorization, mTLS,
+  production database TLS/roles, schema/policy activation, persistent HTTP
+  response journal, nonempty update hints, compression, or gap-free source
+  checkpoint exists. The fuzz target has not run a sustained campaign. Root
+  gates and the disposable Hub runtime are not claimed until run.
 - **Future guidance:** Run the deferred Hub case and root gates once cleanup is
   permitted, then complete fixed-base review and publish the stacked Draft PR.
   Later work must add trusted authority and identity before enabling production,
-  define boot/gap/reorder checkpoints before returning a nonzero watermark, and
-  keep transport retry identity distinct from immutable Event identity.
+  define boot/gap/reorder checkpoints before using the batch maximum as a
+  cursor, and keep transport retry identity distinct from immutable Event
+  identity.

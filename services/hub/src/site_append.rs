@@ -1,9 +1,7 @@
 //! `PostgreSQL` adapter for the transport-neutral Event append module.
 
-use engram_core::event::{EventSchemaRegistration, EventValidationError, SchemaAdmission};
-use engram_core::proto::EventEnvelope;
+use engram_core::event::EventSchemaRegistration;
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
-use prost::Message;
 use tokio::sync::Mutex;
 use uuid::Uuid;
 
@@ -20,7 +18,6 @@ use crate::events::{
 pub struct SiteEventBatchSink<'registry> {
     ledger: Mutex<SiteEventLedger<'registry>>,
     scope: TrustedEventScope,
-    admission: SchemaAdmission<'registry>,
 }
 
 impl<'registry> SiteEventBatchSink<'registry> {
@@ -42,8 +39,6 @@ impl<'registry> SiteEventBatchSink<'registry> {
             scope.purpose(),
         )
         .map_err(|_| AppendError::InvalidTrustedScope)?;
-        let admission =
-            SchemaAdmission::new(registrations).map_err(|_| AppendError::InvalidSchemaRegistry)?;
         let ledger =
             SiteEventLedger::open_local_candidate(database_url, context, registrations, policy)
                 .await
@@ -51,7 +46,6 @@ impl<'registry> SiteEventBatchSink<'registry> {
         Ok(Self {
             ledger: Mutex::new(ledger),
             scope,
-            admission,
         })
     }
 
@@ -65,73 +59,47 @@ impl<'registry> SiteEventBatchSink<'registry> {
             return Err(AppendError::ContextMismatch);
         }
 
-        let mut retained = Vec::with_capacity(event_wires.len());
-        let mut positions = Vec::with_capacity(event_wires.len());
-        let mut results = vec![None; event_wires.len()];
-        for (position, wire) in event_wires.into_iter().enumerate() {
-            if self.wire_scope_mismatch(&wire, robot_boot_id) {
-                results[position] = Some(append_result(
-                    decoded_event_id(&wire),
-                    AppendStatus::Rejected,
-                    Some(AppendReason::ScopeMismatch),
-                ));
-            } else {
-                positions.push(position);
-                retained.push(wire);
+        let result_count = event_wires.len();
+        let refs = event_wires.iter().map(Vec::as_slice).collect::<Vec<_>>();
+        let mut ledger = self.ledger.lock().await;
+        let receipt = match ledger
+            .append_local_candidate_robot_batch(&refs, scope.robot_id(), robot_boot_id)
+            .await
+        {
+            Ok(receipt) => receipt,
+            Err(SiteEventLedgerError::Database) => {
+                return Ok(AppendReply {
+                    results: (0..result_count)
+                        .map(|_| {
+                            append_result(
+                                None,
+                                AppendStatus::RetryableError,
+                                Some(AppendReason::StorageUnavailable),
+                            )
+                        })
+                        .collect(),
+                    highest_durable_source_sequence: None,
+                    update_hints: Vec::new(),
+                    server_time: None,
+                });
             }
+            Err(_) => return Err(AppendError::SinkUnavailable),
+        };
+        if receipt.results.len() != result_count {
+            return Err(AppendError::SinkUnavailable);
         }
-
-        if !retained.is_empty() {
-            let refs = retained.iter().map(Vec::as_slice).collect::<Vec<_>>();
-            let mut ledger = self.ledger.lock().await;
-            match ledger.append_local_candidate_batch(&refs).await {
-                Ok(receipt) => {
-                    if receipt.results.len() != positions.len() {
-                        return Err(AppendError::SinkUnavailable);
-                    }
-                    for (position, result) in positions.into_iter().zip(receipt.results) {
-                        results[position] = Some(site_result(result));
-                    }
-                }
-                Err(SiteEventLedgerError::Database) => {
-                    for position in positions {
-                        results[position] = Some(append_result(
-                            None,
-                            AppendStatus::RetryableError,
-                            Some(AppendReason::StorageUnavailable),
-                        ));
-                    }
-                }
-                Err(_) => return Err(AppendError::SinkUnavailable),
-            }
-        }
-
-        let results = results
-            .into_iter()
-            .collect::<Option<Vec<_>>>()
-            .ok_or(AppendError::SinkUnavailable)?;
+        let highest_durable_source_sequence = receipt
+            .results
+            .iter()
+            .filter_map(durable_source_sequence)
+            .max();
+        let results = receipt.results.into_iter().map(site_result).collect();
         Ok(AppendReply {
             results,
-            // SiteEventLedger does not yet expose a contiguous per-boot checkpoint.
-            highest_durable_source_sequence: None,
+            highest_durable_source_sequence,
             update_hints: Vec::new(),
             server_time: None,
         })
-    }
-
-    fn wire_scope_mismatch(&self, wire: &[u8], robot_boot_id: Uuid) -> bool {
-        let event = match self.admission.decode(wire) {
-            Ok(validated) => validated.event().clone(),
-            Err(EventValidationError::UnregisteredSchema(_)) => match EventEnvelope::decode(wire) {
-                Ok(event) => event,
-                Err(_) => return false,
-            },
-            Err(_) => return false,
-        };
-        event.tenant_id.as_slice() != self.scope.tenant_id().as_bytes()
-            || event.site_id.as_slice() != self.scope.site_id().as_bytes()
-            || event.robot_id.as_slice() != self.scope.robot_id().as_bytes()
-            || event.robot_boot_id.as_slice() != robot_boot_id.as_bytes()
     }
 }
 
@@ -160,6 +128,15 @@ fn site_result(result: crate::events::EventAppendResult) -> AppendEventResult {
     append_result(result.event_id, status, reason)
 }
 
+const fn durable_source_sequence(result: &crate::events::EventAppendResult) -> Option<u64> {
+    match result.disposition {
+        EventAppendDisposition::Accepted(event) | EventAppendDisposition::Duplicate(event) => {
+            event.source_sequence
+        }
+        EventAppendDisposition::Rejected(_) | EventAppendDisposition::Quarantined(_) => None,
+    }
+}
+
 const fn site_reason(reason: EventAppendReason) -> AppendReason {
     match reason {
         EventAppendReason::InvalidEnvelope => AppendReason::InvalidEnvelope,
@@ -182,12 +159,6 @@ const fn append_result(
         reason,
         admission_scope: AppendAdmissionScope::LocalDevelopmentOnly,
     }
-}
-
-fn decoded_event_id(wire: &[u8]) -> Option<Uuid> {
-    EventEnvelope::decode(wire)
-        .ok()
-        .and_then(|event| Uuid::from_slice(&event.event_id).ok())
 }
 
 const fn open_error(error: SiteEventLedgerError) -> AppendError {

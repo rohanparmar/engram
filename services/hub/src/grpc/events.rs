@@ -15,12 +15,16 @@ use engram_core::proto::{
     RegisterRobotRequest, RegisterRobotResponse, SyncMessage,
 };
 use prost_types::Timestamp;
-use tonic::{Request, Response, Status};
+use tonic::metadata::{MetadataMap, MetadataValue};
+use tonic::{Code, Request, Response, Status};
 
 use crate::append::{
     AppendAdmissionScope, AppendCall, AppendError, AppendEventResult, AppendEvents, AppendReason,
     AppendReply, AppendStatus, EventBatchSink, TrustedEventScope,
 };
+
+/// ASCII gRPC metadata key carrying a stable [`EventAppendReasonCode`] name.
+pub const APPEND_REASON_METADATA_KEY: &str = "engram-append-reason-code";
 
 /// Generated EMP service whose implemented vertical is `AppendEvents`.
 pub struct GrpcAppendEvents<B> {
@@ -66,7 +70,9 @@ where
     ) -> Result<Response<AppendEventsResponse>, Status> {
         let request = request.into_inner();
         if !request.events.is_empty() {
-            return Err(Status::invalid_argument(
+            return Err(status_with_reason(
+                Code::InvalidArgument,
+                EventAppendReasonCode::InvalidEnvelope,
                 "typed events are deprecated; send exact event_wires",
             ));
         }
@@ -265,18 +271,48 @@ fn timestamp(value: SystemTime) -> Option<Timestamp> {
 }
 
 fn grpc_error(error: AppendError) -> Status {
-    match error {
-        AppendError::MissingRequestContext => Status::unauthenticated(error.to_string()),
-        AppendError::ContextMismatch => Status::permission_denied(error.to_string()),
-        AppendError::SinkUnavailable => Status::unavailable(error.to_string()),
-        AppendError::InvalidTrustedScope
-        | AppendError::InvalidRobotBootId
-        | AppendError::EmptyBatch
-        | AppendError::TooManyEvents
-        | AppendError::BatchTooLarge
-        | AppendError::EventTooLarge
-        | AppendError::UnsupportedCompression
-        | AppendError::BatchHashMismatch
-        | AppendError::InvalidSchemaRegistry => Status::invalid_argument(error.to_string()),
-    }
+    let (code, reason) = match error {
+        AppendError::MissingRequestContext => {
+            (Code::Unauthenticated, EventAppendReasonCode::ScopeMismatch)
+        }
+        AppendError::ContextMismatch => {
+            (Code::PermissionDenied, EventAppendReasonCode::ScopeMismatch)
+        }
+        AppendError::SinkUnavailable => {
+            (Code::Unavailable, EventAppendReasonCode::StorageUnavailable)
+        }
+        AppendError::BatchTooLarge | AppendError::EventTooLarge => (
+            Code::ResourceExhausted,
+            EventAppendReasonCode::InvalidEnvelope,
+        ),
+        AppendError::UnsupportedCompression => (
+            Code::InvalidArgument,
+            EventAppendReasonCode::UnsupportedCompression,
+        ),
+        AppendError::BatchHashMismatch => (
+            Code::InvalidArgument,
+            EventAppendReasonCode::BatchHashMismatch,
+        ),
+        AppendError::InvalidTrustedScope | AppendError::InvalidSchemaRegistry => {
+            (Code::Internal, EventAppendReasonCode::StorageUnavailable)
+        }
+        AppendError::InvalidRobotBootId | AppendError::EmptyBatch | AppendError::TooManyEvents => (
+            Code::InvalidArgument,
+            EventAppendReasonCode::InvalidEnvelope,
+        ),
+    };
+    status_with_reason(code, reason, error.to_string())
+}
+
+fn status_with_reason(
+    code: Code,
+    reason: EventAppendReasonCode,
+    message: impl Into<String>,
+) -> Status {
+    let mut metadata = MetadataMap::new();
+    metadata.insert(
+        APPEND_REASON_METADATA_KEY,
+        MetadataValue::from_static(reason.as_str_name()),
+    );
+    Status::with_metadata(code, message, metadata)
 }

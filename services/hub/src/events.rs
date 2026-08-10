@@ -237,11 +237,50 @@ impl<'registry> SiteEventLedger<'registry> {
         &mut self,
         wires: &[&[u8]],
     ) -> Result<BatchAppendReceipt, SiteEventLedgerError> {
+        self.append_local_candidate_batch_with_robot_scope(wires, None)
+            .await
+    }
+
+    /// Validates and appends a raw-wire batch for one authenticated robot boot.
+    ///
+    /// Robot and boot assertions are checked only after signature and source
+    /// policy admission, so unauthenticated inputs cannot probe trusted Scope.
+    ///
+    /// # Errors
+    ///
+    /// Returns the same failures as [`Self::append_local_candidate_batch`].
+    pub async fn append_local_candidate_robot_batch(
+        &mut self,
+        wires: &[&[u8]],
+        robot_id: Uuid,
+        robot_boot_id: Uuid,
+    ) -> Result<BatchAppendReceipt, SiteEventLedgerError> {
+        self.append_local_candidate_batch_with_robot_scope(
+            wires,
+            Some(RobotScope {
+                robot_id,
+                robot_boot_id,
+            }),
+        )
+        .await
+    }
+
+    async fn append_local_candidate_batch_with_robot_scope(
+        &mut self,
+        wires: &[&[u8]],
+        robot_scope: Option<RobotScope>,
+    ) -> Result<BatchAppendReceipt, SiteEventLedgerError> {
         let candidate = self
             .local_candidate
             .as_ref()
             .ok_or(SiteEventLedgerError::PolicyAuthorityUnavailable)?;
-        let prepared = prepare_batch(&self.schema_admission, candidate, &self.context, wires)?;
+        let prepared = prepare_batch(
+            &self.schema_admission,
+            candidate,
+            &self.context,
+            robot_scope,
+            wires,
+        )?;
         self.commit_local_batch(prepared).await
     }
 
@@ -690,15 +729,22 @@ fn durable_event(event: &PreparedEvent) -> DurableSiteEvent {
     }
 }
 
+#[derive(Clone, Copy)]
+struct RobotScope {
+    robot_id: Uuid,
+    robot_boot_id: Uuid,
+}
+
 fn prepare_batch(
     admission: &SchemaAdmission<'_>,
     candidate: &SourceAdmissionPolicySnapshot,
     context: &SiteEventContext,
+    robot_scope: Option<RobotScope>,
     wires: &[&[u8]],
 ) -> Result<Vec<PreparedBatchItem>, SiteEventLedgerError> {
     wires
         .iter()
-        .map(|wire| prepare_item(admission, candidate, context, wire))
+        .map(|wire| prepare_item(admission, candidate, context, robot_scope, wire))
         .collect()
 }
 
@@ -706,6 +752,7 @@ fn prepare_item(
     admission: &SchemaAdmission<'_>,
     candidate: &SourceAdmissionPolicySnapshot,
     context: &SiteEventContext,
+    robot_scope: Option<RobotScope>,
     wire: &[u8],
 ) -> Result<PreparedBatchItem, SiteEventLedgerError> {
     let validated = match admission.decode(wire) {
@@ -730,6 +777,12 @@ fn prepare_item(
     if matched.event().tenant_id.as_slice() != context.tenant_id.as_bytes()
         || matched.event().site_id.as_slice() != context.site_id.as_bytes()
     {
+        return Ok(rejected(event_id, EventAppendReason::ScopeMismatch));
+    }
+    if robot_scope.is_some_and(|scope| {
+        matched.event().robot_id.as_slice() != scope.robot_id.as_bytes()
+            || matched.event().robot_boot_id.as_slice() != scope.robot_boot_id.as_bytes()
+    }) {
         return Ok(rejected(event_id, EventAppendReason::ScopeMismatch));
     }
     Ok(PreparedBatchItem::Event(Box::new(prepare_event(matched)?)))
