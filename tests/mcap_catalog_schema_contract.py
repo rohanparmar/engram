@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Pin the additive MCAP evidence-catalog schema contract."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import re
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MIGRATION = ROOT / "db/migrations/0009_mcap_evidence_catalog.sql"
+
+
+class McapCatalogSchemaContract(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.source = MIGRATION.read_text(encoding="utf-8")
+
+    def test_catalog_preserves_replayable_index_facts_without_payload_blobs(self) -> None:
+        for table in (
+            "mcap_catalogs",
+            "mcap_schemas",
+            "mcap_channels",
+            "mcap_messages",
+            "mcap_metadata_records",
+            "event_mcap_evidence_references",
+        ):
+            self.assertIn(f"CREATE TABLE engram.{table}", self.source)
+
+        for exact_fact in (
+            "record_ordinal numeric(20, 0)",
+            "message_ordinal numeric(20, 0)",
+            "channel_message_ordinal numeric(20, 0)",
+            "log_time_ns numeric(20, 0)",
+            "publish_time_ns numeric(20, 0)",
+            "data_byte_sha256 bytea",
+            "selector_profile text",
+            "reference_ordinal integer",
+            "time_start_ns numeric(20, 0)",
+            "time_end_exclusive_ns numeric(20, 0)",
+            "frame_start numeric(20, 0)",
+            "frame_end_exclusive numeric(20, 0)",
+        ):
+            self.assertIn(exact_fact, self.source)
+
+        self.assertNotRegex(self.source, re.compile(r"\b(message|schema)_data\s+bytea\b"))
+        self.assertNotIn("presigned", self.source.lower())
+
+    def test_catalog_is_scoped_immutable_and_fail_closed(self) -> None:
+        for table in (
+            "mcap_catalogs",
+            "mcap_schemas",
+            "mcap_channels",
+            "mcap_messages",
+            "mcap_metadata_records",
+            "event_mcap_evidence_references",
+        ):
+            self.assertIn(f"ALTER TABLE engram.{table} ENABLE ROW LEVEL SECURITY", self.source)
+            self.assertIn(f"ALTER TABLE engram.{table} FORCE ROW LEVEL SECURITY", self.source)
+
+        self.assertIn("engram.context_matches(tenant_id, site_id, purpose_scope)", self.source)
+        self.assertIn("EXECUTE FUNCTION engram.reject_immutable_mutation()", self.source)
+        self.assertIn("REFERENCES engram.evidence_objects", self.source)
+        self.assertIn("REFERENCES engram.events", self.source)
+        self.assertIn("CHECK (selector_profile = 'mcap-log-time-channel-order-half-open-v0')", self.source)
+        self.assertIn("CHECK (time_mode IN ('ALL', 'POINT', 'HALF_OPEN'))", self.source)
+
+
+if __name__ == "__main__":
+    unittest.main()
