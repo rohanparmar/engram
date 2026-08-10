@@ -2,8 +2,8 @@ use engram_core::event::evidence_object_schema_registration;
 use engram_core::proto::{Compression, RequestContext};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_hub::append::{
-    draft_batch_hash, AppendCall, AppendError, AppendEvents, AppendStatus, EdgeEventBatchSink,
-    TrustedEventScope,
+    draft_batch_hash, validate_append_call, AppendCall, AppendError, AppendEvents, AppendStatus,
+    EdgeEventBatchSink, TrustedEventScope,
 };
 use engram_ledger::EdgeLedger;
 use uuid::Uuid;
@@ -28,6 +28,11 @@ async fn malformed_payload_fuzz_corpus_never_panics_or_admits() {
         .unwrap();
     let append = AppendEvents::new(sink);
     let scope = trusted_scope();
+
+    assert_eq!(
+        validate_append_call(&scope, &call(vec![GOLDEN_WIRE.to_vec()])),
+        Ok(uuid(ROBOT_BOOT_ID))
+    );
 
     let mut corpus = vec![Vec::new(), vec![0], vec![0x0a, 0xff]];
     corpus.extend((0..GOLDEN_WIRE.len()).map(|end| GOLDEN_WIRE[..end].to_vec()));
@@ -123,6 +128,7 @@ async fn malformed_batch_fuzz_seeds_fail_at_the_public_boundary() {
     ];
 
     for (candidate, expected) in cases {
+        assert_eq!(validate_append_call(&scope, &candidate), Err(expected));
         assert_eq!(append.append(&scope, candidate).await, Err(expected));
     }
 

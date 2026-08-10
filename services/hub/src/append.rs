@@ -212,16 +212,7 @@ impl<B: EventBatchSink> AppendEvents<B> {
         scope: &TrustedEventScope,
         call: AppendCall,
     ) -> Result<AppendReply, AppendError> {
-        validate_batch_shape(&call)?;
-        validate_context(scope, call.request_context.as_ref())?;
-        let robot_boot_id =
-            Uuid::from_slice(&call.robot_boot_id).map_err(|_| AppendError::InvalidRobotBootId)?;
-        if !valid_uuid_v7(robot_boot_id) {
-            return Err(AppendError::InvalidRobotBootId);
-        }
-        if draft_batch_hash(&call.event_wires).as_slice() != call.batch_hash {
-            return Err(AppendError::BatchHashMismatch);
-        }
+        let robot_boot_id = validate_append_call(scope, &call)?;
 
         let mut reply = self
             .sink
@@ -230,6 +221,32 @@ impl<B: EventBatchSink> AppendEvents<B> {
         reply.server_time.get_or_insert_with(SystemTime::now);
         Ok(reply)
     }
+}
+
+/// Validates one transport-decoded append call without invoking storage.
+///
+/// Returns the validated robot boot ID so the caller can pass it to an
+/// [`EventBatchSink`] without decoding it again.
+///
+/// # Errors
+///
+/// Returns [`AppendError`] when the batch shape, trusted Scope assertion,
+/// robot boot ID, compression, or exact-wire batch hash is invalid.
+pub fn validate_append_call(
+    scope: &TrustedEventScope,
+    call: &AppendCall,
+) -> Result<Uuid, AppendError> {
+    validate_batch_shape(call)?;
+    validate_context(scope, call.request_context.as_ref())?;
+    let robot_boot_id =
+        Uuid::from_slice(&call.robot_boot_id).map_err(|_| AppendError::InvalidRobotBootId)?;
+    if !valid_uuid_v7(robot_boot_id) {
+        return Err(AppendError::InvalidRobotBootId);
+    }
+    if draft_batch_hash(&call.event_wires).as_slice() != call.batch_hash {
+        return Err(AppendError::BatchHashMismatch);
+    }
+    Ok(robot_boot_id)
 }
 
 /// Draft SHA-256 profile over ordered exact Event wires.

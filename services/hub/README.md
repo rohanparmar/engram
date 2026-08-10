@@ -27,8 +27,16 @@ durably accepted or identified as a duplicate in the batch; that value is not
 a contiguous synchronization cursor.
 
 Whole-request gRPC failures carry the stable `EventAppendReasonCode` enum name
-in ASCII metadata key `engram-append-reason-code`. Per-event failures continue
-to carry their reason in the ordered response result.
+in ASCII metadata key `engram-append-reason-code`. `AppendEvents` also requires
+one valid W3C `traceparent` and rejects `tracestate` and binary trace metadata.
+After validation, whole-request failures carry the lowercase trace ID in
+`engram-trace-id`, while per-event failures include its 16 bytes in
+`ErrorDetail.trace_id`. The raw uncompressed unary gRPC frame is bounded and
+scanned before Prost decoding, so malformed fields, deprecated typed events,
+oversized wires, aggregate overflow, and repeated-field amplification fail at
+the transport boundary with stable metadata. The same boundary emits the
+allowlisted `hub.persist` server span; the Draft does not invent an unowned
+product metric.
 
 `engram-hub-local` is the runnable local-only composition. It requires explicit
 loopback gRPC/HTTP binds, a loopback or Unix-socket PostgreSQL URL, and trusted

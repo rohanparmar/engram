@@ -13,6 +13,7 @@ python3 tests/toolchain_conformance.py --installed
 python3 tests/toolchain_conformance_selftest.py
 python3 tests/version_contracts.py
 uv run --frozen --group docs python3 tests/openapi_append_events_contract.py --runtime
+./scripts/hub-fuzz.sh test
 python3 tests/container_digest_selftest.py
 ./scripts/check-container-digests.sh
 ./scripts/check-lockfiles.sh

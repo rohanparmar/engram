@@ -4,20 +4,81 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 from pathlib import Path
 import platform
 import subprocess
+import sys
 import tempfile
 import tomllib
 import unittest
-
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
+LICENSE_SPEC = importlib.util.spec_from_file_location(
+    "check_dependency_licenses", ROOT / "scripts/check_dependency_licenses.py"
+)
+assert LICENSE_SPEC is not None and LICENSE_SPEC.loader is not None
+LICENSE_CHECKER = importlib.util.module_from_spec(LICENSE_SPEC)
+sys.modules[LICENSE_SPEC.name] = LICENSE_CHECKER
+LICENSE_SPEC.loader.exec_module(LICENSE_CHECKER)
 
 
 class CiSecuritySelfTest(unittest.TestCase):
+    def test_hub_fuzz_workspace_mirrors_root_rust_lints(self) -> None:
+        root_manifest = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
+        fuzz_manifest = tomllib.loads(
+            (ROOT / "services/hub/fuzz/Cargo.toml").read_text(encoding="utf-8")
+        )
+
+        self.assertTrue(fuzz_manifest["lints"]["workspace"])
+        self.assertEqual(
+            fuzz_manifest["workspace"]["lints"],
+            root_manifest["workspace"]["lints"],
+        )
+
+    def test_cargo_inventory_covers_nested_manifests_without_duplicates(self) -> None:
+        shared = {
+            "name": "shared",
+            "version": "1.0.0",
+            "license": "MIT",
+        }
+        nested = {
+            "name": "nested-only",
+            "version": "2.0.0",
+            "license": "Apache-2.0",
+        }
+        metadata = [
+            {"packages": [shared]},
+            {"packages": [shared, nested]},
+        ]
+
+        with mock.patch.object(LICENSE_CHECKER, "run_json", side_effect=metadata) as run:
+            inventory = LICENSE_CHECKER.cargo_inventory(ROOT)
+
+        self.assertEqual(
+            inventory,
+            [
+                {
+                    "ecosystem": "cargo",
+                    "name": "nested-only",
+                    "version": "2.0.0",
+                    "license": "Apache-2.0",
+                },
+                {
+                    "ecosystem": "cargo",
+                    "name": "shared",
+                    "version": "1.0.0",
+                    "license": "MIT",
+                },
+            ],
+        )
+        self.assertEqual(run.call_count, len(LICENSE_CHECKER.CARGO_MANIFESTS))
+        for call, manifest in zip(run.call_args_list, LICENSE_CHECKER.CARGO_MANIFESTS):
+            self.assertIn(str(manifest), call.args[0])
+
     def make_repository(self) -> Path:
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)

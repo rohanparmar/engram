@@ -17,8 +17,9 @@ paths:
         asserted tenant, site, robot, principal, and purpose fields with that
         Scope. Delegation is not configured in this candidate, so a non-empty
         on-behalf-of assertion fails closed. Each result at index
-        n describes eventWires[n]. Retrying an uncertain request is safe only
-        with the identical Idempotency-Key and request body.
+        n describes eventWires[n]. The Idempotency-Key binds the ordered exact
+        event-wire batch, not the other JSON context fields. Retrying an
+        uncertain request is safe only with the identical key and request body.
       parameters:
         - name: Idempotency-Key
           in: header
@@ -66,7 +67,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/AppendEventsProblem'
         '409':
-          description: The Idempotency-Key or batchHash does not bind to the submitted exact wires.
+          description: The Idempotency-Key is not exactly sha256:<batchHash> for the submitted body.
           content:
             application/problem+json:
               schema:

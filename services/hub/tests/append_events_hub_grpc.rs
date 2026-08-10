@@ -30,6 +30,7 @@ const PRINCIPAL_ID: &str = "01989abc-0000-7000-8000-000000000004";
 const ROBOT_ID: &str = "01989abc-0000-7000-8000-000000000005";
 const ROBOT_BOOT_ID: &str = "01989abc-0000-7000-8000-000000000006";
 const PURPOSE: &str = "fixture";
+const TRACEPARENT: &str = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
 
 #[tokio::test]
 #[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
@@ -74,7 +75,7 @@ async fn generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub() {
         .unwrap();
 
     let accepted = client
-        .append_events(request(GOLDEN_WIRE))
+        .append_events(traced(request(GOLDEN_WIRE)))
         .await
         .unwrap()
         .into_inner();
@@ -97,7 +98,7 @@ async fn generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub() {
     assert!(accepted.server_time.is_some());
 
     let duplicate = client
-        .append_events(request(GOLDEN_WIRE))
+        .append_events(traced(request(GOLDEN_WIRE)))
         .await
         .unwrap()
         .into_inner();
@@ -110,7 +111,7 @@ async fn generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub() {
     ));
 
     let rejected = client
-        .append_events(request(TAMPERED_WIRE))
+        .append_events(traced(request(TAMPERED_WIRE)))
         .await
         .unwrap()
         .into_inner();
@@ -126,7 +127,7 @@ async fn generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub() {
     let mut wrong_boot = EventEnvelope::decode(TAMPERED_WIRE).unwrap();
     wrong_boot.robot_boot_id = uuid(PRINCIPAL_ID).as_bytes().to_vec();
     let rejected_before_scope_disclosure = client
-        .append_events(request(&wrong_boot.encode_to_vec()))
+        .append_events(traced(request(&wrong_boot.encode_to_vec())))
         .await
         .unwrap()
         .into_inner();
@@ -191,6 +192,14 @@ fn trusted_scope() -> TrustedEventScope {
         PURPOSE,
     )
     .unwrap()
+}
+
+fn traced(message: AppendEventsRequest) -> tonic::Request<AppendEventsRequest> {
+    let mut request = tonic::Request::new(message);
+    request
+        .metadata_mut()
+        .insert("traceparent", TRACEPARENT.parse().unwrap());
+    request
 }
 
 fn uuid(value: &str) -> Uuid {

@@ -28,6 +28,7 @@ const PRINCIPAL_ID: &str = "01989abc-0000-7000-8000-000000000004";
 const ROBOT_ID: &str = "01989abc-0000-7000-8000-000000000005";
 const ROBOT_BOOT_ID: &str = "01989abc-0000-7000-8000-000000000006";
 const PURPOSE: &str = "fixture";
+const TRACEPARENT: &str = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
 
 #[tokio::test]
 #[allow(deprecated)]
@@ -63,7 +64,7 @@ async fn generated_grpc_sdk_appends_exact_golden_wire_to_edge() {
         .unwrap();
 
     let accepted = client
-        .append_events(request(GOLDEN_WIRE))
+        .append_events(traced(request(GOLDEN_WIRE)))
         .await
         .unwrap()
         .into_inner();
@@ -86,7 +87,7 @@ async fn generated_grpc_sdk_appends_exact_golden_wire_to_edge() {
     assert!(accepted.server_time.is_some());
 
     let duplicate = client
-        .append_events(request(GOLDEN_WIRE))
+        .append_events(traced(request(GOLDEN_WIRE)))
         .await
         .unwrap()
         .into_inner();
@@ -96,7 +97,7 @@ async fn generated_grpc_sdk_appends_exact_golden_wire_to_edge() {
     );
 
     let rejected = client
-        .append_events(request(TAMPERED_WIRE))
+        .append_events(traced(request(TAMPERED_WIRE)))
         .await
         .unwrap()
         .into_inner();
@@ -112,7 +113,7 @@ async fn generated_grpc_sdk_appends_exact_golden_wire_to_edge() {
     let mut wrong_boot = EventEnvelope::decode(TAMPERED_WIRE).unwrap();
     wrong_boot.robot_boot_id = uuid(PRINCIPAL_ID).as_bytes().to_vec();
     let rejected_before_scope_disclosure = client
-        .append_events(request(&wrong_boot.encode_to_vec()))
+        .append_events(traced(request(&wrong_boot.encode_to_vec())))
         .await
         .unwrap()
         .into_inner();
@@ -124,7 +125,7 @@ async fn generated_grpc_sdk_appends_exact_golden_wire_to_edge() {
     let mut typed = request(GOLDEN_WIRE);
     typed.events = vec![EventEnvelope::decode(GOLDEN_WIRE).unwrap()];
     assert_status(
-        &client.append_events(typed).await.unwrap_err(),
+        &client.append_events(traced(typed)).await.unwrap_err(),
         tonic::Code::InvalidArgument,
         EventAppendReasonCode::InvalidEnvelope,
     );
@@ -132,7 +133,7 @@ async fn generated_grpc_sdk_appends_exact_golden_wire_to_edge() {
     let mut bad_hash = request(GOLDEN_WIRE);
     bad_hash.batch_hash = vec![0; 32];
     assert_status(
-        &client.append_events(bad_hash).await.unwrap_err(),
+        &client.append_events(traced(bad_hash)).await.unwrap_err(),
         tonic::Code::InvalidArgument,
         EventAppendReasonCode::BatchHashMismatch,
     );
@@ -140,7 +141,7 @@ async fn generated_grpc_sdk_appends_exact_golden_wire_to_edge() {
     let mut delegated = request(GOLDEN_WIRE);
     delegated.context.as_mut().unwrap().on_behalf_of_id = uuid(PRINCIPAL_ID).as_bytes().to_vec();
     assert_status(
-        &client.append_events(delegated).await.unwrap_err(),
+        &client.append_events(traced(delegated)).await.unwrap_err(),
         tonic::Code::PermissionDenied,
         EventAppendReasonCode::ScopeMismatch,
     );
@@ -179,6 +180,14 @@ fn trusted_scope() -> TrustedEventScope {
         PURPOSE,
     )
     .unwrap()
+}
+
+fn traced(message: AppendEventsRequest) -> tonic::Request<AppendEventsRequest> {
+    let mut request = tonic::Request::new(message);
+    request
+        .metadata_mut()
+        .insert("traceparent", TRACEPARENT.parse().unwrap());
+    request
 }
 
 fn uuid(value: &str) -> Uuid {

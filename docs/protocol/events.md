@@ -111,9 +111,17 @@ The local candidate permits 64 events, 1 MiB per event, and 4 MiB of decoded
 wire per batch; only `COMPRESSION_NONE` is accepted. HTTP additionally caps the
 base64 JSON representation at 6 MiB and requires the exact header
 `Idempotency-Key: sha256:<padded-base64-batchHash>`. The header is a strict
-content binding, not yet a persisted response journal. An uncertain identical
-retry is effect-safe through immutable event identity but can return
+binding to the ordered exact event-wire batch, not to the other request-context
+fields, and is not yet a persisted response journal. An uncertain retry is
+effect-safe only with the identical key and request body; it can return
 `DUPLICATE` instead of replaying the earlier `ACCEPTED` response.
+
+The gRPC boundary requires one valid W3C `traceparent`, rejects `tracestate`
+and binary trace fields, and scans the uncompressed unary protobuf frame before
+the generated decoder allocates repeated values. That scan enforces the 5 MiB
+message ceiling plus the event count, per-wire, and aggregate-wire limits. It
+rejects malformed protobuf and the deprecated typed `events` field before
+Prost decoding.
 
 Each result preserves input order and exposes an explicit status, stable Draft
 reason code, and `LOCAL_DEVELOPMENT_ONLY` admission scope. The highest durable
@@ -124,8 +132,10 @@ sequence zero, while HTTP omits the field when no durable sequence exists.
 Empty `update_hints` mean no refresh hint is available, not that the active
 artifacts were authenticated.
 Whole-request gRPC failures expose the stable reason enum name through the
-ASCII `engram-append-reason-code` metadata key; per-event failures retain the
-reason in their ordered result.
+ASCII `engram-append-reason-code` metadata key and, after trace validation, the
+trace ID through `engram-trace-id`. Per-event failures retain the reason and
+trace ID in their ordered result. The boundary emits the allowlisted
+`hub.persist` server span; no new product metric is asserted by this Draft.
 The request context is only an assertion checked against trusted server Scope;
 this code does not implement workload identity, authorization, mTLS, or
 production policy/schema authority.
