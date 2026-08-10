@@ -201,6 +201,35 @@ impl fmt::Display for IndexError {
 
 impl std::error::Error for IndexError {}
 
+/// Indexes one already-read MCAP byte stream under the same integrity and
+/// parser budgets as [`index_file`].
+///
+/// This entry point is intended for bounded object-store transports. The
+/// transport remains responsible for limiting bytes while they are in flight;
+/// this function independently rejects an over-budget completed body before
+/// hashing or parsing it.
+///
+/// # Errors
+///
+/// Returns a typed, value-free [`IndexError`] for an oversized body, digest
+/// mismatch, resource exhaustion, or invalid MCAP structure.
+pub fn index_bytes(
+    bytes: &[u8],
+    expected_byte_integrity_sha256: Option<AdapterByteSha256>,
+    limits: &IndexLimits,
+) -> Result<RawMcapIndex, IndexError> {
+    let byte_count =
+        u64::try_from(bytes.len()).map_err(|_| IndexError::LimitExceeded(LimitKind::FileBytes))?;
+    enforce(byte_count, limits.max_file_bytes, LimitKind::FileBytes)?;
+
+    let digest = AdapterByteSha256(Sha256::digest(bytes).into());
+    if expected_byte_integrity_sha256.is_some_and(|expected| expected != digest) {
+        return Err(IndexError::HashMismatch);
+    }
+
+    parse_bytes(bytes, digest, limits)
+}
+
 /// Securely open and index a relative MCAP path beneath an absolute allowlist root.
 ///
 /// The caller may provide a previously recorded adapter byte-integrity receipt.

@@ -547,6 +547,45 @@ impl Debug for PresignedReadCapability {
     }
 }
 
+/// Authoritative whole-object facts a source must enforce while reading.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub struct ExpectedMcapObject {
+    content: ContentSha256,
+    file_bytes: Option<u64>,
+}
+
+impl ExpectedMcapObject {
+    #[must_use]
+    pub const fn new(content: ContentSha256, file_bytes: Option<u64>) -> Self {
+        Self {
+            content,
+            file_bytes,
+        }
+    }
+
+    #[must_use]
+    pub const fn content(self) -> ContentSha256 {
+        self.content
+    }
+
+    /// Returns the cataloged byte count when this is a replay/read, or `None`
+    /// for a first digest-authorized index candidate.
+    #[must_use]
+    pub const fn file_bytes(self) -> Option<u64> {
+        self.file_bytes
+    }
+}
+
+impl Debug for ExpectedMcapObject {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("ExpectedMcapObject")
+            .field("content", &"[REDACTED]")
+            .field("file_bytes_present", &self.file_bytes.is_some())
+            .finish()
+    }
+}
+
 /// Narrow source port hidden behind [`EvidenceCatalog`].
 #[allow(
     async_fn_in_trait,
@@ -563,7 +602,7 @@ pub trait McapIndexSource {
         &self,
         locator: &StableLocator,
         capability: &ReadCapability,
-        expected_content: Option<ContentSha256>,
+        expected: ExpectedMcapObject,
     ) -> Result<RawMcapIndex, EvidenceCatalogError>;
 }
 
@@ -604,7 +643,7 @@ impl McapIndexSource for LocalMcapSource {
         &self,
         locator: &StableLocator,
         capability: &ReadCapability,
-        expected_content: Option<ContentSha256>,
+        expected: ExpectedMcapObject,
     ) -> Result<RawMcapIndex, EvidenceCatalogError> {
         if !matches!(capability, ReadCapability::CatalogLocator) {
             return Err(EvidenceCatalogError::UnsupportedSource);
@@ -615,14 +654,20 @@ impl McapIndexSource for LocalMcapSource {
         if locator.root_id() != self.root_id {
             return Err(EvidenceCatalogError::InvalidSource);
         }
-        let expected =
-            expected_content.map(|content| AdapterByteSha256::from_bytes(*content.as_bytes()));
+        let expected_content = AdapterByteSha256::from_bytes(*expected.content().as_bytes());
         let root = self.root.clone();
         let relative_path = PathBuf::from(locator.relative_path());
         let limits = self.limits.clone();
         tokio::task::spawn_blocking(move || {
-            index_file(&root, &relative_path, expected, &limits)
-                .map_err(|error| map_index_error(&error))
+            let raw = index_file(&root, &relative_path, Some(expected_content), &limits)
+                .map_err(|error| map_index_error(&error))?;
+            if expected
+                .file_bytes()
+                .is_some_and(|file_bytes| file_bytes != raw.file_bytes)
+            {
+                return Err(EvidenceCatalogError::ContentChanged);
+            }
+            Ok(raw)
         })
         .await
         .map_err(|_| EvidenceCatalogError::StorageUnavailable)?
@@ -744,19 +789,23 @@ where
                 return Err(EvidenceCatalogError::CatalogConflict);
             }
         }
-        let expected = authority
+        let expected_content = authority
             .map(EvidenceObjectAuthority::content)
             .or_else(|| existing.as_ref().map(CatalogedMcap::content))
             .or(request.expected_content)
             .ok_or(EvidenceCatalogError::CatalogConflict)?;
+        let expected_file_bytes = authority
+            .map(EvidenceObjectAuthority::file_bytes)
+            .or_else(|| existing.as_ref().map(CatalogedMcap::file_bytes));
+        let expected = ExpectedMcapObject::new(expected_content, expected_file_bytes);
         let raw = self
             .source
-            .index(&request.locator, capability, Some(expected))
+            .index(&request.locator, capability, expected)
             .await?;
-        if authority.is_some_and(|authority| {
-            authority.content() != ContentSha256::from_bytes(*raw.byte_integrity_sha256.as_bytes())
-                || authority.file_bytes() != raw.file_bytes
-        }) {
+        if expected
+            .file_bytes()
+            .is_some_and(|bytes| bytes != raw.file_bytes)
+        {
             return Err(EvidenceCatalogError::ContentChanged);
         }
         let candidate = catalog_from_raw(request, &raw)?;
@@ -831,7 +880,11 @@ where
         let bound = catalog.reference(selection).map_err(map_catalog_error)?;
         let raw = self
             .source
-            .index(catalog.locator(), capability, Some(catalog.content()))
+            .index(
+                catalog.locator(),
+                capability,
+                ExpectedMcapObject::new(catalog.content(), Some(catalog.file_bytes())),
+            )
             .await?;
         let stored_fingerprint = self
             .store

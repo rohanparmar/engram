@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use engram_mcap_adapter::{
-    index_file, AdapterByteSha256, CorruptionKind, DefinitionKind, IndexError, IndexLimits,
-    LimitKind, PathErrorKind,
+    index_bytes, index_file, AdapterByteSha256, CorruptionKind, DefinitionKind, IndexError,
+    IndexLimits, LimitKind, PathErrorKind,
 };
 use mcap::records::{MessageHeader, Metadata};
 use mcap::{Compression, WriteOptions};
@@ -126,6 +126,37 @@ fn valid_fixture_is_deterministic_and_preserves_raw_order_and_both_clocks() {
     assert_eq!(first.messages[1].log_time_ns, 100);
     assert_eq!(first.messages[1].publish_time_ns, 42);
     assert!(first.messages[0].record_ordinal < first.messages[1].record_ordinal);
+}
+
+#[test]
+fn bounded_bytes_share_file_integrity_and_indexing_semantics() {
+    let bytes = fixture(FixtureOptions::default());
+    let expected = digest(&bytes);
+
+    let indexed = index_bytes(&bytes, Some(expected), &test_limits()).expect("index valid bytes");
+    assert_eq!(indexed.byte_integrity_sha256, expected);
+    assert_eq!(indexed.file_bytes, bytes.len() as u64);
+    assert_eq!(indexed.messages.len(), 2);
+
+    assert_eq!(
+        index_bytes(
+            &bytes,
+            Some(AdapterByteSha256::from_bytes([0x44; 32])),
+            &test_limits(),
+        ),
+        Err(IndexError::HashMismatch)
+    );
+    assert_eq!(
+        index_bytes(
+            &bytes,
+            None,
+            &IndexLimits {
+                max_file_bytes: bytes.len() as u64 - 1,
+                ..test_limits()
+            },
+        ),
+        Err(IndexError::LimitExceeded(LimitKind::FileBytes))
+    );
 }
 
 #[test]

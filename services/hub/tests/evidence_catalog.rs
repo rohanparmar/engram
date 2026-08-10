@@ -7,8 +7,8 @@ use engram_evidence::{
 };
 use engram_hub::evidence::{
     EvidenceAccessContext, EvidenceAccessPolicy, EvidenceCatalog, EvidenceCatalogError,
-    EvidenceOperation, InMemoryMcapCatalogStore, IndexMcap, LocalMcapSource, McapIndexSource,
-    PresignedReadCapability, ReadCapability,
+    EvidenceOperation, ExpectedMcapObject, InMemoryMcapCatalogStore, IndexMcap, LocalMcapSource,
+    McapIndexSource, PresignedReadCapability, ReadCapability,
 };
 use engram_mcap_adapter::{index_file, AdapterByteSha256, RawMcapIndex};
 use prost::Message;
@@ -23,6 +23,8 @@ const OTHER_SITE_ID: [u8; 16] = [0x23; 16];
 const ACTOR_ID: [u8; 16] = [0x33; 16];
 const EVENT_ID: [u8; 16] = [0x44; 16];
 const MATCH_TIME: u64 = 1_700_000_000_000_000_101;
+
+type ObservedRemoteReads = Arc<Mutex<Vec<(&'static str, Option<u64>)>>>;
 
 #[tokio::test]
 async fn local_catalog_indexes_links_and_reopens_an_exact_signed_event_reference() {
@@ -113,6 +115,7 @@ async fn s3_identity_and_presigned_read_authority_remain_separate() {
         &fixture_limits(),
     )
     .unwrap();
+    let expected_file_bytes = raw.file_bytes;
     let observed = Arc::new(Mutex::new(Vec::new()));
     let source = PresignedFixtureSource {
         raw,
@@ -166,12 +169,18 @@ async fn s3_identity_and_presigned_read_authority_remain_separate() {
     assert!(matches!(opened.locator(), StableLocator::S3Compatible(_)));
 
     let observed = observed.lock().unwrap();
-    assert_eq!(observed.as_slice(), ["first-secret", "second-secret"]);
+    assert_eq!(
+        observed.as_slice(),
+        [
+            ("first-secret", None),
+            ("second-secret", Some(expected_file_bytes)),
+        ]
+    );
 }
 
 struct PresignedFixtureSource {
     raw: RawMcapIndex,
-    observed: Arc<Mutex<Vec<&'static str>>>,
+    observed: ObservedRemoteReads,
 }
 
 impl McapIndexSource for PresignedFixtureSource {
@@ -183,7 +192,7 @@ impl McapIndexSource for PresignedFixtureSource {
         &self,
         locator: &StableLocator,
         capability: &ReadCapability,
-        expected_content: Option<ContentSha256>,
+        expected: ExpectedMcapObject,
     ) -> Result<RawMcapIndex, EvidenceCatalogError> {
         if !matches!(locator, StableLocator::S3Compatible(_)) {
             return Err(EvidenceCatalogError::InvalidSource);
@@ -198,10 +207,13 @@ impl McapIndexSource for PresignedFixtureSource {
         } else {
             return Err(EvidenceCatalogError::InvalidCapability);
         };
-        if expected_content.is_some_and(|expected| expected != fixture_digest()) {
+        if expected.content() != fixture_digest() {
             return Err(EvidenceCatalogError::ContentChanged);
         }
-        self.observed.lock().unwrap().push(marker);
+        self.observed
+            .lock()
+            .unwrap()
+            .push((marker, expected.file_bytes()));
         Ok(self.raw.clone())
     }
 }
