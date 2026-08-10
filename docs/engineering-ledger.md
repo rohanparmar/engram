@@ -5233,7 +5233,8 @@ WITHOUT ROWID` journal in the same file as
   capability matching, invalid-signature-before-lifecycle disclosure,
   effective-time-bounded Retired state, and real adjacent old/new key
   selection. Strict core Clippy passes with warnings denied. The corrected
-  formatted fixture digest is
+  final code head also passes the complete root `just test` gate, including
+  database integration and four-language conformance. The corrected formatted fixture digest is
   `b3f5147beb428dd0b28b8aacda6243fa63589e6401964206949c3dcf57a4aa82`.
 - **Future guidance:** Authenticated policy package signature, issuer,
   distribution, activation, rollback, and current-state storage remain required
