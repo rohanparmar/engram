@@ -19,6 +19,8 @@ engram-core = { path = "../../crates/engram-core" }
 engram-compiler = { path = "../../crates/engram-compiler" }
 engram-decision = { path = "../../crates/engram-decision" }
 engram-execution = { path = "../../crates/engram-execution" }
+engram-evidence = { path = "../../crates/engram-evidence" }
+engram-hub = { path = "../hub" }
 engram-ledger = { path = "../../crates/engram-ledger" }
 engram-mcap-adapter = { path = "../../adapters/mcap" }
 engram-query = { path = "../../crates/engram-query" }

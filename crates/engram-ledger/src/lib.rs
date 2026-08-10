@@ -503,6 +503,34 @@ impl EdgeLedger {
         Ok(Replay { events, checkpoint })
     }
 
+    /// Reads one immutable event by its globally unique identity.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LedgerError`] when the query fails or a stored field is invalid.
+    pub fn read_event(&self, event_id: &[u8; 16]) -> Result<Option<StoredEvent>, LedgerError> {
+        self.connection
+            .query_row(
+                "SELECT event_id, tenant_id, site_id, source_actor_id, robot_id,
+                        robot_boot_id, source_sequence, observed_at_seconds,
+                        observed_at_nanos, recorded_at_seconds, recorded_at_nanos,
+                        clock_uncertainty_ms, hlc_physical_time_ms,
+                        hlc_logical_counter, hlc_node_id,
+                        hlc_source_clock_uncertainty_ms, event_type, schema_version,
+                        payload_type_url, trace_id, content_hash, privacy_class,
+                        retention_class, protobuf, schema_receipt, integrity_profile,
+                        integrity_receipt, source_policy_profile,
+                        source_policy_receipt, admission_scope,
+                        policy_snapshot_sha256, policy_epoch
+                 FROM edge_events_v1
+                 WHERE event_id = ?1",
+                [event_id.as_slice()],
+                stored_event_from_row,
+            )
+            .optional()
+            .map_err(Into::into)
+    }
+
     /// Runs a non-blocking passive WAL checkpoint and returns its frame counts.
     ///
     /// # Errors

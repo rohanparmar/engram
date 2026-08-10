@@ -22,7 +22,32 @@ Then open
 robot and boot UUID. The current Hub prototype exposes:
 
 - `GET /v1/events?robot_id=...&boot_id=...&after_sequence=...`
-- `GET /v1/evidence/lookup?file=...&log_time_ns=...`
+- `GET /v1/events/{event_id}/evidence/{reference_ordinal}`
+
+Selecting an event's evidence button sends only its canonical event UUID and
+signed reference ordinal plus the independently entered local read capability
+in `X-Engram-Evidence-Capability`. The capability stays in page memory and is
+not placed in the URL. The Inspector no longer asks the caller for an MCAP
+filename or timestamp and does not reconstruct topic, time, or frame selectors
+in the browser. It binds the response back to the requested event and ordinal,
+then renders event/reference/evidence identity, selector profile, privacy,
+the signed start/end/frame selector, server-verified content SHA-256, file size,
+topic, and exact message coordinates without inventing payload sequence or
+message-data hashes. A newer selection cannot be overwritten by a slower
+earlier response.
+
+The event-linked route is available only when `engram-http` starts with an
+optional absolute `--evidence-catalog` manifest path and the required absolute
+`--evidence-root`; configuring the manifest also requires the documented
+`ENGRAM_LOCAL_EVIDENCE_CAPABILITY`. The strict server-owned manifest uses profile
+`engram.local-evidence-catalog/v0`; it binds validated relative MCAP paths and
+declared SHA-256 values to evidence IDs under one tenant/site/actor/purpose
+scope. See the [Inspector API README](../../services/inspector-api/README.md)
+for its exact JSON format and startup limits.
+
+This is a local-only, in-memory catalog and policy candidate. It does not prove
+production authentication/authorization, durable service composition, remote
+S3-compatible or presigned reading, decoded media, or Rerun playback.
 
 The ownership explanation view is available at
 `http://127.0.0.1:4173/app/ownership/`. It consumes the optional PostgreSQL
@@ -279,11 +304,10 @@ desktop/mobile fixture without an API. The pure response currently does not
 echo tenant, site, or principal scope, so the Inspector shows the submitted
 HTTP scope separately and does not invent those fields.
 
-All sequence and nanosecond values stay as decimal strings. An event evidence
-reference can select its exact start time, but the current `EventEnvelope`
-reference does not carry an MCAP relative path or authoritative MCAP log-time
-mapping. Configure the relative file separately; the Inspector never invents
-or rounds a locator.
+All sequence and nanosecond values stay as decimal strings. The Inspector sends
+only event identity and signed reference ordinal; the server-owned local
+catalog supplies the stable MCAP locator and expected digest. The UI neither
+accepts nor invents a relative file, URL, topic, timestamp, or frame selector.
 
 This is a localhost alpha, not formal `M1-009`, `M2-009`, `M6-011`, `M8-012`,
 or `M10-008` completion. Generic procedure storage/history, source-episode

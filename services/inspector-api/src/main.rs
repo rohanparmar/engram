@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 mod actions;
+mod event_evidence;
 mod memory;
 mod ownership;
 mod procedure_assessment_postgres;
@@ -33,10 +34,11 @@ use engram_core::event::{
 use engram_core::proto::{EventEnvelope, EvidenceReference, PrivacyClass, RetentionClass};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_decision::RepairAvailability;
+use engram_hub::evidence::EvidenceCatalogError;
 use engram_ledger::{
     AdmissionScope, EdgeLedger, LedgerError, LocalCandidateAppendOutcome, StoredEvent,
 };
-use engram_mcap_adapter::{index_file, AdapterByteSha256, IndexError, IndexLimits, PathErrorKind};
+use engram_mcap_adapter::IndexLimits;
 use prost::Message;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -46,6 +48,7 @@ use crate::actions::{
     CommitObservedEffectInput, EvaluateActionInput, EvaluateActionResponse, ExecuteProcedureInput,
     ExecuteProcedureResponse, ProcedureSessionResponse, ReconnectProcedureInput,
 };
+use crate::event_evidence::{valid_local_capability, EventEvidence, EventEvidenceResponse};
 use crate::memory::{MemoryCompileBody, MemoryCompileError, MemoryStore};
 use crate::ownership::{OwnershipStore, OwnershipStoreError, OwnershipTrace};
 use crate::procedure_assessment_postgres::PostgresAssessmentError;
@@ -65,7 +68,9 @@ use crate::procedure_runtime::ProcedureRuntime;
 
 const DEFAULT_LISTEN: &str = "127.0.0.1:8081";
 const ASSESSMENT_CAPABILITY_HEADER: &str = "x-engram-assessment-capability";
-const USAGE: &str = "usage: engram-http [--listen 127.0.0.1:8081] --database <sqlite-path> --evidence-root <absolute-directory>";
+const EVIDENCE_CAPABILITY_HEADER: &str = "x-engram-evidence-capability";
+const EVIDENCE_CAPABILITY_ENV: &str = "ENGRAM_LOCAL_EVIDENCE_CAPABILITY";
+const USAGE: &str = "usage: engram-http [--listen 127.0.0.1:8081] --database <sqlite-path> --evidence-root <absolute-directory> [--evidence-catalog <manifest.json>]";
 const SOURCE_POLICY: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../config/event-source-admission/draft-m1-002-source-profile.json"
@@ -75,7 +80,7 @@ const SOURCE_POLICY: &[u8] = include_bytes!(concat!(
 struct AppState {
     ledger: Arc<Mutex<EdgeLedger>>,
     source_policy: Arc<SourceAdmissionPolicySnapshot>,
-    evidence_root: Arc<PathBuf>,
+    event_evidence: Option<Arc<EventEvidence>>,
     ownership: Option<Arc<OwnershipStore>>,
     memory: Option<Arc<MemoryStore>>,
     procedure_runtime: Arc<ProcedureRuntime>,
@@ -94,6 +99,7 @@ struct Config {
     listen: SocketAddr,
     database: PathBuf,
     evidence_root: PathBuf,
+    evidence_catalog: Option<PathBuf>,
 }
 
 #[tokio::main]
@@ -117,10 +123,27 @@ async fn run() -> Result<(), String> {
     let assessment_journal = AssessmentJournal::from_environment(&config.database)?;
     let assessment_workspace =
         Arc::new(assessment_workspace_from_environment(ownership.as_deref())?);
+    let evidence_capability = local_evidence_capability(config.evidence_catalog.is_some())?;
+    let event_evidence = match (
+        config.evidence_catalog.as_deref(),
+        evidence_capability.as_deref(),
+    ) {
+        (Some(manifest), Some(capability)) => Some(
+            EventEvidence::load(
+                manifest,
+                &config.evidence_root,
+                prototype_evidence_limits(),
+                capability,
+            )
+            .await?,
+        ),
+        (None, None) => None,
+        _ => unreachable!("evidence capability configuration is complete or absent"),
+    };
     let state = AppState {
         ledger: Arc::new(Mutex::new(ledger)),
         source_policy,
-        evidence_root: Arc::new(config.evidence_root),
+        event_evidence,
         memory: MemoryStore::from_environment(ownership.clone())?.map(Arc::new),
         ownership,
         procedure_runtime,
@@ -131,7 +154,10 @@ async fn run() -> Result<(), String> {
         .route("/healthz", get(health))
         .route("/v1/events:append", post(append_event))
         .route("/v1/events", get(list_events))
-        .route("/v1/evidence/lookup", get(lookup_evidence))
+        .route(
+            "/v1/events/{event_id}/evidence/{reference_ordinal}",
+            get(open_event_evidence),
+        )
         .route("/v1/ownership:project", post(project_ownership))
         .route("/v1/ownership/{subject_entity_id}", get(get_ownership))
         .route("/v1/memory:compile", post(compile_memory))
@@ -182,6 +208,7 @@ impl Config {
             .expect("constant listen address must parse");
         let mut database = None;
         let mut evidence_root = None;
+        let mut evidence_catalog = None;
         let mut arguments = std::env::args_os().skip(1);
         while let Some(flag) = arguments.next() {
             let flag = flag.into_string().map_err(|_| USAGE.to_owned())?;
@@ -196,6 +223,7 @@ impl Config {
                 }
                 "--database" => database = Some(PathBuf::from(value)),
                 "--evidence-root" => evidence_root = Some(PathBuf::from(value)),
+                "--evidence-catalog" => evidence_catalog = Some(PathBuf::from(value)),
                 _ => return Err(USAGE.to_owned()),
             }
         }
@@ -207,10 +235,17 @@ impl Config {
         if !evidence_root.is_absolute() {
             return Err("--evidence-root must be absolute".to_owned());
         }
+        if evidence_catalog
+            .as_ref()
+            .is_some_and(|manifest| !manifest.is_absolute())
+        {
+            return Err("--evidence-catalog must be absolute".to_owned());
+        }
         Ok(Self {
             listen,
             database,
             evidence_root,
+            evidence_catalog,
         })
     }
 }
@@ -288,6 +323,23 @@ fn assessment_workspace_from_environment(
         .map_err(|_| "assessment capability configuration is invalid".to_owned())
 }
 
+fn local_evidence_capability(catalog_configured: bool) -> Result<Option<String>, String> {
+    let capability = std::env::var(EVIDENCE_CAPABILITY_ENV).ok();
+    match (catalog_configured, capability) {
+        (false, None) => Ok(None),
+        (false, Some(_)) => Err(format!(
+            "{EVIDENCE_CAPABILITY_ENV} requires --evidence-catalog"
+        )),
+        (true, None) => Err(format!(
+            "--evidence-catalog requires {EVIDENCE_CAPABILITY_ENV}"
+        )),
+        (true, Some(capability)) if valid_local_capability(&capability) => Ok(Some(capability)),
+        (true, Some(_)) => Err(format!(
+            "{EVIDENCE_CAPABILITY_ENV} must be 32 to 256 printable ASCII bytes without spaces"
+        )),
+    }
+}
+
 fn assessment_scope(store: &OwnershipStore) -> Result<AssessmentScope, WorkspaceError> {
     AssessmentScope::new(
         store.context().tenant_id,
@@ -298,6 +350,8 @@ fn assessment_scope(store: &OwnershipStore) -> Result<AssessmentScope, Workspace
 }
 
 async fn cors(request: Request, next: Next) -> Response {
+    let private_evidence = request.uri().path().starts_with("/v1/events/")
+        && request.uri().path().contains("/evidence/");
     let mut response = if request.method() == Method::OPTIONS {
         StatusCode::NO_CONTENT.into_response()
     } else {
@@ -311,8 +365,17 @@ async fn cors(request: Request, next: Next) -> Response {
     );
     headers.insert(
         ACCESS_CONTROL_ALLOW_HEADERS,
-        HeaderValue::from_static("Content-Type, X-Engram-Assessment-Capability"),
+        HeaderValue::from_static(
+            "Content-Type, X-Engram-Assessment-Capability, X-Engram-Evidence-Capability",
+        ),
     );
+    if private_evidence {
+        headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        headers.insert(
+            VARY,
+            HeaderValue::from_static("X-Engram-Evidence-Capability"),
+        );
+    }
     response
 }
 
@@ -387,50 +450,51 @@ async fn list_events(
     }))
 }
 
-async fn lookup_evidence(
+async fn open_event_evidence(
     State(state): State<AppState>,
-    query: Result<Query<EvidenceQuery>, QueryRejection>,
-) -> Result<Json<EvidenceResponse>, ApiError> {
-    let Query(query) = query.map_err(|_| ApiError::invalid("invalid evidence query"))?;
-    let log_time_ns = query
-        .log_time_ns
-        .parse::<u64>()
-        .map_err(|_| ApiError::invalid("log_time_ns must be a uint64 decimal string"))?;
-    let index = index_file(
-        &state.evidence_root,
-        FsPath::new(&query.file),
-        None,
-        &prototype_evidence_limits(),
-    )
-    .map_err(|error| evidence_error(&error))?;
-    let messages = index
-        .messages
-        .iter()
-        .filter(|message| message.log_time_ns == log_time_ns)
-        .map(|message| EvidenceMessageJson {
-            message_ordinal: message.message_ordinal.to_string(),
-            channel_message_ordinal: message.channel_message_ordinal.to_string(),
-            channel_id: message.channel_id.to_string(),
-            sequence: message.sequence.to_string(),
-            log_time_ns: message.log_time_ns.to_string(),
-            publish_time_ns: message.publish_time_ns.to_string(),
-            data_bytes: message.data_bytes.to_string(),
-            data_byte_sha256: receipt_hex(message.data_byte_sha256),
-        })
-        .collect::<Vec<_>>();
-    if messages.is_empty() {
-        return Err(ApiError::evidence_missing(
-            "no MCAP message has the requested exact log time",
+    headers: HeaderMap,
+    AxumPath((event_id, reference_ordinal)): AxumPath<(String, String)>,
+) -> Result<Json<EventEvidenceResponse>, ApiError> {
+    let catalog = state
+        .event_evidence
+        .as_deref()
+        .ok_or_else(ApiError::evidence_not_configured)?;
+    let capability = evidence_capability(&headers)?;
+    if !catalog.authorize_capability(capability) {
+        return Err(ApiError::evidence_access_denied());
+    }
+    let event_id = parse_uuid(&event_id)?;
+    if reference_ordinal.is_empty()
+        || (reference_ordinal.len() > 1 && reference_ordinal.starts_with('0'))
+    {
+        return Err(ApiError::invalid(
+            "reference ordinal must be a canonical uint8 decimal string",
         ));
     }
-    Ok(Json(EvidenceResponse {
-        file: EvidenceFileJson {
-            relative_path: query.file,
-            file_bytes: index.file_bytes.to_string(),
-            byte_integrity_sha256: receipt_hex(index.byte_integrity_sha256),
-        },
-        messages,
-    }))
+    let reference_ordinal = reference_ordinal.parse::<u8>().map_err(|_| {
+        ApiError::invalid("reference ordinal must be a canonical uint8 decimal string")
+    })?;
+    let stored = {
+        let ledger = state
+            .ledger
+            .lock()
+            .map_err(|_| ApiError::internal("ledger lock failed"))?;
+        ledger
+            .read_event(&event_id)
+            .map_err(|_| ApiError::internal("ledger read failed"))?
+    }
+    .ok_or_else(|| ApiError::evidence_missing("event does not exist"))?;
+    let event = EventEnvelope::decode(stored.protobuf.as_slice())
+        .map_err(|_| ApiError::internal("stored event Protobuf is corrupt"))?;
+    catalog
+        .open(
+            stored.protobuf.as_slice(),
+            &event,
+            usize::from(reference_ordinal),
+        )
+        .await
+        .map(Json)
+        .map_err(event_evidence_error)
 }
 
 async fn project_ownership(
@@ -991,6 +1055,14 @@ fn assessment_capability(headers: &HeaderMap) -> Result<&str, ApiError> {
     Ok(token)
 }
 
+fn evidence_capability(headers: &HeaderMap) -> Result<&str, ApiError> {
+    headers
+        .get(EVIDENCE_CAPABILITY_HEADER)
+        .and_then(|value| value.to_str().ok())
+        .filter(|value| !value.is_empty() && !value.contains('\0'))
+        .ok_or_else(ApiError::evidence_access_denied)
+}
+
 fn assessment_permit(
     workspace: &AssessmentWorkspace,
     store: &OwnershipStore,
@@ -1286,19 +1358,50 @@ fn ledger_error(error: &LedgerError) -> ApiError {
     }
 }
 
-fn evidence_error(error: &IndexError) -> ApiError {
+fn event_evidence_error(error: EvidenceCatalogError) -> ApiError {
     match error {
-        IndexError::Path(PathErrorKind::Missing | PathErrorKind::Unavailable) => {
-            ApiError::evidence_missing("MCAP evidence file is unavailable")
+        EvidenceCatalogError::NotFound
+        | EvidenceCatalogError::InvalidReference
+        | EvidenceCatalogError::SelectionEmpty => {
+            ApiError::evidence_missing("event evidence reference could not be resolved")
         }
-        IndexError::ReadFailed | IndexError::SourceChanged => ApiError::new(
+        EvidenceCatalogError::PolicyDenied | EvidenceCatalogError::ScopeMismatch => ApiError::new(
+            StatusCode::FORBIDDEN,
+            "ENGRAM_EVIDENCE_ACCESS_DENIED",
+            "event evidence access was denied",
+            false,
+            "Use an event and catalog entry within the configured local evidence scope.",
+        ),
+        EvidenceCatalogError::ContentChanged
+        | EvidenceCatalogError::Corrupt
+        | EvidenceCatalogError::CatalogConflict
+        | EvidenceCatalogError::SelectionAmbiguous => ApiError::new(
+            StatusCode::CONFLICT,
+            "ENGRAM_EVIDENCE_CHANGED",
+            "event evidence no longer matches its immutable catalog",
+            false,
+            "Restore the exact cataloged MCAP object before retrying.",
+        ),
+        EvidenceCatalogError::StorageUnavailable => ApiError::new(
             StatusCode::SERVICE_UNAVAILABLE,
             "ENGRAM_RETRYABLE",
-            "MCAP evidence could not be read consistently",
+            "event evidence storage is temporarily unavailable",
             true,
-            "Retry after the evidence file is stable.",
+            "Retry after the configured evidence storage is available.",
         ),
-        _ => ApiError::invalid("MCAP evidence request was rejected"),
+        EvidenceCatalogError::LimitExceeded => ApiError::new(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "ENGRAM_RESOURCE_LIMIT",
+            "event evidence exceeds the configured local resource limits",
+            false,
+            "Use evidence within the reviewed local catalog limits.",
+        ),
+        EvidenceCatalogError::InvalidContext
+        | EvidenceCatalogError::InvalidCapability
+        | EvidenceCatalogError::InvalidSource
+        | EvidenceCatalogError::UnsupportedSource => {
+            ApiError::internal("event evidence catalog configuration is invalid")
+        }
     }
 }
 
@@ -1365,10 +1468,6 @@ fn hex_bytes(bytes: &[u8]) -> String {
         write!(&mut encoded, "{byte:02x}").expect("writing to a String cannot fail");
     }
     encoded
-}
-
-fn receipt_hex(receipt: AdapterByteSha256) -> String {
-    hex_bytes(receipt.as_bytes())
 }
 
 fn timestamp_ns(timestamp: &prost_types::Timestamp) -> String {
@@ -1551,12 +1650,6 @@ impl EvidenceReferenceJson {
             transcript_span: reference.transcript_span.clone(),
         })
     }
-}
-
-#[derive(Deserialize)]
-struct EvidenceQuery {
-    file: String,
-    log_time_ns: String,
 }
 
 #[derive(Deserialize)]
@@ -1760,31 +1853,6 @@ impl From<EvidenceReferenceOrigin> for AssessmentEvidenceOriginResponse {
 }
 
 #[derive(Serialize)]
-struct EvidenceResponse {
-    file: EvidenceFileJson,
-    messages: Vec<EvidenceMessageJson>,
-}
-
-#[derive(Serialize)]
-struct EvidenceFileJson {
-    relative_path: String,
-    file_bytes: String,
-    byte_integrity_sha256: String,
-}
-
-#[derive(Serialize)]
-struct EvidenceMessageJson {
-    message_ordinal: String,
-    channel_message_ordinal: String,
-    channel_id: String,
-    sequence: String,
-    log_time_ns: String,
-    publish_time_ns: String,
-    data_bytes: String,
-    data_byte_sha256: String,
-}
-
-#[derive(Serialize)]
 struct ErrorEnvelope {
     error: ErrorBody,
 }
@@ -1846,7 +1914,27 @@ impl ApiError {
             "ENGRAM_EVIDENCE_MISSING",
             message,
             false,
-            "Check the configured evidence root, relative file, and exact log time.",
+            "Check the event ID, signed reference ordinal, server-owned catalog entry, and exact source object.",
+        )
+    }
+
+    fn evidence_access_denied() -> Self {
+        Self::new(
+            StatusCode::FORBIDDEN,
+            "ENGRAM_EVIDENCE_ACCESS_DENIED",
+            "event evidence access was denied",
+            false,
+            "Present the configured Draft local evidence capability.",
+        )
+    }
+
+    fn evidence_not_configured() -> Self {
+        Self::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_NOT_CONFIGURED",
+            "event-linked evidence catalog is not configured",
+            false,
+            "Restart with a reviewed server-owned local evidence catalog manifest.",
         )
     }
 

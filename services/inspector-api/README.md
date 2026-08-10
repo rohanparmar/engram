@@ -1,22 +1,72 @@
 # Local event, evidence, ownership, memory, action, and procedure HTTP prototype
 
 `engram-http` is the functionality-first localhost seam for a signed robot
-event, the SQLite edge ledger, exact MCAP evidence lookup, and an optional
+event, the SQLite edge ledger, exact event-linked MCAP evidence, and an optional
 PostgreSQL ownership/memory/action/procedure bridge. It is not formal
 M1/M2/M6/M8/M10 completion and does not change any task from `TODO`.
 
 Run it from the repository root:
 
 ```bash
-./scripts/mise.sh exec -- cargo run -p engram-inspector-api -- \
+ENGRAM_LOCAL_EVIDENCE_CAPABILITY='local-inspector-capability-replace-me-0123456789' \
+  ./scripts/mise.sh exec -- cargo run -p engram-inspector-api -- \
   --database /tmp/engram-edge.sqlite \
-  --evidence-root "$PWD/adapters/mcap/fixtures"
+  --evidence-root "$PWD/adapters/mcap/fixtures" \
+  --evidence-catalog /absolute/path/to/local-evidence-catalog.json
 ```
 
 The default bind is `127.0.0.1:8081`. `--listen` accepts only a literal
-loopback address. The evidence root must be absolute; lookup paths are relative
-and the MCAP adapter rejects traversal and symlink resolution. The server adds
-browser CORS headers but does not serve static UI files.
+loopback address. The evidence root must be absolute. `--evidence-catalog` is
+optional, but when present its manifest path must also be absolute and
+`ENGRAM_LOCAL_EVIDENCE_CAPABILITY` must contain 32 to 256 printable ASCII bytes
+without spaces. The capability without the catalog is also rejected as
+incomplete configuration.
+Catalog entry paths are relative to the evidence root; the MCAP adapter rejects
+traversal and symlink resolution. The server adds browser CORS headers but does
+not serve static UI files.
+
+The optional manifest is server-owned startup configuration, not request data:
+
+```json
+{
+  "profile": "engram.local-evidence-catalog/v0",
+  "root_id": "local-fixtures",
+  "tenant_id": "01930000-0000-7000-8000-000000000101",
+  "site_id": "01930000-0000-7000-8000-000000000102",
+  "actor_id": "01930000-0000-7000-8000-000000000103",
+  "purpose": "localhost evidence inspection",
+  "entries": [
+    {
+      "evidence_id": "01930000-0000-7000-8000-000000000201",
+      "relative_path": "synthetic-two-channel.mcap",
+      "content_sha256": "24ca1e65a06164e3af1b49f86bf2ad851888915882a134b3fa3c140d397e9187",
+      "privacy_class": "SITE_INTERNAL"
+    }
+  ]
+}
+```
+
+The local profile rejects unknown JSON fields, an empty catalog, duplicate
+evidence IDs, more than 4,096 entries, and manifest files larger than 1 MiB.
+UUIDs, relative paths, 64-hex-character SHA-256 values, purpose, and privacy
+classes are validated. Privacy must be one of `PUBLIC`, `SITE_INTERNAL`,
+`PERSONAL`, `SENSITIVE_PERSONAL`, `RESTRICTED_OPERATIONAL`, or
+`SAFETY_CRITICAL`. Startup indexes every entry and fails if the configured MCAP
+is unavailable, invalid, outside bounded parser limits, or does not match its
+declared content hash.
+
+The manifest fixes one local root and one tenant/site/actor/purpose access
+context. Every read independently requires the exact capability in
+`X-Engram-Evidence-Capability` before event lookup, and all evidence responses
+are `Cache-Control: no-store`. The token is hashed in server memory and is
+neither serialized nor returned. The route also checks that the signed
+`EvidenceObject` parent agrees with the cataloged MCAP identity, kind, digest,
+size, privacy, and site before returning evidence. This is a bounded localhost
+policy candidate with an in-memory catalog; it is not production authentication
+or authorization, durable catalog service composition, credential custody,
+S3-compatible/presigned transport, or a remote evidence guarantee.
+One asynchronous mutex serializes local catalog opens, and this prototype does
+not install a per-read deadline or cancellation contract.
 
 PostgreSQL ownership, action, and procedure routes are enabled only
 when all five variables are present:
@@ -155,20 +205,44 @@ its IDs, sequence, type/schema, observed/recorded nanoseconds, uncertainty,
 content hash, signature metadata and bytes, privacy/retention classes, trace ID,
 and evidence selectors.
 
-### `GET /v1/evidence/lookup`
+### `GET /v1/events/{event_id}/evidence/{reference_ordinal}`
 
-`file` is relative to the configured allowlist root and `log_time_ns` is an
-exact unsigned 64-bit decimal value.
+`event_id` identifies one exact event already admitted to the local ledger.
+`reference_ordinal` is a canonical unsigned 8-bit decimal string (`0` through
+`255`, with no leading zero). The server loads the event's persisted Protobuf
+bytes and resolves that signed evidence-reference ordinal through the
+server-owned catalog:
 
 ```bash
 curl --fail-with-body \
-  'http://127.0.0.1:8081/v1/evidence/lookup?file=synthetic-two-channel.mcap&log_time_ns=1700000000000000101'
+  -H 'X-Engram-Evidence-Capability: local-inspector-capability-replace-me-0123456789' \
+  'http://127.0.0.1:8081/v1/events/01930000-0000-7000-8000-000000000301/evidence/0'
 ```
 
-The response contains the relative path, file byte count and SHA-256 receipt,
-then every exact-time MCAP match in file order with both MCAP clocks and the
-message byte receipt. A missing file or exact-time miss returns HTTP 404 with
-`ENGRAM_EVIDENCE_MISSING`.
+The request accepts no filename, topic, timestamp, frame range, object-store
+URI, or presigned URL. The earlier caller-supplied `file`/`log_time_ns` route
+has been removed. Topic/time/frame selection comes from the immutable event
+reference, while stable local identity and expected content hash come from the
+startup manifest.
+
+The response returns the event and evidence identities, reference ordinal,
+selector profile, verified `content_sha256`, decimal-string `file_bytes`,
+privacy class, topic, the signed start/end/frame selector with explicit
+exclusive bounds, and exact message coordinates. Each message contains
+decimal-string physical and channel ordinals, channel ID, log time, and publish
+time. It returns neither raw MCAP payloads nor reconstructed payload sequence or
+message-data hashes.
+
+Missing or incorrect capabilities return uniform HTTP 403
+`ENGRAM_EVIDENCE_ACCESS_DENIED` before event lookup. Missing
+events/references/catalog entries return HTTP 404
+`ENGRAM_EVIDENCE_MISSING`; an unconfigured manifest returns HTTP 503
+`ENGRAM_NOT_CONFIGURED`; scope/privacy denial returns HTTP 403
+`ENGRAM_EVIDENCE_ACCESS_DENIED`; and changed or conflicting catalog content
+returns HTTP 409 `ENGRAM_EVIDENCE_CHANGED`. Storage availability and local
+resource limits remain separately reported. This route proves the bounded
+local exact-coordinate path only; decoded media and Rerun playback remain
+separate work.
 
 ### `POST /v1/ownership:project`
 
@@ -941,7 +1015,8 @@ Errors use the prototype shape:
 The public-test key and one static registry entry are fixtures, not device
 identity or a production schema service. Batch/gRPC append, tenant/site caller
 authentication/authorization, key rotation and revocation, dynamic schema
-registration, pagination snapshots, event-to-MCAP locator resolution,
+registration, pagination snapshots, production durable/remote event-to-MCAP
+locator resolution,
 connection pooling/timeouts, validator-result tables, evidence-dependency
 roots, recorded-as-of projection, transactional outbox, calibrated
 adjudication/MemTrust, Cedar bundles, materialized Authority grants/epochs,

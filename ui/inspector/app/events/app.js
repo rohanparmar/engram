@@ -1,4 +1,19 @@
 const UNSIGNED_DECIMAL = /^[0-9]+$/;
+const CANONICAL_UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const SHA256_HEX = /^[0-9a-f]{64}$/;
+const LOCAL_EVIDENCE_CAPABILITY = /^[\x21-\x7e]{32,256}$/;
+const EVIDENCE_CAPABILITY_HEADER = "X-Engram-Evidence-Capability";
+const EVIDENCE_SELECTOR_PROFILE =
+  "mcap-log-time-channel-order-half-open-v0";
+const EVIDENCE_PRIVACY_CLASSES = new Set([
+  "PUBLIC",
+  "SITE_INTERNAL",
+  "PERSONAL",
+  "SENSITIVE_PERSONAL",
+  "RESTRICTED_OPERATIONAL",
+  "SAFETY_CRITICAL",
+]);
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -26,6 +41,10 @@ function requireUnsignedDecimal(value, label) {
   }
 }
 
+function isOptionalUnsignedDecimal(value) {
+  return value == null || (typeof value === "string" && UNSIGNED_DECIMAL.test(value));
+}
+
 export function buildEventsUrl(
   apiBase,
   { robotId, bootId, afterSequence = "" },
@@ -40,20 +59,22 @@ export function buildEventsUrl(
   return url.href;
 }
 
-export function buildEvidenceUrl(apiBase, file, logTimeNs) {
-  const relativeFile = file.trim();
-  if (
-    !relativeFile ||
-    relativeFile.startsWith("/") ||
-    /^[A-Za-z]:[\\/]/.test(relativeFile)
-  ) {
-    throw new Error("Evidence file must be a relative path.");
+export function buildEventEvidenceUrl(apiBase, eventId, referenceOrdinal) {
+  const canonicalEventId = String(eventId).trim();
+  const ordinal = String(referenceOrdinal).trim();
+  if (!CANONICAL_UUID.test(canonicalEventId)) {
+    throw new Error("Event ID must be a canonical UUID.");
   }
-  requireUnsignedDecimal(logTimeNs.trim(), "Log time");
+  if (!/^(?:0|[1-9][0-9]{0,2})$/.test(ordinal) || Number(ordinal) > 255) {
+    throw new Error(
+      "Evidence reference ordinal must be an integer from 0 to 255.",
+    );
+  }
 
-  const url = apiUrl(apiBase, "/v1/evidence/lookup");
-  url.searchParams.set("file", relativeFile);
-  url.searchParams.set("log_time_ns", logTimeNs.trim());
+  const url = apiUrl(
+    apiBase,
+    `/v1/events/${canonicalEventId}/evidence/${ordinal}`,
+  );
   return url.href;
 }
 
@@ -72,8 +93,9 @@ function codeField(label, status, value) {
   return `<div class="datum datum-wide"><dt>${escapeHtml(label)}</dt><dd><span class="integrity-status">${escapeHtml(status)}</span><code>${escapeHtml(value || "—")}</code></dd></div>`;
 }
 
-function renderEvidenceReference(reference, index) {
-  const evidenceId = reference?.evidence_id || `reference-${index + 1}`;
+function renderEvidenceReference(eventId, reference, referenceOrdinal) {
+  const evidenceId =
+    reference?.evidence_id || `reference-${referenceOrdinal + 1}`;
   const startTime = reference?.start_time_ns ?? "";
   const window =
     startTime || reference?.end_time_ns
@@ -88,9 +110,10 @@ function renderEvidenceReference(reference, index) {
     <button
       class="evidence-ref"
       type="button"
+      data-event-id="${escapeHtml(eventId)}"
+      data-reference-ordinal="${referenceOrdinal}"
       data-evidence-id="${escapeHtml(evidenceId)}"
-      data-log-time-ns="${escapeHtml(startTime)}"
-      aria-label="Open exact lookup for evidence ${escapeHtml(evidenceId)}"
+      aria-label="Open evidence reference ${referenceOrdinal + 1} for event ${escapeHtml(eventId)}"
     >
       <span class="evidence-ref-title">Evidence ${escapeHtml(evidenceId)}</span>
       <span>${escapeHtml(reference?.channel_or_topic || "Topic not recorded")}</span>
@@ -142,7 +165,9 @@ function renderEvent(event, index) {
         ${
           evidenceReferences.length
             ? `<ul class="evidence-list">${evidenceReferences
-                .map(renderEvidenceReference)
+                .map((reference, ordinal) =>
+                  renderEvidenceReference(event?.event_id, reference, ordinal),
+                )
                 .join("")}</ul>`
             : '<p class="inline-empty">This event has no evidence references.</p>'
         }
@@ -166,36 +191,42 @@ export function renderEventTimeline(events) {
 function renderMessage(message) {
   return `<li class="message-card">
     <div>
-      <strong>Sequence ${escapeHtml(message?.sequence ?? "—")}</strong>
-      <span>Channel ${escapeHtml(message?.channel_id ?? "—")} · message ${escapeHtml(message?.message_ordinal ?? "—")}</span>
+      <strong>Message ordinal ${escapeHtml(message?.message_ordinal ?? "—")}</strong>
+      <span>Channel ${escapeHtml(message?.channel_id ?? "—")} · Channel ordinal ${escapeHtml(message?.channel_message_ordinal ?? "—")}</span>
     </div>
     <dl>
       ${field("Log time", `${message?.log_time_ns ?? "—"} ns`)}
       ${field("Publish time", `${message?.publish_time_ns ?? "—"} ns`)}
-      ${field("Payload", `${message?.data_bytes ?? "—"} bytes`)}
-      ${codeField("Payload SHA-256", "Exact bytes", message?.data_byte_sha256)}
     </dl>
   </li>`;
 }
 
 export function renderEvidenceResult(result) {
-  const file = result?.file;
   const messages = Array.isArray(result?.messages) ? result.messages : [];
-  if (!file) {
-    throw new Error("Evidence response must contain file identity.");
+  if (!result?.content_sha256 || result?.file_bytes == null || !result?.topic) {
+    throw new Error("Evidence response must contain verified catalog identity.");
   }
 
   return `<article class="evidence-result">
     <header>
       <div>
-        <p class="kicker">EXACT FILE RECEIPT</p>
-        <h3>${escapeHtml(file.relative_path || "Unknown file")}</h3>
+        <p class="kicker">EVENT-LINKED MCAP</p>
+        <h3>${escapeHtml(result.topic)}</h3>
       </div>
       <span class="match-count">${messages.length} exact ${messages.length === 1 ? "match" : "matches"}</span>
     </header>
     <dl class="file-receipt">
-      ${field("Size", `${file.file_bytes ?? "—"} bytes`)}
-      ${codeField("File SHA-256", "Exact bytes", file.byte_integrity_sha256)}
+      ${field("Event", result.event_id)}
+      ${field("Reference ordinal", result.reference_ordinal)}
+      ${codeField("Evidence ID", "Signed identity", result.evidence_id)}
+      ${field("Selector profile", result.selector_profile)}
+      ${field("Privacy", result.privacy_class)}
+      ${field("Start time", result.selection?.start_time_ns == null ? "All" : `${result.selection.start_time_ns} ns`)}
+      ${field("End time (exclusive)", result.selection?.end_time_exclusive_ns == null ? "—" : `${result.selection.end_time_exclusive_ns} ns`)}
+      ${field("Frame start", result.selection?.frame_start ?? "All")}
+      ${field("Frame end (exclusive)", result.selection?.frame_end_exclusive ?? "—")}
+      ${field("Size", `${result.file_bytes} bytes`)}
+      ${codeField("Content SHA-256", "Verified catalog", result.content_sha256)}
     </dl>
     ${
       messages.length
@@ -205,9 +236,13 @@ export function renderEvidenceResult(result) {
   </article>`;
 }
 
-async function requestJson(url) {
-  const response = await fetch(url, {
-    headers: { Accept: "application/json" },
+async function requestJson(
+  url,
+  request = fetch,
+  headers = { Accept: "application/json" },
+) {
+  const response = await request(url, {
+    headers,
   });
   let body;
   try {
@@ -227,6 +262,81 @@ async function requestJson(url) {
   return body;
 }
 
+export function openEventEvidence(
+  apiBase,
+  eventId,
+  referenceOrdinal,
+  expectedEvidenceId,
+  capability,
+  request = fetch,
+) {
+  const token = String(capability);
+  const canonicalEventId = String(eventId).trim();
+  const canonicalOrdinal = String(referenceOrdinal).trim();
+  const canonicalEvidenceId = String(expectedEvidenceId).trim();
+  if (!CANONICAL_UUID.test(canonicalEvidenceId)) {
+    throw new Error("Evidence ID must be a canonical UUID.");
+  }
+  if (!LOCAL_EVIDENCE_CAPABILITY.test(token)) {
+    throw new Error(
+      "Evidence capability must be 32 to 256 printable ASCII characters without spaces.",
+    );
+  }
+  return requestJson(
+    buildEventEvidenceUrl(apiBase, canonicalEventId, canonicalOrdinal),
+    request,
+    {
+      Accept: "application/json",
+      [EVIDENCE_CAPABILITY_HEADER]: token,
+    },
+  ).then((payload) => {
+    if (
+      payload?.event_id !== canonicalEventId ||
+      payload?.reference_ordinal !== canonicalOrdinal ||
+      payload?.evidence_id !== canonicalEvidenceId ||
+      payload?.selector_profile !== EVIDENCE_SELECTOR_PROFILE ||
+      !SHA256_HEX.test(payload?.content_sha256 || "") ||
+      !UNSIGNED_DECIMAL.test(payload?.file_bytes || "") ||
+      !EVIDENCE_PRIVACY_CLASSES.has(payload?.privacy_class) ||
+      typeof payload?.topic !== "string" ||
+      !payload.topic ||
+      !payload?.selection ||
+      !isOptionalUnsignedDecimal(payload.selection.start_time_ns) ||
+      !isOptionalUnsignedDecimal(payload.selection.end_time_exclusive_ns) ||
+      !isOptionalUnsignedDecimal(payload.selection.frame_start) ||
+      !isOptionalUnsignedDecimal(payload.selection.frame_end_exclusive) ||
+      !Array.isArray(payload?.messages) ||
+      !payload.messages.every((message) =>
+        [
+          message?.message_ordinal,
+          message?.channel_message_ordinal,
+          message?.channel_id,
+          message?.log_time_ns,
+          message?.publish_time_ns,
+        ].every(
+          (value) => typeof value === "string" && UNSIGNED_DECIMAL.test(value),
+        ),
+      )
+    ) {
+      throw new Error("Evidence response does not match the requested signed reference.");
+    }
+    return payload;
+  });
+}
+
+export function createLatestRequestGate() {
+  let current = 0;
+  return {
+    next() {
+      current += 1;
+      return current;
+    },
+    isCurrent(candidate) {
+      return candidate === current;
+    },
+  };
+}
+
 function stateCard(title, detail, tone = "") {
   return `<div class="state-card ${escapeHtml(tone)}"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(detail)}</span></div>`;
 }
@@ -242,15 +352,13 @@ function setupInspector() {
   const timelineStatus = document.querySelector("#timeline-status");
   const timelineResults = document.querySelector("#timeline-results");
 
-  const evidenceForm = document.querySelector("#evidence-lookup-form");
-  const evidenceFile = document.querySelector("#evidence-file");
-  const evidenceLogTime = document.querySelector("#evidence-log-time");
-  const evidenceButton = document.querySelector("#lookup-evidence");
   const evidenceStatus = document.querySelector("#evidence-status");
   const evidenceContext = document.querySelector("#evidence-context");
   const evidenceResults = document.querySelector("#evidence-results");
+  const evidenceCapability = document.querySelector("#evidence-capability");
 
   let nextAfterSequence = null;
+  const evidenceRequests = createLatestRequestGate();
 
   function setStatus(element, message, tone = "") {
     element.textContent = message;
@@ -258,6 +366,7 @@ function setupInspector() {
   }
 
   async function loadEvents() {
+    evidenceRequests.next();
     loadEventsButton.disabled = true;
     loadNextButton.disabled = true;
     setStatus(timelineStatus, "Loading immutable events…");
@@ -297,29 +406,38 @@ function setupInspector() {
     }
   }
 
-  async function loadEvidence() {
-    evidenceButton.disabled = true;
+  async function loadEvidence(
+    eventId,
+    referenceOrdinal,
+    expectedEvidenceId,
+    referenceButton,
+  ) {
+    const requestSequence = evidenceRequests.next();
+    referenceButton.disabled = true;
     setStatus(evidenceStatus, "Resolving exact MCAP messages…");
     evidenceResults.innerHTML = stateCard(
       "Reading evidence",
-      "Hashing the selected file and matching exact log time.",
+      "Resolving the signed event reference through the evidence catalog.",
       "loading",
     );
 
     try {
-      const url = buildEvidenceUrl(
+      const payload = await openEventEvidence(
         apiBase.value,
-        evidenceFile.value,
-        evidenceLogTime.value,
+        eventId,
+        referenceOrdinal,
+        expectedEvidenceId,
+        evidenceCapability.value,
       );
-      const payload = await requestJson(url);
+      if (!evidenceRequests.isCurrent(requestSequence)) return;
       evidenceResults.innerHTML = renderEvidenceResult(payload);
       setStatus(
         evidenceStatus,
-        `${payload.messages.length} exact ${payload.messages.length === 1 ? "message" : "messages"} resolved without timestamp rounding.`,
+        `${payload.messages.length} exact ${payload.messages.length === 1 ? "message" : "messages"} resolved from the admitted event reference.`,
         "success",
       );
     } catch (error) {
+      if (!evidenceRequests.isCurrent(requestSequence)) return;
       evidenceResults.innerHTML = stateCard(
         "Evidence unavailable",
         error.message,
@@ -327,7 +445,7 @@ function setupInspector() {
       );
       setStatus(evidenceStatus, error.message, "error");
     } finally {
-      evidenceButton.disabled = false;
+      referenceButton.disabled = false;
     }
   }
 
@@ -342,11 +460,6 @@ function setupInspector() {
     void loadEvents();
   });
 
-  evidenceForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    void loadEvidence();
-  });
-
   timelineResults.addEventListener("click", (event) => {
     const reference =
       event.target instanceof Element
@@ -354,25 +467,11 @@ function setupInspector() {
         : null;
     if (!reference) return;
 
+    const eventId = reference.dataset.eventId;
+    const referenceOrdinal = reference.dataset.referenceOrdinal;
     const evidenceId = reference.dataset.evidenceId;
-    const logTime = reference.dataset.logTimeNs;
-    evidenceContext.textContent = `Selected evidence ${evidenceId}.`;
-    if (logTime && UNSIGNED_DECIMAL.test(logTime)) {
-      evidenceLogTime.value = logTime;
-    } else {
-      evidenceLogTime.value = "";
-    }
-
-    if (evidenceFile.value.trim() && evidenceLogTime.value.trim()) {
-      void loadEvidence();
-      return;
-    }
-
-    setStatus(
-      evidenceStatus,
-      "Evidence reference selected. Enter its relative MCAP file to resolve the exact message.",
-    );
-    (evidenceFile.value.trim() ? evidenceLogTime : evidenceFile).focus();
+    evidenceContext.textContent = `Event ${eventId} · evidence reference ${Number(referenceOrdinal) + 1}.`;
+    void loadEvidence(eventId, referenceOrdinal, evidenceId, reference);
     document
       .querySelector("#evidence-title")
       .scrollIntoView({ behavior: "smooth", block: "start" });
