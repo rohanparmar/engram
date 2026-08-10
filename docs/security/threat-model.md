@@ -288,6 +288,17 @@ blanket, wildcard, unbounded, or undocumented suppression is prohibited.
 scanner/database error always fails; a newly fixable finding fails the
 vulnerability gate; every secret severity fails independently; unfixed
 vulnerabilities remain reported and do not become a production-safety claim.
+The checked-in schema-v3 policy therefore rejects every actionable finding.
+Dormant schema-v4 support does not hide or suppress findings: Trivy still emits
+the full inventory and fix-available report for every image, and the receipt
+verifier compares the observed advisory-ID set exactly with one named,
+owner/reviewer-assigned, `local-development-only` acceptance. The acceptance
+must bind exact external image IDs, sources, and digest references, forbid
+production and release use, start and expire in UTC within 31 days, carry
+compensating controls and a removal condition, and expire fail-closed. A new,
+missing, wildcard, malformed, out-of-scope, not-yet-effective, or expired
+advisory set fails. This machinery remains dormant until a separately reviewed
+schema-v4 policy change supplies actual acceptance data.
 The single path-level scan exclusion is also bound there for the database and
 migrator images: Trivy 0.70 reports the shadowed base-layer
 `usr/local/bin/gosu` Go binary even after both final images replace it.
@@ -346,6 +357,13 @@ weakened and MinIO is not replaced implicitly. A local-only time-bounded risk
 acceptance, maintained-service RFC, or repository-owned patched build/fork
 requires explicit human authority and must remain visible until a complete
 frozen-head image run passes.
+
+The dormant candidate runner attempts vulnerability inventory, actionable
+vulnerability, all-severity secret, configuration, and SBOM reports before
+adjudication, then traverses the complete image inventory and aggregates failed
+image IDs. This changes evidence completeness, not the schema-v3 outcome: the
+current policy still fails on the known actionable findings, and no complete
+ten-image candidate run is claimed here.
 
 Residual work includes production key lifecycle and signatures, signed release
 artifacts/containers, provenance attestations, reproducible builds, malware
