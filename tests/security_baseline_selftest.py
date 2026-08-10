@@ -1,0 +1,2055 @@
+#!/usr/bin/env python3
+"""Static and hostile checks for the M0-011 security baseline."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import tempfile
+import tomllib
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PLATFORMS = {"darwin_amd64", "darwin_arm64", "linux_amd64", "linux_arm64"}
+TEST_IMAGE_ID = "sha256:" + "a" * 64
+TEST_ARTIFACT_NAME = TEST_IMAGE_ID
+TEST_IMAGE_REFERENCE = "engram-security-test:local"
+TEST_EXTERNAL_DIGEST = "sha256:" + "9" * 64
+TEST_EXTERNAL_REFERENCE = f"docker.io/library/engram-security-test:1.0@{TEST_EXTERNAL_DIGEST}"
+TEST_EXTERNAL_REPO_DIGEST = f"engram-security-test@{TEST_EXTERNAL_DIGEST}"
+TEST_REPORT_ID = "019fcfc4-69a7-7318-9196-4995748389f9"
+TEST_REPORT_IDS = {
+    "inventory": "019fcfc4-69a7-7318-9196-4995748389f9",
+    "actionable": "019fcfc4-69a8-7318-9196-4995748389f9",
+    "secrets": "019fcfc4-69a9-7318-9196-4995748389f9",
+}
+TEST_CREATED_AT = "2026-08-05T08:03:03.655204+05:30"
+TEST_DIFF_ID = "sha256:" + "b" * 64
+
+
+def complete_image_metadata(
+    image_id: str = TEST_IMAGE_ID,
+    reference: str = TEST_IMAGE_REFERENCE,
+    diff_ids: list[str] | None = None,
+    *,
+    include_layer_digests: bool = True,
+    repo_tags: list[str] | None = None,
+    repo_digests: list[str] | None = None,
+) -> dict:
+    layer_diff_ids = [TEST_DIFF_ID] if diff_ids is None else diff_ids
+    layers = [
+        {
+            **({"Digest": "sha256:" + "c" * 64} if include_layer_digests else {}),
+            "DiffID": diff_id,
+            "Size": 512,
+        }
+        for diff_id in layer_diff_ids
+    ]
+    return {
+        "ImageID": image_id,
+        "Reference": reference,
+        "Size": 1024,
+        "ImageConfig": {
+            "architecture": "arm64",
+            "config": {},
+            "os": "linux",
+            "rootfs": {"type": "layers", "diff_ids": layer_diff_ids},
+        },
+        "DiffIDs": layer_diff_ids,
+        "Layers": layers,
+        "RepoTags": [TEST_IMAGE_REFERENCE] if repo_tags is None else repo_tags,
+        "RepoDigests": ([TEST_EXTERNAL_REPO_DIGEST] if repo_digests is None else repo_digests),
+    }
+
+
+def docker_inspect_payload(
+    *,
+    image_id: str = TEST_IMAGE_ID,
+    diff_ids: list[str] | None = None,
+    repo_tags: list[str] | None = None,
+    repo_digests: list[str] | None = None,
+) -> list[dict]:
+    return [
+        {
+            "Id": image_id,
+            "RepoTags": [TEST_IMAGE_REFERENCE] if repo_tags is None else repo_tags,
+            "RepoDigests": ([TEST_EXTERNAL_REPO_DIGEST] if repo_digests is None else repo_digests),
+            "RootFS": {
+                "Type": "layers",
+                "Layers": [TEST_DIFF_ID] if diff_ids is None else diff_ids,
+            },
+        }
+    ]
+
+
+def cyclonedx_sbom(
+    *,
+    image_id: str = TEST_IMAGE_ID,
+    artifact_name: str = TEST_ARTIFACT_NAME,
+    image_reference: str = TEST_IMAGE_REFERENCE,
+    trivy_version: str,
+    components: list[dict] | None = None,
+    diff_ids: list[str] | None = None,
+    repo_tags: list[str] | None = None,
+    repo_digests: list[str] | None = None,
+) -> dict:
+    image_metadata = complete_image_metadata(
+        image_id,
+        image_reference,
+        diff_ids,
+        repo_tags=repo_tags,
+        repo_digests=repo_digests,
+    )
+    component_inventory = [] if components is None else components
+    component_refs = [component["bom-ref"] for component in component_inventory]
+    root_properties = [
+        {
+            "name": "aquasecurity:trivy:DiffID",
+            "value": diff_id,
+        }
+        for diff_id in sorted(image_metadata["DiffIDs"])
+    ]
+    root_properties.extend(
+        [
+            {"name": "aquasecurity:trivy:ImageID", "value": image_id},
+            {"name": "aquasecurity:trivy:Reference", "value": image_reference},
+            *(
+                {"name": "aquasecurity:trivy:RepoDigest", "value": value}
+                for value in sorted(image_metadata["RepoDigests"])
+            ),
+            *(
+                {"name": "aquasecurity:trivy:RepoTag", "value": value}
+                for value in sorted(image_metadata["RepoTags"])
+            ),
+            {"name": "aquasecurity:trivy:SchemaVersion", "value": "2"},
+            {"name": "aquasecurity:trivy:Size", "value": str(image_metadata["Size"])},
+        ]
+    )
+    if image_metadata["RepoDigests"]:
+        primary_digest = image_metadata["RepoDigests"][0].split("@", maxsplit=1)[1]
+        root_reference = f"pkg:oci/test@{primary_digest}"
+        root_component = {
+            "bom-ref": root_reference,
+            "type": "container",
+            "name": artifact_name,
+            "purl": root_reference,
+            "properties": root_properties,
+        }
+    else:
+        root_reference = "4d843a3d-382f-4ff0-a376-23f0c4fcb69c"
+        root_component = {
+            "bom-ref": root_reference,
+            "type": "container",
+            "name": artifact_name,
+            "properties": root_properties,
+        }
+    return {
+        "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+        "bomFormat": "CycloneDX",
+        "specVersion": "1.6",
+        "serialNumber": "urn:uuid:79c76f03-9bed-4e34-a8e4-ab50acbe13a9",
+        "version": 1,
+        "metadata": {
+            "timestamp": TEST_CREATED_AT,
+            "component": root_component,
+            "tools": {
+                "components": [
+                    {
+                        "type": "application",
+                        "manufacturer": {"name": "Aqua Security Software Ltd."},
+                        "group": "aquasecurity",
+                        "name": "trivy",
+                        "version": trivy_version,
+                    }
+                ]
+            },
+        },
+        "components": component_inventory,
+        "dependencies": [
+            {"ref": root_reference, "dependsOn": component_refs},
+            *({"ref": reference, "dependsOn": []} for reference in component_refs),
+        ],
+        "vulnerabilities": [],
+    }
+
+
+def trivy_command(script: str, output_name: str) -> str:
+    output = f'--output "$container_report_dir/{output_name}"'
+    output_offset = script.index(output)
+    start = max(
+        script.rfind("  run_tool trivy image \\\n", 0, output_offset),
+        script.rfind("  run_tool trivy config \\\n", 0, output_offset),
+        script.rfind("    run_tool trivy image \\\n", 0, output_offset),
+        script.rfind("    run_tool trivy config \\\n", 0, output_offset),
+    )
+    if start < 0:
+        raise ValueError(f"no Trivy command produces {output_name}")
+    end_candidates = [
+        offset
+        for marker in (
+            "\n  run_tool trivy ",
+            "\n    run_tool trivy ",
+            "\n  if ",
+            "\n    if ",
+            "\n  fi",
+            "\n    fi",
+            "\n  python3 scripts/verify_container_scan_reports.py",
+        )
+        if (offset := script.find(marker, output_offset)) >= 0
+    ]
+    if not end_candidates:
+        raise ValueError(f"Trivy command for {output_name} has no bounded end")
+    end = min(end_candidates)
+    return script[start:end]
+
+
+def trivy_image_command(script: str, output_name: str) -> str:
+    command = trivy_command(script, output_name)
+    if not command.startswith("  run_tool trivy image \\\n"):
+        raise ValueError(f"Trivy command for {output_name} is not an image scan")
+    if '    "$image_id"' not in command:
+        raise ValueError(f"Trivy image command for {output_name} has no immutable image-ID target")
+    if '    "$image"' in command or '    "$image_reference"' in command:
+        raise ValueError(f"Trivy image command for {output_name} targets a mutable reference")
+    return command
+
+
+def container_scan_contract_failures(script: str) -> list[str]:
+    failures: list[str] = []
+    try:
+        actionable = trivy_image_command(script, "$slug-actionable-vulnerabilities.json")
+        secrets = trivy_image_command(script, "$slug-secret-findings.json")
+    except ValueError as error:
+        return [str(error)]
+
+    for output_name in (
+        "$slug-vulnerability-inventory.json",
+        "$slug-actionable-vulnerabilities.json",
+        "$slug-secret-findings.json",
+        "$slug-misconfigurations.json",
+        "$slug-image.cdx.json",
+    ):
+        try:
+            command = (
+                trivy_command(script, output_name)
+                if output_name == "$slug-misconfigurations.json"
+                else trivy_image_command(script, output_name)
+            )
+        except ValueError as error:
+            failures.append(str(error))
+            continue
+        if command.count("--config /dev/null") != 1:
+            failures.append(f"Trivy command for {output_name} does not neutralize cwd config")
+        if output_name != "$slug-misconfigurations.json" and "--image-src docker" not in command:
+            failures.append(f"Trivy image command for {output_name} may use a remote source")
+    try:
+        misconfigurations = trivy_command(script, "$slug-misconfigurations.json")
+    except ValueError as error:
+        failures.append(str(error))
+    else:
+        if '"$dockerfile"' not in misconfigurations:
+            failures.append("misconfiguration command does not target the exact Dockerfile")
+
+    for required in (
+        "--scanners vuln",
+        "--severity HIGH,CRITICAL",
+        "--ignore-unfixed",
+        "--exit-code 1",
+        '"$@"',
+    ):
+        if required not in actionable:
+            failures.append(f"actionable vulnerability command lacks {required}")
+    if "--scanners vuln,secret" in actionable:
+        failures.append("actionable vulnerability command also scans secrets")
+
+    for required in (
+        "--scanners secret",
+        "--severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL",
+        "--config /dev/null",
+        "--secret-config config/trivy-secret.yaml",
+        "--exit-code 1",
+        "--format json",
+    ):
+        if required not in secrets:
+            failures.append(f"all-severity secret command lacks {required}")
+    if secrets.count("--severity ") != 1:
+        failures.append("all-severity secret command does not have exactly one severity flag")
+    for forbidden in (
+        "--severity HIGH,CRITICAL",
+        "--ignore-unfixed",
+        '"$@"',
+        "--skip-files",
+    ):
+        if forbidden in secrets:
+            failures.append(f"all-severity secret command contains forbidden {forbidden}")
+    return failures
+
+
+def run_container_report_verifier(
+    paths: dict[str, Path],
+    *,
+    image_source: str = "repository-build",
+    include_misconfigurations: bool = True,
+    include_image_inspect: bool = True,
+    expected_image_reference: str | None = None,
+) -> subprocess.CompletedProcess[str]:
+    if expected_image_reference is None:
+        expected_image_reference = (
+            TEST_EXTERNAL_REFERENCE if image_source == "external" else TEST_IMAGE_REFERENCE
+        )
+    command = [
+        "python3",
+        "scripts/verify_container_scan_reports.py",
+        "--inventory",
+        str(paths["inventory"]),
+        "--actionable-vulnerabilities",
+        str(paths["actionable"]),
+        "--secrets",
+        str(paths["secrets"]),
+        "--sbom",
+        str(paths["sbom"]),
+        "--image-source",
+        image_source,
+        "--expected-image-reference",
+        expected_image_reference,
+    ]
+    if include_image_inspect:
+        command.extend(("--image-inspect", str(paths["inspect"])))
+    if include_misconfigurations:
+        command.extend(("--misconfigurations", str(paths["misconfigurations"])))
+    return subprocess.run(
+        command,
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+
+class SecurityBaselineSelfTest(unittest.TestCase):
+    def test_security_tools_have_four_platform_archive_locks(self) -> None:
+        with (ROOT / "versions.lock").open("rb") as handle:
+            security = tomllib.load(handle)["security"]
+        policy = json.loads((ROOT / "config/license-policy.json").read_text())
+        allowed_licenses = set(policy["allowed_spdx_identifiers"])
+
+        self.assertEqual(security["osv_scanner"]["license"], "Apache-2.0")
+        self.assertEqual(security["cargo_deny"]["version"], "0.20.2")
+        self.assertEqual(security["trivy"]["version"], "0.70.0")
+        self.assertTrue(security["trivy"]["release_immutable"])
+        self.assertNotIn(
+            security["trivy"]["version"],
+            {"0.69.4", "0.69.5", "0.69.6"},
+        )
+        for tool_name in ("cargo_deny", "trivy"):
+            tool = security[tool_name]
+            for token in tool["license"].replace(" OR ", " ").split():
+                self.assertIn(token, allowed_licenses)
+            self.assertEqual(set(tool["assets"]), PLATFORMS)
+            for asset in tool["assets"].values():
+                self.assertNotIn("/", asset["name"])
+                self.assertNotIn("..", asset["name"])
+                self.assertRegex(asset["sha256"], r"^[0-9a-f]{64}$")
+                self.assertGreater(asset["bytes"], 1_000_000)
+                self.assertFalse(asset["member"].startswith("/"))
+                self.assertNotIn("../", asset["member"])
+
+    def test_cargo_policy_matches_dependency_allowlist_and_denies_unknown_sources(self) -> None:
+        with (ROOT / "deny.toml").open("rb") as handle:
+            deny = tomllib.load(handle)
+        policy = json.loads((ROOT / "config/license-policy.json").read_text())
+
+        self.assertEqual(set(deny["licenses"]["allow"]), set(policy["allowed_spdx_identifiers"]))
+        self.assertEqual(deny["bans"]["wildcards"], "deny")
+        self.assertEqual(deny["advisories"]["ignore"], [])
+        self.assertEqual(deny["licenses"]["exceptions"], [])
+        self.assertEqual(deny["bans"]["allow"], [])
+        self.assertEqual(deny["bans"]["deny"], [])
+        self.assertEqual(deny["bans"]["skip"], [])
+        self.assertEqual(deny["bans"]["skip-tree"], [])
+        self.assertEqual(deny["sources"]["unknown-registry"], "deny")
+        self.assertEqual(deny["sources"]["unknown-git"], "deny")
+        self.assertEqual(deny["sources"]["allow-git"], [])
+        self.assertEqual(
+            deny["sources"]["allow-registry"],
+            ["https://github.com/rust-lang/crates.io-index"],
+        )
+        self.assertEqual(
+            deny["sources"]["allow-org"],
+            {"github": [], "gitlab": [], "bitbucket": []},
+        )
+
+    def test_model_and_plugin_artifacts_are_unsupported_by_default(self) -> None:
+        policy = json.loads((ROOT / "config/license-policy.json").read_text())
+        artifact = policy["artifact_intake"]
+        self.assertEqual(artifact["model_weights"]["default"], "unsupported")
+        self.assertEqual(artifact["model_weights"]["approved_licenses"], [])
+        self.assertEqual(artifact["plugins"]["default"], "unsupported")
+        self.assertTrue(artifact["plugins"]["source_license_review_allowlist"])
+        for class_name in ("model_weights", "plugins"):
+            self.assertTrue(artifact[class_name]["unsupported_conditions"])
+            self.assertTrue(artifact[class_name]["activation_requirements"])
+
+    def test_trivy_has_no_active_suppression(self) -> None:
+        lines = (ROOT / ".trivyignore").read_text().splitlines()
+        active = [
+            line.strip() for line in lines if line.strip() and not line.lstrip().startswith("#")
+        ]
+        self.assertEqual(active, [])
+        self.assertNotIn("*", "\n".join(active))
+
+        policy = json.loads((ROOT / "config/container-vulnerability-policy.json").read_text())
+        self.assertEqual(policy["schema_version"], 3)
+        self.assertTrue(policy["fail_when_vendor_fix_is_available"])
+        self.assertEqual(policy["unfixed_behavior"], "report-and-track")
+        self.assertTrue(policy["secret_findings_fail"])
+        self.assertEqual(policy["secret_severity_scope"], "all")
+        self.assertTrue(policy["high_or_critical_misconfigurations_fail"])
+        self.assertTrue(policy["inline_ignore_comments_forbidden"])
+        inventory = {entry["id"]: entry for entry in policy["image_inventory"]}
+        self.assertEqual(
+            list(inventory),
+            [
+                "database",
+                "migrator",
+                "otel",
+                "nats",
+                "busybox",
+                "minio",
+                "temporal-admin-tools",
+                "temporal-server",
+                "prometheus",
+                "grafana",
+            ],
+        )
+        self.assertEqual(
+            {
+                image_id: (entry["source"], entry["services"])
+                for image_id, entry in inventory.items()
+            },
+            {
+                "database": ("repository-build", ["database"]),
+                "migrator": ("repository-build", ["database-migrate"]),
+                "otel": ("repository-build", ["otel-collector"]),
+                "nats": ("external", ["nats"]),
+                "busybox": (
+                    "external",
+                    [
+                        "engram-hub",
+                        "engram-inspector",
+                        "engram-model-gateway",
+                        "engram-temporal-worker",
+                        "minio-volume-init",
+                    ],
+                ),
+                "minio": ("external", ["minio"]),
+                "temporal-admin-tools": (
+                    "external",
+                    ["temporal-admin", "temporal-schema"],
+                ),
+                "temporal-server": ("external", ["temporal"]),
+                "prometheus": ("external", ["prometheus"]),
+                "grafana": ("external", ["grafana"]),
+            },
+        )
+        self.assertEqual(
+            {
+                image_id: (
+                    entry["compose_reference"],
+                    entry["dockerfile"],
+                    entry["build_context"],
+                )
+                for image_id, entry in inventory.items()
+                if entry["source"] == "repository-build"
+            },
+            {
+                "database": (
+                    "engram-db:m0-008-local",
+                    "db/container/Dockerfile",
+                    "db/container",
+                ),
+                "migrator": (
+                    "engram-db-migrator:m0-008-local",
+                    "deploy/compose/migrator/Dockerfile",
+                    ".",
+                ),
+                "otel": (
+                    "engram-otel-collector:m0-008-local",
+                    "deploy/compose/otel/Dockerfile",
+                    "deploy/compose/otel",
+                ),
+            },
+        )
+        for entry in inventory.values():
+            if entry["source"] == "external":
+                self.assertEqual(entry["compose_source_reference"], entry["compose_reference"])
+        self.assertEqual(
+            policy["layer_only_exclusions"],
+            [
+                {
+                    "image_ids": ["database", "migrator"],
+                    "path": "usr/local/bin/gosu",
+                    "reason": (
+                        "Trivy 0.70 reports the base-layer Go binary after the database "
+                        "and migrator images replace that path with the tracked setpriv "
+                        "shell wrapper."
+                    ),
+                    "required_runtime_proof": "scripts/verify_container_runtime.py",
+                }
+            ],
+        )
+        security_script = (ROOT / "scripts/security.sh").read_text()
+        self.assertEqual(security_script.count("--skip-files usr/local/bin/gosu"), 2)
+        self.assertEqual(security_script.count('set -- "$@" --skip-files usr/local/bin/gosu'), 2)
+        self.assertEqual(
+            security_script.count('[ "$profile" = "database" ] || [ "$profile" = "migrator" ]'),
+            2,
+        )
+        self.assertIn('verify_container_runtime.py --image "$image_id" --profile', security_script)
+        self.assertIn('docker build --load --pull --platform "$platform"', security_script)
+        self.assertIn('--iidfile "$image_id_file"', security_script)
+        self.assertIn('docker pull --platform "$platform" "$reference"', security_script)
+        self.assertEqual(security_script.count("docker image inspect"), 1)
+        self.assertIn('inspect_target="$image_id"', security_script)
+        self.assertIn('inspect_target="$image"', security_script)
+        self.assertIn('"$inspect_target" > "$image_inspect"', security_script)
+        self.assertIn('$slug-image-inspect.json"', security_script)
+        self.assertIn('--image-inspect "$image_inspect"', security_script)
+        self.assertIn('--emit-inspect-image-id \\\n        < "$image_inspect"', security_script)
+        self.assertIn('--verify-inspect "$image" \\\n        < "$image_inspect"', security_script)
+        self.assertNotIn("--format '{{.Id}}'", security_script)
+        self.assertIn('"RepoTags":{{json .RepoTags}}', security_script)
+        self.assertIn('"RepoDigests":{{json .RepoDigests}}', security_script)
+        self.assertIn('--expected-image-reference "$image_reference"', security_script)
+        self.assertNotIn("--expected-artifact-name", security_script)
+        container_runner = security_script.split("run_container() {", 1)[1].split(
+            '\n}\n\ncase "$mode"', 1
+        )[0]
+        build_offset = container_runner.index("build_security_image \\\n")
+        iid_read_offset = container_runner.index('image_id="$(<"$image_id_file")"')
+        inspect_target_offset = container_runner.index('inspect_target="$image_id"')
+        inspect_offset = container_runner.index("docker image inspect \\\n")
+        scan_offset = container_runner.index("scan_security_image \\\n")
+        self.assertLess(build_offset, iid_read_offset)
+        self.assertLess(iid_read_offset, inspect_target_offset)
+        self.assertLess(inspect_target_offset, inspect_offset)
+        self.assertLess(inspect_offset, scan_offset)
+        self.assertIn(
+            'inventory="$(python3 scripts/verify_container_image_inventory.py --emit-tsv)"',
+            security_script,
+        )
+        self.assertNotIn("--compose", security_script)
+        self.assertIn(
+            'container_report_dir="$(mktemp -d "$report_dir/container-run.XXXXXX")"',
+            security_script,
+        )
+        self.assertNotIn("--builder", security_script)
+        secret_config = [
+            line.strip()
+            for line in (ROOT / "config/trivy-secret.yaml").read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        self.assertEqual(
+            secret_config,
+            ["rules: []", "allow-rules: []", "disable-rules: []"],
+        )
+        workflow = (ROOT / ".github/workflows/security.yml").read_text()
+        self.assertNotIn(".cache/trivy", workflow)
+
+    def test_osv_scans_bind_an_empty_repository_config(self) -> None:
+        config = ROOT / "config/osv-scanner.toml"
+        active_lines = [
+            line.strip()
+            for line in config.read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        self.assertEqual(active_lines, [])
+        wrapper = (ROOT / "scripts/osv-scanner.sh").read_text()
+        self.assertIn(
+            'set -- scan source --config "$repo_root/config/osv-scanner.toml" "${@:3}"',
+            wrapper,
+        )
+        with tempfile.TemporaryDirectory(prefix="engram-osv-config-override-") as temporary:
+            environment = os.environ.copy()
+            environment.update(
+                {
+                    "ENGRAM_OSV_NO_DOWNLOAD": "1",
+                    "ENGRAM_SECURITY_TOOL_CACHE_DIR": temporary,
+                }
+            )
+            completed = subprocess.run(
+                [
+                    "bash",
+                    "scripts/osv-scanner.sh",
+                    "scan",
+                    "source",
+                    "--config",
+                    "attacker/osv-scanner.toml",
+                    "--lockfile",
+                    "Cargo.lock",
+                ],
+                cwd=ROOT,
+                env=environment,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+        self.assertEqual(completed.returncode, 2)
+        self.assertIn("reject caller-supplied config overrides", completed.stderr)
+
+    def test_container_secrets_are_a_separate_all_severity_gate(self) -> None:
+        security_script = (ROOT / "scripts/security.sh").read_text()
+        self.assertEqual(container_scan_contract_failures(security_script), [])
+
+        hostile_mutations = {
+            "severity filter": security_script.replace(
+                "    --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL \\\n",
+                "    --severity HIGH,CRITICAL \\\n",
+                1,
+            ),
+            "combined scanner": security_script.replace(
+                "    --scanners secret \\\n", "    --scanners vuln,secret \\\n", 1
+            ),
+            "cwd config restored": security_script.replace("    --config /dev/null \\\n", "", 1),
+            "vulnerability path exclusion": security_script.replace(
+                "    --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL \\\n",
+                '    --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL \\\n    "$@" \\\n',
+                1,
+            ),
+        }
+        for label, mutated in hostile_mutations.items():
+            with self.subTest(label=label):
+                self.assertTrue(container_scan_contract_failures(mutated))
+
+        for output_name in (
+            "$slug-vulnerability-inventory.json",
+            "$slug-actionable-vulnerabilities.json",
+            "$slug-secret-findings.json",
+            "$slug-image.cdx.json",
+        ):
+            with self.subTest(mutable_image_target=output_name):
+                command = trivy_image_command(security_script, output_name)
+                mutated = security_script.replace(
+                    command,
+                    command.replace('    "$image_id"', '    "$image_reference"', 1),
+                    1,
+                )
+                self.assertTrue(container_scan_contract_failures(mutated))
+
+    def test_repository_build_files_have_no_inline_scan_suppression(self) -> None:
+        policy = json.loads((ROOT / "config/container-vulnerability-policy.json").read_text())
+        repository_entries = [
+            entry for entry in policy["image_inventory"] if entry["source"] == "repository-build"
+        ]
+        security_script = (ROOT / "scripts/security.sh").read_text()
+        self.assertIn(
+            '"$image" "$dockerfile" "$build_context" "$platform" "$image_id_file"',
+            security_script,
+        )
+        self.assertIn(
+            'verify_container_runtime.py --image "$image_id" --profile "$profile"',
+            security_script,
+        )
+        for entry in repository_entries:
+            with self.subTest(image=entry["id"]):
+                dockerfile = (ROOT / entry["dockerfile"]).read_text()
+                self.assertNotIn("trivy:ignore", dockerfile.lower())
+                hostile = dockerfile + "\n# TrIvY:IgNoRe:AVD-DS-0002\n"
+                self.assertIn("trivy:ignore", hostile.lower())
+
+    def test_every_compose_image_is_in_the_deduplicated_scan_inventory(self) -> None:
+        policy_path = ROOT / "config/container-vulnerability-policy.json"
+        compose_path = ROOT / "deploy/compose/docker-compose.yml"
+        policy = json.loads(policy_path.read_text())
+        entries = policy["image_inventory"]
+        external = [entry for entry in entries if entry["source"] == "external"]
+        self.assertEqual(
+            [entry["id"] for entry in external],
+            [
+                "nats",
+                "busybox",
+                "minio",
+                "temporal-admin-tools",
+                "temporal-server",
+                "prometheus",
+                "grafana",
+            ],
+        )
+        self.assertEqual(len(entries), 10)
+        self.assertEqual(len({entry["compose_reference"] for entry in entries}), 10)
+        self.assertEqual(sum(len(entry["services"]) for entry in entries), 15)
+        self.assertEqual(
+            {
+                entry["id"]: entry["runtime_profile"]
+                for entry in entries
+                if entry["source"] == "repository-build"
+            },
+            {"database": "database", "migrator": "migrator", "otel": "otel"},
+        )
+
+        def verify(
+            policy_candidate: Path,
+            compose_candidate: Path,
+            root_candidate: Path,
+            *,
+            environment: dict[str, str] | None = None,
+        ) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                [
+                    "python3",
+                    "scripts/verify_container_image_inventory.py",
+                    "--policy",
+                    str(policy_candidate),
+                    "--compose",
+                    str(compose_candidate),
+                    "--root",
+                    str(root_candidate),
+                ],
+                cwd=ROOT,
+                env=environment,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+        self.assertEqual(verify(policy_path, compose_path, ROOT).returncode, 0)
+        with tempfile.TemporaryDirectory(prefix="engram-image-inventory-") as temporary:
+            fixture_root = Path(temporary) / "repository"
+            shutil.copytree(ROOT / "deploy/compose", fixture_root / "deploy/compose")
+            shutil.copytree(ROOT / "db/container", fixture_root / "db/container")
+            fixture_policy = fixture_root / "policy.json"
+            fixture_compose = fixture_root / "deploy/compose/docker-compose.yml"
+            baseline_policy = policy_path.read_text()
+            baseline_compose = compose_path.read_text()
+
+            def reset_fixture() -> None:
+                fixture_policy.write_text(baseline_policy)
+                fixture_compose.write_text(baseline_compose)
+
+            def verify_fixture() -> subprocess.CompletedProcess[str]:
+                return verify(fixture_policy, fixture_compose, fixture_root)
+
+            reset_fixture()
+            missing = baseline_compose + (
+                "\nx-unreviewed:\n  image: docker.io/library/alpine:3.22@sha256:" + "1" * 64 + "\n"
+            )
+            fixture_compose.write_text(missing)
+            completed = verify_fixture()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("missing_from_policy", completed.stderr)
+
+            reset_fixture()
+            drifted = json.loads(baseline_policy)
+            drifted["image_inventory"][3]["compose_reference"] = drifted["image_inventory"][3][
+                "compose_reference"
+            ].replace("f2123f", "02123f", 1)
+            drifted["image_inventory"][3]["compose_source_reference"] = drifted["image_inventory"][
+                3
+            ]["compose_reference"]
+            fixture_policy.write_text(json.dumps(drifted))
+            completed = verify_fixture()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("inventory drift", completed.stderr.lower())
+
+            reset_fixture()
+            duplicated = json.loads(baseline_policy)
+            duplicated["image_inventory"].append(dict(duplicated["image_inventory"][4]))
+            duplicated["image_inventory"][-1]["id"] = "busybox-copy"
+            fixture_policy.write_text(json.dumps(duplicated))
+            completed = verify_fixture()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("duplicate reference", completed.stderr)
+
+            reset_fixture()
+            unpinned = json.loads(baseline_policy)
+            old_reference = unpinned["image_inventory"][3]["compose_reference"]
+            new_reference = old_reference.split("@", 1)[0]
+            unpinned["image_inventory"][3]["compose_reference"] = new_reference
+            unpinned["image_inventory"][3]["compose_source_reference"] = new_reference
+            fixture_policy.write_text(json.dumps(unpinned))
+            fixture_compose.write_text(baseline_compose.replace(old_reference, new_reference))
+            completed = verify_fixture()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("not an exact Docker Hub tag and digest", completed.stderr)
+
+            reset_fixture()
+            malformed_tag = json.loads(baseline_policy)
+            old_reference = malformed_tag["image_inventory"][3]["compose_reference"]
+            new_reference = old_reference.replace(":2.14.4-alpine@", ":bad/tag@")
+            malformed_tag["image_inventory"][3]["compose_reference"] = new_reference
+            malformed_tag["image_inventory"][3]["compose_source_reference"] = new_reference
+            fixture_policy.write_text(json.dumps(malformed_tag))
+            fixture_compose.write_text(baseline_compose.replace(old_reference, new_reference))
+            completed = verify_fixture()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("not an exact Docker Hub tag and digest", completed.stderr)
+
+            reset_fixture()
+            otel_dockerfile = fixture_root / "deploy/compose/otel/Dockerfile"
+            shutil.copyfile(otel_dockerfile, otel_dockerfile.with_name("Containerfile"))
+            fixture_compose.write_text(
+                baseline_compose.replace(
+                    "      context: ./otel\n      dockerfile: Dockerfile\n",
+                    "      context: ./otel\n      dockerfile: Containerfile\n",
+                    1,
+                )
+            )
+            completed = verify_fixture()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("Dockerfile mismatch", completed.stderr)
+
+            reset_fixture()
+            fixture_compose.write_text(
+                baseline_compose.replace(
+                    "      context: ./otel\n", "      context: ../../db/container\n", 1
+                )
+            )
+            completed = verify_fixture()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("build context mismatch", completed.stderr)
+
+            reset_fixture()
+            fixture_compose.write_text(
+                baseline_compose.replace(
+                    "      dockerfile: Dockerfile\n      pull: false\n",
+                    "      dockerfile: Dockerfile\n      target: hostile-stage\n      pull: false\n",
+                    1,
+                )
+            )
+            completed = verify_fixture()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("unsupported build fields", completed.stderr)
+
+            for field, value, expected in (
+                ("build_context", "db/container", "build context mismatch"),
+                ("dockerfile", "db/container/Dockerfile", "Dockerfile mismatch"),
+            ):
+                with self.subTest(policy_build_field=field):
+                    reset_fixture()
+                    mismatched = json.loads(baseline_policy)
+                    mismatched["image_inventory"][2][field] = value
+                    fixture_policy.write_text(json.dumps(mismatched))
+                    completed = verify_fixture()
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn(expected, completed.stderr)
+
+            for first, second in ((0, 1), (0, 2), (1, 2)):
+                with self.subTest(runtime_profile_swap=(first, second)):
+                    reset_fixture()
+                    swapped = json.loads(baseline_policy)
+                    first_profile = swapped["image_inventory"][first]["runtime_profile"]
+                    swapped["image_inventory"][first]["runtime_profile"] = swapped[
+                        "image_inventory"
+                    ][second]["runtime_profile"]
+                    swapped["image_inventory"][second]["runtime_profile"] = first_profile
+                    fixture_policy.write_text(json.dumps(swapped))
+                    completed = verify_fixture()
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn("runtime profile must be", completed.stderr)
+
+            reset_fixture()
+            renamed_swap = json.loads(baseline_policy)
+            for field in ("id", "runtime_profile"):
+                (
+                    renamed_swap["image_inventory"][0][field],
+                    renamed_swap["image_inventory"][1][field],
+                ) = (
+                    renamed_swap["image_inventory"][1][field],
+                    renamed_swap["image_inventory"][0][field],
+                )
+            fixture_policy.write_text(json.dumps(renamed_swap))
+            completed = verify_fixture()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("runtime profile must be", completed.stderr)
+
+            reset_fixture()
+            nats_reference = policy["image_inventory"][3]["compose_reference"]
+            fixture_compose.write_text(
+                baseline_compose.replace(
+                    f"  nats:\n    image: {nats_reference}\n",
+                    f"  nats:\n    image: {nats_reference}\n"
+                    "    build:\n      context: ./otel\n      dockerfile: Dockerfile\n",
+                    1,
+                )
+            )
+            completed = verify_fixture()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("classification mismatch", completed.stderr)
+
+            reset_fixture()
+            fixture_compose.write_text(
+                baseline_compose.replace(
+                    "    build:\n      context: ./otel\n      dockerfile: Dockerfile\n      pull: false\n",
+                    "",
+                    1,
+                )
+            )
+            completed = verify_fixture()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("classification mismatch", completed.stderr)
+
+            reset_fixture()
+            busybox_reference = policy["image_inventory"][4]["compose_reference"]
+            fixture_compose.write_text(
+                baseline_compose.replace(
+                    "\nnetworks:\n",
+                    f"\n  hostile-busybox-copy:\n    image: {busybox_reference}\n"
+                    "    profiles: [hostile]\n\nnetworks:\n",
+                    1,
+                )
+            )
+            completed = verify_fixture()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("service reuse mismatch", completed.stderr)
+
+            for variable, value in {
+                "COMPOSE_ENV_FILES": "/tmp/hostile.env",
+                "COMPOSE_FILE": "/tmp/hostile-compose.yml",
+                "COMPOSE_PROFILES": "hostile",
+                "COMPOSE_PROJECT_NAME": "hostile-project",
+                "ENGRAM_OTEL_IMAGE": "attacker/stale:latest",
+                "ENGRAM_RENAMED_IMAGE": "attacker/stale:latest",
+            }.items():
+                with self.subTest(render_override=variable):
+                    environment = os.environ.copy()
+                    environment[variable] = value
+                    completed = verify(
+                        policy_path,
+                        compose_path,
+                        ROOT,
+                        environment=environment,
+                    )
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn("ambient Compose", completed.stderr)
+
+            reset_fixture()
+            fixture_compose.write_text(
+                baseline_compose.replace("ENGRAM_OTEL_IMAGE", "ENGRAM_RENAMED_IMAGE", 1)
+            )
+            renamed = json.loads(baseline_policy)
+            renamed["image_inventory"][2]["compose_source_reference"] = renamed["image_inventory"][
+                2
+            ]["compose_source_reference"].replace("ENGRAM_OTEL_IMAGE", "ENGRAM_RENAMED_IMAGE", 1)
+            fixture_policy.write_text(json.dumps(renamed))
+            environment = os.environ.copy()
+            environment["ENGRAM_RENAMED_IMAGE"] = "attacker/stale:latest"
+            completed = verify(
+                fixture_policy,
+                fixture_compose,
+                fixture_root,
+                environment=environment,
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("ENGRAM_RENAMED_IMAGE", completed.stderr)
+
+    def test_pulled_external_image_must_match_the_policy_digest(self) -> None:
+        reference = (
+            "docker.io/library/nats:2.14.4-alpine@sha256:"
+            "f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66"
+        )
+        inspect_payload = [
+            {
+                "Id": TEST_IMAGE_ID,
+                "RepoDigests": [
+                    "nats@sha256:f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66"
+                ],
+            }
+        ]
+
+        def verify(payload: object) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                [
+                    "python3",
+                    "scripts/verify_container_image_inventory.py",
+                    "--verify-inspect",
+                    reference,
+                ],
+                cwd=ROOT,
+                input=json.dumps(payload),
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+        completed = verify(inspect_payload)
+        self.assertEqual(completed.returncode, 0)
+        self.assertEqual(completed.stdout.strip(), TEST_IMAGE_ID)
+        inspect_payload[0]["RepoDigests"] = ["nats@sha256:" + "0" * 64]
+        completed = verify(inspect_payload)
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("policy-bound repository digest", completed.stderr)
+
+    def test_migrator_root_context_is_an_exact_source_allowlist(self) -> None:
+        ignore_file = ROOT / "deploy/compose/migrator/Dockerfile.dockerignore"
+        active_patterns = [
+            line.strip()
+            for line in ignore_file.read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        self.assertEqual(
+            active_patterns,
+            [
+                "**",
+                "!db/",
+                "!db/container/",
+                "!db/container/gosu-wrapper.sh",
+                "!deploy/",
+                "!deploy/compose/",
+                "!deploy/compose/migrator/",
+                "!deploy/compose/migrator/Dockerfile",
+                "!deploy/compose/migrator/run.sh",
+            ],
+        )
+        self.assertFalse(any(".env" in pattern for pattern in active_patterns))
+        self.assertFalse(any(".git" in pattern for pattern in active_patterns))
+        self.assertFalse(any(".cache" in pattern for pattern in active_patterns))
+
+    def test_container_gate_rejects_remote_docker_endpoints_before_scanning(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="engram-remote-docker-") as temporary:
+            root = Path(temporary)
+            fake_docker = root / "docker"
+            fake_docker.write_text(
+                "#!/bin/sh\n"
+                'case "${1:-}:${2:-}" in\n'
+                "  context:show) printf '%s\\n' \"${FAKE_DOCKER_CONTEXT:-default}\" ;;\n"
+                "  context:inspect) printf '%s\\n' \"${FAKE_DOCKER_ENDPOINT:-unix:///var/run/docker.sock}\" ;;\n"
+                "  info:) exit 0 ;;\n"
+                "  *) exit 99 ;;\n"
+                "esac\n",
+                encoding="utf-8",
+            )
+            fake_docker.chmod(0o755)
+            baseline = os.environ.copy()
+            baseline.update(
+                {
+                    "PATH": f"{root}{os.pathsep}{baseline['PATH']}",
+                    "ENGRAM_SECURITY_TOOL_CACHE_DIR": str(root / "tools"),
+                    "ENGRAM_SECURITY_REPORT_DIR": str(root / "reports"),
+                }
+            )
+
+            prebuilt_override = baseline.copy()
+            prebuilt_override["ENGRAM_SECURITY_MIGRATOR_IMAGE"] = "attacker/stale:latest"
+            completed = subprocess.run(
+                ["bash", "scripts/security.sh", "container"],
+                cwd=ROOT,
+                env=prebuilt_override,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("rejects prebuilt image overrides", completed.stderr)
+
+            for variable, value in {
+                "COMPOSE_ENV_FILES": "/tmp/hostile.env",
+                "COMPOSE_FILE": "/tmp/hostile-compose.yml",
+                "COMPOSE_PROFILES": "hostile",
+                "COMPOSE_PROJECT_NAME": "hostile-project",
+                "ENGRAM_DATABASE_IMAGE": "attacker/stale:latest",
+                "ENGRAM_DEV_PROJECT": "hostile-project",
+                "ENGRAM_RENAMED_IMAGE": "attacker/stale:latest",
+            }.items():
+                with self.subTest(variable=variable):
+                    overridden = baseline.copy()
+                    overridden[variable] = value
+                    completed = subprocess.run(
+                        ["bash", "scripts/security.sh", "container"],
+                        cwd=ROOT,
+                        env=overridden,
+                        check=False,
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn("rejects ambient Compose", completed.stderr)
+
+            for variable, value in {
+                "TRIVY_SEVERITY": "CRITICAL",
+                "BUILDX_BUILDER": "attacker-remote",
+                "BUILDKIT_HOST": "tcp://attacker.example:1234",
+            }.items():
+                with self.subTest(variable=variable):
+                    overridden = baseline.copy()
+                    overridden[variable] = value
+                    completed = subprocess.run(
+                        ["bash", "scripts/security.sh", "container"],
+                        cwd=ROOT,
+                        env=overridden,
+                        check=False,
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn("rejects TRIVY, Buildx, and BuildKit", completed.stderr)
+
+            explicit_remote = baseline.copy()
+            explicit_remote["DOCKER_HOST"] = "tcp://attacker.example:2375"
+            completed = subprocess.run(
+                ["bash", "scripts/security.sh", "container"],
+                cwd=ROOT,
+                env=explicit_remote,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("local Unix-socket DOCKER_HOST", completed.stderr)
+
+            remote_context = baseline.copy()
+            remote_context.pop("DOCKER_HOST", None)
+            remote_context["FAKE_DOCKER_ENDPOINT"] = "tcp://attacker.example:2375"
+            completed = subprocess.run(
+                ["bash", "scripts/security.sh", "container"],
+                cwd=ROOT,
+                env=remote_context,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("refuses non-local Docker endpoint", completed.stderr)
+
+    def test_corrupt_cached_trivy_archive_fails_before_execution(self) -> None:
+        machine = platform.machine()
+        platform_key = {
+            ("Darwin", "x86_64"): "darwin_amd64",
+            ("Darwin", "arm64"): "darwin_arm64",
+            ("Linux", "x86_64"): "linux_amd64",
+            ("Linux", "aarch64"): "linux_arm64",
+            ("Linux", "arm64"): "linux_arm64",
+        }[(platform.system(), machine)]
+        with (ROOT / "versions.lock").open("rb") as handle:
+            trivy = tomllib.load(handle)["security"]["trivy"]
+        with tempfile.TemporaryDirectory(prefix="engram-trivy-corrupt-") as temporary:
+            cache = Path(temporary)
+            archive = (
+                cache / "trivy" / f"v{trivy['version']}" / trivy["assets"][platform_key]["name"]
+            )
+            archive.parent.mkdir(parents=True)
+            archive.write_text("not a release archive\n", encoding="utf-8")
+            environment = os.environ.copy()
+            environment.update(
+                {
+                    "ENGRAM_SECURITY_NO_DOWNLOAD": "1",
+                    "ENGRAM_SECURITY_TOOL_CACHE_DIR": str(cache),
+                }
+            )
+            completed = subprocess.run(
+                ["bash", "scripts/security.sh", "tool-version", "trivy"],
+                cwd=ROOT,
+                env=environment,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("archive size mismatch", completed.stderr)
+
+    def test_empty_container_reports_cannot_masquerade_as_clean(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="engram-empty-container-reports-") as temporary:
+            report = Path(temporary) / "empty.json"
+            report.write_text("{}\n", encoding="utf-8")
+            image_inspect = Path(temporary) / "image-inspect.json"
+            image_inspect.write_text(json.dumps(docker_inspect_payload()), encoding="utf-8")
+            completed = subprocess.run(
+                [
+                    "python3",
+                    "scripts/verify_container_scan_reports.py",
+                    "--inventory",
+                    str(report),
+                    "--actionable-vulnerabilities",
+                    str(report),
+                    "--secrets",
+                    str(report),
+                    "--misconfigurations",
+                    str(report),
+                    "--sbom",
+                    str(report),
+                    "--image-inspect",
+                    str(image_inspect),
+                    "--image-source",
+                    "repository-build",
+                    "--expected-image-reference",
+                    TEST_IMAGE_REFERENCE,
+                ],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("failed closed", completed.stderr)
+
+    def test_empty_image_receipts_require_real_ids_times_and_complete_metadata(self) -> None:
+        with (ROOT / "versions.lock").open("rb") as handle:
+            trivy_version = tomllib.load(handle)["security"]["trivy"]["version"]
+        base_report = {
+            "SchemaVersion": 2,
+            "ArtifactName": TEST_ARTIFACT_NAME,
+            "ArtifactType": "container_image",
+            "ArtifactID": TEST_IMAGE_ID,
+            "Metadata": complete_image_metadata(),
+            "Results": [],
+            "ReportID": TEST_REPORT_ID,
+            "CreatedAt": TEST_CREATED_AT,
+            "Trivy": {"Version": trivy_version},
+        }
+        zero_component_sbom = cyclonedx_sbom(trivy_version=trivy_version)
+        misconfigurations = {
+            **base_report,
+            "ArtifactName": "Dockerfile",
+            "ArtifactType": "filesystem",
+            "ArtifactID": "",
+            "Results": [
+                {
+                    "Target": "Dockerfile",
+                    "Class": "config",
+                    "Type": "dockerfile",
+                    "MisconfSummary": {"Successes": 1, "Failures": 0},
+                }
+            ],
+        }
+        with tempfile.TemporaryDirectory(prefix="engram-empty-image-receipts-") as temporary:
+            root = Path(temporary)
+            paths = {
+                name: root / f"{name}.json"
+                for name in (
+                    "inventory",
+                    "actionable",
+                    "secrets",
+                    "misconfigurations",
+                    "sbom",
+                    "inspect",
+                )
+            }
+            paths["misconfigurations"].write_text(json.dumps(misconfigurations))
+            paths["inspect"].write_text(json.dumps(docker_inspect_payload()))
+
+            def verify(
+                report: dict,
+                sbom: dict = zero_component_sbom,
+                *,
+                preserve_report_id: bool = False,
+            ) -> subprocess.CompletedProcess[str]:
+                for name in ("inventory", "actionable", "secrets"):
+                    payload = dict(report)
+                    if not preserve_report_id:
+                        payload["ReportID"] = TEST_REPORT_IDS[name]
+                    paths[name].write_text(json.dumps(payload))
+                paths["sbom"].write_text(json.dumps(sbom))
+                return run_container_report_verifier(
+                    paths,
+                    image_source="external",
+                    include_misconfigurations=False,
+                )
+
+            completed = verify(base_report)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertIn("0 SBOM components", completed.stdout)
+
+            secondary_repo_digest = "engram-security-test@sha256:" + "8" * 64
+            report_repo_digests = [secondary_repo_digest, TEST_EXTERNAL_REPO_DIGEST]
+            inspect_repo_digests = list(reversed(report_repo_digests))
+            multi_digest_report = {
+                **base_report,
+                "Metadata": complete_image_metadata(repo_digests=report_repo_digests),
+            }
+            multi_digest_sbom = cyclonedx_sbom(
+                trivy_version=trivy_version,
+                repo_digests=report_repo_digests,
+            )
+            paths["inspect"].write_text(
+                json.dumps(docker_inspect_payload(repo_digests=inspect_repo_digests))
+            )
+            completed = verify(multi_digest_report, multi_digest_sbom)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            paths["inspect"].write_text(json.dumps(docker_inspect_payload()))
+
+            hostile_all_empty = {
+                **base_report,
+                "Metadata": {"ImageID": TEST_IMAGE_ID},
+                "ReportID": "not-proof",
+                "CreatedAt": "not-a-time",
+            }
+            completed = verify(hostile_all_empty, preserve_report_id=True)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("UUIDv7", completed.stderr)
+
+            malformed_top_level = (
+                ("non-Trivy report ID", "ReportID", "not-proof", "UUIDv7"),
+                (
+                    "wrong UUID version",
+                    "ReportID",
+                    "019fcfc4-69a7-4318-9196-4995748389f9",
+                    "UUIDv7",
+                ),
+                ("missing timestamp", "CreatedAt", None, "RFC3339"),
+                ("malformed timestamp", "CreatedAt", "not-a-time", "RFC3339"),
+                (
+                    "timestamp without zone",
+                    "CreatedAt",
+                    "2026-08-05T08:03:03",
+                    "RFC3339",
+                ),
+                (
+                    "impossible timestamp",
+                    "CreatedAt",
+                    "2026-02-30T08:03:03Z",
+                    "RFC3339",
+                ),
+            )
+            for label, field, value, expected in malformed_top_level:
+                with self.subTest(label=label):
+                    candidate = dict(base_report)
+                    if value is None:
+                        candidate.pop(field)
+                    else:
+                        candidate[field] = value
+                    completed = verify(candidate, preserve_report_id=field == "ReportID")
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn(expected, completed.stderr)
+
+            metadata = complete_image_metadata()
+            malformed_metadata = (
+                ("missing metadata", None, "complete image metadata"),
+                (
+                    "truncated image ID",
+                    {**metadata, "ImageID": "sha256:"},
+                    "metadata image ID",
+                ),
+                (
+                    "missing metadata reference",
+                    {key: value for key, value in metadata.items() if key != "Reference"},
+                    "metadata reference",
+                ),
+                (
+                    "missing size",
+                    {key: value for key, value in metadata.items() if key != "Size"},
+                    "image size",
+                ),
+                ("zero size", {**metadata, "Size": 0}, "image size"),
+                (
+                    "truncated config",
+                    {**metadata, "ImageConfig": {"architecture": "arm64", "os": "linux"}},
+                    "runtime image config",
+                ),
+                ("missing layers", {**metadata, "Layers": []}, "image layers"),
+                (
+                    "truncated layer digest",
+                    {
+                        **metadata,
+                        "Layers": [{**metadata["Layers"][0], "Digest": "sha256:"}],
+                    },
+                    "malformed digest",
+                ),
+                (
+                    "mismatched layer identity",
+                    {
+                        **metadata,
+                        "Layers": [{**metadata["Layers"][0], "DiffID": "sha256:" + "d" * 64}],
+                    },
+                    "do not match",
+                ),
+            )
+            for label, candidate_metadata, expected in malformed_metadata:
+                with self.subTest(label=label):
+                    candidate = dict(base_report)
+                    if candidate_metadata is None:
+                        candidate.pop("Metadata")
+                    else:
+                        candidate["Metadata"] = candidate_metadata
+                    completed = verify(candidate)
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn(expected, completed.stderr)
+
+            wrong_root_sbom = json.loads(json.dumps(zero_component_sbom))
+            wrong_root_sbom["metadata"]["component"]["purl"] = "pkg:oci/test@sha256:" + "d" * 64
+            completed = verify(base_report, wrong_root_sbom)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("does not bind the inspected repository digest", completed.stderr)
+
+            completed = verify(base_report, preserve_report_id=True)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("distinct identities", completed.stderr)
+
+            for name in ("inventory", "actionable", "secrets"):
+                payload = {**base_report, "ReportID": TEST_REPORT_IDS[name]}
+                if name == "actionable":
+                    payload["Metadata"] = {**complete_image_metadata(), "Size": 2048}
+                paths[name].write_text(json.dumps(payload))
+            paths["sbom"].write_text(json.dumps(zero_component_sbom))
+            completed = run_container_report_verifier(
+                paths, image_source="external", include_misconfigurations=False
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("different immutable image metadata", completed.stderr)
+
+            contentful_report = {
+                **base_report,
+                "Results": [
+                    {
+                        "Target": TEST_ARTIFACT_NAME,
+                        "Class": "os-pkgs",
+                        "Type": "linux",
+                        "Packages": [{"Name": "busybox", "Version": "1.37.0"}],
+                    }
+                ],
+            }
+            completed = verify(contentful_report)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("Zero-component SBOM", completed.stderr)
+
+            incomplete_contentful = {
+                **contentful_report,
+                "Metadata": {"ImageID": TEST_IMAGE_ID},
+            }
+            completed = verify(
+                incomplete_contentful,
+                cyclonedx_sbom(
+                    trivy_version=trivy_version,
+                    components=[
+                        {
+                            "bom-ref": "pkg:generic/busybox@1.37.0",
+                            "type": "library",
+                            "name": "busybox",
+                            "version": "1.37.0",
+                        }
+                    ],
+                ),
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("metadata reference", completed.stderr)
+
+            sbom_mutations = {
+                "schema": ("$schema", None, "CycloneDX 1.6 schema"),
+                "spec": ("specVersion", "1.5", "CycloneDX 1.6 schema"),
+                "serial": ("serialNumber", "urn:uuid:not-proof", "UUID serial"),
+                "version": ("version", 0, "document version"),
+                "dependencies": ("dependencies", None, "dependency inventory"),
+                "vulnerabilities": ("vulnerabilities", None, "vulnerability inventory"),
+            }
+            for label, (field, value, expected) in sbom_mutations.items():
+                with self.subTest(sbom_envelope=label):
+                    candidate_sbom = json.loads(json.dumps(zero_component_sbom))
+                    if value is None:
+                        candidate_sbom.pop(field)
+                    else:
+                        candidate_sbom[field] = value
+                    completed = verify(base_report, candidate_sbom)
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn(expected, completed.stderr)
+
+            malformed_timestamp = json.loads(json.dumps(zero_component_sbom))
+            malformed_timestamp["metadata"]["timestamp"] = "not-a-time"
+            completed = verify(base_report, malformed_timestamp)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("RFC3339", completed.stderr)
+
+            malformed_tool = json.loads(json.dumps(zero_component_sbom))
+            malformed_tool["metadata"]["tools"]["components"][0].pop("group")
+            completed = verify(base_report, malformed_tool)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("Trivy tool envelope", completed.stderr)
+
+            missing_root_identity = json.loads(json.dumps(zero_component_sbom))
+            missing_root_identity["metadata"]["component"]["properties"] = [
+                item
+                for item in missing_root_identity["metadata"]["component"]["properties"]
+                if item["name"] != "aquasecurity:trivy:ImageID"
+            ]
+            completed = verify(base_report, missing_root_identity)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("ImageID binding", completed.stderr)
+
+            for property_name, expected in (
+                ("aquasecurity:trivy:RepoDigest", "root repository digests"),
+                ("aquasecurity:trivy:RepoTag", "root repository tags"),
+            ):
+                with self.subTest(missing_root_property=property_name):
+                    candidate_sbom = json.loads(json.dumps(zero_component_sbom))
+                    candidate_sbom["metadata"]["component"]["properties"] = [
+                        item
+                        for item in candidate_sbom["metadata"]["component"]["properties"]
+                        if item["name"] != property_name
+                    ]
+                    completed = verify(base_report, candidate_sbom)
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn(expected, completed.stderr)
+
+    def test_classic_daemon_local_sbom_binds_config_id_without_a_purl(self) -> None:
+        with (ROOT / "versions.lock").open("rb") as handle:
+            trivy_version = tomllib.load(handle)["security"]["trivy"]["version"]
+        metadata = complete_image_metadata(repo_digests=[])
+        image_report = {
+            "SchemaVersion": 2,
+            "ArtifactName": TEST_ARTIFACT_NAME,
+            "ArtifactType": "container_image",
+            "ArtifactID": TEST_IMAGE_ID,
+            "Metadata": metadata,
+            "Results": [],
+            "CreatedAt": TEST_CREATED_AT,
+            "Trivy": {"Version": trivy_version},
+        }
+        misconfigurations = {
+            **image_report,
+            "ArtifactName": "Dockerfile",
+            "ArtifactType": "filesystem",
+            "ArtifactID": "",
+            "Metadata": {},
+            "ReportID": "019fcfc4-69aa-7318-9196-4995748389f9",
+            "Results": [
+                {
+                    "Target": "Dockerfile",
+                    "Class": "config",
+                    "Type": "dockerfile",
+                    "MisconfSummary": {"Successes": 1, "Failures": 0},
+                }
+            ],
+        }
+        classic_sbom = cyclonedx_sbom(
+            trivy_version=trivy_version,
+            repo_digests=[],
+        )
+
+        with tempfile.TemporaryDirectory(prefix="engram-classic-daemon-sbom-") as temporary:
+            root = Path(temporary)
+            paths = {
+                name: root / f"{name}.json"
+                for name in (
+                    "inventory",
+                    "actionable",
+                    "secrets",
+                    "misconfigurations",
+                    "sbom",
+                    "inspect",
+                )
+            }
+            for name in ("inventory", "actionable", "secrets"):
+                paths[name].write_text(
+                    json.dumps({**image_report, "ReportID": TEST_REPORT_IDS[name]}),
+                    encoding="utf-8",
+                )
+            paths["misconfigurations"].write_text(json.dumps(misconfigurations), encoding="utf-8")
+            paths["inspect"].write_text(
+                json.dumps(docker_inspect_payload(repo_digests=[])), encoding="utf-8"
+            )
+
+            def verify(sbom: dict) -> subprocess.CompletedProcess[str]:
+                paths["sbom"].write_text(json.dumps(sbom), encoding="utf-8")
+                return run_container_report_verifier(
+                    paths,
+                    image_source="repository-build",
+                )
+
+            completed = verify(classic_sbom)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+
+            unexpected_purl = json.loads(json.dumps(classic_sbom))
+            unexpected_purl["metadata"]["component"]["purl"] = "pkg:oci/test@" + TEST_IMAGE_ID
+            completed = verify(unexpected_purl)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("omit its OCI purl", completed.stderr)
+
+            malformed_root_reference = json.loads(json.dumps(classic_sbom))
+            malformed_root_reference["metadata"]["component"]["bom-ref"] = TEST_IMAGE_ID
+            completed = verify(malformed_root_reference)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("local-image root UUID", completed.stderr)
+
+            forged_repository_digest = json.loads(json.dumps(classic_sbom))
+            forged_repository_digest["metadata"]["component"]["properties"].append(
+                {
+                    "name": "aquasecurity:trivy:RepoDigest",
+                    "value": TEST_EXTERNAL_REPO_DIGEST,
+                }
+            )
+            completed = verify(forged_repository_digest)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("root repository digests", completed.stderr)
+
+    def test_daemon_layer_identity_is_portable_and_independently_bound(self) -> None:
+        with (ROOT / "versions.lock").open("rb") as handle:
+            trivy_version = tomllib.load(handle)["security"]["trivy"]["version"]
+        inspected_diff_ids = [
+            TEST_DIFF_ID,
+            "sha256:" + "d" * 64,
+            "sha256:" + "e" * 64,
+        ]
+
+        with tempfile.TemporaryDirectory(prefix="engram-daemon-image-identity-") as temporary:
+            root = Path(temporary)
+            paths = {
+                name: root / f"{name}.json"
+                for name in ("inventory", "actionable", "secrets", "sbom", "inspect")
+            }
+
+            def write_receipts(diff_ids: list[str], *, include_layer_digests: bool = True) -> None:
+                metadata = complete_image_metadata(
+                    diff_ids=diff_ids,
+                    include_layer_digests=include_layer_digests,
+                )
+                report = {
+                    "SchemaVersion": 2,
+                    "ArtifactName": TEST_ARTIFACT_NAME,
+                    "ArtifactType": "container_image",
+                    "ArtifactID": TEST_IMAGE_ID,
+                    "Metadata": metadata,
+                    "Results": [],
+                    "CreatedAt": TEST_CREATED_AT,
+                    "Trivy": {"Version": trivy_version},
+                }
+                for name in ("inventory", "actionable", "secrets"):
+                    paths[name].write_text(
+                        json.dumps({**report, "ReportID": TEST_REPORT_IDS[name]}),
+                        encoding="utf-8",
+                    )
+                paths["sbom"].write_text(
+                    json.dumps(cyclonedx_sbom(trivy_version=trivy_version, diff_ids=diff_ids)),
+                    encoding="utf-8",
+                )
+
+            def verify() -> subprocess.CompletedProcess[str]:
+                return run_container_report_verifier(
+                    paths,
+                    image_source="external",
+                    include_misconfigurations=False,
+                )
+
+            paths["inspect"].write_text(
+                json.dumps(docker_inspect_payload(diff_ids=inspected_diff_ids)),
+                encoding="utf-8",
+            )
+            write_receipts(inspected_diff_ids, include_layer_digests=False)
+            completed = verify()
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+
+            valid_inspect = docker_inspect_payload(diff_ids=inspected_diff_ids)
+            missing_repo_digests = json.loads(json.dumps(valid_inspect))
+            missing_repo_digests[0].pop("RepoDigests")
+            external_digest_mutations = (
+                ("missing", missing_repo_digests, "no repository digests"),
+                (
+                    "empty",
+                    docker_inspect_payload(
+                        diff_ids=inspected_diff_ids,
+                        repo_digests=[],
+                    ),
+                    "no repository digests",
+                ),
+                (
+                    "forged",
+                    docker_inspect_payload(
+                        diff_ids=inspected_diff_ids,
+                        repo_digests=["engram-security-test@sha256:"],
+                    ),
+                    "malformed digest",
+                ),
+                (
+                    "mismatched",
+                    docker_inspect_payload(
+                        diff_ids=inspected_diff_ids,
+                        repo_digests=["engram-security-test@sha256:" + "0" * 64],
+                    ),
+                    "policy-bound repository digest",
+                ),
+            )
+            for label, payload, expected in external_digest_mutations:
+                with self.subTest(external_repo_digest=label):
+                    paths["inspect"].write_text(json.dumps(payload), encoding="utf-8")
+                    completed = verify()
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn(expected, completed.stderr)
+
+            paths["inspect"].write_text(json.dumps(valid_inspect), encoding="utf-8")
+            divergent_repo_digest = "engram-security-test@sha256:" + "0" * 64
+            for name in ("inventory", "actionable", "secrets"):
+                report = json.loads(paths[name].read_text(encoding="utf-8"))
+                report["Metadata"]["RepoDigests"] = [divergent_repo_digest]
+                paths[name].write_text(json.dumps(report), encoding="utf-8")
+            completed = verify()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("do not match inspected RepoDigests", completed.stderr)
+
+            write_receipts(inspected_diff_ids, include_layer_digests=False)
+
+            inventory = json.loads(paths["inventory"].read_text(encoding="utf-8"))
+            inventory["Metadata"]["Layers"][0]["Digest"] = "sha256:"
+            paths["inventory"].write_text(json.dumps(inventory), encoding="utf-8")
+            completed = verify()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("malformed digest", completed.stderr)
+
+            hostile_diff_ids = {
+                "forged": ["sha256:" + "f" * 64, *inspected_diff_ids[1:]],
+                "reordered": list(reversed(inspected_diff_ids)),
+                "dropped": inspected_diff_ids[:-1],
+            }
+            for label, diff_ids in hostile_diff_ids.items():
+                with self.subTest(layer_identity=label):
+                    write_receipts(diff_ids)
+                    completed = verify()
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn("inspected root filesystem diff IDs", completed.stderr)
+
+            write_receipts(inspected_diff_ids)
+            paths["inspect"].write_text(
+                json.dumps(
+                    docker_inspect_payload(
+                        image_id="sha256:" + "0" * 64,
+                        diff_ids=inspected_diff_ids,
+                    )
+                ),
+                encoding="utf-8",
+            )
+            for name in ("inventory", "actionable", "secrets"):
+                report = json.loads(paths[name].read_text(encoding="utf-8"))
+                report["ArtifactName"] = "sha256:" + "0" * 64
+                paths[name].write_text(json.dumps(report), encoding="utf-8")
+            completed = verify()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("inspected local image ID", completed.stderr)
+
+            write_receipts(inspected_diff_ids)
+
+            malformed_inspect = (
+                ("not a list", {}, "exactly one image object"),
+                ("multiple images", [{}, {}], "exactly one image object"),
+                (
+                    "bad image ID",
+                    docker_inspect_payload(image_id="sha256:", diff_ids=inspected_diff_ids),
+                    "immutable image ID",
+                ),
+                (
+                    "bad rootfs type",
+                    [
+                        {
+                            "Id": TEST_IMAGE_ID,
+                            "RootFS": {"Type": "host", "Layers": inspected_diff_ids},
+                        }
+                    ],
+                    "root filesystem",
+                ),
+                (
+                    "empty diff IDs",
+                    docker_inspect_payload(diff_ids=[]),
+                    "layer diff IDs",
+                ),
+            )
+            for label, payload, expected in malformed_inspect:
+                with self.subTest(inspect_evidence=label):
+                    paths["inspect"].write_text(json.dumps(payload), encoding="utf-8")
+                    completed = verify()
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn(expected, completed.stderr)
+
+            paths["inspect"].unlink()
+            completed = verify()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("cannot read", completed.stderr)
+
+            paths["inspect"].write_text(
+                json.dumps(docker_inspect_payload(diff_ids=inspected_diff_ids)),
+                encoding="utf-8",
+            )
+            completed = run_container_report_verifier(
+                paths,
+                image_source="external",
+                include_misconfigurations=False,
+                include_image_inspect=False,
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("--image-inspect", completed.stderr)
+
+            write_receipts(inspected_diff_ids)
+            actionable = json.loads(paths["actionable"].read_text(encoding="utf-8"))
+            actionable["Metadata"] = complete_image_metadata(
+                diff_ids=["sha256:" + "f" * 64, *inspected_diff_ids[1:]]
+            )
+            paths["actionable"].write_text(json.dumps(actionable), encoding="utf-8")
+            completed = verify()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("different immutable image metadata", completed.stderr)
+
+            write_receipts(inspected_diff_ids)
+            reordered_sbom = cyclonedx_sbom(
+                trivy_version=trivy_version,
+                diff_ids=inspected_diff_ids,
+            )
+            properties = reordered_sbom["metadata"]["component"]["properties"]
+            diff_id_properties = [
+                item for item in properties if item["name"] == "aquasecurity:trivy:DiffID"
+            ]
+            other_properties = [
+                item for item in properties if item["name"] != "aquasecurity:trivy:DiffID"
+            ]
+            reordered_sbom["metadata"]["component"]["properties"] = [
+                *reversed(diff_id_properties),
+                *other_properties,
+            ]
+            paths["sbom"].write_text(json.dumps(reordered_sbom), encoding="utf-8")
+            completed = verify()
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("root diff IDs", completed.stderr)
+
+    def test_medium_secret_report_cannot_masquerade_as_clean(self) -> None:
+        with (ROOT / "versions.lock").open("rb") as handle:
+            trivy_version = tomllib.load(handle)["security"]["trivy"]["version"]
+        image_id = TEST_IMAGE_ID
+        base_report = {
+            "SchemaVersion": 2,
+            "ArtifactName": TEST_ARTIFACT_NAME,
+            "ArtifactType": "container_image",
+            "ArtifactID": image_id,
+            "Metadata": complete_image_metadata(image_id),
+            "Results": [],
+            "ReportID": TEST_REPORT_ID,
+            "CreatedAt": TEST_CREATED_AT,
+            "Trivy": {"Version": trivy_version},
+        }
+        secret_report = {
+            **base_report,
+            "Results": [
+                {
+                    "Target": "app/config",
+                    "Class": "secret",
+                    "Type": "secret",
+                    "Secrets": [
+                        {
+                            "RuleID": "slack-web-hook",
+                            "Category": "Slack",
+                            "Severity": "MEDIUM",
+                            "Title": "Slack Webhook",
+                        }
+                    ],
+                }
+            ],
+        }
+        misconfigurations = {
+            **base_report,
+            "ArtifactType": "filesystem",
+            "ArtifactID": "",
+            "Metadata": {},
+            "Results": [
+                {
+                    "Target": "Dockerfile",
+                    "Class": "config",
+                    "Type": "dockerfile",
+                    "MisconfSummary": {"Successes": 1, "Failures": 0},
+                }
+            ],
+        }
+        sbom = cyclonedx_sbom(
+            image_id=image_id,
+            trivy_version=trivy_version,
+            components=[
+                {
+                    "bom-ref": "pkg:generic/fixture@1",
+                    "type": "library",
+                    "name": "fixture",
+                    "version": "1",
+                }
+            ],
+        )
+        with tempfile.TemporaryDirectory(prefix="engram-medium-secret-report-") as temporary:
+            root = Path(temporary)
+            paths = {}
+            for name, payload in {
+                "inventory": base_report,
+                "actionable": base_report,
+                "secrets": base_report,
+                "misconfigurations": misconfigurations,
+                "sbom": sbom,
+            }.items():
+                paths[name] = root / f"{name}.json"
+                if name in TEST_REPORT_IDS:
+                    payload = {**payload, "ReportID": TEST_REPORT_IDS[name]}
+                paths[name].write_text(json.dumps(payload), encoding="utf-8")
+            paths["inspect"] = root / "inspect.json"
+            paths["inspect"].write_text(json.dumps(docker_inspect_payload()), encoding="utf-8")
+
+            completed = run_container_report_verifier(
+                paths, image_source="external", include_misconfigurations=False
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertIn("external image", completed.stdout)
+
+            no_results = {key: value for key, value in base_report.items() if key != "Results"}
+            incomplete_no_results = {
+                **no_results,
+                "Metadata": {"ImageID": image_id},
+            }
+            for name in ("inventory", "actionable", "secrets"):
+                paths[name].write_text(
+                    json.dumps({**incomplete_no_results, "ReportID": TEST_REPORT_IDS[name]}),
+                    encoding="utf-8",
+                )
+            completed = run_container_report_verifier(
+                paths, image_source="external", include_misconfigurations=False
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("metadata reference", completed.stderr)
+
+            zero_package_report = {
+                **no_results,
+                "Metadata": complete_image_metadata(image_id),
+            }
+            for name in ("inventory", "actionable", "secrets"):
+                paths[name].write_text(
+                    json.dumps({**zero_package_report, "ReportID": TEST_REPORT_IDS[name]}),
+                    encoding="utf-8",
+                )
+            paths["sbom"].write_text(
+                json.dumps(cyclonedx_sbom(trivy_version=trivy_version)), encoding="utf-8"
+            )
+            completed = run_container_report_verifier(
+                paths, image_source="external", include_misconfigurations=False
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertIn("0 SBOM components", completed.stdout)
+
+            for name in ("inventory", "actionable", "secrets"):
+                paths[name].write_text(
+                    json.dumps({**base_report, "ReportID": TEST_REPORT_IDS[name]}),
+                    encoding="utf-8",
+                )
+            paths["sbom"].write_text(json.dumps(sbom), encoding="utf-8")
+            completed = run_container_report_verifier(
+                paths, image_source="repository-build", include_misconfigurations=False
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("has no Dockerfile misconfiguration report", completed.stderr)
+            for name in ("inventory", "actionable", "secrets"):
+                paths[name].write_text(
+                    json.dumps(
+                        {
+                            **base_report,
+                            "ArtifactName": "attacker/stale:latest",
+                            "ReportID": TEST_REPORT_IDS[name],
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+            completed = run_container_report_verifier(
+                paths,
+                image_source="external",
+                include_misconfigurations=False,
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("expected image reference", completed.stderr)
+
+            for name in ("inventory", "actionable"):
+                paths[name].write_text(
+                    json.dumps({**base_report, "ReportID": TEST_REPORT_IDS[name]}),
+                    encoding="utf-8",
+                )
+            paths["secrets"].write_text(
+                json.dumps({**secret_report, "ReportID": TEST_REPORT_IDS["secrets"]}),
+                encoding="utf-8",
+            )
+            completed = run_container_report_verifier(paths)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("All-severity secret report is not empty", completed.stderr)
+
+            malformed_reports = {
+                "empty object result": {**base_report, "Results": [{}]},
+                "identity-only result": {
+                    **base_report,
+                    "Results": [
+                        {
+                            "Target": TEST_ARTIFACT_NAME,
+                            "Class": "os-pkgs",
+                            "Type": "linux",
+                        }
+                    ],
+                },
+                "empty nested package": {
+                    **base_report,
+                    "Results": [
+                        {
+                            "Target": TEST_ARTIFACT_NAME,
+                            "Class": "os-pkgs",
+                            "Type": "linux",
+                            "Packages": [{}],
+                        }
+                    ],
+                },
+                "object instead of list": {
+                    **base_report,
+                    "Results": [{"Secrets": {"RuleID": "slack-web-hook"}}],
+                },
+                "non-object result": {**base_report, "Results": ["not-an-object"]},
+                "non-object finding": {
+                    **base_report,
+                    "Results": [{"Secrets": ["not-an-object"]}],
+                },
+            }
+            for label, malformed in malformed_reports.items():
+                with self.subTest(label=label):
+                    paths["secrets"].write_text(
+                        json.dumps({**malformed, "ReportID": TEST_REPORT_IDS["secrets"]}),
+                        encoding="utf-8",
+                    )
+                    completed = run_container_report_verifier(paths)
+                    self.assertNotEqual(completed.returncode, 0)
+                    self.assertIn("failed closed", completed.stderr)
+
+            truncated = {
+                **base_report,
+                "ArtifactID": "sha256:",
+                "Metadata": {"ImageID": "sha256:"},
+            }
+            for name in ("inventory", "actionable", "secrets"):
+                paths[name].write_text(
+                    json.dumps({**truncated, "ReportID": TEST_REPORT_IDS[name]}),
+                    encoding="utf-8",
+                )
+            completed = run_container_report_verifier(paths)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("immutable artifact ID", completed.stderr)
+
+    def test_secret_fixture_is_rejected_and_redacted(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="engram-secret-fixture-") as temporary:
+            fixture = Path(temporary) / "candidate.txt"
+            fixture.write_text("token=" + "ghp_" + "S" * 40 + "\n", encoding="utf-8")
+            completed = subprocess.run(
+                ["python3", "scripts/check_secrets.py", str(fixture)],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("github-token", completed.stderr)
+        self.assertNotIn("ghp_", completed.stderr)
+
+    def test_dependency_fixture_cannot_be_mistaken_for_a_real_lock(self) -> None:
+        fixture = ROOT / "tests/fixtures/security/vulnerable-requirements.txt.fixture"
+        self.assertEqual(fixture.read_text().splitlines()[-1], "urllib3==1.24.1")
+        self.assertFalse((fixture.parent / "requirements.txt").exists())
+
+    def test_threat_model_covers_required_boundaries(self) -> None:
+        threat_model = (ROOT / "docs/security/threat-model.md").read_text().lower()
+        required = (
+            "prompt injection",
+            "event forgery",
+            "model compromise",
+            "tenant or site escape",
+            "unsafe authorization",
+            "compromised robot",
+            "validator/plugin",
+            "evidence source",
+            "user or nearby person",
+        )
+        for phrase in required:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, threat_model)
+
+
+if __name__ == "__main__":
+    unittest.main()

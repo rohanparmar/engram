@@ -1,6 +1,10 @@
 import { blake3 } from "@noble/hashes/blake3.js";
 import { clone, create, fromBinary, toBinary } from "@bufbuild/protobuf";
-import { AnySchema, TimestampSchema, type Timestamp } from "@bufbuild/protobuf/wkt";
+import {
+  AnySchema,
+  TimestampSchema,
+  type Timestamp,
+} from "@bufbuild/protobuf/wkt";
 import {
   HybridLogicalClockSchema,
   PrivacyClass,
@@ -29,7 +33,10 @@ import { join } from "node:path";
 
 const PROFILE = "engram-golden-event-v1";
 const HASH_DOMAIN = Buffer.from("ENGRAM\0GOLDEN_EVENT_HASH\0V1\0", "utf8");
-const SIGNATURE_DOMAIN = Buffer.from("ENGRAM\0GOLDEN_EVENT_SIGNATURE\0V1\0", "utf8");
+const SIGNATURE_DOMAIN = Buffer.from(
+  "ENGRAM\0GOLDEN_EVENT_SIGNATURE\0V1\0",
+  "utf8",
+);
 const PAYLOAD_TYPE_URL = "type.googleapis.com/engram.v1.EvidenceObject";
 const SIGNATURE_ALGORITHM = "Ed25519";
 const SOURCE_SEQUENCE = 9_007_199_254_740_993n;
@@ -134,11 +141,15 @@ function traceId(): Uint8Array {
 }
 
 function publicTestSeed(): Uint8Array {
-  return fromHex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60");
+  return fromHex(
+    "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+  );
 }
 
 function publicTestKey(): Uint8Array {
-  return fromHex("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a");
+  return fromHex(
+    "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+  );
 }
 
 function timestamp(seconds: bigint, nanos: number): Timestamp {
@@ -251,7 +262,9 @@ function canonicalContent(event: EventEnvelope): Uint8Array {
 function hashPreimage(content: Uint8Array): Uint8Array {
   const length = Buffer.alloc(8);
   length.writeBigUInt64BE(BigInt(content.length));
-  return Uint8Array.from(Buffer.concat([HASH_DOMAIN, length, Buffer.from(content)]));
+  return Uint8Array.from(
+    Buffer.concat([HASH_DOMAIN, length, Buffer.from(content)]),
+  );
 }
 
 function computeContentHash(event: EventEnvelope): Uint8Array {
@@ -300,7 +313,11 @@ function constructSignedEvent(): EventEnvelope {
     signedAt: timestamp(RECORDED_SECONDS, RECORDED_NANOS),
   });
   event.signature.value = Uint8Array.from(
-    ed25519Sign(null, Buffer.from(signaturePreimage(event)), privateKeyObject()),
+    ed25519Sign(
+      null,
+      Buffer.from(signaturePreimage(event)),
+      privateKeyObject(),
+    ),
   );
   return event;
 }
@@ -315,7 +332,9 @@ function decodePayload(event: EventEnvelope): EvidenceObject {
   } catch (error) {
     throw new VerificationError("PAYLOAD_DECODE_ERROR", String(error));
   }
-  const known = toBinary(EvidenceObjectSchema, payload, { writeUnknownFields: false });
+  const known = toBinary(EvidenceObjectSchema, payload, {
+    writeUnknownFields: false,
+  });
   if (!equalBytes(known, event.payload.value)) {
     throw new VerificationError(
       "NON_CANONICAL_OR_UNKNOWN_FIELDS",
@@ -323,7 +342,10 @@ function decodePayload(event: EventEnvelope): EvidenceObject {
     );
   }
   if (payload.metadata !== undefined) {
-    throw new VerificationError("PROFILE_VIOLATION", "Struct metadata is forbidden");
+    throw new VerificationError(
+      "PROFILE_VIOLATION",
+      "Struct metadata is forbidden",
+    );
   }
   return payload;
 }
@@ -335,7 +357,9 @@ function parseAndValidateWire(wire: Uint8Array): EventEnvelope {
   } catch (error) {
     throw new VerificationError("DECODE_ERROR", String(error));
   }
-  const known = toBinary(EventEnvelopeSchema, event, { writeUnknownFields: false });
+  const known = toBinary(EventEnvelopeSchema, event, {
+    writeUnknownFields: false,
+  });
   if (!equalBytes(known, wire)) {
     throw new VerificationError(
       "NON_CANONICAL_OR_UNKNOWN_FIELDS",
@@ -351,7 +375,10 @@ function parseAndValidateWire(wire: Uint8Array): EventEnvelope {
 
 function validateEvidenceReference(reference: EvidenceReference): void {
   if (reference.metadata !== undefined) {
-    throw new VerificationError("PROFILE_VIOLATION", "Struct metadata is forbidden");
+    throw new VerificationError(
+      "PROFILE_VIOLATION",
+      "Struct metadata is forbidden",
+    );
   }
   const regions = [
     reference.region2d === undefined
@@ -374,13 +401,19 @@ function validateEvidenceReference(reference: EvidenceReference): void {
         ],
   ];
   if (regions.some((region) => !region.every(Number.isFinite))) {
-    throw new VerificationError("PROFILE_VIOLATION", "non-finite geometry is forbidden");
+    throw new VerificationError(
+      "PROFILE_VIOLATION",
+      "non-finite geometry is forbidden",
+    );
   }
 }
 
 function verifyWire(wire: Uint8Array): EventEnvelope {
   const event = parseAndValidateWire(wire);
-  if (event.contentHash.length !== 32 || !equalBytes(event.contentHash, computeContentHash(event))) {
+  if (
+    event.contentHash.length !== 32 ||
+    !equalBytes(event.contentHash, computeContentHash(event))
+  ) {
     throw new VerificationError("HASH_MISMATCH");
   }
   const signature = event.signature;
@@ -403,7 +436,11 @@ function verifyWire(wire: Uint8Array): EventEnvelope {
   ) {
     throw new VerificationError("SIGNATURE_INVALID");
   }
-  const generated = ed25519Sign(null, Buffer.from(signaturePreimage(event)), privateKeyObject());
+  const generated = ed25519Sign(
+    null,
+    Buffer.from(signaturePreimage(event)),
+    privateKeyObject(),
+  );
   if (!equalBytes(signature.value, generated)) {
     throw new VerificationError("SIGNATURE_INVALID", "generation mismatch");
   }
@@ -433,7 +470,7 @@ function semanticProjection(event: EventEnvelope): string {
     `source_actor_id=${toHex(event.sourceActorId)}`,
     `robot_id=${toHex(event.robotId)}`,
     `robot_boot_id=${toHex(event.robotBootId)}`,
-    `source_sequence=${event.sourceSequence.toString()}`,
+    `source_sequence=${required(event.sourceSequence, "source_sequence").toString()}`,
     `observed_at=${observed.seconds.toString()}:${observed.nanos.toString()}`,
     `recorded_at=${recorded.seconds.toString()}:${recorded.nanos.toString()}`,
     `clock_uncertainty_ms=${event.clockUncertaintyMs.toString()}`,
@@ -497,27 +534,56 @@ function selftestAlgorithms(): void {
     "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155" +
       "5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b",
   );
-  const derivedPublic = createPublicKey(privateKeyObject()).export({ format: "der", type: "spki" });
-  if (!equalBytes(derivedPublic.subarray(derivedPublic.length - 32), publicTestKey())) {
+  const derivedPublic = createPublicKey(privateKeyObject()).export({
+    format: "der",
+    type: "spki",
+  });
+  if (
+    !equalBytes(
+      derivedPublic.subarray(derivedPublic.length - 32),
+      publicTestKey(),
+    )
+  ) {
     throw new Error("RFC 8032 public-key derivation mismatch");
   }
   const generated = ed25519Sign(null, Buffer.alloc(0), privateKeyObject());
   if (!equalBytes(generated, expectedSignature)) {
     throw new Error("RFC 8032 signature generation mismatch");
   }
-  if (!ed25519Verify(null, Buffer.alloc(0), publicKeyObject(), Buffer.from(expectedSignature))) {
+  if (
+    !ed25519Verify(
+      null,
+      Buffer.alloc(0),
+      publicKeyObject(),
+      Buffer.from(expectedSignature),
+    )
+  ) {
     throw new Error("RFC 8032 signature verification mismatch");
   }
-  const coordinates = ["minXM", "minYM", "minZM", "maxXM", "maxYM", "maxZM"] as const;
+  const coordinates = [
+    "minXM",
+    "minYM",
+    "minZM",
+    "maxXM",
+    "maxYM",
+    "maxZM",
+  ] as const;
   for (const coordinate of coordinates) {
-    for (const invalid of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+    for (const invalid of [
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+    ]) {
       const region3d = create(Region3DSchema);
       region3d[coordinate] = invalid;
       const reference = create(EvidenceReferenceSchema, { region3d });
       try {
         validateEvidenceReference(reference);
       } catch (error) {
-        if (error instanceof VerificationError && error.code === "PROFILE_VIOLATION") {
+        if (
+          error instanceof VerificationError &&
+          error.code === "PROFILE_VIOLATION"
+        ) {
           continue;
         }
         throw new Error(`${coordinate}: unexpected error ${String(error)}`);
@@ -544,24 +610,38 @@ const NEGATIVE_CASES: ReadonlyArray<readonly [string, string]> = [
 ];
 
 function negativeCaseReceipt(): string {
-  return NEGATIVE_CASES.map(([filename, code]) => `${filename}=${code}\n`).join("");
+  return NEGATIVE_CASES.map(([filename, code]) => `${filename}=${code}\n`).join(
+    "",
+  );
 }
 
 async function run(fixtureDir: string, outputDir: string): Promise<void> {
   selftestAlgorithms();
   await mkdir(outputDir, { recursive: true });
   const constructed = constructSignedEvent();
-  const constructedWire = toBinary(EventEnvelopeSchema, constructed, { writeUnknownFields: false });
-  const committed = new Uint8Array(await readFile(join(fixtureDir, "golden_event.pb")));
+  const constructedWire = toBinary(EventEnvelopeSchema, constructed, {
+    writeUnknownFields: false,
+  });
+  const committed = new Uint8Array(
+    await readFile(join(fixtureDir, "golden_event.pb")),
+  );
   if (!equalBytes(constructedWire, committed)) {
-    throw new Error("TypeScript typed construction differs from committed golden bytes");
+    throw new Error(
+      "TypeScript typed construction differs from committed golden bytes",
+    );
   }
   const verified = verifyWire(committed);
   await Promise.all([
     writeFile(join(outputDir, "constructed.pb"), constructedWire),
-    writeFile(join(outputDir, "canonical-content.pb"), canonicalContent(constructed)),
+    writeFile(
+      join(outputDir, "canonical-content.pb"),
+      canonicalContent(constructed),
+    ),
     writeFile(join(outputDir, "semantic.txt"), semanticProjection(verified)),
-    writeFile(join(outputDir, "hash.txt"), `${toHex(constructed.contentHash)}\n`),
+    writeFile(
+      join(outputDir, "hash.txt"),
+      `${toHex(constructed.contentHash)}\n`,
+    ),
     writeFile(
       join(outputDir, "signature.txt"),
       `${toHex(required(constructed.signature, "signature").value)}\n`,
@@ -576,7 +656,9 @@ async function run(fixtureDir: string, outputDir: string): Promise<void> {
       if (error instanceof VerificationError && error.code === expected) {
         continue;
       }
-      throw new Error(`${filename}: expected ${expected}, got ${String(error)}`);
+      throw new Error(
+        `${filename}: expected ${expected}, got ${String(error)}`,
+      );
     }
     throw new Error(`negative fixture unexpectedly verified: ${filename}`);
   }
@@ -586,7 +668,9 @@ async function run(fixtureDir: string, outputDir: string): Promise<void> {
     await readFile(join(fixtureDir, "golden_event_unknown_top_level.pb")),
   );
   const lossless = LosslessEnvelope.parse(unknownWire);
-  if (semanticProjection(lossless.typedView()) !== semanticProjection(verified)) {
+  if (
+    semanticProjection(lossless.typedView()) !== semanticProjection(verified)
+  ) {
     throw new Error("unknown-bearing typed view changed known semantics");
   }
   const forwarded = lossless.forwardBytes();

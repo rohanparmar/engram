@@ -311,6 +311,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SchemaRegistryEntry final : public 
     kCompatibilityModeFieldNumber = 4,
     kProjectionHandlerFieldNumber = 8,
     kDescriptorHashFieldNumber = 9,
+    kEventTypeFieldNumber = 10,
     kPrivacyClassDefaultFieldNumber = 5,
     kRetentionClassDefaultFieldNumber = 6,
   };
@@ -431,6 +432,21 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SchemaRegistryEntry final : public 
   ::std::string* PROTOBUF_NONNULL _internal_mutable_descriptor_hash();
 
   public:
+  // string event_type = 10 [json_name = "eventType"];
+  void clear_event_type() ;
+  [[nodiscard]] const ::std::string& event_type() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_event_type(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_event_type();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_event_type();
+  void set_allocated_event_type(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_event_type() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_event_type(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_event_type();
+
+  public:
   // .engram.v1.PrivacyClass privacy_class_default = 5 [json_name = "privacyClassDefault"];
   void clear_privacy_class_default() ;
   [[nodiscard]] ::engram::v1::PrivacyClass privacy_class_default() const;
@@ -455,8 +471,8 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SchemaRegistryEntry final : public 
  private:
   class _Internal;
   using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<4, 9,
-                          0, 109,
+      ::google::protobuf::internal::TcParseTable<4, 10,
+                          0, 119,
                           2>;
   static constexpr ParseTableT_ InternalGenerateParseTable_(
       const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
@@ -491,6 +507,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SchemaRegistryEntry final : public 
     ::google::protobuf::internal::ArenaStringPtr compatibility_mode_;
     ::google::protobuf::internal::ArenaStringPtr projection_handler_;
     ::google::protobuf::internal::ArenaStringPtr descriptor_hash_;
+    ::google::protobuf::internal::ArenaStringPtr event_type_;
     int privacy_class_default_;
     int retention_class_default_;
     PROTOBUF_TSAN_DECLARE_MEMBER
@@ -1352,7 +1369,9 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED EventEnvelope final : public ::goog
   ::engram::v1::Signature* PROTOBUF_NONNULL _internal_mutable_signature();
 
   public:
-  // uint64 source_sequence = 7 [json_name = "sourceSequence"];
+  // optional uint64 source_sequence = 7 [json_name = "sourceSequence"];
+  [[nodiscard]] bool has_source_sequence()
+      const;
   void clear_source_sequence() ;
   [[nodiscard]] ::uint64_t source_sequence() const;
   void set_source_sequence(::uint64_t value);
@@ -2610,7 +2629,11 @@ inline void EventEnvelope::set_allocated_robot_boot_id(::std::string* PROTOBUF_N
   // @@protoc_insertion_point(field_set_allocated:engram.v1.EventEnvelope.robot_boot_id)
 }
 
-// uint64 source_sequence = 7 [json_name = "sourceSequence"];
+// optional uint64 source_sequence = 7 [json_name = "sourceSequence"];
+inline bool EventEnvelope::has_source_sequence() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00020000U);
+  return value;
+}
 inline void EventEnvelope::clear_source_sequence() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.source_sequence_ = ::uint64_t{0u};
@@ -3813,7 +3836,7 @@ inline void SchemaRegistryEntry::set_allocated_compatibility_mode(::std::string*
 inline void SchemaRegistryEntry::clear_privacy_class_default() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.privacy_class_default_ = 0;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
 }
 inline ::engram::v1::PrivacyClass SchemaRegistryEntry::privacy_class_default() const {
   // @@protoc_insertion_point(field_get:engram.v1.SchemaRegistryEntry.privacy_class_default)
@@ -3821,7 +3844,7 @@ inline ::engram::v1::PrivacyClass SchemaRegistryEntry::privacy_class_default() c
 }
 inline void SchemaRegistryEntry::set_privacy_class_default(::engram::v1::PrivacyClass value) {
   _internal_set_privacy_class_default(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000100U);
   // @@protoc_insertion_point(field_set:engram.v1.SchemaRegistryEntry.privacy_class_default)
 }
 inline ::engram::v1::PrivacyClass SchemaRegistryEntry::_internal_privacy_class_default() const {
@@ -3837,7 +3860,7 @@ inline void SchemaRegistryEntry::_internal_set_privacy_class_default(::engram::v
 inline void SchemaRegistryEntry::clear_retention_class_default() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.retention_class_default_ = 0;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000200U);
 }
 inline ::engram::v1::RetentionClass SchemaRegistryEntry::retention_class_default() const {
   // @@protoc_insertion_point(field_get:engram.v1.SchemaRegistryEntry.retention_class_default)
@@ -3845,7 +3868,7 @@ inline ::engram::v1::RetentionClass SchemaRegistryEntry::retention_class_default
 }
 inline void SchemaRegistryEntry::set_retention_class_default(::engram::v1::RetentionClass value) {
   _internal_set_retention_class_default(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000100U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000200U);
   // @@protoc_insertion_point(field_set:engram.v1.SchemaRegistryEntry.retention_class_default)
 }
 inline ::engram::v1::RetentionClass SchemaRegistryEntry::_internal_retention_class_default() const {
@@ -4055,6 +4078,70 @@ inline void SchemaRegistryEntry::set_allocated_descriptor_hash(::std::string* PR
     _impl_.descriptor_hash_.Set("", GetArena());
   }
   // @@protoc_insertion_point(field_set_allocated:engram.v1.SchemaRegistryEntry.descriptor_hash)
+}
+
+// string event_type = 10 [json_name = "eventType"];
+inline void SchemaRegistryEntry::clear_event_type() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.event_type_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+}
+inline const ::std::string& SchemaRegistryEntry::event_type() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.v1.SchemaRegistryEntry.event_type)
+  return _internal_event_type();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void SchemaRegistryEntry::set_event_type(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  _impl_.event_type_.Set(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.v1.SchemaRegistryEntry.event_type)
+}
+inline ::std::string* PROTOBUF_NONNULL SchemaRegistryEntry::mutable_event_type()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  ::std::string* _s = _internal_mutable_event_type();
+  // @@protoc_insertion_point(field_mutable:engram.v1.SchemaRegistryEntry.event_type)
+  return _s;
+}
+inline const ::std::string& SchemaRegistryEntry::_internal_event_type() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.event_type_.Get();
+}
+inline void SchemaRegistryEntry::_internal_set_event_type(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.event_type_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL SchemaRegistryEntry::_internal_mutable_event_type() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.event_type_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE SchemaRegistryEntry::release_event_type() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.v1.SchemaRegistryEntry.event_type)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000080U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+  auto* released = _impl_.event_type_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.event_type_.Set("", GetArena());
+  }
+  return released;
+}
+inline void SchemaRegistryEntry::set_allocated_event_type(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+  }
+  _impl_.event_type_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.event_type_.IsDefault()) {
+    _impl_.event_type_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.v1.SchemaRegistryEntry.event_type)
 }
 
 #ifdef __GNUC__

@@ -11,8 +11,8 @@ canonical_compose="${ENGRAM_FAKE_CANONICAL_COMPOSE:-}"
 
 if [[ "${ENGRAM_FAKE_DOCKER_ASSERT_CANONICAL_ENV:-0}" == 1 \
     && "${1:-}" == compose ]]; then
-  expected_environment="$project|${ENGRAM_POSTGRES_PORT:-}|${ENGRAM_NATS_PORT:-}|${ENGRAM_NATS_MONITOR_PORT:-}|${ENGRAM_MINIO_PORT:-}|${ENGRAM_TEMPORAL_PORT:-}|${ENGRAM_OTEL_GRPC_PORT:-}|${ENGRAM_OTEL_HTTP_PORT:-}|${ENGRAM_OTEL_HEALTH_PORT:-}|${ENGRAM_HUB_PORT:-}|${ENGRAM_MODEL_GATEWAY_PORT:-}|${ENGRAM_INSPECTOR_PORT:-}|${ENGRAM_POSTGRES_PASSWORD:-}|${ENGRAM_MINIO_ROOT_USER:-}|${ENGRAM_MINIO_ROOT_PASSWORD:-}|${ENGRAM_DATABASE_IMAGE:-}|${ENGRAM_DATABASE_MIGRATOR_IMAGE:-}|${ENGRAM_OTEL_IMAGE:-}|${COMPOSE_DISABLE_ENV_FILE:-}|${COMPOSE_ENV_FILES:-}"
-  canonical_environment="$project|5432|4222|8222|9000|7233|4317|4318|13133|8081|8082|3000|engram-local-postgres|engram-local-minio|engram-local-minio-password|engram-db:m0-008-local|engram-db-migrator:m0-008-local|engram-otel-collector:m0-008-local|1|"
+  expected_environment="$project|${ENGRAM_POSTGRES_PORT:-}|${ENGRAM_NATS_PORT:-}|${ENGRAM_NATS_MONITOR_PORT:-}|${ENGRAM_MINIO_PORT:-}|${ENGRAM_TEMPORAL_PORT:-}|${ENGRAM_OTEL_GRPC_PORT:-}|${ENGRAM_OTEL_HTTP_PORT:-}|${ENGRAM_OTEL_HEALTH_PORT:-}|${ENGRAM_GRAFANA_PORT:-}|${ENGRAM_HUB_PORT:-}|${ENGRAM_MODEL_GATEWAY_PORT:-}|${ENGRAM_INSPECTOR_PORT:-}|${ENGRAM_POSTGRES_PASSWORD:-}|${ENGRAM_MINIO_ROOT_USER:-}|${ENGRAM_MINIO_ROOT_PASSWORD:-}|${ENGRAM_DATABASE_IMAGE:-}|${ENGRAM_DATABASE_MIGRATOR_IMAGE:-}|${ENGRAM_OTEL_IMAGE:-}|${COMPOSE_DISABLE_ENV_FILE:-}|${COMPOSE_ENV_FILES:-}"
+  canonical_environment="$project|5432|4222|8222|9000|7233|4317|4318|13133|3001|8081|8082|3000|engram-local-postgres|engram-local-minio|engram-local-minio-password|engram-db:m0-008-local|engram-db-migrator:m0-008-local|engram-otel-collector:m0-008-local|1|"
   [[ "$expected_environment" == "$canonical_environment" ]] || {
     printf 'fake Docker received a noncanonical wrapper environment: %s\n' \
       "$expected_environment" >&2
@@ -32,6 +32,12 @@ fi
 if [[ " $* " == *" compose "* && " $* " == *" config "* \
     && " $* " == *" --volumes "* ]]; then
   printf '%s\n' database_data minio_data nats_data
+  exit 0
+fi
+
+if [[ " $* " == *" compose "* && " $* " == *" config "* \
+    && " $* " == *" --networks "* ]]; then
+  printf '%s\n' engram-local engram-nats-loopback engram-observability-loopback
   exit 0
 fi
 

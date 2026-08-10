@@ -16,10 +16,7 @@ def make_bootstrap_manifest(root: Path, descriptor_bytes: bytes = b"descriptor")
     source = root / "proto/engram/v1/example.proto"
     source.parent.mkdir(parents=True)
     source.write_text('syntax = "proto3";\npackage engram.v1;\n')
-    descriptor = (
-        root
-        / "proto/compatibility/draft-baselines/0001-prose-bootstrap.binpb"
-    )
+    descriptor = root / "proto/compatibility/draft-baselines/0001-prose-bootstrap.binpb"
     descriptor.parent.mkdir(parents=True)
     descriptor.write_bytes(descriptor_bytes)
     manifest = descriptor.parent / "manifest.jsonl"

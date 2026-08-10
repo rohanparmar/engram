@@ -1135,6 +1135,30 @@ ALTER TABLE ONLY engram.evidence_segments FORCE ROW LEVEL SECURITY;
 ALTER TABLE engram.evidence_segments OWNER TO engram_owner;
 
 --
+-- Name: procedure_assessment_access_receipts; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.procedure_assessment_access_receipts (
+    assessment_id uuid NOT NULL,
+    execution_id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    receipt jsonb NOT NULL,
+    receipt_hash bytea NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT procedure_assessment_access_receipts_assessment_id_check CHECK ((NOT (uuid_extract_version(assessment_id) IS DISTINCT FROM 7))),
+    CONSTRAINT procedure_assessment_access_receipts_execution_id_check CHECK ((NOT (uuid_extract_version(execution_id) IS DISTINCT FROM 7))),
+    CONSTRAINT procedure_assessment_access_receipts_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT procedure_assessment_access_receipts_receipt_check CHECK ((jsonb_typeof(receipt) = 'object'::text)),
+    CONSTRAINT procedure_assessment_access_receipts_receipt_hash_check CHECK ((octet_length(receipt_hash) = 32))
+);
+
+ALTER TABLE ONLY engram.procedure_assessment_access_receipts FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.procedure_assessment_access_receipts OWNER TO engram_owner;
+
+--
 -- Name: procedure_demonstrations; Type: TABLE; Schema: engram; Owner: engram_owner
 --
 
@@ -1152,6 +1176,137 @@ ALTER TABLE ONLY engram.procedure_demonstrations FORCE ROW LEVEL SECURITY;
 
 
 ALTER TABLE engram.procedure_demonstrations OWNER TO engram_owner;
+
+--
+-- Name: procedure_run_assessments; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.procedure_run_assessments (
+    assessment_id uuid NOT NULL,
+    execution_id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    revision bigint NOT NULL,
+    request_hash bytea NOT NULL,
+    previous_projection_hash bytea NOT NULL,
+    projection_hash bytea NOT NULL,
+    refinement jsonb NOT NULL,
+    resulting_projection jsonb NOT NULL,
+    assessed_by uuid NOT NULL,
+    projector_id text NOT NULL,
+    projector_version text NOT NULL,
+    recorded_at timestamp with time zone NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT procedure_run_assessments_assessment_id_check CHECK ((NOT (uuid_extract_version(assessment_id) IS DISTINCT FROM 7))),
+    CONSTRAINT procedure_run_assessments_execution_id_check CHECK ((NOT (uuid_extract_version(execution_id) IS DISTINCT FROM 7))),
+    CONSTRAINT procedure_run_assessments_previous_projection_hash_check CHECK ((octet_length(previous_projection_hash) = 32)),
+    CONSTRAINT procedure_run_assessments_projection_hash_check CHECK ((octet_length(projection_hash) = 32)),
+    CONSTRAINT procedure_run_assessments_projector_id_check CHECK ((btrim(projector_id) <> ''::text)),
+    CONSTRAINT procedure_run_assessments_projector_version_check CHECK ((btrim(projector_version) <> ''::text)),
+    CONSTRAINT procedure_run_assessments_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT procedure_run_assessments_refinement_check CHECK ((jsonb_typeof(refinement) = 'object'::text)),
+    CONSTRAINT procedure_run_assessments_request_hash_check CHECK ((octet_length(request_hash) = 32)),
+    CONSTRAINT procedure_run_assessments_resulting_projection_check CHECK ((jsonb_typeof(resulting_projection) = 'object'::text)),
+    CONSTRAINT procedure_run_assessments_revision_check CHECK (((revision >= 1) AND (revision <= '9007199254740991'::bigint)))
+);
+
+ALTER TABLE ONLY engram.procedure_run_assessments FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.procedure_run_assessments OWNER TO engram_owner;
+
+--
+-- Name: procedure_run_cancel_requests; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.procedure_run_cancel_requests (
+    cancel_request_id uuid NOT NULL,
+    execution_id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    requested_by uuid NOT NULL,
+    reason text NOT NULL,
+    requested_at timestamp with time zone NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT procedure_run_cancel_requests_cancel_request_id_check CHECK ((NOT (uuid_extract_version(cancel_request_id) IS DISTINCT FROM 7))),
+    CONSTRAINT procedure_run_cancel_requests_execution_id_check CHECK ((NOT (uuid_extract_version(execution_id) IS DISTINCT FROM 7))),
+    CONSTRAINT procedure_run_cancel_requests_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT procedure_run_cancel_requests_reason_check CHECK (((octet_length(reason) >= 1) AND (octet_length(reason) <= 256))),
+    CONSTRAINT procedure_run_cancel_requests_reason_check1 CHECK ((btrim(reason) = reason))
+);
+
+ALTER TABLE ONLY engram.procedure_run_cancel_requests FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.procedure_run_cancel_requests OWNER TO engram_owner;
+
+--
+-- Name: procedure_run_receipts; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.procedure_run_receipts (
+    execution_id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    action_outcome_id uuid NOT NULL,
+    status engram.action_outcome_status NOT NULL,
+    simulation_receipt jsonb NOT NULL,
+    response_receipt jsonb NOT NULL,
+    recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT procedure_run_receipts_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT procedure_run_receipts_response_receipt_check CHECK ((jsonb_typeof(response_receipt) = 'object'::text)),
+    CONSTRAINT procedure_run_receipts_simulation_receipt_check CHECK ((jsonb_typeof(simulation_receipt) = 'object'::text))
+);
+
+ALTER TABLE ONLY engram.procedure_run_receipts FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.procedure_run_receipts OWNER TO engram_owner;
+
+--
+-- Name: procedure_run_reservations; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.procedure_run_reservations (
+    execution_id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    action_proposal_id uuid NOT NULL,
+    decision_id uuid NOT NULL,
+    idempotency_key text NOT NULL,
+    semantic_request_hash bytea NOT NULL,
+    decision_input_snapshot_hash text CONSTRAINT procedure_run_reservations_decision_input_snapshot_has_not_null NOT NULL,
+    procedure_id text NOT NULL,
+    procedure_version text NOT NULL,
+    source_procedure_hash text NOT NULL,
+    target_binding_hash text NOT NULL,
+    robot_id text NOT NULL,
+    robot_manifest_version text NOT NULL,
+    adapter_id text NOT NULL,
+    adapter_version text NOT NULL,
+    committed_at timestamp with time zone NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT procedure_run_reservations_adapter_id_check CHECK ((btrim(adapter_id) <> ''::text)),
+    CONSTRAINT procedure_run_reservations_adapter_version_check CHECK ((btrim(adapter_version) <> ''::text)),
+    CONSTRAINT procedure_run_reservations_decision_input_snapshot_hash_check CHECK ((btrim(decision_input_snapshot_hash) <> ''::text)),
+    CONSTRAINT procedure_run_reservations_execution_id_check CHECK ((NOT (uuid_extract_version(execution_id) IS DISTINCT FROM 7))),
+    CONSTRAINT procedure_run_reservations_idempotency_key_check CHECK (((octet_length(idempotency_key) >= 1) AND (octet_length(idempotency_key) <= 128))),
+    CONSTRAINT procedure_run_reservations_idempotency_key_check1 CHECK ((btrim(idempotency_key) = idempotency_key)),
+    CONSTRAINT procedure_run_reservations_procedure_id_check CHECK ((btrim(procedure_id) <> ''::text)),
+    CONSTRAINT procedure_run_reservations_procedure_version_check CHECK ((btrim(procedure_version) <> ''::text)),
+    CONSTRAINT procedure_run_reservations_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT procedure_run_reservations_robot_id_check CHECK ((robot_id = ANY (ARRAY['robot_a'::text, 'robot_b'::text]))),
+    CONSTRAINT procedure_run_reservations_robot_manifest_version_check CHECK ((btrim(robot_manifest_version) <> ''::text)),
+    CONSTRAINT procedure_run_reservations_semantic_request_hash_check CHECK ((octet_length(semantic_request_hash) = 32)),
+    CONSTRAINT procedure_run_reservations_source_procedure_hash_check CHECK ((source_procedure_hash ~ '^[0-9a-f]{64}$'::text)),
+    CONSTRAINT procedure_run_reservations_target_binding_hash_check CHECK ((target_binding_hash ~ '^[0-9a-f]{64}$'::text))
+);
+
+ALTER TABLE ONLY engram.procedure_run_reservations FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.procedure_run_reservations OWNER TO engram_owner;
 
 --
 -- Name: procedure_source_outcomes; Type: TABLE; Schema: engram; Owner: engram_owner
@@ -1570,11 +1725,123 @@ ALTER TABLE ONLY engram.evidence_segments
 
 
 --
+-- Name: procedure_assessment_access_receipts procedure_assessment_access_receipts_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_assessment_access_receipts
+    ADD CONSTRAINT procedure_assessment_access_receipts_pkey PRIMARY KEY (assessment_id);
+
+
+--
 -- Name: procedure_demonstrations procedure_demonstrations_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
 ALTER TABLE ONLY engram.procedure_demonstrations
     ADD CONSTRAINT procedure_demonstrations_pkey PRIMARY KEY (tenant_id, site_id, procedure_id, procedure_version, evidence_segment_id);
+
+
+--
+-- Name: procedure_run_assessments procedure_run_assessments_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_assessments
+    ADD CONSTRAINT procedure_run_assessments_pkey PRIMARY KEY (assessment_id);
+
+
+--
+-- Name: procedure_run_assessments procedure_run_assessments_scoped_assessment_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_assessments
+    ADD CONSTRAINT procedure_run_assessments_scoped_assessment_key UNIQUE (tenant_id, site_id, execution_id, assessment_id);
+
+
+--
+-- Name: procedure_run_assessments procedure_run_assessments_tenant_id_site_id_execution_id_re_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_assessments
+    ADD CONSTRAINT procedure_run_assessments_tenant_id_site_id_execution_id_re_key UNIQUE (tenant_id, site_id, execution_id, revision);
+
+
+--
+-- Name: procedure_run_cancel_requests procedure_run_cancel_requests_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_cancel_requests
+    ADD CONSTRAINT procedure_run_cancel_requests_pkey PRIMARY KEY (cancel_request_id);
+
+
+--
+-- Name: procedure_run_cancel_requests procedure_run_cancel_requests_tenant_id_site_id_cancel_requ_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_cancel_requests
+    ADD CONSTRAINT procedure_run_cancel_requests_tenant_id_site_id_cancel_requ_key UNIQUE (tenant_id, site_id, cancel_request_id);
+
+
+--
+-- Name: procedure_run_cancel_requests procedure_run_cancel_requests_tenant_id_site_id_execution_i_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_cancel_requests
+    ADD CONSTRAINT procedure_run_cancel_requests_tenant_id_site_id_execution_i_key UNIQUE (tenant_id, site_id, execution_id);
+
+
+--
+-- Name: procedure_run_receipts procedure_run_receipts_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_receipts
+    ADD CONSTRAINT procedure_run_receipts_pkey PRIMARY KEY (execution_id);
+
+
+--
+-- Name: procedure_run_receipts procedure_run_receipts_tenant_id_site_id_action_outcome_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_receipts
+    ADD CONSTRAINT procedure_run_receipts_tenant_id_site_id_action_outcome_id_key UNIQUE (tenant_id, site_id, action_outcome_id);
+
+
+--
+-- Name: procedure_run_receipts procedure_run_receipts_tenant_id_site_id_execution_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_receipts
+    ADD CONSTRAINT procedure_run_receipts_tenant_id_site_id_execution_id_key UNIQUE (tenant_id, site_id, execution_id);
+
+
+--
+-- Name: procedure_run_reservations procedure_run_reservations_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_reservations
+    ADD CONSTRAINT procedure_run_reservations_pkey PRIMARY KEY (execution_id);
+
+
+--
+-- Name: procedure_run_reservations procedure_run_reservations_tenant_id_site_id_action_proposa_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_reservations
+    ADD CONSTRAINT procedure_run_reservations_tenant_id_site_id_action_proposa_key UNIQUE (tenant_id, site_id, action_proposal_id, decision_id);
+
+
+--
+-- Name: procedure_run_reservations procedure_run_reservations_tenant_id_site_id_execution_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_reservations
+    ADD CONSTRAINT procedure_run_reservations_tenant_id_site_id_execution_id_key UNIQUE (tenant_id, site_id, execution_id);
+
+
+--
+-- Name: procedure_run_reservations procedure_run_reservations_tenant_id_site_id_idempotency_ke_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_reservations
+    ADD CONSTRAINT procedure_run_reservations_tenant_id_site_id_idempotency_ke_key UNIQUE (tenant_id, site_id, idempotency_key);
 
 
 --
@@ -1743,6 +2010,13 @@ CREATE INDEX evidence_segments_region_2d_idx ON engram.evidence_segments USING g
 --
 
 CREATE INDEX evidence_segments_region_3d_idx ON engram.evidence_segments USING gist (region_3d);
+
+
+--
+-- Name: procedure_assessment_access_receipts_execution_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX procedure_assessment_access_receipts_execution_idx ON engram.procedure_assessment_access_receipts USING btree (tenant_id, site_id, execution_id, assessment_id);
 
 
 --
@@ -1928,10 +2202,45 @@ CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON 
 
 
 --
+-- Name: procedure_assessment_access_receipts reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.procedure_assessment_access_receipts FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
 -- Name: procedure_demonstrations reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
 CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.procedure_demonstrations FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: procedure_run_assessments reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.procedure_run_assessments FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: procedure_run_cancel_requests reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.procedure_run_cancel_requests FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: procedure_run_receipts reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.procedure_run_receipts FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: procedure_run_reservations reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.procedure_run_reservations FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
 
 
 --
@@ -2362,6 +2671,14 @@ ALTER TABLE ONLY engram.evidence_segments
 
 
 --
+-- Name: procedure_assessment_access_receipts procedure_assessment_access_r_tenant_id_site_id_execution__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_assessment_access_receipts
+    ADD CONSTRAINT procedure_assessment_access_r_tenant_id_site_id_execution__fkey FOREIGN KEY (tenant_id, site_id, execution_id, assessment_id) REFERENCES engram.procedure_run_assessments(tenant_id, site_id, execution_id, assessment_id);
+
+
+--
 -- Name: procedure_demonstrations procedure_demonstrations_tenant_id_site_id_evidence_segmen_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -2375,6 +2692,62 @@ ALTER TABLE ONLY engram.procedure_demonstrations
 
 ALTER TABLE ONLY engram.procedure_demonstrations
     ADD CONSTRAINT procedure_demonstrations_tenant_id_site_id_procedure_id_pr_fkey FOREIGN KEY (tenant_id, site_id, procedure_id, procedure_version) REFERENCES engram.procedures(tenant_id, site_id, procedure_id, version);
+
+
+--
+-- Name: procedure_run_assessments procedure_run_assessments_tenant_id_site_id_assessed_by_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_assessments
+    ADD CONSTRAINT procedure_run_assessments_tenant_id_site_id_assessed_by_fkey FOREIGN KEY (tenant_id, site_id, assessed_by) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: procedure_run_assessments procedure_run_assessments_tenant_id_site_id_execution_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_assessments
+    ADD CONSTRAINT procedure_run_assessments_tenant_id_site_id_execution_id_fkey FOREIGN KEY (tenant_id, site_id, execution_id) REFERENCES engram.procedure_run_receipts(tenant_id, site_id, execution_id);
+
+
+--
+-- Name: procedure_run_cancel_requests procedure_run_cancel_requests_tenant_id_site_id_execution__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_cancel_requests
+    ADD CONSTRAINT procedure_run_cancel_requests_tenant_id_site_id_execution__fkey FOREIGN KEY (tenant_id, site_id, execution_id) REFERENCES engram.procedure_run_reservations(tenant_id, site_id, execution_id);
+
+
+--
+-- Name: procedure_run_cancel_requests procedure_run_cancel_requests_tenant_id_site_id_requested__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_cancel_requests
+    ADD CONSTRAINT procedure_run_cancel_requests_tenant_id_site_id_requested__fkey FOREIGN KEY (tenant_id, site_id, requested_by) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: procedure_run_receipts procedure_run_receipts_tenant_id_site_id_action_outcome_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_receipts
+    ADD CONSTRAINT procedure_run_receipts_tenant_id_site_id_action_outcome_id_fkey FOREIGN KEY (tenant_id, site_id, action_outcome_id) REFERENCES engram.action_outcomes(tenant_id, site_id, action_outcome_id);
+
+
+--
+-- Name: procedure_run_receipts procedure_run_receipts_tenant_id_site_id_execution_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_receipts
+    ADD CONSTRAINT procedure_run_receipts_tenant_id_site_id_execution_id_fkey FOREIGN KEY (tenant_id, site_id, execution_id) REFERENCES engram.procedure_run_reservations(tenant_id, site_id, execution_id);
+
+
+--
+-- Name: procedure_run_reservations procedure_run_reservations_tenant_id_site_id_action_propos_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.procedure_run_reservations
+    ADD CONSTRAINT procedure_run_reservations_tenant_id_site_id_action_propos_fkey FOREIGN KEY (tenant_id, site_id, action_proposal_id, decision_id) REFERENCES engram.authorization_decisions(tenant_id, site_id, action_proposal_id, decision_id);
 
 
 --
@@ -2662,10 +3035,45 @@ CREATE POLICY engram_app_operation ON engram.evidence_segments TO engram_app USI
 
 
 --
+-- Name: procedure_assessment_access_receipts engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.procedure_assessment_access_receipts TO engram_app USING (true) WITH CHECK (true);
+
+
+--
 -- Name: procedure_demonstrations engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
 CREATE POLICY engram_app_operation ON engram.procedure_demonstrations TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: procedure_run_assessments engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.procedure_run_assessments TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: procedure_run_cancel_requests engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.procedure_run_cancel_requests TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: procedure_run_receipts engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.procedure_run_receipts TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: procedure_run_reservations engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.procedure_run_reservations TO engram_app USING (true) WITH CHECK (true);
 
 
 --
@@ -2844,10 +3252,45 @@ CREATE POLICY engram_context_guard ON engram.evidence_segments AS RESTRICTIVE TO
 
 
 --
+-- Name: procedure_assessment_access_receipts engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.procedure_assessment_access_receipts AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
 -- Name: procedure_demonstrations engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
 CREATE POLICY engram_context_guard ON engram.procedure_demonstrations AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: procedure_run_assessments engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.procedure_run_assessments AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: procedure_run_cancel_requests engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.procedure_run_cancel_requests AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: procedure_run_receipts engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.procedure_run_receipts AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: procedure_run_reservations engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.procedure_run_reservations AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
 
 
 --
@@ -3026,10 +3469,45 @@ CREATE POLICY engram_readonly_operation ON engram.evidence_segments FOR SELECT T
 
 
 --
+-- Name: procedure_assessment_access_receipts engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.procedure_assessment_access_receipts FOR SELECT TO engram_readonly USING (true);
+
+
+--
 -- Name: procedure_demonstrations engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
 CREATE POLICY engram_readonly_operation ON engram.procedure_demonstrations FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: procedure_run_assessments engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.procedure_run_assessments FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: procedure_run_cancel_requests engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.procedure_run_cancel_requests FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: procedure_run_receipts engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.procedure_run_receipts FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: procedure_run_reservations engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.procedure_run_reservations FOR SELECT TO engram_readonly USING (true);
 
 
 --
@@ -3096,10 +3574,40 @@ ALTER TABLE engram.evidence_objects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE engram.evidence_segments ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: procedure_assessment_access_receipts; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.procedure_assessment_access_receipts ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: procedure_demonstrations; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
 --
 
 ALTER TABLE engram.procedure_demonstrations ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: procedure_run_assessments; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.procedure_run_assessments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: procedure_run_cancel_requests; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.procedure_run_cancel_requests ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: procedure_run_receipts; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.procedure_run_receipts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: procedure_run_reservations; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.procedure_run_reservations ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: procedure_source_outcomes; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
@@ -3602,11 +4110,51 @@ GRANT SELECT ON TABLE engram.evidence_segments TO engram_readonly;
 
 
 --
+-- Name: TABLE procedure_assessment_access_receipts; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.procedure_assessment_access_receipts TO engram_app;
+GRANT SELECT ON TABLE engram.procedure_assessment_access_receipts TO engram_readonly;
+
+
+--
 -- Name: TABLE procedure_demonstrations; Type: ACL; Schema: engram; Owner: engram_owner
 --
 
 GRANT SELECT,INSERT ON TABLE engram.procedure_demonstrations TO engram_app;
 GRANT SELECT ON TABLE engram.procedure_demonstrations TO engram_readonly;
+
+
+--
+-- Name: TABLE procedure_run_assessments; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.procedure_run_assessments TO engram_app;
+GRANT SELECT ON TABLE engram.procedure_run_assessments TO engram_readonly;
+
+
+--
+-- Name: TABLE procedure_run_cancel_requests; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.procedure_run_cancel_requests TO engram_app;
+GRANT SELECT ON TABLE engram.procedure_run_cancel_requests TO engram_readonly;
+
+
+--
+-- Name: TABLE procedure_run_receipts; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.procedure_run_receipts TO engram_app;
+GRANT SELECT ON TABLE engram.procedure_run_receipts TO engram_readonly;
+
+
+--
+-- Name: TABLE procedure_run_reservations; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.procedure_run_reservations TO engram_app;
+GRANT SELECT ON TABLE engram.procedure_run_reservations TO engram_readonly;
 
 
 --

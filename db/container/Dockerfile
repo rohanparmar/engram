@@ -20,6 +20,18 @@ RUN set -eux; \
         | sort > /usr/share/doc/engram/database-installed-packages.manifest; \
     rm -rf /var/lib/apt/lists/*
 
+# The pinned upstream image's gosu 1.19 binary was built with a Go runtime that
+# now has fix-available high/critical advisories. Engram only needs the two
+# official entrypoint transitions to the existing postgres account, so replace
+# the general-purpose binary with a fail-closed setpriv wrapper.
+COPY --chmod=0755 gosu-wrapper.sh /usr/local/bin/gosu
+
+# Engram does not need the upstream root-start/chown convenience path in its
+# pinned local image. The entrypoint can initialize and run as the account that
+# already owns the PostgreSQL directories; callers must not override this back
+# to root.
+USER postgres
+
 LABEL org.opencontainers.image.title="Engram PostgreSQL runtime" \
       org.opencontainers.image.description="Minimal PostgreSQL 18 runtime with PostGIS and pgvector" \
       org.opencontainers.image.source="https://github.com/generalrobotics/engram" \

@@ -2,6 +2,7 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+cd "$repo_root"
 [[ "${ENGRAM_COMPOSE_INTEGRATION:-0}" == 1 ]] || {
   printf '%s\n' \
     'Compose lifecycle test is destructive only to a unique engram-dev test project.' \
@@ -23,8 +24,8 @@ run_id="$(python3 -c 'import secrets; print(secrets.token_hex(12))')"
   printf '%s\n' 'Compose lifecycle test could not generate a safe run nonce.' >&2
   exit 1
 }
-project="engram-dev-m0008-$run_id"
-outside_volume="engram-m0-008-outside-$run_id"
+project="engram-dev-m0009-$run_id"
+outside_volume="engram-m0-009-outside-$run_id"
 collision_volume="${project}_database_data"
 temporal_namespace="engram-compose-lifecycle-$run_id"
 compose_file="$repo_root/deploy/compose/docker-compose.yml"
@@ -64,7 +65,7 @@ import socket
 
 sockets = []
 try:
-    for _ in range(11):
+    for _ in range(12):
         current = socket.socket()
         current.bind(("127.0.0.1", 0))
         sockets.append(current)
@@ -84,9 +85,10 @@ export ENGRAM_TEMPORAL_PORT="${selected_ports[4]}"
 export ENGRAM_OTEL_GRPC_PORT="${selected_ports[5]}"
 export ENGRAM_OTEL_HTTP_PORT="${selected_ports[6]}"
 export ENGRAM_OTEL_HEALTH_PORT="${selected_ports[7]}"
-export ENGRAM_HUB_PORT="${selected_ports[8]}"
-export ENGRAM_MODEL_GATEWAY_PORT="${selected_ports[9]}"
-export ENGRAM_INSPECTOR_PORT="${selected_ports[10]}"
+export ENGRAM_GRAFANA_PORT="${selected_ports[8]}"
+export ENGRAM_HUB_PORT="${selected_ports[9]}"
+export ENGRAM_MODEL_GATEWAY_PORT="${selected_ports[10]}"
+export ENGRAM_INSPECTOR_PORT="${selected_ports[11]}"
 
 compose() {
   docker compose \
@@ -155,29 +157,34 @@ cleanup() {
 }
 trap cleanup EXIT
 
-assert_run_namespace_absent() {
-  local actual name
+assert_project_namespace_empty() {
+  local actual
   actual="$(
     docker ps --all \
       --filter "label=com.docker.compose.project=$project" \
       --format '{{.ID}}'
   )"
   [[ -z "$actual" ]] \
-    || fail "random project namespace already has containers: $project"
+    || fail "project namespace retains containers: $project"
   actual="$(
     docker volume ls \
       --filter "label=com.docker.compose.project=$project" \
       --format '{{.Name}}'
   )"
   [[ -z "$actual" ]] \
-    || fail "random project namespace already has volumes: $project"
+    || fail "project namespace retains volumes: $project"
   actual="$(
     docker network ls \
       --filter "label=com.docker.compose.project=$project" \
       --format '{{.Name}}'
   )"
   [[ -z "$actual" ]] \
-    || fail "random project namespace already has networks: $project"
+    || fail "project namespace retains networks: $project"
+}
+
+assert_run_namespace_absent() {
+  local name
+  assert_project_namespace_empty
 
   for name in \
     "${project}_database_data" \
@@ -188,9 +195,14 @@ assert_run_namespace_absent() {
       fail "random test volume name already exists: $name"
     fi
   done
-  if docker network inspect "${project}_engram-local" >/dev/null 2>&1; then
-    fail "random test network name already exists: ${project}_engram-local"
-  fi
+  for name in \
+    "${project}_engram-local" \
+    "${project}_engram-nats-loopback" \
+    "${project}_engram-observability-loopback"; do
+    if docker network inspect "$name" >/dev/null 2>&1; then
+      fail "random test network name already exists: $name"
+    fi
+  done
 }
 
 expect_volume_absent() {
@@ -317,6 +329,185 @@ temporal_namespace_exists() {
       --namespace "$temporal_namespace" >/dev/null 2>&1
 }
 
+validate_private_transport_receipt() {
+  python3 -c '
+import json
+import re
+import sys
+
+documents = []
+for line in sys.stdin:
+    try:
+        candidate = json.loads(line)
+    except json.JSONDecodeError:
+        continue
+    if candidate.get("kind") == "engram.private_transport_receipt":
+        documents.append(candidate)
+if len(documents) != 1:
+    raise SystemExit(f"expected one private transport receipt, found {len(documents)}")
+
+receipt = documents[0]
+grpc = receipt.get("grpc", {})
+nats = receipt.get("nats", {})
+spans = receipt.get("spans", [])
+expected_names = [
+    "hello.request",
+    "hello.grpc.client",
+    "hello.grpc.server",
+    "hello.nats.publish",
+    "hello.nats.consume",
+]
+if receipt.get("schema_version") != 1:
+    raise SystemExit("private transport receipt schema drifted")
+if grpc != {
+    "injected_fields": ["traceparent"],
+    "method": "/engram.telemetry.internal.Hello/Relay",
+    "observed_fields": ["traceparent", "user-agent"],
+    "socket": "ipv4-loopback-ephemeral",
+    "transport": "loopback-http2",
+}:
+    raise SystemExit(f"gRPC socket/carrier receipt drifted: {grpc!r}")
+if nats != {
+    "observed_fields": ["traceparent"],
+    "published_fields": ["traceparent"],
+    "socket": "loopback-tcp",
+    "subject": "engram.hello",
+    "transport": "loopback-broker",
+}:
+    raise SystemExit(f"NATS broker/carrier receipt drifted: {nats!r}")
+if [span.get("name") for span in spans] != expected_names:
+    raise SystemExit("private transport span sequence drifted")
+trace_ids = {span.get("trace_id") for span in spans}
+span_ids = [span.get("span_id") for span in spans]
+if len(trace_ids) != 1 or not all(re.fullmatch(r"[0-9a-f]{32}", value or "") for value in trace_ids):
+    raise SystemExit("private transport did not retain one valid trace ID")
+if len(set(span_ids)) != len(expected_names) or not all(
+    re.fullmatch(r"[0-9a-f]{16}", value or "") for value in span_ids
+):
+    raise SystemExit("private transport span IDs are invalid or repeated")
+if spans[0].get("parent_span_id") is not None:
+    raise SystemExit("private transport root inherited an ambient parent")
+for parent, child in zip(spans[:-1], spans[1:], strict=True):
+    if child.get("parent_span_id") != parent.get("span_id"):
+        raise SystemExit("private transport parent chain is discontinuous")
+'
+}
+
+assert_telemetry_path() {
+  local collector_logs datasource_receipt grafana_query hello_output prometheus_query
+  local collector_sentinel telemetry_key telemetry_sentinel
+  telemetry_key="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  telemetry_sentinel="site-HOSTILE-OTLP-$run_id"
+  collector_sentinel="HOSTILE-OTLP-$run_id"
+
+  hello_output="$(
+    ENGRAM_TELEMETRY_PSEUDONYM_KEY_HEX="$telemetry_key" \
+    ENGRAM_HELLO_SITE_ID="$telemetry_sentinel" \
+    ENGRAM_NATS_URL="nats://127.0.0.1:$ENGRAM_NATS_PORT" \
+    ENGRAM_OTEL_HTTP_BASE_URL="http://127.0.0.1:$ENGRAM_OTEL_HTTP_PORT" \
+    PYTHONPATH="$repo_root/python" \
+      "$repo_root/scripts/mise.sh" exec -- \
+        uv run --frozen python services/hello-telemetry/main.py
+  )" || fail "private hello OTLP emitter failed"
+  [[ "$hello_output" == *'"event":"hello.started"'* \
+      && "$hello_output" == *'"event":"hello.completed"'* ]] \
+    || fail "private hello did not emit both fixed-schema log events"
+  [[ "$hello_output" != *"$telemetry_sentinel"* \
+      && "$hello_output" != *"$telemetry_key"* ]] \
+    || fail "private hello output exposed raw identity or its runtime key"
+  printf '%s\n' "$hello_output" | validate_private_transport_receipt \
+    || fail "private hello lacked a valid real gRPC/NATS transport receipt"
+
+  collector_logs=""
+  for _ in {1..50}; do
+    collector_logs="$(compose logs --no-color otel-collector)"
+    if [[ "$collector_logs" == *'"spans": 5'* \
+        && "$collector_logs" == *'"metrics": 2, "data points": 10'* \
+        && "$collector_logs" == *'"log records": 2'* ]]; then
+      break
+    fi
+    sleep 0.2
+  done
+  [[ "$collector_logs" == *'"spans": 5'* \
+      && "$collector_logs" == *'"metrics": 2, "data points": 10'* \
+      && "$collector_logs" == *'"log records": 2'* ]] \
+    || fail "collector did not flush the reviewed hello batch before the hostile fixture"
+
+  "$repo_root/scripts/mise.sh" exec -- \
+    uv run --frozen python tests/collector_hostile_fixture.py \
+      --endpoint "http://127.0.0.1:$ENGRAM_OTEL_HTTP_PORT" \
+      --sentinel "$collector_sentinel" \
+    || fail "collector rejected the hostile all-signal redaction fixture"
+
+  for _ in {1..50}; do
+    collector_logs="$(compose logs --no-color otel-collector)"
+    if [[ "$collector_logs" == *'"spans": 1'* \
+        && "$collector_logs" == *'"metrics": 1, "data points": 1'* \
+        && "$collector_logs" == *'"log records": 1'* ]]; then
+      break
+    fi
+    sleep 0.2
+  done
+
+  prometheus_query=""
+  for _ in {1..30}; do
+    prometheus_query="$(
+      compose exec --no-TTY prometheus \
+        /bin/promtool query instant \
+        http://127.0.0.1:9090 \
+        'engram_hello_requests_total{engram_result=""}'
+    )" || true
+    if [[ "$prometheus_query" == *'engram_operation='* \
+        && "$prometheus_query" == *'=> '* ]]; then
+      break
+    fi
+    sleep 1
+  done
+  [[ "$prometheus_query" == *'engram_operation='* \
+      && "$prometheus_query" == *'=> '* ]] \
+    || fail "Prometheus never scraped the hostile fixture counter"
+  [[ "$prometheus_query" != *"$telemetry_sentinel"* \
+      && "$prometheus_query" != *"$collector_sentinel"* \
+      && "$prometheus_query" != *'otel_scope_'* \
+      && "$prometheus_query" != *"$telemetry_key"* ]] \
+    || fail "Prometheus exposed hostile scope/content data or the runtime key"
+
+  datasource_receipt="$(
+    python3 -c \
+      'import sys, urllib.request; print(urllib.request.urlopen(sys.argv[1], timeout=10).read().decode())' \
+      "http://127.0.0.1:$ENGRAM_GRAFANA_PORT/api/datasources/uid/engram-local-metrics"
+  )" || fail "Grafana did not expose its provisioned metrics datasource"
+  [[ "$datasource_receipt" == *'"access":"proxy"'* \
+      && "$datasource_receipt" == *'"url":"http://prometheus:9090"'* ]] \
+    || fail "Grafana datasource is not the immutable internal Prometheus endpoint"
+
+  grafana_query="$(
+    python3 -c \
+      'import sys, urllib.request; print(urllib.request.urlopen(sys.argv[1], timeout=10).read().decode())' \
+      "http://127.0.0.1:$ENGRAM_GRAFANA_PORT/api/datasources/proxy/uid/engram-local-metrics/api/v1/query?query=sum%28engram_hello_requests_total%29"
+  )" || fail "Grafana could not query the provisioned Prometheus datasource"
+  [[ "$grafana_query" == *'"status":"success"'* \
+      && "$grafana_query" == *'"result"'* ]] \
+    || fail "Grafana returned a malformed hello-metric query receipt"
+  [[ "$grafana_query" != *"$telemetry_sentinel"* \
+      && "$grafana_query" != *"$collector_sentinel"* \
+      && "$grafana_query" != *"$telemetry_key"* ]] \
+    || fail "Grafana exposed raw identity or the runtime key"
+
+  collector_logs="$(compose logs --no-color otel-collector)"
+  [[ "$collector_logs" == *'Traces'* \
+      && "$collector_logs" == *'Logs'* \
+      && "$collector_logs" == *'Metrics'* \
+      && "$collector_logs" == *'"metrics": 1, "data points": 1'* \
+      && "$collector_logs" == *'"log records": 1'* \
+      && "$collector_logs" == *'"spans": 1'* ]] \
+    || fail "collector debug exporter lacked the isolated hostile signal receipts"
+  [[ "$collector_logs" != *"$telemetry_sentinel"* \
+      && "$collector_logs" != *"$collector_sentinel"* \
+      && "$collector_logs" != *"$telemetry_key"* ]] \
+    || fail "collector logs exposed a hostile OTLP surface, raw identity, or runtime key"
+}
+
 if ! "$repo_root/scripts/dev.sh" config >/dev/null; then
   printf '%s\n' \
     'Compose lifecycle test refused the active Docker endpoint or configuration.' >&2
@@ -330,6 +521,7 @@ assert_run_namespace_absent
 compose config --quiet
 compose up --build --detach --wait --wait-timeout 600
 "$repo_root/scripts/dev.sh" health
+assert_telemetry_path
 assert_git_head_parity
 assert_project_volumes
 assert_database_health_tamper_detection
@@ -439,11 +631,7 @@ fi
 for volume in database_data minio_data nats_data; do
   expect_volume_absent "${project}_${volume}"
 done
-if docker volume ls \
-    --filter "label=com.docker.compose.project=$project" \
-    --quiet | grep -q .; then
-  fail "final reset retained a project-owned volume"
-fi
+assert_project_namespace_empty
 docker volume inspect "$outside_volume" >/dev/null \
   || fail "final reset deleted the foreign control volume"
 

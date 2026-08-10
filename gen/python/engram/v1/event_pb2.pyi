@@ -119,7 +119,7 @@ class EventEnvelope(_message.Message):
     def __init__(self, event_id: _Optional[bytes] = ..., tenant_id: _Optional[bytes] = ..., site_id: _Optional[bytes] = ..., source_actor_id: _Optional[bytes] = ..., robot_id: _Optional[bytes] = ..., robot_boot_id: _Optional[bytes] = ..., source_sequence: _Optional[int] = ..., observed_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., recorded_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., clock_uncertainty_ms: _Optional[int] = ..., hlc: _Optional[_Union[_common_pb2.HybridLogicalClock, _Mapping]] = ..., event_type: _Optional[str] = ..., schema_version: _Optional[str] = ..., payload: _Optional[_Union[_any_pb2.Any, _Mapping]] = ..., causal_parent_ids: _Optional[_Iterable[bytes]] = ..., evidence_refs: _Optional[_Iterable[_Union[_common_pb2.EvidenceReference, _Mapping]]] = ..., trace_id: _Optional[bytes] = ..., content_hash: _Optional[bytes] = ..., signature: _Optional[_Union[_common_pb2.Signature, _Mapping]] = ..., privacy_class: _Optional[_Union[_common_pb2.PrivacyClass, str]] = ..., retention_class: _Optional[_Union[_common_pb2.RetentionClass, str]] = ...) -> None: ...
 
 class SchemaRegistryEntry(_message.Message):
-    __slots__ = ("type_url", "schema_version", "owner", "compatibility_mode", "privacy_class_default", "retention_class_default", "validator_ids", "projection_handler", "descriptor_hash")
+    __slots__ = ("type_url", "schema_version", "owner", "compatibility_mode", "privacy_class_default", "retention_class_default", "validator_ids", "projection_handler", "descriptor_hash", "event_type")
     TYPE_URL_FIELD_NUMBER: _ClassVar[int]
     SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
     OWNER_FIELD_NUMBER: _ClassVar[int]
@@ -129,6 +129,7 @@ class SchemaRegistryEntry(_message.Message):
     VALIDATOR_IDS_FIELD_NUMBER: _ClassVar[int]
     PROJECTION_HANDLER_FIELD_NUMBER: _ClassVar[int]
     DESCRIPTOR_HASH_FIELD_NUMBER: _ClassVar[int]
+    EVENT_TYPE_FIELD_NUMBER: _ClassVar[int]
     type_url: str
     schema_version: str
     owner: str
@@ -138,4 +139,5 @@ class SchemaRegistryEntry(_message.Message):
     validator_ids: _containers.RepeatedScalarFieldContainer[bytes]
     projection_handler: str
     descriptor_hash: bytes
-    def __init__(self, type_url: _Optional[str] = ..., schema_version: _Optional[str] = ..., owner: _Optional[str] = ..., compatibility_mode: _Optional[str] = ..., privacy_class_default: _Optional[_Union[_common_pb2.PrivacyClass, str]] = ..., retention_class_default: _Optional[_Union[_common_pb2.RetentionClass, str]] = ..., validator_ids: _Optional[_Iterable[bytes]] = ..., projection_handler: _Optional[str] = ..., descriptor_hash: _Optional[bytes] = ...) -> None: ...
+    event_type: str
+    def __init__(self, type_url: _Optional[str] = ..., schema_version: _Optional[str] = ..., owner: _Optional[str] = ..., compatibility_mode: _Optional[str] = ..., privacy_class_default: _Optional[_Union[_common_pb2.PrivacyClass, str]] = ..., retention_class_default: _Optional[_Union[_common_pb2.RetentionClass, str]] = ..., validator_ids: _Optional[_Iterable[bytes]] = ..., projection_handler: _Optional[str] = ..., descriptor_hash: _Optional[bytes] = ..., event_type: _Optional[str] = ...) -> None: ...

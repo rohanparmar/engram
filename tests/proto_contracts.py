@@ -77,37 +77,127 @@ GENERATED_CONTENT_MARKERS = (
 MANIFEST_RELATIVE = Path("proto/compatibility/draft-baselines/manifest.jsonl")
 EXPECTED_SERVICES = {
     "engram.v1.EngramMemoryService": {
-        "RegisterRobot": (".engram.v1.RegisterRobotRequest", ".engram.v1.RegisterRobotResponse", False, False),
-        "AppendEvents": (".engram.v1.AppendEventsRequest", ".engram.v1.AppendEventsResponse", False, False),
+        "RegisterRobot": (
+            ".engram.v1.RegisterRobotRequest",
+            ".engram.v1.RegisterRobotResponse",
+            False,
+            False,
+        ),
+        "AppendEvents": (
+            ".engram.v1.AppendEventsRequest",
+            ".engram.v1.AppendEventsResponse",
+            False,
+            False,
+        ),
         "Synchronize": (".engram.v1.SyncMessage", ".engram.v1.SyncMessage", True, True),
         "QueryMemory": (".engram.v1.QueryMemoryRequest", ".engram.v1.MemoryBundle", False, False),
-        "AuthorizeAction": (".engram.v1.AuthorizeActionRequest", ".engram.v1.AuthorizationDecision", False, False),
-        "CommitOutcome": (".engram.v1.CommitOutcomeRequest", ".engram.v1.CommitOutcomeResponse", False, False),
-        "CorrectMemory": (".engram.v1.CorrectMemoryRequest", ".engram.v1.CorrectMemoryResponse", False, False),
+        "AuthorizeAction": (
+            ".engram.v1.AuthorizeActionRequest",
+            ".engram.v1.AuthorizationDecision",
+            False,
+            False,
+        ),
+        "CommitOutcome": (
+            ".engram.v1.CommitOutcomeRequest",
+            ".engram.v1.CommitOutcomeResponse",
+            False,
+            False,
+        ),
+        "CorrectMemory": (
+            ".engram.v1.CorrectMemoryRequest",
+            ".engram.v1.CorrectMemoryResponse",
+            False,
+            False,
+        ),
         "Forget": (".engram.v1.ForgetRequest", ".engram.v1.ForgetResponse", False, False),
     },
     "engram.v1.EngramValidationService": {
-        "ProposeClaims": (".engram.v1.ProposeClaimsRequest", ".engram.v1.ProposeClaimsResponse", False, False),
-        "ValidateClaim": (".engram.v1.ValidateClaimRequest", ".engram.v1.ValidateClaimResponse", False, False),
-        "StartDeepValidation": (".engram.v1.StartDeepValidationRequest", ".engram.v1.ValidationWorkflow", False, False),
-        "GetValidationWorkflow": (".engram.v1.GetValidationWorkflowRequest", ".engram.v1.ValidationWorkflow", False, False),
+        "ProposeClaims": (
+            ".engram.v1.ProposeClaimsRequest",
+            ".engram.v1.ProposeClaimsResponse",
+            False,
+            False,
+        ),
+        "ValidateClaim": (
+            ".engram.v1.ValidateClaimRequest",
+            ".engram.v1.ValidateClaimResponse",
+            False,
+            False,
+        ),
+        "StartDeepValidation": (
+            ".engram.v1.StartDeepValidationRequest",
+            ".engram.v1.ValidationWorkflow",
+            False,
+            False,
+        ),
+        "GetValidationWorkflow": (
+            ".engram.v1.GetValidationWorkflowRequest",
+            ".engram.v1.ValidationWorkflow",
+            False,
+            False,
+        ),
     },
     "engram.v1.EngramAdminService": {
-        "PutPolicyBundle": (".engram.v1.PutPolicyBundleRequest", ".engram.v1.PutPolicyBundleResponse", False, False),
-        "PutModelManifest": (".engram.v1.PutModelManifestRequest", ".engram.v1.PutModelManifestResponse", False, False),
-        "PutRiskProfile": (".engram.v1.PutRiskProfileRequest", ".engram.v1.PutRiskProfileResponse", False, False),
-        "ListRobots": (".engram.v1.ListRobotsRequest", ".engram.v1.ListRobotsResponse", False, False),
+        "PutPolicyBundle": (
+            ".engram.v1.PutPolicyBundleRequest",
+            ".engram.v1.PutPolicyBundleResponse",
+            False,
+            False,
+        ),
+        "PutModelManifest": (
+            ".engram.v1.PutModelManifestRequest",
+            ".engram.v1.PutModelManifestResponse",
+            False,
+            False,
+        ),
+        "PutRiskProfile": (
+            ".engram.v1.PutRiskProfileRequest",
+            ".engram.v1.PutRiskProfileResponse",
+            False,
+            False,
+        ),
+        "ListRobots": (
+            ".engram.v1.ListRobotsRequest",
+            ".engram.v1.ListRobotsResponse",
+            False,
+            False,
+        ),
         "GetHealth": (".engram.v1.GetHealthRequest", ".engram.v1.HealthReport", False, False),
     },
     "engram.v1.ValidatorPluginService": {
-        "GetManifest": (".engram.v1.GetValidatorManifestRequest", ".engram.v1.ValidatorManifest", False, False),
+        "GetManifest": (
+            ".engram.v1.GetValidatorManifestRequest",
+            ".engram.v1.ValidatorManifest",
+            False,
+            False,
+        ),
         "Validate": (".engram.v1.ValidatorRequest", ".engram.v1.ValidatorResult", False, False),
-        "ProposeVerification": (".engram.v1.VerificationPlanningRequest", ".engram.v1.VerificationPlanningResponse", False, False),
+        "ProposeVerification": (
+            ".engram.v1.VerificationPlanningRequest",
+            ".engram.v1.VerificationPlanningResponse",
+            False,
+            False,
+        ),
     },
     "engram.v1.ModelGatewayService": {
-        "Infer": (".engram.v1.ModelInferenceRequest", ".engram.v1.ModelInferenceResponse", False, False),
-        "BatchInfer": (".engram.v1.BatchModelInferenceRequest", ".engram.v1.BatchModelInferenceResponse", False, False),
-        "GetModelHealth": (".engram.v1.GetModelHealthRequest", ".engram.v1.ModelHealth", False, False),
+        "Infer": (
+            ".engram.v1.ModelInferenceRequest",
+            ".engram.v1.ModelInferenceResponse",
+            False,
+            False,
+        ),
+        "BatchInfer": (
+            ".engram.v1.BatchModelInferenceRequest",
+            ".engram.v1.BatchModelInferenceResponse",
+            False,
+            False,
+        ),
+        "GetModelHealth": (
+            ".engram.v1.GetModelHealthRequest",
+            ".engram.v1.ModelHealth",
+            False,
+            False,
+        ),
     },
 }
 EXPECTED_SYNC_UPDATE_FIELDS = {
@@ -316,7 +406,9 @@ def parse_generator_blocks(path: Path) -> dict[str, dict[str, str | int]]:
             seen_keys = set()
             continue
         if current is None:
-            fail_if(bool(line.strip()) and not line.lstrip().startswith("#"), "malformed plugin list")
+            fail_if(
+                bool(line.strip()) and not line.lstrip().startswith("#"), "malformed plugin list"
+            )
             continue
         key = re.match(r"^    ([a-z_]+):(?:\s+(\S.*))?\s*$", line)
         option = re.match(r"^      -\s+(.+?)\s*$", line)
@@ -365,7 +457,9 @@ def verify_generators(root: Path, config: Path | None = None) -> None:
         expected = tomllib.load(handle)["proto_generators"]
 
     expected_remotes = {entry["remote"] for entry in expected.values()}
-    fail_if(set(actual) != expected_remotes, "buf.gen.yaml generator set differs from versions.lock")
+    fail_if(
+        set(actual) != expected_remotes, "buf.gen.yaml generator set differs from versions.lock"
+    )
     fail_if(
         set(actual) != set(EXPECTED_GENERATOR_OUTPUTS),
         "generator set differs from the hard-coded M0-004 language allowlist",
@@ -374,9 +468,7 @@ def verify_generators(root: Path, config: Path | None = None) -> None:
         output = str(actual[remote].get("output", ""))
         output_path = Path(output)
         fail_if(
-            output != expected_output
-            or output_path.is_absolute()
-            or ".." in output_path.parts,
+            output != expected_output or output_path.is_absolute() or ".." in output_path.parts,
             f"generator output escapes its hard boundary: {remote} -> {output!r}",
         )
         resolved_output = (root / output_path).resolve()
@@ -482,17 +574,23 @@ def verify_generated(root: Path) -> None:
             try:
                 ast.parse(text, filename=relative)
             except SyntaxError as error:
-                raise ContractError(f"generated Python syntax is invalid: {relative}: {error}") from error
+                raise ContractError(
+                    f"generated Python syntax is invalid: {relative}: {error}"
+                ) from error
             for imported_stem in re.findall(
                 r"^from engram\.v1 import ([a-z0-9_]+)_pb2 as ",
                 text,
                 flags=re.MULTILINE,
             ):
                 imported = root / f"gen/python/engram/v1/{imported_stem}_pb2.py"
-                fail_if(not imported.is_file(), f"generated Python import is unresolved: {imported}")
+                fail_if(
+                    not imported.is_file(), f"generated Python import is unresolved: {imported}"
+                )
         if path.suffix == ".cc":
             own_includes = re.findall(r'^#include "(engram/v1/[^\"]+\.h)"', text, re.MULTILINE)
-            fail_if(not own_includes, f"generated C++ source lacks its own header include: {relative}")
+            fail_if(
+                not own_includes, f"generated C++ source lacks its own header include: {relative}"
+            )
             for include in own_includes:
                 fail_if(
                     not (root / "gen/cpp" / include).is_file(),
@@ -548,7 +646,9 @@ def verify_manifest_entries(root: Path, entries: list[dict[str, Any]]) -> None:
     schema_hashes: set[str] = set()
     for expected_sequence, entry in enumerate(entries, 1):
         fail_if(entry.get("sequence") != expected_sequence, "descriptor sequence is not contiguous")
-        fail_if(entry.get("stability") != "DRAFT_NOT_RELEASED", "descriptor claims release stability")
+        fail_if(
+            entry.get("stability") != "DRAFT_NOT_RELEASED", "descriptor claims release stability"
+        )
         fail_if(entry.get("released") is not False, "draft descriptor cannot be marked released")
         fail_if(
             entry.get("source_gap") != "original_machine_contracts_absent",
@@ -567,8 +667,7 @@ def verify_manifest_entries(root: Path, entries: list[dict[str, Any]]) -> None:
             f"descriptor filename does not match sequence {expected_sequence}",
         )
         fail_if(
-            Path(descriptor_path).parent.as_posix()
-            != "proto/compatibility/draft-baselines",
+            Path(descriptor_path).parent.as_posix() != "proto/compatibility/draft-baselines",
             f"descriptor must be a direct draft-baselines child: {descriptor_path}",
         )
         descriptor_hash = entry.get("descriptor_sha256", "")
@@ -615,7 +714,9 @@ def verify_append_only(
         path = entry["descriptor_path"]
         fail_if(path not in current_descriptors, f"historical descriptor removed: {path}")
         fail_if(path not in baseline_descriptors, f"baseline descriptor unavailable: {path}")
-        fail_if(current_descriptors[path] != baseline_descriptors[path], f"descriptor rewritten: {path}")
+        fail_if(
+            current_descriptors[path] != baseline_descriptors[path], f"descriptor rewritten: {path}"
+        )
 
 
 def git_show(root: Path, revision_path: str) -> bytes | None:
@@ -789,8 +890,7 @@ def verify_reservations(baseline_json: Path, candidate_json: Path) -> None:
                 failures.append(f"removed message: {message_name}")
                 continue
             current_pairs = {
-                (field["name"], field["number"])
-                for field in candidate_message.get("field", [])
+                (field["name"], field["number"]) for field in candidate_message.get("field", [])
             }
             reserved_names = set(candidate_message.get("reservedName", []))
             reserved_ranges = candidate_message.get("reservedRange", [])
@@ -798,9 +898,13 @@ def verify_reservations(baseline_json: Path, candidate_json: Path) -> None:
                 if (field["name"], field["number"]) in current_pairs:
                     continue
                 if field["name"] not in reserved_names:
-                    failures.append(f"{message_name}: removed name {field['name']!r} is not reserved")
+                    failures.append(
+                        f"{message_name}: removed name {field['name']!r} is not reserved"
+                    )
                 if not message_number_reserved(field["number"], reserved_ranges):
-                    failures.append(f"{message_name}: removed number {field['number']} is not reserved")
+                    failures.append(
+                        f"{message_name}: removed number {field['number']} is not reserved"
+                    )
 
         candidate_enums = dict(iter_enums(candidate_file))
         for enum_name, baseline_enum in iter_enums(baseline_file):
@@ -809,8 +913,7 @@ def verify_reservations(baseline_json: Path, candidate_json: Path) -> None:
                 failures.append(f"removed enum: {enum_name}")
                 continue
             current_pairs = {
-                (value["name"], value["number"])
-                for value in candidate_enum.get("value", [])
+                (value["name"], value["number"]) for value in candidate_enum.get("value", [])
             }
             reserved_names = set(candidate_enum.get("reservedName", []))
             reserved_ranges = candidate_enum.get("reservedRange", [])
@@ -820,7 +923,9 @@ def verify_reservations(baseline_json: Path, candidate_json: Path) -> None:
                 if value["name"] not in reserved_names:
                     failures.append(f"{enum_name}: removed name {value['name']!r} is not reserved")
                 if not enum_number_reserved(value["number"], reserved_ranges):
-                    failures.append(f"{enum_name}: removed number {value['number']} is not reserved")
+                    failures.append(
+                        f"{enum_name}: removed number {value['number']} is not reserved"
+                    )
     if failures:
         raise ContractError("\n".join(failures))
 
@@ -840,7 +945,9 @@ def verify_descriptor_policy(descriptor_json: Path) -> None:
                 failures.append(f"bootstrap message cannot be a map entry: {message_name}")
             for field in message.get("field", []):
                 if 19000 <= field["number"] <= 19999:
-                    failures.append(f"reserved Protobuf number allocated: {message_name}.{field['name']}")
+                    failures.append(
+                        f"reserved Protobuf number allocated: {message_name}.{field['name']}"
+                    )
                 if field.get("typeName") == ".google.protobuf.Any":
                     any_fields.append((message_name, field["name"]))
             if message_name == "engram.v1.SyncMessage":
@@ -851,8 +958,7 @@ def verify_descriptor_policy(descriptor_json: Path) -> None:
                         field.get("oneofIndex"),
                     )
                     for field in message.get("field", [])
-                    if field["name"].endswith("_update")
-                    or field["name"] == "artifact_update"
+                    if field["name"].endswith("_update") or field["name"] == "artifact_update"
                 }
             if message_name == "engram.v1.EvidenceReference":
                 frame_fields = {
@@ -868,17 +974,19 @@ def verify_descriptor_policy(descriptor_json: Path) -> None:
                     for field in message.get("field", [])
                     if field["name"] == "observed_effects"
                 }
-                if observed != {
-                    "observed_effects": ".engram.v1.ObservedPhysicalEffect"
-                }:
+                if observed != {"observed_effects": ".engram.v1.ObservedPhysicalEffect"}:
                     failures.append("ActionOutcome must use ObservedPhysicalEffect")
         for enum_name, enum in iter_enums(file_descriptor):
             zero_values = [value for value in enum.get("value", []) if value["number"] == 0]
             if len(zero_values) != 1 or not zero_values[0]["name"].endswith("_UNSPECIFIED"):
-                failures.append(f"enum zero value must be unique and end in _UNSPECIFIED: {enum_name}")
+                failures.append(
+                    f"enum zero value must be unique and end in _UNSPECIFIED: {enum_name}"
+                )
             for value in enum.get("value", []):
                 if 19000 <= value["number"] <= 19999:
-                    failures.append(f"reserved Protobuf enum number allocated: {enum_name}.{value['name']}")
+                    failures.append(
+                        f"reserved Protobuf enum number allocated: {enum_name}.{value['name']}"
+                    )
         for service in file_descriptor.get("service", []):
             service_name = f"{package}.{service['name']}"
             methods: dict[str, tuple[str, str, bool, bool]] = {}
@@ -935,7 +1043,9 @@ def main() -> int:
     )
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--config", type=Path)
-    parser.add_argument("--base-ref", default=os.environ.get("ENGRAM_PROTO_BASE_REF", "origin/main"))
+    parser.add_argument(
+        "--base-ref", default=os.environ.get("ENGRAM_PROTO_BASE_REF", "origin/main")
+    )
     parser.add_argument("--baseline-json", type=Path)
     parser.add_argument("--candidate-json", type=Path)
     parser.add_argument("--descriptor-json", type=Path)

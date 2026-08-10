@@ -27,10 +27,12 @@ EXPECTED_SERVICES = {
     "engram-inspector",
     "engram-model-gateway",
     "engram-temporal-worker",
+    "grafana",
     "minio",
     "minio-volume-init",
     "nats",
     "otel-collector",
+    "prometheus",
     "temporal",
     "temporal-admin",
     "temporal-schema",
@@ -41,9 +43,11 @@ HEALTHY_SERVICES = {
     "engram-inspector",
     "engram-model-gateway",
     "engram-temporal-worker",
+    "grafana",
     "minio",
     "nats",
     "otel-collector",
+    "prometheus",
     "temporal",
     "temporal-admin",
 }
@@ -76,17 +80,19 @@ EXPECTED_DEPENDENCIES = {
         "engram-hub": "service_healthy",
         "temporal-admin": "service_healthy",
     },
+    "grafana": {"prometheus": "service_healthy"},
     "minio": {"minio-volume-init": "service_completed_successfully"},
     "minio-volume-init": {},
     "nats": {},
     "otel-collector": {},
+    "prometheus": {"otel-collector": "service_healthy"},
     "temporal": {"temporal-schema": "service_completed_successfully"},
     "temporal-admin": {"temporal": "service_healthy"},
     "temporal-schema": {"database-migrate": "service_completed_successfully"},
 }
 EXPECTED_VOLUMES = {"database_data", "minio_data", "nats_data"}
 LOCKED_SERVICE_IMAGES = {
-    "nats": "nats_2_14_0",
+    "nats": "nats_2_14_4",
     "minio": "minio_2025_10_15",
     "minio-volume-init": "busybox_1_37_0_uclibc",
     "temporal": "temporal_server_1_31_2",
@@ -96,6 +102,8 @@ LOCKED_SERVICE_IMAGES = {
     "engram-inspector": "busybox_1_37_0_uclibc",
     "engram-model-gateway": "busybox_1_37_0_uclibc",
     "engram-temporal-worker": "busybox_1_37_0_uclibc",
+    "grafana": "grafana_13_1_2",
+    "prometheus": "prometheus_3_13_1_distroless",
 }
 
 
@@ -113,6 +121,32 @@ def validate_lifecycle_source(source: str) -> list[str]:
         failures.append("lifecycle must validate the local endpoint through the guarded wrapper")
     if "--env-file /dev/null" not in source:
         failures.append("lifecycle raw Compose calls must use an explicit empty env file")
+    namespace_helper = re.search(
+        r"^assert_project_namespace_empty\(\) \{\n(?P<body>.*?)^\}\n",
+        source,
+        flags=re.MULTILINE | re.DOTALL,
+    )
+    if namespace_helper is None or not all(
+        required in namespace_helper.group("body")
+        for required in (
+            "docker ps --all",
+            "docker volume ls",
+            "docker network ls",
+            "label=com.docker.compose.project=$project",
+        )
+    ):
+        failures.append("lifecycle must prove zero project containers, volumes, and networks")
+    if (
+        source.count("assert_project_namespace_empty") != 3
+        or re.search(
+            r'"\$repo_root/scripts/dev[.]sh" reset\n'
+            r"(?:.*\n){0,4}assert_project_namespace_empty\n"
+            r'docker volume inspect "\$outside_volume"',
+            source,
+        )
+        is None
+    ):
+        failures.append("lifecycle final success must prove the project namespace is empty")
     if not re.search(
         r'docker inspect "\$container" \| python3 -c .*?'
         r"document = json[.]load\(sys[.]stdin\)",
@@ -152,9 +186,7 @@ def validate_lifecycle_source(source: str) -> list[str]:
         body = cleanup.group("body")
         collision = body.find('remove_owned_test_volume "$collision_volume" collision')
         guarded_reset = body.find('"$repo_root/scripts/dev.sh" reset')
-        outside = body.find(
-            'remove_owned_test_volume "$outside_volume" outside-control'
-        )
+        outside = body.find('remove_owned_test_volume "$outside_volume" outside-control')
         if (
             '[[ "$local_docker_validated" != 1 ]]' not in body
             or min(collision, guarded_reset, outside) < 0
@@ -201,13 +233,23 @@ def run_lifecycle_source_selftests(source: str) -> None:
             ),
             "recheck exact run ownership",
         ),
+        (
+            "missing final namespace proof",
+            source.rsplit("assert_project_namespace_empty", 1)[0]
+            + "true # removed final namespace proof"
+            + source.rsplit("assert_project_namespace_empty", 1)[1],
+            "final success must prove",
+        ),
+        (
+            "container-only final proof",
+            source.replace("docker network ls", "docker container ls", 1),
+            "zero project containers, volumes, and networks",
+        ),
     ]
     for label, candidate, expected in cases:
         failures = validate_lifecycle_source(candidate)
         if not any(expected in failure for failure in failures):
-            raise AssertionError(
-                f"{label} did not fail with {expected!r}: {failures}"
-            )
+            raise AssertionError(f"{label} did not fail with {expected!r}: {failures}")
     print(f"Compose lifecycle safety negative controls passed ({len(cases)} cases).")
 
 
@@ -243,9 +285,7 @@ def render_compose() -> dict[str, Any]:
     ).stdout.strip()
     git_relative = Path(git_dir).relative_to(Path(git_common))
     container_git_dir = (
-        "/git-common"
-        if str(git_relative) == "."
-        else f"/git-common/{git_relative.as_posix()}"
+        "/git-common" if str(git_relative) == "." else f"/git-common/{git_relative.as_posix()}"
     )
     environment.update(
         {
@@ -287,10 +327,28 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         failures.append("service inventory differs from the required local stack")
     if set(volumes) != EXPECTED_VOLUMES:
         failures.append("named-volume inventory differs from the exact data set")
-    if set(networks) != {"engram-local"} or not networks.get("engram-local", {}).get(
-        "internal"
-    ):
-        failures.append("engram-local must be the only network and must be internal")
+    if set(networks) != {
+        "engram-local",
+        "engram-nats-loopback",
+        "engram-observability-loopback",
+    }:
+        failures.append(
+            "network inventory differs from the internal and dedicated publication boundaries"
+        )
+    if not networks.get("engram-local", {}).get("internal"):
+        failures.append("engram-local service network must remain internal")
+    loopback = networks.get("engram-observability-loopback", {})
+    if loopback.get("internal"):
+        failures.append("observability loopback network must support localhost port publication")
+    if loopback.get("driver_opts") != {"com.docker.network.bridge.host_binding_ipv4": "127.0.0.1"}:
+        failures.append("observability publication must default to literal loopback")
+    nats_loopback = networks.get("engram-nats-loopback", {})
+    if nats_loopback.get("internal"):
+        failures.append("NATS loopback network must support localhost port publication")
+    if nats_loopback.get("driver_opts") != {
+        "com.docker.network.bridge.host_binding_ipv4": "127.0.0.1"
+    }:
+        failures.append("NATS publication must default to literal loopback")
 
     locked = versions["containers"]
     for service_name, lock_name in LOCKED_SERVICE_IMAGES.items():
@@ -319,33 +377,96 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
     database_volume_mounts = [
         mount for mount in database.get("volumes", []) if mount.get("type") == "volume"
     ]
-    if len(database_volume_mounts) != 1 or database_volume_mounts[0].get(
-        "source"
-    ) != "database_data" or database_volume_mounts[0].get(
-        "target"
-    ) != "/var/lib/postgresql":
+    if (
+        len(database_volume_mounts) != 1
+        or database_volume_mounts[0].get("source") != "database_data"
+        or database_volume_mounts[0].get("target") != "/var/lib/postgresql"
+    ):
         failures.append("database named volume must cover the upstream parent VOLUME")
     expected_database_health = [
         "CMD-SHELL",
         "pg_isready --host 127.0.0.1 --port 5432 --username postgres --dbname engram",
     ]
     if database.get("healthcheck", {}).get("test") != expected_database_health:
-        failures.append(
-            "database health must wait for the final TCP postmaster on 127.0.0.1:5432"
-        )
+        failures.append("database health must wait for the final TCP postmaster on 127.0.0.1:5432")
 
     migrator = services.get("database-migrate", {})
     migrator_build = migrator.get("build", {})
     if migrator.get("image") != "engram-db-migrator:m0-008-local":
         failures.append("database-migrate must use the canonical local migrator image")
-    if not str(migrator_build.get("context", "")).endswith("/deploy/compose/migrator"):
-        failures.append("database-migrate build context must be deploy/compose/migrator")
+    if Path(str(migrator_build.get("context", ""))).resolve() != ROOT.resolve():
+        failures.append("database-migrate build context must be the repository root")
+    if migrator_build.get("dockerfile") != "deploy/compose/migrator/Dockerfile":
+        failures.append("database-migrate must use deploy/compose/migrator/Dockerfile")
+    migrator_tmpfs = [
+        mount
+        for mount in migrator.get("volumes", [])
+        if mount.get("target") == "/var/lib/postgresql"
+    ]
+    if (
+        len(migrator_tmpfs) != 1
+        or migrator_tmpfs[0].get("type") != "tmpfs"
+        or migrator_tmpfs[0].get("tmpfs", {}).get("size") != "65536"
+    ):
+        failures.append("database-migrate must cover the inherited parent VOLUME with tmpfs")
 
     otel = services.get("otel-collector", {})
     if otel.get("image") != "engram-otel-collector:m0-008-local":
         failures.append("otel-collector must use the canonical local derived image")
     if not str(otel.get("build", {}).get("context", "")).endswith("/deploy/compose/otel"):
         failures.append("otel-collector build context must be deploy/compose/otel")
+
+    prometheus = services.get("prometheus", {})
+    if prometheus.get("read_only") is not True:
+        failures.append("prometheus root filesystem must be read-only")
+    if prometheus.get("user") != "65532:65532":
+        failures.append("prometheus must run as its distroless non-root user")
+    if prometheus.get("cap_drop") != ["ALL"]:
+        failures.append("prometheus must drop every Linux capability")
+    if "no-new-privileges:true" not in prometheus.get("security_opt", []):
+        failures.append("prometheus must prohibit privilege escalation")
+    prometheus_mounts = {mount.get("target"): mount for mount in prometheus.get("volumes", [])}
+    prometheus_config = prometheus_mounts.get("/etc/prometheus/prometheus.yml", {})
+    if prometheus_config.get("type") != "bind" or not prometheus_config.get("read_only"):
+        failures.append("prometheus must use the read-only repository scrape config")
+    if prometheus.get("ports"):
+        failures.append("prometheus must remain network-internal")
+    if not any(str(item).startswith("/prometheus:") for item in prometheus.get("tmpfs", [])):
+        failures.append("prometheus TSDB must remain ephemeral tmpfs state")
+    prometheus_command = prometheus.get("command", [])
+    if prometheus_command != [
+        "--config.file=/etc/prometheus/prometheus.yml",
+        "--storage.tsdb.path=/prometheus",
+        "--storage.tsdb.retention.time=1h",
+        "--storage.tsdb.retention.size=48MB",
+    ]:
+        failures.append("prometheus must use the bounded local-only runtime flags")
+    if any(
+        flag in prometheus_command for flag in ("--web.enable-admin-api", "--web.enable-lifecycle")
+    ):
+        failures.append("prometheus administrative web mutation APIs must remain disabled")
+
+    grafana = services.get("grafana", {})
+    if grafana.get("read_only") is not True:
+        failures.append("grafana root filesystem must be read-only")
+    if grafana.get("user") != "472:0":
+        failures.append("grafana must run as its unprivileged fixed user")
+    if grafana.get("cap_drop") != ["ALL"]:
+        failures.append("grafana must drop every Linux capability")
+    if "no-new-privileges:true" not in grafana.get("security_opt", []):
+        failures.append("grafana must prohibit privilege escalation")
+    grafana_env = grafana.get("environment", {})
+    if grafana_env.get("GF_AUTH_ANONYMOUS_ORG_ROLE") != "Viewer":
+        failures.append("grafana anonymous access must be Viewer-only")
+    if grafana_env.get("GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION") != "true":
+        failures.append("grafana must not create a default local admin")
+    if grafana_env.get("GF_ANALYTICS_REPORTING_ENABLED") != "false":
+        failures.append("grafana analytics reporting must remain disabled")
+    if not any(
+        mount.get("target") == "/etc/grafana/provisioning" and mount.get("read_only")
+        for mount in grafana.get("volumes", [])
+    ):
+        failures.append("grafana provisioning must be a read-only bind")
 
     for service_name, service in services.items():
         if service.get("labels", {}).get("io.engram.stack") != "local-compose":
@@ -354,6 +475,31 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
             failures.append(f"{service_name} must not be privileged")
         if service.get("network_mode") not in {None, "none"}:
             failures.append(f"{service_name} has a forbidden network_mode")
+        actual_networks = set(service.get("networks", {}))
+        if service.get("network_mode") == "none":
+            expected_networks: set[str] = set()
+        elif service_name == "nats":
+            expected_networks = {"engram-local", "engram-nats-loopback"}
+        elif service_name in {"grafana", "otel-collector"}:
+            expected_networks = {"engram-local", "engram-observability-loopback"}
+        else:
+            expected_networks = {"engram-local"}
+        if actual_networks != expected_networks:
+            failures.append(f"{service_name} crosses an unreviewed network boundary")
+        if service_name in {"grafana", "nats", "otel-collector"}:
+            publication_network = (
+                "engram-nats-loopback"
+                if service_name == "nats"
+                else "engram-observability-loopback"
+            )
+            loopback_settings = service.get("networks", {}).get(publication_network, {})
+            if (
+                loopback_settings.get("priority") != 1000
+                or loopback_settings.get("gw_priority") != 1
+            ):
+                failures.append(
+                    f"{service_name} must select the loopback network for published ports"
+                )
         if service.get("pid") == "host" or service.get("ipc") == "host":
             failures.append(f"{service_name} must not join a host namespace")
         for port in service.get("ports", []):
@@ -380,20 +526,23 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         if volume.get("external"):
             failures.append(f"{name} must be Compose-owned, not external")
 
-    network_labels = networks.get("engram-local", {}).get("labels", {})
-    if network_labels.get("io.engram.stack") != "local-compose":
-        failures.append("engram-local is missing the local stack ownership label")
-    if network_labels.get("io.engram.data-scope") != "local-development-only":
-        failures.append("engram-local is missing the local-development-only label")
+    for network_name in (
+        "engram-local",
+        "engram-nats-loopback",
+        "engram-observability-loopback",
+    ):
+        network_labels = networks.get(network_name, {}).get("labels", {})
+        if network_labels.get("io.engram.stack") != "local-compose":
+            failures.append(f"{network_name} is missing the local stack ownership label")
+        if network_labels.get("io.engram.data-scope") != "local-development-only":
+            failures.append(f"{network_name} is missing the local-development-only label")
 
     migration = services.get("database-migrate", {})
     if migration.get("entrypoint") != ["/engram/bin/run-migration"]:
         failures.append("database-migrate must enforce the Git HEAD parity wrapper")
     if migration.get("command") != ["/workspace/scripts/db.sh", "up"]:
         failures.append("database-migrate bypasses canonical scripts/db.sh up")
-    if migration.get("labels", {}).get("io.engram.migration-source") != (
-        "canonical-db-runner"
-    ):
+    if migration.get("labels", {}).get("io.engram.migration-source") != ("canonical-db-runner"):
         failures.append("database-migrate lacks its canonical-source receipt")
     migration_mounts = {mount.get("target"): mount for mount in migration.get("volumes", [])}
     for target in ("/workspace", "/git-common"):
@@ -452,18 +601,11 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
 
     temporal = services.get("temporal", {})
     temporal_config_path = "/etc/temporal/config/dynamicconfig/engram-local.yaml"
-    if temporal.get("environment", {}).get("DYNAMIC_CONFIG_FILE_PATH") != (
-        temporal_config_path
-    ):
+    if temporal.get("environment", {}).get("DYNAMIC_CONFIG_FILE_PATH") != (temporal_config_path):
         failures.append("temporal must use the repository-owned dynamic config")
-    temporal_mounts = {
-        mount.get("target"): mount for mount in temporal.get("volumes", [])
-    }
+    temporal_mounts = {mount.get("target"): mount for mount in temporal.get("volumes", [])}
     temporal_config_mount = temporal_mounts.get(temporal_config_path, {})
-    if (
-        temporal_config_mount.get("type") != "bind"
-        or not temporal_config_mount.get("read_only")
-    ):
+    if temporal_config_mount.get("type") != "bind" or not temporal_config_mount.get("read_only"):
         failures.append("temporal dynamic config must be a read-only bind")
 
     for service_name in PLACEHOLDERS:
@@ -494,9 +636,7 @@ def validate(model: dict[str, Any], versions: dict[str, Any]) -> list[str]:
         if receipt != expected_receipt:
             failures.append(f"{service_name} placeholder receipt is dishonest or stale")
 
-    temporal_samples_revision = versions.get("compose", {}).get(
-        "temporal_samples_revision"
-    )
+    temporal_samples_revision = versions.get("compose", {}).get("temporal_samples_revision")
     temporal_samples_source = versions.get("sources", {}).get("temporal_samples", "")
     if not re.fullmatch(r"[0-9a-f]{40}", str(temporal_samples_revision)) or (
         f"/tree/{temporal_samples_revision}/compose" not in temporal_samples_source
@@ -559,9 +699,7 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
     cases = [
         (
             "public bind",
-            lambda item: item["services"]["database"]["ports"][0].update(
-                {"host_ip": "0.0.0.0"}
-            ),
+            lambda item: item["services"]["database"]["ports"][0].update({"host_ip": "0.0.0.0"}),
             "non-localhost",
         ),
         (
@@ -577,7 +715,7 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
         (
             "external network",
             lambda item: item["networks"]["engram-local"].update({"internal": False}),
-            "only network and must be internal",
+            "service network must remain internal",
         ),
         (
             "foreign volume",
@@ -604,6 +742,19 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
             "upstream parent VOLUME",
         ),
         (
+            "missing migrator parent tmpfs",
+            lambda item: item["services"]["database-migrate"].update(
+                {
+                    "volumes": [
+                        mount
+                        for mount in item["services"]["database-migrate"]["volumes"]
+                        if mount.get("target") != "/var/lib/postgresql"
+                    ]
+                }
+            ),
+            "inherited parent VOLUME with tmpfs",
+        ),
+        (
             "placeholder overclaim",
             lambda item: item["services"]["engram-hub"]["labels"].update(
                 {"io.engram.placeholder": "false"}
@@ -612,9 +763,11 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
         ),
         (
             "writable source",
-            lambda item: item["services"]["database-migrate"]["volumes"][0].update(
-                {"read_only": False}
-            ),
+            lambda item: next(
+                mount
+                for mount in item["services"]["database-migrate"]["volumes"]
+                if mount.get("target") == "/workspace"
+            ).update({"read_only": False}),
             "writable bind mount",
         ),
         (
@@ -638,9 +791,7 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
         ),
         (
             "missing stack ownership",
-            lambda item: item["services"]["temporal"]["labels"].pop(
-                "io.engram.stack"
-            ),
+            lambda item: item["services"]["temporal"]["labels"].pop("io.engram.stack"),
             "missing the local stack ownership label",
         ),
         (
@@ -654,6 +805,61 @@ def run_selftests(model: dict[str, Any], versions: dict[str, Any]) -> None:
                 }
             ),
             "final TCP postmaster",
+        ),
+        (
+            "grafana anonymous editor",
+            lambda item: item["services"]["grafana"]["environment"].update(
+                {"GF_AUTH_ANONYMOUS_ORG_ROLE": "Editor"}
+            ),
+            "Viewer-only",
+        ),
+        (
+            "persistent prometheus volume",
+            lambda item: item["services"]["prometheus"].update(
+                {
+                    "tmpfs": [],
+                    "volumes": [
+                        *item["services"]["prometheus"]["volumes"],
+                        {
+                            "type": "volume",
+                            "source": "database_data",
+                            "target": "/prometheus",
+                        },
+                    ],
+                }
+            ),
+            "ephemeral tmpfs state",
+        ),
+        (
+            "prometheus admin API",
+            lambda item: item["services"]["prometheus"]["command"].append("--web.enable-admin-api"),
+            "administrative web mutation APIs",
+        ),
+        (
+            "prometheus loopback attachment",
+            lambda item: item["services"]["prometheus"]["networks"].update(
+                {"engram-observability-loopback": {}}
+            ),
+            "unreviewed network boundary",
+        ),
+        (
+            "nats missing loopback publication path",
+            lambda item: item["services"]["nats"]["networks"].pop("engram-nats-loopback"),
+            "unreviewed network boundary",
+        ),
+        (
+            "nats observability lateral attachment",
+            lambda item: item["services"]["nats"]["networks"].update(
+                {"engram-observability-loopback": {}}
+            ),
+            "unreviewed network boundary",
+        ),
+        (
+            "foreign NATS publication attachment",
+            lambda item: item["services"]["otel-collector"]["networks"].update(
+                {"engram-nats-loopback": {}}
+            ),
+            "unreviewed network boundary",
         ),
     ]
     for label, mutate, expected in cases:

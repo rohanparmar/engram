@@ -4,7 +4,12 @@
 from pathlib import Path
 import tempfile
 
-from container_digests import scan_dockerfiles, verify_database_dockerfile
+from container_digests import (
+    MIGRATOR_CONTEXT_ALLOWLIST,
+    scan_dockerfiles,
+    verify_database_dockerfile,
+    verify_migrator_dockerfile,
+)
 
 
 def main() -> int:
@@ -19,8 +24,7 @@ def main() -> int:
             raise AssertionError("tag-only container reference was not rejected")
 
         dockerfile.write_text(
-            "# syntax=docker/dockerfile:1.7\n"
-            f"FROM ubuntu:26.04@sha256:{digest}\n"
+            f"# syntax=docker/dockerfile:1.7\nFROM ubuntu:26.04@sha256:{digest}\n"
         )
         failures = scan_dockerfiles(root)
         if len(failures) != 1 or "mutable syntax frontend" not in failures[0]:
@@ -48,16 +52,14 @@ def main() -> int:
             "database": {"packages": packages},
         }
         database_dockerfile = database_container / "Dockerfile"
-        package_inventory = " \\\n        ".join(
-            f'"{package}"' for package in packages.values()
-        )
+        package_inventory = " \\\n        ".join(f'"{package}"' for package in packages.values())
         package_install = package_inventory
         locked_run = (
             "RUN set -eux; \\\n"
             "    for package in \\\n"
             f"        {package_inventory}; \\\n"
             "    do \\\n"
-            "        apt-cache show \"$package\"; \\\n"
+            '        apt-cache show "$package"; \\\n'
             "    done; \\\n"
             "    apt-get install --yes --no-install-recommends \\\n"
             f"        {package_install}; \\\n"
@@ -67,24 +69,18 @@ def main() -> int:
         if failures := verify_database_dockerfile(versions, database_root):
             raise AssertionError(f"locked database fixture failed: {failures}")
 
-        database_dockerfile.write_text(
-            f"FROM {base}\nARG EXTENSION_VERSION\n{locked_run}"
-        )
+        database_dockerfile.write_text(f"FROM {base}\nARG EXTENSION_VERSION\n{locked_run}")
         failures = verify_database_dockerfile(versions, database_root)
         if not any("caller-overridable" in failure for failure in failures):
             raise AssertionError("database build argument override was not rejected")
 
-        commented_pins = "\n".join(
-            f"# expected pin: {package}" for package in packages.values()
-        )
-        unpinned_names = " ".join(
-            package.partition("=")[0] for package in packages.values()
-        )
+        commented_pins = "\n".join(f"# expected pin: {package}" for package in packages.values())
+        unpinned_names = " ".join(package.partition("=")[0] for package in packages.values())
         database_dockerfile.write_text(
             f"FROM {base}\n"
             f"{commented_pins}\n"
             "RUN set -eux; \\\n"
-            f"    for package in {unpinned_names}; do apt-cache show \"$package\"; done; \\\n"
+            f'    for package in {unpinned_names}; do apt-cache show "$package"; done; \\\n'
             f"    apt-get install --yes --no-install-recommends {unpinned_names}; \\\n"
             "    dpkg-query --show\n"
         )
@@ -93,6 +89,47 @@ def main() -> int:
             raise AssertionError("commented pins spoofed an unpinned executable install")
         if not any("unpinned executable package" in failure for failure in failures):
             raise AssertionError("unpinned target packages were not diagnosed")
+
+        migrator_root = root / "migrator-fixture"
+        migrator_container = migrator_root / "deploy/compose/migrator"
+        migrator_container.mkdir(parents=True)
+        migrator_dockerfile = migrator_container / "Dockerfile"
+        migrator_ignore = migrator_container / "Dockerfile.dockerignore"
+        migrator_versions = {
+            "containers": {"postgres_18_4": {"reference": base}},
+            "compose": {
+                "migrator_git": "1:2.47.3-test",
+                "migrator_python": "3.13.5-test",
+            },
+        }
+        locked_migrator = (
+            f"FROM {base}\n"
+            "USER 0:0\n"
+            "RUN set -eux; apt-get update; "
+            "apt-get install --yes --no-install-recommends "
+            '"git=1:2.47.3-test" "python3-minimal=3.13.5-test"; '
+            "git --version; python3 --version\n"
+            "COPY --chmod=0755 db/container/gosu-wrapper.sh /usr/local/bin/gosu\n"
+            "COPY --chmod=0555 deploy/compose/migrator/run.sh /engram/bin/run-migration\n"
+            "USER postgres\n"
+        )
+        migrator_dockerfile.write_text(locked_migrator)
+        migrator_ignore.write_text("\n".join(MIGRATOR_CONTEXT_ALLOWLIST) + "\n")
+        if failures := verify_migrator_dockerfile(migrator_versions, migrator_root):
+            raise AssertionError(f"locked migrator fixture failed: {failures}")
+
+        migrator_ignore.write_text("\n".join([*MIGRATOR_CONTEXT_ALLOWLIST, "!.env"]) + "\n")
+        failures = verify_migrator_dockerfile(migrator_versions, migrator_root)
+        if not any("context allowlist differs" in failure for failure in failures):
+            raise AssertionError("expanded migrator context allowlist was not rejected")
+        migrator_ignore.write_text("\n".join(MIGRATOR_CONTEXT_ALLOWLIST) + "\n")
+
+        migrator_dockerfile.write_text(locked_migrator.replace('"git=1:2.47.3-test"', "git"))
+        failures = verify_migrator_dockerfile(migrator_versions, migrator_root)
+        if not any("apt-get install differs" in failure for failure in failures):
+            raise AssertionError("changed migrator package pin was not rejected")
+        if not any("unpinned executable package git" in failure for failure in failures):
+            raise AssertionError("unpinned migrator package was not diagnosed")
 
     print("Container digest negative and alias fixtures passed.")
     return 0

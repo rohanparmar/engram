@@ -1,7 +1,3 @@
-#include "blake3.h"
-#include "engram/v1/event.pb.h"
-#include "monocypher-ed25519.h"
-
 #include <google/protobuf/io/coded_stream.h>
 #include <google/protobuf/io/zero_copy_stream_impl_lite.h>
 #include <google/protobuf/message.h>
@@ -21,6 +17,10 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+#include "blake3.h"
+#include "engram/v1/event.pb.h"
+#include "monocypher-ed25519.h"
 
 namespace {
 
@@ -45,8 +45,7 @@ constexpr std::int64_t kHlcPhysicalTimeMs = 1785853800123;
 class VerificationError final : public std::runtime_error {
  public:
   explicit VerificationError(std::string code, std::string detail = {})
-      : std::runtime_error(detail.empty() ? code : code + ": " + detail),
-        code_(std::move(code)) {}
+      : std::runtime_error(detail.empty() ? code : code + ": " + detail), code_(std::move(code)) {}
 
   [[nodiscard]] const std::string& code() const noexcept { return code_; }
 
@@ -155,37 +154,21 @@ void SetTimestamp(google::protobuf::Timestamp* timestamp, std::int64_t seconds,
   timestamp->set_nanos(nanos);
 }
 
-[[nodiscard]] std::string EventId() {
-  return FromHex("01989abc000070008000000000000001");
-}
+[[nodiscard]] std::string EventId() { return FromHex("01989abc000070008000000000000001"); }
 
-[[nodiscard]] std::string TenantId() {
-  return FromHex("01989abc000070008000000000000002");
-}
+[[nodiscard]] std::string TenantId() { return FromHex("01989abc000070008000000000000002"); }
 
-[[nodiscard]] std::string SiteId() {
-  return FromHex("01989abc000070008000000000000003");
-}
+[[nodiscard]] std::string SiteId() { return FromHex("01989abc000070008000000000000003"); }
 
-[[nodiscard]] std::string SourceActorId() {
-  return FromHex("01989abc000070008000000000000004");
-}
+[[nodiscard]] std::string SourceActorId() { return FromHex("01989abc000070008000000000000004"); }
 
-[[nodiscard]] std::string RobotId() {
-  return FromHex("01989abc000070008000000000000005");
-}
+[[nodiscard]] std::string RobotId() { return FromHex("01989abc000070008000000000000005"); }
 
-[[nodiscard]] std::string RobotBootId() {
-  return FromHex("01989abc000070008000000000000006");
-}
+[[nodiscard]] std::string RobotBootId() { return FromHex("01989abc000070008000000000000006"); }
 
-[[nodiscard]] std::string KeyReference() {
-  return FromHex("01989abc00007000800000000000000b");
-}
+[[nodiscard]] std::string KeyReference() { return FromHex("01989abc00007000800000000000000b"); }
 
-[[nodiscard]] std::string TraceId() {
-  return FromHex("102132435465768798a9bacbdcedfe0f");
-}
+[[nodiscard]] std::string TraceId() { return FromHex("102132435465768798a9bacbdcedfe0f"); }
 
 [[nodiscard]] std::array<std::uint8_t, 32> PublicTestSeed() {
   return HexArray<32>("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60");
@@ -292,8 +275,7 @@ struct KeyMaterial {
   return Deterministic(content);
 }
 
-[[nodiscard]] std::array<std::uint8_t, 32> ComputeContentHash(
-    const EventEnvelope& event) {
+[[nodiscard]] std::array<std::uint8_t, 32> ComputeContentHash(const EventEnvelope& event) {
   const std::string content = CanonicalContent(event);
   std::string preimage;
   preimage.reserve(sizeof(kHashDomain) - 1 + 8 + content.size());
@@ -365,8 +347,8 @@ void ValidateEvidenceReference(const EvidenceReference& reference) {
   }
   if (reference.has_region_2d()) {
     const auto& region = reference.region_2d();
-    if (!(std::isfinite(region.x()) && std::isfinite(region.y()) &&
-          std::isfinite(region.width()) && std::isfinite(region.height()))) {
+    if (!(std::isfinite(region.x()) && std::isfinite(region.y()) && std::isfinite(region.width()) &&
+          std::isfinite(region.height()))) {
       throw VerificationError("PROFILE_VIOLATION", "non-finite geometry is forbidden");
     }
   }
@@ -414,10 +396,10 @@ void ValidateEvidenceReference(const EvidenceReference& reference) {
   }
   const std::string preimage = SignaturePreimage(event);
   const KeyMaterial keys = GeneratePublicTestKeys();
-  if (crypto_ed25519_check(
-          reinterpret_cast<const std::uint8_t*>(event.signature().value().data()),
-          keys.public_key.data(), reinterpret_cast<const std::uint8_t*>(preimage.data()),
-          preimage.size()) != 0) {
+  if (crypto_ed25519_check(reinterpret_cast<const std::uint8_t*>(event.signature().value().data()),
+                           keys.public_key.data(),
+                           reinterpret_cast<const std::uint8_t*>(preimage.data()),
+                           preimage.size()) != 0) {
     throw VerificationError("SIGNATURE_INVALID");
   }
   std::array<std::uint8_t, 64> generated{};
@@ -437,6 +419,9 @@ void ValidateEvidenceReference(const EvidenceReference& reference) {
 
 [[nodiscard]] std::string SemanticProjection(const EventEnvelope& event) {
   const EvidenceObject payload = DecodePayload(event);
+  if (!event.has_source_sequence()) {
+    throw VerificationError("PROFILE_VIOLATION", "missing source_sequence");
+  }
   std::ostringstream output;
   output << "profile=" << kProfile << '\n'
          << "event_id=" << ToHex(event.event_id()) << '\n'
@@ -446,14 +431,13 @@ void ValidateEvidenceReference(const EvidenceReference& reference) {
          << "robot_id=" << ToHex(event.robot_id()) << '\n'
          << "robot_boot_id=" << ToHex(event.robot_boot_id()) << '\n'
          << "source_sequence=" << event.source_sequence() << '\n'
-         << "observed_at=" << event.observed_at().seconds() << ':'
-         << event.observed_at().nanos() << '\n'
-         << "recorded_at=" << event.recorded_at().seconds() << ':'
-         << event.recorded_at().nanos() << '\n'
+         << "observed_at=" << event.observed_at().seconds() << ':' << event.observed_at().nanos()
+         << '\n'
+         << "recorded_at=" << event.recorded_at().seconds() << ':' << event.recorded_at().nanos()
+         << '\n'
          << "clock_uncertainty_ms=" << event.clock_uncertainty_ms() << '\n'
-         << "hlc=" << event.hlc().physical_time_ms() << ':' << event.hlc().logical_counter()
-         << ':' << ToHex(event.hlc().node_id()) << ':'
-         << event.hlc().source_clock_uncertainty_ms() << '\n'
+         << "hlc=" << event.hlc().physical_time_ms() << ':' << event.hlc().logical_counter() << ':'
+         << ToHex(event.hlc().node_id()) << ':' << event.hlc().source_clock_uncertainty_ms() << '\n'
          << "event_type=" << event.event_type() << '\n'
          << "schema_version=" << event.schema_version() << '\n'
          << "payload.type_url=" << event.payload().type_url() << '\n'
@@ -473,21 +457,20 @@ void ValidateEvidenceReference(const EvidenceReference& reference) {
          << "payload.source_actor_id=" << ToHex(payload.source_actor_id()) << '\n';
 
   for (int index = 0; index < event.causal_parent_ids_size(); ++index) {
-    output << "causal_parent_ids[" << index << "]="
-           << ToHex(event.causal_parent_ids(index)) << '\n';
+    output << "causal_parent_ids[" << index << "]=" << ToHex(event.causal_parent_ids(index))
+           << '\n';
   }
   for (int index = 0; index < event.evidence_refs_size(); ++index) {
     const auto& reference = event.evidence_refs(index);
-    output << "evidence_refs[" << index << "].evidence_id="
-           << ToHex(reference.evidence_id()) << '\n'
-           << "evidence_refs[" << index << "].start_time="
-           << reference.start_time().seconds() << ':' << reference.start_time().nanos() << '\n'
-           << "evidence_refs[" << index << "].end_time=" << reference.end_time().seconds()
-           << ':' << reference.end_time().nanos() << '\n'
+    output << "evidence_refs[" << index << "].evidence_id=" << ToHex(reference.evidence_id())
+           << '\n'
+           << "evidence_refs[" << index << "].start_time=" << reference.start_time().seconds()
+           << ':' << reference.start_time().nanos() << '\n'
+           << "evidence_refs[" << index << "].end_time=" << reference.end_time().seconds() << ':'
+           << reference.end_time().nanos() << '\n'
            << "evidence_refs[" << index << "].frame_start="
-           << (reference.has_frame_start()
-                   ? "present:" + std::to_string(reference.frame_start())
-                   : "absent")
+           << (reference.has_frame_start() ? "present:" + std::to_string(reference.frame_start())
+                                           : "absent")
            << '\n'
            << "evidence_refs[" << index << "].frame_end="
            << (reference.has_frame_end() ? "present:" + std::to_string(reference.frame_end())
@@ -503,12 +486,12 @@ void ValidateEvidenceReference(const EvidenceReference& reference) {
       output << "absent";
     }
     output << '\n'
-           << "evidence_refs[" << index
-           << "].coordinate_frame=" << reference.coordinate_frame() << '\n'
-           << "evidence_refs[" << index
-           << "].channel_or_topic=" << reference.channel_or_topic() << '\n'
-           << "evidence_refs[" << index
-           << "].transcript_span=" << reference.transcript_span() << '\n';
+           << "evidence_refs[" << index << "].coordinate_frame=" << reference.coordinate_frame()
+           << '\n'
+           << "evidence_refs[" << index << "].channel_or_topic=" << reference.channel_or_topic()
+           << '\n'
+           << "evidence_refs[" << index << "].transcript_span=" << reference.transcript_span()
+           << '\n';
   }
   output << "trace_id=" << ToHex(event.trace_id()) << '\n'
          << "content_hash=" << ToHex(event.content_hash()) << '\n'
@@ -584,9 +567,9 @@ void SelftestAlgorithms() {
   if (crypto_ed25519_check(expected_signature.data(), keys.public_key.data(), nullptr, 0) != 0) {
     throw std::runtime_error("RFC 8032 signature verification mismatch");
   }
-  const std::array<double, 3> invalid_values{
-      std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(),
-      -std::numeric_limits<double>::infinity()};
+  const std::array<double, 3> invalid_values{std::numeric_limits<double>::quiet_NaN(),
+                                             std::numeric_limits<double>::infinity(),
+                                             -std::numeric_limits<double>::infinity()};
   for (std::size_t coordinate = 0; coordinate < 6; ++coordinate) {
     for (const double invalid : invalid_values) {
       EvidenceReference reference;
@@ -672,16 +655,14 @@ void Run(const fs::path& fixture_dir, const fs::path& output_dir) {
       if (error.code() == expected_code) {
         continue;
       }
-      throw std::runtime_error(std::string(filename) + ": expected " +
-                               std::string(expected_code) + ", got " + error.code());
+      throw std::runtime_error(std::string(filename) + ": expected " + std::string(expected_code) +
+                               ", got " + error.code());
     }
-    throw std::runtime_error("negative fixture unexpectedly verified: " +
-                             std::string(filename));
+    throw std::runtime_error("negative fixture unexpectedly verified: " + std::string(filename));
   }
   WriteFile(output_dir / "negative-cases.txt", NegativeCaseReceipt());
 
-  const std::string unknown_wire =
-      ReadFile(fixture_dir / "golden_event_unknown_top_level.pb");
+  const std::string unknown_wire = ReadFile(fixture_dir / "golden_event_unknown_top_level.pb");
   const LosslessEnvelope lossless = LosslessEnvelope::Parse(unknown_wire);
   if (SemanticProjection(lossless.TypedView()) != SemanticProjection(verified)) {
     throw std::runtime_error("unknown-bearing typed view changed known semantics");

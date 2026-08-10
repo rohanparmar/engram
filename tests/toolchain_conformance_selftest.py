@@ -26,6 +26,8 @@ FILES = (
     "versions.lock",
     ".devcontainer/Dockerfile",
     "scripts/bootstrap.sh",
+    "scripts/check-lockfiles.sh",
+    "scripts/ci_language_tests.sh",
     "scripts/mise.sh",
 )
 
@@ -59,7 +61,86 @@ def main() -> int:
         if drift.returncode == 0 or ".node-version" not in drift.stderr:
             raise AssertionError("duplicated Node pin mismatch was not rejected")
 
-    print("Toolchain conformance negative fixture passed.")
+        shutil.copy2(ROOT / ".node-version", probe_root / ".node-version")
+        versions_lock = probe_root / "versions.lock"
+        versions_lock.write_text(
+            versions_lock.read_text().replace('release = "20260728"', 'release = "20990101"', 1)
+        )
+        release_drift = run_probe(probe_root)
+        if release_drift.returncode == 0 or "mise.lock Python artifact" not in release_drift.stderr:
+            raise AssertionError("unreviewed Python artifact release was not rejected")
+
+        shutil.copy2(ROOT / "versions.lock", versions_lock)
+        mise_lock = probe_root / "mise.lock"
+        mise_lock.write_text(mise_lock.read_text().replace("/20260728/", "/20990101/", 1))
+        url_drift = run_probe(probe_root)
+        if url_drift.returncode == 0 or "Python artifact" not in url_drift.stderr:
+            raise AssertionError("Python artifact URL drift was not rejected")
+
+        shutil.copy2(ROOT / "mise.lock", mise_lock)
+        mise_lock.write_text(
+            mise_lock.read_text().replace(
+                "e125d3e75034fe75d49ae8577b53758b0bb7d7817fadde2c020ad2cf7afe64c4",
+                "0" * 64,
+                1,
+            )
+        )
+        checksum_drift = run_probe(probe_root)
+        if checksum_drift.returncode == 0 or "checksum" not in checksum_drift.stderr:
+            raise AssertionError("Python artifact checksum drift was not rejected")
+
+        shutil.copy2(ROOT / "mise.lock", mise_lock)
+        mise_lock.write_text(
+            mise_lock.read_text().replace(
+                'provenance = "github-attestations"', 'provenance = "none"', 1
+            )
+        )
+        provenance_drift = run_probe(probe_root)
+        if provenance_drift.returncode == 0 or "Python artifact" not in provenance_drift.stderr:
+            raise AssertionError("Python artifact provenance downgrade was not rejected")
+
+        shutil.copy2(ROOT / "mise.lock", mise_lock)
+        lock_script = probe_root / "scripts/check-lockfiles.sh"
+        lock_script.write_text(
+            lock_script.read_text().replace(
+                "(rust node uv protoc buf cmake just shellcheck)",
+                "(rust python node uv protoc buf cmake just shellcheck)",
+                1,
+            )
+        )
+        regeneration_drift = run_probe(probe_root)
+        if (
+            regeneration_drift.returncode == 0
+            or "regeneration tool set" not in regeneration_drift.stderr
+        ):
+            raise AssertionError("rolling Python lock regeneration was not rejected")
+
+        shutil.copy2(ROOT / "scripts/check-lockfiles.sh", lock_script)
+        shutil.copy2(ROOT / "mise.lock", mise_lock)
+        shutil.copy2(ROOT / "versions.lock", versions_lock)
+
+        original_versions = versions_lock.read_text(encoding="utf-8")
+        versions_lock.write_text(
+            original_versions.replace(
+                '[security.trivy]\nversion = "0.70.0"',
+                '[security.trivy]\nversion = "0.69.5"',
+                1,
+            ),
+            encoding="utf-8",
+        )
+        affected = run_probe(probe_root)
+        if affected.returncode == 0 or "explicitly affected" not in affected.stderr:
+            raise AssertionError("affected Trivy release was not rejected")
+
+        versions_lock.write_text(
+            original_versions.replace('member = "trivy"', 'member = "../trivy"', 1),
+            encoding="utf-8",
+        )
+        traversal = run_probe(probe_root)
+        if traversal.returncode == 0 or "archive member is unsafe" not in traversal.stderr:
+            raise AssertionError("security-tool archive traversal was not rejected")
+
+    print("Toolchain conformance negative fixtures passed.")
     return 0
 
 

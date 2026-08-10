@@ -1,0 +1,273 @@
+# CI quality gates
+
+Engram's repository-owned CI contract runs on every pull request and on pushes
+to `main`. Required workflows have no path filters, pull-request type filters,
+scheduled/dispatch triggers, or `pull_request_target` boundary. Each workflow
+has read-only repository permissions, cancels an obsolete run for the same
+branch or pull request, checks out full history without persisting credentials,
+and resolves an immutable ancestor before a history-sensitive check.
+
+`config/required-checks.json` is the checked-in desired contract. It does not
+change or prove GitHub branch-protection settings. A maintainer must configure
+and verify those settings separately after the named checks have run on a
+committed branch.
+
+## Stable required contexts
+
+| Context | Workflow | Purpose |
+|---|---|---|
+| `ci-quality-gate` | `ci.yml` | Formatting, lint, contracts, docs, and all native unit-matrix jobs |
+| `security-supply-chain` | `security.yml` | Secret/license policy, networked OSV query, and complete unique-Compose-image scan/SBOM gate |
+| `locked-toolchain` | `toolchain-locks.yml` | Existing exact toolchain, root lint/test, and lock gate |
+| `protobuf-contracts` | `proto.yml` | Existing EMP schema, compatibility, and generated-output gate |
+| `database-migrations` | `database.yml` | Existing migration history and database acceptance gate |
+| `four-language-golden-event` | `conformance.yml` | Existing four-runtime signed-event interoperability gate |
+
+The exact set, count, workflow path, job ID, owner, and exposed job name are
+validated independently of the mutable JSON manifest. Matrix job names are
+diagnostic contexts, not substitutes for the two M0-006 sentinels.
+
+## Fast quality matrix
+
+The language matrix contains Rust, Python, TypeScript, and C++ on both
+`ubuntu-24.04` (`x86_64`) and GitHub's native `ubuntu-24.04-arm` runner. The
+language entrypoint checks `uname` before testing, so an emulated or mislabeled
+runner cannot satisfy the architecture assertion.
+
+Each language runs a real generated-binding unit boundary:
+
+- Rust uses `rustc` instrumentation plus the exact toolchain's locked
+  `llvm-tools-preview` component and exports text and LCOV evidence.
+- Python runs `unittest` through `coverage.py` and exports text and XML.
+- TypeScript runs Node's native test runner and experimental coverage report.
+- C++ builds the generated binding with CMake, runs CTest, and exports LLVM or
+  gcov instrumentation evidence for the unit source.
+
+Every successful matrix entry writes only a bounded report directory below
+`.cache/ci/reports/`. `ci_report_manifest.py` recursively rejects every
+unexpected file, directory, or symlink, requires the exact nonempty top-level
+file set, checks language-specific coverage markers, records sizes and SHA-256
+digests, and verifies the manifest again in a separate always-run workflow step
+before upload. Missing, stale, nested, extra, symlinked, oversized, or modified
+evidence fails the job.
+
+The contracts job formats every Git-visible Python, TypeScript/JavaScript, C,
+C++, and workspace Rust source. Generated bindings remain generator-owned.
+Changed JSON/YAML configuration is also formatted. The job installs the frozen
+pnpm graph without lifecycle scripts before Prettier, then runs repository
+lint, DCO, schema/migration source checks, strict docs/link checks, Protobuf
+build checks, workflow contracts, and hostile selftests.
+
+Three exact-path generated or canonical data files are excluded from Prettier:
+`pnpm-lock.yaml`, `tests/conformance/cpp/dependencies.lock.json`, and
+`Engram_Agent_Task_Graph_v1.0.yaml`. The task graph is a hand-maintained legacy
+artifact that predates the repository's Prettier policy; formatting a one-line
+status transition would otherwise rewrite the full graph and erase review
+locality. The exclusion set is contract-tested. CI validates the immutable,
+full-SHA comparison base as an ancestor, then runs `git diff --check` across
+that base-to-`HEAD` range; local worktree and index checks remain in place.
+Thus, whitespace errors in an excluded file still fail on both clean hosted
+checkouts and uncommitted local changes.
+
+## Security policy
+
+The policy job scans the current Git-visible tree, commit message, and added
+text of every commit after the immutable event base. This catches a secret in a
+commit message or one introduced and later deleted within a pull request while
+allowing a deletion-only remediation of a secret that existed at the base. The
+high-confidence rules cover private keys and prefixed GitHub, npm, GitLab, AWS,
+Google, Slack, Stripe, and OpenAI credentials plus assigned entropy. The scanner
+reports only rule, commit or path, and line; matched values are never emitted.
+
+This is not a universal secret detector. Binary/non-UTF-8 files, encoded or
+obfuscated material, and future token formats outside the explicit rules remain
+a recorded known limitation in `config/ci-source-gaps.json`; artifact-specific
+scanners or review must cover those inputs.
+
+Resolved Cargo, Python, pnpm, locked C++ source, Buf-generator, and locked
+security-tool metadata is checked against `config/license-policy.json`. SPDX
+expressions are parsed with a strict full-string grammar; missing, malformed,
+custom, unknown, or denied licenses fail closed. Checksum-pinned cargo-deny
+independently enforces Cargo license, source-registry, Git-source, duplicate,
+and wildcard rules. This is an executable intake policy, not legal advice.
+
+The dependency job downloads the OSV-Scanner asset named in `versions.lock`,
+verifies its exact byte size and SHA-256 on every invocation, and recursively
+scans repository lockfiles. It is intentionally networked and required by
+`security-supply-chain`. The same job scans a disposable known-vulnerable lock
+and requires both a nonzero scanner result and a real advisory-bearing JSON
+report, preventing a broken invocation from masquerading as negative-fixture
+proof. Every source scan is forced through the comments-only
+`config/osv-scanner.toml`; caller and per-directory configs cannot add ignored
+vulnerabilities or package overrides.
+
+The lock-drift gate does not re-resolve the `core:python` artifact. Mise maps an
+exact Python semantic version to the newest dated Astral standalone build, so a
+fresh metadata refresh can otherwise replace reviewed URLs and checksums without
+a Python version change. `versions.lock` instead names the reviewed Astral
+release and `tests/toolchain_conformance.py` binds every platform URL, checksum,
+flavor, and provenance entry in `mise.lock` to that authority. Updating the
+Python runtime therefore requires an explicit reviewed change to both pins.
+
+The independent container job covers every unique canonical Compose image. It
+builds the database, migration runner, and local OpenTelemetry collector from
+current repository sources, freshly pulls the exact digest-pinned NATS,
+BusyBox, MinIO, Temporal admin-tools, Temporal server, Prometheus, and Grafana
+references, and invokes the checksum-pinned Trivy release. Repeated Compose use
+of one reference is scanned once. It retains a high/critical inventory complete
+within the explicit policy scope per image, independently fails on fix-available
+high/critical vulnerabilities, fails on secret findings at every Trivy severity,
+and emits one CycloneDX SBOM per image. Repository-built images additionally
+receive non-root runtime and high/critical Dockerfile-misconfiguration proof.
+Unfixed distribution findings remain recorded rather than silently suppressed.
+Before any build, pull, or scan, Docker Compose renders the one canonical file
+with an explicit empty env file, fixed project directory/name, and a sanitized
+environment; the fixed wildcard profile selection includes every declared
+profile rather than accepting an ambient subset. The policy must equal that
+rendered model's image references, repository/external classification, complete
+per-image service sets, and each repository build's normalized context and
+Dockerfile. Raw plain-scalar image
+pins remain a second source check. Ambient `COMPOSE_*`, the complete
+`ENGRAM_*IMAGE*` namespace, and every image variable derived from those raw
+declarations are rejected rather than allowed to select another source or
+model. Each repository build-context, Dockerfile, and service identity is
+independently bound to its one exact runtime profile before the inventory
+reaches the runner. The exact deduplicated
+inventory, local runtime profiles, and single
+shadowed-base-layer exclusion are bound by
+`config/container-vulnerability-policy.json`; `.trivyignore` has no active
+entries and inline `trivy:ignore` comments are forbidden. Every invocation
+neutralizes cwd Trivy config, the secret scan binds the reviewed built-in-rule
+config, and acceptance rejects Trivy/Buildx/BuildKit environment overrides.
+Acceptance always rebuilds fixed local image tags from the current Dockerfiles
+through the validated active local context and requires `--load`. The build's
+`--iidfile` is the authoritative immutable ID, and the one Docker inspect is
+performed by that ID. External references are freshly pulled and inspected once
+by the original exact tag-and-digest reference. The runner retains that original
+reference separately, then performs runtime proof and every Trivy image command
+against only the extracted immutable ID. The final receipt verifier independently
+reapplies the canonical external-reference check to the original reference and
+the inspect `RepoDigests`. Prebuilt, stale-tag, tag-retargeting, and remote-builder
+overrides cannot satisfy source-, registry-, runtime-, or scan-level evidence.
+
+Trivy JSON receipts require canonical lowercase UUIDv7 report IDs and RFC3339
+creation times, with distinct report identities for the inventory, actionable,
+and secret scans. Every report, including one with nonempty results, must carry
+the same complete reference, positive image size, immutable image ID, runtime
+image config, and consistent ordered layer diff-ID inventory. One minimized
+Docker-inspect receipt per image independently supplies the image ID, repository
+digests, and ordered root-filesystem diff IDs; the reports, image config, and
+layer entries must match that order exactly, while Trivy's canonically sorted
+SBOM properties must contain the same complete diff-ID inventory. Trivy may
+omit a compressed layer `Digest` when the local daemon exports an uncompressed
+archive, but any digest it does emit must be a complete lowercase SHA-256
+value. A nonempty result must contain substantive package, finding, license,
+custom-resource, or
+misconfiguration evidence; target/class/type strings alone are rejected. The
+CycloneDX output must carry Trivy 0.70's complete 1.6 document, tool, timestamp,
+root-property, component, dependency, and vulnerability envelope. Its image ID
+property binds the inspected config digest. When inspect supplies repository
+digests, the OCI purl separately binds Trivy's selected manifest digest from
+that exact inventory and the root carries the complete repository-tag and
+repository-digest properties. The purl package label and qualifiers are
+descriptive rather than an independent trust anchor; identity comes from its
+digest together with those exact properties and inspect evidence. A classic
+Docker local build legitimately has no repository digest; locked Trivy then
+omits the purl and uses a UUIDv4 root reference, so the verifier requires that
+exact shape while retaining the config-ID, reference, size, and diff-ID
+bindings. A legitimate zero-package image may retain a zero-component SBOM only
+when all three image reports have zero results and those root properties bind
+the same inspected image. An empty receipt is never evidence by itself.
+
+M0-011 still does not claim signed provenance, transitive C++ vulnerability
+mapping, malware analysis, reproducible release attestation, or production
+artifact approval. `config/ci-source-gaps.json` records those residual limits
+and the absence of an executable benchmark contract; CI does not advertise an
+echo or synthetic benchmark as a smoke test.
+
+## Action and cache boundary
+
+Every third-party action is pinned by a full commit SHA and must match
+`config/actions.lock.json`. Cache keys include operating system, architecture,
+and committed lock hashes. Only `.cache/engram-tools` and
+`.cache/conformance/cpp-deps` are restored: the mise bootstrap binary and C++
+archives are checksum-verified again before use. Installed `.cache/mise`
+executables are deliberately not restored from Actions cache. Trivy's
+vulnerability database under `.cache/trivy` is also never restored by Actions;
+the first inventory scan must refresh it successfully and the subsequent scans
+reuse only that run-local verified cache.
+
+Artifacts are limited to `.cache/ci/`, reject missing files, exclude hidden
+files, and expire after seven days. Only a language report whose independent
+manifest-verification step succeeded can reach the upload action. Contract and
+security working reports are intentionally not uploaded because they do not
+have the same exact-file manifest boundary. Workflows have exactly
+`contents: read`; a job-level permission override or extra write permission
+fails the repository contract test.
+
+## DCO and dependency-update bots
+
+There is no bot-name or email bypass. A bot-looking author is forgeable, and a
+Dependabot support-address trailer does not match the commit author/committer,
+so the DCO gate rejects that commit. After reviewing the exact dependency diff,
+a maintainer can certify the submission with their own identity:
+
+```bash
+git switch <dependency-update-branch>
+git show --stat --oneline HEAD
+git commit --amend --no-edit -s
+```
+
+The amended commit retains the dependency bot as author, records the maintainer
+as committer, and adds the maintainer's own sign-off. If the bot branch is not
+writable, cherry-pick the reviewed commit with `-s` onto a maintainer branch and
+replace the pull request. Never exempt a commit solely because its author text
+looks automated.
+
+The repository-side Dependabot sentinel requires exactly Cargo, uv, npm, and
+GitHub Actions update entries rooted at `/`. GitHub's
+[supported-ecosystems reference](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories)
+currently documents pnpm support only through major 10, while Engram pins pnpm
+11.20.0. Therefore the npm entry is desired automation, not a verified pnpm 11
+update receipt. Until support catches up, use `pnpm outdated`, update reviewed
+packages explicitly, regenerate the lock with the pinned pnpm, and run the full
+quality/security gates.
+
+## Local commands and evidence limits
+
+```bash
+just ci-format-check
+just ci-contracts
+just ci-unit
+just ci-security-policy
+just ci-fast-local
+just dependency-scan
+just dependency-vulnerability-fixture
+just container-security
+just security-all
+just ci-secrets
+just ci-secrets-history <full-ancestor-sha>
+```
+
+`ci-fast-local` (and its compatibility alias `ci-check`) is only the fast,
+host-native M0-006 subset. It does not replace the four inherited required
+workflows, hosted x86/ARM matrix evidence, or the separately networked OSV
+query. `ci-secrets` scans the current tree; the history form requires an
+explicit immutable ancestor. `security-all` is networked and requires Docker;
+it runs policy, dependency audit, the real vulnerable fixture, container
+runtime proof, actionable scans, and SBOM generation. Its container lane
+accepts only a local Unix-socket Docker daemon. The migration image's
+Dockerfile-specific allowlist context sends only its Dockerfile and two tracked
+wrapper sources, never the repository's ignored files or build caches.
+
+The fixture-branch selftest creates four temporary Git branches and proves the
+real format, Protobuf, license-policy, and language-unit entrypoints reject
+their respective hostile changes. That is local wiring evidence, not a hosted
+pull-request receipt.
+
+`docs/task-reports/M0-006.md` is the source of truth for completion evidence.
+Before a task-graph status transition is authorized, it must record exact
+committed-head runs for both native Linux architectures, downloaded and
+verified artifacts, the live protection/ruleset readback, and the hosted
+fixture-branch pull request. The transition must then pass the same exact-head
+checks before merge; pre-transition runs are not post-transition evidence.

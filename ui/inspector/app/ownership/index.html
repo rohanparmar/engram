@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Explain Engram ownership beliefs from world-time history, immutable claims, and source events."
+    />
+    <title>Ownership trace · Engram Inspector</title>
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell ownership-shell">
+      <nav class="inspector-nav" aria-label="Inspector views">
+        <a href="../../">Product overview</a>
+        <a href="../events/">Event timeline</a>
+        <a href="./" aria-current="page">Ownership trace</a>
+        <a href="../compiler/">Memory compiler</a>
+        <a href="../decisions/">Action decision</a>
+        <a href="../procedures/">Procedure reuse</a>
+      </nav>
+
+      <header class="masthead">
+        <div>
+          <p class="product-mark">ENGRAM / INSPECTOR</p>
+          <h1>Ownership, with its reasons attached.</h1>
+          <p class="lede">
+            Follow one entity from immutable events to competing claims and the
+            current defeasible belief. Conflicts stay visible.
+          </p>
+        </div>
+        <span class="environment">LOCALHOST ALPHA</span>
+      </header>
+
+      <section class="query-panel" aria-labelledby="ownership-query-title">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">01 / WORLD-TIME QUERY</p>
+            <h2 id="ownership-query-title">Select a subject and instant</h2>
+          </div>
+          <p id="exact-time-note">
+            UUIDs and timestamps are transmitted as exact strings—never
+            converted through browser numbers or dates.
+          </p>
+        </div>
+
+        <form id="ownership-query-form" class="query-form ownership-query-form">
+          <label class="field api-field">
+            <span>API base URL</span>
+            <input
+              id="api-base"
+              name="api_base"
+              type="url"
+              value="http://127.0.0.1:8081"
+              autocomplete="url"
+              spellcheck="false"
+              required
+            />
+          </label>
+          <label class="field subject-field">
+            <span>Subject entity ID</span>
+            <input
+              id="subject-entity-id"
+              name="subject_entity_id"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="UUIDv7"
+              required
+            />
+          </label>
+          <label class="field world-field">
+            <span>Exact world time</span>
+            <input
+              id="world-at"
+              name="world_at"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="exact-time-note"
+              placeholder="2026-08-15T12:34:56.123456789Z"
+              required
+            />
+          </label>
+          <button id="project-ownership" class="primary-action" type="submit">
+            Project at time
+          </button>
+          <button id="refresh-ownership" class="secondary-action" type="button">
+            Refresh saved
+          </button>
+        </form>
+      </section>
+
+      <section
+        class="results-panel ownership-results-panel"
+        aria-labelledby="trace-title"
+      >
+        <div class="section-heading">
+          <div>
+            <p class="kicker">02 / EXPLANATION</p>
+            <h2 id="trace-title">Event → Claim → Belief</h2>
+          </div>
+          <p>
+            This view explains memory. It does not grant authority or claim
+            model certainty.
+          </p>
+        </div>
+        <p
+          id="ownership-status"
+          class="status"
+          role="status"
+          aria-live="polite"
+        >
+          Enter a UUIDv7 and world time to project, or refresh the persisted
+          trace.
+        </p>
+        <div id="ownership-results">
+          <div class="state-card">
+            <strong>No ownership trace loaded</strong>
+            <span>
+              Current belief, world-time history, claims, validator receipts,
+              and source-event links will appear here.
+            </span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

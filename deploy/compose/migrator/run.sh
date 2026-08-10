@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-actual_head="$(git -C /workspace rev-parse --verify HEAD)"
+actual_head="$(git -c safe.directory=/workspace -C /workspace rev-parse --verify HEAD)"
 expected_head="${ENGRAM_EXPECTED_HEAD:-}"
 
 if [[ -n "$expected_head" && "$actual_head" != "$expected_head" ]]; then

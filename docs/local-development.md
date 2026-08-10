@@ -38,7 +38,11 @@ health checks. Those checks include the canonical M0-007 database health
 contract: exact migration receipts, PostgreSQL and extension versions, role and
 membership safety, immutable migration history, forced RLS, and default-deny
 posture. They also exercise NATS JetStream, MinIO, Temporal cluster health, the
-OpenTelemetry Collector, and the exact placeholder receipts.
+OpenTelemetry Collector, and the exact placeholder root, health, and version
+receipts.
+The collector applies Engram's default redaction/attribute policy before export.
+Prometheus scrape/query health and Grafana health plus immutable local
+provisioning are checked separately.
 
 Useful lifecycle commands are:
 
@@ -63,8 +67,20 @@ resets its own project before exiting.
 
 ## Services and localhost endpoints
 
-Every published port has a literal `127.0.0.1` host binding. Containers use one
-internal Compose network; no service is exposed on a LAN-facing host address.
+Every configured publication uses a literal `127.0.0.1` host binding. Services
+communicate on the internal `engram-local` network. The collector and Grafana
+additionally join a dedicated bridge solely so Docker can realize their
+loopback host bindings. NATS alone joins a separate dedicated publication
+bridge for the same reason; all other services remain internal-only, and no
+service is exposed on a LAN-facing host address.
+
+Docker Desktop does not realize host bindings for containers attached only to
+an internal network. The collector, Grafana, and NATS endpoints below are
+therefore runtime-proven on Docker Desktop; other host endpoints are configured
+but may be unavailable there even while container and peer-network health is
+green. Use the wrapper's health/log commands or container-network clients for
+those services until an owning follow-up explicitly reviews their publication
+boundary. Do not make `engram-local` non-internal as a workaround.
 
 | Service | Default host endpoint | Durable state | Purpose |
 |---|---|---|---|
@@ -76,14 +92,21 @@ internal Compose network; no service is exposed on a LAN-facing host address.
 | OTLP gRPC | `127.0.0.1:4317` | none | OpenTelemetry ingest with local debug export |
 | OTLP HTTP | `127.0.0.1:4318` | none | OpenTelemetry ingest with local debug export |
 | Collector health | `http://127.0.0.1:13133` | none | OpenTelemetry Collector health |
+| Collector Prometheus export | internal port `8889` only | none | Redacted, low-cardinality scrape endpoint |
+| Prometheus query API | internal port `9090` only | none | Ephemeral query layer for Grafana |
+| Grafana | `http://127.0.0.1:3001` | none | Ephemeral, anonymous Viewer-only local dashboard |
 | Engram Hub placeholder | `http://127.0.0.1:8081` | none | `NOT_IMPLEMENTED`; owned by M1-006 |
 | Model gateway placeholder | `http://127.0.0.1:8082` | none | `NOT_IMPLEMENTED`; owned by M4-002 |
 | Inspector placeholder | `http://127.0.0.1:3000` | none | `NOT_IMPLEMENTED`; owned by M2-009 |
 | Temporal worker placeholder | internal port `8080` only | none | `NOT_IMPLEMENTED`; owned by M9-003 |
 
 The placeholder root documents return a machine-readable receipt with
-`implemented: false` and `status: NOT_IMPLEMENTED`. A healthy placeholder proves
-only that the local dependency shape and probe are available.
+`implemented: false` and `status: NOT_IMPLEMENTED`. `/healthz` repeats that
+boundary and includes the exact development release from `VERSION`; `/version`
+returns the same release without pretending the static placeholder has its own
+compiled build identity. A healthy placeholder proves only that the local
+dependency shape and probe are available. Real service implementations must
+embed the complete build identity described in the [versioning contract](versioning.md).
 
 ## Startup order and state
 
@@ -97,8 +120,10 @@ than start order alone.
 
 `just dev-down` and `just dev-restart` preserve all three named volumes.
 PostgreSQL rows, Temporal namespaces/workflow history, NATS state, and MinIO
-objects therefore survive a normal restart. The collector's debug telemetry and
-all placeholder state are ephemeral.
+objects therefore survive a normal restart. The collector's debug telemetry,
+bounded Prometheus tmpfs TSDB, Grafana database, and all placeholder state are
+ephemeral. Prometheus and Grafana are repository-provisioned on every start;
+Grafana cannot edit its data source or the foundation dashboard.
 
 Temporal is brought up as infrastructure, but this milestone does not install a
 production worker or create an application namespace. Create a development
@@ -123,6 +148,7 @@ raw Compose invocation from `deploy/compose/` may copy that file to `.env`.
 | `ENGRAM_OTEL_GRPC_PORT` | `4317` |
 | `ENGRAM_OTEL_HTTP_PORT` | `4318` |
 | `ENGRAM_OTEL_HEALTH_PORT` | `13133` |
+| `ENGRAM_GRAFANA_PORT` | `3001` |
 | `ENGRAM_HUB_PORT` | `8081` |
 | `ENGRAM_MODEL_GATEWAY_PORT` | `8082` |
 | `ENGRAM_INSPECTOR_PORT` | `3000` |
@@ -219,12 +245,24 @@ resolve the collision explicitly.
 
 This topology is localhost-only, uses development credentials, and has no TLS,
 NATS authentication, production MinIO policy, backup, high availability, or
-resource sizing. The OpenTelemetry Collector writes to its debug exporter; it
-is not a durable telemetry backend. The stack must not be exposed to an
-untrusted network or used for production data.
+resource sizing. The OpenTelemetry Collector writes traces/logs to its debug
+exporter and exposes a scrape endpoint only on the internal service network.
+Prometheus provides the internal query layer from an ephemeral tmpfs TSDB;
+neither is a durable telemetry backend. Grafana has anonymous Viewer access
+because its host binding is trusted localhost development only. The collector
+and Grafana also join the repository-owned observability loopback bridge so
+Docker Desktop realizes those two host publications; their reviewed config has
+no external exporter or data source. NATS alone joins a separate
+repository-owned loopback-publication bridge so its real broker socket can be
+tested from the host without joining their publication bridge. All three still
+share `engram-local`, so this topology does not claim east-west isolation among
+services. The non-internal NATS bridge also provides an outbound route, making
+the unauthenticated broker a local-development-only tradeoff. The stack must
+not be exposed to an untrusted network or used for production data.
 
 Third-party service images and every Dockerfile base are immutable digest pins
-recorded in `versions.lock`, including amd64 and arm64 child manifests. The
+recorded in `versions.lock`, including amd64 and arm64 child manifests. This now
+includes the Grafana OSS and Prometheus distroless images used by M0-009. The
 three `engram-*:m0-008-local` images are mutable names for native local build
 outputs. M0-008 does not publish them, assign release digests, or claim a
 multiarchitecture Engram release image.

@@ -1,0 +1,2165 @@
+#![forbid(unsafe_code)]
+
+mod actions;
+mod memory;
+mod ownership;
+mod procedure_assessment_postgres;
+mod procedure_assessment_sqlite;
+mod procedure_assessments;
+mod procedure_fixtures;
+mod procedure_runtime;
+
+use std::fmt::Write as _;
+use std::net::SocketAddr;
+use std::path::{Path as FsPath, PathBuf};
+use std::sync::{Arc, Mutex};
+
+use axum::body::Bytes;
+use axum::extract::rejection::{JsonRejection, QueryRejection};
+use axum::extract::{Path as AxumPath, Query, Request, State};
+use axum::http::header::{
+    ACCESS_CONTROL_ALLOW_HEADERS, ACCESS_CONTROL_ALLOW_METHODS, ACCESS_CONTROL_ALLOW_ORIGIN,
+    CACHE_CONTROL, VARY,
+};
+use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
+use axum::middleware::{self, Next};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use chrono::{DateTime, Utc};
+use ed25519_dalek::VerifyingKey;
+use engram_core::event::{
+    decode_and_validate, EventSchemaRegistration, PayloadResourceLimits, PayloadValidationError,
+};
+use engram_core::proto::{
+    EventEnvelope, EvidenceObject, EvidenceReference, PrivacyClass, RetentionClass,
+};
+use engram_core::signature::{verify, IntegrityError};
+use engram_decision::RepairAvailability;
+use engram_ledger::{AppendOutcome, EdgeLedger, LedgerEvent};
+use engram_mcap_adapter::{index_file, AdapterByteSha256, IndexError, IndexLimits, PathErrorKind};
+use prost::Message;
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use crate::actions::{
+    ActionLoopError, CancelProcedureInput, CommitActionInput, CommitActionResponse,
+    CommitObservedEffectInput, EvaluateActionInput, EvaluateActionResponse, ExecuteProcedureInput,
+    ExecuteProcedureResponse, ProcedureSessionResponse, ReconnectProcedureInput,
+};
+use crate::memory::{MemoryCompileBody, MemoryCompileError, MemoryStore};
+use crate::ownership::{OwnershipStore, OwnershipStoreError, OwnershipTrace};
+use crate::procedure_assessment_postgres::PostgresAssessmentError;
+use crate::procedure_assessment_sqlite::{SqliteAssessmentError, SqliteAssessmentJournal};
+use crate::procedure_assessments::workspace::{
+    AssessmentAccessAttempt, AssessmentAccessOperation, AssessmentAccessRecord,
+    AssessmentAppendGate, AssessmentHistoryCursor, AssessmentPermit, AssessmentScope,
+    AssessmentWorkspace, DraftAccessMechanism, EvidenceReferenceOrigin, EvidenceReferenceStatus,
+    WorkspaceError,
+};
+use crate::procedure_assessments::{
+    AppendAssessmentCommand, AssessmentAppend, AssessmentError, AssessmentProvenance,
+    EffectRefinement, ProcedureAssessmentRecord, ProcedureOperatorProjection, ProjectionCursor,
+    MAX_PROJECTION_REVISION,
+};
+use crate::procedure_runtime::ProcedureRuntime;
+
+const DEFAULT_LISTEN: &str = "127.0.0.1:8081";
+const ASSESSMENT_CAPABILITY_HEADER: &str = "x-engram-assessment-capability";
+const USAGE: &str = "usage: engram-http [--listen 127.0.0.1:8081] --database <sqlite-path> --evidence-root <absolute-directory>";
+const KEY_ID: [u8; 16] = [
+    0x6c, 0x31, 0x04, 0x12, 0x68, 0xf4, 0x71, 0x60, 0x9c, 0x79, 0xf5, 0xf2, 0xdb, 0xcc, 0x38, 0xe4,
+];
+const PUBLIC_TEST_KEY: [u8; 32] = [
+    0xd7, 0x5a, 0x98, 0x01, 0x82, 0xb1, 0x0a, 0xb7, 0xd5, 0x4b, 0xfe, 0xd3, 0xc9, 0x64, 0x07, 0x3a,
+    0x0e, 0xe1, 0x72, 0xf3, 0xda, 0xa6, 0x23, 0x25, 0xaf, 0x02, 0x1a, 0x68, 0xf7, 0x07, 0x51, 0x1a,
+];
+
+#[derive(Clone)]
+struct AppState {
+    ledger: Arc<Mutex<EdgeLedger>>,
+    evidence_root: Arc<PathBuf>,
+    ownership: Option<Arc<OwnershipStore>>,
+    memory: Option<Arc<MemoryStore>>,
+    procedure_runtime: Arc<ProcedureRuntime>,
+    assessment_journal: AssessmentJournal,
+    assessment_workspace: Arc<AssessmentWorkspace>,
+}
+
+#[derive(Clone)]
+enum AssessmentJournal {
+    Postgres,
+    Sqlite(Arc<Mutex<SqliteAssessmentJournal>>),
+}
+
+#[derive(Debug)]
+struct Config {
+    listen: SocketAddr,
+    database: PathBuf,
+    evidence_root: PathBuf,
+}
+
+#[tokio::main]
+async fn main() {
+    if let Err(message) = run().await {
+        eprintln!("{message}");
+        std::process::exit(1);
+    }
+}
+
+async fn run() -> Result<(), String> {
+    let config = Config::from_args()?;
+    let ledger = EdgeLedger::open(&config.database).map_err(|_| "ledger open failed".to_owned())?;
+    let ownership = OwnershipStore::from_environment()?.map(Arc::new);
+    let procedure_runtime = Arc::new(ProcedureRuntime::from_environment()?);
+    let assessment_journal = AssessmentJournal::from_environment(&config.database)?;
+    let assessment_workspace =
+        Arc::new(assessment_workspace_from_environment(ownership.as_deref())?);
+    let state = AppState {
+        ledger: Arc::new(Mutex::new(ledger)),
+        evidence_root: Arc::new(config.evidence_root),
+        memory: MemoryStore::from_environment(ownership.clone())?.map(Arc::new),
+        ownership,
+        procedure_runtime,
+        assessment_journal,
+        assessment_workspace,
+    };
+    let app = Router::new()
+        .route("/healthz", get(health))
+        .route("/v1/events:append", post(append_event))
+        .route("/v1/events", get(list_events))
+        .route("/v1/evidence/lookup", get(lookup_evidence))
+        .route("/v1/ownership:project", post(project_ownership))
+        .route("/v1/ownership/{subject_entity_id}", get(get_ownership))
+        .route("/v1/memory:compile", post(compile_memory))
+        .route(
+            "/v1/action-proposals:evaluate",
+            post(evaluate_action_proposal),
+        )
+        .route("/v1/action-outcomes:commit", post(commit_action_outcome))
+        .route("/v1/procedure-runs:execute", post(execute_procedure_run))
+        .route(
+            "/v1/procedure-runs:reconnect",
+            post(reconnect_procedure_run),
+        )
+        .route("/v1/procedure-runs:cancel", post(cancel_procedure_run))
+        .route(
+            "/v1/procedure-runs:assess",
+            post(append_procedure_assessment),
+        )
+        .route(
+            "/v1/procedure-runs/{execution_id}/projection",
+            get(latest_procedure_projection),
+        )
+        .route(
+            "/v1/procedure-runs/{execution_id}/assessment-workspace",
+            get(procedure_assessment_workspace),
+        )
+        .fallback(not_found)
+        .layer(middleware::from_fn(cors))
+        .with_state(state);
+    let listener = tokio::net::TcpListener::bind(config.listen)
+        .await
+        .map_err(|_| "localhost bind failed".to_owned())?;
+    println!(
+        "listening=http://{}",
+        listener
+            .local_addr()
+            .map_err(|_| "listener address failed")?
+    );
+    axum::serve(listener, app)
+        .await
+        .map_err(|_| "HTTP server failed".to_owned())
+}
+
+impl Config {
+    fn from_args() -> Result<Self, String> {
+        let mut listen = DEFAULT_LISTEN
+            .parse::<SocketAddr>()
+            .expect("constant listen address must parse");
+        let mut database = None;
+        let mut evidence_root = None;
+        let mut arguments = std::env::args_os().skip(1);
+        while let Some(flag) = arguments.next() {
+            let flag = flag.into_string().map_err(|_| USAGE.to_owned())?;
+            let value = arguments.next().ok_or_else(|| USAGE.to_owned())?;
+            match flag.as_str() {
+                "--listen" => {
+                    listen = value
+                        .into_string()
+                        .map_err(|_| USAGE.to_owned())?
+                        .parse()
+                        .map_err(|_| "--listen must be a socket address".to_owned())?;
+                }
+                "--database" => database = Some(PathBuf::from(value)),
+                "--evidence-root" => evidence_root = Some(PathBuf::from(value)),
+                _ => return Err(USAGE.to_owned()),
+            }
+        }
+        if !listen.ip().is_loopback() {
+            return Err("--listen must use a literal loopback address".to_owned());
+        }
+        let database = database.ok_or_else(|| USAGE.to_owned())?;
+        let evidence_root = evidence_root.ok_or_else(|| USAGE.to_owned())?;
+        if !evidence_root.is_absolute() {
+            return Err("--evidence-root must be absolute".to_owned());
+        }
+        Ok(Self {
+            listen,
+            database,
+            evidence_root,
+        })
+    }
+}
+
+impl AssessmentJournal {
+    fn from_environment(database: &FsPath) -> Result<Self, String> {
+        match std::env::var("ENGRAM_ASSESSMENT_STORE")
+            .unwrap_or_else(|_| "postgres".to_owned())
+            .as_str()
+        {
+            "postgres" => Ok(Self::Postgres),
+            "sqlite" => SqliteAssessmentJournal::open(database)
+                .map(|journal| Self::Sqlite(Arc::new(Mutex::new(journal))))
+                .map_err(|_| "SQLite assessment journal open failed".to_owned()),
+            _ => Err("ENGRAM_ASSESSMENT_STORE must be postgres or sqlite".to_owned()),
+        }
+    }
+}
+
+fn assessment_workspace_from_environment(
+    ownership: Option<&OwnershipStore>,
+) -> Result<AssessmentWorkspace, String> {
+    const TOKEN: &str = "ENGRAM_ASSESSMENT_CAPABILITY_TOKEN";
+    const POLICY: &str = "ENGRAM_ASSESSMENT_CAPABILITY_POLICY_VERSION";
+    const EXPIRES: &str = "ENGRAM_ASSESSMENT_CAPABILITY_EXPIRES_AT";
+    const CURSOR_KEY: &str = "ENGRAM_ASSESSMENT_HISTORY_CURSOR_KEY";
+
+    let token = std::env::var(TOKEN).ok();
+    let policy_version = std::env::var(POLICY).ok();
+    let expires_at = std::env::var(EXPIRES).ok();
+    let cursor_secret = std::env::var(CURSOR_KEY).ok();
+    let configured = [
+        (TOKEN, token.is_some()),
+        (POLICY, policy_version.is_some()),
+        (EXPIRES, expires_at.is_some()),
+        (CURSOR_KEY, cursor_secret.is_some()),
+    ];
+    if configured.iter().all(|(_, present)| !present) {
+        return Ok(AssessmentWorkspace::deny_all([0; 32]));
+    }
+    let missing = configured
+        .iter()
+        .filter_map(|(name, present)| (!present).then_some(*name))
+        .collect::<Vec<_>>();
+    if !missing.is_empty() {
+        return Err(format!(
+            "incomplete assessment capability configuration; missing {}",
+            missing.join(", ")
+        ));
+    }
+    let store = ownership.ok_or_else(|| {
+        "assessment capability configuration requires complete ownership configuration".to_owned()
+    })?;
+    let (Some(token), Some(policy_version), Some(expires_at), Some(cursor_secret)) =
+        (token, policy_version, expires_at, cursor_secret)
+    else {
+        unreachable!("presence checked above");
+    };
+    if token.as_bytes().len() < 32 {
+        return Err(format!("{TOKEN} must contain at least 32 UTF-8 bytes"));
+    }
+    if cursor_secret.as_bytes().len() < 32 {
+        return Err(format!("{CURSOR_KEY} must contain at least 32 UTF-8 bytes"));
+    }
+    let expires_at = DateTime::parse_from_rfc3339(&expires_at)
+        .map_err(|_| format!("{EXPIRES} must be an RFC 3339 timestamp"))?
+        .with_timezone(&Utc);
+    let scope = assessment_scope(store)
+        .map_err(|_| "ownership scope is invalid for assessment access".to_owned())?;
+    let cursor_key = blake3::derive_key(
+        "engram.procedure-assessment.history-cursor-key.v1",
+        cursor_secret.as_bytes(),
+    );
+    AssessmentWorkspace::local_capability(scope, policy_version, &token, expires_at, cursor_key)
+        .map_err(|_| "assessment capability configuration is invalid".to_owned())
+}
+
+fn assessment_scope(store: &OwnershipStore) -> Result<AssessmentScope, WorkspaceError> {
+    AssessmentScope::new(
+        store.context().tenant_id,
+        store.context().site_id,
+        store.context().actor_id,
+        store.context().purpose.to_string(),
+    )
+}
+
+async fn cors(request: Request, next: Next) -> Response {
+    let mut response = if request.method() == Method::OPTIONS {
+        StatusCode::NO_CONTENT.into_response()
+    } else {
+        next.run(request).await
+    };
+    let headers = response.headers_mut();
+    headers.insert(ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
+    headers.insert(
+        ACCESS_CONTROL_ALLOW_METHODS,
+        HeaderValue::from_static("GET, POST, OPTIONS"),
+    );
+    headers.insert(
+        ACCESS_CONTROL_ALLOW_HEADERS,
+        HeaderValue::from_static("Content-Type, X-Engram-Assessment-Capability"),
+    );
+    response
+}
+
+async fn health() -> Json<HealthResponse> {
+    Json(HealthResponse { status: "ok" })
+}
+
+async fn append_event(
+    State(state): State<AppState>,
+    body: Bytes,
+) -> Result<Json<AppendResponse>, ApiError> {
+    let validated = decode_and_validate(&body, registry().as_slice())
+        .map_err(|error| validation_error(&error))?;
+    let verifying_key = VerifyingKey::from_bytes(&PUBLIC_TEST_KEY)
+        .map_err(|_| ApiError::internal("prototype public key is invalid"))?;
+    verify(&validated, &KEY_ID, &verifying_key).map_err(integrity_error)?;
+
+    let event = validated.event();
+    let source_sequence = event.source_sequence.ok_or_else(|| {
+        ApiError::invalid("prototype append accepts robot events with source_sequence")
+    })?;
+    if event.robot_id.is_empty() || event.robot_boot_id.is_empty() {
+        return Err(ApiError::invalid(
+            "prototype append accepts robot-scoped events only",
+        ));
+    }
+    let mut ledger = state
+        .ledger
+        .lock()
+        .map_err(|_| ApiError::internal("ledger lock failed"))?;
+    let outcome = ledger
+        .append(LedgerEvent {
+            event_id: &event.event_id,
+            robot_id: &event.robot_id,
+            robot_boot_id: &event.robot_boot_id,
+            source_sequence,
+            protobuf: validated.original_wire(),
+        })
+        .map_err(|_| ApiError::internal("ledger append failed"))?;
+    Ok(Json(AppendResponse {
+        status: match outcome {
+            AppendOutcome::Accepted => "ACCEPTED",
+            AppendOutcome::Duplicate => "DUPLICATE",
+        },
+    }))
+}
+
+async fn list_events(
+    State(state): State<AppState>,
+    query: Result<Query<EventsQuery>, QueryRejection>,
+) -> Result<Json<EventsResponse>, ApiError> {
+    let Query(query) = query.map_err(|_| ApiError::invalid("invalid event query"))?;
+    let robot_id = parse_uuid(&query.robot_id)?;
+    let robot_boot_id = parse_uuid(&query.boot_id)?;
+    let after_sequence = query
+        .after_sequence
+        .as_deref()
+        .map(str::parse::<u64>)
+        .transpose()
+        .map_err(|_| ApiError::invalid("after_sequence must be a uint64 decimal string"))?;
+    let ledger = state
+        .ledger
+        .lock()
+        .map_err(|_| ApiError::internal("ledger lock failed"))?;
+    let replay = ledger
+        .read_boot(&robot_id, &robot_boot_id, after_sequence)
+        .map_err(|_| ApiError::internal("ledger read failed"))?;
+    let events = replay
+        .events
+        .iter()
+        .map(|stored| EventJson::decode(&stored.protobuf))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(Json(EventsResponse {
+        events,
+        next_after_sequence: replay.checkpoint.map(|value| value.to_string()),
+    }))
+}
+
+async fn lookup_evidence(
+    State(state): State<AppState>,
+    query: Result<Query<EvidenceQuery>, QueryRejection>,
+) -> Result<Json<EvidenceResponse>, ApiError> {
+    let Query(query) = query.map_err(|_| ApiError::invalid("invalid evidence query"))?;
+    let log_time_ns = query
+        .log_time_ns
+        .parse::<u64>()
+        .map_err(|_| ApiError::invalid("log_time_ns must be a uint64 decimal string"))?;
+    let index = index_file(
+        &state.evidence_root,
+        FsPath::new(&query.file),
+        None,
+        &prototype_evidence_limits(),
+    )
+    .map_err(|error| evidence_error(&error))?;
+    let messages = index
+        .messages
+        .iter()
+        .filter(|message| message.log_time_ns == log_time_ns)
+        .map(|message| EvidenceMessageJson {
+            message_ordinal: message.message_ordinal.to_string(),
+            channel_message_ordinal: message.channel_message_ordinal.to_string(),
+            channel_id: message.channel_id.to_string(),
+            sequence: message.sequence.to_string(),
+            log_time_ns: message.log_time_ns.to_string(),
+            publish_time_ns: message.publish_time_ns.to_string(),
+            data_bytes: message.data_bytes.to_string(),
+            data_byte_sha256: receipt_hex(message.data_byte_sha256),
+        })
+        .collect::<Vec<_>>();
+    if messages.is_empty() {
+        return Err(ApiError::evidence_missing(
+            "no MCAP message has the requested exact log time",
+        ));
+    }
+    Ok(Json(EvidenceResponse {
+        file: EvidenceFileJson {
+            relative_path: query.file,
+            file_bytes: index.file_bytes.to_string(),
+            byte_integrity_sha256: receipt_hex(index.byte_integrity_sha256),
+        },
+        messages,
+    }))
+}
+
+async fn project_ownership(
+    State(state): State<AppState>,
+    body: Result<Json<OwnershipProjectRequest>, JsonRejection>,
+) -> Result<Json<OwnershipTrace>, ApiError> {
+    let Json(body) = body.map_err(|_| ApiError::invalid("invalid ownership projection JSON"))?;
+    let subject_entity_id = Uuid::from_bytes(parse_uuid(&body.subject_entity_id)?);
+    let world_at = ownership::parse_world_at(&body.world_at)
+        .ok_or_else(|| ApiError::invalid("world_at must be an in-range RFC3339 timestamp"))?;
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::ownership_not_configured)?;
+    store
+        .project(subject_entity_id, world_at)
+        .await
+        .map_err(ownership_error)?
+        .map(Json)
+        .ok_or_else(ApiError::ownership_not_found)
+}
+
+async fn get_ownership(
+    State(state): State<AppState>,
+    AxumPath(subject_entity_id): AxumPath<String>,
+) -> Result<Json<OwnershipTrace>, ApiError> {
+    let subject_entity_id = Uuid::from_bytes(parse_uuid(&subject_entity_id)?);
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::ownership_not_configured)?;
+    store
+        .get(subject_entity_id)
+        .await
+        .map_err(ownership_error)?
+        .map(Json)
+        .ok_or_else(ApiError::ownership_not_found)
+}
+
+async fn compile_memory(
+    State(state): State<AppState>,
+    body: Result<Json<MemoryCompileBody>, JsonRejection>,
+) -> Result<Json<engram_compiler::CompiledMemory>, ApiError> {
+    let Json(body) = body.map_err(|_| ApiError::invalid("invalid memory compilation JSON"))?;
+    let store = state
+        .memory
+        .as_deref()
+        .ok_or_else(ApiError::memory_not_configured)?;
+    store.compile(body).await.map(Json).map_err(memory_error)
+}
+
+async fn evaluate_action_proposal(
+    State(state): State<AppState>,
+    body: Result<Json<EvaluateActionBody>, JsonRejection>,
+) -> Result<Json<EvaluateActionResponse>, ApiError> {
+    let Json(body) = body.map_err(|_| ApiError::invalid("invalid action evaluation JSON"))?;
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::action_loop_not_configured)?;
+    actions::evaluate_action(
+        store,
+        state.procedure_runtime.as_ref(),
+        EvaluateActionInput {
+            subject_entity_id: Uuid::from_bytes(parse_uuid(&body.subject_entity_id)?),
+            intended_recipient_id: Uuid::from_bytes(parse_uuid(&body.intended_recipient_id)?),
+            action: body.action,
+            robot_id: body.robot_id,
+            repairs: RepairAvailability {
+                inspect: body.repairs.inspect,
+                ask_authorized_person: body.repairs.ask_authorized_person,
+            },
+        },
+    )
+    .await
+    .map_err(action_loop_error)?
+    .map(Json)
+    .ok_or_else(ApiError::action_loop_not_found)
+}
+
+async fn commit_action_outcome(
+    State(state): State<AppState>,
+    body: Result<Json<CommitActionBody>, JsonRejection>,
+) -> Result<Json<CommitActionResponse>, ApiError> {
+    let Json(body) = body.map_err(|_| ApiError::invalid("invalid action outcome JSON"))?;
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::action_loop_not_configured)?;
+    let started_at = actions::parse_action_time(&body.started_at).ok_or_else(|| {
+        ApiError::invalid("started_at must be an RFC3339 whole-millisecond timestamp")
+    })?;
+    let ended_at = body
+        .ended_at
+        .as_deref()
+        .map(|value| {
+            actions::parse_action_time(value).ok_or_else(|| {
+                ApiError::invalid("ended_at must be an RFC3339 whole-millisecond timestamp")
+            })
+        })
+        .transpose()?;
+    let status = actions::parse_outcome_status(&body.status)
+        .ok_or_else(|| ApiError::invalid("status is not a supported action outcome status"))?;
+    let observed_effects = body
+        .observed_effects
+        .into_iter()
+        .map(|effect| {
+            Ok(CommitObservedEffectInput {
+                effect_type: effect.effect_type,
+                resource_id: Uuid::from_bytes(parse_uuid(&effect.resource_id)?),
+                observed_value: effect.observed_value,
+            })
+        })
+        .collect::<Result<Vec<_>, ApiError>>()?;
+    actions::commit_action(
+        store,
+        CommitActionInput {
+            proposal_id: Uuid::from_bytes(parse_uuid(&body.proposal_id)?),
+            decision_id: Uuid::from_bytes(parse_uuid(&body.decision_id)?),
+            started_at,
+            ended_at,
+            status,
+            observed_effects,
+        },
+    )
+    .await
+    .map_err(action_loop_error)?
+    .map(Json)
+    .ok_or_else(ApiError::action_loop_not_found)
+}
+
+async fn execute_procedure_run(
+    State(state): State<AppState>,
+    body: Result<Json<ExecuteProcedureBody>, JsonRejection>,
+) -> Result<Json<ExecuteProcedureResponse>, ApiError> {
+    let Json(body) = body.map_err(|_| ApiError::invalid("invalid procedure execution JSON"))?;
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::action_loop_not_configured)?;
+    actions::execute_procedure(
+        store,
+        state.procedure_runtime.as_ref(),
+        ExecuteProcedureInput {
+            proposal_id: Uuid::from_bytes(parse_uuid(&body.proposal_id)?),
+            decision_id: Uuid::from_bytes(parse_uuid(&body.decision_id)?),
+            robot_id: body.robot_id,
+            idempotency_key: body.idempotency_key,
+        },
+    )
+    .await
+    .map_err(action_loop_error)?
+    .map(Json)
+    .ok_or_else(ApiError::action_loop_not_found)
+}
+
+async fn reconnect_procedure_run(
+    State(state): State<AppState>,
+    body: Result<Json<ReconnectProcedureBody>, JsonRejection>,
+) -> Result<Json<ProcedureSessionResponse>, ApiError> {
+    let Json(body) = body.map_err(|_| ApiError::invalid("invalid procedure reconnection JSON"))?;
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::action_loop_not_configured)?;
+    Box::pin(actions::reconnect_procedure(
+        store,
+        state.procedure_runtime.as_ref(),
+        ReconnectProcedureInput {
+            execution_id: Uuid::from_bytes(parse_uuid(&body.execution_id)?),
+            after_cursor: parse_procedure_cursor(&body.after_cursor)?,
+        },
+    ))
+    .await
+    .map_err(action_loop_error)?
+    .map(Json)
+    .ok_or_else(ApiError::procedure_execution_not_found)
+}
+
+async fn cancel_procedure_run(
+    State(state): State<AppState>,
+    body: Result<Json<CancelProcedureBody>, JsonRejection>,
+) -> Result<Json<ProcedureSessionResponse>, ApiError> {
+    let Json(body) = body.map_err(|_| ApiError::invalid("invalid procedure cancellation JSON"))?;
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::action_loop_not_configured)?;
+    actions::cancel_procedure(
+        store,
+        state.procedure_runtime.as_ref(),
+        CancelProcedureInput {
+            execution_id: Uuid::from_bytes(parse_uuid(&body.execution_id)?),
+            cancel_request_id: Uuid::from_bytes(parse_uuid(&body.cancel_request_id)?),
+            reason: body.reason,
+        },
+    )
+    .await
+    .map_err(action_loop_error)?
+    .map(Json)
+    .ok_or_else(ApiError::procedure_execution_not_found)
+}
+
+async fn append_procedure_assessment(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: Result<Json<AppendProcedureAssessmentBody>, JsonRejection>,
+) -> Result<Json<ProcedureAssessmentResponse>, ApiError> {
+    let Json(body) = body.map_err(|_| ApiError::invalid("invalid procedure assessment JSON"))?;
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::action_loop_not_configured)?;
+    validate_projection_hash(&body.based_on.projection_hash)?;
+    if body.based_on.revision > MAX_PROJECTION_REVISION {
+        return Err(ApiError::invalid(
+            "based_on.revision exceeds the exact supported projection range",
+        ));
+    }
+    validate_assessment_gate_hash(&body.assessment_gate_hash)?;
+    let command = AppendAssessmentCommand {
+        assessment_id: Uuid::from_bytes(parse_uuid(&body.assessment_id)?),
+        execution_id: Uuid::from_bytes(parse_uuid(&body.execution_id)?),
+        based_on: body.based_on,
+        effect_refinements: body.effect_refinements,
+    };
+    let execution_id = command.execution_id;
+    let capability = assessment_capability(&headers)?;
+    let permit = assessment_permit(
+        state.assessment_workspace.as_ref(),
+        store,
+        execution_id,
+        AssessmentAccessOperation::Append,
+        capability,
+        Utc::now(),
+    )?;
+    let (outcome, access_receipt, latest) = match &state.assessment_journal {
+        AssessmentJournal::Postgres => {
+            let result = procedure_assessment_postgres::append(
+                store,
+                state.assessment_workspace.as_ref(),
+                &command,
+                permit,
+                &body.assessment_gate_hash,
+            )
+            .await
+            .map_err(|error| procedure_assessment_error(error, execution_id))?
+            .ok_or_else(ApiError::procedure_execution_not_found)?;
+            let latest = ProcedureProjectionResponse {
+                execution_id,
+                cursor: result.latest.cursor,
+                latest_assessment: result.latest.records.last().cloned(),
+                current_projection: result.latest.current,
+            };
+            (result.outcome, result.access_record, latest)
+        }
+        AssessmentJournal::Sqlite(journal) => {
+            let revision_zero = procedure_assessment_postgres::revision_zero(store, execution_id)
+                .await
+                .map_err(|error| procedure_assessment_error(error, execution_id))?
+                .ok_or_else(ApiError::procedure_execution_not_found)?;
+            let provenance = AssessmentProvenance {
+                actor_id: store.context().actor_id,
+                projector_id: "engram-http/procedure-assessment".to_owned(),
+                projector_version: "draft-1".to_owned(),
+                recorded_at: Utc::now(),
+            };
+            let outcome = journal
+                .lock()
+                .map_err(|_| ApiError::internal("SQLite assessment journal lock failed"))?
+                .append(
+                    &revision_zero,
+                    &command,
+                    &provenance,
+                    state.assessment_workspace.as_ref(),
+                    permit,
+                    &body.assessment_gate_hash,
+                )
+                .map_err(|error| sqlite_assessment_error(error, execution_id))?;
+            let latest = ProcedureProjectionResponse {
+                execution_id,
+                cursor: outcome.latest.cursor,
+                latest_assessment: outcome.latest.records.last().cloned(),
+                current_projection: outcome.latest.current,
+            };
+            (outcome.outcome, outcome.access_record, latest)
+        }
+    };
+    let (replayed, assessment) = match outcome {
+        AssessmentAppend::Appended(record) => (false, record),
+        AssessmentAppend::Replayed(record) => (true, record),
+    };
+    Ok(Json(ProcedureAssessmentResponse {
+        execution_id,
+        replayed,
+        assessment,
+        access_receipt,
+        latest,
+    }))
+}
+
+async fn latest_procedure_projection(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumPath(execution_id): AxumPath<String>,
+) -> Result<Response, ApiError> {
+    let execution_id = Uuid::from_bytes(parse_uuid(&execution_id)?);
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::action_loop_not_configured)?;
+    let capability = assessment_capability(&headers)?;
+    let permit = assessment_permit(
+        state.assessment_workspace.as_ref(),
+        store,
+        execution_id,
+        AssessmentAccessOperation::ReadLatest,
+        capability,
+        Utc::now(),
+    )?;
+    let response = match &state.assessment_journal {
+        AssessmentJournal::Postgres => {
+            let snapshot = procedure_assessment_postgres::latest(
+                store,
+                state.assessment_workspace.as_ref(),
+                &permit,
+                execution_id,
+            )
+            .await
+            .map_err(|error| procedure_assessment_error(error, execution_id))?
+            .ok_or_else(ApiError::procedure_execution_not_found)?;
+            ProcedureProjectionResponse {
+                execution_id,
+                cursor: snapshot.cursor,
+                latest_assessment: snapshot.records.last().cloned(),
+                current_projection: snapshot.current,
+            }
+        }
+        AssessmentJournal::Sqlite(journal) => {
+            let revision_zero = procedure_assessment_postgres::revision_zero(store, execution_id)
+                .await
+                .map_err(|error| procedure_assessment_error(error, execution_id))?
+                .ok_or_else(ApiError::procedure_execution_not_found)?;
+            let journal = journal
+                .lock()
+                .map_err(|_| ApiError::internal("SQLite assessment journal lock failed"))?;
+            let snapshot = journal
+                .snapshot(
+                    execution_id,
+                    &revision_zero,
+                    state.assessment_workspace.as_ref(),
+                    &permit,
+                )
+                .map_err(|error| sqlite_assessment_error(error, execution_id))?;
+            ProcedureProjectionResponse {
+                execution_id,
+                cursor: snapshot.cursor,
+                latest_assessment: snapshot.records.last().cloned(),
+                current_projection: snapshot.current,
+            }
+        }
+    };
+    Ok(private_assessment_response(response))
+}
+
+async fn procedure_assessment_workspace(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumPath(execution_id): AxumPath<String>,
+    query: Result<Query<AssessmentWorkspaceQuery>, QueryRejection>,
+) -> Result<Response, ApiError> {
+    let execution_id = Uuid::from_bytes(parse_uuid(&execution_id)?);
+    let Query(query) = query.map_err(|_| ApiError::invalid("invalid assessment history query"))?;
+    let store = state
+        .ownership
+        .as_deref()
+        .ok_or_else(ApiError::action_loop_not_configured)?;
+    let capability = assessment_capability(&headers)?;
+    let evaluated_at = Utc::now();
+    let history_permit = assessment_permit(
+        state.assessment_workspace.as_ref(),
+        store,
+        execution_id,
+        AssessmentAccessOperation::ReadHistory,
+        capability,
+        evaluated_at,
+    )?;
+    let gate_permit = assessment_permit(
+        state.assessment_workspace.as_ref(),
+        store,
+        execution_id,
+        AssessmentAccessOperation::ReadLatest,
+        capability,
+        evaluated_at,
+    )?;
+    let provenance_permit = assessment_permit(
+        state.assessment_workspace.as_ref(),
+        store,
+        execution_id,
+        AssessmentAccessOperation::ReadEvidenceProvenance,
+        capability,
+        evaluated_at,
+    )?;
+    let (terminal_receipt, revision_zero, records, access_records) = match &state.assessment_journal
+    {
+        AssessmentJournal::Postgres => {
+            let snapshot = procedure_assessment_postgres::latest(
+                store,
+                state.assessment_workspace.as_ref(),
+                &history_permit,
+                execution_id,
+            )
+            .await
+            .map_err(|error| procedure_assessment_error(error, execution_id))?
+            .ok_or_else(ApiError::procedure_execution_not_found)?;
+            (
+                snapshot.terminal_receipt,
+                snapshot.revision_zero,
+                snapshot.records,
+                snapshot.access_records,
+            )
+        }
+        AssessmentJournal::Sqlite(journal) => {
+            let (terminal_receipt, revision_zero) =
+                procedure_assessment_postgres::terminal(store, execution_id)
+                    .await
+                    .map_err(|error| procedure_assessment_error(error, execution_id))?
+                    .ok_or_else(ApiError::procedure_execution_not_found)?;
+            let snapshot = journal
+                .lock()
+                .map_err(|_| ApiError::internal("SQLite assessment journal lock failed"))?
+                .snapshot(
+                    execution_id,
+                    &revision_zero,
+                    state.assessment_workspace.as_ref(),
+                    &history_permit,
+                )
+                .map_err(|error| sqlite_assessment_error(error, execution_id))?;
+            (
+                terminal_receipt,
+                revision_zero,
+                snapshot.records,
+                snapshot.access_records,
+            )
+        }
+    };
+    if records.len() != access_records.len() {
+        return Err(ApiError::internal(
+            "procedure assessment access history is misaligned",
+        ));
+    }
+    let cursor = query.page_cursor.map(AssessmentHistoryCursor);
+    let page = state
+        .assessment_workspace
+        .history_page(
+            &history_permit,
+            &revision_zero,
+            &records,
+            cursor.as_ref(),
+            evaluated_at,
+        )
+        .map_err(workspace_error)?;
+    let frozen_records = records_at_snapshot(&records, page.snapshot.revision)?;
+    let current_projection =
+        projection_at_snapshot(execution_id, &revision_zero, frozen_records, &page.snapshot)?;
+    let append_gate = state
+        .assessment_workspace
+        .append_gate(&gate_permit, &page.snapshot, &revision_zero)
+        .map_err(workspace_error)?;
+    let evidence_references = state
+        .assessment_workspace
+        .evidence_provenance_all(&provenance_permit, &revision_zero, frozen_records)
+        .map_err(workspace_error)?
+        .into_iter()
+        .map(AssessmentEvidenceReferenceResponse::from)
+        .collect();
+    let history_items = page
+        .records
+        .into_iter()
+        .map(|assessment| {
+            let index = usize::try_from(assessment.revision - 1)
+                .map_err(|_| ApiError::internal("assessment revision cannot be indexed"))?;
+            let stored = records
+                .get(index)
+                .ok_or_else(|| ApiError::internal("assessment history is incomplete"))?;
+            if stored.assessment_id != assessment.assessment_id {
+                return Err(ApiError::internal("assessment history order is invalid"));
+            }
+            Ok(ProcedureAssessmentHistoryItem {
+                assessment,
+                access_receipt: access_records[index].clone(),
+            })
+        })
+        .collect::<Result<Vec<_>, ApiError>>()?;
+    Ok(private_assessment_response(
+        ProcedureAssessmentWorkspaceResponse {
+            execution_id,
+            terminal_receipt,
+            snapshot: ProcedureAssessmentWorkspaceSnapshot {
+                cursor: page.snapshot.clone(),
+                current_projection,
+            },
+            append_gate: ProcedureAssessmentAppendGateResponse::from(append_gate),
+            history: ProcedureAssessmentHistoryResponse {
+                snapshot_cursor: page.snapshot,
+                items: history_items,
+                next_page_cursor: page.next_cursor.map(|cursor| cursor.0),
+            },
+            evidence_references,
+        },
+    ))
+}
+
+fn private_assessment_response<T: Serialize>(body: T) -> Response {
+    (
+        [
+            (CACHE_CONTROL, "no-store"),
+            (VARY, "X-Engram-Assessment-Capability"),
+        ],
+        Json(body),
+    )
+        .into_response()
+}
+
+fn assessment_capability(headers: &HeaderMap) -> Result<&str, ApiError> {
+    let token = headers
+        .get(ASSESSMENT_CAPABILITY_HEADER)
+        .and_then(|value| value.to_str().ok())
+        .filter(|value| !value.is_empty() && !value.contains('\0'))
+        .ok_or_else(ApiError::assessment_access_denied)?;
+    Ok(token)
+}
+
+fn assessment_permit(
+    workspace: &AssessmentWorkspace,
+    store: &OwnershipStore,
+    execution_id: Uuid,
+    operation: AssessmentAccessOperation,
+    capability: &str,
+    evaluated_at: DateTime<Utc>,
+) -> Result<AssessmentPermit, ApiError> {
+    let scope = assessment_scope(store).map_err(workspace_error)?;
+    workspace
+        .authorize(&AssessmentAccessAttempt::new(
+            scope,
+            operation,
+            execution_id,
+            capability,
+            evaluated_at,
+        ))
+        .map_err(workspace_error)
+}
+
+fn records_at_snapshot(
+    records: &[ProcedureAssessmentRecord],
+    revision: u64,
+) -> Result<&[ProcedureAssessmentRecord], ApiError> {
+    let length = usize::try_from(revision)
+        .map_err(|_| ApiError::internal("assessment snapshot cannot be indexed"))?;
+    records
+        .get(..length)
+        .ok_or_else(|| ApiError::internal("assessment snapshot exceeds durable history"))
+}
+
+fn projection_at_snapshot(
+    execution_id: Uuid,
+    revision_zero: &ProcedureOperatorProjection,
+    records: &[ProcedureAssessmentRecord],
+    cursor: &ProjectionCursor,
+) -> Result<ProcedureOperatorProjection, ApiError> {
+    let projection = records.last().map_or_else(
+        || revision_zero.clone(),
+        |record| record.resulting_projection.clone(),
+    );
+    let actual = crate::procedure_assessments::projection_cursor(&projection)
+        .map_err(|error| assessment_domain_error(error, execution_id))?;
+    if actual != *cursor {
+        return Err(ApiError::internal(
+            "assessment snapshot projection does not match its cursor",
+        ));
+    }
+    Ok(projection)
+}
+
+fn validate_assessment_gate_hash(hash: &str) -> Result<(), ApiError> {
+    if hash.len() == 64
+        && hash
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    {
+        Ok(())
+    } else {
+        Err(ApiError::invalid(
+            "assessment_gate_hash must be exactly 64 lowercase hexadecimal characters",
+        ))
+    }
+}
+
+fn validate_projection_hash(hash: &str) -> Result<(), ApiError> {
+    if hash.len() == 64
+        && hash
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    {
+        Ok(())
+    } else {
+        Err(ApiError::invalid(
+            "projection_hash must be exactly 64 lowercase hexadecimal characters",
+        ))
+    }
+}
+
+fn ownership_error(error: OwnershipStoreError) -> ApiError {
+    if error.retryable() {
+        ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_RETRYABLE",
+            "ownership persistence is temporarily unavailable",
+            true,
+            "Retry after PostgreSQL is available.",
+        )
+    } else {
+        ApiError::internal("ownership projection or persisted lineage is invalid")
+    }
+}
+
+fn memory_error(error: MemoryCompileError) -> ApiError {
+    match error {
+        MemoryCompileError::InvalidRequest => {
+            ApiError::invalid("memory request or compilation budget is invalid")
+        }
+        MemoryCompileError::Database => ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_RETRYABLE",
+            "memory retrieval is temporarily unavailable",
+            true,
+            "Retry after PostgreSQL is available.",
+        ),
+        MemoryCompileError::InvalidStoredState => {
+            ApiError::internal("memory belief, history, or claim lineage is invalid")
+        }
+    }
+}
+
+fn action_loop_error(error: ActionLoopError) -> ApiError {
+    match error {
+        ActionLoopError::Database => ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_RETRYABLE",
+            "action persistence is temporarily unavailable",
+            true,
+            "Retry after PostgreSQL is available.",
+        ),
+        ActionLoopError::DecisionRejected {
+            proposal_id,
+            decision_id,
+            reason,
+        } => ApiError::decision_rejected(proposal_id, decision_id, reason),
+        ActionLoopError::IdempotencyConflict { idempotency_key } => {
+            ApiError::idempotency_conflict(idempotency_key)
+        }
+        ActionLoopError::ExecutionPending { execution_id } => {
+            ApiError::execution_pending(execution_id)
+        }
+        ActionLoopError::InvalidInput => ApiError::invalid("action request input is invalid"),
+        ActionLoopError::InvalidStoredState => {
+            ApiError::internal("action projection or persisted lineage is invalid")
+        }
+    }
+}
+
+fn procedure_assessment_error(error: PostgresAssessmentError, execution_id: Uuid) -> ApiError {
+    match error {
+        PostgresAssessmentError::Database => ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_RETRYABLE",
+            "procedure assessment persistence is temporarily unavailable",
+            true,
+            "Retry the identical assessment ID after PostgreSQL is available.",
+        ),
+        PostgresAssessmentError::InvalidStoredState => {
+            ApiError::internal("stored procedure assessment history is invalid")
+        }
+        PostgresAssessmentError::Assessment(error) => assessment_domain_error(error, execution_id),
+        PostgresAssessmentError::Workspace(error) => workspace_error(error),
+    }
+}
+
+fn sqlite_assessment_error(error: SqliteAssessmentError, execution_id: Uuid) -> ApiError {
+    match error {
+        SqliteAssessmentError::Database(_) => ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_RETRYABLE",
+            "edge-local procedure assessment persistence is temporarily unavailable",
+            true,
+            "Retry the identical assessment ID after SQLite is available.",
+        ),
+        SqliteAssessmentError::Assessment(error) => assessment_domain_error(error, execution_id),
+        SqliteAssessmentError::Workspace(error) => workspace_error(error),
+        SqliteAssessmentError::Json(_)
+        | SqliteAssessmentError::Timestamp(_)
+        | SqliteAssessmentError::InvalidStoredState(_) => {
+            ApiError::internal("edge-local procedure assessment history is invalid")
+        }
+    }
+}
+
+fn workspace_error(error: WorkspaceError) -> ApiError {
+    match error {
+        WorkspaceError::AccessDenied => ApiError::assessment_access_denied(),
+        WorkspaceError::GateMismatch => ApiError::assessment_gate_stale(),
+        WorkspaceError::CursorRejected => ApiError::assessment_cursor_rejected(),
+        WorkspaceError::InvalidConfiguration => {
+            ApiError::internal("procedure assessment access configuration is invalid")
+        }
+        WorkspaceError::InvalidAccessRecord => {
+            ApiError::internal("procedure assessment access receipt is invalid")
+        }
+        WorkspaceError::InvalidHistory => {
+            ApiError::internal("procedure assessment history is invalid")
+        }
+        WorkspaceError::EvidenceReferenceNotFound => {
+            ApiError::internal("procedure assessment evidence lineage is invalid")
+        }
+    }
+}
+
+fn assessment_domain_error(error: AssessmentError, execution_id: Uuid) -> ApiError {
+    match error {
+        AssessmentError::StaleCursor { current, .. } => {
+            ApiError::assessment_stale(execution_id, current)
+        }
+        AssessmentError::IdempotencyConflict(assessment_id) => {
+            ApiError::assessment_idempotency_conflict(assessment_id)
+        }
+        AssessmentError::InvalidRevisionZero
+        | AssessmentError::InvalidHistory
+        | AssessmentError::InvalidMetadata
+        | AssessmentError::RevisionOverflow
+        | AssessmentError::Hashing => {
+            ApiError::internal("procedure assessment projection or history is invalid")
+        }
+        AssessmentError::ExecutionMismatch
+        | AssessmentError::EmptyRefinements
+        | AssessmentError::DuplicateSequence(_)
+        | AssessmentError::UnknownSequence(_)
+        | AssessmentError::EmptyEvidence(_)
+        | AssessmentError::DuplicateEvidence(_)
+        | AssessmentError::UnknownRevisionZeroEvidence { .. }
+        | AssessmentError::InvalidReasonVerdict(_) => {
+            ApiError::invalid("procedure assessment refinement is invalid")
+        }
+    }
+}
+
+async fn not_found() -> ApiError {
+    ApiError::new(
+        StatusCode::NOT_FOUND,
+        "ENGRAM_INVALID_ARGUMENT",
+        "HTTP resource does not exist",
+        false,
+        "Use one of the documented prototype routes.",
+    )
+}
+
+fn validate_evidence_object(
+    wire: &[u8],
+    _limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    EvidenceObject::decode(wire)
+        .map(|_| ())
+        .map_err(|_| PayloadValidationError::Malformed)
+}
+
+fn registry() -> [EventSchemaRegistration<'static>; 1] {
+    [EventSchemaRegistration {
+        event_type: "engram.evidence.image.observed",
+        payload_type_url: "type.googleapis.com/engram.v1.EvidenceObject",
+        schema_version: "draft-0001",
+        validator: validate_evidence_object,
+    }]
+}
+
+fn validation_error(error: &engram_core::event::EventValidationError) -> ApiError {
+    if matches!(
+        error,
+        engram_core::event::EventValidationError::UnregisteredSchema(_)
+            | engram_core::event::EventValidationError::AmbiguousSchemaRegistration(_)
+    ) {
+        ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "ENGRAM_UNSUPPORTED_SCHEMA",
+            "event schema is not registered by this prototype",
+            false,
+            "Use the bundled draft EvidenceObject event schema.",
+        )
+    } else {
+        ApiError::invalid("event envelope failed schema validation")
+    }
+}
+
+fn integrity_error(error: IntegrityError) -> ApiError {
+    if error == IntegrityError::ContentHashMismatch {
+        ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "ENGRAM_HASH_MISMATCH",
+            "event content hash does not match immutable content",
+            false,
+            "Recreate the envelope hash and signature from canonical content.",
+        )
+    } else {
+        ApiError::new(
+            StatusCode::UNAUTHORIZED,
+            "ENGRAM_UNAUTHENTICATED",
+            "event signature is not valid for the prototype public key",
+            false,
+            "Sign with the bundled public-test vector key.",
+        )
+    }
+}
+
+fn evidence_error(error: &IndexError) -> ApiError {
+    match error {
+        IndexError::Path(PathErrorKind::Missing | PathErrorKind::Unavailable) => {
+            ApiError::evidence_missing("MCAP evidence file is unavailable")
+        }
+        IndexError::ReadFailed | IndexError::SourceChanged => ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_RETRYABLE",
+            "MCAP evidence could not be read consistently",
+            true,
+            "Retry after the evidence file is stable.",
+        ),
+        _ => ApiError::invalid("MCAP evidence request was rejected"),
+    }
+}
+
+fn parse_uuid(text: &str) -> Result<[u8; 16], ApiError> {
+    if text.len() != 36
+        || ![8, 13, 18, 23]
+            .iter()
+            .all(|index| text.as_bytes()[*index] == b'-')
+    {
+        return Err(ApiError::invalid("ID must be a canonical UUID string"));
+    }
+    let compact = text
+        .bytes()
+        .filter(|byte| *byte != b'-')
+        .collect::<Vec<_>>();
+    let mut output = [0_u8; 16];
+    for (index, pair) in compact.chunks_exact(2).enumerate() {
+        output[index] = (hex_nibble(pair[0])? << 4) | hex_nibble(pair[1])?;
+    }
+    if output[6] >> 4 != 7 || output[8] & 0xc0 != 0x80 {
+        return Err(ApiError::invalid("ID must be an RFC 9562 UUIDv7"));
+    }
+    Ok(output)
+}
+
+fn parse_procedure_cursor(text: &str) -> Result<u64, ApiError> {
+    let cursor = text
+        .parse::<u64>()
+        .map_err(|_| ApiError::invalid("after_cursor must be an exact uint64 decimal string"))?;
+    if cursor.to_string() != text {
+        return Err(ApiError::invalid(
+            "after_cursor must be an exact uint64 decimal string",
+        ));
+    }
+    Ok(cursor)
+}
+
+fn hex_nibble(byte: u8) -> Result<u8, ApiError> {
+    match byte {
+        b'0'..=b'9' => Ok(byte - b'0'),
+        b'a'..=b'f' => Ok(byte - b'a' + 10),
+        b'A'..=b'F' => Ok(byte - b'A' + 10),
+        _ => Err(ApiError::invalid("ID must be a canonical UUID string")),
+    }
+}
+
+fn uuid_text(bytes: &[u8]) -> Result<String, ApiError> {
+    if bytes.len() != 16 {
+        return Err(ApiError::internal("stored event contains an invalid UUID"));
+    }
+    Ok(format!(
+        "{}-{}-{}-{}-{}",
+        hex_bytes(&bytes[..4]),
+        hex_bytes(&bytes[4..6]),
+        hex_bytes(&bytes[6..8]),
+        hex_bytes(&bytes[8..10]),
+        hex_bytes(&bytes[10..]),
+    ))
+}
+
+fn hex_bytes(bytes: &[u8]) -> String {
+    let mut encoded = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        write!(&mut encoded, "{byte:02x}").expect("writing to a String cannot fail");
+    }
+    encoded
+}
+
+fn receipt_hex(receipt: AdapterByteSha256) -> String {
+    hex_bytes(receipt.as_bytes())
+}
+
+fn timestamp_ns(timestamp: &prost_types::Timestamp) -> String {
+    (i128::from(timestamp.seconds) * 1_000_000_000 + i128::from(timestamp.nanos)).to_string()
+}
+
+fn required_timestamp(
+    timestamp: Option<&prost_types::Timestamp>,
+    field: &'static str,
+) -> Result<String, ApiError> {
+    timestamp
+        .map(timestamp_ns)
+        .ok_or_else(|| ApiError::internal(field))
+}
+
+fn privacy_name(value: i32) -> Result<&'static str, ApiError> {
+    PrivacyClass::try_from(value)
+        .map(|value| value.as_str_name())
+        .map_err(|_| ApiError::internal("stored event contains an invalid privacy class"))
+}
+
+fn retention_name(value: i32) -> Result<&'static str, ApiError> {
+    RetentionClass::try_from(value)
+        .map(|value| value.as_str_name())
+        .map_err(|_| ApiError::internal("stored event contains an invalid retention class"))
+}
+
+fn prototype_evidence_limits() -> IndexLimits {
+    // ponytail: duplicated prototype CLI policy until M1 defines authoritative shared limits.
+    IndexLimits {
+        max_file_bytes: 64 * 1024 * 1024,
+        max_record_bytes: 16 * 1024 * 1024,
+        max_chunks: 1_024,
+        max_decoded_chunk_bytes: 64 * 1024 * 1024,
+        max_total_decoded_chunk_bytes: 256 * 1024 * 1024,
+        max_schema_records: 4_096,
+        max_schema_bytes: 32 * 1024 * 1024,
+        max_channel_records: 4_096,
+        max_message_records: 1_000_000,
+        max_message_bytes: 256 * 1024 * 1024,
+        max_metadata_records: 4_096,
+        max_metadata_bytes: 32 * 1024 * 1024,
+        max_string_bytes: 64 * 1024,
+        max_attachment_records: 1_024,
+    }
+}
+
+#[derive(Serialize)]
+struct HealthResponse {
+    status: &'static str,
+}
+
+#[derive(Serialize)]
+struct AppendResponse {
+    status: &'static str,
+}
+
+#[derive(Deserialize)]
+struct EventsQuery {
+    robot_id: String,
+    boot_id: String,
+    after_sequence: Option<String>,
+}
+
+#[derive(Serialize)]
+struct EventsResponse {
+    events: Vec<EventJson>,
+    next_after_sequence: Option<String>,
+}
+
+#[derive(Serialize)]
+struct EventJson {
+    event_id: String,
+    tenant_id: String,
+    site_id: String,
+    source_actor_id: String,
+    robot_id: String,
+    robot_boot_id: String,
+    source_sequence: String,
+    event_type: String,
+    schema_version: String,
+    observed_at_ns: String,
+    recorded_at_ns: String,
+    clock_uncertainty_ms: String,
+    content_hash: String,
+    signature: SignatureJson,
+    privacy_class: &'static str,
+    retention_class: &'static str,
+    trace_id: String,
+    evidence_refs: Vec<EvidenceReferenceJson>,
+}
+
+impl EventJson {
+    fn decode(wire: &[u8]) -> Result<Self, ApiError> {
+        let event = EventEnvelope::decode(wire)
+            .map_err(|_| ApiError::internal("stored event Protobuf is corrupt"))?;
+        let source_sequence = event
+            .source_sequence
+            .ok_or_else(|| ApiError::internal("stored event has no source sequence"))?;
+        let signature = event
+            .signature
+            .as_ref()
+            .ok_or_else(|| ApiError::internal("stored event has no signature"))?;
+        let signature = SignatureJson {
+            algorithm: signature.algorithm.clone(),
+            key_id: hex_bytes(&signature.key_id),
+            value: hex_bytes(&signature.value),
+            signed_at_ns: required_timestamp(
+                signature.signed_at.as_ref(),
+                "stored signature has no signed time",
+            )?,
+        };
+        let evidence_refs = event
+            .evidence_refs
+            .iter()
+            .map(EvidenceReferenceJson::from_event)
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Self {
+            event_id: uuid_text(&event.event_id)?,
+            tenant_id: uuid_text(&event.tenant_id)?,
+            site_id: uuid_text(&event.site_id)?,
+            source_actor_id: uuid_text(&event.source_actor_id)?,
+            robot_id: uuid_text(&event.robot_id)?,
+            robot_boot_id: uuid_text(&event.robot_boot_id)?,
+            source_sequence: source_sequence.to_string(),
+            event_type: event.event_type,
+            schema_version: event.schema_version,
+            observed_at_ns: required_timestamp(
+                event.observed_at.as_ref(),
+                "stored event has no observed time",
+            )?,
+            recorded_at_ns: required_timestamp(
+                event.recorded_at.as_ref(),
+                "stored event has no recorded time",
+            )?,
+            clock_uncertainty_ms: event.clock_uncertainty_ms.to_string(),
+            content_hash: hex_bytes(&event.content_hash),
+            signature,
+            privacy_class: privacy_name(event.privacy_class)?,
+            retention_class: retention_name(event.retention_class)?,
+            trace_id: hex_bytes(&event.trace_id),
+            evidence_refs,
+        })
+    }
+}
+
+#[derive(Serialize)]
+struct SignatureJson {
+    algorithm: String,
+    key_id: String,
+    value: String,
+    signed_at_ns: String,
+}
+
+#[derive(Serialize)]
+struct EvidenceReferenceJson {
+    evidence_id: String,
+    start_time_ns: Option<String>,
+    end_time_ns: Option<String>,
+    frame_start: Option<String>,
+    frame_end: Option<String>,
+    coordinate_frame: String,
+    channel_or_topic: String,
+    transcript_span: String,
+}
+
+impl EvidenceReferenceJson {
+    fn from_event(reference: &EvidenceReference) -> Result<Self, ApiError> {
+        Ok(Self {
+            evidence_id: uuid_text(&reference.evidence_id)?,
+            start_time_ns: reference.start_time.as_ref().map(timestamp_ns),
+            end_time_ns: reference.end_time.as_ref().map(timestamp_ns),
+            frame_start: reference.frame_start.map(|value| value.to_string()),
+            frame_end: reference.frame_end.map(|value| value.to_string()),
+            coordinate_frame: reference.coordinate_frame.clone(),
+            channel_or_topic: reference.channel_or_topic.clone(),
+            transcript_span: reference.transcript_span.clone(),
+        })
+    }
+}
+
+#[derive(Deserialize)]
+struct EvidenceQuery {
+    file: String,
+    log_time_ns: String,
+}
+
+#[derive(Deserialize)]
+struct OwnershipProjectRequest {
+    subject_entity_id: String,
+    world_at: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EvaluateActionBody {
+    subject_entity_id: String,
+    intended_recipient_id: String,
+    action: String,
+    robot_id: Option<String>,
+    repairs: EvaluateRepairsBody,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EvaluateRepairsBody {
+    inspect: bool,
+    ask_authorized_person: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CommitActionBody {
+    proposal_id: String,
+    decision_id: String,
+    started_at: String,
+    ended_at: Option<String>,
+    status: String,
+    observed_effects: Vec<CommitObservedEffectBody>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CommitObservedEffectBody {
+    effect_type: String,
+    resource_id: String,
+    observed_value: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ExecuteProcedureBody {
+    proposal_id: String,
+    decision_id: String,
+    robot_id: String,
+    idempotency_key: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ReconnectProcedureBody {
+    execution_id: String,
+    after_cursor: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CancelProcedureBody {
+    execution_id: String,
+    cancel_request_id: String,
+    reason: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AppendProcedureAssessmentBody {
+    assessment_id: String,
+    execution_id: String,
+    based_on: ProjectionCursor,
+    effect_refinements: Vec<EffectRefinement>,
+    assessment_gate_hash: String,
+}
+
+#[derive(Serialize)]
+struct ProcedureAssessmentResponse {
+    execution_id: Uuid,
+    replayed: bool,
+    assessment: ProcedureAssessmentRecord,
+    access_receipt: Option<AssessmentAccessRecord>,
+    latest: ProcedureProjectionResponse,
+}
+
+#[derive(Serialize)]
+struct ProcedureProjectionResponse {
+    execution_id: Uuid,
+    cursor: ProjectionCursor,
+    latest_assessment: Option<ProcedureAssessmentRecord>,
+    current_projection: ProcedureOperatorProjection,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AssessmentWorkspaceQuery {
+    page_cursor: Option<String>,
+}
+
+#[derive(Serialize)]
+struct ProcedureAssessmentWorkspaceResponse {
+    execution_id: Uuid,
+    terminal_receipt: serde_json::Value,
+    snapshot: ProcedureAssessmentWorkspaceSnapshot,
+    append_gate: ProcedureAssessmentAppendGateResponse,
+    history: ProcedureAssessmentHistoryResponse,
+    evidence_references: Vec<AssessmentEvidenceReferenceResponse>,
+}
+
+#[derive(Serialize)]
+struct ProcedureAssessmentWorkspaceSnapshot {
+    cursor: ProjectionCursor,
+    current_projection: ProcedureOperatorProjection,
+}
+
+#[derive(Serialize)]
+struct ProcedureAssessmentAppendGateResponse {
+    gate_hash: String,
+    actor_id: Uuid,
+    mechanism: DraftAccessMechanism,
+    policy_version: String,
+    configuration_hash: String,
+    expires_at: DateTime<Utc>,
+    authority_evaluated: bool,
+}
+
+impl From<AssessmentAppendGate> for ProcedureAssessmentAppendGateResponse {
+    fn from(gate: AssessmentAppendGate) -> Self {
+        Self {
+            gate_hash: gate.assessment_gate_hash,
+            actor_id: gate.actor_id,
+            mechanism: gate.mechanism,
+            policy_version: gate.policy_version,
+            configuration_hash: gate.configuration_hash,
+            expires_at: gate.expires_at,
+            authority_evaluated: gate.authority_evaluated,
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct ProcedureAssessmentHistoryResponse {
+    snapshot_cursor: ProjectionCursor,
+    items: Vec<ProcedureAssessmentHistoryItem>,
+    next_page_cursor: Option<String>,
+}
+
+#[derive(Serialize)]
+struct ProcedureAssessmentHistoryItem {
+    assessment: ProcedureAssessmentRecord,
+    access_receipt: Option<AssessmentAccessRecord>,
+}
+
+#[derive(Serialize)]
+struct AssessmentEvidenceReferenceResponse {
+    reference: String,
+    origins: Vec<AssessmentEvidenceOriginResponse>,
+    reuse_count: u64,
+    latest_reuse_revision: Option<u64>,
+    catalog_status: EvidenceReferenceStatus,
+}
+
+impl From<crate::procedure_assessments::workspace::EvidenceReferenceProvenance>
+    for AssessmentEvidenceReferenceResponse
+{
+    fn from(
+        provenance: crate::procedure_assessments::workspace::EvidenceReferenceProvenance,
+    ) -> Self {
+        Self {
+            reference: provenance.evidence_ref,
+            origins: provenance
+                .origins
+                .into_iter()
+                .map(AssessmentEvidenceOriginResponse::from)
+                .collect(),
+            reuse_count: provenance.assessment_reuse_count,
+            latest_reuse_revision: provenance.latest_reuse_revision,
+            catalog_status: provenance.status,
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "SCREAMING_SNAKE_CASE")]
+enum AssessmentEvidenceOriginResponse {
+    Effect { effect_sequence: u32 },
+    SafeStop,
+}
+
+impl From<EvidenceReferenceOrigin> for AssessmentEvidenceOriginResponse {
+    fn from(origin: EvidenceReferenceOrigin) -> Self {
+        match origin {
+            EvidenceReferenceOrigin::Effect { sequence } => Self::Effect {
+                effect_sequence: sequence,
+            },
+            EvidenceReferenceOrigin::SafeStop => Self::SafeStop,
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct EvidenceResponse {
+    file: EvidenceFileJson,
+    messages: Vec<EvidenceMessageJson>,
+}
+
+#[derive(Serialize)]
+struct EvidenceFileJson {
+    relative_path: String,
+    file_bytes: String,
+    byte_integrity_sha256: String,
+}
+
+#[derive(Serialize)]
+struct EvidenceMessageJson {
+    message_ordinal: String,
+    channel_message_ordinal: String,
+    channel_id: String,
+    sequence: String,
+    log_time_ns: String,
+    publish_time_ns: String,
+    data_bytes: String,
+    data_byte_sha256: String,
+}
+
+#[derive(Serialize)]
+struct ErrorEnvelope {
+    error: ErrorBody,
+}
+
+#[derive(Serialize)]
+struct ErrorBody {
+    code: &'static str,
+    message: &'static str,
+    retryable: bool,
+    trace_id: Option<String>,
+    related_object_ids: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reason_code: Option<&'static str>,
+    suggested_recovery: &'static str,
+}
+
+struct ApiError {
+    status: StatusCode,
+    body: ErrorEnvelope,
+}
+
+impl ApiError {
+    fn new(
+        status: StatusCode,
+        code: &'static str,
+        message: &'static str,
+        retryable: bool,
+        suggested_recovery: &'static str,
+    ) -> Self {
+        Self {
+            status,
+            body: ErrorEnvelope {
+                error: ErrorBody {
+                    code,
+                    message,
+                    retryable,
+                    trace_id: None,
+                    related_object_ids: Vec::new(),
+                    reason_code: None,
+                    suggested_recovery,
+                },
+            },
+        }
+    }
+
+    fn invalid(message: &'static str) -> Self {
+        Self::new(
+            StatusCode::BAD_REQUEST,
+            "ENGRAM_INVALID_ARGUMENT",
+            message,
+            false,
+            "Correct the request and retry.",
+        )
+    }
+
+    fn evidence_missing(message: &'static str) -> Self {
+        Self::new(
+            StatusCode::NOT_FOUND,
+            "ENGRAM_EVIDENCE_MISSING",
+            message,
+            false,
+            "Check the configured evidence root, relative file, and exact log time.",
+        )
+    }
+
+    fn ownership_not_configured() -> Self {
+        Self::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_NOT_CONFIGURED",
+            "ownership projection is not configured",
+            false,
+            "Set all five documented ENGRAM ownership database variables and restart.",
+        )
+    }
+
+    fn ownership_not_found() -> Self {
+        Self::new(
+            StatusCode::NOT_FOUND,
+            "ENGRAM_NOT_FOUND",
+            "ownership subject or persisted belief does not exist",
+            false,
+            "Check the scoped subject ID or project it first.",
+        )
+    }
+
+    fn action_loop_not_configured() -> Self {
+        Self::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_NOT_CONFIGURED",
+            "action evaluation is not configured",
+            false,
+            "Set all five documented ENGRAM ownership database variables and restart.",
+        )
+    }
+
+    fn assessment_access_denied() -> Self {
+        Self::new(
+            StatusCode::FORBIDDEN,
+            "ENGRAM_ASSESSMENT_ACCESS_DENIED",
+            "procedure assessment access was denied",
+            false,
+            "Present the configured Draft local assessment capability.",
+        )
+    }
+
+    fn assessment_gate_stale() -> Self {
+        Self::new(
+            StatusCode::CONFLICT,
+            "ENGRAM_ASSESSMENT_GATE_STALE",
+            "procedure assessment append gate no longer matches the current snapshot",
+            false,
+            "Load the assessment workspace again and make an explicit new decision.",
+        )
+    }
+
+    fn assessment_cursor_rejected() -> Self {
+        Self::new(
+            StatusCode::BAD_REQUEST,
+            "ENGRAM_ASSESSMENT_CURSOR_REJECTED",
+            "assessment history cursor is invalid, expired, or outside the current scope",
+            false,
+            "Reload the first assessment workspace page.",
+        )
+    }
+
+    fn memory_not_configured() -> Self {
+        Self::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_NOT_CONFIGURED",
+            "memory compilation is not configured",
+            false,
+            "Set the documented ownership and memory scope variables and restart.",
+        )
+    }
+
+    fn action_loop_not_found() -> Self {
+        Self::new(
+            StatusCode::NOT_FOUND,
+            "ENGRAM_NOT_FOUND",
+            "action proposal, decision, or persisted ownership belief does not exist",
+            false,
+            "Project ownership before evaluation and commit a returned proposal and Decision.",
+        )
+    }
+
+    fn procedure_execution_not_found() -> Self {
+        Self::new(
+            StatusCode::NOT_FOUND,
+            "ENGRAM_NOT_FOUND",
+            "procedure execution does not exist or is not visible",
+            false,
+            "Check the scoped execution ID or start the procedure before reconnecting or cancelling it.",
+        )
+    }
+
+    fn decision_rejected(
+        proposal_id: Uuid,
+        decision_id: Uuid,
+        reason: engram_decision::CommitRejectionReason,
+    ) -> Self {
+        Self {
+            status: StatusCode::CONFLICT,
+            body: ErrorEnvelope {
+                error: ErrorBody {
+                    code: "ENGRAM_DECISION_REJECTED",
+                    message: "action outcome was not committed",
+                    retryable: false,
+                    trace_id: None,
+                    related_object_ids: vec![proposal_id.to_string(), decision_id.to_string()],
+                    reason_code: Some(actions::rejection_reason_code(reason)),
+                    suggested_recovery: "Evaluate again against current policy and memory.",
+                },
+            },
+        }
+    }
+
+    fn idempotency_conflict(idempotency_key: String) -> Self {
+        Self {
+            status: StatusCode::CONFLICT,
+            body: ErrorEnvelope {
+                error: ErrorBody {
+                    code: "ENGRAM_IDEMPOTENCY_CONFLICT",
+                    message: "idempotency key or Decision was already reserved for another procedure request",
+                    retryable: false,
+                    trace_id: None,
+                    related_object_ids: vec![idempotency_key],
+                    reason_code: None,
+                    suggested_recovery: "Replay the original request and key, or evaluate a new proposal and Decision for a new dispatch.",
+                },
+            },
+        }
+    }
+
+    fn execution_pending(execution_id: Uuid) -> Self {
+        Self {
+            status: StatusCode::SERVICE_UNAVAILABLE,
+            body: ErrorEnvelope {
+                error: ErrorBody {
+                    code: "ENGRAM_EXECUTION_RECONCILIATION_REQUIRED",
+                    message: "procedure execution has no central durable receipt yet",
+                    retryable: true,
+                    trace_id: None,
+                    related_object_ids: vec![execution_id.to_string()],
+                    reason_code: None,
+                    suggested_recovery: "Retry the identical request and idempotency key to reconcile robot-local state without duplicate dispatch.",
+                },
+            },
+        }
+    }
+
+    fn assessment_stale(execution_id: Uuid, current: ProjectionCursor) -> Self {
+        Self {
+            status: StatusCode::CONFLICT,
+            body: ErrorEnvelope {
+                error: ErrorBody {
+                    code: "ENGRAM_PROJECTION_STALE",
+                    message: "procedure assessment was based on a stale projection",
+                    retryable: false,
+                    trace_id: None,
+                    related_object_ids: vec![
+                        execution_id.to_string(),
+                        format!("{}:{}", current.revision, current.projection_hash),
+                    ],
+                    reason_code: None,
+                    suggested_recovery:
+                        "Read the latest projection and make an explicit new assessment decision.",
+                },
+            },
+        }
+    }
+
+    fn assessment_idempotency_conflict(assessment_id: Uuid) -> Self {
+        Self {
+            status: StatusCode::CONFLICT,
+            body: ErrorEnvelope {
+                error: ErrorBody {
+                    code: "ENGRAM_IDEMPOTENCY_CONFLICT",
+                    message: "assessment ID was already used for different content",
+                    retryable: false,
+                    trace_id: None,
+                    related_object_ids: vec![assessment_id.to_string()],
+                    reason_code: None,
+                    suggested_recovery:
+                        "Replay the exact original command or use a new UUIDv7 assessment ID.",
+                },
+            },
+        }
+    }
+
+    fn internal(message: &'static str) -> Self {
+        Self::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "ENGRAM_INTERNAL",
+            message,
+            false,
+            "Inspect the local server and ledger state.",
+        )
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        (self.status, Json(self.body)).into_response()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn assessment_wire_requires_gate_and_capability() {
+        let body = serde_json::json!({
+            "assessment_id": "01940000-0000-7000-8000-000000000801",
+            "execution_id": "01940000-0000-7000-8000-000000000701",
+            "based_on": {"revision": 0, "projection_hash": "0".repeat(64)},
+            "effect_refinements": []
+        });
+        assert!(serde_json::from_value::<AppendProcedureAssessmentBody>(body).is_err());
+        assert!(validate_assessment_gate_hash(&"0".repeat(64)).is_ok());
+        for invalid in ["", "0", &"A".repeat(64), &"0".repeat(65)] {
+            assert!(validate_assessment_gate_hash(invalid).is_err());
+        }
+
+        let mut headers = HeaderMap::new();
+        assert_eq!(
+            assessment_capability(&headers).unwrap_err().status,
+            StatusCode::FORBIDDEN
+        );
+        headers.insert(
+            ASSESSMENT_CAPABILITY_HEADER,
+            HeaderValue::from_static("a capability token"),
+        );
+        assert_eq!(
+            assessment_capability(&headers).ok(),
+            Some("a capability token")
+        );
+    }
+
+    #[test]
+    fn capability_protected_assessment_reads_are_not_cacheable() {
+        let response = private_assessment_response(serde_json::json!({"status": "draft"}));
+        assert_eq!(
+            response.headers().get(CACHE_CONTROL),
+            Some(&HeaderValue::from_static("no-store"))
+        );
+        assert_eq!(
+            response.headers().get(VARY),
+            Some(&HeaderValue::from_static("X-Engram-Assessment-Capability"))
+        );
+    }
+
+    #[test]
+    fn assessment_workspace_errors_are_typed_without_resource_facts() {
+        let denied = workspace_error(WorkspaceError::AccessDenied);
+        assert_eq!(denied.status, StatusCode::FORBIDDEN);
+        assert_eq!(denied.body.error.code, "ENGRAM_ASSESSMENT_ACCESS_DENIED");
+        assert!(denied.body.error.related_object_ids.is_empty());
+
+        let stale = workspace_error(WorkspaceError::GateMismatch);
+        assert_eq!(stale.status, StatusCode::CONFLICT);
+        assert_eq!(stale.body.error.code, "ENGRAM_ASSESSMENT_GATE_STALE");
+
+        let cursor = workspace_error(WorkspaceError::CursorRejected);
+        assert_eq!(cursor.status, StatusCode::BAD_REQUEST);
+        assert_eq!(cursor.body.error.code, "ENGRAM_ASSESSMENT_CURSOR_REJECTED");
+    }
+
+    #[test]
+    fn internal_gate_maps_to_the_stable_public_envelope() {
+        let gate = AssessmentAppendGate {
+            assessment_gate_hash: "0".repeat(64),
+            actor_id: Uuid::parse_str("01940000-0000-7000-8000-000000000801").unwrap(),
+            mechanism: DraftAccessMechanism::DraftLocalCapabilityV1,
+            policy_version: "assessment-access-draft-1".to_owned(),
+            configuration_hash: "1".repeat(64),
+            expires_at: "2026-08-07T10:00:00Z".parse().unwrap(),
+            authority_evaluated: false,
+        };
+        let value = serde_json::to_value(ProcedureAssessmentAppendGateResponse::from(gate))
+            .expect("gate serializes");
+        assert_eq!(value["gate_hash"], "0".repeat(64));
+        assert_eq!(value["mechanism"], "DRAFT_LOCAL_CAPABILITY_V1");
+        assert_eq!(value["authority_evaluated"], false);
+        assert!(value.get("assessment_gate_hash").is_none());
+    }
+
+    #[test]
+    fn procedure_resume_cursor_is_an_exact_uint64_decimal_string() {
+        let body = serde_json::from_value::<ReconnectProcedureBody>(serde_json::json!({
+            "execution_id": "01940000-0000-7000-8000-000000000701",
+            "after_cursor": "18446744073709551615"
+        }))
+        .expect("wire cursor remains a string");
+        assert_eq!(body.after_cursor, "18446744073709551615");
+        assert!(
+            serde_json::from_value::<ReconnectProcedureBody>(serde_json::json!({
+                "execution_id": "01940000-0000-7000-8000-000000000701",
+                "after_cursor": u64::MAX
+            }))
+            .is_err()
+        );
+
+        assert_eq!(parse_procedure_cursor("0").ok(), Some(0));
+        assert_eq!(
+            parse_procedure_cursor("18446744073709551615").ok(),
+            Some(u64::MAX)
+        );
+        for invalid in ["", "+1", "01", "1.0", " 1", "18446744073709551616"] {
+            assert!(
+                parse_procedure_cursor(invalid).is_err(),
+                "{invalid:?} must not be accepted as an exact cursor"
+            );
+        }
+    }
+
+    #[test]
+    fn pending_execution_requests_same_request_reconciliation() {
+        let execution_id =
+            Uuid::parse_str("01940000-0000-7000-8000-000000000701").expect("fixture UUID is valid");
+        let error = ApiError::execution_pending(execution_id);
+
+        assert_eq!(error.status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(
+            error.body.error.code,
+            "ENGRAM_EXECUTION_RECONCILIATION_REQUIRED"
+        );
+        assert!(error.body.error.retryable);
+        assert_eq!(
+            error.body.error.related_object_ids,
+            vec![execution_id.to_string()]
+        );
+        assert!(error
+            .body
+            .error
+            .suggested_recovery
+            .contains("identical request and idempotency key"));
+    }
+
+    #[test]
+    fn missing_procedure_execution_uses_execution_specific_recovery() {
+        let error = ApiError::procedure_execution_not_found();
+
+        assert_eq!(error.status, StatusCode::NOT_FOUND);
+        assert_eq!(error.body.error.code, "ENGRAM_NOT_FOUND");
+        assert_eq!(
+            error.body.error.message,
+            "procedure execution does not exist or is not visible"
+        );
+        assert!(error.body.error.suggested_recovery.contains("execution ID"));
+        assert!(!error.body.error.suggested_recovery.contains("ownership"));
+        assert!(!error.body.error.suggested_recovery.contains("Decision"));
+    }
+}

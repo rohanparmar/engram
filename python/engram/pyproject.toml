@@ -1,0 +1,10 @@
+[project]
+name = "engram-physical-ai"
+version = "0.1.0-dev.0"
+description = "Shared Python interfaces for Engram Physical AI"
+requires-python = ">=3.12,<3.13"
+license = "Apache-2.0"
+dependencies = []
+
+[tool.uv]
+package = false

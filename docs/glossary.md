@@ -16,9 +16,11 @@ Implementations should not silently substitute weaker meanings.
 | Event | An immutable record of what happened, including source, time, scope, payload, and evidence references. |
 | Evidence | Addressable support for an event or claim, such as an image region, audio span, pose, force trace, signature, or external record. |
 | Evidence reference | A content-hashed or trusted-external identifier plus metadata that points to evidence stored outside canonical relational state. |
+| Execution | An authorized attempt to realize an Action proposal after its Decision passes the required commit-time rechecks. It is distinct from both the Decision and the subsequently observed Outcome. |
 | HLC | Hybrid logical clock: physical milliseconds, logical counter, node identifier, and source clock uncertainty used for distributed ordering. |
 | Hub | The site-level source of truth and projection runtime for synchronized events, evidence metadata, entities, claims, beliefs, and decisions. |
 | MemTrust | The risk-aware memory-validity gate evaluated after deterministic policy and current authority. It does not grant permission. |
+| Outcome | The recorded observed result of an Execution, including achieved effects, failures, timing, evidence, and lineage to the governing Action proposal and Decision. Command completion alone does not prove a successful Outcome. |
 | Projection | Rebuildable state derived from append-only history. A projection is not the canonical source event. |
 | Recorded time | When Engram learned or durably stored a fact. It is distinct from world-valid time. |
 | Scope | The tenant, site, user, robot, task, place, or other boundary within which data or authority applies. |

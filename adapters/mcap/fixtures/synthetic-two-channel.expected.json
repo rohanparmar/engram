@@ -1,0 +1,216 @@
+{
+  "artifact": {
+    "byte_size": 857,
+    "path": "synthetic-two-channel.mcap",
+    "sha256": "24ca1e65a06164e3af1b49f86bf2ad851888915882a134b3fa3c140d397e9187"
+  },
+  "fixture_profile": "engram-m1-005-policy-neutral-raw-facts-v1",
+  "license_and_redistribution": {
+    "applies_to": [
+      "adapters/mcap/fixtures/generate_synthetic_fixture.py",
+      "adapters/mcap/fixtures/synthetic-two-channel.expected.json",
+      "adapters/mcap/fixtures/synthetic-two-channel.mcap",
+      "tests/mcap_fixture_contracts.py"
+    ],
+    "contains_third_party_bytes_or_data": false,
+    "copyright": "Copyright 2026 Engram contributors",
+    "license_file": "LICENSE",
+    "notice_file": "NOTICE",
+    "origin": "original Engram-authored generator, synthetic definitions, receipt, and tests",
+    "redistribution_terms": "Use, modification, and redistribution are permitted under Apache-2.0 subject to the repository LICENSE and NOTICE, including retaining applicable notices and marking modified files.",
+    "spdx": "Apache-2.0"
+  },
+  "mcap_raw_facts": {
+    "channels_definition_order": [
+      {
+        "definition_order": 0,
+        "id": 1,
+        "message_encoding": "json",
+        "metadata": {
+          "frame_id": "camera_front_optical",
+          "sensor_kind": "camera"
+        },
+        "record_offset": 349,
+        "schema_id": 1,
+        "topic": "/camera/front/raw"
+      },
+      {
+        "definition_order": 1,
+        "id": 2,
+        "message_encoding": "json",
+        "metadata": {
+          "frame_id": "base_link",
+          "sensor_kind": "joint_state"
+        },
+        "record_offset": 456,
+        "schema_id": 1,
+        "topic": "/joint_states/raw"
+      }
+    ],
+    "data_end": {
+      "data_section_crc32": 0,
+      "record_offset": 807
+    },
+    "footer": {
+      "record_offset": 820,
+      "summary_crc32": 0,
+      "summary_offset_start": 0,
+      "summary_start": 0
+    },
+    "format_major_version": 0,
+    "header": {
+      "library": "engram-m1-005-fixture-generator/1",
+      "profile": ""
+    },
+    "magic_hex": "894d434150300d0a",
+    "messages_file_order": [
+      {
+        "channel_id": 1,
+        "data_hex": "7b2273616d706c65223a3130312c22736f75726365223a2263616d657261227d",
+        "data_sha256": "7154ec6bd751e4235cef15e43c47a6992f59ec536fb65982a307c72fa7a55f4e",
+        "file_order": 0,
+        "log_time_ns": "1700000000000000101",
+        "publish_time_ns": "1700000000000000001",
+        "record_offset": 557,
+        "sequence": 10,
+        "topic": "/camera/front/raw"
+      },
+      {
+        "channel_id": 2,
+        "data_hex": "7b2273616d706c65223a3230302c22736f75726365223a226a6f696e74227d",
+        "data_sha256": "e8db4b003821c1568b4d8bc839deeb942e0f8043d31625c2d06aa38229e8c1fb",
+        "file_order": 1,
+        "log_time_ns": "1700000000000000050",
+        "publish_time_ns": "1700000000000000200",
+        "record_offset": 620,
+        "sequence": 20,
+        "topic": "/joint_states/raw"
+      },
+      {
+        "channel_id": 1,
+        "data_hex": "7b2273616d706c65223a3130322c22736f75726365223a2263616d657261227d",
+        "data_sha256": "c80910684e5e9d807753fa431d389ec41b8d88e207f0e63a87b33cf14aed7c76",
+        "file_order": 2,
+        "log_time_ns": "1700000000000000101",
+        "publish_time_ns": "1700000000000000102",
+        "record_offset": 682,
+        "sequence": 11,
+        "topic": "/camera/front/raw"
+      },
+      {
+        "channel_id": 2,
+        "data_hex": "7b2273616d706c65223a3230312c22736f75726365223a226a6f696e74227d",
+        "data_sha256": "53950aec21ecb7cfba458fcbbd7c3bab7d9d216253e434139699cd9bb19054ee",
+        "file_order": 3,
+        "log_time_ns": "1700000000000000300",
+        "publish_time_ns": "1700000000000000250",
+        "record_offset": 745,
+        "sequence": 21,
+        "topic": "/joint_states/raw"
+      }
+    ],
+    "record_table": [
+      {
+        "content_length": 41,
+        "offset": 8,
+        "opcode": "0x01",
+        "record_length": 50
+      },
+      {
+        "content_length": 282,
+        "offset": 58,
+        "opcode": "0x03",
+        "record_length": 291
+      },
+      {
+        "content_length": 98,
+        "offset": 349,
+        "opcode": "0x04",
+        "record_length": 107
+      },
+      {
+        "content_length": 92,
+        "offset": 456,
+        "opcode": "0x04",
+        "record_length": 101
+      },
+      {
+        "content_length": 54,
+        "offset": 557,
+        "opcode": "0x05",
+        "record_length": 63
+      },
+      {
+        "content_length": 53,
+        "offset": 620,
+        "opcode": "0x05",
+        "record_length": 62
+      },
+      {
+        "content_length": 54,
+        "offset": 682,
+        "opcode": "0x05",
+        "record_length": 63
+      },
+      {
+        "content_length": 53,
+        "offset": 745,
+        "opcode": "0x05",
+        "record_length": 62
+      },
+      {
+        "content_length": 4,
+        "offset": 807,
+        "opcode": "0x0f",
+        "record_length": 13
+      },
+      {
+        "content_length": 20,
+        "offset": 820,
+        "opcode": "0x02",
+        "record_length": 29
+      }
+    ],
+    "schemas_definition_order": [
+      {
+        "data_hex": "7b2224736368656d61223a2268747470733a2f2f6a736f6e2d736368656d612e6f72672f64726166742f323032302d31322f736368656d61222c226164646974696f6e616c50726f70657274696573223a66616c73652c2270726f70657274696573223a7b2273616d706c65223a7b2274797065223a22696e7465676572227d2c22736f75726365223a7b2274797065223a22737472696e67227d7d2c227265717569726564223a5b2273616d706c65222c22736f75726365225d2c227469746c65223a22456e6772616d4d63617052617753616d706c65222c2274797065223a226f626a656374227d",
+        "data_sha256": "709acec12d13457b1cb438e985456f44c14f092eec2e4e838eebf034ef8404b0",
+        "encoding": "jsonschema",
+        "id": 1,
+        "name": "engram.fixture.RawSample"
+      }
+    ]
+  },
+  "normative_semantics": "none; EMP-RFC proposed-m1-005 remains unaccepted",
+  "provenance": {
+    "contains_real_world_data": false,
+    "generated_at_runtime": false,
+    "generator": "generate_synthetic_fixture.py",
+    "generator_sha256": "f01738b637c4deda916c6083fc979ce126ce7ff769a359e77e32072cfbc8babc",
+    "kind": "fully synthetic",
+    "source_access_date": "2026-08-05",
+    "upstream_fixture_bytes_copied": false,
+    "upstream_mcap_repository": "https://github.com/foxglove/mcap",
+    "upstream_mcap_revision": "95d0673564eac0b27fd9a8616083fdd47c4c2ec7",
+    "upstream_specification": "https://mcap.dev/spec"
+  },
+  "receipt_contract": {
+    "exact_uint64_nanosecond_fields": {
+      "encoding": "uint64-decimal-string",
+      "json_type": "string",
+      "paths": [
+        "mcap_raw_facts.messages_file_order[].log_time_ns",
+        "mcap_raw_facts.messages_file_order[].publish_time_ns"
+      ],
+      "scope": "fixture raw-facts receipt only"
+    }
+  },
+  "semantic_exclusions": [
+    "EventEnvelope evidence selector mapping",
+    "log_time versus publish_time selection policy",
+    "time-range boundary policy",
+    "frame-range meaning",
+    "durable local or S3 locator syntax",
+    "presigned URL persistence or refresh behavior"
+  ]
+}

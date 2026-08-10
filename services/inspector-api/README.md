@@ -1,0 +1,949 @@
+# Local event, evidence, ownership, memory, action, and procedure HTTP prototype
+
+`engram-http` is the functionality-first localhost seam for a signed robot
+event, the SQLite edge ledger, exact MCAP evidence lookup, and an optional
+PostgreSQL ownership/memory/action/procedure bridge. It is not formal
+M1/M2/M6/M8/M10 completion and does not change any task from `TODO`.
+
+Run it from the repository root:
+
+```bash
+./scripts/mise.sh exec -- cargo run -p engram-inspector-api -- \
+  --database /tmp/engram-edge.sqlite \
+  --evidence-root "$PWD/adapters/mcap/fixtures"
+```
+
+The default bind is `127.0.0.1:8081`. `--listen` accepts only a literal
+loopback address. The evidence root must be absolute; lookup paths are relative
+and the MCAP adapter rejects traversal and symlink resolution. The server adds
+browser CORS headers but does not serve static UI files.
+
+PostgreSQL ownership, action, and procedure routes are enabled only
+when all five variables are present:
+
+```text
+ENGRAM_DATABASE_URL
+ENGRAM_TENANT_ID
+ENGRAM_SITE_ID
+ENGRAM_ACTOR_ID
+ENGRAM_PURPOSE
+```
+
+With all five absent, the existing event/evidence API works unchanged. A
+partial set fails startup and names the missing variables. Tenant, site, actor,
+and purpose are installed with `SET LOCAL` after `SET LOCAL ROLE engram_app` in
+every PostgreSQL transaction. The current schema has no runtime login-role
+provisioning, so the disposable tracer uses its bootstrap connection; a real
+deployment must provide a trusted service credential that may assume
+`engram_app` without giving SQL clients control of trusted context.
+
+The post-run assessment journal uses PostgreSQL by default. Its Adapter can be
+selected at startup with:
+
+```text
+ENGRAM_ASSESSMENT_STORE=postgres|sqlite
+```
+
+`postgres` stores assessment revisions in the scoped append-only PostgreSQL
+journal. `sqlite` substitutes an edge-local journal in the same file passed to
+`--database`; it does not create a PostgreSQL replica. Using the assessment
+routes in either mode still requires all five PostgreSQL variables above
+because the immutable terminal receipt and revision-0 projection remain in
+PostgreSQL. There is no replication,
+reconciliation, import, or merge between the Adapters, so changing the setting
+selects a different journal rather than combining their histories. Any other
+value fails startup.
+
+Assessment projection, workspace, and append routes are default-deny. Enable
+their bounded local Draft capability only with the complete four-variable set:
+
+```text
+ENGRAM_ASSESSMENT_CAPABILITY_TOKEN
+ENGRAM_ASSESSMENT_CAPABILITY_POLICY_VERSION
+ENGRAM_ASSESSMENT_CAPABILITY_EXPIRES_AT
+ENGRAM_ASSESSMENT_HISTORY_CURSOR_KEY
+```
+
+With all four absent, the server starts with assessment access denied. A
+partial set fails startup and names the missing variables. The capability and
+cursor-key inputs must each contain at least 32 UTF-8 bytes, expiry must be an
+RFC 3339 timestamp, and complete PostgreSQL ownership scope must also be
+configured. Present the exact capability value as
+`X-Engram-Assessment-Capability`; it is server-hashed and is neither serialized
+into access receipts nor returned by the API. This mechanism is explicitly
+`DRAFT_LOCAL_CAPABILITY_V1` with `authority_evaluated: false`. It is private
+Interface admission for the localhost prototype, not accepted Authority,
+authentication for a deployment, or permission to cause a physical effect.
+
+PostgreSQL database schema version 7 retains the schema-v6 assessment journal
+and adds the immutable, RLS-scoped
+`procedure_assessment_access_receipts` table. New assessment and access-receipt
+rows commit atomically. Existing assessment rows need no backfill and remain
+readable with a null access receipt.
+
+Procedure execution defaults to the existing in-process simulator. The bundled
+out-of-process software fixture can instead be selected only when this complete
+server-side set is present:
+
+```text
+ENGRAM_PROCEDURE_ADAPTER_PROGRAM=/absolute/path/to/engram-process-adapter-fixture
+ENGRAM_PROCEDURE_ADAPTER_ID=engram-sim/process-fixture
+ENGRAM_PROCEDURE_ADAPTER_VERSION=v4
+ENGRAM_PROCEDURE_ADAPTER_TIMEOUT_MS=10000
+ENGRAM_PROCEDURE_ADAPTER_JOURNAL_PATH=/absolute/path/to/process-adapter-journal.sqlite
+```
+
+A partial set, missing/non-file or relative executable path, non-fixture
+identity, wrong filename, a canonical program directory different from the
+current `engram-http` executable directory, a relative journal path or missing
+journal parent, or deadline outside 1–300000 ms fails startup. The request
+client cannot choose the executable, journal, or adapter
+identity, and arbitrary external programs are not accepted. The fixture
+receives one private v4 JSON command on stdin and returns one bounded JSON
+start-or-get reply on stdout; no shell is involved. The journal is runtime-local
+SQLite state used to bind the exact Execution and command digest to durable
+progress and one terminal fixture report across process restarts. Active
+progress remains robot-local and provisional: it creates neither a central
+procedure receipt nor an Action Outcome before a terminal report. This is an
+internal software-fixture seam, not the public EMP/gRPC runtime protocol or a
+physical robot adapter.
+
+## Prototype routes
+
+### `GET /healthz`
+
+Returns `{"status":"ok"}`.
+
+### `POST /v1/events:append`
+
+The body is one raw `EventEnvelope` Protobuf with content type
+`application/x-protobuf`. This prototype accepts only the bundled
+`engram.evidence.image.observed` / `EvidenceObject` / `draft-0001` registry
+entry and verifies the frozen public test key in
+`tests/fixtures/golden_event.public-test-key.json` before append.
+
+```bash
+curl --fail-with-body \
+  -H 'Content-Type: application/x-protobuf' \
+  --data-binary @tests/fixtures/golden_event.pb \
+  http://127.0.0.1:8081/v1/events:append
+```
+
+The JSON status is `ACCEPTED` on the first append and `DUPLICATE` when event ID
+or robot/boot/source-sequence identity already exists.
+
+### `GET /v1/events`
+
+Required query parameters are canonical UUIDv7 `robot_id` and `boot_id`.
+Optional `after_sequence` is an exclusive unsigned 64-bit decimal cursor.
+Events are ordered by source sequence. All integer values that can lose
+JavaScript precision, plus nanosecond timestamps, are JSON decimal strings.
+
+```text
+GET /v1/events?robot_id=<uuid>&boot_id=<uuid>&after_sequence=<optional-u64>
+```
+
+The response contains `events` and `next_after_sequence`. Each event exposes
+its IDs, sequence, type/schema, observed/recorded nanoseconds, uncertainty,
+content hash, signature metadata and bytes, privacy/retention classes, trace ID,
+and evidence selectors.
+
+### `GET /v1/evidence/lookup`
+
+`file` is relative to the configured allowlist root and `log_time_ns` is an
+exact unsigned 64-bit decimal value.
+
+```bash
+curl --fail-with-body \
+  'http://127.0.0.1:8081/v1/evidence/lookup?file=synthetic-two-channel.mcap&log_time_ns=1700000000000000101'
+```
+
+The response contains the relative path, file byte count and SHA-256 receipt,
+then every exact-time MCAP match in file order with both MCAP clocks and the
+message byte receipt. A missing file or exact-time miss returns HTTP 404 with
+`ENGRAM_EVIDENCE_MISSING`.
+
+### `POST /v1/ownership:project`
+
+The JSON body names a canonical UUIDv7 subject and an explicit RFC3339 world
+query time:
+
+```json
+{
+  "subject_entity_id": "01920000-0000-7000-8000-000000000601",
+  "world_at": "2026-08-04T00:00:00Z"
+}
+```
+
+The adapter locks the scoped subject Entity, loads its immutable entity-valued
+`owned_by` Claims and `SUPERSEDES` edges, converts PostgreSQL microseconds to
+their exact signed Unix-nanosecond values, and calls the one adjudication seam:
+`engram_state::project_ownership(OwnershipProjectionRequest)`. It does not
+reimplement winner selection in SQL or HTTP code. For this prototype,
+`claim_edges.from_claim_id` is the superseding Claim and `to_claim_id` is the
+superseded Claim; M2-003 must canonically freeze that generic edge direction.
+
+The response is one stable trace shape:
+
+```text
+{
+  outcome,
+  subject: {entity_id, display_name, status},
+  belief: {
+    belief_id, predicate, status, selected_owner, alternative_owners,
+    probability, valid_from, valid_to, computed_at,
+    projection_version, adjudicator_version
+  },
+  claims: [{
+    claim_id, owner, valid_from, valid_to, recorded_at, source_event_id,
+    initial_confidence, relationship, verdict, reason_codes
+  }],
+  history: [{
+    status, selected_owner, alternative_owners, valid_from, valid_to,
+    supporting_claim_ids, contradicting_claim_ids
+  }]
+}
+```
+
+UUIDs and RFC3339 timestamps remain JSON strings. PostgreSQL values are
+rendered with nine fractional digits; their final three digits are zero because
+the relational schema stores microseconds. `PROVISIONAL`, `DISPUTED`, and
+`UNKNOWN` come directly from the pure projector. The deterministic MVP
+probability is the maximum `initial_confidence` among the current supporting
+Claims for `PROVISIONAL`; it is `0.0` for `UNKNOWN` or `DISPUTED`. This does not
+claim corroboration, calibration, or independent evidence.
+
+The first projection and each material change return `PROJECTED`. The adapter
+keeps one stable `belief_id`, replaces only the rebuildable current row and
+current lineage, and appends a complete history generation plus history
+lineage in the same transaction. Material comparison includes status, selected
+and alternative IDs, probability, validity, projector/adjudicator versions,
+current Claim lineage, historical snapshots, and validation receipts. An
+identical replay performs no writes and returns `UNCHANGED` with the persisted
+`computed_at`.
+
+### `GET /v1/ownership/{subject_entity_id}`
+
+Returns the latest persisted trace with `outcome: "CURRENT"`. It reads the
+current Belief, latest history generation, and immutable Claim receipts under
+the same RLS context. A missing scoped Entity or unprojected Belief returns HTTP
+404 with `ENGRAM_NOT_FOUND`. When ownership is disabled, both ownership routes
+return HTTP 503 with `ENGRAM_NOT_CONFIGURED`; event and evidence routes remain
+available.
+
+### `POST /v1/memory:compile`
+
+The optional current-memory adapter additionally requires trusted server-side
+scope. Clients cannot set tenant, site, principal, on-behalf-of, purpose, or
+privacy context:
+
+```text
+ENGRAM_MEMORY_PRINCIPAL_ID
+ENGRAM_MEMORY_ON_BEHALF_OF_ID
+ENGRAM_MEMORY_ALLOWED_PRIVACY_CLASSES=PERSONAL,SITE_INTERNAL
+```
+
+All three must be present with the five ownership variables. A partial memory
+configuration fails startup; with all three absent only the memory route
+returns HTTP 503. The exact request has seven fields and rejects unknown or
+missing fields, including a missing `world_at`:
+
+```json
+{
+  "task_id": "01930000-0000-7000-8000-000000000a01",
+  "entity_hints": ["01930000-0000-7000-8000-000000000601"],
+  "predicates": ["owned_by"],
+  "world_at": "2026-08-05T12:00:00Z",
+  "max_items": 20,
+  "max_text_bytes": 65536,
+  "formats": ["STRUCTURED", "PLANNER_TEXT", "BEHAVIOR_TREE_BLACKBOARD"]
+}
+```
+
+The bounded prototype accepts only current `owned_by`, 1–100 entity hints and
+items, at most 65,536 text bytes, and the complete tied three-view format set.
+It executes the parameterized `engram-query` plan inside the trusted
+repeatable-read/RLS transaction, resolves the exact matching latest
+`belief_history` snapshot, verifies that snapshot against the current Belief
+and history Claim relationships, and resolves Evidence citations through the
+Claim source Event. Any missing/out-of-site hint, unsupported predicate,
+historical field, client-supplied scope, or budget that would omit required
+uncertainty fails closed.
+
+The response is the native `engram-compiler::CompiledMemory` serialization:
+one snapshot/query receipt plus `structured`, grounded `planner_text`, and
+`blackboard` views. `DISPUTED` and `UNKNOWN` remain explicit and
+non-actionable. For the compiler's inspectable-candidate invariant, a disputed
+entity-valued Belief exposes the first stable alternative as a candidate while
+its actionability mask still forbids acting on it. The snapshot fingerprint
+binds trusted scope, normalized request, exact current Belief values and
+versions, history identity/time, Claim lineage, and citations. Expiry is the
+latest included history generation plus one day; risk-dependent expiry remains
+formal M6 work.
+
+Run the disposable PostgreSQL 18 integration tracer after building the API:
+
+```bash
+tests/memory_compile_api.sh
+```
+
+It proves actionable Bob ownership, non-actionable disputed/unknown ownership,
+history Claim/Evidence lineage, tied views, byte-identical replay, and
+scope/budget/injection/historical/client-RLS rejection. This is a local
+`owned_by` product-spine adapter, not generic M6 retrieval, authorization,
+snapshot, compiler, or task completion.
+
+### `POST /v1/action-proposals:evaluate`
+
+Evaluates the current persisted `owned_by` Belief for one bounded action:
+
+```json
+{
+  "subject_entity_id": "01920000-0000-7000-8000-000000000601",
+  "intended_recipient_id": "01920000-0000-7000-8000-000000000603",
+  "action": "handoff_item",
+  "repairs": {
+    "inspect": true,
+    "ask_authorized_person": true
+  }
+}
+```
+
+The actor installed by `ENGRAM_ACTOR_ID` must be a persisted robot. The client
+cannot send policy, Authority, risk, planner, identity, or expiry results;
+unknown JSON fields are rejected. The generic `handoff_item` request must omit
+`robot_id` and its returned `proposal.execution_target` is `null`. The
+deterministic procedure pilot instead evaluates this exact body:
+
+```json
+{
+  "subject_entity_id": "01920000-0000-7000-8000-000000000601",
+  "intended_recipient_id": "01920000-0000-7000-8000-000000000603",
+  "action": "put_away_personal_item",
+  "robot_id": "robot_b",
+  "repairs": {
+    "inspect": true,
+    "ask_authorized_person": true
+  }
+}
+```
+
+For `put_away_personal_item`, `robot_id` is required and must be exactly
+`robot_a` or `robot_b`. This is the server-owned simulator profile recorded in
+the execution target, not the PostgreSQL actor UUID installed by
+`ENGRAM_ACTOR_ID`. The protected pilot action receives a fixed server-owned
+simulated Authority receipt for this localhost flow; the client cannot supply
+it, and it is not a real Authority grant. The versioned starter policy supports
+only the bounded handoff and simulated procedure actions; an unrelated action
+such as `enter_medication_storage` is deterministically denied before Authority
+or memory is evaluated.
+
+One repeatable-read transaction loads the current Belief, latest history
+snapshot and lineage, calls `engram_decision::evaluate`, then inserts the
+server-generated UUIDv7 Action proposal, exact Belief/history/Claim links, and
+Authorization Decision. The response shape is:
+
+```text
+{
+  proposal: {
+    proposal_id, subject_entity_id, intended_recipient_id, action,
+    execution_target: null | {
+      procedure_id, procedure_version, source_procedure_hash, binding_hash,
+      robot_id, robot_manifest_version, adapter_id, adapter_version
+    },
+    created_at
+  },
+  decision: {
+    decision_id, final_decision, reason_codes, expires_at, stages,
+    input_snapshot_hash, policy_version, authority_epoch,
+    belief: {
+      belief_id, belief_history_id, claim_ids, selected_owner, status,
+      projection_version, adjudicator_version
+    }
+  }
+}
+```
+
+IDs and UTC whole-millisecond times are strings. A provisional selected owner
+matching the intended recipient returns `USE`. Mismatch never returns `USE`;
+disputed ownership follows available `INSPECT`, authorized `ASK`, then
+`ABSTAIN`. The exact stage trace preserves `NOT_EVALUATED` after policy denial.
+
+### `POST /v1/procedure-runs:execute`
+
+Executes only the exact runtime target tied to a still-current `USE` Decision
+for `put_away_personal_item`:
+
+```json
+{
+  "proposal_id": "<server proposal UUIDv7>",
+  "decision_id": "<server decision UUIDv7>",
+  "robot_id": "robot_b",
+  "idempotency_key": "two-robot-pilot-b"
+}
+```
+
+The flat response is the exact durable run receipt:
+
+```text
+{
+  capability, replayed, runtime_replayed, idempotency_key,
+  proposal_id, decision_id, execution_id,
+  procedure_id, procedure_version, source_procedure_hash,
+  robot_id, robot_manifest_version,
+  adapter_id, adapter_version, binding_hash, status,
+  operator_projection: {
+    schema_version: 1, revision: 0,
+    termination: {kind: COMPLETED} |
+      {kind: SAFE_STOPPED, cancellation_id, evidence_ref},
+    effect_verdict_at_termination: ACHIEVED | NOT_ACHIEVED | UNKNOWN,
+    effects: [{sequence, effect, expected, verdict, reason_code, evidence_refs}],
+    compensation: {needed: UNKNOWN, reason_codes, action_authorized: false},
+    late_evidence: {
+      apply_as: APPEND_AND_REPROJECT,
+      fresh_authorization_required: true,
+      may_change, cannot_change
+    }
+  },
+  steps: [{
+    sequence, slot, skill_id, skill_version, status,
+    expected_effect, observed_effects, checkpoint,
+    recovery: null | {failure_code, action, attempt, bounded}
+  }],
+  outcome: {
+    outcome_id, status, started_at, ended_at,
+    observed_effects, evidence_refs
+  }
+}
+```
+
+New terminal receipts always persist projection schema 1 at revision 0 and
+reconnect replays those exact bytes. Legacy immutable response receipts may
+omit `operator_projection`; absence does not authorize a client to infer effect
+quality from `status`. `SAFE_STOPPED` describes verified execution termination,
+while `effect_verdict_at_termination` preserves aggregate uncertainty that may
+not map to a named effect row. The ordered rows independently preserve achieved
+observations and keep conflicting, failed-but-unverified, or unattempted effects
+`UNKNOWN`. A failed command alone is not proof that its physical effect did not
+occur. Compensation remains unknown and unauthorized, including when an
+unmapped observation makes the aggregate verdict unknown despite achieved named
+effects. The late-evidence object states the future append-and-reproject
+boundary. The assessment routes below append bounded later revisions and read
+the latest projection, but do not attach evidence or dispatch compensation.
+
+`capability` is `DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT` for the default
+adapter or `OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT` for the exact bundled
+software fixture. The in-process simulator returns `evidence_refs: []`; a
+successful fixture run returns four synthetic `fixture://` references. Those
+references prove fixture-observation lineage only, not physical evidence.
+One canonical
+`put_away_personal_item@7` source procedure binds to distinct server-owned
+profiles: Robot A uses `rgb_inspect`, `parallel_jaw_grasp`,
+`differential_drive_nav`, and `parallel_jaw_place`; Robot B uses
+`depth_inspect`, `vacuum_pick`, `omni_nav`, and `vacuum_release`. Source hashes
+match, while manifest versions and binding hashes differ. Evaluation receipts
+the selected adapter ID/version; execute must match that same identity.
+
+The bundled software fixtures fail Robot B's first `grasp` attempt with
+`GRASP_FAILED`, then
+uses bounded `alternative_grasp` recovery and records the passed
+`held($item)` checkpoint. The final run and Outcome are `SUCCEEDED`. Before
+dispatch the service reserves the scoped idempotency key and immutable
+proposal/Decision/execution target; after simulation it persists the tied
+Action Outcome, runtime receipt, and response receipt. An identical replay
+returns HTTP 200 with the stored response and only `replayed` changed to
+`true`; it creates neither a second run receipt nor a second Outcome. Reusing
+the key for a different semantic request returns HTTP 409
+`ENGRAM_IDEMPOTENCY_CONFLICT`; attempting the same proposal and Decision under
+an alternate key returns the same conflict rather than creating a duplicate
+execution. `runtime_replayed: false` means the runtime started a new
+software-fixture run; `runtime_replayed: true` means its exact durable terminal
+receipt was returned without a second fixture dispatch. That runtime provenance
+is retained when a later central response replay sets `replayed: true`.
+
+The dedicated `process-exit-after-complete` software-fixture case simulates a
+lost response after the runtime journal has committed the terminal receipt. The
+first call returns HTTP 503 `ENGRAM_EXECUTION_RECONCILIATION_REQUIRED` with
+`retryable: true` and the reserved Execution ID. Retrying the identical request
+and key returns HTTP 200 with `replayed: false` and `runtime_replayed: true`,
+allowing Inspector to persist one tied Outcome without redispatching the fixture
+work. A subsequent identical call is the central replay: it returns
+`replayed: true` while retaining `runtime_replayed: true`. A reservation whose
+robot-local runtime reports only pending remains reconciliation-required and is
+not automatically redispatched.
+
+The process report may state only ordered local attempts, recovery actions, and
+observations. Engram validates exact target identity, slots, skills, attempts,
+declared recovery, byte/event limits, and observed effects, then constructs the
+checkpoint, postcondition, canonical status, and Outcome itself. The included
+process adapter is still a deterministic software fixture. No real robot,
+BehaviorTree.CPP runtime, ROS action server, hardware result, or production
+safety claim is exercised here.
+
+An accepted execution whose central receipt is not yet durable returns this
+exact HTTP 503 recovery envelope:
+
+```json
+{
+  "error": {
+    "code": "ENGRAM_EXECUTION_RECONCILIATION_REQUIRED",
+    "message": "procedure execution has no central durable receipt yet",
+    "retryable": true,
+    "trace_id": null,
+    "related_object_ids": ["<reserved Execution UUIDv7>"],
+    "suggested_recovery": "Retry the identical request and idempotency key to reconcile robot-local state without duplicate dispatch."
+  }
+}
+```
+
+`related_object_ids` contains exactly the one reserved Execution ID. The
+caller may retry the identical execute request and idempotency key, or
+use that Execution ID with the lifecycle routes below. Other HTTP statuses,
+error codes, or missing, multiple, and non-UUIDv7 related IDs are not this
+recovery state and must not be treated as an Execution handle.
+
+### `POST /v1/procedure-runs:reconnect`
+
+Observes an existing reserved run without authorizing a new start:
+
+```json
+{
+  "execution_id": "<reserved Execution UUIDv7>",
+  "after_cursor": "0"
+}
+```
+
+`after_cursor` is the caller's last observed cursor encoded as a canonical
+unsigned 64-bit decimal string from `"0"` through
+`"18446744073709551615"`; JSON numbers, signs, leading zeros, fractions,
+whitespace, overflow, and a cursor ahead of the runtime are rejected. Unknown
+fields are rejected.
+
+### `POST /v1/procedure-runs:cancel`
+
+Durably records one exact cancellation request, then asks the existing runtime
+for a safe stop:
+
+```json
+{
+  "execution_id": "<reserved Execution UUIDv7>",
+  "cancel_request_id": "<caller-generated UUIDv7>",
+  "reason": "operator_requested"
+}
+```
+
+The reason is exact, non-empty, unpadded text with no NUL and a maximum of 256
+UTF-8 bytes. The body has no cursor and rejects unknown fields. Replaying the
+same cancellation ID, actor, and reason is idempotent; changing the ID or
+reason for an already-recorded cancellation returns HTTP 409
+`ENGRAM_IDEMPOTENCY_CONFLICT`.
+
+Both lifecycle routes return `execution_id` plus exactly one tagged `state`.
+Every cursor remains a decimal string, including values above JavaScript's
+safe-integer range:
+
+```json
+{
+  "execution_id": "<UUIDv7>",
+  "state": {
+    "kind": "RUNNING",
+    "cursor": "9007199254740993",
+    "progress": {
+      "source": "ROBOT_LOCAL",
+      "provisional": true,
+      "version": "1",
+      "items": [
+        {
+          "kind": "STEP",
+          "sequence": 1,
+          "slot": "inspect_item",
+          "skill_id": "depth_inspect",
+          "skill_version": "1",
+          "attempt": 1,
+          "succeeded": true,
+          "observed_effects": ["identity_verified($item)"],
+          "evidence_refs": ["fixture://<Execution>/<robot>/inspect_item/1"],
+          "failure_code": null
+        }
+      ]
+    }
+  }
+}
+```
+
+```json
+{
+  "execution_id": "<UUIDv7>",
+  "state": {
+    "kind": "CANCEL_REQUESTED",
+    "cursor": "2",
+    "cancel_request_id": "<UUIDv7>",
+    "progress": {
+      "source": "ROBOT_LOCAL",
+      "provisional": true,
+      "version": "1",
+      "items": [
+        {
+          "kind": "STEP",
+          "sequence": 1,
+          "slot": "inspect_item",
+          "skill_id": "depth_inspect",
+          "skill_version": "1",
+          "attempt": 1,
+          "succeeded": true,
+          "observed_effects": ["identity_verified($item)"],
+          "evidence_refs": ["fixture://<Execution>/<robot>/inspect_item/1"],
+          "failure_code": null
+        }
+      ]
+    }
+  }
+}
+```
+
+```json
+{
+  "execution_id": "<UUIDv7>",
+  "state": {
+    "kind": "RECONCILIATION_REQUIRED",
+    "cursor": "0",
+    "cancel_request_id": "<UUIDv7>"
+  }
+}
+```
+
+```text
+{
+  execution_id: "<UUIDv7>",
+  state: {
+    kind: "TERMINAL",
+    cursor: "<unsigned 64-bit decimal string>",
+    cancel_request_id: "<UUIDv7>" | omitted,
+    receipt: <the exact flat execute response>
+  }
+}
+```
+
+`RUNNING` and `CANCEL_REQUESTED` always carry `progress` from the paired v4
+runtime. `source` is exactly `ROBOT_LOCAL`, `provisional` is exactly `true`,
+and `version` is the runtime's independent progress version encoded as a
+canonical unsigned 64-bit decimal string. `items` contains only the canonical
+validated `ProcedureRunEvent` projection; raw adapter events never cross this
+service boundary. Progress version and lifecycle cursor advance independently,
+so cancellation intent may be visible while an in-flight progress item commits.
+Every reconnect reads the runtime again; the service does not cache or write
+active progress to PostgreSQL.
+
+`CANCEL_REQUESTED` also always carries its exact durable `cancel_request_id`.
+All three lifecycle states above are nonterminal and never contain an Outcome. Active
+progress is robot-local and provisional: exposing it inserts neither a central
+procedure receipt nor an Action Outcome. `RECONCILIATION_REQUIRED` deliberately
+has no `progress`, because no current validated runtime projection is available;
+`TERMINAL` has only its authoritative receipt. A durable cancellation request
+is not acknowledgement that work stopped. Reconnect until `TERMINAL`; only its
+verified report, central receipt, and persisted Outcome are authoritative. If
+completion wins the race with cancellation, the terminal receipt keeps its
+actual completion status and may link the cancellation request rather than
+relabeling the run `CANCELLED`. `cancel_request_id` is optional on
+`RECONCILIATION_REQUIRED`: when present, central cancellation intent is durable,
+while runtime acknowledgement and the execution start state remain unconfirmed.
+
+These lifecycle controls operate only on the bounded in-process simulator or
+bundled out-of-process software fixture described above. They are not a public
+robot protocol, physical safe-stop mechanism, hardware result, ROS action, or
+production-safety claim.
+
+### `POST /v1/procedure-runs:assess`
+
+Appends one immutable, actor-attributed refinement against the exact projection
+cursor the caller observed:
+
+```json
+{
+  "assessment_id": "<caller-generated UUIDv7>",
+  "execution_id": "<terminal Execution UUIDv7>",
+  "based_on": {
+    "revision": 0,
+    "projection_hash": "<64 lowercase hexadecimal characters>"
+  },
+  "assessment_gate_hash": "<gate_hash from the current assessment workspace>",
+  "effect_refinements": [
+    {
+      "sequence": 1,
+      "verdict": "ACHIEVED",
+      "reason_code": "LATE_EVIDENCE_SUPPORTS_EFFECT",
+      "evidence_refs": ["<reference already present in revision 0>"]
+    }
+  ]
+}
+```
+
+The route requires `X-Engram-Assessment-Capability`. The body rejects unknown
+fields. `assessment_gate_hash` must be the exact current gate returned by the
+capability-bound workspace; it binds the server-owned scope and Draft policy
+configuration to the observed projection cursor and immutable revision-0
+evidence-reference set. A new append whose gate no longer matches returns HTTP
+409 `ENGRAM_ASSESSMENT_GATE_STALE`. `effect_refinements` must be non-empty, name
+distinct existing one-based effect sequences, and cite distinct non-empty
+evidence references already present anywhere in the immutable revision-0
+projection, including its safe-stop evidence. The other exact verdict/reason
+pairs are `NOT_ACHIEVED` / `LATE_EVIDENCE_CONTRADICTS_EFFECT` and `UNKNOWN` /
+`LATE_EVIDENCE_INCONCLUSIVE`.
+
+Refinement-array order and evidence-list order carry no semantic meaning for
+command identity. The command hash sorts refinements by effect sequence and
+evidence identifiers lexically. Stored and returned refinements are separately
+canonicalized by sequence and revision-0 first-seen evidence order. Returned
+evidence lists are ordered subsequences of that frozen order, which clients
+validate rather than preserving caller ordering.
+PostgreSQL appends acquire transaction-scoped advisory locks in fixed global-
+assessment-ID then per-Execution order.
+
+The server derives tenant, site, actor, purpose, assigned revision, recorded
+time, and projector identity. Revisions are contiguous JSON safe integers from
+1 through `9007199254740991`; their order, not recorded time, defines the fold.
+The response contains:
+
+```text
+{
+  execution_id,
+  replayed,
+  assessment: {
+    assessment_id, execution_id, revision, based_on,
+    command_hash, projection_hash,
+    actor_id, projector_id, projector_version, recorded_at,
+    effect_refinements, resulting_projection
+  },
+  access_receipt: null | {
+    receipt: {
+      schema_version, decision, mechanism,
+      tenant_id, site_id, actor_id, purpose, operation, execution_id,
+      policy_version, evaluated_at, expires_at, configuration_hash,
+      authority_evaluated, assessment_gate_hash
+    },
+    receipt_hash
+  },
+  latest: {
+    execution_id,
+    cursor: {revision, projection_hash},
+    latest_assessment,
+    current_projection
+  }
+}
+```
+
+Every new append carries an immutable access receipt and its canonical hash.
+The receipt records `ALLOWED`, `DRAFT_LOCAL_CAPABILITY_V1`, the server-owned
+scope and actor, purpose, append operation, Execution, Draft policy/configuration
+identity, evaluation/expiry time, `authority_evaluated: false`, and the accepted
+gate hash. The stored hash and gate binding are revalidated on reads.
+
+An identical reuse of `assessment_id` returns the exact originally stored
+assessment and its original access receipt with `replayed: true`, even when a
+newer revision exists. Replay still requires a currently valid Draft capability
+but deliberately does not compare the submitted gate with the current head; it
+is idempotent receipt recovery, not a new append decision. A legacy schema-v6
+assessment replays with `access_receipt: null`. In both cases `latest` reports
+the actual current head, so an old replay cannot masquerade as a latest read.
+Reusing the ID for changed content returns HTTP 409
+`ENGRAM_IDEMPOTENCY_CONFLICT`. A cursor race returns HTTP 409
+`ENGRAM_PROJECTION_STALE` and places the current `revision:projection_hash`
+cursor after the Execution ID in `error.related_object_ids`; it is not an
+automatic retry signal. Read latest, review the changed state, and make an
+explicit new assessment decision.
+
+Revision 0 remains immutable. This Interface can update only the selected
+effect rows' current verdict, required reason code, and evidence-reference set;
+it deterministically recomputes compensation reason codes while keeping
+compensation `UNKNOWN` and `action_authorized: false`. It cannot alter effect
+identity/order/text/expected flags, schema, termination, terminal aggregate,
+receipt, trace, Outcome/status, or the late-evidence authorization boundary.
+It admits no evidence and creates no Action, Decision, Execution, Outcome,
+resumption, or compensation dispatch.
+
+### `GET /v1/procedure-runs/{execution_id}/projection`
+
+Requires `X-Engram-Assessment-Capability` and returns the deterministic latest
+projection from the selected journal Adapter:
+
+```text
+{
+  execution_id,
+  cursor: {revision, projection_hash},
+  latest_assessment: null | <the record at the current revision>,
+  current_projection
+}
+```
+
+Revision 0 returns `latest_assessment: null`. Unknown and cross-scope
+Executions are indistinguishable not-found results. Unavailable persistence
+fails with HTTP 503; corrupt or non-contiguous stored history fails closed with
+HTTP 500. This compatibility read omits history and receipt metadata; use the
+workspace route when an operator needs the auditable Draft view. There is no
+evidence admission, cross-journal synchronization, or compensation Authority in
+this slice.
+
+### `GET /v1/procedure-runs/{execution_id}/assessment-workspace`
+
+Requires `X-Engram-Assessment-Capability` and returns one fixed-snapshot
+operator workspace:
+
+```text
+{
+  execution_id,
+  terminal_receipt,
+  snapshot: {cursor, current_projection},
+  append_gate: {
+    gate_hash, actor_id, mechanism, policy_version,
+    configuration_hash, expires_at, authority_evaluated
+  },
+  history: {
+    snapshot_cursor,
+    items: [{assessment, access_receipt: null | <access record>}],
+    next_page_cursor
+  },
+  evidence_references: [{
+    reference, origins, reuse_count, latest_reuse_revision,
+    catalog_status: "RECEIPT_ONLY"
+  }]
+}
+```
+
+History is newest first, contiguous, and limited to 25 rows per page. Pass the
+opaque `next_page_cursor` back as `?page_cursor=...` to read the next older
+page. The keyed cursor is bound to tenant, site, actor, purpose, Execution, the
+first page's projection snapshot, and an expiry no later than 15 minutes or the
+Draft capability expiry. Concurrent appends after page one are excluded from
+that pagination sequence. Reload without a cursor to obtain a new current
+snapshot; never edit, decode, combine, or persist a page cursor as durable
+history identity.
+
+Each history row is hash-chain validated. New rows carry their immutable Draft
+access record; a null record is accepted only as legacy compatibility and means
+the historical capability decision cannot be reconstructed. The evidence
+catalog enumerates references already present in the immutable terminal
+receipt, their `EFFECT` or `SAFE_STOP` receipt origins, and later assessment
+reuse through the fixed snapshot. `RECEIPT_ONLY` means no evidence blob,
+availability check, admission decision, access grant, integrity proof, or
+physical-effect proof is returned.
+
+Operationally, load the workspace, inspect its visible `NOT AUTHORITY` boundary
+and current gate, make one explicit assessment decision, and submit that exact
+gate. On gate/stale-cursor conflict, discard the authoring state and reload; do
+not rebase or blind-retry. Only an ambiguous dispatched request may retry the
+same sealed ID, gate, cursor, and content. For rollback after schema version 7
+has accepted rows, disable workspace/append traffic while preserving both
+assessment and access-receipt rows. Do not drop, delete, rewrite, or backfill
+them; keep tolerant readers or repair through a reviewed forward migration.
+
+### `POST /v1/action-outcomes:commit`
+
+Commits an observed Outcome only for a still-current `USE` Decision:
+
+```json
+{
+  "proposal_id": "<server proposal UUIDv7>",
+  "decision_id": "<server decision UUIDv7>",
+  "started_at": "2026-08-05T10:00:00.000Z",
+  "ended_at": "2026-08-05T10:00:01.000Z",
+  "status": "SUCCEEDED",
+  "observed_effects": [
+    {
+      "effect_type": "handoff_completed",
+      "resource_id": "01920000-0000-7000-8000-000000000601",
+      "observed_value": "recipient=bob"
+    }
+  ]
+}
+```
+
+This generic commit route rejects a proposal with a non-null
+`execution_target`; targeted procedure Decisions execute only through
+`POST /v1/procedure-runs:execute`.
+
+The transaction reloads the immutable proposal/Decision inputs, reconstructs
+the original pure trace, locks the current Belief projection, and calls
+`engram_decision::commit` with the current internal policy, Authority state,
+expiry, and latest Belief/history snapshot. Only the resulting non-cloneable
+execution receipt can create the core Outcome. A non-`USE`, expired, policy-
+changed, Authority-changed, or Belief-changed Decision returns HTTP 409 and no
+`action_outcomes` row. Success returns:
+
+```text
+{
+  execution: {
+    execution_id, proposal_id, decision_id, committed_at, input_snapshot_hash
+  },
+  outcome: {outcome_id, status, started_at, ended_at, observed_effects}
+}
+```
+
+The generic handoff path has no separate execution-receipt table. Its execution
+receipt is therefore returned but not separately durable; the immutable Outcome
+remains tied to its Action proposal and Decision by the existing foreign key.
+
+The relational `evaluation_result_kind` enum has no `NOT_EVALUATED`. Required
+lower-stage columns use conservative `ERROR` storage sentinels when an upper
+policy denial short-circuits them; the response and deterministic replay trace
+remain authoritative and preserve exact `NOT_EVALUATED`. Required prototype
+risk columns use fixed `risk_budget = 0.0` and `risk_upper_bound = 1.0`, while
+the validity receipt is explicitly marked `prototype_not_calibrated`; none of
+these numbers participates in the Decision or claims MemTrust calibration.
+
+Run the real PostgreSQL tracer after building the binary:
+
+```bash
+tests/ownership_projection_api.sh
+```
+
+It uses the existing migrations and proves current Bob/history Alice-to-Bob,
+a later-recorded Alice Claim cannot overwrite the world-time transfer,
+`beliefs_current`, `belief_history`, and both lineage tables are populated,
+identical replay is `UNCHANGED`, and a material Bob reprojection is
+`PROJECTED` without changing `belief_id`.
+
+Run the connected action tracer:
+
+```bash
+tests/action_loop_api.sh
+```
+
+It projects Alice→Bob through the real ownership endpoint, persists and commits
+Bob `USE` to one `SUCCEEDED` Outcome, rejects Alice mismatch execution, proves
+protected policy-deny dominance, exercises disputed `INSPECT|ASK|ABSTAIN`, and
+reprojects changed Bob lineage before proving stale commit rejection with no
+additional Outcome row.
+
+Errors use the prototype shape:
+
+```json
+{
+  "error": {
+    "code": "ENGRAM_INVALID_ARGUMENT",
+    "message": "human-safe message",
+    "retryable": false,
+    "trace_id": null,
+    "related_object_ids": [],
+    "suggested_recovery": "Correct the request and retry."
+  }
+}
+```
+
+## Deferred production boundary
+
+The public-test key and one static registry entry are fixtures, not device
+identity or a production schema service. Batch/gRPC append, tenant/site caller
+authentication/authorization, key rotation and revocation, dynamic schema
+registration, pagination snapshots, event-to-MCAP locator resolution,
+connection pooling/timeouts, validator-result tables, evidence-dependency
+roots, recorded-as-of projection, transactional outbox, calibrated
+adjudication/MemTrust, Cedar bundles, materialized Authority grants/epochs,
+durable generic handoff execution receipts, outcome event/outbox re-entry,
+idempotent generic commit, assessment-history retention/export, evidence
+admission and read authorization, accepted assessment-Authority policy,
+edge-journal upgrade/recovery,
+cross-journal synchronization, normalized database errors, TLS, observability,
+concurrency/fault/scale/security suites, root gates, hosted CI, and static UI
+hosting remain follow-up work. Compensation need, current assurance, evidence
+attachment, and any compensating or resumed Execution require separate accepted
+contracts; the present assessment Interface refines effect rows only.

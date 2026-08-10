@@ -1,11 +1,17 @@
 name: toolchain-locks
 
 on:
-  push:
   pull_request:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   locked-toolchain:
@@ -17,6 +23,35 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
+
+      - name: Restore checksum-verified tool caches
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cache/engram-tools
+            .cache/conformance/cpp-deps
+          key: engram-locked-toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.lock', 'versions.lock', 'Cargo.lock', 'uv.lock', 'pnpm-lock.yaml', 'tests/conformance/cpp/dependencies.lock.json') }}
+          enableCrossOsArchive: false
+
+      - name: Resolve immutable root-gate base
+        env:
+          CANDIDATE_SHA: ${{ github.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          base="$(python3 scripts/resolve_ci_base.py \
+            --event-name "$EVENT_NAME" \
+            --candidate-sha "$CANDIDATE_SHA" \
+            --pull-request-base-sha "$PR_BASE_SHA" \
+            --push-before-sha "$PUSH_BEFORE_SHA" \
+            --default-branch "$DEFAULT_BRANCH")"
+          printf 'ENGRAM_CI_BASE_REF=%s\n' "$base" >> "$GITHUB_ENV"
+          printf 'DCO_BASE_REF=%s\n' "$base" >> "$GITHUB_ENV"
+          printf 'ENGRAM_PROTO_BASE_REF=%s\n' "$base" >> "$GITHUB_ENV"
+          printf 'ENGRAM_MIGRATION_BASE_REF=%s\n' "$base" >> "$GITHUB_ENV"
 
       - name: Bootstrap exact tools and validate locks
         run: ./scripts/bootstrap.sh

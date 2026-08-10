@@ -31,9 +31,7 @@ def api_sources() -> list[Path]:
     api_root = REPOSITORY_ROOT / "api"
     supported = {".json", ".proto", ".yaml", ".yml"}
     return sorted(
-        path
-        for path in api_root.rglob("*")
-        if path.is_file() and path.suffix.lower() in supported
+        path for path in api_root.rglob("*") if path.is_file() and path.suffix.lower() in supported
     )
 
 
@@ -78,9 +76,7 @@ def api_reference() -> str:
     service_sources = [
         path
         for path in proto_sources()
-        if re.search(
-            r"^\s*(?:service|rpc)\s+", path.read_text(encoding="utf-8"), re.MULTILINE
-        )
+        if re.search(r"^\s*(?:service|rpc)\s+", path.read_text(encoding="utf-8"), re.MULTILINE)
     ]
     lines = [
         "# API contracts",

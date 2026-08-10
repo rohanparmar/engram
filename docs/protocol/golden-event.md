@@ -1,14 +1,19 @@
 # Draft golden EventEnvelope profile
 
+The proposed production admission and immutable-content field contract is
+described in the [event envelope proposal](events.md) and its linked Draft RFC.
+Those semantics are not governance-accepted. This page remains the frozen
+M0-005 compatibility profile and test vector.
+
 `engram-golden-event-v1` is the frozen interoperability profile created
 by `M0-005`. It proves that the four generated draft runtimes agree on one
 signed `EventEnvelope`; it is **not** the released Engram Memory Protocol v1 or
 a general canonicalization rule for arbitrary Protobuf messages.
 
 The canonical source remains `proto/engram/v1/`. The fixture freezes one useful
-compatibility vector while `M1-001` and `M1-002` own production event semantics
-and signing policy. Changing this vector or its rules requires explicit
-compatibility review and, for public semantics, an RFC.
+compatibility vector while `M1-001` owns event semantics and `M1-002` owns the
+production hashing and signing policy. Changing this vector or its rules
+requires explicit compatibility review and, for public semantics, an RFC.
 
 ## Frozen content
 

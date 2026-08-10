@@ -284,7 +284,7 @@ corresponding entry.
   descriptor, field-allocation policy, real positive/negative controls, root
   recipes/gates, and an all-push/pull-request workflow.
 - **Evidence:** Clean `just proto-check`, `just fmt`, `just lint`, and `just
-  test` passed. Generated output has 90 SHA-256 receipts and is byte-idempotent.
+test` passed. Generated output has 90 SHA-256 receipts and is byte-idempotent.
   GitHub runs
   [30936569293](https://github.com/rohanparmar/engram/actions/runs/30936569293)
   and
@@ -356,7 +356,7 @@ corresponding entry.
   the recorded source gap remain unchanged.
 - **Receipt:** PR [#1](https://github.com/rohanparmar/engram/pull/1) merged into
   `main` at `579b8f5429b9cdc317bba46c234a8d148d27e8ec` (`Merge
-  task/M0-004-protobuf`).
+task/M0-004-protobuf`).
 - **Post-merge evidence:** Push runs
   [30937225157](https://github.com/rohanparmar/engram/actions/runs/30937225157)
   (`protobuf-contracts`) and
@@ -667,7 +667,7 @@ corresponding entry.
   `20aba3e2d7a56a7a5a4710ce8109f09d939054b7`, passed the complete native
   M0-007 PostgreSQL/PostGIS/pgvector migration and security suite, then passed
   Python/Rust/TypeScript/C++ golden-event conformance. `just
-  conformance-offline` and CTest `engram_golden_conformance` also passed; both
+conformance-offline` and CTest `engram_golden_conformance` also passed; both
   cached and unstaged diff checks must remain clean before commit.
 - **Status and future guidance:** M0-005 remains `TODO` until the synchronized
   signed implementation commit and its exact branch CI receipts exist. Future
@@ -1031,3 +1031,3305 @@ corresponding entry.
   head, merge PR #4 only with a clean review/check state, then append the merge
   SHA and all post-merge workflow results. Do not rewrite the diagnostic or
   failed-run history above.
+
+## 2026-08-05 — M0-008 merge and post-merge workflow receipt
+
+- **Merge:** Draft PR [#4](https://github.com/rohanparmar/engram/pull/4)
+  merged to `main` as `b81e2c9e028e5d535b35aeb4ecb32c58ca62c7b0`.
+  This preserves the accepted M0-008 `DONE` transition and its complete
+  diagnostic, lifecycle, mutation-repair, and hosted-acceptance history above.
+- **Exact merge-head evidence:** Push runs
+  [30958956307](https://github.com/rohanparmar/engram/actions/runs/30958956307)
+  (`protobuf-contracts`),
+  [30958956315](https://github.com/rohanparmar/engram/actions/runs/30958956315)
+  (`database-migrations`),
+  [30958956234](https://github.com/rohanparmar/engram/actions/runs/30958956234)
+  (`toolchain-locks`),
+  [30958956241](https://github.com/rohanparmar/engram/actions/runs/30958956241)
+  (`golden-event-conformance`), and
+  [30958956279](https://github.com/rohanparmar/engram/actions/runs/30958956279)
+  (`local-compose`) all completed successfully on exact SHA
+  `b81e2c9e028e5d535b35aeb4ecb32c58ca62c7b0`.
+- **Scope:** These are M0-008 post-merge receipts, not M0-006 evidence. No
+  Compose resource, production service, deployment, database, credential, or
+  user data was mutated while appending this ledger record.
+
+## 2026-08-05 — M0-006 repository-owned CI quality-gate candidate
+
+- **Scope and status:** Added an uncommitted repository candidate for M0-006 on
+  accepted base `216dbeca7cf83b10de0ce2902275a449573c493b`. The task graph
+  remains `TODO`: there is no candidate commit, GitHub run, uploaded-artifact
+  receipt, hostile hosted pull request, or branch-protection/ruleset readback.
+- **Decision D-0036:** Preserve the four accepted required contexts and add two
+  stable sentinels, `ci-quality-gate` and `security-supply-chain`. Repository
+  validation binds the exact six context/workflow/job/owner mappings, exact
+  pull-request plus main-push triggers, read-only permissions, full immutable
+  checkout, action SHAs, job commands, sentinel dependencies/results, and
+  architecture matrix. The checked-in contract is desired state, never evidence
+  that GitHub settings already require it.
+- **Decision D-0037:** Run generated-binding unit boundaries for Rust, Python,
+  TypeScript, and C++ on native Linux x86_64 and ARM64 runners. Each entry emits
+  genuine instrumented coverage and a bounded SHA-256 manifest; validation
+  recursively rejects missing, nested, extra, symlinked, oversized, or modified
+  report entries before upload. Local Darwin ARM64 results prove entrypoint
+  behavior but do not substitute for either hosted Linux architecture receipt.
+- **Decision D-0038:** Scan the current Git-visible text tree plus every
+  contribution commit message and added hunk after an immutable ancestor.
+  High-confidence findings are redacted and fail closed; intermediate secrets
+  remain visible even if later deleted, while deletion-only remediation of a
+  base-side secret is allowed. Resolved lock inventories must satisfy strict
+  SPDX policy, and the required dependency job uses an exact size/SHA-pinned
+  OSV-Scanner binary.
+- **Decision D-0039:** Configure exact Cargo, uv, npm, and GitHub Actions
+  Dependabot update entries at repository root without weakening DCO. GitHub's
+  documented pnpm support currently stops at major 10 while Engram pins pnpm
+  11.20.0, so targeted maintainer updates remain the honest path until a live
+  supported receipt exists.
+- **Source gaps and rejected alternatives:** No echo-only benchmark was added;
+  the benchmark directory lacks an executable, corpus, threshold, and result
+  contract. Binary/non-UTF-8, encoded, obfuscated, and unknown future secret
+  formats are not advertised as covered. Complete SBOM, signed provenance,
+  malware/container policy, and transitive C++ vulnerability depth remain
+  M0-011. Floating actions/tools, broad caches, bot-identity DCO bypasses,
+  self-selected comparison bases, emulated architecture claims, and synthetic
+  coverage were rejected because they cannot produce auditable gate evidence.
+- **Local evidence and remaining gate:** Hostile local controls reject broken
+  formatting, Protobuf, license, and unit-test branches plus workflow-command,
+  sentinel, matrix, cache, action, trigger, permission, secret-history, SPDX,
+  and report-boundary attacks. Exact final command receipts belong in the
+  M0-006 task report. Completion still requires a signed candidate head, all six
+  exact hosted contexts including both Linux architectures and the networked
+  OSV query, downloaded artifact verification, hosted hostile-branch evidence,
+  and live required-check configuration readback.
+- **Rollback:** Revert the eventual candidate commit and remove only ignored
+  reproducible caches/build output. This candidate changes no GitHub setting,
+  deployment, database, credential, user data, released artifact, or physical
+  state.
+
+## 2026-08-05 — M0-006 hosted CI, hostile fixture, and settings readback
+
+- **Candidate receipt:** Draft PR
+  [#5](https://github.com/rohanparmar/engram/pull/5) reached signed implementation
+  head `2f86db73e55c79b8062709a1a3701319000220eb`. All 17 exact-head checks passed,
+  including the six documented contexts, the eight native Linux x86_64/ARM64
+  language jobs, secret/license policy, and the checksum-pinned networked OSV
+  query. Matrix run
+  [30957813483](https://github.com/rohanparmar/engram/actions/runs/30957813483)
+  uploaded exactly eight reports; every downloaded artifact independently
+  passed the committed bounded-manifest verifier.
+- **Hostile hosted receipt:** The repository-owned broken-format payload was
+  committed with DCO sign-off as
+  `fb8ac885a7b2b1b4f11b341e8d18607417e092b9` on preserved branch
+  `ci-fixture/m0-006-hosted-broken-format`. Evidence-only draft PR
+  [#6](https://github.com/rohanparmar/engram/pull/6) targeted the exact PR #5
+  head. In run
+  [30958774708](https://github.com/rohanparmar/engram/actions/runs/30958774708),
+  `format-lint-schema-docs` job
+  [92157812131](https://github.com/rohanparmar/engram/actions/runs/30958774708/job/92157812131)
+  rejected `deliberately_broken_format`; `ci-quality-gate` job
+  [92158904129](https://github.com/rohanparmar/engram/actions/runs/30958774708/job/92158904129)
+  then failed with `CONTRACTS_RESULT=failure` while the independent language
+  matrix succeeded. Root lint and conformance-lint guards rejected the same
+  marker. PR #6 closed unmerged at `2026-08-04T23:12:18Z`; no remote branch was
+  deleted and no workflow was weakened.
+- **Live settings truth:** At `2026-08-04T23:02:13Z`, the classic protection
+  endpoint returned HTTP 404 `Branch not protected`, the repository rulesets
+  endpoint including parents returned `[]`, and GraphQL returned zero branch
+  protection rules. Live `main` therefore enforces none of the six documented
+  contexts. No setting or ruleset was changed.
+- **Decision D-0040:** Treat the six-context manifest as authoritative for
+  stable names and workflow identity, not as a false claim about server-side
+  enforcement. Zero live protection is a material operational hardening gap,
+  but it is not an explicit M0-006 acceptance blocker: the graph requires bad
+  format/proto/license/test fixtures to fail CI and required checks to be named
+  and documented; it does not require branch protection. Enforcing the names
+  is a separate repository-settings action requiring user authority.
+- **Status and next evidence:** The task graph remains untouched at `TODO` by
+  explicit scope. This report-and-ledger commit must be DCO-signed, pushed, and
+  pass every exact-head PR #5 check before any separately authorized completion
+  transition. No merge, deployment, database, credential, user data, released
+  artifact, or physical state changed.
+
+## 2026-08-05 — M0-006 synchronization onto accepted M0-008 main
+
+- **Base transition:** Signed merge
+  `8fca341204d00a88f2abe356fe7fe718149102b5` integrated accepted `main`
+  `b81e2c9e028e5d535b35aeb4ecb32c58ca62c7b0` into draft PR #5. This was a
+  feature-branch synchronization, not a merge of PR #5 or #6 to `main`.
+- **Deliberate union:** Accepted M0-005/M0-008 ledger history remains first,
+  followed by the verified M0-008 post-merge receipt and the M0-006 entries.
+  M0-008 retains `DONE`; M0-006 retains `TODO`. The repository-structure recipe
+  inventory is the union of Compose and CI gates, and `versions.lock` retains
+  both Compose sources and the checksum-pinned OSV scanner. M0-006 decision IDs
+  were renumbered D-0036 through D-0040 because accepted M0-008 owns D-0030
+  through D-0035.
+- **Cross-branch repairs:** The first combined format gate found only mechanical
+  Ruff drift in accepted `tests/compose_contracts.py`. The first combined
+  workflow contract found that `local-compose.yml` lacked main-only push scope,
+  cancellation concurrency, and credential-free checkout. Ruff formatting and
+  those three declarative hardenings preserve the Compose job while bringing it
+  under the repository-wide M0-006 policy.
+- **Integrated local evidence:** After repair, `just ci-format-check`, `just
+ci-contracts`, `just lint`, and the full `just test` gate passed. The latter
+  includes all 57 CI adversarial/selftest cases, native database migration and
+  security integration, Compose source/reset controls, and four-language golden
+  conformance. Final DCO, secret, diff, and hosted exact-head receipts remain
+  required before handoff.
+
+## 2026-08-05 — M0-006 reviewed Python artifact determinism repair
+
+- **Late audit finding:** A fresh mise 2026.8.1 config root reproduced a
+  lock-drift failure without any repository dependency change. Four-platform
+  `mise lock` replaced only Python `3.12.13` Astral build `20260728` URLs and
+  checksums with newly published build `20260804`. Exact semantic version pins
+  do not freeze the dated provider build selected by mise `core:python`.
+- **Decision D-0041:** Treat the committed Astral release and per-platform
+  hashes as reviewed toolchain inputs, not rolling metadata. `versions.lock`
+  now owns the source, release, flavor, provenance, platform targets, and four
+  SHA-256 values; toolchain conformance binds those values to every Python
+  `mise.lock` entry. Routine regeneration explicitly names all non-Python tools
+  and preserves the reviewed Python entry. A future Python artifact refresh
+  must deliberately update both authorities in one reviewed change.
+- **Adversarial evidence:** New negative fixtures reject an unreviewed release
+  date, changed provider URL, checksum substitution, and provenance downgrade.
+  Against fresh metadata already resolving `20260804`, the repaired real drift
+  gate refreshed 28 non-Python platform entries, skipped four Python entries,
+  and left all lockfile bytes unchanged. Installed conformance and repository
+  format checks passed.
+- **Status:** This is a repair candidate, not a completion claim. M0-006 remains
+  `TODO` until the signed repair head passes the full hosted context set and an
+  independent acceptance audit authorizes the evidence-only transition. No
+  repository setting, ruleset, deployment, database, credential, user data, or
+  released artifact changed.
+
+## 2026-08-05 — M0-006 acceptance audit and completion transition
+
+- **Accepted implementation head:** Signed head
+  `206dc5b6654e4c88cb89afa7dfafd5755870647c` passed 18 of 18 pull-request
+  contexts with no skipped, cancelled, pending, or failed result. Exact runs
+  were CI `30966751163`, security `30966751197`, toolchain `30966751213`,
+  Protobuf `30966751201`, database `30966751165`, golden event `30966751173`,
+  and local Compose `30966751206`. The full local `just test` gate passed and
+  independent re-review returned PASS before the graph transition.
+- **Artifact and lock receipts:** CI uploaded exactly eight unexpired artifacts,
+  IDs `8915113852`, `8915088822`, `8915026125`, `8915025185`, `8915013802`,
+  `8915011516`, `8915011490`, and `8915010256`; all eight independently passed
+  the committed bounded-manifest verifier after download. Hosted toolchain logs
+  recorded eight regenerated non-Python tools, 28 updated platform entries,
+  four skipped Python entries, and `Lockfile drift check passed` in bootstrap
+  and root-test phases.
+- **Decision D-0042 — preserve task-graph review locality without a format
+  blind spot:** Exclude only the exact
+  `Engram_Agent_Task_Graph_v1.0.yaml` path from Prettier because this canonical,
+  hand-maintained graph predates the repository style and a one-line status
+  change would otherwise rewrite all 6,440 lines. Reject both that unrelated
+  whole-file rewrite and any broad path, suffix, or glob exemption. The exact
+  exclusion selftest proves ordinary changed YAML remains formatted, validates
+  a full 40-hex ancestor from `ENGRAM_CI_BASE_REF`, and commits trailing
+  whitespace to the excluded graph in a clean temporary repository to prove
+  immutable base-to-`HEAD` `git diff --check` rejects it. Worktree and index
+  whitespace checks remain separate and active. Exact-path-only head
+  `de209b57450beeed16fceb7d14fae3e935bebbe6` passed hosted checks but was not
+  accepted after review found its missing committed-range check; repaired head
+  `206dc5b6654e4c88cb89afa7dfafd5755870647c` closed that gap.
+- **Independent acceptance audit:** The hosted hostile PR remains closed,
+  draft, unmerged, and preserved at exact fixture head
+  `fb8ac885a7b2b1b4f11b341e8d18607417e092b9`. Its broken Rust payload and the
+  workflow/sentinel definitions are unchanged, but `scripts/ci_format.py` has
+  since changed, so the earlier hosted rejection is not falsely described as
+  byte-identical proof of the current formatter. The new exact-boundary hostile
+  selftest and fresh 18-of-18 accepted-head hosted pass both succeeded alongside
+  that fixture. Signed local fixture branches still cover the broken Protobuf,
+  denied-license, and broken-unit paths. Eight native language jobs,
+  named/documented context contracts, verified artifacts, and the networked
+  dependency query satisfy every M0-006 requirement and acceptance criterion.
+- **Settings separation:** A fresh read-only audit at `2026-08-05T01:09:04Z`
+  still returned classic protection HTTP 404, rulesets `[]`, and GraphQL rule
+  count zero. This remains separately authorized operational hardening debt,
+  not an unstated task-graph blocker; no setting was changed.
+- **Completion transition:** The evidence-only change moves M0-006 from `TODO`
+  to `DONE`. It must pass the same exact-head hosted checks before PR #5 is
+  marked ready and merged. No workflow, implementation gate, deployment,
+  database, credential, user data, released artifact, or physical state changes
+  in this transition.
+
+## 2026-08-05 — M0-009 local observability foundation candidate
+
+- **Completion state:** M0-009 remains `TODO`. The implementation and destructive
+  local lifecycle are integration-ready, but aggregate final-byte gates,
+  independent review, exact-head CI, merge, and post-merge receipts still own
+  the graph transition.
+- **Base and isolation receipt:** Work began in an isolated worktree at accepted
+  M0-008 head `4935a5644ed1b5d6fbee270795fe5b63bfab50c9`. After M0-008 merged, the branch
+  fast-forwarded to `b81e2c9e028e5d535b35aeb4ecb32c58ca62c7b0`; before/after file-mode and
+  SHA-256 manifests proved every candidate byte survived unchanged.
+- **Implemented:** Added exact Rust/Python OpenTelemetry foundations, W3C-only
+  trace propagation, keyed domain-separated identity pseudonyms, fixed-schema
+  safe logs, a private five-span gRPC-to-NATS hello chain, collector allowlist
+  and redaction defense, an ephemeral Prometheus query layer, and a read-only
+  localhost Grafana dashboard. This adds no public EMP method, action authority,
+  production exporter, or cloud dependency.
+- **Privacy decision:** Raw identity, unkeyed hashes, W3C baggage, arbitrary log
+  messages/context dumps, and payload/evidence attributes are rejected. Identity
+  becomes `b3k:v1:` plus 128 keyed BLAKE3 bits at the boundary; missing keys and
+  cardinality/bounds violations fail closed. Application allowlists are primary;
+  collector redaction is defense in depth, not a content classifier.
+- **Visualization decision:** The collector exporter is a scrape endpoint, not a
+  query API, so Grafana reads an internal-only Prometheus process. Prometheus has
+  one-hour/48 MB tmpfs retention; Grafana is repository-provisioned and tmpfs.
+  No fourth named data volume or durable telemetry backend was accepted.
+- **Network decision:** Docker Desktop suppresses host ports for containers
+  attached only to `internal: true` networks. Preserve the internal service
+  boundary and add a separate bridge whose default host binding is
+  `127.0.0.1`, joined only by the collector and Grafana. Making `engram-local`
+  non-internal or attaching Prometheus/all services was rejected. The reviewed
+  collector exports nowhere external and Grafana has no external data source.
+- **Runtime corrections:** The first lifecycle correctly rejected its stale
+  pre-merge base; a safe fast-forward resolved it. Prometheus then exposed that
+  admin/lifecycle flags are presence-only rather than boolean flags; omitting
+  them keeps both APIs disabled. Finally, a minimal Docker control isolated the
+  internal-network publication behavior and the two-network fix passed a real
+  OTLP/Prometheus/Grafana smoke. Failed projects were removed with the guarded
+  reset before the final run.
+- **Local runtime proof:** The full 15-service lifecycle passed clean start,
+  health, real hostile-identity OTLP emission, exact Prometheus and Grafana
+  queries, raw sentinel/key absence, PostgreSQL/NATS/MinIO/Temporal persistence,
+  retained-volume restart, dependency failure detection/recovery, same-name
+  collision refusal, foreign-volume preservation, and exact two-network,
+  three-volume clean reset. Post-run container/volume/network inventories were
+  empty.
+- **Static and language proof:** Task-local proof currently includes 10 hostile
+  telemetry mutations, 7 Rust tests, 10 Python tests, 19 Compose model mutations,
+  6 lifecycle-source mutations, reset-scope negatives, exact collector and
+  Prometheus config validation, and remote index plus Linux amd64/arm64 digest
+  verification. Aggregate final-byte gate receipts will be added to the task
+  report; this append-only entry is not rewritten to fabricate completion.
+- **Edge cases:** Mixed-case duplicate/binary/multivalue transport headers,
+  malformed or zero W3C IDs, carrier/attribute/object bounds, UTF-8 truncation,
+  nested diagnostics, exporter credentials/remote URLs, random port stacks,
+  linked worktrees, query-vs-scrape semantics, and Docker Desktop publication
+  behavior all have positive or adversarial coverage.
+- **Guidance and future work:** Service owners must install real gRPC/NATS
+  interceptors and preserve these hostile tests. Deployment/security owners must
+  separately decide TLS, exporter trust, sampling, retention, key distribution,
+  tenant-authorized dashboards, alerting, HA, backup, and incident/audit views.
+  M0-008 services may need an explicit Docker Desktop host-publication follow-up;
+  do not silently weaken the internal network in this task.
+- **Rollback:** Stop/reset only the validated local Compose project, revert the
+  M0-009 files, and rotate any exposed pseudonym key. Prometheus, Grafana,
+  traces, and logs are ephemeral; the three accepted M0-008 data volumes remain
+  the only persistent local state.
+
+## 2026-08-05 — M0-009 final local gate checkpoint
+
+- **Verdict:** The candidate is locally integration-ready except for one shared
+  external registry receipt. M0-009 stays `TODO`; no commit, push, PR, or graph
+  transition was performed.
+- **Final-byte positives:** `just fmt` and `just lint` pass. Task telemetry passes
+  10 hostile mutations, 7 Rust tests, and 10 Python tests. The full Docker
+  lifecycle passed earlier on the same runtime/config bytes; later changes were
+  limited to documentation and the root lock-check harness. Independent database
+  integration and Python/Rust/TypeScript/C++ golden conformance also pass.
+- **Harness correction:** `just test` first revealed that
+  `scripts/check-lockfiles.sh` compared generated lockfiles with the committed
+  index, so a valid uncommitted dependency candidate appeared as drift. It now
+  snapshots the five managed files before regeneration and performs byte
+  comparisons afterward. Positive idempotence and hostile Cargo/uv/pnpm drift
+  rejection pass; no lockfile bytes or dependency choices changed.
+- **External blocker:** The aggregate retry passed repository, toolchain,
+  container, lock, docs, and local Protobuf descriptor/baseline/syntax stages,
+  then the unauthenticated Buf BSR rejected pinned remote-plugin generation with
+  `resource_exhausted: too many requests`. A separate isolated milestone saw the
+  same shared quota state. No Protobuf or generation control was bypassed.
+- **Decision guidance:** Stop short-interval retries. After a meaningful quota
+  cooldown, run exactly `just test` once, or use an explicitly authorized Buf
+  token. Require that green receipt plus independent review and exact-head hosted
+  checks before changing `TODO`.
+- **Cleanup:** The final scoped resource audit found no
+  `engram-dev-m0009-*` containers, volumes, or networks. No remote state was
+  created.
+
+## 2026-08-05 — M0-012 release-metadata implementation candidate
+
+- **Scope and status:** Built the uncommitted M0-012 candidate on exact
+  provisional M0-006 head
+  `54ef3eda45dfd6919d6325732d39d7622829eaa2`. M0-012 remains `TODO`: its M0-006
+  dependency is not confirmed merged, live Compose and hosted exact-head
+  evidence are pending, and no commit, tag, artifact, publication, or release
+  was created.
+- **Implementation receipt:** `VERSION`, `CHANGELOG.md`, and strict static
+  metadata now identify application release `0.1.0-dev.0`, draft EMP
+  `1.0.0-draft.1`, database schema 3, and honestly empty model/policy
+  inventories. Cargo, Python, and Node manifests are bound by a consistency
+  test. Rust and dependency-free source CLIs expose exact SHA, dirty state,
+  timestamp, protocol and schema identities through `engram version --json`.
+  All four honest `NOT_IMPLEMENTED` service placeholders expose the release in
+  `/healthz` and `/version`.
+- **Decision guidance:** Keep application, EMP, database, model, and policy
+  versions independent. Do not infer an active artifact from an empty list, use
+  the application release as protocol negotiation, or describe this draft as a
+  stable EMP publication. Builds must contain an exact 40/64-character Git
+  object ID and dirty bit from Git or validated release overrides; `UNKNOWN`
+  identities were deliberately rejected. Static placeholders may report the
+  release only; real services must embed the complete compiled build object.
+  Global numbered decision IDs are intentionally deferred until the parallel
+  integration wave is synchronized, preventing ledger collisions.
+- **Edge cases and tests:** Strict SemVer rejects malformed and unknown majors
+  with typed codes and bounded diagnostics. Canonical `SOURCE_DATE_EPOCH`, SHA,
+  and dirty overrides enable a reproducible build from a source archive without
+  `.git`; malformed overrides fail closed. Real temporary repositories prove
+  clean-to-untracked-dirty transitions in the source path and the compiled Rust
+  path. Focused version tests passed 10/10; Rust tests passed 7/7; workspace
+  tests, Clippy with warnings denied, formatting, static lint, docs, repository
+  structure, secret policy, the 156-package license policy, and full Python,
+  Rust, TypeScript, and C++ golden-event conformance passed.
+- **Inherited gate blocker:** The exact base `mise.lock` resolves Python 3.12.13
+  standalone artifacts from rolling build `20260728` to `20260804` on Linux and
+  macOS, x64 and arm64, changing every artifact checksum. The aggregate
+  lockfile gate correctly fails. This candidate restored and preserves the base
+  lock verbatim; M0-006 owns a deterministic pinning repair. The root test gate
+  also contains remote Buf generation, whose shared endpoint has returned
+  `resource_exhausted`; neither boundary is recorded as green. Docker was left
+  untouched so M0-011 could finish its mandatory image/security lifecycle; one
+  coordinated live health receipt belongs on the frozen integration head.
+- **Future integration:** Repair/merge M0-006 first, then integrate the parallel
+  M0-009/M0-011/M0-012 candidates once and rerun every stricter gate on those
+  exact bytes. Exercise the release-bearing endpoints in a conflict-free live
+  Compose stack, obtain hosted exact-head receipts, and use a separate reviewed
+  evidence change for any `TODO` to `DONE` transition. M12-001 remains the owner
+  of stable EMP negotiation and publication.
+- **Rollback:** Revert only the M0-012 candidate and remove ignored local
+  build/cache output if needed. No database, Compose volume, deployment, GitHub
+  setting, credential, user data, released artifact, or physical state changed.
+
+## 2026-08-05 — M0 closeout integration and supply-chain baseline
+
+- **Status and source boundary:** Accepted M0-006 main is
+  `b0e1045c107eb739b4c23085e1af199e6b462232`. The isolated
+  `integration/m0-closeout-20260805` branch then preserved the independently
+  signed candidates as M0-009 commit
+  `28a29a2f2c354759d363dfc7d3c882ffebda8cde`, M0-012 commit
+  `366bd555bc8a8f34c6f869309de11567e97070d4`, and M0-011 commit
+  `d028bcbcc62d8fcf98bd8ad6fc3947c5cb9fe496`. All three graph tasks remain
+  `TODO`. Candidate-local receipts are not relabeled as combined-head,
+  exact-head hosted, merge, release, deployment, production, credential, or
+  robot evidence.
+- **Decision D-0043 — make authority boundaries explicit before product
+  expansion:** Treat physical observations, robot input, retrieved content,
+  models, plugins, operators, dependencies, build runners, and release channels
+  as separate trust domains. Evidence is data, never instruction or credential;
+  models and plugins may propose but never grant authority, mutate canonical
+  belief or policy, or dispatch physical action. Current deterministic
+  authorization, tenant/site/person/purpose scope, append-only provenance, and
+  certified hardware safety dominate learned confidence and availability.
+  Model weights and plugins remain unsupported until exact source, license,
+  digest, provenance, capabilities, isolation, compatibility, and human
+  approval are recorded.
+- **Decision D-0044 — keep policy, dependency, and container evidence
+  independent:** `security-supply-chain` has three fail-closed lanes. `policy`
+  scans the redacted Git tree/history, resolved SPDX inventory, and Cargo
+  source/license/bans policy. `dependency-vulnerabilities` scans committed
+  Cargo, uv, and pnpm locks and independently proves a real advisory-bearing
+  `urllib3==1.24.1` fixture. `container-security` rebuilds repository images.
+  Each image keeps five distinct outputs: complete high/critical inventory,
+  fix-available high/critical gate, independent all-severity secret gate,
+  exact-Dockerfile misconfiguration result, and CycloneDX SBOM. Scanner,
+  database, parser, invocation, report-shape, or sentinel failure is an error,
+  never an empty success.
+- **Decision D-0045 — bind container claims to an explicit inventory:** The M0
+  policy covers exactly the repository-built database, migration-runner, and
+  local OpenTelemetry collector images. This is not a wildcard claim about
+  future Dockerfiles or every third-party Compose image. Static inventory
+  equality requires every new deployable Dockerfile to add its runtime profile,
+  source build, vulnerability, secret, misconfiguration, immutable report
+  identity, and SBOM proof in the same change. Prefix-only artifact identity
+  and substring-vacuous matching are rejected.
+- **Decision D-0046 — prove current source becomes the non-root image scanned:**
+  Rebuild all three fixed local tags with `docker build --load --pull`; reject
+  prebuilt-image, `TRIVY_*`, Buildx/BuildKit, `DOCKER_BUILDKIT`, non-Unix
+  `DOCKER_HOST`, and remote active-context overrides. The migrator root context
+  starts excluded and re-allows only its Dockerfile and tracked wrapper inputs.
+  Every Trivy invocation ignores ambient cwd configuration. Database and
+  migrator images replace the shadowed base `gosu` binary with the tracked
+  postgres-only `setpriv` wrapper and default to `USER postgres`; the collector
+  defaults to UID/GID `10001`. Runtime proof must bind wrapper bytes, root to
+  UID-999 transition, root-target rejection, migrator entrypoint, and clients
+  before the exact vulnerability-only layer exclusion is used. The secret scan
+  receives no path exclusion.
+- **Decision D-0047 — contain the inherited PostgreSQL volume explicitly:** The
+  client-only migrator inherits parent image `VOLUME /var/lib/postgresql`.
+  Cover that unused path with a 65,536-byte Compose `tmpfs`; otherwise Docker
+  silently creates an anonymous volume outside the exact `database_data`,
+  `nats_data`, and `minio_data` ownership/reset contract. Anonymous
+  migrator-volume residue fails the lifecycle. A future base change must retain
+  this cover or deliberately revise and re-prove the complete volume model.
+- **Decision D-0048 — batch integration without deferring acceptance:** M0-006
+  landed separately because CI was its product boundary. M0-009, M0-011, and
+  M0-012 are integrated locally together so shared workflow, tool-lock,
+  `justfile`, Compose, documentation, and ledger conflicts are resolved once.
+  Run one complete frozen-head Docker/security suite and one exact-head hosted
+  closeout wave. Repeated PR runs for every local evidence edit waste time;
+  postponing all integration until the end of the project hides cross-feature
+  failures for too long. The ongoing cadence is signed task commits, local
+  parallel proof, milestone-seam integration, then one hosted acceptance gate.
+
+### Candidate receipts, edge cases, and rejected choices
+
+- The M0-009 candidate passed ten hostile telemetry mutations, seven Rust and
+  ten Python tests, configuration validation, and a complete 15-service local
+  observability lifecycle. Raw identity, unkeyed hashes, W3C baggage, arbitrary
+  log bodies, external telemetry export, a writable Grafana, a fourth named
+  volume, and weakening the internal service network were rejected.
+- The M0-012 candidate passed ten version contracts and seven Rust unit tests,
+  workspace tests, Clippy, docs, and four-language conformance. Application,
+  EMP, database, model, and policy versions stay independent. A build must have
+  a real exact Git identity or validated source-archive overrides; `UNKNOWN`,
+  malformed SemVer, incompatible majors, and unbounded build inputs fail
+  closed. Empty model and policy inventories remain honest empty lists.
+- The M0-011 candidate passed 15 security hostile tests, 30 workflow mutations,
+  exact current-source three-image rebuild/scan/SBOM proof, and the complete
+  Compose lifecycle. Treating unfixed findings as safe, combining vulnerability
+  and secret scans, active `.trivyignore` debt, floating scanners, installer
+  pipes, remote builders, broad build contexts, cached vulnerability databases,
+  synthetic dependency fixtures, and permissive license as activation authority
+  were rejected.
+- Preserve accepted M0-006 Python standalone release `20260728`, its four
+  checksums, provenance, and the explicit non-Python mise regeneration set.
+  Never resolve all mise tools during this closeout: doing so would silently
+  roll Python artifacts. Regenerate only the aggregate Cargo and uv locks after
+  their final combined manifests are fixed.
+- The root and Protobuf gates may contact the shared Buf registry. A genuine
+  `resource_exhausted` response is an external failure, not permission to weaken
+  generation, accept stale bytes, or tight-loop retries. Retry once after
+  meaningful cooldown or with an explicitly authorized token.
+
+### Completion guidance and future work
+
+- Before any graph transition, regenerate Cargo and uv locks, prove lock byte
+  idempotence, run cheap deterministic format/lint/hostile/version/telemetry
+  gates, then the full root, database, Compose lifecycle, policy, dependency,
+  vulnerable-fixture, three-image security, SBOM, and remote-digest gates on one
+  frozen commit. Record fresh scan IDs, counts, timestamps, database metadata,
+  resource-cleanup receipts, exact hosted run IDs, merge SHA, and post-merge
+  results; do not copy candidate counts forward as current.
+- Keep `local-compose` as a mandatory observed receipt even though the accepted
+  six-context repository required-check manifest does not make it a protected
+  context. Repository branch-protection/ruleset enforcement remains separately
+  authorized operational hardening debt.
+- Signed provenance, reproducible release attestations, registry admission,
+  production key lifecycle, malware analysis, model/package verification,
+  plugin sandboxing, multi-image SBOM publication, TLS/export policy, retention,
+  alerting, HA, backup, and site-specific safety/privacy approval remain later
+  work. Green M0 scans do not collapse those gaps into a security or production
+  claim.
+- Rollback only by reverting the eventual closeout changes and removing ignored
+  local build, scan, and report output when unused. Preserve Git, ledger, task
+  report, advisory, CI, pull-request, and incident history. Reverting a scanner
+  does not remediate an exposed secret or deployed vulnerable artifact; those
+  require containment, rotation, withdrawal, and incident-specific repair.
+
+## 2026-08-05 — M0 closeout SPDX choice semantics
+
+- **Decision D-0049 — evaluate license expressions rather than banning unused
+  alternatives:** The first frozen-head `security-all` run stopped on
+  `r-efi@5.3.0`, locked transitively through telemetry, because its expression is
+  `MIT OR Apache-2.0 OR LGPL-2.1-or-later`. The prior scanner flattened the
+  expression and rejected the LGPL token even though SPDX `OR` lets the
+  distributor select a complete MIT or Apache-2.0 path. Parse explicit
+  precedence and parentheses, accept only when at least one entire `OR` branch
+  is selectable, and require every obligation in an `AND` branch. This does not
+  add LGPL to the allowlist or allow an expression whose every branch is
+  denied, unknown, malformed, or qualified by an unapproved exception.
+- **Edge cases and proof guidance:** Lock hostile fixtures for permissive `OR`,
+  mandatory denied `AND`, and `AND`-before-`OR` plus parenthesized precedence.
+  Keep the real resolved-inventory scan as the positive integration proof.
+  Future license-policy changes must preserve expression structure rather than
+  treating a bag of tokens as either blanket approval or blanket rejection.
+
+## 2026-08-05 — M0-009 sealed telemetry identity boundary
+
+- **Completion state:** M0-009 remains `TODO`. This frozen-review repair is a
+  signed local candidate only; it does not claim exact-head hosted acceptance,
+  merge, deployment, production telemetry, credential rotation, or task-graph
+  completion.
+- **Finding:** On closeout head
+  `7df8cd4869a45f26605dd83a4190f9b908ac1b84`, Python's public dataclass
+  constructor accepted raw site, robot, and object identifiers and
+  `span_attributes()` then emitted those bytes under `*_id_hash` names. The
+  reviewed `from_raw` factory was safe, but it was a convention rather than the
+  only construction boundary; collector filtering cannot repair a mislabeled
+  raw identifier reliably.
+- **Decision D-0050 — seal construction and revalidate at emission:** Disable
+  direct `SafeIdentity` initialization and subclass construction. Populate
+  private frozen slots only after keyed, domain-separated BLAKE3 derivation.
+  Before any property, span attribute, or fixed JSON log can read them, require
+  exact built-in strings in `b3k:v1:<32-lower-hex>` form, an exact immutable
+  tuple, and the 16-object cap. This preserves the existing pseudonym format and
+  runtime key contract while making malformed reconstructed or deliberately
+  tampered state fail closed before serialization.
+- **Hostile proof:** Direct raw keyword construction, `dataclasses.replace`,
+  subclassing, uninitialized allocation, and raw sentinel substitution into
+  site, robot, and object storage are rejected. The focused gate passes 10
+  telemetry contract mutations, 7 Rust tests, and 12 Python tests, including
+  both span and safe-log emission attempts from tampered state.
+- **Guidance, edge cases, and future tasks:** Do not add a public
+  from-pseudonym/deserialization constructor or rely on prefix-only validation
+  at the collector. Any persistence or wire format for pseudonyms must retain a
+  sealed construction capability and revalidate at each emission boundary.
+  Runtime pseudonym-key distribution and rotation remain deployment/security
+  work; this source fix neither proves that lifecycle nor indicates that a raw
+  production identifier was emitted. Rollback is a code revert only, but would
+  reopen the reviewed privacy bypass and must not be used as an operational
+  response to suspected telemetry exposure.
+
+## 2026-08-05 — M0 incremental build-identity inputs
+
+- **Decision D-0052 — make every bounded Git identity input a Cargo input:** A
+  build script that emits explicit `rerun-if-changed` paths disables Cargo's
+  package-wide default scan. Watching only `HEAD` and the index left two stale
+  identity paths: an unstaged tracked-file edit changes neither, and a symbolic
+  `HEAD` can keep the same bytes while its branch ref moves. Enumerate only
+  Git-tracked worktree files with hard limits of 50,000 paths and 8 MiB, watch
+  the index plus exact loose/packed ref and reflog authorities, and run every
+  read-only Git query with `GIT_OPTIONAL_LOCKS=0`. Do not recursively watch the
+  repository, `target`, or cache trees and do not emit a missing file as a
+  Cargo input, because either choice creates repeated self-rebuilds.
+- **Completion evidence:** The regression was first run against frozen head
+  `7df8cd4869a45f26605dd83a4190f9b908ac1b84` with all declared static watched
+  manifests present; it failed on clean build then unstaged tracked edit because
+  the compiled JSON remained falsely clean. The repaired test now proves clean
+  build, unchanged no-op, untracked-only no-op, tracked edit to dirty, restore
+  to clean, deletion to dirty, stable deletion no-op, deletion restore to clean,
+  and packed symbolic-ref movement between equal trees to the new exact SHA.
+  M0-012 remains `TODO`; local proof is not hosted, merged, or release evidence.
+- **Edge cases and decision guidance:** Untracked-only files are outside build
+  identity because no bounded watcher can discover an arbitrary new path. Any
+  build-affecting input must enter Git before compilation, or an external
+  source-archive builder must provide the exact validated SHA/dirty overrides.
+  While a tracked path is deleted, watch its bounded parent directory so its
+  restoration is observable; fail closed if that parent contains a known
+  generated target/cache tree or exceeds the same inventory limits. A packed
+  symbolic ref must have an observable reflog when no loose ref exists; an
+  unobservable ref is an error rather than permission to embed a stale SHA.
+- **Future work and rollback:** Preserve tracked edit, delete/restore,
+  packed-ref, source-archive, and no-loop cases in exact-head CI. If repository
+  scale approaches either watcher bound, review a deterministic manifest or
+  split build authorities instead of merely raising the cap. Roll back by
+  reverting this repair commit; it changes no task status, database, Compose
+  resource, external system, credential, release, or user data.
+
+## 2026-08-05 — M0 complete checkout-derived build identity
+
+- **Decision D-0054 — correct D-0052 with an intentional checkout refresh:**
+  Independent review disproved the finite path-inventory strategy recorded in
+  D-0052. Cargo's change detector is mtime-based: chmod-only tracked changes do
+  not change file mtime, content can be rewritten with the original mtime, an
+  untracked file has no prior path to watch, and deleting an entire directory
+  removes both the tracked file and proposed parent watch. These are Git-dirty
+  states, so a successful build may not embed stale clean metadata. Whenever
+  either SHA or dirty state comes from the checkout, emit one deliberately
+  nonexistent sentinel beneath `OUT_DIR`; Cargo then reruns `build.rs` once per
+  invocation and the complete Git query owns correctness. D-0052 remains in the
+  append-only history as the rejected intermediate decision.
+- **Performance and override boundary:** The review fixture measured roughly
+  0.7 seconds for a warm checkout-derived rebuild. Accept that bounded local
+  cost rather than silently weakening identity. When both exact validated
+  `ENGRAM_BUILD_GIT_SHA` and `ENGRAM_BUILD_GIT_DIRTY` overrides are supplied,
+  omit the sentinel: source archives and release builders remain reproducible
+  no-op builds until another declared input changes. One absent path replaces
+  repository, target, cache, tracked-file, index, ref, and reflog enumeration;
+  its diagnostic path is bounded to 4,096 UTF-8 bytes. Read-only Git still uses
+  `GIT_OPTIONAL_LOCKS=0`.
+- **Completion evidence and edge cases:** The temporary repository proves an
+  expected clean warm rebuild, untracked add and removal, same-mtime content
+  edit and restore, chmod-only executable-bit change and restore, complete
+  tracked-directory deletion and restore, and packed symbolic-ref movement
+  between identical trees. It separately proves that two identical builds with
+  both overrides do not rebuild. Missing Git without overrides and malformed
+  SHA, dirty, or timestamp inputs continue to fail closed. M0-012 remains
+  `TODO`; this local correction is not hosted, merged, released, or deployed
+  evidence.
+- **Future guidance and rollback:** Preserve the sentinel distinction in every
+  future build frontend: partial overrides still require checkout refresh;
+  only two validated overrides may skip it. Do not reintroduce a supposedly
+  complete finite watch list without proof covering mode, timestamp, untracked,
+  deletion, and ref counterexamples. Roll back by reverting the correction
+  commit after also reverting its parent D-0052 repair if needed; no graph
+  status, database, Compose resource, external system, credential, release,
+  deployment, or user data changed.
+
+## 2026-08-05 — M0 closeout complete Compose-image inventory
+
+- **Decision D-0053 — scan every unique deployable Compose image:** D-0045's
+  repository-Dockerfile equality was too narrow for the combined M0 closeout:
+  seven external images were deployable but outside the scanner inventory.
+  Replace that boundary with exact equality between every unique Compose
+  `image:` declaration and one explicit policy entry. Rebuild the database,
+  migrator, and OpenTelemetry images from current repository sources. Freshly
+  pull NATS, BusyBox, MinIO, Temporal admin-tools, Temporal server, Prometheus,
+  and Grafana by exact Docker Hub tag and digest. BusyBox and Temporal
+  admin-tools are deduplicated across their multiple services. Missing, stale,
+  duplicate, unpinned, or malformed entries fail before scanning.
+- **Evidence boundary:** Every image receives the complete high/critical
+  inventory, separate fix-available high/critical gate, independent
+  all-severity secret scan, inspected-image/report binding, and CycloneDX SBOM.
+  Only repository-built images receive Dockerfile misconfiguration and
+  runtime-source proof because no repository Dockerfile or source claim exists
+  for an upstream image. A successful `docker image inspect` must expose the
+  policy-bound repository digest, and all Trivy image reports must match the
+  exact scan reference and inspected local image ID.
+- **Rejected choices and closeout guidance:** Do not infer external-image safety
+  from digest pinning, the Compose lifecycle, or the earlier three-image scan.
+  Do not scan repeated service references repeatedly, invent a Dockerfile
+  result for upstream images, accept a locally cached tag without a current
+  exact-digest pull, or weaken the same-change inventory rule. Hostile tests
+  must preserve all of those rejections. Record new counts, report IDs,
+  timestamps, digests, and zero actionable/secret results from one complete
+  ten-image run on the final frozen integration SHA before changing M0-011 from
+  `TODO`.
+- **Current fail-closed result and authority boundary:** The first arm64
+  D-0053 run passed the database, migrator, OpenTelemetry, refreshed NATS
+  2.14.4, and BusyBox images. It rejected MinIO with 56 actionable findings
+  across 47 unique IDs. Independent exact-reference scans also rejected
+  Temporal admin-tools with 15 findings/3 unique IDs, Temporal server with 3/3,
+  Prometheus with 4/2, and Grafana with 14/11. Their latest stable publisher
+  artifacts do not yet clear the configured gate. MinIO has no newer community
+  release or `alpine/minio` image and its source repository is archived.
+  SeaweedFS 4.29 proved authenticated local S3 and named-volume persistence but
+  also failed with 18 findings/15 unique IDs and would change port, health,
+  ownership, and disk-format contracts. Do not replace MinIO, add ignores, or
+  grant an exception implicitly. The only reviewable next paths are a named
+  local-only time-bounded risk acceptance, an RFC-backed maintained S3
+  replacement, or repository-owned patched source builds/forks. Each requires
+  explicit human authority; the task graph remains `TODO` until one path
+  produces a complete ten-image pass on the frozen commit.
+
+## 2026-08-05 — M0-009 real private transport boundary
+
+- **Completion state:** M0-009 remains `TODO`. This signed local candidate does
+  not claim exact-head hosted acceptance, merge, deployment, production
+  transport, credentials, or graph completion.
+- **Finding:** The private Python hello's logical in-memory gRPC/NATS carrier
+  sequence proved propagation functions but not an HTTP/2 socket, a broker
+  publish/consume receipt, or the metadata a real transport library adds. It
+  could not close the task's cross-transport runtime evidence gap.
+- **Decision D-0051 — prove the private chain on genuine bounded transports:**
+  Use exact product pins `grpcio==1.82.1` and `nats-py==2.15.0`. Bind a generic,
+  empty-body gRPC method to ephemeral `127.0.0.1`, call it through the C-core
+  HTTP/2 client, then publish and consume an empty message through the exact
+  digest-pinned local NATS broker. Accept only numeric
+  `nats://127.0.0.1:<port>`, verify the actual peer/connected URL and observed
+  carrier names, and emit a value-free socket/field/trace receipt. Add no public
+  EMP or Protobuf surface. Preserve the primary error if cleanup also fails.
+- **Network decision and tradeoff:** Docker Desktop suppresses NATS host
+  publication on the internal-only service network. Attaching NATS to the
+  observability bridge was rejected because it creates lateral reach to Grafana
+  and the collector. A third `engram-nats-loopback` bridge is attached only to
+  NATS, with bridge and port publication fixed to literal `127.0.0.1`; exact
+  membership and missing/foreign/shared attachments are hostile-tested. Its
+  required non-internal status gives the unauthenticated broker an outbound
+  route, so this is an explicit trusted-host development tradeoff, never a
+  production network boundary.
+- **Proof:** Fifteen telemetry mutations, seven Rust tests, fifteen Python
+  tests, twenty-three Compose mutations, six lifecycle-source mutations,
+  reset-scope negatives, exact lock checks, CI/repository/static checks, and the
+  full guarded Compose lifecycle pass. Project
+  `engram-dev-m0009-aa872fee3de70dacc2b7b524` crossed real gRPC and NATS
+  sockets in one exact five-span parent chain, exported OTLP traces/logs and the
+  metric queried through Prometheus/Grafana, rejected raw sentinel/key leakage,
+  completed persistence/failure/reset controls, and left zero labelled
+  containers, volumes, or networks.
+- **Guidance, edge cases, and future work:** Keep DNS names, remote/wildcard
+  endpoints, credentials, TLS/path/query/fragment drift, bodies, baggage,
+  sensitive/unreviewed metadata, fake transports, discontinuous trace chains,
+  and foreign publication-network members fail closed. Service-owned
+  interceptors, NATS authentication/TLS, exporter trust, runtime key
+  distribution, sampling/retention, and production topology remain future
+  work. Rollback only this code/config and use the guarded local reset; the
+  change adds no remote state or fourth durable volume.
+
+## 2026-08-05 — D-0050 construction-seal clarification
+
+- **Completion state:** M0-009 remains `TODO`. This append-only clarification
+  repairs a frozen-review privacy boundary; it does not relabel D-0050's older
+  evidence or claim hosted acceptance, merge, deployment, key rotation, or
+  graph completion.
+- **Additional finding:** Exact pseudonym shape is forgeable as object state.
+  An `object.__new__(SafeIdentity)` instance containing valid-looking private
+  slots passed D-0050's component validator without keyed factory provenance.
+  `SafeJsonLog` also accepted a duck-typed impostor and read raw site, robot,
+  and object attributes. Both paths could mislabel raw/untrusted identity as
+  safe telemetry.
+- **Clarification to Decision D-0050:** `from_raw` alone installs a private
+  process-local construction token in a non-init, non-repr slot. Every
+  property/span/log read requires the exact class, the exact token, and the
+  existing component/cardinality invariants. The logger independently enforces
+  `type(identity) is SafeIdentity` before reading identity state, then uses one
+  validated snapshot. A matching `b3k:v1:` prefix and digest shape are never
+  construction authority.
+- **Hostile proof:** Raw duck-typed impostors, shape-valid forgeries,
+  uninitialized/missing seals, wrong seals, post-factory seal tampering, and raw
+  component tampering all fail before serialization. Seventeen telemetry source
+  mutations, seven Rust tests, and seventeen Python tests pass; removing either
+  the seal check or the exact logger type gate is a non-vacuous negative.
+- **Guidance and edge cases:** The token is a process-local Python type
+  invariant, not a durable secret, signature, persistence format, or sandbox
+  against arbitrary code already executing in-process. Never serialize it,
+  expose a from-pseudonym constructor, or treat syntax as provenance. Any future
+  wire/persistence boundary must rederive through trusted raw input and the
+  runtime key or introduce a separately reviewed capability. Rollback reopens
+  the reviewed privacy bypasses and is not an incident-response substitute.
+
+## 2026-08-05 — M0 repository-bound Git identity
+
+- **Decision D-0056 — make Git identity subprocesses environment-hermetic:** A
+  third frozen-head review proved that `git -C <root>` does not bind repository
+  identity: ambient `GIT_DIR` and `GIT_WORK_TREE` redirected both Python and
+  compiled Cargo output from closeout head `42b9412` to the clean accepted
+  repository at `b0e1045`. Both frontends now sanitize the child environment:
+  remove every `GIT_*` variable plus `HOME` and `XDG_CONFIG_HOME`, add
+  controlled `LC_ALL=C`, `GIT_OPTIONAL_LOCKS=0`, null system/global
+  configuration, and `GIT_CONFIG_COUNT=0`, then pass explicit
+  `--git-dir=<root>/.git`, `--work-tree=<root>`, and `--no-optional-locks`.
+  Non-Git environment remains available for cross-platform process startup.
+  Validated Engram SHA/dirty overrides remain the only higher identity
+  authority and bypass Git when both are present.
+- **Threat coverage and edge cases:** The allowlist removes repository and
+  discovery controls (`GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR`,
+  `GIT_NAMESPACE`, `GIT_CEILING_DIRECTORIES`,
+  `GIT_DISCOVERY_ACROSS_FILESYSTEM`), alternate index/object controls
+  (`GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY`,
+  `GIT_ALTERNATE_OBJECT_DIRECTORIES`), command-config injection
+  (`GIT_CONFIG_COUNT`, numbered key/value pairs, and
+  `GIT_CONFIG_PARAMETERS`), user/system config selectors, and current adjacent
+  shallow, replacement-ref, quarantine, and reference-backend variables.
+  Explicit Git-dir binding supports ordinary repositories and linked-worktree
+  `.git` files. Local configuration belongs to the intended repository;
+  executable selection through inherited `PATH` and retained non-Git runtime
+  variables remain toolchain trust boundaries rather than
+  repository-selection inputs.
+- **Completion evidence:** Each Python and Cargo fixture creates intended and
+  spoof repositories with distinct commits. A control proves ordinary `git -C`
+  reports the spoof SHA under `GIT_DIR`/`GIT_WORK_TREE`; the repaired source and
+  compiled paths report the intended SHA and complete intended dirty state
+  under the full hostile environment. Both also resolve a real linked-worktree
+  `.git` gitfile, and the Cargo test compiles from that linked root. Partial
+  Cargo overrides still query the intended repository, both overrides remain
+  reproducible and own identity, and missing Git without both overrides still
+  fails closed. The complete version suite passes 11/11. M0-012 remains `TODO`;
+  no hosted, merged, release, or deployment evidence is claimed.
+- **Future guidance and rollback:** Keep the subprocess environment as an
+  allowlist so newly added Git variables are denied by default; do not replace
+  it with a growing selector denylist. Preserve the two-repository hostile
+  fixture and explicit override cases in exact-head CI. If release tooling
+  needs stronger executable provenance, pin or attest Git outside this version
+  module. Roll back only by reverting this correction commit; D-0054's refresh
+  semantics remain intact, but ambient repository spoofing would reopen. No
+  graph status, database, Compose resource, external system, credential,
+  release, deployment, or user data changed.
+
+## 2026-08-05 — M0 security acceptance binding correction
+
+- **Completion state:** M0-011 remains `TODO`. This correction starts from the
+  frozen integration head `5ed7a096303f96eb8f2b2f6823cd5e002737e831` and does
+  not grant risk acceptance, weaken vulnerability policy, change MinIO or the
+  product specification, claim a complete ten-image pass, or change any task
+  status.
+- **Decision D-0055 — bind the scanner inventory to rendered Compose:** D-0053
+  compared raw image scalars but only checked that policy-named build contexts
+  and Dockerfiles existed. Compose could select another valid `Containerfile`
+  or context while the security runner built and scanned the old policy path.
+  Render only the canonical Compose file with fixed project source/directory/
+  name, an explicit empty env file, all declared profiles, and a sanitized
+  environment. Require exact policy equality for every rendered image
+  reference, repository/external
+  classification, complete service reuse set, and normalized repository build
+  context and Dockerfile before emitting the runner inventory. Retain the raw
+  plain-scalar image-pin check as an independent secondary boundary, reject
+  ambient Compose/image/project overrides, and never infer inventory from
+  Dockerfile filename globs.
+- **Receipt correction:** A Trivy report with `Results: []` is as empty as a
+  report with no `Results` key. Either form now requires the real observed
+  Trivy 0.70 envelope: a canonical lowercase UUIDv7 `ReportID`, RFC3339
+  `CreatedAt` with an explicit offset, positive image size, immutable metadata
+  image ID, complete architecture/OS/runtime/rootfs config, and consistent
+  nonempty layer digest/diff-ID/size arrays. A zero-package image and
+  zero-component SBOM remain legitimate only when this metadata is complete
+  and the root OCI purl exactly binds the inspected image ID. Arbitrary
+  nonempty strings, truncated IDs, incomplete metadata, and substring matches
+  are vacuous and fail closed.
+- **Hostile proof, guidance, and rollback:** Valid alternate `Containerfile`,
+  context/Dockerfile drift, source-classification drift, duplicated shared
+  services, missing builds, Compose/env/project/source overrides, all-three
+  empty reports, malformed IDs/times, missing/truncated/inconsistent metadata,
+  and a wrong zero-component root identity are negative controls. Preserve a
+  positive complete zero-package/zero-component fixture and cached real-report
+  compatibility. Roll back only this correction commit if necessary; doing so
+  reopens both reviewed proof bypasses and does not resolve the upstream image
+  blocker or authorize suppression, exception, deployment, or task completion.
+
+## 2026-08-05 — M0-009 transport-runtime boundary repair
+
+- **Completion state:** M0-009 remains `TODO`. This signed local frozen-review
+  repair does not claim integrated exact-head or hosted acceptance, merge,
+  deployment, production telemetry, credentials/TLS, or task-graph completion.
+  It deliberately uses one disposable NATS container instead of repeating the
+  complete 15-service lifecycle.
+- **Finding:** The genuine loopback chain still trusted ambient process state at
+  runtime. gRPC C-core could route its numeric-loopback HTTP/2 connection through
+  `grpc_proxy`; default OTLP Requests sessions honored proxy and `OTEL_*`
+  endpoint/header/credential/compression/timeout settings; both SDKs propagated
+  `tracestate`, whose parser could report a rejected raw value; nats-py 2.15.0
+  collapsed exact duplicate raw HMSG lines and skipped malformed lines before
+  Engram validated the mapping. Per-operation timeouts did not independently
+  bound async cleanup, provider shutdown could hang, and a shutdown failure
+  could mask the primary failure or occur after a printed success receipt.
+- **Decision D-0057 — seal transport runtime input and termination:** Disable
+  gRPC HTTP proxies on the private channel. Give trace, metric, and log OTLP
+  exporters separate direct `requests.Session(trust_env=False)` objects plus
+  reviewed endpoints, non-empty safe headers, no compression, two-second
+  request/export bounds, and fixed queue/batch/schedule timing; exclude ambient
+  `OTEL_*` input during their pinned construction. Bound every async transport
+  cleanup and each synchronous provider shutdown independently. Preserve the
+  primary failure, report a secondary cleanup failure only when no primary
+  exists, and render success only after shutdown succeeds. Propagate only
+  `traceparent`; reject `tracestate` before either OpenTelemetry extractor.
+  Override the exact pinned nats-py raw-header hook in a dedicated core-NATS
+  client and validate the complete byte block before normalization, returning
+  only canonical traceparent or an empty value-free rejection verdict.
+- **Dependency and compatibility choice:** Pin direct `requests==2.34.2` because
+  the runtime now constructs Sessions, and direct
+  `opentelemetry-proto==1.44.0` for the coordinated collector hostile fixture.
+  Keep `nats-py==2.15.0`; its private `_process_headers` hook is explicitly
+  version-sensitive and limited to this non-JetStream private hello. The
+  isolated broker proof uses the integrated exact NATS 2.14.4 digest. This
+  branch predates that Compose pin, so retain the newer image/lock receipt when
+  resolving the expected integration conflict.
+- **Hostile proof:** Twenty-three static policy/source mutations, eight Rust
+  tests plus Clippy, and thirty-one Python tests pass. Executable loopback trap
+  proxies receive zero gRPC CONNECT or OTLP HTTP requests under hostile
+  lower/upper-case proxy variables and credential-bearing/unbounded `OTEL_*`
+  settings; trace, metric, and log requests reach only the reviewed numeric
+  collector fixture. Exact
+  `nats:2.14.4-alpine@sha256:f2123f533c2b0cada0a5c5ec434fb2b8cfe1cf220215ef9d7517e1372917ad66`
+  relays seven hostile raw HPUB cases: exact and mixed-case duplicates,
+  malformed/no-colon input, authorization, baggage, non-ASCII name, and
+  non-ASCII value. All fail before nats-py normalization; a canonical follow-up
+  yields one remote parent and PING/PONG proves the reader remains live. The
+  disposable labelled container is removed. Never-returning and raising async
+  and synchronous shutdown doubles prove individual deadlines, continued
+  cleanup, value-free errors, primary precedence, and no premature receipt.
+- **Guidance, edge cases, and future tasks:** Do not replace the raw hook with a
+  post-dictionary check: the lost duplicate/malformed evidence cannot be
+  reconstructed. Re-review and real-wire test the hook on every nats-py update;
+  add a separate parser before using JetStream status/control HMSGs. Re-prove
+  explicit arguments and environment isolation on every OpenTelemetry or
+  Requests update. Keep numeric loopback, empty bodies, canonical lowercase
+  traceparent, sensitive/extra-field rejection, and value-free errors. Ambient
+  environment mutation is excluded during startup construction, not offered as
+  a general concurrent environment sandbox. Production interceptors, NATS
+  authentication/TLS, proxy policy, exporter trust, key distribution,
+  sampling/retention, and durable backends remain future service/security work.
+  Rollback reopens proxy escape, raw-header collapse, tracestate reporting, and
+  termination-hang risks; it is not a containment or incident-response action.
+
+## 2026-08-05 — M0 security residual acceptance-proof correction
+
+- **Completion state:** M0-011 remains `TODO`. This D-0059 correction is a
+  signed local candidate based on `993f106`; it does not grant a vulnerability
+  exception or risk acceptance, change MinIO, alter the specification/task
+  graph/workflows/dependencies/release surface, claim a ten-image pass, or
+  supersede the frozen integrated-source and hosted acceptance gates.
+- **Decision D-0059 — make every container receipt independently substantive:**
+  Require complete and equal scanned-image reference, positive size, inspected
+  image ID, runtime config, layer digests, and diff IDs on the inventory,
+  actionable, and secret reports even when `Results` is nonempty. Require three
+  distinct UUIDv7 report identities. A result contributes proof only through a
+  nonempty package, vulnerability, secret, license, custom-resource, or
+  misconfiguration object, or a positive real misconfiguration summary;
+  target/class/type labels, empty arrays, empty nested objects, and malformed
+  values fail closed.
+- **SBOM decision and zero-package edge case:** Bind Trivy 0.70's complete
+  CycloneDX 1.6 envelope: schema, document version, UUID serial, timestamp,
+  exact tool identity, root name/OCI identity/Trivy properties, unique component
+  references, exact dependency-node coverage, and vulnerability array. Accept
+  zero components only when all three image reports also have zero results.
+  A fresh exact-digest BusyBox scan proved the intended positive with report
+  IDs `019fd07f-f34e-7e29-bd21-a87cc08b65ab`,
+  `019fd07f-f40a-791c-8993-d9f739246d7c`, and
+  `019fd07f-f3a0-7eff-b586-8960d3645c1d`; its SBOM serial
+  `urn:uuid:f98caef8-b84e-414b-952f-c3bdb3b3848a` had zero components, one
+  root dependency, and zero vulnerabilities. The cached real repository-image
+  receipts also passed: database retained 108 inventory findings and 247 SBOM
+  components, migrator 64 and 167, and collector zero and 1,061; all three
+  retained zero actionable/secret findings and real Dockerfile checks.
+- **Compose/runtime decisions:** Derive every local image variable from the raw
+  Compose declarations and deny the complete ambient `ENGRAM_*IMAGE*`
+  namespace in both the renderer and shell acceptance boundary, so renaming a
+  variable in Compose and policy cannot restore an override. Independently bind
+  repository build-context/Dockerfile/service identities to exact runtime proof
+  profiles: database to `database`, migrator to `migrator`, and collector to
+  `otel`. Missing bindings, all pairwise profile swaps, and simultaneous policy
+  ID/profile renames fail before build or scan.
+- **Completion evidence:** The current 18-test security suite covers renamed
+  image variables, the full image namespace, three profile swaps, nonempty
+  incomplete reports, contentless results, empty nested content, duplicate
+  report identities, unequal metadata, malformed CycloneDX envelope/root/graph
+  fields, and both synthetic and real zero-package positives. The fully
+  rendered inventory remains ten unique images across fifteen services with
+  three repository builds and seven external references. `just ci-selftest`,
+  `just docs-check`, complete root `just lint`, focused ShellCheck, Bash syntax,
+  formatting, cached real database verification, and diff hygiene pass. The
+  existing five-image fix-available upstream blocker remains unchanged and
+  correctly prevents a complete container acceptance claim.
+- **Future guidance and rollback:** Treat report content shape, scan identity,
+  metadata equality, SBOM envelope, Compose variable discovery, and runtime
+  profile binding as one acceptance boundary. When adding a repository image or
+  changing a variable/profile, update the independent mapping and hostile
+  controls in the same reviewed change. Do not relax zero-component acceptance
+  to root-purl presence alone or replace exact scan identities with filenames.
+  Roll back only this D-0059 candidate if necessary; that reopens the four
+  reviewed proof gaps and does not remove images, volumes, credentials, remote
+  state, releases, deployments, or user data.
+
+## 2026-08-05 — M0 collector normalization and lifecycle proof
+
+- **Decision D-0058 — normalize transform-accessible OTLP strings and suppress
+  opaque metadata:** Independent closeout review proved that the collector's
+  attribute allowlist and credential-pattern replacements missed ordinary JSON
+  and nested log bodies, resource/scope metadata, span status/events/links and
+  `tracestate`, metric descriptors/metadata, and exemplar attributes. Replace
+  classification with fail-closed canonicalization: fixed resource/scope
+  values, rejection of unreviewed span/metric names, fixed retained attribute
+  values, cleared span state/status, fixed events, empty metric metadata and
+  exemplar attributes, and a constant log body/event/severity. Reject linked
+  spans before transformation. Independently require `error_mode: propagate`
+  for the filter and transform.
+- **Exporter and residual boundary:** OTLP wrapper schema URLs and resource
+  entity references are not accessible to the pinned transform. Keep debug at
+  value-blind `basic`, keep Prometheus internal-only, and set
+  `without_scope_info: true`; the pinned Prometheus implementation also omits
+  entity references. Detailed or external export is unauthorized until an
+  upstream clearing/rejection mechanism and a new hostile post-transform proof
+  exist. Application fixed-schema logging and allowlists remain primary, so
+  collector defense in depth never authorizes raw input.
+- **Executable hostile proof:** A raw-Protobuf fixture places one sentinel in
+  resource/scope attributes, both schema-URL wrappers, all four entity-reference
+  strings, span name/attributes/status/event/link/`tracestate`, nested log maps,
+  metric name/description/unit/metadata, datapoint attributes, and exemplar
+  attributes. An executable validator requires exactly three distinct spans,
+  two metrics, one log, isolated link-only and name-only rejection reasons, and
+  every surface before numeric-loopback transmission. Proxies and redirects are
+  disabled; each OTLP response is parsed and any nonzero or warning-bearing
+  partial success fails. The runtime exports exactly one span and one metric,
+  waits for the fixture-specific Prometheus series, and proves no scope label,
+  sentinel, or pseudonym key reaches the configured exporters.
+- **Bounded metric residual:** The raw hostile request covers Sum and Gauge
+  number data points. The private hello covers ordinary histogram routing but
+  not hostile histogram attributes. Exponential-histogram and summary pdata
+  variants remain unproven and require equivalent hostile runtime coverage
+  before an untrusted emitter may rely on them.
+- **Cleanup and topology clarification:** Final lifecycle success now asserts
+  zero project-labelled containers, volumes, and networks after guarded reset,
+  while the foreign control volume still exists. Separate NATS and
+  observability publication bridges limit non-internal bridge membership; they
+  do not prevent lateral reach over shared `engram-local`. Any real east-west
+  boundary requires separate service networks and authentication.
+- **Evidence and completion state:** The exact collector 0.158.0 image accepts
+  the configuration. An isolated exact-image runtime accepted all three hostile
+  signals, exported one of three input spans and one of two metrics, exposed no
+  scope labels, and emitted no sentinel. Twenty-six telemetry source/policy
+  mutations, seven fixture-shape negatives, five OTLP-response negatives,
+  twenty-three rendered Compose mutations, and eight lifecycle-source mutations
+  pass. Full guarded project
+  `engram-dev-m0009-c67f1afa614962b49402966e` passed the hostile telemetry proof,
+  retained-volume restart, failure detection/recovery, project-scoped reset,
+  foreign-volume preservation, clean recreation, and final reset. Independent
+  label queries found zero remaining project containers, volumes, networks,
+  test-control volumes, or standalone probe containers. M0-009 remains `TODO`;
+  this local repair does not claim exact committed-head aggregate or hosted
+  checks, merge, deployment, or graph completion.
+- **Future guidance and rollback:** Preserve raw-Protobuf coverage whenever an
+  OTLP surface or exporter changes. Do not replace whole-surface normalization
+  with a longer secret regex or infer network isolation from bridge names.
+  Rollback reopens reviewed privacy and cleanup-proof gaps; it changes no remote
+  state, production data, durable telemetry, credential, or deployment.
+
+## 2026-08-05 — M0 hosted closeout portability checkpoint
+
+- **Completion state and hosted receipt:** M0-009, M0-011, and M0-012 remain
+  `TODO`; the task graph is unchanged. Draft PR 18 first ran at exact head
+  `f0a44727dbe9e6490e87323613c1977af81f6d42`: 15 of 19 checks passed. The four
+  failures reduced to two causes and two dependent fan-in failures. Native
+  Linux database run `30982093231`, job `92228516538`, could not traverse a
+  root-owned mode-0700 temporary fixture directory; locked-toolchain run
+  `30982093103`, job `92228516194`, repeated that database test. Security run
+  `30982093205`, container job `92228516425`, rejected a valid Trivy 0.70 image
+  report whose uncompressed Docker archive omitted a compressed layer digest;
+  fan-in job `92228853078` consequently failed. All other hosted language,
+  schema, Compose, dependency, secret/license, and quality gates passed.
+- **Database portability repair:** Commits `979a680` and `bbfbf1c` arm cleanup
+  before fixture setup, give only the ephemeral root traversal permission
+  (`0711`), retain ordinary nested-directory/file read permissions, and prove
+  through a plain `docker exec` that the image's default non-root `postgres`
+  identity can read the exact mounted migration. Do not replace this with
+  `--user root`, a globally readable/listable fixture root, or an image `USER`
+  change: those would hide the production identity boundary. The full local
+  migration suite, including failed-migration atomicity, passes; early setup or
+  permission failure leaves no fixture residue.
+- **Decision D-0060 — bind portable image identity without inventing a
+  compressed-layer requirement:** Treat Trivy `Layers[*].Digest` as optional
+  because it is absent for valid uncompressed Docker archives, but require a
+  present value to be a canonical lowercase SHA-256 digest. Independently bind
+  the daemon image ID and the exact ordered RootFS diff-ID sequence across the
+  minimized inspect receipt, every Trivy report, and Trivy image config. Bind
+  the CycloneDX receipt to the same complete diff-ID inventory in canonical
+  sorted property order; do not mistake that property ordering for filesystem
+  layer ordering. Missing, malformed, reordered, dropped, forged, or divergent
+  identity evidence fails closed.
+- **Immutable scan-target decision and external-image edge case:** Commits
+  `678c994` and `381ec48` make repository builds emit an `--iidfile`, validate
+  and inspect only that immutable ID, and make an external exact
+  `tag@sha256:digest` pull prove that exact value appears in `RepoDigests`.
+  Runtime proof and all four Trivy reads use only the captured image ID. One
+  minimized inspect receipt carries ID, tags, digests, and RootFS; the final
+  verifier reuses the same canonical inspect validation and requires exact
+  cross-report tags/digests/reference equality. This closes mutable-tag TOCTOU,
+  final-verifier bypass, missing-receipt, and mismatched external-digest cases.
+- **Independent local evidence:** Review found no blocker in the two security
+  repairs. Nineteen hostile security tests, full CI self-tests, docs, Bash,
+  ShellCheck, workflow contracts, the ten-image/fifteen-service inventory, and
+  diff hygiene pass. Real Trivy 0.70 scans by immutable ID passed the current
+  verifier for a repository database image (123 inventory findings, zero
+  actionable findings, zero secrets, 247 SBOM components) and exact external
+  NATS (zero, zero, zero, 31). This is local review evidence, not a replacement
+  for the next exact-head native-Linux hosted wave.
+- **Integration cadence decision:** Keep signed, task-local commits and focused
+  local proof while independent features proceed in isolated worktrees. Run
+  the expensive hosted GitHub integration matrix at milestone seams or when a
+  GitHub-specific contract is the product boundary, not after every feature.
+  Batch these repairs, this ledger receipt, and exact-head validation into one
+  amended PR 18 push; inspect only the resulting wave rather than repeatedly
+  rerunning unchanged jobs.
+- **Open human choice, future guidance, and rollback:** M0-011 still requires an
+  explicit choice among a named, expiring localhost-only MinIO risk acceptance,
+  an RFC-backed maintained S3 replacement, or repository-owned patched images.
+  Never silently suppress or accept the actionable findings. A new hosted wave
+  may correctly advance past these portability defects and stop at that policy
+  decision. Reverting the four repair commits reopens native-Linux fixture and
+  image-receipt portability defects; it does not remove images, volumes,
+  credentials, remote data, deployments, or user data. No Sites, deployment,
+  production mutation, external data mutation, or release occurred here.
+
+## 2026-08-05 — Hosted CycloneDX config/manifest identity correction
+
+- **Completion state and hosted receipt:** M0-009, M0-011, and M0-012 remain
+  `TODO`; the task graph is unchanged. PR 18 wave 2 ran at exact head
+  `22a8258fd18cf1f9348a1459f41756daa056bde1` and passed 17 of 19 checks. The
+  prior native-Linux database failure is confirmed fixed. The sole root failure
+  was security run `30985231905`, container job `92238365737`; fan-in job
+  `92238756481` failed only because of that result. The database repository
+  image reached its completed Trivy scans, then the CycloneDX verifier rejected
+  its valid classic-Docker root identity before the gate could reach the known
+  external-image vulnerability policy decision.
+- **Finding:** Docker config image IDs and registry manifest digests are
+  different identity layers. Trivy 0.70 stores the exact config digest in its
+  root `ImageID` property. When repository digests exist, it selects the first
+  report digest for the OCI purl. A classic Docker local build has no repository
+  digest, so Trivy legitimately omits the purl and gives the root component a
+  UUIDv4 `bom-ref`. Docker Desktop's containerd store had synthesized a local
+  repository digest equal to the config ID and masked both Linux forms.
+- **Decision D-0061 — validate both locked CycloneDX root forms:** Always bind
+  the exact independently inspected config ID, reference, size, complete diff
+  IDs, and the canonically sorted full `RepoTag`/`RepoDigest` property
+  inventories. When report repository digests exist, require the OCI purl and
+  root reference to bind Trivy's report-selected first manifest digest; inspect
+  ordering remains non-authoritative set identity. With no repository digest,
+  require the purl to be absent and the root reference to be UUIDv4. In both
+  forms, validate the exact component/dependency graph using the actual root
+  reference. The purl package label and qualifiers are descriptive, not a trust
+  anchor; the digest plus exact repository properties carry that identity.
+- **Hostile and real evidence:** Twenty security self-tests cover unrelated
+  manifest/config IDs, unexpected local purls, malformed UUID roots, forged or
+  missing repository properties, multiple report digests with reordered
+  inspect evidence, graph mismatch, and all prior image/layer/report failures.
+  Docker 28.0.4 with overlay2 and locked Trivy 0.70 reproduced both a local
+  no-purl/config-ID receipt and a pulled image whose config and manifest digests
+  differ. Focused tests, full CI self-tests, lint, docs, two formatting passes,
+  DCO, and independent review pass locally. Hosted proof of this correction is
+  still pending and must come from one amended exact-head wave.
+- **Guidance, edge cases, and rollback:** Never equate a Docker config digest
+  with a registry manifest digest or invent a purl for a local image. Preserve
+  exact external `tag@digest`, immutable runtime/scan targets, report/inspect
+  equality, and the D-0060 ordered diff-ID boundary; this correction changes
+  only CycloneDX root-shape validation. A future Trivy or Docker-store change
+  requires fresh real receipts and hostile fixtures for every emitted form.
+  Reverting this correction restores a false rejection on classic Docker; it
+  changes no image, volume, credential, external data, deployment, or release.
+
+## 2026-08-05 — PR 18 portability proof complete; policy choice remains
+
+- **Hosted conclusion:** Exact remote head
+  `ad67d198e2e5fb00c468eab2711e509e169317f6` completed 17 of 19 checks
+  successfully. Security run `30986695324`, container job `92242991239`, is the
+  only root failure; fan-in job `92243701252` failed solely because of it. The
+  database, locked toolchain/root gate, local Compose lifecycle, four-language
+  conformance, protobuf, both architecture language matrices, dependency,
+  secret/license, and format/lint/schema/docs gates all passed. Live PR review
+  state has zero review threads and zero submitted reviews.
+- **What the red gate now proves:** All three repository-built images passed
+  immutable runtime, inventory, actionable vulnerability, all-severity secret,
+  Dockerfile, and CycloneDX validation on hosted classic Docker. Exact external
+  NATS and BusyBox receipts also passed. The next image, pinned MinIO on EOL
+  Alpine 3.20.8, produced actionable high/critical vulnerabilities and Trivy
+  correctly exited nonzero. No image-identity, layer, SBOM, report-shape,
+  database, or integration defect remains hidden behind that result.
+- **Remaining authority boundary:** M0-011 still needs an explicit human policy
+  choice for the documented five-image actionable set, beginning with MinIO.
+  The recommended bridge is a named 30-day localhost-only acceptance bound to
+  exact image digests and advisory IDs, with expiry/removal triggers and a
+  separate visible inventory so accepted findings are never hidden. The other
+  choices remain an RFC-backed maintained S3 replacement or repository-owned
+  patched images. No choice, owner, exception, ignore, suppression, or task
+  completion is inferred by this receipt.
+- **Cadence and next action:** Keep PR 18 draft and do not rerun the unchanged
+  matrix. This signed ledger receipt is intentionally local until the chosen
+  policy implementation creates a substantive next closeout head. Meanwhile,
+  signed M1 candidates may continue in isolated worktrees with focused proof.
+  The next hosted wave should batch the explicit policy change and any accepted
+  milestone-seam integration, not documentation-only churn.
+
+## 2026-08-05 — M1-001 proposed EventEnvelope contract checkpoint
+
+- **Completion state and provenance:** M1-001 remains `TODO`; its RFC remains
+  `Draft`/`Pending`, and the task graph is unchanged. The isolated local branch
+  carries rebased signed RFC commit `bd0a4d2` and implementation candidate
+  `a35d660` on exact closeout head `ad67d19`. No M1 push, PR update, merge,
+  release, deployment, external-data mutation, or task-status change occurred.
+- **Candidate shape:** Add the `engram-core` workspace crate, a bounded
+  schema-registry admission API, immutable-envelope validation, explicit
+  resource limits, generated four-language EMP bindings, protocol/RFC docs,
+  and a draft compatibility baseline. The crate inherits workspace version
+  `0.1.0-dev.0`. Schema keys and registrations render only length-based
+  `Debug`; attacker-controlled event type, type URL, and version values never
+  enter diagnostics. Surrounding whitespace means the fixed ASCII set HT, LF,
+  VT, FF, CR, and space; non-ASCII whitespace remains opaque and exact registry
+  matching remains bytewise.
+- **Proposed source-sequence choice and compatibility edge:** Represent
+  `source_sequence` as proto3 `optional uint64` and require robot ID, boot ID,
+  and sequence presence as one tuple. Non-robot events omit all three; a robot
+  sequence of explicit zero is valid. This matches the accepted database's
+  lossless presence rule, but Buf FILE correctly rejects the generated-API
+  change from the M0 implicit scalar field. Wire encoding is unchanged. Do not
+  weaken or bypass the gate: RFC acceptance must either authorize the
+  pre-release API break and advance the immutable baseline, or choose and
+  document a different zero-as-absence rule.
+- **Deliberately unclaimed replay boundary:** The current
+  `SchemaValidatedEventEnvelope` proves only schema-stage admission. It does not
+  retain a registry snapshot, descriptor hash, validator identities/versions,
+  admission profile, or integrity profile. Before durable append can claim
+  replayability, return a bounded validation receipt and persist it in M1-004,
+  or require append-time revalidation against a pinned snapshot and store that
+  exact receipt. Do not invent unresolved identifiers or treat the present
+  wrapper as a durable audit receipt.
+- **Other decisions still required:** Resolve size/count/depth limits, causal
+  ordering, unknown-schema handling, registry cardinality, `recorded_at`
+  transaction/import ownership, unsigned profiles, unknown/duplicate/map/float
+  canonicalization, evidence-frame authority, outer-versus-payload authority
+  for site/source/privacy/retention, privacy/retention defaults and conflicts,
+  and HLC/timestamp/node bounds. The known-field projection cannot be called a
+  universal integrity input until raw unknown/duplicate wire behavior is
+  decided. A production validator/catalog is also absent; current bounded
+  concrete payload scanners are test-only.
+- **Evidence and edge cases:** Twenty-six core tests, strict Clippy, workspace
+  tests, lock drift, docs, root lint, eleven version contracts, all four
+  language conformance runtimes, and every separable proto stage/negative
+  control pass. Direct hostile tests cover schema-key/registration diagnostics,
+  tuple presence including zero, and ASCII versus NBSP/EM SPACE boundaries.
+  The only executable red gate is the intentional Buf FILE compatibility
+  decision. Future hardening must add differential/property/fuzz coverage for
+  duplicate fields, wire-type errors, varint/tag bounds, truncation, and group
+  mismatch; add a cross-language `SchemaRegistryEntry.event_type` round trip.
+- **Guidance, sequencing, and rollback:** Keep this candidate isolated until
+  the RFC decisions, replay receipt, and compatibility gate are resolved. M1-005
+  may advance only in event-independent local lanes; its EventEnvelope adapter
+  and formal completion wait on M1-001. Revert only the two local M1 commits to
+  discard the candidate; the accepted M0 closeout, database, containers,
+  volumes, credentials, remote state, and user data are unaffected.
+
+## 2026-08-05 — Functionality-first local MCAP lookup prototype
+
+- **Completion state:** Branch `prototype/local-mcap-evidence-20260805` now has
+  an executable local slice: a caller supplies an absolute allowlist root, a
+  relative MCAP path, and one exact unsigned `log_time` nanosecond value; the
+  adapter opens and indexes the file and prints every exact-time match. This is
+  a working prototype, not formal `M1-005` completion. The task graph remains
+  unchanged and no DB, service, browser viewer, deployment, push, or hosted run
+  is claimed.
+- **Observed receipt:** The committed 857-byte synthetic MCAP produced exact
+  file SHA-256
+  `24ca1e65a06164e3af1b49f86bf2ad851888915882a134b3fa3c140d397e9187`.
+  Lookup time `1700000000000000101` returned both channel-1 messages: sequence
+  10 with publish time `1700000000000000001`, and sequence 11 with publish time
+  `1700000000000000102`. No nanosecond rounding or fabricated equal-time
+  tie-break occurred.
+- **Prototype decisions:** Selection is exact equality on raw MCAP `log_time`
+  only. Results retain encounter order. SHA-256 is an adapter-local byte
+  receipt, and the binary owns explicit prototype-only resource limits; neither
+  settles the open product hash or production-cap decisions. The lossless JSON
+  fixture receipt represents native `u64` timestamps as canonical decimal
+  strings so stock JavaScript can recover them with `BigInt`; this is not a DB
+  or public API representation decision.
+- **Focused evidence:** Nine fixture-contract tests, adapter all-target compile,
+  the exact CLI smoke test, and a direct command execution passed. The first
+  worktree-local wrapper attempt stopped before code because Mise had not
+  trusted that new path; rerunning through the already pinned Rust 1.97.1
+  toolchain passed without changing user trust configuration.
+- **Deferred hardening and edge cases:** Full root tests, CI/security/container
+  matrices, Windows, hostile hard-link roots, persistence, S3/presigned reads,
+  range/frame semantics, EventEnvelope linkage, topic filtering, decoded media,
+  and the viewer remain future work. The user explicitly chose a working
+  localhost prototype before those gates. Preserve these skips as open work;
+  do not reinterpret this receipt as release or production evidence.
+
+## 2026-08-05 — Signed event to SQLite functionality prototype
+
+- **Working capability:** `engram-ledger-demo <sqlite-path>` loads the frozen
+  golden EventEnvelope bytes, performs bounded schema admission, verifies the
+  embedded Ed25519 signature with the fixture key, appends the original
+  Protobuf bytes through `EdgeLedger`, and reads the robot boot through the
+  public ledger interface. This is product-spine evidence, not formal M1 task
+  completion; every affected task remains `TODO`.
+- **Observed receipt:** On a new database the direct command printed
+  `append=ACCEPTED stored=1 source_sequence=9007199254740993`. A second process
+  invocation against the same database printed
+  `append=DUPLICATE stored=1 source_sequence=9007199254740993`. The value above
+  JavaScript's safe-integer limit remained exact and no second row appeared.
+- **Decisions and edges:** Preserve the original signed wire bytes as the
+  stored authority and keep schema validation and signature verification ahead
+  of durable append. The embedded RFC 8032 fixture key is deliberately a
+  prototype boundary, not a key registry, trust store, rotation policy, or
+  general admission profile. The command accepts exactly one database path and
+  fails before mutation on invalid arguments, validation, or verification.
+- **Focused proof:** The public binary integration test passed 1/1 after the
+  expected red state in which `CARGO_BIN_EXE_engram-ledger-demo` did not exist.
+  Formatting and two direct process executions passed through the already
+  pinned Rust 1.97.1 toolchain.
+- **Deferred work and trigger:** General key resolution, multiple schemas,
+  service/API admission, PostgreSQL parity, persisted validation receipts,
+  crash/concurrency/disk-full behavior, broad workspace gates, hosted CI,
+  security review, and formal Standards/Spec review remain open. Add them after
+  the localhost event-ledger product spine is usable end to end, before any
+  production, multi-tenant, or release claim.
+
+## 2026-08-05 — Functionality-first local event CLI prototype
+
+- **Completion and observed proof:** M1-007 remains `TODO`, but the product
+  spine now has an executable `engram` Protobuf path for verify, ingest, exact
+  get, replay, and exclusive sequence resume. A process-level test and direct
+  smoke run observed `VERIFIED`, `ACCEPTED`, `DUPLICATE`, `FOUND`, one stored
+  replay event, then zero events after checkpoint `9007199254740993`.
+- **Decisions:** Successful output is always one stable JSON line for this
+  prototype. UUIDs are canonical text; `u64` values and timestamp seconds/nanos
+  are decimal strings. Reads verify schema, content hash, signature, and index
+  identity again before rendering. Ingest stores the original Protobuf bytes.
+- **Edge cases and guidance:** Repeated identity currently means `DUPLICATE`
+  even if a conflicting payload reused it. Exact get scans one boot through the
+  existing replay seam. Malformed canonical-UUID-shaped input fails with stable
+  JSON rather than reaching an unchecked string slice, and event reads stop one
+  byte beyond the 1 MiB EMP limit instead of allocating an unbounded file. Keep
+  both ceilings visible until conflict receipts and an indexed lookup API land;
+  never turn duplicate into a second append.
+- **Deferred work:** The frozen evidence schema/key, Protobuf-only input,
+  direct SQLite access, and sequence-only replay are prototype boundaries.
+  MCAP/JSONL/batches, service-backed admission, time stops, key/schema stores,
+  help/human mode, root gates, fault/security suites, and hosted CI move to the
+  later hardening sweep. No task status, protocol, migration, deployment, or
+  external data changed.
+
+## 2026-08-05 — Functionality-first localhost event timeline prototype
+
+- **Completion state:** Branch `prototype/spine-timeline-ui-20260805` adds a
+  real dependency-free Inspector page for ordered event history and exact MCAP
+  lookup. This is working prototype evidence, not formal `M1-009` completion;
+  the task graph remains unchanged. Detailed evidence and deferrals are in
+  [`task-reports/M1-009.md`](task-reports/M1-009.md).
+- **Observed receipt:** The focused Node contract smoke passed one test. It
+  rendered source sequence `9007199254740993`, observed time
+  `1700000000000000101`, recorded time `1700000000000000202`, hash/signature
+  presence, privacy/retention, and an evidence reference without passing any
+  exact integer through a JavaScript `Number`. It also constructed an encoded
+  exact lookup and rendered the returned MCAP file/message byte receipts.
+  A temporary server bound only to `127.0.0.1:4173` returned the event page over
+  HTTP 200 and was stopped immediately after the check.
+- **Decision — use the browser platform directly:** Static semantic HTML, CSS,
+  and JavaScript cover the first visible Inspector without a framework,
+  bundler, generated client, or added dependency. The configurable API defaults
+  to literal `http://127.0.0.1:8081`, matching the Hub prototype, and the page
+  can be served from literal `127.0.0.1` with Python's standard library.
+- **Decision — never invent evidence identity:** The agreed API faithfully
+  exposes current `EvidenceReference` fields, which do not bind an MCAP relative
+  path or authoritative MCAP log time. Clicking a reference selects the exact
+  lookup surface and copies an unsigned start time when available; the user
+  still supplies the relative file. A configured file allows immediate lookup,
+  but the UI labels this as a prototype convenience rather than a durable
+  locator. Future event-to-evidence work must bind evidence ID, content identity,
+  storage locator, and exact segment/message semantics.
+- **Integrity, privacy, and accessibility:** API values are escaped, API bases
+  are limited to HTTP(S), evidence paths must be relative, and exact integer
+  parameters are string-validated. The UI says `present` rather than `verified`
+  for integrity material. Native forms/buttons/headings/lists, live status,
+  visible keyboard focus, responsive layout, and reduced-motion handling cover
+  the prototype accessibility floor.
+- **Deferred gates and edge cases:** Type/time filters, trace links, Rerun,
+  authoritative event-to-MCAP locator resolution, signature verification,
+  million-event virtualization/measurement, hostile-response/CSP/auth policy,
+  browser matrix, full component/API/performance suites, root gates, hosted CI,
+  and separate review agents remain open. Run those after the end-to-end
+  product spine works; do not reinterpret this receipt as release, scale,
+  security, or formal acceptance evidence.
+
+## 2026-08-05 — Functionality-first localhost event/evidence HTTP prototype
+
+- **Completion state:** Branch `prototype/spine-http-api-20260805` exposes a
+  working localhost seam across signed EventEnvelope validation, duplicate-safe
+  SQLite append/read, and exact MCAP lookup. M1-006 and M1-009 remain `TODO`;
+  no task status, EMP contract, deployment, or release claim changed.
+- **Observed receipt:** A public TCP tracer observed `/healthz`, first append
+  `ACCEPTED`, exact replay `DUPLICATE`, lossless sequence
+  `9007199254740993`, ordered resume, and two MCAP messages at exact raw
+  `log_time` `1700000000000000101`. The 857-byte file SHA-256 remained
+  `24ca1e65a06164e3af1b49f86bf2ad851888915882a134b3fa3c140d397e9187`.
+- **Decisions and edge cases:** Bind only literal loopback, defaulting to Hub
+  port 8081; enable CORS but do not serve UI assets. Accept only the bundled
+  draft EvidenceObject registry entry and frozen public-test key. Render
+  precision-sensitive integers/timestamps as decimal JSON strings. Query MCAP
+  only beneath a configured absolute allowlist root and return explicit 404 for
+  missing exact-time evidence.
+- **Future guidance:** Do not infer an event-to-file locator from generic
+  EvidenceReference fields. Before formal M1 completion, add the catalog
+  mapping, batch/gRPC and PostgreSQL service, caller scope enforcement, dynamic
+  schema/key policy, rotation/revocation, pagination snapshots and filters,
+  concurrent blocking-I/O isolation, malformed-request conformance, TLS,
+  telemetry, crash/chaos/scale/security tests, and the deferred root/hosted
+  gates. The prototype remains useful without claiming those guarantees.
+
+## 2026-08-05 — Functionality-first entity and ownership-claim prototype
+
+- **Completion and observed proof:** M2-001 and M2-002 remain `TODO`, but the
+  product spine now has one psql-backed command for scoped entity create/list/get
+  and immutable ownership-claim append/list. A fresh PostgreSQL 18 tracer
+  created an unresolved mug plus separate Alice and Bob entities, hid them
+  under a wrong purpose, appended `mug owned_by Alice`, and returned the source
+  Event, proposing Actor, proposer version, world-valid interval, database
+  record time, confidence, purpose, privacy, and status. PostgreSQL rejected
+  both Claim `UPDATE` and `DELETE`, and the row remained unchanged.
+- **Decision — reuse the accepted deep database module:** Existing UUIDv7,
+  same-site foreign keys, typed-value exactly-one check, bitemporal range,
+  forced RLS, grants, and append-only trigger already cover the working slice.
+  No migration, service framework, crate, second adapter, projector, or belief
+  table was added. The CLI fixes ownership to `owned_by` plus an Entity value,
+  so callers cannot accidentally encode ownership as an untyped scalar.
+- **Domain boundary:** Entity remains a durable identity hypothesis and may stay
+  `UNRESOLVED`; this prototype never guesses, merges, or selects a candidate.
+  Claim remains a defeasible assertion, not current truth. Listing immutable
+  Claims does not create a Belief or authorize an action. No glossary, ADR, RFC,
+  locked decision, or formal task status changed.
+- **Edge cases and guidance:** The DB time fields are microsecond relational
+  projections, not lossless EMP nanoseconds. Pipe output does not escape
+  arbitrary delimiters/newlines. Identity hypotheses, aliases, merge/split
+  compensation, embodiment/visibility/authority fields, all Claim value arms,
+  correction edges, normalized errors, authenticated role provisioning, and
+  scale/fault/security suites remain open. Add them before formal M2 completion
+  or any production/multi-tenant claim; do not route around Claim immutability.
+
+## 2026-08-05 — Deterministic ownership-transfer belief core prototype
+
+- **Working capability:** New pure Rust crate `engram-state` accepts immutable
+  typed `owned_by` claims, explicit new-claim-supersedes-old-claim lineage, and
+  an explicit world query time. It returns sorted validator receipts, current
+  belief, and chronological belief snapshots with supporting/contradicting
+  claim IDs plus projection/adjudicator versions. M2-003 through M2-006 and
+  M2-012 remain `TODO`; this prototype does not claim their DB, outbox, API, UI,
+  evidence-dependency, or complete validator acceptance.
+- **Observed receipt:** TDD first failed because the public projector seam did
+  not exist. The focused integration test then passed 1/1 and proved that an
+  Alice claim valid at world time 100 but recorded at 400 cannot overwrite a
+  Bob transfer valid at 200 and recorded at 300. Reversing the same input set
+  produced an equal projection and byte-identical JSON receipt. The same test
+  proved overlapping owners without transfer lineage yield `DISPUTED`, no
+  selected owner, and per-claim `UNKNOWN` conflict reasons. Package formatting
+  and all-target package check also passed with pinned Rust 1.97.1. The first
+  package-test invocation completed the executable test but could not start
+  doctests because the isolated direct-toolchain environment omitted
+  `RUSTDOC`; setting it to the same pinned toolchain's existing binary made the
+  full package test, including doctests, pass without a code change.
+- **Domain decisions:** `WorldTime` and `RecordedTime` are distinct exact-
+  nanosecond types; record time is lineage, never a truth tie-break. Valid time
+  is `[start,end)`. Explicit transfer lineage truncates the prior effective
+  interval without mutating or deleting its claim. The projector takes the
+  complete set, canonicalizes it, and never reads the wall clock. One owner is
+  only `PROVISIONAL`; this slice does not invent corroboration or evidence
+  independence.
+- **Edge cases and guidance:** Identical duplicate claims collapse idempotently;
+  conflicting reuse of a claim ID and dangling/self/cross-subject lineage are
+  typed errors. Invalid world intervals return `CONTRADICT`; subject mismatch
+  returns `UNKNOWN`. The generic database edge direction remains deliberately
+  unmapped: the local type says `superseding_claim_id` and
+  `superseded_claim_id` explicitly. PostgreSQL time remains a microsecond
+  projection and must not be presented as this core's exact nanoseconds.
+- **Deferred work and upgrade triggers:** The stable JSON comparison is a test
+  receipt, not a public encoding or canonical projection hash. Before formal M2
+  completion, add EMP adapters and content-hashed artifact versions, full
+  schema/source/signature/expiry validators, recorded-as-of queries, scope and
+  privacy, evidence-dependency accounting, transactional current/history and
+  outbox writes, property/idempotency coverage, and API/Inspector integration.
+  Broad root gates, hosted CI, security hardening, and formal review were
+  intentionally deferred until the end-to-end localhost product spine works.
+
+## 2026-08-05 — One-command M1 event-ledger demo prototype
+
+- **Completion state:** `just demo-event-ledger` now runs the signed-event,
+  duplicate-safe SQLite, exact MCAP, HTTP API, and static Inspector product
+  spine from one localhost-only command. M1-011 and its M1-007/M1-009/M1-010
+  dependencies remain `TODO`; this is prototype evidence, not formal
+  acceptance or a task-graph status change.
+- **Observed receipt:** The focused smoke saw health `ok`, first append
+  `ACCEPTED`, exact replay `DUPLICATE`, ordered source sequence
+  `9007199254740993`, Inspector HTTP 200, and exactly two MCAP messages at
+  `1700000000000000101`. The 857-byte evidence file retained SHA-256
+  `24ca1e65a06164e3af1b49f86bf2ad851888915882a134b3fa3c140d397e9187`.
+  Both the initially failing request-wrapper run and final green run left no
+  listener or owned temporary directory behind.
+- **Decisions and edge cases:** Hard-code literal loopback and validate the two
+  distinct port inputs before starting anything. Use a fresh owned temp
+  directory per run, execute the built server directly so its PID is owned,
+  and use one standard-library verifier for interactive and smoke paths.
+  Preserve the separation between event evidence references and raw MCAP
+  lookup because no authoritative locator mapping exists yet.
+- **Guidance and deferred work:** Use `ENGRAM_DEMO_CARGO` and
+  `ENGRAM_DEMO_PYTHON` only to reuse explicit executables in path-untrusted
+  linked worktrees; normal commands stay repo-managed. Before marking M1-011
+  complete, add a clean-machine run, stop/restart proof, prerequisite task
+  acceptance, formal tutorial/screenshots, and deferred fault, scale, security,
+  root-gate, hosted-CI, and release evidence.
+
+## 2026-08-05 — Ownership explanation Inspector prototype
+
+- **Working capability:** A new dependency-free ownership view asks “Why does
+  Engram believe this?” and renders current selected owner or explicit
+  `UNKNOWN`/`DISPUTED`, world-time history, immutable Claim provenance,
+  validator receipts, versions, and Event links. M2-009 remains `TODO`; this is
+  a visible product-spine slice, not full task acceptance.
+- **Observed receipt:** The Node public-contract test passed 1/1 for projection,
+  persisted refresh, Alice-to-Bob history, exact UUID/timestamp preservation,
+  and disputed/unknown rendering. Populated desktop and mobile browser captures
+  were inspected locally and retained all three sections without horizontal
+  overflow; the generated images were not committed.
+- **Decisions and edges:** Use native browser primitives and keep Event, Claim,
+  Belief, and Authorization semantically separate. Render backend reason codes
+  and ordering without inventing evidence or certainty. Source-event links
+  currently reach the event timeline but that page does not yet focus its
+  `event_id` query parameter.
+- **Future guidance:** Add the complete entity/claim/correction views,
+  world/record-time scrubbers, evidence traversal, stronger response/schema and
+  privacy handling, large-history behavior, automated accessibility/browser
+  coverage, and the deferred root/hosted/release gates before formal M2-009
+  completion.
+
+## 2026-08-05 — PostgreSQL ownership projection and trace bridge prototype
+
+- **Completion state:** Branch `prototype/spine-m2-projection-20260805` adds a
+  real optional PostgreSQL bridge from scoped immutable `owned_by` Claims and
+  `SUPERSEDES` lineage through the existing pure `project_ownership` seam to
+  transactional current/history Belief materialization and two localhost JSON
+  routes. M2-003 through M2-006 and M2-012 remain `TODO`; no formal task status,
+  migration, protocol, policy, deployment, or ownership UI changed. Detailed
+  evidence is in [`task-reports/M2-006.md`](task-reports/M2-006.md).
+- **Observed receipt:** The disposable PostgreSQL tracer returned current Bob
+  at probability `0.9`, Alice-to-Bob history, preserved a later-recorded Alice
+  Claim without selecting it, populated one current/two history rows plus both
+  lineage tables, and returned `UNCHANGED` on identical replay without
+  appending history. A compatible Bob Claim then returned `PROJECTED`, raised
+  the MVP probability to `0.95`, and retained the exact Belief UUID. Partial
+  ownership configuration failed startup. The existing M1 HTTP test and both
+  state tests passed under pinned Rust 1.97.1.
+- **Decision — one adjudicator, thin storage adapter:** PostgreSQL supplies
+  scoped immutable records and stores rebuildable outputs; it never chooses an
+  owner. UUID/time accessors are the only additions to `engram-state`.
+  `PROVISIONAL`, `DISPUTED`, `UNKNOWN`, alternatives, lineage, verdicts, and
+  reasons remain projector outputs. The prototype-local generic edge mapping is
+  `from_claim_id = superseding`, `to_claim_id = superseded`; M2-003 must freeze
+  that direction canonically.
+- **Decision — honest time and deliberately simple probability:** PostgreSQL
+  microseconds become exact signed nanoseconds ending in three decimal zeroes
+  and render as RFC3339 strings; the adapter never claims recovery of discarded
+  EMP nanoseconds. `PROVISIONAL` uses the maximum current supporting Claim
+  `initial_confidence`; `UNKNOWN`/`DISPUTED` use `0.0`. This is deterministic
+  product-spine behavior, not calibrated truth, corroboration, or independent
+  evidence.
+- **Persistence and compatibility:** One subject-row lock serializes GET/
+  projection for this adapter. A Belief keeps its identity across material
+  changes; current state/lineage are replaceable, history generations/lineage
+  append transactionally, and identical input performs no writes. All five
+  ownership variables are all-or-nothing: absent preserves the unchanged
+  SQLite/MCAP M1 API, while a partial set names the missing configuration.
+  Every PostgreSQL transaction assumes `engram_app` and installs tenant, site,
+  actor, and purpose with transaction-local settings.
+- **Provenance and deferred work:** Exact crates.io `chrono 0.4.45`,
+  `tokio-postgres 0.7.18`, and `uuid 1.24.0` are pinned in `Cargo.lock`; their
+  canonical metadata records MIT/Apache-2.0 licensing. Runtime login-role
+  provisioning, connection pooling/timeouts, full validators and bitemporal
+  recorded-as-of queries, evidence-dependency accounting, calibrated
+  adjudication, projection-run hashes/outbox, corrections/rebuild, telemetry,
+  fault/concurrency/scale/security suites, root gates, hosted CI, and broad
+  review hardening remain explicit follow-up work. No benchmark, production,
+  safety, or release claim was made.
+
+## 2026-08-05 — Deterministic operational decision-core prototype
+
+- **Working capability:** New pure Rust crate `engram-decision` now evaluates a
+  bounded action proposal through hardware/emergency safety, deterministic
+  policy, current Authority, deterministic starter memory risk, and planner
+  preference. It produces an exact versioned trace and short expiry, rechecks
+  pinned inputs at commit, and requires a successful non-cloneable execution
+  receipt before creating a separately tied Outcome. Formal M6/M7/M8/outcome
+  tasks remain `TODO`; no protocol, migration, API, UI, policy, Authority,
+  dispatch, or external data changed.
+- **Observed receipt:** Eight public-seam tests and one process tracer passed.
+  Known provisional Bob ownership returned `USE`, committed, and produced a
+  tied `SUCCEEDED` Outcome. Disputed ownership returned `INSPECT`; policy denial
+  returned `DENY` with lower stages unvisited. The demo was byte-identical
+  across two processes. Its known-Bob input hash was
+  `7878ab7d035755aa4d04963de62ad4b337164cd8eba2c3c91f8fcf6cc6e86083`;
+  the belief snapshot hash was
+  `c7a93ae689d9f001d729222e502352541c5afe00a743e644fcb874384626bbe6`.
+- **Domain decisions:** Belief never supplies Authority; Decision never means an
+  effect occurred; Outcome remains an immutable observation after a successful
+  commit. A higher Safety/Policy/Authority denial returns immediately and no
+  lower stage can promote it. Decision traces expose read-only fields, so a
+  caller cannot rewrite a denial before commit. The starter contains no pretend
+  probability, calibration, utility, or risk-bound field.
+- **Edge cases and guidance:** Commit rejects non-`USE`, exact expiry, current
+  Safety/Policy denial, policy version change, Authority identity/epoch/expiry
+  change, and any belief snapshot change. Unknown or mismatched ownership never
+  returns `USE`; disputed memory falls through inspect, authorized ask, then
+  abstain. Low-risk TTL is capped at 120 seconds and protected TTL at 10 seconds
+  pending accepted configurable profiles.
+- **Deferred boundary:** The BLAKE3+typed-JSON receipt is crate-local, not formal
+  EMP/M6 canonicalization. Add Cedar, grant materialization, accepted snapshot
+  adapters, calibrated MemTrust/repair models, persistence/idempotency,
+  HTTP/gRPC, event re-entry, dispatch, telemetry, full gates, and randomized
+  deny-dominance before a production or formal task-completion claim.
+
+## 2026-08-05 — Atomic PostgreSQL ownership-transfer command prototype
+
+- **Completion and observed proof:** M2-003 remains `TODO`, but the product
+  command gap from Alice to Bob is closed on the PostgreSQL slice.
+  `ownership-transfer` atomically appends Bob's typed `owned_by` Claim plus
+  `Bob-claim SUPERSEDES Alice-claim`; `ownership-lineage` returns both immutable
+  Claims in world-time order and the directed edge. The fresh pinned PostgreSQL
+  18.4 tracer observed exactly two subject ownership Claims and one edge, while
+  Alice remained retrievable.
+- **Decision — fixed lineage direction behind one interface:** The caller names
+  the new and superseded Claim IDs, but never chooses edge direction. SQL fixes
+  it to `new -> old`, validates the entire old Claim and later world start, then
+  performs both inserts inside the existing transaction/RLS context. No status
+  rewrite, migration, storage adapter, Rust change, or duplicate projection was
+  added.
+- **Failure and edge-case receipts:** Same-owner, dangling, wrong-predicate,
+  cross-subject, and non-later transfers fail before insertion; each candidate
+  was observed with zero Claim rows and zero outgoing edges. Identical replay
+  returns a clear duplicate Claim-ID error and preserves the two-Claim/one-edge
+  lineage. The source Event must also be visible in the same tenant, site, and
+  purpose.
+- **Domain and future guidance:** A Claim remains defeasible and an edge records
+  lineage; neither is a current Belief or authorization. The integrated
+  PostgreSQL ownership adapter now feeds the exact world-time/edge receipt into
+  the existing `engram-state` semantics and persists current/history state;
+  projection outbox work remains open. Add generic evidence/claim edges,
+  correction rationale and
+  events, cycle/concurrency/crash tests, normalized errors, and deferred
+  root/hosted/security/review gates before formal M2 acceptance. PostgreSQL
+  microseconds remain a relational projection, not canonical EMP nanoseconds.
+
+## 2026-08-05 — One-command M2 ownership-transfer demo prototype
+
+- **Completion state:** `just demo-ownership` now packages the scoped Event,
+  Entity/Claim CLIs, atomic transfer/lineage command, deterministic projector,
+  persisted PostgreSQL Belief trace, real localhost API, and both Inspector
+  pages from fresh state. M2-012 and its formal dependencies remain `TODO`;
+  this does not claim the missing correction or clean-machine exit gates.
+- **Observed receipt:** Two real disposable PostgreSQL 18 smoke runs, including
+  alternate API/UI ports, returned `PROJECTED`, current Bob, Alice-to-Bob
+  history, preserved-but-not-selected late Alice evidence, GET `CURRENT`, and
+  replay `UNCHANGED`. Both UI pages returned 200. Persistence stayed at one
+  current Belief, two history snapshots, one current lineage link, and three
+  history lineage links. Owned containers, listeners, and temp state cleaned.
+- **Decision — exercise product commands:** Seed context and one source Event,
+  create Entities through `entity-claims`, append Alice, and use
+  `ownership-transfer` for the atomic Bob Claim plus directed edge. Verify the
+  resulting `ownership-lineage`; do not duplicate Claim/edge insertion in demo
+  SQL. The late Alice receipt is a second finite Claim entirely before Bob's
+  world-valid start, so record order is demonstrably not current truth.
+- **Lifecycle and compatibility:** Validate distinct loopback ports and single
+  Cargo/Python/Docker executables before creating state. PostgreSQL receives a
+  Docker-selected loopback host port. Interactive mode prints IDs/URLs and
+  probes API, UI, and PostgreSQL until Ctrl-C; cleanup targets only captured
+  PIDs, the exact container, and a validated non-symlink temp directory. The M1
+  recipe remains unchanged and passed its smoke path.
+- **Deferred work:** Add formal correction, recorded-as-of and rebuild/outbox
+  behavior, complete validators/evidence accounting, authenticated runtime
+  credentials, clean-machine acceptance, root/hosted/security/performance
+  gates, and review/release evidence before changing M2-012 from `TODO`. No
+  benchmark, production, safety, or deployment claim was made.
+
+## 2026-08-05 — Consolidated M2 product-spine and workspace cleanup receipt
+
+- **Completion receipt:** Product-spine commit `248da52` integrates the M1
+  event/evidence loop, immutable ownership Claims, deterministic ownership
+  projection, transactional current/history persistence, trace API and UI,
+  atomic Alice-to-Bob transfer, and the one-command M2 lifecycle. Running
+  `just demo-ownership-smoke` from the consolidated branch returned Bob as
+  current, Alice-to-Bob history, a late finite Alice Claim preserved but not
+  selected, `UNCHANGED` replay, both Inspector pages at HTTP 200, persistence
+  counts `1/2/1/3`, and `smoke=PASS`.
+- **Workspace cleanup:** Forty-seven clean stale or already integrated sibling
+  worktrees were removed after checking their status. Their branches and
+  commits were not deleted, so the operation is recoverable. The dirty
+  `engram-ready-task-blocker-audit` checkout was deliberately preserved, as
+  were the active action-loop, action-UI, and query-compiler tracks. Future
+  cleanup must retain the same rule: remove only a proven-clean checkout after
+  its commit is pushed or integrated; never force-remove an unknown dirty
+  worktree.
+- **Decision and pace:** The delivery order remains capability-first: finish a
+  coherent local product path, then run the deferred broad test, CI, security,
+  scale, and review programme. Formal roadmap tasks therefore remain honest
+  `TODO`s even where their local prototype capabilities work. Basic local
+  bounds—loopback-only listeners, disposable scoped state, immutable Claims,
+  deterministic decisions, and precise cleanup—remain non-negotiable because
+  they keep the demo usable rather than adding release ceremony.
+- **Environment edge case:** Linked worktrees cannot assume their `mise.toml`
+  is trusted. For direct smoke reuse, set `ENGRAM_DEMO_CARGO`,
+  `ENGRAM_DEMO_PYTHON`, and `ENGRAM_DEMO_DOCKER` to explicit executables and
+  expose the matching `rustc`/`rustdoc` on `PATH` (or via `RUSTC`/`RUSTDOC`).
+  The earlier apparent port-preflight error was the Python fallback failing at
+  the untrusted Mise seam, not an occupied port or product-state failure.
+- **Next capability order:** Complete the persisted action proposal → decision
+  → commit → Outcome loop and its Inspector, land the deterministic query
+  compiler, then package portable Skill IR and prove reuse across two robot
+  profiles. Unify those tracks into one localhost product demo before spending
+  the broad hardening budget.
+
+## 2026-08-05 — Action decision and tied-outcome Inspector prototype
+
+- **Working capability:** A dependency-free decision view now asks “Should this
+  robot act on this memory now?”, renders Safety → Policy → Authority → Memory
+  → Planner in fixed order, preserves exact proposal/decision/Belief/history/
+  Claim/version/hash/expiry lineage, and links from the event and ownership
+  views. `USE` alone enables outcome commit; every other result remains visibly
+  non-executable. M8-012 and its dependencies remain `TODO`.
+- **Observed receipt:** The new public-module contract passed together with the
+  ownership and event contracts (3/3). It covered Bob `USE` plus a tied
+  `SUCCEEDED` Outcome, disputed `INSPECT`, policy `DENY` with three explicit
+  lower `NOT_EVALUATED` stages, and a failed commit with no fabricated
+  Execution or Outcome. Empty and populated desktop/mobile Chrome captures were
+  inspected and deleted; the static view returned HTTP 200.
+- **Decision and edge guidance:** Evaluation is not execution, a Decision is
+  not an Authority grant, and an Outcome appears only after a successful
+  matching commit receipt. Exact identifiers, nanosecond timestamps, versions,
+  u64 epoch, and hashes stay strings. A higher-stage denial stops lower stages;
+  the browser never invents risk, evidence, Authority, or physical effects.
+- **Deferred work:** No live backend route, persistence/idempotency, replay, or
+  decision ledger was added. Formal M8-012 still needs the reviewed MemTrust
+  inputs, risk bound/budget, survival prior, evidence update, risk-utility
+  frontier and violation UI, risk snapshots, accessibility/browser automation,
+  security hardening, integration, root gates, and broad review. The repository
+  Playwright wrapper currently lacks its `playwright-cli`; Playwright 1.62.1
+  with installed Chrome supplied this slice's manual browser proof.
+
+## 2026-08-05 — Deterministic structured memory query-plan prototype
+
+- **Completion state:** New pure `engram-query` compiles validated current
+  Belief requests into stable PostgreSQL text plus typed ordered binds. M6-002,
+  M6-001, and M2-004 remain `TODO`; this is a planning seam, not retrieval or
+  authorization completion.
+- **Observed receipt:** Six public/process tests passed. Equivalent filter
+  orderings produced equal plans; hostile purpose/predicate strings stayed out
+  of SQL; current world time became a typed microsecond bind; scope and
+  configured item limits failed closed. The runnable demo emitted nine binds
+  against `$1` through `$9`, was byte-identical across two processes, and had
+  receipt SHA-256 `276e052b42cb43fcea2b20b8a2fff230ce590b443747506e35d0ae25f1bb2d45`.
+- **Decision guidance:** Keep authorization before execution explicit through
+  `PREAUTHORIZED_SCOPE`; never let untrusted request context set RLS identity.
+  Normalize only data values and construct SQL exclusively from fixed clauses.
+  Preserve deterministic subject/predicate/Belief ordering and a bound `LIMIT`.
+- **Edge cases and future work:** Historical requests without
+  `recorded_as_of` fail immediately; complete historical requests return
+  `HistoricalReadModelUnavailable` because the current generic history schema
+  lacks indexed subject/predicate/world-time fields. Complete M6-001 and M2-004
+  before replacing that error, then add the database adapter, real fixture/
+  `EXPLAIN` evidence, conflict/Claim retrieval, immutable snapshots, and later
+  structured/text/blackboard compilation. Broad hardening stays deferred.
+
+## 2026-08-05 — Portable Skill IR two-robot binding prototype
+
+- **Working capability:** New pure crate `engram-skill` binds one immutable
+  semantic procedure to a robot manifest or returns typed incompatibility
+  reasons. The direct demo reuses `put_away_personal_item@7` across Robot A's
+  parallel-jaw/differential-drive stack and Robot B's vacuum/omni stack, while
+  retaining one source procedure hash and producing distinct manifest-bound
+  receipts and BehaviorTree.CPP documents. M10-001/M10-003/M10-004/M10-010
+  remain `TODO`; this is no protocol, store, dispatch, or formal gate claim.
+- **Observed proof:** Four public binding tests and one two-process demo test
+  pass. Manifest skill reordering is byte-stable; missing manipulation,
+  payload, RGB, or a required effect fails closed; an over-safety-ceiling skill
+  cannot bind; optional omission is explicit. The generated trees contain
+  memory/current-authority guards and declared post-effect checkpoints. Focused
+  offline Clippy with warnings denied and format checks pass.
+- **Decision:** Transfer semantic goals, predicates, constraints, slot effects,
+  recovery choices, and checkpoints—not body-specific commands. Robot-local
+  controller gains, joint trajectories, and actuator commands remain opaque
+  manifest payload and are structurally absent from `BoundProcedure`. Candidate
+  selection is stable skill ID/version order, not an invented performance
+  model.
+- **Edge cases and guidance:** Definition validation rejects empty/duplicate
+  slots, dangling checkpoints, empty skill effects, and duplicate skill
+  versions. XML attributes are escaped. The prototype checks mobility,
+  manipulation, payload, sensor availability, effect match, and safety ceiling;
+  add effectors, frames, privacy/policy, schemas, runtime version drift, and a
+  full compatibility report before relying on it beyond fixtures.
+- **Deferred work:** Persist/supersede immutable procedures, parse the output in
+  BehaviorTree.CPP, bind ROS actions, execute bounded recovery, link target
+  binding and source procedure version into Outcomes, and run the formal
+  cross-embodiment benchmark. Broad root/CI/security/release/review work stays
+  after the local end-to-end product spine.
+
+## 2026-08-05 — Connected PostgreSQL action-loop prototype
+
+- **Working capability:** `engram-http` now owns two small action interfaces over
+  the integrated deep modules. Evaluation loads the persisted current ownership
+  Belief/latest history/Claim lineage, calls `engram_decision::evaluate`, and
+  transactionally inserts the Action proposal, exact links, and Decision.
+  Commit reconstructs those immutable inputs, rechecks current policy,
+  Authority state, expiry, and Belief snapshot through
+  `engram_decision::commit`, and inserts an immutable Outcome only after the
+  core execution receipt succeeds. M6/M7/M8/Outcome tasks remain `TODO`; no
+  migration, protocol, pure algorithm, UI, policy bundle, Authority grant, or
+  dispatch changed. Detailed evidence is in
+  [`task-reports/M8-010.md`](task-reports/M8-010.md).
+- **Observed receipt:** A disposable PostgreSQL 18/API tracer first projected
+  Alice→Bob. Bob matched and returned `USE`, committed, and produced exactly one
+  tied `SUCCEEDED` Outcome. Alice mismatch returned `INSPECT` and commit was
+  rejected. A protected medication-storage action returned policy `DENY` with
+  Authority/memory/planner `NOT_EVALUATED`. Changed Bob lineage then rejected a
+  prior `USE` as `BELIEF_SNAPSHOT_CHANGED` without another Outcome. A separate
+  disputed subject returned `INSPECT`, `ASK`, and `ABSTAIN` as repairs were
+  removed. Final action counts were 7 proposals, 7 Belief links, 10 Claim links,
+  7 Decisions, and 1 Outcome. Client-supplied policy/Authority fields were
+  rejected before persistence.
+- **Decisions and field mapping:** IDs come from server-side PostgreSQL UUIDv7;
+  the environment actor is verified as a robot. `handoff_item` is the sole
+  low-risk internally allowed starter; unknown/protected actions are internally
+  denied. PostgreSQL history UUID is the prototype snapshot identity, so a new
+  lineage generation invalidates commit even when Bob remains selected. The
+  relational enum lacks `NOT_EVALUATED`, so required lower-stage columns use a
+  documented conservative `ERROR` sentinel while the response/replay trace
+  preserves the exact stage. Fixed risk `0.0/1.0` fields and stored probability
+  are explicitly uncalibrated and do not participate in the Decision.
+- **Edge cases and guidance:** Requests reject unknown fields, non-UUIDv7 IDs,
+  unsupported status, and sub-millisecond Outcome time instead of accepting
+  client verdicts or truncating. Append-only action rows need no row lock; an
+  attempted `FOR SHARE` correctly failed under the least-privilege app role and
+  was removed, while repeatable-read plus a current-Belief lock protects commit.
+  The schema has no execution table, so the returned receipt is not separately
+  durable. Existing M1 HTTP, M2 ownership API, state, and Decision tests stayed
+  green. Package Clippy was attempted but remains blocked by documented
+  pre-existing pedantic debt plus functionality-first function-length warnings;
+  no lint pass is claimed.
+- **Future guidance:** Add Cedar/signed bundles, materialized Authority and real
+  epochs, accepted M6 canonical snapshots, calibrated MemTrust/repair/risk
+  models, commit idempotency, durable execution receipts, Outcome Event/outbox
+  re-entry, telemetry, physical dispatch, and the intentionally deferred root,
+  security, property, fault, performance, hosted-CI, and review gates before a
+  formal completion or production claim.
+
+## 2026-08-05 — Deterministic three-view memory-compiler prototype
+
+- **Completion state:** Pure `engram-compiler::compile` now turns one scoped
+  current MemoryBundle into tied structured, grounded planner-text, and
+  behavior-tree-blackboard views. M6-005 through M6-010 remain `TODO`; this is
+  local compiler capability, not formal EMP/compiler completion.
+- **Observed receipt:** Nine public/process tests passed. Equivalent arrival
+  orders serialized identically; `DISPUTED`/`UNKNOWN` stayed explicit and
+  non-actionable; conflict-linked or task-required memory could not be removed
+  by predicate or item/text limits; scope, expiry, manifest capabilities,
+  citations, and entity references failed closed. The demo receipt SHA-256 was
+  `802f93ee9017decdb8d0b2b058b3a6e793287913341259ef037b70be660418e5`.
+- **Decision guidance:** Compile all views from one selected set. Intersect
+  request/manifest budgets, record optional omissions, and fail rather than
+  compress material conflicts or unknowns. Candidate values may remain visible
+  for repair, but uncertainty masks must force their actionability false.
+  Consumer/task scope and manifest identity travel with the output; memory
+  never grants current Authority.
+- **Edge cases and future work:** Exact supplied expiry is enforced, but risk-
+  dependent expiry and canonical snapshot hashing remain M6-006. Text uses
+  deterministic templates and UTF-8 byte bounds, not a model tokenizer.
+  Complete Claim/policy/procedure surfaces, signed ConsumerManifest config,
+  grounding/adversarial gates, and actual BehaviorTree.CPP/PDDL adapters remain
+  formal M6 work; broad hardening stays deferred.
+
+## 2026-08-05 — One-command ownership-to-action demo
+
+- **Working capability:** `just demo-action-loop` and its smoke variant reuse
+  the existing owned PostgreSQL/API/Inspector lifecycle. Fresh state projects
+  Bob current, returns Bob `USE`, commits one tied `SUCCEEDED` Outcome, then
+  returns Alice mismatch `INSPECT` and rejects commit with no Outcome. Formal
+  M2/M8 tasks stay `TODO`; no contract, algorithm, migration, policy,
+  Authority, UI, or dispatch behavior changed.
+- **Observed receipt:** Health, ownership projection, both evaluations, Bob
+  commit, and the decision Inspector returned HTTP 200; Alice commit returned
+  the required HTTP 409. Exact action persistence was 2 proposals, 2 Belief
+  links, 2 Claim links, 2 Decisions, 1 Outcome, 1 correctly tied success, and
+  0 conservative-path Outcomes. The existing ownership smoke stayed green.
+- **Operational decision:** Extend the established demo module behind one mode
+  instead of duplicating migrations, fixture setup, listeners, or cleanup.
+  Interactive output exposes exact action receipt IDs and URLs and monitors all
+  three owned services. Ctrl-C and smoke completion removed only captured PIDs,
+  the exact per-run container, and the validated temporary directory.
+- **Guidance:** Use this as product-spine evidence only. Add actual repair
+  workflow, formal Cedar/Authority/MemTrust, durable execution receipts,
+  Outcome re-entry, clean-machine evidence, and deferred broad gates in their
+  owning tasks before any completion or physical-action claim.
+
+## 2026-08-05 — Unified Inspector product-spine overview
+
+- **Working capability:** The dependency-free Inspector now has one localhost
+  landing page that makes the complete prototype loop legible: Evidence →
+  Claims → Beliefs → Decision → Outcome → Procedure. It deep-links the event,
+  ownership, action, and procedure views, distinguishes runtime-backed local
+  capability from formal roadmap completion, and exposes an explicit health
+  probe rather than implying the API is online.
+- **Observed receipt:** Two Node public-contract cases proved HTTP/HTTPS URL
+  normalization, credential rejection, exact `/healthz` construction,
+  `status=ok` acceptance, and malformed/unhealthy rejection. Headless Chrome at
+  1440×1000 and 390×844 rendered four capability cards and six loop stages,
+  reached the mocked exact `ONLINE` receipt, raised no browser errors, and had
+  no horizontal overflow. Full-page desktop/mobile captures were inspected and
+  removed.
+- **Decision:** Keep the overview static, framework-free, and honest. It shows
+  stable capability receipts and routes, not fabricated live counts or formal
+  task completion. Runtime status changes only after an exact API health
+  response; local storage is optional convenience and never evidence.
+- **Edge cases and guidance:** API URLs reject non-HTTP schemes and embedded
+  credentials, strip query/fragment/trailing slashes, and surface non-JSON,
+  non-2xx, and non-`ok` responses. The procedure link expects the concurrently
+  built compatibility Inspector; integrate both slices before presenting the
+  overview as a complete navigation surface.
+- **Deferred work:** Add live aggregate receipts, authenticated capability
+  discovery, query/compiler views, accessibility automation, richer empty and
+  degraded states, and the intentionally deferred broad performance/security/
+  release review only after the unified local demo is assembled.
+
+## 2026-08-05 — Procedure compatibility Inspector prototype
+
+- **Working capability:** A dependency-free Procedure reuse view renders the
+  exact `put_away_personal_item@7` demo receipt across compatible Robot A and
+  Robot B, their distinct local skills/binding hashes, portable semantics,
+  Memory/Authority conditions, checkpoints, recovery, validity, empty omitted-
+  slot receipts, and one separate typed incompatibility case. M10-008 and its
+  dependencies remain `TODO`.
+- **Observed receipt:** The captured JSON was semantically identical to the
+  serialized Skill IR demo at `770e1ea`. The new procedure contract plus all
+  existing Inspector contracts passed 5/5. The static page and JSON returned
+  HTTP 200; desktop and mobile Chrome captures showed both bindings and all
+  failure reasons without visible horizontal clipping, then were deleted.
+- **Decision and edge guidance:** One source hash may bind to different local
+  skill hashes, but controller gains, trajectories, calibration, and actuator
+  commands remain body-local. A binding is not execution, current Authority,
+  or an Outcome. Current Robot B is compatible; the four rejection reasons
+  belong to a clearly labeled reduced-manifest example. Exact empty omission
+  arrays stay empty rather than borrowing a different test fixture.
+- **Deferred work:** `BoundProcedure` omits source episodes, history,
+  embodiment requirements, stale evidence, failures, and outcomes; the view
+  exposes that gap rather than fabricating lineage. Add a canonical persisted
+  compatibility report, live read route, full frames/effectors/privacy/limits,
+  procedure history/replay/outcomes, automated accessibility/browser/scale
+  evidence, and deferred root/security/CI/review gates before formal M10-008.
+  The Playwright wrapper still lacks `playwright-cli`; Playwright with installed
+  Chrome supplied the visual smoke proof.
+
+## 2026-08-05 — Compiled-memory Inspector prototype
+
+- **Working capability:** The dependency-free `/app/compiler/` view sends the
+  exact seven-field memory compile request and explains one native
+  `CompiledMemory` across tied structured, planner-text, and behavior-tree
+  blackboard views. It exposes exact request scope, snapshot/version/expiry,
+  ConsumerManifest identity, masks, citations, omissions, conflicts, unknowns,
+  and recommended verification. Formal M6-011 remains `TODO`.
+- **Observed receipt:** Four new Node public-contract cases and all nine
+  Inspector cases passed. Desktop 1440×1000 and mobile 390×844 fixtures showed
+  the same `snapshot-v1`, all three views, blocked disputed/unknown memory, no
+  horizontal overflow, and no console/page errors. The renderer also consumed
+  the live PostgreSQL/API native receipt unchanged: 3 Beliefs, 1 conflict, 0
+  unknowns, 0 omissions, snapshot
+  `pg-current/blake3:f4d272a48576f303e2e122028256ad9d1824c50d0c89d4bba303d0e3c49dd29d`.
+- **Decision guidance:** Treat the submitted request and compiled response as
+  distinct receipts. The pure response does not echo tenant/site/principal
+  scope, so the UI states that gap instead of inventing it. A backend
+  `memory_actionable=true` cannot give `DISPUTED`, `UNKNOWN`, stale,
+  superseded, redacted, or non-current memory actionable presentation.
+- **Edge cases:** Canonical UUIDv7, explicit-offset RFC 3339 time, positive
+  integer bounds, all three format names, safe API URLs, native response
+  containers, and HTML escaping fail closed. Empty surfaces are explicit;
+  omission display never reconstructs hidden memory.
+- **Future guidance:** Complete gRPC/CLI parity and accepted M6 dependencies,
+  then add an authorized echoed scope receipt, broader predicate/manifests,
+  large-result virtualization, accessibility automation, and deferred privacy,
+  counterfactual, latency, security, CI, and release gates.
+
+## 2026-08-05 — Trusted current-Belief query-to-compiler API adapter
+
+- **Working capability:** `engram-http` now exposes bounded
+  `POST /v1/memory:compile` for the local `owned_by` spine. Trusted deployment
+  configuration supplies tenant, site, principal, on-behalf-of, purpose, and
+  privacy scope; the seven-field client body cannot install RLS context. One
+  read-only repeatable-read transaction executes the parameterized
+  `engram-query` current plan, verifies each current Belief against its exact
+  latest history snapshot and Claim relationships, resolves Evidence
+  citations, and passes one canonical bundle to `engram-compiler` for native
+  tied structured/text/blackboard serialization. Formal M6 tasks remain
+  `TODO`; no migration, protocol, policy, or generated binding changed.
+- **Observed receipt:** The disposable PostgreSQL 18 tracer returned Bob as
+  `PROVISIONAL` and memory-actionable with exact Claim/Evidence citation,
+  preserved `DISPUTED` and `UNKNOWN` as verification-required and
+  non-actionable, and tied the same Belief IDs/status/actionability through all
+  three views. An identical request over the unchanged snapshot serialized
+  byte-for-byte identically. Cross-site scope, insufficient required-item
+  budget, hostile predicate text, missing/historical time, client-supplied RLS
+  fields, and partial trusted configuration all failed closed.
+- **Decisions and guidance:** Keep this adapter narrow until generic read-model
+  contracts exist: only current entity-valued `owned_by`, 100 items, 65,536
+  text bytes, and the complete three-view format set. The snapshot fingerprint
+  binds trusted scope, normalized request, exact current values/versions,
+  history identity/time, Claim lineage, and citations. The compiler requires
+  an inspectable candidate for `DISPUTED`; the adapter uses the first stable
+  alternative while retaining a false actionability mask and mandatory repair.
+  Missing or out-of-scope hints share one invalid-request response to avoid
+  disclosing scoped identity.
+- **Edge cases and future work:** Expiry is the latest included history
+  generation plus one day, not calibrated risk-dependent M6-006 expiry.
+  Principal/on-behalf scope is trusted deployment input but this prototype
+  does not implement the formal permission/audit service from M6-001.
+  Historical generic retrieval remains unavailable; add the indexed M2-004
+  model before supporting `recorded_as_of`. Extend scalar predicates,
+  ConsumerManifest signing, policy/Authority/procedure surfaces, query audit,
+  caches, and grounding/adversarial gates in their owning tasks.
+
+## 2026-08-05 — Capability-first localhost v0 consolidation
+
+- **Completion state:** Commit `8906789` closes the scoped “make it work first”
+  objective for the localhost prototype: signed Event/Evidence handling,
+  immutable ownership Claims, deterministic current/history Beliefs, trusted
+  structured query execution, tied structured/text/blackboard compilation,
+  fixed-order action Decision and commit-time Outcome, portable Skill IR across
+  two robot manifests, and one six-route Inspector are connected. This is the
+  complete capability-first v0 slice, not completion of the formal task graph
+  or the physical product.
+- **Observed end-to-end receipt:** `just demo-product-spine-smoke` built the
+  integrated API and used fresh PostgreSQL 18 state. Bob projected current,
+  compiled as `PROVISIONAL` and memory-actionable with current Authority still
+  required, evaluated `USE`, and produced one tied `SUCCEEDED` Outcome. Alice
+  evaluated `INSPECT`; commit returned HTTP 409 and wrote no Outcome. The live
+  compiler returned HTTP 200 twice with byte-identical snapshot replay and all
+  three views. Dashboard, Event, ownership, decision, compiler, and procedure
+  pages returned HTTP 200. The deterministic query, compiler, and two-robot
+  Skill demos passed; source procedure identity matched and robot-local payload
+  transfer remained false. Final receipt was `smoke=PASS`.
+- **Focused integration evidence:** The merged Inspector module suite passed
+  11/11. The merged query, compiler, and Inspector API packages passed their
+  focused Cargo tests. A desktop/mobile browser sweep opened all six routes and
+  followed every exposed navigation edge without overflow or functional
+  request failures; the discovered favicon 404 and missing direct
+  compiler/procedure cross-links were fixed in `8906789`. Final demo cleanup
+  left no owned Docker container or listeners on ports 8081/4173.
+- **Workspace cleanup:** The cumulative cleanup removed 58 clean, stale, or
+  already integrated worktrees without deleting their branches or commits.
+  Three checkouts remain: the clean primary repository checkout, this active
+  product-spine checkout, and the deliberately preserved dirty
+  `engram-ready-task-blocker-audit` checkout (20 commits behind `origin/main`,
+  with its ledger edit and untracked audit report intact). `git worktree prune
+--dry-run --verbose` reports nothing to prune. Never force-remove that dirty
+  audit checkout; reconcile or archive its two user artifacts first.
+- **Decisions and edge guidance:** Client scope never installs PostgreSQL RLS;
+  trusted server configuration does. Memory remains distinct from Authority,
+  a Decision remains distinct from Execution, and a successful procedure bind
+  remains distinct from an Outcome. Exact conflicts, UNKNOWN state, late
+  Claims, versions, hashes, timestamps, omissions, and verification guidance
+  stay visible. Broad CI, security, scale, fault, review, and release ceremony
+  remain deferred by product decision, while loopback binding, bounded inputs,
+  immutable history, commit-time rechecks, and exact owned-state cleanup remain
+  part of making the prototype genuinely usable.
+- **Known prototype limits:** The live generic memory adapter supports only
+  current entity-valued `owned_by`, all three formats together, at most 100
+  items/65,536 text bytes, server-configured privacy, and one-day
+  history-relative expiry. The Procedure Inspector reads a checked-in exact
+  demo receipt; no procedure store/history route or ROS/BehaviorTree.CPP
+  dispatch is connected. Policy/Authority are prototype inputs rather than the
+  formal Cedar/signed-bundle/epoch systems. No real robot or foundation-model
+  pilot has run.
+- **Next task order:** First run one real two-robot pilot through the complete
+  loop and capture failures/Outcomes. Then generalize predicates plus indexed
+  bitemporal retrieval, persist/version procedures and bind real robot-local
+  actions, replace prototype policy/Authority/risk inputs, and only then spend
+  the deferred hardening budget on CI, security, scale, fault injection,
+  accessibility, performance, release review, and formal task acceptance.
+
+## 2026-08-05 — Deterministic simulated two-embodiment procedure pilot
+
+- **Completion state:** The capability-first localhost spine now has a bounded
+  software-only procedure execution path for two server-owned embodiment
+  profiles. `put_away_personal_item` evaluation requires exactly `robot_a` or
+  `robot_b` and returns a non-null `proposal.execution_target`; generic
+  `handoff_item` must omit `robot_id` and retains `execution_target: null`.
+  `POST /v1/procedure-runs:execute` accepts the tied `proposal_id`,
+  `decision_id`, matching `robot_id`, and an exact idempotency key. This is a
+  scoped pilot implementation, not formal M8/M10/M11 completion. The final
+  disposable PostgreSQL 18 end-to-end smoke passed after the integrity repairs.
+- **Working capability and lineage:** One canonical
+  `put_away_personal_item@7` source procedure binds to Robot A's
+  `rgb_inspect`/`parallel_jaw_grasp`/`differential_drive_nav`/
+  `parallel_jaw_place` skills and Robot B's
+  `depth_inspect`/`vacuum_pick`/`omni_nav`/`vacuum_release` skills. The two runs
+  retain one source-procedure hash but distinct manifest versions and binding
+  hashes, and both identify the same `engram-sim/in-process@v0` adapter. The
+  response carries capability, replay state, idempotency key, proposal,
+  Decision and Execution IDs, procedure/source/target identity, ordered step
+  receipts, checkpoints and recovery, status, and the tied Outcome. Scoped
+  immutable reservation and receipt rows preserve the semantic request hash,
+  Decision snapshot hash, target binding, simulation receipt, response receipt,
+  and Action proposal → Decision → Execution → Outcome joins.
+- **Observed evidence:** `just demo-two-robot-pilot-smoke` built the integrated
+  API, applied migrations `0001` through `0004` to fresh PostgreSQL 18 state,
+  and ended with `smoke=PASS`. Both evaluations and executions returned HTTP
+  200 and tied `SUCCEEDED` Outcomes. The receipt proved one source hash, two
+  binding hashes, two manifests, two robot IDs, one adapter, two immutable
+  reservations/receipts, and exactly two tied Outcomes. Same-key Robot B replay
+  returned HTTP 200 without a second Outcome; an alternate key for the same
+  Decision returned HTTP 409; and attempting to consume Robot A's Decision as
+  Robot B returned HTTP 400 before dispatch. The protected evaluation exposed
+  policy `v1`, Authority stage `VALID`, and epoch `1`.
+
+  The Inspector client contracts were exercised
+  with the Inspector module suite, which passed 15/15. They covered conditional
+  `robot_id` evaluation, exact execution-target rendering, the exact four-field
+  execute request, complete lineage rendering, ordered Robot B recovery/effects,
+  replay labeling, and fail-closed malformed binding hashes. `node --check`
+  for the Decision and Procedure apps, `bash -n` for the disposable demo, and
+  focused `git diff --check` also passed. Focused Rust tests passed for Decision,
+  Skill binding, execution, and the Inspector API; the execution suite includes
+  target mismatch, independent observed-effect mismatch, terminal ask/abstain,
+  checkpoint, stale-world, idempotency, and manifest mismatch cases. The
+  migration manifest and regenerated schema snapshot both verified against a
+  clean PostgreSQL 18.4 database.
+
+- **Decisions and guidance:** Keep evaluation, authorization, binding,
+  execution, and Outcome as separate receipts. The procedure Decision commits
+  one exact robot-manifest/binding/adapter target; execute must match it instead
+  of rebinding client input. Generic Outcome commit remains disabled for that
+  targeted Decision; only the procedure-run route may execute it. Robot-local
+  skills and payloads remain local even when source procedure identity matches.
+  Reserve the scoped idempotency key
+  before simulation and persist the response afterward; an identical replay
+  returns the stored receipt with `replayed: true` and must not create a second
+  Outcome. The protected pilot's fixed Authority receipt is server-owned and
+  simulated; it is neither client input nor a real grant. Treat the fixed
+  capability label
+  `DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT` as an honesty boundary, not a
+  maturity or safety label.
+- **Edge cases:** Unknown profiles, missing or mismatched execution targets,
+  non-`USE` or stale Decisions, malformed/padded/oversized idempotency keys, and
+  incomplete hashes fail closed. Reusing one idempotency key for a different
+  semantic request is a conflict; using an alternate key for the same proposal
+  and Decision is also rejected rather than creating a duplicate execution. A
+  reservation without a durable receipt requires reconciliation and must not
+  dispatch a second simulation. Robot B intentionally
+  fails its first grasp with `GRASP_FAILED`, applies only bounded
+  `alternative_grasp` recovery at attempt 1, passes `held($item)`, and then
+  succeeds; Robot A has no recovery event. The Inspector currently proves its
+  request and renderer as modules, while the smoke fetches the page but does not
+  drive the browser form.
+- **Deferred future work and non-claims:** Add browser-driven form proof,
+  crash/restart recovery for reserved executions, concurrency/fault coverage,
+  generic persisted procedure history, source-episode linkage, and real
+  robot-local adapters behind the required safety/Authority approvals. No real
+  robot, BehaviorTree.CPP runtime, ROS action server, hardware benchmark,
+  foundation-model pilot, production deployment, or production-safety result
+  was exercised or is claimed here.
+
+## 2026-08-05 — Out-of-process software-fixture execution seam
+
+- **Completion state:** The capability-first procedure spine can now execute
+  outside the Inspector process through the bundled
+  `engram-process-adapter-fixture` software executable. Evaluation commits the
+  fixed fixture adapter ID/version into `ExecutionTargetReceipt`; execute
+  rechecks that exact procedure, source/binding hash, robot/manifest, and
+  adapter target before launch. The scoped idempotency reservation still
+  commits before dispatch, and the final process-derived run receipt and Action
+  Outcome retain the existing Proposal → Decision → Execution → Outcome
+  lineage. This is a bounded private prototype, not formal
+  M3-002/M3-008/M3-009/M10-004/M10-005/M10-006/M10-010 completion.
+- **Interface decision:** Three materially different seams were compared. A
+  child-generated canonical `ProcedureRunReceipt` was rejected because it lets
+  the child process redefine Engram success. One RPC/process interaction per
+  skill slot was deferred because it introduces session, cancellation, and
+  lifecycle machinery before the first external boundary. The selected deep
+  module sends one immutable authorized plan and accepts only ordered local
+  step observations and declared recovery actions. `engram-execution` owns
+  exact target validation, deadlines, byte/event/attempt bounds, idempotent
+  in-memory replay, recovery validation, checkpoints, postconditions, canonical
+  status, and receipt construction. Inspector owns current commit-time
+  Decision checks, durable reservation, Outcome creation, and PostgreSQL
+  persistence. This keeps process-fixture mechanics outside Skill IR without
+  leaking ROS, controller, trajectory, or calibration data into it; it is not
+  evidence for a production robot-local adapter.
+- **Working capability:** `ProcessRobot` launches an absolute executable path
+  directly, never through a shell, writes one
+  `engram.execution.process.v0` JSON command to stdin, and reads one bounded JSON
+  observation report from stdout. The report must echo the idempotency key,
+  Decision execution/snapshot, procedure/source/binding, robot/manifest, and
+  adapter identities exactly. Its events may contain only known ordered
+  slot/skill/version attempts, bounded raw synthetic software-fixture
+  observations, native failure codes, and the exact declared bounded recovery.
+  An Engram-owned closed mapping recognizes exactly
+  `engram.sim.identity.v0=verified`, `engram.sim.gripper-state.v0=held`,
+  `engram.sim.base-location.v0=destination`, and
+  `engram.sim.object-location.v0=destination` for the matching fixture robot,
+  manifest, and skill, then maps them to the canonical semantic effects before
+  deriving checkpoints, postconditions, run status, and Outcome. A well-formed
+  but unmapped observation remains `OUTCOME_UNKNOWN`. Each accepted observation
+  retains the exact synthetic
+  `fixture://<execution>/<robot>/<slot>/<attempt>` reference. Those references
+  preserve fixture provenance but are not telemetry-grade postcondition evidence
+  or independent physical verification. Inspector labels this
+  `OUT_OF_PROCESS_SIMULATED_TWO_EMBODIMENT_PILOT` and accepts only the canonical
+  sibling fixture executable with `engram-sim/process-fixture@v0`; arbitrary
+  adapter identities, versions, paths, partial configuration, and
+  client-selected configuration are rejected. The configured deadline must be
+  1–300000 ms. With no process configuration the prior in-process simulator
+  remains the explicit default.
+- **Post-correction end-to-end receipts:** With ports set by
+  `ENGRAM_DEMO_API_PORT=18081 ENGRAM_DEMO_UI_PORT=14173`, `just demo-two-robot-process-pilot-smoke`
+  built the bundled fixture executable,
+  started Inspector with `engram-sim/process-fixture@v0`, applied migrations
+  `0001`–`0004` to fresh PostgreSQL 18 state, and ended with `smoke=PASS`.
+  Robot A and Robot B evaluation/execution each returned HTTP 200 and a tied
+  `SUCCEEDED` Outcome. One source hash, two binding hashes, two manifests, two
+  robot-local skill sets, one out-of-process fixture identity, two reservations,
+  two runtime receipts, and two Outcomes persisted. Each Outcome carried the
+  exact four unique `fixture://` references for that Execution. Robot B retained
+  one failed grasp, the exact `reobserve`/`alternative_grasp` recovery, and a
+  successful second attempt. Same-key replay returned HTTP 200 without another
+  Outcome, alternate-key reuse returned HTTP 409, and cross-embodiment use
+  returned HTTP 400 before process launch. The independent regression command
+  `ENGRAM_DEMO_API_PORT=18082 ENGRAM_DEMO_UI_PORT=14174 just demo-two-robot-pilot-smoke`
+  also ended with `smoke=PASS`, the original
+  `DETERMINISTIC_SIMULATED_TWO_EMBODIMENT_PILOT` capability, and no synthetic
+  evidence references. These receipts prove the bounded software-fixture,
+  persistence, replay, and lineage paths—not independent sensing, hardware
+  execution, or physical postcondition verification. After the mixed-observation
+  `OUTCOME_UNKNOWN` correction, a final rerun with
+  `ENGRAM_DEMO_API_PORT=18083 ENGRAM_DEMO_UI_PORT=14175` also ended with
+  `smoke=PASS` and the same exact persistence/replay counts.
+- **Focused test evidence:** A red public-seam test first failed because
+  `ProcessRobot`, async runtime support, the fixture binary, and error variants
+  did not exist. After the observation-mapping correction,
+  `./scripts/mise.sh exec -- cargo test -p engram-execution` passed all 17
+  integration tests: seven process cases and ten simulator cases. The process
+  cases include `OUTCOME_UNKNOWN` for an unmapped raw observation, conservative
+  `OUTCOME_UNKNOWN` for a mixed mapped-plus-unmapped report, and rejection of an
+  incorrect synthetic evidence reference.
+  `./scripts/mise.sh exec -- cargo clippy -p engram-execution --all-targets --no-deps -- -D warnings`
+  passed. `./scripts/mise.sh exec -- cargo test --locked -p engram-inspector-api`
+  passed ten unit tests and one HTTP integration test;
+  `./scripts/mise.sh exec -- node --test ui/inspector/tests/*.test.mjs` passed
+  all 18 Inspector contracts. `just docs-check` passed the repository
+  link/reference self-tests and documentation build. `just fmt` completed after
+  enabling the repository-pinned Corepack/pnpm tool; it also exposed and rewrote
+  an unrelated pre-existing compiler UI formatting drift, which was restored to
+  avoid widening this slice, while the changed Rust, JavaScript, shell, and diff
+  surfaces pass their focused format/syntax checks. `just lint` stopped on the
+  pre-existing repository version-contract mismatch `database_schema_version 3
+!= latest migration 4`; this slice changes neither value. Per the explicit
+  capability-first direction, the broad `just test` foundation gate remains
+  deferred after the focused suites and both end-to-end smokes passed.
+- **Dependency provenance:** `engram-execution` expands the already-pinned
+  crates.io `tokio 1.53.1` dependency to the `io-util`, `macros`, `process`,
+  `rt`, and `time` features. Tokio's local package manifest records the MIT
+  license and repository `https://github.com/tokio-rs/tokio`; `Cargo.lock`
+  records crates.io-index source checksum
+  `202caea871b69668250d242070849eb495be178ed697a3e98aebce5bc81a0bed`.
+  The cached `.crate` archive hashes to that same value. Offline Cargo 1.97.1
+  on `aarch64-apple-darwin` confirms that Tokio's Unix `process` feature adds
+  crates.io `signal-hook-registry 1.4.8`; its local manifest records
+  `MIT OR Apache-2.0` and repository `https://github.com/vorner/signal-hook`,
+  and its package includes both license texts. Its cached archive and lockfile
+  checksum are
+  `c4db69cba1110affc0e9f7bcd48bbf87b3f4fc7c61fc9155afd4c469eb3d6c1b`.
+  This local-only check establishes package integrity and recorded license
+  metadata, not independent crates.io/upstream authentication, legal review,
+  advisory scanning, or a full transitive-license audit. The change vendors
+  neither dependency source nor third-party data, fixtures, or models.
+- **Edge cases and failure guidance:** Empty/padded/oversized identities or
+  idempotency keys, relative programs, deadlines outside the configured bound,
+  target drift, launch/I/O/non-zero exit, oversized or malformed output,
+  identity mismatch, unknown/reordered skills, excess attempts/events/raw
+  observations, malformed synthetic evidence references, undeclared recovery,
+  and missing silent steps all fail closed. A timeout or invalid report after
+  reservation is ambiguous: Inspector returns the durable
+  reconciliation-required execution ID and never automatically redispatches.
+  The private process adapter itself has only in-memory successful-run replay;
+  the current Inspector configuration cannot select a physical adapter. Do not
+  connect physical actuation until the owned robot-local runtime has a durable
+  start-or-get journal keyed by Execution plus exact command digest.
+- **Future protocol and decision guidance:** Keep this JSON process seam private.
+  The public runtime protocol needs an accepted RFC before adding gRPC/EMP
+  semantics. That protocol should add runtime description/manifest hash,
+  content-addressed target artifact, signed and expiring dispatch grant,
+  durable robot-side idempotency, accept/resume reconciliation, monotonic raw
+  observation/Evidence events, cancellation/safe-stop, intermediate Authority
+  gates, and explicit `OUTCOME_UNKNOWN`. Then implement generic gRPC first,
+  with BehaviorTree.CPP and ROS 2 hidden behind robot-local adapters. No physical
+  endpoint was supplied or invoked in this slice; explicit human approval and
+  exact hardware endpoints remain mandatory before any physical dispatch.
+  Before adding another runtime, extract the simulator/process shared target,
+  idempotency, and receipt-finalization preflight so their public key-validation
+  rules cannot drift while transport behavior remains separate.
+
+## 2026-08-05 — Durable process-fixture start-or-get reconciliation
+
+- **Completion and receipts:** The bounded out-of-process pilot now has a
+  durable robot-local start-or-get journal and an end-to-end lost-response
+  recovery receipt. Process mode requires the server-owned absolute
+  `ENGRAM_PROCEDURE_ADAPTER_JOURNAL_PATH`; the disposable demo places it inside
+  its private temporary directory. The runtime commits an immutable reservation
+  before simulated work and an immutable report before reply, keyed by exact
+  Execution, idempotency key, and domain-separated command digest. Inspector's
+  flat response now separates `runtime_replayed` from central `replayed`
+  provenance, and the Procedure UI renders both without presenting fixture work
+  as physical execution. The default in-process simulator remains available and
+  returns `runtime_replayed: false`.
+- **Lost-response acceptance evidence:** A dedicated evaluated Robot A run with
+  key `process-exit-after-complete` committed its terminal runtime report and
+  intentionally lost the first reply. Inspector returned HTTP 503
+  `ENGRAM_EXECUTION_RECONCILIATION_REQUIRED`, `retryable: true`, and the reserved
+  Execution ID. The identical retry returned HTTP 200 with the same Execution,
+  `replayed: false`, and `runtime_replayed: true`; Inspector then recorded one
+  central Outcome. A third identical request returned the central response with
+  `replayed: true` while retaining `runtime_replayed: true`. Read-only Python
+  `sqlite3` inspection found exactly one reservation and one report for that key
+  and exactly three of each across the three logical process runs. PostgreSQL
+  contained exactly three tied Proposals, Decisions, reservations, procedure
+  receipts, and Outcomes. These independent counts prove no duplicate logical
+  runtime work item and no second central Outcome.
+- **Review correction:** Post-implementation review found that reconciliation
+  of an existing receipt-less central reservation could invoke full
+  start-or-get. If its robot-local journal row was absent—especially for a
+  legacy central reservation created before the journal existed—that path could
+  authorize a duplicate simulated dispatch. The fix separates authority:
+  accepting a new central reservation is the only path allowed to `Start`, while
+  reconciliation is get-only and cannot insert or start. A simulator
+  receipt-less reservation and any process reservation without a matching
+  robot-local journal row now fail closed as retryable pending.
+- **Decisions and guidance:** Keep robot-local and central replay as independent
+  facts. `runtime_replayed` describes provenance of the runtime terminal receipt;
+  `replayed` describes provenance of Inspector's persisted response. Never infer
+  physical success from either flag. Retain the exact command comparison in
+  addition to its digest, return pending for a matching reservation without a
+  report, and conflict on key/Execution/digest/command drift. Never use central
+  receipt absence alone as permission to start: only the transaction that newly
+  accepts the central reservation may grant `Start`; every later reconciliation
+  call is get-only. Keep the journal path server-owned and outside client input.
+  The runtime SQLite schema is an implementation detail of the private fixture,
+  not a public adapter contract; production protocols should expose typed
+  start/get/pending/conflict semantics instead of depending on these tables.
+- **Edge cases:** A crash after reservation but before terminal report remains
+  pending and must not redispatch automatically. A crash after report commit but
+  before reply is recoverable by exact retry. Runtime receipt recovery can occur
+  before any central response exists, so `runtime_replayed: true` with
+  `replayed: false` is valid; after central persistence, both may be true. A
+  malformed report, changed target, mismatched command digest, reused key for
+  different input, non-absolute journal path, absent journal parent, or partial
+  process configuration fails closed. The retry invokes start-or-get again but
+  does not create another reservation, terminal report, or simulated robot run.
+  A receipt-less simulator reservation cannot be reconstructed durably and
+  remains retryable pending. Likewise, a receipt-less central process
+  reservation with an empty, deleted, replaced, or legacy robot-local journal
+  cannot create the missing row during reconciliation; it remains pending for
+  explicit operator resolution.
+- **Dependency provenance:** The exact crates.io inputs are `blake3 1.8.5`
+  (`CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception`, repository
+  `https://github.com/BLAKE3-team/BLAKE3`, checksum
+  `0aa83c34e62843d924f905e0f5c866eb1dd6545fc4d719e803d9ba6030371fce`),
+  `rusqlite 0.37.0` (MIT, repository
+  `https://github.com/rusqlite/rusqlite`, checksum
+  `165ca6e57b20e1351573e3729b958bc62f0e48025386970b6e4d29e7a7e71f3f`), and
+  `libsqlite3-sys 0.35.0` (MIT, the same rusqlite repository, checksum
+  `133c182a6a2c87864fe97778797e46c7e999672690dc9fa3ee8e241aa4a9c13f`).
+  SQLite is bundled. All three packages already existed in the lockfile, so no
+  new lockfile packages were added. This is recorded package provenance, not a
+  legal review or independent upstream-authenticity claim.
+- **Bundled SQLite core provenance:** The resolved feature tree is
+  `rusqlite/bundled` → `libsqlite3-sys/bundled`, and the review shell had
+  `LIBSQLITE3_SYS_USE_PKG_CONFIG`, `SQLITE3_LIB_DIR`, `SQLITE3_INCLUDE_DIR`, and
+  `LIBSQLITE3_FLAGS` unset. The pinned rusqlite source commit
+  [`44e0ef9`](https://github.com/rusqlite/rusqlite/tree/44e0ef965580b94d59c5dfe8874b57ab5993a8f7)
+  packages SQLite `3.50.2`, source ID
+  `2025-06-28 14:00:48 2af157d77fb1304a74176eaee7fbc7c7e932d946bf25325e9c26c91db19e3079`.
+  Its updater downloads the official
+  [`sqlite-amalgamation-3500200.zip`](https://sqlite.org/2025/sqlite-amalgamation-3500200.zip),
+  extracts `sqlite3.c` and headers, and regenerates bundled bindings; its build
+  script compiles the crate-contained `sqlite3.c` with `cc`. The embedded C
+  file has local SHA-256
+  `c9a0b6829b81d5f1b78392181f09744c818117a725667411d517b98149fcd3be`;
+  its SHA3-256
+  `889bf23942c52f38a6f182e71d3f0a03db490fd731f02147b1142c11153f3b3a`
+  matches the [official 3.50.2 release record](https://www.sqlite.org/releaselog/3_50_2.html).
+  SQLite declares its deliverable core
+  [public domain](https://www.sqlite.org/copyright.html), with no SQLite-specific
+  attribution or notice requirement; the MIT notices for `rusqlite` and
+  `libsqlite3-sys` still belong in Engram's third-party notice/SBOM process.
+  This is an engineering compliance record, not legal advice.
+- **SQLite source gaps and release guidance:** SQLite publishes the `sqlite3.c`
+  digest, not a full-archive digest. The packaged `sqlite3ext.h` also predates
+  two 3.50.0 extension entries because of an upstream updater bug later fixed
+  in [`436e79f`](https://github.com/rusqlite/rusqlite/commit/436e79f1e0d0f4471cc1c0b28ce13403f2dfd0da).
+  The declared Engram path compiles `sqlite3.c` and does not enable
+  `loadable_extension`, so no impact was found for this slice. Re-audit before
+  enabling that feature. Release attestation should keep system-SQLite override
+  variables unset and record `sqlite3_sourceid()` from the shipped binary.
+- **Validation:** `node --test ui/inspector/tests/*.test.mjs` passed all 20 UI
+  contracts; `node --check ui/inspector/app/procedures/app.js`,
+  `bash -n scripts/demo-ownership.sh`, Prettier checks for the owned UI/API
+  documentation surface, and focused `git diff --check` passed.
+  `cargo test -p engram-execution` passed all 24 tests (14 process-runtime and
+  10 simulator tests), including direct rejection at all four immutable
+  journal triggers: reservation update/delete and report update/delete. Its
+  strict package
+  clippy and format checks passed. `cargo check -p engram-inspector-api` passed,
+  and `cargo test -p engram-inspector-api` passed 13 unit tests plus one HTTP
+  integration test. Strict Inspector clippy did not pass:
+  `cargo clippy -p engram-inspector-api --all-targets --no-deps -- -D warnings`
+  reported 41 repository warnings,
+  mostly existing long-function/cast/large-error findings, with new
+  argument-count and long execute/finalize findings on the changed surface.
+  Root `just fmt` completed; it exposed the same unrelated compiler-UI
+  formatting drift as the preceding slice, which was restored to keep this
+  objective bounded. Root `just lint` stopped at the existing static version
+  contract mismatch `database_schema_version 3 != latest migration 4`. Root
+  `just test` passed its repository, CI, toolchain, and negative-fixture stages
+  before reaching that same pre-existing version-contract failure. This slice
+  changes neither version value.
+  The corrected implementation was rerun with ports 18093/14193:
+  `just demo-two-robot-process-pilot-smoke` ended with `smoke=PASS`, the exact
+  503 → 200 → 200 recovery sequence, journal counts 3/3 and recovery-key counts
+  1/1, and central Proposal/Decision/Outcome counts 3/3/3. With ports
+  18094/14194, `just demo-two-robot-pilot-smoke` independently ended with
+  `smoke=PASS`, the original in-process capability, and the original two-run
+  persistence counts.
+- **Future work and non-claims:** Add explicit cancellation and safe-stop,
+  streaming monotonic observation/Evidence events, reconnect/resume semantics,
+  signed and expiring dispatch grants, accepted public EMP/gRPC protocol and
+  conformance tests, real robot-local adapters, telemetry-grade independent
+  verification, and operational journal migration/recovery policy. This slice
+  may benefit from a private runtime provenance/window type that owns the replay
+  flag plus start/end timestamps before cancellation or streaming adds more
+  lifecycle state. Review treated the repeated field group as a judgment-only
+  Data Clumps smell, not a correctness defect or public-protocol commitment.
+  This slice exercised a deterministic software fixture and private v0 JSON
+  only. It did
+  not dispatch a physical robot or exercise BehaviorTree.CPP, ROS 2, hardware,
+  a production deployment, or production-safety evidence. Formal
+  M3-002/M3-008/M3-009 and
+  M10-003/M10-004/M10-005/M10-006/M10-008/M10-010 remain `TODO`; their specified
+  acceptance evidence, review, and required human approvals are not replaced by
+  this prototype.
+
+## 2026-08-05 — Product-first procedure lifecycle and safe-stop prototype
+
+- **Completion boundary:** The private out-of-process software fixture now
+  demonstrates one useful procedure lifecycle slice: newly authorized start,
+  running observation, durable cancellation intent, separately verified safe
+  stop, terminal `CANCELLED` persistence, and reconnect/replay. This is working
+  localhost product evidence, not completion of M3-002/M3-008/M3-009 or
+  M10-003/M10-004/M10-005/M10-006/M10-008/M10-010. No task-graph status changed
+  and no public runtime protocol, production adapter, physical dispatch, ROS 2
+  action, BehaviorTree.CPP execution, hardware test, or safety result is claimed.
+- **Lifecycle semantics:** A newly accepted start records `STARTED` at cursor 1
+  and returns `RUNNING` without a receipt or Outcome. A cancellation records
+  `STOP_REQUESTED` at cursor 2 and remains non-terminal: accepted intent is not
+  proof that motion or work stopped. A later observation records
+  `SAFE_STOPPED` at cursor 3 with the exact cancellation ID and fixture-scoped
+  safe-stop evidence, then and only then constructs a terminal `CANCELLED`
+  runtime receipt and central Outcome. Normal completion is `STARTED` then
+  `COMPLETED`. Private runtime replies carry the complete lifecycle history for
+  validation and separately expose only the ordered suffix after the supplied
+  cursor. A reconnect can recover or replay the same terminal suffix without
+  creating a second logical run or Outcome. Completion and cancellation use one
+  atomic journal winner: cancellation cannot be followed by `COMPLETED`, while a
+  late cancellation after completion replays the existing completed terminal
+  path without creating a cancellation row.
+- **Durability and product bridge:** The fixture SQLite journal now owns
+  immutable lifecycle-event and cancellation rows alongside its existing
+  reservation/report rows. PostgreSQL schema version 5 adds one immutable,
+  context-scoped `procedure_run_cancel_requests` intent per Execution, tied to
+  the requesting Actor; the terminal procedure receipt and Action Outcome stay
+  separate. Inspector exposes reconnect and cancel operations plus
+  `RUNNING`/`CANCEL_REQUESTED`/`RECONCILIATION_REQUIRED`/`TERMINAL` states. The
+  Procedure UI accepts an Execution ID, exact cancellation UUID and bounded
+  reason, offers **Request cancellation** and **Reconnect**, displays the cursor,
+  and explicitly says that cancellation acknowledgement is not verified stop.
+  Runtime acknowledgement and the terminal cursor remain in the separate
+  append-only runtime/procedure receipt rather than a mutable or speculative
+  field on the immutable cancellation intent. The incompatible private process
+  protocol `engram.execution.process.v1` is now bound to
+  `engram-sim/process-fixture@v1`; the adapter version participates in the
+  semantic request hash and persisted receipt, so legacy v0 reservations cannot
+  silently cross the protocol boundary.
+- **Observed end-to-end receipt:** With
+  `ENGRAM_DEMO_API_PORT=18098 ENGRAM_DEMO_UI_PORT=14198`,
+  `./scripts/demo-ownership.sh --two-robot-process-pilot-smoke` passed. The
+  `process-await-safe-stop` execute returned HTTP 503 with the reserved Execution
+  ID while the fixture remained active. The first cancel returned HTTP 200
+  `CANCEL_REQUESTED` at cursor 2. Before reconnect, PostgreSQL held one cancel
+  request and zero procedure receipts/Outcomes for that run; SQLite held one
+  cancellation, zero reports, and exactly `STARTED,STOP_REQUESTED`. Reconnect,
+  not a duplicate cancel, then returned HTTP 200 `TERMINAL/CANCELLED` at cursor 3
+  with `SAFE_STOPPED` evidence. An exact duplicate cancel replayed that terminal
+  receipt without duplicate rows, and a second reconnect replayed the central
+  receipt without another Outcome. Final PostgreSQL totals
+  were four each for Proposals, Decisions, Outcomes, reservations, and procedure
+  receipts, with exactly one cancel request. SQLite totals were four
+  reservations, four reports, one cancellation, and nine lifecycle events; the
+  cancellation target had exactly one reservation, one report, one cancellation,
+  and three ordered lifecycle events. With
+  `ENGRAM_DEMO_API_PORT=18097 ENGRAM_DEMO_UI_PORT=14197`, the original
+  `./scripts/demo-ownership.sh --two-robot-pilot-smoke` also passed.
+- **Authority and failure guidance:** Only the transaction that newly accepts a
+  central reservation may issue `Start`. Its scope-and-Execution session lock is
+  held across the runtime Start-command acknowledgement and released before
+  finalization. A cancellation request commits its exact PostgreSQL intent under
+  the reservation locks before waiting on that dispatch lock; only the subsequent
+  robot-local `RequestCancel` waits for Start acknowledgement. If the handler is
+  dropped during that wait or runtime call, the dedicated lock connection closes,
+  the central intent remains durable, and an identical execute or reconnect sends
+  the stored exact UUID and reason again without claiming acknowledgement.
+  If an Observe captured `RUNNING` immediately before that intent committed, the
+  post-runtime reservation-locked refresh projects `CANCEL_REQUESTED` with the
+  exact ID at cursor 1 rather than hiding the newer central fact as plain
+  `RUNNING`; cursor 2 remains the robot-local `STOP_REQUESTED` event. The same
+  check runs for reconnect and receipt-less execute retries, comparing that
+  event's ID and reason from the runtime's complete validated lifecycle history
+  with the durable PostgreSQL pair. Terminal finalization repeats the comparison
+  while holding the current reservation locks and returns that transaction's
+  cancel ID, so a request committed after an earlier refresh cannot disappear
+  from the terminal session.
+  Runtime chronology also fails closed: process start cannot predate the central
+  reservation commit, process end cannot predate start, and process end cannot
+  exceed Inspector's post-runtime observation time.
+  Reconnect, observe, and cancellation are get-only at the robot-local reservation
+  seam. Every execute/reconnect/cancel/terminal path
+  requires the current context Actor to equal the Proposal's Actor; a foreign
+  Actor receives the same safe 404 as an absent Execution. A `CANCELLED` receipt
+  is accepted only when PostgreSQL contains the exact durable cancel request and
+  its ID matches the runtime `SAFE_STOPPED` evidence. Terminal cancellation
+  replays require exact ID, reason, and Actor equality. Consequently, a
+  receipt-less central row whose runtime journal is absent cannot redispatch
+  automatically; it remains pending for explicit recovery. An active process
+  reply without a configured journal fails closed because Engram cannot honestly
+  promise restart-safe observation. Cursor gaps, hidden-prefix corruption,
+  suffix/history drift, out-of-order or non-monotonic events, identity or reason
+  drift, changed commands, conflicting cancellation IDs, and terminal/state
+  mismatch also fail closed.
+- **Partial-cancellation boundary:** The private v1 cancellation terminal report
+  currently permits no simulated work events. If cancellation occurs after a
+  partially achieved effect, Engram keeps the run nonterminal at
+  `STOP_REQUESTED` and refuses to turn a non-empty completion report into an
+  empty `CANCELLED` receipt. The rejected non-empty report is not persisted by
+  this prototype, so its event payload can be lost across reconnect; no partial
+  evidence-preservation claim is made. Define an accepted durable
+  partial-Outcome/evidence contract before relaxing this rule.
+- **Cursor-resume contract:** `POST /v1/procedure-runs:reconnect` now requires
+  `after_cursor` as canonical decimal `u64` text, including values above the
+  JavaScript safe-integer range. Inspector passes the parsed value unchanged to
+  `Observe` or to the exact stored pending `RequestCancel`. Every session state,
+  including `TERMINAL`, returns its cursor as decimal text. Terminal runtime
+  cursor is serialized in the existing procedure simulation receipt and
+  recovered for central replay; a caller ahead of that cursor fails closed
+  without dispatch. The UI accepts only an actual JSON string for that cursor;
+  numeric wire values are rejected before JavaScript can round them. It carries
+  the exact returned string into the next reconnect. Stored and UI process
+  terminals revalidate `CANCELLED` at cursor 3 and every other process terminal
+  at cursor 2; the in-process simulator retains its cursor-0 contract.
+  Terminal rows created before this private field existed cannot honestly
+  reconstruct a cursor and therefore fail closed as invalid stored state; a
+  future compatibility migration must add evidence rather than guess a value.
+- **Review remediation and product decisions:** Parallel specification and
+  standards review caught and closed the completion/cancel race, cross-Actor
+  control, cancellation without central intent, terminal cancel drift, hidden
+  lifecycle-prefix drift, replaced-journal handling, the execute-503 UI dead end,
+  UTF-8 versus UTF-16 reason limits, numeric cursor coercion, and flat cancelled
+  execute replay. Follow-up adversarial review also closed execute-reconciliation
+  reason drift, cancellation-intent loss on a dropped handler, unanchored runtime
+  chronology, stored terminal cursor drift, contradictory cancelled UI evidence,
+  false terminal relabeling of partial work, adapter/protocol identity drift, and
+  stale terminal cancellation projection, and a smoke-test false positive.
+  Durable partial-work evidence remains an explicit
+  prototype gap. The cancellation-intent table intentionally contains only the
+  durable request; runtime acknowledgement and cursor remain in the append-only
+  procedure receipt. A completed run may win before a later cancel request, but
+  Engram never relabels that completed receipt `CANCELLED` or fabricates a
+  cancellation row. These are current private-fixture choices, not a public EMP
+  lifecycle commitment.
+- **Validation status:** Final focused validation passed 34 execution tests
+  (two library unit, one fixture unit, twenty-one process-runtime, ten simulator;
+  doc tests also passed), 29 Inspector API unit tests plus one HTTP integration
+  test, 32 Inspector UI contracts, seven `engram-version` tests, and all 11 full
+  version contracts. `cargo fmt --all -- --check`, strict
+  `engram-execution` Clippy, `just docs-check`, and `git diff --check` passed.
+  Desktop and mobile browser inspection confirmed the lifecycle/cursor controls
+  render cleanly.
+  PostgreSQL
+  18.4/PostGIS 3.6.4/pgvector 0.8.6 initialized schema version 5. After
+  regenerating the initially stale schema snapshot and extending
+  the exact least-privilege matrix for all three procedure-run tables,
+  `just db-test` passed against PostgreSQL 18.4, including snapshot, restore,
+  catalog-parity, and explicit app-role insert coverage; `just db-verify` also
+  passed migration source/history checks. The final process smoke passed the
+  exact 503 → cancellation intent → nonterminal acknowledgement → safe-stop →
+  terminal replay path, and the original in-process two-robot smoke passed on
+  alternate ports after the just-closed defaults remained in macOS `TIME_WAIT`.
+  Strict Inspector Clippy is still a known non-pass with 46 findings,
+  predominantly pre-existing long-function/cast/large-error debt plus touched
+  orchestration functions that remain over repository style thresholds; no clean
+  Inspector Clippy result is claimed. Earlier root `just lint` and `just test`
+  also remain baseline-blocked respectively by unchanged `engram-state` Clippy
+  debt and live lockfile/index drift. Neither failure invalidates the focused
+  product, database, version, UI, or smoke evidence above.
+- **Workspace hygiene and future order:** The same product-first effort removed
+  58 stale worktrees without deleting their branches or commits. Three deliberate
+  worktrees remain: the primary Engram checkout, this product-spine checkout,
+  and the dirty blocker-audit checkout whose artifacts must be preserved. Next,
+  model partial cancellation and late safe-stop evidence; add
+  crash/concurrency/cursor property tests and an operational journal
+  migration/recovery policy; define the production Start-command acknowledgement
+  deadline and clock-skew policy; design an accepted public EMP/gRPC lifecycle
+  protocol with signed, expiring dispatch grants; then add real adapters and
+  physical evidence only behind the required approvals.
+
+## 2026-08-06 — Durable partial-cancellation Outcome prototype
+
+- **Completion boundary:** The bundled out-of-process software fixture now
+  preserves a verified work prefix reported when durable cancellation wins the
+  terminal race. A `CANCELLED` procedure receipt may contain an ordered,
+  Engram-validated prefix of step attempts, recovery, checkpoints, observed
+  effects, and evidence, followed by exactly one `SAFE_STOP`. Unattempted
+  bindings remain `CANCELLED`; attempted failures remain `FAILED`; successful
+  and recovered work remains `SUCCEEDED` or `RECOVERED`. This closes the prior
+  private-fixture evidence-loss gap. It does not complete M10-003 or promote a
+  public EMP lifecycle protocol, and it makes no physical-dispatch or
+  production-safety claim.
+- **Design decision:** Three alternatives were compared: extend the existing
+  terminal report, introduce a new explicit work/termination envelope, or make
+  incremental Event envelopes the source of truth. The first was selected for
+  this product-first slice because the current `ProcessRunReport`, immutable
+  SQLite `report_json`, PostgreSQL JSONB receipts, and Outcome JSON already
+  carry the required evidence without a schema migration. The explicit envelope
+  remains the next choice if interrupted attempts must become a first-class
+  public state; incremental event sourcing remains the stronger later design
+  for crash-before-terminal progress durability and live synchronization.
+- **Runtime and race semantics:** Private protocol and request-digest domains
+  are versioned as `engram.execution.process.v2`, paired only with
+  `engram-sim/process-fixture@v2`. If completion commits first, the existing
+  `COMPLETED` terminal remains authoritative. If cancellation commits first,
+  the journal clones the delayed report without repairing its identity fields,
+  changes only its terminal to the exact cancellation and safe-stop proof, and
+  atomically inserts the immutable report plus `SAFE_STOPPED`. Host validation
+  replays every raw event through the bound-procedure state machine, derives
+  canonical steps/checkpoints/effects, appends one final safe stop without a
+  postcondition, and rejects drift or unmapped-observation uncertainty. A fresh
+  process instance revalidates the same stored report; no late merge or second
+  terminal is permitted.
+- **Inspector and UI projection:** Central finalization still records exactly
+  one `CANCELLED` Action Outcome and one procedure receipt under the durable
+  cancellation ID. Step projection deduplicates effects in trace order,
+  preserves completed/recovered/failed prefix state, and uses `CANCELLED` only
+  for untouched suffix bindings. The UI requires exact fixture v2 identity,
+  ordered prefix evidence, Outcome effects equal to the projected prefix, and
+  the exact safe-stop evidence last. It displays an explicit partial-Outcome,
+  reported-prefix/safe-stop boundary instead of implying either rollback or
+  full success. The trace proves the prefix precedes verified `SAFE_STOP`; it
+  does not prove those effects predate the cancellation request.
+- **Edge cases and guidance:** Zero-work cancellation remains valid. A
+  cancellation may also win after every binding produced evidence; the overall
+  terminal remains `CANCELLED` because terminal arbitration and achieved effects
+  are separate facts. Explicit failed attempts may have no evidence when they
+  contain no observations. Reordered/skipped bindings, impossible retry or
+  recovery sequences, wrong fixture evidence, header/digest/cancellation drift,
+  more than 256 raw events, and prefixes containing unmapped observation
+  uncertainty fail closed. The current single status cannot honestly encode
+  `CANCELLED` plus `OUTCOME_UNKNOWN`; such a prefix is rejected pending an
+  explicit two-dimensional termination/effect-verdict contract. Active v1
+  reservations are not rewritten as v2; drain them with the matching binary or
+  discard only disposable fixture state.
+- **Observed validation:** The final combined diff passed 36 execution tests
+  (two library, one fixture, twenty-three process-runtime, and ten simulator), 31
+  Inspector unit tests plus its HTTP integration test, and 35 Inspector UI
+  contracts. Strict `engram-execution` Clippy, Rust formatting, Prettier, shell
+  syntax, repository documentation checks, and diff checks passed. On fresh
+  ports `18111/14211`, the full process-pilot smoke passed against PostgreSQL
+  schema version 5 and the SQLite runtime journal. Its cancellation receipt was
+  exactly `SUCCEEDED,RECOVERED,CANCELLED,CANCELLED`, retained
+  `identity_verified($item)` and `held($item)`, ordered evidence as
+  `inspect_item/1,grasp/2,safe-stop`, persisted one cancellation, one report,
+  three lifecycle events for the target, and one central `CANCELLED` Outcome
+  and receipt. Duplicate cancel and reconnect returned the terminal replay with
+  no second Outcome. No database migration or physical endpoint was used.
+- **Future order:** Next add robot-local incremental progress persistence so a
+  crash between an effect and terminal report cannot erase the prefix; then
+  define an explicit interruption/goal-verification envelope, late-evidence and
+  compensation semantics, journal upgrade/recovery policy, and the public
+  EMP/gRPC synchronization contract. Only after those contracts should real
+  adapters, signed dispatch grants, current-Authority rechecks, and approved
+  physical evidence enter this path.
+
+## 2026-08-06 — Crash-durable robot-local progress prototype
+
+- **Completion boundary:** The bundled out-of-process software fixture now
+  commits every reported robot-run event to an immutable local SQLite progress
+  log before advancing to later simulated work. A process crash after a local
+  effect but before terminal report construction therefore preserves the exact
+  reported prefix. This closes the private fixture's demonstrated
+  crash-before-terminal evidence-loss window. It does not expose active
+  progress as a public API, complete M10-003, establish an EMP protocol, operate
+  hardware, or make a production-safety claim.
+- **Design decision:** Four candidate shapes surfaced across three parallel
+  reviews: a private progress journal, provisional progress in the Inspector
+  lifecycle response, immediate canonical `EventEnvelope` admission, and a
+  mutable draft `ProcessRunReport`. The private journal won this product-first
+  slice because it shares the reservation/report SQLite transaction domain and
+  requires no public wire or PostgreSQL schema change. Provisional active
+  projection would widen the API before its reconciliation contract exists.
+  Canonical envelopes remain the intended stronger boundary after event
+  admission, integrity, and ledger durability interfaces are ready. The draft
+  report was rejected because that type is terminal by contract and whole-blob
+  replacement would weaken append history.
+- **Persistence and race semantics:** The paired private epoch is
+  `engram.execution.process.v3` with
+  `engram-sim/process-fixture@v3`. Progress rows are append-only, numbered from
+  one without gaps, bound to the exact idempotency key and canonical request,
+  and durably committed under SQLite WAL with full synchronization. Cancellation
+  intent does not itself freeze progress: an already in-flight event may commit
+  afterward and must not be erased. The transaction that inserts the immutable
+  terminal report freezes the prefix; no later progress insert can succeed.
+  Both completed and safe-stopped reports replace their event list exclusively
+  with the ordered durable rows. Lifecycle cursor numbering remains independent
+  at `STARTED=1`, `STOP_REQUESTED=2`, and terminal `=3` for cancellation. The
+  v3 fixture rejects Start before work when the journal path is absent; it has no
+  same-identity in-memory terminal fallback.
+- **Restart and product behavior:** The acceptance fixture persists successful
+  inspection, a failed grasp, its Recovery record, and a successful retry as
+  progress sequences 1–4, then exits before navigation or terminalization. A
+  fresh process observes the reservation without redispatch. Cancellation and
+  reconnect terminalize exactly those four events plus safe-stop evidence;
+  `navigate` and `place` remain cancelled. Another process replays the byte-
+  equivalent terminal report without a second robot dispatch or central
+  Outcome.
+- **Central and UI boundary:** While only robot-local progress exists, central
+  storage has no procedure receipt or Action Outcome, and lifecycle responses
+  gain no provisional progress field. Only a validated terminal report creates
+  the existing receipt and one Outcome. Inspector and UI require the exact v3
+  fixture identity but otherwise keep the v2 terminal projection semantics:
+  achieved prefix effects/evidence remain visible, the untouched suffix is
+  cancelled, and safe-stop evidence is last.
+- **Edge cases and guidance:** Progress rows reject update/delete, gaps,
+  request/Execution drift, and appends after terminalization. Existing v2 active
+  reservations are not interpreted as empty v3 progress; use the matching v2
+  binary to drain them or discard only disposable fixture journals. Persisted
+  mapped-plus-unmapped cancellation prefixes still fail closed before any
+  central Outcome, including after restart. Cancellation intent is not proof
+  that work has ceased, and progress order proves only reported ordering—not
+  physical timing, causality, compensation, or goal satisfaction. Journal-less
+  Observe/reconciliation may report absence, but journal-less Start cannot emit
+  a v3 terminal receipt.
+- **Observed validation:** The final combined diff passed 38 execution tests
+  (two library, one fixture, twenty-five process-runtime, and ten simulator), 31
+  Inspector unit tests plus its HTTP integration, and 35 UI contracts. The
+  focused child-process tests prove both an immediate exit after progress event
+  one, an exit after the four-event recovered-grasp prefix, and fail-closed Start
+  without a journal. Strict execution
+  Clippy, Rust formatting, Prettier, documentation, shell syntax, and diff checks
+  passed. On fresh ports `18113/14213`, the full PostgreSQL/SQLite process smoke
+  observed four ordered progress rows and zero terminal report after the crash,
+  then no central receipt or Outcome while cancellation was only requested.
+  Reconnect produced exactly
+  `SUCCEEDED,RECOVERED,CANCELLED,CANCELLED`, preserved
+  `identity_verified($item)` and `held($item)`, and placed safe-stop evidence
+  last. Both ordinary completed reports and the cancelled terminal report used
+  exactly their ordered progress rows; the cancelled prefix BLOBs were unchanged
+  across terminalization. The target persisted one report, one cancellation,
+  three lifecycle events, and four progress rows, while central storage gained
+  one `CANCELLED` Outcome and receipt. Duplicate cancel and reconnect produced
+  no additional rows or Outcome. No PostgreSQL migration or physical endpoint
+  was used.
+- **Future order:** Next expose live progress only with an explicit provisional
+  reconciliation contract; then define interruption versus effect-verdict,
+  late evidence, compensation, corruption/disk-full recovery, journal upgrades,
+  and canonical event admission. Public EMP/gRPC and physical adapters remain
+  behind those contracts and explicit dispatch approvals.
+
+## 2026-08-06 — Live provisional robot-local progress prototype
+
+- **Completion boundary:** A successfully reconciled out-of-process software-
+  fixture run now exposes its current crash-durable prefix while `RUNNING` or
+  `CANCEL_REQUESTED`. The Inspector renders ordered attempts, recovery,
+  checkpoints, mapped effects, and synthetic evidence before terminalization.
+  This closes the preceding prototype's product-visibility gap. It does not
+  create a receipt or Action Outcome early, persist active progress centrally,
+  complete M9-007/M10-003/M10-006/M10-008, establish a public EMP protocol,
+  operate hardware, or make a production-safety claim.
+- **Design choice:** Three interfaces were compared in parallel: a one-accessor
+  full-prefix snapshot, a hash-chain/delta resume token, and a default-UI full-
+  replacement projection. The minimal/common-path hybrid was selected. The
+  bounded fixture already limits replies to 256 raw events and 1 MiB, so a hash
+  token, second client cursor, batching layer, new endpoint, and storage port
+  would add machinery without changing today's correctness. Those remain
+  options for remote streaming after a canonical synchronization contract
+  exists.
+- **Private runtime contract:** The paired epoch is
+  `engram.execution.process.v4` / `engram-sim/process-fixture@v4`. Every active
+  child reply contains the complete ordered raw prefix and a progress version
+  equal to its durable record count. `ProcessRobot` validates count, bounds,
+  request identity, procedure order, retries, recovery, observation mapping,
+  effects, and evidence before exposing `ProcedureRunProgress`; raw adapter
+  records never cross the execution boundary. Within one robot instance, later
+  snapshots must preserve the prior raw and canonical prefix, and a terminal
+  report must extend rather than contradict the last observed prefix. Active
+  progress never adds a postcondition, safe-stop item, terminal status, receipt,
+  or Outcome.
+- **HTTP and UI contract:** `RUNNING` and `CANCEL_REQUESTED` require
+  `progress = {source: ROBOT_LOCAL, provisional: true, version, items}`. The
+  browser-safe version is a canonical decimal string independent of the
+  lifecycle cursor and of canonical item count: the demonstrated four durable
+  raw records project to five items because Engram derives the successful grasp
+  checkpoint. Each reconnect replaces the full bounded view. The UI labels it
+  `ROBOT-LOCAL PROVISIONAL PROGRESS — NOT AN OUTCOME` and renders no Outcome or
+  final-status panel. `RECONCILIATION_REQUIRED` exposes no progress because no
+  current runtime snapshot was validated; `TERMINAL` uses only its authoritative
+  receipt.
+- **Ordering and edge cases:** Lifecycle cursor 1 or 2 does not order progress
+  version 4. Cancellation intent may coexist with the same prefix or a later
+  append; only terminal insertion freezes it. Known-empty active progress is
+  version zero with no items, whereas an absent/replaced journal is
+  reconciliation-required with no progress object. Count drift, gaps,
+  replacement, prefix regression, malformed attempts/recovery, unmapped
+  observations, bad evidence, active terminal-only items, and a terminal report
+  contradicting observed progress fail closed. A client may retain an older
+  rendering as stale local UI state, but the server does not republish it as
+  current without a successful robot-local observation.
+- **Observed validation:** The combined implementation passed 40 execution
+  tests (two library, one fixture, twenty-seven process-runtime, ten simulator),
+  32 Inspector unit tests plus one HTTP integration, and 41 UI contracts. Strict
+  execution Clippy, whole-workspace Rust formatting, Prettier, documentation,
+  shell syntax, and diff checks passed. On fresh ports `18114/14214`, the full
+  PostgreSQL/SQLite process smoke observed a `RUNNING` cursor-1 snapshot with
+  progress version 4 and exact canonical kinds
+  `STEP,STEP,RECOVERY,STEP,CHECKPOINT`; `CANCEL_REQUESTED` cursor 2 returned the
+  identical prefix while central storage still held zero receipt and zero
+  Outcome. Terminal reconnect then persisted exactly one `CANCELLED` receipt and
+  Outcome at cursor 3, retained four progress rows, and replayed duplicate cancel
+  and reconnect calls without additional rows or Outcomes.
+- **Guidance and future work:** Keep full-snapshot polling until the bounded
+  prefix becomes a measured bottleneck. Next model interruption separately from
+  effect verdict, late evidence, compensation, corruption/disk-full recovery,
+  and journal upgrade policy. Then accept a public synchronization/event-
+  admission contract with opaque integrity tokens before adding deltas,
+  streaming, cross-device recovery, real adapters, signed dispatch grants, or
+  physical evidence. Broad CI/hardening remains intentionally deferred behind
+  the working product path.
+
+## 2026-08-06 — Procedure conclusion and operator projection prototype
+
+- **Completion boundary:** The product spine now answers two previously
+  conflated questions independently: how execution terminated and what the
+  terminal evidence establishes about each effect. This closes the safely-
+  stopped/mixed-evidence rejection loop and gives the operator a truthful live
+  projection. It does not complete M9-007, M9-008, M9-009, M10-003, M10-006, or
+  M10-008; accept an RFC; add evidence attachment/history; decide or dispatch
+  compensation; publish EMP; operate hardware; or make a production-safety
+  claim.
+- **Design comparison and decision:** Three interfaces were compared in
+  parallel: a minimal immutable execution conclusion, a full typed append-only
+  run history, and a server-owned operator read model. The selected hybrid puts
+  the non-lossy terminal conclusion in `engram-execution` and one coherent
+  projection in Inspector. The generic history/store was deliberately deferred
+  to the next slice. This avoids a new endpoint, database migration, public
+  status enum, child-protocol epoch, and premature dependency on the Draft
+  `EventEnvelope`, while keeping a direct append-and-reproject path open.
+- **Execution contract:** `ProcedureRunConclusion` contains exactly one
+  `COMPLETED` or evidenced `SAFE_STOPPED` termination plus one terminal-time
+  `ACHIEVED`, `NOT_ACHIEVED`, or `UNKNOWN` effect verdict. Legacy status is a
+  one-way compatibility projection: safe stop always remains `CANCELLED`;
+  completed verdicts map to the existing three terminal statuses. The private
+  process identity stays `engram.execution.process.v4` /
+  `engram-sim/process-fixture@v4`. A well-formed unmapped or conflicting
+  observation produces `UNKNOWN`, not `InvalidAdapterTrace`; malformed
+  identity, lineage, ordering, or safe-stop proof remains an error.
+- **Operator/API contract:** Every new terminal response persists optional-
+  compatible `operator_projection = {schema_version: 1, revision: 0,
+termination, effect_verdict_at_termination, effects, compensation,
+late_evidence}`. Expected effects are
+  stable and deduplicated in binding order, followed by a distinct goal and
+  then unexpected observed effects. Achieved rows retain trace evidence.
+  Unattempted effects are unknown. A failed command or skill attempt without
+  explicit effect/postcondition evidence is also unknown; it is not proof of
+  physical absence. Compensation is always `UNKNOWN`, never authorized, and
+  explains whether achieved effects remain or evidence is unresolved.
+  Reconnect replays the exact stored projection; legacy JSON without it is not
+  backfilled or guessed.
+- **UI and operator guidance:** The Inspector renders termination separately
+  from the legacy Outcome, ordered effect verdicts and counts, exact
+  cancellation/evidence lineage, compensation guidance, and the future late-
+  evidence boundary. Achieved effects are explicitly said to remain after
+  cancellation. The live summary uses real text, `role="status"`, and
+  `aria-live="polite"`; fixture evidence is explicitly not hardware proof.
+  Later projection revisions using schema 1 are accepted, but no writer for
+  revision N exists yet.
+- **Immutability and future evidence:** The receipt, trace, terminal-time
+  conclusion, Action Outcome status, and recorded termination never change.
+  Future evidence must append its own provenance and assessment, then rebuild a
+  later projection. Compensation and resumption must each be a new Action
+  proposal, current Decision, Execution, and Outcome linked to the original;
+  neither is rollback. The Draft RFC
+  `proposed-procedure-run-conclusion-and-operator-projection.md` records this
+  contract and unresolved decisions but has no normative force or maintainer
+  acceptance.
+- **Edge cases covered:** Mixed mapped/unmapped cancellation survives restart;
+  conflicting but well-formed completion becomes outcome-unknown; unexpected
+  observed effects are visible; duplicate effects/evidence are deduplicated in
+  stable order; a completed-achieved conclusion cannot omit an expected
+  effect; safe-stop IDs must match final evidence and durable intent; active
+  provisional progress never receives a terminal projection; legacy receipts
+  omit the projection cleanly; projection vocabularies and compensation reasons
+  fail closed; conflict-only evidence cannot be promoted to achieved on stored
+  replay; aggregate achievement requires every expected row to be achieved;
+  unobserved rows must match the exact termination/aggregate/attempted matrix;
+  duplicate cancel/reconnect creates no second receipt or Outcome.
+- **Observed validation:** `engram-execution` passed 41 tests and strict Clippy;
+  Inspector API passed 42 unit tests plus one HTTP integration; the complete
+  Inspector suite passed 52 contracts; Rust formatting, pinned Prettier, strict
+  documentation, shell syntax, and diff checks passed. On fresh ports
+  `18118/14218`, the full PostgreSQL/SQLite process smoke observed the same
+  robot-local version-4 prefix at `RUNNING` and `CANCEL_REQUESTED`, then one
+  terminal `CANCELLED` Outcome with independent `SAFE_STOPPED` termination,
+  effect verdicts `ACHIEVED,ACHIEVED,UNKNOWN,UNKNOWN`, unknown unauthorized
+  compensation, append-and-reproject guidance, and exact idempotent replay.
+  Strict Inspector Clippy remains baseline-red outside this slice; the new
+  projection introduced no remaining Clippy finding.
+- **Workspace hygiene:** Removed 58 stale clean product worktrees after
+  resolving their exact branches. Preserved only the main checkout, this active
+  product-spine worktree, and the dirty `engram-ready-task-blocker-audit`
+  worktree so user changes were not destroyed.
+- **Next product order:** (1) append-only assessment records and a deterministic
+  latest projection across PostgreSQL and edge-local SQLite; (2) evidence
+  admission, provenance, authorization, retention, idempotency, conflicts, and
+  corrections; (3) linked compensation/resumption with fresh Decision and
+  exactly-once logical keys; (4) Inspector history and evidence attachment;
+  (5) corruption/disk-full and journal upgrade recovery; then (6) accepted
+  public synchronization/EMP contracts and physical-adapter evidence. Keep
+  GitHub/CI hardening behind these product slices unless it blocks a concrete
+  publish or merge.
+
+## 2026-08-06 — Append/latest post-run assessment product slice
+
+- **Completion boundary:** The working tree contains the next bounded product
+  slice: an append-only post-run assessment journal, a deterministic latest-
+  projection HTTP Interface, and an Inspector latest-read control. It does not
+  complete M10-008 or its dependencies, accept the Draft procedure-conclusion
+  RFC, publish an EMP contract, admit evidence, decide or authorize
+  compensation, dispatch or resume work, prove physical effects, or establish
+  production/safety readiness. Focused local implementation validation is
+  complete; remote integration, RFC acceptance, and the larger roadmap remain
+  open.
+- **Current notes:** The private assessment Module owns canonical command
+  hashing, canonical projection hashing, validation, contiguous revision
+  assignment, deterministic folding, replay classification, and compensation-
+  reason recomputation. The HTTP Interface exposes
+  `POST /v1/procedure-runs:assess` and
+  `GET /v1/procedure-runs/{execution_id}/projection`. Append returns the
+  immutable record, `replayed`, its hash-bound cursor, and its resulting
+  projection. Latest returns the current cursor and projection plus a nullable
+  latest record. There is deliberately no full-history/pagination Interface in
+  this slice.
+- **Depth and Locality:** Both persistence Adapters sit behind the same internal
+  Seam and reuse one codec/fold, keeping journal-specific concurrency and
+  persistence details local. PostgreSQL is the default Adapter. It uses the
+  existing server-owned tenant/site/actor/purpose context, RLS, a `READ
+COMMITTED` transaction with transaction-scoped advisory locks acquired in
+  fixed global-assessment-ID then per-Execution order, and the schema-v6
+  append-only `procedure_run_assessments` table. The
+  `ENGRAM_ASSESSMENT_STORE=sqlite` setting substitutes an edge-local `STRICT,
+WITHOUT ROWID` journal in the same file as
+  `--database`, using `BEGIN IMMEDIATE`, WAL, `synchronous = FULL`, append-only
+  triggers, and fixed-width revision storage. SQLite mode still obtains scope
+  and immutable revision 0 from PostgreSQL; it is not a standalone hub.
+- **Store decision and rejected interpretations:** PostgreSQL remains the
+  default because it is the scoped source for terminal receipts and supports
+  RLS plus transactional serialization. SQLite is a local operational
+  substitute for assessment rows when edge-local durability is desired. The
+  Adapters are not replicas. No synchronization, reconciliation, import,
+  export, conflict merge, or automatic history movement exists. Switching the
+  environment setting selects a separate journal; operators must not infer
+  that histories combine. A replica/sync design remains a future accepted-
+  contract decision.
+- **Ordering decision and options:** The selected model is a linear optimistic
+  cursor `(revision, projection_hash)`, with server-assigned contiguous
+  revisions. It rejects silent last-writer-wins behavior and makes the operator
+  reconsider after concurrent change. A merge DAG, timestamp order, actor-ID
+  order, and automatic conflict resolution were not selected because none has
+  accepted semantics for competing physical-effect assessments. Revision is
+  capped at `9007199254740991` so every supported JSON/JavaScript reader can
+  represent it exactly; exhaustion fails closed rather than wrapping.
+- **Canonical command-order decision:** Refinement-array order and evidence-list
+  order are semantic-free for command identity. The command hash sorts
+  refinements by effect sequence and evidence identifiers lexically. Stored and
+  returned refinements are separately canonicalized by sequence and revision-0
+  first-seen evidence order. Clients validate returned evidence lists as
+  ordered subsequences of that frozen order rather than treating caller order
+  as meaning.
+- **Idempotency decision:** A caller-generated global UUIDv7 is the logical
+  assessment identity. Repeating the same canonical command returns the exact
+  originally stored record and its resulting projection even when later
+  revisions exist. Changed content under that identity conflicts. This favors
+  exact replay receipts over making append masquerade as a latest read; callers
+  use GET when they need current state.
+- **Refinement decision:** Revision 0 is immutable. The only implemented axis is
+  an existing effect row's current verdict, its exact required reason code, and
+  a non-empty evidence-reference set already present in revision 0. Effects
+  cannot be added, removed, renamed, reordered, or have their `expected` flags
+  changed. Schema, termination, terminal aggregate, Outcome/status, trace, and
+  the late-evidence authorization boundary remain frozen. Compensation stays
+  `UNKNOWN` and `action_authorized: false`; only its reason codes are rebuilt
+  from current effect rows. `COMPENSATION_NEEDED` and `CURRENT_ASSURANCE`
+  remain declared future permissions, not implemented command fields or
+  accepted vocabularies.
+- **Evidence decision:** Assessment accepts references, not evidence. Every
+  cited reference must already occur in revision 0, including safe-stop
+  evidence where applicable. This enables ordering and projection mechanics
+  without silently inventing admission, upload, proof, access, retention, or
+  deletion semantics. A visible reference grants neither access nor confidence
+  in the underlying evidence. New evidence requires a separately designed and
+  authorized admission Interface.
+- **Edge cases and failure guidance:** An empty refinement list, duplicate or
+  unknown effect sequence, empty or duplicate reference list, revision-0-
+  absent reference, or verdict/reason mismatch is invalid. Concurrent appends
+  from one cursor have one winner; the loser receives HTTP 409
+  `ENGRAM_PROJECTION_STALE`, reads latest, and makes a new explicit decision
+  instead of blind retry. Changed content under an existing assessment ID is
+  HTTP 409 `ENGRAM_IDEMPOTENCY_CONFLICT`. Revision 0 has
+  `latest_assessment: null`. Unknown and cross-scope Executions share the same
+  not-found behavior. Temporary persistence failure is HTTP 503. Malformed,
+  non-contiguous, hash-inconsistent, over-limit, or otherwise corrupt stored
+  history fails closed as HTTP 500 rather than projecting partial confidence.
+  Selecting the other Adapter does not recover or merge history from the first.
+- **Security and safety notes:** JSON cannot supply tenant, site, actor,
+  purpose, assigned revision, recorded time, or projector identity. PostgreSQL
+  installs those trusted values server-side. SQLite rows do not duplicate RLS
+  scope columns, so that Adapter is safe only inside the bounded local-file
+  deployment with PostgreSQL-backed scope and revision 0; it must not be
+  presented as a multi-tenant replica. Neither route creates an Action,
+  Decision, Execution, Outcome, resumption, compensation, authority grant, or
+  physical dispatch.
+- **Inspector behavior:** **Load latest assessment** is a read-only control
+  available after an immutable terminal receipt exists. The Inspector validates
+  execution identity, safe-integer/hash cursor shape, projection revision, and
+  latest-record consistency, including ordered evidence subsequences; clones
+  the immutable terminal response; overlays only the current projection for
+  display; and keeps revision 0 unchanged. It does not expose assessment
+  authoring, evidence attachment, full history, compensation, or resumption.
+- **Observed local validation:** Rust formatting passed. The Inspector API
+  passed all 52 unit tests plus one HTTP test; the Inspector passed all 55
+  JavaScript contract tests; and version contracts passed all 11 tests.
+  Focused Clippy checks for the new assessment surfaces and `just db-verify`
+  passed. The final full dual-store smoke passed. Its concurrent same-cursor
+  probe produced exactly one revision-2 append and one HTTP 409 stale loser in
+  PostgreSQL and SQLite; each store then returned the exact old revision-1
+  replay while latest stayed at revision 2. The exact receipts were
+  `assessment_postgres_concurrent_same_cursor=ONE_APPEND_ONE_STALE`,
+  `assessment_sqlite_concurrent_same_cursor=ONE_APPEND_ONE_STALE`,
+  `assessment_postgres_old_replay=EXACT_REVISION_1_LATEST_STAYS_REVISION_2`, and
+  `assessment_sqlite_old_replay=EXACT_REVISION_1_LATEST_STAYS_REVISION_2`. Its
+  PostgreSQL global same-ID race across two Executions produced one append, one
+  `ENGRAM_IDEMPOTENCY_CONFLICT`, and exactly one stored row, recorded as
+  `assessment_postgres_global_identity=ONE_APPEND_ONE_IDEMPOTENCY_CONFLICT` and
+  `assessment_postgres_global_identity_rows=1`. The UI tests also reject a later
+  response that rewrites frozen revision-0 facts. All of this is deterministic
+  software-fixture evidence, not hardware or safety proof.
+- **Validation still open:** Browser-driven UI smoke, live cross-scope probing,
+  injected PostgreSQL/SQLite outage, disk-full and corrupt-history recovery,
+  backup/restore and edge-journal upgrade, remote exact-head workflows, merge,
+  and post-merge evidence remain pending. Repository-wide strict Clippy remains
+  baseline-red in older unrelated Modules; only focused new-surface lint is
+  claimed. The Draft RFC and M10-008 status are unchanged.
+- **Documentation-only checks observed:** Targeted `git diff --check` passed for
+  the six documentation files in this slice. Targeted pinned-Prettier check
+  passed for the root, API, UI, RFC, and task-report files, and a direct
+  formatter comparison passed for this newly appended ledger entry. A whole-
+  file ledger Prettier check remains baseline-red on older append-only history;
+  that history was intentionally not rewritten. These documentation checks are
+  recorded separately from the implementation evidence above.
+- **Rollback guidance:** Before any deployment or accepted assessment row, this
+  in-progress vertical slice can be reverted by removing the routes, Adapters,
+  schema-v6 migration/version update, UI control, and matching documentation as
+  one coherent change. After any row is accepted, do not delete, rewrite, or
+  down-migrate assessment history or revision 0. Disable appenders first,
+  preserve journal bytes, retain tolerant readers or let older readers ignore
+  the additive journal, and create a reviewed forward migration for any repair.
+  Switching to the other Adapter is not rollback because it selects different
+  history.
+- **Merge guidance:** Stabilize canonical migration bytes before regenerating
+  the manifest/schema snapshot. Merge schema, server Module/Adapters/Interface,
+  UI, RFC/report/ledger, and evidence together rather than publishing docs or a
+  writer against absent schema. Deploy schema version 6 and tolerant readers
+  before enabling PostgreSQL writers; configure the intended Adapter
+  explicitly at each deployment. Keep the RFC `Draft`, M10-008 `TODO`, and all
+  unobserved gates labeled pending. Use DCO sign-off and do not convert fixture,
+  unit, or smoke results into hardware or safety claims.
+- **Future task order:** (1) add injected outage, corruption, disk-full,
+  backup/restore, and both-Adapter recovery evidence; (2) add bounded full-
+  history/pagination reads and
+  explicit retention/export behavior; (3) design evidence admission,
+  provenance, integrity, access, retention/deletion, corrections, and
+  assessment authority; (4) add corruption, disk-full, backup, restore, and
+  journal-upgrade recovery; (5) design accepted synchronization and disconnected
+  conflict semantics if replication is actually required; (6) model current
+  assurance only after its vocabulary is accepted; and (7) model compensation
+  or resumption as a new Action proposal, current Decision, Execution, and
+  Outcome with fresh authority and exactly-once logical identity.
+
+## 2026-08-06 — Browser post-run assessment authoring prototype
+
+- **Status and completion boundary:** The Procedure Inspector now authors one
+  bounded post-run assessment after an explicit latest read. M10-008 and its
+  dependencies remain `TODO`, and the procedure-conclusion RFC remains
+  `Draft` / `Pending`. This does not publish EMP, establish who may assess,
+  admit evidence, expose history, decide or authorize compensation, resume an
+  Execution, dispatch an Action, prove a physical effect, or establish
+  production/safety readiness.
+- **Current behavior:** **Load latest assessment** validates the hash-bound
+  projection against an immutable revision-0 terminal receipt, then reveals a
+  one-effect form. It lists only existing effects, defaults to the first
+  current `UNKNOWN` effect, offers the three supported later verdicts, and
+  exposes only checkbox references already present anywhere in revision 0,
+  including safe-stop evidence. With no revision-0 reference, append stays
+  disabled.
+- **Interface and Locality decision:** The browser reuses the existing
+  `GET /v1/procedure-runs/{execution_id}/projection` and
+  `POST /v1/procedure-runs:assess` Interface. No endpoint, persistence Adapter,
+  dependency, history model, or client class was added. Verdict-to-reason
+  mapping, revision-0 evidence ordering, exact command construction, and
+  response binding stay inside the Procedure Inspector Module rather than
+  leaking into DOM event handlers or the operator's inputs.
+- **Identity and replay decision:** The browser generates the caller's
+  read-only UUIDv7 from the current millisecond plus secure browser randomness
+  and seals it on first submit with the API target, cloned immutable receipt and
+  loaded snapshot/cursor, effect, verdict, and evidence selection. A successful
+  append or exact replay is rendered on a clone and consumes the loaded
+  snapshot; the immutable receipt remains revision 0 and another assessment
+  requires another latest read. The deterministic test proves shape under
+  injected inputs, not collision freedom or monotonic same-millisecond
+  ordering. If UUID generation fails, the latest read remains rendered while
+  authoring is disabled.
+- **Concurrency and failure guidance:** The command uses the exact loaded
+  `(revision, projection_hash)` cursor. HTTP 409
+  `ENGRAM_PROJECTION_STALE` and `ENGRAM_IDEMPOTENCY_CONFLICT` clear and hide the
+  form, requiring a fresh latest read plus explicit operator decision; the UI
+  never silently rebases or blindly retries them. While an exact attempt is
+  pending, the form is `aria-busy`; the API/assessment decision controls and
+  competing Execute, Reconnect, Load latest assessment, and Request cancellation
+  actions remain disabled so no UI path can discard the sealed attempt. An
+  ambiguous dispatched network failure, retryable API error, or
+  response-protocol failure exposes **Retry exact post-run assessment** and
+  resends only the sealed attempt. The response must echo the submitted
+  identity, Execution, cursor, and canonical one-effect refinement before the
+  existing projection validator accepts it.
+- **Evidence, Authority, and immutable-history boundary:** The form accepts
+  references, not evidence, and has no free-text reason or reference field.
+  Existing revision-0 references may be reassociated with one existing effect;
+  no new reference or evidence bytes can enter. The form neither evaluates nor
+  creates Authority and does not define who is permitted to assess. Tenant,
+  site, actor, purpose, assigned revision, time, hashes, and projector
+  provenance remain server-owned. It cannot rewrite termination, terminal
+  aggregate, Outcome/status, trace, effect identity/order/expected flags, or
+  the late-evidence safety declaration.
+- **Files:** `ui/inspector/app/procedures/app.js`, `index.html`, `styles.css`,
+  and `ui/inspector/tests/procedure-run-contract.test.mjs` implement and cover
+  the form. `ui/inspector/README.md`, the Draft RFC, M10-008 task report, and
+  this append-only entry document it.
+- **Observed validation:** `node --test ui/inspector/tests/*.test.mjs` passed
+  60/60 with 0 failures. The five authoring contracts prove the exact one-effect
+  POST body, derived reason, canonical revision-0 evidence ordering, immutable
+  receipt/result binding, deterministic UUIDv7 shape, disabled competing-action
+  and `aria-busy` state, preservation of controls owned by another in-flight
+  request, and fail-closed unavailable-UUID, empty-evidence, and unknown-effect
+  inputs before dispatch. A 2026-08-06 real-browser smoke used
+  the persistent local PostgreSQL, API, Inspector UI, and process fixture for
+  Execution
+  `019fd5ac-5c47-7893-bd91-a578fb175caa`. The browser appended revision 1. An
+  offline POST failed with `net::ERR_INTERNET_DISCONNECTED` while sealed UUID
+  `019fd5b1-b69e-7877-9ef8-5889a5d4566d` and the API/decision controls stayed
+  disabled; one online **Retry exact** POST returned HTTP 200 and recorded
+  revision 2. After an external revision 3 and a new latest read, one stale
+  browser POST returned HTTP 409 and the form disappeared. The request trace
+  contained exactly the failed POST, one retry POST 200, the latest GET, and
+  one stale POST 409, with no automatic rebase or second POST. This remains
+  software-only evidence, not visual, accessibility, cross-browser, hardware,
+  physical, authorization, or safety proof.
+- **Root-gate evidence:** `just fmt` exited 0 and left the changed procedure
+  files unchanged. It also reformatted the unrelated
+  `ui/inspector/app/compiler/app.js`; that out-of-scope formatting drift was
+  removed. `just lint` failed in unchanged
+  `crates/engram-state/src/lib.rs` at lines 301 and 469 on
+  `missing_errors_doc`, `too_many_lines`, and `needless_pass_by_value`.
+  `just test` passed all preceding checks, then failed because Cargo reported
+  that `Cargo.lock` would need an update while Cargo was running with
+  `--locked`; no Cargo file is changed by this diff. These root gates are not
+  claimed green.
+- **Edge cases and limitations:** The form is hidden until latest is loaded;
+  it supports one effect per append even though the private server command can
+  accept more than one refinement; and it cannot assess a revision-zero
+  projection containing no evidence reference. UUID failure disables authoring
+  without discarding the latest rendered read. Exact replay may return an older
+  assessment result, so the UI labels replay and requires latest again rather
+  than calling that result current. The assessment-authorization, new-evidence,
+  full-history, recovery, and synchronization decisions remain unresolved.
+- **Rollback, merge, and future guidance:** This browser-only slice may be
+  reverted without schema rollback, but no accepted assessment row may be
+  deleted or rewritten. Merge it with these reconciled documents and 60-test
+  receipt, keep RFC/task statuses unchanged, and do not extend the observed
+  browser smoke into a hardware or safety claim. Next define assessment
+  access/authorization and audit semantics, then evidence
+  admission/provenance/access/retention and bounded history. Model compensation
+  or resumption only as a new Action proposal, current Decision, Execution, and
+  Outcome with fresh Authority.
+
+## 2026-08-06 — Draft procedure-assessment trust and fixed-snapshot history
+
+- **Completion boundary:** The bounded private Draft slice now secures
+  assessment projection, workspace, and append; persists immutable access
+  receipts; pages a fixed history snapshot; and renders the receipt-lineage
+  workspace. M10-008 and its formal dependencies M10-002/M10-003/M10-006/
+  M10-007 remain `TODO`. The procedure-conclusion RFC remains `Draft` /
+  `Pending`, and accepted Authority tasks remain `TODO`. This is not EMP
+  publication, accepted Authority, evidence admission, physical proof,
+  production readiness, or task completion.
+- **Schema and persistence:** PostgreSQL database schema version 7 preserves
+  schema-v6 assessments, adds their scoped assessment key, and creates the
+  forced-RLS immutable `procedure_assessment_access_receipts` table. A new
+  assessment and its exact JSON receipt/32-byte hash commit atomically under a
+  scoped foreign key; SQLite has a private equivalent. Existing assessment
+  rows are not backfilled and remain readable with a null access receipt.
+- **Access decision:** The server is default-deny. Local Draft access exists
+  only when `ENGRAM_ASSESSMENT_CAPABILITY_TOKEN`,
+  `ENGRAM_ASSESSMENT_CAPABILITY_POLICY_VERSION`,
+  `ENGRAM_ASSESSMENT_CAPABILITY_EXPIRES_AT`, and
+  `ENGRAM_ASSESSMENT_HISTORY_CURSOR_KEY` are all configured. All absent denies;
+  a partial set fails startup. Clients present the opaque token in
+  `X-Engram-Assessment-Capability`. Receipts record
+  `DRAFT_LOCAL_CAPABILITY_V1` and `authority_evaluated: false`; this mechanism
+  is intentionally not named or treated as accepted Authority.
+- **Gate decision:** A gate binds tenant/site/actor/purpose, Execution, Draft
+  policy/configuration, current projection cursor, and canonical revision-0
+  evidence references. Only a genuinely new append compares it and writes a
+  receipt. Stored receipt hash/scope and the historical gate are revalidated
+  against the assessment's `based_on` cursor, so a valid receipt cannot be
+  reassigned to another revision.
+- **Replay decision:** Exact ID/content replay still requires a currently valid
+  Draft capability but skips the current-gate comparison and returns the
+  original assessment plus original nullable access receipt. The append
+  response's separate `latest` envelope always reports the actual current head.
+  Thus old receipt recovery remains idempotent without presenting an old
+  projection as current. Changed content conflicts and appends nothing.
+- **History decision:** The workspace returns the exact terminal receipt,
+  snapshot cursor/current projection, append gate, newest-first history, and
+  evidence catalog. Pages contain at most 25 rows. The opaque keyed cursor is
+  bound to tenant/site/actor/purpose/Execution, the first-page snapshot, and an
+  expiry bounded by 15 minutes and capability expiry. Concurrent later appends
+  remain outside that sequence. A fresh first page is the explicit latest read.
+- **Evidence decision:** The catalog preserves terminal-receipt reference
+  identity, `EFFECT` sequence and/or `SAFE_STOP` origins, reuse count, and latest
+  reuse revision through the snapshot. `RECEIPT_ONLY` means no blob,
+  availability, admission, integrity, retrieval permission, confidence, or
+  physical-effect proof. A visible reference never grants access to evidence.
+- **UI/operator workflow:** Enter the terminal Execution and Draft capability,
+  choose **Load assessment workspace**, inspect the visible **NOT AUTHORITY**
+  banner/gate/snapshot/history/catalog, then make one append decision. Older
+  pages extend only the frozen hash chain. The legacy latest-projection action
+  is read-only and cannot unlock authoring. The browser seals capability, UUID,
+  gate, cursor, verdict, and references for an ambiguous exact retry.
+- **Failure and edge guidance:** Missing/partial/expired capability, cursor
+  tamper/expiry/scope drift, history gap/hash drift, access receipt mutation or
+  reassignment, invalid gate, and misaligned receipt history fail closed. A
+  null receipt is accepted only as legacy compatibility and is visibly labeled
+  `LEGACY_MISSING`. `ENGRAM_ASSESSMENT_GATE_STALE`,
+  `ENGRAM_PROJECTION_STALE`, or changed-content identity conflict requires a
+  fresh workspace and explicit decision; never blind-retry, silently rebase,
+  decode/merge cursors, or switch stores expecting history recovery.
+- **Observed validation:** `just db-verify` and `just db-test` passed schema-v7
+  source, fresh/no-op apply, snapshot/catalog, RLS/ACL/immutability,
+  concurrency, corruption, and migration-atomicity checks. Focused Inspector
+  API assessment tests passed 20/20. The Procedure Inspector contract passed
+  55/55, including workspace trust fields, receipt audit/legacy state,
+  fixed-snapshot and cross-page chains, exact gate append, and old-replay/latest
+  separation. These are deterministic software/database results, not live
+  accessibility, cross-browser, cross-scope, hardware, Authority, or safety
+  proof. Pinned Prettier 3.6.2, `just docs-check`, the targeted six-file link
+  checker, diff hygiene, and exact documentation-only scope also passed.
+- **Live dual-store receipt:**
+  `ENGRAM_DEMO_API_PORT=18081 ENGRAM_DEMO_UI_PORT=14173 ./scripts/demo-ownership.sh --two-robot-process-pilot-smoke`
+  exited 0. The exact dual-store receipts were
+  `assessment_postgres_history=NEWEST_FIRST_REVISIONS_2_1`,
+  `assessment_sqlite_history=NEWEST_FIRST_REVISIONS_2_1`,
+  `assessment_postgres_access_receipts=PERSISTED_AND_HISTORY_LINKED`,
+  `assessment_sqlite_access_receipts=PERSISTED_AND_HISTORY_LINKED`,
+  `assessment_postgres_evidence_catalog=RECEIPT_ONLY`,
+  `assessment_sqlite_evidence_catalog=RECEIPT_ONLY`,
+  `assessment_postgres_old_replay_access_receipt=EXACT_ORIGINAL`,
+  `assessment_sqlite_old_replay_access_receipt=EXACT_ORIGINAL`,
+  `assessment_postgres_old_replay=EXACT_REVISION_1_LATEST_STAYS_REVISION_2`, and
+  `assessment_sqlite_old_replay=EXACT_REVISION_1_LATEST_STAYS_REVISION_2`.
+  PostgreSQL also emitted
+  `assessment_postgres_global_identity=ONE_APPEND_ONE_IDEMPOTENCY_CONFLICT`,
+  `assessment_postgres_global_identity_rows=1`, and
+  `assessment_postgres_global_identity_access_receipt_rows=1`. The live local
+  software fixture therefore observed newest-first revisions 2 then 1,
+  persisted/history-linked access receipts, a receipt-only catalog, the exact
+  original receipt on an old replay with actual latest still revision 2, and
+  one global assessment paired with one access-receipt row. It did not observe
+  accepted Authority, hardware, physical effects, real-site behavior, or safety
+  readiness.
+- **Rollback guidance:** Before any schema-v7 row is accepted, revert the
+  coherent schema/code/UI/docs slice. Afterwards disable workspace/append
+  traffic but preserve terminal receipts, assessment rows, and access receipts.
+  Never delete, rewrite, backfill, or down-migrate immutable history; retain
+  tolerant readers or use a reviewed forward repair. Store switching is not
+  rollback because PostgreSQL and SQLite are not replicas.
+- **Future task order:** (1) accepted assessment Authority, revocation,
+  rotation, multi-operator policy, and audit; (2) evidence admission,
+  integrity, access, privacy, retention/deletion, corrections, and physical
+  proof grades; (3) cursor-key rotation, history retention/export, high-volume
+  pagination, backup/restore, disk-full/corruption, and SQLite upgrades; (4)
+  live cross-scope and old/new compatibility probes plus bounded redacted
+  telemetry; (5) synchronization only under an accepted disconnected-conflict
+  contract; then (6) compensation/resumption as a new Action proposal, current
+  Decision, Execution, and Outcome with fresh accepted Authority.

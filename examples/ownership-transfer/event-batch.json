@@ -1,0 +1,24 @@
+[
+  {
+    "event_id": "01920000-0000-7000-8000-000000000401",
+    "source_actor_id": "01920000-0000-7000-8000-000000000201",
+    "robot_id": "01920000-0000-7000-8000-000000000201",
+    "robot_boot_id": "01920000-0000-7000-8000-000000000501",
+    "source_sequence": "1",
+    "observed_at": "2026-08-01T00:00:00Z",
+    "clock_uncertainty_ms": "0",
+    "hlc_physical_ms": "1785542400000",
+    "hlc_logical": "0",
+    "hlc_node_id_hex": "726f626f742d61",
+    "hlc_source_clock_uncertainty_ms": "0",
+    "event_type": "engram.prototype.ownership_transfer",
+    "schema_version": "1",
+    "payload_hex": "0a0178",
+    "trace_id_hex": "",
+    "content_hash_hex": "3333333333333333333333333333333333333333333333333333333333333333",
+    "signature_hex": "",
+    "privacy_class": "PERSONAL",
+    "retention_class": "AUDIT_REQUIRED",
+    "purpose_scope": ["household"]
+  }
+]

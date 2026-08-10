@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "authority": "Repository-side required-check contract; GitHub branch protection remains external state.",
+  "required_checks": [
+    {
+      "context": "ci-quality-gate",
+      "workflow": ".github/workflows/ci.yml",
+      "job_id": "quality-gate",
+      "owner": "M0-006"
+    },
+    {
+      "context": "security-supply-chain",
+      "workflow": ".github/workflows/security.yml",
+      "job_id": "security-gate",
+      "owner": "M0-006"
+    },
+    {
+      "context": "locked-toolchain",
+      "workflow": ".github/workflows/toolchain-locks.yml",
+      "job_id": "locked-toolchain",
+      "owner": "M0-002"
+    },
+    {
+      "context": "protobuf-contracts",
+      "workflow": ".github/workflows/proto.yml",
+      "job_id": "protobuf-contracts",
+      "owner": "M0-004"
+    },
+    {
+      "context": "database-migrations",
+      "workflow": ".github/workflows/database.yml",
+      "job_id": "database-migrations",
+      "owner": "M0-007"
+    },
+    {
+      "context": "four-language-golden-event",
+      "workflow": ".github/workflows/conformance.yml",
+      "job_id": "golden-event",
+      "owner": "M0-005"
+    }
+  ],
+  "non_required_matrix_contexts": [
+    "format-lint-schema-docs",
+    "unit-<language>-<architecture>",
+    "secret-and-license-policy",
+    "dependency-vulnerabilities",
+    "container-security"
+  ],
+  "invariants": {
+    "pull_request_target_forbidden": true,
+    "required_workflow_path_filters_forbidden": true,
+    "checkout_credentials_forbidden": true,
+    "actions_require_full_sha": true,
+    "branch_pushes": ["main"],
+    "pull_requests": "all targets",
+    "github_settings_managed_by_repository": false
+  }
+}
