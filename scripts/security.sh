@@ -13,6 +13,7 @@ fi
 tool_cache="${ENGRAM_SECURITY_TOOL_CACHE_DIR:-$repo_root/.cache/engram-tools/security}"
 report_dir="${ENGRAM_SECURITY_REPORT_DIR:-$repo_root/.cache/ci/security}"
 container_report_dir=""
+container_inventory_ready=0
 mkdir -p "$tool_cache" "$report_dir"
 
 usage() {
@@ -349,6 +350,7 @@ scan_security_image() {
   local database_mode="$8"
   local image_inspect="$9"
   local -a verifier_args
+  local scan_status=0
 
   set --
   if [ "$profile" = "database" ] || [ "$profile" = "migrator" ]; then
@@ -359,9 +361,11 @@ scan_security_image() {
   fi
 
   if [ "$dockerfile" != "-" ]; then
-    python3 scripts/verify_container_runtime.py --image "$image_id" --profile "$profile"
+    if ! python3 scripts/verify_container_runtime.py --image "$image_id" --profile "$profile"; then
+      scan_status=1
+    fi
   fi
-  run_tool trivy image \
+  if ! run_tool trivy image \
     --config /dev/null \
     --cache-dir "$trivy_cache" \
     --image-src docker \
@@ -373,52 +377,62 @@ scan_security_image() {
     --skip-version-check \
     --format json \
     --output "$container_report_dir/$slug-vulnerability-inventory.json" \
-    "$image_id"
+    "$image_id"; then
+    scan_status=1
+  else
+    container_inventory_ready=1
+  fi
   set --
   if [ "$profile" = "database" ] || [ "$profile" = "migrator" ]; then
     set -- "$@" --skip-files usr/local/bin/gosu
   fi
-  run_tool trivy image \
+  if ! run_tool trivy image \
     --config /dev/null \
     --cache-dir "$trivy_cache" \
     --image-src docker \
     --scanners vuln \
     --severity HIGH,CRITICAL \
     --ignore-unfixed \
-    --exit-code 1 \
+    --exit-code 0 \
     --ignorefile .trivyignore \
     "$@" \
     --skip-db-update \
     --skip-version-check \
     --format json \
     --output "$container_report_dir/$slug-actionable-vulnerabilities.json" \
-    "$image_id"
+    "$image_id"; then
+    scan_status=1
+  fi
   set --
-  run_tool trivy image \
+  if ! run_tool trivy image \
     --config /dev/null \
     --cache-dir "$trivy_cache" \
     --image-src docker \
     --scanners secret \
     --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL \
     --secret-config config/trivy-secret.yaml \
-    --exit-code 1 \
+    --exit-code 0 \
     --skip-db-update \
     --skip-version-check \
     --format json \
     --output "$container_report_dir/$slug-secret-findings.json" \
-    "$image_id"
+    "$image_id"; then
+    scan_status=1
+  fi
   if [ "$dockerfile" != "-" ]; then
-    run_tool trivy config \
+    if ! run_tool trivy config \
       --config /dev/null \
       --cache-dir "$trivy_cache" \
       --severity HIGH,CRITICAL \
-      --exit-code 1 \
+      --exit-code 0 \
       --skip-version-check \
       --format json \
       --output "$container_report_dir/$slug-misconfigurations.json" \
-      "$dockerfile"
+      "$dockerfile"; then
+      scan_status=1
+    fi
   fi
-  run_tool trivy image \
+  if ! run_tool trivy image \
     --config /dev/null \
     --cache-dir "$trivy_cache" \
     --image-src docker \
@@ -426,7 +440,9 @@ scan_security_image() {
     --skip-version-check \
     --format cyclonedx \
     --output "$container_report_dir/$slug-image.cdx.json" \
-    "$image_id"
+    "$image_id"; then
+    scan_status=1
+  fi
   verifier_args=(
     --inventory "$container_report_dir/$slug-vulnerability-inventory.json"
     --actionable-vulnerabilities "$container_report_dir/$slug-actionable-vulnerabilities.json"
@@ -434,14 +450,26 @@ scan_security_image() {
     --sbom "$container_report_dir/$slug-image.cdx.json"
     --image-inspect "$image_inspect"
     --image-source "$image_source"
+    --image-id "$slug"
     --expected-image-reference "$image_reference"
+    --policy config/container-vulnerability-policy.json
   )
   if [ "$dockerfile" != "-" ]; then
     verifier_args+=(
       --misconfigurations "$container_report_dir/$slug-misconfigurations.json"
     )
   fi
-  python3 scripts/verify_container_scan_reports.py "${verifier_args[@]}"
+  if [ "$scan_status" -eq 0 ]; then
+    if ! python3 scripts/verify_container_scan_reports.py "${verifier_args[@]}"; then
+      scan_status=1
+    fi
+  else
+    printf '%s could not produce every required container security receipt.\n' \
+      "$slug" >&2
+  fi
+  if [ "$scan_status" -ne 0 ]; then
+    return "$scan_status"
+  fi
   if [ "$dockerfile" != "-" ]; then
     printf '%s repository image runtime, inventory, actionable vulnerability, all-severity secret, configuration, and SBOM gate passed.\n' \
       "$slug"
@@ -511,6 +539,7 @@ run_container() {
   local inspect_target
   local inspected_image_id
   local database_mode
+  local -a failed_slugs=()
 
   command -v docker >/dev/null 2>&1 || {
     printf 'Docker is required for the container security gate.\n' >&2
@@ -549,48 +578,77 @@ run_container() {
       repository-build)
         image="engram-security-$slug:local"
         image_id_file="$container_report_dir/$slug-image-id.txt"
-        build_security_image \
-          "$image" "$dockerfile" "$build_context" "$platform" "$image_id_file"
+        if ! build_security_image \
+          "$image" "$dockerfile" "$build_context" "$platform" "$image_id_file"; then
+          failed_slugs+=("$slug")
+          continue
+        fi
         image_id="$(<"$image_id_file")"
         if [[ ! "$image_id" =~ ^sha256:[0-9a-f]{64}$ ]]; then
           printf '%s build did not emit one immutable image ID.\n' "$slug" >&2
-          return 1
+          failed_slugs+=("$slug")
+          continue
         fi
         inspect_target="$image_id"
         ;;
       external)
         image="$compose_reference"
-        pull_external_security_image "$image" "$platform"
+        if ! pull_external_security_image "$image" "$platform"; then
+          failed_slugs+=("$slug")
+          continue
+        fi
         image_id=""
         inspect_target="$image"
         ;;
       *)
         printf 'Unsupported image source for %s: %s.\n' "$slug" "$image_source" >&2
-        return 1
+        failed_slugs+=("$slug")
+        continue
         ;;
     esac
     image_inspect="$container_report_dir/$slug-image-inspect.json"
-    docker image inspect \
+    if ! docker image inspect \
       --format '[{"Id":{{json .Id}},"RepoTags":{{json .RepoTags}},"RepoDigests":{{json .RepoDigests}},"RootFS":{{json .RootFS}}}]' \
-      "$inspect_target" > "$image_inspect"
-    inspected_image_id="$(
-      python3 scripts/verify_container_image_inventory.py --emit-inspect-image-id \
+      "$inspect_target" > "$image_inspect"; then
+      failed_slugs+=("$slug")
+      continue
+    fi
+    if ! inspected_image_id="$(
+        python3 scripts/verify_container_image_inventory.py --emit-inspect-image-id \
         < "$image_inspect"
-    )"
+      )"; then
+      failed_slugs+=("$slug")
+      continue
+    fi
     if [ -n "$image_id" ] && [ "$inspected_image_id" != "$image_id" ]; then
       printf '%s build and inspect image IDs disagree.\n' "$slug" >&2
-      return 1
+      failed_slugs+=("$slug")
+      continue
     fi
     image_id="$inspected_image_id"
     if [ "$image_source" = "external" ]; then
-      python3 scripts/verify_container_image_inventory.py --verify-inspect "$image" \
-        < "$image_inspect" >/dev/null
+      if ! python3 scripts/verify_container_image_inventory.py --verify-inspect "$image" \
+        < "$image_inspect" >/dev/null; then
+        failed_slugs+=("$slug")
+        continue
+      fi
     fi
-    scan_security_image \
+    container_inventory_ready=0
+    if ! scan_security_image \
       "$slug" "$image" "$image_id" "$image_source" "$dockerfile" "$runtime_profile" \
-      "$trivy_cache" "$database_mode" "$image_inspect"
-    database_mode=reuse
+      "$trivy_cache" "$database_mode" "$image_inspect"; then
+      failed_slugs+=("$slug")
+    fi
+    if [ "$container_inventory_ready" -eq 1 ] \
+      && [ -s "$container_report_dir/$slug-vulnerability-inventory.json" ]; then
+      database_mode=reuse
+    fi
   done <<< "$inventory"
+  if [ "${#failed_slugs[@]}" -ne 0 ]; then
+    printf 'Container security gates failed after complete inventory traversal: %s. Reports: %s\n' \
+      "${failed_slugs[*]}" "$container_report_dir" >&2
+    return 1
+  fi
   printf 'All explicit Compose image security gates passed. Reports: %s\n' \
     "$container_report_dir"
 }

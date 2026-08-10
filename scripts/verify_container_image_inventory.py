@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -32,6 +33,13 @@ LOCAL_RENDERED_REFERENCE = re.compile(
 )
 IMAGE_ID_TOKEN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SERVICE_TOKEN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+PUBLIC_ADVISORY_ID_PATTERNS = (
+    re.compile(r"CVE-[0-9]{4}-[0-9]{4,}"),
+    re.compile(r"GHSA(?:-[23456789cfghjmpqrvwx]{4}){3}"),
+)
+UTC_POLICY_TIME = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]{1,9})?Z"
+)
 IMAGE_ENVIRONMENT_VARIABLE = re.compile(r"ENGRAM_[A-Z0-9_]*IMAGE[A-Z0-9_]*")
 COMPOSE_NON_IMAGE_ENVIRONMENT = {
     "ENGRAM_DEV_PROJECT",
@@ -49,6 +57,24 @@ REPOSITORY_RUNTIME_PROFILES = {
         ("otel-collector",),
     ): "otel",
 }
+RISK_ACCEPTANCE_FIELDS = {
+    "id",
+    "owner",
+    "reviewer",
+    "approved_at",
+    "expires_at",
+    "scope",
+    "production_or_release_allowed",
+    "compensating_controls",
+    "removal_condition",
+    "images",
+}
+RISK_ACCEPTANCE_IMAGE_FIELDS = {
+    "id",
+    "source",
+    "compose_reference",
+    "advisory_ids",
+}
 
 
 def load_json(path: Path) -> object:
@@ -56,6 +82,111 @@ def load_json(path: Path) -> object:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as error:
         raise ValueError(f"cannot read {path}: {error}") from error
+
+
+def bounded_text(value: object, *, label: str, maximum: int = 512) -> str:
+    if (
+        not isinstance(value, str)
+        or not value
+        or value != value.strip()
+        or len(value) > maximum
+        or any(character in value for character in "\t\r\n\0")
+    ):
+        raise ValueError(f"{label} must be bounded non-empty text")
+    return value
+
+
+def utc_policy_time(value: object, *, label: str) -> datetime:
+    if not isinstance(value, str) or UTC_POLICY_TIME.fullmatch(value) is None:
+        raise ValueError(f"{label} must be an RFC3339 UTC timestamp")
+    try:
+        parsed = datetime.fromisoformat(value[:-1] + "+00:00")
+    except ValueError as error:
+        raise ValueError(f"{label} must be an RFC3339 UTC timestamp") from error
+    if parsed.tzinfo != timezone.utc:
+        raise ValueError(f"{label} must be an RFC3339 UTC timestamp")
+    return parsed
+
+
+def is_supported_public_advisory_id(value: object) -> bool:
+    return isinstance(value, str) and any(
+        pattern.fullmatch(value) is not None for pattern in PUBLIC_ADVISORY_ID_PATTERNS
+    )
+
+
+def validate_local_development_risk_acceptance(
+    payload: dict[str, Any], entries: list[dict[str, Any]]
+) -> dict[str, Any] | None:
+    schema_version = payload.get("schema_version")
+    acceptance = payload.get("local_development_risk_acceptance")
+    if schema_version == 3:
+        return None
+    if schema_version != 4:
+        raise ValueError("container image policy must use schema version 3 or 4")
+    if not isinstance(acceptance, dict) or set(acceptance) != RISK_ACCEPTANCE_FIELDS:
+        raise ValueError("local-development risk acceptance fields differ from schema version 4")
+
+    acceptance_id = bounded_text(acceptance.get("id"), label="risk acceptance ID", maximum=128)
+    if IMAGE_ID_TOKEN.fullmatch(acceptance_id) is None:
+        raise ValueError("risk acceptance ID is invalid")
+    bounded_text(acceptance.get("owner"), label="risk acceptance owner", maximum=256)
+    bounded_text(acceptance.get("reviewer"), label="risk acceptance reviewer", maximum=256)
+    approved_at = utc_policy_time(
+        acceptance.get("approved_at"), label="risk acceptance approved_at"
+    )
+    expires_at = utc_policy_time(acceptance.get("expires_at"), label="risk acceptance expires_at")
+    if expires_at <= approved_at:
+        raise ValueError("risk acceptance must expire after approval")
+    if expires_at - approved_at > timedelta(days=31):
+        raise ValueError("risk acceptance duration must not exceed 31 days")
+    if acceptance.get("scope") != "local-development-only":
+        raise ValueError("risk acceptance scope must be local-development-only")
+    if acceptance.get("production_or_release_allowed") is not False:
+        raise ValueError("risk acceptance must forbid production and release use")
+
+    controls = acceptance.get("compensating_controls")
+    if not isinstance(controls, list) or not controls:
+        raise ValueError("risk acceptance compensating controls must be non-empty and unique")
+    for index, control in enumerate(controls):
+        bounded_text(control, label=f"risk acceptance compensating control {index}")
+    if len(controls) != len(set(controls)):
+        raise ValueError("risk acceptance compensating controls must be non-empty and unique")
+    bounded_text(acceptance.get("removal_condition"), label="risk acceptance removal condition")
+
+    inventory = {entry["id"]: entry for entry in entries}
+    accepted_images = acceptance.get("images")
+    if not isinstance(accepted_images, list) or not accepted_images:
+        raise ValueError("risk acceptance must bind at least one external image")
+    accepted_ids: set[str] = set()
+    for index, accepted_image in enumerate(accepted_images):
+        if (
+            not isinstance(accepted_image, dict)
+            or set(accepted_image) != RISK_ACCEPTANCE_IMAGE_FIELDS
+        ):
+            raise ValueError(f"risk acceptance image {index} fields differ from the exact schema")
+        image_id = accepted_image.get("id")
+        if not isinstance(image_id, str) or image_id in accepted_ids:
+            raise ValueError("risk acceptance image IDs must be valid and unique")
+        accepted_ids.add(image_id)
+        inventory_entry = inventory.get(image_id)
+        if inventory_entry is None:
+            raise ValueError(f"risk acceptance image {image_id} is absent from the inventory")
+        if accepted_image.get("source") != "external" or inventory_entry["source"] != "external":
+            raise ValueError(f"risk acceptance image {image_id} must be external")
+        if accepted_image.get("compose_reference") != inventory_entry["compose_reference"]:
+            raise ValueError(f"risk acceptance image {image_id} reference is not exact")
+        advisory_ids = accepted_image.get("advisory_ids")
+        if (
+            not isinstance(advisory_ids, list)
+            or not advisory_ids
+            or any(not is_supported_public_advisory_id(advisory_id) for advisory_id in advisory_ids)
+            or advisory_ids != sorted(set(advisory_ids))
+        ):
+            raise ValueError(
+                f"risk acceptance image {image_id} advisory IDs must be complete, sorted, "
+                "unique public identifiers without wildcards"
+            )
+    return acceptance
 
 
 def raw_compose_references(path: Path) -> list[str]:
@@ -245,8 +376,8 @@ def rendered_image_inventory(compose_path: Path, root: Path) -> dict[str, dict[s
 
 def inventory_entries(policy_path: Path, compose_path: Path, root: Path) -> list[dict[str, Any]]:
     payload = load_json(policy_path)
-    if not isinstance(payload, dict) or payload.get("schema_version") != 3:
-        raise ValueError("container image policy must use schema version 3")
+    if not isinstance(payload, dict) or payload.get("schema_version") not in (3, 4):
+        raise ValueError("container image policy must use schema version 3 or 4")
     raw_entries = payload.get("image_inventory")
     if not isinstance(raw_entries, list) or not raw_entries:
         raise ValueError("container image policy has no image inventory")
@@ -359,6 +490,8 @@ def inventory_entries(policy_path: Path, compose_path: Path, root: Path) -> list
             raise ValueError(f"image inventory entry {image_id} has unsupported source {source!r}")
         entries.append(entry)
 
+    validate_local_development_risk_acceptance(payload, entries)
+
     raw_compose_set = set(raw_compose_references(compose_path))
     if source_references != raw_compose_set:
         missing = sorted(raw_compose_set - source_references)
@@ -406,6 +539,20 @@ def inventory_entries(policy_path: Path, compose_path: Path, root: Path) -> list
                     f"repository image {image_id} runtime profile must be {expected_profile}"
                 )
     return entries
+
+
+def local_development_risk_acceptance(
+    policy_path: Path,
+    compose_path: Path = DEFAULT_COMPOSE,
+    root: Path = ROOT,
+) -> dict[str, Any] | None:
+    payload = load_json(policy_path)
+    if not isinstance(payload, dict):
+        raise ValueError("container image policy is not an object")
+    if payload.get("schema_version") == 3:
+        return validate_local_development_risk_acceptance(payload, [])
+    entries = inventory_entries(policy_path.resolve(), compose_path.resolve(), root.resolve())
+    return validate_local_development_risk_acceptance(payload, entries)
 
 
 def canonical_repository(value: str) -> str:

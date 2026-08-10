@@ -4,14 +4,14 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
 import sys
 import tomllib
 
-from verify_container_image_inventory import verify_inspect
+from verify_container_image_inventory import local_development_risk_acceptance, verify_inspect
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -104,6 +104,51 @@ def findings(payload: dict, *, label: str) -> tuple[list[dict], list[dict]]:
                     )
                 destination.append(item)
     return vulnerabilities, secrets
+
+
+def vulnerability_advisory_ids(items: list[dict], *, label: str) -> set[str]:
+    advisory_ids: set[str] = set()
+    for index, item in enumerate(items):
+        advisory_id = item.get("VulnerabilityID")
+        if not isinstance(advisory_id, str) or not advisory_id:
+            raise ValueError(f"{label} finding {index} has no advisory ID")
+        advisory_ids.add(advisory_id)
+    return advisory_ids
+
+
+def accepted_actionable_advisories(
+    acceptance: dict | None,
+    *,
+    image_id: str,
+    image_source: str,
+    image_reference: str,
+    observed: set[str],
+) -> set[str]:
+    if acceptance is None:
+        return set()
+    now = datetime.now(timezone.utc)
+    approved_at = datetime.fromisoformat(acceptance["approved_at"][:-1] + "+00:00")
+    expires_at = datetime.fromisoformat(acceptance["expires_at"][:-1] + "+00:00")
+    if now < approved_at:
+        raise ValueError("local-development risk acceptance is not yet effective")
+    if now >= expires_at:
+        raise ValueError("local-development risk acceptance has expired")
+
+    accepted_image = next((item for item in acceptance["images"] if item["id"] == image_id), None)
+    if accepted_image is None:
+        return set()
+    if accepted_image["source"] != image_source:
+        raise ValueError("risk acceptance image source does not match the scan receipt")
+    if accepted_image["compose_reference"] != image_reference:
+        raise ValueError("risk acceptance image reference does not match the scan receipt")
+    accepted = set(accepted_image["advisory_ids"])
+    unaccepted = sorted(observed - accepted)
+    missing = sorted(accepted - observed)
+    if unaccepted:
+        raise ValueError(f"unaccepted advisory IDs are present: {unaccepted}")
+    if missing:
+        raise ValueError(f"accepted advisory IDs missing from the exact receipt: {missing}")
+    return accepted
 
 
 def validate_created_at(value: object, *, label: str) -> None:
@@ -420,7 +465,13 @@ def main() -> int:
     parser.add_argument("--sbom", type=Path, required=True)
     parser.add_argument("--image-inspect", type=Path, required=True)
     parser.add_argument("--image-source", choices=("repository-build", "external"), required=True)
+    parser.add_argument("--image-id", required=True)
     parser.add_argument("--expected-image-reference", required=True)
+    parser.add_argument(
+        "--policy",
+        type=Path,
+        default=ROOT / "config/container-vulnerability-policy.json",
+    )
     arguments = parser.parse_args()
 
     try:
@@ -443,6 +494,7 @@ def main() -> int:
                 raise ValueError("external image identity checks disagree")
         if not arguments.expected_image_reference:
             raise ValueError("expected image reference is empty")
+        acceptance = local_development_risk_acceptance(arguments.policy)
         expected_artifact_name = inspected_image_id
         inventory_payload = load_json(arguments.inventory)
         actionable_payload = load_json(arguments.actionable_vulnerabilities)
@@ -484,6 +536,21 @@ def main() -> int:
             actionable, label="actionable vulnerability"
         )
         secret_vulnerabilities, secret_findings = findings(secret_report, label="secret")
+        inventory_advisory_ids = vulnerability_advisory_ids(
+            inventory_vulnerabilities, label="inventory vulnerability"
+        )
+        actionable_advisory_ids = vulnerability_advisory_ids(
+            actionable_vulnerabilities, label="actionable vulnerability"
+        )
+        if not actionable_advisory_ids.issubset(inventory_advisory_ids):
+            raise ValueError("actionable report contains advisory IDs absent from the inventory")
+        accepted_advisory_ids = accepted_actionable_advisories(
+            acceptance,
+            image_id=arguments.image_id,
+            image_source=arguments.image_source,
+            image_reference=arguments.expected_image_reference,
+            observed=actionable_advisory_ids,
+        )
     except ValueError as error:
         print(f"Container scan receipt failed closed: {error}", file=sys.stderr)
         return 1
@@ -582,7 +649,13 @@ def main() -> int:
         )
         return 1
 
-    if actionable_vulnerabilities or actionable_secrets:
+    if actionable_secrets:
+        print(
+            "Actionable vulnerability report is not empty after a successful gate.",
+            file=sys.stderr,
+        )
+        return 1
+    if actionable_vulnerabilities and not accepted_advisory_ids:
         print(
             "Actionable vulnerability report is not empty after a successful gate.",
             file=sys.stderr,
@@ -636,10 +709,15 @@ def main() -> int:
     configuration_status = (
         "passing Dockerfile checks, " if misconfigurations is not None else "external image, "
     )
+    actionable_status = (
+        f"{len(accepted_advisory_ids)} accepted local-development-only advisory IDs"
+        if accepted_advisory_ids
+        else "zero actionable vulnerabilities"
+    )
     print(
         f"Container reports validated for {inventory['ArtifactName']}: "
         f"{len(inventory_vulnerabilities)} current "
-        f"high/critical inventory findings, zero actionable vulnerabilities, "
+        f"high/critical inventory findings, {actionable_status}, "
         f"zero all-severity secret findings, "
         f"{configuration_status}"
         f"{len(components)} SBOM components."

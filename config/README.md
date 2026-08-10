@@ -15,6 +15,14 @@
   image reference; repository-built images also bind their normalized build
   context and Dockerfile and require current-source runtime/Dockerfile proof.
   External images require a fresh exact-digest pull and report/image binding.
+  The checked-in schema-v3 document has no active risk acceptance. The
+  validator also understands a schema-v4 candidate only when it contains one
+  named, owner- and reviewer-assigned `local-development-only` acceptance of
+  at most 31 days. Every accepted external image must repeat the exact
+  inventory ID, source, and digest-bound Compose reference and list a complete,
+  sorted, unique set of public advisory IDs. Production/release use and
+  wildcard advisory sets are invalid. Activating schema 4 is a separate human-
+  reviewed policy change; validator support is not approval.
 - `osv-scanner.toml` is the intentionally empty, repository-bound OSV policy;
   source scans reject caller configs so adjacent manifests cannot suppress an
   advisory.
