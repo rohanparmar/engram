@@ -5115,3 +5115,30 @@ WITHOUT ROWID` journal in the same file as
   digest, recorded extraction/transformation method, license and redistribution
   review, hostile fixtures, and a fresh cross-language aggregate; never cite a
   floating branch or silently replace this set.
+
+## 2026-08-10 — M1-002 hostile-review evidence deferral
+
+- **Completion state:** Draft PR #34 remains a bounded candidate; M1-002 remains
+  `TODO` and must not be accepted or released from this entry. The hostile
+  review found no canonical-wire, raw-preflight, or signature-forgery bypass.
+- **Deferred evidence:** The implementation rejects a signed envelope that
+  would exceed 1 MiB, but the paired suites do not yet sign an exact-limit case
+  and its one-byte overflow. The suites also freeze pure low-order,
+  noncanonical-point, and `S >= L` rejection but not representative C2SP
+  mixed-torsion behavior across pinned Rust and Python backends. No mismatch was
+  observed; portable behavior is not yet proven.
+- **Feature-first decision:** These are validation-hardening gaps rather than
+  observed implementation failures. They do not block publishing the Draft or
+  beginning the next feature slice, but they remain acceptance/release gates.
+  Hosted Actions are disabled separately; that pause is not evidence for either
+  invariant.
+- **Future task:** Before RFC acceptance or M1-002 completion, add paired Rust
+  and Python sign-at-limit/overflow regressions with exact error families, plus
+  pinned representative mixed-torsion C2SP vectors with identical expected
+  outcomes. Re-run the focused suites, full local gates, and an independent
+  hostile review, then append the resulting exact SHA and receipts.
+- **Rollback and edge guidance:** If either future vector exposes backend
+  divergence, keep the profile Draft and fail closed rather than normalizing an
+  accepted signature after verification. Do not widen the envelope limit,
+  suppress the size error, or silently substitute a backend to make the test
+  pass.
