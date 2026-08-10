@@ -594,7 +594,7 @@ fn strictly_sorted<T: Ord>(values: &[T]) -> bool {
 }
 
 fn valid_event_type(value: &str) -> bool {
-    valid_registration_text(value) && !value.contains('*')
+    valid_registration_text(value)
 }
 
 #[derive(Deserialize)]

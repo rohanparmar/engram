@@ -405,12 +405,6 @@ pub fn verify(
     if signed_at != recorded_at {
         return Err(IntegrityError::SignedAtMismatch);
     }
-    if !verifying_key
-        .validity
-        .contains(signed_at.seconds, signed_nanos)
-    {
-        return Err(IntegrityError::KeyOutsideValidity);
-    }
     let parsed = Ed25519Signature::from_slice(&signature.value)
         .map_err(|_| IntegrityError::InvalidSignature)?;
     let signature_r: &[u8; 32] = signature.value[..32]
@@ -423,6 +417,12 @@ pub fn verify(
         .key
         .verify_strict(&signature_preimage(event.event())?, &parsed)
         .map_err(|_| IntegrityError::InvalidSignature)?;
+    if !verifying_key
+        .validity
+        .contains(signed_at.seconds, signed_nanos)
+    {
+        return Err(IntegrityError::KeyOutsideValidity);
+    }
 
     let receipt = IntegrityReceipt {
         format_version: RECEIPT_FORMAT_VERSION,

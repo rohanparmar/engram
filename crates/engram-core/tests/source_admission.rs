@@ -100,13 +100,6 @@ fn policy_compilation_rejects_malformed_unsupported_and_unsafe_records() {
     binding["sources"][0]["tenant_id"] = json!("01989abc000060008000000000000002");
     assert_policy_error(&binding, SourceAdmissionPolicyError::InvalidSourceBinding);
 
-    let mut capabilities = policy_value();
-    capabilities["sources"][0]["allowed_event_types"] = json!(["*"]);
-    assert_policy_error(
-        &capabilities,
-        SourceAdmissionPolicyError::InvalidSourceBinding,
-    );
-
     let mut weak_key = policy_value();
     weak_key["sources"][0]["keys"][0]["public_key"] = json!("00".repeat(32));
     assert_policy_error(&weak_key, SourceAdmissionPolicyError::InvalidKeyRecord);
@@ -198,6 +191,13 @@ fn exact_scope_capability_and_source_key_are_default_deny() {
     unicode_capability["sources"][0]["allowed_event_types"] = json!([unicode_event_type]);
     compile(&unicode_capability)
         .evaluate(signed_event_with_type(unicode_event_type))
+        .unwrap();
+
+    let literal_asterisk = "*";
+    let mut literal_capability = policy_value();
+    literal_capability["sources"][0]["allowed_event_types"] = json!([literal_asterisk]);
+    compile(&literal_capability)
+        .evaluate(signed_event_with_type(literal_asterisk))
         .unwrap();
 }
 
@@ -297,6 +297,15 @@ fn validity_boundaries_and_retired_history_are_exact() {
             .source_policy_match_receipt()
             .key_lifecycle(),
         KeyLifecycle::Retired
+    );
+    let out_of_window = signed_event_at(end.0, end.1);
+    let mut forged = EventEnvelope::decode(out_of_window.original_wire()).unwrap();
+    forged.signature.as_mut().unwrap().value[0] ^= 1;
+    assert_eq!(
+        retired
+            .evaluate(validated(&forged.encode_to_vec()))
+            .unwrap_err(),
+        SourceAdmissionError::IntegrityRejected(IntegrityError::InvalidSignature)
     );
     assert_eq!(
         retired.evaluate(signed_event_at(end.0, end.1)).unwrap_err(),
