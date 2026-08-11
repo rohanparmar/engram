@@ -1679,11 +1679,11 @@ constexpr EventAppendResult::ParseTableT_ EventAppendResult::InternalGeneratePar
     {
       PROTOBUF_FIELD_OFFSET(EventAppendResult, _impl_._has_bits_),
       0, // no _extensions_
-      3, 24,  // max_field_number, fast_idx_mask
+      5, 56,  // max_field_number, fast_idx_mask
       offsetof(ParseTableT_, field_lookup_table),
-      4294967288,  // skipmap
+      4294967264,  // skipmap
       offsetof(ParseTableT_, field_entries),
-      3,  // num_field_entries
+      5,  // num_field_entries
       1,  // num_aux_entries
       offsetof(ParseTableT_, aux_entries),
       class_data,
@@ -1706,6 +1706,16 @@ constexpr EventAppendResult::ParseTableT_ EventAppendResult::InternalGeneratePar
       {::_pbi::TcParser::FastMtS1,
        {26, 1, 0,
         PROTOBUF_FIELD_OFFSET(EventAppendResult, _impl_.error_)}},
+      // .engram.v1.EventAppendReasonCode reason_code = 4 [json_name = "reasonCode"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(EventAppendResult, _impl_.reason_code_), 3>(),
+       {32, 3, 0,
+        PROTOBUF_FIELD_OFFSET(EventAppendResult, _impl_.reason_code_)}},
+      // .engram.v1.EventAdmissionScope admission_scope = 5 [json_name = "admissionScope"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(EventAppendResult, _impl_.admission_scope_), 4>(),
+       {40, 4, 0,
+        PROTOBUF_FIELD_OFFSET(EventAppendResult, _impl_.admission_scope_)}},
+      {::_pbi::TcParser::MiniParse, {}},
+      {::_pbi::TcParser::MiniParse, {}},
     }}, {{
       65535, 65535
     }}, {{
@@ -1715,6 +1725,10 @@ constexpr EventAppendResult::ParseTableT_ EventAppendResult::InternalGeneratePar
       {PROTOBUF_FIELD_OFFSET(EventAppendResult, _impl_.status_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kOpenEnum)},
       // .engram.v1.ErrorDetail error = 3 [json_name = "error"];
       {PROTOBUF_FIELD_OFFSET(EventAppendResult, _impl_.error_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.v1.EventAppendReasonCode reason_code = 4 [json_name = "reasonCode"];
+      {PROTOBUF_FIELD_OFFSET(EventAppendResult, _impl_.reason_code_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kOpenEnum)},
+      // .engram.v1.EventAdmissionScope admission_scope = 5 [json_name = "admissionScope"];
+      {PROTOBUF_FIELD_OFFSET(EventAppendResult, _impl_.admission_scope_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kOpenEnum)},
     }},
     {{
         #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -1737,7 +1751,9 @@ inline constexpr EventAppendResult::Impl_::Impl_(
             &::google::protobuf::internal::fixed_address_empty_string,
             ::_pbi::ConstantInitialized()),
         error_{nullptr},
-        status_{static_cast< ::engram::v1::EventAppendStatus >(0)} {}
+        status_{static_cast< ::engram::v1::EventAppendStatus >(0)},
+        reason_code_{static_cast< ::engram::v1::EventAppendReasonCode >(0)},
+        admission_scope_{static_cast< ::engram::v1::EventAdmissionScope >(0)} {}
 
 template <typename>
 constexpr EventAppendResult::EventAppendResult(::_pbi::ConstantInitialized,
@@ -3467,11 +3483,11 @@ constexpr AppendEventsRequest::ParseTableT_ AppendEventsRequest::InternalGenerat
     {
       PROTOBUF_FIELD_OFFSET(AppendEventsRequest, _impl_._has_bits_),
       0, // no _extensions_
-      5, 56,  // max_field_number, fast_idx_mask
+      6, 56,  // max_field_number, fast_idx_mask
       offsetof(ParseTableT_, field_lookup_table),
-      4294967264,  // skipmap
+      4294967232,  // skipmap
       offsetof(ParseTableT_, field_entries),
-      5,  // num_field_entries
+      6,  // num_field_entries
       2,  // num_aux_entries
       offsetof(ParseTableT_, aux_entries),
       class_data,
@@ -3484,39 +3500,44 @@ constexpr AppendEventsRequest::ParseTableT_ AppendEventsRequest::InternalGenerat
       {::_pbi::TcParser::MiniParse, {}},
       // .engram.v1.RequestContext context = 1 [json_name = "context"];
       {::_pbi::TcParser::FastMtS1,
-       {10, 3, 0,
+       {10, 4, 0,
         PROTOBUF_FIELD_OFFSET(AppendEventsRequest, _impl_.context_)}},
       // bytes robot_boot_id = 2 [json_name = "robotBootId"];
       {::_pbi::TcParser::FastBS1,
-       {18, 1, 0,
+       {18, 2, 0,
         PROTOBUF_FIELD_OFFSET(AppendEventsRequest, _impl_.robot_boot_id_)}},
-      // repeated .engram.v1.EventEnvelope events = 3 [json_name = "events"];
+      // repeated .engram.v1.EventEnvelope events = 3 [json_name = "events", deprecated = true];
       {::_pbi::TcParser::FastMtR1,
        {26, 0, 1,
         PROTOBUF_FIELD_OFFSET(AppendEventsRequest, _impl_.events_)}},
       // .engram.v1.Compression compression = 4 [json_name = "compression"];
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(AppendEventsRequest, _impl_.compression_), 4>(),
-       {32, 4, 0,
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(AppendEventsRequest, _impl_.compression_), 5>(),
+       {32, 5, 0,
         PROTOBUF_FIELD_OFFSET(AppendEventsRequest, _impl_.compression_)}},
       // bytes batch_hash = 5 [json_name = "batchHash"];
       {::_pbi::TcParser::FastBS1,
-       {42, 2, 0,
+       {42, 3, 0,
         PROTOBUF_FIELD_OFFSET(AppendEventsRequest, _impl_.batch_hash_)}},
-      {::_pbi::TcParser::MiniParse, {}},
+      // repeated bytes event_wires = 6 [json_name = "eventWires"];
+      {::_pbi::TcParser::FastBR1,
+       {50, 1, 0,
+        PROTOBUF_FIELD_OFFSET(AppendEventsRequest, _impl_.event_wires_)}},
       {::_pbi::TcParser::MiniParse, {}},
     }}, {{
       65535, 65535
     }}, {{
       // .engram.v1.RequestContext context = 1 [json_name = "context"];
-      {PROTOBUF_FIELD_OFFSET(AppendEventsRequest, _impl_.context_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(AppendEventsRequest, _impl_.context_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
       // bytes robot_boot_id = 2 [json_name = "robotBootId"];
-      {PROTOBUF_FIELD_OFFSET(AppendEventsRequest, _impl_.robot_boot_id_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
-      // repeated .engram.v1.EventEnvelope events = 3 [json_name = "events"];
+      {PROTOBUF_FIELD_OFFSET(AppendEventsRequest, _impl_.robot_boot_id_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // repeated .engram.v1.EventEnvelope events = 3 [json_name = "events", deprecated = true];
       {PROTOBUF_FIELD_OFFSET(AppendEventsRequest, _impl_.events_), _Internal::kHasBitsOffset + 0, 1, (0 | ::_fl::kFcRepeated | ::_fl::kMessage | ::_fl::kTvTable)},
       // .engram.v1.Compression compression = 4 [json_name = "compression"];
-      {PROTOBUF_FIELD_OFFSET(AppendEventsRequest, _impl_.compression_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kOpenEnum)},
+      {PROTOBUF_FIELD_OFFSET(AppendEventsRequest, _impl_.compression_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kOpenEnum)},
       // bytes batch_hash = 5 [json_name = "batchHash"];
-      {PROTOBUF_FIELD_OFFSET(AppendEventsRequest, _impl_.batch_hash_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      {PROTOBUF_FIELD_OFFSET(AppendEventsRequest, _impl_.batch_hash_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // repeated bytes event_wires = 6 [json_name = "eventWires"];
+      {PROTOBUF_FIELD_OFFSET(AppendEventsRequest, _impl_.event_wires_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcRepeated | ::_fl::kBytes | ::_fl::kRepSString)},
     }},
     {{
         #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -3543,6 +3564,11 @@ inline constexpr AppendEventsRequest::Impl_::Impl_(
         events_ { visibility, ::_pbi::InternalMetadataOffset::Build<
             ::engram::v1::AppendEventsRequest,
             PROTOBUF_FIELD_OFFSET(::engram::v1::AppendEventsRequest, _impl_.events_)>()
+         }
+        ,
+        event_wires_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::v1::AppendEventsRequest,
+            PROTOBUF_FIELD_OFFSET(::engram::v1::AppendEventsRequest, _impl_.event_wires_)>()
          }
         ,
         robot_boot_id_(
@@ -3925,7 +3951,7 @@ const ::_pbi::ClassData* SyncMessage_get_class_data() {
 }  // namespace v1
 }  // namespace engram
 static const ::_pb::EnumDescriptor* PROTOBUF_NONNULL
-    file_level_enum_descriptors_engram_2fv1_2fsync_2eproto[3];
+    file_level_enum_descriptors_engram_2fv1_2fsync_2eproto[5];
 static constexpr const ::_pb::ServiceDescriptor* PROTOBUF_NONNULL* PROTOBUF_NULLABLE
     file_level_service_descriptors_engram_2fv1_2fsync_2eproto = nullptr;
 const ::uint32_t
@@ -3933,26 +3959,32 @@ const ::uint32_t
         protodesc_cold) = {
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::v1::EventAppendResult, _impl_._has_bits_),
-        6, // hasbit index offset
+        8, // hasbit index offset
         PROTOBUF_FIELD_OFFSET(::engram::v1::EventAppendResult, _impl_.event_id_),
         PROTOBUF_FIELD_OFFSET(::engram::v1::EventAppendResult, _impl_.status_),
         PROTOBUF_FIELD_OFFSET(::engram::v1::EventAppendResult, _impl_.error_),
+        PROTOBUF_FIELD_OFFSET(::engram::v1::EventAppendResult, _impl_.reason_code_),
+        PROTOBUF_FIELD_OFFSET(::engram::v1::EventAppendResult, _impl_.admission_scope_),
         0,
         2,
         1,
+        3,
+        4,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::v1::AppendEventsRequest, _impl_._has_bits_),
-        8, // hasbit index offset
+        9, // hasbit index offset
         PROTOBUF_FIELD_OFFSET(::engram::v1::AppendEventsRequest, _impl_.context_),
         PROTOBUF_FIELD_OFFSET(::engram::v1::AppendEventsRequest, _impl_.robot_boot_id_),
         PROTOBUF_FIELD_OFFSET(::engram::v1::AppendEventsRequest, _impl_.events_),
         PROTOBUF_FIELD_OFFSET(::engram::v1::AppendEventsRequest, _impl_.compression_),
         PROTOBUF_FIELD_OFFSET(::engram::v1::AppendEventsRequest, _impl_.batch_hash_),
-        3,
-        1,
-        0,
+        PROTOBUF_FIELD_OFFSET(::engram::v1::AppendEventsRequest, _impl_.event_wires_),
         4,
         2,
+        0,
+        5,
+        3,
+        1,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::v1::AppendEventsResponse, _impl_._has_bits_),
         7, // hasbit index offset
@@ -4205,26 +4237,26 @@ const ::uint32_t
 static const ::_pbi::MigrationSchema
     schemas[] ABSL_ATTRIBUTE_SECTION_VARIABLE(protodesc_cold) = {
         {0, sizeof(::engram::v1::EventAppendResult)},
-        {9, sizeof(::engram::v1::AppendEventsRequest)},
-        {22, sizeof(::engram::v1::AppendEventsResponse)},
-        {33, sizeof(::engram::v1::SyncHello)},
-        {52, sizeof(::engram::v1::SyncHelloAck)},
-        {69, sizeof(::engram::v1::SyncEventBatch)},
-        {80, sizeof(::engram::v1::SyncEventAck)},
-        {89, sizeof(::engram::v1::EvidenceManifest)},
-        {96, sizeof(::engram::v1::EvidenceUploadTicket)},
-        {109, sizeof(::engram::v1::SnapshotRequest)},
-        {118, sizeof(::engram::v1::SnapshotChunk)},
-        {131, sizeof(::engram::v1::PolicyUpdate)},
-        {142, sizeof(::engram::v1::ModelUpdate)},
-        {153, sizeof(::engram::v1::RiskProfileUpdate)},
-        {164, sizeof(::engram::v1::SchemaUpdate)},
-        {175, sizeof(::engram::v1::SyncTombstone)},
-        {190, sizeof(::engram::v1::SyncHeartbeat)},
-        {201, sizeof(::engram::v1::SyncBackpressure)},
-        {212, sizeof(::engram::v1::SyncError)},
-        {219, sizeof(::engram::v1::SyncGoodbye)},
-        {226, sizeof(::engram::v1::SyncMessage)},
+        {13, sizeof(::engram::v1::AppendEventsRequest)},
+        {28, sizeof(::engram::v1::AppendEventsResponse)},
+        {39, sizeof(::engram::v1::SyncHello)},
+        {58, sizeof(::engram::v1::SyncHelloAck)},
+        {75, sizeof(::engram::v1::SyncEventBatch)},
+        {86, sizeof(::engram::v1::SyncEventAck)},
+        {95, sizeof(::engram::v1::EvidenceManifest)},
+        {102, sizeof(::engram::v1::EvidenceUploadTicket)},
+        {115, sizeof(::engram::v1::SnapshotRequest)},
+        {124, sizeof(::engram::v1::SnapshotChunk)},
+        {137, sizeof(::engram::v1::PolicyUpdate)},
+        {148, sizeof(::engram::v1::ModelUpdate)},
+        {159, sizeof(::engram::v1::RiskProfileUpdate)},
+        {170, sizeof(::engram::v1::SchemaUpdate)},
+        {181, sizeof(::engram::v1::SyncTombstone)},
+        {196, sizeof(::engram::v1::SyncHeartbeat)},
+        {207, sizeof(::engram::v1::SyncBackpressure)},
+        {218, sizeof(::engram::v1::SyncError)},
+        {225, sizeof(::engram::v1::SyncGoodbye)},
+        {232, sizeof(::engram::v1::SyncMessage)},
 };
 static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
     file_message_globals[] = {
@@ -4255,163 +4287,185 @@ const char descriptor_table_protodef_engram_2fv1_2fsync_2eproto[] ABSL_ATTRIBUTE
     "\n\024engram/v1/sync.proto\022\tengram.v1\032\026engra"
     "m/v1/common.proto\032\025engram/v1/event.proto"
     "\032\036engram/v1/robot_manifest.proto\032\037google"
-    "/protobuf/timestamp.proto\"\222\001\n\021EventAppen"
+    "/protobuf/timestamp.proto\"\236\002\n\021EventAppen"
     "dResult\022\031\n\010event_id\030\001 \001(\014R\007eventId\0224\n\006st"
     "atus\030\002 \001(\0162\034.engram.v1.EventAppendStatus"
     "R\006status\022,\n\005error\030\003 \001(\0132\026.engram.v1.Erro"
-    "rDetailR\005error\"\371\001\n\023AppendEventsRequest\0223"
-    "\n\007context\030\001 \001(\0132\031.engram.v1.RequestConte"
-    "xtR\007context\022\"\n\rrobot_boot_id\030\002 \001(\014R\013robo"
-    "tBootId\0220\n\006events\030\003 \003(\0132\030.engram.v1.Even"
-    "tEnvelopeR\006events\0228\n\013compression\030\004 \001(\0162\026"
-    ".engram.v1.CompressionR\013compression\022\035\n\nb"
-    "atch_hash\030\005 \001(\014R\tbatchHash\"\221\002\n\024AppendEve"
-    "ntsResponse\0226\n\007results\030\001 \003(\0132\034.engram.v1"
-    ".EventAppendResultR\007results\022E\n\037highest_d"
-    "urable_source_sequence\030\002 \001(\004R\034highestDur"
-    "ableSourceSequence\022=\n\014update_hints\030\003 \003(\013"
-    "2\032.engram.v1.ArtifactVersionR\013updateHint"
-    "s\022;\n\013server_time\030\004 \001(\0132\032.google.protobuf"
-    ".TimestampR\nserverTime\"\354\003\n\tSyncHello\022\?\n\016"
-    "robot_manifest\030\001 \001(\0132\030.engram.v1.RobotMa"
-    "nifestR\rrobotManifest\022\"\n\rrobot_boot_id\030\002"
-    " \001(\014R\013robotBootId\022>\n\033supported_protocol_"
-    "versions\030\003 \003(\tR\031supportedProtocolVersion"
-    "s\022I\n!last_acknowledged_source_sequence\030\004"
-    " \001(\004R\036lastAcknowledgedSourceSequence\022R\n\027"
-    "local_artifact_versions\030\005 \003(\0132\032.engram.v"
-    "1.ArtifactVersionR\025localArtifactVersions"
-    "\0220\n\024available_disk_bytes\030\006 \001(\004R\022availabl"
-    "eDiskBytes\022#\n\rnetwork_class\030\007 \001(\tR\014netwo"
-    "rkClass\022D\n\016clock_estimate\030\010 \001(\0132\035.engram"
-    ".v1.HybridLogicalClockR\rclockEstimate\"\314\003"
-    "\n\014SyncHelloAck\022:\n\031selected_protocol_vers"
-    "ion\030\001 \001(\tR\027selectedProtocolVersion\022A\n\035ne"
-    "xt_required_source_sequence\030\002 \001(\004R\032nextR"
-    "equiredSourceSequence\022P\n\026site_artifact_v"
-    "ersions\030\003 \003(\0132\032.engram.v1.ArtifactVersio"
-    "nR\024siteArtifactVersions\022+\n\021upload_priori"
-    "ties\030\004 \003(\tR\020uploadPriorities\0227\n\030maximum_"
-    "event_batch_size\030\005 \001(\rR\025maximumEventBatc"
-    "hSize\022\?\n\034maximum_evidence_batch_bytes\030\006 "
-    "\001(\004R\031maximumEvidenceBatchBytes\022D\n\016clock_"
-    "estimate\030\007 \001(\0132\035.engram.v1.HybridLogical"
-    "ClockR\rclockEstimate\"\266\001\n\016SyncEventBatch\022"
-    "\031\n\010batch_id\030\001 \001(\014R\007batchId\0220\n\006events\030\002 \003"
-    "(\0132\030.engram.v1.EventEnvelopeR\006events\0228\n\013"
-    "compression\030\003 \001(\0162\026.engram.v1.Compressio"
-    "nR\013compression\022\035\n\nbatch_hash\030\004 \001(\014R\tbatc"
-    "hHash\"\250\001\n\014SyncEventAck\022\031\n\010batch_id\030\001 \001(\014"
-    "R\007batchId\0226\n\007results\030\002 \003(\0132\034.engram.v1.E"
-    "ventAppendResultR\007results\022E\n\037highest_dur"
-    "able_source_sequence\030\003 \001(\004R\034highestDurab"
-    "leSourceSequence\"n\n\020EvidenceManifest\0225\n\010"
-    "evidence\030\001 \003(\0132\031.engram.v1.EvidenceObjec"
-    "tR\010evidence\022#\n\rmanifest_hash\030\002 \001(\014R\014mani"
-    "festHash\"\341\001\n\024EvidenceUploadTicket\022\037\n\013evi"
-    "dence_id\030\001 \001(\014R\nevidenceId\022\035\n\nupload_uri"
-    "\030\002 \001(\tR\tuploadUri\0229\n\nexpires_at\030\003 \001(\0132\032."
-    "google.protobuf.TimestampR\texpiresAt\022#\n\r"
-    "maximum_bytes\030\004 \001(\004R\014maximumBytes\022)\n\020req"
-    "uired_headers\030\005 \003(\tR\017requiredHeaders\"\202\001\n"
-    "\017SnapshotRequest\022\037\n\013snapshot_id\030\001 \001(\014R\ns"
-    "napshotId\022)\n\020projection_names\030\002 \003(\tR\017pro"
-    "jectionNames\022#\n\rresume_cursor\030\003 \001(\014R\014res"
-    "umeCursor\"\257\001\n\rSnapshotChunk\022\037\n\013snapshot_"
-    "id\030\001 \001(\014R\nsnapshotId\022\037\n\013chunk_index\030\002 \001("
-    "\004R\nchunkIndex\022\030\n\007payload\030\003 \001(\014R\007payload\022"
-    "!\n\014payload_hash\030\004 \001(\014R\013payloadHash\022\037\n\013fi"
-    "nal_chunk\030\005 \001(\010R\nfinalChunk\"\312\001\n\014PolicyUp"
-    "date\0226\n\010artifact\030\001 \001(\0132\032.engram.v1.Artif"
-    "actVersionR\010artifact\022!\n\014download_uri\030\002 \001"
-    "(\tR\013downloadUri\0222\n\tsignature\030\003 \001(\0132\024.eng"
-    "ram.v1.SignatureR\tsignature\022+\n\021apply_imm"
-    "ediately\030\004 \001(\010R\020applyImmediately\"\311\001\n\013Mod"
-    "elUpdate\0226\n\010artifact\030\001 \001(\0132\032.engram.v1.A"
-    "rtifactVersionR\010artifact\022!\n\014download_uri"
-    "\030\002 \001(\tR\013downloadUri\0222\n\tsignature\030\003 \001(\0132\024"
-    ".engram.v1.SignatureR\tsignature\022+\n\021apply"
-    "_immediately\030\004 \001(\010R\020applyImmediately\"\317\001\n"
-    "\021RiskProfileUpdate\0226\n\010artifact\030\001 \001(\0132\032.e"
-    "ngram.v1.ArtifactVersionR\010artifact\022!\n\014do"
-    "wnload_uri\030\002 \001(\tR\013downloadUri\0222\n\tsignatu"
-    "re\030\003 \001(\0132\024.engram.v1.SignatureR\tsignatur"
-    "e\022+\n\021apply_immediately\030\004 \001(\010R\020applyImmed"
-    "iately\"\312\001\n\014SchemaUpdate\0226\n\010artifact\030\001 \001("
-    "\0132\032.engram.v1.ArtifactVersionR\010artifact\022"
-    "!\n\014download_uri\030\002 \001(\tR\013downloadUri\0222\n\tsi"
-    "gnature\030\003 \001(\0132\024.engram.v1.SignatureR\tsig"
-    "nature\022+\n\021apply_immediately\030\004 \001(\010R\020apply"
-    "Immediately\"\237\002\n\rSyncTombstone\022*\n\021deleted"
-    "_object_id\030\001 \001(\014R\017deletedObjectId\0229\n\ndel"
-    "eted_at\030\002 \001(\0132\032.google.protobuf.Timestam"
-    "pR\tdeletedAt\022!\n\014authority_id\030\003 \001(\014R\013auth"
-    "orityId\022\026\n\006reason\030\004 \001(\tR\006reason\022A\n\035affec"
-    "ted_derived_artifact_ids\030\005 \003(\014R\032affected"
-    "DerivedArtifactIds\022)\n\020completion_state\030\006"
-    " \001(\tR\017completionState\"\201\002\n\rSyncHeartbeat\022"
-    "3\n\007sent_at\030\001 \001(\0132\032.google.protobuf.Times"
-    "tampR\006sentAt\0223\n\005clock\030\002 \001(\0132\035.engram.v1."
-    "HybridLogicalClockR\005clock\022;\n\032last_local_"
-    "source_sequence\030\003 \001(\004R\027lastLocalSourceSe"
-    "quence\022I\n!last_acknowledged_source_seque"
-    "nce\030\004 \001(\004R\036lastAcknowledgedSourceSequenc"
-    "e\"\317\001\n\020SyncBackpressure\022>\n\tdirective\030\001 \001("
-    "\0162 .engram.v1.BackpressureDirectiveR\tdir"
-    "ective\0224\n\026recommended_batch_size\030\002 \001(\rR\024"
-    "recommendedBatchSize\022$\n\016retry_after_ms\030\003"
-    " \001(\004R\014retryAfterMs\022\037\n\013safe_reason\030\004 \001(\tR"
-    "\nsafeReason\"d\n\tSyncError\022.\n\006detail\030\001 \001(\013"
-    "2\026.engram.v1.ErrorDetailR\006detail\022\'\n\017stre"
-    "am_terminal\030\002 \001(\010R\016streamTerminal\"U\n\013Syn"
-    "cGoodbye\022\037\n\013safe_reason\030\001 \001(\tR\nsafeReaso"
-    "n\022%\n\016clean_shutdown\030\002 \001(\010R\rcleanShutdown"
-    "\"\202\t\n\013SyncMessage\022\035\n\nmessage_id\030\001 \001(\014R\tme"
-    "ssageId\022\031\n\010trace_id\030\002 \001(\014R\007traceId\022,\n\005he"
-    "llo\030\003 \001(\0132\024.engram.v1.SyncHelloH\000R\005hello"
-    "\0226\n\thello_ack\030\004 \001(\0132\027.engram.v1.SyncHell"
-    "oAckH\000R\010helloAck\022<\n\013event_batch\030\005 \001(\0132\031."
-    "engram.v1.SyncEventBatchH\000R\neventBatch\0226"
-    "\n\tevent_ack\030\006 \001(\0132\027.engram.v1.SyncEventA"
-    "ckH\000R\010eventAck\022J\n\021evidence_manifest\030\007 \001("
-    "\0132\033.engram.v1.EvidenceManifestH\000R\020eviden"
-    "ceManifest\022W\n\026evidence_upload_ticket\030\010 \001"
-    "(\0132\037.engram.v1.EvidenceUploadTicketH\000R\024e"
-    "videnceUploadTicket\022G\n\020snapshot_request\030"
-    "\t \001(\0132\032.engram.v1.SnapshotRequestH\000R\017sna"
-    "pshotRequest\022A\n\016snapshot_chunk\030\n \001(\0132\030.e"
-    "ngram.v1.SnapshotChunkH\000R\rsnapshotChunk\022"
-    ">\n\rpolicy_update\030\013 \001(\0132\027.engram.v1.Polic"
-    "yUpdateH\000R\014policyUpdate\022;\n\014model_update\030"
-    "\014 \001(\0132\026.engram.v1.ModelUpdateH\000R\013modelUp"
-    "date\022N\n\023risk_profile_update\030\r \001(\0132\034.engr"
-    "am.v1.RiskProfileUpdateH\000R\021riskProfileUp"
-    "date\022>\n\rschema_update\030\016 \001(\0132\027.engram.v1."
-    "SchemaUpdateH\000R\014schemaUpdate\0228\n\ttombston"
-    "e\030\017 \001(\0132\030.engram.v1.SyncTombstoneH\000R\ttom"
-    "bstone\0228\n\theartbeat\030\020 \001(\0132\030.engram.v1.Sy"
-    "ncHeartbeatH\000R\theartbeat\022A\n\014backpressure"
-    "\030\021 \001(\0132\033.engram.v1.SyncBackpressureH\000R\014b"
-    "ackpressure\022,\n\005error\030\022 \001(\0132\024.engram.v1.S"
-    "yncErrorH\000R\005error\0222\n\007goodbye\030\023 \001(\0132\026.eng"
-    "ram.v1.SyncGoodbyeH\000R\007goodbyeB\006\n\004body*l\n"
-    "\013Compression\022\033\n\027COMPRESSION_UNSPECIFIED\020"
-    "\000\022\024\n\020COMPRESSION_NONE\020\001\022\024\n\020COMPRESSION_G"
-    "ZIP\020\002\022\024\n\020COMPRESSION_ZSTD\020\003*\355\001\n\021EventApp"
-    "endStatus\022#\n\037EVENT_APPEND_STATUS_UNSPECI"
-    "FIED\020\000\022 \n\034EVENT_APPEND_STATUS_ACCEPTED\020\001"
-    "\022!\n\035EVENT_APPEND_STATUS_DUPLICATE\020\002\022 \n\034E"
-    "VENT_APPEND_STATUS_REJECTED\020\003\022#\n\037EVENT_A"
-    "PPEND_STATUS_QUARANTINED\020\004\022\'\n#EVENT_APPE"
-    "ND_STATUS_RETRYABLE_ERROR\020\005*\270\002\n\025Backpres"
-    "sureDirective\022&\n\"BACKPRESSURE_DIRECTIVE_"
-    "UNSPECIFIED\020\000\022,\n(BACKPRESSURE_DIRECTIVE_"
-    "REDUCE_BATCH_SIZE\020\001\0220\n,BACKPRESSURE_DIRE"
-    "CTIVE_PAUSE_EVIDENCE_UPLOAD\020\002\022(\n$BACKPRE"
-    "SSURE_DIRECTIVE_METADATA_ONLY\020\003\0222\n.BACKP"
-    "RESSURE_DIRECTIVE_RETAIN_SELECTED_LOCALL"
-    "Y\020\004\0229\n5BACKPRESSURE_DIRECTIVE_DROP_POLIC"
-    "Y_PERMITTED_PAYLOADS\020\005b\006proto3"
+    "rDetailR\005error\022A\n\013reason_code\030\004 \001(\0162 .en"
+    "gram.v1.EventAppendReasonCodeR\nreasonCod"
+    "e\022G\n\017admission_scope\030\005 \001(\0162\036.engram.v1.E"
+    "ventAdmissionScopeR\016admissionScope\"\236\002\n\023A"
+    "ppendEventsRequest\0223\n\007context\030\001 \001(\0132\031.en"
+    "gram.v1.RequestContextR\007context\022\"\n\rrobot"
+    "_boot_id\030\002 \001(\014R\013robotBootId\0224\n\006events\030\003 "
+    "\003(\0132\030.engram.v1.EventEnvelopeB\002\030\001R\006event"
+    "s\0228\n\013compression\030\004 \001(\0162\026.engram.v1.Compr"
+    "essionR\013compression\022\035\n\nbatch_hash\030\005 \001(\014R"
+    "\tbatchHash\022\037\n\013event_wires\030\006 \003(\014R\neventWi"
+    "res\"\221\002\n\024AppendEventsResponse\0226\n\007results\030"
+    "\001 \003(\0132\034.engram.v1.EventAppendResultR\007res"
+    "ults\022E\n\037highest_durable_source_sequence\030"
+    "\002 \001(\004R\034highestDurableSourceSequence\022=\n\014u"
+    "pdate_hints\030\003 \003(\0132\032.engram.v1.ArtifactVe"
+    "rsionR\013updateHints\022;\n\013server_time\030\004 \001(\0132"
+    "\032.google.protobuf.TimestampR\nserverTime\""
+    "\354\003\n\tSyncHello\022\?\n\016robot_manifest\030\001 \001(\0132\030."
+    "engram.v1.RobotManifestR\rrobotManifest\022\""
+    "\n\rrobot_boot_id\030\002 \001(\014R\013robotBootId\022>\n\033su"
+    "pported_protocol_versions\030\003 \003(\tR\031support"
+    "edProtocolVersions\022I\n!last_acknowledged_"
+    "source_sequence\030\004 \001(\004R\036lastAcknowledgedS"
+    "ourceSequence\022R\n\027local_artifact_versions"
+    "\030\005 \003(\0132\032.engram.v1.ArtifactVersionR\025loca"
+    "lArtifactVersions\0220\n\024available_disk_byte"
+    "s\030\006 \001(\004R\022availableDiskBytes\022#\n\rnetwork_c"
+    "lass\030\007 \001(\tR\014networkClass\022D\n\016clock_estima"
+    "te\030\010 \001(\0132\035.engram.v1.HybridLogicalClockR"
+    "\rclockEstimate\"\314\003\n\014SyncHelloAck\022:\n\031selec"
+    "ted_protocol_version\030\001 \001(\tR\027selectedProt"
+    "ocolVersion\022A\n\035next_required_source_sequ"
+    "ence\030\002 \001(\004R\032nextRequiredSourceSequence\022P"
+    "\n\026site_artifact_versions\030\003 \003(\0132\032.engram."
+    "v1.ArtifactVersionR\024siteArtifactVersions"
+    "\022+\n\021upload_priorities\030\004 \003(\tR\020uploadPrior"
+    "ities\0227\n\030maximum_event_batch_size\030\005 \001(\rR"
+    "\025maximumEventBatchSize\022\?\n\034maximum_eviden"
+    "ce_batch_bytes\030\006 \001(\004R\031maximumEvidenceBat"
+    "chBytes\022D\n\016clock_estimate\030\007 \001(\0132\035.engram"
+    ".v1.HybridLogicalClockR\rclockEstimate\"\266\001"
+    "\n\016SyncEventBatch\022\031\n\010batch_id\030\001 \001(\014R\007batc"
+    "hId\0220\n\006events\030\002 \003(\0132\030.engram.v1.EventEnv"
+    "elopeR\006events\0228\n\013compression\030\003 \001(\0162\026.eng"
+    "ram.v1.CompressionR\013compression\022\035\n\nbatch"
+    "_hash\030\004 \001(\014R\tbatchHash\"\250\001\n\014SyncEventAck\022"
+    "\031\n\010batch_id\030\001 \001(\014R\007batchId\0226\n\007results\030\002 "
+    "\003(\0132\034.engram.v1.EventAppendResultR\007resul"
+    "ts\022E\n\037highest_durable_source_sequence\030\003 "
+    "\001(\004R\034highestDurableSourceSequence\"n\n\020Evi"
+    "denceManifest\0225\n\010evidence\030\001 \003(\0132\031.engram"
+    ".v1.EvidenceObjectR\010evidence\022#\n\rmanifest"
+    "_hash\030\002 \001(\014R\014manifestHash\"\341\001\n\024EvidenceUp"
+    "loadTicket\022\037\n\013evidence_id\030\001 \001(\014R\nevidenc"
+    "eId\022\035\n\nupload_uri\030\002 \001(\tR\tuploadUri\0229\n\nex"
+    "pires_at\030\003 \001(\0132\032.google.protobuf.Timesta"
+    "mpR\texpiresAt\022#\n\rmaximum_bytes\030\004 \001(\004R\014ma"
+    "ximumBytes\022)\n\020required_headers\030\005 \003(\tR\017re"
+    "quiredHeaders\"\202\001\n\017SnapshotRequest\022\037\n\013sna"
+    "pshot_id\030\001 \001(\014R\nsnapshotId\022)\n\020projection"
+    "_names\030\002 \003(\tR\017projectionNames\022#\n\rresume_"
+    "cursor\030\003 \001(\014R\014resumeCursor\"\257\001\n\rSnapshotC"
+    "hunk\022\037\n\013snapshot_id\030\001 \001(\014R\nsnapshotId\022\037\n"
+    "\013chunk_index\030\002 \001(\004R\nchunkIndex\022\030\n\007payloa"
+    "d\030\003 \001(\014R\007payload\022!\n\014payload_hash\030\004 \001(\014R\013"
+    "payloadHash\022\037\n\013final_chunk\030\005 \001(\010R\nfinalC"
+    "hunk\"\312\001\n\014PolicyUpdate\0226\n\010artifact\030\001 \001(\0132"
+    "\032.engram.v1.ArtifactVersionR\010artifact\022!\n"
+    "\014download_uri\030\002 \001(\tR\013downloadUri\0222\n\tsign"
+    "ature\030\003 \001(\0132\024.engram.v1.SignatureR\tsigna"
+    "ture\022+\n\021apply_immediately\030\004 \001(\010R\020applyIm"
+    "mediately\"\311\001\n\013ModelUpdate\0226\n\010artifact\030\001 "
+    "\001(\0132\032.engram.v1.ArtifactVersionR\010artifac"
+    "t\022!\n\014download_uri\030\002 \001(\tR\013downloadUri\0222\n\t"
+    "signature\030\003 \001(\0132\024.engram.v1.SignatureR\ts"
+    "ignature\022+\n\021apply_immediately\030\004 \001(\010R\020app"
+    "lyImmediately\"\317\001\n\021RiskProfileUpdate\0226\n\010a"
+    "rtifact\030\001 \001(\0132\032.engram.v1.ArtifactVersio"
+    "nR\010artifact\022!\n\014download_uri\030\002 \001(\tR\013downl"
+    "oadUri\0222\n\tsignature\030\003 \001(\0132\024.engram.v1.Si"
+    "gnatureR\tsignature\022+\n\021apply_immediately\030"
+    "\004 \001(\010R\020applyImmediately\"\312\001\n\014SchemaUpdate"
+    "\0226\n\010artifact\030\001 \001(\0132\032.engram.v1.ArtifactV"
+    "ersionR\010artifact\022!\n\014download_uri\030\002 \001(\tR\013"
+    "downloadUri\0222\n\tsignature\030\003 \001(\0132\024.engram."
+    "v1.SignatureR\tsignature\022+\n\021apply_immedia"
+    "tely\030\004 \001(\010R\020applyImmediately\"\237\002\n\rSyncTom"
+    "bstone\022*\n\021deleted_object_id\030\001 \001(\014R\017delet"
+    "edObjectId\0229\n\ndeleted_at\030\002 \001(\0132\032.google."
+    "protobuf.TimestampR\tdeletedAt\022!\n\014authori"
+    "ty_id\030\003 \001(\014R\013authorityId\022\026\n\006reason\030\004 \001(\t"
+    "R\006reason\022A\n\035affected_derived_artifact_id"
+    "s\030\005 \003(\014R\032affectedDerivedArtifactIds\022)\n\020c"
+    "ompletion_state\030\006 \001(\tR\017completionState\"\201"
+    "\002\n\rSyncHeartbeat\0223\n\007sent_at\030\001 \001(\0132\032.goog"
+    "le.protobuf.TimestampR\006sentAt\0223\n\005clock\030\002"
+    " \001(\0132\035.engram.v1.HybridLogicalClockR\005clo"
+    "ck\022;\n\032last_local_source_sequence\030\003 \001(\004R\027"
+    "lastLocalSourceSequence\022I\n!last_acknowle"
+    "dged_source_sequence\030\004 \001(\004R\036lastAcknowle"
+    "dgedSourceSequence\"\317\001\n\020SyncBackpressure\022"
+    ">\n\tdirective\030\001 \001(\0162 .engram.v1.Backpress"
+    "ureDirectiveR\tdirective\0224\n\026recommended_b"
+    "atch_size\030\002 \001(\rR\024recommendedBatchSize\022$\n"
+    "\016retry_after_ms\030\003 \001(\004R\014retryAfterMs\022\037\n\013s"
+    "afe_reason\030\004 \001(\tR\nsafeReason\"d\n\tSyncErro"
+    "r\022.\n\006detail\030\001 \001(\0132\026.engram.v1.ErrorDetai"
+    "lR\006detail\022\'\n\017stream_terminal\030\002 \001(\010R\016stre"
+    "amTerminal\"U\n\013SyncGoodbye\022\037\n\013safe_reason"
+    "\030\001 \001(\tR\nsafeReason\022%\n\016clean_shutdown\030\002 \001"
+    "(\010R\rcleanShutdown\"\202\t\n\013SyncMessage\022\035\n\nmes"
+    "sage_id\030\001 \001(\014R\tmessageId\022\031\n\010trace_id\030\002 \001"
+    "(\014R\007traceId\022,\n\005hello\030\003 \001(\0132\024.engram.v1.S"
+    "yncHelloH\000R\005hello\0226\n\thello_ack\030\004 \001(\0132\027.e"
+    "ngram.v1.SyncHelloAckH\000R\010helloAck\022<\n\013eve"
+    "nt_batch\030\005 \001(\0132\031.engram.v1.SyncEventBatc"
+    "hH\000R\neventBatch\0226\n\tevent_ack\030\006 \001(\0132\027.eng"
+    "ram.v1.SyncEventAckH\000R\010eventAck\022J\n\021evide"
+    "nce_manifest\030\007 \001(\0132\033.engram.v1.EvidenceM"
+    "anifestH\000R\020evidenceManifest\022W\n\026evidence_"
+    "upload_ticket\030\010 \001(\0132\037.engram.v1.Evidence"
+    "UploadTicketH\000R\024evidenceUploadTicket\022G\n\020"
+    "snapshot_request\030\t \001(\0132\032.engram.v1.Snaps"
+    "hotRequestH\000R\017snapshotRequest\022A\n\016snapsho"
+    "t_chunk\030\n \001(\0132\030.engram.v1.SnapshotChunkH"
+    "\000R\rsnapshotChunk\022>\n\rpolicy_update\030\013 \001(\0132"
+    "\027.engram.v1.PolicyUpdateH\000R\014policyUpdate"
+    "\022;\n\014model_update\030\014 \001(\0132\026.engram.v1.Model"
+    "UpdateH\000R\013modelUpdate\022N\n\023risk_profile_up"
+    "date\030\r \001(\0132\034.engram.v1.RiskProfileUpdate"
+    "H\000R\021riskProfileUpdate\022>\n\rschema_update\030\016"
+    " \001(\0132\027.engram.v1.SchemaUpdateH\000R\014schemaU"
+    "pdate\0228\n\ttombstone\030\017 \001(\0132\030.engram.v1.Syn"
+    "cTombstoneH\000R\ttombstone\0228\n\theartbeat\030\020 \001"
+    "(\0132\030.engram.v1.SyncHeartbeatH\000R\theartbea"
+    "t\022A\n\014backpressure\030\021 \001(\0132\033.engram.v1.Sync"
+    "BackpressureH\000R\014backpressure\022,\n\005error\030\022 "
+    "\001(\0132\024.engram.v1.SyncErrorH\000R\005error\0222\n\007go"
+    "odbye\030\023 \001(\0132\026.engram.v1.SyncGoodbyeH\000R\007g"
+    "oodbyeB\006\n\004body*l\n\013Compression\022\033\n\027COMPRES"
+    "SION_UNSPECIFIED\020\000\022\024\n\020COMPRESSION_NONE\020\001"
+    "\022\024\n\020COMPRESSION_GZIP\020\002\022\024\n\020COMPRESSION_ZS"
+    "TD\020\003*\355\001\n\021EventAppendStatus\022#\n\037EVENT_APPE"
+    "ND_STATUS_UNSPECIFIED\020\000\022 \n\034EVENT_APPEND_"
+    "STATUS_ACCEPTED\020\001\022!\n\035EVENT_APPEND_STATUS"
+    "_DUPLICATE\020\002\022 \n\034EVENT_APPEND_STATUS_REJE"
+    "CTED\020\003\022#\n\037EVENT_APPEND_STATUS_QUARANTINE"
+    "D\020\004\022\'\n#EVENT_APPEND_STATUS_RETRYABLE_ERR"
+    "OR\020\005*\263\004\n\025EventAppendReasonCode\022(\n$EVENT_"
+    "APPEND_REASON_CODE_UNSPECIFIED\020\000\022-\n)EVEN"
+    "T_APPEND_REASON_CODE_INVALID_ENVELOPE\020\001\022"
+    "+\n\'EVENT_APPEND_REASON_CODE_UNKNOWN_SCHE"
+    "MA\020\002\0229\n5EVENT_APPEND_REASON_CODE_INTEGRI"
+    "TY_OR_SOURCE_REJECTED\020\003\022+\n\'EVENT_APPEND_"
+    "REASON_CODE_SCOPE_MISMATCH\020\004\022/\n+EVENT_AP"
+    "PEND_REASON_CODE_STALE_POLICY_MATCH\020\005\022.\n"
+    "*EVENT_APPEND_REASON_CODE_IDENTITY_CONFL"
+    "ICT\020\006\0220\n,EVENT_APPEND_REASON_CODE_BATCH_"
+    "HASH_MISMATCH\020\007\0224\n0EVENT_APPEND_REASON_C"
+    "ODE_UNSUPPORTED_COMPRESSION\020\010\0221\n-EVENT_A"
+    "PPEND_REASON_CODE_IDEMPOTENCY_CONFLICT\020\t"
+    "\0220\n,EVENT_APPEND_REASON_CODE_STORAGE_UNA"
+    "VAILABLE\020\n*n\n\023EventAdmissionScope\022%\n!EVE"
+    "NT_ADMISSION_SCOPE_UNSPECIFIED\020\000\0220\n,EVEN"
+    "T_ADMISSION_SCOPE_LOCAL_DEVELOPMENT_ONLY"
+    "\020\001*\270\002\n\025BackpressureDirective\022&\n\"BACKPRES"
+    "SURE_DIRECTIVE_UNSPECIFIED\020\000\022,\n(BACKPRES"
+    "SURE_DIRECTIVE_REDUCE_BATCH_SIZE\020\001\0220\n,BA"
+    "CKPRESSURE_DIRECTIVE_PAUSE_EVIDENCE_UPLO"
+    "AD\020\002\022(\n$BACKPRESSURE_DIRECTIVE_METADATA_"
+    "ONLY\020\003\0222\n.BACKPRESSURE_DIRECTIVE_RETAIN_"
+    "SELECTED_LOCALLY\020\004\0229\n5BACKPRESSURE_DIREC"
+    "TIVE_DROP_POLICY_PERMITTED_PAYLOADS\020\005b\006p"
+    "roto3"
 };
 static const ::_pbi::DescriptorTable* PROTOBUF_NONNULL const
     descriptor_table_engram_2fv1_2fsync_2eproto_deps[4] = {
@@ -4424,7 +4478,7 @@ static ::absl::once_flag descriptor_table_engram_2fv1_2fsync_2eproto_once;
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_engram_2fv1_2fsync_2eproto = {
     false,
     false,
-    6390,
+    7245,
     descriptor_table_protodef_engram_2fv1_2fsync_2eproto,
     "engram/v1/sync.proto",
     &descriptor_table_engram_2fv1_2fsync_2eproto_once,
@@ -4454,9 +4508,23 @@ EventAppendStatus_descriptor() {
 PROTOBUF_CONSTINIT const uint32_t EventAppendStatus_internal_data_[] = {
     393216u, 0u, };
 [[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
-BackpressureDirective_descriptor() {
+EventAppendReasonCode_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_engram_2fv1_2fsync_2eproto);
   return file_level_enum_descriptors_engram_2fv1_2fsync_2eproto[2];
+}
+PROTOBUF_CONSTINIT const uint32_t EventAppendReasonCode_internal_data_[] = {
+    720896u, 0u, };
+[[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
+EventAdmissionScope_descriptor() {
+  ::google::protobuf::internal::AssignDescriptors(&descriptor_table_engram_2fv1_2fsync_2eproto);
+  return file_level_enum_descriptors_engram_2fv1_2fsync_2eproto[3];
+}
+PROTOBUF_CONSTINIT const uint32_t EventAdmissionScope_internal_data_[] = {
+    131072u, 0u, };
+[[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
+BackpressureDirective_descriptor() {
+  ::google::protobuf::internal::AssignDescriptors(&descriptor_table_engram_2fv1_2fsync_2eproto);
+  return file_level_enum_descriptors_engram_2fv1_2fsync_2eproto[4];
 }
 PROTOBUF_CONSTINIT const uint32_t BackpressureDirective_internal_data_[] = {
     393216u, 0u, };
@@ -4502,7 +4570,13 @@ EventAppendResult::EventAppendResult(
   _impl_.error_ = (CheckHasBit(cached_has_bits, 0x00000002U))
                 ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.error_)
                 : nullptr;
-  _impl_.status_ = from._impl_.status_;
+  ::memcpy(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, status_),
+           reinterpret_cast<const char*>(&from._impl_) +
+               offsetof(Impl_, status_),
+           offsetof(Impl_, admission_scope_) -
+               offsetof(Impl_, status_) +
+               sizeof(Impl_::admission_scope_));
 
   // @@protoc_insertion_point(copy_constructor:engram.v1.EventAppendResult)
 }
@@ -4517,9 +4591,9 @@ inline void EventAppendResult::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena)
   ::memset(reinterpret_cast<char*>(&_impl_) +
                offsetof(Impl_, error_),
            0,
-           offsetof(Impl_, status_) -
+           offsetof(Impl_, admission_scope_) -
                offsetof(Impl_, error_) +
-               sizeof(Impl_::status_));
+               sizeof(Impl_::admission_scope_));
 }
 EventAppendResult::~EventAppendResult() {
   // @@protoc_insertion_point(destructor:engram.v1.EventAppendResult)
@@ -4580,7 +4654,11 @@ PROTOBUF_NOINLINE void EventAppendResult::Clear() {
       _impl_.error_->Clear();
     }
   }
-  _impl_.status_ = 0;
+  if (BatchCheckHasBit(cached_has_bits, 0x0000001cU)) {
+    ::memset(&_impl_.status_, 0, static_cast<::size_t>(
+        reinterpret_cast<char*>(&_impl_.admission_scope_) -
+        reinterpret_cast<char*>(&_impl_.status_)) + sizeof(_impl_.admission_scope_));
+  }
   _impl_._has_bits_.Clear();
   _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
 }
@@ -4628,6 +4706,24 @@ PROTOBUF_NOINLINE void EventAppendResult::Clear() {
         stream);
   }
 
+  // .engram.v1.EventAppendReasonCode reason_code = 4 [json_name = "reasonCode"];
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (this_._internal_reason_code() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteEnumToArray(
+          4, this_._internal_reason_code(), target);
+    }
+  }
+
+  // .engram.v1.EventAdmissionScope admission_scope = 5 [json_name = "admissionScope"];
+  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+    if (this_._internal_admission_scope() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteEnumToArray(
+          5, this_._internal_admission_scope(), target);
+    }
+  }
+
   if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
     target =
         ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
@@ -4653,7 +4749,7 @@ PROTOBUF_NOINLINE void EventAppendResult::Clear() {
 
   ::_pbi::Prefetch5LinesFrom7Lines(&this_);
   cached_has_bits = this_._impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000001fU)) {
     // bytes event_id = 1 [json_name = "eventId"];
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       if (!this_._internal_event_id().empty()) {
@@ -4671,6 +4767,20 @@ PROTOBUF_NOINLINE void EventAppendResult::Clear() {
       if (this_._internal_status() != 0) {
         total_size += 1 +
                       ::_pbi::WireFormatLite::EnumSize(this_._internal_status());
+      }
+    }
+    // .engram.v1.EventAppendReasonCode reason_code = 4 [json_name = "reasonCode"];
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (this_._internal_reason_code() != 0) {
+        total_size += 1 +
+                      ::_pbi::WireFormatLite::EnumSize(this_._internal_reason_code());
+      }
+    }
+    // .engram.v1.EventAdmissionScope admission_scope = 5 [json_name = "admissionScope"];
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (this_._internal_admission_scope() != 0) {
+        total_size += 1 +
+                      ::_pbi::WireFormatLite::EnumSize(this_._internal_admission_scope());
       }
     }
   }
@@ -4692,7 +4802,7 @@ void EventAppendResult::MergeImpl(::google::protobuf::MessageLite& to_msg,
   (void)cached_has_bits;
 
   cached_has_bits = from._impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000001fU)) {
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       if (!from._internal_event_id().empty()) {
         _this->_internal_set_event_id(from._internal_event_id());
@@ -4713,6 +4823,16 @@ void EventAppendResult::MergeImpl(::google::protobuf::MessageLite& to_msg,
     if (CheckHasBit(cached_has_bits, 0x00000004U)) {
       if (from._internal_status() != 0) {
         _this->_impl_.status_ = from._impl_.status_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (from._internal_reason_code() != 0) {
+        _this->_impl_.reason_code_ = from._impl_.reason_code_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (from._internal_admission_scope() != 0) {
+        _this->_impl_.admission_scope_ = from._impl_.admission_scope_;
       }
     }
   }
@@ -4737,8 +4857,8 @@ void EventAppendResult::InternalSwap(EventAppendResult* PROTOBUF_RESTRICT PROTOB
   swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.event_id_, &other->_impl_.event_id_, arena);
   ::google::protobuf::internal::memswap<
-      PROTOBUF_FIELD_OFFSET(EventAppendResult, _impl_.status_)
-      + sizeof(EventAppendResult::_impl_.status_)
+      PROTOBUF_FIELD_OFFSET(EventAppendResult, _impl_.admission_scope_)
+      + sizeof(EventAppendResult::_impl_.admission_scope_)
       - PROTOBUF_FIELD_OFFSET(EventAppendResult, _impl_.error_)>(
           reinterpret_cast<char*>(&_impl_.error_),
           reinterpret_cast<char*>(&other->_impl_.error_));
@@ -4752,7 +4872,7 @@ void EventAppendResult::InternalSwap(EventAppendResult* PROTOBUF_RESTRICT PROTOB
 void AppendEventsRequest::clear_context() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   if (_impl_.context_ != nullptr) _impl_.context_->Clear();
-  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
 }
 void AppendEventsRequest::clear_events() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
@@ -4781,6 +4901,13 @@ PROTOBUF_NDEBUG_INLINE AppendEventsRequest::Impl_::Impl_(
           , from.events_
         }
         ,
+        event_wires_ {
+          visibility, ::_pbi::InternalMetadataOffset::Build<
+              ::engram::v1::AppendEventsRequest,
+              PROTOBUF_FIELD_OFFSET(::engram::v1::AppendEventsRequest, _impl_.event_wires_)>()
+          , from.event_wires_
+        }
+        ,
         robot_boot_id_(arena, from.robot_boot_id_),
         batch_hash_(arena, from.batch_hash_) {}
 
@@ -4799,7 +4926,7 @@ AppendEventsRequest::AppendEventsRequest(
       from._internal_metadata_);
   new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
   ::uint32_t cached_has_bits = _impl_._has_bits_[0];
-  _impl_.context_ = (CheckHasBit(cached_has_bits, 0x00000008U))
+  _impl_.context_ = (CheckHasBit(cached_has_bits, 0x00000010U))
                 ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.context_)
                 : nullptr;
   _impl_.compression_ = from._impl_.compression_;
@@ -4813,6 +4940,11 @@ PROTOBUF_NDEBUG_INLINE AppendEventsRequest::Impl_::Impl_(
         events_ { visibility, ::_pbi::InternalMetadataOffset::Build<
             ::engram::v1::AppendEventsRequest,
             PROTOBUF_FIELD_OFFSET(::engram::v1::AppendEventsRequest, _impl_.events_)>()
+         }
+        ,
+        event_wires_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::v1::AppendEventsRequest,
+            PROTOBUF_FIELD_OFFSET(::engram::v1::AppendEventsRequest, _impl_.event_wires_)>()
          }
         ,
         robot_boot_id_(arena),
@@ -4878,17 +5010,20 @@ PROTOBUF_NOINLINE void AppendEventsRequest::Clear() {
   (void) cached_has_bits;
 
   cached_has_bits = _impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000001fU)) {
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       _impl_.events_.Clear();
     }
     if (CheckHasBit(cached_has_bits, 0x00000002U)) {
-      _impl_.robot_boot_id_.ClearNonDefaultToEmpty();
+      _impl_.event_wires_.Clear();
     }
     if (CheckHasBit(cached_has_bits, 0x00000004U)) {
-      _impl_.batch_hash_.ClearNonDefaultToEmpty();
+      _impl_.robot_boot_id_.ClearNonDefaultToEmpty();
     }
     if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      _impl_.batch_hash_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
       ABSL_DCHECK(_impl_.context_ != nullptr);
       _impl_.context_->Clear();
     }
@@ -4918,21 +5053,21 @@ PROTOBUF_NOINLINE void AppendEventsRequest::Clear() {
 
   cached_has_bits = this_._impl_._has_bits_[0];
   // .engram.v1.RequestContext context = 1 [json_name = "context"];
-  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
     target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
         1, *this_._impl_.context_, this_._impl_.context_->GetCachedSize(), target,
         stream);
   }
 
   // bytes robot_boot_id = 2 [json_name = "robotBootId"];
-  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
     if (!this_._internal_robot_boot_id().empty()) {
       const ::std::string& _s = this_._internal_robot_boot_id();
       target = stream->WriteBytesMaybeAliased(2, _s, target);
     }
   }
 
-  // repeated .engram.v1.EventEnvelope events = 3 [json_name = "events"];
+  // repeated .engram.v1.EventEnvelope events = 3 [json_name = "events", deprecated = true];
   if (CheckHasBit(cached_has_bits, 0x00000001U)) {
     for (unsigned i = 0, n = static_cast<unsigned>(
                              this_._internal_events_size());
@@ -4946,7 +5081,7 @@ PROTOBUF_NOINLINE void AppendEventsRequest::Clear() {
   }
 
   // .engram.v1.Compression compression = 4 [json_name = "compression"];
-  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000020U)) {
     if (this_._internal_compression() != 0) {
       target = stream->EnsureSpace(target);
       target = ::_pbi::WireFormatLite::WriteEnumToArray(
@@ -4955,10 +5090,18 @@ PROTOBUF_NOINLINE void AppendEventsRequest::Clear() {
   }
 
   // bytes batch_hash = 5 [json_name = "batchHash"];
-  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
     if (!this_._internal_batch_hash().empty()) {
       const ::std::string& _s = this_._internal_batch_hash();
       target = stream->WriteBytesMaybeAliased(5, _s, target);
+    }
+  }
+
+  // repeated bytes event_wires = 6 [json_name = "eventWires"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    for (int i = 0, n = this_._internal_event_wires_size(); i < n; ++i) {
+      const auto& s = this_._internal_event_wires().Get(i);
+      target = stream->WriteBytes(6, s, target);
     }
   }
 
@@ -4987,35 +5130,44 @@ PROTOBUF_NOINLINE void AppendEventsRequest::Clear() {
 
   ::_pbi::Prefetch5LinesFrom7Lines(&this_);
   cached_has_bits = this_._impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x0000001fU)) {
-    // repeated .engram.v1.EventEnvelope events = 3 [json_name = "events"];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000003fU)) {
+    // repeated .engram.v1.EventEnvelope events = 3 [json_name = "events", deprecated = true];
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       total_size += 1UL * this_._internal_events_size();
       for (const auto& msg : this_._internal_events()) {
         total_size += ::google::protobuf::internal::WireFormatLite::MessageSize(msg);
       }
     }
-    // bytes robot_boot_id = 2 [json_name = "robotBootId"];
+    // repeated bytes event_wires = 6 [json_name = "eventWires"];
     if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      total_size +=
+          1 * ::google::protobuf::internal::FromIntSize(this_._internal_event_wires().size());
+      for (int i = 0, n = this_._internal_event_wires().size(); i < n; ++i) {
+        total_size += ::google::protobuf::internal::WireFormatLite::BytesSize(
+            this_._internal_event_wires().Get(i));
+      }
+    }
+    // bytes robot_boot_id = 2 [json_name = "robotBootId"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
       if (!this_._internal_robot_boot_id().empty()) {
         total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
                                         this_._internal_robot_boot_id());
       }
     }
     // bytes batch_hash = 5 [json_name = "batchHash"];
-    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
       if (!this_._internal_batch_hash().empty()) {
         total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
                                         this_._internal_batch_hash());
       }
     }
     // .engram.v1.RequestContext context = 1 [json_name = "context"];
-    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
       total_size += 1 +
                     ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.context_);
     }
     // .engram.v1.Compression compression = 4 [json_name = "compression"];
-    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
       if (this_._internal_compression() != 0) {
         total_size += 1 +
                       ::_pbi::WireFormatLite::EnumSize(this_._internal_compression());
@@ -5040,13 +5192,18 @@ void AppendEventsRequest::MergeImpl(::google::protobuf::MessageLite& to_msg,
   (void)cached_has_bits;
 
   cached_has_bits = from._impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x0000001fU)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000003fU)) {
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       _this->_internal_mutable_events()->InternalMergeFromWithArena(
           ::google::protobuf::MessageLite::internal_visibility(), arena,
           from._internal_events());
     }
     if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _this->_internal_mutable_event_wires()->InternalMergeFromWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), arena,
+          from._internal_event_wires());
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
       if (!from._internal_robot_boot_id().empty()) {
         _this->_internal_set_robot_boot_id(from._internal_robot_boot_id());
       } else {
@@ -5055,7 +5212,7 @@ void AppendEventsRequest::MergeImpl(::google::protobuf::MessageLite& to_msg,
         }
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
       if (!from._internal_batch_hash().empty()) {
         _this->_internal_set_batch_hash(from._internal_batch_hash());
       } else {
@@ -5064,7 +5221,7 @@ void AppendEventsRequest::MergeImpl(::google::protobuf::MessageLite& to_msg,
         }
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
       ABSL_DCHECK(from._impl_.context_ != nullptr);
       if (_this->_impl_.context_ == nullptr) {
         _this->_impl_.context_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.context_);
@@ -5072,7 +5229,7 @@ void AppendEventsRequest::MergeImpl(::google::protobuf::MessageLite& to_msg,
         _this->_impl_.context_->MergeFrom(*from._impl_.context_);
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
       if (from._internal_compression() != 0) {
         _this->_impl_.compression_ = from._impl_.compression_;
       }
@@ -5098,6 +5255,7 @@ void AppendEventsRequest::InternalSwap(AppendEventsRequest* PROTOBUF_RESTRICT PR
   _internal_metadata_.InternalSwap(&other->_internal_metadata_);
   swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
   _impl_.events_.InternalSwap(&other->_impl_.events_);
+  _impl_.event_wires_.InternalSwap(&other->_impl_.event_wires_);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.robot_boot_id_, &other->_impl_.robot_boot_id_, arena);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.batch_hash_, &other->_impl_.batch_hash_, arena);
   ::google::protobuf::internal::memswap<

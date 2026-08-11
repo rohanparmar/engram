@@ -15,6 +15,7 @@ import tomllib
 
 
 ROOT = Path(__file__).resolve().parents[1]
+CARGO_MANIFESTS = (Path("Cargo.toml"), Path("services/hub/fuzz/Cargo.toml"))
 OPERATORS = {"AND", "OR", "WITH"}
 IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+-]*")
 CLASSIFIER_LICENSES = {
@@ -209,28 +210,52 @@ def run_json(command: list[str], root: Path) -> object:
 
 
 def cargo_inventory(root: Path) -> list[dict[str, str]]:
-    metadata = run_json(["cargo", "metadata", "--locked", "--format-version", "1"], root)
-    if not isinstance(metadata, dict) or not isinstance(metadata.get("packages"), list):
-        raise LicensePolicyError("cargo metadata package inventory is malformed")
     inventory: list[dict[str, str]] = []
-    for package in metadata["packages"]:
-        license_expression = str(package.get("license") or "")
-        if re.fullmatch(
-            r"[A-Za-z0-9.+-]+(?:\s*/\s*[A-Za-z0-9.+-]+)+",
-            license_expression,
-        ):
-            # Cargo historically accepted slash-separated alternatives before
-            # SPDX 2.0 expressions became the manifest convention.
-            license_expression = re.sub(r"\s*/\s*", " OR ", license_expression)
-        inventory.append(
-            {
-                "ecosystem": "cargo",
-                "name": str(package.get("name", "")),
-                "version": str(package.get("version", "")),
-                "license": license_expression,
-            }
+    for manifest in CARGO_MANIFESTS:
+        metadata = run_json(
+            [
+                "cargo",
+                "metadata",
+                "--locked",
+                "--format-version",
+                "1",
+                "--manifest-path",
+                str(manifest),
+            ],
+            root,
         )
-    return inventory
+        if not isinstance(metadata, dict) or not isinstance(metadata.get("packages"), list):
+            raise LicensePolicyError(f"cargo metadata for {manifest} is malformed")
+        for package in metadata["packages"]:
+            license_expression = str(package.get("license") or "")
+            if re.fullmatch(
+                r"[A-Za-z0-9.+-]+(?:\s*/\s*[A-Za-z0-9.+-]+)+",
+                license_expression,
+            ):
+                # Cargo historically accepted slash-separated alternatives before
+                # SPDX 2.0 expressions became the manifest convention.
+                license_expression = re.sub(r"\s*/\s*", " OR ", license_expression)
+            inventory.append(
+                {
+                    "ecosystem": "cargo",
+                    "name": str(package.get("name", "")),
+                    "version": str(package.get("version", "")),
+                    "license": license_expression,
+                }
+            )
+    unique = {
+        (entry["ecosystem"], entry["name"], entry["version"], entry["license"]): entry
+        for entry in inventory
+    }
+    return sorted(
+        unique.values(),
+        key=lambda item: (
+            item["ecosystem"],
+            item["name"].lower(),
+            item["version"],
+            item["license"],
+        ),
+    )
 
 
 def python_license(distribution: importlib.metadata.Distribution) -> str:

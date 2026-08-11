@@ -1,5 +1,64 @@
 # Hub
 
+## Exact-wire append transport candidate
+
+`services/hub/src/append.rs` is the transport-neutral M1-006 candidate. The
+gRPC adapter in `src/grpc/events.rs` implements the generated
+`EngramMemoryService.AppendEvents` method, and `src/http/events.rs` exposes the
+hand-edited OpenAPI projection at `POST /v1/events:append`. Both accept ordered
+exact serialized `EventEnvelope` bytes and converge on the same Edge or Site
+sink; they never reconstruct signed envelopes from typed JSON.
+
+The candidate accepts at most 64 events, 1 MiB per envelope, and 4 MiB of exact
+wire per batch. Only `COMPRESSION_NONE` is enabled. Batch identity is SHA-256
+over the documented domain, event count, and ordered length-delimited wires.
+HTTP requires `Idempotency-Key: sha256:<padded-base64-batchHash>`. This makes
+retry content explicit, while immutable event identity prevents duplicate
+effects. It is not yet a durable key-to-response journal, so a successful retry
+may report `DUPLICATE` rather than replaying the first `ACCEPTED` response.
+
+`RequestContext` remains an untrusted assertion. The adapters compare its
+tenant, site, principal, robot, and purpose with a server-owned
+`TrustedEventScope`; non-empty delegation assertions fail closed because the
+candidate has no trusted delegation source. Production authentication, mTLS,
+authorization, policy/schema activation, and update-hint production remain
+outside this local-only seam. Both sinks return the greatest source sequence
+durably accepted or identified as a duplicate in the batch; that value is not
+a contiguous synchronization cursor.
+
+Whole-request gRPC failures carry the stable `EventAppendReasonCode` enum name
+in ASCII metadata key `engram-append-reason-code`. `AppendEvents` also requires
+one valid W3C `traceparent` and rejects `tracestate` and binary trace metadata.
+After validation, whole-request failures carry the lowercase trace ID in
+`engram-trace-id`, while per-event failures include its 16 bytes in
+`ErrorDetail.trace_id`. The raw uncompressed unary gRPC frame is bounded and
+scanned before Prost decoding, so malformed fields, deprecated typed events,
+oversized wires, aggregate overflow, and repeated-field amplification fail at
+the transport boundary with stable metadata. The same boundary emits the
+allowlisted `hub.persist` server span; the Draft does not invent an unowned
+product metric.
+
+`engram-hub-local` is the runnable local-only composition. It requires explicit
+loopback gRPC/HTTP binds, a loopback or Unix-socket PostgreSQL URL, and trusted
+Scope fields through `ENGRAM_HUB_LOCAL_*` environment variables. It has no
+authentication or TLS and refuses non-loopback listeners, so it is not a
+production deployment entrypoint.
+
+Focused local checks are:
+
+```text
+cargo test -p engram-hub --test append_events_contract \
+  --test append_events_edge --test append_events_grpc \
+  --test append_events_http --test append_events_malformed_fuzz
+uv run --frozen --group docs python3 \
+  tests/openapi_append_events_contract.py --runtime
+./tests/site-ledger/postgres.sh \
+  generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub
+```
+
+The PostgreSQL command uses a disposable Docker database and performs cleanup;
+run it only when destructive test cleanup is permitted.
+
 ## Typed site event ledger candidate
 
 `services/hub/src/events.rs` is the current PostgreSQL site-ledger interface.

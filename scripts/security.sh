@@ -244,6 +244,8 @@ run_cargo_policy() {
       ;;
   esac
   run_tool cargo-deny --locked check licenses bans sources
+  run_tool cargo-deny --locked --manifest-path services/hub/fuzz/Cargo.toml \
+    check licenses bans sources
 }
 
 run_policy() {

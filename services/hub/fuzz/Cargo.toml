@@ -1,0 +1,35 @@
+[package]
+name = "engram-hub-fuzz"
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+engram-core = { path = "../../../crates/engram-core" }
+engram-hub = { path = ".." }
+libfuzzer-sys = "=0.4.10"
+prost = "=0.14.1"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "append_events_malformed"
+path = "fuzz_targets/append_events_malformed.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+resolver = "2"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = "deny"
+pedantic = "warn"

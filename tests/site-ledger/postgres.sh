@@ -10,6 +10,26 @@ fail() {
   exit 1
 }
 
+test_target_for() {
+  case "$1" in
+    local_candidate_batch_commits_event_and_outbox_once_and_replays_as_duplicate \
+      |batch_preserves_accepted_duplicate_rejected_and_quarantined_order \
+      |identity_conflict_is_rejected_without_admission_or_outbox \
+      |rls_blocks_tenant_site_and_purpose_escape \
+      |outbox_failure_rolls_back_event_and_admission \
+      |production_append_fails_closed_without_policy_authority \
+      |local_candidate_is_append_once_and_rejects_rotation)
+      printf 'site_event_ledger\n'
+      ;;
+    generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub)
+      printf 'append_events_hub_grpc\n'
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
+
 cleanup() {
   status=$?
   trap - EXIT
@@ -129,6 +149,7 @@ default_tests=(
   outbox_failure_rolls_back_event_and_admission
   production_append_fails_closed_without_policy_authority
   local_candidate_is_append_once_and_rejects_rotation
+  generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub
 )
 if (( $# > 0 )); then
   acceptance_tests=("$@")
@@ -138,6 +159,8 @@ fi
 
 test_index=0
 for acceptance_test in "${acceptance_tests[@]}"; do
+  test_target="$(test_target_for "$acceptance_test")" \
+    || fail "unknown acceptance case: $acceptance_test"
   test_index=$((test_index + 1))
   database_name="engram_m1_004_${test_index}"
   docker exec "$container" createdb \
@@ -146,7 +169,7 @@ for acceptance_test in "${acceptance_tests[@]}"; do
   export ENGRAM_SITE_LEDGER_TEST_ADMIN_URL="postgresql://postgres:postgres@127.0.0.1:${host_port}/${database_name}"
   printf 'Running site-ledger acceptance case: %s\n' "$acceptance_test"
   if ! test_output="$(
-    ./scripts/mise.sh exec -- cargo test -p engram-hub --test site_event_ledger \
+    ./scripts/mise.sh exec -- cargo test -p engram-hub --test "$test_target" \
       "$acceptance_test" -- --exact --ignored --test-threads=1 2>&1
   )"; then
     printf '%s\n' "$test_output" >&2

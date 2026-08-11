@@ -5397,3 +5397,97 @@ WITHOUT ROWID` journal in the same file as
   not infer authority from a stored Draft policy, mutate or delete outbox and
   quarantine history, invent receipts for legacy rows, reconstruct exact wire
   from lossy projections, or expose quarantine content to downstream models.
+
+## 2026-08-11 — M1-006 exact-wire append transport candidate
+
+- **Completion:** The functionality-first Edge/gRPC/HTTP implementation is
+  green on focused local tests. Reviewed implementation head
+  `3db4ad394f9580aeaea838310883dab539e9e6f3` is pushed on
+  `task/M1-006-append-events` and published as stacked Draft PR #38. M1-006
+  remains `TODO`: the generated-client Hub PostgreSQL case is compiled and
+  registered but its disposable Docker runtime is deferred while destructive
+  cleanup is disallowed; dependency acceptance, production authority, and the
+  Draft RFC also remain open. Hosted Actions stay disabled through 2026-08-31
+  and are not used as evidence.
+- **Implemented:** One transport-neutral module validates batch bounds, trusted
+  Scope assertions, UUIDv7 boot identity, compression, and an ordered exact-wire
+  SHA-256 batch hash before delegating to real SQLite Edge or PostgreSQL Site
+  sinks. Generated gRPC and hand-edited HTTP adapters return ordered Draft
+  statuses, stable reasons, explicit local-only scope, update-hint shape, and
+  server time. HTTP also enforces a 6 MiB JSON limit and problem+json failures.
+  `engram-hub-local` composes both on explicit loopback listeners over the real
+  Site sink and refuses missing, nonlocal, or non-UUIDv7 configuration.
+- **Transport repair:** The generated gRPC service is wrapped by a bounded raw
+  unary boundary that scans protobuf without allocation before Prost decoding.
+  It closes repeated-field amplification and codec-bypass gaps while returning
+  stable reason/trace metadata. A valid single W3C `traceparent` is mandatory;
+  `tracestate` and binary trace fields fail closed. The allowlisted
+  `hub.persist` span records actual header/trailer success or error status, and
+  per-event errors carry the validated trace ID.
+- **HTTP repair:** Exactly one `Idempotency-Key` is required, so conflicting
+  duplicates fail in either order. A typed JSON visitor retains at most 64
+  bounded base64 Event wires, reports an oversized encoded wire as 413, keeps
+  over-count input at 400, and cannot be tricked into reclassification through
+  attacker-controlled error text. The fuzz target now applies its 5 MiB guard
+  before any decode and exercises raw Event admission only within the real
+  1 MiB Event limit.
+- **Decision D-0063 — preserve exact wire and additive compatibility:** The
+  pre-existing typed `events` field remains allocated and deprecated; the
+  candidate adds `event_wires` because decode/re-encode cannot preserve signed
+  input. The pre-existing scalar watermark field remains scalar after the Buf
+  compatibility gate caught an attempted presence change. The value is the
+  greatest sequence made durable in the batch, not a gap-free sync cursor;
+  scalar zero remains ambiguous with valid sequence zero. Draft descriptor
+  sequence 3 binds this additive schema without claiming a released EMP version.
+- **Idempotency decision:** HTTP requires the exact content-addressed key
+  `sha256:<padded-base64-batchHash>`. The key prevents drift in the ordered exact
+  event-wire batch but does not bind the other JSON context fields; immutable
+  event identities prevent duplicate effects. There is no durable key-to-response
+  journal, so exact replay can return `DUPLICATE` rather than the first
+  `ACCEPTED` response; documentation and OpenAPI state this directly.
+- **Identity and scope edge:** An authenticated principal is not forced to equal
+  the signed source actor because delegated/service upload is valid. Source
+  actor authenticity remains admission-policy work. Tenant, site, robot, and
+  boot match trusted server Scope, while non-empty on-behalf-of assertions fail
+  closed until a trusted delegation source exists.
+- **Evidence:** Strict Hub Clippy passes. Edge generated-client gRPC proves
+  accepted golden wire, duplicate replay, invalid-signature rejection, typed
+  fallback denial, bad-hash denial, and untrusted delegation denial. HTTP proves
+  key binding, duplicate safety, Scope/compression errors, problem media type,
+  and body limits. Live Axum output is checked against the parsed OpenAPI shape.
+  A deterministic malformed corpus exercises every golden truncation and
+  one-byte mutation plus hostile batch seeds. The isolated cargo-fuzz target
+  reaches the production raw preflight and synchronous append validator; its
+  nested lock, lint policy, dependency inventory, NCSA intake, and repository
+  lint/test/security wiring are explicit. gRPC raw-transport tests cover
+  malformed/oversized frames, millions of typed fields, trace rejection,
+  handler/encoder errors, correlation, and span status. Manifest/build/breaking
+  checks pass against the immutable base. The Hub PostgreSQL test asserts one event,
+  one admission, one outbox, and zero quarantine rows, but runtime evidence
+  awaits its deferred disposable-database command.
+- **Local gate boundary:** Hub all-target Clippy, the complete non-Docker Hub
+  test package, live and dependency-free OpenAPI checks, the locked fuzz-target
+  format/Clippy/build/lock gate, focused license-inventory self-test, protocol
+  manifest/build/breaking checks, documentation links, DCO, and diff checks are
+  green. `scripts/check-lockfiles.sh` left all tracked lockfile
+  bytes unchanged but stopped because this workstation lacks the pinned `pnpm`
+  executable, so the aggregate lock gate is not claimed. No explicit deletion,
+  Docker cleanup, or stale-worktree removal ran while unattended approval was
+  unavailable.
+- **Review closeout:** Fixed-base Spec and Standards reviews found and closed
+  raw gRPC repeated-field allocation, codec error metadata, trace propagation,
+  nested fuzz-policy integration, duplicate HTTP keys, JSON vector
+  amplification, unreachable fuzz input, and spoofable error-classification
+  findings. Final re-reviews returned `PASS` on the reviewed implementation
+  head above.
+- **Known limits:** No production authentication, authorization, mTLS,
+  production database TLS/roles, schema/policy activation, persistent HTTP
+  response journal, nonempty update hints, compression, or gap-free source
+  checkpoint exists. The fuzz target has not run a sustained campaign. Root
+  gates and the disposable Hub runtime are not claimed until run.
+- **Future guidance:** Run the deferred Hub case and root gates once cleanup is
+  permitted, then keep PR #38 Draft until its prerequisite stack and authority
+  contracts are accepted. Later work must add trusted authority and identity
+  before enabling production, define boot/gap/reorder checkpoints before using
+  the batch maximum as a cursor, and keep transport retry identity distinct
+  from immutable Event identity.

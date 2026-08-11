@@ -90,6 +90,56 @@ The Hub separately enforces uniqueness of `event_id` and the product-spec
 idempotency key `(robot_id, robot_boot_id, source_sequence)`. Message validation
 cannot prove monotonicity without prior ledger state.
 
+## Exact-wire batch transport candidate
+
+The M1-006 candidate projects `AppendEvents` over generated gRPC bindings and
+HTTP without treating a decoded-and-re-encoded envelope as its signed bytes.
+The existing typed `events` field remains allocated but is deprecated for this
+path; callers send each exact message in `event_wires`. This is an additive
+Draft change, recorded in draft compatibility baseline 3, not a released EMP
+guarantee.
+
+The draft batch hash is SHA-256 over:
+
+```text
+"engram.append-events.batch-hash/draft-v1\0"
+|| event_count_u64_be
+|| repeated(event_length_u64_be || exact_event_wire)
+```
+
+The local candidate permits 64 events, 1 MiB per event, and 4 MiB of decoded
+wire per batch; only `COMPRESSION_NONE` is accepted. HTTP additionally caps the
+base64 JSON representation at 6 MiB and requires the exact header
+`Idempotency-Key: sha256:<padded-base64-batchHash>`. The header is a strict
+binding to the ordered exact event-wire batch, not to the other request-context
+fields, and is not yet a persisted response journal. An uncertain retry is
+effect-safe only with the identical key and request body; it can return
+`DUPLICATE` instead of replaying the earlier `ACCEPTED` response.
+
+The gRPC boundary requires one valid W3C `traceparent`, rejects `tracestate`
+and binary trace fields, and scans the uncompressed unary protobuf frame before
+the generated decoder allocates repeated values. That scan enforces the 5 MiB
+message ceiling plus the event count, per-wire, and aggregate-wire limits. It
+rejects malformed protobuf and the deprecated typed `events` field before
+Prost decoding.
+
+Each result preserves input order and exposes an explicit status, stable Draft
+reason code, and `LOCAL_DEVELOPMENT_ONLY` admission scope. The highest durable
+source sequence is the greatest sequence accepted or identified as an exact
+duplicate in this batch; it is not a contiguous synchronization cursor. The
+scalar gRPC contract cannot distinguish an unavailable value from valid source
+sequence zero, while HTTP omits the field when no durable sequence exists.
+Empty `update_hints` mean no refresh hint is available, not that the active
+artifacts were authenticated.
+Whole-request gRPC failures expose the stable reason enum name through the
+ASCII `engram-append-reason-code` metadata key and, after trace validation, the
+trace ID through `engram-trace-id`. Per-event failures retain the reason and
+trace ID in their ordered result. The boundary emits the allowlisted
+`hub.persist` server span; no new product metric is asserted by this Draft.
+The request context is only an assertion checked against trusted server Scope;
+this code does not implement workload identity, authorization, mTLS, or
+production policy/schema authority.
+
 ## Time ownership
 
 `observed_at` is when the source says the event happened. The producer sets it

@@ -540,12 +540,25 @@ dependencies = [
 name = "engram-hub"
 version = "0.1.0-dev.0"
 dependencies = [
+ "axum",
+ "base64",
  "chrono",
  "engram-core",
+ "engram-ledger",
+ "engram-telemetry",
+ "http-body-util",
+ "opentelemetry",
+ "opentelemetry_sdk",
  "prost",
+ "prost-types",
+ "serde",
+ "serde_json",
  "sha2 0.10.9",
  "tokio",
  "tokio-postgres",
+ "tokio-stream",
+ "tonic",
+ "tower",
  "uuid",
 ]
 
