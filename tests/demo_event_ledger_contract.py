@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import json
+import stat
 import unittest
 from pathlib import Path
 
@@ -16,6 +17,8 @@ TUTORIAL = ROOT / "docs" / "tutorials" / "event-ledger.md"
 class EventLedgerDemoPackagingContract(unittest.TestCase):
     def test_demo_uses_current_cli_timeline_evidence_and_restart_contracts(self) -> None:
         script = SCRIPT.read_text()
+
+        self.assertTrue(SCRIPT.stat().st_mode & stat.S_IXUSR)
 
         for required in (
             "demo-session.jsonl",
