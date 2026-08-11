@@ -6284,3 +6284,92 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Boundary:** Formal M2-001 and the previously recorded live PostgreSQL,
   production authority, full Entity/Scope/Event/reprojection, retry receipt,
   hidden-ID, root-gate, RFC, and dependency work remain open.
+
+## 2026-08-11 — M2-002 append-only Claim candidate
+
+- **Completion boundary:** The Core aggregate, forward-only migration, concrete
+  scoped Hub store, static schema contract, draft RFC, database map, and task
+  report are implemented as a feature candidate. Formal M2-002 remains `TODO`:
+  M1-004/M2-001 are not formally complete, the RFC is pending, and fresh
+  PostgreSQL 18/root/hosted gates were not run.
+- **Domain decision:** A Claim is immutable defeasible history, not a current
+  Belief and not Authority. It binds a typed proposition, exact half-open
+  world-valid interval, database-owned record time, source Event, proposer,
+  Scope/privacy, ordered visibility and embodiment applicability, optional
+  historical Authority receipt, confidence, and status. Model Claims require
+  typed provenance and enter only as `PROPOSED`; corrections and lifecycle
+  changes must append a later Claim or typed edge. Model provenance binds the
+  artifact ID, version, content hash, input hash, and prompt hash into append
+  identity.
+- **Wire and migration decision:** Migration `0011` leaves every old Claim at
+  explicit contract version zero and defaults all later writes to version one.
+  Canonical ScalarValue/embodiment Protobuf wires plus SHA-256 and exact
+  seconds/nanoseconds are authoritative; relational timestamps, intervals,
+  JSONB, PostGIS, and scalar columns are checked query projections. No missing
+  legacy nanos, value arm, or protocol field is invented.
+- **Authority and embodiment decision:** The candidate stores Authority as the
+  exact optional pair `{UUIDv7 authority_id, uint64 epoch}`; epoch zero is valid.
+  Requirements reuse the ordered Skill-IR capability/minimum/maximum/unit shape
+  and are conjunctive. Entity-valued minimum/maximum bounds are rejected because
+  capability ranges cannot safely participate in Entity merge lineage. Empty
+  applicability means portable semantic knowledge, not physical permission.
+- **Persistence and access decision:** The Hub installs tenant/Site/Actor/
+  purpose transaction-locally, validates visible Site/Event/admission/Actor and
+  current Entity parents, obtains ordered Entity share locks, and classifies
+  retries under a Claim-scoped advisory lock. Exact retries return the original
+  database record time; mismatched Claim-ID reuse is a nondisclosing conflict.
+  `get_canonical_claim` and the exclusive Claim-ID keyset
+  `list_canonical_claims` revalidate canonical/query pairs; pages return at most
+  16 rows and buffer at most 17. The explicitly canonical list omits legacy
+  version-zero rows; canonical get rejects them. A separate
+  mixed-version history reader remains required.
+- **Security and edge cases:** Constructors reject invalid UUIDv7 identities,
+  empty/unbounded tokens, non-finite floats, unknown Struct null enums, recursive
+  Structs before recursive size walking, invalid intervals, over-budget values,
+  duplicate requirements/groups, incomplete model/Authority pairs, and model
+  non-proposal status. Debug and stable store errors redact values, identifiers,
+  scope, provenance, digests, SQL, and constraint details. An exclusive
+  sub-microsecond interval end is rounded upward only in its lossy relational
+  projection so the exact non-empty interval cannot collapse.
+- **Compatibility edge cases:** A version-one Claim requires the source Event's
+  admission sidecar, so otherwise valid legacy Events are not eligible
+  provenance. JSONB cannot round-trip negative-zero metadata floats and the Hub
+  rejects that representation. Claim-ID paging is deterministic but not a
+  transaction-wide snapshot. Authority identity has no current-registry FK;
+  predicate normalization, pose/frame semantics, and embodiment compatibility
+  evaluation remain accepted-contract/future-milestone work.
+- **Trusted-writer boundary:** `engram_app` remains an internal trusted raw
+  writer. SQL checks wire hashes but does not decode Protobuf, so a direct role
+  client could provide mutually consistent hashes for poisoned canonical/query
+  pairs; the typed Hub derives both and fails closed while reading. Never expose
+  raw Claim INSERT as a public or partner integration seam.
+- **Identifier nondisclosure limitation:** The caller supplies a globally unique
+  Claim ID and receives `Accepted`/`Duplicate` versus `Conflict`; knowledge of a
+  hidden ID can therefore disclose collision state. UUIDv7 unguessability
+  mitigates blind enumeration, but a later public seam should use server-issued
+  identity or an independently scoped opaque idempotency key.
+- **Observed evidence:** Exact-tree Core/Hub offline tests passed: 76 Core tests,
+  38 Hub library tests, and all non-database Hub suites; nine explicitly
+  PostgreSQL-fixture tests remained ignored. Workspace format and strict
+  all-target Core/Hub Clippy passed. Static Claim schema tests passed 9/9,
+  migration source policy passed, and all eleven receipts matched. Final
+  `0011` SHA-256 is
+  `068c55ceeba9480b95b668b5cb6057ab1b4e4a0d4dac08eabcf2723b337699ce`.
+- **Deferred proof and future tasks:** An attended pass must apply fresh
+  PostgreSQL 18, regenerate `db/schema.sql`, and prove hostile RLS/ACL/raw-DML,
+  immutable UPDATE/DELETE/TRUNCATE, exact/mismatched retry, concurrent
+  append-versus-merge, restart, and rollback behavior. RFC acceptance and
+  generated EMP bindings remain separate. M2-003 owns Claim/evidence and
+  Claim/Claim lineage; later milestones own Belief adjudication, privacy
+  entitlement, current Authority, embodiment compatibility, transport/UI,
+  telemetry, and scale evidence.
+- **Unattended and rollback guidance:** No `rm`, worktree cleanup, Docker,
+  database, install, or hosted Action was run. Before application, revert the
+  M2-002 commits and use the prior binary. After `0011` reaches durable data,
+  preserve history and repair only through a forward migration and compatible
+  binary; never edit the migration, downgrade version-one rows, or delete
+  Claims.
+- **Code provenance:** The slice is Engram-authored code/tests under the
+  repository license and uses only existing locked dependencies. It adds no
+  third-party data, prompt, model weight, generated binding, or generated
+  artifact.

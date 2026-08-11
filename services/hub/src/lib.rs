@@ -3,6 +3,7 @@
 //! Site-scale Engram Hub modules.
 
 pub mod append;
+pub mod claims;
 pub mod entities;
 pub mod events;
 pub mod evidence;
