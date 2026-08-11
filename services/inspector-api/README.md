@@ -281,7 +281,7 @@ message-data hashes.
 Missing or incorrect capabilities return uniform HTTP 403
 `ENGRAM_EVIDENCE_ACCESS_DENIED` before event lookup. A missing event, missing
 reference, hidden/cross-scope entry, or policy denial collapses to the same HTTP
-404 `ENGRAM_EVIDENCE_UNAVAILABLE`; an unconfigured manifest returns HTTP 503
+404 `ENGRAM_EVIDENCE_MISSING`; an unconfigured manifest returns HTTP 503
 `ENGRAM_NOT_CONFIGURED`; and changed or conflicting catalog content returns
 HTTP 409 `ENGRAM_EVIDENCE_CHANGED`. Storage availability and local resource
 limits remain separately reported. This route proves the bounded local

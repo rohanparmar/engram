@@ -20,8 +20,7 @@ const MAX_EVENT_TYPE_BYTES = 1024;
 const MAX_CURSOR_BYTES = 8192;
 const TIMELINE_CAPABILITY_HEADER = "X-Engram-Timeline-Capability";
 const EVIDENCE_CAPABILITY_HEADER = "X-Engram-Evidence-Capability";
-const EVIDENCE_SELECTOR_PROFILE =
-  "mcap-log-time-channel-order-half-open-v0";
+const EVIDENCE_SELECTOR_PROFILE = "mcap-log-time-channel-order-half-open-v0";
 const EVIDENCE_PRIVACY_CLASSES = new Set([
   "PUBLIC",
   "SITE_INTERNAL",
@@ -66,7 +65,9 @@ function requireUnsignedDecimal(value, label) {
 }
 
 function isOptionalUnsignedDecimal(value) {
-  return value == null || (typeof value === "string" && UNSIGNED_DECIMAL.test(value));
+  return (
+    value == null || (typeof value === "string" && UNSIGNED_DECIMAL.test(value))
+  );
 }
 
 function requireTimelineMode(value) {
@@ -140,9 +141,7 @@ export function buildEventsUrl(
   }
   if (
     selectedEventType &&
-    (/^[\u0009-\u000d\u0020]|[\u0009-\u000d\u0020]$/.test(
-      selectedEventType,
-    ) ||
+    (/^[\u0009-\u000d\u0020]|[\u0009-\u000d\u0020]$/.test(selectedEventType) ||
       new TextEncoder().encode(selectedEventType).byteLength >
         MAX_EVENT_TYPE_BYTES)
   ) {
@@ -431,7 +430,9 @@ function validateTimelinePage(page, requestedMode = null) {
       !ambiguity.tie_breaker
     ) {
       if (ambiguity?.mode !== mode) {
-        throw new Error(`ambiguities[${index}] has a mismatched diagnostic mode.`);
+        throw new Error(
+          `ambiguities[${index}] has a mismatched diagnostic mode.`,
+        );
       }
       throw new Error(`ambiguities[${index}] is incomplete.`);
     }
@@ -547,7 +548,9 @@ function renderMessage(message) {
 export function renderEvidenceResult(result) {
   const messages = Array.isArray(result?.messages) ? result.messages : [];
   if (!result?.content_sha256 || result?.file_bytes == null || !result?.topic) {
-    throw new Error("Evidence response must contain verified catalog identity.");
+    throw new Error(
+      "Evidence response must contain verified catalog identity.",
+    );
   }
 
   return `<article class="evidence-result">
@@ -677,7 +680,9 @@ export function openEventEvidence(
         ),
       )
     ) {
-      throw new Error("Evidence response does not match the requested signed reference.");
+      throw new Error(
+        "Evidence response does not match the requested signed reference.",
+      );
     }
     return payload;
   });

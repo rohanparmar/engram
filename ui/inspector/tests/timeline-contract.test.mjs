@@ -156,11 +156,7 @@ test("Inspector renders an exact event-to-evidence contract", async () => {
     /credentials/,
   );
   assert.equal(
-    buildEventEvidenceUrl(
-      apiBase,
-      eventId,
-      "0",
-    ),
+    buildEventEvidenceUrl(apiBase, eventId, "0"),
     "http://127.0.0.1:8081/v1/events/018f3f77-89ab-7def-8abc-0123456789ad/evidence/0",
   );
   assert.throws(
@@ -297,9 +293,7 @@ test("Inspector renders an exact event-to-evidence contract", async () => {
         privacy_class: "PRIVACY_CLASS_SITE_INTERNAL",
         retention_class: "RETENTION_CLASS_TASK_WINDOW",
         trace_id: "trace-01920000-0000-7000-8000-000000000001",
-        causal_parent_ids: [
-          "018f3f77-89ab-7def-8abc-0123456789aa",
-        ],
+        causal_parent_ids: ["018f3f77-89ab-7def-8abc-0123456789aa"],
         evidence_refs: [
           {
             evidence_id: "018f3f77-89ab-7def-8abc-0123456789ae",
@@ -648,7 +642,10 @@ test("Inspector exposes only observed/record filters and stable timeline states"
     "new AbortController()",
     'setAttribute("aria-busy"',
   ]) {
-    assert.match(script, new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    assert.match(
+      script,
+      new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+    );
   }
   assert.doesNotMatch(
     script,

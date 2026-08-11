@@ -18,7 +18,7 @@ connected capability, verify the Inspector routes, and clean up automatically,
 run `just demo-product-spine-smoke` from the repository root.
 
 Then open
-`http://127.0.0.1:4173/app/events/`, enter the Hub API base URL, and query a
+`http://127.0.0.1:4173/app/events/`, enter the local API base URL, and query a
 robot and boot UUID. The current local API exposes:
 
 - `GET /v1/events?robot_id=...&boot_id=...&mode=observed|record&event_type=...&from_ns=...&through_ns=...&page_cursor=...`
@@ -330,7 +330,7 @@ or `M10-008` completion. Generic procedure storage/history, source-episode
 linkage, full compatibility reports, calibrated risk inputs/frontier/budget
 visualization, full entity/claim routes, record-time scrubbing, corrections,
 evidence attachment/traversal, accepted assessment Authority and history
-retention/export, compensation execution, type/time filters, million-event
-virtualization, and performance evidence remain deferred. The browser never
+retention/export, compensation execution, million-event virtualization, and
+performance evidence remain deferred. The browser never
 invents Authority, risk, evidence, execution, or procedure lineage fields that
 its source contracts did not return.
