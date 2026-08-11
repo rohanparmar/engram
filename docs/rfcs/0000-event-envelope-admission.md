@@ -133,7 +133,7 @@ An accepting edge or Hub path performs these operations in order:
    exact event/payload schema triple, producing the fixed schema-stage receipt;
 7. apply the active integrity/source-profile checks defined by M1-002; and
 8. only then attempt an idempotent durable ledger append that atomically retains
-   the exact wire and both stage receipts.
+   the exact wire and all three stage receipts.
 
 Exactly 1,048,576 octets is accepted by the size boundary. The measurement is
 the individual decompressed serialized envelope, including unknown and
@@ -775,7 +775,7 @@ These are not accepted until the maintainer records the decision below.
 | 10 | Keep the outer evidence frame optional and require byte-exact equality with a present nested Region3D frame. |
 | 11 | Require protocol/domain, compatibility, security, privacy/retention, and edge/Hub ledger review. The sole maintainer must record the actual reviewer decision and any additional human approval. |
 | 12 | Assign permanent number `EMP-RFC 0001` and retain pull request #7 as the public discussion history. |
-| 13 | Accept fixed receipt format 1; M1-002 adds integrity provenance and M1-003/M1-004 persist both receipts atomically with exact wire. |
+| 13 | Accept fixed receipt format 1; M1-002 adds integrity and source-admission provenance and M1-003/M1-004 persist all three receipts atomically with exact wire. |
 | 14 | Accept the fixed six-code-point ASCII boundary and opaque non-ASCII content. |
 
 1. Does the maintainer accept the global 1 MiB inclusive maximum, or require a
@@ -809,8 +809,9 @@ These are not accepted until the maintainer records the decision below.
 12. What permanent EMP-RFC number should replace the temporary number, and
     should pull request #7 remain the canonical discussion URL?
 13. Does the maintainer accept receipt format 1 and its five exact SHA-256
-    identities, with M1-002 owning the non-optional integrity receipt and
-    M1-003/M1-004 owning atomic serialization/persistence beside exact wire?
+    identities, with M1-002 owning non-optional integrity and source-admission
+    receipts and M1-003/M1-004 owning atomic serialization/persistence beside
+    exact wire?
 14. Does the maintainer accept the fixed six-code-point ASCII boundary rule and
     opaque non-ASCII content, or require a stricter ASCII grammar?
 

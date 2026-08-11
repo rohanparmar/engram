@@ -868,7 +868,7 @@ pub fn validate_evidence_object_payload(
     Ok(())
 }
 
-fn valid_registration_text(value: &str) -> bool {
+pub(crate) fn valid_registration_text(value: &str) -> bool {
     !value.is_empty() && !has_surrounding_ascii_whitespace(value)
 }
 

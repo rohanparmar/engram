@@ -34,7 +34,8 @@ An acceptance path must apply these steps in order:
    have its bounded validator decode and validate the raw `Any.value` bytes;
    return the fixed schema-stage receipt only after success.
 7. Apply the active integrity and source-policy profile before ledger acceptance.
-8. Atomically retain the exact wire and both stage receipts with durable append.
+8. Atomically retain the exact wire and all three stage receipts with durable
+   append.
 
 The 1 MiB value is an M1-001 proposal because the supplied product specification
 required a limit but supplied no number. It remains an open RFC choice. The
@@ -228,9 +229,31 @@ integrity metadata; it cannot reuse the old hash or signature.
 
 At this schema-validation stage, a signature is structurally valid only when a
 32-byte `content_hash` is also present. M1-001 still does not hash a Prost
-re-encoding. The M1-002 candidate consumes that schema wrapper, requires exact
-outer wire to match its profile encoder, and returns an owning schema-plus-
-integrity wrapper. Key source authorization, revocation, replay, persistence,
-and durable acknowledgement remain later policy and ledger stages. The bounded
-source-admission policy is an M1-002 continuation; M0-011 supplies its threat-
-model dependency rather than owning source/key authority.
+re-encoding. The M1-002 integrity candidate consumes that schema wrapper,
+requires exact outer wire to match its profile encoder, and returns an owning
+schema-plus-integrity wrapper.
+
+The bounded M1-002 Rust continuation compiles exact bytes for Draft profile
+`engram.event-source-admission/draft-m1-002-v1`, then consumes the schema
+wrapper and returns a non-forgeable `SourcePolicyMatchedEventEnvelope`. It
+requires an exact tenant/site/source/optional-robot registration, derives key
+identity from the configured Ed25519 public key, rejects ambiguous source or
+key reuse, performs strict integrity verification before exposing lifecycle
+state, applies the immutable key lifecycle and half-open validity interval, and
+only then grants the exact event-type capability. Capabilities follow the
+EventEnvelope exact-text rule, including opaque non-ASCII content and a literal
+asterisk. Matching is exact, so the asterisk has no wildcard semantics. The returned wrapper exposes only upstream event
+proofs plus a receipt bound to the policy SHA-256 and monotonic epoch; it does
+not expose the multi-source registry bytes. Revoked and compromised keys fail
+closed under the evaluated snapshot. Before authentication succeeds, unknown
+source bindings, unknown key IDs, and malformed or invalid signatures all
+return the same non-disclosing source-authentication error. Lifecycle and
+capability errors are available only for an authenticated event.
+
+That implementation remains a Draft evaluator, not an activated trust store or
+ledger-eligibility proof. M1-003 must atomically compare the receipt digest and
+epoch with current authenticated policy; a stale or unapproved match must fail
+before append. It grants neither truth nor physical-action Authority. M0-011
+supplies its threat-model dependency rather than owning source/key authority;
+snapshot issuance/signing/distribution still requires an accepted operational
+decision, and replay plus persistence remain M1-003/M1-004 work.

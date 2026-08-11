@@ -5142,3 +5142,125 @@ WITHOUT ROWID` journal in the same file as
   accepted signature after verification. Do not widen the envelope limit,
   suppress the size error, or silently substitute a backend to make the test
   pass.
+
+## 2026-08-10 — M1-002 Draft source-admission candidate
+
+- **Completion state and lineage:** The bounded implementation is pushed at
+  `953b6545d4c2f210a39cd38be7fde4534fae136e` on
+  `task/M1-002-source-admission`, stacked directly on reviewed integrity head
+  `dbaa77d694dc0283bf220beb1897ea8e294c7b24`. M1-002 remains `TODO`; M1-001
+  and M0-011 remain unresolved dependencies, the RFC remains `Draft`, and no
+  production policy, durable append, deployment, or physical use is approved.
+- **Implementation:** Added one bounded Rust module that compiles exact Draft
+  JSON policy bytes and admits a schema-valid envelope only through an exact
+  tenant/site/source/optional-robot binding, a public-key-derived key ID, a
+  current lifecycle and half-open validity interval, strict integrity
+  verification, and an exact event-type capability. Success is a non-forgeable
+  owning `SourceAdmittedEventEnvelope` retaining the exact event wire, all
+  upstream receipts, exact policy bytes, and a policy-digest-bound receipt.
+- **Decision:** Use `SourceAdmittedEventEnvelope`, not “authorized,” because
+  source admission establishes ledger-source eligibility only and must not be
+  confused with physical-action `Authority`. Keep one deep `compile` plus
+  `admit` module rather than a generic policy framework. Derive key IDs from
+  public keys, forbid the same key across sources, reject interval overlap but
+  permit explicit gaps, deny current `REVOKED` and `COMPROMISED` keys, verify
+  cryptography before evaluating event-type capability, and retain immutable
+  historical snapshot proof on successful wrappers.
+- **Evidence:** The red tracer first failed because the module did not exist.
+  Review-red cases then exposed duplicate-source error precedence and
+  capability-before-integrity ordering. The focused suite passes 7/7 and strict
+  core Clippy passes at the checkpoint. The exact fixture-policy SHA-256 is
+  `62ff33e49ebb77aba0d316099501f3cde082cedf0510892be78e506f30124dc6`;
+  the fixture contains only the public RFC 8032 test key and is explicitly
+  `draft-candidate-not-approved`.
+- **Edge cases:** Policy input is capped at 1 MiB; source, key, and capability
+  counts are bounded; source records and capabilities must be strictly sorted;
+  unknown fields, malformed UUIDv7 values, weak/noncanonical keys,
+  duplicate/ambiguous bindings, key reuse, invalid
+  lifecycles, and overlapping rotations fail closed. Active and Retired keys
+  admit only inside `[not_before, not_after)`; a newer revoked snapshot rejects
+  the event while an already admitted wrapper retains its earlier exact proof.
+- **Future guidance:** Before acceptance, decide and implement authenticated
+  snapshot issuance, signing, distribution, activation, rollback, emergency
+  disablement, and historical re-evaluation after revocation/compromise; obtain
+  the M0-011 and RFC human decisions. M1-003 must accept this owning wrapper,
+  enforce replay/sequence/idempotency, and atomically retain exact wire plus all
+  three receipts. M1-004 owns Hub persistence and quarantine routing. Do not
+  let a crypto-only wrapper or fixture key reach a canonical ledger.
+- **Hosted checks and rollback:** GitHub Actions remain disabled through August
+  2026 under the separately recorded allowance pause, so no hosted check is
+  claimed. Before merge, rollback is closing the Draft PR and deleting this
+  branch. After integration, revert its recorded merge commit as one slice; do
+  not mutate signed bytes, reinterpret a denial as unsigned admission, delete
+  append-only history, or rewrite earlier ledger entries.
+
+## 2026-08-10 — M1-002 source-policy hostile-review correction
+
+- **Correction and exact head:** This entry supersedes the preceding candidate
+  entry's claims that `SourceAdmittedEventEnvelope` established ledger-source
+  eligibility and safely exposed exact policy bytes. The corrected code head is
+  `9741ac229db326b17bfec8a2f4497a114b8aef6f`; M1-002 remains `TODO`, the
+  policy remains Draft and inert, and no current admission or append is
+  authorized.
+- **Review-red findings:** A caller-selected or stale Draft snapshot could mint
+  a type described as ledger eligible; the event-facing wrapper exposed the
+  whole multi-source registry; revoked/compromised state was returned before
+  authenticating the signature; the policy capability grammar rejected valid
+  opaque non-ASCII EventEnvelope types; Retired state had no snapshot-time
+  bound; and the source-policy suite compiled but did not sign with both keys in
+  a rotation. A final hostile pass also found that signature validity was
+  checked before Ed25519 verification, leaking Retired state for a forged
+  out-of-window event, and that a literal asterisk accepted by EventEnvelope
+  was incorrectly rejected despite exact-match semantics.
+- **Corrected seam:** `SourceAdmissionPolicySnapshot::evaluate` now returns
+  `SourcePolicyMatchedEventEnvelope`. The non-`Clone`, non-`Copy` result proves
+  only that the exact signed event matches one exact snapshot. Its borrowed
+  receipt contains the policy SHA-256, nonzero monotonic epoch, and applied key
+  lifecycle; it exposes no registry bytes. M1-003 must atomically compare that
+  digest and epoch with current authenticated policy before append, so a stale
+  or unapproved match is insufficient by type contract and task contract.
+- **Ordering and lifecycle decisions:** Exact source and derived key selection
+  remain internal, but strict signature verification now precedes outward
+  validity, lifecycle, or capability errors. Active and Retired signatures still use
+  half-open key intervals; a Retired interval must end no later than the
+  snapshot `effective_at`. Revoked and Compromised remain deny-all under the
+  evaluated snapshot. Decorative `compromised_at` input was removed rather than
+  pretending the Draft reconstructs pre-compromise trust.
+- **Compatibility and evidence:** Capability strings now reuse the
+  EventEnvelope exact-text rule, preserving opaque non-ASCII values and literal
+  asterisks. Matching stays exact and never expands the asterisk as a wildcard.
+  The focused suite passes 8/8, including Unicode and literal-asterisk
+  capability matching, invalid-signature-before-lifecycle disclosure,
+  effective-time-bounded Retired state, and real adjacent old/new key
+  selection. Strict core Clippy passes with warnings denied. The corrected
+  final code head also passes the complete root `just test` gate, including
+  database integration and four-language conformance. The corrected formatted fixture digest is
+  `b3f5147beb428dd0b28b8aacda6243fa63589e6401964206949c3dcf57a4aa82`.
+- **Future guidance:** Authenticated policy package signature, issuer,
+  distribution, activation, rollback, and current-state storage remain required
+  before ledger use. M1-003 owns the atomic freshness check with replay and
+  sequence; M1-004 owns Hub persistence and quarantine routing. Never accept a
+  match wrapper alone, expose its source registry to event consumers, or emit
+  current key lifecycle telemetry for an unauthenticated event.
+
+## 2026-08-10 — M1-002 pre-authentication error redaction
+
+- **Finding and correction:** Final hostile review found that the public Draft
+  evaluator returned distinct unknown-source, unknown-key, and invalid-signature
+  errors before authentication, allowing registry-membership probing. Code head
+  `29e6177838095d79bc6ba01c52fdfc00e6ad2b9d` replaces those outcomes with one
+  `SourceAuthenticationRejected` family.
+- **Decision boundary:** An authenticated signature outside its key interval may
+  still return the relevant validity or Retired-history denial; authenticated
+  revoked, compromised, and capability denials also remain specific. Missing or
+  malformed source/key/signature evidence never reveals whether a registry
+  record exists.
+- **Evidence and edge cases:** The focused 8-test source-policy suite now proves
+  identical redacted failures for changed tenant/site/source/robot scope,
+  unregistered key identity, forged signatures, denied-capability forgeries,
+  revoked-key forgeries, and out-of-window Retired forgeries. Correctly signed
+  interval, lifecycle, and capability cases retain their typed outcomes.
+- **Future guidance:** Any external adapter must preserve this error collapse;
+  do not reconstruct hidden registry membership from logs, metrics, timing, or
+  transport status. M1-003 must keep authentication and current-policy freshness
+  inside the append transaction without widening outward diagnostics.
