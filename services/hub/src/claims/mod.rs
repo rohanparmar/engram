@@ -1,7 +1,7 @@
 //! Append-only Claim storage with scoped `PostgreSQL` access.
 
 mod edges;
-mod postgres;
+pub(crate) mod postgres;
 
 pub use postgres::ClaimStore;
 

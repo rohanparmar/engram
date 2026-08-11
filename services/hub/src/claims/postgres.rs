@@ -32,7 +32,9 @@ use super::{
     ClaimStoreError, PageLimit,
 };
 
-const GET_CLAIM_SQL: &str = "SELECT claim_contract_version, claim_id, tenant_id, site_id,
+macro_rules! canonical_claim_select_columns {
+    () => {
+        "claim_contract_version, claim_id, tenant_id, site_id,
             subject_entity_id, predicate, value_kind::text, value_protobuf,
             value_sha256, unit, valid_from_seconds, valid_from_nanos,
             valid_until_seconds, valid_until_nanos, source_event_id,
@@ -52,40 +54,34 @@ const GET_CLAIM_SQL: &str = "SELECT claim_contract_version, claim_id, tenant_id,
                  ELSE round(extract(epoch FROM scalar_duration) * 1000000)::text END,
             CASE WHEN scalar_geometry IS NULL THEN NULL
                  ELSE public.ST_AsBinary(scalar_geometry, 'XDR') END,
-            extension_value, scalar_bytes
+            extension_value, scalar_bytes"
+    };
+}
+
+pub(crate) use canonical_claim_select_columns;
+
+const GET_CLAIM_SQL: &str = concat!(
+    "SELECT ",
+    canonical_claim_select_columns!(),
+    "
      FROM engram.claims
      WHERE claim_id = $1
        AND tenant_id = engram.current_tenant_id()
-       AND site_id = engram.current_site_id()";
+       AND site_id = engram.current_site_id()"
+);
 
-const LIST_CLAIMS_SQL: &str = "SELECT claim_contract_version, claim_id, tenant_id, site_id,
-            subject_entity_id, predicate, value_kind::text, value_protobuf,
-            value_sha256, unit, valid_from_seconds, valid_from_nanos,
-            valid_until_seconds, valid_until_nanos, source_event_id,
-            proposed_by_actor_id, proposer_type, proposer_version, model_id,
-            model_content_hash, input_hash, prompt_hash, initial_confidence,
-            organization_scope_id, household_scope_id, user_scope_id,
-            robot_scope_id, task_scope_id, purpose_scope,
-            scope_valid_from_seconds, scope_valid_from_nanos,
-            scope_valid_until_seconds, scope_valid_until_nanos,
-            visibility_groups, privacy_class::text, status::text, metadata,
-            embodiment_requirement_protobufs, embodiment_requirement_sha256s,
-            authority_id, authority_epoch::text, append_request_sha256,
-            recorded_at_seconds, recorded_at_nanos,
-            object_entity_id, scalar_text, scalar_integer, scalar_float,
-            scalar_boolean, scalar_timestamp,
-            CASE WHEN scalar_duration IS NULL THEN NULL
-                 ELSE round(extract(epoch FROM scalar_duration) * 1000000)::text END,
-            CASE WHEN scalar_geometry IS NULL THEN NULL
-                 ELSE public.ST_AsBinary(scalar_geometry, 'XDR') END,
-            extension_value, scalar_bytes
+const LIST_CLAIMS_SQL: &str = concat!(
+    "SELECT ",
+    canonical_claim_select_columns!(),
+    "
      FROM engram.claims
      WHERE tenant_id = engram.current_tenant_id()
        AND site_id = engram.current_site_id()
        AND claim_contract_version = 1
        AND ($1::uuid IS NULL OR claim_id > $1)
      ORDER BY claim_id
-     LIMIT $2";
+     LIMIT $2"
+);
 
 const INSERT_CLAIM_SQL: &str = "INSERT INTO engram.claims (
         claim_id, tenant_id, site_id, subject_entity_id, predicate,
@@ -138,8 +134,8 @@ const INSERT_CLAIM_SQL: &str = "INSERT INTO engram.claims (
 
 /// Persistent append-only Claim store.
 pub struct ClaimStore {
-    pub(super) client: Client,
-    pub(super) context: ClaimStoreContext,
+    pub(crate) client: Client,
+    pub(crate) context: ClaimStoreContext,
 }
 
 impl ClaimStore {
@@ -451,7 +447,7 @@ impl ClaimStore {
     }
 }
 
-pub(super) async fn scope_transaction(
+pub(crate) async fn scope_transaction(
     transaction: &Transaction<'_>,
     context: &ClaimStoreContext,
 ) -> Result<(), ClaimStoreError> {
@@ -518,7 +514,7 @@ fn local_database_config(database_url: &str) -> Result<Config, ClaimStoreError> 
     clippy::needless_pass_by_value,
     reason = "map_err requires ownership while diagnostics remain deliberately redacted"
 )]
-pub(super) fn map_db_error(error: tokio_postgres::Error) -> ClaimStoreError {
+pub(crate) fn map_db_error(error: tokio_postgres::Error) -> ClaimStoreError {
     match error.code() {
         Some(&SqlState::UNIQUE_VIOLATION) => ClaimStoreError::Conflict,
         Some(
@@ -653,7 +649,7 @@ async fn classify_existing(
     clippy::too_many_lines,
     reason = "rehydration validates every normalized v1 Claim field and receipt"
 )]
-fn claim_from_row(row: &Row) -> Result<Claim, ClaimStoreError> {
+pub(crate) fn claim_from_row(row: &Row) -> Result<Claim, ClaimStoreError> {
     if row
         .try_get::<_, i16>(0)
         .map_err(|_| ClaimStoreError::InvalidStoredState)?
