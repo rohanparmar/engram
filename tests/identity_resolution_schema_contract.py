@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MIGRATION = ROOT / "db/migrations/0017_identity_resolution_workflow.sql"
 MANIFEST = ROOT / "db/migrations/manifest.sha256"
 WORKFLOW = ROOT / "services/hub/src/identity/mod.rs"
+REGISTRY = ROOT / "services/hub/src/entities/postgres.rs"
 
 
 class IdentityResolutionSchemaContract(unittest.TestCase):
@@ -19,6 +20,7 @@ class IdentityResolutionSchemaContract(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.source = MIGRATION.read_text(encoding="utf-8")
         cls.workflow = WORKFLOW.read_text(encoding="utf-8")
+        cls.registry = REGISTRY.read_text(encoding="utf-8")
 
     def test_resolution_outcomes_are_append_only_scoped_and_event_bound(self) -> None:
         for required in (
@@ -69,9 +71,28 @@ class IdentityResolutionSchemaContract(unittest.TestCase):
             "            AND hypothesis_merge_count <> 0",
             self.source,
         )
+        self.assertGreaterEqual(
+            self.source.count("current_setting('transaction_isolation') <> 'read committed'"),
+            3,
+        )
+        self.assertGreaterEqual(
+            self.workflow.count("IsolationLevel::ReadCommitted"),
+            2,
+        )
+        self.assertGreaterEqual(
+            self.registry.count("IsolationLevel::ReadCommitted"),
+            2,
+        )
 
     def test_projection_transitions_require_exact_resolution_history(self) -> None:
         for required in (
+            "ADD COLUMN current_merge_id uuid",
+            "LOCK TABLE engram.entities, engram.entity_merges",
+            "ALTER TABLE engram.entities NO FORCE ROW LEVEL SECURITY",
+            "ALTER TABLE engram.entities FORCE ROW LEVEL SECURITY",
+            "entities_current_merge_fk",
+            "entities_current_merge_shape_check",
+            "SET current_merge_id = (",
             "CREATE FUNCTION engram.guard_entity_projection_transition_v2()",
             "outcome.outcome = 'CONFIRM_NEW_ENTITY'",
             "outcome.outcome = 'MERGE_EXISTING_ENTITY'",
@@ -80,10 +101,21 @@ class IdentityResolutionSchemaContract(unittest.TestCase):
             "NEW.status = 'ACTIVE'",
             "NEW.status = 'MERGED'",
             "NEW.merge_target_entity_id",
-            "GRANT UPDATE (status) ON engram.entities TO engram_app",
+            "merge.merge_id = NEW.current_merge_id",
+            "split.compensates_merge_id = OLD.current_merge_id",
+            "GRANT UPDATE (current_merge_id) ON engram.entities TO engram_app",
         ):
             self.assertIn(required, self.source)
         self.assertNotIn("ELSIF OLD.status <> 'MERGED'", self.source)
+        self.assertNotIn("GRANT UPDATE (status) ON engram.entities TO engram_app", self.source)
+
+        for required in (
+            "current_merge_id = $1",
+            "current_merge_id = NULL",
+            "AND current_merge_id = $4",
+        ):
+            self.assertIn(required, self.workflow)
+            self.assertIn(required, self.registry)
 
     def test_human_split_event_and_replay_identity_are_actor_bound(self) -> None:
         for required in (

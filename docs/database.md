@@ -128,7 +128,7 @@ version checks where callers supply them.
 | Evidence segment | `region_2d`, `region_3d` | PostGIS geometry columns with GiST indexes. Typed coordinate-frame semantics are explicitly deferred below. |
 | Evidence segment | `coordinate_frame`, `channel_or_topic`, `transcript_span`, `metadata` | Same-named columns; the draft's opaque transcript-span string is preserved as non-empty text when present, and metadata must be a JSON object. |
 | Entity | `entity_id`, `entity_type`, `site_id` | `entities` plus tenant scope; UUIDv7, non-empty open type, and composite site FK. M2-001 owns the final protocol-enum reconciliation. |
-| Entity | `canonical_name`, `display_name`, `status`, merge target | Same-named columns and complete entity-status enum. New app-role rows are restricted to an unretired `ACTIVE` or `UNRESOLVED` exact-current-purpose projection with no merge target. `merge_target_entity_id` is a nullable same-site, non-self current projection that may be populated only for `MERGED`; immutable merge/split history is authoritative. Pre-migration targetless `MERGED` rows remain preserved and transition-locked rather than receiving an invented target. |
+| Entity | `canonical_name`, `display_name`, `status`, merge target | Same-named columns and complete entity-status enum. New app-role rows are restricted to an unretired `ACTIVE` or `UNRESOLVED` exact-current-purpose projection with no merge target. `merge_target_entity_id` and `current_merge_id` are nullable same-site current projections that jointly identify a targetful `MERGED` state; immutable merge/split history is authoritative. Pre-migration targetless `MERGED` rows remain preserved and transition-locked rather than receiving invented history. |
 | Entity | `created_at`, `retired_at`, `metadata` | Same-named columns; retirement cannot precede creation and metadata must be an object. |
 | Entity | `privacy_scope` | `privacy_scope` non-empty text array plus `purpose_scope`. The richer typed Scope, visibility groups, and entity-level privacy class in the draft contract are M2-001 work. |
 | Entity alias | names, phrases, barcodes, RFID, serial/device/external/track IDs | `entity_aliases.alias_kind` and `alias_value` remain open non-empty values so all listed kinds fit without prematurely freezing an enum. |
@@ -214,7 +214,8 @@ column-level mutation capabilities, and append-only/immutable-lineage triggers.
 
 The trusted internal `engram_app` role deliberately retains raw `SELECT, INSERT`
 on the 11 normalized identity-history tables and only the narrow
-`status`/`merge_target_entity_id` updates on the Entity projection. This is not
+`status`/`merge_target_entity_id`/`current_merge_id` updates on the Entity
+projection. This is not
 a grant to PUBLIC or an untrusted client, but it is also not a
 production-hardened policy authority: a direct role user still supplies the
 single-purpose scope and automatic-policy snapshot. Database guards validate
@@ -223,12 +224,14 @@ authenticate that policy snapshot against a separately managed active-policy
 authority.
 
 Migration `0017` additionally serializes human resolution and automatic merge
-validation on the same hypothesis, so one exact hypothesis cannot acquire both
-histories. New human split headers require an admitted Event sourced by the
-current human actor and reject Event reuse. This guard is conditional rather
-than a new global unique constraint: valid M2-001 automatic split rows that
-shared a source Event remain upgrade-compatible. Existing automatic merge and
-split history remains queryable through the M2-010 read model.
+validation on the same hypothesis under explicit `READ COMMITTED`, so a waiter
+refreshes its snapshot and one exact hypothesis cannot acquire both histories.
+The SQL guards reject fixed-snapshot isolation. New human split headers require
+an admitted Event sourced by the current human actor and reject Event reuse.
+This guard is conditional rather than a new global unique constraint: valid
+M2-001 automatic split rows that shared a source Event remain
+upgrade-compatible. Existing automatic merge and split history remains
+queryable through the M2-010 read model.
 
 The typed Hub path first performs ordinary, RLS-scoped reads of every referenced
 Site, Entity, Event, Actor, Evidence Segment, and Claim; batched references must
@@ -244,8 +247,13 @@ semantically inconsistent aggregates at commit. These trigger functions run in
 the invoker's RLS context with fixed `search_path`; direct function execution is
 revoked from PUBLIC and both runtime roles.
 
-`entities.status`/`merge_target_entity_id` transitions are accepted only when
-exactly one matching merge or compensating-split history path already exists.
+`entities.status`/`merge_target_entity_id`/`current_merge_id` transitions are
+accepted only when the exact current merge or its compensating split already
+exists. Migration `0017` derives this rebuildable merge pointer for existing
+targetful `MERGED` projections under an owner-only locked backfill and aborts
+on missing or ambiguous history. Binding the projection to a merge identity,
+not merely a source/target pair, keeps repeated merge/split cycles to the same
+target valid without letting stale history authorize a new transition.
 Claim inserts first take ordered share locks on the distinct endpoints, then
 reject purpose-incompatible or `MERGED` Entity references. Those locks conflict
 with both the Hub's ordered `FOR UPDATE` locks and permitted direct-role

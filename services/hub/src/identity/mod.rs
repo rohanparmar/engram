@@ -11,7 +11,7 @@ use engram_core::entity::{
     HypothesisId, IdentityHypothesis, IdentityResolution, MergeDecisionBasis, MergeId, MergeSource,
     ResolutionId, SiteId, SplitId,
 };
-use tokio_postgres::{Client, NoTls, Row, Transaction};
+use tokio_postgres::{Client, IsolationLevel, NoTls, Row, Transaction};
 use uuid::Uuid;
 
 use crate::entities::postgres::{
@@ -334,7 +334,9 @@ impl IdentityWorkflow {
     ) -> Result<IdentityReceipt, IdentityWorkflowError> {
         let transaction = self
             .client
-            .transaction()
+            .build_transaction()
+            .isolation_level(IsolationLevel::ReadCommitted)
+            .start()
             .await
             .map_err(map_workflow_db_error)?;
         scope_transaction(&transaction, &self.context)
@@ -423,7 +425,8 @@ impl IdentityWorkflow {
                            AND site_id = engram.current_site_id()
                            AND entity_id = $1
                            AND status = 'UNRESOLVED'
-                           AND merge_target_entity_id IS NULL",
+                           AND merge_target_entity_id IS NULL
+                           AND current_merge_id IS NULL",
                         &[&entity_uuid(observed)],
                     )
                     .await
@@ -438,17 +441,20 @@ impl IdentityWorkflow {
                     lock_entity_projections(&transaction, [observed, target_entity_id])
                         .await
                         .map_err(IdentityWorkflowError::from)?;
-                let (source_status, source_purposes, source_target) = projections
-                    .remove(&observed)
-                    .ok_or(IdentityWorkflowError::NotFound)?;
-                let (target_status, _, target_target) = projections
+                let (source_status, source_purposes, source_target, source_current_merge) =
+                    projections
+                        .remove(&observed)
+                        .ok_or(IdentityWorkflowError::NotFound)?;
+                let (target_status, _, target_target, target_current_merge) = projections
                     .remove(&target_entity_id)
                     .ok_or(IdentityWorkflowError::NotFound)?;
                 if source_status != EntityStatus::Unresolved
                     || source_target.is_some()
+                    || source_current_merge.is_some()
                     || source_purposes.as_slice() != [self.context.purpose()]
                     || target_status != EntityStatus::Active
                     || target_target.is_some()
+                    || target_current_merge.is_some()
                 {
                     return Err(IdentityWorkflowError::Conflict);
                 }
@@ -486,13 +492,19 @@ impl IdentityWorkflow {
                 let updated = transaction
                     .execute(
                         "UPDATE engram.entities
-                         SET status = 'MERGED', merge_target_entity_id = $1
+                         SET status = 'MERGED', current_merge_id = $1,
+                             merge_target_entity_id = $2
                          WHERE tenant_id = engram.current_tenant_id()
                            AND site_id = engram.current_site_id()
-                           AND entity_id = $2
+                           AND entity_id = $3
                            AND status = 'UNRESOLVED'
-                           AND merge_target_entity_id IS NULL",
-                        &[&entity_uuid(target_entity_id), &entity_uuid(observed)],
+                           AND merge_target_entity_id IS NULL
+                           AND current_merge_id IS NULL",
+                        &[
+                            &merge_uuid(merge_id),
+                            &entity_uuid(target_entity_id),
+                            &entity_uuid(observed),
+                        ],
                     )
                     .await
                     .map_err(map_workflow_db_error)?;
@@ -523,7 +535,9 @@ impl IdentityWorkflow {
     ) -> Result<IdentityReceipt, IdentityWorkflowError> {
         let transaction = self
             .client
-            .transaction()
+            .build_transaction()
+            .isolation_level(IsolationLevel::ReadCommitted)
+            .start()
             .await
             .map_err(map_workflow_db_error)?;
         scope_transaction(&transaction, &self.context)
@@ -588,22 +602,24 @@ impl IdentityWorkflow {
         )
         .await
         .map_err(IdentityWorkflowError::from)?;
-        let (target_status, target_purposes, target_target) = projections
+        let (target_status, target_purposes, target_target, target_current_merge) = projections
             .remove(&merge.target_entity_id())
             .ok_or(IdentityWorkflowError::NotFound)?;
         if target_status != EntityStatus::Active
             || target_target.is_some()
+            || target_current_merge.is_some()
             || target_purposes.as_slice() != [self.context.purpose()]
         {
             return Err(IdentityWorkflowError::Conflict);
         }
         let stored_claims = merge.affected_claim_ids().copied().collect::<BTreeSet<_>>();
         for source in &sources {
-            let (status, purposes, target) = projections
+            let (status, purposes, target, current_merge) = projections
                 .remove(&source.entity_id())
                 .ok_or(IdentityWorkflowError::NotFound)?;
             if status != EntityStatus::Merged
                 || target != Some(merge.target_entity_id())
+                || current_merge != Some(merge.merge_id())
                 || purposes.as_slice() != [self.context.purpose()]
                 || affected_claims_for_source(&transaction, source.entity_id())
                     .await
@@ -633,16 +649,20 @@ impl IdentityWorkflow {
             let updated = transaction
                 .execute(
                     "UPDATE engram.entities
-                     SET status = $1::engram.entity_status, merge_target_entity_id = NULL
+                     SET status = $1::engram.entity_status,
+                         merge_target_entity_id = NULL,
+                         current_merge_id = NULL
                      WHERE tenant_id = engram.current_tenant_id()
                        AND site_id = engram.current_site_id()
                        AND entity_id = $2
                        AND status = 'MERGED'
-                       AND merge_target_entity_id = $3",
+                       AND merge_target_entity_id = $3
+                       AND current_merge_id = $4",
                     &[
                         &source.prior_status().as_str(),
                         &entity_uuid(source.entity_id()),
                         &entity_uuid(merge.target_entity_id()),
+                        &merge_uuid(merge.merge_id()),
                     ],
                 )
                 .await
@@ -1193,11 +1213,12 @@ async fn require_unresolved_projection(
     let mut projections = lock_entity_projections(transaction, [entity_id])
         .await
         .map_err(IdentityWorkflowError::from)?;
-    let (status, purposes, target) = projections
+    let (status, purposes, target, current_merge) = projections
         .remove(&entity_id)
         .ok_or(IdentityWorkflowError::NotFound)?;
     if status == EntityStatus::Unresolved
         && target == merge_target
+        && current_merge.is_none()
         && purposes.as_slice() == [purpose]
     {
         Ok(())

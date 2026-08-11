@@ -65,6 +65,118 @@ ALTER TABLE engram.entity_merges
     ADD CONSTRAINT entity_merges_resolution_unique
         UNIQUE (tenant_id, site_id, resolution_id);
 
+-- Bind the mutable Entity projection to the exact uncompensated merge it
+-- represents. This remains rebuildable from immutable merge/split history,
+-- but prevents an older same-target cycle from authorizing a later update.
+ALTER TABLE engram.entities
+    ADD COLUMN current_merge_id uuid;
+
+LOCK TABLE engram.entities, engram.entity_merges,
+    engram.entity_merge_sources, engram.entity_splits
+    IN ACCESS EXCLUSIVE MODE;
+ALTER TABLE engram.entities NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE engram.entity_merges NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE engram.entity_merge_sources NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE engram.entity_splits NO FORCE ROW LEVEL SECURITY;
+
+DO $current_merge_backfill_validation$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM engram.entities AS entity
+        WHERE entity.status = 'MERGED'
+          AND entity.merge_target_entity_id IS NOT NULL
+          AND (
+              SELECT count(*)
+              FROM engram.entity_merges AS merge
+              JOIN engram.entity_merge_sources AS source
+                ON source.tenant_id = merge.tenant_id
+               AND source.site_id = merge.site_id
+               AND source.merge_id = merge.merge_id
+              WHERE merge.tenant_id = entity.tenant_id
+                AND merge.site_id = entity.site_id
+                AND merge.target_entity_id = entity.merge_target_entity_id
+                AND source.source_entity_id = entity.entity_id
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM engram.entity_splits AS split
+                    WHERE split.tenant_id = merge.tenant_id
+                      AND split.site_id = merge.site_id
+                      AND split.compensates_merge_id = merge.merge_id
+                )
+          ) <> 1
+    ) THEN
+        RAISE EXCEPTION
+            'cannot derive exact current merge for an existing Entity projection'
+            USING ERRCODE = '23514';
+    END IF;
+END
+$current_merge_backfill_validation$;
+
+UPDATE engram.entities AS entity
+SET current_merge_id = (
+    SELECT merge.merge_id
+    FROM engram.entity_merges AS merge
+    JOIN engram.entity_merge_sources AS source
+      ON source.tenant_id = merge.tenant_id
+     AND source.site_id = merge.site_id
+     AND source.merge_id = merge.merge_id
+    WHERE merge.tenant_id = entity.tenant_id
+      AND merge.site_id = entity.site_id
+      AND merge.target_entity_id = entity.merge_target_entity_id
+      AND source.source_entity_id = entity.entity_id
+      AND NOT EXISTS (
+          SELECT 1
+          FROM engram.entity_splits AS split
+          WHERE split.tenant_id = merge.tenant_id
+            AND split.site_id = merge.site_id
+            AND split.compensates_merge_id = merge.merge_id
+      )
+)
+WHERE entity.status = 'MERGED'
+  AND entity.merge_target_entity_id IS NOT NULL;
+
+ALTER TABLE engram.entities FORCE ROW LEVEL SECURITY;
+ALTER TABLE engram.entity_merges FORCE ROW LEVEL SECURITY;
+ALTER TABLE engram.entity_merge_sources FORCE ROW LEVEL SECURITY;
+ALTER TABLE engram.entity_splits FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE engram.entities
+    ADD CONSTRAINT entities_current_merge_fk
+        FOREIGN KEY (
+            tenant_id,
+            site_id,
+            current_merge_id,
+            merge_target_entity_id
+        )
+        REFERENCES engram.entity_merges (
+            tenant_id,
+            site_id,
+            merge_id,
+            target_entity_id
+        )
+        DEFERRABLE INITIALLY DEFERRED,
+    ADD CONSTRAINT entities_current_merge_shape_check CHECK (
+        (
+            status = 'MERGED'
+            AND (
+                (
+                    merge_target_entity_id IS NULL
+                    AND current_merge_id IS NULL
+                )
+                OR (
+                    merge_target_entity_id IS NOT NULL
+                    AND current_merge_id IS NOT NULL
+                )
+            )
+        )
+        OR (
+            status <> 'MERGED'
+            AND merge_target_entity_id IS NULL
+            AND current_merge_id IS NULL
+        )
+    );
+
 CREATE TABLE engram.identity_resolution_outcomes (
     resolution_id uuid PRIMARY KEY DEFAULT uuidv7(),
     tenant_id uuid NOT NULL,
@@ -184,6 +296,11 @@ BEGIN
       AND merge.merge_id = NEW.compensates_merge_id;
 
     IF merge_decision_basis = 'HUMAN' THEN
+        IF current_setting('transaction_isolation') <> 'read committed' THEN
+            RAISE EXCEPTION
+                'human entity split guard requires read committed isolation'
+                USING ERRCODE = '25001';
+        END IF;
         PERFORM pg_advisory_xact_lock(
             hashtextextended(NEW.source_event_id::text, 0)
         );
@@ -312,6 +429,7 @@ DECLARE
     candidate_probability double precision;
     projection_status text;
     projection_target_id uuid;
+    projection_merge_id uuid;
     merge_hypothesis_id uuid;
     merge_event_id uuid;
     merge_actor_id uuid;
@@ -321,6 +439,11 @@ DECLARE
     merge_confidence double precision;
     hypothesis_merge_count bigint;
 BEGIN
+    IF current_setting('transaction_isolation') <> 'read committed' THEN
+        RAISE EXCEPTION
+            'identity resolution guard requires read committed isolation'
+            USING ERRCODE = '25001';
+    END IF;
     PERFORM pg_advisory_xact_lock(
         hashtextextended(NEW.hypothesis_id::text, 0)
     );
@@ -353,8 +476,8 @@ BEGIN
           AND candidate.candidate_entity_id = NEW.selected_entity_id;
     END IF;
 
-    SELECT entity.status::text, entity.merge_target_entity_id
-    INTO projection_status, projection_target_id
+    SELECT entity.status::text, entity.merge_target_entity_id, entity.current_merge_id
+    INTO projection_status, projection_target_id, projection_merge_id
     FROM engram.entities AS entity
     WHERE entity.tenant_id = NEW.tenant_id
       AND entity.site_id = NEW.site_id
@@ -401,6 +524,7 @@ BEGIN
             AND (
                 projection_status IS DISTINCT FROM 'UNRESOLVED'
                 OR projection_target_id IS NOT NULL
+                OR projection_merge_id IS NOT NULL
             )
         )
         OR (
@@ -410,6 +534,7 @@ BEGIN
                 OR NEW.selected_probability IS DISTINCT FROM candidate_probability
                 OR projection_status IS DISTINCT FROM 'ACTIVE'
                 OR projection_target_id IS NOT NULL
+                OR projection_merge_id IS NOT NULL
             )
         )
         OR (
@@ -419,6 +544,7 @@ BEGIN
                 OR NEW.selected_probability IS DISTINCT FROM candidate_probability
                 OR projection_status IS DISTINCT FROM 'MERGED'
                 OR projection_target_id IS DISTINCT FROM NEW.selected_entity_id
+                OR projection_merge_id IS DISTINCT FROM NEW.merge_id
                 OR merge_hypothesis_id IS DISTINCT FROM NEW.hypothesis_id
                 OR merge_event_id IS DISTINCT FROM NEW.resolution_event_id
                 OR merge_actor_id IS DISTINCT FROM NEW.actor_id
@@ -468,8 +594,10 @@ DECLARE
     source_prior_status text;
     source_projection_status text;
     source_projection_target_id uuid;
+    source_projection_merge_id uuid;
     target_projection_status text;
     target_projection_target_id uuid;
+    target_projection_merge_id uuid;
     outcome_kind text;
     outcome_hypothesis_id uuid;
     outcome_event_id uuid;
@@ -479,6 +607,11 @@ DECLARE
     outcome_merge_id uuid;
     resolution_outcome_count bigint;
 BEGIN
+    IF current_setting('transaction_isolation') <> 'read committed' THEN
+        RAISE EXCEPTION
+            'entity merge guard requires read committed isolation'
+            USING ERRCODE = '25001';
+    END IF;
     PERFORM pg_advisory_xact_lock(
         hashtextextended(NEW.source_hypothesis_id::text, 0)
     );
@@ -550,14 +683,14 @@ BEGIN
       AND claim.site_id = NEW.site_id
       AND claim.merge_id = NEW.merge_id;
 
-    SELECT entity.status::text, entity.merge_target_entity_id
-    INTO source_projection_status, source_projection_target_id
+    SELECT entity.status::text, entity.merge_target_entity_id, entity.current_merge_id
+    INTO source_projection_status, source_projection_target_id, source_projection_merge_id
     FROM engram.entities AS entity
     WHERE entity.tenant_id = NEW.tenant_id
       AND entity.site_id = NEW.site_id
       AND entity.entity_id = source_entity_id;
-    SELECT entity.status::text, entity.merge_target_entity_id
-    INTO target_projection_status, target_projection_target_id
+    SELECT entity.status::text, entity.merge_target_entity_id, entity.current_merge_id
+    INTO target_projection_status, target_projection_target_id, target_projection_merge_id
     FROM engram.entities AS entity
     WHERE entity.tenant_id = NEW.tenant_id
       AND entity.site_id = NEW.site_id
@@ -625,8 +758,10 @@ BEGIN
         OR source_prior_status IS DISTINCT FROM 'UNRESOLVED'
         OR source_projection_status IS DISTINCT FROM 'MERGED'
         OR source_projection_target_id IS DISTINCT FROM NEW.target_entity_id
+        OR source_projection_merge_id IS DISTINCT FROM NEW.merge_id
         OR target_projection_status IS DISTINCT FROM 'ACTIVE'
         OR target_projection_target_id IS NOT NULL
+        OR target_projection_merge_id IS NOT NULL
         OR current_claim_count <> NEW.expected_affected_claim_count
         OR mismatched_claim_count <> 0
         OR (
@@ -681,10 +816,14 @@ DECLARE
 BEGIN
     IF NEW.status IS NOT DISTINCT FROM OLD.status
         AND NEW.merge_target_entity_id IS NOT DISTINCT FROM OLD.merge_target_entity_id
+        AND NEW.current_merge_id IS NOT DISTINCT FROM OLD.current_merge_id
     THEN
         RETURN NEW;
     END IF;
-    IF OLD.status = 'MERGED' AND OLD.merge_target_entity_id IS NULL THEN
+    IF OLD.status = 'MERGED'
+        AND OLD.merge_target_entity_id IS NULL
+        AND OLD.current_merge_id IS NULL
+    THEN
         RAISE EXCEPTION 'entity registry invariant violation'
             USING ERRCODE = '23514';
     END IF;
@@ -692,6 +831,8 @@ BEGIN
         AND NEW.status = 'ACTIVE'
         AND OLD.merge_target_entity_id IS NULL
         AND NEW.merge_target_entity_id IS NULL
+        AND OLD.current_merge_id IS NULL
+        AND NEW.current_merge_id IS NULL
     THEN
         SELECT count(*)
         INTO matching_history_count
@@ -709,6 +850,8 @@ BEGIN
         AND OLD.status = 'UNRESOLVED'
         AND OLD.merge_target_entity_id IS NULL
         AND NEW.merge_target_entity_id IS NOT NULL
+        AND OLD.current_merge_id IS NULL
+        AND NEW.current_merge_id IS NOT NULL
     THEN
         SELECT count(*)
         INTO matching_history_count
@@ -723,6 +866,7 @@ BEGIN
          AND outcome.resolution_id = merge.resolution_id
         WHERE merge.tenant_id = NEW.tenant_id
           AND merge.site_id = NEW.site_id
+          AND merge.merge_id = NEW.current_merge_id
           AND merge.target_entity_id = NEW.merge_target_entity_id
           AND merge.purpose_scope = NEW.purpose_scope
           AND source.source_entity_id = NEW.entity_id
@@ -745,8 +889,10 @@ BEGIN
           );
     ELSIF OLD.status = 'MERGED'
         AND OLD.merge_target_entity_id IS NOT NULL
+        AND OLD.current_merge_id IS NOT NULL
         AND NEW.status = 'UNRESOLVED'
         AND NEW.merge_target_entity_id IS NULL
+        AND NEW.current_merge_id IS NULL
     THEN
         SELECT count(*)
         INTO matching_history_count
@@ -765,6 +911,7 @@ BEGIN
          AND target.split_id = split.split_id
         WHERE split.tenant_id = NEW.tenant_id
           AND split.site_id = NEW.site_id
+          AND split.compensates_merge_id = OLD.current_merge_id
           AND split.source_entity_id = OLD.merge_target_entity_id
           AND split.purpose_scope = NEW.purpose_scope
           AND source.source_entity_id = NEW.entity_id
@@ -782,7 +929,7 @@ END
 $function$;
 
 CREATE TRIGGER guard_entity_projection_transition
-    BEFORE UPDATE OF status, merge_target_entity_id ON engram.entities
+    BEFORE UPDATE OF status, merge_target_entity_id, current_merge_id ON engram.entities
     FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_projection_transition_v2();
 
 ALTER TABLE engram.identity_resolution_outcomes ENABLE ROW LEVEL SECURITY;
@@ -827,4 +974,4 @@ REVOKE ALL ON FUNCTION engram.guard_entity_projection_transition_v2()
 
 GRANT SELECT, INSERT ON engram.identity_resolution_outcomes TO engram_app;
 GRANT SELECT ON engram.identity_resolution_outcomes TO engram_readonly;
-GRANT UPDATE (status) ON engram.entities TO engram_app;
+GRANT UPDATE (current_merge_id) ON engram.entities TO engram_app;

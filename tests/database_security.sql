@@ -126,6 +126,7 @@ WITH expected_columns (table_name, column_name, type_name) AS (
         ('event_mcap_evidence_references', 'frame_start', 'numeric(20,0)'),
         ('event_mcap_evidence_references', 'frame_end_exclusive', 'numeric(20,0)'),
         ('entities', 'merge_target_entity_id', 'uuid'),
+        ('entities', 'current_merge_id', 'uuid'),
         ('identity_hypotheses', 'hypothesis_id', 'uuid'),
         ('identity_hypotheses', 'probability_tolerance', 'double precision'),
         ('identity_hypotheses', 'automatic_merge_threshold', 'double precision'),
@@ -270,6 +271,12 @@ SELECT pg_temp.assert_true(
         'engram_app',
         'engram.entities',
         'merge_target_entity_id',
+        'UPDATE'
+    )
+    AND has_column_privilege(
+        'engram_app',
+        'engram.entities',
+        'current_merge_id',
         'UPDATE'
     )
     AND NOT has_column_privilege('engram_app', 'engram.entities', 'entity_id', 'UPDATE')
@@ -526,6 +533,7 @@ INSERT INTO expected_app_column_privileges (table_name, column_name) VALUES
     ('entities', 'privacy_scope'),
     ('entities', 'purpose_scope'),
     ('entities', 'merge_target_entity_id'),
+    ('entities', 'current_merge_id'),
     ('beliefs_current', 'selected_value'),
     ('beliefs_current', 'alternative_values'),
     ('beliefs_current', 'probability'),

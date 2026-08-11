@@ -7087,10 +7087,20 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   an admitted human Event from the current actor and serialize Event reuse.
   Migration compatibility preserves M2-001 automatic splits that legitimately
   reused one Event instead of imposing a new global uniqueness constraint.
-  Migration `0017` grants the app role the `status` column needed by these Hub
-  transitions and replaces the old generic non-merge allowance with exact
-  history-backed transition cases; direct `ACTIVE`-to-`UNRESOLVED` updates now
+  The existing app-role `status` grant is reused; migration `0017` adds only the
+  narrow `current_merge_id` projection grant. Each targetful `MERGED` Entity
+  records the exact current merge identity, derived for pre-existing history by
+  a locked owner-only backfill. Merge and split compare-and-set writes carry
+  that identity, so repeated same-target cycles remain valid while stale split
+  history cannot authorize a later projection change. The old generic
+  non-merge allowance is removed, so direct `ACTIVE`-to-`UNRESOLVED` updates
   fail closed.
+- **Concurrency decision:** Human outcome, automatic merge, and human split
+  serialization depends on a fresh snapshot after an advisory-lock wait.
+  Typed writers therefore pin `READ COMMITTED`, and all three SQL guards reject
+  fixed-snapshot isolation with SQLSTATE `25001`. This closes concurrent
+  automatic/human history and cross-merge compensation-Event reuse without
+  weakening the immutable history model.
 - **Interface and Authority decision:** The dedicated local capability is
   hashed in server memory, checked before path/body disclosure, accepted only
   through `X-Engram-Identity-Capability`, and never placed in a URL or browser
@@ -7113,10 +7123,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   contracts passed. Strict all-target/all-feature Clippy for Core, Hub, and
   Inspector passed with warnings denied after two test-only lints were fixed.
   Repository Rust formatting, focused Prettier, JavaScript/shell/package
-  syntax, and diff hygiene passed. No live PostgreSQL, browser automation,
-  root Just/Mise, Docker, install/download, hosted Action, deployment, hardware,
-  physical robot, or release test is claimed. Node was 24.13.0 while the
-  repository requests at least 24.19.0.
+  syntax, and diff hygiene passed. A later database-harness attempt stopped in
+  migration `0015` before reaching this branch's `0017`; it supplies no live
+  evidence for this migration. No successful live PostgreSQL, browser
+  automation, root Just/Mise, hosted Action, deployment, hardware, physical
+  robot, or release test is claimed. Node was 24.13.0 while the repository
+  requests at least 24.19.0.
 - **Edge cases and future guidance:** Missing/hidden/cross-scope parents,
   non-human or unadmitted Events, absent candidates, stale projections,
   automatic merges after human review, used record/Event identities,
@@ -7124,7 +7136,8 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   already-compensated merges, mismatched Claims, invalid stored probabilities,
   and incoherent audit shapes fail closed. Run a fresh migrated PostgreSQL
   matrix for migration upgrade, all outcomes, exact retries/collisions,
-  concurrency, RLS nondisclosure, rollback, and compensation. Then accept
+  concurrency, fixed-snapshot rejection, repeated same-target cycles, stale
+  raw-DML rejection, RLS nondisclosure, rollback, and compensation. Then accept
   public resolution/compensation Event and API contracts, add required
   generated bindings and automated real-browser accessibility/cross-browser
   evidence, and run the attended root/release gates before marking M2-010
