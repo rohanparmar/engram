@@ -466,7 +466,7 @@ async fn accepted_history_can_report_pending_projection_without_claiming_project
     assert!(output.contains("ACCEPTED_PENDING_PROJECTION"));
     assert!(output.contains("original claim"));
     assert!(output.contains("remains preserved"));
-    assert!(output.contains("PENDING_REVALIDATION"));
+    assert!(output.contains("REVALIDATION_NOT_PROVEN"));
     assert!(!output.contains(" PROJECTED:"));
 }
 

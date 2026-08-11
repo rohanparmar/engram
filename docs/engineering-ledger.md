@@ -6873,10 +6873,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   manufacture a grant from a historical receipt. The production default and
   current CLI executable fail closed until a real adapter exists. Audit binds
   actor, target/new Claims, correction/Evidence Edges, Authority identity and
-  epoch, trace, purpose, exact Event hash, rationale digest, and complete
-  operation digest. Its trigger also binds the new Claim's source,
+  epoch, trace, purpose, exact Event hash, and database-stamped acceptance
+  time. Its trigger also binds the new Claim's source,
   proposer/Authority, and purpose plus the Event's source Actor, content hash,
-  trace, and purpose. The signed Event remains the rationale source.
+  trace, purpose, and admission record. The signed Event remains the rationale
+  source. The application role has no table-wide audit insert or privilege over
+  derived fields; a constrained function and trigger derive Event identity,
+  while exact retry identity is re-derived
+  from immutable parent fingerprints rather than a caller-supplied audit hash.
 - **Projection decision:** Canonical history commits before projection. The
   concrete projector reloads the exact committed Claim and `CORRECTS` edge,
   runs the existing deterministic `OWNED_BY_V1` path with an explicit
@@ -6909,6 +6913,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   and incomplete human success wording. Event identity now serializes retries
   before the original accepted Authority receipt is reloaded, while current
   reauthorization remains mandatory and cannot rewrite historical Authority.
+  Final Spec replay also separated validation from propagation: a pending
+  projection now reports revalidation as not proven rather than inventing a
+  pending-validation workflow state. Final persistence replay removed the
+  application role's table-wide audit insert and control of derived fields,
+  made the database stamp acceptance time, and moved retry comparison to immutable admitted Event/Claim/Edge parent
+  fingerprints so caller-supplied audit digests cannot poison classification.
 - **Observed safe evidence:** Combined locked-offline all-target tests passed
   Core 110, Hub 57 library plus binary/integration targets, CLI 51, projection
   engine 55, and version 7. The focused correction flow passed 7 and correction

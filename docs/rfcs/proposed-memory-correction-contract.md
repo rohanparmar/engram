@@ -224,13 +224,13 @@ either commits all of the following or none:
 
 The correction-specific table records the authenticated Actor, target and new
 Claim IDs, lineage-edge IDs, tenant/Site/purpose, Authority ID and epoch, trace,
-acceptance time, exact correction Event content hash, rationale hash, and
-operation fingerprint. The table name supplies the operation kind; it does not
+database-stamped acceptance time, and exact correction Event content hash. The
+table name supplies the operation kind; it does not
 mislabel current Authority as a generic memory-use `decision_kind`. The signed
-correction Event retains the complete rationale. Its ID and content hash, the
-rationale hash, and the new Claim/edge source-Event bindings make who corrected
-what and why reconstructible without copying potentially sensitive free-form
-rationale into operational logs. The audit row is an accepted-correction
+correction Event retains the complete rationale. Its admitted exact protobuf,
+ID and content hash plus the new Claim/edge source-Event bindings make who
+corrected what and why reconstructible without copying potentially sensitive
+free-form rationale into operational logs. The audit row is an accepted-correction
 receipt, not a standalone signed current-Authority decision artifact. Audit,
 Event, Claim, and edges remain append-only.
 
@@ -239,6 +239,14 @@ canonical Claim's source Event, proposing Actor, purpose, and original
 Authority receipt, and to the Event's source Actor, content hash, trace, and
 purpose. Edge existence alone cannot manufacture a misleading immutable audit
 row.
+
+The application role has no table-wide `INSERT` grant or privilege over
+database-derived fields. A fixed-search-path constrained function accepts only
+typed identities and context; the trigger derives the Event digest from
+admitted immutable history and stamps acceptance time. Exact-retry comparison re-derives its operation fingerprint
+from the admitted Event protobuf plus immutable Claim/Edge fingerprints and the
+original Authority receipt; it does not trust an application-supplied audit
+digest.
 
 Authorization denial writes none of these canonical records. Whether a
 separate immutable denied-attempt security audit is required belongs to the
@@ -259,6 +267,9 @@ history. The operation returns exactly one propagation state:
 `ACCEPTED_PENDING_PROJECTION` is an accepted append, not accepted truth. It may
 mean required validator results are not yet available, a complete projection
 input cannot yet be loaded, the projection conflicted, or persistence failed.
+Because those causes are distinct, CLI output reports revalidation as not
+proven rather than inferring a pending-validation workflow from propagation
+state.
 An exact retry reauthorizes, recognizes the existing canonical history, and
 retries the projection without appending duplicate history. Deterministic
 projector no-op behavior makes repeating an already projected correction safe.

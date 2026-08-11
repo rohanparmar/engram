@@ -23,23 +23,37 @@ use crate::events::{
 
 const OPERATION_HASH_DOMAIN: &[u8] = b"ENGRAM\0MEMORY_CORRECTION_OPERATION\0V1\0";
 
-const INSERT_AUDIT_SQL: &str = "INSERT INTO engram.memory_correction_audit (
-    correction_event_id, tenant_id, site_id, target_claim_id, new_claim_id,
-    corrects_edge_id, evidence_edge_id, actor_id, authority_id,
-    authority_epoch, rationale_sha256, event_content_sha256, operation_sha256,
-    trace_id, purpose_scope
-) VALUES (
+const INSERT_AUDIT_SQL: &str = "SELECT correction_event_id
+FROM engram.append_memory_correction_audit(
     $1, $2, $3, $4, $5, $6, $7, $8, $9, $10::text::numeric,
-    $11, $12, $13, $14, ARRAY[$15::text]::text[]
-)
-ON CONFLICT DO NOTHING
-RETURNING correction_event_id";
+    $11, ARRAY[$12::text]::text[]
+)";
 
-const SELECT_AUDIT_SQL: &str = "SELECT operation_sha256
-FROM engram.memory_correction_audit
-WHERE tenant_id = $1
-  AND site_id = $2
-  AND correction_event_id = $3";
+const SELECT_AUDIT_SQL: &str = "SELECT
+    correction_admission.protobuf,
+    correcting_claim.append_request_sha256,
+    correction_edge.append_request_sha256,
+    evidence_edge.append_request_sha256
+FROM engram.memory_correction_audit AS audit
+JOIN engram.event_admission_records AS correction_admission
+  ON correction_admission.tenant_id = audit.tenant_id
+ AND correction_admission.site_id = audit.site_id
+ AND correction_admission.event_id = audit.correction_event_id
+JOIN engram.claims AS correcting_claim
+  ON correcting_claim.tenant_id = audit.tenant_id
+ AND correcting_claim.site_id = audit.site_id
+ AND correcting_claim.claim_id = audit.new_claim_id
+JOIN engram.claim_edges AS correction_edge
+  ON correction_edge.tenant_id = audit.tenant_id
+ AND correction_edge.site_id = audit.site_id
+ AND correction_edge.edge_id = audit.corrects_edge_id
+LEFT JOIN engram.claim_edges AS evidence_edge
+  ON evidence_edge.tenant_id = audit.tenant_id
+ AND evidence_edge.site_id = audit.site_id
+ AND evidence_edge.edge_id = audit.evidence_edge_id
+WHERE audit.tenant_id = $1
+  AND audit.site_id = $2
+  AND audit.correction_event_id = $3";
 
 const SELECT_ORIGINAL_AUTHORITY_SQL: &str = "SELECT authority_id, authority_epoch::text
 FROM engram.memory_correction_audit
@@ -303,9 +317,6 @@ async fn append_audit(
         .map(|value| uuid(*value.edge_id().as_bytes()));
     let authority_id = uuid(*authority_receipt.authority_id().as_bytes());
     let authority_epoch = authority_receipt.epoch().get().to_string();
-    let rationale_sha256 = candidate.rationale_sha256().to_vec();
-    let event_content_sha256 = candidate.event_content_hash().to_vec();
-    let operation_sha256_vec = operation_sha256.to_vec();
     let trace_id = candidate.trace_id().map(|value| value.to_vec());
     let inserted = transaction
         .query_opt(
@@ -321,9 +332,6 @@ async fn append_audit(
                 &context.actor_id(),
                 &authority_id,
                 &authority_epoch,
-                &rationale_sha256,
-                &event_content_sha256,
-                &operation_sha256_vec,
                 &trace_id,
                 &context.purpose(),
             ],
@@ -345,11 +353,45 @@ async fn append_audit(
         .await
         .map_err(|_| CorrectionError::Database)?;
     match existing {
-        Some(row) if row.get::<_, Vec<u8>>(0).as_slice() == operation_sha256 => {
+        Some(row) if durable_operation_sha256(&row, authority_receipt)? == operation_sha256 => {
             Ok(CorrectionCanonicalStatus::Duplicate)
         }
         Some(_) | None => Err(CorrectionError::Conflict),
     }
+}
+
+fn durable_operation_sha256(
+    row: &tokio_postgres::Row,
+    authority_receipt: AuthorityReceipt,
+) -> Result<[u8; 32], CorrectionError> {
+    let exact_event_wire = row
+        .try_get::<_, Vec<u8>>(0)
+        .map_err(|_| CorrectionError::InvalidStoredState)?;
+    let claim_fingerprint = stored_digest(row, 1)?;
+    let correction_edge_fingerprint = stored_digest(row, 2)?;
+    let evidence_fingerprint = row
+        .try_get::<_, Option<Vec<u8>>>(3)
+        .map_err(|_| CorrectionError::InvalidStoredState)?
+        .map(|value| {
+            value
+                .try_into()
+                .map_err(|_| CorrectionError::InvalidStoredState)
+        })
+        .transpose()?;
+    Ok(operation_sha256_from_fields(
+        &exact_event_wire,
+        &claim_fingerprint,
+        &correction_edge_fingerprint,
+        evidence_fingerprint.as_ref(),
+        authority_receipt,
+    ))
+}
+
+fn stored_digest(row: &tokio_postgres::Row, index: usize) -> Result<[u8; 32], CorrectionError> {
+    row.try_get::<_, Vec<u8>>(index)
+        .map_err(|_| CorrectionError::InvalidStoredState)?
+        .try_into()
+        .map_err(|_| CorrectionError::InvalidStoredState)
 }
 
 fn operation_sha256(
@@ -357,21 +399,34 @@ fn operation_sha256(
     prepared: &PreparedCorrection,
     authority_receipt: AuthorityReceipt,
 ) -> [u8; 32] {
+    let evidence_fingerprint = prepared
+        .evidence_relation()
+        .map(|value| value.append_fingerprint().into_bytes());
+    operation_sha256_from_fields(
+        candidate.exact_event_wire(),
+        prepared.claim().append_fingerprint().as_bytes(),
+        prepared.relation().append_fingerprint().as_bytes(),
+        evidence_fingerprint.as_ref(),
+        authority_receipt,
+    )
+}
+
+fn operation_sha256_from_fields(
+    exact_event_wire: &[u8],
+    claim_fingerprint: &[u8; 32],
+    correction_edge_fingerprint: &[u8; 32],
+    evidence_fingerprint: Option<&[u8; 32]>,
+    authority_receipt: AuthorityReceipt,
+) -> [u8; 32] {
     let mut hasher = Sha256::new();
     hasher.update(OPERATION_HASH_DOMAIN);
-    hash_field(&mut hasher, candidate.exact_event_wire());
-    hash_field(
-        &mut hasher,
-        prepared.claim().append_fingerprint().as_bytes(),
-    );
-    hash_field(
-        &mut hasher,
-        prepared.relation().append_fingerprint().as_bytes(),
-    );
-    match prepared.evidence_relation() {
+    hash_field(&mut hasher, exact_event_wire);
+    hash_field(&mut hasher, claim_fingerprint);
+    hash_field(&mut hasher, correction_edge_fingerprint);
+    match evidence_fingerprint {
         Some(value) => {
             hasher.update([1]);
-            hash_field(&mut hasher, value.append_fingerprint().as_bytes());
+            hash_field(&mut hasher, value);
         }
         None => hasher.update([0]),
     }
@@ -407,13 +462,15 @@ mod tests {
     use crate::events::{DurableSiteEvent, EventAppendDisposition, EventAppendReason};
 
     #[test]
-    fn audit_contract_is_append_only_scope_guarded_and_reason_hash_bound() {
+    fn audit_contract_has_a_constrained_database_stamped_append_path() {
         let migration = include_str!("../../../../db/migrations/0016_memory_correction_audit.sql");
         for required in [
             "CREATE TABLE engram.memory_correction_audit",
-            "rationale_sha256 bytea NOT NULL",
             "event_content_sha256 bytea NOT NULL",
-            "operation_sha256 bytea NOT NULL",
+            "CREATE FUNCTION engram.append_memory_correction_audit(",
+            "SECURITY INVOKER",
+            "NEW.accepted_at := clock_timestamp()",
+            "JOIN engram.event_admission_records AS correction_admission",
             "edge_kind = 'CORRECTS'",
             "correcting_claim.source_event_id = NEW.correction_event_id",
             "correcting_claim.authority_id = NEW.authority_id",
@@ -423,9 +480,13 @@ mod tests {
             "FORCE ROW LEVEL SECURITY",
             "engram.context_matches(tenant_id, site_id, purpose_scope)",
             "BEFORE UPDATE OR DELETE OR TRUNCATE",
+            "GRANT EXECUTE ON FUNCTION engram.append_memory_correction_audit(",
         ] {
             assert!(migration.contains(required), "missing {required}");
         }
+        assert!(!migration.contains("GRANT SELECT, INSERT ON engram.memory_correction_audit"));
+        assert!(!migration.contains("rationale_sha256 bytea"));
+        assert!(!migration.contains("operation_sha256 bytea"));
     }
 
     #[test]

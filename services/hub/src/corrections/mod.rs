@@ -19,7 +19,6 @@ use engram_core::proto::{
     scalar_value, CorrectMemoryRequest, PrivacyClass as ProtoPrivacyClass, Scope, TimeInterval,
 };
 use prost::Message;
-use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::claims::{ClaimStoreContext, ClaimStoreError};
@@ -569,11 +568,6 @@ impl CorrectionCandidate {
     #[must_use]
     pub fn rationale(&self) -> &str {
         &self.rationale
-    }
-
-    #[must_use]
-    pub fn rationale_sha256(&self) -> [u8; 32] {
-        Sha256::digest(self.rationale.as_bytes()).into()
     }
 
     #[must_use]

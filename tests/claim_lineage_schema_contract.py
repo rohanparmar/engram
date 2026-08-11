@@ -261,9 +261,11 @@ class ClaimLineageSchemaContract(unittest.TestCase):
             "target_claim_id uuid NOT NULL",
             "new_claim_id uuid NOT NULL",
             "actor_id uuid NOT NULL",
-            "rationale_sha256 bytea NOT NULL",
             "event_content_sha256 bytea NOT NULL",
-            "operation_sha256 bytea NOT NULL",
+            "CREATE FUNCTION engram.append_memory_correction_audit(",
+            "SECURITY INVOKER",
+            "NEW.accepted_at := clock_timestamp()",
+            "JOIN engram.event_admission_records AS correction_admission",
             "correction_edge.edge_kind = 'CORRECTS'",
             "correction_edge.from_claim_id = NEW.new_claim_id",
             "correction_edge.to_claim_id = NEW.target_claim_id",
@@ -274,13 +276,28 @@ class ClaimLineageSchemaContract(unittest.TestCase):
             "correction_event.trace_id IS NOT DISTINCT FROM NEW.trace_id",
             "engram.context_matches(tenant_id, site_id, purpose_scope)",
             "BEFORE UPDATE OR DELETE OR TRUNCATE ON engram.memory_correction_audit",
-            "GRANT SELECT, INSERT ON engram.memory_correction_audit TO engram_app",
+            "GRANT EXECUTE ON FUNCTION engram.append_memory_correction_audit(",
         ):
             self.assertIn(required, self.correction_audit_source)
         self.assertNotIn(
             "INSERT INTO engram.audit_events",
             self.correction_audit_source,
         )
+        self.assertNotIn(
+            "GRANT SELECT, INSERT ON engram.memory_correction_audit",
+            self.correction_audit_source,
+        )
+        self.assertNotIn("rationale_sha256 bytea", self.correction_audit_source)
+        self.assertNotIn("operation_sha256 bytea", self.correction_audit_source)
+        insert_grant = re.search(
+            r"GRANT INSERT \((.*?)\) ON engram\.memory_correction_audit TO engram_app",
+            self.correction_audit_source,
+            flags=re.DOTALL,
+        )
+        self.assertIsNotNone(insert_grant)
+        granted_columns = insert_grant.group(1)
+        self.assertNotIn("accepted_at", granted_columns)
+        self.assertNotIn("event_content_sha256", granted_columns)
 
         entries = {
             name: checksum

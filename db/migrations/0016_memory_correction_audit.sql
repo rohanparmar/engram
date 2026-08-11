@@ -14,9 +14,7 @@ CREATE TABLE engram.memory_correction_audit (
     actor_id uuid NOT NULL,
     authority_id uuid NOT NULL,
     authority_epoch numeric(20, 0) NOT NULL,
-    rationale_sha256 bytea NOT NULL,
     event_content_sha256 bytea NOT NULL,
-    operation_sha256 bytea NOT NULL,
     trace_id bytea,
     accepted_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     purpose_scope text[] NOT NULL,
@@ -44,9 +42,7 @@ CREATE TABLE engram.memory_correction_audit (
     CHECK (authority_epoch BETWEEN 0 AND 18446744073709551615),
     CHECK (target_claim_id <> new_claim_id),
     CHECK (evidence_edge_id IS NULL OR evidence_edge_id <> corrects_edge_id),
-    CHECK (octet_length(rationale_sha256) = 32),
     CHECK (octet_length(event_content_sha256) = 32),
-    CHECK (octet_length(operation_sha256) = 32),
     CHECK (trace_id IS NULL OR octet_length(trace_id) = 16),
     CHECK (engram.bounded_unique_ascii_tokens(purpose_scope, 1, 256))
 );
@@ -65,6 +61,18 @@ LANGUAGE plpgsql
 SET search_path = pg_catalog
 AS $function$
 BEGIN
+    SELECT correction_event.content_hash
+    INTO NEW.event_content_sha256
+    FROM engram.events AS correction_event
+    JOIN engram.event_admission_records AS correction_admission
+      ON correction_admission.tenant_id = correction_event.tenant_id
+     AND correction_admission.site_id = correction_event.site_id
+     AND correction_admission.event_id = correction_event.event_id
+    WHERE correction_event.tenant_id = NEW.tenant_id
+      AND correction_event.site_id = NEW.site_id
+      AND correction_event.event_id = NEW.correction_event_id
+      AND correction_admission.purpose_scope = NEW.purpose_scope;
+
     IF NOT EXISTS (
         SELECT 1
         FROM engram.claim_edges AS correction_edge
@@ -76,6 +84,10 @@ BEGIN
           ON correction_event.tenant_id = correction_edge.tenant_id
          AND correction_event.site_id = correction_edge.site_id
          AND correction_event.event_id = correction_edge.source_event_id
+        JOIN engram.event_admission_records AS correction_admission
+          ON correction_admission.tenant_id = correction_event.tenant_id
+         AND correction_admission.site_id = correction_event.site_id
+         AND correction_admission.event_id = correction_event.event_id
         WHERE correction_edge.tenant_id = NEW.tenant_id
           AND correction_edge.site_id = NEW.site_id
           AND correction_edge.claim_edge_contract_version = 1
@@ -99,6 +111,7 @@ BEGIN
           AND correction_event.content_hash = NEW.event_content_sha256
           AND correction_event.trace_id IS NOT DISTINCT FROM NEW.trace_id
           AND correction_event.purpose_scope = NEW.purpose_scope
+          AND correction_admission.purpose_scope = NEW.purpose_scope
     ) OR (
         NEW.evidence_edge_id IS NOT NULL
         AND NOT EXISTS (
@@ -122,6 +135,7 @@ BEGIN
         RAISE EXCEPTION 'memory correction audit parent invariant violation'
             USING ERRCODE = '23514';
     END IF;
+    NEW.accepted_at := clock_timestamp();
     RETURN NEW;
 END
 $function$;
@@ -129,6 +143,47 @@ $function$;
 CREATE TRIGGER guard_memory_correction_audit_parents
     BEFORE INSERT ON engram.memory_correction_audit
     FOR EACH ROW EXECUTE FUNCTION engram.guard_memory_correction_audit_parents();
+
+-- The application role cannot manufacture audit timestamps or digests. This
+-- narrow entry point derives Event identity from immutable admitted history;
+-- exact retry identity is re-derived from immutable parent fingerprints by the
+-- Hub instead of trusting an application-supplied audit digest.
+CREATE FUNCTION engram.append_memory_correction_audit(
+    p_correction_event_id uuid,
+    p_tenant_id uuid,
+    p_site_id uuid,
+    p_target_claim_id uuid,
+    p_new_claim_id uuid,
+    p_corrects_edge_id uuid,
+    p_evidence_edge_id uuid,
+    p_actor_id uuid,
+    p_authority_id uuid,
+    p_authority_epoch numeric,
+    p_trace_id bytea,
+    p_purpose_scope text[]
+)
+RETURNS TABLE (correction_event_id uuid)
+LANGUAGE sql
+SECURITY INVOKER
+SET search_path = pg_catalog
+AS $function$
+    INSERT INTO engram.memory_correction_audit AS inserted (
+        correction_event_id, tenant_id, site_id, target_claim_id,
+        new_claim_id, corrects_edge_id, evidence_edge_id, actor_id,
+        authority_id, authority_epoch, trace_id, purpose_scope
+    )
+    SELECT
+        p_correction_event_id, p_tenant_id, p_site_id, p_target_claim_id,
+        p_new_claim_id, p_corrects_edge_id, p_evidence_edge_id, p_actor_id,
+        p_authority_id, p_authority_epoch, p_trace_id, p_purpose_scope
+    WHERE engram.context_matches(
+          p_tenant_id,
+          p_site_id,
+          p_purpose_scope
+      )
+    ON CONFLICT DO NOTHING
+    RETURNING inserted.correction_event_id
+$function$;
 
 ALTER TABLE engram.memory_correction_audit ENABLE ROW LEVEL SECURITY;
 ALTER TABLE engram.memory_correction_audit FORCE ROW LEVEL SECURITY;
@@ -155,6 +210,19 @@ REVOKE ALL ON engram.memory_correction_audit FROM PUBLIC;
 REVOKE ALL ON FUNCTION engram.guard_memory_correction_audit_parents() FROM PUBLIC;
 REVOKE ALL ON FUNCTION engram.guard_memory_correction_audit_parents()
     FROM engram_app, engram_readonly;
+REVOKE ALL ON FUNCTION engram.append_memory_correction_audit(
+    uuid, uuid, uuid, uuid, uuid, uuid, uuid, uuid, uuid, numeric, bytea,
+    text[]
+) FROM PUBLIC, engram_readonly;
 
-GRANT SELECT, INSERT ON engram.memory_correction_audit TO engram_app;
+GRANT SELECT ON engram.memory_correction_audit TO engram_app;
 GRANT SELECT ON engram.memory_correction_audit TO engram_readonly;
+GRANT INSERT (
+    correction_event_id, tenant_id, site_id, target_claim_id, new_claim_id,
+    corrects_edge_id, evidence_edge_id, actor_id, authority_id,
+    authority_epoch, trace_id, purpose_scope
+) ON engram.memory_correction_audit TO engram_app;
+GRANT EXECUTE ON FUNCTION engram.append_memory_correction_audit(
+    uuid, uuid, uuid, uuid, uuid, uuid, uuid, uuid, uuid, numeric, bytea,
+    text[]
+) TO engram_app;

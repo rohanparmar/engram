@@ -206,7 +206,7 @@ impl CorrectionReceipt {
     const fn validation_status(self) -> &'static str {
         match self.disposition {
             CorrectionDisposition::Projected => "REVALIDATED_AND_PROJECTED",
-            CorrectionDisposition::AcceptedPendingProjection => "PENDING_REVALIDATION",
+            CorrectionDisposition::AcceptedPendingProjection => "REVALIDATION_NOT_PROVEN",
         }
     }
 }
