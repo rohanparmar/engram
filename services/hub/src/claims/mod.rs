@@ -1,5 +1,6 @@
 //! Append-only Claim storage with scoped `PostgreSQL` access.
 
+mod edges;
 mod postgres;
 
 pub use postgres::ClaimStore;
@@ -8,6 +9,7 @@ use std::error::Error;
 use std::fmt::{self, Debug, Display, Formatter};
 
 use engram_core::claim::Claim;
+use engram_core::claim_edge::{ClaimEvidenceRelation, ClaimRelation, EdgeId};
 use engram_core::entity::ClaimId;
 use uuid::Uuid;
 
@@ -124,6 +126,27 @@ impl Debug for ClaimCursor {
     }
 }
 
+/// Opaque exclusive cursor for deterministic canonical-v1 lineage paging.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub struct LineageCursor(EdgeId);
+
+impl LineageCursor {
+    /// Starts the next page strictly after a previously observed lineage Edge.
+    #[must_use]
+    pub const fn new(edge_id: EdgeId) -> Self {
+        Self(edge_id)
+    }
+}
+
+impl Debug for LineageCursor {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_tuple("LineageCursor")
+            .field(&"[REDACTED]")
+            .finish()
+    }
+}
+
 /// Caller-selected Claim page size with a hard worst-case row-buffer bound.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct PageLimit(u8);
@@ -183,6 +206,68 @@ impl Debug for CanonicalClaimPage {
     }
 }
 
+/// One immutable canonical-v1 direct-lineage record.
+#[derive(Clone, PartialEq)]
+pub enum CanonicalV1LineageEntry {
+    Claim(ClaimRelation),
+    Evidence(ClaimEvidenceRelation),
+}
+
+impl CanonicalV1LineageEntry {
+    /// Returns the opaque identity used for deterministic paging.
+    #[must_use]
+    pub const fn edge_id(&self) -> EdgeId {
+        match self {
+            Self::Claim(relation) => relation.edge_id(),
+            Self::Evidence(relation) => relation.edge_id(),
+        }
+    }
+}
+
+impl Debug for CanonicalV1LineageEntry {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter.write_str(match self {
+            Self::Claim(_) => "CanonicalV1LineageEntry::Claim([REDACTED])",
+            Self::Evidence(_) => "CanonicalV1LineageEntry::Evidence([REDACTED])",
+        })
+    }
+}
+
+/// One bounded page of direct incident canonical-v1 lineage.
+pub struct CanonicalV1LineagePage {
+    entries: Vec<CanonicalV1LineageEntry>,
+    next_cursor: Option<LineageCursor>,
+}
+
+impl CanonicalV1LineagePage {
+    fn new(entries: Vec<CanonicalV1LineageEntry>, next_cursor: Option<LineageCursor>) -> Self {
+        Self {
+            entries,
+            next_cursor,
+        }
+    }
+
+    #[must_use]
+    pub fn entries(&self) -> &[CanonicalV1LineageEntry] {
+        &self.entries
+    }
+
+    #[must_use]
+    pub const fn next_cursor(&self) -> Option<LineageCursor> {
+        self.next_cursor
+    }
+}
+
+impl Debug for CanonicalV1LineagePage {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("CanonicalV1LineagePage")
+            .field("entries", &"[REDACTED]")
+            .field("next_cursor", &self.next_cursor)
+            .finish()
+    }
+}
+
 /// Whether an append created durable history or classified an exact retry.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ClaimAppendStatus {
@@ -231,6 +316,56 @@ impl Debug for ClaimAppendReceipt {
             .debug_struct("ClaimAppendReceipt")
             .field("status", &self.status)
             .field("claim", &"[REDACTED]")
+            .field("append_request_sha256", &"[REDACTED]")
+            .finish()
+    }
+}
+
+/// Whether a lineage append created history or classified an exact retry.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LineageAppendStatus {
+    Accepted,
+    Duplicate,
+}
+
+/// Database-owned typed receipt returned for a new lineage append or exact retry.
+pub struct LineageAppendReceipt<T> {
+    status: LineageAppendStatus,
+    relation: T,
+    append_request_sha256: [u8; 32],
+}
+
+impl<T> LineageAppendReceipt<T> {
+    fn new(status: LineageAppendStatus, relation: T, append_request_sha256: [u8; 32]) -> Self {
+        Self {
+            status,
+            relation,
+            append_request_sha256,
+        }
+    }
+
+    #[must_use]
+    pub const fn status(&self) -> LineageAppendStatus {
+        self.status
+    }
+
+    #[must_use]
+    pub const fn relation(&self) -> &T {
+        &self.relation
+    }
+
+    #[must_use]
+    pub const fn append_request_sha256(&self) -> &[u8; 32] {
+        &self.append_request_sha256
+    }
+}
+
+impl<T> Debug for LineageAppendReceipt<T> {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("LineageAppendReceipt")
+            .field("status", &self.status)
+            .field("relation", &"[REDACTED]")
             .field("append_request_sha256", &"[REDACTED]")
             .finish()
     }
@@ -327,6 +462,15 @@ mod tests {
     fn claim_cursor_keeps_the_claim_identity_private() {
         let claim_id = ClaimId::from_bytes(*uuid(9).as_bytes()).expect("UUIDv7 Claim ID");
         let debug = format!("{:?}", ClaimCursor::new(claim_id));
+
+        assert!(!debug.contains("00000000"));
+        assert!(debug.contains("REDACTED"));
+    }
+
+    #[test]
+    fn lineage_cursor_keeps_the_edge_identity_private() {
+        let edge_id = EdgeId::from_bytes(*uuid(9).as_bytes()).expect("UUIDv7 Edge ID");
+        let debug = format!("{:?}", LineageCursor::new(edge_id));
 
         assert!(!debug.contains("00000000"));
         assert!(debug.contains("REDACTED"));

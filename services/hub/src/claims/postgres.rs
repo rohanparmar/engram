@@ -138,8 +138,8 @@ const INSERT_CLAIM_SQL: &str = "INSERT INTO engram.claims (
 
 /// Persistent append-only Claim store.
 pub struct ClaimStore {
-    client: Client,
-    context: ClaimStoreContext,
+    pub(super) client: Client,
+    pub(super) context: ClaimStoreContext,
 }
 
 impl ClaimStore {
@@ -451,7 +451,7 @@ impl ClaimStore {
     }
 }
 
-async fn scope_transaction(
+pub(super) async fn scope_transaction(
     transaction: &Transaction<'_>,
     context: &ClaimStoreContext,
 ) -> Result<(), ClaimStoreError> {
@@ -518,7 +518,7 @@ fn local_database_config(database_url: &str) -> Result<Config, ClaimStoreError> 
     clippy::needless_pass_by_value,
     reason = "map_err requires ownership while diagnostics remain deliberately redacted"
 )]
-fn map_db_error(error: tokio_postgres::Error) -> ClaimStoreError {
+pub(super) fn map_db_error(error: tokio_postgres::Error) -> ClaimStoreError {
     match error.code() {
         Some(&SqlState::UNIQUE_VIOLATION) => ClaimStoreError::Conflict,
         Some(
@@ -531,8 +531,9 @@ fn map_db_error(error: tokio_postgres::Error) -> ClaimStoreError {
 }
 
 #[derive(Clone, Copy)]
-enum ScopedParent {
+pub(super) enum ScopedParent {
     Actor,
+    CanonicalClaim,
     CurrentEntity,
     Event,
     EventAdmission,
@@ -547,6 +548,15 @@ impl ScopedParent {
                  WHERE tenant_id = engram.current_tenant_id()
                    AND site_id = engram.current_site_id()
                    AND actor_id = ANY($1::uuid[])"
+            }
+            Self::CanonicalClaim => {
+                "SELECT claim_id FROM engram.claims
+                 WHERE tenant_id = engram.current_tenant_id()
+                   AND site_id = engram.current_site_id()
+                   AND claim_id = ANY($1::uuid[])
+                   AND claim_contract_version = 1
+                 ORDER BY claim_id
+                 FOR SHARE"
             }
             Self::CurrentEntity => {
                 "SELECT entity_id FROM engram.entities
@@ -580,7 +590,7 @@ impl ScopedParent {
     }
 }
 
-async fn require_visible_ids(
+pub(super) async fn require_visible_ids(
     transaction: &Transaction<'_>,
     parent: ScopedParent,
     expected: &BTreeSet<Uuid>,
@@ -895,7 +905,9 @@ fn validate_scalar_projection(row: &Row, value: &ScalarValue) -> Result<(), Clai
     }
 }
 
-fn timestamp_projection(value: ExactTimestamp) -> Result<DateTime<Utc>, ClaimStoreError> {
+pub(super) fn timestamp_projection(
+    value: ExactTimestamp,
+) -> Result<DateTime<Utc>, ClaimStoreError> {
     DateTime::from_timestamp(value.seconds(), value.nanos() / 1_000 * 1_000)
         .ok_or(ClaimStoreError::InvalidStoredState)
 }
@@ -980,7 +992,7 @@ impl<'a> BigEndianWkb<'a> {
     }
 }
 
-fn proposer_from_columns(
+pub(super) fn proposer_from_columns(
     proposer_type: &str,
     proposer_version: ProposerVersion,
     model_id: Option<String>,
@@ -1116,7 +1128,7 @@ fn interval_from_parts(
     WorldValidInterval::new(start, end).map_err(|_| ClaimStoreError::InvalidStoredState)
 }
 
-fn recorded_time_from_columns(
+pub(super) fn recorded_time_from_columns(
     row: &Row,
     seconds_index: usize,
     nanos_index: usize,
@@ -1139,14 +1151,17 @@ fn timestamp_nanos(timestamp: ExactTimestamp) -> Result<i32, ClaimStoreError> {
     i32::try_from(timestamp.nanos()).map_err(|_| ClaimStoreError::InvalidRequest)
 }
 
-fn digest_from_row(row: &Row, index: usize) -> Result<[u8; 32], ClaimStoreError> {
+pub(super) fn digest_from_row(row: &Row, index: usize) -> Result<[u8; 32], ClaimStoreError> {
     row.try_get::<_, Vec<u8>>(index)
         .map_err(|_| ClaimStoreError::InvalidStoredState)?
         .try_into()
         .map_err(|_| ClaimStoreError::InvalidStoredState)
 }
 
-fn optional_digest_from_row(row: &Row, index: usize) -> Result<Option<[u8; 32]>, ClaimStoreError> {
+pub(super) fn optional_digest_from_row(
+    row: &Row,
+    index: usize,
+) -> Result<Option<[u8; 32]>, ClaimStoreError> {
     row.try_get::<_, Option<Vec<u8>>>(index)
         .map_err(|_| ClaimStoreError::InvalidStoredState)?
         .map(|value| {
@@ -1164,12 +1179,12 @@ fn optional_scope_id_from_row(row: &Row, index: usize) -> Result<Option<ScopeId>
         .transpose()
 }
 
-fn row_uuid(row: &Row, index: usize) -> Result<Uuid, ClaimStoreError> {
+pub(super) fn row_uuid(row: &Row, index: usize) -> Result<Uuid, ClaimStoreError> {
     row.try_get(index)
         .map_err(|_| ClaimStoreError::InvalidStoredState)
 }
 
-fn claim_uuid(value: ClaimId) -> Uuid {
+pub(super) fn claim_uuid(value: ClaimId) -> Uuid {
     Uuid::from_bytes(value.into_bytes())
 }
 
@@ -1177,27 +1192,27 @@ fn entity_uuid(value: EntityId) -> Uuid {
     Uuid::from_bytes(value.into_bytes())
 }
 
-fn event_uuid(value: EventId) -> Uuid {
+pub(super) fn event_uuid(value: EventId) -> Uuid {
     Uuid::from_bytes(value.into_bytes())
 }
 
-fn actor_uuid(value: ActorId) -> Uuid {
+pub(super) fn actor_uuid(value: ActorId) -> Uuid {
     Uuid::from_bytes(value.into_bytes())
 }
 
-fn site_uuid(value: SiteId) -> Uuid {
+pub(super) fn site_uuid(value: SiteId) -> Uuid {
     Uuid::from_bytes(value.into_bytes())
 }
 
-fn scope_uuid(value: ScopeId) -> Uuid {
+pub(super) fn scope_uuid(value: ScopeId) -> Uuid {
     Uuid::from_bytes(value.into_bytes())
 }
 
-fn authority_uuid(value: AuthorityId) -> Uuid {
+pub(super) fn authority_uuid(value: AuthorityId) -> Uuid {
     Uuid::from_bytes(value.into_bytes())
 }
 
-fn core_claim_id(value: Uuid) -> Result<ClaimId, ClaimStoreError> {
+pub(super) fn core_claim_id(value: Uuid) -> Result<ClaimId, ClaimStoreError> {
     ClaimId::from_bytes(*value.as_bytes()).map_err(|_| ClaimStoreError::InvalidStoredState)
 }
 
@@ -1205,27 +1220,27 @@ fn core_entity_id(value: Uuid) -> Result<EntityId, ClaimStoreError> {
     EntityId::from_bytes(*value.as_bytes()).map_err(|_| ClaimStoreError::InvalidStoredState)
 }
 
-fn core_event_id(value: Uuid) -> Result<EventId, ClaimStoreError> {
+pub(super) fn core_event_id(value: Uuid) -> Result<EventId, ClaimStoreError> {
     EventId::from_bytes(*value.as_bytes()).map_err(|_| ClaimStoreError::InvalidStoredState)
 }
 
-fn core_actor_id(value: Uuid) -> Result<ActorId, ClaimStoreError> {
+pub(super) fn core_actor_id(value: Uuid) -> Result<ActorId, ClaimStoreError> {
     ActorId::from_bytes(*value.as_bytes()).map_err(|_| ClaimStoreError::InvalidStoredState)
 }
 
-fn core_site_id(value: Uuid) -> Result<SiteId, ClaimStoreError> {
+pub(super) fn core_site_id(value: Uuid) -> Result<SiteId, ClaimStoreError> {
     SiteId::from_bytes(*value.as_bytes()).map_err(|_| ClaimStoreError::InvalidStoredState)
 }
 
-fn core_scope_id(value: Uuid) -> Result<ScopeId, ClaimStoreError> {
+pub(super) fn core_scope_id(value: Uuid) -> Result<ScopeId, ClaimStoreError> {
     ScopeId::from_bytes(*value.as_bytes()).map_err(|_| ClaimStoreError::InvalidStoredState)
 }
 
-fn core_model_id(value: Uuid) -> Result<ModelId, ClaimStoreError> {
+pub(super) fn core_model_id(value: Uuid) -> Result<ModelId, ClaimStoreError> {
     ModelId::from_bytes(*value.as_bytes()).map_err(|_| ClaimStoreError::InvalidStoredState)
 }
 
-fn core_authority_id(value: Uuid) -> Result<AuthorityId, ClaimStoreError> {
+pub(super) fn core_authority_id(value: Uuid) -> Result<AuthorityId, ClaimStoreError> {
     AuthorityId::from_bytes(*value.as_bytes()).map_err(|_| ClaimStoreError::InvalidStoredState)
 }
 
@@ -1468,7 +1483,7 @@ fn geometry_projection(value: &GeometryValue) -> Result<String, ClaimStoreError>
     }
 }
 
-fn struct_to_json(value: &Struct) -> JsonValue {
+pub(super) fn struct_to_json(value: &Struct) -> JsonValue {
     JsonValue::Object(
         value
             .fields
@@ -1478,7 +1493,7 @@ fn struct_to_json(value: &Struct) -> JsonValue {
     )
 }
 
-fn structured_contains_negative_zero(value: &Struct) -> bool {
+pub(super) fn structured_contains_negative_zero(value: &Struct) -> bool {
     value.fields.values().any(value_contains_negative_zero)
 }
 
@@ -1663,6 +1678,7 @@ mod tests {
     fn every_parent_preflight_is_explicitly_rls_scoped() {
         for parent in [
             ScopedParent::Actor,
+            ScopedParent::CanonicalClaim,
             ScopedParent::CurrentEntity,
             ScopedParent::Event,
             ScopedParent::EventAdmission,
@@ -1675,6 +1691,9 @@ mod tests {
         assert!(ScopedParent::CurrentEntity
             .query()
             .contains("status <> 'MERGED'"));
+        assert!(ScopedParent::CanonicalClaim
+            .query()
+            .contains("claim_contract_version = 1"));
         assert!(ScopedParent::CurrentEntity.query().contains("FOR SHARE"));
         assert!(ScopedParent::Site.query().contains("retired_at IS NULL"));
     }
