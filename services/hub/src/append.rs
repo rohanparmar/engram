@@ -544,6 +544,7 @@ fn ledger_error_result(event_id: Option<Uuid>, error: &LedgerError) -> AppendEve
         ),
         LedgerError::LegacySchemaDetected
         | LedgerError::SchemaVersionMismatch
+        | LedgerError::ReplayLimitExceeded
         | LedgerError::Busy
         | LedgerError::DiskFull
         | LedgerError::StorageCorrupt

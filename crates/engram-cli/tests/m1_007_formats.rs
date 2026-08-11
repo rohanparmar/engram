@@ -12,6 +12,7 @@ const SITE_ID: &str = "01989abc-0000-7000-8000-000000000003";
 const PRINCIPAL_ID: &str = "01989abc-0000-7000-8000-000000000004";
 const ROBOT_ID: &str = "01989abc-0000-7000-8000-000000000005";
 const BOOT_ID: &str = "01989abc-0000-7000-8000-000000000006";
+const OTHER_BOOT_ID: &str = "01989abc-0000-7000-8000-000000000007";
 const PURPOSE: &str = "fixture";
 const SEQUENCE: &str = "9007199254740993";
 const CONTENT_HASH: &str = "7c06023974bbe1e608ccb416fd7374547f11843ad2e08726f77c84a6ee5cc27a";
@@ -75,6 +76,32 @@ fn exact_event_wires_are_idempotent_across_session_formats() {
             ingest_snapshot("0", "1", "DUPLICATE")
         );
     }
+}
+
+#[test]
+fn protobuf_batch_cannot_override_the_trusted_local_boot_scope() {
+    let fixtures = RuntimeFixtures::new();
+    let mut request =
+        AppendEventsRequest::decode(std::fs::read(fixtures.protobuf_batch()).unwrap().as_slice())
+            .unwrap();
+    request.robot_boot_id = uuid_bytes(OTHER_BOOT_ID);
+    let mismatched = fixtures.path("mismatched-boot.pb");
+    std::fs::write(&mismatched, request.encode_to_vec()).unwrap();
+    let database = fixtures.path("mismatched-boot.sqlite");
+
+    let output = run(&ingest_arguments(
+        &database,
+        fixtures.scope(),
+        "--protobuf-batch",
+        &mismatched,
+    ));
+
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stdout.is_empty());
+    assert_eq!(
+        String::from_utf8(output.stderr).unwrap(),
+        "{\"error\":{\"code\":\"BATCH_SCOPE_MISMATCH\",\"message\":\"Protobuf batch does not match local scope\"}}\n"
+    );
 }
 
 #[test]
@@ -197,6 +224,26 @@ fn json_mode_is_compact_and_default_success_output_is_human_readable() {
         "--boot-id",
         BOOT_ID,
     ]);
+}
+
+#[test]
+fn every_m1_007_command_has_json_help() {
+    for arguments in [
+        ["--help", "--json"].as_slice(),
+        ["ingest", "--help", "--json"].as_slice(),
+        ["event", "verify", "--help", "--json"].as_slice(),
+        ["event", "get", "--help", "--json"].as_slice(),
+        ["replay", "--help", "--json"].as_slice(),
+    ] {
+        let output = run(arguments);
+        assert!(output.status.success());
+        assert!(output.stderr.is_empty());
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        assert_eq!(stdout.lines().count(), 1);
+        let value: Value = serde_json::from_str(&stdout).unwrap();
+        assert_eq!(value["command"], "help");
+        assert!(!value["text"].as_str().unwrap().is_empty());
+    }
 }
 
 fn ingest_arguments<'a>(

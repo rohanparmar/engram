@@ -17,10 +17,10 @@ use engram_core::source_admission::{
     SourceAdmissionPolicySnapshot, SourcePolicyMatchedEventEnvelope,
 };
 use engram_hub::append::{
-    draft_batch_hash, AppendCall, AppendEventResult, AppendEvents, AppendReply, AppendStatus,
-    EdgeEventBatchSink,
+    draft_batch_hash, validate_append_call, AppendCall, AppendEventResult, AppendEvents,
+    AppendReply, AppendStatus, EdgeEventBatchSink,
 };
-use engram_ledger::{AdmissionScope, EdgeLedger, StoredEvent};
+use engram_ledger::{AdmissionScope, EdgeLedger, LedgerError, StoredEvent};
 use serde_json::{json, Value};
 
 use scope::LocalScope;
@@ -32,7 +32,13 @@ const SOURCE_POLICY: &[u8] = include_bytes!(concat!(
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    let raw_arguments = env::args().skip(1).collect::<Vec<_>>();
+    let Ok(raw_arguments) = env::args_os()
+        .skip(1)
+        .map(std::ffi::OsString::into_string)
+        .collect::<Result<Vec<_>, _>>()
+    else {
+        return render_error(&CliError::usage("arguments must be valid UTF-8"));
+    };
     let (mode, arguments) = match OutputMode::extract(&raw_arguments) {
         Ok(parsed) => parsed,
         Err(error) => return render_error(&error),
@@ -40,7 +46,7 @@ async fn main() -> ExitCode {
     match run(&arguments).await {
         Ok(output) => {
             println!("{}", output.render(mode));
-            ExitCode::SUCCESS
+            ExitCode::from(output.exit_code)
         }
         Err(error) => render_error(&error),
     }
@@ -92,6 +98,9 @@ async fn ingest(arguments: &[String]) -> Result<CommandOutput, CliError> {
     let (kind, input_path) = exactly_one_input(&options)?;
     let parsed = read_input(kind, Path::new(input_path))
         .map_err(|error| CliError::operation("INGEST_INPUT_INVALID", error.to_string()))?;
+    let call = append_call(parsed.request, parsed.event_wires, &scope)?;
+    validate_append_call(scope.trusted(), &call)
+        .map_err(|error| CliError::operation("APPEND_INPUT_INVALID", error.to_string()))?;
 
     let policy = local_policy()?;
     let ledger = EdgeLedger::open_local_candidate(database, &policy)
@@ -103,7 +112,6 @@ async fn ingest(arguments: &[String]) -> Result<CommandOutput, CliError> {
         )
     })?;
     let append = AppendEvents::new(sink);
-    let call = append_call(parsed.request, parsed.event_wires, &scope)?;
     let reply = append
         .append(scope.trusted(), call)
         .await
@@ -117,6 +125,12 @@ fn append_call(
     scope: &LocalScope,
 ) -> Result<AppendCall, CliError> {
     if let Some(request) = request {
+        if request.robot_boot_id.as_slice() != scope.robot_boot_id().as_bytes() {
+            return Err(CliError::operation(
+                "BATCH_SCOPE_MISMATCH",
+                "Protobuf batch does not match local scope",
+            ));
+        }
         return Ok(AppendCall {
             request_context: request.context,
             robot_boot_id: request.robot_boot_id,
@@ -163,6 +177,11 @@ fn ingest_output(reply: &AppendReply) -> CommandOutput {
     let highest = reply
         .highest_durable_source_sequence
         .map(|value| value.to_string());
+    let status = if retryable_error == 0 {
+        "OK"
+    } else {
+        "RETRYABLE_ERROR"
+    };
     let value = json!({
         "accepted": accepted.to_string(),
         "command": "ingest",
@@ -172,12 +191,12 @@ fn ingest_output(reply: &AppendReply) -> CommandOutput {
         "rejected": rejected.to_string(),
         "results": results,
         "retryable_error": retryable_error.to_string(),
-        "status": "OK",
+        "status": status,
     });
     let human = format!(
         "ingest complete: accepted={accepted} duplicate={duplicate} rejected={rejected} quarantined={quarantined} retryable_error={retryable_error}"
     );
-    CommandOutput::new(value, human)
+    CommandOutput::with_exit_code(value, human, u8::from(retryable_error > 0))
 }
 
 fn append_result_json(result: &AppendEventResult) -> Value {
@@ -285,18 +304,17 @@ fn replay(arguments: &[String]) -> Result<CommandOutput, CliError> {
     let ledger = EdgeLedger::open(required(&options, "--db")?)
         .map_err(|_| CliError::operation("LEDGER_OPEN_FAILED", "could not open edge ledger"))?;
     let replay = ledger
-        .read_boot(&robot_id, &robot_boot_id, after_sequence)
-        .map_err(|_| CliError::operation("LEDGER_READ_FAILED", "could not read edge ledger"))?;
+        .read_boot_bounded(
+            &robot_id,
+            &robot_boot_id,
+            after_sequence,
+            through_sequence,
+            at,
+        )
+        .map_err(|error| replay_error(&error))?;
     let policy = local_policy()?;
-    let selected = replay
+    let events = replay
         .events
-        .iter()
-        .filter(|stored| {
-            through_sequence.is_none_or(|through| stored.source_sequence <= through)
-                && at.is_none_or(|cutoff| recorded_at(stored) <= cutoff)
-        })
-        .collect::<Vec<_>>();
-    let events = selected
         .iter()
         .map(|stored| {
             verified_stored(stored, &policy)
@@ -307,10 +325,7 @@ fn replay(arguments: &[String]) -> Result<CommandOutput, CliError> {
     let checkpoint = if at.is_some() {
         None
     } else {
-        selected
-            .last()
-            .map_or(after_sequence, |event| Some(event.source_sequence))
-            .map(|value| value.to_string())
+        replay.checkpoint.map(|value| value.to_string())
     };
     let value = json!({
         "checkpoint": checkpoint,
@@ -331,8 +346,14 @@ fn replay(arguments: &[String]) -> Result<CommandOutput, CliError> {
     ))
 }
 
-fn recorded_at(stored: &StoredEvent) -> (i64, u32) {
-    (stored.recorded_at_seconds, stored.recorded_at_nanos)
+fn replay_error(error: &LedgerError) -> CliError {
+    match error {
+        LedgerError::ReplayLimitExceeded => CliError::operation(
+            "REPLAY_LIMIT_EXCEEDED",
+            "replay exceeds the maximum event count",
+        ),
+        _ => CliError::operation("LEDGER_READ_FAILED", "could not read edge ledger"),
+    }
 }
 
 fn parse_rfc3339(value: &str) -> Result<(i64, u32), CliError> {
@@ -397,11 +418,16 @@ fn verified_stored(
     }
     let event = match_policy(&stored.protobuf, policy)?;
     let envelope = event.event();
+    let recorded_at_matches = envelope.recorded_at.as_ref().is_some_and(|recorded_at| {
+        recorded_at.seconds == stored.recorded_at_seconds
+            && u32::try_from(recorded_at.nanos).is_ok_and(|nanos| nanos == stored.recorded_at_nanos)
+    });
     if envelope.event_id != stored.event_id
         || envelope.robot_id != stored.robot_id
         || envelope.robot_boot_id != stored.robot_boot_id
         || envelope.source_sequence != Some(stored.source_sequence)
         || envelope.content_hash != stored.content_hash
+        || !recorded_at_matches
     {
         return Err(CliError::operation(
             "LEDGER_IDENTITY_MISMATCH",
@@ -570,11 +596,20 @@ impl OutputMode {
 struct CommandOutput {
     json: Value,
     human: String,
+    exit_code: u8,
 }
 
 impl CommandOutput {
     fn new(json: Value, human: String) -> Self {
-        Self { json, human }
+        Self::with_exit_code(json, human, 0)
+    }
+
+    fn with_exit_code(json: Value, human: String, exit_code: u8) -> Self {
+        Self {
+            json,
+            human,
+            exit_code,
+        }
     }
 
     fn help(human: &'static str) -> Self {
@@ -620,4 +655,43 @@ fn render_error(error: &CliError) -> ExitCode {
         json!({"error": {"code": error.code, "message": error.message}})
     );
     ExitCode::from(error.exit_code)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ingest_output, replay_error, AppendEventResult, AppendReply};
+    use engram_hub::append::{AppendAdmissionScope, AppendReason, AppendStatus};
+    use engram_ledger::LedgerError;
+
+    #[test]
+    fn retryable_storage_disposition_is_not_reported_as_success() {
+        let reply = AppendReply {
+            results: vec![AppendEventResult {
+                event_id: None,
+                status: AppendStatus::RetryableError,
+                reason: Some(AppendReason::StorageUnavailable),
+                admission_scope: AppendAdmissionScope::LocalDevelopmentOnly,
+            }],
+            highest_durable_source_sequence: None,
+            update_hints: Vec::new(),
+            server_time: None,
+        };
+
+        let output = ingest_output(&reply);
+
+        assert_eq!(output.exit_code, 1);
+        assert_eq!(output.json["status"], "RETRYABLE_ERROR");
+        assert_eq!(output.json["retryable_error"], "1");
+        assert_eq!(output.json["results"][0]["status"], "RETRYABLE_ERROR");
+        assert_eq!(output.json["results"][0]["reason"], "STORAGE_UNAVAILABLE");
+    }
+
+    #[test]
+    fn bounded_replay_limit_has_a_stable_cli_error() {
+        let error = replay_error(&LedgerError::ReplayLimitExceeded);
+
+        assert_eq!(error.code, "REPLAY_LIMIT_EXCEEDED");
+        assert_eq!(error.message, "replay exceeds the maximum event count");
+        assert_eq!(error.exit_code, 1);
+    }
 }

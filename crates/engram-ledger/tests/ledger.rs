@@ -8,7 +8,9 @@ use engram_core::signature::{sign, KeyValidity, SigningKeyRecord};
 use engram_core::source_admission::{
     SourceAdmissionPolicySnapshot, SourcePolicyMatchedEventEnvelope,
 };
-use engram_ledger::{EdgeLedger, LedgerError, LocalCandidateAppendOutcome, Replay};
+use engram_ledger::{
+    EdgeLedger, LedgerError, LocalCandidateAppendOutcome, Replay, MAX_BOUNDED_REPLAY_EVENTS,
+};
 use prost::Message;
 
 const GOLDEN_WIRE: &[u8] = include_bytes!(concat!(
@@ -41,6 +43,7 @@ fn accepted_events_survive_reopen_and_cover_the_full_u64_order() {
                     u8::try_from(index).unwrap() + 1,
                     sequence,
                     None,
+                    None,
                 )),
                 Ok(LocalCandidateAppendOutcome::Accepted(_))
             ));
@@ -68,6 +71,28 @@ fn accepted_events_survive_reopen_and_cover_the_full_u64_order() {
             .collect::<Vec<_>>(),
         [10, u64::MAX]
     );
+    let through_ten = ledger
+        .read_boot_bounded(&robot_id, &robot_boot_id, None, Some(10), None)
+        .unwrap();
+    assert_eq!(
+        through_ten
+            .events
+            .iter()
+            .map(|event| event.source_sequence)
+            .collect::<Vec<_>>(),
+        [0, 2, 9, 10]
+    );
+    assert_eq!(through_ten.checkpoint, Some(10));
+    assert_eq!(
+        ledger
+            .read_boot_bounded(&robot_id, &robot_boot_id, Some(10), Some(u64::MAX), None)
+            .unwrap()
+            .events
+            .iter()
+            .map(|event| event.source_sequence)
+            .collect::<Vec<_>>(),
+        [u64::MAX]
+    );
 }
 
 #[test]
@@ -77,19 +102,19 @@ fn conflicting_identities_are_rejected_without_replacement_or_acknowledgement() 
     let mut ledger = EdgeLedger::open_local_candidate(database.path(), &policy).unwrap();
 
     let accepted = match ledger
-        .append_local_candidate(matched(&policy, 1, 1, None))
+        .append_local_candidate(matched(&policy, 1, 1, None, None))
         .unwrap()
     {
         LocalCandidateAppendOutcome::Accepted(acknowledgement) => acknowledgement,
         LocalCandidateAppendOutcome::Duplicate(_) => panic!("fresh event must be accepted"),
     };
     assert!(matches!(
-        ledger.append_local_candidate(matched(&policy, 1, 2, None)),
+        ledger.append_local_candidate(matched(&policy, 1, 2, None, None)),
         Err(LedgerError::DuplicateIdentityConflict)
     ));
 
     assert!(matches!(
-        ledger.append_local_candidate(matched(&policy, 2, 1, None)),
+        ledger.append_local_candidate(matched(&policy, 2, 1, None, None)),
         Err(LedgerError::DuplicateIdentityConflict)
     ));
 
@@ -112,7 +137,7 @@ fn replay_is_deterministic_and_resumes_exclusively() {
 
     for (index, sequence) in [(3, 30), (1, 10), (2, 20)] {
         assert!(matches!(
-            ledger.append_local_candidate(matched(&policy, index, sequence, None)),
+            ledger.append_local_candidate(matched(&policy, index, sequence, None, None)),
             Ok(LocalCandidateAppendOutcome::Accepted(_))
         ));
     }
@@ -145,6 +170,91 @@ fn replay_is_deterministic_and_resumes_exclusively() {
     );
 }
 
+#[test]
+fn bounded_replay_includes_the_exact_recorded_time_nanosecond() {
+    let database = TestDatabase::new("recorded-through");
+    let policy = policy();
+    let base = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
+    let mut ledger = EdgeLedger::open_local_candidate(database.path(), &policy).unwrap();
+    let seconds = 1_785_853_802;
+
+    for (event_discriminator, source_sequence, nanos) in [
+        (1, 10, 223_456_788),
+        (2, 20, 223_456_789),
+        (3, 30, 223_456_790),
+    ] {
+        assert!(matches!(
+            ledger.append_local_candidate(matched(
+                &policy,
+                event_discriminator,
+                source_sequence,
+                None,
+                Some((seconds, nanos)),
+            )),
+            Ok(LocalCandidateAppendOutcome::Accepted(_))
+        ));
+    }
+
+    let replay = ledger
+        .read_boot_bounded(
+            &base.robot_id,
+            &base.robot_boot_id,
+            None,
+            None,
+            Some((seconds, 223_456_789)),
+        )
+        .unwrap();
+    assert_eq!(
+        replay
+            .events
+            .iter()
+            .map(|event| event.source_sequence)
+            .collect::<Vec<_>>(),
+        [10, 20]
+    );
+    assert_eq!(replay.checkpoint, Some(20));
+}
+
+#[test]
+fn bounded_replay_rejects_one_more_than_the_limit_without_truncation() {
+    let database = TestDatabase::new("replay-limit");
+    let policy = policy();
+    let base = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
+    let mut ledger = EdgeLedger::open_local_candidate(database.path(), &policy).unwrap();
+
+    for index in 0..=MAX_BOUNDED_REPLAY_EVENTS {
+        let event_discriminator = u8::try_from(index + 1).unwrap();
+        let event_discriminator = if event_discriminator >= 7 {
+            event_discriminator + 2
+        } else {
+            event_discriminator
+        };
+        assert!(matches!(
+            ledger.append_local_candidate(matched(
+                &policy,
+                event_discriminator,
+                u64::try_from(index).unwrap(),
+                None,
+                None,
+            )),
+            Ok(LocalCandidateAppendOutcome::Accepted(_))
+        ));
+    }
+
+    assert!(matches!(
+        ledger.read_boot_bounded(&base.robot_id, &base.robot_boot_id, None, None, None,),
+        Err(LedgerError::ReplayLimitExceeded)
+    ));
+    assert_eq!(
+        ledger
+            .read_boot(&base.robot_id, &base.robot_boot_id, None)
+            .unwrap()
+            .events
+            .len(),
+        MAX_BOUNDED_REPLAY_EVENTS + 1
+    );
+}
+
 fn policy() -> SourceAdmissionPolicySnapshot {
     SourceAdmissionPolicySnapshot::compile(POLICY.into()).unwrap()
 }
@@ -154,11 +264,17 @@ fn matched(
     event_discriminator: u8,
     source_sequence: u64,
     boot_discriminator: Option<u8>,
+    recorded_at: Option<(i64, u32)>,
 ) -> SourcePolicyMatchedEventEnvelope {
     let mut event = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
     *event.event_id.last_mut().unwrap() = event_discriminator;
     if let Some(discriminator) = boot_discriminator {
         *event.robot_boot_id.last_mut().unwrap() = discriminator;
+    }
+    if let Some((seconds, nanos)) = recorded_at {
+        let timestamp = event.recorded_at.as_mut().unwrap();
+        timestamp.seconds = seconds;
+        timestamp.nanos = i32::try_from(nanos).unwrap();
     }
     event.source_sequence = Some(source_sequence);
     event.content_hash.clear();

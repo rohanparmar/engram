@@ -214,7 +214,9 @@ fn validate_mcap_decode_bound(bytes: &[u8]) -> Result<(), InputError> {
     for record in records {
         let record = record.map_err(|_| InputError::MalformedMcap)?;
         let additional = match record {
-            mcap::records::Record::Chunk { header, .. } => header.uncompressed_size,
+            mcap::records::Record::Chunk { .. } => {
+                return Err(InputError::UnsupportedMcapProfile);
+            }
             mcap::records::Record::Message { data, .. } => {
                 u64::try_from(data.len()).map_err(|_| InputError::InputTooLarge)?
             }
@@ -423,6 +425,17 @@ mod tests {
         }
     }
 
+    #[test]
+    fn mcap_rejects_chunks_before_stream_decoding() {
+        let bytes = write_mcap_with_chunks(&[McapTestMessage::valid(&[0x08, 0x01])], true);
+        let path = write_input("chunked-mcap", &bytes);
+
+        assert_eq!(
+            read(InputKind::Mcap, &path),
+            Err(InputError::UnsupportedMcapProfile)
+        );
+    }
+
     struct McapTestMessage<'a> {
         topic: &'a str,
         message_encoding: &'a str,
@@ -442,12 +455,16 @@ mod tests {
     }
 
     fn write_mcap(messages: &[McapTestMessage<'_>]) -> Vec<u8> {
+        write_mcap_with_chunks(messages, false)
+    }
+
+    fn write_mcap_with_chunks(messages: &[McapTestMessage<'_>], use_chunks: bool) -> Vec<u8> {
         let mut bytes = Vec::new();
         {
             let cursor = Cursor::new(&mut bytes);
             let mut writer = mcap::WriteOptions::new()
                 .compression(None)
-                .use_chunks(false)
+                .use_chunks(use_chunks)
                 .create(cursor)
                 .unwrap();
             for (sequence, message) in messages.iter().enumerate() {
