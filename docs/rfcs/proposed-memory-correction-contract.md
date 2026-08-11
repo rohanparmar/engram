@@ -250,6 +250,11 @@ not trust an application-supplied audit digest. Both digest derivation and the
 parent trigger require the exact internal correction event type, Draft schema
 version, and `CorrectMemoryRequest` payload URL; these candidate identifiers
 remain non-public and inactive in production source policy.
+The admission sidecar must additionally carry the exact Draft descriptor and
+correction-validator manifest digests produced by the existing trusted schema
+parser. The trigger independently rechecks that both Claim parents share the
+bounded `owned_by` subject and exact Scope/privacy, have differing Entity
+owners, and overlap in world-valid time.
 
 Authorization denial writes none of these canonical records. Whether a
 separate immutable denied-attempt security audit is required belongs to the

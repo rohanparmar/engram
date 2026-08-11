@@ -6882,7 +6882,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   while exact retry identity is re-derived from immutable parent fingerprints
   rather than a caller-supplied audit hash. The guard also requires the exact
   internal correction type, Draft schema version, and `CorrectMemoryRequest`
-  payload URL.
+  payload URL, exact Draft descriptor, and correction-validator manifest. It
+  independently rechecks the parent Claims' bounded `owned_by` subject,
+  Entity-value difference, exact Scope/privacy, and interval overlap.
 - **Projection decision:** Canonical history commits before projection. The
   concrete projector reloads the exact committed Claim and `CORRECTS` edge,
   runs the existing deterministic `OWNED_BY_V1` path with an explicit
@@ -6925,6 +6927,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Final Spec replay also bound the audit parent to the internal correction
   type/schema/payload URL, preventing non-correction Events from manufacturing
   a rationale-bearing correction receipt.
+  Final persistence replay then bound the Claim parents' correction semantics
+  and exact schema-admission descriptor/validator receipt, reusing the trusted
+  parser sidecar instead of introducing a second protobuf parser.
 - **Observed safe evidence:** Combined locked-offline all-target tests passed
   Core 110, Hub 57 library plus binary/integration targets, CLI 51, projection
   engine 55, and version 7. The focused correction flow passed 7 and correction

@@ -75,6 +75,16 @@ BEGIN
       AND correction_event.schema_version = 'draft-0001'
       AND correction_admission.payload_type_url =
           'type.googleapis.com/engram.v1.CorrectMemoryRequest'
+      AND substring(correction_admission.schema_receipt FROM 98 FOR 32) =
+          decode(
+              '03f834fee3f4a173207d4691211703efe8f15bffc46ff4aa9096ab9b465aa416',
+              'hex'
+          )
+      AND substring(correction_admission.schema_receipt FROM 130 FOR 32) =
+          decode(
+              'e1abf391a8293add55b94ed3c1f78bd13c1a91b1335bcf25a871180cff4ef7c3',
+              'hex'
+          )
       AND correction_admission.purpose_scope = NEW.purpose_scope;
 
     IF NOT EXISTS (
@@ -84,6 +94,10 @@ BEGIN
           ON correcting_claim.tenant_id = correction_edge.tenant_id
          AND correcting_claim.site_id = correction_edge.site_id
          AND correcting_claim.claim_id = correction_edge.from_claim_id
+        JOIN engram.claims AS target_claim
+          ON target_claim.tenant_id = correction_edge.tenant_id
+         AND target_claim.site_id = correction_edge.site_id
+         AND target_claim.claim_id = correction_edge.to_claim_id
         JOIN engram.events AS correction_event
           ON correction_event.tenant_id = correction_edge.tenant_id
          AND correction_event.site_id = correction_edge.site_id
@@ -105,7 +119,61 @@ BEGIN
           AND correction_edge.authority_id = NEW.authority_id
           AND correction_edge.authority_epoch = NEW.authority_epoch
           AND correcting_claim.claim_contract_version = 1
+          AND target_claim.claim_contract_version = 1
           AND correcting_claim.claim_id = NEW.new_claim_id
+          AND correcting_claim.predicate = 'owned_by'
+          AND correcting_claim.predicate = target_claim.predicate
+          AND correcting_claim.subject_entity_id = target_claim.subject_entity_id
+          AND correcting_claim.value_kind = 'ENTITY'
+          AND target_claim.value_kind = 'ENTITY'
+          AND correcting_claim.object_entity_id IS NOT NULL
+          AND target_claim.object_entity_id IS NOT NULL
+          AND correcting_claim.object_entity_id <> target_claim.object_entity_id
+          AND correcting_claim.unit IS NULL
+          AND target_claim.unit IS NULL
+          AND correcting_claim.organization_scope_id IS NOT DISTINCT FROM
+              target_claim.organization_scope_id
+          AND correcting_claim.household_scope_id IS NOT DISTINCT FROM
+              target_claim.household_scope_id
+          AND correcting_claim.user_scope_id IS NOT DISTINCT FROM
+              target_claim.user_scope_id
+          AND correcting_claim.robot_scope_id IS NOT DISTINCT FROM
+              target_claim.robot_scope_id
+          AND correcting_claim.task_scope_id IS NOT DISTINCT FROM
+              target_claim.task_scope_id
+          AND correcting_claim.purpose_scope = target_claim.purpose_scope
+          AND correcting_claim.scope_time IS NOT DISTINCT FROM
+              target_claim.scope_time
+          AND correcting_claim.scope_valid_from_seconds IS NOT DISTINCT FROM
+              target_claim.scope_valid_from_seconds
+          AND correcting_claim.scope_valid_from_nanos IS NOT DISTINCT FROM
+              target_claim.scope_valid_from_nanos
+          AND correcting_claim.scope_valid_until_seconds IS NOT DISTINCT FROM
+              target_claim.scope_valid_until_seconds
+          AND correcting_claim.scope_valid_until_nanos IS NOT DISTINCT FROM
+              target_claim.scope_valid_until_nanos
+          AND correcting_claim.visibility_groups = target_claim.visibility_groups
+          AND correcting_claim.privacy_class = target_claim.privacy_class
+          AND (
+              correcting_claim.valid_until_seconds IS NULL
+              OR (
+                  correcting_claim.valid_until_seconds,
+                  correcting_claim.valid_until_nanos
+              ) > (
+                  target_claim.valid_from_seconds,
+                  target_claim.valid_from_nanos
+              )
+          )
+          AND (
+              target_claim.valid_until_seconds IS NULL
+              OR (
+                  target_claim.valid_until_seconds,
+                  target_claim.valid_until_nanos
+              ) > (
+                  correcting_claim.valid_from_seconds,
+                  correcting_claim.valid_from_nanos
+              )
+          )
           AND correcting_claim.source_event_id = NEW.correction_event_id
           AND correcting_claim.proposed_by_actor_id = NEW.actor_id
           AND correcting_claim.purpose_scope = NEW.purpose_scope
@@ -119,6 +187,16 @@ BEGIN
           AND correction_event.purpose_scope = NEW.purpose_scope
           AND correction_admission.payload_type_url =
               'type.googleapis.com/engram.v1.CorrectMemoryRequest'
+          AND substring(correction_admission.schema_receipt FROM 98 FOR 32) =
+              decode(
+                  '03f834fee3f4a173207d4691211703efe8f15bffc46ff4aa9096ab9b465aa416',
+                  'hex'
+              )
+          AND substring(correction_admission.schema_receipt FROM 130 FOR 32) =
+              decode(
+                  'e1abf391a8293add55b94ed3c1f78bd13c1a91b1335bcf25a871180cff4ef7c3',
+                  'hex'
+              )
           AND correction_admission.purpose_scope = NEW.purpose_scope
     ) OR (
         NEW.evidence_edge_id IS NOT NULL
