@@ -471,9 +471,11 @@ version = "0.1.0-dev.0"
 dependencies = [
  "base64",
  "chrono",
+ "ed25519-dalek",
  "engram-core",
  "engram-hub",
  "engram-ledger",
+ "engram-projection-engine",
  "mcap",
  "prost",
  "prost-types",
@@ -481,7 +483,9 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+ "tokio-postgres",
  "uuid",
+ "zeroize",
 ]
 
 [[package]]
@@ -637,6 +641,7 @@ dependencies = [
 name = "engram-projection-engine"
 version = "0.1.0-dev.0"
 dependencies = [
+ "ed25519-dalek",
  "engram-core",
  "engram-hub",
  "engram-state",

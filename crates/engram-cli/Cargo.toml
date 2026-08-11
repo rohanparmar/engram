@@ -9,16 +9,20 @@ publish = false
 [dependencies]
 base64 = "=0.22.1"
 chrono = "=0.4.45"
+ed25519-dalek = "=2.2.0"
 engram-core = { path = "../engram-core" }
 engram-hub = { path = "../../services/hub" }
 engram-ledger = { path = "../engram-ledger" }
+engram-projection-engine = { path = "../../services/projection-engine" }
 mcap = "=0.25.0"
 prost = "=0.14.1"
 prost-types = "=0.14.1"
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.151"
 tokio = { version = "=1.53.1", features = ["macros", "rt-multi-thread"] }
+tokio-postgres = { version = "=0.7.18", features = ["with-uuid-1"] }
 uuid = "=1.24.0"
+zeroize = "=1.9.0"
 
 [dev-dependencies]
 rusqlite = { version = "=0.39.0", features = ["bundled"] }

@@ -46,3 +46,28 @@ Semantic conflicts, including projection-time regression and Claim-store
 conflicts, return immediately; other database failures are not retried.
 PostgreSQL runtime, RLS, rollback, and concurrency evidence remains required
 before this candidate can be called formally complete.
+
+## Isolated rebuild verification
+
+M2-007 adds a second deep operation, `rebuild_beliefs`, without widening the
+projection writer. It opens one scoped `SERIALIZABLE READ ONLY DEFERRABLE`
+snapshot, selects exact-v1 immutable history heads for current or record-time
+verification, reloads all replay Claims, Claim/Evidence Edges, and validator
+bindings through typed `belief_history_replay_*` membership and native source
+rows, validates the stored projection/adjudicator receipts and structured
+target, and invokes the same pure projector.
+
+The module compares regenerated canonical input/output bytes and hashes and,
+for a current rebuild, the complete current key/pointer/revision/output set. It
+stops at the first collision-safe ordered divergence and signs either a
+verified-current, verified-historical, or divergent report under the Draft
+report-specific Ed25519 domain. Persisted report wires have an independent
+bounded parser/verifier; JSON is not part of the hash or signature basis.
+
+The operation is read-only. It does not delete current rows, append history,
+emit outbox events, or implement privileged promotion. A verified-current
+report may gate a future separately authorized repair contract; a historical
+or divergent report may not. The complete Draft semantics and limitations are
+in `docs/rfcs/proposed-belief-rebuild-report.md` and the M2-007 task report.
+The current CLI transport uses `NoTls` and therefore accepts only explicit
+numeric loopback or Unix-socket PostgreSQL endpoints.
