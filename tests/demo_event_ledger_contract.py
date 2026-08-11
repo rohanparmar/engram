@@ -1,7 +1,10 @@
 import base64
 import hashlib
 import json
+import re
 import stat
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -33,6 +36,7 @@ class EventLedgerDemoPackagingContract(unittest.TestCase):
             "X-Engram-Timeline-Capability",
             "X-Engram-Evidence-Capability",
             "next_page_cursor",
+            "mcap-log-time-channel-order-half-open-v0",
             "restart=ok",
         ):
             self.assertIn(required, script)
@@ -41,6 +45,43 @@ class EventLedgerDemoPackagingContract(unittest.TestCase):
         self.assertGreaterEqual(script.count("start_api"), 3)
         self.assertNotIn("/v1/evidence/lookup", script)
         self.assertNotIn("next_after_sequence", script)
+
+    def test_demo_verification_cannot_be_optimized_away(self) -> None:
+        script = SCRIPT.read_text()
+        verifier = script.split("<<'PY'\n", 1)[1].split("\nPY\n}", 1)[0]
+
+        self.assertIn("sys.flags.optimize", script)
+        self.assertIn("def require(condition, diagnostic):", script)
+        self.assertNotRegex(script, r"(?m)^\s*assert ")
+        completed = subprocess.run(
+            [sys.executable, "-O", "-", *("unused",) * 6],
+            input=verifier,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("demo verification requires unoptimized Python", completed.stderr)
+
+    def test_demo_api_starts_with_only_its_allowlisted_environment(self) -> None:
+        script = SCRIPT.read_text()
+        api_environment = script.split("env -i \\\n", 1)[1].split(
+            '    "$api_binary"', 1
+        )[0]
+
+        self.assertIn("env -i \\", script)
+        self.assertEqual(
+            re.findall(r"(?m)^\s*(ENGRAM_[A-Z0-9_]+)=", api_environment),
+            [
+                "ENGRAM_LOCAL_EVIDENCE_CAPABILITY",
+                "ENGRAM_LOCAL_TIMELINE_CAPABILITY",
+                "ENGRAM_LOCAL_TIMELINE_CURSOR_SECRET",
+                "ENGRAM_LOCAL_TIMELINE_TENANT_ID",
+                "ENGRAM_LOCAL_TIMELINE_SITE_ID",
+                "ENGRAM_LOCAL_TIMELINE_PRINCIPAL_ID",
+                "ENGRAM_LOCAL_TIMELINE_PURPOSE",
+            ],
+        )
 
     def test_demo_session_and_catalog_are_canonical_and_exact(self) -> None:
         lines = SESSION.read_text().splitlines()

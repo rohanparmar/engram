@@ -6025,6 +6025,25 @@ WITHOUT ROWID` journal in the same file as
   match, causal closure, and exact evidence fields. Locked offline CLI/API build,
   focused strict Clippy, Rustfmt, Bash parse, ShellCheck, docs links, Prettier,
   and diff hygiene passed.
+- **Review remediation:** Fixed-point review found that bare Python assertions
+  could disappear under inherited optimization, inherited `ENGRAM_*` values
+  could activate unrelated API stores/process routes, the evidence selector
+  profile was not checked, and tutorial size wording assigned the signed
+  EvidenceObject's size claim to the catalog. Three new packaging obligations
+  went red, then green after explicit exception checks plus optimized-mode
+  rejection, `env -i` API startup with only seven demo settings, exact selector
+  verification, and corrected provenance/size documentation.
+- **Added-artifact provenance:** `demo-session.jsonl` is original
+  Engram-authored generated data from
+  `services/inspector-api/tests/http_api.rs::supported_event_wire()` at base
+  `f558a7f`; SHA-256
+  `d4a70e3c20be4a95374fa1d71b03f5e7f32f3af25414d65cff383ae4bd3cb1e5`.
+  `evidence-catalog.json` is original Engram-authored hand-authored
+  `engram.local-evidence-catalog/v0` metadata derived from the signed reference
+  and existing MCAP receipt; SHA-256
+  `e1e069e874808dce91b58ca2f6d33ce657b907ec04d04b61ace63a6188967fb2`.
+  Both are Apache-2.0 under repository `LICENSE`/`NOTICE`, with notice retention
+  and modified-file marking required for redistribution.
 - **Authority/security boundary:** Both listeners are literal loopback. Public
   demo capabilities are separate, fixed fixture values passed only via process
   configuration/dedicated headers and printed for in-memory UI entry; the cursor

@@ -90,9 +90,10 @@ parents and links evidence ID `01989abc-0000-7000-8000-000000000009` to the
 Engram-authored Apache-2.0 synthetic MCAP fixture.
 
 `examples/event-ledger/evidence-catalog.json` binds that evidence ID to
-`adapters/mcap/fixtures/synthetic-two-channel.mcap` with exact size, SHA-256,
-privacy class, and local access context. No private evidence, production trace,
-or third-party model/data artifact is bundled.
+`adapters/mcap/fixtures/synthetic-two-channel.mcap` with exact SHA-256, privacy
+class, path, and local access context. The signed EvidenceObject binds the
+857-byte size, and runtime indexing verifies the selected file. No private
+evidence, production trace, or third-party model/data artifact is bundled.
 
 ## Current boundary
 

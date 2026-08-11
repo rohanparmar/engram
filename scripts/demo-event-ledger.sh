@@ -104,6 +104,7 @@ start_api() {
   local api_log
   api_generation=$((api_generation + 1))
   api_log="$demo_dir/api-$api_generation.log"
+  env -i \
   ENGRAM_LOCAL_EVIDENCE_CAPABILITY="$evidence_capability" \
   ENGRAM_LOCAL_TIMELINE_CAPABILITY="$timeline_capability" \
   ENGRAM_LOCAL_TIMELINE_CURSOR_SECRET="$timeline_cursor_secret" \
@@ -148,6 +149,9 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import ProxyHandler, Request, build_opener
 
+if sys.flags.optimize != 0:
+    raise RuntimeError("demo verification requires unoptimized Python")
+
 (
     api_url,
     inspector_url,
@@ -180,6 +184,11 @@ def get_json(url, capability_header=None, capability=None):
     return json.loads(body)
 
 
+def require(condition, diagnostic):
+    if not condition:
+        raise RuntimeError(f"demo verification failed: {diagnostic}")
+
+
 last_error = None
 for _ in range(240):
     try:
@@ -204,17 +213,35 @@ else:
 
 ingest = json.loads(Path(ingest_receipt_path).read_text())
 expected_status = "ACCEPTED" if phase == "before_restart" else "DUPLICATE"
-assert ingest["status"] == "OK", ingest
-assert ingest["accepted"] == ("1" if phase == "before_restart" else "0"), ingest
-assert ingest["duplicate"] == ("0" if phase == "before_restart" else "1"), ingest
-assert ingest["rejected"] == "0", ingest
-assert ingest["quarantined"] == "0", ingest
-assert ingest["retryable_error"] == "0", ingest
-assert ingest["highest_durable_source_sequence"] == source_sequence, ingest
-assert len(ingest["results"]) == 1, ingest
-assert ingest["results"][0]["event_id"] == event_id, ingest
-assert ingest["results"][0]["status"] == expected_status, ingest
-assert ingest["results"][0]["admission_scope"] == "LOCAL_DEVELOPMENT_ONLY", ingest
+require(ingest["status"] == "OK", f"unexpected ingest status: {ingest}")
+require(
+    ingest["accepted"] == ("1" if phase == "before_restart" else "0"),
+    f"unexpected accepted count: {ingest}",
+)
+require(
+    ingest["duplicate"] == ("0" if phase == "before_restart" else "1"),
+    f"unexpected duplicate count: {ingest}",
+)
+require(ingest["rejected"] == "0", f"unexpected rejected count: {ingest}")
+require(ingest["quarantined"] == "0", f"unexpected quarantine count: {ingest}")
+require(ingest["retryable_error"] == "0", f"unexpected retryable count: {ingest}")
+require(
+    ingest["highest_durable_source_sequence"] == source_sequence,
+    f"unexpected durable sequence: {ingest}",
+)
+require(len(ingest["results"]) == 1, f"unexpected ingest results: {ingest}")
+require(
+    ingest["results"][0]["event_id"] == event_id,
+    f"unexpected ingested event: {ingest}",
+)
+require(
+    ingest["results"][0]["status"] == expected_status,
+    f"unexpected event disposition: {ingest}",
+)
+require(
+    ingest["results"][0]["admission_scope"] == "LOCAL_DEVELOPMENT_ONLY",
+    f"unexpected admission scope: {ingest}",
+)
 
 events_query = urlencode({"robot_id": robot_id, "boot_id": boot_id})
 timeline = get_json(
@@ -222,37 +249,62 @@ timeline = get_json(
     "X-Engram-Timeline-Capability",
     timeline_capability,
 )
-assert timeline["authorization_profile"] == "engram.local-event-timeline-capability/v1"
-assert timeline["authority_evaluated"] is False
-assert timeline["profile"] == "engram.event-replay/draft-m1-008-v1"
-assert timeline["mode"] == "observed"
-assert timeline["ambiguities"] == []
-assert timeline["causal_time_conflicts"] == []
-assert timeline["next_page_cursor"] is None
-assert len(timeline["events"]) == 1, timeline
+require(
+    timeline["authorization_profile"] == "engram.local-event-timeline-capability/v1",
+    f"unexpected timeline authorization profile: {timeline}",
+)
+require(timeline["authority_evaluated"] is False, f"unexpected authority: {timeline}")
+require(
+    timeline["profile"] == "engram.event-replay/draft-m1-008-v1",
+    f"unexpected replay profile: {timeline}",
+)
+require(timeline["mode"] == "observed", f"unexpected replay mode: {timeline}")
+require(timeline["ambiguities"] == [], f"unexpected replay ambiguity: {timeline}")
+require(
+    timeline["causal_time_conflicts"] == [],
+    f"unexpected causal/time conflict: {timeline}",
+)
+require(timeline["next_page_cursor"] is None, f"unexpected next page: {timeline}")
+require(len(timeline["events"]) == 1, f"unexpected timeline events: {timeline}")
 event = timeline["events"][0]
-assert event["event_id"] == event_id
-assert event["robot_id"] == robot_id
-assert event["robot_boot_id"] == boot_id
-assert event["source_sequence"] == source_sequence
-assert event["admission_scope"] == "LOCAL_DEVELOPMENT_ONLY"
-assert event["causal_parent_ids"] == []
-assert len(event["evidence_refs"]) == 1
+require(event["event_id"] == event_id, f"unexpected event identity: {event}")
+require(event["robot_id"] == robot_id, f"unexpected robot identity: {event}")
+require(event["robot_boot_id"] == boot_id, f"unexpected boot identity: {event}")
+require(event["source_sequence"] == source_sequence, f"unexpected sequence: {event}")
+require(
+    event["admission_scope"] == "LOCAL_DEVELOPMENT_ONLY",
+    f"unexpected event admission scope: {event}",
+)
+require(event["causal_parent_ids"] == [], f"unexpected causal parents: {event}")
+require(len(event["evidence_refs"]) == 1, f"unexpected evidence refs: {event}")
 
 evidence = get_json(
     f"{api_url}/v1/events/{event_id}/evidence/0",
     "X-Engram-Evidence-Capability",
     evidence_capability,
 )
-assert evidence["event_id"] == event_id
-assert evidence["reference_ordinal"] == "0"
-assert evidence["evidence_id"] == evidence_id
-assert evidence["content_sha256"] == file_sha256
-assert evidence["file_bytes"] == "857"
-assert evidence["privacy_class"] == "SENSITIVE_PERSONAL"
-assert evidence["topic"] == "/camera/front/raw"
-assert evidence["selection"]["start_time_ns"] == "1700000000000000101"
-assert [message["message_ordinal"] for message in evidence["messages"]] == ["0", "2"]
+require(evidence["event_id"] == event_id, f"unexpected evidence event: {evidence}")
+require(evidence["reference_ordinal"] == "0", f"unexpected reference: {evidence}")
+require(evidence["evidence_id"] == evidence_id, f"unexpected evidence ID: {evidence}")
+require(evidence["content_sha256"] == file_sha256, f"unexpected evidence hash: {evidence}")
+require(evidence["file_bytes"] == "857", f"unexpected evidence size: {evidence}")
+require(
+    evidence["privacy_class"] == "SENSITIVE_PERSONAL",
+    f"unexpected evidence privacy: {evidence}",
+)
+require(evidence["topic"] == "/camera/front/raw", f"unexpected evidence topic: {evidence}")
+require(
+    evidence["selector_profile"] == "mcap-log-time-channel-order-half-open-v0",
+    f"unexpected evidence selector profile: {evidence}",
+)
+require(
+    evidence["selection"]["start_time_ns"] == "1700000000000000101",
+    f"unexpected evidence selection: {evidence}",
+)
+require(
+    [message["message_ordinal"] for message in evidence["messages"]] == ["0", "2"],
+    f"unexpected evidence messages: {evidence}",
+)
 
 print(f"verification_phase={phase}")
 if phase == "after_restart":
