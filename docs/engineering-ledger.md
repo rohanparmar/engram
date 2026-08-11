@@ -6073,3 +6073,97 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   closeout. No migration, external database, deployed service, or retained demo
   state requires reversal; never roll back by deleting admitted non-demo event
   history.
+
+## 2026-08-11 — M2-001 typed entity-registry bounded candidate
+
+- **Completion:** Formal M2-001 remains `TODO`, but the feature-first branch now
+  contains the concrete Hub registry, pure identity invariants, and additive
+  `0010_entity_registry.sql`. The candidate creates/gets/lists Entities,
+  appends versioned aliases, preserves unresolved known-plus-`NEW_ENTITY`
+  distributions, applies only a stored-hypothesis threshold-clearing automatic
+  merge, and appends an exact compensation that restores the source's recorded
+  prior status. No public transport or draft proto was changed.
+- **Observed proof:** Direct pinned locked/offline Rust tests passed for
+  `engram-core` and `engram-hub`, including the new identity cases and the
+  existing non-PostgreSQL suites. Strict package Clippy passed. Ten static schema
+  contracts, migration source policy, all ten manifest receipts, Rustfmt, and
+  diff hygiene passed. The new PostgreSQL adapter itself compiled; live
+  PostgreSQL/RLS/trigger execution was deliberately not claimed.
+- **Domain decisions:** Entity is a durable hypothesis, not truth. An unresolved
+  observation cannot nominate itself and must retain exactly one
+  `NEW_ENTITY` arm. Automatic merge is the only accepted candidate path: one
+  stored unresolved hypothesis, one `ACTIVE` target, one `UNRESOLVED`
+  source, a nonzero threshold, tolerance at most `1e-6`, confidence matching
+  the chosen probability, and a distinct merge Event. The hypothesis persists
+  the exact tolerance that normalized its probability mass; rehydration never
+  substitutes the registry's current merge-policy tolerance. Manual resolution
+  remains an explicit M2-010/RFC decision.
+- **Reversal decision:** Merge/split rows and every lineage child are append-only.
+  `entities.status` and `merge_target_entity_id` are rebuildable current
+  projections. Each merge source stores `prior_status`; a compensating split
+  must name the exact merge target, exact original source set, exact affected
+  Claim set, new split Event, Evidence, and actor. Compensation clears the source
+  target and restores prior status without changing the known target or deleting
+  any history.
+- **Module decision:** Use one concrete scoped PostgreSQL module, not a
+  repository trait, mock store, second adapter, or prematurely frozen HTTP/gRPC
+  contract. All DB work installs tenant/site/actor/purpose transaction-locally;
+  the no-TLS opener accepts only numeric IPv4/IPv6 loopback or Unix-socket
+  endpoints. DNS names including `localhost`, implicit/DNS-lookalike hosts,
+  remote/mixed hosts, and loopback-`hostaddr` bypasses fail closed.
+- **Security and edge cases:** UUIDs must be RFC4122 UUIDv7. Scope/purpose and
+  alias values are bounded and debug-redacted; scope tokens are ASCII graphics
+  to reject bidi/zero-width deception. Alias scope equals the trusted purpose.
+  Duplicate candidates/Evidence/Claims/sources/targets, non-finite values,
+  probability-mass drift, ties, below-threshold confidence, self/cyclic source
+  shapes, stale source status, inactive targets, reused transition Events, and
+  repeated compensation fail closed. Entity list is capped at 256 pending
+  pagination.
+- **Persistence and authorization closure:** Hypothesis, merge, and split
+  headers persist the exact expected cardinality of every normalized child set;
+  hypothesis headers also persist normalization tolerance. Advisory transaction
+  locks serialize every child append, reject additions after the expected count,
+  and deferred checks require exact cardinality and domain semantics at commit.
+  Before insert, the Hub uses ordinary RLS-scoped queries and exact set equality
+  to preflight all referenced Entities, Events, Actors, Evidence Segments, and
+  Claims rather than relying on foreign keys for authorization. Missing and
+  hidden parents are nondisclosing.
+- **Raw-DML and projection decision:** The trusted internal `engram_app` role
+  deliberately keeps raw `SELECT, INSERT` on the 11 normalized history tables;
+  PUBLIC and readonly do not. Header/reference guards recheck current actor and
+  purpose closure. Entity status/merge-target transitions require exactly one
+  matching merge or compensation path, and new Claims cannot reference a
+  purpose-incompatible or `MERGED` Entity. The latter preserves the exact Claim
+  closure needed for later compensation. Before installing that Claim guard,
+  `0010` locks Claims and Entities, temporarily removes `FORCE RLS` only under
+  its transaction-local owner role, validates every legacy Claim reference, and
+  restores `FORCE`; any mismatch rolls back the migration.
+- **Compatibility decisions:** The internal candidate recognizes draft known
+  enums and exact legacy lowercase Entity types but does not convert arbitrary
+  future strings. Legacy `MERGED` rows without a target remain migration-
+  readable and typed-Hub-invalid; inventing a target would corrupt history.
+  Persisted counts now distinguish complete from incomplete history, but this
+  bounded candidate still rejects zero-Claim merges; intentionally empty Claim
+  semantics remain an explicit future domain/RFC choice.
+- **Unattended boundary and incident:** No `rm`, cleanup, Docker/PostgreSQL,
+  browser, hosted Action, commit, merge, or push ran. One agent invoked
+  `just db-verify`; the wrapper downloaded
+  `.cache/engram-tools/mise-v2026.8.1-macos-arm64` (82,939,872 bytes) and then
+  refused the untrusted worktree. No trust/install/retry occurred, and the cache
+  was preserved under the user's no-cleanup instruction.
+- **Remaining gates:** `db/schema.sql` is stale. Attended work must apply the
+  migration to fresh PostgreSQL 18, regenerate the snapshot, run expanded
+  `database_security.sql`, and prove hostile parent visibility, raw-DML ACLs,
+  every-child sealing, deferred semantics, projection/Claim guards, rollback,
+  concurrent appends/merge/compensation, and restart behavior. Runtime CRUD and
+  legacy targetless-merge inventory are also pending. Typed full Scope/privacy,
+  manual/human resolution, zero-Claim history, pagination, cross-site identity,
+  accepted EMP/RFC, transport/Inspector, telemetry, scale, root gates, and
+  formal M1 dependencies remain open. Hosted GitHub Actions remain disabled
+  through 2026-08-31 and supplied no evidence. No production or release
+  completion is claimed.
+- **Rollback guidance:** Before application, revert the entire
+  `e0919ed7ad8d4896695f7bd5999002f459f5481d..HEAD` branch range. After
+  application, never rewrite `0010`, drop identity tables, or erase history;
+  use a forward corrective migration and a compatible binary. Clean the mise
+  cache only in a later attended cleanup pass.
