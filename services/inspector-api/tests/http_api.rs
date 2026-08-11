@@ -24,6 +24,9 @@ const GOLDEN_WIRE: &[u8] = include_bytes!(concat!(
 const MATCH_TIME: u64 = 1_700_000_000_000_000_101;
 const SOURCE_SEQUENCE: u64 = 9_007_199_254_740_993;
 const EVIDENCE_CAPABILITY: &str = "local-inspector-evidence-capability-0123456789";
+const TIMELINE_CAPABILITY: &str = "local-inspector-timeline-capability-0123456789";
+const TIMELINE_CURSOR_SECRET: &str = "local-inspector-timeline-cursor-secret-0123456789";
+const TIMELINE_BASE: &str = "/v1/events?robot_id=01989abc-0000-7000-8000-000000000005&boot_id=01989abc-0000-7000-8000-000000000006";
 const MCAP_SHA256: [u8; 32] = [
     0x24, 0xca, 0x1e, 0x65, 0xa0, 0x61, 0x64, 0xe3, 0xaf, 0x1b, 0x49, 0xf8, 0x6b, 0xf2, 0xad, 0x85,
     0x18, 0x88, 0x91, 0x58, 0x82, 0xa1, 0x34, 0xb3, 0xfa, 0x3c, 0x14, 0x0d, 0x39, 0x7e, 0x91, 0x87,
@@ -44,75 +47,12 @@ fn localhost_http_tracer_accepts_deduplicates_lists_and_resolves_exact_evidence(
         manifest.path(),
     );
     let event_wire = supported_event_wire();
-
-    let health = server.request("GET", "/healthz", &[]);
-    assert_eq!(health.status, 200);
-    assert_eq!(health.json, serde_json::json!({"status": "ok"}));
-    assert!(health.headers.contains("access-control-allow-origin: *"));
-
-    let accepted = server.request("POST", "/v1/events:append", &event_wire);
-    assert_eq!(accepted.status, 200);
-    assert_eq!(
-        accepted.json,
-        serde_json::json!({
-            "admission_scope": "LOCAL_DEVELOPMENT_ONLY",
-            "status": "ACCEPTED"
-        })
-    );
-
-    let duplicate = server.request("POST", "/v1/events:append", &event_wire);
-    assert_eq!(duplicate.status, 200);
-    assert_eq!(
-        duplicate.json,
-        serde_json::json!({
-            "admission_scope": "LOCAL_DEVELOPMENT_ONLY",
-            "status": "DUPLICATE"
-        })
-    );
-
-    let events = server.request(
-        "GET",
-        "/v1/events?robot_id=01989abc-0000-7000-8000-000000000005&boot_id=01989abc-0000-7000-8000-000000000006",
-        &[],
-    );
-    assert_eq!(events.status, 200);
-    assert_eq!(
-        events.json["events"][0]["event_id"],
-        "01989abc-0000-7000-8000-000000000001"
-    );
-    assert_eq!(
-        events.json["events"][0]["admission_scope"],
-        "LOCAL_DEVELOPMENT_ONLY"
-    );
-    assert_eq!(
-        events.json["events"][0]["source_sequence"],
-        "9007199254740993"
-    );
-    assert_eq!(
-        events.json["events"][0]["observed_at_ns"],
-        "1785853800123456789"
-    );
-    assert_eq!(
-        events.json["events"][0]["signature"]["algorithm"],
-        "Ed25519"
-    );
-    assert_eq!(
-        events.json["events"][0]["evidence_refs"]
-            .as_array()
-            .unwrap()
-            .len(),
-        1
-    );
-    assert_eq!(events.json["next_after_sequence"], "9007199254740993");
-
-    let after = server.request(
-        "GET",
-        "/v1/events?robot_id=01989abc-0000-7000-8000-000000000005&boot_id=01989abc-0000-7000-8000-000000000006&after_sequence=9007199254740993",
-        &[],
-    );
-    assert_eq!(after.status, 200);
-    assert_eq!(after.json["events"], serde_json::json!([]));
-    assert_eq!(after.json["next_after_sequence"], "9007199254740993");
+    assert_health_append_and_deduplication(&server, &event_wire);
+    assert_timeline_authorization_precedes_query_parsing(&server);
+    assert_initial_timeline(&server);
+    assert_timeline_filters(&server);
+    assert_timeline_pagination(&server);
+    assert_timeline_causal_conflict(&server);
 
     let removed_manual_lookup = server.request(
         "GET",
@@ -122,6 +62,325 @@ fn localhost_http_tracer_accepts_deduplicates_lists_and_resolves_exact_evidence(
     assert_eq!(removed_manual_lookup.status, 404);
 
     assert_event_evidence(&server);
+    assert_timeline_requires_causal_closure(&server);
+    assert_timeline_resource_bound_invalidates_continuation(&server);
+}
+
+fn assert_health_append_and_deduplication(server: &Server, event_wire: &[u8]) {
+    let health = server.request("GET", "/healthz", &[]);
+    assert_eq!(health.status, 200);
+    assert_eq!(health.json, serde_json::json!({"status": "ok"}));
+    assert!(health.headers.contains("access-control-allow-origin: *"));
+
+    for expected_status in ["ACCEPTED", "DUPLICATE"] {
+        let response = server.request("POST", "/v1/events:append", event_wire);
+        assert_eq!(response.status, 200);
+        assert_eq!(response.json["admission_scope"], "LOCAL_DEVELOPMENT_ONLY");
+        assert_eq!(response.json["status"], expected_status);
+    }
+}
+
+fn assert_timeline_authorization_precedes_query_parsing(server: &Server) {
+    let denied = server.request("GET", TIMELINE_BASE, &[]);
+    assert_eq!(denied.status, 403);
+    assert_eq!(
+        denied.json["error"]["code"],
+        "ENGRAM_TIMELINE_ACCESS_DENIED"
+    );
+    assert!(denied.headers.contains("cache-control: no-store"));
+    assert!(denied
+        .headers
+        .contains("vary: x-engram-timeline-capability"));
+
+    for path in [
+        "/v1/events?unknown=true".to_owned(),
+        format!("/v1/events?event_type={}", "x".repeat(12 * 1_024 + 1)),
+    ] {
+        let response = server.request("GET", &path, &[]);
+        assert_eq!(response.status, 403);
+        assert_eq!(response.json["error"], denied.json["error"]);
+    }
+    for capability in ["short", "wrong-inspector-timeline-capability-0123456789"] {
+        let response = server.request_with_headers(
+            "GET",
+            "/v1/events?from_ns=-0",
+            &[],
+            &[("X-Engram-Timeline-Capability", capability)],
+        );
+        assert_eq!(response.status, 403);
+        assert_eq!(response.json["error"], denied.json["error"]);
+    }
+    let duplicate = server.request_with_headers(
+        "GET",
+        TIMELINE_BASE,
+        &[],
+        &[
+            ("X-Engram-Timeline-Capability", TIMELINE_CAPABILITY),
+            ("X-Engram-Timeline-Capability", TIMELINE_CAPABILITY),
+        ],
+    );
+    assert_eq!(duplicate.status, 403);
+    assert_eq!(duplicate.json["error"], denied.json["error"]);
+    let oversized_path = format!("/v1/events?event_type={}", "x".repeat(12 * 1_024 + 1));
+    let rejected = server.request_with_timeline_capability("GET", &oversized_path, &[]);
+    assert_eq!(rejected.status, 400);
+}
+
+fn assert_initial_timeline(server: &Server) {
+    let response = server.request_with_timeline_capability("GET", TIMELINE_BASE, &[]);
+    assert_eq!(response.status, 200);
+    assert_eq!(response.json["authority_evaluated"], false);
+    assert_eq!(
+        response.json["authorization_profile"],
+        "engram.local-event-timeline-capability/v1"
+    );
+    let configuration_id = response.json["scope_configuration_id"].as_str().unwrap();
+    assert_eq!(configuration_id.len(), 64);
+    assert!(configuration_id
+        .bytes()
+        .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)));
+    assert_eq!(response.json["mode"], "observed");
+    assert_eq!(
+        response.json["profile"],
+        "engram.event-replay/draft-m1-008-v1"
+    );
+    let event = &response.json["events"][0];
+    assert_eq!(event["event_id"], "01989abc-0000-7000-8000-000000000001");
+    assert_eq!(event["admission_scope"], "LOCAL_DEVELOPMENT_ONLY");
+    assert_eq!(event["source_sequence"], "9007199254740993");
+    assert_eq!(event["observed_at_ns"], "1785853800123456789");
+    assert_eq!(event["signature"]["algorithm"], "Ed25519");
+    assert_eq!(event["causal_parent_ids"], serde_json::json!([]));
+    assert_eq!(event["evidence_refs"].as_array().unwrap().len(), 1);
+    assert_eq!(response.json["ambiguities"], serde_json::json!([]));
+    assert_eq!(
+        response.json["causal_time_conflicts"],
+        serde_json::json!([])
+    );
+    assert!(response.json["next_page_cursor"].is_null());
+    assert!(response.headers.contains("cache-control: no-store"));
+    assert!(response
+        .headers
+        .contains("vary: x-engram-timeline-capability"));
+}
+
+fn assert_timeline_filters(server: &Server) {
+    const EVENT_TYPE: &str = "engram.evidence.image.observed";
+    const OBSERVED_NS: &str = "1785853800123456789";
+    const RECORDED_NS: &str = "1785853802223456789";
+
+    let matching = server.request_with_timeline_capability(
+        "GET",
+        &format!("{TIMELINE_BASE}&event_type={EVENT_TYPE}&from_ns={OBSERVED_NS}&through_ns={OBSERVED_NS}"),
+        &[],
+    );
+    assert_eq!(matching.status, 200);
+    assert_eq!(matching.json["events"].as_array().unwrap().len(), 1);
+    let record = server.request_with_timeline_capability(
+        "GET",
+        &format!("{TIMELINE_BASE}&mode=record&from_ns={RECORDED_NS}&through_ns={RECORDED_NS}"),
+        &[],
+    );
+    assert_eq!(record.status, 200);
+    assert_eq!(record.json["events"].as_array().unwrap().len(), 1);
+    let excluded = server.request_with_timeline_capability(
+        "GET",
+        &format!("{TIMELINE_BASE}&from_ns=1785853800123456790"),
+        &[],
+    );
+    assert_eq!(excluded.status, 200);
+    assert!(excluded.json["events"].as_array().unwrap().is_empty());
+    let wrong_type = server.request_with_timeline_capability(
+        "GET",
+        &format!("{TIMELINE_BASE}&event_type=engram.other"),
+        &[],
+    );
+    assert_eq!(wrong_type.status, 200);
+    assert!(wrong_type.json["events"].as_array().unwrap().is_empty());
+    for invalid in [
+        format!("{TIMELINE_BASE}&from_ns=2&through_ns=1"),
+        format!("{TIMELINE_BASE}&from_ns=-0"),
+        format!("{TIMELINE_BASE}&unknown=true"),
+    ] {
+        let response = server.request_with_timeline_capability("GET", &invalid, &[]);
+        assert_eq!(response.status, 400);
+    }
+}
+
+fn assert_timeline_pagination(server: &Server) {
+    for index in 0_u8..16 {
+        let wire = candidate_event_wire(
+            0x20 + index,
+            SOURCE_SEQUENCE + u64::from(index) + 1,
+            MCAP_SHA256,
+        );
+        let response = server.request("POST", "/v1/events:append", &wire);
+        assert_eq!(response.status, 200);
+        assert_eq!(response.json["status"], "ACCEPTED");
+    }
+    let first = server.request_with_timeline_capability("GET", TIMELINE_BASE, &[]);
+    assert_eq!(first.status, 200);
+    assert_eq!(first.json["events"].as_array().unwrap().len(), 16);
+    assert_eq!(first.json["ambiguities"].as_array().unwrap().len(), 136);
+    let cursor = first.json["next_page_cursor"].as_str().unwrap();
+    assert!(cursor.len() <= 8_192);
+    assert!(!cursor.contains("01989abc"));
+
+    let late = candidate_event_wire(0x40, 1, MCAP_SHA256);
+    let response = server.request("POST", "/v1/events:append", &late);
+    assert_eq!(response.status, 200);
+
+    let second = server.request_with_timeline_capability(
+        "GET",
+        &format!("{TIMELINE_BASE}&page_cursor={cursor}"),
+        &[],
+    );
+    assert_eq!(second.status, 200);
+    assert_eq!(second.json["events"].as_array().unwrap().len(), 1);
+    assert!(second.json["next_page_cursor"].is_null());
+    assert_eq!(second.json["ambiguities"], first.json["ambiguities"]);
+    let first_ids = first.json["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|event| event["event_id"].as_str().unwrap())
+        .collect::<std::collections::BTreeSet<_>>();
+    let second_id = second.json["events"][0]["event_id"].as_str().unwrap();
+    assert!(!first_ids.contains(second_id));
+    assert_ne!(second_id, "01989abc-0000-7000-8000-000000000040");
+
+    let mut tampered = cursor.as_bytes().to_vec();
+    let last = tampered.last_mut().unwrap();
+    *last = if *last == b'A' { b'B' } else { b'A' };
+    let tampered = String::from_utf8(tampered).unwrap();
+    let rejected = server.request_with_timeline_capability(
+        "GET",
+        &format!("{TIMELINE_BASE}&page_cursor={tampered}"),
+        &[],
+    );
+    assert_eq!(rejected.status, 400);
+    assert_eq!(
+        rejected.json["error"]["code"],
+        "ENGRAM_TIMELINE_CURSOR_REJECTED"
+    );
+    let mismatched = server.request_with_timeline_capability(
+        "GET",
+        &format!("{TIMELINE_BASE}&mode=record&page_cursor={cursor}"),
+        &[],
+    );
+    assert_eq!(mismatched.status, 400);
+    assert_eq!(mismatched.json["error"], rejected.json["error"]);
+    let mismatched_filter = server.request_with_timeline_capability(
+        "GET",
+        &format!("{TIMELINE_BASE}&event_type=engram.other&page_cursor={cursor}"),
+        &[],
+    );
+    assert_eq!(mismatched_filter.status, 400);
+    assert_eq!(mismatched_filter.json["error"], rejected.json["error"]);
+}
+
+fn assert_timeline_causal_conflict(server: &Server) {
+    let child_time = 1_785_853_700_000_000_000;
+    let parent = candidate_replay_event_wire(
+        0x50,
+        SOURCE_SEQUENCE + 200,
+        None,
+        child_time + 10_000_000_000,
+    );
+    let child = candidate_replay_event_wire(0x51, SOURCE_SEQUENCE + 201, Some(0x50), child_time);
+    for wire in [parent, child] {
+        let response = server.request("POST", "/v1/events:append", &wire);
+        assert_eq!(response.status, 200);
+    }
+    let conflict = server.request_with_timeline_capability(
+        "GET",
+        &format!("{TIMELINE_BASE}&from_ns={child_time}&through_ns={child_time}"),
+        &[],
+    );
+    assert_eq!(conflict.status, 200);
+    assert_eq!(conflict.json["events"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        conflict.json["events"][0]["causal_parent_ids"],
+        serde_json::json!(["01989abc-0000-7000-8000-000000000050"])
+    );
+    assert!(conflict.json["causal_time_conflicts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(
+            |entry| entry["ancestor_event_id"] == "01989abc-0000-7000-8000-000000000050"
+                && entry["descendant_event_id"] == "01989abc-0000-7000-8000-000000000051"
+        ));
+}
+
+fn assert_timeline_requires_causal_closure(server: &Server) {
+    let orphan = candidate_replay_event_wire(
+        0x60,
+        SOURCE_SEQUENCE + 300,
+        Some(0x61),
+        1_785_853_600_000_000_000,
+    );
+    let appended = server.request("POST", "/v1/events:append", &orphan);
+    assert_eq!(appended.status, 200);
+    let unavailable = server.request_with_timeline_capability("GET", TIMELINE_BASE, &[]);
+    assert_eq!(unavailable.status, 409);
+    assert_eq!(
+        unavailable.json["error"]["code"],
+        "ENGRAM_TIMELINE_UNAVAILABLE"
+    );
+    assert_eq!(
+        unavailable.json["error"]["related_object_ids"],
+        serde_json::json!([])
+    );
+    let parent =
+        candidate_replay_event_wire(0x61, SOURCE_SEQUENCE + 301, None, 1_785_853_500_000_000_000);
+    let appended = server.request("POST", "/v1/events:append", &parent);
+    assert_eq!(appended.status, 200);
+    let recovered = server.request_with_timeline_capability("GET", TIMELINE_BASE, &[]);
+    assert_eq!(recovered.status, 200);
+}
+
+fn assert_timeline_resource_bound_invalidates_continuation(server: &Server) {
+    for index in 0_u8..41 {
+        let wire = candidate_event_wire(
+            0x70 + index,
+            SOURCE_SEQUENCE + 400 + u64::from(index),
+            MCAP_SHA256,
+        );
+        let appended = server.request("POST", "/v1/events:append", &wire);
+        assert_eq!(appended.status, 200);
+    }
+    let first = server.request_with_timeline_capability("GET", TIMELINE_BASE, &[]);
+    assert_eq!(first.status, 200);
+    let cursor = first.json["next_page_cursor"].as_str().unwrap().to_owned();
+    let mut snapshot_event_count = first.json["events"].as_array().unwrap().len();
+    let mut page_cursor = Some(cursor.clone());
+    while let Some(page_cursor_value) = page_cursor {
+        let page = server.request_with_timeline_capability(
+            "GET",
+            &format!("{TIMELINE_BASE}&page_cursor={page_cursor_value}"),
+            &[],
+        );
+        assert_eq!(page.status, 200);
+        snapshot_event_count += page.json["events"].as_array().unwrap().len();
+        page_cursor = page.json["next_page_cursor"].as_str().map(str::to_owned);
+    }
+    assert_eq!(snapshot_event_count, 64);
+
+    let sixty_fifth = candidate_event_wire(0x99, SOURCE_SEQUENCE + 500, MCAP_SHA256);
+    let appended = server.request("POST", "/v1/events:append", &sixty_fifth);
+    assert_eq!(appended.status, 200);
+    let bounded = server.request_with_timeline_capability(
+        "GET",
+        &format!("{TIMELINE_BASE}&page_cursor={cursor}"),
+        &[],
+    );
+    assert_eq!(bounded.status, 413);
+    assert_eq!(bounded.json["error"]["code"], "ENGRAM_RESOURCE_LIMIT");
+    assert!(bounded.json["error"]["suggested_recovery"]
+        .as_str()
+        .unwrap()
+        .contains("64 events and 4 MiB"));
 }
 
 fn assert_event_evidence(server: &Server) {
@@ -203,6 +462,7 @@ fn assert_event_evidence(server: &Server) {
         &[],
     );
     assert_eq!(missing_reference.status, 404);
+    assert_eq!(missing_event.json["error"], missing_reference.json["error"]);
     let invalid_ordinal = server.request_with_evidence_capability(
         "GET",
         "/v1/events/01989abc-0000-7000-8000-000000000001/evidence/00",
@@ -228,7 +488,7 @@ fn supported_event_wire() -> Vec<u8> {
 }
 
 fn conflicting_parent_event_wire() -> Vec<u8> {
-    candidate_event_wire(0x11, SOURCE_SEQUENCE + 1, [0; 32])
+    candidate_event_wire(0x11, SOURCE_SEQUENCE + 100, [0; 32])
 }
 
 fn candidate_event_wire(
@@ -236,9 +496,50 @@ fn candidate_event_wire(
     source_sequence: u64,
     parent_sha256: [u8; 32],
 ) -> Vec<u8> {
+    candidate_event_wire_with_replay(
+        event_id_last_byte,
+        source_sequence,
+        parent_sha256,
+        None,
+        None,
+    )
+}
+
+fn candidate_replay_event_wire(
+    event_id_last_byte: u8,
+    source_sequence: u64,
+    causal_parent_last_byte: Option<u8>,
+    observed_at_ns: u64,
+) -> Vec<u8> {
+    candidate_event_wire_with_replay(
+        event_id_last_byte,
+        source_sequence,
+        MCAP_SHA256,
+        causal_parent_last_byte,
+        Some(observed_at_ns),
+    )
+}
+
+fn candidate_event_wire_with_replay(
+    event_id_last_byte: u8,
+    source_sequence: u64,
+    parent_sha256: [u8; 32],
+    causal_parent_last_byte: Option<u8>,
+    observed_at_ns: Option<u64>,
+) -> Vec<u8> {
     let mut event = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
     event.event_id[15] = event_id_last_byte;
     event.source_sequence = Some(source_sequence);
+    event.causal_parent_ids = causal_parent_last_byte.map_or_else(Vec::new, |last_byte| {
+        let mut parent = event.event_id.clone();
+        parent[15] = last_byte;
+        vec![parent]
+    });
+    if let Some(observed_at_ns) = observed_at_ns {
+        event.observed_at = Some(timestamp(observed_at_ns));
+        event.hlc.as_mut().unwrap().physical_time_ms =
+            i64::try_from(observed_at_ns / 1_000_000).unwrap();
+    }
     let payload = event.payload.as_mut().unwrap();
     let mut object = EvidenceObject::decode(payload.value.as_slice()).unwrap();
     object.kind = EvidenceKind::Mcap as i32;
@@ -307,6 +608,24 @@ impl Server {
             .arg("--evidence-catalog")
             .arg(evidence_catalog)
             .env("ENGRAM_LOCAL_EVIDENCE_CAPABILITY", EVIDENCE_CAPABILITY)
+            .env("ENGRAM_LOCAL_TIMELINE_CAPABILITY", TIMELINE_CAPABILITY)
+            .env(
+                "ENGRAM_LOCAL_TIMELINE_CURSOR_SECRET",
+                TIMELINE_CURSOR_SECRET,
+            )
+            .env(
+                "ENGRAM_LOCAL_TIMELINE_TENANT_ID",
+                "01989abc-0000-7000-8000-000000000002",
+            )
+            .env(
+                "ENGRAM_LOCAL_TIMELINE_SITE_ID",
+                "01989abc-0000-7000-8000-000000000003",
+            )
+            .env(
+                "ENGRAM_LOCAL_TIMELINE_PRINCIPAL_ID",
+                "01989abc-0000-7000-8000-000000000004",
+            )
+            .env("ENGRAM_LOCAL_TIMELINE_PURPOSE", "local-inspection")
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn()
@@ -337,6 +656,20 @@ impl Server {
             path,
             body,
             &[("X-Engram-Evidence-Capability", EVIDENCE_CAPABILITY)],
+        )
+    }
+
+    fn request_with_timeline_capability(
+        &self,
+        method: &str,
+        path: &str,
+        body: &[u8],
+    ) -> HttpResponse {
+        self.request_with_headers(
+            method,
+            path,
+            body,
+            &[("X-Engram-Timeline-Capability", TIMELINE_CAPABILITY)],
         )
     }
 

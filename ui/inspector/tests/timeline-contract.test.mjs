@@ -270,6 +270,7 @@ test("Inspector renders an exact event-to-evidence contract", async () => {
 
   const timelinePage = {
     profile: "engram.event-replay/draft-m1-008-v1",
+    authorization_profile: "engram.local-event-timeline-capability/v1",
     mode: "record",
     authority_evaluated: false,
     scope_configuration_id:
@@ -365,6 +366,7 @@ test("Inspector renders an exact event-to-evidence contract", async () => {
     "Local scope configuration",
     "abababababababababababababababababababababababababababababababab",
     "Configuration fingerprint, not authorization",
+    "engram.local-event-timeline-capability/v1",
     "Complete-snapshot diagnostics",
   ]) {
     assert.match(
@@ -388,6 +390,7 @@ test("Inspector renders an exact event-to-evidence contract", async () => {
       renderEventTimeline(
         {
           profile: "engram.event-replay/draft-m1-008-v1",
+          authorization_profile: "engram.local-event-timeline-capability/v1",
           mode: "observed",
           authority_evaluated: false,
           scope_configuration_id:
@@ -403,6 +406,14 @@ test("Inspector renders an exact event-to-evidence contract", async () => {
   );
   const ambiguityReceipt = timelinePage.ambiguities[0];
   const conflictReceipt = timelinePage.causal_time_conflicts[0];
+  assert.throws(
+    () =>
+      renderEventTimeline({
+        ...timelinePage,
+        authorization_profile: "engram.other-capability/v1",
+      }),
+    /authorization_profile/,
+  );
   assert.throws(
     () =>
       renderEventTimeline({

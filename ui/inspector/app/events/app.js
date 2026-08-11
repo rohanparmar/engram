@@ -7,6 +7,8 @@ const LOCAL_CAPABILITY = /^[\x21-\x7e]{32,256}$/;
 const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "[::1]", "localhost"]);
 const TIMELINE_MODES = new Set(["observed", "record"]);
 const REPLAY_PROFILE = "engram.event-replay/draft-m1-008-v1";
+const TIMELINE_AUTHORIZATION_PROFILE =
+  "engram.local-event-timeline-capability/v1";
 const MAX_TIMELINE_EVENTS = 64;
 const MAX_CAUSAL_PARENTS = 256;
 const MAX_EVENT_EVIDENCE_REFS = 256;
@@ -334,6 +336,11 @@ function validateTimelinePage(page, requestedMode = null) {
   if (page.profile !== REPLAY_PROFILE) {
     throw new Error("Timeline response uses an unsupported replay profile.");
   }
+  if (page.authorization_profile !== TIMELINE_AUTHORIZATION_PROFILE) {
+    throw new Error(
+      "Timeline response authorization_profile is unsupported or missing.",
+    );
+  }
   const mode = requireTimelineMode(page.mode);
   if (requestedMode !== null && mode !== requireTimelineMode(requestedMode)) {
     throw new Error(
@@ -514,7 +521,7 @@ export function renderEventTimeline(page, requestedMode = null) {
         <p class="kicker">BOUNDED REPLAY VIEW</p>
         <h3>${escapeHtml(mode)} order</h3>
       </div>
-      <p>Deterministic fixed snapshot of up to 64 events · profile <code>${escapeHtml(validated.profile)}</code></p>
+      <p>Deterministic fixed snapshot of up to 64 events · replay <code>${escapeHtml(validated.profile)}</code> · local gate <code>${escapeHtml(validated.authorization_profile)}</code></p>
     </section>
     ${renderTimelineDiagnostics(
       validated.ambiguities,

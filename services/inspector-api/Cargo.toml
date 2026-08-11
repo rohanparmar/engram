@@ -12,6 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 axum = "=0.8.9"
+base64 = "=0.22.1"
 blake3 = "=1.8.5"
 chrono = { version = "=0.4.45", features = ["serde"] }
 ed25519-dalek = "=2.2.0"
@@ -24,6 +25,7 @@ engram-hub = { path = "../hub" }
 engram-ledger = { path = "../../crates/engram-ledger" }
 engram-mcap-adapter = { path = "../../adapters/mcap" }
 engram-query = { path = "../../crates/engram-query" }
+engram-replay = { path = "../../crates/engram-replay" }
 engram-skill = { path = "../../crates/engram-skill" }
 engram-state = { path = "../../crates/engram-state" }
 prost = "=0.14.1"
