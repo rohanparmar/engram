@@ -679,6 +679,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "engram-validators"
+version = "0.1.0-dev.0"
+dependencies = [
+ "ed25519-dalek",
+ "engram-core",
+ "prost-types",
+]
+
+[[package]]
 name = "engram-version"
 version = "0.1.0-dev.0"
 dependencies = [

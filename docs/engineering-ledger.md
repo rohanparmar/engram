@@ -6501,3 +6501,90 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   forward migration; no Claim data shape changed. Engram-authored code uses
   existing locked dependencies and adds no copied code, third-party data,
   prompts, weights, generated bindings, or generated artifacts.
+
+## 2026-08-11 — M2-005 deterministic starter-validator candidate
+
+- **Completion boundary:** One internal Rust package now implements schema,
+  source-signature, source-registration, expiry, exact-contradiction, and
+  simple-temporal Claim validators without a VLM. Formal M2-005 remains
+  `TODO`: M2-002/M2-003 are not formally complete, the Draft EMP validator
+  contract is unreleased, and manifests, signed runs, DAG/dependency
+  accounting, persistence, transport, telemetry, and Inspector traces remain
+  owned by M5.
+- **Result-contract decision:** The candidate exposes six closed validator
+  kinds, three epistemic verdicts, and 23 stable typed reason codes. Every
+  reason has exactly one owning validator and permitted verdict; construction
+  rejects empty, cross-validator, or verdict-incompatible reason sets.
+  Canonical snapshots include separate result-contract and per-validator
+  versions, sort/deduplicate reasons, and contain no free-form input or error
+  detail. `UNKNOWN` is an ordinary successful result.
+- **Schema and integrity decision:** Schema evaluation consumes only Core's
+  retained typed `Claim`, typed `ClaimError`, or unavailable input. Signature
+  and source registration consume only Core owning receipt types and compare
+  the receipt Event's exact 16-byte identity with Claim provenance. Typed
+  failures and cross-Event receipt reuse contradict the narrow integrity
+  predicate without disclosing Event, key, policy, source, Actor, tenant, or
+  Site detail.
+- **Current-policy boundary:**
+  `SOURCE_POLICY_MATCHED_LOCAL_CANDIDATE` proves only one immutable policy
+  snapshot matched. It does not prove the snapshot is currently activated,
+  grant ledger eligibility, establish truth, confer Authority, or authorize a
+  physical action. Ledger admission must still compare the snapshot digest and
+  epoch with active authority atomically.
+- **Temporal decision:** Expiry evaluates exact world-valid time, with inclusive
+  start and exclusive end at nanosecond precision. Before-start and expired
+  Claims remain `UNKNOWN`; an unbounded interval stays current. This result says
+  nothing about record/commit time, privacy retention, current Authority, or
+  deletion policy.
+- **Contradiction decision:** Exact contradiction requires two available Claims,
+  one explicit typed `CONTRADICTS` relation over their exact endpoints, full
+  Claim-scope equality plus matching edge tenant/Site/purpose, the same
+  subject/predicate/unit, different exact retained value bytes, and overlapping
+  half-open valid intervals. Different axes or missing/wrong input remain `UNKNOWN`;
+  touching/disjoint intervals support compatibility for this narrow check.
+- **Simple-temporal decision:** Exact proposition plus exact scope during
+  overlap supports a match; disjoint half-open intervals support temporal
+  compatibility. Every other overlapping pair remains `UNKNOWN`. The validator
+  compares canonical Draft `ScalarValue` Protobuf bytes instead of derived
+  Rust/prost numeric equality, preserving every retained wire distinction. It
+  does not assume predicate cardinality, choose a winner, apply the obsolete
+  ownership prototype's start-order rule, mutate lineage, or materialize a
+  Belief; late evidence and corrections may start at an earlier world time.
+- **Observed safe evidence:** The final locked/offline validator package passed
+  35 tests: five contract/schema, nine integrity/source, and 21
+  expiry/contradiction/temporal tests. The Core regression passed 87 tests.
+  Workspace formatting, validator all-target strict Clippy, repository-aware
+  documentation links, and diff hygiene passed. Two fixed-point Spec/Standards
+  reviews were scheduled on the final diff; their findings and any corrections
+  are reflected before publication.
+- **Edge cases covered:** Tests pin nanosecond start/end behavior, unbounded
+  expiry, missing and rejected input, real verified golden signature and policy
+  receipts, signature and policy receipt/Event mismatch, wrong relation kind
+  and endpoints, mismatched Claim and edge scope, subject/predicate/unit/value
+  mismatch, touching and one-nanosecond-overlapping intervals, unequal overlap,
+  different-scope overlap, swap-order symmetry, and fixed-input determinism.
+  Structured JSON negative and positive zero are pinned as distinct exact
+  Protobuf values even though ordinary floating-point equality treats them as
+  numerically equal.
+- **Known limitations and future tasks:** The internal result omits EMP
+  probabilities, evidence/dependency references, calibration, recommended
+  verification, output signature, and durable run identity. M2-006 must project
+  Beliefs without promoting `UNKNOWN`; M2-007 through M2-012 own rebuild,
+  correction, Inspector views, identity hypotheses, properties, and the M2
+  demo. M5 must release the SDK/contract, manifests, registry, replayable DAG,
+  persisted signed runs, dependency roots, isolation, and trace surfaces.
+  Source trust, sensor health, sequence, calibration/transforms, scope/privacy,
+  physics, current Authority, and action relevance remain separate work.
+- **Unattended and rollback guidance:** No `rm`, deletion, worktree cleanup,
+  Docker/database action, dependency install, root cleanup-capable gate, or
+  hosted Action ran. Existing locked Ed25519 and Protobuf runtime dependencies
+  are used only as validator test dependencies to construct real Core
+  verification and exact-value evidence.
+  Roll back by reverting the candidate and removing the workspace member; no
+  migration, durable row, public field number, generated binding, endpoint, or
+  external state needs repair.
+- **Code provenance:** The package, tests, snapshots, and documentation are
+  Engram-authored under the repository license and reuse existing Core types,
+  locked dependencies, and repository golden fixtures. No copied cryptography
+  or third-party implementation, data, prompt, model weight, generated binding,
+  or generated artifact was added.
