@@ -41,7 +41,7 @@ Errors always use stable JSON on stderr.
   `{"eventWire":"<canonical-padded-base64>"}`.
 - `--mcap`: already-signed EventEnvelope wires on `/engram/events`, with
   message encoding `protobuf` and schema `engram.v1.EventEnvelope` encoded as
-  `protobuf`.
+  `protobuf`. Chunked/compressed MCAP is rejected by this bounded Draft profile.
 
 The MCAP input is an exact signed-event container. It does not convert raw
 sensor messages into Events and therefore does not accept the repository's raw
