@@ -191,6 +191,8 @@ async fn projected_correction_renders_stable_json_bound_to_exact_request_ids() {
             "\"correction_event_id\":\"01890f47-e7c1-7cc6-8000-000000000005\",",
             "\"corrects_edge_id\":\"01890f47-e7c1-7cc6-8000-000000000007\",",
             "\"new_claim_id\":\"01890f47-e7c1-7cc6-8000-000000000006\",",
+            "\"new_claim_validation_status\":\"REVALIDATED_AND_PROJECTED\",",
+            "\"original_claim_preserved\":true,",
             "\"relation\":\"CORRECTS\",",
             "\"status\":\"PROJECTED\",",
             "\"target_claim_id\":\"01890f47-e7c1-7cc6-8000-000000000004\"}"
@@ -462,6 +464,9 @@ async fn accepted_history_can_report_pending_projection_without_claiming_project
     assert_eq!(result.exit_code(), 0);
     let output = result.stdout().expect("accepted result has stdout");
     assert!(output.contains("ACCEPTED_PENDING_PROJECTION"));
+    assert!(output.contains("original claim"));
+    assert!(output.contains("remains preserved"));
+    assert!(output.contains("PENDING_REVALIDATION"));
     assert!(!output.contains(" PROJECTED:"));
 }
 

@@ -14,8 +14,8 @@ use engram_core::proto::{
 };
 use engram_hub::corrections::{
     CorrectionAuthorizationFuture, CorrectionAuthorizationInput, CorrectionAuthorizationPolicy,
-    CorrectionCandidate, CorrectionError, CorrectionEvidence, CorrectionIds,
-    DenyAllCorrectionAuthorizationPolicy,
+    CorrectionAuthorizationStage, CorrectionCandidate, CorrectionError, CorrectionEvidence,
+    CorrectionIds, DenyAllCorrectionAuthorizationPolicy,
 };
 use prost::Message;
 use prost_types::{Any, Timestamp};
@@ -134,6 +134,41 @@ async fn correction_rejects_a_different_target_axis_or_unchanged_owner() {
     );
 
     assert!(matches!(invalid_scope, Err(CorrectionError::InvalidEvent)));
+
+    let disjoint_target = target_claim_with_valid_time(
+        entity_id(20),
+        WorldValidInterval::new(
+            exact_timestamp(1_600_000_000, 0),
+            Some(exact_timestamp(1_650_000_000, 0)),
+        )
+        .unwrap(),
+    );
+    assert!(matches!(
+        candidate
+            .authorize_and_prepare(&disjoint_target, &authorization)
+            .await,
+        Err(CorrectionError::InvalidRequest)
+    ));
+}
+
+#[test]
+fn request_trace_must_match_the_signed_event_trace() {
+    let mut envelope = EventEnvelope::decode(correction_event_wire(entity_id(21)).as_slice())
+        .expect("correction Event");
+    let mut payload =
+        CorrectMemoryRequest::decode(envelope.payload.as_ref().expect("payload").value.as_slice())
+            .expect("correction payload");
+    payload.context.as_mut().expect("context").trace_id = vec![0x44; 16];
+    envelope.payload.as_mut().expect("payload").value = payload.encode_to_vec();
+
+    assert!(matches!(
+        CorrectionCandidate::decode(
+            envelope.encode_to_vec(),
+            actor_id(3),
+            CorrectionIds::new(claim_id(30), edge_id(31), None).unwrap(),
+        ),
+        Err(CorrectionError::InvalidRequest)
+    ));
 }
 
 #[tokio::test]
@@ -153,6 +188,27 @@ async fn default_deny_rejects_correction_before_append_content_exists() {
 
     assert!(matches!(result, Err(CorrectionError::AuthorityUnavailable)));
     assert_eq!(target.proposition().value(), &original_owner);
+}
+
+#[tokio::test]
+async fn target_discovery_has_a_target_blind_authority_gate() {
+    let candidate = CorrectionCandidate::decode(
+        correction_event_wire(entity_id(21)),
+        actor_id(3),
+        CorrectionIds::new(claim_id(30), edge_id(31), None).unwrap(),
+    )
+    .unwrap();
+
+    assert!(candidate
+        .authorize_target_discovery(&DiscoveryAllow)
+        .await
+        .is_ok());
+    assert!(matches!(
+        candidate
+            .authorize_target_discovery(&DenyAllCorrectionAuthorizationPolicy)
+            .await,
+        Err(CorrectionError::AuthorityUnavailable)
+    ));
 }
 
 #[tokio::test]
@@ -209,6 +265,8 @@ struct ExplicitAllow(AuthorityReceipt);
 
 struct ExplicitDeny;
 
+struct DiscoveryAllow;
+
 impl CorrectionAuthorizationPolicy for ExplicitAllow {
     fn authorize<'a>(
         &'a self,
@@ -225,6 +283,22 @@ impl CorrectionAuthorizationPolicy for ExplicitDeny {
         _input: CorrectionAuthorizationInput<'a>,
     ) -> CorrectionAuthorizationFuture<'a> {
         Box::pin(async { Err(CorrectionError::Unauthorized) })
+    }
+}
+
+impl CorrectionAuthorizationPolicy for DiscoveryAllow {
+    fn authorize<'a>(
+        &'a self,
+        input: CorrectionAuthorizationInput<'a>,
+    ) -> CorrectionAuthorizationFuture<'a> {
+        assert_eq!(input.stage(), CorrectionAuthorizationStage::TargetDiscovery);
+        assert!(input.target().is_none());
+        Box::pin(async {
+            Ok(AuthorityReceipt::new(
+                authority_id(40),
+                AuthorityEpoch::new(7),
+            ))
+        })
     }
 }
 
@@ -289,6 +363,13 @@ fn correction_event_wire(corrected_owner: EntityId) -> Vec<u8> {
 }
 
 fn target_claim(owner: EntityId) -> Claim {
+    target_claim_with_valid_time(
+        owner,
+        WorldValidInterval::new(exact_timestamp(1_600_000_000, 0), None).unwrap(),
+    )
+}
+
+fn target_claim_with_valid_time(owner: EntityId, valid_time: WorldValidInterval) -> Claim {
     Claim::record(
         NewClaim::new(
             claim_id(11),
@@ -298,7 +379,7 @@ fn target_claim(owner: EntityId) -> Claim {
                 engram_core::claim::ScalarValue::Entity(owner),
                 None,
             ),
-            WorldValidInterval::new(exact_timestamp(1_600_000_000, 0), None).unwrap(),
+            valid_time,
             ClaimProvenance::new(
                 event_id(12),
                 actor_id(3),

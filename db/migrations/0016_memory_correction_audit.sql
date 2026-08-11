@@ -68,6 +68,14 @@ BEGIN
     IF NOT EXISTS (
         SELECT 1
         FROM engram.claim_edges AS correction_edge
+        JOIN engram.claims AS correcting_claim
+          ON correcting_claim.tenant_id = correction_edge.tenant_id
+         AND correcting_claim.site_id = correction_edge.site_id
+         AND correcting_claim.claim_id = correction_edge.from_claim_id
+        JOIN engram.events AS correction_event
+          ON correction_event.tenant_id = correction_edge.tenant_id
+         AND correction_event.site_id = correction_edge.site_id
+         AND correction_event.event_id = correction_edge.source_event_id
         WHERE correction_edge.tenant_id = NEW.tenant_id
           AND correction_edge.site_id = NEW.site_id
           AND correction_edge.claim_edge_contract_version = 1
@@ -80,6 +88,17 @@ BEGIN
           AND correction_edge.purpose_scope = NEW.purpose_scope
           AND correction_edge.authority_id = NEW.authority_id
           AND correction_edge.authority_epoch = NEW.authority_epoch
+          AND correcting_claim.claim_contract_version = 1
+          AND correcting_claim.claim_id = NEW.new_claim_id
+          AND correcting_claim.source_event_id = NEW.correction_event_id
+          AND correcting_claim.proposed_by_actor_id = NEW.actor_id
+          AND correcting_claim.purpose_scope = NEW.purpose_scope
+          AND correcting_claim.authority_id = NEW.authority_id
+          AND correcting_claim.authority_epoch = NEW.authority_epoch
+          AND correction_event.source_actor_id = NEW.actor_id
+          AND correction_event.content_hash = NEW.event_content_sha256
+          AND correction_event.trace_id IS NOT DISTINCT FROM NEW.trace_id
+          AND correction_event.purpose_scope = NEW.purpose_scope
     ) OR (
         NEW.evidence_edge_id IS NOT NULL
         AND NOT EXISTS (

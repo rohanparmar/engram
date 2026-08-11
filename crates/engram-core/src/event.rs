@@ -881,9 +881,9 @@ pub fn correction_schema_registration() -> EventSchemaRegistration<'static> {
 ///
 /// The profile intentionally accepts exactly one `owned_by` Claim target and
 /// one Entity-valued assertion. It does not release generic correction or
-/// Belief-target semantics. A valid optional `on_behalf_of_id` remains an
-/// untrusted delegation claim for the later current-Authority stage; schema
-/// validation never grants it.
+/// Belief-target or delegated-correction semantics. `on_behalf_of_id` remains
+/// unsupported until a current-Authority and accepted-audit contract can bind
+/// delegation without treating a caller assertion as permission.
 ///
 /// # Errors
 ///
@@ -1134,7 +1134,6 @@ fn validate_correction_context_and_scope(
         || !is_uuid_v7(&context.principal_id)
         || !is_uuid_v7(&context.tenant_id)
         || !is_uuid_v7(&context.site_id)
-        || (!context.on_behalf_of_id.is_empty() && !is_uuid_v7(&context.on_behalf_of_id))
         || (!context.robot_id.is_empty() && !is_uuid_v7(&context.robot_id))
         || !payload
             .target_claim_ids
@@ -1142,6 +1141,11 @@ fn validate_correction_context_and_scope(
             .all(|value| is_uuid_v7(value))
     {
         return Err(PayloadValidationError::SchemaViolation("required_uuid_v7"));
+    }
+    if !context.on_behalf_of_id.is_empty() {
+        return Err(PayloadValidationError::SchemaViolation(
+            "delegation_unsupported",
+        ));
     }
     if !valid_nonzero_identifier(&context.trace_id, 16)
         || !valid_nonzero_identifier(&context.span_id, 8)
@@ -2335,13 +2339,15 @@ mod tests {
     }
 
     #[test]
-    fn correction_payload_retains_valid_delegation_claim_without_granting_it() {
+    fn correction_payload_rejects_delegation_until_authority_can_bind_it() {
         let mut payload = correction_payload();
         payload.context.as_mut().unwrap().on_behalf_of_id = uuid_v7_for_index(8);
 
         assert_eq!(
             validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
-            Ok(())
+            Err(PayloadValidationError::SchemaViolation(
+                "delegation_unsupported"
+            ))
         );
     }
 

@@ -202,6 +202,13 @@ impl CorrectionReceipt {
             CorrectionDisposition::AcceptedPendingProjection => "ACCEPTED_PENDING_PROJECTION",
         }
     }
+
+    const fn validation_status(self) -> &'static str {
+        match self.disposition {
+            CorrectionDisposition::Projected => "REVALIDATED_AND_PROJECTED",
+            CorrectionDisposition::AcceptedPendingProjection => "PENDING_REVALIDATION",
+        }
+    }
 }
 
 /// Stable redacted failure returned by the Hub correction adapter.
@@ -464,16 +471,19 @@ where
         "correction_event_id": receipt.correction_event_id.to_string(),
         "corrects_edge_id": receipt.corrects_edge_id.to_string(),
         "new_claim_id": receipt.new_claim_id.to_string(),
+        "new_claim_validation_status": receipt.validation_status(),
+        "original_claim_preserved": true,
         "relation": "CORRECTS",
         "status": receipt.status(),
         "target_claim_id": receipt.target_claim_id.to_string(),
     });
     let human = format!(
-        "memory correction {}: event={} claim={} target={} edge={}",
+        "memory correction {}: original claim {} remains preserved; new claim {} validation={}; event={} edge={}",
         receipt.status(),
-        receipt.correction_event_id,
-        receipt.new_claim_id,
         receipt.target_claim_id,
+        receipt.new_claim_id,
+        receipt.validation_status(),
+        receipt.correction_event_id,
         receipt.corrects_edge_id,
     );
     CorrectionCommandResult {
@@ -570,15 +580,7 @@ fn required_uuid(
     options: &BTreeMap<&str, &str>,
     name: &str,
 ) -> Result<Uuid, CorrectionCommandError> {
-    let value = required(options, name)?;
-    let parsed = Uuid::parse_str(value)
-        .map_err(|_| CorrectionCommandError::usage("correction ID must be a canonical UUIDv7"))?;
-    if parsed.to_string() != value || !is_uuid_v7(parsed) {
-        return Err(CorrectionCommandError::usage(
-            "correction ID must be a canonical UUIDv7",
-        ));
-    }
-    Ok(parsed)
+    parse_uuid_value(required(options, name)?)
 }
 
 fn parse_evidence(

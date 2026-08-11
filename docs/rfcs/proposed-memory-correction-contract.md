@@ -9,7 +9,7 @@
 
 ## Summary
 
-This RFC proposes a bounded internal feature candidate for M2-008. One
+This RFC proposes a bounded internal implementation candidate for M2-008. One
 currently authorized Actor may correct exactly one canonical version-one
 `owned_by` Claim whose value is an Entity. The operation appends one admitted,
 signed correction Event, one immutable Claim, one `CORRECTS` edge directed from
@@ -79,7 +79,8 @@ must be a canonical storage-contract version-one Claim that:
 The correcting Claim has the same subject, predicate, and complete Scope as
 the target, including tenant, Site, purpose, visibility groups, privacy class,
 and any Scope-valid time. Its Claim world-valid interval is the caller's exact
-correction interval and may describe earlier world history. Its object is
+correction interval, must overlap the target Claim's interval, and may describe
+earlier world history. Its object is
 exactly one Entity value. The operation does not infer a subject, predicate,
 Scope, purpose, or interval from partial input.
 
@@ -116,6 +117,9 @@ transport identity, request context, Event envelope, exact Scope, and target
 Claim wherever the corresponding field is present. In particular, the Event's
 source Actor and the new Claim's proposing Actor are the authenticated Actor;
 caller-provided identity fields cannot substitute a different Actor.
+The request-context trace is exactly the Event trace. Delegated correction is
+not admitted: `on_behalf_of_id` must remain empty until an accepted Authority
+and audit contract can validate and retain that claim.
 
 The Event must pass the complete registered schema, integrity, source-policy,
 and durable-admission path. A proposed registration would use a distinct
@@ -127,7 +131,10 @@ All caller-owned fields, including every supplied ID and optional evidence
 key, participate in one versioned operation fingerprint. Database-owned record
 times do not. After current authorization, an exact retry returns the original
 canonical Event, Claim, edge, audit, and record-time identities without new
-writes. Reusing any operation ID with different content is a nondisclosing
+writes. Event identity serialization precedes retry lookup. When an accepted
+audit already exists, its original Authority ID/epoch is reloaded for immutable
+fingerprint comparison; a later current grant never rewrites that historical
+receipt. Reusing any operation ID with different content is a nondisclosing
 conflict. If canonical history already exists but projection is absent or does
 not yet reflect it, the exact retry proceeds directly to another projection
 attempt.
@@ -139,14 +146,18 @@ candidate therefore is not the released `CorrectMemory` wire contract.
 ### Current authorization
 
 Authorization is evaluated before any write and before returning protected
-retry information. The correction module depends on a single
-`CorrectionAuthorizationPolicy` interface that evaluates the authenticated
-Actor, exact tenant/Site/purpose Scope, target Claim, requested corrected
-value and interval, current policy/Authority state, and evaluation time. Its
-production default is deny.
+retry information. The correction module depends on one
+`CorrectionAuthorizationPolicy` interface with two explicit stages. A
+target-blind `TargetDiscovery` decision runs before protected target lookup;
+only a grant may reveal `NotFound`. A second `CorrectTarget` decision evaluates
+the loaded Claim, authenticated Actor, exact tenant/Site/purpose Scope,
+requested corrected value and interval, and current policy/Authority state
+immediately before canonical work. The first receipt is discarded and cannot
+authorize the write. The production default denies both stages.
 
-The request's `principal_id`, `on_behalf_of_id`, Actor fields, purpose, Scope,
-and any Claim or edge Authority receipt are claims to validate, not permission.
+The request's `principal_id`, Actor fields, purpose, Scope, and any Claim or
+edge Authority receipt are claims to validate, not permission. Delegation is
+rejected while its production grant and accepted-audit semantics are unresolved.
 A historical Authority receipt records which Authority context accompanied an
 immutable record. It never supplies current correction Authority. Missing,
 expired, revoked, wrong-epoch, wrong-purpose, wrong-Site, or unavailable
@@ -223,6 +234,12 @@ rationale into operational logs. The audit row is an accepted-correction
 receipt, not a standalone signed current-Authority decision artifact. Audit,
 Event, Claim, and edges remain append-only.
 
+An insert trigger additionally binds the audit receipt to the exact new
+canonical Claim's source Event, proposing Actor, purpose, and original
+Authority receipt, and to the Event's source Actor, content hash, trace, and
+purpose. Edge existence alone cannot manufacture a misleading immutable audit
+row.
+
 Authorization denial writes none of these canonical records. Whether a
 separate immutable denied-attempt security audit is required belongs to the
 complete audit-log work and is not silently added to this candidate.
@@ -290,7 +307,7 @@ legacy records and are never relabeled canonical version one by inference.
 
 ## Validation and observability
 
-Feature-candidate evidence requires at least:
+Implementation-candidate evidence requires at least:
 
 - an authorized Alice-to-Bob ownership correction proving the old Claim is
   unchanged and retrievable, the new Claim is immutable, and the only
@@ -401,6 +418,6 @@ remain immutable and readable; rollback never deletes or rewrites history.
 
 Pending review and approval by a non-conflicted maintainer. No semantic,
 protocol, Authority, source-policy, or deployment decision is accepted by this
-document. This Draft may guide an internal feature candidate only; it does not
+document. This Draft may guide an internal implementation candidate only; it does not
 authorize a production correction adapter, change public EMP, satisfy formal
 M2-008 dependencies, or mark M2-008 complete.

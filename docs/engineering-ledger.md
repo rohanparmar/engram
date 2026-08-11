@@ -6853,7 +6853,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   GitHub history only; it ran no database migration, deployment, dependency
   update, cleanup, or destructive command.
 
-## 2026-08-11 — M2-008 non-destructive correction candidate
+## 2026-08-11 — M2-008 non-destructive correction implementation candidate
 
 - **Completion boundary:** One internally registered Draft correction Event
   can drive an authorized, append-only `owned_by` correction through the Hub,
@@ -6867,13 +6867,16 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   updates or deletes the target Claim and does not misuse `SUPERSEDES` for the
   bounded factual-correction meaning. Exact retries must match every immutable
   Event/Claim/Edge/Evidence/Authority fingerprint or fail as a conflict.
-- **Authority and audit decision:** Public preparation always evaluates a
-  current injected policy after loading the exact target; a caller cannot
+- **Authority and audit decision:** A target-blind current-Authority stage
+  precedes protected lookup; only that grant may reveal target absence. A
+  second exact-target decision precedes canonical writes. A caller cannot
   manufacture a grant from a historical receipt. The production default and
   current CLI executable fail closed until a real adapter exists. Audit binds
   actor, target/new Claims, correction/Evidence Edges, Authority identity and
   epoch, trace, purpose, exact Event hash, rationale digest, and complete
-  operation digest. The signed Event remains the rationale source.
+  operation digest. Its trigger also binds the new Claim's source,
+  proposer/Authority, and purpose plus the Event's source Actor, content hash,
+  trace, and purpose. The signed Event remains the rationale source.
 - **Projection decision:** Canonical history commits before projection. The
   concrete projector reloads the exact committed Claim and `CORRECTS` edge,
   runs the existing deterministic `OWNED_BY_V1` path with an explicit
@@ -6887,20 +6890,28 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   non-empty rationale of at most 4,096 bytes. Non-zero 16-byte trace and 8-byte
   span identifiers are required. Raw-wire nested messages, repeated targets,
   Evidence, visibility groups, and Struct nodes consume supplied budgets before
-  Prost allocation. Bounded multiline rationale is valid. `on_behalf_of` is
-  retained only as an untrusted delegation claim; schema validation never
-  grants it. The candidate event type/version is not a public or production
+  Prost allocation. Bounded multiline rationale is valid. Request trace must
+  equal Event trace. `on_behalf_of` fails closed until an accepted delegation
+  Authority and audit contract exists. Correction/target intervals must
+  overlap. The candidate event type/version is not a public or production
   source-policy decision.
 - **Review corrections:** Focused Standards and Spec review found ineffective
   correction-payload resource preflight and missing trace continuity as hard
   defects; both were fixed. It also drove missing hostile cases, multiline
-  rationale alignment, valid delegation-claim retention, and explicit
+  rationale alignment, fail-closed delegation, and explicit
   candidate-only identifier wording. The CLI command seam was moved into the
   existing library so the binary and integration tests compile one real
   adapter surface rather than re-including a private source module.
+  Final fixed-point review then found and closed a pre-Authority target
+  existence oracle, ignored delegation, Authority-rotation retry conflict,
+  disjoint correction intervals, under-bound audit parents, Event conflict
+  misclassification, request/Event trace divergence, duplicated UUID parsing,
+  and incomplete human success wording. Event identity now serializes retries
+  before the original accepted Authority receipt is reloaded, while current
+  reauthorization remains mandatory and cannot rewrite historical Authority.
 - **Observed safe evidence:** Combined locked-offline all-target tests passed
-  Core 110, Hub 55 library plus binary/integration targets, CLI 51, projection
-  engine 55, and version 7. The focused correction flow passed 5 and correction
+  Core 110, Hub 57 library plus binary/integration targets, CLI 51, projection
+  engine 55, and version 7. The focused correction flow passed 7 and correction
   CLI passed 15. Strict all-target Clippy for the five affected packages,
   repository-wide Rust formatting, migration-source/checksum policy, nine
   Claim-lineage schema tests, seven version-contract tests, real command help,

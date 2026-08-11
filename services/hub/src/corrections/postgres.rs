@@ -1,6 +1,6 @@
 use std::fmt::{self, Debug, Formatter};
 
-use engram_core::claim::AuthorityReceipt;
+use engram_core::claim::{AuthorityEpoch, AuthorityId, AuthorityReceipt};
 use engram_core::event::EventSchemaRegistration;
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use sha2::{Digest, Sha256};
@@ -17,8 +17,8 @@ use crate::claims::postgres::{
 };
 use crate::claims::{scope_claim_transaction, ClaimStore, ClaimStoreContext};
 use crate::events::{
-    append_local_candidate_event_in_transaction, EventAppendDisposition, SiteEventContext,
-    SiteEventLedger, SiteEventLedgerError,
+    append_local_candidate_event_in_transaction, EventAppendDisposition, EventAppendReason,
+    SiteEventContext, SiteEventLedger, SiteEventLedgerError,
 };
 
 const OPERATION_HASH_DOMAIN: &[u8] = b"ENGRAM\0MEMORY_CORRECTION_OPERATION\0V1\0";
@@ -36,6 +36,12 @@ ON CONFLICT DO NOTHING
 RETURNING correction_event_id";
 
 const SELECT_AUDIT_SQL: &str = "SELECT operation_sha256
+FROM engram.memory_correction_audit
+WHERE tenant_id = $1
+  AND site_id = $2
+  AND correction_event_id = $3";
+
+const SELECT_ORIGINAL_AUTHORITY_SQL: &str = "SELECT authority_id, authority_epoch::text
 FROM engram.memory_correction_audit
 WHERE tenant_id = $1
   AND site_id = $2
@@ -125,19 +131,14 @@ impl<'registry> CorrectionStore<'registry> {
             .await
             .map_err(|_| CorrectionError::Database)?;
         scope_claim_transaction(&transaction, &self.claim_context).await?;
+        candidate.authorize_target_discovery(authorization).await?;
         let target = ClaimStore::get_canonical_claim_in_transaction(
             &transaction,
             candidate.target_claim_id(),
         )
         .await?
         .ok_or(CorrectionError::NotFound)?;
-        let prepared = candidate
-            .authorize_and_prepare(&target, authorization)
-            .await?;
-        let authority_receipt = prepared
-            .claim()
-            .authority_receipt()
-            .ok_or(CorrectionError::InvalidStoredState)?;
+        let current_authority_receipt = candidate.authorize_target(&target, authorization).await?;
 
         append_event(
             &transaction,
@@ -147,6 +148,18 @@ impl<'registry> CorrectionStore<'registry> {
             &candidate,
         )
         .await?;
+        let authority_receipt = existing_authority_receipt(
+            &transaction,
+            &self.claim_context,
+            candidate.correction_event_id(),
+        )
+        .await?
+        .unwrap_or(current_authority_receipt);
+        let prepared = candidate.prepare(&target, authority_receipt)?;
+        let authority_receipt = prepared
+            .claim()
+            .authority_receipt()
+            .ok_or(CorrectionError::InvalidStoredState)?;
         ClaimStore::append_claim_in_transaction(
             &transaction,
             &self.claim_context,
@@ -215,16 +228,62 @@ async fn append_event(
     )
     .await
     .map_err(map_event_error)?;
-    let durable = match result.disposition {
-        EventAppendDisposition::Accepted(value) | EventAppendDisposition::Duplicate(value) => value,
-        EventAppendDisposition::Rejected(_) | EventAppendDisposition::Quarantined(_) => {
-            return Err(CorrectionError::InvalidEvent);
-        }
-    };
+    let durable = durable_correction_event(result.disposition)?;
     if durable.event_id.as_bytes() != candidate.correction_event_id().as_bytes() {
         return Err(CorrectionError::InvalidStoredState);
     }
     Ok(())
+}
+
+fn durable_correction_event(
+    disposition: EventAppendDisposition,
+) -> Result<crate::events::DurableSiteEvent, CorrectionError> {
+    match disposition {
+        EventAppendDisposition::Accepted(value) | EventAppendDisposition::Duplicate(value) => {
+            Ok(value)
+        }
+        EventAppendDisposition::Rejected(EventAppendReason::IdentityConflict) => {
+            Err(CorrectionError::Conflict)
+        }
+        EventAppendDisposition::Rejected(_) | EventAppendDisposition::Quarantined(_) => {
+            Err(CorrectionError::InvalidEvent)
+        }
+    }
+}
+
+async fn existing_authority_receipt(
+    transaction: &Transaction<'_>,
+    context: &ClaimStoreContext,
+    correction_event_id: engram_core::entity::EventId,
+) -> Result<Option<AuthorityReceipt>, CorrectionError> {
+    let row = transaction
+        .query_opt(
+            SELECT_ORIGINAL_AUTHORITY_SQL,
+            &[
+                &context.tenant_id(),
+                &context.site_id(),
+                &uuid(*correction_event_id.as_bytes()),
+            ],
+        )
+        .await
+        .map_err(|_| CorrectionError::Database)?;
+    row.map(|row| {
+        let authority_uuid = row
+            .try_get::<_, Uuid>("authority_id")
+            .map_err(|_| CorrectionError::InvalidStoredState)?;
+        let authority_id = AuthorityId::from_bytes(*authority_uuid.as_bytes())
+            .map_err(|_| CorrectionError::InvalidStoredState)?;
+        let epoch = row
+            .try_get::<_, String>("authority_epoch")
+            .map_err(|_| CorrectionError::InvalidStoredState)?
+            .parse::<u64>()
+            .map_err(|_| CorrectionError::InvalidStoredState)?;
+        Ok(AuthorityReceipt::new(
+            authority_id,
+            AuthorityEpoch::new(epoch),
+        ))
+    })
+    .transpose()
 }
 
 async fn append_audit(
@@ -345,6 +404,8 @@ fn map_event_error(value: SiteEventLedgerError) -> CorrectionError {
 
 #[cfg(test)]
 mod tests {
+    use crate::events::{DurableSiteEvent, EventAppendDisposition, EventAppendReason};
+
     #[test]
     fn audit_contract_is_append_only_scope_guarded_and_reason_hash_bound() {
         let migration = include_str!("../../../../db/migrations/0016_memory_correction_audit.sql");
@@ -354,6 +415,10 @@ mod tests {
             "event_content_sha256 bytea NOT NULL",
             "operation_sha256 bytea NOT NULL",
             "edge_kind = 'CORRECTS'",
+            "correcting_claim.source_event_id = NEW.correction_event_id",
+            "correcting_claim.authority_id = NEW.authority_id",
+            "correction_event.content_hash = NEW.event_content_sha256",
+            "correction_event.trace_id IS NOT DISTINCT FROM NEW.trace_id",
             "ENABLE ROW LEVEL SECURITY",
             "FORCE ROW LEVEL SECURITY",
             "engram.context_matches(tenant_id, site_id, purpose_scope)",
@@ -361,5 +426,55 @@ mod tests {
         ] {
             assert!(migration.contains(required), "missing {required}");
         }
+    }
+
+    #[test]
+    fn event_identity_conflict_is_a_correction_conflict() {
+        assert!(matches!(
+            super::durable_correction_event(EventAppendDisposition::Rejected(
+                EventAppendReason::IdentityConflict,
+            )),
+            Err(super::CorrectionError::Conflict)
+        ));
+        assert!(matches!(
+            super::durable_correction_event(EventAppendDisposition::Rejected(
+                EventAppendReason::IntegrityOrSourceRejected,
+            )),
+            Err(super::CorrectionError::InvalidEvent)
+        ));
+        let durable = DurableSiteEvent {
+            event_id: uuid::Uuid::from_bytes([0; 16]),
+            robot_id: None,
+            robot_boot_id: None,
+            source_sequence: None,
+        };
+        assert_eq!(
+            super::durable_correction_event(EventAppendDisposition::Duplicate(durable)).unwrap(),
+            durable
+        );
+    }
+
+    #[test]
+    fn exact_retry_loads_original_authority_after_event_serialization() {
+        let source = include_str!("postgres.rs");
+        let operation = source
+            .split("pub async fn correct")
+            .nth(1)
+            .and_then(|rest| rest.split("impl Debug for CorrectionStore").next())
+            .expect("correction operation source");
+        let discovery = operation.find("authorize_target_discovery").unwrap();
+        let target_read = operation
+            .find("get_canonical_claim_in_transaction")
+            .unwrap();
+        let target_authority = operation.find("authorize_target(&target").unwrap();
+        let event_append = operation.find("append_event(").unwrap();
+        let original_authority = operation.find("existing_authority_receipt(").unwrap();
+        let prepare = operation.find("candidate.prepare(").unwrap();
+
+        assert!(discovery < target_read);
+        assert!(target_read < target_authority);
+        assert!(target_authority < event_append);
+        assert!(event_append < original_authority);
+        assert!(original_authority < prepare);
     }
 }

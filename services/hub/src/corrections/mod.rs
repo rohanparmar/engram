@@ -78,12 +78,21 @@ impl From<ClaimStoreError> for CorrectionError {
 /// Current Authority evaluation input. Caller assertions never construct a grant.
 pub struct CorrectionAuthorizationInput<'a> {
     candidate: &'a CorrectionCandidate,
-    target: &'a Claim,
+    target: Option<&'a Claim>,
+    stage: CorrectionAuthorizationStage,
 }
 
 impl<'a> CorrectionAuthorizationInput<'a> {
-    pub(crate) const fn new(candidate: &'a CorrectionCandidate, target: &'a Claim) -> Self {
-        Self { candidate, target }
+    pub(crate) const fn new(
+        candidate: &'a CorrectionCandidate,
+        target: Option<&'a Claim>,
+        stage: CorrectionAuthorizationStage,
+    ) -> Self {
+        Self {
+            candidate,
+            target,
+            stage,
+        }
     }
 
     #[must_use]
@@ -92,8 +101,14 @@ impl<'a> CorrectionAuthorizationInput<'a> {
     }
 
     #[must_use]
-    pub const fn target(&self) -> &Claim {
+    pub const fn target(&self) -> Option<&Claim> {
         self.target
+    }
+
+    /// Whether Authority is gating target discovery or the exact correction.
+    #[must_use]
+    pub const fn stage(&self) -> CorrectionAuthorizationStage {
+        self.stage
     }
 
     #[must_use]
@@ -105,6 +120,15 @@ impl<'a> CorrectionAuthorizationInput<'a> {
     pub const fn valid_time(&self) -> WorldValidInterval {
         self.candidate.valid_time()
     }
+}
+
+/// The two current-Authority decisions required around protected target lookup.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CorrectionAuthorizationStage {
+    /// Grants permission to learn whether the scoped target exists.
+    TargetDiscovery,
+    /// Grants the exact correction after the target is known.
+    CorrectTarget,
 }
 
 impl Debug for CorrectionAuthorizationInput<'_> {
@@ -433,6 +457,8 @@ impl CorrectionCandidate {
             || event.site_id.as_slice() != site_id.as_bytes()
             || event.source_actor_id.as_slice() != actor_uuid.as_bytes()
             || request_context.principal_id.as_slice() != actor_uuid.as_bytes()
+            || !request_context.on_behalf_of_id.is_empty()
+            || request_context.trace_id != event.trace_id
         {
             return Err(CorrectionError::InvalidRequest);
         }
@@ -570,10 +596,50 @@ impl CorrectionCandidate {
     where
         A: CorrectionAuthorizationPolicy,
     {
-        let receipt = authorization
-            .authorize(CorrectionAuthorizationInput::new(self, target))
-            .await?;
+        let receipt = self.authorize_target(target, authorization).await?;
         self.prepare(target, receipt)
+    }
+
+    /// Requires a target-blind current-Authority grant before protected lookup.
+    ///
+    /// A successful result grants disclosure of target existence only. It is
+    /// discarded and cannot authorize the later correction write.
+    ///
+    /// # Errors
+    ///
+    /// Returns the current policy's unavailable or denied result unchanged.
+    pub async fn authorize_target_discovery<A>(
+        &self,
+        authorization: &A,
+    ) -> Result<(), CorrectionError>
+    where
+        A: CorrectionAuthorizationPolicy,
+    {
+        authorization
+            .authorize(CorrectionAuthorizationInput::new(
+                self,
+                None,
+                CorrectionAuthorizationStage::TargetDiscovery,
+            ))
+            .await
+            .map(drop)
+    }
+
+    async fn authorize_target<A>(
+        &self,
+        target: &Claim,
+        authorization: &A,
+    ) -> Result<AuthorityReceipt, CorrectionError>
+    where
+        A: CorrectionAuthorizationPolicy,
+    {
+        authorization
+            .authorize(CorrectionAuthorizationInput::new(
+                self,
+                Some(target),
+                CorrectionAuthorizationStage::CorrectTarget,
+            ))
+            .await
     }
 
     /// Derives immutable Claim and lineage append content from one exact target.
@@ -593,6 +659,7 @@ impl CorrectionCandidate {
             || proposition.subject() != self.subject
             || proposition.predicate().as_str() != "owned_by"
             || proposition.unit().is_some()
+            || !intervals_overlap(self.valid_time, target.valid_time())
             || !scope_matches(&self.requested_scope, target.scope())
             || Uuid::from_bytes(target.scope().tenant_id().into_bytes()) != self.context.tenant_id()
             || Uuid::from_bytes(target.scope().site_id().into_bytes()) != self.context.site_id()
@@ -748,6 +815,11 @@ fn scope_valid_time_matches(
         None => target.is_none(),
         Some(requested) => world_valid_interval(requested).is_ok_and(|value| Some(value) == target),
     }
+}
+
+fn intervals_overlap(first: WorldValidInterval, second: WorldValidInterval) -> bool {
+    first.end().is_none_or(|end| end > second.start())
+        && second.end().is_none_or(|end| end > first.start())
 }
 
 fn optional_scope_matches(value: &[u8], expected: Option<engram_core::claim::ScopeId>) -> bool {

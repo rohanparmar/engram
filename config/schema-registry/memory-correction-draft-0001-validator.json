@@ -11,6 +11,7 @@
     "single-claim-no-belief-target-v1",
     "no-inline-evidence-v1",
     "request-context-and-scope-identity-v1",
+    "no-delegation-v1",
     "complete-claim-scope-v1",
     "complete-owned-by-entity-assertion-v1",
     "half-open-valid-time-v1",
