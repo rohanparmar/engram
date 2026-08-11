@@ -5914,3 +5914,77 @@ WITHOUT ROWID` journal in the same file as
   containing this report, ledger entry, final operational README corrections,
   and final UI formatting. No migration, backfill, accepted contract, deployed
   service, external database, or durable cursor store requires reversal.
+
+## 2026-08-11 — M1-010 bounded immutable Edge append failure matrix
+
+- **Completion boundary:** Implementation commits `73c58d4` and `01b77a9` on
+  `task/M1-010-chaos` add and review-harden one public-seam Edge append/reopen
+  matrix while reusing the existing focused SQLite failure cases. Formal
+  M1-010 remains `TODO`:
+  M1-003, M1-004, M1-006, and M1-008 are incomplete, and the PostgreSQL,
+  filesystem, power-loss, network-loss, randomized crash, accepted replay-hash,
+  and canonical chaos-suite obligations remain absent.
+- **Implemented evidence:** `AppendEvents<EdgeEventBatchSink>` accepts reordered
+  signed sequences `[3, 1]`, reports their exact replay as duplicate, accepts
+  delayed sequence `2`, rejects a separately signed but damaged sequence `4`,
+  then exposes exactly three immutable Protobuf wires in `[1, 2, 3]` order
+  after `EdgeLedger` reopen. The invalid wire creates no acknowledged maximum
+  or durable event.
+- **Existing matrix retained:** The focused ledger suite already proves one
+  post-commit process kill, concurrent duplicate classification, policy
+  freshness, SQL UPDATE/DELETE/REPLACE/upsert denial, logical `SQLITE_FULL`
+  rollback without false acknowledgement, and exact retry recovery. The new
+  test closes the missing bounded multi-event reorder/delay/replay seam without
+  adding production fault hooks or a wrapper framework.
+- **Watermark decision:** `highest_durable_source_sequence` remains the greatest
+  sequence durably accepted or classified as an exact duplicate in one batch.
+  It is not contiguous progress. A delayed sequence-2-only batch correctly
+  reports `2` even after sequence `3` exists.
+- **Observed validation:** The focused Edge file passed 2 tests. The complete
+  Hub crate passed 39 with 9 disposable-PostgreSQL cases ignored. The existing
+  sequential ledger failure suite passed 7. Strict all-target Hub/Ledger
+  Clippy, workspace Rustfmt, and diff hygiene passed with the pinned Rust 1.97.1
+  toolchain and offline dependency resolution.
+- **Dependency provenance:** Hub now declares already locked
+  `ed25519-dalek = 2.2.0` as a direct dev dependency so fixtures use Engram's
+  canonical sign/verify path. Offline Cargo mechanically refreshed one lockfile
+  dependency edge; it fetched no package and changed no production dependency
+  version. The normalized crates.io package manifest declares BSD-3-Clause,
+  `Cargo.lock` retains its registry source/checksum, and `deny.toml` allows that
+  license. The dependency was already resolved and no source/binary artifact
+  was copied or newly bundled, so the direct test edge requires no `NOTICE`
+  update.
+- **Edge cases:** The matrix compares exact reopened Protobuf bytes, ordered
+  per-event dispositions, unique durable sequences, duplicate replay, delayed
+  lower sequence, and a rejection that cannot advance the acknowledged set.
+  Review remediation mutates only `signature.value`, independently proves the
+  signed content, hash, and signature metadata remain unchanged, and binds
+  every reordered result to its exact event ID, status, reason, and admission
+  scope. It tests only local-development authority and never inserts unsigned
+  rows or weakens source-policy evaluation.
+- **Unattended boundary:** No shell deletion, worktree cleanup, install,
+  dependency fetch, external database/container, root cleanup-capable gate, or
+  hosted Action ran. Rust tests created process-owned temporary SQLite state
+  and killed only an owned child worker. The ledger suite used Drop cleanup;
+  the Hub test explicitly removed owned files on its successful path, while a
+  panic could leave those files for later attended cleanup.
+- **Known limits:** There is no systematic crash failpoint matrix, real ENOSPC,
+  host or PostgreSQL restart/full disk, network interruption, PostgreSQL
+  mutation matrix, 100,000-event replay, accepted public replay hash, root gate,
+  clean-machine, cross-platform, fuzz campaign, or hosted evidence. No full
+  M1-010 completion is claimed.
+- **Future guidance:** Bring M1-011 onto the current capability-protected
+  timeline with a causally closed evidence-linked fixture and an explicit
+  stop/restart/read cycle. Run its guarded cleanup-owning smoke only when
+  attended. Later M1-010 hardening should add deterministic WAL/commit/
+  checkpoint failpoints and the disposable PostgreSQL matrix without changing
+  immutable Event or watermark semantics.
+- **Review closeout:** Bounded Spec passed. Standards' dependency-provenance
+  finding and security's signature-target, ordered-correlation, and cleanup-
+  wording findings were remediated. The possible duplicated test setup remains
+  a non-blocking smell; two explicit safety tests do not justify a speculative
+  fixture framework.
+- **Rollback:** Revert `01b77a9`, `73c58d4`, and the closeout commits containing
+  this ledger entry and task report. No migration, backfill, external database,
+  deployed service, or durable test fixture requires cleanup; never roll back
+  by mutating or deleting admitted event history.
