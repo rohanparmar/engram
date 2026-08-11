@@ -127,51 +127,38 @@
             <h2 id="evidence-title">Exact MCAP lookup</h2>
           </div>
           <p id="evidence-context">
-            Select an evidence reference or query directly.
+            Select an evidence reference from the immutable event timeline.
           </p>
         </div>
 
-        <form id="evidence-lookup-form" class="evidence-form">
+        <div class="evidence-form">
           <label class="field field-wide">
-            <span>Relative MCAP file</span>
+            <span>Evidence read capability</span>
             <input
-              id="evidence-file"
-              name="file"
-              type="text"
+              id="evidence-capability"
+              name="evidence_capability"
+              type="password"
               autocomplete="off"
               spellcheck="false"
-              placeholder="fixtures/synthetic.mcap"
-              required
+              placeholder="Local Draft capability"
             />
           </label>
-          <label class="field">
-            <span>Exact log time (ns)</span>
-            <input
-              id="evidence-log-time"
-              name="log_time_ns"
-              type="text"
-              inputmode="numeric"
-              pattern="[0-9]+"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="1700000000000000101"
-              required
-            />
-          </label>
-          <button id="lookup-evidence" class="primary-action" type="submit">
-            Resolve evidence
-          </button>
-        </form>
+          <p>
+            Use 32–256 printable ASCII characters without spaces. Supplied only
+            in the evidence request header and retained only in this page's
+            memory.
+          </p>
+        </div>
 
         <p id="evidence-status" class="status" role="status" aria-live="polite">
-          Evidence lookup is exact: no timestamp rounding or nearest-match
-          fallback.
+          Evidence resolves by admitted event ID and signed reference ordinal.
         </p>
         <div id="evidence-results">
           <div class="state-card">
             <strong>No evidence selected</strong>
             <span
-              >File identity and exact message matches will appear here.</span
+              >Verified content identity and exact message coordinates will
+              appear here.</span
             >
           </div>
         </div>

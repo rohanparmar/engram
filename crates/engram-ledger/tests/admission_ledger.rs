@@ -60,6 +60,12 @@ fn local_candidate_event_is_committed_with_every_receipt_before_acknowledgement(
     assert_eq!(stored.admission_scope, AdmissionScope::LocalDevelopmentOnly);
     assert_eq!(stored.policy_snapshot_sha256, *policy.sha256());
     assert_eq!(stored.policy_epoch, 1);
+
+    let stored_by_id = ledger.read_event(&event_id).unwrap().unwrap();
+    assert_eq!(stored_by_id, stored);
+    assert_eq!(stored_by_id.protobuf, GOLDEN_WIRE);
+    assert!(ledger.read_event(&[0xff; 16]).unwrap().is_none());
+
     let checkpoint = ledger.checkpoint_passive().unwrap();
     assert!(!checkpoint.busy);
     assert!(checkpoint.checkpointed_frames <= checkpoint.log_frames);

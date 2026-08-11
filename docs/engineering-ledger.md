@@ -5491,3 +5491,162 @@ WITHOUT ROWID` journal in the same file as
   before enabling production, define boot/gap/reorder checkpoints before using
   the batch maximum as a cursor, and keep transport retry identity distinct
   from immutable Event identity.
+
+## 2026-08-11 — M1-005 event-first MCAP catalog candidate
+
+- **Completion:** The reviewed catalog foundation at implementation head
+  `31d03a6aece25bbe2670b1e17afd8cf95bd20dfd` and bounded local Inspector
+  integration at `2216d29867e957dc47d256f9abb7900970c8ff92` are on
+  `task/M1-005-evidence-catalog` and published as stacked Draft PR #39. M1-005
+  remains `TODO`: concrete remote reads, PostgreSQL runtime/snapshot evidence,
+  production Authority, M1-001, and the selector RFC remain open. Hosted
+  Actions stay disabled through 2026-08-31.
+- **Implemented:** A bounded MCAP adapter and evidence domain now preserve exact
+  file and record digests, raw nanosecond clocks, physical/per-channel order,
+  topics, frame ranges, metadata, privacy, and stable local/S3-compatible
+  locators without storing payload bytes. The Hub facade indexes only existing
+  objects and opens one exact signed event reference; unsupported axes fail
+  closed. Presigned HTTPS is a transient redacted capability, never identity.
+- **Durability and authority decision:** Migration 0009 and the PostgreSQL store
+  persist immutable header/schema/channel/message/metadata projections and
+  exact admitted-wire event links under forced purpose-aware RLS. Parent digest,
+  size, privacy, and purpose are loaded before evidence I/O; policy separately
+  authorizes the stable source. The first authorized publication binds the
+  typed retrieval locator, while the parent URI remains logical provenance.
+- **Integrity edges:** Exact event wire must match both the decoded envelope and
+  `event_admission_records.protobuf`. A deterministic full-index fingerprint and
+  reconstructed projection must match before selection. Deferred constraints
+  fire on parent and every child insert, rejecting partial publication and late
+  appends. Channel ID zero is valid; schema ID zero becomes SQL `NULL`.
+- **Evidence:** Nine Hub catalog tests, 22 evidence tests, strict Hub Clippy, two
+  static schema cases, six static version checks, migration-source and manifest
+  verification, DCO across every stacked commit, and diff hygiene pass.
+  Fixed-base review found no remaining Rust/store implementation defect. The
+  local HTTP append→event→evidence runtime passes with exact signed selection,
+  two physical-order messages, uniform pre-lookup capability denial,
+  missing/invalid cases, and signed-parent conflict. Strict Inspector Clippy and
+  all 70 Inspector Node tests pass. Runtime artifacts were deliberately
+  preserved; no unattended cleanup ran.
+- **Deferred by unattended safety boundary:** No deletion, worktree removal,
+  Docker, database cleanup, or root cleanup-capable gate ran. Consequently the
+  generated `db/schema.sql`, live PostgreSQL typing/RLS/rollback/late-child/
+  concurrency/restart cases, root gates, security gates, and hosted checks are
+  not claimed.
+- **Local Inspector decision:** The old caller file/time route is removed.
+  `GET /v1/events/{event_id}/evidence/{reference_ordinal}` loads exact admitted
+  wire and accepts no locator or reconstructed selector. A separately supplied,
+  server-hashed 32–256 printable-ASCII Draft capability is denied before event
+  lookup. The signed parent must match catalog ID, MCAP kind, site, digest, size,
+  and privacy. The UI binds event, ordinal, and signed evidence ID, validates
+  the returned selector/profile and exact decimals, and prevents stale response
+  overwrite.
+- **Known product gaps:** The concrete source is local-only; S3/presigned has a
+  fake port test. The local catalog is in memory and serializes reads without a
+  per-read deadline. Production caller authentication/authorization, durable
+  service composition, browser visual acceptance, and PostgreSQL runtime proof
+  remain open. Exact message coordinates and signed selector display do not yet
+  provide M1-009 media/Rerun playback.
+- **Future guidance:** Preserve the no-upload architecture and never add caller
+  filename/topic/time/frame fields to the event-open route. Regenerate and test
+  the database snapshot when cleanup is permitted, add bounded real remote
+  readers, replace the local capability with production policy/identity
+  authority, and add browser/Rerun acceptance before formal completion.
+
+## 2026-08-11 — M1-005 bounded remote-read foundation
+
+- **Completion:** Signed code head
+  `814179a8ba444212fc93f1ecf890e969cf899b92` follows initial foundation commit
+  `02be82e4fa5140c715a9bd03a823899d4a2386d0` on
+  `task/M1-005-evidence-catalog`. It prepares the final remote path but does not
+  claim concrete S3-compatible or presigned transport completion. The focused
+  parser, authority, and adversarial replay checks plus combined strict MCAP/
+  Hub Clippy pass offline. Hosted Actions remain disabled through 2026-08-31.
+- **Implemented:** The MCAP adapter now accepts an already-read byte slice,
+  independently applies the completed-object cap, computes and verifies its
+  exact SHA-256, and reuses the same structural parser as the descriptor-safe
+  file path. `McapIndexSource` now receives a mandatory expected digest and an
+  optional authoritative byte count: `None` only for first digest-authorized
+  indexing and `Some` for replay/read.
+- **Defense-in-depth decision:** Every source enforces the expectation before
+  returning, while a future remote source must additionally use the byte count
+  to bound network I/O before and during body collection. The facade rechecks
+  both digest and final byte count before publication or event selection.
+  Fixed-base Spec
+  review caught a transient regression where digest verification could fall
+  through to `CatalogConflict` when the replay request omitted its own digest;
+  an adversarial fake now locks `ContentChanged` for same-size changed content
+  and wrong-size replay output.
+- **Remote direction:** Primary-source research recommends an official AWS S3
+  client for authenticated S3-compatible `GetObject` and an HTTPS-only
+  Hyper/Rustls executor for internally minted presigned requests. The v0 shape
+  is whole-object only: no redirects, ranges, or content decoding; one absolute
+  deadline; declared and streamed byte caps; exact final size and catalog
+  SHA-256. This is exploratory rather than an accepted D5-D8 decision; see
+  `docs/reference/m1-005-remote-evidence-transport.md`.
+- **Edge cases and compatibility:** No protocol, schema, generated binding, or
+  durable catalog representation changed. The new source parameter is an
+  internal Rust interface change. A first index still requires a digest; a
+  replay gets its byte count from parent/catalog authority. A buggy source
+  cannot turn same-size substitution or length drift into publication.
+- **Deferred unattended work:** No dependency was fetched or installed, and no
+  deletion, worktree cleanup, Docker/database teardown, root cleanup-capable
+  gate, or GitHub Action ran. The current lock/cache has HTTP primitives but no
+  TLS/AWS client stack, so a production-credible concrete remote reader cannot
+  be compiled offline tonight.
+- **Future guidance:** When attended, resolve and provenance-check the exact
+  TLS/AWS dependency graph, then implement the concrete remote source against
+  the existing `ExpectedMcapObject` and `index_bytes` seams. Red tests should
+  cover capability expiry and locator binding before I/O, TLS identity,
+  redirects, status/content encoding, header and streamed size lies, absolute
+  timeout/cancellation, secret-safe diagnostics, and a pinned S3-compatible
+  server. Keep M1-005 `TODO` until M1-001 and D5-D9 are accepted and all
+  required runtime/acceptance evidence exists.
+
+## 2026-08-11 — M1-005 streamed-object and presign preflight
+
+- **Completion:** Signed candidate head
+  `1c48ddea1e9d62eebcb51865a587b049becc4058` adds the final
+  dependency-independent transport core. It does not claim a concrete remote
+  reader. Five focused streamed-index tests, fifteen Hub catalog tests, the Hub
+  size-error mapping test, combined strict MCAP/Hub Clippy, formatting, and diff
+  hygiene pass offline.
+- **Streamed-body decision:** `WholeObjectMcapIndexer` is the small interface
+  shared by future AWS and presigned adapters: construct with optional
+  authoritative and declared sizes plus a mandatory expected digest, push
+  ordered body chunks, then finish into `RawMcapIndex`. It rejects oversized or
+  conflicting declarations before collection, does not append a cap/exact-size
+  overflow chunk, poisons the collector with that first failure, and checks
+  exact final size and SHA-256 before MCAP parsing. The existing one-shot byte
+  path remains zero-copy.
+- **Capability decision:** A presigned URI is structurally parsed once and its
+  raw bearer getter is removed. A source receives the exact preserved URI bytes
+  only through an unconstructible authority preflight value after the stable locator is
+  S3-compatible, both origins are HTTPS with exactly matching authority bytes,
+  and the injected use-time clock is strictly before expiry. URI release repeats
+  that expiry check immediately before every dispatch or retry. Debug output
+  for both values remains redacted.
+- **Edge cases:** Malformed/relative/non-HTTPS URIs, missing or empty queries,
+  userinfo, authority escapes, invalid/overflowing ports, fragments, controls,
+  over-budget input, local/HTTP/different/default-port locators, and expiry at
+  the exact boundary fail closed. A rejected streamed overflow does not append
+  its bytes but does poison the collector, so `finish` returns the first error;
+  an undersized final body and a digest mismatch also fail before
+  parsing/publication.
+- **Compatibility and security boundary:** No EMP, SQL, generated binding, or
+  durable locator representation changed. Authority equality is deliberately
+  byte-exact and performs no host/default-port normalization. The preflight
+  does not yet bind bucket/key path encoding, validate a provider signature or
+  signed headers, establish issuer trust, cap original TTL, or account for an
+  earlier credential expiry. Those are D5/D7 decisions, so the preflight value
+  is a pre-dispatch structural gate rather than proof of a trusted presign.
+- **Unattended boundary:** No dependencies were fetched or installed and no
+  deletion, cleanup, Docker/database teardown, root cleanup-capable gate, or
+  hosted Action ran. The required AWS SDK, Hyper/Rustls connector, trust-root
+  choice, four-host compile receipts, and TLS/MinIO runtime fixtures remain the
+  next attended implementation step.
+- **Future guidance:** The concrete remote source should validate capability
+  immediately before every dispatch/retry, stream every body frame through the
+  existing collector under one absolute deadline, reject redirects/ranges/
+  content decoding in whole-object v0, and let the facade recheck final digest
+  and size. Do not call authority-only validation an object binding: add exact
+  canonical bucket/key/version binding only after D5 is accepted.
