@@ -5655,7 +5655,8 @@ WITHOUT ROWID` journal in the same file as
 
 - **Completion:** Implementation commits
   `9eceee9828b8465ad8483978a9e9a1e089045a34` and
-  `a82b0cc3df0bc46695de2eaf62adca8f0df70b7e` complete the bounded M1-007
+  `a82b0cc3df0bc46695de2eaf62adca8f0df70b7e`, with regression lock
+  `457d5b6b1a98940da8ff5ab51f7a853bebc047e7`, complete the bounded M1-007
   command, acceptance-test, and review-closeout slice on `task/M1-007-cli`. The formal task stays
   `TODO` because M1-005 and M1-006 remain formally `TODO`; no task graph status,
   accepted contract, migration, or generated binding changed.
@@ -5690,8 +5691,8 @@ WITHOUT ROWID` journal in the same file as
   fetches at most a 65-row sentinel, and fails explicitly rather than truncating
   when more than 64 events match. Read verification compares indexed recorded
   time to the authenticated Event wire.
-- **Evidence:** Nine input adapter tests, two CLI unit tests, three original CLI
-  process tests, six cross-format/replay/help process tests, fifteen ledger
+- **Evidence:** Nine input adapter tests, two CLI unit tests, four original CLI
+  process tests, seven cross-format/replay/help process tests, fifteen ledger
   tests, and one Hub vocabulary test pass
   offline. The session suite reports one accepted plus one invalid-signature
   rejection for Protobuf batch, JSONL, and MCAP; exact repeat and cross-format
@@ -5724,11 +5725,14 @@ WITHOUT ROWID` journal in the same file as
   accidentally let Cargo download twelve already-locked crate sources before
   stopping; no package was installed and no repository source or lockfile was
   changed by the download. A later review agent ran the repository Mise wrapper,
-  which downloaded an unreported 79.0 MiB bootstrap payload to an unknown cache
-  path before the untrusted-Mise guard stopped it; repository status did not
-  change. Successful dependency-resolving validation commands used `--offline`.
+  which downloaded a reported 79.0 MiB bootstrap payload to ignored artifact
+  `.cache/engram-tools/mise-v2026.8.1-macos-arm64` before the untrusted-Mise
+  guard stopped it; no tracked or non-ignored Git-visible file changed.
+  Successful dependency-resolving validation commands used `--offline`.
 - **Review closeout:** Standards replay re-review and the amended static
-  security/edge review pass. Spec review leaves the deliberately disclosed raw
+  security/edge review pass. Final explicit regressions cover non-UTF-8 argv,
+  pre-validation no-create behavior, and signed/indexed recorded-time mismatch.
+  Spec review leaves the deliberately disclosed raw
   sensor MCAP, canonical service/security, trace, dependency, and root/runtime
   gaps open; consequently neither the task nor the full product is overstated.
 - **Future guidance:** Keep formal M1-007 open until M1-005/M1-006 are formally
