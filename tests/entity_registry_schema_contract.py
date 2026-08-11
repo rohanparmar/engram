@@ -237,6 +237,8 @@ class EntityRegistrySchemaContract(unittest.TestCase):
             "hypothesis_merge_threshold IS DISTINCT FROM NEW.merge_threshold",
             "hypothesis_merge_tolerance IS DISTINCT FROM NEW.automatic_merge_tolerance",
             "winner_probability < NEW.merge_threshold",
+            "abs(candidate.probability - winner_probability)\n"
+            "              <= NEW.automatic_merge_tolerance",
             "abs(NEW.confidence - winner_probability) > NEW.automatic_merge_tolerance",
             "competing_candidate_count <> 0",
             "observation_event_id = NEW.source_event_id",
@@ -248,6 +250,7 @@ class EntityRegistrySchemaContract(unittest.TestCase):
             "hypothesis_tolerance IS DISTINCT FROM NEW.probability_tolerance",
             merge_validation,
         )
+        self.assertNotIn("NEW.probability_tolerance", merge_validation)
 
         split_validation = self.source.split(
             "CREATE FUNCTION engram.require_entity_split_members()", 1

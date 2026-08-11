@@ -726,8 +726,12 @@ impl EntityRegistry {
             transaction.rollback().await.map_err(map_db_error)?;
             return Err(EntityRegistryError::InvalidRequest);
         }
-        let entity_ids = std::iter::once(entity_uuid(split.source_entity_id()))
-            .chain(split.target_entity_ids().map(|id| entity_uuid(*id)))
+        let compensation_entity_ids =
+            compensation_entity_ids(split.source_entity_id(), split.target_entity_ids().copied());
+        let entity_ids = compensation_entity_ids
+            .iter()
+            .copied()
+            .map(entity_uuid)
             .collect::<BTreeSet<_>>();
         let evidence_segment_ids = split
             .evidence_segment_ids()
@@ -761,13 +765,20 @@ impl EntityRegistry {
             .affected_claim_ids()
             .copied()
             .collect::<BTreeSet<_>>();
-        let mut locked_sources = lock_entity_projections(
-            &transaction,
-            reversed_merge.sources().map(MergeSource::entity_id),
-        )
-        .await?;
+        let mut locked_entities =
+            lock_entity_projections(&transaction, compensation_entity_ids).await?;
+        let (target_status, target_purposes, target_merge_target) = locked_entities
+            .remove(&split.source_entity_id())
+            .ok_or(EntityRegistryError::NotFound)?;
+        if target_status != EntityStatus::Active
+            || target_purposes.as_slice() != [self.context.purpose.as_str()]
+            || target_merge_target.is_some()
+        {
+            transaction.rollback().await.map_err(map_db_error)?;
+            return Err(EntityRegistryError::Conflict);
+        }
         for source in reversed_merge.sources() {
-            let (status, purposes, merge_target) = locked_sources
+            let (status, purposes, merge_target) = locked_entities
                 .remove(&source.entity_id())
                 .ok_or(EntityRegistryError::NotFound)?;
             if status != EntityStatus::Merged
@@ -1308,6 +1319,13 @@ fn ordered_entity_ids(entity_ids: impl IntoIterator<Item = EntityId>) -> Vec<Ent
         .collect()
 }
 
+fn compensation_entity_ids(
+    source_entity_id: EntityId,
+    target_entity_ids: impl IntoIterator<Item = EntityId>,
+) -> Vec<EntityId> {
+    ordered_entity_ids(std::iter::once(source_entity_id).chain(target_entity_ids))
+}
+
 async fn lock_entity_projections(
     transaction: &Transaction<'_>,
     entity_ids: impl IntoIterator<Item = EntityId>,
@@ -1656,8 +1674,9 @@ fn map_split_db_error(error: tokio_postgres::Error) -> EntityRegistryError {
 #[cfg(test)]
 mod tests {
     use super::{
-        local_database_config, ordered_entity_ids, parse_entity_type, validate_policy_binding,
-        validate_recorded_policy_binding, AliasValidity, EntityRegistryError, ScopedParent,
+        compensation_entity_ids, local_database_config, ordered_entity_ids, parse_entity_type,
+        validate_policy_binding, validate_recorded_policy_binding, AliasValidity,
+        EntityRegistryError, ScopedParent,
     };
     use chrono::{TimeZone, Utc};
     use engram_core::entity::{EntityId, EntityType, MergePolicy, ProbabilityTolerance};
@@ -1725,6 +1744,18 @@ mod tests {
         let last = entity_id(255);
 
         assert_eq!(ordered_entity_ids([last, first, last]), vec![first, last]);
+    }
+
+    #[test]
+    fn compensation_lock_set_includes_source_and_every_target() {
+        let source = entity_id(127);
+        let first_target = entity_id(1);
+        let last_target = entity_id(255);
+
+        assert_eq!(
+            compensation_entity_ids(source, [last_target, first_target]),
+            vec![first_target, source, last_target]
+        );
     }
 
     #[test]

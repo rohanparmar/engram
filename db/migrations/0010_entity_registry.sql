@@ -1337,7 +1337,7 @@ BEGIN
       AND (
           candidate.probability > winner_probability
           OR abs(candidate.probability - winner_probability)
-              <= NEW.probability_tolerance
+              <= NEW.automatic_merge_tolerance
       );
 
     SELECT count(*)

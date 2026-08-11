@@ -6261,3 +6261,26 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   attended PostgreSQL hostile/concurrency suite remain future work. These are
   explicit blockers to formal completion, not silently accepted production
   behavior.
+
+## 2026-08-11 — M2-001 deferred-validator and compensation-lock completion
+
+- **Correction:** A second immutable-head Spec/security pass found one stale
+  `NEW.probability_tolerance` reference in the deferred merge
+  competing-candidate predicate after the header column rename. The static
+  contract failed red on that exact predicate and now requires
+  `NEW.automatic_merge_tolerance` while rejecting the old field throughout the
+  complete merge validator.
+- **Complete compensation lock set:** The same pass found that compensation
+  ordered only the restored merge sources, leaving the original active merge
+  target to a later foreign-key lock. The Hub now deduplicates and UUID-orders
+  the split source plus every target before acquiring any projection lock, then
+  validates the active source and every merged target under that one lock set.
+- **Evidence:** Focused tests failed before both corrections and passed after
+  them. The final Hub library count is 19 passing tests; the full focused Hub
+  package count is 50 passed, 0 failed, and 9 PostgreSQL fixture tests ignored.
+  Static schema contracts pass 11/11. Final migration `0010` SHA-256 is
+  `c7ac748fc7d15e0ff8344990c7d63da73fc3c96866a61f40bdc54b7c13d41727`,
+  superseding the preceding candidate receipt.
+- **Boundary:** Formal M2-001 and the previously recorded live PostgreSQL,
+  production authority, full Entity/Scope/Event/reprojection, retry receipt,
+  hidden-ID, root-gate, RFC, and dependency work remain open.
