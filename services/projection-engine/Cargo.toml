@@ -1,0 +1,21 @@
+[package]
+name = "engram-projection-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+engram-core = { path = "../../crates/engram-core" }
+engram-hub = { path = "../hub" }
+engram-state = { path = "../../crates/engram-state" }
+engram-validators = { path = "../../validators" }
+serde_json = "=1.0.151"
+sha2 = "=0.10.9"
+tokio = { version = "=1.53.1", features = ["rt"] }
+tokio-postgres = { version = "=0.7.18", features = ["with-serde_json-1", "with-uuid-1"] }
+uuid = "=1.24.0"
+
+[lints]
+workspace = true

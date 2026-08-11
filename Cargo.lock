@@ -634,6 +634,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "engram-projection-engine"
+version = "0.1.0-dev.0"
+dependencies = [
+ "engram-core",
+ "engram-hub",
+ "engram-state",
+ "engram-validators",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+ "tokio-postgres",
+ "uuid",
+]
+
+[[package]]
 name = "engram-query"
 version = "0.1.0-dev.0"
 dependencies = [
@@ -664,6 +679,9 @@ dependencies = [
 name = "engram-state"
 version = "0.1.0-dev.0"
 dependencies = [
+ "engram-core",
+ "engram-validators",
+ "prost-types",
  "serde",
  "serde_json",
 ]

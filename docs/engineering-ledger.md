@@ -6588,3 +6588,163 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   locked dependencies, and repository golden fixtures. No copied cryptography
   or third-party implementation, data, prompt, model weight, generated binding,
   or generated artifact was added.
+
+## 2026-08-11 — M2-006 deterministic Belief-projection candidate
+
+- **Completion boundary:** Exact-v1 pure `owned_by` projection, a bounded
+  scoped PostgreSQL adapter, migration `0015`, immutable revision history,
+  normalized current-segment supporting/contradicting/unresolved/Edge/
+  validator lineage, a complete per-world-segment canonical and parseable
+  history artifact, and a transactional outbox are implemented as a feature
+  candidate. Formal M2-006 remains `TODO`: dependencies and the Draft RFC are
+  not accepted, and live PostgreSQL, rebuild, root, hosted, transport, and
+  Inspector evidence remains absent.
+- **Pure projection decision:** One exact target binds subject, `owned_by`,
+  complete Claim Scope, `OWNED_BY_V1`, and explicit evaluation time. Canonical
+  Claims and direct Claim/Evidence relations are sorted and exactly
+  deduplicated; identity reuse with different immutable content fails closed.
+  A request is a complete key, never a truncated page.
+- **Eligibility decision:** Schema, signature, and source-registration support
+  are required for every eligible Claim; current selection also requires exact
+  expiry support. Missing or `UNKNOWN` never promotes. `REJECTED` and
+  `SUPERSEDED` Claims are ineligible contradictory lineage; `STALE` and
+  `REDACTED` Claims are unresolved. Historical segments use exact Claim world
+  intervals so currently expired history remains visible.
+- **Adjudication decision:** No eligible value is `UNKNOWN`; one exact value is
+  `PROVISIONAL`; multiple values are `DISPUTED` with no selected value. The
+  initial probability is zero for unknown/disputed and the greatest retained
+  supporter confidence for provisional. No corroboration or evidence
+  independence is invented. Exact Draft ScalarValue bytes preserve type arms
+  and signed zero.
+- **Replacement and time decision:** `CORRECTS` and `SUPERSEDES` mask their
+  target only while source and target intervals overlap and both are eligible.
+  Earlier-starting sources are valid. Exact nanosecond `[start,end)` semantics
+  drive the chronological current/history timeline; arrival and recorder order
+  never choose an owner. Exact evaluation seconds/nanoseconds are persisted in
+  current and immutable history. A same-time changed input may advance the
+  revision, but an older evaluation cannot replace current; historical as-of
+  and rebuild work must use a non-promoting seam.
+- **Identity and artifact decision:** The stable current key covers subject,
+  predicate, complete Scope, and profile and excludes evaluation time. A
+  separate evaluation target includes time. Input and output are independently
+  domain-separated and hashed; the output hash is exactly the digest of
+  exposed canonical bytes. Projection/adjudicator artifacts use EMP's name,
+  version, and descriptor-content hash shape; the discarded intermediate idea
+  of random artifact UUIDs was rejected as semantically unsupported.
+- **Persistence decision:** One Serializable transaction installs exact RLS
+  context without an MVCC read, locks the subject with `NOWAIT`, loads at most
+  256 Claims and 1,024 direct Edges,
+  preflights at most 4,096 trusted bound validator results, invokes the pure
+  projector, and locks the collision-safe current key. A change advances one
+  stable Belief and revision, appends history/lineage, replaces rebuildable
+  current lineage, and emits one owner-triggered outbox row atomically. Exact
+  output equality returns the existing Belief/history/revision without writes.
+  Hidden or missing Entity/Claim/Edge/Event/admission/Evidence/Actor parents
+  fail the complete request instead of shrinking its input. Stable-key,
+  alternative-count/value-byte, aggregate-alternative, canonical-output, and
+  replay-input byte limits are preflighted before writes. Four bounded attempts
+  cover subject-lock contention, serialization/deadlock failures, and the exact
+  named same-key/revision unique collisions; unrelated uniqueness errors remain
+  database failures.
+- **History and lineage decision:** The immutable revision's exact canonical
+  output bytes and parseable JSON retain target, hashes, artifact receipts,
+  current and prior world segments, values, intervals, and per-segment
+  Claim/Edge/Evidence/validator lineage. The revision also stores the exact
+  hash-bound canonical input preimage and a deterministic manifest of every
+  canonical unique supplied Claim, Claim/Evidence relation, and validator
+  binding, including future or unconsumed inputs. Authoritative immutable typed
+  replay tables retain those exact Claim, Edge, and validator memberships;
+  Claim/Edge rows are native-FK-bound to canonical v1 source version and purpose
+  Scope, validator rows retain exact evaluation/result/binding fields, and the
+  JSON manifest is a query projection only. Normalized
+  `belief_history_*` rows index the current segment at that revision; they are
+  not mislabeled as normalization of every historical world segment or the
+  complete replay input. Every revision declares exact Claim/Edge/validator
+  replay counts that the deferred database verifier reconciles against typed
+  membership; normalized current-segment lineage counts remain zero-capable for
+  all-future inputs. Separate unresolved tables avoid overloading a Claim-edge
+  kind.
+  Relational closure additionally requires replay Claims to match the
+  revision's structured subject/predicate/full Scope/privacy, exact
+  `OWNED_BY_V1` profile, and starter Entity-value/no-unit shape, every replay
+  Edge endpoint to be a member Claim,
+  and each validator's typed same-revision Claim/optional Edge target to obey
+  its closed kind shape, canonical pair order, exact evaluation time, and
+  relation endpoint/kind semantics.
+- **Migration decision:** Existing rows and retained Inspector writes remain
+  honest v0 on the four legacy-capable shared tables; the exact service writes
+  v1 explicitly and all five new normalized-lineage plus three replay-membership
+  tables are v1-only. Raw
+  `engram_app` is therefore a trusted temporary compatibility seam rather than
+  a version-upgrade authority. Exact value/evaluation/time/artifact/hash
+  fields, strictly increasing revisions, nondecreasing evaluation time,
+  current/history equality, exact child/parent purpose scopes, canonical v1
+  source guards, zero-capable lineage counts, bidirectional set checks,
+  exact deferred typed replay counts, append-only history/outbox/replay rows,
+  RLS, least privilege, and stable-key/Scope/RLS projection immutability are
+  enforced in source. V1 history is rejected when its parent current Belief
+  remains v0.
+  Starter independent-evidence
+  count and actionability are frozen at `0`/`{}` in current and history.
+  Validator snapshots are pinned to the closed M2-005 contract v0 and three
+  verdicts; they are not signed durable run receipts. The database checks
+  counts and exact sets but does not recompute the service-supplied lineage
+  manifest hash from normalized rows. Its affected-row deferred verifier also
+  revisits all v1 revisions for the Belief and must be narrowed before scale
+  work to avoid superlinear commit cost.
+- **Review corrections:** Cross-track review caught and fixed a stable key that
+  initially included evaluation time, a SQL shape that initially required a
+  selection for `DISPUTED`, unsupported artifact UUIDs, omitted unresolved
+  normalized lineage, ignored terminal Claim statuses, value-bearing Debug,
+  opaque/incomplete history JSON, and unclassified transaction serialization
+  conflicts. Fixed-point review also caught purpose-scope widening, revision
+  regression, mutable deferred fields, persistence-limit mismatches, silent
+  parent omission, first-insert unique-race misclassification, older-evaluation
+  current regression, broken legacy-v0 writes, cross-version Claim lineage, and
+  a hash-only input record that could not reconstruct future/unconsumed inputs.
+  Final acceptance review also caught empty replay Claim sets, v1 history
+  attaching to a v0 current Belief, and a replay contract whose complete
+  membership existed only as JSON/opaque bytes. Empty input and cross-version
+  parent rows now fail closed; three typed per-revision tables plus exact
+  deferred counts make relational membership authoritative without changing
+  zero-capable current-segment lineage.
+  Source/static corrections are present; live database proof remains deferred
+  and therefore blocks formal completion.
+- **Observed safe evidence:** State 16/16, projection service 28/28, Hub 53/53,
+  Core 87/87, validators 35/35, Belief persistence contract 26/26, Claim
+  contract 9/9, lineage contract 8/8, and bitemporal contract 6/6 passed on the
+  locked offline tree. Strict state/service/Hub Clippy, all 15 migration
+  checksums, migration source policy, formatting, docs links, shell parsing,
+  and diff hygiene passed. One delegated wrapper mistake downloaded the pinned
+  82,939,872-byte mise executable into ignored `.cache/engram-tools/` before
+  failing repository trust; it supplied no evidence and remains queued for
+  attended cleanup because removal was prohibited. A separate acceptance agent
+  then ran `mise trust` and wrapper-driven state checks, downloading crates and
+  creating ignored `.cache/mise` content of approximately 93 MiB Cargo, 748 MiB
+  Mise data, and 1.4 GiB Rustup. Those wrapper/install-derived results are not
+  accepted as direct, locked, offline compliance evidence; later direct totals
+  are listed above. No live database, Docker, destructive cleanup, root
+  cleanup-capable gate, or hosted Action ran.
+- **Second unattended tool-wrapper incident:** An agent later invoked
+  `just docs-check`, which called the prohibited Mise wrapper. It reused cached
+  Python 3.12.13, reported installing 33 packages in 30 ms with no network fetch
+  shown, created ignored `.venv` at 2026-08-11T15:17:48+0530 (58,922,500
+  logical regular-file bytes; 61,688 KiB allocated), and created 7.8 MiB of
+  ignored `.cache/docs` output. The ignored `.cache` tree then measured
+  2,442,060 KiB allocated (`du -sh`: 2.3G). No tracked file or lockfile changed,
+  and unattended cleanup was not attempted. Three link/reference self-checks
+  passed; strict MkDocs failed only on four pre-existing M1-008 links outside
+  the docs tree. The direct repository-aware link command passed afterward.
+  No later Just or Mise command was run.
+- **Future guidance:** M2-007 must rebuild scoped current projections and match
+  recorded hashes; M2-008 through M2-012 own correction, Inspector, identity,
+  property, and demo slices. M5 owns authenticated validator runs, dependency
+  roots, calibration, and signed artifacts. Before release, accept/revise the
+  RFC, regenerate public bindings, add an explicit v0 compatibility reader, and
+  run attended PostgreSQL RLS/trigger/outbox/rollback/retry/concurrency proof.
+- **Rollback and provenance:** Before migration application, revert the
+  candidate and remove the workspace member. After durable v1 data exists,
+  preserve immutable history/lineage/outbox and repair only forward; do not
+  downgrade or delete it. Engram-authored code/tests/SQL/docs use existing
+  locked dependencies and add no copied implementation, third-party data,
+  prompt, model weight, generated binding, or generated artifact.

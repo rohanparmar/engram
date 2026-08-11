@@ -31,31 +31,54 @@ use super::{
     LineageAppendReceipt, LineageAppendStatus, LineageCursor, PageLimit,
 };
 
-const GET_CANONICAL_V1_LINEAGE_SQL: &str = "SELECT
-        edge_id, tenant_id, site_id, claim_edge_contract_version, from_claim_id,
-        to_claim_id, target_event_id, target_evidence_reference_ordinal,
-        edge_kind::text, source_event_id, proposed_by_actor_id, proposer_type,
-        proposer_version, model_id, model_content_hash, input_hash, prompt_hash,
-        authority_id, authority_epoch::text, purpose_scope, metadata,
-        metadata_protobuf, metadata_sha256, canonical_v1_bytes,
-        canonical_v1_sha256, append_request_sha256, recorded_at,
-        recorded_at_seconds, recorded_at_nanos
+macro_rules! canonical_v1_lineage_select_columns {
+    () => {
+        "edge_id, tenant_id, site_id, claim_edge_contract_version, from_claim_id,
+         to_claim_id, target_event_id, target_evidence_reference_ordinal,
+         edge_kind::text, source_event_id, proposed_by_actor_id, proposer_type,
+         proposer_version, model_id, model_content_hash, input_hash, prompt_hash,
+         authority_id, authority_epoch::text, purpose_scope, metadata,
+         metadata_protobuf, metadata_sha256, canonical_v1_bytes,
+         canonical_v1_sha256, append_request_sha256, recorded_at,
+         recorded_at_seconds, recorded_at_nanos"
+    };
+}
+
+macro_rules! canonical_v1_lineage_select_columns_from_edge {
+    () => {
+        "edge.edge_id, edge.tenant_id, edge.site_id,
+         edge.claim_edge_contract_version, edge.from_claim_id,
+         edge.to_claim_id, edge.target_event_id,
+         edge.target_evidence_reference_ordinal, edge.edge_kind::text,
+         edge.source_event_id, edge.proposed_by_actor_id, edge.proposer_type,
+         edge.proposer_version, edge.model_id, edge.model_content_hash,
+         edge.input_hash, edge.prompt_hash, edge.authority_id,
+         edge.authority_epoch::text, edge.purpose_scope, edge.metadata,
+         edge.metadata_protobuf, edge.metadata_sha256,
+         edge.canonical_v1_bytes, edge.canonical_v1_sha256,
+         edge.append_request_sha256, edge.recorded_at,
+         edge.recorded_at_seconds, edge.recorded_at_nanos"
+    };
+}
+
+/// Exact ordered row projection consumed by
+/// [`canonical_v1_lineage_from_row`].
+pub const CANONICAL_V1_LINEAGE_SELECT_COLUMNS: &str = canonical_v1_lineage_select_columns!();
+
+const GET_CANONICAL_V1_LINEAGE_SQL: &str = concat!(
+    "SELECT ",
+    canonical_v1_lineage_select_columns!(),
+    "
      FROM engram.claim_edges
      WHERE edge_id = $1
        AND tenant_id = engram.current_tenant_id()
-       AND site_id = engram.current_site_id()";
+       AND site_id = engram.current_site_id()"
+);
 
-const LIST_CANONICAL_V1_LINEAGE_SQL: &str = "SELECT
-        edge.edge_id, edge.tenant_id, edge.site_id, edge.claim_edge_contract_version,
-        edge.from_claim_id, edge.to_claim_id, edge.target_event_id,
-        edge.target_evidence_reference_ordinal, edge.edge_kind::text,
-        edge.source_event_id, edge.proposed_by_actor_id, edge.proposer_type,
-        edge.proposer_version, edge.model_id, edge.model_content_hash,
-        edge.input_hash, edge.prompt_hash, edge.authority_id,
-        edge.authority_epoch::text, edge.purpose_scope, edge.metadata,
-        edge.metadata_protobuf, edge.metadata_sha256, edge.canonical_v1_bytes,
-        edge.canonical_v1_sha256, edge.append_request_sha256, edge.recorded_at,
-        edge.recorded_at_seconds, edge.recorded_at_nanos
+const LIST_CANONICAL_V1_LINEAGE_SQL: &str = concat!(
+    "SELECT ",
+    canonical_v1_lineage_select_columns_from_edge!(),
+    "
      FROM engram.claim_edges AS edge
      JOIN engram.claims AS source_claim
        ON source_claim.tenant_id = edge.tenant_id
@@ -107,7 +130,8 @@ const LIST_CANONICAL_V1_LINEAGE_SQL: &str = "SELECT
             )
        )
      ORDER BY edge.edge_id
-     LIMIT $3";
+     LIMIT $3"
+);
 
 const INSERT_CANONICAL_V1_LINEAGE_SQL: &str = "INSERT INTO engram.claim_edges (
         edge_id, tenant_id, site_id, from_claim_id, to_claim_id,
@@ -679,6 +703,19 @@ fn lineage_from_row(row: &Row) -> Result<CanonicalV1LineageEntry, ClaimStoreErro
         return Err(ClaimStoreError::InvalidStoredState);
     }
     Ok(entry)
+}
+
+/// Rehydrates one exact canonical-v1 direct-lineage Edge from
+/// [`CANONICAL_V1_LINEAGE_SELECT_COLUMNS`] in its declared order.
+///
+/// # Errors
+///
+/// Fails closed when the row is malformed or disagrees with its canonical
+/// bytes, hashes, typed endpoints, projections, or recorder timestamp.
+pub fn canonical_v1_lineage_from_row(
+    row: &Row,
+) -> Result<CanonicalV1LineageEntry, ClaimStoreError> {
+    lineage_from_row(row)
 }
 
 fn require_candidate_context(
