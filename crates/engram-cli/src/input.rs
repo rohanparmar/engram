@@ -8,6 +8,9 @@ use std::fs::File;
 use std::io::Read as _;
 use std::path::Path;
 
+#[path = "commands/correct.rs"]
+pub mod correction;
+
 use base64::engine::general_purpose::STANDARD as PADDED_BASE64;
 use base64::Engine as _;
 use engram_core::proto::AppendEventsRequest;

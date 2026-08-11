@@ -7,8 +7,11 @@ use prost::Message;
 use prost_types::{value::Kind, Struct, Timestamp, Value};
 use sha2::{Digest, Sha256};
 
+use crate::claim::MAX_VISIBILITY_GROUPS;
+use crate::entity::MAX_SCOPE_VALUE_BYTES;
 use crate::proto::{
-    EventEnvelope, EvidenceObject, EvidenceReference, PrivacyClass, RetentionClass,
+    scalar_value, CorrectMemoryRequest, EventEnvelope, EvidenceObject, EvidenceReference,
+    PrivacyClass, RetentionClass,
 };
 
 /// Maximum encoded size of one decompressed `EventEnvelope`, in octets.
@@ -35,6 +38,10 @@ const EVIDENCE_OBJECT_VALIDATOR_MANIFEST: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../config/schema-registry/evidence-object-draft-0001-validator.json"
 ));
+const CORRECTION_VALIDATOR_MANIFEST: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../config/schema-registry/memory-correction-draft-0001-validator.json"
+));
 
 /// Exact event type used by the frozen M0-005 evidence fixture.
 pub const EVIDENCE_OBJECT_EVENT_TYPE: &str = "engram.evidence.image.observed";
@@ -47,6 +54,21 @@ pub const EVIDENCE_OBJECT_DESCRIPTOR_SHA256: [u8; 32] = [
     0x03, 0xf8, 0x34, 0xfe, 0xe3, 0xf4, 0xa1, 0x73, 0x20, 0x7d, 0x46, 0x91, 0x21, 0x17, 0x03, 0xef,
     0xe8, 0xf1, 0x5b, 0xff, 0xc4, 0x6f, 0xf4, 0xaa, 0x90, 0x96, 0xab, 0x9b, 0x46, 0x5a, 0xa4, 0x16,
 ];
+
+/// Internal-only placeholder Event type for the bounded Draft correction
+/// candidate. This is not an approved public spelling or active source-policy
+/// capability.
+pub const CORRECTION_EVENT_TYPE: &str = "engram.memory.correction.recorded";
+/// Existing Draft EMP request payload used by the internal candidate. This
+/// does not release a public correction Event contract.
+pub const CORRECTION_TYPE_URL: &str = "type.googleapis.com/engram.v1.CorrectMemoryRequest";
+/// Internal candidate schema version; it is not a released EMP version.
+pub const CORRECTION_SCHEMA_VERSION: &str = "draft-0001";
+/// The correction payload is declared by the same frozen Draft EMP descriptor
+/// set as the evidence payload.
+pub const CORRECTION_DESCRIPTOR_SHA256: [u8; 32] = EVIDENCE_OBJECT_DESCRIPTOR_SHA256;
+
+const MAX_CORRECTION_REASON_BYTES: usize = 4096;
 
 const MIN_TIMESTAMP_SECONDS: i64 = -62_135_596_800;
 const MAX_TIMESTAMP_SECONDS: i64 = 253_402_300_799;
@@ -839,6 +861,371 @@ pub fn evidence_object_schema_registration() -> EventSchemaRegistration<'static>
         validator_manifest_sha256: sha256(EVIDENCE_OBJECT_VALIDATOR_MANIFEST),
         validator: validate_evidence_object_payload,
     }
+}
+
+/// Returns the bounded internal Draft registration for candidate validation.
+/// Constructing it does not activate a production registry or source policy.
+#[must_use]
+pub fn correction_schema_registration() -> EventSchemaRegistration<'static> {
+    EventSchemaRegistration {
+        event_type: CORRECTION_EVENT_TYPE,
+        payload_type_url: CORRECTION_TYPE_URL,
+        schema_version: CORRECTION_SCHEMA_VERSION,
+        descriptor_sha256: CORRECTION_DESCRIPTOR_SHA256,
+        validator_manifest_sha256: sha256(CORRECTION_VALIDATOR_MANIFEST),
+        validator: validate_correction_payload,
+    }
+}
+
+/// Validates the bounded first correction profile.
+///
+/// The profile intentionally accepts exactly one `owned_by` Claim target and
+/// one Entity-valued assertion. It does not release generic correction or
+/// Belief-target or delegated-correction semantics. `on_behalf_of_id` remains
+/// unsupported until a current-Authority and accepted-audit contract can bind
+/// delegation without treating a caller assertion as permission.
+///
+/// # Errors
+///
+/// Returns a stable schema violation for malformed, unbounded, cross-Scope,
+/// multi-target, non-Entity, or unsupported evidence-bearing requests.
+pub fn validate_correction_payload(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    preflight_correction_payload(wire, limits)?;
+    let payload =
+        CorrectMemoryRequest::decode(wire).map_err(|_| PayloadValidationError::Malformed)?;
+    if payload.target_claim_ids.len() != 1 {
+        return Err(PayloadValidationError::SchemaViolation(
+            "one_target_claim_required",
+        ));
+    }
+    if !payload.target_belief_ids.is_empty() {
+        return Err(PayloadValidationError::SchemaViolation(
+            "belief_targets_unsupported",
+        ));
+    }
+    if !payload.evidence_refs.is_empty() {
+        return Err(PayloadValidationError::SchemaViolation(
+            "inline_evidence_unsupported",
+        ));
+    }
+    validate_correction_context_and_scope(&payload)?;
+    let correction = payload
+        .correction
+        .as_ref()
+        .ok_or(PayloadValidationError::SchemaViolation(
+            "correction_required",
+        ))?;
+    if !is_uuid_v7(&correction.subject_entity_id) || correction.predicate != "owned_by" {
+        return Err(PayloadValidationError::SchemaViolation(
+            "owned_by_entity_correction_required",
+        ));
+    }
+    let corrected_entity = correction
+        .corrected_value
+        .as_ref()
+        .and_then(|value| value.value.as_ref());
+    if !matches!(corrected_entity, Some(scalar_value::Value::EntityId(value)) if is_uuid_v7(value))
+    {
+        return Err(PayloadValidationError::SchemaViolation(
+            "owned_by_entity_correction_required",
+        ));
+    }
+    let interval = payload
+        .valid_time
+        .as_ref()
+        .ok_or(PayloadValidationError::SchemaViolation(
+            "valid_time_required",
+        ))?;
+    if interval.start.is_none() {
+        return Err(PayloadValidationError::SchemaViolation(
+            "valid_time_required",
+        ));
+    }
+    if !valid_correction_interval(interval) {
+        return Err(PayloadValidationError::SchemaViolation(
+            "valid_time_invalid",
+        ));
+    }
+    if !valid_correction_reason(&payload.reason) {
+        return Err(PayloadValidationError::SchemaViolation("reason_invalid"));
+    }
+    Ok(())
+}
+
+fn preflight_correction_payload(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    let mut cursor = WireCursor::new(wire);
+    let mut budget = WireBudget::new(limits.max_collection_items, limits.max_nesting_depth);
+    while !cursor.is_empty() {
+        let (tag, wire_type) = cursor.read_key().map_err(payload_preflight_error)?;
+        match (tag, wire_type) {
+            (2 | 3 | 7, 2) => {
+                budget
+                    .add_metadata_node()
+                    .map_err(payload_preflight_error)?;
+                cursor
+                    .take_length_delimited()
+                    .map_err(payload_preflight_error)?;
+            }
+            (1 | 6, 2) => {
+                budget
+                    .check_metadata_depth(1)
+                    .map_err(payload_preflight_error)?;
+                scan_flat_payload_message(
+                    cursor
+                        .take_length_delimited()
+                        .map_err(payload_preflight_error)?,
+                    1,
+                    &budget,
+                )?;
+            }
+            (4, 2) => {
+                budget
+                    .check_metadata_depth(1)
+                    .map_err(payload_preflight_error)?;
+                scan_correction_assertion(
+                    cursor
+                        .take_length_delimited()
+                        .map_err(payload_preflight_error)?,
+                    &mut budget,
+                )?;
+            }
+            (5, 2) => {
+                budget
+                    .check_metadata_depth(1)
+                    .map_err(payload_preflight_error)?;
+                scan_correction_scope(
+                    cursor
+                        .take_length_delimited()
+                        .map_err(payload_preflight_error)?,
+                    &mut budget,
+                )?;
+            }
+            _ => cursor
+                .skip_field(tag, wire_type, 0, limits.max_nesting_depth)
+                .map_err(payload_preflight_error)?,
+        }
+    }
+    Ok(())
+}
+
+fn scan_correction_assertion(
+    wire: &[u8],
+    budget: &mut WireBudget,
+) -> Result<(), PayloadValidationError> {
+    let mut cursor = WireCursor::new(wire);
+    while !cursor.is_empty() {
+        let (tag, wire_type) = cursor.read_key().map_err(payload_preflight_error)?;
+        if tag == 3 && wire_type == 2 {
+            budget
+                .check_metadata_depth(2)
+                .map_err(payload_preflight_error)?;
+            scan_correction_scalar(
+                cursor
+                    .take_length_delimited()
+                    .map_err(payload_preflight_error)?,
+                budget,
+            )?;
+        } else {
+            cursor
+                .skip_field(tag, wire_type, 1, budget.max_metadata_nesting_depth)
+                .map_err(payload_preflight_error)?;
+        }
+    }
+    Ok(())
+}
+
+fn scan_correction_scalar(
+    wire: &[u8],
+    budget: &mut WireBudget,
+) -> Result<(), PayloadValidationError> {
+    let mut cursor = WireCursor::new(wire);
+    while !cursor.is_empty() {
+        let (tag, wire_type) = cursor.read_key().map_err(payload_preflight_error)?;
+        if tag == 9 && wire_type == 2 {
+            budget
+                .check_metadata_depth(3)
+                .map_err(payload_preflight_error)?;
+            scan_struct(
+                cursor
+                    .take_length_delimited()
+                    .map_err(payload_preflight_error)?,
+                3,
+                budget,
+            )
+            .map_err(payload_preflight_error)?;
+        } else {
+            cursor
+                .skip_field(tag, wire_type, 2, budget.max_metadata_nesting_depth)
+                .map_err(payload_preflight_error)?;
+        }
+    }
+    Ok(())
+}
+
+fn scan_correction_scope(
+    wire: &[u8],
+    budget: &mut WireBudget,
+) -> Result<(), PayloadValidationError> {
+    let mut cursor = WireCursor::new(wire);
+    while !cursor.is_empty() {
+        let (tag, wire_type) = cursor.read_key().map_err(payload_preflight_error)?;
+        match (tag, wire_type) {
+            (9, 2) => {
+                budget
+                    .check_metadata_depth(2)
+                    .map_err(payload_preflight_error)?;
+                scan_flat_payload_message(
+                    cursor
+                        .take_length_delimited()
+                        .map_err(payload_preflight_error)?,
+                    2,
+                    budget,
+                )?;
+            }
+            (10, 2) => {
+                budget
+                    .add_metadata_node()
+                    .map_err(payload_preflight_error)?;
+                cursor
+                    .take_length_delimited()
+                    .map_err(payload_preflight_error)?;
+            }
+            _ => cursor
+                .skip_field(tag, wire_type, 1, budget.max_metadata_nesting_depth)
+                .map_err(payload_preflight_error)?,
+        }
+    }
+    Ok(())
+}
+
+fn scan_flat_payload_message(
+    wire: &[u8],
+    depth: usize,
+    budget: &WireBudget,
+) -> Result<(), PayloadValidationError> {
+    let mut cursor = WireCursor::new(wire);
+    while !cursor.is_empty() {
+        let (tag, wire_type) = cursor.read_key().map_err(payload_preflight_error)?;
+        cursor
+            .skip_field(tag, wire_type, depth, budget.max_metadata_nesting_depth)
+            .map_err(payload_preflight_error)?;
+    }
+    Ok(())
+}
+
+fn validate_correction_context_and_scope(
+    payload: &CorrectMemoryRequest,
+) -> Result<(), PayloadValidationError> {
+    let context = payload
+        .context
+        .as_ref()
+        .ok_or(PayloadValidationError::SchemaViolation("context_required"))?;
+    let scope = payload
+        .scope
+        .as_ref()
+        .ok_or(PayloadValidationError::SchemaViolation("scope_required"))?;
+    if !is_uuid_v7(&context.request_id)
+        || !is_uuid_v7(&context.principal_id)
+        || !is_uuid_v7(&context.tenant_id)
+        || !is_uuid_v7(&context.site_id)
+        || (!context.robot_id.is_empty() && !is_uuid_v7(&context.robot_id))
+        || !payload
+            .target_claim_ids
+            .iter()
+            .all(|value| is_uuid_v7(value))
+    {
+        return Err(PayloadValidationError::SchemaViolation("required_uuid_v7"));
+    }
+    if !context.on_behalf_of_id.is_empty() {
+        return Err(PayloadValidationError::SchemaViolation(
+            "delegation_unsupported",
+        ));
+    }
+    if !valid_nonzero_identifier(&context.trace_id, 16)
+        || !valid_nonzero_identifier(&context.span_id, 8)
+    {
+        return Err(PayloadValidationError::SchemaViolation(
+            "request_trace_invalid",
+        ));
+    }
+    if context.tenant_id != scope.tenant_id
+        || context.site_id != scope.site_id
+        || context.purpose != scope.purpose
+        || (!context.robot_id.is_empty() && context.robot_id != scope.robot_id)
+        || !valid_correction_token(&context.purpose, MAX_SCOPE_VALUE_BYTES)
+    {
+        return Err(PayloadValidationError::SchemaViolation(
+            "context_scope_mismatch",
+        ));
+    }
+    if !valid_correction_scope(scope) {
+        return Err(PayloadValidationError::SchemaViolation("scope_invalid"));
+    }
+    Ok(())
+}
+
+fn valid_correction_scope(scope: &crate::proto::Scope) -> bool {
+    ![
+        scope.organization_id.as_slice(),
+        scope.household_id.as_slice(),
+        scope.user_id.as_slice(),
+        scope.robot_id.as_slice(),
+        scope.task_id.as_slice(),
+    ]
+    .into_iter()
+    .any(|value| !value.is_empty() && !is_uuid_v7(value))
+        && scope
+            .valid_time
+            .as_ref()
+            .is_none_or(valid_correction_interval)
+        && scope.visibility_groups.len() <= MAX_VISIBILITY_GROUPS
+        && scope
+            .visibility_groups
+            .iter()
+            .all(|value| valid_correction_token(value, MAX_SCOPE_VALUE_BYTES))
+        && !scope
+            .visibility_groups
+            .iter()
+            .enumerate()
+            .any(|(index, value)| scope.visibility_groups[..index].contains(value))
+        && scope.privacy_class != PrivacyClass::Unspecified as i32
+        && PrivacyClass::try_from(scope.privacy_class).is_ok()
+}
+
+fn valid_payload_timestamp(value: &Timestamp) -> bool {
+    (MIN_TIMESTAMP_SECONDS..=MAX_TIMESTAMP_SECONDS).contains(&value.seconds)
+        && (0..=999_999_999).contains(&value.nanos)
+}
+
+fn valid_correction_interval(interval: &crate::proto::TimeInterval) -> bool {
+    let Some(start) = interval.start.as_ref() else {
+        return false;
+    };
+    valid_payload_timestamp(start)
+        && interval.end.as_ref().is_none_or(|end| {
+            valid_payload_timestamp(end) && (end.seconds, end.nanos) > (start.seconds, start.nanos)
+        })
+}
+
+fn valid_correction_token(value: &str, maximum: usize) -> bool {
+    !value.is_empty()
+        && value.len() <= maximum
+        && value.trim() == value
+        && value.as_bytes().iter().all(u8::is_ascii_graphic)
+}
+
+fn valid_nonzero_identifier(value: &[u8], exact_length: usize) -> bool {
+    value.len() == exact_length && value.iter().any(|byte| *byte != 0)
+}
+
+fn valid_correction_reason(value: &str) -> bool {
+    !value.is_empty() && value.len() <= MAX_CORRECTION_REASON_BYTES
 }
 
 /// Decodes and validates the registered Draft `EvidenceObject` payload under
@@ -1659,7 +2046,10 @@ mod tests {
     use prost_types::{value::Kind, ListValue, Value};
 
     use super::*;
-    use crate::proto::{EvidenceObject, Region3D, Signature};
+    use crate::proto::{
+        scalar_value, CorrectMemoryRequest, CorrectionAssertion, EvidenceObject, Region3D,
+        RequestContext, ScalarValue, Scope, Signature, TimeInterval,
+    };
 
     const GOLDEN_WIRE: &[u8] = include_bytes!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -1707,6 +2097,417 @@ mod tests {
 
     fn error(event: &EventEnvelope) -> EventValidationError {
         validate(event).expect_err("hostile event must fail")
+    }
+
+    fn correction_payload() -> CorrectMemoryRequest {
+        CorrectMemoryRequest {
+            context: Some(RequestContext {
+                request_id: uuid_v7_for_index(1),
+                trace_id: vec![0x11; 16],
+                span_id: vec![0x22; 8],
+                principal_id: uuid_v7_for_index(2),
+                tenant_id: uuid_v7_for_index(3),
+                site_id: uuid_v7_for_index(4),
+                purpose: "memory-correction".to_owned(),
+                ..RequestContext::default()
+            }),
+            target_claim_ids: vec![uuid_v7_for_index(5)],
+            target_belief_ids: vec![],
+            correction: Some(CorrectionAssertion {
+                subject_entity_id: uuid_v7_for_index(6),
+                predicate: "owned_by".to_owned(),
+                corrected_value: Some(ScalarValue {
+                    value: Some(scalar_value::Value::EntityId(uuid_v7_for_index(7))),
+                }),
+            }),
+            scope: Some(Scope {
+                tenant_id: uuid_v7_for_index(3),
+                site_id: uuid_v7_for_index(4),
+                purpose: "memory-correction".to_owned(),
+                privacy_class: PrivacyClass::RestrictedOperational as i32,
+                ..Scope::default()
+            }),
+            valid_time: Some(TimeInterval {
+                start: Some(Timestamp {
+                    seconds: 1_700_000_000,
+                    nanos: 123,
+                }),
+                end: None,
+            }),
+            evidence_refs: vec![],
+            reason: "corrected after direct inspection".to_owned(),
+        }
+    }
+
+    #[test]
+    fn correction_payload_registration_accepts_one_bounded_owned_by_correction() {
+        let registration = correction_schema_registration();
+        assert_eq!(registration.event_type, CORRECTION_EVENT_TYPE);
+        assert_eq!(registration.payload_type_url, CORRECTION_TYPE_URL);
+        assert_eq!(registration.schema_version, CORRECTION_SCHEMA_VERSION);
+        assert_ne!(registration.descriptor_sha256, [0; 32]);
+        assert_ne!(registration.validator_manifest_sha256, [0; 32]);
+        assert_eq!(
+            validate_correction_payload(
+                &correction_payload().encode_to_vec(),
+                DEFAULT_PAYLOAD_RESOURCE_LIMITS,
+            ),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn correction_payload_preflights_collection_limit_before_decode() {
+        assert_eq!(
+            validate_correction_payload(
+                &correction_payload().encode_to_vec(),
+                PayloadResourceLimits {
+                    max_nesting_depth: MAX_METADATA_NESTING_DEPTH,
+                    max_collection_items: 0,
+                },
+            ),
+            Err(PayloadValidationError::ResourceLimit {
+                resource: PayloadResource::CollectionItems,
+                actual: 1,
+                maximum: 0,
+            })
+        );
+    }
+
+    #[test]
+    fn correction_payload_preflights_nesting_limit_before_decode() {
+        assert_eq!(
+            validate_correction_payload(
+                &correction_payload().encode_to_vec(),
+                PayloadResourceLimits {
+                    max_nesting_depth: 1,
+                    max_collection_items: MAX_METADATA_NODES,
+                },
+            ),
+            Err(PayloadValidationError::ResourceLimit {
+                resource: PayloadResource::NestingDepth,
+                actual: 2,
+                maximum: 1,
+            })
+        );
+    }
+
+    #[test]
+    fn correction_payload_registration_rejects_multi_target_and_scope_mismatch() {
+        let mut multiple = correction_payload();
+        multiple.target_claim_ids.push(uuid_v7_for_index(8));
+        assert_eq!(
+            validate_correction_payload(&multiple.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Err(PayloadValidationError::SchemaViolation(
+                "one_target_claim_required"
+            ))
+        );
+
+        let mut mismatched = correction_payload();
+        mismatched.scope.as_mut().unwrap().purpose = "other-purpose".to_owned();
+        assert_eq!(
+            validate_correction_payload(
+                &mismatched.encode_to_vec(),
+                DEFAULT_PAYLOAD_RESOURCE_LIMITS,
+            ),
+            Err(PayloadValidationError::SchemaViolation(
+                "context_scope_mismatch"
+            ))
+        );
+    }
+
+    #[test]
+    fn correction_payload_rejects_missing_claim_target() {
+        let mut payload = correction_payload();
+        payload.target_claim_ids.clear();
+
+        assert_eq!(
+            validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Err(PayloadValidationError::SchemaViolation(
+                "one_target_claim_required"
+            ))
+        );
+    }
+
+    #[test]
+    fn correction_payload_rejects_belief_target() {
+        let mut payload = correction_payload();
+        payload.target_belief_ids.push(uuid_v7_for_index(8));
+
+        assert_eq!(
+            validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Err(PayloadValidationError::SchemaViolation(
+                "belief_targets_unsupported"
+            ))
+        );
+    }
+
+    #[test]
+    fn correction_payload_rejects_inline_evidence_reference() {
+        let mut payload = correction_payload();
+        payload.evidence_refs.push(EvidenceReference::default());
+
+        assert_eq!(
+            validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Err(PayloadValidationError::SchemaViolation(
+                "inline_evidence_unsupported"
+            ))
+        );
+    }
+
+    #[test]
+    fn correction_payload_enforces_rationale_byte_boundary() {
+        let mut payload = correction_payload();
+        payload.reason = "r".repeat(MAX_CORRECTION_REASON_BYTES);
+        assert_eq!(
+            validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Ok(())
+        );
+
+        payload.reason.push('r');
+        assert_eq!(
+            validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Err(PayloadValidationError::SchemaViolation("reason_invalid"))
+        );
+    }
+
+    #[test]
+    fn correction_payload_accepts_bounded_multiline_rationale() {
+        let mut payload = correction_payload();
+        payload.reason = "line one\nline two".to_owned();
+
+        assert_eq!(
+            validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn correction_payload_rejects_empty_rationale() {
+        let mut payload = correction_payload();
+        payload.reason.clear();
+
+        assert_eq!(
+            validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Err(PayloadValidationError::SchemaViolation("reason_invalid"))
+        );
+    }
+
+    #[test]
+    fn correction_payload_rejects_non_entity_owned_by_value() {
+        let mut payload = correction_payload();
+        payload
+            .correction
+            .as_mut()
+            .unwrap()
+            .corrected_value
+            .as_mut()
+            .unwrap()
+            .value = Some(scalar_value::Value::StringValue("Bob".to_owned()));
+
+        assert_eq!(
+            validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Err(PayloadValidationError::SchemaViolation(
+                "owned_by_entity_correction_required"
+            ))
+        );
+    }
+
+    #[test]
+    fn correction_payload_rejects_empty_world_valid_interval() {
+        let mut payload = correction_payload();
+        let start = payload.valid_time.as_ref().unwrap().start;
+        payload.valid_time.as_mut().unwrap().end = start;
+
+        assert_eq!(
+            validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Err(PayloadValidationError::SchemaViolation(
+                "valid_time_invalid"
+            ))
+        );
+    }
+
+    #[test]
+    fn correction_payload_rejects_invalid_actor_identity() {
+        let mut payload = correction_payload();
+        payload.context.as_mut().unwrap().principal_id = vec![0x41; 16];
+
+        assert_eq!(
+            validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Err(PayloadValidationError::SchemaViolation("required_uuid_v7"))
+        );
+    }
+
+    #[test]
+    fn correction_payload_rejects_delegation_until_authority_can_bind_it() {
+        let mut payload = correction_payload();
+        payload.context.as_mut().unwrap().on_behalf_of_id = uuid_v7_for_index(8);
+
+        assert_eq!(
+            validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Err(PayloadValidationError::SchemaViolation(
+                "delegation_unsupported"
+            ))
+        );
+    }
+
+    #[test]
+    fn correction_payload_rejects_missing_request_trace_identity() {
+        let mut payload = correction_payload();
+        payload.context.as_mut().unwrap().trace_id.clear();
+
+        assert_eq!(
+            validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Err(PayloadValidationError::SchemaViolation(
+                "request_trace_invalid"
+            ))
+        );
+    }
+
+    #[test]
+    fn correction_payload_rejects_invalid_optional_scope_identity() {
+        let mut payload = correction_payload();
+        payload.scope.as_mut().unwrap().organization_id = vec![0x41; 16];
+
+        assert_eq!(
+            validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Err(PayloadValidationError::SchemaViolation("scope_invalid"))
+        );
+    }
+
+    #[test]
+    fn correction_payload_rejects_invalid_nested_scope_interval() {
+        let mut payload = correction_payload();
+        payload.scope.as_mut().unwrap().valid_time = Some(TimeInterval {
+            start: Some(Timestamp {
+                seconds: 1_700_000_000,
+                nanos: -1,
+            }),
+            end: None,
+        });
+
+        assert_eq!(
+            validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Err(PayloadValidationError::SchemaViolation("scope_invalid"))
+        );
+    }
+
+    #[test]
+    fn correction_payload_rejects_invalid_visibility_group() {
+        let mut payload = correction_payload();
+        payload.scope.as_mut().unwrap().visibility_groups = vec![String::new()];
+
+        assert_eq!(
+            validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Err(PayloadValidationError::SchemaViolation("scope_invalid"))
+        );
+    }
+
+    #[test]
+    fn correction_payload_rejects_duplicate_visibility_group() {
+        let mut payload = correction_payload();
+        payload.scope.as_mut().unwrap().visibility_groups =
+            vec!["operators".to_owned(), "operators".to_owned()];
+
+        assert_eq!(
+            validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Err(PayloadValidationError::SchemaViolation("scope_invalid"))
+        );
+    }
+
+    #[test]
+    fn correction_payload_rejects_too_many_visibility_groups() {
+        let mut payload = correction_payload();
+        payload.scope.as_mut().unwrap().visibility_groups = (0..=MAX_VISIBILITY_GROUPS)
+            .map(|index| format!("operators-{index}"))
+            .collect();
+
+        assert_eq!(
+            validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Err(PayloadValidationError::SchemaViolation("scope_invalid"))
+        );
+    }
+
+    #[test]
+    fn correction_payload_rejects_unspecified_scope_privacy() {
+        let mut payload = correction_payload();
+        payload.scope.as_mut().unwrap().privacy_class = PrivacyClass::Unspecified as i32;
+
+        assert_eq!(
+            validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Err(PayloadValidationError::SchemaViolation("scope_invalid"))
+        );
+    }
+
+    #[test]
+    fn correction_payload_rejects_mismatched_context_robot_identity() {
+        let mut payload = correction_payload();
+        payload.context.as_mut().unwrap().robot_id = uuid_v7_for_index(8);
+        payload.scope.as_mut().unwrap().robot_id = uuid_v7_for_index(9);
+
+        assert_eq!(
+            validate_correction_payload(&payload.encode_to_vec(), DEFAULT_PAYLOAD_RESOURCE_LIMITS,),
+            Err(PayloadValidationError::SchemaViolation(
+                "context_scope_mismatch"
+            ))
+        );
+    }
+
+    #[test]
+    fn correction_payload_rejects_missing_or_malformed_required_fields() {
+        let mut invalid_target = correction_payload();
+        invalid_target.target_claim_ids[0] = vec![0x41; 16];
+        let mut invalid_subject = correction_payload();
+        invalid_subject
+            .correction
+            .as_mut()
+            .unwrap()
+            .subject_entity_id = vec![0x41; 16];
+        let mut wrong_predicate = correction_payload();
+        wrong_predicate.correction.as_mut().unwrap().predicate = "located_at".to_owned();
+        let mut invalid_entity = correction_payload();
+        invalid_entity
+            .correction
+            .as_mut()
+            .unwrap()
+            .corrected_value
+            .as_mut()
+            .unwrap()
+            .value = Some(scalar_value::Value::EntityId(vec![0x41; 16]));
+        let mut tenant_mismatch = correction_payload();
+        tenant_mismatch.context.as_mut().unwrap().tenant_id = uuid_v7_for_index(8);
+        let mut missing_context = correction_payload();
+        missing_context.context = None;
+        let mut missing_scope = correction_payload();
+        missing_scope.scope = None;
+        let mut missing_correction = correction_payload();
+        missing_correction.correction = None;
+        let mut missing_interval = correction_payload();
+        missing_interval.valid_time = None;
+
+        for (index, (payload, code)) in [
+            (invalid_target, "required_uuid_v7"),
+            (invalid_subject, "owned_by_entity_correction_required"),
+            (wrong_predicate, "owned_by_entity_correction_required"),
+            (invalid_entity, "owned_by_entity_correction_required"),
+            (tenant_mismatch, "context_scope_mismatch"),
+            (missing_context, "context_required"),
+            (missing_scope, "scope_required"),
+            (missing_correction, "correction_required"),
+            (missing_interval, "valid_time_required"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            assert_eq!(
+                validate_correction_payload(
+                    &payload.encode_to_vec(),
+                    DEFAULT_PAYLOAD_RESOURCE_LIMITS,
+                ),
+                Err(PayloadValidationError::SchemaViolation(code)),
+                "hostile case {index}"
+            );
+        }
     }
 
     #[test]

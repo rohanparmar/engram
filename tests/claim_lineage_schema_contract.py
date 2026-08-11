@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from hashlib import sha256
 from pathlib import Path
 import re
 import unittest
@@ -11,6 +12,10 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 ENUM_MIGRATION = ROOT / "db" / "migrations" / "0012_claim_edge_corrects_enum.sql"
 LINEAGE_MIGRATION = ROOT / "db" / "migrations" / "0013_claim_lineage_edges.sql"
+CORRECTION_AUDIT_MIGRATION = (
+    ROOT / "db" / "migrations" / "0016_memory_correction_audit.sql"
+)
+MIGRATION_MANIFEST = ROOT / "db" / "migrations" / "manifest.sha256"
 BASE_SCHEMA = ROOT / "db" / "migrations" / "0002_core_schema.sql"
 SECURITY_MIGRATION = (
     ROOT / "db" / "migrations" / "0003_rls_privileges_and_immutability.sql"
@@ -25,6 +30,9 @@ class ClaimLineageSchemaContract(unittest.TestCase):
         cls.enum_source = ENUM_MIGRATION.read_text(encoding="utf-8")
         cls.source = LINEAGE_MIGRATION.read_text(encoding="utf-8")
         cls.normalized_source = " ".join(cls.source.split())
+        cls.correction_audit_source = CORRECTION_AUDIT_MIGRATION.read_text(
+            encoding="utf-8"
+        )
         cls.base_source = BASE_SCHEMA.read_text(encoding="utf-8")
         cls.security_source = SECURITY_MIGRATION.read_text(encoding="utf-8")
         cls.lint_source = LINT_SCRIPT.read_text(encoding="utf-8")
@@ -246,6 +254,74 @@ class ClaimLineageSchemaContract(unittest.TestCase):
         command = "python3 tests/claim_lineage_schema_contract.py"
         self.assertIn(command, self.lint_source)
         self.assertIn(command, self.test_source)
+
+    def test_correction_audit_is_typed_immutable_and_manifest_bound(self) -> None:
+        for required in (
+            "CREATE TABLE engram.memory_correction_audit",
+            "target_claim_id uuid NOT NULL",
+            "new_claim_id uuid NOT NULL",
+            "actor_id uuid NOT NULL",
+            "event_content_sha256 bytea NOT NULL",
+            "CREATE FUNCTION engram.append_memory_correction_audit(",
+            "SECURITY INVOKER",
+            "NEW.accepted_at := clock_timestamp()",
+            "JOIN engram.event_admission_records AS correction_admission",
+            "correction_edge.edge_kind = 'CORRECTS'",
+            "correction_edge.from_claim_id = NEW.new_claim_id",
+            "correction_edge.to_claim_id = NEW.target_claim_id",
+            "correcting_claim.source_event_id = NEW.correction_event_id",
+            "correcting_claim.proposed_by_actor_id = NEW.actor_id",
+            "correcting_claim.authority_id = NEW.authority_id",
+            "correction_event.content_hash = NEW.event_content_sha256",
+            "correction_event.event_type = 'engram.memory.correction.recorded'",
+            "correction_event.schema_version = 'draft-0001'",
+            "'type.googleapis.com/engram.v1.CorrectMemoryRequest'",
+            "substring(correction_admission.schema_receipt FROM 98 FOR 32)",
+            "'03f834fee3f4a173207d4691211703efe8f15bffc46ff4aa9096ab9b465aa416'",
+            "substring(correction_admission.schema_receipt FROM 130 FOR 32)",
+            "'e1abf391a8293add55b94ed3c1f78bd13c1a91b1335bcf25a871180cff4ef7c3'",
+            "correction_event.trace_id IS NOT DISTINCT FROM NEW.trace_id",
+            "correcting_claim.predicate = target_claim.predicate",
+            "correcting_claim.subject_entity_id = target_claim.subject_entity_id",
+            "correcting_claim.object_entity_id <> target_claim.object_entity_id",
+            "correcting_claim.visibility_groups = target_claim.visibility_groups",
+            "correcting_claim.privacy_class = target_claim.privacy_class",
+            "engram.context_matches(tenant_id, site_id, purpose_scope)",
+            "BEFORE UPDATE OR DELETE OR TRUNCATE ON engram.memory_correction_audit",
+            "GRANT EXECUTE ON FUNCTION engram.append_memory_correction_audit(",
+        ):
+            self.assertIn(required, self.correction_audit_source)
+        self.assertNotIn(
+            "INSERT INTO engram.audit_events",
+            self.correction_audit_source,
+        )
+        self.assertNotIn(
+            "GRANT SELECT, INSERT ON engram.memory_correction_audit",
+            self.correction_audit_source,
+        )
+        self.assertNotIn("rationale_sha256 bytea", self.correction_audit_source)
+        self.assertNotIn("operation_sha256 bytea", self.correction_audit_source)
+        insert_grant = re.search(
+            r"GRANT INSERT \((.*?)\) ON engram\.memory_correction_audit TO engram_app",
+            self.correction_audit_source,
+            flags=re.DOTALL,
+        )
+        self.assertIsNotNone(insert_grant)
+        granted_columns = insert_grant.group(1)
+        self.assertNotIn("accepted_at", granted_columns)
+        self.assertNotIn("event_content_sha256", granted_columns)
+
+        entries = {
+            name: checksum
+            for checksum, name in (
+                line.split("  ", 1)
+                for line in MIGRATION_MANIFEST.read_text(encoding="utf-8").splitlines()
+            )
+        }
+        self.assertEqual(
+            entries.get(CORRECTION_AUDIT_MIGRATION.name),
+            sha256(CORRECTION_AUDIT_MIGRATION.read_bytes()).hexdigest(),
+        )
 
 
 if __name__ == "__main__":

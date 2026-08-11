@@ -7,8 +7,8 @@ use engram_core::claim::{Claim, ClaimScope, ExactTimestamp, ScalarValue};
 use engram_core::claim_edge::{ClaimEvidenceRelation, ClaimRelation, EdgeId};
 use engram_core::entity::{ClaimId, EntityId};
 use engram_hub::claims::{
-    canonical_claim_from_row, canonical_v1_lineage_from_row, CanonicalV1LineageEntry,
-    ClaimStoreContext, ClaimStoreError, CANONICAL_CLAIM_SELECT_COLUMNS,
+    canonical_claim_from_row, canonical_v1_lineage_from_row, scope_claim_transaction,
+    CanonicalV1LineageEntry, ClaimStoreContext, ClaimStoreError, CANONICAL_CLAIM_SELECT_COLUMNS,
     CANONICAL_V1_LINEAGE_SELECT_COLUMNS,
 };
 use engram_state::belief::{
@@ -25,6 +25,9 @@ use tokio_postgres::{error::SqlState, Client, IsolationLevel, Row, Transaction};
 use uuid::Uuid;
 
 use crate::{
+    correction::{
+        CommittedCorrection, CorrectionProjectionBackend, CorrectionProjectionExpectation,
+    },
     ProjectKeyOutcome, ProjectKeyRequest, ProjectKeyStatus, ProjectionError, ProjectionRepository,
     MAX_BOUND_VALIDATOR_RESULTS, MAX_CLAIMS_PER_KEY, MAX_LINEAGE_EDGES_PER_KEY,
     MAX_STABLE_BELIEF_KEY_BYTES,
@@ -83,6 +86,65 @@ const SELECT_CURRENT_SQL: &str = "SELECT belief_id, latest_belief_history_id,
        AND stable_belief_key_sha256 = $1
        AND stable_belief_key_bytes = $2
      FOR UPDATE";
+
+const CORRECTION_CURRENT_POSTCONDITION_SQL: &str = "SELECT EXISTS (
+    SELECT 1
+    FROM engram.beliefs_current AS current_belief
+    JOIN engram.belief_current_claims AS current_claim
+      ON current_claim.tenant_id = current_belief.tenant_id
+     AND current_claim.site_id = current_belief.site_id
+     AND current_claim.belief_id = current_belief.belief_id
+     AND current_claim.belief_history_id = current_belief.latest_belief_history_id
+     AND current_claim.projection_revision = current_belief.projection_revision
+     AND current_claim.belief_contract_version = 1
+     AND current_claim.purpose_scope = current_belief.purpose_scope
+     AND current_claim.claim_id = $6
+     AND current_claim.relationship = 'SUPPORTS'::engram.claim_edge_kind
+    JOIN engram.belief_current_claim_edges AS current_edge
+      ON current_edge.tenant_id = current_belief.tenant_id
+     AND current_edge.site_id = current_belief.site_id
+     AND current_edge.belief_id = current_belief.belief_id
+     AND current_edge.belief_history_id = current_belief.latest_belief_history_id
+     AND current_edge.projection_revision = current_belief.projection_revision
+     AND current_edge.belief_contract_version = 1
+     AND current_edge.purpose_scope = current_belief.purpose_scope
+     AND current_edge.edge_id = $7
+    JOIN engram.claims AS correcting_claim
+      ON correcting_claim.tenant_id = current_belief.tenant_id
+     AND correcting_claim.site_id = current_belief.site_id
+     AND correcting_claim.claim_id = current_claim.claim_id
+     AND correcting_claim.claim_contract_version = 1
+     AND correcting_claim.purpose_scope = current_belief.purpose_scope
+     AND correcting_claim.value_kind = 'ENTITY'::engram.claim_value_kind
+     AND correcting_claim.object_entity_id = $11
+     AND correcting_claim.value_protobuf = $9
+     AND correcting_claim.value_sha256 = $10
+    JOIN engram.claim_edges AS correction_edge
+      ON correction_edge.tenant_id = current_belief.tenant_id
+     AND correction_edge.site_id = current_belief.site_id
+     AND correction_edge.edge_id = current_edge.edge_id
+     AND correction_edge.claim_edge_contract_version = 1
+     AND correction_edge.from_claim_id = $6
+     AND correction_edge.to_claim_id = $8
+     AND correction_edge.edge_kind = 'CORRECTS'::engram.claim_edge_kind
+     AND correction_edge.purpose_scope = current_belief.purpose_scope
+    WHERE current_belief.tenant_id = engram.current_tenant_id()
+      AND current_belief.site_id = engram.current_site_id()
+      AND current_belief.belief_contract_version = 1
+      AND current_belief.belief_id = $1
+      AND current_belief.latest_belief_history_id = $2
+      AND current_belief.projection_revision = $3
+      AND current_belief.stable_belief_key_bytes = $4
+      AND current_belief.stable_belief_key_sha256 = $5
+      AND current_belief.selected_value_protobuf = $9
+      AND current_belief.selected_value_sha256 = $10
+      AND current_belief.status NOT IN ('UNKNOWN', 'DISPUTED')
+      AND current_belief.predicate = 'owned_by'
+      AND current_belief.projection_profile = 'OWNED_BY_V1'
+      AND current_belief.evaluated_at_seconds = $12
+      AND current_belief.evaluated_at_nanos = $13
+      AND current_belief.purpose_scope = ARRAY[$14::text]
+)";
 
 const PROJECTION_CLOCK_SQL: &str = "SELECT
         floor(extract(epoch FROM exact_clock))::bigint,
@@ -354,6 +416,150 @@ impl ProjectionRepository for PostgresProjectionRepository {
         }
         unreachable!("the final projection attempt always returns")
     }
+}
+
+impl CorrectionProjectionBackend for PostgresProjectionRepository {
+    async fn load_committed_correction(
+        &mut self,
+        context: &ClaimStoreContext,
+        target: &engram_state::starter::StarterProjectionTarget,
+        expectation: CorrectionProjectionExpectation,
+    ) -> Result<CommittedCorrection, ProjectionError> {
+        let transaction = self
+            .client
+            .build_transaction()
+            .isolation_level(IsolationLevel::RepeatableRead)
+            .read_only(true)
+            .start()
+            .await
+            .map_err(|_| ProjectionError::Database)?;
+        scope_claim_transaction(&transaction, context)
+            .await
+            .map_err(map_claim_store_error)?;
+        let sql = committed_correction_sql();
+        let row = transaction
+            .query_opt(
+                &sql,
+                &[
+                    &claim_uuid(expectation.new_claim_id()),
+                    &edge_uuid(expectation.corrects_edge_id()),
+                    &claim_uuid(expectation.target_claim_id()),
+                    &context.purpose(),
+                ],
+            )
+            .await
+            .map_err(|_| ProjectionError::Database)?
+            .ok_or(ProjectionError::NotFound)?;
+        transaction
+            .commit()
+            .await
+            .map_err(|_| ProjectionError::Database)?;
+
+        let claim = canonical_claim_from_row(&row).map_err(map_claim_store_error)?;
+        if claim.claim_id() != expectation.new_claim_id()
+            || claim.proposition().subject() != target.subject()
+            || claim.proposition().predicate() != target.predicate()
+            || claim.scope() != target.scope()
+            || claim.valid_time() != expectation.corrected_valid_time()
+        {
+            return Err(ProjectionError::InvalidStoredState);
+        }
+        let corrected_owner = match claim.proposition().value() {
+            ScalarValue::Entity(owner) => *owner,
+            _ => return Err(ProjectionError::InvalidStoredState),
+        };
+        let corrected_value_protobuf = claim.proposition().value().draft_protobuf_bytes();
+        let corrected_value_sha256 = claim.proposition().value().sha256().into_bytes();
+        Ok(CommittedCorrection::new(
+            expectation,
+            corrected_owner,
+            corrected_value_protobuf,
+            corrected_value_sha256,
+        ))
+    }
+
+    async fn observe_current_correction(
+        &mut self,
+        context: &ClaimStoreContext,
+        target: &engram_state::starter::StarterProjectionTarget,
+        outcome: &ProjectKeyOutcome,
+        committed: &CommittedCorrection,
+    ) -> Result<bool, ProjectionError> {
+        let transaction = self
+            .client
+            .build_transaction()
+            .isolation_level(IsolationLevel::RepeatableRead)
+            .read_only(true)
+            .start()
+            .await
+            .map_err(|_| ProjectionError::Database)?;
+        scope_claim_transaction(&transaction, context)
+            .await
+            .map_err(map_claim_store_error)?;
+        let revision = i64::try_from(outcome.projection_revision())
+            .map_err(|_| ProjectionError::InvalidStoredState)?;
+        let key_bytes = target.canonical_key_bytes();
+        let key_sha256 = target.key_hash().into_bytes().to_vec();
+        let value_sha256 = committed.corrected_value_sha256().to_vec();
+        let evaluated_at_seconds = target.evaluated_at().seconds();
+        let evaluated_at_nanos = i32::try_from(target.evaluated_at().nanos())
+            .map_err(|_| ProjectionError::InvalidStoredState)?;
+        let expectation = committed.expectation();
+        let row = transaction
+            .query_one(
+                CORRECTION_CURRENT_POSTCONDITION_SQL,
+                &[
+                    &outcome.belief_id(),
+                    &outcome.belief_history_id(),
+                    &revision,
+                    &key_bytes,
+                    &key_sha256,
+                    &claim_uuid(expectation.new_claim_id()),
+                    &edge_uuid(expectation.corrects_edge_id()),
+                    &claim_uuid(expectation.target_claim_id()),
+                    &committed.corrected_value_protobuf(),
+                    &value_sha256,
+                    &entity_uuid(committed.corrected_owner()),
+                    &evaluated_at_seconds,
+                    &evaluated_at_nanos,
+                    &context.purpose(),
+                ],
+            )
+            .await
+            .map_err(|_| ProjectionError::Database)?;
+        let observed = row
+            .try_get::<_, bool>(0)
+            .map_err(|_| ProjectionError::InvalidStoredState)?;
+        transaction
+            .commit()
+            .await
+            .map_err(|_| ProjectionError::Database)?;
+        Ok(observed)
+    }
+}
+
+fn committed_correction_sql() -> String {
+    format!(
+        "SELECT {CANONICAL_CLAIM_SELECT_COLUMNS}
+         FROM engram.claims AS correcting_claim
+         WHERE correcting_claim.tenant_id = engram.current_tenant_id()
+           AND correcting_claim.site_id = engram.current_site_id()
+           AND correcting_claim.claim_contract_version = 1
+           AND correcting_claim.claim_id = $1
+           AND correcting_claim.purpose_scope = ARRAY[$4::text]
+           AND EXISTS (
+                SELECT 1
+                FROM engram.claim_edges AS correction_edge
+                WHERE correction_edge.tenant_id = correcting_claim.tenant_id
+                  AND correction_edge.site_id = correcting_claim.site_id
+                  AND correction_edge.claim_edge_contract_version = 1
+                  AND correction_edge.edge_id = $2
+                  AND correction_edge.from_claim_id = correcting_claim.claim_id
+                  AND correction_edge.to_claim_id = $3
+                  AND correction_edge.edge_kind = 'CORRECTS'::engram.claim_edge_kind
+                  AND correction_edge.purpose_scope = correcting_claim.purpose_scope
+           )"
+    )
 }
 
 impl Debug for PostgresProjectionRepository {
@@ -2223,6 +2429,50 @@ mod tests {
         assert!(SELECT_CURRENT_SQL.contains("evaluated_at_seconds"));
         assert!(SELECT_CURRENT_SQL.contains("evaluated_at_nanos"));
         assert!(SELECT_CURRENT_SQL.contains("FOR UPDATE"));
+    }
+
+    #[test]
+    fn correction_projected_postcondition_requires_exact_durable_value_and_lineage() {
+        let load = committed_correction_sql();
+        for required in [
+            "correcting_claim.claim_contract_version = 1",
+            "correction_edge.claim_edge_contract_version = 1",
+            "correction_edge.edge_id = $2",
+            "correction_edge.from_claim_id = correcting_claim.claim_id",
+            "correction_edge.to_claim_id = $3",
+            "correction_edge.edge_kind = 'CORRECTS'",
+            "correction_edge.purpose_scope = correcting_claim.purpose_scope",
+        ] {
+            assert!(
+                load.contains(required),
+                "missing committed load: {required}"
+            );
+        }
+
+        for required in [
+            "current_belief.latest_belief_history_id = $2",
+            "current_belief.projection_revision = $3",
+            "current_belief.stable_belief_key_bytes = $4",
+            "current_belief.stable_belief_key_sha256 = $5",
+            "current_claim.claim_id = $6",
+            "current_claim.relationship = 'SUPPORTS'",
+            "current_edge.edge_id = $7",
+            "correction_edge.from_claim_id = $6",
+            "correction_edge.to_claim_id = $8",
+            "correction_edge.edge_kind = 'CORRECTS'",
+            "current_belief.selected_value_protobuf = $9",
+            "current_belief.selected_value_sha256 = $10",
+            "correcting_claim.object_entity_id = $11",
+            "current_belief.evaluated_at_seconds = $12",
+            "current_belief.evaluated_at_nanos = $13",
+            "current_belief.purpose_scope = ARRAY[$14::text]",
+            "current_belief.projection_profile = 'OWNED_BY_V1'",
+        ] {
+            assert!(
+                CORRECTION_CURRENT_POSTCONDITION_SQL.contains(required),
+                "missing postcondition: {required}"
+            );
+        }
     }
 
     #[test]

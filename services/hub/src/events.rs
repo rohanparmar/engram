@@ -341,24 +341,15 @@ impl<'registry> SiteEventLedger<'registry> {
         let mut results = Vec::with_capacity(prepared.len());
 
         for item in prepared {
-            let result = match item {
-                PreparedBatchItem::Event(event) => {
-                    append_prepared_event(&transaction, &self.context, &current_policy, &event)
-                        .await?
-                }
-                PreparedBatchItem::Rejected(result) => result,
-                PreparedBatchItem::Quarantine(event) => {
-                    quarantine_unknown_schema(&transaction, &self.context, &event).await?;
-                    EventAppendResult {
-                        event_id: Some(event.event_id),
-                        disposition: EventAppendDisposition::Quarantined(
-                            EventAppendReason::UnknownSchema,
-                        ),
-                        admission_scope: SiteEventAdmissionScope::LocalDevelopmentOnly,
-                    }
-                }
-            };
-            results.push(result);
+            results.push(
+                append_prepared_item_in_transaction(
+                    &transaction,
+                    &self.context,
+                    &current_policy,
+                    item,
+                )
+                .await?,
+            );
         }
 
         transaction.commit().await?;
@@ -424,6 +415,53 @@ struct PreparedEvent {
 struct StoredLocalPolicy {
     sha256: [u8; 32],
     epoch: u64,
+}
+
+/// Validates and appends one Event inside an already scoped caller-owned transaction.
+///
+/// The explicit local-candidate policy remains subject to the current durable
+/// policy check. The caller owns transaction isolation and commit/rollback.
+///
+/// # Errors
+///
+/// Returns the same validation, policy-authority, and storage failures as the
+/// local candidate batch append.
+#[allow(
+    dead_code,
+    reason = "the M2-008 correction module consumes this caller-owned transaction seam"
+)]
+pub(crate) async fn append_local_candidate_event_in_transaction(
+    transaction: &Transaction<'_>,
+    admission: &SchemaAdmission<'_>,
+    candidate: &SourceAdmissionPolicySnapshot,
+    context: &SiteEventContext,
+    wire: &[u8],
+) -> Result<EventAppendResult, SiteEventLedgerError> {
+    let current_policy = load_current_local_policy(transaction, context).await?;
+    let prepared = prepare_item(admission, candidate, context, None, wire)?;
+    append_prepared_item_in_transaction(transaction, context, &current_policy, prepared).await
+}
+
+async fn append_prepared_item_in_transaction(
+    transaction: &Transaction<'_>,
+    context: &SiteEventContext,
+    current_policy: &StoredLocalPolicy,
+    prepared: PreparedBatchItem,
+) -> Result<EventAppendResult, SiteEventLedgerError> {
+    match prepared {
+        PreparedBatchItem::Event(event) => {
+            append_prepared_event(transaction, context, current_policy, &event).await
+        }
+        PreparedBatchItem::Rejected(result) => Ok(result),
+        PreparedBatchItem::Quarantine(event) => {
+            quarantine_unknown_schema(transaction, context, &event).await?;
+            Ok(EventAppendResult {
+                event_id: Some(event.event_id),
+                disposition: EventAppendDisposition::Quarantined(EventAppendReason::UnknownSchema),
+                admission_scope: SiteEventAdmissionScope::LocalDevelopmentOnly,
+            })
+        }
+    }
 }
 
 async fn load_current_local_policy(
@@ -1030,4 +1068,69 @@ fn encode_source_policy_receipt(receipt: &SourcePolicyMatchReceipt) -> Vec<u8> {
         KeyLifecycle::Compromised => 4,
     });
     encoded
+}
+
+#[cfg(test)]
+mod transaction_helper_tests {
+    #[allow(dead_code)]
+    async fn correction_history_can_append_event_in_caller_transaction(
+        transaction: &tokio_postgres::Transaction<'_>,
+        admission: &engram_core::event::SchemaAdmission<'_>,
+        policy: &engram_core::source_admission::SourceAdmissionPolicySnapshot,
+        context: &super::SiteEventContext,
+        wire: &[u8],
+    ) {
+        let _ = super::append_local_candidate_event_in_transaction(
+            transaction,
+            admission,
+            policy,
+            context,
+            wire,
+        )
+        .await;
+    }
+
+    #[allow(dead_code)]
+    async fn correction_history_can_reach_claim_relation_helper(
+        transaction: &tokio_postgres::Transaction<'_>,
+        context: &crate::claims::ClaimStoreContext,
+        relation: &engram_core::claim_edge::NewClaimRelation,
+    ) {
+        let _ = crate::claims::postgres::append_claim_relation_in_transaction(
+            transaction,
+            context,
+            relation,
+        )
+        .await;
+    }
+
+    #[test]
+    fn correction_history_has_one_caller_owned_event_append_seam() {
+        let source = include_str!("events.rs");
+        assert!(source.contains("pub(crate) async fn append_local_candidate_event_in_transaction"));
+    }
+
+    #[test]
+    fn correction_event_helper_preserves_default_deny_and_caller_ownership() {
+        let source = include_str!("events.rs");
+        let helper = source
+            .split("pub(crate) async fn append_local_candidate_event_in_transaction")
+            .nth(1)
+            .expect("transaction-local Event helper")
+            .split("async fn append_prepared_item_in_transaction")
+            .next()
+            .expect("prepared append boundary");
+        let policy_check = helper
+            .find("load_current_local_policy")
+            .expect("durable policy check");
+        let prepare = helper.find("prepare_item").expect("Event validation");
+        let append = helper
+            .find("append_prepared_item_in_transaction")
+            .expect("prepared Event append");
+
+        assert!(policy_check < prepare);
+        assert!(prepare < append);
+        assert!(!helper.contains("scope_transaction"));
+        assert!(!helper.contains("transaction.commit()"));
+    }
 }

@@ -265,8 +265,10 @@ impl ClaimStore {
 }
 
 /// Transaction-local Claim-relation append retained for the later atomic
-/// correction flow. The caller owns scoping and commit/rollback.
-pub(super) async fn append_claim_relation_in_transaction(
+/// correction flow. The caller must use `READ COMMITTED` isolation and owns
+/// scoping and commit/rollback; replacement-family cycle correctness relies on
+/// the database's commit-time constraint trigger under that isolation level.
+pub(crate) async fn append_claim_relation_in_transaction(
     transaction: &Transaction<'_>,
     context: &ClaimStoreContext,
     candidate: &NewClaimRelation,
@@ -285,7 +287,7 @@ pub(super) async fn append_claim_relation_in_transaction(
 
 /// Transaction-local Evidence-relation append retained for atomic producers.
 /// The caller owns scoping and commit/rollback.
-pub(super) async fn append_claim_evidence_relation_in_transaction(
+pub(crate) async fn append_claim_evidence_relation_in_transaction(
     transaction: &Transaction<'_>,
     context: &ClaimStoreContext,
     candidate: &NewClaimEvidenceRelation,
@@ -901,6 +903,7 @@ mod tests {
     #[test]
     fn append_locks_and_classifies_before_current_parent_preflights() {
         let source = include_str!("edges.rs");
+        assert!(source.contains("pub(crate) async fn append_claim_relation_in_transaction"));
         let append = source
             .split("async fn append_lineage_in_transaction")
             .nth(1)

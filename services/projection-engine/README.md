@@ -47,6 +47,22 @@ conflicts, return immediately; other database failures are not retried.
 PostgreSQL runtime, RLS, rollback, and concurrency evidence remains required
 before this candidate can be called formally complete.
 
+## Correction projection
+
+`PostgresCorrectionProjector` is a receive-only post-commit adapter for the
+bounded M2-008 `owned_by` correction. Its caller supplies one explicit
+evaluation time and the trusted validator-result batch for that time. The
+adapter loads the exact committed correcting Claim and `CORRECTS` edge, runs
+the existing projection transaction, then opens a fresh scoped read. It reports
+`PROJECTED` only when the durable current Belief points at that exact revision,
+selects the correcting Entity value, and retains the correcting Claim and edge
+in current-segment lineage. Every unproven outcome remains pending.
+
+There is no production correction-specific validator loader or durable retry
+handoff yet. Callers must preserve accepted canonical correction history,
+surface `ACCEPTED_PENDING_PROJECTION`, and retry through an authorized exact
+correction invocation rather than treating an accepted append as truth.
+
 ## Isolated rebuild verification
 
 M2-007 adds a second deep operation, `rebuild_beliefs`, without widening the

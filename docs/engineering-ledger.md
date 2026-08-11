@@ -6822,3 +6822,134 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   SQL strings, tests, and docs are Engram-authored and reuse locked
   dependencies; no copied implementation, dataset, prompt, model weight,
   generated binding, or generated artifact was added.
+
+## 2026-08-11 — Sequential M1/M2 feature-stack integration
+
+- **Completion:** Pull requests #7, #22, and #34 through #51 were changed from
+  Draft to ready, retargeted where necessary, and merged in dependency order
+  into `main`. The verified remote first-parent head after the sequence is
+  `f5b2a529ae56840b1c277a76ab4110659c54b3cb` (merge of #51). No feature Draft
+  PR remains open.
+- **Stack decision:** Each stacked PR from #34 onward was retargeted to `main`
+  only after its predecessor merged. Merging against the original feature-branch
+  base would have advanced that obsolete branch without advancing `main`.
+  PR #7 and #22 had independent histories but byte-identical Event-admission
+  RFC content; both were merged in their original order before the dependent
+  implementation stack.
+- **Scope:** The 12 unrelated open Dependabot PRs were not merged. GitHub
+  Actions remained intentionally disabled, so the merge receipts prove GitHub
+  state and ordering but do not claim hosted checks. Every merged feature PR
+  reported a merge commit, and the final live PR audit reported all 20 as
+  `MERGED` against `main`.
+- **Working-state guidance:** The uncommitted M2-008 worktree was fast-forwarded
+  from M2-007 commit `20bc8119c3ea52cbd44cfaeaf777c3266a3ad354`
+  to the exact integrated `main` head. The committed trees were identical, so
+  this preserved every working correction edit without stash, reset, force
+  push, or conflict. Historical worktrees remain present pending attended
+  cleanup.
+- **Rollback:** If integration must be undone, revert merge commits from #51
+  back through #7 in reverse first-parent order. Do not rewrite `main`, delete
+  immutable data, or force-push shared branches. The merge operation changed
+  GitHub history only; it ran no database migration, deployment, dependency
+  update, cleanup, or destructive command.
+
+## 2026-08-11 — M2-008 non-destructive correction implementation candidate
+
+- **Completion boundary:** One internally registered Draft correction Event
+  can drive an authorized, append-only `owned_by` correction through the Hub,
+  immutable Claim/lineage/audit persistence, and exact Belief reprojection.
+  Formal M2-008 remains `TODO`: the RFC, public protocol, production Authority
+  and source-policy adapters, trusted validator loader, durable projection
+  handoff, and live PostgreSQL evidence remain unresolved.
+- **History decision:** The accepted transaction appends the exact Event, one
+  distinct Claim, `new --CORRECTS--> old`, optional exact admitted-Event
+  Evidence support, and one typed `memory_correction_audit` row. It never
+  updates or deletes the target Claim and does not misuse `SUPERSEDES` for the
+  bounded factual-correction meaning. Exact retries must match every immutable
+  Event/Claim/Edge/Evidence/Authority fingerprint or fail as a conflict.
+- **Authority and audit decision:** A target-blind current-Authority stage
+  precedes protected lookup; only that grant may reveal target absence. A
+  second exact-target decision precedes canonical writes. A caller cannot
+  manufacture a grant from a historical receipt. The production default and
+  current CLI executable fail closed until a real adapter exists. Audit binds
+  actor, target/new Claims, correction/Evidence Edges, Authority identity and
+  epoch, trace, purpose, exact Event hash, and database-stamped acceptance
+  time. Its trigger also binds the new Claim's source,
+  proposer/Authority, and purpose plus the Event's source Actor, content hash,
+  trace, purpose, and admission record. The signed Event remains the rationale
+  source. The application role has no table-wide audit insert or privilege over
+  derived fields; a constrained function and trigger derive Event identity,
+  while exact retry identity is re-derived from immutable parent fingerprints
+  rather than a caller-supplied audit hash. The guard also requires the exact
+  internal correction type, Draft schema version, and `CorrectMemoryRequest`
+  payload URL, exact Draft descriptor, and correction-validator manifest. It
+  independently rechecks the parent Claims' bounded `owned_by` subject,
+  Entity-value difference, exact Scope/privacy, and interval overlap.
+- **Projection decision:** Canonical history commits before projection. The
+  concrete projector reloads the exact committed Claim and `CORRECTS` edge,
+  runs the existing deterministic `OWNED_BY_V1` path with an explicit
+  evaluation time and trusted validator batch, then performs a fresh scoped
+  read. `PROJECTED` is returned only when current durable Belief identity,
+  revision, key, Entity bytes/hash, new supporting Claim, and correction edge
+  all match; every unproven result is pending.
+- **Schema and input decision:** The internal profile admits exactly one Claim
+  target, no Belief target or inline raw Evidence, one Entity-valued
+  `owned_by` assertion, complete matching Scope, exact half-open time, and a
+  non-empty rationale of at most 4,096 bytes. Non-zero 16-byte trace and 8-byte
+  span identifiers are required. Raw-wire nested messages, repeated targets,
+  Evidence, visibility groups, and Struct nodes consume supplied budgets before
+  Prost allocation. Bounded multiline rationale is valid. Request trace must
+  equal Event trace. `on_behalf_of` fails closed until an accepted delegation
+  Authority and audit contract exists. Correction/target intervals must
+  overlap. The candidate event type/version is not a public or production
+  source-policy decision.
+- **Review corrections:** Focused Standards and Spec review found ineffective
+  correction-payload resource preflight and missing trace continuity as hard
+  defects; both were fixed. It also drove missing hostile cases, multiline
+  rationale alignment, fail-closed delegation, and explicit
+  candidate-only identifier wording. The CLI command seam was moved into the
+  existing library so the binary and integration tests compile one real
+  adapter surface rather than re-including a private source module.
+  Final fixed-point review then found and closed a pre-Authority target
+  existence oracle, ignored delegation, Authority-rotation retry conflict,
+  disjoint correction intervals, under-bound audit parents, Event conflict
+  misclassification, request/Event trace divergence, duplicated UUID parsing,
+  and incomplete human success wording. Event identity now serializes retries
+  before the original accepted Authority receipt is reloaded, while current
+  reauthorization remains mandatory and cannot rewrite historical Authority.
+  Final Spec replay also separated validation from propagation: a pending
+  projection now reports revalidation as not proven rather than inventing a
+  pending-validation workflow state. Final persistence replay removed the
+  application role's table-wide audit insert and control of derived fields,
+  made the database stamp acceptance time, and moved retry comparison to
+  immutable admitted Event/Claim/Edge parent fingerprints so caller-supplied
+  audit digests cannot poison classification.
+  Final Spec replay also bound the audit parent to the internal correction
+  type/schema/payload URL, preventing non-correction Events from manufacturing
+  a rationale-bearing correction receipt.
+  Final persistence replay then bound the Claim parents' correction semantics
+  and exact schema-admission descriptor/validator receipt, reusing the trusted
+  parser sidecar instead of introducing a second protobuf parser.
+- **Observed safe evidence:** Combined locked-offline all-target tests passed
+  Core 110, Hub 57 library plus binary/integration targets, CLI 51, projection
+  engine 55, and version 7. The focused correction flow passed 7 and correction
+  CLI passed 15. Strict all-target Clippy for the five affected packages,
+  repository-wide Rust formatting, migration-source/checksum policy, nine
+  Claim-lineage schema tests, seven version-contract tests, real command help,
+  and diff hygiene passed. PostgreSQL fixture tests stayed explicitly ignored;
+  no Just, Mise, Docker, live database, install/download, destructive cleanup,
+  or GitHub Action ran.
+- **Edge cases and future guidance:** Typed ID domains are not conflated;
+  new/target Claim reuse and correction/Evidence Edge reuse fail, while equal
+  bytes across distinct ID domains are not invented as invalid. Optional
+  Evidence retains exact admitted Event ID and ordinal `0..=255`. Add and
+  accept the public correction/Authority/source-policy contract, production
+  trusted-validator loading and durable projection retries, then run the full
+  authorized/denied/retry/conflict/concurrency/RLS/rollback/restart matrix on a
+  fresh database. M2-009 should expose the resulting lineage to humans.
+- **Rollback and provenance:** Before migration application, revert the
+  candidate. After accepted correction history exists, disable entry points
+  and repair forward; never delete or rewrite the Event, Claims, Edges, audit,
+  or Belief revisions. All changes are Engram-authored and reuse locked
+  dependencies; no copied implementation, dataset, prompt, model weight,
+  generated binding, or generated artifact was added.

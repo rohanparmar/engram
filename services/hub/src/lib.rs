@@ -4,6 +4,7 @@
 
 pub mod append;
 pub mod claims;
+pub mod corrections;
 pub mod entities;
 pub mod events;
 pub mod evidence;

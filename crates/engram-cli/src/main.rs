@@ -33,6 +33,10 @@ use commands::rebuild::{
     rebuild_beliefs_verify_help, run_rebuild_beliefs_verify, RebuildCommandOperationError,
     RebuildCommandResult, RebuildOutputMode, RebuildVerification,
 };
+use engram_cli::correction::{
+    correct_memory_help, run_correct_memory, CorrectionCommandOperationError,
+    CorrectionCommandResult, CorrectionOutputMode, CorrectionReceipt,
+};
 use scope::LocalScope;
 
 const SOURCE_POLICY: &[u8] = include_bytes!(concat!(
@@ -53,6 +57,11 @@ async fn main() -> ExitCode {
         Ok(parsed) => parsed,
         Err(error) => return render_error(&error),
     };
+    if let [correct, memory, rest @ ..] = arguments.as_slice() {
+        if correct == "correct" && memory == "memory" && !matches!(rest, [help] if is_help(help)) {
+            return run_correction_command(rest, mode).await;
+        }
+    }
     if let [rebuild, beliefs, verify, rest @ ..] = arguments.as_slice() {
         if rebuild == "rebuild"
             && beliefs == "beliefs"
@@ -95,6 +104,11 @@ async fn run(arguments: &[String]) -> Result<CommandOutput, CliError> {
         {
             Ok(CommandOutput::help(rebuild_beliefs_verify_help()))
         }
+        [correct, memory, help]
+            if correct == "correct" && memory == "memory" && is_help(help) =>
+        {
+            Ok(CommandOutput::help(correct_memory_help()))
+        }
         [command, rest @ ..] if command == "ingest" => ingest(rest).await,
         [event, command, rest @ ..] if event == "event" && command == "verify" => {
             verify_event(rest)
@@ -102,9 +116,35 @@ async fn run(arguments: &[String]) -> Result<CommandOutput, CliError> {
         [event, command, rest @ ..] if event == "event" && command == "get" => get_event(rest),
         [command, rest @ ..] if command == "replay" => replay(rest),
         _ => Err(CliError::usage(
-            "expected ingest, event verify, event get, replay, rebuild beliefs verify, or --help",
+            "expected ingest, event verify, event get, replay, rebuild beliefs verify, correct memory, or --help",
         )),
     }
+}
+
+async fn run_correction_command(arguments: &[String], mode: OutputMode) -> ExitCode {
+    let result = run_correct_memory(
+        arguments,
+        match mode {
+            OutputMode::Human => CorrectionOutputMode::Human,
+            OutputMode::Json => CorrectionOutputMode::Json,
+        },
+        |name| env::var_os(name),
+        |_, _| async {
+            Err::<CorrectionReceipt, _>(CorrectionCommandOperationError::AuthorityUnavailable)
+        },
+    )
+    .await;
+    render_correction_result(&result)
+}
+
+fn render_correction_result(result: &CorrectionCommandResult) -> ExitCode {
+    if let Some(output) = result.stdout() {
+        println!("{output}");
+    }
+    if let Some(error) = result.stderr() {
+        eprintln!("{error}");
+    }
+    ExitCode::from(result.exit_code())
 }
 
 async fn run_rebuild_command(arguments: &[String], mode: OutputMode) -> ExitCode {
@@ -653,7 +693,7 @@ fn is_help(value: &str) -> bool {
 }
 
 fn root_help() -> &'static str {
-    "Engram local event CLI\n\nCommands:\n  ingest       append exact event wires from Event, JSONL, Protobuf batch, or MCAP\n  event verify verify one exact signed EventEnvelope\n  event get    get one immutable event by event ID\n  replay       replay one robot boot in source-sequence order\n\nUse '<command> --help' for command options. Add --json anywhere for stable JSON output."
+    "Engram CLI\n\nCommands:\n  ingest         append exact event wires from Event, JSONL, Protobuf batch, or MCAP\n  event verify   verify one exact signed EventEnvelope\n  event get      get one immutable event by event ID\n  replay         replay one robot boot in source-sequence order\n  rebuild beliefs verify materialize and compare scoped Beliefs\n  correct memory append a signed non-destructive Claim correction\n\nUse '<command> --help' for command options. Add --json anywhere for stable JSON output."
 }
 
 fn ingest_help() -> &'static str {
