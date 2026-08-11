@@ -5740,3 +5740,94 @@ WITHOUT ROWID` journal in the same file as
   own the redistributable/generated session and clean-stack demo. Preserve
   exact signed wires, independent trusted scope, lossless decimal rendering,
   and the null time-filtered checkpoint when extending the interface.
+
+## 2026-08-11 — M1-008 bounded deterministic-replay candidate
+
+- **Completion boundary:** Reviewed implementation head
+  `494eba6c9fe5288d470fc35d5768761d34bd4110` on
+  `task/M1-008-replay` adds a locally validated bounded candidate, not formal
+  M1-008 completion. The task remains `TODO`: M1-003 and M1-004 remain `TODO`,
+  the semantic RFC remains `Draft` / `Pending`, no accepted public replay
+  receipt or hash exists, and no production or release authority is granted.
+- **Implemented:** The pure `engram-replay` crate plans one finite fixed event
+  set with causal parents as hard edges. A deterministic Kahn traversal extends
+  causality with exact record time or closed observed-time uncertainty
+  intervals, then signed-physical/logical/opaque-node HLC order and raw UUIDv7
+  bytes. Complete outcomes retain the Draft profile, mode, ordered IDs,
+  pairwise ambiguity receipts with emitted-first and HLC/event-ID/traversal-
+  readiness provenance, plus direct and transitive causal/time conflicts.
+- **Time and authority decision:** `ObservedTime` is producer event time with
+  symmetric `observed_at +/- clock_uncertainty_ms`; `RecordTime` is immutable
+  durable Event record time. Neither is Claim world-valid time. `WorldTime` is
+  an explicit request variant that fails immediately with the typed
+  `UnsupportedWorldTime` source gap before resource, identity, or storage work.
+  This preserves the Product Spec's Event/Claim distinction and leaves the task
+  graph's world-time functionality requirement unmet pending an authorized
+  decision.
+- **Exact-wire Hub boundary:** The additive Hub method accepts only one explicit
+  fixed set of canonical UUIDv7 IDs. Inside a read-only, repeatable-read,
+  purpose-aware RLS transaction it preflights count and exact-wire bytes, reads
+  `event_admission_records.protobuf`, and then verifies requested/row/decoded
+  identity and tenant/site scope plus the stored/current schema receipt before
+  invoking the pure planner. Missing, hidden, legacy, or omitted-parent state
+  collapses to one non-disclosing incomplete-set error. The adapter makes no
+  ordinary relational-time projection consistency, general query, pagination,
+  public transport, or production-service claim.
+- **Bounds and edge cases:** The core has explicit caller-owned event,
+  aggregate-causal-edge, per-event-parent, unordered pairwise-relation work, and
+  ambiguity-receipt output caps; zero is a valid cap. The Hub fixes the local
+  envelope at 64 events and 4 MiB of exact wire, with at most 256 causal parents
+  per admitted envelope and at most 2,016 unordered pairwise relations or pair
+  receipts. Canonical Protobuf timestamp and maximum `u32` uncertainty
+  arithmetic stays exact in `i128`. Duplicate identity, replay-metadata
+  equivocation, mixed scope, missing parents, limit exhaustion, and cycles fail
+  without a partial plan. The Draft candidate reports only the first
+  lexicographic missing-parent witness and one deterministic closed cycle path;
+  it has no cutoff and does not claim complete SCC/internal-edge evidence.
+- **Observed evidence:** The owner's current bounded-work rerun records 27 replay
+  tests passing with none failed or ignored, and 37 Hub tests passing with none
+  failed and nine PostgreSQL cases ignored. Combined strict replay/Hub Clippy,
+  workspace Rustfmt, repository-aware documentation links, and diff hygiene
+  passed with the pinned toolchain and locked offline dependency resolution. The
+  64-seed fixture compares complete `ReplayPlan` equality. Focused evidence
+  covers clock skew and touching windows, distinct uncertainty fields, timestamp
+  extremes, HLC and event-ID fallback, traversal readiness, direct/transitive
+  causality, duplicate/equivocation, mixed scope, missing parent, one cycle
+  witness, pairwise-work rejection before receipt collection, every
+  caller-owned limit, and a 64-event equal-time frontier in both supported modes.
+- **Review closeout:** Fixed-point Spec and Standards review found the bounded
+  semantics equivalent after remediation. Final security review passed the
+  checked pairwise preflight, cached reachability, linear frontier selection,
+  compact readiness/boundary provenance, Hub 2,016-pair cap, redaction, RLS,
+  exact-sidecar validation, and explicit future-variant mapping. The only
+  residual security evidence gap is the unrun negative-only PostgreSQL probe.
+- **Evidence limits and formal blockers:** The ignored PostgreSQL replay probe
+  is negative-only. Positive replay, the 4 MiB boundary, stored corruption,
+  registry drift, and concurrent snapshot behavior lack real-database runtime
+  evidence. Record-time permutation evidence, a public canonical replay hash,
+  root gates, scale, fuzz, cross-platform, hosted, SQLite, public API/CLI/
+  Inspector, and accepted-contract compatibility evidence remain open. These
+  gaps, the incomplete dependencies, the pending RFC, and unsupported
+  WorldTime prohibit a `DONE` claim.
+- **Unattended boundary and incidents:** No deletion, `rm`, worktree removal,
+  package installation, database or container execution/teardown, root
+  cleanup-capable gate, or hosted GitHub Action ran. A third unattended agent
+  invocation of `scripts/mise.sh` in this worktree again downloaded the pinned
+  79 MiB Mise bootstrap to ignored
+  `.cache/engram-tools/mise-v2026.8.1-macos-arm64`, then stopped at the
+  untrusted-worktree guard before Cargo ran. No package was installed and no
+  tracked file changed from that bootstrap. The ignored artifact remains
+  deliberately preserved under the no-cleanup instruction; successful
+  dependency-resolving validation used the existing pinned toolchain with
+  `--locked --offline`.
+- **Rollback:** Revert the workspace/lockfile wiring, replay crate, Hub
+  dependency and fixed-set adapter, tests, Draft RFC, task report, and this
+  checkpoint as one reviewed change. No migration, backfill, event mutation,
+  receipt relabeling, or database cleanup is required; any candidate outcome
+  retained elsewhere must keep its original Draft profile identity.
+- **M1-009 guidance:** Build exact SQLite/Inspector fixed-snapshot query and
+  pagination around a caller-selected causally closed set, then plan the whole
+  set before slicing presentation. Do not plan individual pages, reconstruct
+  exact envelopes from lossy projections, drop ambiguity/conflict receipts, or
+  reuse source sequence as a general causal cursor. Keep cutoff/snapshot and
+  authenticated boundary-certificate semantics separate until accepted.

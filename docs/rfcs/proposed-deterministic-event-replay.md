@@ -96,30 +96,34 @@ querying membership but cannot reconstruct an exact envelope. For the SQLite
 candidate, the exact stored `protobuf` value is the source.
 
 A sidecar-less legacy PostgreSQL event, a missing exact SQLite envelope, a
-projection/wire mismatch, a duplicate event ID, or conflicting bytes for one
-event ID fails before ordering. The candidate never fabricates missing exact
+stored row/envelope identity or scope mismatch, a stored/current schema-receipt
+mismatch, a duplicate event ID, or conflicting replay metadata for one event ID
+fails before ordering. The current Hub adapter does not compare the ordinary
+microsecond relational time projections to the exact wire, so it makes no
+projection-consistency claim. The candidate never fabricates missing exact
 data.
 
 ### Caller-owned resource bounds
 
-The caller supplies and enforces explicit positive limits for:
+The caller supplies and enforces explicit non-negative limits for:
 
 - event count;
 - total exact input bytes;
 - total causal edge count; and
+- causal parents per event;
+- total unordered pairwise relations evaluated; and
 - pairwise ambiguity receipt count.
 
 This RFC does not propose global numeric values. Different callers have
 different latency and memory budgets, and fixed product limits require evidence.
 The same successful event set has the same semantic result regardless of a
 higher limit. Exceeding a limit returns a typed error before any partial replay
-result. Counts use checked arithmetic, and pairwise receipt capacity is checked
-before materializing receipts.
+result. Counts use checked arithmetic. The pairwise-work bound is checked before
+graph traversal or diagnostic allocation, and the ambiguity-receipt cap may be
+stricter than that work bound.
 
-The number of strongly connected components, their total members, their
-internal edges, and the total length of one simple witness per component are
-bounded by the already accepted event and edge limits. Cycle explanations are
-therefore bounded without a second truncating cap.
+One closed cycle witness is bounded by the accepted event limit, so cycle
+explanation does not require a second truncating cap.
 
 ### Identity and causal closure
 
@@ -129,15 +133,16 @@ meaning.
 
 For every `(child, parent)` named by `child.causal_parent_ids`, the exact parent
 must also be present in the selected replay set. This is **exact causal
-closure**. A missing parent returns `MISSING_CAUSAL_PARENT` with deterministic,
-raw-byte-sorted `(child_event_id, parent_event_id)` pairs and no replay order.
-The core does not fetch or silently treat a missing parent as already satisfied.
+closure**. A missing parent returns `MISSING_CAUSAL_PARENT` with the
+lexicographically first missing `(child_event_id, parent_event_id)` witness and
+no replay order. The core does not fetch or silently treat a missing parent as
+already satisfied.
 
-The strict rule also applies after a time cutoff. If a selected child names a
-parent excluded by that cutoff, the result is an incomplete replay window, not a
-history with the dependency erased. A future boundary-certificate design may
-support closed prefixes or externally satisfied parents, but it is outside this
-candidate.
+The strict rule also applies when an adapter selects a time-bounded set. If a
+selected child names a parent excluded by that selection, the result is an
+incomplete replay window, not a history with the dependency erased. A future
+boundary-certificate design may support closed prefixes or externally satisfied
+parents, but it is outside this candidate.
 
 Each causal parent creates the hard directed edge `parent -> child`. Transitive
 causal reachability is semantic precedence. Clock values and stable tie-breakers
@@ -147,15 +152,16 @@ one another.
 
 ### Time modes
 
-Both modes may take an inclusive `through` cutoff in their own domain. Selection
-happens before causal-closure validation. Omitting the cutoff selects the whole
-authorized input set.
+The pure candidate orders the complete fixed set supplied by its caller. It
+does not select by time or expose a cutoff. A storage or API adapter that later
+adds a cutoff must first select a fixed set, preserve causal closure, and then
+pass that whole set to this planner; cutoff and snapshot semantics remain a
+separate contract.
 
 #### Record-time mode
 
-`RECORD_TIME` selects events whose exact immutable `recorded_at` is at or before
-the cutoff. Among causally ready events, an earlier exact `recorded_at` has
-priority. Equal record times fall through to HLC and event ID.
+In `RECORD_TIME`, among causally ready events, an earlier exact `recorded_at`
+has priority. Equal record times fall through to HLC and event ID.
 
 This mode reconstructs the durable record chronology represented by the input.
 It does not claim the earlier-recorded event happened first in the physical
@@ -164,8 +170,7 @@ replication, and projection times are not substitutes for `recorded_at`.
 
 #### Observed-time mode
 
-`OBSERVED_TIME` selects events whose proposed latest possible observed time is at
-or before the cutoff. Each event's proposed closed interval is:
+In `OBSERVED_TIME`, each event's proposed closed interval is:
 
 ```text
 earliest_observed = observed_at - clock_uncertainty_ms
@@ -173,10 +178,11 @@ latest_observed   = observed_at + clock_uncertainty_ms
 interval          = [earliest_observed, latest_observed]
 ```
 
-Arithmetic is exact in integer nanoseconds; one uncertainty millisecond is
-exactly 1,000,000 nanoseconds. Underflow or overflow returns a typed error. The
-interval is deliberately symmetric and closed in this proposal. Neither choice
-is attributed to the current product specification.
+Arithmetic is exact in `i128` integer nanoseconds; one uncertainty millisecond
+is exactly 1,000,000 nanoseconds. The complete admitted Protobuf timestamp range
+plus maximum `u32` uncertainty remains within this representation. The interval
+is deliberately symmetric and closed in this proposal. Neither choice is
+attributed to the current product specification.
 
 For two causally ready events `a` and `b`, `a` is definitely observed before `b`
 only when:
@@ -251,7 +257,12 @@ Each receipt contains only:
 - the replay mode;
 - `EQUAL_RECORD_TIME` or `OVERLAPPING_OBSERVED_INTERVAL`;
 - which event the deterministic linearization emitted first; and
-- whether HLC or event ID supplied that choice.
+- whether HLC, event ID, or traversal readiness supplied that choice.
+
+`TRAVERSAL_READINESS` means the two ambiguous events were not in the same
+time-priority frontier when the first was emitted—for example, the other event
+was still waiting on an ancestor. It prevents a post-hoc pairwise clock
+comparison from falsely claiming that HLC or event ID caused the linearization.
 
 Receipts are sorted by their event-ID pair. They are part of replay outcome
 equality. A caller must not drop them while presenting the flattened event
@@ -268,25 +279,15 @@ changing their meaning.
 Cycle validation considers only explicit causal edges. Time and tie-break fields
 never manufacture graph edges.
 
-The candidate computes strongly connected components with all node and adjacency
-iteration ordered by raw event ID. A component is cyclic when it contains more
-than one event or contains a self-edge. If any cyclic component exists, replay
-returns `CAUSAL_CYCLE`, emits no partial order, and reports every cyclic
-component sorted by its smallest member ID.
-
-Each component explanation contains:
-
-- all member event IDs in ascending byte order;
-- all internal `(parent_event_id, child_event_id)` edges in lexicographic order;
-  and
-- one deterministic simple cycle witness.
-
-For a self-edge the witness is `[event_id, event_id]`. Otherwise, choose the
-smallest component member as the witness start. Among its outgoing internal
-edges, choose the shortest path back to the start; ties are resolved by the
-lexicographically smallest full event-ID sequence. The witness includes the
-start event again at the end and contains at most `component_event_count + 1`
-IDs.
+If any cyclic residual graph exists, replay returns `CAUSAL_CYCLE`, emits no
+partial order, and reports one deterministic closed causal path. Traversal
+begins from the smallest residual event ID, follows the smallest residual
+parent at each step, removes any non-cyclic prefix, rotates the discovered cycle
+to its smallest member, and repeats that member at the end. The witness is a
+real cycle, independent of arrival order, and bounded by the event limit.
+Reporting every cyclic strongly connected component and every internal edge
+remains a possible future public error shape rather than a claim of this
+candidate.
 
 Although current admission rejects an event naming itself as a parent, replay
 checks self-edges defensively because legacy or corrupted inputs must not evade
@@ -297,7 +298,7 @@ cycle rejection.
 A successful candidate outcome consists of:
 
 - replay semantic profile identifier;
-- time mode and optional exact cutoff;
+- time mode;
 - ordered event IDs referring to the unchanged exact envelopes;
 - pairwise ambiguity receipts; and
 - causal/time conflict diagnostics.
@@ -358,10 +359,10 @@ Missing or unauthorized parents use the same non-disclosing failure class; the
 replay core must not reveal whether an inaccessible cross-scope event exists.
 
 Bounds are checked before graph and pairwise allocation to prevent event-count,
-edge-count, and quadratic ambiguity-receipt exhaustion. Exact integer arithmetic
+edge-count, and quadratic diagnostic-work exhaustion. Exact integer arithmetic
 prevents timestamp wraparound. A limit failure, malformed exact envelope,
-projection mismatch, missing parent, or cycle fails closed without partial
-output.
+stored row/envelope identity or scope mismatch, stored/current schema-receipt
+mismatch, missing parent, or cycle fails closed without partial output.
 
 Replay order is not truth, authorization, permission, or physical dispatch.
 Observed time is source-asserted and may be wrong. HLC and UUID order provide
@@ -386,14 +387,14 @@ Formal evidence must map to M1-008 and FR-EVT-003 as follows:
 | Same set, random arrival orders, same result | Property tests permute exact input wires and assert equality of ordered IDs, ambiguity receipts, conflict diagnostics, and typed failures. |
 | Replay hash | After an outcome encoding/hash is accepted, every permutation produces the same hash. Until then, compare the complete structured outcome and label any test digest non-public. |
 | Causal precedence | Parent precedes child under conflicting observed time, record time, HLC, UUID creation time, and arrival order. The conflicting clock produces a diagnostic rather than reversing the edge. |
-| Clock skew | Fixtures cover zero uncertainty, disjoint intervals, equal endpoints, touching intervals, overlap, maximum unsigned uncertainty, negative/positive timestamp boundaries, and checked arithmetic failure. |
+| Clock skew | Fixtures cover zero uncertainty, disjoint intervals, touching endpoints, overlap, maximum unsigned uncertainty, and the admitted timestamp extremes without overflow. |
 | Distinct uncertainty fields | Changing only HLC uncertainty does not change this candidate's observed interval; changing envelope uncertainty does. Both remain visible to callers. |
 | HLC ordering | Fixtures cover signed physical time, logical-counter boundaries, opaque node-byte ordering, complete HLC equality, and event-ID fallback. |
-| Ambiguity preservation | Overlapping/equal-time incomparable pairs produce the same sorted receipts under every permutation; HLC/event-ID tie-breaking does not remove them. |
-| Exact closure | Missing parents, parents excluded by a cutoff, duplicate IDs, conflicting identity reuse, and sidecar-less legacy events fail deterministically with no partial order. |
-| Causal cycles | Self, two-node, multi-node, and multiple-disjoint-cycle fixtures produce identical sorted SCCs, internal edges, and witnesses under every input permutation. |
-| Record-time mode | Exact nanosecond cutoff boundaries are inclusive and do not reuse a source-sequence-only cursor as a general replay checkpoint. |
-| Observed-time mode | Selection uses proposed `latest_observed <= through`; ordering uses definite interval precedence followed by HLC and event ID. |
+| Ambiguity preservation | Overlapping/equal-time incomparable pairs produce the same sorted receipts under every permutation; HLC, event-ID, and traversal-readiness provenance do not remove them. |
+| Exact closure | Missing parents, duplicate IDs, conflicting identity reuse, and sidecar-less legacy events fail deterministically with no partial order. |
+| Causal cycles | A cyclic graph returns one identical deterministic closed path under every input permutation and no partial order. Complete multi-SCC evidence remains future work. |
+| Record-time mode | Exact immutable `recorded_at` priority extends causal order; a caller owns any snapshot or cutoff selection. |
+| Observed-time mode | Definite interval precedence extends causal order, followed by HLC and event ID; a caller owns any snapshot or cutoff selection. |
 | World-time requirement | Remains unmet until an accepted decision supplies Event world semantics or corrects M1-008 to observed-time replay. |
 | Downstream projection determinism | Same accepted replay outcome plus the same artifact versions produces identical projection hashes; this does not replace proof of ordering correctness. |
 
@@ -507,8 +508,9 @@ truncating evidence.
    semantic profile identifier, and negotiation rules are required?
 8. Which caller-owned default limits and operational profiles have benchmark and
    threat-model evidence? Must any limits become public interoperability bounds?
-9. Must every cyclic SCC be reported, or is one deterministic SCC/witness enough
-   for a public error while complete evidence remains internal?
+9. Must every cyclic SCC and internal edge be reported, or is one deterministic
+   closed cycle path enough for a public error while complete evidence remains
+   internal?
 10. What support policy applies to exact candidate envelopes, legacy events
     without admission sidecars, and replay outcomes produced under superseded
     profiles?
