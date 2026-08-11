@@ -14,8 +14,9 @@ use crate::events::{encode_schema_receipt, scope_transaction, SiteEventLedger};
 const MAX_SITE_REPLAY_EVENTS: usize = 64;
 const MAX_SITE_REPLAY_WIRE_BYTES: usize = 4 * 1024 * 1024;
 const MAX_SITE_REPLAY_CAUSAL_EDGES: usize = MAX_SITE_REPLAY_EVENTS * MAX_CAUSAL_PARENT_IDS;
-const MAX_SITE_REPLAY_AMBIGUITIES: usize =
+const MAX_SITE_REPLAY_PAIRWISE_RELATIONS: usize =
     MAX_SITE_REPLAY_EVENTS * (MAX_SITE_REPLAY_EVENTS - 1) / 2;
+const MAX_SITE_REPLAY_AMBIGUITIES: usize = MAX_SITE_REPLAY_PAIRWISE_RELATIONS;
 
 /// Stable failures at the Hub replay-admission boundary.
 pub enum SiteReplayError {
@@ -166,6 +167,7 @@ impl SiteEventLedger<'_> {
                 MAX_SITE_REPLAY_EVENTS,
                 MAX_SITE_REPLAY_CAUSAL_EDGES,
                 MAX_CAUSAL_PARENT_IDS,
+                MAX_SITE_REPLAY_PAIRWISE_RELATIONS,
                 MAX_SITE_REPLAY_AMBIGUITIES,
             ),
             replay_events,

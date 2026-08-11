@@ -20,7 +20,7 @@ fn clock_skew_cannot_put_child_before_causal_parent_independent_of_input_order()
             .expect("fixture metadata is valid");
         let result = plan(ReplayRequest::new(
             ReplayMode::ObservedTime,
-            ReplayLimits::new(2, 1, 1, 1),
+            ReplayLimits::new(2, 1, 1, 1, 1),
             replay_events,
         ))
         .expect("causal graph is valid");
@@ -37,7 +37,7 @@ fn world_time_is_an_explicit_source_gap_before_resource_or_identity_validation()
 
     let error = plan(ReplayRequest::new(
         ReplayMode::WorldTime,
-        ReplayLimits::new(0, 0, 0, 0),
+        ReplayLimits::new(0, 0, 0, 0, 0),
         vec![replay_event.clone(), replay_event],
     ))
     .expect_err("EventEnvelope has no Claim-valid world-time source");
@@ -57,7 +57,7 @@ fn disjoint_observed_time_windows_precede_stable_tie_breakers() {
 
     let result = plan(ReplayRequest::new(
         ReplayMode::ObservedTime,
-        ReplayLimits::new(2, 0, 0, 1),
+        ReplayLimits::new(2, 0, 0, 1, 1),
         replay_events,
     ))
     .expect("disjoint observed windows are orderable");
@@ -81,7 +81,7 @@ fn touching_observed_window_endpoints_remain_ambiguous() {
 
     let result = plan(ReplayRequest::new(
         ReplayMode::ObservedTime,
-        ReplayLimits::new(2, 0, 0, 1),
+        ReplayLimits::new(2, 0, 0, 1, 1),
         replay_events,
     ))
     .expect("closed intervals that touch have no definite order");
@@ -105,7 +105,7 @@ fn only_envelope_uncertainty_changes_the_observed_time_outcome() {
             .expect("fixture metadata is valid");
         plan(ReplayRequest::new(
             ReplayMode::ObservedTime,
-            ReplayLimits::new(2, 0, 0, 1),
+            ReplayLimits::new(2, 0, 0, 1, 1),
             replay_events,
         ))
         .expect("fixture remains within its receipt bound")
@@ -149,7 +149,7 @@ fn overlapping_observed_windows_use_hlc_and_preserve_pairwise_ambiguity() {
 
     let result = plan(ReplayRequest::new(
         ReplayMode::ObservedTime,
-        ReplayLimits::new(2, 0, 0, 1),
+        ReplayLimits::new(2, 0, 0, 1, 1),
         replay_events,
     ))
     .expect("overlap is surfaced rather than rejected");
@@ -206,7 +206,7 @@ fn overlapping_observed_windows_remain_pairwise_not_transitive() {
 
     let result = plan(ReplayRequest::new(
         ReplayMode::ObservedTime,
-        ReplayLimits::new(3, 0, 0, 2),
+        ReplayLimits::new(3, 0, 0, 3, 2),
         replay_events,
     ))
     .expect("pairwise overlap remains bounded and deterministic");
@@ -229,6 +229,11 @@ fn overlapping_observed_windows_remain_pairwise_not_transitive() {
             (EventId::from_bytes(id(1)), EventId::from_bytes(id(2))),
             (EventId::from_bytes(id(2)), EventId::from_bytes(id(3))),
         ]
+    );
+    assert_eq!(
+        result.ambiguities()[1].tie_breaker(),
+        ReplayTieBreaker::TraversalReadiness,
+        "event 3 is ready but outside event 2's temporal frontier",
     );
 }
 
@@ -260,7 +265,7 @@ fn ambiguity_tie_source_records_traversal_readiness_not_a_post_hoc_pair_order() 
 
     let result = plan(ReplayRequest::new(
         ReplayMode::ObservedTime,
-        ReplayLimits::new(3, 1, 1, 2),
+        ReplayLimits::new(3, 1, 1, 3, 2),
         replay_events,
     ))
     .expect("arrival-independent traversal preserves ambiguity provenance");
@@ -302,7 +307,7 @@ fn causal_cycle_error_is_a_closed_path_without_downstream_events() {
 
         let error = plan(ReplayRequest::new(
             ReplayMode::ObservedTime,
-            ReplayLimits::new(3, 3, 1, 0),
+            ReplayLimits::new(3, 3, 1, 3, 0),
             replay_events,
         ))
         .expect_err("causal cycle cannot produce a replay plan");
@@ -333,7 +338,7 @@ fn aggregate_causal_edge_limit_is_enforced() {
 
     let error = plan(ReplayRequest::new(
         ReplayMode::ObservedTime,
-        ReplayLimits::new(3, 1, 1, 0),
+        ReplayLimits::new(3, 1, 1, 3, 0),
         replay_events,
     ))
     .expect_err("aggregate causal edges exceed the caller's bound");
@@ -348,13 +353,41 @@ fn aggregate_causal_edge_limit_is_enforced() {
 }
 
 #[test]
+fn pairwise_relation_limit_is_checked_before_pair_receipt_limits() {
+    let replay_events = [
+        event(1, &[], 10, 0, 10, 0),
+        event(2, &[], 10, 0, 10, 0),
+        event(3, &[], 10, 0, 10, 0),
+    ]
+    .iter()
+    .map(ReplayEvent::try_from)
+    .collect::<Result<Vec<_>, _>>()
+    .expect("fixture metadata is valid");
+
+    let error = plan(ReplayRequest::new(
+        ReplayMode::ObservedTime,
+        ReplayLimits::new(3, 0, 0, 2, 0),
+        replay_events,
+    ))
+    .expect_err("three event pairs exceed the caller's pairwise work bound");
+
+    assert_eq!(
+        error,
+        ReplayError::ResourceLimitExceeded {
+            resource: engram_replay::ReplayResource::PairwiseRelations,
+            limit: 2,
+        }
+    );
+}
+
+#[test]
 fn missing_causal_parent_is_a_typed_canonical_error() {
     let child = event(2, &[1], 2, 0, 2, 0);
     let replay_event = ReplayEvent::try_from(&child).expect("fixture metadata is valid");
 
     let error = plan(ReplayRequest::new(
         ReplayMode::ObservedTime,
-        ReplayLimits::new(1, 1, 1, 0),
+        ReplayLimits::new(1, 1, 1, 0, 0),
         vec![replay_event],
     ))
     .expect_err("closed replay set cannot omit a causal parent");
@@ -375,7 +408,7 @@ fn duplicate_event_identity_is_rejected() {
 
     let error = plan(ReplayRequest::new(
         ReplayMode::ObservedTime,
-        ReplayLimits::new(2, 0, 0, 0),
+        ReplayLimits::new(2, 0, 0, 1, 0),
         vec![replay_event.clone(), replay_event],
     ))
     .expect_err("a set cannot contain one event twice");
@@ -402,7 +435,7 @@ fn conflicting_event_identity_is_equivocation_in_either_input_order() {
     ] {
         let error = plan(ReplayRequest::new(
             ReplayMode::ObservedTime,
-            ReplayLimits::new(2, 0, 0, 0),
+            ReplayLimits::new(2, 0, 0, 1, 0),
             events,
         ))
         .expect_err("one event ID cannot name conflicting immutable content");
@@ -429,7 +462,7 @@ fn mixed_tenant_or_site_scope_is_rejected() {
 
     let error = plan(ReplayRequest::new(
         ReplayMode::ObservedTime,
-        ReplayLimits::new(2, 0, 0, 0),
+        ReplayLimits::new(2, 0, 0, 1, 0),
         replay_events,
     ))
     .expect_err("a replay plan cannot cross trusted scope");
@@ -459,7 +492,7 @@ fn record_time_mode_uses_exact_recorded_time_not_observation_time() {
 
     let result = plan(ReplayRequest::new(
         ReplayMode::RecordTime,
-        ReplayLimits::new(2, 0, 0, 0),
+        ReplayLimits::new(2, 0, 0, 1, 0),
         replay_events,
     ))
     .expect("record timestamps are distinct");
@@ -488,7 +521,7 @@ fn equal_time_and_hlc_use_event_id_as_the_final_tie_breaker() {
 
     let result = plan(ReplayRequest::new(
         ReplayMode::ObservedTime,
-        ReplayLimits::new(2, 0, 0, 1),
+        ReplayLimits::new(2, 0, 0, 1, 1),
         replay_events,
     ))
     .expect("stable event identity completes the order");
@@ -521,7 +554,7 @@ fn causal_time_conflict_is_reported_without_reversing_the_direct_edge() {
             .expect("fixture metadata is valid");
         let result = plan(ReplayRequest::new(
             mode,
-            ReplayLimits::new(2, 1, 1, 0),
+            ReplayLimits::new(2, 1, 1, 1, 0),
             replay_events,
         ))
         .expect("causal precedence wins while preserving the time conflict");
@@ -554,7 +587,7 @@ fn causal_time_conflict_includes_a_conflicting_transitive_path() {
 
     let result = plan(ReplayRequest::new(
         ReplayMode::ObservedTime,
-        ReplayLimits::new(3, 2, 1, 0),
+        ReplayLimits::new(3, 2, 1, 3, 0),
         replay_events,
     ))
     .expect("the causal path remains authoritative");
@@ -606,7 +639,7 @@ fn hlc_physical_logical_and_node_components_break_time_ties_in_order() {
 
     let result = plan(ReplayRequest::new(
         ReplayMode::ObservedTime,
-        ReplayLimits::new(4, 0, 0, 6),
+        ReplayLimits::new(4, 0, 0, 6, 6),
         replay_events,
     ))
     .expect("HLC tuple gives a stable total extension");
@@ -636,7 +669,7 @@ fn direct_and_transitive_causal_pairs_are_not_reported_as_ambiguous() {
 
     let result = plan(ReplayRequest::new(
         ReplayMode::ObservedTime,
-        ReplayLimits::new(3, 2, 1, 0),
+        ReplayLimits::new(3, 2, 1, 3, 0),
         replay_events,
     ))
     .expect("causal lineage removes time ambiguity");
@@ -664,7 +697,7 @@ fn zero_ambiguity_limit_fails_before_returning_a_receipt() {
 
     let error = plan(ReplayRequest::new(
         ReplayMode::ObservedTime,
-        ReplayLimits::new(2, 0, 0, 0),
+        ReplayLimits::new(2, 0, 0, 1, 0),
         replay_events,
     ))
     .expect_err("ambiguity receipt exceeds the caller's zero bound");
@@ -679,12 +712,57 @@ fn zero_ambiguity_limit_fails_before_returning_a_receipt() {
 }
 
 #[test]
+fn limit_sized_equal_time_frontier_is_stable_in_both_modes() {
+    const EVENT_COUNT: usize = 64;
+    const PAIR_COUNT: usize = EVENT_COUNT * (EVENT_COUNT - 1) / 2;
+
+    let envelopes = (1..=EVENT_COUNT)
+        .rev()
+        .map(|number| {
+            event(
+                u8::try_from(number).expect("fixture ID fits u8"),
+                &[],
+                10,
+                0,
+                10,
+                0,
+            )
+        })
+        .collect::<Vec<_>>();
+    let expected = (1..=EVENT_COUNT)
+        .map(|number| EventId::from_bytes(id(u8::try_from(number).expect("fixture ID fits u8"))))
+        .collect::<Vec<_>>();
+
+    for mode in [ReplayMode::ObservedTime, ReplayMode::RecordTime] {
+        let replay_events = envelopes
+            .iter()
+            .map(ReplayEvent::try_from)
+            .collect::<Result<Vec<_>, _>>()
+            .expect("fixture metadata is valid");
+        let result = plan(ReplayRequest::new(
+            mode,
+            ReplayLimits::new(EVENT_COUNT, 0, 0, PAIR_COUNT, PAIR_COUNT),
+            replay_events,
+        ))
+        .expect("the complete equal-time frontier fits caller-owned bounds");
+
+        assert_eq!(result.ordered_event_ids(), expected);
+        assert_eq!(result.ambiguities().len(), PAIR_COUNT);
+        assert!(result
+            .ambiguities()
+            .iter()
+            .all(|ambiguity| ambiguity.tie_breaker() == ReplayTieBreaker::HybridLogicalClock));
+        assert!(result.causal_time_conflicts().is_empty());
+    }
+}
+
+#[test]
 fn zero_event_and_parent_limits_are_enforced() {
     let parent =
         ReplayEvent::try_from(&event(1, &[], 1, 0, 1, 0)).expect("fixture metadata is valid");
     let event_error = plan(ReplayRequest::new(
         ReplayMode::ObservedTime,
-        ReplayLimits::new(0, 0, 0, 0),
+        ReplayLimits::new(0, 0, 0, 0, 0),
         vec![parent.clone()],
     ))
     .expect_err("one event exceeds a zero event bound");
@@ -700,7 +778,7 @@ fn zero_event_and_parent_limits_are_enforced() {
         ReplayEvent::try_from(&event(2, &[1], 2, 0, 2, 0)).expect("fixture metadata is valid");
     let parent_error = plan(ReplayRequest::new(
         ReplayMode::ObservedTime,
-        ReplayLimits::new(2, 1, 0, 0),
+        ReplayLimits::new(2, 1, 0, 1, 0),
         vec![parent, child],
     ))
     .expect_err("one parent exceeds a zero per-event parent bound");
@@ -747,7 +825,7 @@ fn protobuf_timestamp_and_uncertainty_extremes_do_not_overflow() {
             .expect("extreme fixture metadata is valid");
         let result = plan(ReplayRequest::new(
             mode,
-            ReplayLimits::new(2, 0, 0, 0),
+            ReplayLimits::new(2, 0, 0, 1, 0),
             replay_events,
         ))
         .expect("i128 time arithmetic preserves the complete domain");
@@ -789,7 +867,7 @@ fn sixty_four_seeded_arrival_permutations_produce_one_replay_plan() {
             .expect("fixture metadata is valid");
         let result = plan(ReplayRequest::new(
             ReplayMode::ObservedTime,
-            ReplayLimits::new(5, 1, 1, 1),
+            ReplayLimits::new(5, 1, 1, 10, 1),
             replay_events,
         ))
         .expect("arrival order cannot change the plan");

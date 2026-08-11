@@ -53,21 +53,28 @@ pub struct ReplayLimits {
     events: usize,
     causal_edges: usize,
     causal_parents_per_event: usize,
+    pairwise_relations: usize,
     ambiguities: usize,
 }
 
 impl ReplayLimits {
+    /// Creates caller-owned resource ceilings.
+    ///
+    /// `max_pairwise_relations` bounds `event_count * (event_count - 1) / 2`
+    /// before graph construction or pairwise receipt collection.
     #[must_use]
     pub const fn new(
         max_events: usize,
         max_causal_edges: usize,
         max_causal_parents_per_event: usize,
+        max_pairwise_relations: usize,
         max_ambiguities: usize,
     ) -> Self {
         Self {
             events: max_events,
             causal_edges: max_causal_edges,
             causal_parents_per_event: max_causal_parents_per_event,
+            pairwise_relations: max_pairwise_relations,
             ambiguities: max_ambiguities,
         }
     }
@@ -361,6 +368,7 @@ pub enum ReplayResource {
     Events,
     CausalEdges,
     CausalParentsPerEvent,
+    PairwiseRelations,
     Ambiguities,
 }
 
@@ -457,17 +465,20 @@ pub fn plan(request: ReplayRequest) -> Result<ReplayPlan, ReplayError> {
     } = causal_graph(&events)?;
     let ReplayOrder {
         event_ids: ordered_event_ids,
-        tie_frontiers,
+        ready_at,
+        time_frontier_boundaries,
     } = order_events(&events, &children, indegrees, mode)?;
+    let reachability = causal_reachability(&ordered_event_ids, &children);
     let ambiguities = collect_ambiguities(
         &events,
-        &children,
+        &reachability,
         &ordered_event_ids,
-        &tie_frontiers,
+        &ready_at,
+        &time_frontier_boundaries,
         mode,
         limits.ambiguities,
     )?;
-    let causal_time_conflicts = collect_causal_time_conflicts(&events, &children, mode);
+    let causal_time_conflicts = collect_causal_time_conflicts(&events, &reachability, mode);
 
     Ok(ReplayPlan {
         mode,
@@ -482,6 +493,16 @@ fn validate_resources(events: &[ReplayEvent], limits: ReplayLimits) -> Result<()
         return Err(ReplayError::ResourceLimitExceeded {
             resource: ReplayResource::Events,
             limit: limits.events,
+        });
+    }
+
+    let pairwise_relations = events.len().checked_sub(1).map_or(Some(0), |other| {
+        events.len().checked_mul(other).map(|product| product / 2)
+    });
+    if pairwise_relations.is_none_or(|count| count > limits.pairwise_relations) {
+        return Err(ReplayError::ResourceLimitExceeded {
+            resource: ReplayResource::PairwiseRelations,
+            limit: limits.pairwise_relations,
         });
     }
 
@@ -519,8 +540,11 @@ struct CausalGraph {
 
 struct ReplayOrder {
     event_ids: Vec<EventId>,
-    tie_frontiers: BTreeMap<EventId, BTreeSet<EventId>>,
+    ready_at: BTreeMap<EventId, usize>,
+    time_frontier_boundaries: BTreeMap<EventId, ExactTime>,
 }
+
+type CausalReachability = BTreeMap<EventId, BTreeSet<EventId>>;
 
 fn canonical_events(
     events: Vec<ReplayEvent>,
@@ -609,10 +633,15 @@ fn order_events(
         .filter_map(|(event_id, indegree)| (*indegree == 0).then_some(*event_id))
         .collect::<BTreeSet<_>>();
     let mut ordered_event_ids = Vec::with_capacity(events.len());
-    let mut tie_frontiers = BTreeMap::new();
+    let mut ready_at = ready
+        .iter()
+        .copied()
+        .map(|event_id| (event_id, 0_usize))
+        .collect::<BTreeMap<_, _>>();
+    let mut time_frontier_boundaries = BTreeMap::new();
     while !ready.is_empty() {
-        let (event_id, tie_frontier) = select_next(&ready, events, mode);
-        tie_frontiers.insert(event_id, tie_frontier);
+        let (event_id, time_frontier_boundary) = select_next(&ready, events, mode);
+        time_frontier_boundaries.insert(event_id, time_frontier_boundary);
         ready.remove(&event_id);
         ordered_event_ids.push(event_id);
         for child_event_id in children.get(&event_id).expect("event has a child set") {
@@ -622,6 +651,7 @@ fn order_events(
             *indegree -= 1;
             if *indegree == 0 {
                 ready.insert(*child_event_id);
+                ready_at.insert(*child_event_id, ordered_event_ids.len());
             }
         }
     }
@@ -635,7 +665,8 @@ fn order_events(
     }
     Ok(ReplayOrder {
         event_ids: ordered_event_ids,
-        tie_frontiers,
+        ready_at,
+        time_frontier_boundaries,
     })
 }
 
@@ -675,11 +706,34 @@ fn causal_cycle(
     }
 }
 
+fn causal_reachability(
+    ordered_event_ids: &[EventId],
+    children: &BTreeMap<EventId, BTreeSet<EventId>>,
+) -> CausalReachability {
+    let mut reachability = CausalReachability::new();
+    for event_id in ordered_event_ids.iter().rev() {
+        let mut descendants = BTreeSet::new();
+        for child_event_id in children.get(event_id).expect("event has a child set") {
+            descendants.insert(*child_event_id);
+            descendants.extend(
+                reachability
+                    .get(child_event_id)
+                    .expect("topological child reachability exists")
+                    .iter()
+                    .copied(),
+            );
+        }
+        reachability.insert(*event_id, descendants);
+    }
+    reachability
+}
+
 fn collect_ambiguities(
     events: &BTreeMap<EventId, ReplayEvent>,
-    children: &BTreeMap<EventId, BTreeSet<EventId>>,
+    reachability: &CausalReachability,
     ordered_event_ids: &[EventId],
-    tie_frontiers: &BTreeMap<EventId, BTreeSet<EventId>>,
+    ready_at: &BTreeMap<EventId, usize>,
+    time_frontier_boundaries: &BTreeMap<EventId, ExactTime>,
     mode: ReplayMode,
     limit: usize,
 ) -> Result<Vec<ReplayAmbiguity>, ReplayError> {
@@ -695,8 +749,8 @@ fn collect_ambiguities(
             let Some(reason) = ambiguity_reason(first, second, mode) else {
                 continue;
             };
-            if has_causal_path(first.event_id, second.event_id, children)
-                || has_causal_path(second.event_id, first.event_id, children)
+            if reachability[&first.event_id].contains(&second.event_id)
+                || reachability[&second.event_id].contains(&first.event_id)
             {
                 continue;
             }
@@ -722,7 +776,10 @@ fn collect_ambiguities(
                     first,
                     second,
                     emitted_first_event_id,
-                    tie_frontiers,
+                    positions[&emitted_first_event_id],
+                    ready_at,
+                    time_frontier_boundaries,
+                    mode,
                 ),
             });
         }
@@ -732,14 +789,13 @@ fn collect_ambiguities(
 
 fn collect_causal_time_conflicts(
     events: &BTreeMap<EventId, ReplayEvent>,
-    children: &BTreeMap<EventId, BTreeSet<EventId>>,
+    reachability: &CausalReachability,
     mode: ReplayMode,
 ) -> Vec<ReplayCausalTimeConflict> {
     let mut conflicts = Vec::new();
     for ancestor in events.values() {
         for descendant in events.values() {
-            if ancestor.event_id != descendant.event_id
-                && has_causal_path(ancestor.event_id, descendant.event_id, children)
+            if reachability[&ancestor.event_id].contains(&descendant.event_id)
                 && definitely_before(descendant, ancestor, mode)
             {
                 conflicts.push(ReplayCausalTimeConflict {
@@ -757,14 +813,27 @@ fn ambiguity_tie_breaker(
     first: &ReplayEvent,
     second: &ReplayEvent,
     emitted_first_event_id: EventId,
-    tie_frontiers: &BTreeMap<EventId, BTreeSet<EventId>>,
+    emitted_first_position: usize,
+    ready_at: &BTreeMap<EventId, usize>,
+    time_frontier_boundaries: &BTreeMap<EventId, ExactTime>,
+    mode: ReplayMode,
 ) -> ReplayTieBreaker {
-    let emitted_second_event_id = if emitted_first_event_id == first.event_id {
-        second.event_id
+    let emitted_second = if emitted_first_event_id == first.event_id {
+        second
     } else {
-        first.event_id
+        first
     };
-    if !tie_frontiers[&emitted_first_event_id].contains(&emitted_second_event_id) {
+    let time_frontier_boundary = time_frontier_boundaries[&emitted_first_event_id];
+    let emitted_second_is_co_finalized = ready_at[&emitted_second.event_id]
+        <= emitted_first_position
+        && match mode {
+            ReplayMode::ObservedTime => observed_window(emitted_second).0 <= time_frontier_boundary,
+            ReplayMode::RecordTime => emitted_second.recorded_at == time_frontier_boundary,
+            ReplayMode::WorldTime => {
+                unreachable!("WorldTime is rejected before replay planning")
+            }
+        };
+    if !emitted_second_is_co_finalized {
         return ReplayTieBreaker::TraversalReadiness;
     }
     if compare_hlc(first, second).is_eq() {
@@ -789,53 +858,42 @@ fn ambiguity_reason(
     }
 }
 
-fn has_causal_path(
-    start: EventId,
-    target: EventId,
-    children: &BTreeMap<EventId, BTreeSet<EventId>>,
-) -> bool {
-    let mut pending = vec![start];
-    let mut visited = BTreeSet::new();
-    while let Some(event_id) = pending.pop() {
-        if !visited.insert(event_id) {
-            continue;
-        }
-        for child_event_id in children.get(&event_id).expect("event has a child set") {
-            if *child_event_id == target {
-                return true;
-            }
-            pending.push(*child_event_id);
-        }
-    }
-    false
-}
-
 fn select_next(
     ready: &BTreeSet<EventId>,
     events: &BTreeMap<EventId, ReplayEvent>,
     mode: ReplayMode,
-) -> (EventId, BTreeSet<EventId>) {
-    let tie_frontier = ready
+) -> (EventId, ExactTime) {
+    let time_frontier_boundary = ready
         .iter()
-        .filter(|candidate_id| {
-            let candidate = events
-                .get(candidate_id)
+        .map(|event_id| {
+            let event = events
+                .get(event_id)
                 .expect("ready event exists in replay set");
-            !ready.iter().any(|other_id| {
-                other_id != *candidate_id
-                    && definitely_before(
-                        events
-                            .get(other_id)
-                            .expect("ready event exists in replay set"),
-                        candidate,
-                        mode,
-                    )
-            })
+            match mode {
+                ReplayMode::ObservedTime => observed_window(event).1,
+                ReplayMode::RecordTime => event.recorded_at,
+                ReplayMode::WorldTime => {
+                    unreachable!("WorldTime is rejected before replay planning")
+                }
+            }
         })
-        .copied()
-        .collect::<BTreeSet<_>>();
-    let event_id = tie_frontier
+        .min()
+        .expect("non-empty ready set has a temporal frontier");
+    let event_id = ready
         .iter()
+        .copied()
+        .filter(|event_id| {
+            let event = events
+                .get(event_id)
+                .expect("ready event exists in replay set");
+            match mode {
+                ReplayMode::ObservedTime => observed_window(event).0 <= time_frontier_boundary,
+                ReplayMode::RecordTime => event.recorded_at == time_frontier_boundary,
+                ReplayMode::WorldTime => {
+                    unreachable!("WorldTime is rejected before replay planning")
+                }
+            }
+        })
         .min_by(|left_id, right_id| {
             compare_stable_tie_breakers(
                 events
@@ -846,9 +904,8 @@ fn select_next(
                     .expect("ready event exists in replay set"),
             )
         })
-        .copied()
         .expect("finite strict time order has a minimal ready event");
-    (event_id, tie_frontier)
+    (event_id, time_frontier_boundary)
 }
 
 fn definitely_before(left: &ReplayEvent, right: &ReplayEvent, mode: ReplayMode) -> bool {

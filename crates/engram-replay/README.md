@@ -29,11 +29,13 @@ event emitted first, and whether HLC, event ID, or traversal readiness supplied
 the linearization. A selected time that definitely reverses a causal path is
 reported as a sorted ancestor/descendant conflict while causal order still
 wins. Caller-provided limits bound event count, aggregate causal edges, parents
-per event, and ambiguity receipts. `UUIDv7` shape and replay-critical envelope
-metadata are checked before planning. Missing parents, duplicates, equivocation,
-mixed scope, resource overflow, and causal cycles are typed failures. Cycle
-evidence is one deterministic closed causal path; complete cyclic-SCC evidence
-and time cutoffs remain outside this bounded implementation.
+per event, unordered pairwise relation work (and therefore the maximum possible
+conflict receipts), and ambiguity receipts as a tighter output cap. `UUIDv7`
+shape and replay-critical envelope metadata are checked before planning. Missing
+parents, duplicates, equivocation, mixed scope, resource overflow, and causal
+cycles are typed failures. Cycle evidence is one deterministic closed causal
+path; complete cyclic-SCC evidence and time cutoffs remain outside this bounded
+implementation.
 
 This is an M1-008 candidate, not formal task completion. M1-003 and M1-004 are
 still task dependencies, and Hub/edge storage adapters are outside this crate.
