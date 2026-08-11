@@ -27,6 +27,14 @@ use tokio_postgres::error::SqlState;
 use tokio_postgres::{Client, Config, NoTls, Row, Transaction};
 use uuid::Uuid;
 
+#[allow(
+    unused_imports,
+    reason = "the M2-008 correction module consumes this crate-internal Postgres seam"
+)]
+pub(crate) use super::edges::{
+    append_claim_evidence_relation_in_transaction, append_claim_relation_in_transaction,
+};
+
 use super::{
     CanonicalClaimPage, ClaimAppendReceipt, ClaimAppendStatus, ClaimCursor, ClaimStoreContext,
     ClaimStoreError, PageLimit,
@@ -171,31 +179,42 @@ impl ClaimStore {
     ///
     /// Rejects cross-scope input, hidden or stale parents, and Claim-ID reuse
     /// with different content without exposing identifiers or values.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one transaction binds every normalized v1 Claim field atomically"
-    )]
     pub async fn append_claim(
         &mut self,
         candidate: &NewClaim,
     ) -> Result<ClaimAppendReceipt, ClaimStoreError> {
-        self.require_candidate_context(candidate)?;
+        let context = self.context.clone();
+        let transaction = self.client.transaction().await.map_err(map_db_error)?;
+        scope_transaction(&transaction, &context).await?;
+        let receipt = Self::append_claim_in_transaction(&transaction, &context, candidate).await?;
+        transaction.commit().await.map_err(map_db_error)?;
+        Ok(receipt)
+    }
+
+    /// Appends one immutable Claim inside an already scoped caller-owned transaction.
+    ///
+    /// The caller owns transaction isolation and commit/rollback.
+    ///
+    /// # Errors
+    ///
+    /// Returns the same failures as [`Self::append_claim`].
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one transaction binds every normalized v1 Claim field atomically"
+    )]
+    pub(crate) async fn append_claim_in_transaction(
+        transaction: &Transaction<'_>,
+        context: &ClaimStoreContext,
+        candidate: &NewClaim,
+    ) -> Result<ClaimAppendReceipt, ClaimStoreError> {
+        Self::require_candidate_context(context, candidate)?;
         let expected_digest = candidate.append_fingerprint().into_bytes();
         let claim_id = claim_uuid(candidate.claim_id());
-        let transaction = self.client.transaction().await.map_err(map_db_error)?;
-        scope_transaction(&transaction, &self.context).await?;
-        lock_scoped_claim_id(
-            &transaction,
-            self.context.tenant_id,
-            self.context.site_id,
-            claim_id,
-        )
-        .await?;
+        lock_scoped_claim_id(transaction, context.tenant_id, context.site_id, claim_id).await?;
 
         // Retry classification deliberately precedes current Entity guards: a
         // once-valid endpoint may have been merged after the original append.
-        if let Some(receipt) = classify_existing(&transaction, claim_id, expected_digest).await? {
-            transaction.commit().await.map_err(map_db_error)?;
+        if let Some(receipt) = classify_existing(transaction, claim_id, expected_digest).await? {
             return Ok(receipt);
         }
 
@@ -203,12 +222,12 @@ impl ClaimStore {
         let site_id = site_uuid(scope.site_id());
         let source_event_id = event_uuid(candidate.provenance().source_event_id());
         let proposer_actor_id = actor_uuid(candidate.provenance().proposed_by_actor_id());
-        require_visible_ids(&transaction, ScopedParent::Site, &BTreeSet::from([site_id])).await?;
+        require_visible_ids(transaction, ScopedParent::Site, &BTreeSet::from([site_id])).await?;
         let event_ids = BTreeSet::from([source_event_id]);
-        require_visible_ids(&transaction, ScopedParent::Event, &event_ids).await?;
-        require_visible_ids(&transaction, ScopedParent::EventAdmission, &event_ids).await?;
+        require_visible_ids(transaction, ScopedParent::Event, &event_ids).await?;
+        require_visible_ids(transaction, ScopedParent::EventAdmission, &event_ids).await?;
         require_visible_ids(
-            &transaction,
+            transaction,
             ScopedParent::Actor,
             &BTreeSet::from([proposer_actor_id]),
         )
@@ -218,7 +237,7 @@ impl ClaimStore {
         if let ScalarValue::Entity(object) = proposition.value() {
             entity_ids.insert(entity_uuid(*object));
         }
-        require_visible_ids(&transaction, ScopedParent::CurrentEntity, &entity_ids).await?;
+        require_visible_ids(transaction, ScopedParent::CurrentEntity, &entity_ids).await?;
 
         let projection = ScalarProjection::from_value(proposition.value())?;
         let value_kind = projection.kind;
@@ -372,11 +391,10 @@ impl ClaimStore {
                 stored_digest,
             )
         } else {
-            classify_existing(&transaction, claim_id, expected_digest)
+            classify_existing(transaction, claim_id, expected_digest)
                 .await?
                 .ok_or(ClaimStoreError::Conflict)?
         };
-        transaction.commit().await.map_err(map_db_error)?;
         Ok(receipt)
     }
 
@@ -392,13 +410,30 @@ impl ClaimStore {
     ) -> Result<Option<Claim>, ClaimStoreError> {
         let transaction = self.client.transaction().await.map_err(map_db_error)?;
         scope_transaction(&transaction, &self.context).await?;
+        let claim = Self::get_canonical_claim_in_transaction(&transaction, claim_id).await?;
+        transaction.commit().await.map_err(map_db_error)?;
+        Ok(claim)
+    }
+
+    /// Retrieves one visible canonical-v1 Claim in a caller-owned scoped transaction.
+    ///
+    /// Hidden and absent rows remain indistinguishable as `None`; visible
+    /// legacy-v0 or malformed rows fail closed. The caller owns transaction
+    /// isolation and commit/rollback.
+    ///
+    /// # Errors
+    ///
+    /// Returns the same malformed-state and database failures as
+    /// [`Self::get_canonical_claim`].
+    pub(crate) async fn get_canonical_claim_in_transaction(
+        transaction: &Transaction<'_>,
+        claim_id: ClaimId,
+    ) -> Result<Option<Claim>, ClaimStoreError> {
         let row = transaction
             .query_opt(GET_CLAIM_SQL, &[&claim_uuid(claim_id)])
             .await
             .map_err(map_db_error)?;
-        let claim = row.as_ref().map(claim_from_row).transpose()?;
-        transaction.commit().await.map_err(map_db_error)?;
-        Ok(claim)
+        row.as_ref().map(claim_from_row).transpose()
     }
 
     /// Lists one deterministic bounded page of canonical v1 Claims in Claim-ID order.
@@ -439,12 +474,15 @@ impl ClaimStore {
         Ok(CanonicalClaimPage::new(claims, next_cursor))
     }
 
-    fn require_candidate_context(&self, candidate: &NewClaim) -> Result<(), ClaimStoreError> {
+    fn require_candidate_context(
+        context: &ClaimStoreContext,
+        candidate: &NewClaim,
+    ) -> Result<(), ClaimStoreError> {
         let scope = candidate.scope();
-        if scope_uuid(scope.tenant_id()) != self.context.tenant_id
-            || site_uuid(scope.site_id()) != self.context.site_id
-            || actor_uuid(candidate.provenance().proposed_by_actor_id()) != self.context.actor_id
-            || scope.purpose().as_str() != self.context.purpose
+        if scope_uuid(scope.tenant_id()) != context.tenant_id
+            || site_uuid(scope.site_id()) != context.site_id
+            || actor_uuid(candidate.provenance().proposed_by_actor_id()) != context.actor_id
+            || scope.purpose().as_str() != context.purpose
             || structured_contains_negative_zero(candidate.metadata().as_struct())
         {
             return Err(ClaimStoreError::InvalidRequest);
@@ -1596,6 +1634,61 @@ mod tests {
         proposer_from_columns, structured_contains_negative_zero, ScalarProjection, ScopedParent,
         GET_CLAIM_SQL, INSERT_CLAIM_SQL, LIST_CLAIMS_SQL,
     };
+
+    #[allow(dead_code)]
+    async fn correction_history_can_append_claim_in_caller_transaction(
+        transaction: &tokio_postgres::Transaction<'_>,
+        context: &crate::claims::ClaimStoreContext,
+        candidate: &engram_core::claim::NewClaim,
+    ) {
+        let _: Result<crate::claims::ClaimAppendReceipt, crate::claims::ClaimStoreError> =
+            super::ClaimStore::append_claim_in_transaction(transaction, context, candidate).await;
+    }
+
+    #[allow(dead_code)]
+    async fn correction_history_can_load_target_in_caller_transaction(
+        transaction: &tokio_postgres::Transaction<'_>,
+        claim_id: engram_core::entity::ClaimId,
+    ) {
+        let _: Result<Option<engram_core::claim::Claim>, crate::claims::ClaimStoreError> =
+            super::ClaimStore::get_canonical_claim_in_transaction(transaction, claim_id).await;
+    }
+
+    #[test]
+    fn correction_helpers_leave_scope_and_commit_to_the_caller() {
+        let source = include_str!("postgres.rs");
+        let public_append = source
+            .split("pub async fn append_claim(")
+            .nth(1)
+            .expect("public append wrapper")
+            .split("pub(crate) async fn append_claim_in_transaction")
+            .next()
+            .expect("transaction-local append boundary");
+        assert!(public_append.contains("scope_transaction"));
+        assert!(public_append.contains("transaction.commit()"));
+
+        let transaction_append = source
+            .split("pub(crate) async fn append_claim_in_transaction")
+            .nth(1)
+            .expect("transaction-local append helper")
+            .split("pub async fn get_canonical_claim(")
+            .next()
+            .expect("public target-read boundary");
+        assert!(!transaction_append.contains("scope_transaction"));
+        assert!(!transaction_append.contains("transaction.commit()"));
+
+        let transaction_get = source
+            .split("pub(crate) async fn get_canonical_claim_in_transaction")
+            .nth(1)
+            .expect("transaction-local target read")
+            .split("pub async fn list_canonical_claims(")
+            .next()
+            .expect("canonical list boundary");
+        assert!(!transaction_get.contains("scope_transaction"));
+        assert!(!transaction_get.contains("transaction.commit()"));
+        assert!(transaction_get.contains("query_opt(GET_CLAIM_SQL"));
+        assert!(transaction_get.contains("map(claim_from_row).transpose()"));
+    }
 
     #[test]
     fn local_candidate_accepts_only_explicit_loopback_or_unix_socket_hosts() {

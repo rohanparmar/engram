@@ -1,0 +1,141 @@
+SET LOCAL ROLE engram_owner;
+SET LOCAL search_path = engram, public, pg_catalog;
+
+-- One immutable audit identity per accepted correction Event. This avoids
+-- misusing decision_kind (memory-use decisions) as an Authority ALLOW receipt.
+CREATE TABLE engram.memory_correction_audit (
+    correction_event_id uuid PRIMARY KEY,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    target_claim_id uuid NOT NULL,
+    new_claim_id uuid NOT NULL,
+    corrects_edge_id uuid NOT NULL,
+    evidence_edge_id uuid,
+    actor_id uuid NOT NULL,
+    authority_id uuid NOT NULL,
+    authority_epoch numeric(20, 0) NOT NULL,
+    rationale_sha256 bytea NOT NULL,
+    event_content_sha256 bytea NOT NULL,
+    operation_sha256 bytea NOT NULL,
+    trace_id bytea,
+    accepted_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    purpose_scope text[] NOT NULL,
+    UNIQUE (tenant_id, site_id, correction_event_id),
+    UNIQUE (tenant_id, site_id, new_claim_id),
+    UNIQUE (tenant_id, site_id, corrects_edge_id),
+    FOREIGN KEY (tenant_id, site_id, correction_event_id)
+        REFERENCES engram.events (tenant_id, site_id, event_id),
+    FOREIGN KEY (tenant_id, site_id, target_claim_id)
+        REFERENCES engram.claims (tenant_id, site_id, claim_id),
+    FOREIGN KEY (tenant_id, site_id, new_claim_id)
+        REFERENCES engram.claims (tenant_id, site_id, claim_id),
+    FOREIGN KEY (tenant_id, site_id, actor_id)
+        REFERENCES engram.actors (tenant_id, site_id, actor_id),
+    CHECK (uuid_extract_version(correction_event_id) IS NOT DISTINCT FROM 7),
+    CHECK (uuid_extract_version(target_claim_id) IS NOT DISTINCT FROM 7),
+    CHECK (uuid_extract_version(new_claim_id) IS NOT DISTINCT FROM 7),
+    CHECK (uuid_extract_version(corrects_edge_id) IS NOT DISTINCT FROM 7),
+    CHECK (
+        evidence_edge_id IS NULL
+        OR uuid_extract_version(evidence_edge_id) IS NOT DISTINCT FROM 7
+    ),
+    CHECK (uuid_extract_version(actor_id) IS NOT DISTINCT FROM 7),
+    CHECK (uuid_extract_version(authority_id) IS NOT DISTINCT FROM 7),
+    CHECK (authority_epoch BETWEEN 0 AND 18446744073709551615),
+    CHECK (target_claim_id <> new_claim_id),
+    CHECK (evidence_edge_id IS NULL OR evidence_edge_id <> corrects_edge_id),
+    CHECK (octet_length(rationale_sha256) = 32),
+    CHECK (octet_length(event_content_sha256) = 32),
+    CHECK (octet_length(operation_sha256) = 32),
+    CHECK (trace_id IS NULL OR octet_length(trace_id) = 16),
+    CHECK (engram.bounded_unique_ascii_tokens(purpose_scope, 1, 256))
+);
+
+CREATE INDEX memory_correction_audit_scope_time_idx
+    ON engram.memory_correction_audit (
+        tenant_id,
+        site_id,
+        accepted_at,
+        correction_event_id
+    );
+
+CREATE FUNCTION engram.guard_memory_correction_audit_parents()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog
+AS $function$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM engram.claim_edges AS correction_edge
+        WHERE correction_edge.tenant_id = NEW.tenant_id
+          AND correction_edge.site_id = NEW.site_id
+          AND correction_edge.claim_edge_contract_version = 1
+          AND correction_edge.edge_id = NEW.corrects_edge_id
+          AND correction_edge.from_claim_id = NEW.new_claim_id
+          AND correction_edge.to_claim_id = NEW.target_claim_id
+          AND correction_edge.edge_kind = 'CORRECTS'
+          AND correction_edge.source_event_id = NEW.correction_event_id
+          AND correction_edge.proposed_by_actor_id = NEW.actor_id
+          AND correction_edge.purpose_scope = NEW.purpose_scope
+          AND correction_edge.authority_id = NEW.authority_id
+          AND correction_edge.authority_epoch = NEW.authority_epoch
+    ) OR (
+        NEW.evidence_edge_id IS NOT NULL
+        AND NOT EXISTS (
+            SELECT 1
+            FROM engram.claim_edges AS evidence_edge
+            WHERE evidence_edge.tenant_id = NEW.tenant_id
+              AND evidence_edge.site_id = NEW.site_id
+              AND evidence_edge.claim_edge_contract_version = 1
+              AND evidence_edge.edge_id = NEW.evidence_edge_id
+              AND evidence_edge.from_claim_id = NEW.new_claim_id
+              AND evidence_edge.to_claim_id IS NULL
+              AND evidence_edge.target_event_id IS NOT NULL
+              AND evidence_edge.edge_kind = 'SUPPORTS'
+              AND evidence_edge.source_event_id = NEW.correction_event_id
+              AND evidence_edge.proposed_by_actor_id = NEW.actor_id
+              AND evidence_edge.purpose_scope = NEW.purpose_scope
+              AND evidence_edge.authority_id = NEW.authority_id
+              AND evidence_edge.authority_epoch = NEW.authority_epoch
+        )
+    ) THEN
+        RAISE EXCEPTION 'memory correction audit parent invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$function$;
+
+CREATE TRIGGER guard_memory_correction_audit_parents
+    BEFORE INSERT ON engram.memory_correction_audit
+    FOR EACH ROW EXECUTE FUNCTION engram.guard_memory_correction_audit_parents();
+
+ALTER TABLE engram.memory_correction_audit ENABLE ROW LEVEL SECURITY;
+ALTER TABLE engram.memory_correction_audit FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY engram_context_guard
+    ON engram.memory_correction_audit
+    AS RESTRICTIVE FOR ALL TO engram_app, engram_readonly
+    USING (engram.context_matches(tenant_id, site_id, purpose_scope))
+    WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+CREATE POLICY engram_app_operation
+    ON engram.memory_correction_audit
+    AS PERMISSIVE FOR ALL TO engram_app
+    USING (true) WITH CHECK (true);
+CREATE POLICY engram_readonly_operation
+    ON engram.memory_correction_audit
+    AS PERMISSIVE FOR SELECT TO engram_readonly
+    USING (true);
+
+CREATE TRIGGER reject_immutable_mutation
+    BEFORE UPDATE OR DELETE OR TRUNCATE ON engram.memory_correction_audit
+    FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+REVOKE ALL ON engram.memory_correction_audit FROM PUBLIC;
+REVOKE ALL ON FUNCTION engram.guard_memory_correction_audit_parents() FROM PUBLIC;
+REVOKE ALL ON FUNCTION engram.guard_memory_correction_audit_parents()
+    FROM engram_app, engram_readonly;
+
+GRANT SELECT, INSERT ON engram.memory_correction_audit TO engram_app;
+GRANT SELECT ON engram.memory_correction_audit TO engram_readonly;

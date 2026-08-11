@@ -10,10 +10,12 @@ use engram_hub::claims::ClaimStoreContext;
 use engram_state::starter::{BoundValidatorResult, StarterProfile, StarterProjectionTarget};
 use uuid::Uuid;
 
+mod correction;
 mod postgres;
 mod rebuild;
 mod rebuild_postgres;
 
+pub use correction::PostgresCorrectionProjector;
 pub use postgres::PostgresProjectionRepository;
 pub use rebuild::{
     verify_signed_report, verify_signed_report_wire, verify_signed_report_wire_for,

@@ -1,0 +1,30 @@
+{
+  "artifact": "engram.event-schema.memory-correction.validator",
+  "version": "draft-0001",
+  "status": "draft-internal-candidate",
+  "activation": "not-approved-for-production-source-policy",
+  "public_contract": false,
+  "payload_type_url": "type.googleapis.com/engram.v1.CorrectMemoryRequest",
+  "profile": "single-owned-by-claim-correction",
+  "ordered_validators": [
+    "bounded-protobuf-decode-v1",
+    "single-claim-no-belief-target-v1",
+    "no-inline-evidence-v1",
+    "request-context-and-scope-identity-v1",
+    "complete-claim-scope-v1",
+    "complete-owned-by-entity-assertion-v1",
+    "half-open-valid-time-v1",
+    "non-empty-bounded-rationale-v1"
+  ],
+  "limits": {
+    "target_claims": 1,
+    "target_beliefs": 0,
+    "inline_evidence_references": 0,
+    "purpose_bytes": 256,
+    "trace_id_bytes": 16,
+    "span_id_bytes": 8,
+    "scope_value_bytes": 256,
+    "visibility_groups": 64,
+    "reason_bytes": 4096
+  }
+}
