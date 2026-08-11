@@ -1,11 +1,13 @@
 use ed25519_dalek::SigningKey;
-use engram_core::event::{decode_and_validate, evidence_object_schema_registration};
+use engram_core::event::{
+    decode_and_validate, evidence_object_schema_registration, immutable_content_projection,
+};
 use engram_core::proto::{Compression, EventEnvelope, RequestContext};
 use engram_core::signature::{sign, KeyValidity, SigningKeyRecord};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_hub::append::{
-    draft_batch_hash, AppendAdmissionScope, AppendCall, AppendEvents, AppendReason, AppendStatus,
-    EdgeEventBatchSink, TrustedEventScope,
+    draft_batch_hash, AppendAdmissionScope, AppendCall, AppendEventResult, AppendEvents,
+    AppendReason, AppendStatus, EdgeEventBatchSink, TrustedEventScope,
 };
 use engram_ledger::EdgeLedger;
 use prost::Message;
@@ -18,6 +20,9 @@ const POLICY: &[u8] =
     include_bytes!("../../../config/event-source-admission/draft-m1-002-source-profile.json");
 
 const EVENT_ID: &str = "01989abc-0000-7000-8000-000000000001";
+const EVENT_ID_2: &str = "01989abc-0000-7000-8000-000000000002";
+const EVENT_ID_3: &str = "01989abc-0000-7000-8000-000000000003";
+const EVENT_ID_4: &str = "01989abc-0000-7000-8000-000000000004";
 const TENANT_ID: &str = "01989abc-0000-7000-8000-000000000002";
 const SITE_ID: &str = "01989abc-0000-7000-8000-000000000003";
 const PRINCIPAL_ID: &str = "01989abc-0000-7000-8000-000000000004";
@@ -132,13 +137,18 @@ async fn edge_append_preserves_one_durable_set_across_reorder_delay_replay_and_r
         .append(&scope, call_many(vec![third.clone(), first.clone()]))
         .await
         .expect("the reordered batch reaches durable Edge storage");
-    assert_eq!(
-        reordered
-            .results
-            .iter()
-            .map(|result| result.status)
-            .collect::<Vec<_>>(),
-        [AppendStatus::Accepted, AppendStatus::Accepted]
+    assert_eq!(reordered.results.len(), 2);
+    assert_result(
+        &reordered.results[0],
+        EVENT_ID_3,
+        AppendStatus::Accepted,
+        None,
+    );
+    assert_result(
+        &reordered.results[1],
+        EVENT_ID,
+        AppendStatus::Accepted,
+        None,
     );
     assert_eq!(reordered.highest_durable_source_sequence, Some(3));
 
@@ -146,44 +156,68 @@ async fn edge_append_preserves_one_durable_set_across_reorder_delay_replay_and_r
         .append(&scope, call_many(vec![third.clone(), first.clone()]))
         .await
         .expect("an exact reordered replay is idempotent");
-    assert_eq!(
-        replay
-            .results
-            .iter()
-            .map(|result| result.status)
-            .collect::<Vec<_>>(),
-        [AppendStatus::Duplicate, AppendStatus::Duplicate]
+    assert_eq!(replay.results.len(), 2);
+    assert_result(
+        &replay.results[0],
+        EVENT_ID_3,
+        AppendStatus::Duplicate,
+        None,
     );
+    assert_result(&replay.results[1], EVENT_ID, AppendStatus::Duplicate, None);
     assert_eq!(replay.highest_durable_source_sequence, Some(3));
 
     let delayed_reply = append
         .append(&scope, call_many(vec![delayed.clone()]))
         .await
         .expect("a delayed lower source sequence remains appendable");
-    assert!(matches!(
-        delayed_reply.results.as_slice(),
-        [result] if result.status == AppendStatus::Accepted
-    ));
+    assert_eq!(delayed_reply.results.len(), 1);
+    assert_result(
+        &delayed_reply.results[0],
+        EVENT_ID_2,
+        AppendStatus::Accepted,
+        None,
+    );
     assert_eq!(delayed_reply.highest_durable_source_sequence, Some(2));
 
-    let mut invalid = signed_event(4);
-    let last = invalid.len() - 1;
-    invalid[last] ^= 1;
     let rejected = append
-        .append(&scope, call_many(vec![invalid]))
+        .append(&scope, call_many(vec![tampered_signature_wire(4)]))
         .await
         .expect("an invalid signature remains a per-Event disposition");
-    assert!(matches!(
-        rejected.results.as_slice(),
-        [result]
-            if result.status == AppendStatus::Rejected
-                && result.reason == Some(AppendReason::IntegrityOrSourceRejected)
-    ));
+    assert_eq!(rejected.results.len(), 1);
+    assert_result(
+        &rejected.results[0],
+        EVENT_ID_4,
+        AppendStatus::Rejected,
+        Some(AppendReason::IntegrityOrSourceRejected),
+    );
     assert_eq!(rejected.highest_durable_source_sequence, None);
 
     drop(append);
 
-    let reopened = EdgeLedger::open(&database).expect("the durable ledger reopens");
+    assert_reopened_history(
+        &database,
+        [first.as_slice(), delayed.as_slice(), third.as_slice()],
+    );
+    remove_database(&database);
+}
+
+fn assert_result(
+    result: &AppendEventResult,
+    event_id: &str,
+    status: AppendStatus,
+    reason: Option<AppendReason>,
+) {
+    assert_eq!(result.event_id, Some(uuid(event_id)));
+    assert_eq!(result.status, status);
+    assert_eq!(result.reason, reason);
+    assert_eq!(
+        result.admission_scope,
+        AppendAdmissionScope::LocalDevelopmentOnly
+    );
+}
+
+fn assert_reopened_history(database: &std::path::Path, expected_wires: [&[u8]; 3]) {
+    let reopened = EdgeLedger::open(database).expect("the durable ledger reopens");
     let durable = reopened
         .read_boot(
             uuid(ROBOT_ID).as_bytes(),
@@ -205,11 +239,8 @@ async fn edge_append_preserves_one_durable_set_across_reorder_delay_replay_and_r
             .iter()
             .map(|event| event.protobuf.as_slice())
             .collect::<Vec<_>>(),
-        [first.as_slice(), delayed.as_slice(), third.as_slice()]
+        expected_wires
     );
-
-    drop(reopened);
-    remove_database(&database);
 }
 
 fn trusted_scope() -> TrustedEventScope {
@@ -264,6 +295,32 @@ fn signed_event(source_sequence: u64) -> Vec<u8> {
         .unwrap()
         .wire()
         .to_vec()
+}
+
+fn tampered_signature_wire(source_sequence: u64) -> Vec<u8> {
+    let signed = EventEnvelope::decode(signed_event(source_sequence).as_slice()).unwrap();
+    let mut tampered = signed.clone();
+    *tampered
+        .signature
+        .as_mut()
+        .unwrap()
+        .value
+        .first_mut()
+        .unwrap() ^= 1;
+
+    assert_eq!(
+        immutable_content_projection(&tampered),
+        immutable_content_projection(&signed)
+    );
+    assert_eq!(tampered.content_hash, signed.content_hash);
+    let original_signature = signed.signature.as_ref().unwrap();
+    let tampered_signature = tampered.signature.as_ref().unwrap();
+    assert_eq!(tampered_signature.algorithm, original_signature.algorithm);
+    assert_eq!(tampered_signature.key_id, original_signature.key_id);
+    assert_eq!(tampered_signature.signed_at, original_signature.signed_at);
+    assert_ne!(tampered_signature.value, original_signature.value);
+
+    tampered.encode_to_vec()
 }
 
 fn uuid(value: &str) -> Uuid {
