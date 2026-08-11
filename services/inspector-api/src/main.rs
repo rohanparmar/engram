@@ -3,6 +3,7 @@
 mod actions;
 mod event_evidence;
 mod event_timeline;
+mod identity_workflow;
 mod inspector;
 mod memory;
 mod ownership;
@@ -55,6 +56,7 @@ use crate::event_timeline::{
     EventTimeline, TimelineAmbiguity, TimelineCausalTimeConflict, TimelineError, TimelineQuery,
     MAX_RAW_QUERY_BYTES,
 };
+use crate::identity_workflow::{IdentityHttpState, PostgresIdentityData, IDENTITY_CAPABILITY_ENV};
 use crate::inspector::{InspectorHttpState, PostgresInspectorData};
 use crate::memory::{MemoryCompileBody, MemoryCompileError, MemoryStore};
 use crate::ownership::{OwnershipStore, OwnershipStoreError, OwnershipTrace};
@@ -138,6 +140,7 @@ async fn run() -> Result<(), String> {
         .map_err(|_| "ledger open failed".to_owned())?;
     let ownership = OwnershipStore::from_environment()?.map(Arc::new);
     let inspector = local_memory_inspector(ownership.clone())?;
+    let identity_state = local_identity_workflow(ownership.clone())?;
     let procedure_runtime = Arc::new(ProcedureRuntime::from_environment()?);
     let assessment_journal = AssessmentJournal::from_environment(&config.database)?;
     let assessment_workspace =
@@ -206,6 +209,7 @@ async fn run() -> Result<(), String> {
         )
         .with_state(state)
         .merge(inspector::router(inspector))
+        .merge(identity_workflow::router(identity_state))
         .fallback(not_found)
         .layer(middleware::from_fn(cors));
     let listener = tokio::net::TcpListener::bind(config.listen)
@@ -379,6 +383,34 @@ fn local_memory_inspector(
         .map_err(str::to_owned)
 }
 
+fn local_identity_workflow(
+    ownership: Option<Arc<OwnershipStore>>,
+) -> Result<IdentityHttpState, String> {
+    let capability = std::env::var(IDENTITY_CAPABILITY_ENV).ok();
+    identity_workflow_state(capability.as_deref(), ownership)
+}
+
+fn identity_workflow_state(
+    capability: Option<&str>,
+    ownership: Option<Arc<OwnershipStore>>,
+) -> Result<IdentityHttpState, String> {
+    match capability {
+        None => Ok(IdentityHttpState::disabled()),
+        Some(capability) => {
+            IdentityHttpState::validate_capability(capability)
+                .map_err(|message| format!("{IDENTITY_CAPABILITY_ENV}: {message}"))?;
+            let ownership = ownership.ok_or_else(|| {
+                format!(
+                    "{IDENTITY_CAPABILITY_ENV} requires the complete ENGRAM_DATABASE_URL and ENGRAM_* scope configuration"
+                )
+            })?;
+            let data = PostgresIdentityData::new(&ownership).map_err(str::to_owned)?;
+            IdentityHttpState::enabled(capability, Arc::new(data))
+                .map_err(|message| format!("{IDENTITY_CAPABILITY_ENV}: {message}"))
+        }
+    }
+}
+
 fn local_event_timeline() -> Result<Option<EventTimeline>, String> {
     let capability = std::env::var(TIMELINE_CAPABILITY_ENV).ok();
     let cursor_secret = std::env::var(TIMELINE_CURSOR_SECRET_ENV).ok();
@@ -432,6 +464,8 @@ async fn cors(request: Request, next: Next) -> Response {
     let private_memory = ["/v1/entities/", "/v1/claims/", "/v1/beliefs/"]
         .iter()
         .any(|prefix| request.uri().path().starts_with(prefix));
+    let private_identity = request.uri().path().starts_with("/v1/identity-hypotheses/")
+        || request.uri().path().starts_with("/v1/entity-merges/");
     let mut response = if request.method() == Method::OPTIONS {
         StatusCode::NO_CONTENT.into_response()
     } else {
@@ -446,10 +480,16 @@ async fn cors(request: Request, next: Next) -> Response {
     headers.insert(
         ACCESS_CONTROL_ALLOW_HEADERS,
         HeaderValue::from_static(
-            "Content-Type, X-Engram-Assessment-Capability, X-Engram-Evidence-Capability, X-Engram-Timeline-Capability, X-Engram-Memory-Capability",
+            "Content-Type, X-Engram-Assessment-Capability, X-Engram-Evidence-Capability, X-Engram-Timeline-Capability, X-Engram-Memory-Capability, X-Engram-Identity-Capability",
         ),
     );
-    if private_memory {
+    if private_identity {
+        headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        headers.insert(
+            VARY,
+            HeaderValue::from_static("X-Engram-Identity-Capability"),
+        );
+    } else if private_memory {
         headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
         headers.insert(VARY, HeaderValue::from_static("X-Engram-Memory-Capability"));
     } else if private_timeline {
@@ -2417,6 +2457,52 @@ mod tests {
             .get(ACCESS_CONTROL_ALLOW_HEADERS)
             .and_then(|value| value.to_str().ok())
             .is_some_and(|value| value.contains("X-Engram-Memory-Capability")));
+    }
+
+    #[tokio::test]
+    async fn capability_protected_identity_routes_are_private_and_cors_visible() {
+        let app = Router::new()
+            .route(
+                "/v1/identity-hypotheses/{id}",
+                get(|| async { StatusCode::NO_CONTENT }),
+            )
+            .layer(middleware::from_fn(cors));
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/identity-hypotheses/01950000-0000-7000-8000-000000000901")
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            response.headers().get(CACHE_CONTROL),
+            Some(&HeaderValue::from_static("no-store"))
+        );
+        assert_eq!(
+            response.headers().get(VARY),
+            Some(&HeaderValue::from_static("X-Engram-Identity-Capability"))
+        );
+        assert!(response
+            .headers()
+            .get(ACCESS_CONTROL_ALLOW_HEADERS)
+            .and_then(|value| value.to_str().ok())
+            .is_some_and(|value| value.contains("X-Engram-Identity-Capability")));
+    }
+
+    #[test]
+    fn identity_workflow_configuration_is_optional_and_validated() {
+        assert!(identity_workflow_state(None, None).is_ok());
+        let incomplete =
+            identity_workflow_state(Some("local-identity-capability-0123456789abcdef"), None)
+                .err()
+                .expect("identity capability must require ownership configuration");
+        assert!(incomplete.contains("complete ENGRAM_DATABASE_URL"));
+        let invalid = identity_workflow_state(Some("too-short"), None)
+            .err()
+            .expect("short identity capability must be rejected");
+        assert!(invalid.contains("identity capability must be 32 to 256"));
     }
 
     #[test]

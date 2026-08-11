@@ -19,6 +19,7 @@ python3 tests/toolchain_conformance.py
 python3 tests/version_contracts.py --static
 python3 tests/openapi_append_events_contract.py
 python3 tests/entity_registry_schema_contract.py
+python3 tests/identity_resolution_schema_contract.py
 python3 tests/claim_schema_contract.py
 python3 tests/claim_lineage_schema_contract.py
 python3 tests/bitemporal_claim_query_contract.py

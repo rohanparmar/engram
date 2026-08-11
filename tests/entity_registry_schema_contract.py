@@ -411,10 +411,14 @@ class EntityRegistrySchemaContract(unittest.TestCase):
 
     def test_manifest_receipt_matches_the_new_migration(self) -> None:
         digest = sha256(MIGRATION.read_bytes()).hexdigest()
-        self.assertEqual(
-            MANIFEST.read_text(encoding="utf-8").splitlines()[-1],
-            f"{digest}  0010_entity_registry.sql",
-        )
+        receipts = {
+            name: recorded_digest
+            for recorded_digest, name in (
+                line.split("  ", maxsplit=1)
+                for line in MANIFEST.read_text(encoding="utf-8").splitlines()
+            )
+        }
+        self.assertEqual(receipts["0010_entity_registry.sql"], digest)
 
     def test_database_security_registers_exact_registry_privileges(self) -> None:
         security = SECURITY_CONTRACT.read_text(encoding="utf-8")

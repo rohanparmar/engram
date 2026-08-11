@@ -135,6 +135,38 @@ Because mutable Entity projection fields have no append-only record history,
 `recorded_as_of` is present. This does not claim a historical Entity status,
 name, scope, privacy, or alias reconstruction.
 
+The identity-review workflow is available at
+`http://127.0.0.1:4173/app/identity/`. It consumes the bounded Draft routes:
+
+- GET `/v1/identity-hypotheses/{id}`;
+- POST `/v1/identity-hypotheses/{id}:review`; and
+- POST `/v1/entity-merges/{id}:reverse`.
+
+All three use `X-Engram-Identity-Capability`, retained only in page memory and
+never placed in a URL or local storage. The browser renders the immutable
+hypothesis, observed Entity and Event, every known candidate plus `NEW_ENTITY`,
+probabilities, Evidence segment IDs, explicit human resolution, merge/split
+lineage, and the exact returned receipt. It never preselects a candidate.
+
+Review requires caller-supplied UUIDv7 identities for the resolution and its
+already-admitted Event, plus a bounded reason. `REMAIN_UNRESOLVED` and
+`CONFIRM_NEW_ENTITY` send no candidate identity. `MERGE_EXISTING_ENTITY` sends
+exactly the operator-chosen `candidate_entity_id`; the server owns membership
+and probability verification. Reversal is offered only when the response binds
+an unreversed `HUMAN` merge to the current resolution. The browser then sends
+only the caller-supplied split UUIDv7 and already-admitted compensation Event
+UUIDv7. `AUTOMATIC` merges remain visible but are not exposed through the human
+reversal control; their compensating split history remains visible as well.
+Review controls remain disabled until a current unresolved case without any
+resolution or merge history has loaded.
+
+The renderer requires contract `engram.identity-review/draft-v1`, access
+profile `engram.local-identity-capability/v1`, and
+`authority_evaluated: false`. It fails closed on malformed probability mass,
+candidate/outcome pairings, merge provenance, compensation, receipts, UUIDs,
+times, and hostile text. This local capability is Interface admission, not
+human authentication or production Authority.
+
 The ownership explanation view is available at
 `http://127.0.0.1:4173/app/ownership/`. It consumes the optional PostgreSQL
 ownership adapter through:

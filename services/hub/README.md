@@ -153,6 +153,42 @@ fall back to the JSON prototype. The append-once local policy cannot be rotated
 in place; use a fresh disposable development database until a real activation
 model exists.
 
+## Human identity-resolution candidate
+
+`services/hub/src/identity/` is the concrete local PostgreSQL workflow for an
+immutable identity hypothesis. It supports three explicit human outcomes:
+
+- retain the unresolved Entity and append `REMAIN_UNRESOLVED`;
+- confirm the observed unresolved Entity as the new active Entity; or
+- merge it into one exact known candidate already present in the hypothesis.
+
+The caller supplies exact UUIDv7 identities for the resolution and an
+already-admitted resolution Event, plus a bounded reason. The workflow derives
+the current human actor, Site, purpose, hypothesis probability, Evidence,
+affected Claims, and Entity projections from scoped durable state. A human
+merge does not apply the automatic threshold/tie policy and does not treat the
+stored candidate probability as human confidence. Exact retries return the
+same record; reused identities or changed content conflict, and a different
+scoped actor cannot replay the first actor's receipt. A human outcome and
+automatic merge are mutually exclusive for one exact hypothesis through the
+same transaction lock and independent database validation.
+
+`reverse_merge` accepts an exact caller-supplied split UUIDv7 and an
+already-admitted human compensation Event. It is limited to an unreversed
+`HUMAN` merge, appends the exact compensating split, and restores the recorded
+source projection and Claim set without updating or deleting the hypothesis,
+resolution, or merge. `IdentityCase` exposes bounded audit snapshots for the
+private Inspector adapter, including actors, record times, candidate
+probability, Evidence, Claims, and merge/split lineage. Pre-existing automatic
+merges and their compensating splits are returned through that same snapshot,
+but are never eligible for this human reversal method.
+
+This candidate uses `NoTls` and rejects non-loopback/non-Unix-socket database
+endpoints. It verifies already-admitted Events but does not construct, sign,
+admit, or define the public payload for a resolution or compensation Event.
+Production authentication, Authority, accepted wire contracts, live migration
+evidence, and release validation remain required.
+
 ## Ownership prototype commands
 
 The Hub currently exposes a trusted, localhost-oriented PostgreSQL command for

@@ -128,13 +128,14 @@ version checks where callers supply them.
 | Evidence segment | `region_2d`, `region_3d` | PostGIS geometry columns with GiST indexes. Typed coordinate-frame semantics are explicitly deferred below. |
 | Evidence segment | `coordinate_frame`, `channel_or_topic`, `transcript_span`, `metadata` | Same-named columns; the draft's opaque transcript-span string is preserved as non-empty text when present, and metadata must be a JSON object. |
 | Entity | `entity_id`, `entity_type`, `site_id` | `entities` plus tenant scope; UUIDv7, non-empty open type, and composite site FK. M2-001 owns the final protocol-enum reconciliation. |
-| Entity | `canonical_name`, `display_name`, `status`, merge target | Same-named columns and complete entity-status enum. New app-role rows are restricted to an unretired `ACTIVE` or `UNRESOLVED` exact-current-purpose projection with no merge target. `merge_target_entity_id` is a nullable same-site, non-self current projection that may be populated only for `MERGED`; immutable merge/split history is authoritative. Pre-migration targetless `MERGED` rows remain preserved and transition-locked rather than receiving an invented target. |
+| Entity | `canonical_name`, `display_name`, `status`, merge target | Same-named columns and complete entity-status enum. New app-role rows are restricted to an unretired `ACTIVE` or `UNRESOLVED` exact-current-purpose projection with no merge target. `merge_target_entity_id` and `current_merge_id` are nullable same-site current projections that jointly identify a targetful `MERGED` state; immutable merge/split history is authoritative. Pre-migration targetless `MERGED` rows remain preserved and transition-locked rather than receiving invented history. |
 | Entity | `created_at`, `retired_at`, `metadata` | Same-named columns; retirement cannot precede creation and metadata must be an object. |
 | Entity | `privacy_scope` | `privacy_scope` non-empty text array plus `purpose_scope`. The richer typed Scope, visibility groups, and entity-level privacy class in the draft contract are M2-001 work. |
 | Entity alias | names, phrases, barcodes, RFID, serial/device/external/track IDs | `entity_aliases.alias_kind` and `alias_value` remain open non-empty values so all listed kinds fit without prematurely freezing an enum. |
 | Entity alias | scoped, versioned, valid interval, source | `tenant_id`, `site_id`, `purpose_scope`, `version`, `valid_time`, and `source_event_id`; same-site entity/event FKs and immutable rows. An insert guard independently requires exact current-purpose scope and visible, purpose-compatible Entity and source-Event parents. The interval must have a finite inclusive start and a finite exclusive end or no end, matching `[start,end)`. |
 | Identity hypothesis | observed entity, observation, candidates, evidence, actor, status | `identity_hypotheses`, `identity_hypothesis_candidates`, and `identity_hypothesis_evidence_segments` preserve same-site observation-to-candidate lineage. The header persists the exact probability-normalization tolerance, a separate automatic-merge policy threshold/tie tolerance snapshot, and expected candidate/Evidence cardinalities. Capacity guards serialize and seal child appends at those counts; a deferred semantic check requires the exact counts, exactly one `NEW_ENTITY`, no self-candidate, and probability mass within the normalization tolerance. Status remains open non-empty text until the draft EMP enum is accepted. |
-| Entity merge | source hypothesis/entities, target, evidence, actor, confidence, claims | `entity_merges` is append-only and uniquely consumes one recorded hypothesis; normalized source, evidence-segment, and affected-claim members preserve same-site lineage. The header snapshots its finite `[0,1]` threshold, finite `[0,0.000001]` tie tolerance, and exact expected member counts. Capacity guards serialize and seal child appends; deferred validation requires the exact source/Evidence/Claim sets, equality with the hypothesis's stored automatic-policy snapshot, unique-winner semantics under the tie tolerance, current Claim closure, and the resulting source/target projection. Each source records its prior status for exact compensation. |
+| Identity resolution | exact hypothesis, admitted Event, human actor, outcome, selected candidate/probability, reason, merge, record time | `identity_resolution_outcomes` is append-only, purpose-scoped, and unique per hypothesis and resolution Event. `REMAIN_UNRESOLVED`, `CONFIRM_NEW_ENTITY`, and `MERGE_EXISTING_ENTITY` have disjoint shapes. Deferred validation binds the selected probability to the immutable hypothesis, binds any human merge to the exact resolution, and requires the resulting unresolved/active/merged projection. The reason is trimmed, non-empty, NUL-free, and at most 256 UTF-8 bytes. |
+| Entity merge | source hypothesis/entities, target, evidence, actor, confidence, claims | `entity_merges` is append-only and uniquely consumes one recorded hypothesis; normalized source, evidence-segment, and affected-claim members preserve same-site lineage. `decision_basis` separates `AUTOMATIC` from `HUMAN`: automatic rows retain the finite threshold/tie-policy snapshot and unique-winner check, while human rows omit those policy fields, require one exact resolution, and retain the selected hypothesis probability without calling it human confidence. Capacity guards and deferred validation require exact source/Evidence/Claim sets, current Claim closure, and the resulting source/target projection. Each source records its prior status for exact compensation. |
 | Entity split | compensated merge, source/targets, evidence, actor, confidence, claims | `entity_splits` is an append-only compensating event with an exact-one scoped link to the merge it reverses. Its header records exact expected target/Evidence/Claim counts; capacity guards seal those child sets and deferred validation requires exact equality with the compensated merge's sources and Claims, distinct history Events, restored source projections, and an unchanged active merge target. |
 | Claim | identity and append contract | `claims` retains tenant/Site, UUIDv7 `claim_id`, current subject Entity, non-empty predicate, and immutable history. Migration `0011` preserves existing rows as explicit legacy contract version zero; every later insert defaults to lossless contract version one and cannot opt back into the legacy writer. New Claims take ordered `FOR SHARE` locks on distinct subject/object Entity rows and require visible, purpose-compatible, non-`MERGED` endpoints, serializing admission against Entity merge projection changes. |
 | Claim | all eleven `ScalarValue` arms | `value_kind`, bounded canonical `value_protobuf`, and exact SHA-256 are authoritative for `ENTITY`, `STRING`, `INTEGER`, `FLOAT`, `BOOLEAN`, `TIMESTAMP`, `DURATION`, `SPATIAL_POSE`, `JSON`, `BYTES`, and `GEOMETRY`. The older entity/scalar/PostGIS/JSON columns are checked query projections; SpatialPose deliberately has no lossy relational projection. Typed reads recompute and compare both forms rather than inferring missing precision. |
@@ -177,8 +178,8 @@ rows.
 | Normative durable area | Current boundary | Owning future task and required migration |
 |---|---|---|
 | Canonical EMP envelope and time replay | M1-004 candidate admissions retain exact envelope bytes and observed/recorded seconds/nanoseconds beside the microsecond relational projection. Legacy events have no sidecar, normalized causal/evidence tables still omit order, and other timestamp/duration projections remain lossy. | Complete the admission RFC and ordered causal/evidence projection contract before claiming general relational round-trip or released cross-node replay compatibility. |
-| Identity resolution workflow | M2-001 stores unresolved hypotheses, candidate probabilities, evidence, observations, and proposer lineage without forcing a winner. It does not add mutable resolution fields or freeze the draft status enum. | M2-010: auditable human resolution/remain-unresolved outcomes and compensating workflow through the accepted Hub interface. |
-| General/manual entity merge and split | M2-001's bounded automatic path requires every merge to consume one stored hypothesis and every split to compensate exactly one merge. It does not invent manual/generic lineage semantics. | M2-010 and an accepted protocol decision: human resolution and any broader merge/split workflow. |
+| Accepted identity-resolution Event and public wire | M2-010 adds immutable local human outcomes plus exact human merge/split compensation without forcing a winner. The caller must supply already-admitted human Event identities; the private Draft HTTP envelope does not define, sign, or admit a public resolution/compensation Event payload. | Accept the Event and API contract, add required canonical Protobuf/OpenAPI fields and generated bindings, then validate the full live PostgreSQL and release path before claiming interoperability. |
+| General/manual entity merge and split | M2-010 supports only one explicit known candidate from an immutable identity hypothesis and exact compensation of that human merge. It does not invent arbitrary Entity coalescing, multi-source manual merges, or generic split semantics. | A later accepted protocol decision and additive migration if broader merge/split operations are required. |
 | Accepted public Claim semantics | M2-002 retains version-one exact values/time, proposer/model provenance, embodiment applicability, and historical Authority receipt in internal typed seams. The draft EMP Claim cannot yet express all of them, and predicate/pose/frame/embodiment evaluation semantics are not frozen. | Accept or revise `docs/rfcs/proposed-claim-contract.md`, update canonical Protobuf additively, and regenerate every binding before claiming EMP interoperability. |
 | Mixed-version Claim history reader | Migration `0011` preserves legacy version-zero Claims without inventing exact wires or nanoseconds. `get_canonical_claim` rejects them and `list_canonical_claims` pages only version one, so neither is a complete historical export. Version-one source provenance also requires an Event admission sidecar that legacy Events may lack. | Add an explicit compatibility/history representation and authorized export/query surface; never fabricate v1 fields or silently relabel legacy rows. M2-004 owns bitemporal query semantics. |
 | Commit-ordered durable knowledge time | M2-004 can query exact immutable recorder stamps, but the current before-insert trigger stamps before commit. A long transaction can therefore become visible later under an earlier cutoff; Claim-ID cursors are bounded order, not snapshot watermarks. | Accept a bitemporal RFC that defines a commit-ordered watermark or conservative post-commit admission receipt, persist/index it, return it with pages, and bind it into scoped continuation tokens before claiming wall-clock durable-knowledge history. |
@@ -213,12 +214,24 @@ column-level mutation capabilities, and append-only/immutable-lineage triggers.
 
 The trusted internal `engram_app` role deliberately retains raw `SELECT, INSERT`
 on the 11 normalized identity-history tables and only the narrow
-`merge_target_entity_id` update on the Entity projection. This is not a grant to
-PUBLIC or an untrusted client, but it is also not a production-hardened policy
-authority: a direct role user still supplies the single-purpose scope and
-automatic-policy snapshot. Database guards validate their shape, visibility,
-parent closure, and internal consistency; they do not authenticate that policy
-snapshot against a separately managed active-policy authority.
+`status`/`merge_target_entity_id`/`current_merge_id` updates on the Entity
+projection. This is not
+a grant to PUBLIC or an untrusted client, but it is also not a
+production-hardened policy authority: a direct role user still supplies the
+single-purpose scope and automatic-policy snapshot. Database guards validate
+their shape, visibility, parent closure, and internal consistency; they do not
+authenticate that policy snapshot against a separately managed active-policy
+authority.
+
+Migration `0017` additionally serializes human resolution and automatic merge
+validation on the same hypothesis under explicit `READ COMMITTED`, so a waiter
+refreshes its snapshot and one exact hypothesis cannot acquire both histories.
+The SQL guards reject fixed-snapshot isolation. New human split headers require
+an admitted Event sourced by the current human actor and reject Event reuse.
+This guard is conditional rather than a new global unique constraint: valid
+M2-001 automatic split rows that shared a source Event remain
+upgrade-compatible. Existing automatic merge and split history remains
+queryable through the M2-010 read model.
 
 The typed Hub path first performs ordinary, RLS-scoped reads of every referenced
 Site, Entity, Event, Actor, Evidence Segment, and Claim; batched references must
@@ -234,8 +247,13 @@ semantically inconsistent aggregates at commit. These trigger functions run in
 the invoker's RLS context with fixed `search_path`; direct function execution is
 revoked from PUBLIC and both runtime roles.
 
-`entities.status`/`merge_target_entity_id` transitions are accepted only when
-exactly one matching merge or compensating-split history path already exists.
+`entities.status`/`merge_target_entity_id`/`current_merge_id` transitions are
+accepted only when the exact current merge or its compensating split already
+exists. Migration `0017` derives this rebuildable merge pointer for existing
+targetful `MERGED` projections under an owner-only locked backfill and aborts
+on missing or ambiguous history. Binding the projection to a merge identity,
+not merely a source/target pair, keeps repeated merge/split cycles to the same
+target valid without letting stale history authorize a new transition.
 Claim inserts first take ordered share locks on the distinct endpoints, then
 reject purpose-incompatible or `MERGED` Entity references. Those locks conflict
 with both the Hub's ordered `FOR UPDATE` locks and permitted direct-role

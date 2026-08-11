@@ -233,6 +233,10 @@ impl OwnershipStore {
         Ok(client)
     }
 
+    pub(crate) fn database_url(&self) -> &str {
+        &self.database_url
+    }
+
     pub(crate) const fn context(&self) -> &DatabaseContext {
         &self.context
     }

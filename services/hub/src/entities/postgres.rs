@@ -7,13 +7,14 @@ use std::str::FromStr;
 use chrono::{DateTime, Utc};
 use engram_core::entity::{
     ActorId, ClaimId, Entity, EntityAlias, EntityId, EntityMerge, EntitySplit, EntityStatus,
-    EntityType, EventId, EvidenceSegmentId, HypothesisId, IdentityCandidate,
-    IdentityCandidateProbability, IdentityHypothesis, IdentityHypothesisStatus, MergeId,
-    MergePolicy, MergeSource, PrivacyScope, ProbabilityTolerance, ScopeValue, SiteId,
+    EntityType, EventId, EvidenceSegmentId, HumanIdentityOutcome, HypothesisId, IdentityCandidate,
+    IdentityCandidateProbability, IdentityHypothesis, IdentityHypothesisStatus, IdentityResolution,
+    MergeDecisionBasis, MergeId, MergePolicy, MergeSource, PrivacyScope, ProbabilityTolerance,
+    ResolutionId, ScopeValue, SiteId,
 };
 use tokio_postgres::config::Host;
 use tokio_postgres::error::SqlState;
-use tokio_postgres::{Client, Config, NoTls, Row, Transaction};
+use tokio_postgres::{Client, Config, IsolationLevel, NoTls, Row, Transaction};
 use uuid::Uuid;
 
 use super::{EntityRegistryContext, EntityRegistryError};
@@ -55,8 +56,8 @@ pub struct EntityRegistry {
     merge_policy: MergePolicy,
 }
 
-struct StoredIdentityHypothesis {
-    hypothesis: IdentityHypothesis,
+pub(crate) struct StoredIdentityHypothesis {
+    pub(crate) hypothesis: IdentityHypothesis,
     automatic_merge_policy: MergePolicy,
 }
 
@@ -504,7 +505,7 @@ impl EntityRegistry {
         merge: &EntityMerge,
     ) -> Result<(), EntityRegistryError> {
         self.require_site(merge.site_id())?;
-        if merge.merge_policy() != self.merge_policy
+        if merge.automatic_merge_policy() != Some(self.merge_policy)
             || Uuid::from_bytes(merge.actor_id().into_bytes()) != self.context.actor_id
         {
             return Err(EntityRegistryError::InvalidRequest);
@@ -512,12 +513,42 @@ impl EntityRegistry {
         let expected_source_count = input_count(merge.sources().len())?;
         let expected_evidence_segment_count = input_count(merge.evidence_segment_ids().len())?;
         let expected_affected_claim_count = input_count(merge.affected_claim_ids().len())?;
-        let transaction = self.client.transaction().await.map_err(map_db_error)?;
+        let transaction = self
+            .client
+            .build_transaction()
+            .isolation_level(IsolationLevel::ReadCommitted)
+            .start()
+            .await
+            .map_err(map_db_error)?;
         scope_transaction(&transaction, &self.context).await?;
+        transaction
+            .query_one(
+                "SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))",
+                &[&hypothesis_uuid(merge.source_hypothesis_id())],
+            )
+            .await
+            .map_err(map_db_error)?;
+        if transaction
+            .query_opt(
+                "SELECT 1 FROM engram.identity_resolution_outcomes
+                 WHERE tenant_id = engram.current_tenant_id()
+                   AND site_id = engram.current_site_id()
+                   AND hypothesis_id = $1",
+                &[&hypothesis_uuid(merge.source_hypothesis_id())],
+            )
+            .await
+            .map_err(map_db_error)?
+            .is_some()
+        {
+            transaction.rollback().await.map_err(map_db_error)?;
+            return Err(EntityRegistryError::Conflict);
+        }
         let stored_hypothesis = load_hypothesis(&transaction, merge.source_hypothesis_id()).await?;
         let hypothesis = stored_hypothesis.hypothesis_for_automatic_policy(
             self.merge_policy,
-            merge.merge_policy(),
+            merge
+                .automatic_merge_policy()
+                .ok_or(EntityRegistryError::InvalidRequest)?,
             EntityRegistryError::InvalidRequest,
         )?;
         let validated = EntityMerge::new(
@@ -580,21 +611,26 @@ impl EntityRegistry {
         let mut locked_entities =
             lock_entity_projections(&transaction, [source.entity_id(), merge.target_entity_id()])
                 .await?;
-        let (source_status, source_purposes, source_merge_target) = locked_entities
-            .remove(&source.entity_id())
-            .ok_or(EntityRegistryError::NotFound)?;
+        let (source_status, source_purposes, source_merge_target, source_current_merge) =
+            locked_entities
+                .remove(&source.entity_id())
+                .ok_or(EntityRegistryError::NotFound)?;
         if source_status != source.prior_status()
             || source_status != EntityStatus::Unresolved
             || source_purposes.as_slice() != [self.context.purpose.as_str()]
             || source_merge_target.is_some()
+            || source_current_merge.is_some()
         {
             transaction.rollback().await.map_err(map_db_error)?;
             return Err(EntityRegistryError::Conflict);
         }
-        let (target_status, _, target_merge_target) = locked_entities
+        let (target_status, _, target_merge_target, target_current_merge) = locked_entities
             .remove(&merge.target_entity_id())
             .ok_or(EntityRegistryError::NotFound)?;
-        if target_status != EntityStatus::Active || target_merge_target.is_some() {
+        if target_status != EntityStatus::Active
+            || target_merge_target.is_some()
+            || target_current_merge.is_some()
+        {
             transaction.rollback().await.map_err(map_db_error)?;
             return Err(EntityRegistryError::Conflict);
         }
@@ -663,13 +699,16 @@ impl EntityRegistry {
         let updated = transaction
             .execute(
                 "UPDATE engram.entities
-                 SET status = 'MERGED', merge_target_entity_id = $1
+                 SET status = 'MERGED', current_merge_id = $1,
+                     merge_target_entity_id = $2
                  WHERE tenant_id = engram.current_tenant_id()
                    AND site_id = engram.current_site_id()
-                   AND entity_id = $2
-                   AND status = $3::engram.entity_status
-                   AND merge_target_entity_id IS NULL",
+                   AND entity_id = $3
+                   AND status = $4::engram.entity_status
+                   AND merge_target_entity_id IS NULL
+                   AND current_merge_id IS NULL",
                 &[
+                    &merge_id,
                     &target_entity_id,
                     &entity_uuid(source.entity_id()),
                     &source.prior_status().as_str(),
@@ -706,7 +745,13 @@ impl EntityRegistry {
         let expected_target_count = input_count(split.target_entity_ids().len())?;
         let expected_evidence_segment_count = input_count(split.evidence_segment_ids().len())?;
         let expected_affected_claim_count = input_count(split.affected_claim_ids().len())?;
-        let transaction = self.client.transaction().await.map_err(map_db_error)?;
+        let transaction = self
+            .client
+            .build_transaction()
+            .isolation_level(IsolationLevel::ReadCommitted)
+            .start()
+            .await
+            .map_err(map_db_error)?;
         scope_transaction(&transaction, &self.context).await?;
         let reversed_merge = load_merge(&transaction, split.reversed_merge_id()).await?;
         let validated = EntitySplit::compensate(
@@ -767,23 +812,26 @@ impl EntityRegistry {
             .collect::<BTreeSet<_>>();
         let mut locked_entities =
             lock_entity_projections(&transaction, compensation_entity_ids).await?;
-        let (target_status, target_purposes, target_merge_target) = locked_entities
-            .remove(&split.source_entity_id())
-            .ok_or(EntityRegistryError::NotFound)?;
+        let (target_status, target_purposes, target_merge_target, target_current_merge) =
+            locked_entities
+                .remove(&split.source_entity_id())
+                .ok_or(EntityRegistryError::NotFound)?;
         if target_status != EntityStatus::Active
             || target_purposes.as_slice() != [self.context.purpose.as_str()]
             || target_merge_target.is_some()
+            || target_current_merge.is_some()
         {
             transaction.rollback().await.map_err(map_db_error)?;
             return Err(EntityRegistryError::Conflict);
         }
         for source in reversed_merge.sources() {
-            let (status, purposes, merge_target) = locked_entities
+            let (status, purposes, merge_target, current_merge) = locked_entities
                 .remove(&source.entity_id())
                 .ok_or(EntityRegistryError::NotFound)?;
             if status != EntityStatus::Merged
                 || purposes.as_slice() != [self.context.purpose.as_str()]
                 || merge_target != Some(reversed_merge.target_entity_id())
+                || current_merge != Some(reversed_merge.merge_id())
                 || affected_claims_for_source(&transaction, source.entity_id()).await?
                     != original_claims
             {
@@ -841,16 +889,19 @@ impl EntityRegistry {
                 .execute(
                     "UPDATE engram.entities
                      SET status = $1::engram.entity_status,
-                         merge_target_entity_id = NULL
+                         merge_target_entity_id = NULL,
+                         current_merge_id = NULL
                      WHERE tenant_id = engram.current_tenant_id()
                        AND site_id = engram.current_site_id()
                        AND entity_id = $2
                        AND status = 'MERGED'
-                       AND merge_target_entity_id = $3",
+                       AND merge_target_entity_id = $3
+                       AND current_merge_id = $4",
                     &[
                         &source.prior_status().as_str(),
                         &entity_uuid(source.entity_id()),
                         &source_entity_id,
+                        &merge_id,
                     ],
                 )
                 .await
@@ -968,7 +1019,7 @@ fn stored_count(row: &Row, index: usize) -> Result<usize, EntityRegistryError> {
     clippy::too_many_lines,
     reason = "rehydration validates the complete normalized hypothesis and cardinalities"
 )]
-async fn load_hypothesis(
+pub(crate) async fn load_hypothesis(
     transaction: &Transaction<'_>,
     hypothesis_id: HypothesisId,
 ) -> Result<StoredIdentityHypothesis, EntityRegistryError> {
@@ -1106,7 +1157,7 @@ async fn load_hypothesis(
     clippy::too_many_lines,
     reason = "rehydration validates every normalized merge lineage relation together"
 )]
-async fn load_merge(
+pub(crate) async fn load_merge(
     transaction: &Transaction<'_>,
     merge_id: MergeId,
 ) -> Result<EntityMerge, EntityRegistryError> {
@@ -1114,8 +1165,8 @@ async fn load_merge(
     let header = transaction
         .query_opt(
             "SELECT site_id, source_hypothesis_id, target_entity_id,
-                    source_event_id, actor_id, confidence, merge_threshold,
-                    automatic_merge_tolerance, expected_source_count,
+                    source_event_id, actor_id, confidence, decision_basis,
+                    resolution_id, merge_threshold, automatic_merge_tolerance, expected_source_count,
                     expected_evidence_segment_count,
                     expected_affected_claim_count
              FROM engram.entity_merges
@@ -1150,23 +1201,46 @@ async fn load_merge(
     let confidence = header
         .try_get::<_, f64>(5)
         .map_err(|_| EntityRegistryError::InvalidStoredState)?;
+    let decision_basis = match header
+        .try_get::<_, String>(6)
+        .map_err(|_| EntityRegistryError::InvalidStoredState)?
+        .as_str()
+    {
+        "AUTOMATIC" => MergeDecisionBasis::Automatic,
+        "HUMAN" => MergeDecisionBasis::Human,
+        _ => return Err(EntityRegistryError::InvalidStoredState),
+    };
+    let resolution_id = header
+        .try_get::<_, Option<Uuid>>(7)
+        .map_err(|_| EntityRegistryError::InvalidStoredState)?
+        .map(|value| {
+            ResolutionId::from_bytes(*value.as_bytes())
+                .map_err(|_| EntityRegistryError::InvalidStoredState)
+        })
+        .transpose()?;
     let threshold = header
-        .try_get::<_, f64>(6)
+        .try_get::<_, Option<f64>>(8)
         .map_err(|_| EntityRegistryError::InvalidStoredState)?;
     let tolerance = header
-        .try_get::<_, f64>(7)
-        .map_err(|_| EntityRegistryError::InvalidStoredState)
-        .and_then(|value| {
+        .try_get::<_, Option<f64>>(9)
+        .map_err(|_| EntityRegistryError::InvalidStoredState)?
+        .map(|value| {
             ProbabilityTolerance::new(value).map_err(|_| EntityRegistryError::InvalidStoredState)
-        })?;
-    let policy = MergePolicy::new(threshold, tolerance)
-        .map_err(|_| EntityRegistryError::InvalidStoredState)?;
-    let expected_source_count = stored_count(&header, 8)?;
-    let expected_evidence_segment_count = stored_count(&header, 9)?;
-    let expected_affected_claim_count = stored_count(&header, 10)?;
+        })
+        .transpose()?;
+    let policy = match (threshold, tolerance) {
+        (Some(threshold), Some(tolerance)) => Some(
+            MergePolicy::new(threshold, tolerance)
+                .map_err(|_| EntityRegistryError::InvalidStoredState)?,
+        ),
+        (None, None) => None,
+        _ => return Err(EntityRegistryError::InvalidStoredState),
+    };
+    let expected_source_count = stored_count(&header, 10)?;
+    let expected_evidence_segment_count = stored_count(&header, 11)?;
+    let expected_affected_claim_count = stored_count(&header, 12)?;
     let stored_hypothesis = load_hypothesis(transaction, hypothesis_id).await?;
-    let hypothesis = stored_hypothesis
-        .hypothesis_for_recorded_policy(policy, EntityRegistryError::InvalidStoredState)?;
+    let hypothesis = &stored_hypothesis.hypothesis;
     let source_rows = transaction
         .query(
             "SELECT source_entity_id, prior_status::text
@@ -1225,20 +1299,79 @@ async fn load_merge(
     {
         return Err(EntityRegistryError::InvalidStoredState);
     }
-    EntityMerge::new(
-        merge_id,
-        source_event_id,
-        hypothesis,
-        policy,
-        site_id,
-        sources,
-        target_entity_id,
-        evidence,
-        actor_id,
-        confidence,
-        claims,
-    )
-    .map_err(|_| EntityRegistryError::InvalidStoredState)
+    match (decision_basis, resolution_id, policy) {
+        (MergeDecisionBasis::Automatic, None, Some(policy)) => {
+            let hypothesis = stored_hypothesis
+                .hypothesis_for_recorded_policy(policy, EntityRegistryError::InvalidStoredState)?;
+            EntityMerge::new(
+                merge_id,
+                source_event_id,
+                hypothesis,
+                policy,
+                site_id,
+                sources,
+                target_entity_id,
+                evidence,
+                actor_id,
+                confidence,
+                claims,
+            )
+            .map_err(|_| EntityRegistryError::InvalidStoredState)
+        }
+        (MergeDecisionBasis::Human, Some(resolution_id), None) => {
+            let resolution_uuid = Uuid::from_bytes(resolution_id.into_bytes());
+            let linked = transaction
+                .query_opt(
+                    "SELECT selected_probability
+                     FROM engram.identity_resolution_outcomes
+                     WHERE tenant_id = engram.current_tenant_id()
+                       AND site_id = engram.current_site_id()
+                       AND resolution_id = $1
+                       AND hypothesis_id = $2
+                       AND resolution_event_id = $3
+                       AND actor_id = $4
+                       AND outcome = 'MERGE_EXISTING_ENTITY'
+                       AND selected_entity_id = $5
+                       AND merge_id = $6",
+                    &[
+                        &resolution_uuid,
+                        &hypothesis_uuid(hypothesis_id),
+                        &event_uuid(source_event_id),
+                        &Uuid::from_bytes(actor_id.into_bytes()),
+                        &entity_uuid(target_entity_id),
+                        &merge_uuid,
+                    ],
+                )
+                .await
+                .map_err(map_db_error)?
+                .ok_or(EntityRegistryError::InvalidStoredState)?;
+            let selected_probability = linked
+                .try_get::<_, f64>(0)
+                .map_err(|_| EntityRegistryError::InvalidStoredState)?;
+            if selected_probability.to_bits() != confidence.to_bits() {
+                return Err(EntityRegistryError::InvalidStoredState);
+            }
+            let resolution = IdentityResolution::new(
+                resolution_id,
+                source_event_id,
+                actor_id,
+                hypothesis,
+                HumanIdentityOutcome::MergeExistingEntity(target_entity_id),
+            )
+            .map_err(|_| EntityRegistryError::InvalidStoredState)?;
+            EntityMerge::human(
+                merge_id,
+                &resolution,
+                hypothesis,
+                site_id,
+                sources,
+                evidence,
+                claims,
+            )
+            .map_err(|_| EntityRegistryError::InvalidStoredState)
+        }
+        _ => Err(EntityRegistryError::InvalidStoredState),
+    }
 }
 
 async fn load_uuid_members(
@@ -1281,10 +1414,10 @@ async fn load_uuid_members(
 async fn lock_entity_projection(
     transaction: &Transaction<'_>,
     entity_id: EntityId,
-) -> Result<(EntityStatus, Vec<String>, Option<EntityId>), EntityRegistryError> {
+) -> Result<(EntityStatus, Vec<String>, Option<EntityId>, Option<MergeId>), EntityRegistryError> {
     let row = transaction
         .query_opt(
-            "SELECT status::text, purpose_scope, merge_target_entity_id
+            "SELECT status::text, purpose_scope, merge_target_entity_id, current_merge_id
              FROM engram.entities
              WHERE tenant_id = engram.current_tenant_id()
                AND site_id = engram.current_site_id()
@@ -1308,7 +1441,12 @@ async fn lock_entity_projection(
         .map_err(|_| EntityRegistryError::InvalidStoredState)?
         .map(core_entity_id)
         .transpose()?;
-    Ok((status, purpose_scope, merge_target))
+    let current_merge = row
+        .try_get::<_, Option<Uuid>>(3)
+        .map_err(|_| EntityRegistryError::InvalidStoredState)?
+        .map(core_merge_id)
+        .transpose()?;
+    Ok((status, purpose_scope, merge_target, current_merge))
 }
 
 fn ordered_entity_ids(entity_ids: impl IntoIterator<Item = EntityId>) -> Vec<EntityId> {
@@ -1326,11 +1464,13 @@ fn compensation_entity_ids(
     ordered_entity_ids(std::iter::once(source_entity_id).chain(target_entity_ids))
 }
 
-async fn lock_entity_projections(
+pub(crate) async fn lock_entity_projections(
     transaction: &Transaction<'_>,
     entity_ids: impl IntoIterator<Item = EntityId>,
-) -> Result<BTreeMap<EntityId, (EntityStatus, Vec<String>, Option<EntityId>)>, EntityRegistryError>
-{
+) -> Result<
+    BTreeMap<EntityId, (EntityStatus, Vec<String>, Option<EntityId>, Option<MergeId>)>,
+    EntityRegistryError,
+> {
     let mut projections = BTreeMap::new();
     for entity_id in ordered_entity_ids(entity_ids) {
         projections.insert(
@@ -1341,7 +1481,7 @@ async fn lock_entity_projections(
     Ok(projections)
 }
 
-async fn affected_claims_for_source(
+pub(crate) async fn affected_claims_for_source(
     transaction: &Transaction<'_>,
     source_entity_id: EntityId,
 ) -> Result<BTreeSet<ClaimId>, EntityRegistryError> {
@@ -1366,7 +1506,7 @@ async fn affected_claims_for_source(
         .collect()
 }
 
-async fn insert_merge_lineage(
+pub(crate) async fn insert_merge_lineage(
     transaction: &Transaction<'_>,
     merge: &EntityMerge,
     tenant_id: Uuid,
@@ -1411,7 +1551,7 @@ async fn insert_merge_lineage(
     Ok(())
 }
 
-async fn insert_split_lineage(
+pub(crate) async fn insert_split_lineage(
     transaction: &Transaction<'_>,
     split: &EntitySplit,
     tenant_id: Uuid,
@@ -1476,7 +1616,7 @@ async fn insert_split_lineage(
     Ok(())
 }
 
-async fn scope_transaction(
+pub(crate) async fn scope_transaction(
     transaction: &Transaction<'_>,
     context: &EntityRegistryContext,
 ) -> Result<(), EntityRegistryError> {
@@ -1568,52 +1708,58 @@ fn scope_strings(scope: &PrivacyScope) -> Vec<String> {
         .collect()
 }
 
-fn entity_uuid(value: EntityId) -> Uuid {
+pub(crate) fn entity_uuid(value: EntityId) -> Uuid {
     Uuid::from_bytes(value.into_bytes())
 }
 
-fn event_uuid(value: EventId) -> Uuid {
+pub(crate) fn event_uuid(value: EventId) -> Uuid {
     Uuid::from_bytes(value.into_bytes())
 }
 
-fn hypothesis_uuid(value: HypothesisId) -> Uuid {
+pub(crate) fn hypothesis_uuid(value: HypothesisId) -> Uuid {
     Uuid::from_bytes(value.into_bytes())
 }
 
-fn merge_uuid(value: MergeId) -> Uuid {
+pub(crate) fn merge_uuid(value: MergeId) -> Uuid {
     Uuid::from_bytes(value.into_bytes())
 }
 
-fn site_uuid(value: SiteId) -> Uuid {
+fn core_merge_id(value: Uuid) -> Result<MergeId, EntityRegistryError> {
+    MergeId::from_bytes(*value.as_bytes()).map_err(|_| EntityRegistryError::InvalidStoredState)
+}
+
+pub(crate) fn site_uuid(value: SiteId) -> Uuid {
     Uuid::from_bytes(value.into_bytes())
 }
 
-fn core_entity_id(value: Uuid) -> Result<EntityId, EntityRegistryError> {
+pub(crate) fn core_entity_id(value: Uuid) -> Result<EntityId, EntityRegistryError> {
     EntityId::from_bytes(*value.as_bytes()).map_err(|_| EntityRegistryError::InvalidStoredState)
 }
 
-fn core_site_id(value: Uuid) -> Result<SiteId, EntityRegistryError> {
+pub(crate) fn core_site_id(value: Uuid) -> Result<SiteId, EntityRegistryError> {
     SiteId::from_bytes(*value.as_bytes()).map_err(|_| EntityRegistryError::InvalidStoredState)
 }
 
-fn core_event_id(value: Uuid) -> Result<EventId, EntityRegistryError> {
+pub(crate) fn core_event_id(value: Uuid) -> Result<EventId, EntityRegistryError> {
     EventId::from_bytes(*value.as_bytes()).map_err(|_| EntityRegistryError::InvalidStoredState)
 }
 
-fn core_actor_id(value: Uuid) -> Result<ActorId, EntityRegistryError> {
+pub(crate) fn core_actor_id(value: Uuid) -> Result<ActorId, EntityRegistryError> {
     ActorId::from_bytes(*value.as_bytes()).map_err(|_| EntityRegistryError::InvalidStoredState)
 }
 
-fn core_hypothesis_id(value: Uuid) -> Result<HypothesisId, EntityRegistryError> {
+pub(crate) fn core_hypothesis_id(value: Uuid) -> Result<HypothesisId, EntityRegistryError> {
     HypothesisId::from_bytes(*value.as_bytes()).map_err(|_| EntityRegistryError::InvalidStoredState)
 }
 
-fn core_evidence_segment_id(value: Uuid) -> Result<EvidenceSegmentId, EntityRegistryError> {
+pub(crate) fn core_evidence_segment_id(
+    value: Uuid,
+) -> Result<EvidenceSegmentId, EntityRegistryError> {
     EvidenceSegmentId::from_bytes(*value.as_bytes())
         .map_err(|_| EntityRegistryError::InvalidStoredState)
 }
 
-fn core_claim_id(value: Uuid) -> Result<ClaimId, EntityRegistryError> {
+pub(crate) fn core_claim_id(value: Uuid) -> Result<ClaimId, EntityRegistryError> {
     ClaimId::from_bytes(*value.as_bytes()).map_err(|_| EntityRegistryError::InvalidStoredState)
 }
 
@@ -1622,7 +1768,7 @@ fn uuid_from_row(row: &Row, index: usize) -> Result<Uuid, EntityRegistryError> {
         .map_err(|_| EntityRegistryError::InvalidStoredState)
 }
 
-fn local_database_config(database_url: &str) -> Result<Config, EntityRegistryError> {
+pub(crate) fn local_database_config(database_url: &str) -> Result<Config, EntityRegistryError> {
     let config = Config::from_str(database_url).map_err(|_| EntityRegistryError::Database)?;
     let hosts_are_local = !config.get_hosts().is_empty()
         && config.get_hosts().iter().all(|host| match host {
@@ -1643,7 +1789,7 @@ fn local_database_config(database_url: &str) -> Result<Config, EntityRegistryErr
     clippy::needless_pass_by_value,
     reason = "map_err requires ownership while diagnostics remain deliberately redacted"
 )]
-fn map_db_error(error: tokio_postgres::Error) -> EntityRegistryError {
+pub(crate) fn map_db_error(error: tokio_postgres::Error) -> EntityRegistryError {
     match error.code() {
         Some(&SqlState::UNIQUE_VIOLATION) => EntityRegistryError::Conflict,
         Some(
