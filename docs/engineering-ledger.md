@@ -7100,7 +7100,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Typed writers therefore pin `READ COMMITTED`, and all three SQL guards reject
   fixed-snapshot isolation with SQLSTATE `25001`. This closes concurrent
   automatic/human history and cross-merge compensation-Event reuse without
-  weakening the immutable history model.
+  weakening the immutable history model. Split validation also fails
+  immediately when the compensated merge is not visible, before branching on
+  its human or automatic decision basis.
 - **Interface and Authority decision:** The dedicated local capability is
   hashed in server memory, checked before path/body disclosure, accepted only
   through `X-Engram-Identity-Capability`, and never placed in a URL or browser

@@ -121,6 +121,7 @@ class IdentityResolutionSchemaContract(unittest.TestCase):
         for required in (
             "CREATE FUNCTION engram.guard_human_entity_split_event()",
             "merge.decision_basis = 'HUMAN'",
+            "IF merge_decision_basis IS NULL THEN",
             "actor.actor_type",
             "admission.event_id",
             "event_actor_id IS DISTINCT FROM NEW.actor_id",

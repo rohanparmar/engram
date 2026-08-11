@@ -295,6 +295,11 @@ BEGIN
       AND merge.site_id = NEW.site_id
       AND merge.merge_id = NEW.compensates_merge_id;
 
+    IF merge_decision_basis IS NULL THEN
+        RAISE EXCEPTION 'entity split requires a visible compensated merge'
+            USING ERRCODE = '23503';
+    END IF;
+
     IF merge_decision_basis = 'HUMAN' THEN
         IF current_setting('transaction_isolation') <> 'read committed' THEN
             RAISE EXCEPTION
