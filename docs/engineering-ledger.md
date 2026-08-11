@@ -5650,3 +5650,93 @@ WITHOUT ROWID` journal in the same file as
   content decoding in whole-object v0, and let the facade recheck final digest
   and size. Do not call authority-only validation an object binding: add exact
   canonical bucket/key/version binding only after D5 is accepted.
+
+## 2026-08-11 — M1-007 local event CLI functionality candidate
+
+- **Completion:** Implementation commits
+  `9eceee9828b8465ad8483978a9e9a1e089045a34` and
+  `a82b0cc3df0bc46695de2eaf62adca8f0df70b7e`, with regression lock
+  `457d5b6b1a98940da8ff5ab51f7a853bebc047e7`, complete the bounded M1-007
+  command, acceptance-test, and review-closeout slice on `task/M1-007-cli`. The formal task stays
+  `TODO` because M1-005 and M1-006 remain formally `TODO`; no task graph status,
+  accepted contract, migration, or generated binding changed.
+- **Implemented:** `engram ingest`, `engram replay`, `engram event get`, and
+  `engram event verify` now support default human output and compact stable
+  `--json`. Ingest accepts raw Event, preflighted Protobuf batch, strict JSONL,
+  and a strict exact-event MCAP profile, then routes exact signed wires through
+  the M1-006 `AppendEvents<EdgeEventBatchSink>` path into the local SQLite
+  ledger. Get uses the event-ID index; replay uses source-sequence order with
+  exclusive resume and inclusive sequence/recorded-time bounds.
+- **Input and authority decisions:** JSONL is exactly one canonical padded-base64
+  `eventWire` field per nonblank line. MCAP messages contain already-signed
+  EventEnvelope bytes on `/engram/events` with exact Protobuf schema/encoding;
+  no raw sensor conversion occurs, and chunk records are rejected before
+  stream decoding to close an attacker-controlled allocation path. A separate
+  strict 16 KiB local scope file
+  supplies trusted canonical UUIDv7 tenant/site/principal/robot/boot authority,
+  so untrusted session content never defines request scope.
+- **Bounds and failure semantics:** Reads admit at most 64 events, 1 MiB per
+  event, and 4 MiB aggregate event bytes, with independent file/decoded-MCAP
+  caps and value-free errors. Ordered accepted/duplicate/rejected/quarantined/
+  retryable dispositions are projected without a second admission vocabulary.
+  A per-event rejection is a successful append response; invalid input,
+  configuration, append, and storage failures use stable JSON stderr and
+  nonzero exit codes. A reply containing `RETRYABLE_ERROR` retains all ordered
+  dispositions but exits 1 and reports a non-OK summary.
+- **Replay decisions:** `--after-sequence` is exclusive;
+  `--through-sequence` and RFC3339 `--at` are inclusive. Time means persisted
+  Event `recorded_at`, not causal or world time. Time-filtered output deliberately
+  has a null checkpoint because the last selected event is not a safe
+  sequence-only resume cursor. SQLite applies bounds before materialization,
+  fetches at most a 65-row sentinel, and fails explicitly rather than truncating
+  when more than 64 events match. Read verification compares indexed recorded
+  time to the authenticated Event wire.
+- **Evidence:** Nine input adapter tests, two CLI unit tests, four original CLI
+  process tests, seven cross-format/replay/help process tests, fifteen ledger
+  tests, and one Hub vocabulary test pass
+  offline. The session suite reports one accepted plus one invalid-signature
+  rejection for Protobuf batch, JSONL, and MCAP; exact repeat and cross-format
+  replay report duplicates without extra durable effects. Strict all-target CLI
+  Clippy across CLI/Ledger/Hub/Inspector, Rustfmt, repository-aware
+  documentation links, and diff hygiene pass.
+- **Bundled session:** `examples/event-ledger/session.jsonl` commits the same
+  valid-then-invalid exact-wire pair used by the format tests, so developers can
+  directly observe accepted/rejected counts and duplicate/rejected counts on
+  exact replay without first generating an input artifact. Two direct runs of
+  the built binary against a preserved temporary ledger produced exactly those
+  summaries.
+- **Edge cases:** JSONL rejects duplicate/unknown fields and noncanonical
+  base64; MCAP rejects missing, mixed, and chunked profiles before stream decode;
+  Protobuf batch cannot override trusted boot scope and rejects the deprecated
+  typed-event field before decode; append-call validation precedes ledger
+  mutation; non-UTF-8 arguments fail stably; oversized input fails before
+  semantics; IDs require canonical lowercase RFC 4122 UUIDv7. Exact recorded
+  time includes the event, while one nanosecond earlier excludes it. Retryable
+  storage dispositions retain ordered details but exit nonzero.
+- **Known limits:** The repository's raw sensor MCAP is intentionally not a
+  compatible CLI event session. The Draft policy and fixture schema registry
+  are local-only, SQLite is opened directly, and production auth, policy/key
+  authority, remote catalog, causal replay, Inspector demo, failure-mode,
+  clean-machine, root, and hosted gates remain outside this slice. Read commands
+  still use the read-write/create local ledger opener, and local error JSON does
+  not yet carry a canonical transport trace ID.
+- **Unattended boundary:** No install, deletion, worktree cleanup, Docker or
+  database teardown, root cleanup-capable gate, or hosted Action ran. One agent
+  accidentally let Cargo download twelve already-locked crate sources before
+  stopping; no package was installed and no repository source or lockfile was
+  changed by the download. A later review agent ran the repository Mise wrapper,
+  which downloaded a reported 79.0 MiB bootstrap payload to ignored artifact
+  `.cache/engram-tools/mise-v2026.8.1-macos-arm64` before the untrusted-Mise
+  guard stopped it; no tracked or non-ignored Git-visible file changed.
+  Successful dependency-resolving validation commands used `--offline`.
+- **Review closeout:** Standards replay re-review and the amended static
+  security/edge review pass. Final explicit regressions cover non-UTF-8 argv,
+  pre-validation no-create behavior, and signed/indexed recorded-time mismatch.
+  Spec review leaves the deliberately disclosed raw
+  sensor MCAP, canonical service/security, trace, dependency, and root/runtime
+  gaps open; consequently neither the task nor the full product is overstated.
+- **Future guidance:** Keep formal M1-007 open until M1-005/M1-006 are formally
+  closed. M1-008 should own deterministic causal/world replay; M1-011 should
+  own the redistributable/generated session and clean-stack demo. Preserve
+  exact signed wires, independent trusted scope, lossless decimal rendering,
+  and the null time-filtered checkpoint when extending the interface.

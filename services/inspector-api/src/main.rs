@@ -1353,6 +1353,7 @@ fn ledger_error(error: &LedgerError) -> ApiError {
         | LedgerError::LocalCandidatePolicyEpochCollision
         | LedgerError::LegacySchemaDetected
         | LedgerError::SchemaVersionMismatch
+        | LedgerError::ReplayLimitExceeded
         | LedgerError::StorageCorrupt
         | LedgerError::StorageFailure => ApiError::internal("edge ledger state is invalid"),
     }

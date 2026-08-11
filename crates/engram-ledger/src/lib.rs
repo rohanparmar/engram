@@ -32,6 +32,8 @@ const MIGRATION: &str = include_str!(concat!(
 ));
 const LOCAL_SCOPE: &str = "local-development-only";
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
+/// Maximum number of events returned by one bounded replay.
+pub const MAX_BOUNDED_REPLAY_EVENTS: usize = 64;
 
 #[derive(Clone, Copy)]
 struct PolicyIdentity {
@@ -279,6 +281,8 @@ pub enum LedgerError {
     InvalidIndexedEvent,
     /// An existing identity was reused with different immutable event material.
     DuplicateIdentityConflict,
+    /// A bounded replay matched more events than one response may return.
+    ReplayLimitExceeded,
     /// The database remained busy beyond the bounded wait.
     Busy,
     /// The append could not allocate durable database space.
@@ -304,6 +308,7 @@ impl Display for LedgerError {
             Self::DuplicateIdentityConflict => {
                 "event identity is already bound to different immutable bytes"
             }
+            Self::ReplayLimitExceeded => "bounded replay exceeds 64 events",
             Self::Busy => "edge ledger remained busy beyond its bounded wait",
             Self::DiskFull => "edge ledger has no durable storage space available",
             Self::StorageCorrupt => "edge ledger storage is corrupt or not a database",
@@ -473,6 +478,55 @@ impl EdgeLedger {
         robot_boot_id: &[u8],
         resume_after: Option<u64>,
     ) -> Result<Replay, LedgerError> {
+        self.read_boot_query(robot_id, robot_boot_id, resume_after, None, None, None)
+    }
+
+    /// Replays one boot session within optional inclusive sequence and recorded-time bounds.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LedgerError::ReplayLimitExceeded`] rather than silently truncating
+    /// when more than [`MAX_BOUNDED_REPLAY_EVENTS`] events match. Other
+    /// [`LedgerError`] variants report query or stored-field failures.
+    pub fn read_boot_bounded(
+        &self,
+        robot_id: &[u8],
+        robot_boot_id: &[u8],
+        resume_after: Option<u64>,
+        through_sequence: Option<u64>,
+        recorded_through: Option<(i64, u32)>,
+    ) -> Result<Replay, LedgerError> {
+        let replay = self.read_boot_query(
+            robot_id,
+            robot_boot_id,
+            resume_after,
+            through_sequence,
+            recorded_through,
+            Some(MAX_BOUNDED_REPLAY_EVENTS + 1),
+        )?;
+        if replay.events.len() > MAX_BOUNDED_REPLAY_EVENTS {
+            return Err(LedgerError::ReplayLimitExceeded);
+        }
+        Ok(replay)
+    }
+
+    fn read_boot_query(
+        &self,
+        robot_id: &[u8],
+        robot_boot_id: &[u8],
+        resume_after: Option<u64>,
+        through_sequence: Option<u64>,
+        recorded_through: Option<(i64, u32)>,
+        row_limit: Option<usize>,
+    ) -> Result<Replay, LedgerError> {
+        let through_sequence = through_sequence.map(encode_u64);
+        let (recorded_through_seconds, recorded_through_nanos) = recorded_through
+            .map_or((None, None), |(seconds, nanos)| {
+                (Some(seconds), Some(nanos))
+            });
+        let row_limit = row_limit.map_or(-1, |limit| {
+            i64::try_from(limit).expect("bounded replay limit fits i64")
+        });
         let mut statement = self.connection.prepare(
             "SELECT event_id, tenant_id, site_id, source_actor_id, robot_id,
                     robot_boot_id, source_sequence, observed_at_seconds,
@@ -488,12 +542,27 @@ impl EdgeLedger {
              FROM edge_events_v1
              WHERE robot_id = ?1 AND robot_boot_id = ?2
                AND (?3 IS NULL OR source_sequence > ?3)
-             ORDER BY source_sequence ASC",
+               AND (?4 IS NULL OR source_sequence <= ?4)
+               AND (
+                    ?5 IS NULL
+                    OR recorded_at_seconds < ?5
+                    OR (recorded_at_seconds = ?5 AND recorded_at_nanos <= ?6)
+               )
+             ORDER BY source_sequence ASC
+             LIMIT ?7",
         )?;
 
         let events: Vec<StoredEvent> = statement
             .query_map(
-                params![robot_id, robot_boot_id, resume_after.map(encode_u64)],
+                params![
+                    robot_id,
+                    robot_boot_id,
+                    resume_after.map(encode_u64),
+                    through_sequence,
+                    recorded_through_seconds,
+                    recorded_through_nanos,
+                    row_limit,
+                ],
                 stored_event_from_row,
             )?
             .collect::<rusqlite::Result<_>>()?;

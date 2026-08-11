@@ -12,34 +12,38 @@ const CONTENT_HASH: &str = "7c06023974bbe1e608ccb416fd7374547f11843ad2e08726f77c
 fn signed_event_can_be_verified_ingested_found_and_replayed_idempotently() {
     let database = TemporaryPath::new("ledger", "sqlite");
     let event = fixture("golden_event.pb");
+    let scope = local_scope();
 
     let observed = [
-        run(&["event", "verify", "--event", path(&event)]),
+        run(&["event", "verify", "--event", path(&event), "--json"]),
         run(&[
             "ingest",
             "--db",
             path(database.path()),
+            "--scope",
+            path(&scope),
             "--event",
             path(&event),
+            "--json",
         ]),
         run(&[
             "ingest",
             "--db",
             path(database.path()),
+            "--scope",
+            path(&scope),
             "--event",
             path(&event),
+            "--json",
         ]),
         run(&[
             "event",
             "get",
             "--db",
             path(database.path()),
-            "--robot-id",
-            ROBOT_ID,
-            "--boot-id",
-            BOOT_ID,
-            "--sequence",
-            SEQUENCE,
+            "--event-id",
+            EVENT_ID,
+            "--json",
         ]),
         run(&[
             "replay",
@@ -49,6 +53,7 @@ fn signed_event_can_be_verified_ingested_found_and_replayed_idempotently() {
             ROBOT_ID,
             "--boot-id",
             BOOT_ID,
+            "--json",
         ]),
         run(&[
             "replay",
@@ -60,6 +65,7 @@ fn signed_event_can_be_verified_ingested_found_and_replayed_idempotently() {
             BOOT_ID,
             "--after-sequence",
             SEQUENCE,
+            "--json",
         ]),
     ];
 
@@ -70,19 +76,19 @@ fn signed_event_can_be_verified_ingested_found_and_replayed_idempotently() {
                 "{{\"command\":\"event.verify\",\"content_hash\":\"{CONTENT_HASH}\",\"event_id\":\"{EVENT_ID}\",\"status\":\"VERIFIED\"}}\n"
             ),
             format!(
-                "{{\"accepted\":\"1\",\"admission_scope\":\"LOCAL_DEVELOPMENT_ONLY\",\"command\":\"ingest\",\"duplicate\":\"0\",\"event_id\":\"{EVENT_ID}\",\"rejected\":\"0\",\"status\":\"ACCEPTED\"}}\n"
+                "{{\"accepted\":\"1\",\"command\":\"ingest\",\"duplicate\":\"0\",\"highest_durable_source_sequence\":\"{SEQUENCE}\",\"quarantined\":\"0\",\"rejected\":\"0\",\"results\":[{{\"admission_scope\":\"LOCAL_DEVELOPMENT_ONLY\",\"event_id\":\"{EVENT_ID}\",\"reason\":null,\"status\":\"ACCEPTED\"}}],\"retryable_error\":\"0\",\"status\":\"OK\"}}\n"
             ),
             format!(
-                "{{\"accepted\":\"0\",\"admission_scope\":\"LOCAL_DEVELOPMENT_ONLY\",\"command\":\"ingest\",\"duplicate\":\"1\",\"event_id\":\"{EVENT_ID}\",\"rejected\":\"0\",\"status\":\"DUPLICATE\"}}\n"
+                "{{\"accepted\":\"0\",\"command\":\"ingest\",\"duplicate\":\"1\",\"highest_durable_source_sequence\":\"{SEQUENCE}\",\"quarantined\":\"0\",\"rejected\":\"0\",\"results\":[{{\"admission_scope\":\"LOCAL_DEVELOPMENT_ONLY\",\"event_id\":\"{EVENT_ID}\",\"reason\":null,\"status\":\"DUPLICATE\"}}],\"retryable_error\":\"0\",\"status\":\"OK\"}}\n"
             ),
             format!(
                 "{{\"command\":\"event.get\",\"event\":{{\"admission_scope\":\"LOCAL_DEVELOPMENT_ONLY\",\"content_hash\":\"{CONTENT_HASH}\",\"event_id\":\"{EVENT_ID}\",\"event_type\":\"engram.evidence.image.observed\",\"observed_at\":{{\"nanos\":\"123456789\",\"seconds\":\"1785853800\"}},\"recorded_at\":{{\"nanos\":\"223456789\",\"seconds\":\"1785853802\"}},\"robot_boot_id\":\"{BOOT_ID}\",\"robot_id\":\"{ROBOT_ID}\",\"schema_version\":\"draft-0001\",\"source_sequence\":\"{SEQUENCE}\"}},\"status\":\"FOUND\"}}\n"
             ),
             format!(
-                "{{\"checkpoint\":\"{SEQUENCE}\",\"command\":\"replay\",\"count\":\"1\",\"events\":[{{\"admission_scope\":\"LOCAL_DEVELOPMENT_ONLY\",\"content_hash\":\"{CONTENT_HASH}\",\"event_id\":\"{EVENT_ID}\",\"event_type\":\"engram.evidence.image.observed\",\"observed_at\":{{\"nanos\":\"123456789\",\"seconds\":\"1785853800\"}},\"recorded_at\":{{\"nanos\":\"223456789\",\"seconds\":\"1785853802\"}},\"robot_boot_id\":\"{BOOT_ID}\",\"robot_id\":\"{ROBOT_ID}\",\"schema_version\":\"draft-0001\",\"source_sequence\":\"{SEQUENCE}\"}}],\"robot_boot_id\":\"{BOOT_ID}\",\"robot_id\":\"{ROBOT_ID}\",\"status\":\"OK\"}}\n"
+                "{{\"checkpoint\":\"{SEQUENCE}\",\"command\":\"replay\",\"count\":\"1\",\"events\":[{{\"admission_scope\":\"LOCAL_DEVELOPMENT_ONLY\",\"content_hash\":\"{CONTENT_HASH}\",\"event_id\":\"{EVENT_ID}\",\"event_type\":\"engram.evidence.image.observed\",\"observed_at\":{{\"nanos\":\"123456789\",\"seconds\":\"1785853800\"}},\"recorded_at\":{{\"nanos\":\"223456789\",\"seconds\":\"1785853802\"}},\"robot_boot_id\":\"{BOOT_ID}\",\"robot_id\":\"{ROBOT_ID}\",\"schema_version\":\"draft-0001\",\"source_sequence\":\"{SEQUENCE}\"}}],\"ordering\":\"SOURCE_SEQUENCE\",\"robot_boot_id\":\"{BOOT_ID}\",\"robot_id\":\"{ROBOT_ID}\",\"status\":\"OK\",\"time_mode\":\"RECORD_TIME\"}}\n"
             ),
             format!(
-                "{{\"checkpoint\":\"{SEQUENCE}\",\"command\":\"replay\",\"count\":\"0\",\"events\":[],\"robot_boot_id\":\"{BOOT_ID}\",\"robot_id\":\"{ROBOT_ID}\",\"status\":\"OK\"}}\n"
+                "{{\"checkpoint\":\"{SEQUENCE}\",\"command\":\"replay\",\"count\":\"0\",\"events\":[],\"ordering\":\"SOURCE_SEQUENCE\",\"robot_boot_id\":\"{BOOT_ID}\",\"robot_id\":\"{ROBOT_ID}\",\"status\":\"OK\",\"time_mode\":\"RECORD_TIME\"}}\n"
             ),
         ]
     );
@@ -107,7 +113,26 @@ fn malformed_uuid_returns_a_stable_error_instead_of_panicking() {
     assert!(output.stdout.is_empty());
     assert_eq!(
         String::from_utf8(output.stderr).unwrap(),
-        "{\"error\":{\"code\":\"INVALID_ARGUMENT\",\"message\":\"ID must be a canonical UUID\"}}\n"
+        "{\"error\":{\"code\":\"INVALID_ARGUMENT\",\"message\":\"ID must be a canonical UUIDv7\"}}\n"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn non_utf8_argument_returns_a_stable_error_instead_of_panicking() {
+    use std::ffi::OsString;
+    use std::os::unix::ffi::OsStringExt as _;
+
+    let output = Command::new(env!("CARGO_BIN_EXE_engram"))
+        .arg(OsString::from_vec(vec![0xff]))
+        .output()
+        .unwrap();
+
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    assert_eq!(
+        String::from_utf8(output.stderr).unwrap(),
+        "{\"error\":{\"code\":\"INVALID_ARGUMENT\",\"message\":\"arguments must be valid UTF-8\"}}\n"
     );
 }
 
@@ -145,6 +170,10 @@ fn fixture(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures")
         .join(name)
+}
+
+fn local_scope() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/event-ledger/local-scope.json")
 }
 
 fn path(value: &Path) -> &str {

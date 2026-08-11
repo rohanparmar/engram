@@ -469,12 +469,19 @@ checksum = "9e5e8f6c15a24b9a3ee5efec809ccd006d3b30e8b3bb63c39af737c7f87daa1d"
 name = "engram-cli"
 version = "0.1.0-dev.0"
 dependencies = [
- "ed25519-dalek",
+ "base64",
+ "chrono",
  "engram-core",
+ "engram-hub",
  "engram-ledger",
+ "mcap",
  "prost",
  "prost-types",
+ "rusqlite",
+ "serde",
  "serde_json",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
