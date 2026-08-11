@@ -2,6 +2,7 @@
 
 //! Shared, deterministic Engram domain contracts.
 
+pub mod entity;
 pub mod event;
 pub mod hash;
 pub mod signature;

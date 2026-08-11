@@ -6073,3 +6073,214 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   closeout. No migration, external database, deployed service, or retained demo
   state requires reversal; never roll back by deleting admitted non-demo event
   history.
+
+## 2026-08-11 — M2-001 typed entity-registry bounded candidate
+
+- **Completion:** Formal M2-001 remains `TODO`, but the feature-first branch now
+  contains the concrete Hub registry, pure identity invariants, and additive
+  `0010_entity_registry.sql`. The candidate creates/gets/lists Entities,
+  appends versioned aliases, preserves unresolved known-plus-`NEW_ENTITY`
+  distributions, applies only a stored-hypothesis threshold-clearing automatic
+  merge, and appends an exact compensation that restores the source's recorded
+  prior status. No public transport or draft proto was changed.
+- **Observed proof:** Direct pinned locked/offline Rust tests passed for
+  `engram-core` and `engram-hub`, including the new identity cases and the
+  existing non-PostgreSQL suites. Strict package Clippy passed. Ten static schema
+  contracts, migration source policy, all ten manifest receipts, Rustfmt, and
+  diff hygiene passed. The new PostgreSQL adapter itself compiled; live
+  PostgreSQL/RLS/trigger execution was deliberately not claimed.
+- **Domain decisions:** Entity is a durable hypothesis, not truth. An unresolved
+  observation cannot nominate itself and must retain exactly one
+  `NEW_ENTITY` arm. Automatic merge is the only accepted candidate path: one
+  stored unresolved hypothesis, one `ACTIVE` target, one `UNRESOLVED`
+  source, a nonzero threshold, tolerance at most `1e-6`, confidence matching
+  the chosen probability, and a distinct merge Event. The hypothesis persists
+  the exact tolerance that normalized its probability mass; rehydration never
+  substitutes the registry's current merge-policy tolerance. Manual resolution
+  remains an explicit M2-010/RFC decision.
+- **Reversal decision:** Merge/split rows and every lineage child are append-only.
+  `entities.status` and `merge_target_entity_id` are rebuildable current
+  projections. Each merge source stores `prior_status`; a compensating split
+  must name the exact merge target, exact original source set, exact affected
+  Claim set, new split Event, Evidence, and actor. Compensation clears the source
+  target and restores prior status without changing the known target or deleting
+  any history.
+- **Module decision:** Use one concrete scoped PostgreSQL module, not a
+  repository trait, mock store, second adapter, or prematurely frozen HTTP/gRPC
+  contract. All DB work installs tenant/site/actor/purpose transaction-locally;
+  the no-TLS opener accepts only numeric IPv4/IPv6 loopback or Unix-socket
+  endpoints. DNS names including `localhost`, implicit/DNS-lookalike hosts,
+  remote/mixed hosts, and loopback-`hostaddr` bypasses fail closed.
+- **Security and edge cases:** UUIDs must be RFC4122 UUIDv7. Scope/purpose and
+  alias values are bounded and debug-redacted; scope tokens are ASCII graphics
+  to reject bidi/zero-width deception. Alias scope equals the trusted purpose.
+  Duplicate candidates/Evidence/Claims/sources/targets, non-finite values,
+  probability-mass drift, ties, below-threshold confidence, self/cyclic source
+  shapes, stale source status, inactive targets, reused transition Events, and
+  repeated compensation fail closed. Entity list is capped at 256 pending
+  pagination.
+- **Persistence and authorization closure:** Hypothesis, merge, and split
+  headers persist the exact expected cardinality of every normalized child set;
+  hypothesis headers also persist normalization tolerance. Advisory transaction
+  locks serialize every child append, reject additions after the expected count,
+  and deferred checks require exact cardinality and domain semantics at commit.
+  Before insert, the Hub uses ordinary RLS-scoped queries and exact set equality
+  to preflight all referenced Entities, Events, Actors, Evidence Segments, and
+  Claims rather than relying on foreign keys for authorization. Missing and
+  hidden parents are nondisclosing.
+- **Raw-DML and projection decision:** The trusted internal `engram_app` role
+  deliberately keeps raw `SELECT, INSERT` on the 11 normalized history tables;
+  PUBLIC and readonly do not. Header/reference guards recheck current actor and
+  purpose closure. Entity status/merge-target transitions require exactly one
+  matching merge or compensation path, and new Claims cannot reference a
+  purpose-incompatible or `MERGED` Entity. The latter preserves the exact Claim
+  closure needed for later compensation. Before installing that Claim guard,
+  `0010` locks Claims and Entities, temporarily removes `FORCE RLS` only under
+  its transaction-local owner role, validates every legacy Claim reference, and
+  restores `FORCE`; any mismatch rolls back the migration.
+- **Compatibility decisions:** The internal candidate recognizes draft known
+  enums and exact legacy lowercase Entity types but does not convert arbitrary
+  future strings. Legacy `MERGED` rows without a target remain migration-
+  readable and typed-Hub-invalid; inventing a target would corrupt history.
+  Persisted counts now distinguish complete from incomplete history, but this
+  bounded candidate still rejects zero-Claim merges; intentionally empty Claim
+  semantics remain an explicit future domain/RFC choice.
+- **Unattended boundary and incident:** No `rm`, cleanup, Docker/PostgreSQL,
+  browser, hosted Action, commit, merge, or push ran. One agent invoked
+  `just db-verify`; the wrapper downloaded
+  `.cache/engram-tools/mise-v2026.8.1-macos-arm64` (82,939,872 bytes) and then
+  refused the untrusted worktree. No trust/install/retry occurred, and the cache
+  was preserved under the user's no-cleanup instruction.
+- **Remaining gates:** `db/schema.sql` is stale. Attended work must apply the
+  migration to fresh PostgreSQL 18, regenerate the snapshot, run expanded
+  `database_security.sql`, and prove hostile parent visibility, raw-DML ACLs,
+  every-child sealing, deferred semantics, projection/Claim guards, rollback,
+  concurrent appends/merge/compensation, and restart behavior. Runtime CRUD and
+  legacy targetless-merge inventory are also pending. Typed full Scope/privacy,
+  manual/human resolution, zero-Claim history, pagination, cross-site identity,
+  accepted EMP/RFC, transport/Inspector, telemetry, scale, root gates, and
+  formal M1 dependencies remain open. Hosted GitHub Actions remain disabled
+  through 2026-08-31 and supplied no evidence. No production or release
+  completion is claimed.
+- **Rollback guidance:** Before application, revert the entire
+  `e0919ed7ad8d4896695f7bd5999002f459f5481d..HEAD` branch range. After
+  application, never rewrite `0010`, drop identity tables, or erase history;
+  use a forward corrective migration and a compatible binary. Clean the mise
+  cache only in a later attended cleanup pass.
+
+## 2026-08-11 — M2-001 exact-head review remediation
+
+- **Completion:** Formal M2-001 remains `TODO`; M1-004 and M1-008 remain open,
+  and no task-graph, protocol, production, or release completion is claimed. This
+  pass remediates the exact-head review findings within the existing bounded
+  candidate rather than widening it into transport, UI, or manual resolution.
+- **Entity and Alias closure:** New app-role Entity inserts now accept only
+  unretired, targetless `ACTIVE`/`UNRESOLVED` rows in the exact current purpose
+  and within a visible Site. Pre-migration targetless `MERGED` rows remain
+  preserved and transition-locked; no target is invented. EntityAlias inserts
+  independently require exact-current-purpose scope plus visible,
+  purpose-compatible Entity and source-Event parents.
+- **Aggregate closure:** Registry headers and children remain raw app-role
+  inserts for the trusted internal Hub, but are bounded to one exact current
+  purpose, serialized by aggregate, capped at the declared counts, and checked
+  for exact cardinality and domain semantics at deferred commit. This is a
+  guarded internal-role boundary, not a general public write API.
+- **Claim/merge serialization:** New Claim writes take ordered `FOR KEY SHARE`
+  locks on distinct Entity endpoints before status/scope validation. Those locks
+  conflict with the Hub's ordered merge projection locks, preventing a Claim
+  from passing against a source concurrently becoming `MERGED`. Deferred SQL now
+  compares each source prior status, merge target, and final source/target
+  projection against its corresponding snapshot.
+- **Tolerance and policy decision:** An identity hypothesis stores its probability
+  normalization tolerance separately from the automatic merge policy threshold
+  and tie tolerance. Hub rehydration preserves both, requires the configured and
+  submitted policy to match the stored automatic-policy snapshot, and SQL
+  compares merge fields with that policy snapshot rather than the normalization
+  tolerance. The direct app role can still supply that snapshot; no authenticated
+  active-policy authority exists, so configured-policy authority is not
+  production-hardened.
+- **Observed offline proof:** Exact-head Hub validation passed with 47 tests, 0
+  failures, and 9 PostgreSQL-dependent ignores overall; its library target had
+  16 passing tests, including two new adapter contracts. Strict Hub all-target
+  Clippy passed with warnings denied. The static registry schema contract passed
+  11/11, migration source policy passed, and all ten migration receipts matched,
+  including final `0010` SHA-256
+  `322099cdcb6d1640d752bb41fcc61ab232919f5fab2fabfd0d4f24367d31fb56`.
+- **Evidence boundary:** This remains source/static and unit-level evidence. It
+  does not add live PostgreSQL 18 hostile/concurrency proof, regenerate
+  `db/schema.sql`, run root gates, or claim runtime ACL/rollback/restart evidence.
+  Full Entity canonical/display/timestamp/retirement/metadata behavior, typed
+  privacy entitlement, and typed Event payload binding remain follow-ups.
+- **Unattended boundary:** No destructive command, cleanup, database, Docker,
+  network install, commit, push, merge, or hosted GitHub Action is evidence for
+  this remediation. Actions remain disabled through 2026-08-31. The earlier
+  unexpected mise cache incident and its preserved cleanup item remain exactly
+  as recorded above; this pass did not invoke `just` or `mise`.
+- **Next proof:** In an attended pass, apply the migration to fresh PostgreSQL
+  18, regenerate the schema snapshot, run hostile RLS/ACL/raw-DML and concurrent
+  Claim/merge/aggregate tests, then run root formatting, lint, and test gates.
+  Separately accept the Entity/identity RFC and authenticated policy-authority
+  contract before changing formal status.
+
+## 2026-08-11 — M2-001 fixed-point reversibility and lock-order correction
+
+- **Completion boundary:** Formal M2-001 remains `TODO`. This append-only entry
+  supersedes only the affected claims in the preceding review-remediation entry;
+  it does not claim live PostgreSQL, production authorization, RFC acceptance,
+  merge, deployment, or release evidence.
+- **Reversibility correction:** Fixed-point Standards, Spec, and security review
+  found that compensation rehydrated a stored merge through the registry's
+  current policy. A later threshold change could therefore strand immutable
+  merge history. New automatic merges still require exact equality among active,
+  submitted, and hypothesis-snapshotted policy. Historical rehydration now
+  compares only the stored hypothesis and merge snapshots, so policy rotation
+  cannot block an otherwise exact compensating split.
+- **Concurrency correction:** The preceding entry's `FOR KEY SHARE` claim was
+  too weak for permitted non-key Entity projection updates, and the Hub locked a
+  merge source before its target rather than in UUID order. Claim insertion now
+  takes ordered `FOR SHARE` endpoint locks, which conflict with both typed-Hub
+  `FOR UPDATE` and direct-role status/merge-target updates. Merge and
+  compensation Entity sets are deduplicated and locked in UUID order, removing
+  the opposite-order deadlock surface.
+- **Naming correction:** The merge header column is now
+  `automatic_merge_tolerance`; `probability_tolerance` remains exclusively the
+  identity-distribution normalization tolerance. Migration `0010` is still an
+  unapplied branch candidate, so the receipt was refreshed rather than a
+  corrective migration being invented.
+- **TDD and evidence:** Focused tests first failed for the missing historical
+  policy seam, missing ordered-lock helper, and insufficient Claim lock mode.
+  They passed after the corrections. The final migration receipt is SHA-256
+  `3f524110ac1c84626f93164ab747056ea833e217556e911b347a65a008e3b3cd`.
+  Full integrated offline validation and a second immutable-head review remain
+  required before publication.
+- **Remaining source/product work:** The raw internal writer still supplies its
+  own automatic-policy snapshot; globally unique caller-selected IDs can expose
+  a hidden collision; and hypothesis/merge/split append retries lack exact
+  persisted replay receipts. Full Entity fields, typed Scope/privacy,
+  merge/split Event payload binding, affected-state reprojection, and the
+  attended PostgreSQL hostile/concurrency suite remain future work. These are
+  explicit blockers to formal completion, not silently accepted production
+  behavior.
+
+## 2026-08-11 — M2-001 deferred-validator and compensation-lock completion
+
+- **Correction:** A second immutable-head Spec/security pass found one stale
+  `NEW.probability_tolerance` reference in the deferred merge
+  competing-candidate predicate after the header column rename. The static
+  contract failed red on that exact predicate and now requires
+  `NEW.automatic_merge_tolerance` while rejecting the old field throughout the
+  complete merge validator.
+- **Complete compensation lock set:** The same pass found that compensation
+  ordered only the restored merge sources, leaving the original active merge
+  target to a later foreign-key lock. The Hub now deduplicates and UUID-orders
+  the split source plus every target before acquiring any projection lock, then
+  validates the active source and every merged target under that one lock set.
+- **Evidence:** Focused tests failed before both corrections and passed after
+  them. The final Hub library count is 19 passing tests; the full focused Hub
+  package count is 50 passed, 0 failed, and 9 PostgreSQL fixture tests ignored.
+  Static schema contracts pass 11/11. Final migration `0010` SHA-256 is
+  `c7ac748fc7d15e0ff8344990c7d63da73fc3c96866a61f40bdc54b7c13d41727`,
+  superseding the preceding candidate receipt.
+- **Boundary:** Formal M2-001 and the previously recorded live PostgreSQL,
+  production authority, full Entity/Scope/Event/reprojection, retry receipt,
+  hidden-ID, root-gate, RFC, and dependency work remain open.
