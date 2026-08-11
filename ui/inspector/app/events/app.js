@@ -920,6 +920,9 @@ function setupInspector() {
   });
 }
 
-if (typeof document !== "undefined") {
+if (
+  typeof document !== "undefined" &&
+  document.querySelector("#event-query-form")
+) {
   setupInspector();
 }

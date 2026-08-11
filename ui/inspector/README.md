@@ -65,6 +65,76 @@ This is a local-only, in-memory catalog and policy candidate. It does not prove
 production authentication/authorization, durable service composition, remote
 S3-compatible or presigned reading, decoded media, or Rerun playback.
 
+The linked memory-lineage views are available at:
+
+- `http://127.0.0.1:4173/app/entities/`
+- `http://127.0.0.1:4173/app/claims/`
+- `http://127.0.0.1:4173/app/beliefs/`
+
+Each page accepts one canonical UUIDv7, an in-memory local memory capability,
+and optional independent exact RFC 3339 `world_at` and `recorded_as_of` cuts.
+It calls the matching `GET /v1/entities/{id}`, `GET /v1/claims/{id}`, or
+`GET /v1/beliefs/{id}` route with `X-Engram-Memory-Capability`. Capabilities are
+password inputs, remain only in page memory, and are never placed in URLs or
+local storage. The optional evidence capability is separate and is used only
+when the operator opens a verified exact Evidence reference.
+
+The pages share one validated rendering contract while keeping their focus
+distinct:
+
+- **Entity** renders the current names and status, privacy and purpose scope
+  separately, aliases, unresolved identity hypotheses and probabilities,
+  hypothesis evidence, merge/split history, Claims, Belief, conflicts, and
+  corrections. Under a record cut the API marks its mutable projection header
+  unevaluated and redacts it; the UI must preserve that source gap rather than
+  substitute the current row.
+- **Claim** renders the immutable typed assertion, half-open world validity,
+  record time, source Event, proposer, confidence, scope/privacy, versions, all
+  Claim Edges, affected Beliefs, exact Evidence references, and preserved
+  correction history.
+- **Belief** answers “Why does Engram believe this?” with the current segment,
+  explicit absence of a selection, every alternative, probability, versions,
+  current normalized Claim/Edge lineage, Evidence roots, ordered history,
+  validator/change reasons, conflicts, and correction propagation.
+
+Belief Claim IDs link to Claim pages. Claim source Events link to the Event
+surface, but do not yet focus a central Event-detail record. Evidence actions
+call the existing exact
+`GET /v1/events/{event_id}/evidence/{reference_ordinal}` route with
+`X-Engram-Evidence-Capability`; an Event without a verified Evidence tuple is
+not presented as evidence.
+
+World and record scrubbers use the exact strings returned in history. The world
+axis comes from `evaluated_at`; the record axis comes from the distinct
+database `recorded_at` under basis
+`DATABASE_PRE_COMMIT_RECORDER_STAMP`. Applying one changes only its own query
+field. Browser `Date` parsing and `computed_at` substitution are deliberately
+avoided so nanoseconds and the two temporal meanings are not collapsed.
+
+The renderer validates the complete envelope before replacing the result.
+`DISPUTED` must have no selected value and at least two visible alternatives;
+malformed exact times, UUIDv7s, scopes, lineage, conflicts, and result shapes
+fail closed. A newer request supersedes any slower previous response. Returned
+text is escaped, status/result regions announce updates, and the three semantic
+pages share labelled controls and keyboard-reachable native elements.
+
+This remains a dependency-free localhost Draft, not the final Next.js and
+TypeScript Inspector. Static accessibility and Node contract checks plus one
+live installed-Chrome Belief-page desktop/mobile/scrubber inspection are not
+all-route browser automation, screen-reader, axe, declared WCAG-level,
+cross-browser, performance, live PostgreSQL, Authority, or release proof. Rerun
+deep links, decoded media, long-history virtualization, and the accepted public
+API remain future work.
+
+The Entity route is currently an `owned_by` / `OWNED_BY_V1` explanation, not a
+general current/historical properties or location view. Entity-level privacy
+class is not returned by the current database contract and is shown as a source
+gap rather than inferred from related Claim or Belief records.
+Because mutable Entity projection fields have no append-only record history,
+`projection_record_time_evaluated: false` accompanies their redaction whenever
+`recorded_as_of` is present. This does not claim a historical Entity status,
+name, scope, privacy, or alias reconstruction.
+
 The ownership explanation view is available at
 `http://127.0.0.1:4173/app/ownership/`. It consumes the optional PostgreSQL
 ownership adapter through:

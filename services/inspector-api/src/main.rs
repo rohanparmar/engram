@@ -3,6 +3,7 @@
 mod actions;
 mod event_evidence;
 mod event_timeline;
+mod inspector;
 mod memory;
 mod ownership;
 mod procedure_assessment_postgres;
@@ -54,6 +55,7 @@ use crate::event_timeline::{
     EventTimeline, TimelineAmbiguity, TimelineCausalTimeConflict, TimelineError, TimelineQuery,
     MAX_RAW_QUERY_BYTES,
 };
+use crate::inspector::{InspectorHttpState, PostgresInspectorData};
 use crate::memory::{MemoryCompileBody, MemoryCompileError, MemoryStore};
 use crate::ownership::{OwnershipStore, OwnershipStoreError, OwnershipTrace};
 use crate::procedure_assessment_postgres::PostgresAssessmentError;
@@ -83,6 +85,7 @@ const TIMELINE_SITE_ID_ENV: &str = "ENGRAM_LOCAL_TIMELINE_SITE_ID";
 const TIMELINE_PRINCIPAL_ID_ENV: &str = "ENGRAM_LOCAL_TIMELINE_PRINCIPAL_ID";
 const TIMELINE_PURPOSE_ENV: &str = "ENGRAM_LOCAL_TIMELINE_PURPOSE";
 const TIMELINE_AUTHORIZATION_PROFILE: &str = "engram.local-event-timeline-capability/v1";
+const MEMORY_CAPABILITY_ENV: &str = "ENGRAM_LOCAL_MEMORY_CAPABILITY";
 const USAGE: &str = "usage: engram-http [--listen 127.0.0.1:8081] --database <sqlite-path> --evidence-root <absolute-directory> [--evidence-catalog <manifest.json>]";
 const SOURCE_POLICY: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -134,6 +137,7 @@ async fn run() -> Result<(), String> {
     let ledger = EdgeLedger::open_local_candidate(&config.database, source_policy.as_ref())
         .map_err(|_| "ledger open failed".to_owned())?;
     let ownership = OwnershipStore::from_environment()?.map(Arc::new);
+    let inspector = local_memory_inspector(ownership.clone())?;
     let procedure_runtime = Arc::new(ProcedureRuntime::from_environment()?);
     let assessment_journal = AssessmentJournal::from_environment(&config.database)?;
     let assessment_workspace =
@@ -200,9 +204,10 @@ async fn run() -> Result<(), String> {
             "/v1/procedure-runs/{execution_id}/assessment-workspace",
             get(procedure_assessment_workspace),
         )
+        .with_state(state)
+        .merge(inspector::router(inspector))
         .fallback(not_found)
-        .layer(middleware::from_fn(cors))
-        .with_state(state);
+        .layer(middleware::from_fn(cors));
     let listener = tokio::net::TcpListener::bind(config.listen)
         .await
         .map_err(|_| "localhost bind failed".to_owned())?;
@@ -361,6 +366,19 @@ fn local_evidence_capability(catalog_configured: bool) -> Result<Option<String>,
     }
 }
 
+fn local_memory_inspector(
+    ownership: Option<Arc<OwnershipStore>>,
+) -> Result<InspectorHttpState, String> {
+    let Some(capability) = std::env::var(MEMORY_CAPABILITY_ENV).ok() else {
+        return Ok(InspectorHttpState::disabled());
+    };
+    let ownership = ownership.ok_or_else(|| {
+        format!("{MEMORY_CAPABILITY_ENV} requires the complete ENGRAM_DATABASE_URL and ENGRAM_* scope configuration")
+    })?;
+    InspectorHttpState::enabled(&capability, Arc::new(PostgresInspectorData::new(ownership)))
+        .map_err(str::to_owned)
+}
+
 fn local_event_timeline() -> Result<Option<EventTimeline>, String> {
     let capability = std::env::var(TIMELINE_CAPABILITY_ENV).ok();
     let cursor_secret = std::env::var(TIMELINE_CURSOR_SECRET_ENV).ok();
@@ -411,6 +429,9 @@ async fn cors(request: Request, next: Next) -> Response {
     let private_timeline = request.uri().path() == "/v1/events";
     let private_evidence = request.uri().path().starts_with("/v1/events/")
         && request.uri().path().contains("/evidence/");
+    let private_memory = ["/v1/entities/", "/v1/claims/", "/v1/beliefs/"]
+        .iter()
+        .any(|prefix| request.uri().path().starts_with(prefix));
     let mut response = if request.method() == Method::OPTIONS {
         StatusCode::NO_CONTENT.into_response()
     } else {
@@ -425,10 +446,13 @@ async fn cors(request: Request, next: Next) -> Response {
     headers.insert(
         ACCESS_CONTROL_ALLOW_HEADERS,
         HeaderValue::from_static(
-            "Content-Type, X-Engram-Assessment-Capability, X-Engram-Evidence-Capability, X-Engram-Timeline-Capability",
+            "Content-Type, X-Engram-Assessment-Capability, X-Engram-Evidence-Capability, X-Engram-Timeline-Capability, X-Engram-Memory-Capability",
         ),
     );
-    if private_timeline {
+    if private_memory {
+        headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        headers.insert(VARY, HeaderValue::from_static("X-Engram-Memory-Capability"));
+    } else if private_timeline {
         headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
         headers.insert(
             VARY,
@@ -2317,6 +2341,8 @@ impl IntoResponse for ApiError {
 
 #[cfg(test)]
 mod tests {
+    use tower::ServiceExt as _;
+
     use super::*;
 
     #[test]
@@ -2359,6 +2385,38 @@ mod tests {
             response.headers().get(VARY),
             Some(&HeaderValue::from_static("X-Engram-Assessment-Capability"))
         );
+    }
+
+    #[tokio::test]
+    async fn capability_protected_memory_reads_are_not_cacheable() {
+        let app = Router::new()
+            .route(
+                "/v1/entities/{id}",
+                get(|| async { StatusCode::NO_CONTENT }),
+            )
+            .layer(middleware::from_fn(cors));
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/entities/01950000-0000-7000-8000-000000000601")
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            response.headers().get(CACHE_CONTROL),
+            Some(&HeaderValue::from_static("no-store"))
+        );
+        assert_eq!(
+            response.headers().get(VARY),
+            Some(&HeaderValue::from_static("X-Engram-Memory-Capability"))
+        );
+        assert!(response
+            .headers()
+            .get(ACCESS_CONTROL_ALLOW_HEADERS)
+            .and_then(|value| value.to_str().ok())
+            .is_some_and(|value| value.contains("X-Engram-Memory-Capability")));
     }
 
     #[test]
