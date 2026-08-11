@@ -45,9 +45,22 @@ Errors always use stable JSON on stderr.
 
 The MCAP input is an exact signed-event container. It does not convert raw
 sensor messages into Events and therefore does not accept the repository's raw
-sensor MCAP fixture. M1-011 owns the generated/bundled end-to-end demo session.
+sensor MCAP fixture.
 
 The bundled JSONL session deliberately contains one valid signed event followed
 by the same event with a tampered signature. A fresh ingest therefore reports
 one accepted and one rejected disposition; an exact repeat reports one
 duplicate and one rejected disposition.
+
+## M1 localhost demo fixtures
+
+`demo-session.jsonl` is separate from the CLI error-teaching session above. It
+contains one causally closed signed EventEnvelope whose exact EvidenceObject and
+reference bind the Engram-authored synthetic MCAP. `evidence-catalog.json`
+supplies the server-owned local catalog identity, exact SHA-256, privacy class,
+and fixture-relative path used by the current Inspector evidence route.
+
+Run the integrated CLI ingest, API restart, deterministic timeline, and exact
+evidence path with `just demo-event-ledger`. See the
+[event-ledger tutorial](../../docs/tutorials/event-ledger.md) for expected
+output, Inspector fields, capabilities, cleanup, and limitations.

@@ -5,8 +5,16 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 mode="${1:-}"
 api_port="${ENGRAM_DEMO_API_PORT:-8081}"
 ui_port="${ENGRAM_DEMO_UI_PORT:-4173}"
+evidence_capability="event-ledger-demo-evidence-capability-0123456789"
+timeline_capability="event-ledger-demo-timeline-capability-0123456789"
+timeline_cursor_secret="event-ledger-demo-cursor-secret-0123456789"
+timeline_tenant_id="01989abc-0000-7000-8000-000000000002"
+timeline_site_id="01989abc-0000-7000-8000-000000000003"
+timeline_principal_id="01989abc-0000-7000-8000-000000000004"
+timeline_purpose="local-inspection"
 api_pid=""
 ui_pid=""
+api_generation=0
 demo_dir=""
 
 usage() {
@@ -77,7 +85,7 @@ cleanup() {
   stop_process "$ui_pid"
   stop_process "$api_pid"
   if (( status != 0 && status != 130 && status != 143 )) && [[ -n "$demo_dir" ]]; then
-    for log in "$demo_dir/api.log" "$demo_dir/inspector.log"; do
+    for log in "$demo_dir"/api-*.log "$demo_dir/inspector.log"; do
       if [[ -s "$log" ]]; then
         printf '\n--- %s ---\n' "$(basename "$log")" >&2
         tail -n 40 "$log" >&2
@@ -90,6 +98,224 @@ cleanup() {
     rm -rf -- "$demo_dir"
   fi
   exit "$status"
+}
+
+start_api() {
+  local api_log
+  api_generation=$((api_generation + 1))
+  api_log="$demo_dir/api-$api_generation.log"
+  env -i \
+  ENGRAM_LOCAL_EVIDENCE_CAPABILITY="$evidence_capability" \
+  ENGRAM_LOCAL_TIMELINE_CAPABILITY="$timeline_capability" \
+  ENGRAM_LOCAL_TIMELINE_CURSOR_SECRET="$timeline_cursor_secret" \
+  ENGRAM_LOCAL_TIMELINE_TENANT_ID="$timeline_tenant_id" \
+  ENGRAM_LOCAL_TIMELINE_SITE_ID="$timeline_site_id" \
+  ENGRAM_LOCAL_TIMELINE_PRINCIPAL_ID="$timeline_principal_id" \
+  ENGRAM_LOCAL_TIMELINE_PURPOSE="$timeline_purpose" \
+    "$api_binary" \
+      --listen "127.0.0.1:$api_port" \
+      --database "$database" \
+      --evidence-root "$evidence_root" \
+      --evidence-catalog "$evidence_catalog" \
+      >"$api_log" 2>&1 &
+  api_pid=$!
+  wait_for_listener "the event API" "$api_pid" "$api_log" "listening=$api_url"
+}
+
+run_ingest() {
+  local receipt="$1"
+  "$cli_binary" ingest \
+    --db "$database" \
+    --scope "$local_scope" \
+    --jsonl "$demo_session" \
+    --json \
+    >"$receipt"
+}
+
+verify_demo() {
+  local phase="$1"
+  local ingest_receipt="$2"
+  "${python_command[@]}" - \
+    "$api_url" \
+    "$inspector_url" \
+    "$phase" \
+    "$ingest_receipt" \
+    "$timeline_capability" \
+    "$evidence_capability" <<'PY'
+import json
+import sys
+import time
+from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import ProxyHandler, Request, build_opener
+
+if sys.flags.optimize != 0:
+    raise RuntimeError("demo verification requires unoptimized Python")
+
+(
+    api_url,
+    inspector_url,
+    phase,
+    ingest_receipt_path,
+    timeline_capability,
+    evidence_capability,
+) = sys.argv[1:]
+robot_id = "01989abc-0000-7000-8000-000000000005"
+boot_id = "01989abc-0000-7000-8000-000000000006"
+event_id = "01989abc-0000-7000-8000-000000000001"
+evidence_id = "01989abc-0000-7000-8000-000000000009"
+source_sequence = "9007199254740993"
+file_sha256 = "24ca1e65a06164e3af1b49f86bf2ad851888915882a134b3fa3c140d397e9187"
+opener = build_opener(ProxyHandler({}))
+
+
+def open_request(request):
+    with opener.open(request, timeout=3) as response:
+        return response.status, response.read()
+
+
+def get_json(url, capability_header=None, capability=None):
+    headers = {"Accept": "application/json"}
+    if capability_header is not None:
+        headers[capability_header] = capability
+    status, body = open_request(Request(url, headers=headers))
+    if status != 200:
+        raise RuntimeError(f"{url} returned HTTP {status}")
+    return json.loads(body)
+
+
+def require(condition, diagnostic):
+    if not condition:
+        raise RuntimeError(f"demo verification failed: {diagnostic}")
+
+
+last_error = None
+for _ in range(240):
+    try:
+        if get_json(f"{api_url}/healthz") == {"status": "ok"}:
+            break
+    except Exception as error:  # Startup can race the local listener.
+        last_error = error
+    time.sleep(0.25)
+else:
+    raise RuntimeError(f"API did not become healthy: {last_error}")
+
+for _ in range(240):
+    try:
+        ui_status, ui_body = open_request(Request(inspector_url))
+        if ui_status == 200 and b"Engram" in ui_body:
+            break
+    except Exception as error:  # Startup can race the local listener.
+        last_error = error
+    time.sleep(0.25)
+else:
+    raise RuntimeError(f"Inspector did not become healthy: {last_error}")
+
+ingest = json.loads(Path(ingest_receipt_path).read_text())
+expected_status = "ACCEPTED" if phase == "before_restart" else "DUPLICATE"
+require(ingest["status"] == "OK", f"unexpected ingest status: {ingest}")
+require(
+    ingest["accepted"] == ("1" if phase == "before_restart" else "0"),
+    f"unexpected accepted count: {ingest}",
+)
+require(
+    ingest["duplicate"] == ("0" if phase == "before_restart" else "1"),
+    f"unexpected duplicate count: {ingest}",
+)
+require(ingest["rejected"] == "0", f"unexpected rejected count: {ingest}")
+require(ingest["quarantined"] == "0", f"unexpected quarantine count: {ingest}")
+require(ingest["retryable_error"] == "0", f"unexpected retryable count: {ingest}")
+require(
+    ingest["highest_durable_source_sequence"] == source_sequence,
+    f"unexpected durable sequence: {ingest}",
+)
+require(len(ingest["results"]) == 1, f"unexpected ingest results: {ingest}")
+require(
+    ingest["results"][0]["event_id"] == event_id,
+    f"unexpected ingested event: {ingest}",
+)
+require(
+    ingest["results"][0]["status"] == expected_status,
+    f"unexpected event disposition: {ingest}",
+)
+require(
+    ingest["results"][0]["admission_scope"] == "LOCAL_DEVELOPMENT_ONLY",
+    f"unexpected admission scope: {ingest}",
+)
+
+events_query = urlencode({"robot_id": robot_id, "boot_id": boot_id})
+timeline = get_json(
+    f"{api_url}/v1/events?{events_query}",
+    "X-Engram-Timeline-Capability",
+    timeline_capability,
+)
+require(
+    timeline["authorization_profile"] == "engram.local-event-timeline-capability/v1",
+    f"unexpected timeline authorization profile: {timeline}",
+)
+require(timeline["authority_evaluated"] is False, f"unexpected authority: {timeline}")
+require(
+    timeline["profile"] == "engram.event-replay/draft-m1-008-v1",
+    f"unexpected replay profile: {timeline}",
+)
+require(timeline["mode"] == "observed", f"unexpected replay mode: {timeline}")
+require(timeline["ambiguities"] == [], f"unexpected replay ambiguity: {timeline}")
+require(
+    timeline["causal_time_conflicts"] == [],
+    f"unexpected causal/time conflict: {timeline}",
+)
+require(timeline["next_page_cursor"] is None, f"unexpected next page: {timeline}")
+require(len(timeline["events"]) == 1, f"unexpected timeline events: {timeline}")
+event = timeline["events"][0]
+require(event["event_id"] == event_id, f"unexpected event identity: {event}")
+require(event["robot_id"] == robot_id, f"unexpected robot identity: {event}")
+require(event["robot_boot_id"] == boot_id, f"unexpected boot identity: {event}")
+require(event["source_sequence"] == source_sequence, f"unexpected sequence: {event}")
+require(
+    event["admission_scope"] == "LOCAL_DEVELOPMENT_ONLY",
+    f"unexpected event admission scope: {event}",
+)
+require(event["causal_parent_ids"] == [], f"unexpected causal parents: {event}")
+require(len(event["evidence_refs"]) == 1, f"unexpected evidence refs: {event}")
+
+evidence = get_json(
+    f"{api_url}/v1/events/{event_id}/evidence/0",
+    "X-Engram-Evidence-Capability",
+    evidence_capability,
+)
+require(evidence["event_id"] == event_id, f"unexpected evidence event: {evidence}")
+require(evidence["reference_ordinal"] == "0", f"unexpected reference: {evidence}")
+require(evidence["evidence_id"] == evidence_id, f"unexpected evidence ID: {evidence}")
+require(evidence["content_sha256"] == file_sha256, f"unexpected evidence hash: {evidence}")
+require(evidence["file_bytes"] == "857", f"unexpected evidence size: {evidence}")
+require(
+    evidence["privacy_class"] == "SENSITIVE_PERSONAL",
+    f"unexpected evidence privacy: {evidence}",
+)
+require(evidence["topic"] == "/camera/front/raw", f"unexpected evidence topic: {evidence}")
+require(
+    evidence["selector_profile"] == "mcap-log-time-channel-order-half-open-v0",
+    f"unexpected evidence selector profile: {evidence}",
+)
+require(
+    evidence["selection"]["start_time_ns"] == "1700000000000000101",
+    f"unexpected evidence selection: {evidence}",
+)
+require(
+    [message["message_ordinal"] for message in evidence["messages"]] == ["0", "2"],
+    f"unexpected evidence messages: {evidence}",
+)
+
+print(f"verification_phase={phase}")
+if phase == "after_restart":
+    print(f"ingest_first=ACCEPTED")
+    print(f"ingest_replay={expected_status}")
+    print(f"timeline_events={len(timeline['events'])}")
+    print(f"timeline_sequences={source_sequence}")
+    print(f"evidence_messages={len(evidence['messages'])}")
+    print(f"evidence_sha256={evidence['content_sha256']}")
+    print(f"ui_http_status={ui_status}")
+PY
 }
 
 case "$mode" in
@@ -122,30 +348,27 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 cd "$repo_root"
-"${cargo_command[@]}" build --locked --quiet -p engram-inspector-api --bin engram-http
+"${cargo_command[@]}" build --locked --quiet -p engram-cli -p engram-inspector-api
 
 target_dir="${CARGO_TARGET_DIR:-$repo_root/target}"
 [[ "$target_dir" == /* ]] || target_dir="$repo_root/$target_dir"
+cli_binary="$target_dir/debug/engram"
 api_binary="$target_dir/debug/engram-http"
+[[ -x "$cli_binary" ]] || fail "built CLI binary is unavailable: $cli_binary"
 [[ -x "$api_binary" ]] || fail "built API binary is unavailable: $api_binary"
 
 api_url="http://127.0.0.1:$api_port"
 inspector_url="http://127.0.0.1:$ui_port/app/events/"
 database="$demo_dir/ledger.sqlite"
 evidence_root="$repo_root/adapters/mcap/fixtures"
+evidence_catalog="$repo_root/examples/event-ledger/evidence-catalog.json"
+demo_session="$repo_root/examples/event-ledger/demo-session.jsonl"
+local_scope="$repo_root/examples/event-ledger/local-scope.json"
+first_ingest="$demo_dir/ingest-first.json"
+replay_ingest="$demo_dir/ingest-replay.json"
 
-"$api_binary" \
-  --listen "127.0.0.1:$api_port" \
-  --database "$database" \
-  --evidence-root "$evidence_root" \
-  >"$demo_dir/api.log" 2>&1 &
-api_pid=$!
-
-wait_for_listener \
-  "the event API" \
-  "$api_pid" \
-  "$demo_dir/api.log" \
-  "listening=$api_url"
+run_ingest "$first_ingest"
+start_api
 
 "${python_command[@]}" - "$ui_port" "$repo_root/ui/inspector" \
   >"$demo_dir/inspector.log" 2>&1 <<'PY' &
@@ -167,132 +390,29 @@ wait_for_listener \
   "$demo_dir/inspector.log" \
   "listening=$inspector_url"
 
-"${python_command[@]}" - \
-  "$api_url" \
-  "$inspector_url" \
-  "$repo_root/tests/fixtures/golden_event.pb" <<'PY'
-import json
-import sys
-import time
-from pathlib import Path
-from urllib.parse import urlencode
-from urllib.request import ProxyHandler, Request, build_opener
-
-api_url, inspector_url, event_path = sys.argv[1:]
-robot_id = "01989abc-0000-7000-8000-000000000005"
-boot_id = "01989abc-0000-7000-8000-000000000006"
-source_sequence = "9007199254740993"
-log_time_ns = "1700000000000000101"
-file_sha256 = "24ca1e65a06164e3af1b49f86bf2ad851888915882a134b3fa3c140d397e9187"
-opener = build_opener(ProxyHandler({}))
-
-
-def open_request(request):
-    with opener.open(request, timeout=3) as response:
-        return response.status, response.read()
-
-
-def get_json(url_or_request):
-    request = (
-        url_or_request
-        if isinstance(url_or_request, Request)
-        else Request(url_or_request, headers={"Accept": "application/json"})
-    )
-    status, body = open_request(request)
-    if status != 200:
-        raise RuntimeError(f"{request.full_url} returned HTTP {status}")
-    return json.loads(body)
-
-
-last_error = None
-for _ in range(240):
-    try:
-        if get_json(f"{api_url}/healthz") == {"status": "ok"}:
-            break
-    except Exception as error:  # Startup can race the local listener.
-        last_error = error
-    time.sleep(0.25)
-else:
-    raise RuntimeError(f"API did not become healthy: {last_error}")
-
-for _ in range(240):
-    try:
-        ui_status, ui_body = open_request(Request(inspector_url))
-        if ui_status == 200 and b"Engram" in ui_body:
-            break
-    except Exception as error:  # Startup can race the local listener.
-        last_error = error
-    time.sleep(0.25)
-else:
-    raise RuntimeError(f"Inspector did not become healthy: {last_error}")
-
-event_wire = Path(event_path).read_bytes()
-
-
-def append_event():
-    return get_json(
-        Request(
-            f"{api_url}/v1/events:append",
-            data=event_wire,
-            headers={
-                "Accept": "application/json",
-                "Content-Type": "application/x-protobuf",
-            },
-            method="POST",
-        )
-    )
-
-
-first = append_event()
-second = append_event()
-assert first == {"admission_scope": "LOCAL_DEVELOPMENT_ONLY", "status": "ACCEPTED"}, first
-assert second == {"admission_scope": "LOCAL_DEVELOPMENT_ONLY", "status": "DUPLICATE"}, second
-
-events_query = urlencode({"robot_id": robot_id, "boot_id": boot_id})
-timeline = get_json(f"{api_url}/v1/events?{events_query}")
-sequences = [event["source_sequence"] for event in timeline["events"]]
-assert sequences == [source_sequence], sequences
-assert sequences == sorted(sequences, key=int), sequences
-assert timeline["events"][0]["robot_id"] == robot_id
-assert timeline["events"][0]["robot_boot_id"] == boot_id
-assert timeline["events"][0]["admission_scope"] == "LOCAL_DEVELOPMENT_ONLY"
-assert timeline["next_after_sequence"] == source_sequence
-
-evidence_query = urlencode(
-    {
-        "file": "synthetic-two-channel.mcap",
-        "log_time_ns": log_time_ns,
-    }
-)
-evidence = get_json(f"{api_url}/v1/evidence/lookup?{evidence_query}")
-assert evidence["file"] == {
-    "relative_path": "synthetic-two-channel.mcap",
-    "file_bytes": "857",
-    "byte_integrity_sha256": file_sha256,
-}, evidence["file"]
-assert [message["sequence"] for message in evidence["messages"]] == ["10", "11"]
-assert all(message["log_time_ns"] == log_time_ns for message in evidence["messages"])
-
-print("health=ok")
-print(f"append_first={first['status']}")
-print(f"append_replay={second['status']}")
-print(f"timeline_sequences={','.join(sequences)}")
-print(f"evidence_messages={len(evidence['messages'])}")
-print(f"evidence_sha256={evidence['file']['byte_integrity_sha256']}")
-print(f"ui_http_status={ui_status}")
-PY
+verify_demo before_restart "$first_ingest"
+stop_process "$api_pid"
+api_pid=""
+run_ingest "$replay_ingest"
+start_api
+verify_demo after_restart "$replay_ingest"
+printf 'restart=ok\n'
 
 printf '\nEngram M1 localhost demo is running.\n'
+printf 'authority=LOCAL DEVELOPMENT ONLY\n'
 printf 'robot_id=%s\n' '01989abc-0000-7000-8000-000000000005'
 printf 'boot_id=%s\n' '01989abc-0000-7000-8000-000000000006'
 printf 'api_url=%s\n' "$api_url"
 printf 'inspector_url=%s\n' "$inspector_url"
+printf 'timeline_capability=%s\n' "$timeline_capability"
+printf 'evidence_capability=%s\n' "$evidence_capability"
 
 if [[ "$mode" == --smoke ]]; then
   printf 'smoke=PASS\n'
   exit 0
 fi
 
+printf 'Enter the two public demo capabilities in the Inspector; they are never placed in URLs or browser storage.\n'
 printf 'Press Ctrl-C to stop and remove this demo\x27s temporary state.\n'
 while true; do
   kill -0 "$api_pid" 2>/dev/null || fail "the event API stopped unexpectedly"

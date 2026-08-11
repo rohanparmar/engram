@@ -1,0 +1,16 @@
+{
+  "profile": "engram.local-evidence-catalog/v0",
+  "root_id": "event-ledger-demo-fixtures",
+  "tenant_id": "01989abc-0000-7000-8000-000000000002",
+  "site_id": "01989abc-0000-7000-8000-000000000003",
+  "actor_id": "01989abc-0000-7000-8000-000000000004",
+  "purpose": "local-inspection",
+  "entries": [
+    {
+      "evidence_id": "01989abc-0000-7000-8000-000000000009",
+      "relative_path": "synthetic-two-channel.mcap",
+      "content_sha256": "24ca1e65a06164e3af1b49f86bf2ad851888915882a134b3fa3c140d397e9187",
+      "privacy_class": "SENSITIVE_PERSONAL"
+    }
+  ]
+}
