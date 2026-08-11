@@ -7064,7 +7064,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   shape, omit automatic policy fields, require one exact resolution, and may
   select any known hypothesis candidate explicitly. The recorded candidate
   probability is retained as merge confidence for compatibility but is never
-  described as human confidence.
+  described as human confidence. A shared hypothesis advisory lock plus
+  independent deferred database checks makes automatic history and a human
+  outcome mutually exclusive for the same exact hypothesis. Existing
+  automatic merge and split history remains visible through the read model.
 - **Command and replay decision:** The caller supplies exact UUIDv7 resolution
   and split identities, already-admitted human resolution/compensation Event
   identities, and a bounded review reason. Actor, Site, purpose, hypothesis,
@@ -7072,14 +7075,22 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   server-derived. Ordered transaction advisory locks serialize hypothesis,
   record, Event, merge, and compensation identities. An exact retry returns
   the original record; changed identity, Event, outcome/candidate, reason, or
-  compensation conflicts.
+  compensation conflicts. Exact replay is actor-bound; a different scoped
+  human cannot receive the first actor's `DUPLICATE` receipt.
 - **Projection and compensation decision:** `REMAIN_UNRESOLVED` changes no
   Entity projection. `CONFIRM_NEW_ENTITY` activates the already-observed
   unresolved Entity rather than creating a duplicate. `MERGE_EXISTING_ENTITY`
   records one human merge and marks the observed Entity merged. Reversal is
   available only for the exact unreversed human merge, appends a split, and
   restores the recorded source status and affected Claim set without deleting
-  or rewriting prior history.
+  or rewriting prior history. Direct human-split inserts independently require
+  an admitted human Event from the current actor and serialize Event reuse.
+  Migration compatibility preserves M2-001 automatic splits that legitimately
+  reused one Event instead of imposing a new global uniqueness constraint.
+  Migration `0017` grants the app role the `status` column needed by these Hub
+  transitions and replaces the old generic non-merge allowance with exact
+  history-backed transition cases; direct `ACTIVE`-to-`UNRESOLVED` updates now
+  fail closed.
 - **Interface and Authority decision:** The dedicated local capability is
   hashed in server memory, checked before path/body disclosure, accepted only
   through `X-Engram-Identity-Capability`, and never placed in a URL or browser
@@ -7094,10 +7105,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   explicit operator selection; automatic or already-reversed merges never
   expose the human reversal control. Malformed probability mass, hostile text,
   stale responses, incoherent lineage, and receipt mismatch fail closed.
-- **Observed evidence:** Combined locked-offline Rust tests passed 309
-  non-ignored tests: Core 112, Hub 99, and Inspector API 98; nine pre-existing
+- **Observed evidence:** Combined locked-offline Rust tests passed 310
+  non-ignored tests: Core 112, Hub 99, and Inspector API 99; nine pre-existing
   live PostgreSQL tests remained explicitly ignored. The full Inspector Node
-  suite passed 91/91. Identity and Entity schema contracts passed 16/16,
+  suite passed 92/92. Identity and Entity schema contracts passed 17/17,
   migration source/checksum policy passed, and both M2-009/M2-010 accessibility
   contracts passed. Strict all-target/all-feature Clippy for Core, Hub, and
   Inspector passed with warnings denied after two test-only lints were fixed.
@@ -7108,14 +7119,26 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   repository requests at least 24.19.0.
 - **Edge cases and future guidance:** Missing/hidden/cross-scope parents,
   non-human or unadmitted Events, absent candidates, stale projections,
-  automatic merges, used record/Event identities, already-compensated merges,
-  mismatched Claims, invalid stored probabilities, and incoherent audit shapes
-  fail closed. Run a fresh migrated PostgreSQL matrix for migration upgrade,
-  all outcomes, exact retries/collisions, concurrency, RLS nondisclosure,
-  rollback, and compensation. Then accept public resolution/compensation Event
-  and API contracts, add required generated bindings and automated real-browser
-  accessibility/cross-browser evidence, and run the attended root/release
-  gates before marking M2-010 `DONE`.
+  automatic merges after human review, used record/Event identities,
+  cross-actor replay, non-human/unadmitted direct compensation,
+  already-compensated merges, mismatched Claims, invalid stored probabilities,
+  and incoherent audit shapes fail closed. Run a fresh migrated PostgreSQL
+  matrix for migration upgrade, all outcomes, exact retries/collisions,
+  concurrency, RLS nondisclosure, rollback, and compensation. Then accept
+  public resolution/compensation Event and API contracts, add required
+  generated bindings and automated real-browser accessibility/cross-browser
+  evidence, and run the attended root/release gates before marking M2-010
+  `DONE`.
+- **Specification ambiguity and future decision:** M2-010's specific
+  implementation requirement, required incorrect-merge test, FR-ID-003, and
+  Product Spec consistently require reversible merge/split history, which this
+  candidate implements. The task graph also broadly says “Human resolution is
+  auditable and reversible.” `REMAIN_UNRESOLVED` has no projection effect and
+  is reconsidered through a new hypothesis; `CONFIRM_NEW_ENTITY` currently has
+  no standalone `ACTIVE`-to-`UNRESOLVED` compensation path. If the broader
+  sentence is intended literally, add an immutable resolution-compensation
+  record and exact activation source pointer before marking the task `DONE`;
+  do not authorize reversal merely from an old resolution row.
 - **Rollback and provenance:** Before applying `0017`, revert the candidate.
   After history exists, disable the entry points and repair forward with an
   additive reviewed migration and compatible Hub; never edit the recorded

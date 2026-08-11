@@ -160,9 +160,73 @@ ALTER TABLE engram.entity_merges
         )
         DEFERRABLE INITIALLY DEFERRED;
 
-ALTER TABLE engram.entity_splits
-    ADD CONSTRAINT entity_splits_source_event_unique
-        UNIQUE (tenant_id, site_id, source_event_id);
+-- Existing automatic split history allowed one Event to support multiple
+-- splits. Preserve that valid history. Human compensations receive a scoped
+-- admission/actor/idempotency guard below rather than a global unique key.
+
+CREATE FUNCTION engram.guard_human_entity_split_event()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog
+AS $function$
+DECLARE
+    merge_decision_basis text;
+    event_actor_id uuid;
+    actor_type text;
+    admitted_event_id uuid;
+    other_split_event_count bigint;
+BEGIN
+    SELECT merge.decision_basis
+    INTO merge_decision_basis
+    FROM engram.entity_merges AS merge
+    WHERE merge.tenant_id = NEW.tenant_id
+      AND merge.site_id = NEW.site_id
+      AND merge.merge_id = NEW.compensates_merge_id;
+
+    IF merge_decision_basis = 'HUMAN' THEN
+        PERFORM pg_advisory_xact_lock(
+            hashtextextended(NEW.source_event_id::text, 0)
+        );
+
+        SELECT event.source_actor_id, actor.actor_type, admission.event_id
+        INTO event_actor_id, actor_type, admitted_event_id
+        FROM engram.events AS event
+        JOIN engram.actors AS actor
+          ON actor.tenant_id = event.tenant_id
+         AND actor.site_id = event.site_id
+         AND actor.actor_id = event.source_actor_id
+        JOIN engram.event_admission_records AS admission
+          ON admission.tenant_id = event.tenant_id
+         AND admission.site_id = event.site_id
+         AND admission.event_id = event.event_id
+        WHERE event.tenant_id = NEW.tenant_id
+          AND event.site_id = NEW.site_id
+          AND event.event_id = NEW.source_event_id;
+
+        SELECT count(*)
+        INTO other_split_event_count
+        FROM engram.entity_splits AS split
+        WHERE split.tenant_id = NEW.tenant_id
+          AND split.site_id = NEW.site_id
+          AND split.source_event_id = NEW.source_event_id
+          AND split.split_id <> NEW.split_id;
+
+        IF event_actor_id IS DISTINCT FROM NEW.actor_id
+            OR actor_type IS DISTINCT FROM 'HUMAN'
+            OR admitted_event_id IS NULL
+            OR other_split_event_count <> 0
+        THEN
+            RAISE EXCEPTION 'human entity split Event invariant violation'
+                USING ERRCODE = '23514';
+        END IF;
+    END IF;
+    RETURN NEW;
+END
+$function$;
+
+CREATE TRIGGER guard_human_entity_split_event
+    BEFORE INSERT ON engram.entity_splits
+    FOR EACH ROW EXECUTE FUNCTION engram.guard_human_entity_split_event();
 
 -- Immediate checks bind the durable human decision to the current actor and
 -- an already-admitted, same-scope Event before any projection can change.
@@ -255,7 +319,12 @@ DECLARE
     merge_resolution_id uuid;
     merge_decision_basis text;
     merge_confidence double precision;
+    hypothesis_merge_count bigint;
 BEGIN
+    PERFORM pg_advisory_xact_lock(
+        hashtextextended(NEW.hypothesis_id::text, 0)
+    );
+
     SELECT hypothesis.observed_entity_id, hypothesis.observation_event_id
     INTO observed_entity_id, observation_event_id
     FROM engram.identity_hypotheses AS hypothesis
@@ -291,6 +360,13 @@ BEGIN
       AND entity.site_id = NEW.site_id
       AND entity.entity_id = observed_entity_id;
 
+    SELECT count(*)
+    INTO hypothesis_merge_count
+    FROM engram.entity_merges AS merge
+    WHERE merge.tenant_id = NEW.tenant_id
+      AND merge.site_id = NEW.site_id
+      AND merge.source_hypothesis_id = NEW.hypothesis_id;
+
     IF NEW.merge_id IS NOT NULL THEN
         SELECT
             merge.source_hypothesis_id,
@@ -316,6 +392,10 @@ BEGIN
 
     IF observed_entity_id IS NULL
         OR NEW.resolution_event_id = observation_event_id
+        OR (
+            NEW.outcome IN ('REMAIN_UNRESOLVED', 'CONFIRM_NEW_ENTITY')
+            AND hypothesis_merge_count <> 0
+        )
         OR (
             NEW.outcome = 'REMAIN_UNRESOLVED'
             AND (
@@ -397,7 +477,12 @@ DECLARE
     outcome_selected_entity_id uuid;
     outcome_selected_probability double precision;
     outcome_merge_id uuid;
+    resolution_outcome_count bigint;
 BEGIN
+    PERFORM pg_advisory_xact_lock(
+        hashtextextended(NEW.source_hypothesis_id::text, 0)
+    );
+
     SELECT
         hypothesis.status,
         hypothesis.automatic_merge_threshold,
@@ -499,6 +584,13 @@ BEGIN
       AND claim.subject_entity_id <> source_entity_id
       AND claim.object_entity_id IS DISTINCT FROM source_entity_id;
 
+    SELECT count(*)
+    INTO resolution_outcome_count
+    FROM engram.identity_resolution_outcomes AS outcome
+    WHERE outcome.tenant_id = NEW.tenant_id
+      AND outcome.site_id = NEW.site_id
+      AND outcome.hypothesis_id = NEW.source_hypothesis_id;
+
     IF NEW.resolution_id IS NOT NULL THEN
         SELECT
             outcome.outcome,
@@ -540,7 +632,8 @@ BEGIN
         OR (
             NEW.decision_basis = 'AUTOMATIC'
             AND (
-                hypothesis_merge_threshold IS DISTINCT FROM NEW.merge_threshold
+                resolution_outcome_count <> 0
+                OR hypothesis_merge_threshold IS DISTINCT FROM NEW.merge_threshold
                 OR hypothesis_merge_tolerance
                     IS DISTINCT FROM NEW.automatic_merge_tolerance
                 OR winner_probability < NEW.merge_threshold
@@ -552,7 +645,8 @@ BEGIN
         OR (
             NEW.decision_basis = 'HUMAN'
             AND (
-                outcome_kind IS DISTINCT FROM 'MERGE_EXISTING_ENTITY'
+                resolution_outcome_count <> 1
+                OR outcome_kind IS DISTINCT FROM 'MERGE_EXISTING_ENTITY'
                 OR outcome_hypothesis_id IS DISTINCT FROM NEW.source_hypothesis_id
                 OR outcome_event_id IS DISTINCT FROM NEW.source_event_id
                 OR outcome_actor_id IS DISTINCT FROM NEW.actor_id
@@ -611,12 +705,6 @@ BEGIN
           AND outcome.outcome = 'CONFIRM_NEW_ENTITY'
           AND hypothesis.observed_entity_id = NEW.entity_id
           AND outcome.purpose_scope = NEW.purpose_scope;
-    ELSIF OLD.status <> 'MERGED'
-        AND NEW.status <> 'MERGED'
-        AND OLD.merge_target_entity_id IS NULL
-        AND NEW.merge_target_entity_id IS NULL
-    THEN
-        RETURN NEW;
     ELSIF NEW.status = 'MERGED'
         AND OLD.status = 'UNRESOLVED'
         AND OLD.merge_target_entity_id IS NULL
@@ -721,11 +809,14 @@ CREATE TRIGGER reject_immutable_mutation
     FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
 
 REVOKE ALL ON engram.identity_resolution_outcomes FROM PUBLIC;
+REVOKE ALL ON FUNCTION engram.guard_human_entity_split_event() FROM PUBLIC;
 REVOKE ALL ON FUNCTION engram.guard_identity_resolution_outcome_insert() FROM PUBLIC;
 REVOKE ALL ON FUNCTION engram.require_identity_resolution_outcome() FROM PUBLIC;
 REVOKE ALL ON FUNCTION engram.require_entity_merge_members_v2() FROM PUBLIC;
 REVOKE ALL ON FUNCTION engram.guard_entity_projection_transition_v2() FROM PUBLIC;
 REVOKE ALL ON FUNCTION engram.guard_identity_resolution_outcome_insert()
+    FROM engram_app, engram_readonly;
+REVOKE ALL ON FUNCTION engram.guard_human_entity_split_event()
     FROM engram_app, engram_readonly;
 REVOKE ALL ON FUNCTION engram.require_identity_resolution_outcome()
     FROM engram_app, engram_readonly;
@@ -736,3 +827,4 @@ REVOKE ALL ON FUNCTION engram.guard_entity_projection_transition_v2()
 
 GRANT SELECT, INSERT ON engram.identity_resolution_outcomes TO engram_app;
 GRANT SELECT ON engram.identity_resolution_outcomes TO engram_readonly;
+GRANT UPDATE (status) ON engram.entities TO engram_app;

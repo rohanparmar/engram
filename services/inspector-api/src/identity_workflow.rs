@@ -1124,6 +1124,22 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn get_preserves_compensated_automatic_merge_history() {
+        let response = test_router_with_snapshot(compensated_automatic_merge_snapshot())
+            .oneshot(authorized_get(HYPOTHESIS_ID))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = json_body(response).await;
+        assert_eq!(body["resolution"], Value::Null);
+        assert_eq!(body["merge"]["decision_basis"], "AUTOMATIC");
+        assert_eq!(body["merge"]["resolution_id"], Value::Null);
+        assert_eq!(body["split"]["split_id"], SPLIT_ID);
+        assert_eq!(body["split"]["compensates_merge_id"], MERGE_ID);
+        assert_eq!(body["receipt"], Value::Null);
+    }
+
+    #[tokio::test]
     async fn remain_unresolved_review_returns_applied_then_duplicate_receipt() {
         let app = test_router();
         let body = json!({
@@ -1604,6 +1620,22 @@ mod tests {
         merge.decision_basis = IdentityMergeDecisionBasis::Automatic;
         merge.resolution_id = None;
         snapshot.merge = Some(merge);
+        snapshot
+    }
+
+    fn compensated_automatic_merge_snapshot() -> IdentitySnapshot {
+        let mut snapshot = automatic_merge_snapshot();
+        let merge = snapshot.merge.as_ref().unwrap();
+        snapshot.split = Some(EntitySplitDto {
+            split_id: uuid(SPLIT_ID),
+            compensates_merge_id: merge.merge_id,
+            source_entity_id: merge.target_entity_id,
+            target_entity_ids: merge.source_entity_ids.clone(),
+            source_event_id: uuid(COMPENSATION_EVENT_ID),
+            actor_id: id(15),
+            affected_claim_ids: merge.affected_claim_ids.clone(),
+            recorded_at: "2026-08-12T02:03:04.000000005Z".to_owned(),
+        });
         snapshot
     }
 

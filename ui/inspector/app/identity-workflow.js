@@ -315,14 +315,12 @@ function validateWorkspace(payload) {
     requireExactTime(split.recorded_at, "split.recorded_at");
     if (
       merge === null ||
-      merge.decision_basis !== "HUMAN" ||
-      merge.resolution_id !== resolution?.resolution_id ||
       split.compensates_merge_id !== merge.merge_id ||
       split.source_entity_id !== merge.target_entity_id ||
       !equalSets(split.target_entity_ids, merge.source_entity_ids) ||
       !equalSets(split.affected_claim_ids, merge.affected_claim_ids)
     ) {
-      throw new Error("split does not exactly compensate the human merge.");
+      throw new Error("split does not exactly compensate the merge.");
     }
   }
 
@@ -570,6 +568,20 @@ export function canReverseHumanMerge(payload) {
   );
 }
 
+export function identityControlAvailability(payload, busy = false) {
+  if (payload !== null) validateWorkspace(payload);
+  const reversible = payload !== null && canReverseHumanMerge(payload);
+  return {
+    reviewDisabled:
+      busy ||
+      payload === null ||
+      payload.resolution !== null ||
+      payload.merge !== null,
+    reverseVisible: reversible,
+    reverseDisabled: busy || !reversible,
+  };
+}
+
 function renderResolutionState(resolution) {
   if (resolution === null)
     return '<p class="quiet">No human review recorded.</p>';
@@ -580,7 +592,7 @@ function renderResolutionState(resolution) {
 }
 
 function renderMergeState(merge) {
-  if (merge === null) return '<p class="quiet">No human merge recorded.</p>';
+  if (merge === null) return '<p class="quiet">No merge recorded.</p>';
   return `<dl class="detail-grid"><div><dt>Merge</dt><dd><code>${escapeHtml(merge.merge_id)}</code></dd></div><div><dt>Decision basis</dt><dd><code>${escapeHtml(merge.decision_basis)}</code></dd></div><div><dt>Resolution</dt><dd><code>${escapeHtml(merge.resolution_id ?? "Not a human resolution")}</code></dd></div><div><dt>Target Entity</dt><dd><a href="../entities/?id=${encodeURIComponent(merge.target_entity_id)}"><code>${escapeHtml(merge.target_entity_id)}</code></a></dd></div><div><dt>Source Event</dt><dd><a href="../events/?event_id=${encodeURIComponent(merge.source_event_id)}"><code>${escapeHtml(merge.source_event_id)}</code></a></dd></div><div><dt>Recorded candidate probability</dt><dd><code>${escapeHtml(merge.confidence)}</code></dd></div><div><dt>Sources</dt><dd>${merge.source_entity_ids.map((id) => `<code>${escapeHtml(id)}</code>`).join(" ")}</dd></div><div><dt>Affected Claims</dt><dd>${merge.affected_claim_ids.map((id) => `<a href="../claims/?id=${encodeURIComponent(id)}"><code>${escapeHtml(id)}</code></a>`).join(" ")}</dd></div></dl>`;
 }
 
@@ -601,14 +613,14 @@ export function renderIdentityWorkflow(payload) {
   return `<article class="memory-document identity-document">
     <aside class="authority-notice"><strong>DRAFT LOCAL CAPABILITY / NOT AUTHORITY</strong><span><code>authority_evaluated: false</code></span></aside>
     <section class="memory-section" aria-labelledby="hypothesis-title">
-      <header class="section-heading"><div><p class="kicker">IDENTITY / IMMUTABLE HYPOTHESIS</p><h2 id="hypothesis-title">Identity remains ${escapeHtml(hypothesis.status)}</h2></div><code class="status-chip">${escapeHtml(hypothesis.status)}</code></header>
+      <header class="section-heading"><div><p class="kicker">IDENTITY / IMMUTABLE HYPOTHESIS</p><h2 id="hypothesis-title">Hypothesis status: ${escapeHtml(hypothesis.status)}</h2></div><code class="status-chip">${escapeHtml(hypothesis.status)}</code></header>
       <dl class="detail-grid"><div><dt>Hypothesis</dt><dd><code>${escapeHtml(hypothesis.hypothesis_id)}</code></dd></div><div><dt>Observed Entity</dt><dd><a href="../entities/?id=${encodeURIComponent(hypothesis.observed_entity_id)}"><code>${escapeHtml(hypothesis.observed_entity_id)}</code></a></dd></div><div><dt>Observation Event</dt><dd><a href="../events/?event_id=${encodeURIComponent(hypothesis.observation_event_id)}"><code>${escapeHtml(hypothesis.observation_event_id)}</code></a></dd></div><div><dt>Proposed by actor</dt><dd><code>${escapeHtml(hypothesis.proposed_by_actor_id)}</code></dd></div><div><dt>Recorded at</dt><dd><code>${escapeHtml(hypothesis.recorded_at)}</code></dd></div><div><dt>Immutable</dt><dd><code>true</code></dd></div></dl>
       <h3>Every candidate</h3><ol class="card-list">${hypothesis.candidates.map(candidateItem).join("")}</ol>
       <h3>Evidence segment IDs</h3><ul class="id-list">${hypothesis.evidence_segment_ids.map((id) => `<li><code>${escapeHtml(id)}</code></li>`).join("")}</ul>
     </section>
     <section class="memory-section" aria-labelledby="review-title">
       <header class="section-heading"><div><p class="kicker">IDENTITY / HUMAN REVIEW</p><h2 id="review-title">Current review outcome</h2></div><p>The immutable hypothesis remains visible.</p></header>${renderResolutionState(resolution)}
-      <h3>Human merge</h3>${renderMergeState(merge)}
+      <h3>Merge lineage</h3>${renderMergeState(merge)}
       <h3>Compensating history</h3>${renderSplitState(split, merge)}
       <h3>Latest canonical receipt</h3>${receipt === null ? '<p class="quiet">No operation receipt returned.</p>' : `<dl class="detail-grid"><div><dt>Operation</dt><dd><code>${escapeHtml(receipt.operation.replaceAll("_", " "))}</code></dd></div><div><dt>Disposition</dt><dd><code>${escapeHtml(receipt.disposition)}</code></dd></div><div><dt>Record</dt><dd><code>${escapeHtml(receipt.record_id)}</code></dd></div></dl>`}
     </section>
@@ -649,11 +661,11 @@ export function setupIdentityWorkflow(
   }
 
   function updateAvailability(busy = false) {
+    const availability = identityControlAvailability(current, busy);
     for (const control of queryForm.elements) control.disabled = busy;
-    reviewFields.disabled = busy || current?.resolution != null;
-    const reversible = current != null && canReverseHumanMerge(current);
-    reversePanel.hidden = !reversible;
-    reverseFields.disabled = busy || !reversible;
+    reviewFields.disabled = availability.reviewDisabled;
+    reversePanel.hidden = !availability.reverseVisible;
+    reverseFields.disabled = availability.reverseDisabled;
     results.setAttribute("aria-busy", String(busy));
     receiptResults.setAttribute("aria-busy", String(busy));
     queryForm.setAttribute("aria-busy", String(busy));

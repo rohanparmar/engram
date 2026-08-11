@@ -5,6 +5,7 @@ import test from "node:test";
 import {
   canReverseHumanMerge,
   createLatestRequestGate,
+  identityControlAvailability,
   openIdentityHypothesis,
   renderIdentityReceipt,
   renderMergeCandidateOptions,
@@ -106,6 +107,33 @@ function reversedFixture() {
     operation: "REVERSE_MERGE",
     disposition: "APPLIED",
     record_id: SPLIT_ID,
+  };
+  return payload;
+}
+
+function reversedAutomaticFixture() {
+  const payload = unresolvedTwinFixture();
+  payload.merge = {
+    merge_id: MERGE_ID,
+    decision_basis: "AUTOMATIC",
+    resolution_id: null,
+    source_entity_ids: [OBSERVED_ENTITY_ID],
+    target_entity_id: TWIN_A_ID,
+    source_event_id: RESOLUTION_EVENT_ID,
+    actor_id: ACTOR_ID,
+    confidence: 0.45,
+    affected_claim_ids: [CLAIM_ID],
+    recorded_at: RECORDED_AT,
+  };
+  payload.split = {
+    split_id: SPLIT_ID,
+    compensates_merge_id: MERGE_ID,
+    source_entity_id: TWIN_A_ID,
+    target_entity_ids: [OBSERVED_ENTITY_ID],
+    source_event_id: COMPENSATION_EVENT_ID,
+    actor_id: ACTOR_ID,
+    affected_claim_ids: [CLAIM_ID],
+    recorded_at: "2026-08-12T09:15:11.123456789Z",
   };
   return payload;
 }
@@ -472,6 +500,41 @@ test("form helpers keep the latest request and expose reversal only for the exac
   };
   assert.equal(canReverseHumanMerge(policy), false);
   assert.match(renderIdentityWorkflow(policy), /AUTOMATIC/);
+
+  const compensatedPolicy = reversedAutomaticFixture();
+  assert.equal(canReverseHumanMerge(compensatedPolicy), false);
+  assert.match(renderIdentityWorkflow(compensatedPolicy), new RegExp(SPLIT_ID));
+  assert.match(renderIdentityWorkflow(compensatedPolicy), /Merge lineage/);
+  assert.match(renderIdentityWorkflow(compensatedPolicy), /Hypothesis status:/);
+});
+
+test("review controls stay disabled until an eligible unresolved case is loaded", () => {
+  assert.deepEqual(identityControlAvailability(null), {
+    reviewDisabled: true,
+    reverseVisible: false,
+    reverseDisabled: true,
+  });
+  assert.deepEqual(identityControlAvailability(unresolvedTwinFixture()), {
+    reviewDisabled: false,
+    reverseVisible: false,
+    reverseDisabled: true,
+  });
+  assert.deepEqual(identityControlAvailability(reversedAutomaticFixture()), {
+    reviewDisabled: true,
+    reverseVisible: false,
+    reverseDisabled: true,
+  });
+  assert.deepEqual(
+    identityControlAvailability(
+      reviewedFixture("MERGE_EXISTING_ENTITY", TWIN_B_ID),
+      true,
+    ),
+    {
+      reviewDisabled: true,
+      reverseVisible: true,
+      reverseDisabled: true,
+    },
+  );
 });
 
 test("Identity workflow is wired into package checks and localhost guidance", () => {

@@ -56,8 +56,19 @@ class IdentityResolutionSchemaContract(unittest.TestCase):
             "CREATE FUNCTION engram.require_entity_merge_members_v2()",
             "outcome_selected_probability IS DISTINCT FROM NEW.confidence",
             "candidate.candidate_entity_id = NEW.target_entity_id",
+            "resolution_outcome_count",
+            "hypothesis_merge_count",
+            "hashtextextended(NEW.hypothesis_id::text, 0)",
+            "hashtextextended(NEW.source_hypothesis_id::text, 0)",
         ):
             self.assertIn(required, self.source)
+
+        self.assertIn("resolution_outcome_count <> 0", self.source)
+        self.assertIn(
+            "NEW.outcome IN ('REMAIN_UNRESOLVED', 'CONFIRM_NEW_ENTITY')\n"
+            "            AND hypothesis_merge_count <> 0",
+            self.source,
+        )
 
     def test_projection_transitions_require_exact_resolution_history(self) -> None:
         for required in (
@@ -69,8 +80,24 @@ class IdentityResolutionSchemaContract(unittest.TestCase):
             "NEW.status = 'ACTIVE'",
             "NEW.status = 'MERGED'",
             "NEW.merge_target_entity_id",
+            "GRANT UPDATE (status) ON engram.entities TO engram_app",
         ):
             self.assertIn(required, self.source)
+        self.assertNotIn("ELSIF OLD.status <> 'MERGED'", self.source)
+
+    def test_human_split_event_and_replay_identity_are_actor_bound(self) -> None:
+        for required in (
+            "CREATE FUNCTION engram.guard_human_entity_split_event()",
+            "merge.decision_basis = 'HUMAN'",
+            "actor.actor_type",
+            "admission.event_id",
+            "event_actor_id IS DISTINCT FROM NEW.actor_id",
+            "other_split_event_count <> 0",
+            "resolution_row_matches(&existing, &command, actor_id)",
+        ):
+            target = self.workflow if "resolution_row_matches" in required else self.source
+            self.assertIn(required, target)
+        self.assertNotIn("ADD CONSTRAINT entity_splits_source_event_unique", self.source)
 
     def test_workflow_keeps_one_deep_concrete_interface(self) -> None:
         for required in (

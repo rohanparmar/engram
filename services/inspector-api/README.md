@@ -142,14 +142,16 @@ POST /v1/entity-merges/{id}:reverse
 ```
 
 The GET response preserves every known candidate and the `NEW_ENTITY`
-probability. Review accepts an exact caller-supplied resolution UUIDv7,
+probability plus any existing automatic merge and compensation history. Review
+accepts an exact caller-supplied resolution UUIDv7,
 already-admitted human Event UUIDv7, explicit outcome, and bounded reason;
 only `MERGE_EXISTING_ENTITY` accepts an explicit candidate UUIDv7. Reversal
 accepts an exact split UUIDv7 and already-admitted compensation Event UUIDv7,
 and applies only to an unreversed `HUMAN` merge. Actor, scope, stored
 probabilities, affected Claims, and current projections remain server-derived.
-Exact retries return the original record; mismatched identity or content
-conflicts. Responses are `no-store` and state `authority_evaluated: false`.
+Exact retries return the original record only to the same actor; mismatched
+actor, identity, or content conflicts. Responses are `no-store` and state
+`authority_evaluated: false`.
 This is local Interface admission, not authentication, production Authority,
 or an Event-construction/signing endpoint.
 

@@ -168,7 +168,10 @@ the current human actor, Site, purpose, hypothesis probability, Evidence,
 affected Claims, and Entity projections from scoped durable state. A human
 merge does not apply the automatic threshold/tie policy and does not treat the
 stored candidate probability as human confidence. Exact retries return the
-same record; reused identities or changed content conflict.
+same record; reused identities or changed content conflict, and a different
+scoped actor cannot replay the first actor's receipt. A human outcome and
+automatic merge are mutually exclusive for one exact hypothesis through the
+same transaction lock and independent database validation.
 
 `reverse_merge` accepts an exact caller-supplied split UUIDv7 and an
 already-admitted human compensation Event. It is limited to an unreversed
@@ -176,7 +179,9 @@ already-admitted human compensation Event. It is limited to an unreversed
 source projection and Claim set without updating or deleting the hypothesis,
 resolution, or merge. `IdentityCase` exposes bounded audit snapshots for the
 private Inspector adapter, including actors, record times, candidate
-probability, Evidence, Claims, and merge/split lineage.
+probability, Evidence, Claims, and merge/split lineage. Pre-existing automatic
+merges and their compensating splits are returned through that same snapshot,
+but are never eligible for this human reversal method.
 
 This candidate uses `NoTls` and rejects non-loopback/non-Unix-socket database
 endpoints. It verifies already-admitted Events but does not construct, sign,

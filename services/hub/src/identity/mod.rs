@@ -16,8 +16,8 @@ use uuid::Uuid;
 
 use crate::entities::postgres::{
     affected_claims_for_source, core_actor_id, core_claim_id, core_entity_id, core_event_id,
-    core_evidence_segment_id, core_hypothesis_id, entity_uuid, event_uuid, hypothesis_uuid,
-    insert_merge_lineage, insert_split_lineage, load_hypothesis, load_merge, local_database_config,
+    core_evidence_segment_id, entity_uuid, event_uuid, hypothesis_uuid, insert_merge_lineage,
+    insert_split_lineage, load_hypothesis, load_merge, local_database_config,
     lock_entity_projections, map_db_error, merge_uuid, scope_transaction,
 };
 use crate::entities::{EntityRegistryContext, EntityRegistryError};
@@ -32,6 +32,12 @@ pub struct IdentityWorkflow {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum IdentityCaseState {
     Open,
+    AutomaticallyMerged {
+        merge_id: MergeId,
+        target_entity_id: EntityId,
+        selected_probability: f64,
+        reversed_by: Option<SplitId>,
+    },
     RemainUnresolved {
         resolution_id: ResolutionId,
         resolution_event_id: EventId,
@@ -343,11 +349,13 @@ impl IdentityWorkflow {
             ],
         )
         .await?;
+        let actor_id =
+            core_actor_id(self.context.actor_id()).map_err(IdentityWorkflowError::from)?;
 
         if let Some(existing) =
             resolution_row_for_hypothesis(&transaction, command.hypothesis_id).await?
         {
-            if resolution_row_matches(&existing, &command)? {
+            if resolution_row_matches(&existing, &command, actor_id)? {
                 let case = load_case(&transaction, command.hypothesis_id).await?;
                 transaction.commit().await.map_err(map_workflow_db_error)?;
                 return Ok(IdentityReceipt {
@@ -368,8 +376,6 @@ impl IdentityWorkflow {
             .await
             .map_err(IdentityWorkflowError::from)?;
         let hypothesis = &stored.hypothesis;
-        let actor_id =
-            core_actor_id(self.context.actor_id()).map_err(IdentityWorkflowError::from)?;
         let site_id = core_site(self.context.site_id())?;
         require_human_event(&transaction, command.resolution_event_id, actor_id).await?;
         let resolution_id = command.resolution_id;
@@ -533,13 +539,32 @@ impl IdentityWorkflow {
         )
         .await?;
 
+        let merge = load_merge(&transaction, command.merge_id)
+            .await
+            .map_err(IdentityWorkflowError::from)?;
+        if merge.decision_basis() != MergeDecisionBasis::Human || merge.resolution_id().is_none() {
+            return Err(IdentityWorkflowError::InvalidRequest);
+        }
+        let actor_id =
+            core_actor_id(self.context.actor_id()).map_err(IdentityWorkflowError::from)?;
+        let evidence =
+            require_human_event(&transaction, command.compensation_event_id, actor_id).await?;
+        if evidence.is_empty() {
+            return Err(IdentityWorkflowError::InvalidRequest);
+        }
+
         if let Some(row) = split_for_merge(&transaction, command.merge_id).await? {
             let split_id = core_split(row_uuid(&row, 0)?)?;
             let event_id =
                 core_event_id(row_uuid(&row, 1)?).map_err(IdentityWorkflowError::from)?;
-            let hypothesis_id = merge_hypothesis_id(&transaction, command.merge_id).await?;
-            if split_id == command.split_id && event_id == command.compensation_event_id {
-                let case = load_case(&transaction, hypothesis_id).await?;
+            let split = load_split_audit(&transaction, command.merge_id)
+                .await?
+                .ok_or(IdentityWorkflowError::InvalidStoredState)?;
+            if split_id == command.split_id
+                && event_id == command.compensation_event_id
+                && split.actor_id == actor_id
+            {
+                let case = load_case(&transaction, merge.source_hypothesis_id()).await?;
                 transaction.commit().await.map_err(map_workflow_db_error)?;
                 return Ok(IdentityReceipt {
                     disposition: IdentityAppendDisposition::Duplicate,
@@ -555,19 +580,6 @@ impl IdentityWorkflow {
             return Err(IdentityWorkflowError::IdempotencyConflict);
         }
 
-        let merge = load_merge(&transaction, command.merge_id)
-            .await
-            .map_err(IdentityWorkflowError::from)?;
-        if merge.decision_basis() != MergeDecisionBasis::Human || merge.resolution_id().is_none() {
-            return Err(IdentityWorkflowError::InvalidRequest);
-        }
-        let actor_id =
-            core_actor_id(self.context.actor_id()).map_err(IdentityWorkflowError::from)?;
-        let evidence =
-            require_human_event(&transaction, command.compensation_event_id, actor_id).await?;
-        if evidence.is_empty() {
-            return Err(IdentityWorkflowError::InvalidRequest);
-        }
         let sources = merge.sources().copied().collect::<Vec<_>>();
         let mut projections = lock_entity_projections(
             &transaction,
@@ -668,25 +680,58 @@ async fn load_case(
         .map_err(map_workflow_db_error)?
         .try_get::<_, DateTime<Utc>>(0)
         .map_err(|_| IdentityWorkflowError::InvalidStoredState)?;
+    let stored_merge_id = merge_id_for_hypothesis(transaction, hypothesis_id).await?;
     let (state, resolution, merge, split) =
         match resolution_row_for_hypothesis(transaction, hypothesis_id).await? {
-            None => (IdentityCaseState::Open, None, None, None),
+            None => match stored_merge_id {
+                None => {
+                    require_open_projection(transaction, hypothesis.observed_entity_id()).await?;
+                    (IdentityCaseState::Open, None, None, None)
+                }
+                Some(merge_id) => {
+                    let merge = load_merge_audit(transaction, merge_id).await?;
+                    if merge.decision_basis != MergeDecisionBasis::Automatic
+                        || merge.resolution_id.is_some()
+                    {
+                        return Err(IdentityWorkflowError::InvalidStoredState);
+                    }
+                    let split = load_split_audit(transaction, merge_id).await?;
+                    let state = IdentityCaseState::AutomaticallyMerged {
+                        merge_id,
+                        target_entity_id: merge.target_entity_id,
+                        selected_probability: merge.selected_probability,
+                        reversed_by: split.as_ref().map(|audit| audit.split_id),
+                    };
+                    (state, None, Some(merge), split)
+                }
+            },
             Some(row) => {
                 let state = state_from_resolution_row(transaction, &row).await?;
                 let resolution = resolution_audit_from_row(&row)?;
-                let (merge, split) = match resolution.outcome {
-                    HumanIdentityOutcome::MergeExistingEntity(_) => {
+                let (merge, split) =
+                    if let HumanIdentityOutcome::MergeExistingEntity(_) = resolution.outcome {
                         let merge_id = row
                             .try_get::<_, Option<Uuid>>(5)
                             .map_err(|_| IdentityWorkflowError::InvalidStoredState)?
                             .ok_or(IdentityWorkflowError::InvalidStoredState)
                             .and_then(core_merge)?;
+                        if stored_merge_id != Some(merge_id) {
+                            return Err(IdentityWorkflowError::InvalidStoredState);
+                        }
                         let merge = load_merge_audit(transaction, merge_id).await?;
+                        if merge.decision_basis != MergeDecisionBasis::Human
+                            || merge.resolution_id != Some(resolution.resolution_id)
+                        {
+                            return Err(IdentityWorkflowError::InvalidStoredState);
+                        }
                         let split = load_split_audit(transaction, merge_id).await?;
                         (Some(merge), split)
-                    }
-                    _ => (None, None),
-                };
+                    } else {
+                        if stored_merge_id.is_some() {
+                            return Err(IdentityWorkflowError::InvalidStoredState);
+                        }
+                        (None, None)
+                    };
                 (state, Some(resolution), merge, split)
             }
         };
@@ -698,6 +743,53 @@ async fn load_case(
         merge,
         split,
     })
+}
+
+async fn merge_id_for_hypothesis(
+    transaction: &Transaction<'_>,
+    hypothesis_id: HypothesisId,
+) -> Result<Option<MergeId>, IdentityWorkflowError> {
+    transaction
+        .query_opt(
+            "SELECT merge_id FROM engram.entity_merges
+             WHERE tenant_id = engram.current_tenant_id()
+               AND site_id = engram.current_site_id()
+               AND source_hypothesis_id = $1",
+            &[&hypothesis_uuid(hypothesis_id)],
+        )
+        .await
+        .map_err(map_workflow_db_error)?
+        .map(|row| row_uuid(&row, 0).and_then(core_merge))
+        .transpose()
+}
+
+async fn require_open_projection(
+    transaction: &Transaction<'_>,
+    observed_entity_id: EntityId,
+) -> Result<(), IdentityWorkflowError> {
+    let row = transaction
+        .query_opt(
+            "SELECT status::text, merge_target_entity_id
+             FROM engram.entities
+             WHERE tenant_id = engram.current_tenant_id()
+               AND site_id = engram.current_site_id()
+               AND entity_id = $1",
+            &[&entity_uuid(observed_entity_id)],
+        )
+        .await
+        .map_err(map_workflow_db_error)?
+        .ok_or(IdentityWorkflowError::NotFound)?;
+    let status = row
+        .try_get::<_, String>(0)
+        .map_err(|_| IdentityWorkflowError::InvalidStoredState)?;
+    let merge_target = row
+        .try_get::<_, Option<Uuid>>(1)
+        .map_err(|_| IdentityWorkflowError::InvalidStoredState)?;
+    if status == "UNRESOLVED" && merge_target.is_none() {
+        Ok(())
+    } else {
+        Err(IdentityWorkflowError::InvalidStoredState)
+    }
 }
 
 fn resolution_audit_from_row(row: &Row) -> Result<IdentityResolutionAudit, IdentityWorkflowError> {
@@ -974,6 +1066,7 @@ async fn resolution_row_for_hypothesis(
 fn resolution_row_matches(
     row: &Row,
     command: &IdentityResolutionCommand,
+    actor_id: ActorId,
 ) -> Result<bool, IdentityWorkflowError> {
     let resolution_id = core_resolution(row_uuid(row, 0)?)?;
     let event_id = core_event_id(row_uuid(row, 1)?).map_err(IdentityWorkflowError::from)?;
@@ -989,6 +1082,7 @@ fn resolution_row_matches(
     let reason = row
         .try_get::<_, String>(6)
         .map_err(|_| IdentityWorkflowError::InvalidStoredState)?;
+    let stored_actor_id = core_actor_id(row_uuid(row, 7)?).map_err(IdentityWorkflowError::from)?;
     let expected = match command.outcome {
         HumanIdentityOutcome::RemainUnresolved => ("REMAIN_UNRESOLVED", None),
         HumanIdentityOutcome::ConfirmNewEntity => ("CONFIRM_NEW_ENTITY", None),
@@ -999,6 +1093,7 @@ fn resolution_row_matches(
     Ok(resolution_id == command.resolution_id
         && event_id == command.resolution_event_id
         && (outcome.as_str(), target) == expected
+        && stored_actor_id == actor_id
         && reason == command.reason)
 }
 
@@ -1323,24 +1418,6 @@ async fn split_id_is_used(
         .await
         .map(|row| row.is_some())
         .map_err(map_workflow_db_error)
-}
-
-async fn merge_hypothesis_id(
-    transaction: &Transaction<'_>,
-    merge_id: MergeId,
-) -> Result<HypothesisId, IdentityWorkflowError> {
-    let row = transaction
-        .query_opt(
-            "SELECT source_hypothesis_id FROM engram.entity_merges
-             WHERE tenant_id = engram.current_tenant_id()
-               AND site_id = engram.current_site_id()
-               AND merge_id = $1",
-            &[&merge_uuid(merge_id)],
-        )
-        .await
-        .map_err(map_workflow_db_error)?
-        .ok_or(IdentityWorkflowError::NotFound)?;
-    core_hypothesis_id(row_uuid(&row, 0)?).map_err(IdentityWorkflowError::from)
 }
 
 async fn lock_workflow_ids(

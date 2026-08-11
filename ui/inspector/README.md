@@ -156,7 +156,9 @@ and probability verification. Reversal is offered only when the response binds
 an unreversed `HUMAN` merge to the current resolution. The browser then sends
 only the caller-supplied split UUIDv7 and already-admitted compensation Event
 UUIDv7. `AUTOMATIC` merges remain visible but are not exposed through the human
-reversal control.
+reversal control; their compensating split history remains visible as well.
+Review controls remain disabled until a current unresolved case without any
+resolution or merge history has loaded.
 
 The renderer requires contract `engram.identity-review/draft-v1`, access
 profile `engram.local-identity-capability/v1`, and

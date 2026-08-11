@@ -515,6 +515,28 @@ impl EntityRegistry {
         let expected_affected_claim_count = input_count(merge.affected_claim_ids().len())?;
         let transaction = self.client.transaction().await.map_err(map_db_error)?;
         scope_transaction(&transaction, &self.context).await?;
+        transaction
+            .query_one(
+                "SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))",
+                &[&hypothesis_uuid(merge.source_hypothesis_id())],
+            )
+            .await
+            .map_err(map_db_error)?;
+        if transaction
+            .query_opt(
+                "SELECT 1 FROM engram.identity_resolution_outcomes
+                 WHERE tenant_id = engram.current_tenant_id()
+                   AND site_id = engram.current_site_id()
+                   AND hypothesis_id = $1",
+                &[&hypothesis_uuid(merge.source_hypothesis_id())],
+            )
+            .await
+            .map_err(map_db_error)?
+            .is_some()
+        {
+            transaction.rollback().await.map_err(map_db_error)?;
+            return Err(EntityRegistryError::Conflict);
+        }
         let stored_hypothesis = load_hypothesis(&transaction, merge.source_hypothesis_id()).await?;
         let hypothesis = stored_hypothesis.hypothesis_for_automatic_policy(
             self.merge_policy,

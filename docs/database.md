@@ -214,12 +214,21 @@ column-level mutation capabilities, and append-only/immutable-lineage triggers.
 
 The trusted internal `engram_app` role deliberately retains raw `SELECT, INSERT`
 on the 11 normalized identity-history tables and only the narrow
-`merge_target_entity_id` update on the Entity projection. This is not a grant to
-PUBLIC or an untrusted client, but it is also not a production-hardened policy
-authority: a direct role user still supplies the single-purpose scope and
-automatic-policy snapshot. Database guards validate their shape, visibility,
-parent closure, and internal consistency; they do not authenticate that policy
-snapshot against a separately managed active-policy authority.
+`status`/`merge_target_entity_id` updates on the Entity projection. This is not
+a grant to PUBLIC or an untrusted client, but it is also not a
+production-hardened policy authority: a direct role user still supplies the
+single-purpose scope and automatic-policy snapshot. Database guards validate
+their shape, visibility, parent closure, and internal consistency; they do not
+authenticate that policy snapshot against a separately managed active-policy
+authority.
+
+Migration `0017` additionally serializes human resolution and automatic merge
+validation on the same hypothesis, so one exact hypothesis cannot acquire both
+histories. New human split headers require an admitted Event sourced by the
+current human actor and reject Event reuse. This guard is conditional rather
+than a new global unique constraint: valid M2-001 automatic split rows that
+shared a source Event remain upgrade-compatible. Existing automatic merge and
+split history remains queryable through the M2-010 read model.
 
 The typed Hub path first performs ordinary, RLS-scoped reads of every referenced
 Site, Entity, Event, Actor, Evidence Segment, and Claim; batched references must
