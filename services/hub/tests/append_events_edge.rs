@@ -1,5 +1,7 @@
-use engram_core::event::evidence_object_schema_registration;
+use ed25519_dalek::SigningKey;
+use engram_core::event::{decode_and_validate, evidence_object_schema_registration};
 use engram_core::proto::{Compression, EventEnvelope, RequestContext};
+use engram_core::signature::{sign, KeyValidity, SigningKeyRecord};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_hub::append::{
     draft_batch_hash, AppendAdmissionScope, AppendCall, AppendEvents, AppendReason, AppendStatus,
@@ -26,6 +28,10 @@ const PURPOSE: &str = "fixture";
 const GOLDEN_BATCH_HASH: [u8; 32] = [
     0xa5, 0x95, 0x77, 0xe4, 0x17, 0x5c, 0xa4, 0x11, 0x9b, 0xf4, 0xbe, 0x59, 0x79, 0xbd, 0xdf, 0x5e,
     0x8b, 0x55, 0x47, 0x46, 0xf4, 0x4c, 0xd1, 0x96, 0xd2, 0x93, 0xda, 0x2d, 0xb6, 0x92, 0x0f, 0xfa,
+];
+const SIGNING_SEED: [u8; 32] = [
+    0x9d, 0x61, 0xb1, 0x9d, 0xef, 0xfd, 0x5a, 0x60, 0xba, 0x84, 0x4a, 0xf4, 0x92, 0xec, 0x2c, 0xc4,
+    0x44, 0x49, 0xc5, 0x69, 0x7b, 0x32, 0x69, 0x19, 0x70, 0x3b, 0xac, 0x03, 0x1c, 0xae, 0x7f, 0x60,
 ];
 
 #[tokio::test]
@@ -109,6 +115,103 @@ async fn edge_append_preserves_exact_event_replay_and_rejects_a_bad_signature() 
     remove_database(&database);
 }
 
+#[tokio::test]
+async fn edge_append_preserves_one_durable_set_across_reorder_delay_replay_and_reopen() {
+    let database = temporary_database();
+    let policy = SourceAdmissionPolicySnapshot::compile(POLICY.into()).unwrap();
+    let ledger = EdgeLedger::open_local_candidate(&database, &policy).unwrap();
+    let sink = EdgeEventBatchSink::new(ledger, vec![evidence_object_schema_registration()], policy)
+        .unwrap();
+    let append = AppendEvents::new(sink);
+    let scope = trusted_scope();
+    let first = signed_event(1);
+    let delayed = signed_event(2);
+    let third = signed_event(3);
+
+    let reordered = append
+        .append(&scope, call_many(vec![third.clone(), first.clone()]))
+        .await
+        .expect("the reordered batch reaches durable Edge storage");
+    assert_eq!(
+        reordered
+            .results
+            .iter()
+            .map(|result| result.status)
+            .collect::<Vec<_>>(),
+        [AppendStatus::Accepted, AppendStatus::Accepted]
+    );
+    assert_eq!(reordered.highest_durable_source_sequence, Some(3));
+
+    let replay = append
+        .append(&scope, call_many(vec![third.clone(), first.clone()]))
+        .await
+        .expect("an exact reordered replay is idempotent");
+    assert_eq!(
+        replay
+            .results
+            .iter()
+            .map(|result| result.status)
+            .collect::<Vec<_>>(),
+        [AppendStatus::Duplicate, AppendStatus::Duplicate]
+    );
+    assert_eq!(replay.highest_durable_source_sequence, Some(3));
+
+    let delayed_reply = append
+        .append(&scope, call_many(vec![delayed.clone()]))
+        .await
+        .expect("a delayed lower source sequence remains appendable");
+    assert!(matches!(
+        delayed_reply.results.as_slice(),
+        [result] if result.status == AppendStatus::Accepted
+    ));
+    assert_eq!(delayed_reply.highest_durable_source_sequence, Some(2));
+
+    let mut invalid = signed_event(4);
+    let last = invalid.len() - 1;
+    invalid[last] ^= 1;
+    let rejected = append
+        .append(&scope, call_many(vec![invalid]))
+        .await
+        .expect("an invalid signature remains a per-Event disposition");
+    assert!(matches!(
+        rejected.results.as_slice(),
+        [result]
+            if result.status == AppendStatus::Rejected
+                && result.reason == Some(AppendReason::IntegrityOrSourceRejected)
+    ));
+    assert_eq!(rejected.highest_durable_source_sequence, None);
+
+    drop(append);
+
+    let reopened = EdgeLedger::open(&database).expect("the durable ledger reopens");
+    let durable = reopened
+        .read_boot(
+            uuid(ROBOT_ID).as_bytes(),
+            uuid(ROBOT_BOOT_ID).as_bytes(),
+            None,
+        )
+        .expect("the reopened ledger exposes its immutable boot history");
+    assert_eq!(
+        durable
+            .events
+            .iter()
+            .map(|event| event.source_sequence)
+            .collect::<Vec<_>>(),
+        [1, 2, 3]
+    );
+    assert_eq!(
+        durable
+            .events
+            .iter()
+            .map(|event| event.protobuf.as_slice())
+            .collect::<Vec<_>>(),
+        [first.as_slice(), delayed.as_slice(), third.as_slice()]
+    );
+
+    drop(reopened);
+    remove_database(&database);
+}
+
 fn trusted_scope() -> TrustedEventScope {
     TrustedEventScope::new(
         uuid(TENANT_ID),
@@ -121,7 +224,10 @@ fn trusted_scope() -> TrustedEventScope {
 }
 
 fn call(wire: &[u8]) -> AppendCall {
-    let event_wires = vec![wire.to_vec()];
+    call_many(vec![wire.to_vec()])
+}
+
+fn call_many(event_wires: Vec<Vec<u8>>) -> AppendCall {
     AppendCall {
         request_context: Some(RequestContext {
             principal_id: uuid(PRINCIPAL_ID).as_bytes().to_vec(),
@@ -136,6 +242,28 @@ fn call(wire: &[u8]) -> AppendCall {
         event_wires,
         compression: Compression::None as i32,
     }
+}
+
+fn signed_event(source_sequence: u64) -> Vec<u8> {
+    let mut event = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
+    let discriminator = u16::try_from(source_sequence).unwrap().to_be_bytes();
+    let event_id_len = event.event_id.len();
+    event.event_id[event_id_len - 2..].copy_from_slice(&discriminator);
+    event.source_sequence = Some(source_sequence);
+    event.content_hash.clear();
+    event.signature = None;
+
+    let unsigned = decode_and_validate(
+        &event.encode_to_vec(),
+        &[evidence_object_schema_registration()],
+    )
+    .unwrap();
+    let signing_key = SigningKey::from_bytes(&SIGNING_SEED);
+    let validity = KeyValidity::new(1_600_000_000, 0, 2_000_000_000, 0).unwrap();
+    sign(&unsigned, &SigningKeyRecord::new(&signing_key, validity))
+        .unwrap()
+        .wire()
+        .to_vec()
 }
 
 fn uuid(value: &str) -> Uuid {
