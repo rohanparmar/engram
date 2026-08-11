@@ -1,6 +1,6 @@
 //! Persistent entity registry with scoped `PostgreSQL` access.
 
-mod postgres;
+pub(crate) mod postgres;
 
 pub use postgres::{AliasValidity, EntityRegistry};
 
@@ -50,6 +50,18 @@ impl EntityRegistryContext {
             actor_id,
             purpose,
         })
+    }
+
+    pub(crate) const fn site_id(&self) -> Uuid {
+        self.site_id
+    }
+
+    pub(crate) const fn actor_id(&self) -> Uuid {
+        self.actor_id
+    }
+
+    pub(crate) fn purpose(&self) -> &str {
+        &self.purpose
     }
 }
 

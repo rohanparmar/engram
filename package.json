@@ -15,6 +15,7 @@
     "format": "bash scripts/format.sh",
     "lint": "bash scripts/lint.sh",
     "test": "bash scripts/test.sh",
+    "test:identity": "node --test ui/inspector/tests/identity-workflow-contract.test.mjs && python3 tests/inspector_accessibility_contract.py",
     "test:inspector": "node --test ui/inspector/tests/*.test.mjs && python3 tests/inspector_accessibility_contract.py"
   },
   "engines": {

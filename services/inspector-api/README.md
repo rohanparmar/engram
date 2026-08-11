@@ -123,6 +123,36 @@ serialized, and must not be placed in a URL. This private
 `authority_evaluated: false`: it is localhost Interface admission, not accepted
 Authority, production authentication, or authorization.
 
+The identity-review workflow is independently disabled unless the server also
+has:
+
+```text
+ENGRAM_LOCAL_IDENTITY_CAPABILITY
+```
+
+It has the same 32 to 256 printable-ASCII bound, requires the complete
+PostgreSQL scope configuration, and is accepted only in
+`X-Engram-Identity-Capability`. The server hashes the value in memory and
+exposes three private Draft routes:
+
+```text
+GET  /v1/identity-hypotheses/{id}
+POST /v1/identity-hypotheses/{id}:review
+POST /v1/entity-merges/{id}:reverse
+```
+
+The GET response preserves every known candidate and the `NEW_ENTITY`
+probability. Review accepts an exact caller-supplied resolution UUIDv7,
+already-admitted human Event UUIDv7, explicit outcome, and bounded reason;
+only `MERGE_EXISTING_ENTITY` accepts an explicit candidate UUIDv7. Reversal
+accepts an exact split UUIDv7 and already-admitted compensation Event UUIDv7,
+and applies only to an unreversed `HUMAN` merge. Actor, scope, stored
+probabilities, affected Claims, and current projections remain server-derived.
+Exact retries return the original record; mismatched identity or content
+conflicts. Responses are `no-store` and state `authority_evaluated: false`.
+This is local Interface admission, not authentication, production Authority,
+or an Event-construction/signing endpoint.
+
 The post-run assessment journal uses PostgreSQL by default. Its Adapter can be
 selected at startup with:
 

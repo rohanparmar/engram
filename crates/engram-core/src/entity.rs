@@ -64,6 +64,10 @@ pub enum EntityError {
     DuplicateIdentityCandidate,
     /// An identity distribution proposed its unresolved observation as its own match.
     ObservedEntityCandidate,
+    /// A human resolution did not match the exact immutable hypothesis.
+    InvalidIdentityResolution,
+    /// A human merge selected an Entity absent from the immutable hypothesis.
+    IdentityResolutionCandidateMissing,
     /// An automatic-merge threshold was zero, non-finite, or above one.
     InvalidMergeThreshold,
     /// An evidence lineage collection was empty or exceeded its bound.
@@ -144,6 +148,10 @@ uuid_v7_id!(
 );
 uuid_v7_id!(AliasId, "A validated scoped alias identity.");
 uuid_v7_id!(HypothesisId, "A validated identity-hypothesis identity.");
+uuid_v7_id!(
+    ResolutionId,
+    "A validated immutable identity-resolution identity."
+);
 uuid_v7_id!(MergeId, "A validated immutable Entity-merge identity.");
 uuid_v7_id!(SplitId, "A validated compensating Entity-split identity.");
 
@@ -723,6 +731,115 @@ impl IdentityHypothesis {
     }
 }
 
+/// One explicit human outcome for an immutable identity hypothesis.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum HumanIdentityOutcome {
+    /// Preserve the ambiguity without selecting an Entity.
+    RemainUnresolved,
+    /// Confirm that the observed unresolved Entity is a new persistent Entity.
+    ConfirmNewEntity,
+    /// Merge the observed Entity into one exact known candidate.
+    MergeExistingEntity(EntityId),
+}
+
+/// One immutable, auditable human resolution derived from an exact hypothesis.
+#[derive(Clone, Debug, PartialEq)]
+pub struct IdentityResolution {
+    resolution_id: ResolutionId,
+    resolution_event_id: EventId,
+    actor_id: ActorId,
+    hypothesis_id: HypothesisId,
+    observed_entity_id: EntityId,
+    outcome: HumanIdentityOutcome,
+    selected_probability: Option<Probability>,
+}
+
+impl IdentityResolution {
+    /// Validates a human outcome against the exact immutable candidate distribution.
+    ///
+    /// # Errors
+    ///
+    /// Rejects non-unresolved hypotheses, reused observation Events, and merge
+    /// targets absent from the hypothesis.
+    pub fn new(
+        resolution_id: ResolutionId,
+        resolution_event_id: EventId,
+        actor_id: ActorId,
+        hypothesis: &IdentityHypothesis,
+        outcome: HumanIdentityOutcome,
+    ) -> Result<Self, EntityError> {
+        if hypothesis.status != IdentityHypothesisStatus::Unresolved
+            || resolution_event_id == hypothesis.observation_event_id
+        {
+            return Err(EntityError::InvalidIdentityResolution);
+        }
+        let selected_candidate = match outcome {
+            HumanIdentityOutcome::RemainUnresolved => None,
+            HumanIdentityOutcome::ConfirmNewEntity => Some(IdentityCandidate::NewEntity),
+            HumanIdentityOutcome::MergeExistingEntity(entity_id) => {
+                Some(IdentityCandidate::Known(entity_id))
+            }
+        };
+        let selected_probability = selected_candidate
+            .map(|selected| {
+                hypothesis
+                    .candidates
+                    .iter()
+                    .find(|candidate| candidate.candidate == selected)
+                    .map(|candidate| candidate.probability)
+                    .ok_or(EntityError::IdentityResolutionCandidateMissing)
+            })
+            .transpose()?;
+        Ok(Self {
+            resolution_id,
+            resolution_event_id,
+            actor_id,
+            hypothesis_id: hypothesis.hypothesis_id,
+            observed_entity_id: hypothesis.observed_entity_id,
+            outcome,
+            selected_probability,
+        })
+    }
+
+    #[must_use]
+    pub const fn resolution_id(&self) -> ResolutionId {
+        self.resolution_id
+    }
+
+    #[must_use]
+    pub const fn resolution_event_id(&self) -> EventId {
+        self.resolution_event_id
+    }
+
+    #[must_use]
+    pub const fn actor_id(&self) -> ActorId {
+        self.actor_id
+    }
+
+    #[must_use]
+    pub const fn hypothesis_id(&self) -> HypothesisId {
+        self.hypothesis_id
+    }
+
+    #[must_use]
+    pub const fn observed_entity_id(&self) -> EntityId {
+        self.observed_entity_id
+    }
+
+    #[must_use]
+    pub const fn outcome(&self) -> HumanIdentityOutcome {
+        self.outcome
+    }
+
+    #[must_use]
+    pub const fn selected_probability(&self) -> Option<f64> {
+        match self.selected_probability {
+            Some(value) => Some(value.get()),
+            None => None,
+        }
+    }
+}
+
 fn validate_unique_evidence(evidence: &[EvidenceSegmentId]) -> Result<(), EntityError> {
     if evidence.is_empty() || evidence.len() > MAX_ENTITY_HISTORY_LINKS {
         return Err(EntityError::InvalidEvidenceSegmentCount);
@@ -850,13 +967,24 @@ impl MergeSource {
 }
 
 /// An immutable Entity-merge history record derived from one hypothesis.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum MergeDecisionBasis {
+    /// Threshold-and-tie policy selected the target.
+    Automatic,
+    /// A human selected one exact known candidate.
+    Human,
+}
+
+/// An immutable Entity-merge history record derived from one hypothesis.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EntityMerge {
     merge_id: MergeId,
     observation_event_id: EventId,
     source_event_id: EventId,
     source_hypothesis_id: HypothesisId,
-    merge_policy: MergePolicy,
+    decision_basis: MergeDecisionBasis,
+    resolution_id: Option<ResolutionId>,
+    automatic_merge_policy: Option<MergePolicy>,
     site_id: SiteId,
     sources: Vec<MergeSource>,
     target_entity_id: EntityId,
@@ -920,13 +1048,83 @@ impl EntityMerge {
             observation_event_id: source_hypothesis.observation_event_id,
             source_event_id,
             source_hypothesis_id: source_hypothesis.hypothesis_id,
-            merge_policy,
+            decision_basis: MergeDecisionBasis::Automatic,
+            resolution_id: None,
+            automatic_merge_policy: Some(merge_policy),
             site_id,
             sources,
             target_entity_id,
             evidence_segment_ids,
             actor_id,
             confidence,
+            affected_claim_ids,
+        })
+    }
+
+    /// Builds a human merge without applying automatic threshold or tie rules.
+    ///
+    /// The persisted confidence is the selected probability recorded in the
+    /// immutable hypothesis, never a fabricated human confidence.
+    ///
+    /// # Errors
+    ///
+    /// Rejects a non-merge resolution, inexact hypothesis lineage, a source
+    /// other than the observed unresolved Entity, or invalid evidence/Claims.
+    #[allow(clippy::too_many_arguments)]
+    pub fn human(
+        merge_id: MergeId,
+        resolution: &IdentityResolution,
+        source_hypothesis: &IdentityHypothesis,
+        site_id: SiteId,
+        sources: Vec<MergeSource>,
+        evidence_segment_ids: Vec<EvidenceSegmentId>,
+        affected_claim_ids: Vec<ClaimId>,
+    ) -> Result<Self, EntityError> {
+        let HumanIdentityOutcome::MergeExistingEntity(target_entity_id) = resolution.outcome else {
+            return Err(EntityError::InvalidIdentityResolution);
+        };
+        if resolution.hypothesis_id != source_hypothesis.hypothesis_id
+            || resolution.observed_entity_id != source_hypothesis.observed_entity_id
+            || resolution.resolution_event_id == source_hypothesis.observation_event_id
+            || sources.len() != 1
+            || sources[0].entity_id != source_hypothesis.observed_entity_id
+            || sources[0].prior_status != EntityStatus::Unresolved
+        {
+            return Err(EntityError::InvalidIdentityResolution);
+        }
+        validate_merge_sources(&sources, target_entity_id)?;
+        validate_unique_evidence(&evidence_segment_ids)?;
+        validate_unique_claims(&affected_claim_ids)?;
+        let expected_evidence = source_hypothesis
+            .evidence_segment_ids
+            .iter()
+            .copied()
+            .collect::<BTreeSet<_>>();
+        if evidence_segment_ids
+            .iter()
+            .copied()
+            .collect::<BTreeSet<_>>()
+            != expected_evidence
+        {
+            return Err(EntityError::InvalidIdentityResolution);
+        }
+        let selected_probability = resolution
+            .selected_probability
+            .ok_or(EntityError::InvalidIdentityResolution)?;
+        Ok(Self {
+            merge_id,
+            observation_event_id: source_hypothesis.observation_event_id,
+            source_event_id: resolution.resolution_event_id,
+            source_hypothesis_id: source_hypothesis.hypothesis_id,
+            decision_basis: MergeDecisionBasis::Human,
+            resolution_id: Some(resolution.resolution_id),
+            automatic_merge_policy: None,
+            site_id,
+            sources,
+            target_entity_id,
+            evidence_segment_ids,
+            actor_id: resolution.actor_id,
+            confidence: selected_probability,
             affected_claim_ids,
         })
     }
@@ -957,8 +1155,20 @@ impl EntityMerge {
 
     /// Exact automatic-merge policy snapshot used for this decision.
     #[must_use]
-    pub const fn merge_policy(&self) -> MergePolicy {
-        self.merge_policy
+    pub const fn decision_basis(&self) -> MergeDecisionBasis {
+        self.decision_basis
+    }
+
+    /// Resolution lineage for a human merge.
+    #[must_use]
+    pub const fn resolution_id(&self) -> Option<ResolutionId> {
+        self.resolution_id
+    }
+
+    /// Automatic policy snapshot, absent for human resolution.
+    #[must_use]
+    pub const fn automatic_merge_policy(&self) -> Option<MergePolicy> {
+        self.automatic_merge_policy
     }
 
     /// Owning site identity.
@@ -1187,10 +1397,10 @@ fn validate_unique_claims(claims: &[ClaimId]) -> Result<(), EntityError> {
 mod tests {
     use super::{
         ActorId, AliasId, AliasKind, AutomaticMergeDecision, Entity, EntityAlias, EntityError,
-        EntityId, EntityStatus, EntityType, EventId, EvidenceSegmentId, HypothesisId,
-        IdentityCandidate, IdentityCandidateProbability, IdentityHypothesis,
-        IdentityHypothesisStatus, MergeId, MergePolicy, MergeSource, PrivacyScope,
-        ProbabilityTolerance, ScopeValue, SiteId, SplitId,
+        EntityId, EntityStatus, EntityType, EventId, EvidenceSegmentId, HumanIdentityOutcome,
+        HypothesisId, IdentityCandidate, IdentityCandidateProbability, IdentityHypothesis,
+        IdentityHypothesisStatus, IdentityResolution, MergeDecisionBasis, MergeId, MergePolicy,
+        MergeSource, PrivacyScope, ProbabilityTolerance, ResolutionId, ScopeValue, SiteId, SplitId,
     };
 
     #[test]
@@ -1677,6 +1887,102 @@ mod tests {
                 claims,
             ),
             Err(EntityError::MergeConfidenceBelowThreshold)
+        );
+    }
+
+    #[test]
+    fn human_resolution_preserves_every_outcome_without_forcing_identity() {
+        let observed = EntityId::from_bytes(uuid_v7(2)).expect("observed");
+        let target = EntityId::from_bytes(uuid_v7(4)).expect("target");
+        let hypothesis = hypothesis_for_merge(observed, target);
+        let resolution = |outcome| {
+            IdentityResolution::new(
+                ResolutionId::from_bytes(uuid_v7(18)).expect("resolution"),
+                EventId::from_bytes(uuid_v7(19)).expect("event"),
+                ActorId::from_bytes(uuid_v7(20)).expect("actor"),
+                &hypothesis,
+                outcome,
+            )
+        };
+
+        let unresolved = resolution(HumanIdentityOutcome::RemainUnresolved).expect("unresolved");
+        assert_eq!(unresolved.selected_probability(), None);
+        let confirmed = resolution(HumanIdentityOutcome::ConfirmNewEntity).expect("new entity");
+        assert_eq!(confirmed.selected_probability(), Some(0.1));
+        let merged = resolution(HumanIdentityOutcome::MergeExistingEntity(target)).expect("merge");
+        assert_eq!(merged.selected_probability(), Some(0.9));
+        assert_eq!(
+            merged.outcome(),
+            HumanIdentityOutcome::MergeExistingEntity(target)
+        );
+
+        let absent = EntityId::from_bytes(uuid_v7(21)).expect("absent");
+        assert_eq!(
+            resolution(HumanIdentityOutcome::MergeExistingEntity(absent)),
+            Err(EntityError::IdentityResolutionCandidateMissing)
+        );
+    }
+
+    #[test]
+    fn human_merge_uses_the_recorded_candidate_probability_without_automatic_threshold() {
+        let site = SiteId::from_bytes(uuid_v7(1)).expect("site");
+        let source = EntityId::from_bytes(uuid_v7(2)).expect("source");
+        let target = EntityId::from_bytes(uuid_v7(4)).expect("target");
+        let hypothesis = IdentityHypothesis::new(
+            HypothesisId::from_bytes(uuid_v7(14)).expect("hypothesis"),
+            EventId::from_bytes(uuid_v7(15)).expect("observation"),
+            source,
+            ActorId::from_bytes(uuid_v7(16)).expect("actor"),
+            IdentityHypothesisStatus::Unresolved,
+            vec![
+                candidate(target, 0.2),
+                IdentityCandidateProbability::new(IdentityCandidate::NewEntity, 0.8).expect("new"),
+            ],
+            vec![EvidenceSegmentId::from_bytes(uuid_v7(17)).expect("evidence")],
+            ProbabilityTolerance::new(0.000_001).expect("tolerance"),
+        )
+        .expect("hypothesis");
+        let resolution = IdentityResolution::new(
+            ResolutionId::from_bytes(uuid_v7(18)).expect("resolution"),
+            EventId::from_bytes(uuid_v7(19)).expect("event"),
+            ActorId::from_bytes(uuid_v7(20)).expect("actor"),
+            &hypothesis,
+            HumanIdentityOutcome::MergeExistingEntity(target),
+        )
+        .expect("resolution");
+        let merge = super::EntityMerge::human(
+            MergeId::from_bytes(uuid_v7(21)).expect("merge"),
+            &resolution,
+            &hypothesis,
+            site,
+            vec![MergeSource::new(source, EntityStatus::Unresolved).expect("source")],
+            vec![EvidenceSegmentId::from_bytes(uuid_v7(17)).expect("evidence")],
+            vec![super::ClaimId::from_bytes(uuid_v7(6)).expect("claim")],
+        )
+        .expect("human merge");
+
+        assert_eq!(merge.decision_basis(), MergeDecisionBasis::Human);
+        assert_eq!(merge.resolution_id(), Some(resolution.resolution_id()));
+        assert_eq!(merge.automatic_merge_policy(), None);
+        assert!((merge.confidence() - 0.2).abs() < f64::EPSILON);
+
+        let split = super::EntitySplit::compensate(
+            SplitId::from_bytes(uuid_v7(22)).expect("split"),
+            EventId::from_bytes(uuid_v7(23)).expect("compensation event"),
+            site,
+            &merge,
+            target,
+            vec![source],
+            vec![EvidenceSegmentId::from_bytes(uuid_v7(24)).expect("review evidence")],
+            resolution.actor_id(),
+            merge.confidence(),
+            merge.affected_claim_ids().copied().collect(),
+        )
+        .expect("incorrect twin-object merge should be exactly reversible");
+        assert_eq!(split.reversed_merge_id(), merge.merge_id());
+        assert_eq!(
+            split.target_entity_ids().copied().collect::<Vec<_>>(),
+            vec![source]
         );
     }
 

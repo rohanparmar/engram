@@ -7041,3 +7041,86 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   are Engram-authored and reuse locked dependencies; no copied implementation,
   dataset, prompt, model weight, generated binding, or generated artifact was
   added.
+
+## 2026-08-12 — M2-010 identity hypothesis workflow candidate
+
+- **Completion boundary:** One scoped local workflow now retains every
+  candidate and the `NEW_ENTITY` probability, appends an explicit human
+  `REMAIN_UNRESOLVED`, `CONFIRM_NEW_ENTITY`, or `MERGE_EXISTING_ENTITY`
+  outcome, and exactly compensates an incorrect human merge. Formal M2-010
+  remains `TODO`: M2-001/M2-009 are still formally `TODO`, resolution and
+  compensation Events must already be admitted, the private Draft HTTP
+  envelope is not an accepted public contract, and live PostgreSQL/root/
+  hosted/release evidence is absent.
+- **Durability decision:** Migration `0017` adds immutable, RLS-forced
+  `identity_resolution_outcomes` with exact resolution/hypothesis/Event/actor,
+  bounded reason, selected candidate and stored probability, optional human
+  merge, record time, and purpose scope. One exact hypothesis has at most one
+  outcome; later reconsideration requires a new hypothesis. Circular
+  resolution/merge references are deferred and checked against the final
+  transaction, while projection transitions require matching history.
+- **Automatic versus human decision:** Existing automatic merges retain their
+  threshold and tie-tolerance snapshot. Human merges use the disjoint `HUMAN`
+  shape, omit automatic policy fields, require one exact resolution, and may
+  select any known hypothesis candidate explicitly. The recorded candidate
+  probability is retained as merge confidence for compatibility but is never
+  described as human confidence.
+- **Command and replay decision:** The caller supplies exact UUIDv7 resolution
+  and split identities, already-admitted human resolution/compensation Event
+  identities, and a bounded review reason. Actor, Site, purpose, hypothesis,
+  Evidence, affected Claims, probabilities, and projection state are
+  server-derived. Ordered transaction advisory locks serialize hypothesis,
+  record, Event, merge, and compensation identities. An exact retry returns
+  the original record; changed identity, Event, outcome/candidate, reason, or
+  compensation conflicts.
+- **Projection and compensation decision:** `REMAIN_UNRESOLVED` changes no
+  Entity projection. `CONFIRM_NEW_ENTITY` activates the already-observed
+  unresolved Entity rather than creating a duplicate. `MERGE_EXISTING_ENTITY`
+  records one human merge and marks the observed Entity merged. Reversal is
+  available only for the exact unreversed human merge, appends a split, and
+  restores the recorded source status and affected Claim set without deleting
+  or rewriting prior history.
+- **Interface and Authority decision:** The dedicated local capability is
+  hashed in server memory, checked before path/body disclosure, accepted only
+  through `X-Engram-Identity-Capability`, and never placed in a URL or browser
+  storage. Responses are `no-store` and state `authority_evaluated: false`.
+  The Hub-backed adapter requires the complete PostgreSQL ownership scope;
+  this is localhost Interface admission, not authentication or Authority.
+- **Inspector decision:** The Identity page displays immutable observation and
+  proposer lineage, every known candidate plus `NEW_ENTITY`, probabilities,
+  Evidence segment IDs, human resolution, human/automatic merge basis,
+  compensation, and exact `APPLIED`/`DUPLICATE` receipts. No radio is selected
+  by default. A lower-probability known candidate is transmitted only after
+  explicit operator selection; automatic or already-reversed merges never
+  expose the human reversal control. Malformed probability mass, hostile text,
+  stale responses, incoherent lineage, and receipt mismatch fail closed.
+- **Observed evidence:** Combined locked-offline Rust tests passed 309
+  non-ignored tests: Core 112, Hub 99, and Inspector API 98; nine pre-existing
+  live PostgreSQL tests remained explicitly ignored. The full Inspector Node
+  suite passed 91/91. Identity and Entity schema contracts passed 16/16,
+  migration source/checksum policy passed, and both M2-009/M2-010 accessibility
+  contracts passed. Strict all-target/all-feature Clippy for Core, Hub, and
+  Inspector passed with warnings denied after two test-only lints were fixed.
+  Repository Rust formatting, focused Prettier, JavaScript/shell/package
+  syntax, and diff hygiene passed. No live PostgreSQL, browser automation,
+  root Just/Mise, Docker, install/download, hosted Action, deployment, hardware,
+  physical robot, or release test is claimed. Node was 24.13.0 while the
+  repository requests at least 24.19.0.
+- **Edge cases and future guidance:** Missing/hidden/cross-scope parents,
+  non-human or unadmitted Events, absent candidates, stale projections,
+  automatic merges, used record/Event identities, already-compensated merges,
+  mismatched Claims, invalid stored probabilities, and incoherent audit shapes
+  fail closed. Run a fresh migrated PostgreSQL matrix for migration upgrade,
+  all outcomes, exact retries/collisions, concurrency, RLS nondisclosure,
+  rollback, and compensation. Then accept public resolution/compensation Event
+  and API contracts, add required generated bindings and automated real-browser
+  accessibility/cross-browser evidence, and run the attended root/release
+  gates before marking M2-010 `DONE`.
+- **Rollback and provenance:** Before applying `0017`, revert the candidate.
+  After history exists, disable the entry points and repair forward with an
+  additive reviewed migration and compatible Hub; never edit the recorded
+  migration/checksum or delete/rewrite the hypothesis, outcome, merge, split,
+  Event, Evidence, or Claim lineage. All implementation and fixtures are
+  Engram-authored and reuse locked dependencies; no copied implementation,
+  dataset, prompt, model weight, generated binding, or generated artifact was
+  added.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dependency-free accessibility contract for M2-009 Inspector views."""
+"""Dependency-free accessibility contract for M2 Inspector views."""
 
 from __future__ import annotations
 
@@ -172,3 +172,74 @@ for view in VIEWS:
     )
 
 print("M2-009 Inspector accessibility contract checks passed.")
+
+identity_path = VIEW_ROOT / "identity" / "index.html"
+require(identity_path.is_file(), f"{identity_path.relative_to(ROOT)} is missing")
+identity = InspectorHTML()
+identity.feed(identity_path.read_text(encoding="utf-8"))
+require(identity._open_labels == 0, "identity: unclosed label element")
+require(len(identity.ids) == len(set(identity.ids)), "identity: duplicate element id")
+identity_ids = set(identity.ids)
+identity_required = {
+    "identity-query-form",
+    "api-base",
+    "identity-capability",
+    "hypothesis-id",
+    "load-identity",
+    "identity-status",
+    "identity-results",
+    "identity-review-form",
+    "resolution-id",
+    "resolution-event-id",
+    "identity-reason",
+    "reverse-merge-form",
+    "split-id",
+    "compensation-event-id",
+    "identity-receipt-results",
+}
+missing = sorted(identity_required - identity_ids)
+require(not missing, f"identity: missing required accessible controls: {missing}")
+require(
+    sum(tag == "main" for tag, _ in identity.elements) == 1,
+    "identity: document needs exactly one main landmark",
+)
+require(any(tag == "h1" for tag, _ in identity.elements), "identity: document needs an h1")
+require(
+    any(tag == "a" and attrs.get("aria-current") == "page" for tag, attrs in identity.elements),
+    "identity: current navigation item must expose aria-current=page",
+)
+for position, (tag, attrs) in enumerate(identity.elements):
+    element_id = attrs.get("id", f"{tag} at position {position}")
+    if tag in CONTROLS and attrs.get("type") != "hidden":
+        require(
+            has_accessible_name(position, attrs, identity),
+            f"identity: {element_id} has no accessible name",
+        )
+    if tag == "button":
+        require(
+            attrs.get("type") in {"button", "submit", "reset"},
+            f"identity: {element_id} needs an explicit button type",
+        )
+    for reference_attribute in ("aria-labelledby", "aria-describedby"):
+        for target in attrs.get(reference_attribute, "").split():
+            require(target in identity_ids, f"identity: {element_id} references missing #{target}")
+
+identity_by_id = {
+    attrs["id"]: (tag, attrs) for tag, attrs in identity.elements if attrs.get("id")
+}
+capability_tag, capability = identity_by_id["identity-capability"]
+require(
+    capability_tag == "input" and capability.get("type") == "password",
+    "identity: capability must be a password input",
+)
+require(capability.get("autocomplete") == "off", "identity: capability must disable autocomplete")
+_, identity_status = identity_by_id["identity-status"]
+require(identity_status.get("role") == "status", "identity: status needs role=status")
+require(identity_status.get("aria-live") == "polite", "identity: status needs aria-live=polite")
+for results_id in ("identity-results", "identity-receipt-results"):
+    _, results = identity_by_id[results_id]
+    require(results.get("aria-live") == "polite", f"identity: {results_id} needs aria-live=polite")
+    require(results.get("aria-busy") == "false", f"identity: {results_id} needs idle aria-busy")
+    require(results.get("tabindex") == "-1", f"identity: {results_id} needs tabindex=-1")
+
+print("M2-010 Identity Inspector accessibility contract checks passed.")
