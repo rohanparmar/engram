@@ -34,6 +34,8 @@ const LOCAL_SCOPE: &str = "local-development-only";
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 /// Maximum number of events returned by one bounded replay.
 pub const MAX_BOUNDED_REPLAY_EVENTS: usize = 64;
+/// Maximum aggregate exact protobuf bytes returned by one scoped boot read.
+pub const MAX_BOUNDED_REPLAY_PROTOBUF_BYTES: usize = 4 * 1024 * 1024;
 
 #[derive(Clone, Copy)]
 struct PolicyIdentity {
@@ -281,7 +283,7 @@ pub enum LedgerError {
     InvalidIndexedEvent,
     /// An existing identity was reused with different immutable event material.
     DuplicateIdentityConflict,
-    /// A bounded replay matched more events than one response may return.
+    /// A bounded replay exceeded its event-count or aggregate-protobuf resource limit.
     ReplayLimitExceeded,
     /// The database remained busy beyond the bounded wait.
     Busy,
@@ -308,7 +310,7 @@ impl Display for LedgerError {
             Self::DuplicateIdentityConflict => {
                 "event identity is already bound to different immutable bytes"
             }
-            Self::ReplayLimitExceeded => "bounded replay exceeds 64 events",
+            Self::ReplayLimitExceeded => "bounded replay exceeds its resource limit",
             Self::Busy => "edge ledger remained busy beyond its bounded wait",
             Self::DiskFull => "edge ledger has no durable storage space available",
             Self::StorageCorrupt => "edge ledger storage is corrupt or not a database",
@@ -508,6 +510,80 @@ impl EdgeLedger {
             return Err(LedgerError::ReplayLimitExceeded);
         }
         Ok(replay)
+    }
+
+    /// Reads one complete boot within an exact tenant, site, robot, and boot scope.
+    ///
+    /// The event-count and aggregate-protobuf preflight and the exact row read use
+    /// one `SQLite` snapshot. This method returns [`LedgerError::ReplayLimitExceeded`]
+    /// before materializing event blobs when the scope contains more than
+    /// [`MAX_BOUNDED_REPLAY_EVENTS`] rows or more than
+    /// [`MAX_BOUNDED_REPLAY_PROTOBUF_BYTES`] exact protobuf bytes.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LedgerError::ReplayLimitExceeded`] for either resource bound.
+    /// Other [`LedgerError`] variants report query or stored-field failures.
+    pub fn read_scoped_boot_bounded(
+        &self,
+        tenant_id: &[u8],
+        site_id: &[u8],
+        robot_id: &[u8],
+        robot_boot_id: &[u8],
+    ) -> Result<Vec<StoredEvent>, LedgerError> {
+        let transaction = self.connection.unchecked_transaction()?;
+        let row_limit = i64::try_from(MAX_BOUNDED_REPLAY_EVENTS + 1)
+            .map_err(|_| LedgerError::StorageFailure)?;
+        let (event_count, protobuf_bytes): (i64, i64) = transaction.query_row(
+            "SELECT COUNT(*), COALESCE(SUM(protobuf_bytes), 0)
+             FROM (
+                SELECT length(protobuf) AS protobuf_bytes
+                FROM edge_events_v1
+                WHERE tenant_id = ?1 AND site_id = ?2
+                  AND robot_id = ?3 AND robot_boot_id = ?4
+                ORDER BY source_sequence ASC
+                LIMIT ?5
+             )",
+            params![tenant_id, site_id, robot_id, robot_boot_id, row_limit],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?;
+        let maximum_event_count =
+            i64::try_from(MAX_BOUNDED_REPLAY_EVENTS).map_err(|_| LedgerError::StorageFailure)?;
+        let maximum_protobuf_bytes = i64::try_from(MAX_BOUNDED_REPLAY_PROTOBUF_BYTES)
+            .map_err(|_| LedgerError::StorageFailure)?;
+        if event_count > maximum_event_count || protobuf_bytes > maximum_protobuf_bytes {
+            return Err(LedgerError::ReplayLimitExceeded);
+        }
+
+        let events = {
+            let mut statement = transaction.prepare(
+                "SELECT event_id, tenant_id, site_id, source_actor_id, robot_id,
+                        robot_boot_id, source_sequence, observed_at_seconds,
+                        observed_at_nanos, recorded_at_seconds, recorded_at_nanos,
+                        clock_uncertainty_ms, hlc_physical_time_ms,
+                        hlc_logical_counter, hlc_node_id,
+                        hlc_source_clock_uncertainty_ms, event_type, schema_version,
+                        payload_type_url, trace_id, content_hash, privacy_class,
+                        retention_class, protobuf, schema_receipt, integrity_profile,
+                        integrity_receipt, source_policy_profile,
+                        source_policy_receipt, admission_scope,
+                        policy_snapshot_sha256, policy_epoch
+                 FROM edge_events_v1
+                 WHERE tenant_id = ?1 AND site_id = ?2
+                   AND robot_id = ?3 AND robot_boot_id = ?4
+                 ORDER BY source_sequence ASC
+                 LIMIT ?5",
+            )?;
+            let events = statement
+                .query_map(
+                    params![tenant_id, site_id, robot_id, robot_boot_id, row_limit],
+                    stored_event_from_row,
+                )?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            events
+        };
+        transaction.commit()?;
+        Ok(events)
     }
 
     fn read_boot_query(

@@ -3,13 +3,14 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use ed25519_dalek::SigningKey;
 use engram_core::event::{decode_and_validate, evidence_object_schema_registration};
-use engram_core::proto::EventEnvelope;
+use engram_core::proto::{EventEnvelope, EvidenceObject};
 use engram_core::signature::{sign, KeyValidity, SigningKeyRecord};
 use engram_core::source_admission::{
     SourceAdmissionPolicySnapshot, SourcePolicyMatchedEventEnvelope,
 };
 use engram_ledger::{
     EdgeLedger, LedgerError, LocalCandidateAppendOutcome, Replay, MAX_BOUNDED_REPLAY_EVENTS,
+    MAX_BOUNDED_REPLAY_PROTOBUF_BYTES,
 };
 use prost::Message;
 
@@ -239,6 +240,20 @@ fn bounded_replay_rejects_one_more_than_the_limit_without_truncation() {
             )),
             Ok(LocalCandidateAppendOutcome::Accepted(_))
         ));
+        if index + 1 == MAX_BOUNDED_REPLAY_EVENTS {
+            assert_eq!(
+                ledger
+                    .read_scoped_boot_bounded(
+                        &base.tenant_id,
+                        &base.site_id,
+                        &base.robot_id,
+                        &base.robot_boot_id,
+                    )
+                    .unwrap()
+                    .len(),
+                MAX_BOUNDED_REPLAY_EVENTS
+            );
+        }
     }
 
     assert!(matches!(
@@ -253,6 +268,161 @@ fn bounded_replay_rejects_one_more_than_the_limit_without_truncation() {
             .len(),
         MAX_BOUNDED_REPLAY_EVENTS + 1
     );
+    assert!(matches!(
+        ledger.read_scoped_boot_bounded(
+            &base.tenant_id,
+            &base.site_id,
+            &base.robot_id,
+            &base.robot_boot_id,
+        ),
+        Err(LedgerError::ReplayLimitExceeded)
+    ));
+}
+
+#[test]
+fn scoped_boot_read_excludes_cross_scope_rows_without_disclosing_them() {
+    let database = TestDatabase::new("scoped-replay");
+    let policy = policy();
+    let base = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
+    let mut ledger = EdgeLedger::open_local_candidate(database.path(), &policy).unwrap();
+    let event_id = match ledger
+        .append_local_candidate(matched(&policy, 1, 1, None, None))
+        .unwrap()
+    {
+        LocalCandidateAppendOutcome::Accepted(acknowledgement) => acknowledgement.event_id,
+        LocalCandidateAppendOutcome::Duplicate(_) => panic!("fresh event must be accepted"),
+    };
+
+    let expected = ledger.read_event(&event_id).unwrap().unwrap();
+    assert_eq!(
+        ledger
+            .read_scoped_boot_bounded(
+                &base.tenant_id,
+                &base.site_id,
+                &base.robot_id,
+                &base.robot_boot_id,
+            )
+            .unwrap(),
+        vec![expected]
+    );
+
+    let wrong_tenant = ledger
+        .read_scoped_boot_bounded(
+            &[0xfe; 16],
+            &base.site_id,
+            &base.robot_id,
+            &base.robot_boot_id,
+        )
+        .unwrap();
+    let wrong_site = ledger
+        .read_scoped_boot_bounded(
+            &base.tenant_id,
+            &[0xfd; 16],
+            &base.robot_id,
+            &base.robot_boot_id,
+        )
+        .unwrap();
+    let absent_boot = ledger
+        .read_scoped_boot_bounded(&base.tenant_id, &base.site_id, &base.robot_id, &[0xfc; 16])
+        .unwrap();
+    assert_eq!(wrong_tenant, absent_boot);
+    assert_eq!(wrong_site, absent_boot);
+    assert!(absent_boot.is_empty());
+}
+
+#[test]
+fn scoped_boot_read_keeps_late_lower_sequences_queryable() {
+    let database = TestDatabase::new("late-lower-sequence");
+    let policy = policy();
+    let base = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
+    let mut ledger = EdgeLedger::open_local_candidate(database.path(), &policy).unwrap();
+
+    ledger
+        .append_local_candidate(matched(&policy, 1, 10, None, None))
+        .unwrap();
+    assert_eq!(
+        scoped_sequences(&ledger, &base),
+        [10],
+        "the first complete boot read sees the initial high sequence"
+    );
+
+    ledger
+        .append_local_candidate(matched(&policy, 2, 5, None, None))
+        .unwrap();
+    assert_eq!(
+        scoped_sequences(&ledger, &base),
+        [5, 10],
+        "a later lower sequence remains visible to snapshot-digest callers"
+    );
+}
+
+#[test]
+fn scoped_boot_read_enforces_the_aggregate_protobuf_byte_boundary() {
+    let database = TestDatabase::new("scoped-protobuf-limit");
+    let policy = policy();
+    let base = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
+    let mut ledger = EdgeLedger::open_local_candidate(database.path(), &policy).unwrap();
+    let per_event_bytes = MAX_BOUNDED_REPLAY_PROTOBUF_BYTES / 8;
+
+    for index in 0..8 {
+        let event_discriminator = u8::try_from(index + 1).unwrap();
+        let event_discriminator = if event_discriminator >= 7 {
+            event_discriminator + 2
+        } else {
+            event_discriminator
+        };
+        let matched = matched_with_wire_len(
+            &policy,
+            event_discriminator,
+            u64::try_from(index).unwrap(),
+            per_event_bytes,
+        );
+        assert_eq!(matched.original_wire().len(), per_event_bytes);
+        ledger.append_local_candidate(matched).unwrap();
+    }
+
+    let at_limit = ledger
+        .read_scoped_boot_bounded(
+            &base.tenant_id,
+            &base.site_id,
+            &base.robot_id,
+            &base.robot_boot_id,
+        )
+        .unwrap();
+    assert_eq!(
+        at_limit
+            .iter()
+            .map(|event| event.protobuf.len())
+            .sum::<usize>(),
+        MAX_BOUNDED_REPLAY_PROTOBUF_BYTES
+    );
+
+    ledger
+        .append_local_candidate(matched(&policy, 11, 8, None, None))
+        .unwrap();
+    assert!(matches!(
+        ledger.read_scoped_boot_bounded(
+            &base.tenant_id,
+            &base.site_id,
+            &base.robot_id,
+            &base.robot_boot_id,
+        ),
+        Err(LedgerError::ReplayLimitExceeded)
+    ));
+}
+
+fn scoped_sequences(ledger: &EdgeLedger, base: &EventEnvelope) -> Vec<u64> {
+    ledger
+        .read_scoped_boot_bounded(
+            &base.tenant_id,
+            &base.site_id,
+            &base.robot_id,
+            &base.robot_boot_id,
+        )
+        .unwrap()
+        .into_iter()
+        .map(|event| event.source_sequence)
+        .collect()
 }
 
 fn policy() -> SourceAdmissionPolicySnapshot {
@@ -290,6 +460,52 @@ fn matched(
     let validated =
         decode_and_validate(signed.wire(), &[evidence_object_schema_registration()]).unwrap();
     policy.evaluate(validated).unwrap()
+}
+
+fn matched_with_wire_len(
+    policy: &SourceAdmissionPolicySnapshot,
+    event_discriminator: u8,
+    source_sequence: u64,
+    target: usize,
+) -> SourcePolicyMatchedEventEnvelope {
+    let mut event = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
+    *event.event_id.last_mut().unwrap() = event_discriminator;
+    event.source_sequence = Some(source_sequence);
+    event.content_hash.clear();
+    event.signature = None;
+    let mut payload =
+        EvidenceObject::decode(event.payload.as_ref().unwrap().value.as_slice()).unwrap();
+    let signing_key = SigningKey::from_bytes(&SIGNING_SEED);
+    let validity = KeyValidity::new(1_600_000_000, 0, 2_000_000_000, 0).unwrap();
+
+    for _ in 0..16 {
+        event.payload.as_mut().unwrap().value = payload.encode_to_vec();
+        let unsigned = decode_and_validate(
+            &event.encode_to_vec(),
+            &[evidence_object_schema_registration()],
+        )
+        .unwrap();
+        let signed = sign(&unsigned, &SigningKeyRecord::new(&signing_key, validity)).unwrap();
+        let actual = signed.wire().len();
+        if actual == target {
+            let validated =
+                decode_and_validate(signed.wire(), &[evidence_object_schema_registration()])
+                    .unwrap();
+            return policy.evaluate(validated).unwrap();
+        }
+        if actual < target {
+            payload.uri.push_str(&"x".repeat(target - actual));
+        } else {
+            payload.uri.truncate(
+                payload
+                    .uri
+                    .len()
+                    .checked_sub(actual - target)
+                    .expect("target exceeds the fixed-size event fields"),
+            );
+        }
+    }
+    panic!("could not construct a signed event with encoded length {target}");
 }
 
 struct TestDatabase(PathBuf);
