@@ -117,6 +117,25 @@ fn malformed_uuid_returns_a_stable_error_instead_of_panicking() {
     );
 }
 
+#[cfg(unix)]
+#[test]
+fn non_utf8_argument_returns_a_stable_error_instead_of_panicking() {
+    use std::ffi::OsString;
+    use std::os::unix::ffi::OsStringExt as _;
+
+    let output = Command::new(env!("CARGO_BIN_EXE_engram"))
+        .arg(OsString::from_vec(vec![0xff]))
+        .output()
+        .unwrap();
+
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    assert_eq!(
+        String::from_utf8(output.stderr).unwrap(),
+        "{\"error\":{\"code\":\"INVALID_ARGUMENT\",\"message\":\"arguments must be valid UTF-8\"}}\n"
+    );
+}
+
 #[test]
 fn oversized_event_is_rejected_at_the_file_boundary() {
     let event = TemporaryPath::new("oversized", "pb");

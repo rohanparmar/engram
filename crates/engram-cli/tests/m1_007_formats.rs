@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use engram_core::proto::{AppendEventsRequest, Compression, RequestContext};
 use prost::Message;
+use rusqlite::Connection;
 use serde_json::Value;
 
 const EVENT_ID: &str = "01989abc-0000-7000-8000-000000000001";
@@ -101,6 +102,48 @@ fn protobuf_batch_cannot_override_the_trusted_local_boot_scope() {
     assert_eq!(
         String::from_utf8(output.stderr).unwrap(),
         "{\"error\":{\"code\":\"BATCH_SCOPE_MISMATCH\",\"message\":\"Protobuf batch does not match local scope\"}}\n"
+    );
+    assert!(
+        !database.exists(),
+        "invalid append must not create a ledger"
+    );
+}
+
+#[test]
+fn event_get_rejects_recorded_time_projection_that_disagrees_with_signed_wire() {
+    let fixtures = RuntimeFixtures::new();
+    let database = fixtures.path("tampered-recorded-time.sqlite");
+    run_json(&ingest_arguments(
+        &database,
+        fixtures.scope(),
+        "--protobuf-batch",
+        fixtures.protobuf_batch(),
+    ));
+    let connection = Connection::open(&database).unwrap();
+    connection
+        .execute_batch(
+            "DROP TRIGGER edge_events_v1_reject_update;
+             UPDATE edge_events_v1
+             SET recorded_at_nanos = recorded_at_nanos + 1;",
+        )
+        .unwrap();
+    drop(connection);
+
+    let output = run(&[
+        "event",
+        "get",
+        "--db",
+        path(&database),
+        "--event-id",
+        EVENT_ID,
+        "--json",
+    ]);
+
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stdout.is_empty());
+    assert_eq!(
+        String::from_utf8(output.stderr).unwrap(),
+        "{\"error\":{\"code\":\"LEDGER_IDENTITY_MISMATCH\",\"message\":\"stored index does not match event envelope\"}}\n"
     );
 }
 
