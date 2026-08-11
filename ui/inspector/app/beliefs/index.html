@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Explain an Engram Belief from Claims, conflict, history, and evidence."
+    />
+    <title>Belief · Engram Inspector</title>
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../memory-inspector.css" />
+  </head>
+  <body data-resource-kind="beliefs">
+    <main class="shell memory-shell">
+      <nav class="inspector-nav" aria-label="Inspector views">
+        <a href="../../">Overview</a>
+        <a href="../events/">Events</a>
+        <a href="../entities/">Entities</a>
+        <a href="../claims/">Claims</a>
+        <a href="./" aria-current="page">Beliefs</a>
+        <a href="../decisions/">Decisions</a>
+      </nav>
+      <header class="masthead">
+        <div>
+          <p class="product-mark">ENGRAM / BELIEF INSPECTOR</p>
+          <h1>Why does Engram believe this?</h1>
+          <p class="lede">
+            Inspect the current projection, every alternative and unresolved
+            conflict, exact history, versions, Claims, corrections, and
+            evidence.
+          </p>
+        </div>
+        <span class="environment">LOCALHOST ALPHA</span>
+      </header>
+      <section class="query-panel" aria-labelledby="query-title">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">01 / BITEMPORAL QUERY</p>
+            <h2 id="query-title">Select a Belief and exact cuts</h2>
+          </div>
+          <p id="exact-time-note">
+            World and record time remain independent exact RFC 3339 strings.
+          </p>
+        </div>
+        <form
+          id="inspector-query-form"
+          class="query-form memory-query-form"
+          aria-busy="false"
+        >
+          <label class="field"
+            ><span>API base URL</span
+            ><input
+              id="api-base"
+              name="api_base"
+              type="url"
+              value="http://127.0.0.1:8081"
+              autocomplete="url"
+              spellcheck="false"
+              required
+          /></label>
+          <label class="field"
+            ><span>Memory capability</span
+            ><input
+              id="memory-capability"
+              name="memory_capability"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="capability-note"
+              required
+          /></label>
+          <label class="field"
+            ><span>Evidence capability</span
+            ><input
+              id="evidence-capability"
+              name="evidence_capability"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="capability-note"
+          /></label>
+          <label class="field"
+            ><span>Belief ID</span
+            ><input
+              id="resource-id"
+              name="resource_id"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="UUIDv7"
+              required
+          /></label>
+          <label class="field"
+            ><span>World time cut</span
+            ><input
+              id="world-at"
+              name="world_at"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="exact-time-note"
+              placeholder="2026-08-05T12:34:56.123456789Z"
+          /></label>
+          <label class="field"
+            ><span>Record time cut</span
+            ><input
+              id="recorded-as-of"
+              name="recorded_as_of"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="exact-time-note"
+              placeholder="2026-08-06T01:02:03.000000004Z"
+          /></label>
+          <button id="load-inspector" class="primary-action" type="submit">
+            Load Belief
+          </button>
+        </form>
+        <p id="capability-note" class="form-note">
+          Capabilities stay only in page memory and are sent in dedicated
+          headers.
+        </p>
+      </section>
+      <section class="results-panel" aria-labelledby="results-title">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">02 / EXPLANATION</p>
+            <h2 id="results-title">Belief explanation</h2>
+          </div>
+          <p>Unresolved conflict is never hidden behind one selected value.</p>
+        </div>
+        <p
+          id="inspector-status"
+          class="status"
+          role="status"
+          aria-live="polite"
+        >
+          Enter a Belief UUIDv7 and local capability.
+        </p>
+        <div
+          id="inspector-results"
+          aria-live="polite"
+          aria-busy="false"
+          tabindex="-1"
+        >
+          <div class="state-card">
+            <strong>No Belief loaded</strong
+            ><span
+              >Current projection, history, alternatives, Claims, corrections,
+              and evidence will appear here.</span
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="../memory-inspector.js"></script>
+  </body>
+</html>

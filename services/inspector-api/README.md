@@ -89,7 +89,7 @@ S3-compatible/presigned transport, or a remote evidence guarantee.
 One asynchronous mutex serializes local catalog opens, and this prototype does
 not install a per-read deadline or cancellation contract.
 
-PostgreSQL ownership, action, and procedure routes are enabled only
+PostgreSQL ownership, Inspector, action, and procedure routes are enabled only
 when all five variables are present:
 
 ```text
@@ -107,6 +107,21 @@ every PostgreSQL transaction. The current schema has no runtime login-role
 provisioning, so the disposable tracer uses its bootstrap connection; a real
 deployment must provide a trusted service credential that may assume
 `engram_app` without giving SQL clients control of trusted context.
+
+The Entity/Claim/Belief Inspector is separately disabled unless the server also
+has this local capability:
+
+```text
+ENGRAM_LOCAL_MEMORY_CAPABILITY
+```
+
+It must contain 32 to 256 printable ASCII bytes without spaces and requires the
+complete PostgreSQL configuration above. Present its exact value only in
+`X-Engram-Memory-Capability`. The value is hashed in server memory, is never
+serialized, and must not be placed in a URL. This private
+`engram.local-memory-inspector-capability/v1` profile reports
+`authority_evaluated: false`: it is localhost Interface admission, not accepted
+Authority, production authentication, or authorization.
 
 The post-run assessment journal uses PostgreSQL by default. Its Adapter can be
 selected at startup with:
@@ -355,6 +370,81 @@ the same RLS context. A missing scoped Entity or unprojected Belief returns HTTP
 404 with `ENGRAM_NOT_FOUND`. When ownership is disabled, both ownership routes
 return HTTP 503 with `ENGRAM_NOT_CONFIGURED`; event and evidence routes remain
 available.
+
+### `GET /v1/entities/{id}`, `GET /v1/claims/{id}`, and `GET /v1/beliefs/{id}`
+
+These private Draft routes return one complete bounded explanation envelope for
+the exact focal UUIDv7. They require `X-Engram-Memory-Capability` before path or
+query decoding. Optional exact RFC 3339 cuts are independent:
+
+```text
+GET /v1/entities/{id}?world_at=<exact-time>&recorded_as_of=<exact-time>
+GET /v1/claims/{id}?world_at=<exact-time>&recorded_as_of=<exact-time>
+GET /v1/beliefs/{id}?world_at=<exact-time>&recorded_as_of=<exact-time>
+```
+
+`world_at` selects half-open world-valid intervals. `recorded_as_of` is an
+inclusive knowledge cut. The focal immutable Claim itself ignores `world_at`
+but honors `recorded_as_of`; related Belief history still honors both axes.
+Every returned exact time contains decimal `seconds`, integer `nanos`, and
+canonical nine-digit RFC 3339 text. The declared record basis is
+`DATABASE_PRE_COMMIT_RECORDER_STAMP`, which is distinct from Belief
+`computed_at`. PostgreSQL timestamp fields may carry only microsecond precision;
+the adapter does not invent the final three digits.
+
+The shared `engram.inspector-lineage/draft-v1` envelope contains:
+
+- the focus and normalized query cuts;
+- Entity identity and creation time; current status, names, scope/privacy, and
+  aliases only without a record cut; plus cut-filtered unresolved identity
+  hypotheses and merge/split lineage;
+- immutable typed Claims, world validity, record time, source Event, proposer,
+  confidence, scope/privacy, versions, Claim Edges, verified exact Evidence
+  references, and affected Beliefs;
+- the selected Belief segment, every alternative, probability, exact clocks,
+  scope/privacy, versions, normalized Claim/Edge lineage and Evidence roots;
+- ordered Belief history with normalized replay lineage, validator runs, and
+  derived change-reason codes;
+- explicit unresolved conflicts; and
+- accepted append-only corrections, marked `PROJECTED` only when the new Claim
+  and `CORRECTS` Edge appear in the selected normalized replay lineage,
+  otherwise `ACCEPTED_PENDING_PROJECTION`.
+
+One server-owned RLS context and one read-only repeatable-read transaction
+assemble the entire envelope. Normalized Belief history membership is checked
+against the stored snapshot before return. A `DISPUTED` segment must have no
+selected value and at least two alternatives. An Entity or Claim that resolves
+to multiple Beliefs returns HTTP 409 `ENGRAM_AMBIGUOUS_RESULT` rather than
+choosing one; open an exact Belief UUID to disambiguate.
+
+The raw query is limited to 4,096 bytes. Results are limited to 256 Claims,
+1,024 lineage Edges, 128 Belief revisions, and 256 Entity links/corrections.
+Overflow returns HTTP 413 `ENGRAM_RESOURCE_LIMIT` without a partial envelope.
+Malformed identities/times return HTTP 400 `ENGRAM_INVALID_ARGUMENT`; missing,
+duplicate, or invalid capabilities return HTTP 403
+`ENGRAM_MEMORY_ACCESS_DENIED`; an authorized hidden or missing resource returns
+HTTP 404 `ENGRAM_NOT_FOUND`; unavailable storage returns HTTP 503; and
+inconsistent canonical state returns HTTP 500 `ENGRAM_INVALID_STORED_STATE`.
+All responses are `Cache-Control: no-store` and vary on the memory capability.
+
+This is not an accepted OpenAPI/EMP contract and has no generated bindings or
+production Authority adapter. The current automated backend evidence is
+software-fixture based; run an attended fresh migrated PostgreSQL fixture,
+cross-scope/RLS matrix, and root gates before formal M2-009 completion.
+The Entity route is also deliberately limited to exact `owned_by` /
+`OWNED_BY_V1`; it does not yet implement the product specification's general
+current/historical property or location inspection. Entity rows have no
+canonical privacy-class field, so the envelope returns no Entity-level value
+instead of deriving one from related records.
+
+The schema also has no append-only history for mutable Entity projection
+fields. With `recorded_as_of`, the response therefore sets
+`entity.projection_record_time_evaluated: false` and clears Entity type, status,
+names, retirement, scopes, privacy, and aliases instead of leaking the current
+row into a historical explanation. Entity ID/creation plus record-filtered
+identity hypotheses and merge/split lineage remain. Without a record cut the
+flag is `true` and the current header/aliases are returned. This is an explicit
+source gap, not historical Entity reconstruction.
 
 ### `POST /v1/memory:compile`
 

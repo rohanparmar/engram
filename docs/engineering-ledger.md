@@ -6953,3 +6953,91 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   or Belief revisions. All changes are Engram-authored and reuse locked
   dependencies; no copied implementation, dataset, prompt, model weight,
   generated binding, or generated artifact was added.
+
+## 2026-08-11 — M2-009 Entity, Claim, and Belief Inspector candidate
+
+- **Completion boundary:** Three linked localhost pages and three private GET
+  routes now explain the bounded Entity → Claim → Belief memory lineage,
+  including exact independent world/record cuts, scope/privacy, identity
+  uncertainty, immutable Edges, Evidence references, versions, validator and
+  change reasons, conflicts, correction propagation, and merge/split history.
+  Formal M2-009 remains `TODO`: dependencies M1-009/M2-001/M2-006/M2-008 are
+  still formally `TODO`, the Draft envelope is not accepted, and live
+  PostgreSQL/root/hosted/release evidence is absent.
+- **Read and admission decision:** Every explanation is assembled in one
+  read-only repeatable-read PostgreSQL transaction after server-owned RLS
+  scope installation. `X-Engram-Memory-Capability` is hashed in memory and
+  checked before path/query decoding. The response is `no-store`, varies on the
+  header, and says `authority_evaluated: false`; this is local Interface
+  admission, never production Authority or authentication.
+- **Bitemporal decision:** Optional RFC 3339 `world_at` and
+  `recorded_as_of` remain exact independent strings. World validity is
+  half-open and record cuts are inclusive. The reported provisional basis is
+  `DATABASE_PRE_COMMIT_RECORDER_STAMP`; Belief `recorded_at`, `computed_at`,
+  and `evaluated_at` stay distinct. Claim focus preserves an immutable Claim
+  across world cuts while still record-filtering its visibility and evaluating
+  the related Belief at the requested world cut.
+- **Explanation decision:** The envelope includes Entity aliases, identity
+  hypotheses and merge/split operations; Claims, all typed Claim Edges and
+  exact Event/Evidence bindings; and the selected Belief segment plus all
+  normalized history Claim/Edge lineage, versions, validator receipts, derived
+  change reasons and correction state. A correction is `PROJECTED` only when
+  its new Claim and `CORRECTS` Edge occur in the selected replay lineage;
+  otherwise it stays `ACCEPTED_PENDING_PROJECTION`. Source Events without a
+  verified reference are not mislabeled as supporting evidence.
+- **Conflict and ambiguity decision:** `DISPUTED` may not have a selected value
+  and must expose at least two alternatives. Entity or Claim lookup resolving
+  to multiple Beliefs returns `ENGRAM_AMBIGUOUS_RESULT` instead of choosing an
+  arbitrary result. Stored snapshot/normalized-lineage mismatch, malformed
+  exact times or identities, and incoherent conflict state fail closed.
+- **Resource and request decision:** Queries are limited to 4,096 raw bytes;
+  envelopes to 256 Claims, 1,024 lineage Edges, 128 Belief revisions, and 256
+  Entity links/corrections. Limits fail without partial rendering. New browser
+  requests supersede slower responses; all returned text is escaped before
+  insertion. The separate Evidence capability is used only for the existing
+  exact Event-reference route.
+- **Observed evidence:** The entire Inspector Node suite passed 81/81, including
+  the focused ten Entity/Claim/Belief contract cases. The stdlib static
+  accessibility contract passed after an observed missing-page red phase, and
+  review regressions for record cut, purpose scope, and hostile disputed state
+  were observed red before their fixes. JavaScript syntax, shell syntax,
+  package JSON, Prettier, and diff hygiene passed. Locked-offline Inspector API
+  tests passed 83 unit, one demo fixture, and one HTTP integration target;
+  package Clippy passed with warnings denied and Rust formatting was clean.
+  One live installed-Chrome inspection covered the populated Belief page at
+  desktop and mobile widths plus independent scrubber interaction and no mobile
+  horizontal overflow. No all-route browser run, live PostgreSQL, automated
+  cross-browser, screen-reader/axe/WCAG-conformance, hardware, root Just, Mise,
+  Docker, hosted Action, deployment, or release proof is claimed.
+- **Edge cases and limitations:** Exact timestamps may expose only PostgreSQL
+  microsecond precision; the UI does not invent nanoseconds or use browser
+  `Date`. The current Entity explanation is limited to exact `owned_by` /
+  `OWNED_BY_V1`; general current/historical properties and location remain
+  unimplemented. Under `recorded_as_of`, the API sets
+  `projection_record_time_evaluated: false` and redacts mutable Entity type,
+  status, names, retirement, scopes, privacy, and aliases because no append-only
+  projection history exists; it does not leak the current row as historical.
+  Immutable creation plus cut-filtered hypotheses and merge/split lineage
+  remain. Entity privacy class is not returned even for current reads and stays
+  an explicit source gap rather than being derived. The browser remains
+  dependency-free JavaScript rather than the final Next.js/TypeScript
+  Inspector. Event links do not focus a central Event detail, and exact
+  Evidence resolution remains the existing local SQLite/catalog path. Rerun,
+  decoded media, virtualization, and a public OpenAPI/protocol contract remain
+  deferred. GitHub Actions stay disabled until the user's monthly reset.
+- **Local environment note:** An accidental `uv` formatting attempt created an
+  ignored 80 MB `.venv` from cached packages. It supplied no test evidence and
+  remains untouched under the unattended no-removal instruction. Clean it up
+  only later with explicit attended approval.
+- **Future guidance:** Run a fresh migrated PostgreSQL matrix for all three
+  routes, bitemporal reconstruction, RLS/cross-scope nondisclosure, ambiguity,
+  malformed lineage, bounds, correction and concurrency cases. Then add
+  automated real-browser keyboard/screen-reader/axe and cross-browser proof,
+  accept the API/record-time contracts, add required generated bindings, and
+  run the complete attended root gates before changing M2-009 from `TODO`.
+- **Rollback and provenance:** Revert the API/UI/tests/docs candidate. It adds
+  no migration or durable write path, and this verification track changed no
+  database, deployment, or external system. All implementation and fixtures
+  are Engram-authored and reuse locked dependencies; no copied implementation,
+  dataset, prompt, model weight, generated binding, or generated artifact was
+  added.
