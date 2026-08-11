@@ -14,6 +14,7 @@ engram-core = { path = "../../crates/engram-core" }
 engram-evidence = { path = "../../crates/engram-evidence" }
 engram-ledger = { path = "../../crates/engram-ledger" }
 engram-mcap-adapter = { path = "../../adapters/mcap" }
+engram-query = { path = "../../crates/engram-query" }
 engram-replay = { path = "../../crates/engram-replay" }
 engram-telemetry = { path = "../../crates/engram-telemetry" }
 http-body-util = "=0.1.4"

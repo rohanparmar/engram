@@ -1,5 +1,7 @@
 //! Deterministic planning for purpose-scoped structured memory retrieval.
 
+pub mod time;
+
 use std::{
     collections::BTreeSet,
     error::Error,

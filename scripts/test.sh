@@ -16,6 +16,7 @@ uv run --frozen --group docs python3 tests/openapi_append_events_contract.py --r
 python3 tests/entity_registry_schema_contract.py
 python3 tests/claim_schema_contract.py
 python3 tests/claim_lineage_schema_contract.py
+python3 tests/bitemporal_claim_query_contract.py
 ./scripts/hub-fuzz.sh test
 python3 tests/container_digest_selftest.py
 ./scripts/check-container-digests.sh

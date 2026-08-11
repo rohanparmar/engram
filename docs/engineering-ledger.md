@@ -6443,3 +6443,61 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   under the repository license and uses only existing locked dependencies. It
   adds no third-party data, copied code, prompts, model weights, generated
   bindings, or generated artifacts.
+
+## 2026-08-11 — M2-004 exact bitemporal Claim-query candidate
+
+- **Completion boundary:** Exact Core selectors, pure historical-set
+  comparison, scoped Hub Claim queries/diffs, forward query indexes, static
+  contract, database map, Draft RFC, and task report form a feature candidate.
+  Formal M2-004 remains `TODO`: M2-002/M2-003 and RFC acceptance are open, and
+  fresh PostgreSQL 18 scenario/`EXPLAIN`, runtime scope/poison/concurrency,
+  root-wide, hosted, transport, and Inspector evidence are absent.
+- **Temporal decision:** World time and recorder time are independent. Exact
+  point membership is `start <= t < end`; exact overlap rejects merely touching
+  endpoints; record cutoff is inclusive; concrete diff is `(from,to]` and
+  returns newly recorded Claims without inventing removal or truth semantics.
+  The prior current-Belief compiler remains separate and honest.
+- **Projection/index decision:** Exact Protobuf seconds/nanoseconds decide all
+  boundaries. PostgreSQL `timestamptz`/`tstzrange` are microsecond candidate
+  filters only. The overlap request upper projection rounds upward to prevent a
+  sub-microsecond false negative. Migration `0014` adds canonical-v1 partial
+  GiST and B-tree indexes without rewriting any Claim row.
+- **Security corrections:** Fixed-point Spec review found that Claim RLS alone
+  did not prove the focal or Entity-valued object Entity remained visible. The
+  final query includes RLS-filtered subject and conditional object existence
+  checks without requiring `status <> MERGED`, preserving authorized historical
+  Entity queries while preventing hidden-object identity disclosure. Every
+  returned Claim still passes exact canonical rehydration.
+- **Commit-order limitation:** Review also proved that current before-insert
+  `clock_timestamp()` stamps are not durable-knowledge time. A transaction may
+  be stamped 10:01, commit 10:10, and later appear at an as-of cutoff of 10:05.
+  API/docs now call this recorder time and every page carries the explicit
+  `DatabasePreCommitRecorderStamp` basis. A released knowledge snapshot needs a
+  commit-ordered watermark or conservative post-commit receipt and a cursor
+  bound to that watermark plus scope/selectors. Pure arbitrary-cut diffs retain
+  both typed cuts rather than discarding temporal provenance.
+- **Bounds and compatibility:** Results are exact subject/predicate canonical-v1
+  pages ordered by Claim ID, with at most 16 returned and 17 buffered. Legacy
+  v0 Claims are not relabeled; v0 lineage lacks record time/Edge identity and
+  must become an explicit history gap in a later compatibility response.
+- **Observed safe evidence:** Locked/offline Query and Hub tests, strict Clippy,
+  formatting, static bitemporal/Claim/lineage contracts, migration source
+  policy and receipts, documentation links, shell parsing, diff hygiene, and
+  independent Spec/Standards reviews were used for the final candidate. Live
+  database and hosted evidence were deliberately not run.
+- **Unattended boundary and cache incident:** No deletion, `rm`, worktree
+  removal, Docker/database teardown, root cleanup-capable gate, dependency
+  install, or hosted Action ran. An agent invoked the repository Mise wrapper
+  before the trust guard and it downloaded the pinned Mise executable into an
+  ignored worktree cache; the wrapper then stopped. The cache remains untouched
+  per user instruction. Final Rust evidence uses the already installed absolute
+  Cargo proxy directly with `--offline --locked`.
+- **Future work:** Add commit-ordered history, frozen scoped cursors, explicit
+  mixed-version/history-gap responses, time-scoped lineage, PostgreSQL 18
+  scenario and planner proof, authorized transport/Inspector time scrubbers,
+  and then M2-005/M2-006 validation and belief projection.
+- **Rollback and provenance:** Before application, revert the candidate. After
+  `0014` is applied, preserve the receipt and alter/drop indexes only through a
+  forward migration; no Claim data shape changed. Engram-authored code uses
+  existing locked dependencies and adds no copied code, third-party data,
+  prompts, weights, generated bindings, or generated artifacts.
