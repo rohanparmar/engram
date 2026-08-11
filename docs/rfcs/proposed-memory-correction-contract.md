@@ -243,10 +243,13 @@ row.
 The application role has no table-wide `INSERT` grant or privilege over
 database-derived fields. A fixed-search-path constrained function accepts only
 typed identities and context; the trigger derives the Event digest from
-admitted immutable history and stamps acceptance time. Exact-retry comparison re-derives its operation fingerprint
-from the admitted Event protobuf plus immutable Claim/Edge fingerprints and the
-original Authority receipt; it does not trust an application-supplied audit
-digest.
+admitted immutable history and stamps acceptance time. Exact-retry comparison
+re-derives its operation fingerprint from the admitted Event protobuf plus
+immutable Claim/Edge fingerprints and the original Authority receipt; it does
+not trust an application-supplied audit digest. Both digest derivation and the
+parent trigger require the exact internal correction event type, Draft schema
+version, and `CorrectMemoryRequest` payload URL; these candidate identifiers
+remain non-public and inactive in production source policy.
 
 Authorization denial writes none of these canonical records. Whether a
 separate immutable denied-attempt security audit is required belongs to the

@@ -71,6 +71,10 @@ BEGIN
     WHERE correction_event.tenant_id = NEW.tenant_id
       AND correction_event.site_id = NEW.site_id
       AND correction_event.event_id = NEW.correction_event_id
+      AND correction_event.event_type = 'engram.memory.correction.recorded'
+      AND correction_event.schema_version = 'draft-0001'
+      AND correction_admission.payload_type_url =
+          'type.googleapis.com/engram.v1.CorrectMemoryRequest'
       AND correction_admission.purpose_scope = NEW.purpose_scope;
 
     IF NOT EXISTS (
@@ -108,9 +112,13 @@ BEGIN
           AND correcting_claim.authority_id = NEW.authority_id
           AND correcting_claim.authority_epoch = NEW.authority_epoch
           AND correction_event.source_actor_id = NEW.actor_id
+          AND correction_event.event_type = 'engram.memory.correction.recorded'
+          AND correction_event.schema_version = 'draft-0001'
           AND correction_event.content_hash = NEW.event_content_sha256
           AND correction_event.trace_id IS NOT DISTINCT FROM NEW.trace_id
           AND correction_event.purpose_scope = NEW.purpose_scope
+          AND correction_admission.payload_type_url =
+              'type.googleapis.com/engram.v1.CorrectMemoryRequest'
           AND correction_admission.purpose_scope = NEW.purpose_scope
     ) OR (
         NEW.evidence_edge_id IS NOT NULL

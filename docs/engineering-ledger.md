@@ -6879,8 +6879,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   trace, purpose, and admission record. The signed Event remains the rationale
   source. The application role has no table-wide audit insert or privilege over
   derived fields; a constrained function and trigger derive Event identity,
-  while exact retry identity is re-derived
-  from immutable parent fingerprints rather than a caller-supplied audit hash.
+  while exact retry identity is re-derived from immutable parent fingerprints
+  rather than a caller-supplied audit hash. The guard also requires the exact
+  internal correction type, Draft schema version, and `CorrectMemoryRequest`
+  payload URL.
 - **Projection decision:** Canonical history commits before projection. The
   concrete projector reloads the exact committed Claim and `CORRECTS` edge,
   runs the existing deterministic `OWNED_BY_V1` path with an explicit
@@ -6917,8 +6919,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   projection now reports revalidation as not proven rather than inventing a
   pending-validation workflow state. Final persistence replay removed the
   application role's table-wide audit insert and control of derived fields,
-  made the database stamp acceptance time, and moved retry comparison to immutable admitted Event/Claim/Edge parent
-  fingerprints so caller-supplied audit digests cannot poison classification.
+  made the database stamp acceptance time, and moved retry comparison to
+  immutable admitted Event/Claim/Edge parent fingerprints so caller-supplied
+  audit digests cannot poison classification.
+  Final Spec replay also bound the audit parent to the internal correction
+  type/schema/payload URL, preventing non-correction Events from manufacturing
+  a rationale-bearing correction receipt.
 - **Observed safe evidence:** Combined locked-offline all-target tests passed
   Core 110, Hub 57 library plus binary/integration targets, CLI 51, projection
   engine 55, and version 7. The focused correction flow passed 7 and correction
