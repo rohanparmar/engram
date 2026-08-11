@@ -562,6 +562,7 @@ dependencies = [
  "engram-evidence",
  "engram-ledger",
  "engram-mcap-adapter",
+ "engram-replay",
  "engram-telemetry",
  "http-body-util",
  "opentelemetry",
@@ -635,6 +636,14 @@ dependencies = [
  "serde",
  "serde_json",
  "uuid",
+]
+
+[[package]]
+name = "engram-replay"
+version = "0.1.0-dev.0"
+dependencies = [
+ "engram-core",
+ "prost-types",
 ]
 
 [[package]]

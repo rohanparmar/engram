@@ -13,6 +13,7 @@ fail() {
 test_target_for() {
   case "$1" in
     local_candidate_batch_commits_event_and_outbox_once_and_replays_as_duplicate \
+      |replay_fixed_set_collapses_missing_parents_and_hidden_sidecars \
       |batch_preserves_accepted_duplicate_rejected_and_quarantined_order \
       |identity_conflict_is_rejected_without_admission_or_outbox \
       |rls_blocks_tenant_site_and_purpose_escape \
@@ -143,6 +144,7 @@ cd "$repo_root"
 
 default_tests=(
   local_candidate_batch_commits_event_and_outbox_once_and_replays_as_duplicate
+  replay_fixed_set_collapses_missing_parents_and_hidden_sidecars
   batch_preserves_accepted_duplicate_rejected_and_quarantined_order
   identity_conflict_is_rejected_without_admission_or_outbox
   rls_blocks_tenant_site_and_purpose_escape

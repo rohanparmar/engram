@@ -10,6 +10,7 @@ members = [
   "crates/engram-execution",
   "crates/engram-ledger",
   "crates/engram-query",
+  "crates/engram-replay",
   "crates/engram-skill",
   "crates/engram-state",
   "crates/engram-telemetry",

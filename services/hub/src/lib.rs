@@ -7,4 +7,5 @@ pub mod events;
 pub mod evidence;
 pub mod grpc;
 pub mod http;
+pub mod replay;
 pub mod site_append;
