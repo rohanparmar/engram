@@ -64,12 +64,15 @@ Run the functionality-first M1 product spine with one command:
 just demo-event-ledger
 ```
 
-The command builds and starts the signed-event HTTP API on
-`127.0.0.1:8081`, serves the Inspector on `127.0.0.1:4173`, creates a fresh
-temporary SQLite ledger, accepts the bundled signed EventEnvelope, proves its
-replay is `DUPLICATE`, and checks exact bundled MCAP evidence. It prints the
-fixture robot and boot IDs plus both local URLs, then remains running until
-Ctrl-C. Shutdown removes only the command's temporary database and logs.
+The command builds the event CLI and HTTP API, creates a fresh temporary SQLite
+ledger, ingests the bundled causally closed signed EventEnvelope through the
+CLI, and starts the API on `127.0.0.1:8081` plus the Inspector on
+`127.0.0.1:4173`. It verifies the capability-protected timeline and exact
+event-linked MCAP evidence, stops and restarts the API over the same ledger,
+proves exact replay is `DUPLICATE`, and verifies the same event/evidence again.
+It prints the fixture IDs, local URLs, and public demo capabilities, then remains
+running until Ctrl-C. Shutdown removes only the command's temporary database
+and logs.
 
 The event path explicitly opts into the checked-in
 `draft-candidate-not-approved` source policy. Its `ACCEPTED` status means only
@@ -91,8 +94,10 @@ has not been established may point `ENGRAM_DEMO_CARGO` and
 repository-managed tools through `scripts/mise.sh exec --`.
 
 This is a localhost alpha, not formal M1-011 completion. It uses synthetic and
-public-test fixtures only; production identity, authorization, restart/chaos
-proof, and authoritative event-to-MCAP locator semantics remain deferred.
+public-test fixtures only; production identity/authorization, full chaos,
+clean-stack acceptance, and the attended screenshot remain deferred. See the
+[event-ledger tutorial](docs/tutorials/event-ledger.md) for the deterministic
+receipt, Inspector steps, fixture provenance, and exact limitations.
 
 ## Ownership-transfer localhost demo
 
