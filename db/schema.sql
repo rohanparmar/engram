@@ -421,6 +421,33 @@ CREATE FUNCTION engram.emp_time_interval(value tstzrange) RETURNS boolean
 ALTER FUNCTION engram.emp_time_interval(value tstzrange) OWNER TO engram_owner;
 
 --
+-- Name: enqueue_event_projection_outbox(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.enqueue_event_projection_outbox() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog'
+    AS $$
+BEGIN
+    INSERT INTO engram.event_projection_outbox (
+        tenant_id,
+        site_id,
+        event_id,
+        purpose_scope
+    ) VALUES (
+        NEW.tenant_id,
+        NEW.site_id,
+        NEW.event_id,
+        NEW.purpose_scope
+    );
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.enqueue_event_projection_outbox() OWNER TO engram_owner;
+
+--
 -- Name: reject_immutable_column_rewrite(); Type: FUNCTION; Schema: engram; Owner: engram_owner
 --
 
@@ -465,6 +492,33 @@ $$;
 
 
 ALTER FUNCTION engram.reject_immutable_mutation() OWNER TO engram_owner;
+
+--
+-- Name: require_site_event_admission(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.require_site_event_admission() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+BEGIN
+    IF current_user = 'engram_app'
+       AND NOT EXISTS (
+           SELECT 1
+           FROM engram.event_admission_records AS admission
+           WHERE admission.tenant_id = NEW.tenant_id
+             AND admission.site_id = NEW.site_id
+             AND admission.event_id = NEW.event_id
+       ) THEN
+        RAISE EXCEPTION 'new site event requires an admission record'
+            USING ERRCODE = '23503';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.require_site_event_admission() OWNER TO engram_owner;
 
 SET default_table_access_method = heap;
 
@@ -980,6 +1034,57 @@ ALTER TABLE ONLY engram.entity_aliases FORCE ROW LEVEL SECURITY;
 ALTER TABLE engram.entity_aliases OWNER TO engram_owner;
 
 --
+-- Name: event_admission_records; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.event_admission_records (
+    event_id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    observed_at_seconds bigint NOT NULL,
+    observed_at_nanos integer NOT NULL,
+    recorded_at_seconds bigint NOT NULL,
+    recorded_at_nanos integer NOT NULL,
+    payload_type_url text NOT NULL,
+    protobuf bytea NOT NULL,
+    schema_receipt bytea NOT NULL,
+    integrity_profile text NOT NULL,
+    integrity_receipt bytea NOT NULL,
+    source_policy_profile text NOT NULL,
+    source_policy_receipt bytea NOT NULL,
+    admission_scope text DEFAULT 'local-development-only'::text NOT NULL,
+    policy_snapshot_sha256 bytea NOT NULL,
+    policy_epoch numeric(20,0) NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT event_admission_records_admission_scope_check CHECK ((admission_scope = 'local-development-only'::text)),
+    CONSTRAINT event_admission_records_check CHECK ((SUBSTRING(integrity_receipt FROM 34 FOR 32) = public.digest(protobuf, 'sha256'::text))),
+    CONSTRAINT event_admission_records_check1 CHECK ((SUBSTRING(source_policy_receipt FROM 2 FOR 32) = policy_snapshot_sha256)),
+    CONSTRAINT event_admission_records_integrity_profile_check CHECK ((btrim(integrity_profile) <> ''::text)),
+    CONSTRAINT event_admission_records_integrity_receipt_check CHECK ((octet_length(integrity_receipt) = 125)),
+    CONSTRAINT event_admission_records_integrity_receipt_check1 CHECK ((get_byte(integrity_receipt, 0) = 1)),
+    CONSTRAINT event_admission_records_observed_at_nanos_check CHECK (((observed_at_nanos >= 0) AND (observed_at_nanos <= 999999999))),
+    CONSTRAINT event_admission_records_observed_at_seconds_check CHECK (((observed_at_seconds >= '-62135596800'::bigint) AND (observed_at_seconds <= '253402300799'::bigint))),
+    CONSTRAINT event_admission_records_payload_type_url_check CHECK ((btrim(payload_type_url) <> ''::text)),
+    CONSTRAINT event_admission_records_policy_epoch_check CHECK (((policy_epoch >= (1)::numeric) AND (policy_epoch <= '18446744073709551615'::numeric))),
+    CONSTRAINT event_admission_records_policy_snapshot_sha256_check CHECK ((octet_length(policy_snapshot_sha256) = 32)),
+    CONSTRAINT event_admission_records_protobuf_check CHECK (((octet_length(protobuf) >= 1) AND (octet_length(protobuf) <= 1048576))),
+    CONSTRAINT event_admission_records_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT event_admission_records_recorded_at_nanos_check CHECK (((recorded_at_nanos >= 0) AND (recorded_at_nanos <= 999999999))),
+    CONSTRAINT event_admission_records_recorded_at_seconds_check CHECK (((recorded_at_seconds >= '-62135596800'::bigint) AND (recorded_at_seconds <= '253402300799'::bigint))),
+    CONSTRAINT event_admission_records_schema_receipt_check CHECK ((octet_length(schema_receipt) = 161)),
+    CONSTRAINT event_admission_records_schema_receipt_check1 CHECK ((get_byte(schema_receipt, 0) = 1)),
+    CONSTRAINT event_admission_records_source_policy_profile_check CHECK ((btrim(source_policy_profile) <> ''::text)),
+    CONSTRAINT event_admission_records_source_policy_receipt_check CHECK ((octet_length(source_policy_receipt) = 42)),
+    CONSTRAINT event_admission_records_source_policy_receipt_check1 CHECK ((get_byte(source_policy_receipt, 0) = 1)),
+    CONSTRAINT event_admission_records_source_policy_receipt_check2 CHECK ((get_byte(source_policy_receipt, 41) = ANY (ARRAY[1, 2])))
+);
+
+ALTER TABLE ONLY engram.event_admission_records FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.event_admission_records OWNER TO engram_owner;
+
+--
 -- Name: event_causal_parents; Type: TABLE; Schema: engram; Owner: engram_owner
 --
 
@@ -1015,6 +1120,74 @@ ALTER TABLE ONLY engram.event_evidence_segments FORCE ROW LEVEL SECURITY;
 
 
 ALTER TABLE engram.event_evidence_segments OWNER TO engram_owner;
+
+--
+-- Name: event_projection_outbox; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.event_projection_outbox (
+    outbox_sequence bigint NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    event_id uuid NOT NULL,
+    enqueued_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT event_projection_outbox_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0))
+);
+
+ALTER TABLE ONLY engram.event_projection_outbox FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.event_projection_outbox OWNER TO engram_owner;
+
+--
+-- Name: event_projection_outbox_outbox_sequence_seq; Type: SEQUENCE; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.event_projection_outbox ALTER COLUMN outbox_sequence ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME engram.event_projection_outbox_outbox_sequence_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: event_quarantine; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.event_quarantine (
+    quarantine_id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    claimed_source_actor_id uuid NOT NULL,
+    received_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    protobuf bytea NOT NULL,
+    wire_sha256 bytea NOT NULL,
+    reason_code text NOT NULL,
+    claimed_privacy_class engram.privacy_class NOT NULL,
+    claimed_retention_class engram.retention_class NOT NULL,
+    privacy_class engram.privacy_class NOT NULL,
+    retention_class engram.retention_class NOT NULL,
+    admission_scope text DEFAULT 'local-development-only'::text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT event_quarantine_admission_scope_check CHECK ((admission_scope = 'local-development-only'::text)),
+    CONSTRAINT event_quarantine_check CHECK ((wire_sha256 = public.digest(protobuf, 'sha256'::text))),
+    CONSTRAINT event_quarantine_privacy_class_check CHECK ((privacy_class = 'SAFETY_CRITICAL'::engram.privacy_class)),
+    CONSTRAINT event_quarantine_protobuf_check CHECK (((octet_length(protobuf) >= 1) AND (octet_length(protobuf) <= 1048576))),
+    CONSTRAINT event_quarantine_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT event_quarantine_quarantine_id_check CHECK ((NOT (uuid_extract_version(quarantine_id) IS DISTINCT FROM 7))),
+    CONSTRAINT event_quarantine_reason_code_check CHECK ((reason_code ~ '^[A-Z][A-Z0-9_]*$'::text)),
+    CONSTRAINT event_quarantine_retention_class_check CHECK ((retention_class = 'AUDIT_REQUIRED'::engram.retention_class)),
+    CONSTRAINT event_quarantine_wire_sha256_check CHECK ((octet_length(wire_sha256) = 32))
+);
+
+ALTER TABLE ONLY engram.event_quarantine FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.event_quarantine OWNER TO engram_owner;
 
 --
 -- Name: events; Type: TABLE; Schema: engram; Owner: engram_owner
@@ -1372,6 +1545,30 @@ ALTER TABLE ONLY engram.procedures FORCE ROW LEVEL SECURITY;
 ALTER TABLE engram.procedures OWNER TO engram_owner;
 
 --
+-- Name: site_event_local_policy; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.site_event_local_policy (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    policy_snapshot_sha256 bytea NOT NULL,
+    policy_epoch numeric(20,0) NOT NULL,
+    exact_policy bytea NOT NULL,
+    admission_scope text DEFAULT 'local-development-only'::text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT site_event_local_policy_admission_scope_check CHECK ((admission_scope = 'local-development-only'::text)),
+    CONSTRAINT site_event_local_policy_exact_policy_check CHECK (((octet_length(exact_policy) >= 1) AND (octet_length(exact_policy) <= 1048576))),
+    CONSTRAINT site_event_local_policy_policy_epoch_check CHECK (((policy_epoch >= (1)::numeric) AND (policy_epoch <= '18446744073709551615'::numeric))),
+    CONSTRAINT site_event_local_policy_policy_snapshot_sha256_check CHECK ((octet_length(policy_snapshot_sha256) = 32)),
+    CONSTRAINT site_event_local_policy_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0))
+);
+
+ALTER TABLE ONLY engram.site_event_local_policy FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.site_event_local_policy OWNER TO engram_owner;
+
+--
 -- Name: sites; Type: TABLE; Schema: engram; Owner: engram_owner
 --
 
@@ -1661,6 +1858,22 @@ ALTER TABLE ONLY engram.entity_aliases
 
 
 --
+-- Name: event_admission_records event_admission_records_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.event_admission_records
+    ADD CONSTRAINT event_admission_records_pkey PRIMARY KEY (event_id);
+
+
+--
+-- Name: event_admission_records event_admission_records_tenant_id_site_id_event_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.event_admission_records
+    ADD CONSTRAINT event_admission_records_tenant_id_site_id_event_id_key UNIQUE (tenant_id, site_id, event_id);
+
+
+--
 -- Name: event_causal_parents event_causal_parents_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -1674,6 +1887,38 @@ ALTER TABLE ONLY engram.event_causal_parents
 
 ALTER TABLE ONLY engram.event_evidence_segments
     ADD CONSTRAINT event_evidence_segments_pkey PRIMARY KEY (tenant_id, site_id, event_id, evidence_segment_id);
+
+
+--
+-- Name: event_projection_outbox event_projection_outbox_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.event_projection_outbox
+    ADD CONSTRAINT event_projection_outbox_pkey PRIMARY KEY (outbox_sequence);
+
+
+--
+-- Name: event_projection_outbox event_projection_outbox_tenant_id_site_id_event_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.event_projection_outbox
+    ADD CONSTRAINT event_projection_outbox_tenant_id_site_id_event_id_key UNIQUE (tenant_id, site_id, event_id);
+
+
+--
+-- Name: event_quarantine event_quarantine_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.event_quarantine
+    ADD CONSTRAINT event_quarantine_pkey PRIMARY KEY (quarantine_id);
+
+
+--
+-- Name: event_quarantine event_quarantine_tenant_id_site_id_wire_sha256_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.event_quarantine
+    ADD CONSTRAINT event_quarantine_tenant_id_site_id_wire_sha256_key UNIQUE (tenant_id, site_id, wire_sha256);
 
 
 --
@@ -1861,6 +2106,22 @@ ALTER TABLE ONLY engram.procedures
 
 
 --
+-- Name: site_event_local_policy site_event_local_policy_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.site_event_local_policy
+    ADD CONSTRAINT site_event_local_policy_pkey PRIMARY KEY (tenant_id, site_id);
+
+
+--
+-- Name: site_event_local_policy site_event_local_policy_tenant_id_site_id_policy_snapshot_s_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.site_event_local_policy
+    ADD CONSTRAINT site_event_local_policy_tenant_id_site_id_policy_snapshot_s_key UNIQUE (tenant_id, site_id, policy_snapshot_sha256, policy_epoch, admission_scope);
+
+
+--
 -- Name: sites sites_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -1964,6 +2225,27 @@ CREATE INDEX entity_aliases_lookup_idx ON engram.entity_aliases USING btree (ten
 
 
 --
+-- Name: event_admission_records_observed_time_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX event_admission_records_observed_time_idx ON engram.event_admission_records USING btree (tenant_id, site_id, observed_at_seconds, observed_at_nanos, event_id);
+
+
+--
+-- Name: event_admission_records_recorded_time_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX event_admission_records_recorded_time_idx ON engram.event_admission_records USING btree (tenant_id, site_id, recorded_at_seconds, recorded_at_nanos, event_id);
+
+
+--
+-- Name: event_projection_outbox_scope_sequence_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX event_projection_outbox_scope_sequence_idx ON engram.event_projection_outbox USING btree (tenant_id, site_id, outbox_sequence);
+
+
+--
 -- Name: events_observed_at_idx; Type: INDEX; Schema: engram; Owner: engram_owner
 --
 
@@ -2017,6 +2299,13 @@ CREATE INDEX evidence_segments_region_3d_idx ON engram.evidence_segments USING g
 --
 
 CREATE INDEX procedure_assessment_access_receipts_execution_idx ON engram.procedure_assessment_access_receipts USING btree (tenant_id, site_id, execution_id, assessment_id);
+
+
+--
+-- Name: event_admission_records enqueue_event_projection_outbox; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER enqueue_event_projection_outbox AFTER INSERT ON engram.event_admission_records FOR EACH ROW EXECUTE FUNCTION engram.enqueue_event_projection_outbox();
 
 
 --
@@ -2167,6 +2456,13 @@ CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON 
 
 
 --
+-- Name: event_admission_records reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.event_admission_records FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
 -- Name: event_causal_parents reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
@@ -2178,6 +2474,20 @@ CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON 
 --
 
 CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.event_evidence_segments FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: event_projection_outbox reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.event_projection_outbox FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: event_quarantine reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.event_quarantine FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
 
 
 --
@@ -2258,6 +2568,13 @@ CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON 
 
 
 --
+-- Name: site_event_local_policy reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.site_event_local_policy FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
 -- Name: sites reject_site_identity_rewrite; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
@@ -2269,6 +2586,13 @@ CREATE TRIGGER reject_site_identity_rewrite BEFORE UPDATE ON engram.sites FOR EA
 --
 
 CREATE TRIGGER reject_tenant_identity_rewrite BEFORE UPDATE ON engram.tenants FOR EACH ROW EXECUTE FUNCTION engram.reject_immutable_column_rewrite('tenant_id', 'created_at');
+
+
+--
+-- Name: events require_site_event_admission; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER require_site_event_admission AFTER INSERT ON engram.events DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.require_site_event_admission();
 
 
 --
@@ -2591,6 +2915,22 @@ ALTER TABLE ONLY engram.entity_aliases
 
 
 --
+-- Name: event_admission_records event_admission_records_tenant_id_site_id_event_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.event_admission_records
+    ADD CONSTRAINT event_admission_records_tenant_id_site_id_event_id_fkey FOREIGN KEY (tenant_id, site_id, event_id) REFERENCES engram.events(tenant_id, site_id, event_id);
+
+
+--
+-- Name: event_admission_records event_admission_records_tenant_id_site_id_policy_snapshot__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.event_admission_records
+    ADD CONSTRAINT event_admission_records_tenant_id_site_id_policy_snapshot__fkey FOREIGN KEY (tenant_id, site_id, policy_snapshot_sha256, policy_epoch, admission_scope) REFERENCES engram.site_event_local_policy(tenant_id, site_id, policy_snapshot_sha256, policy_epoch, admission_scope);
+
+
+--
 -- Name: event_causal_parents event_causal_parents_tenant_id_site_id_event_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -2620,6 +2960,22 @@ ALTER TABLE ONLY engram.event_evidence_segments
 
 ALTER TABLE ONLY engram.event_evidence_segments
     ADD CONSTRAINT event_evidence_segments_tenant_id_site_id_evidence_segment_fkey FOREIGN KEY (tenant_id, site_id, evidence_segment_id) REFERENCES engram.evidence_segments(tenant_id, site_id, evidence_segment_id);
+
+
+--
+-- Name: event_projection_outbox event_projection_outbox_tenant_id_site_id_event_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.event_projection_outbox
+    ADD CONSTRAINT event_projection_outbox_tenant_id_site_id_event_id_fkey FOREIGN KEY (tenant_id, site_id, event_id) REFERENCES engram.event_admission_records(tenant_id, site_id, event_id);
+
+
+--
+-- Name: event_quarantine event_quarantine_tenant_id_site_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.event_quarantine
+    ADD CONSTRAINT event_quarantine_tenant_id_site_id_fkey FOREIGN KEY (tenant_id, site_id) REFERENCES engram.sites(tenant_id, site_id);
 
 
 --
@@ -2780,6 +3136,14 @@ ALTER TABLE ONLY engram.procedures
 
 ALTER TABLE ONLY engram.procedures
     ADD CONSTRAINT procedures_tenant_id_site_id_source_event_id_fkey FOREIGN KEY (tenant_id, site_id, source_event_id) REFERENCES engram.events(tenant_id, site_id, event_id);
+
+
+--
+-- Name: site_event_local_policy site_event_local_policy_tenant_id_site_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.site_event_local_policy
+    ADD CONSTRAINT site_event_local_policy_tenant_id_site_id_fkey FOREIGN KEY (tenant_id, site_id) REFERENCES engram.sites(tenant_id, site_id);
 
 
 --
@@ -3000,6 +3364,13 @@ CREATE POLICY engram_app_operation ON engram.entity_aliases TO engram_app USING 
 
 
 --
+-- Name: event_admission_records engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.event_admission_records TO engram_app USING (true) WITH CHECK (true);
+
+
+--
 -- Name: event_causal_parents engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -3011,6 +3382,20 @@ CREATE POLICY engram_app_operation ON engram.event_causal_parents TO engram_app 
 --
 
 CREATE POLICY engram_app_operation ON engram.event_evidence_segments TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: event_projection_outbox engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.event_projection_outbox TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: event_quarantine engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.event_quarantine TO engram_app USING (true) WITH CHECK (true);
 
 
 --
@@ -3088,6 +3473,13 @@ CREATE POLICY engram_app_operation ON engram.procedure_source_outcomes TO engram
 --
 
 CREATE POLICY engram_app_operation ON engram.procedures TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: site_event_local_policy engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.site_event_local_policy TO engram_app USING (true) WITH CHECK (true);
 
 
 --
@@ -3217,6 +3609,13 @@ CREATE POLICY engram_context_guard ON engram.entity_aliases AS RESTRICTIVE TO en
 
 
 --
+-- Name: event_admission_records engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.event_admission_records AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
 -- Name: event_causal_parents engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -3228,6 +3627,20 @@ CREATE POLICY engram_context_guard ON engram.event_causal_parents AS RESTRICTIVE
 --
 
 CREATE POLICY engram_context_guard ON engram.event_evidence_segments AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: event_projection_outbox engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.event_projection_outbox AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: event_quarantine engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.event_quarantine AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
 
 
 --
@@ -3308,10 +3721,24 @@ CREATE POLICY engram_context_guard ON engram.procedures AS RESTRICTIVE TO engram
 
 
 --
+-- Name: site_event_local_policy engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.site_event_local_policy AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
 -- Name: sites engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
 CREATE POLICY engram_context_guard ON engram.sites AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: event_projection_outbox engram_owner_trigger_insert; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_owner_trigger_insert ON engram.event_projection_outbox FOR INSERT TO engram_owner WITH CHECK (true);
 
 
 --
@@ -3434,6 +3861,13 @@ CREATE POLICY engram_readonly_operation ON engram.entity_aliases FOR SELECT TO e
 
 
 --
+-- Name: event_admission_records engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.event_admission_records FOR SELECT TO engram_readonly USING (true);
+
+
+--
 -- Name: event_causal_parents engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -3445,6 +3879,20 @@ CREATE POLICY engram_readonly_operation ON engram.event_causal_parents FOR SELEC
 --
 
 CREATE POLICY engram_readonly_operation ON engram.event_evidence_segments FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: event_projection_outbox engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.event_projection_outbox FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: event_quarantine engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.event_quarantine FOR SELECT TO engram_readonly USING (true);
 
 
 --
@@ -3525,6 +3973,13 @@ CREATE POLICY engram_readonly_operation ON engram.procedures FOR SELECT TO engra
 
 
 --
+-- Name: site_event_local_policy engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.site_event_local_policy FOR SELECT TO engram_readonly USING (true);
+
+
+--
 -- Name: sites engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -3544,6 +3999,12 @@ ALTER TABLE engram.entities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE engram.entity_aliases ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: event_admission_records; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.event_admission_records ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: event_causal_parents; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
 --
 
@@ -3554,6 +4015,18 @@ ALTER TABLE engram.event_causal_parents ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE engram.event_evidence_segments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: event_projection_outbox; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.event_projection_outbox ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: event_quarantine; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.event_quarantine ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: events; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
@@ -3620,6 +4093,12 @@ ALTER TABLE engram.procedure_source_outcomes ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE engram.procedures ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: site_event_local_policy; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.site_event_local_policy ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: sites; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
@@ -3689,6 +4168,13 @@ GRANT ALL ON FUNCTION engram.emp_time_interval(value tstzrange) TO engram_app;
 
 
 --
+-- Name: FUNCTION enqueue_event_projection_outbox(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.enqueue_event_projection_outbox() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION reject_immutable_column_rewrite(); Type: ACL; Schema: engram; Owner: engram_owner
 --
 
@@ -3700,6 +4186,13 @@ REVOKE ALL ON FUNCTION engram.reject_immutable_column_rewrite() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION engram.reject_immutable_mutation() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION require_site_event_admission(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.require_site_event_admission() FROM PUBLIC;
 
 
 --
@@ -4070,6 +4563,14 @@ GRANT SELECT ON TABLE engram.entity_aliases TO engram_readonly;
 
 
 --
+-- Name: TABLE event_admission_records; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.event_admission_records TO engram_app;
+GRANT SELECT ON TABLE engram.event_admission_records TO engram_readonly;
+
+
+--
 -- Name: TABLE event_causal_parents; Type: ACL; Schema: engram; Owner: engram_owner
 --
 
@@ -4083,6 +4584,29 @@ GRANT SELECT ON TABLE engram.event_causal_parents TO engram_readonly;
 
 GRANT SELECT,INSERT ON TABLE engram.event_evidence_segments TO engram_app;
 GRANT SELECT ON TABLE engram.event_evidence_segments TO engram_readonly;
+
+
+--
+-- Name: TABLE event_projection_outbox; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT ON TABLE engram.event_projection_outbox TO engram_app;
+GRANT SELECT ON TABLE engram.event_projection_outbox TO engram_readonly;
+
+
+--
+-- Name: SEQUENCE event_projection_outbox_outbox_sequence_seq; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON SEQUENCE engram.event_projection_outbox_outbox_sequence_seq FROM engram_owner;
+GRANT USAGE ON SEQUENCE engram.event_projection_outbox_outbox_sequence_seq TO engram_owner;
+
+
+--
+-- Name: TABLE event_quarantine; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.event_quarantine TO engram_app;
 
 
 --
@@ -4171,6 +4695,13 @@ GRANT SELECT ON TABLE engram.procedure_source_outcomes TO engram_readonly;
 
 GRANT SELECT,INSERT ON TABLE engram.procedures TO engram_app;
 GRANT SELECT ON TABLE engram.procedures TO engram_readonly;
+
+
+--
+-- Name: TABLE site_event_local_policy; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.site_event_local_policy TO engram_app;
 
 
 --

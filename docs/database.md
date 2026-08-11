@@ -11,6 +11,89 @@ The protocol prose remains authoritative. Later task-owned fields below require
 new append-only migrations; their absence must not be interpreted as a product
 semantic decision.
 
+## M1-004 site event ledger candidate
+
+Migration `0008_site_event_ledger.sql` adds an append-only, lossless admission
+sidecar without rewriting the M0-007 event projection. A canonical event
+accepted by this candidate is the pair of one `events` row and one
+`event_admission_records` row. An `events` row without the sidecar is a legacy,
+unverified projection; its presence alone is not proof of schema admission,
+signature verification, source-policy freshness, or exact-wire retention.
+
+| Relation | Candidate contract |
+|---|---|
+| `event_admission_records` | Stores the exact signed `EventEnvelope` wire bytes, payload type URL, exact observed/recorded seconds and nanoseconds, all three admission receipts, their profile names, and the matching local policy digest/epoch. Receipt sizes, format bytes, exact-wire digest, timestamp domains, and local admission scope are checked. |
+| `event_projection_outbox` | Contains exactly one immutable enqueue row per admitted event. An `AFTER INSERT` trigger on the admission sidecar creates it in the same transaction; `engram_app` has no direct insert or sequence privilege. Projection consumers must keep processing cursors or delivery receipts separately rather than mutate or delete this table. |
+| `event_quarantine` | Retains the exact wire and its SHA-256 for a same-scope, decodable envelope whose schema is not registered. It carries a stable reason, `local-development-only` scope, and separately named untrusted source/privacy/retention claims without a canonical actor foreign key. Authoritative quarantine labels are fixed at `SAFETY_CRITICAL` and `AUDIT_REQUIRED`; the row creates no canonical event, outbox row, or durable source acknowledgement. |
+| `site_event_local_policy` | Holds one append-once candidate policy per tenant/site, including exact policy bytes, digest, epoch, purpose scope, and the mandatory `local-development-only` marker. Admission rows have a foreign key to that exact identity. This table is a development seam, not an authenticated production activation authority. |
+
+Database `CHECK` constraints enforce both authoritative quarantine labels even
+for direct runtime-role inserts; the Rust constants are not the sole guard.
+
+The ordinary `events.observed_at` and `events.recorded_at` values remain
+microsecond query projections. Exact Protobuf seconds/nanoseconds live in the
+admission sidecar, and `protobuf` remains the authoritative representation for
+unknown fields and repeated-field order. The current normalized
+`event_causal_parents` and `event_evidence_segments` tables still omit
+repeated-field ordinals; code must not use those projections to reconstruct or
+re-sign an envelope.
+
+All four new relations are immutable, tenant/site/purpose scoped, and use
+`ENABLE ROW LEVEL SECURITY` plus `FORCE ROW LEVEL SECURITY`. `engram_app` may
+read and insert local-policy, admission, and quarantine rows, but may only read
+the outbox. `engram_readonly` may read admission and outbox rows, not raw
+quarantine bytes or local policy. `PUBLIC` receives no relation, sequence, or
+trigger-function capability. A deferred trigger requires each new event
+inserted while acting as `engram_app` to gain its admission sidecar before
+commit; the sidecar trigger then creates the outbox row. A database error rolls
+back the event, sidecar, quarantine, and outbox effects together.
+
+The current Rust candidate connects with `NoTls` and therefore rejects every
+database URL that is not loopback, `localhost`, or a Unix socket. Production
+connectivity requires authenticated TLS rather than widening that exception.
+
+Migration `0008` deliberately does not backfill any existing event, fabricate
+receipts, or enqueue historical projections. The typed Hub candidate treats a
+collision with a sidecar-less legacy row as an identity conflict, never as an
+exact duplicate. Operators must preserve that distinction during import,
+repair, and replay.
+
+### Production blockers
+
+The candidate remains fail-closed for production because:
+
+- no authenticated, signed source-policy package issuance, distribution,
+  activation, retirement, rollback, or emergency-disable authority exists;
+- the executable schema registry is limited to statically supplied
+  registrations and has no authenticated registry package, activation state,
+  compatibility/default rules, or general projection-handler registry;
+- the receipt byte encodings are candidate storage encodings rather than an
+  accepted cross-node release contract;
+- the [EventEnvelope admission RFC](rfcs/0000-event-envelope-admission.md) is
+  still draft, including quarantine promotion/governance and ordered
+  causal/evidence projection semantics; and
+- production Hub authentication, login-role provisioning, and external policy
+  authority integration are not implemented.
+
+`SiteEventLedger::open` therefore keeps production append unavailable. Only the
+explicit `open_local_candidate` path can write these rows, and every result and
+durable candidate row carries `local-development-only` scope.
+
+### Rollback and repair
+
+Database migrations are forward-only. If `0008` has a recorded migration
+receipt, do not edit its SQL or checksum, drop its relations, delete outbox
+rows, or synthesize sidecars for legacy events. Stop candidate writers first,
+then restore a compatible Hub binary or append a reviewed corrective migration.
+An interrupted migration is transactional: if no receipt exists, no partial
+`0008` schema should be treated as durable.
+
+Rolling back only the Hub binary does not make the JSON prototype safe. Its
+event-only insert cannot satisfy the deferred admission constraint. The local
+policy row is also immutable and one-per-site; changing candidate identity in
+development requires a fresh disposable database or a future reviewed
+migration, not an in-place update.
+
 ## Implemented durable fields
 
 Every scoped table adds `tenant_id`, `site_id`, and `purpose_scope` where needed
@@ -26,12 +109,12 @@ version checks where callers supply them.
 | Event | `event_id` | `events.event_id`; primary key, UUIDv7 check, immutable trigger. |
 | Event | `tenant_id`, `site_id`, `source_actor_id` | Same-named columns and composite site/actor foreign keys. |
 | Event | `robot_id`, `robot_boot_id`, `source_sequence` | Same-named columns; all three are present or absent together. Sequence is exact unsigned-64 `numeric(20,0)` in `[0, 2^64-1]`. A partial unique index enforces `(tenant_id, site_id, robot_id, robot_boot_id, source_sequence)`. |
-| Event | `observed_at`, `recorded_at`, `clock_uncertainty_ms` | Timestamp columns are a PostgreSQL microsecond-precision relational projection, not a lossless Protobuf Timestamp encoding; uncertainty preserves the draft unsigned-32 domain in `[0, 2^32-1]`, and record time defaults at durable insert. |
+| Event | `observed_at`, `recorded_at`, `clock_uncertainty_ms` | Timestamp columns are a PostgreSQL microsecond-precision relational projection; uncertainty preserves the draft unsigned-32 domain in `[0, 2^32-1]`. For M1-004 candidate admissions, exact Protobuf seconds/nanoseconds are retained in `event_admission_records`. |
 | Event | `hlc` | `hlc_physical_ms` preserves the signed-64 physical value, `hlc_logical` preserves unsigned-32 `[0, 2^32-1]`, `hlc_node_id` stores non-empty opaque bytes, and `hlc_source_clock_uncertainty_ms` preserves the HLC's separate unsigned-32 uncertainty rather than conflating it with the envelope field. |
-| Event | `event_type`, `schema_version`, `payload` | Version is a non-empty string exactly as in the draft contract, while registered-type enforcement remains M1-001. `payload` is the non-empty opaque serialized bytes of the complete `google.protobuf.Any` submessage, not merely its embedded value bytes. |
+| Event | `event_type`, `schema_version`, `payload` | Version is a non-empty string exactly as in the draft contract, while general registered-type activation remains M1-001. `payload` is the non-empty opaque serialized bytes of the complete `google.protobuf.Any` submessage, not merely its embedded value bytes; candidate admissions also retain its type URL and the exact outer envelope. |
 | Event | `causal_parent_ids` | `event_causal_parents`; both ends are same-tenant/site event foreign keys, self-cycles are rejected, and rows are immutable. The normalized bootstrap does not retain repeated-field ordinals. General cycle detection is M1-008. |
 | Event | `evidence_refs` | `event_evidence_segments`; same-tenant/site event and evidence-segment foreign keys, immutable. The normalized bootstrap does not retain repeated-field ordinals. |
-| Event | `trace_id`, `content_hash`, `signature` | Trace is exactly 16 bytes and hash exactly 32 when present. `signature` is the opaque serialized bytes of the complete draft `Signature` submessage. M0-007 does not retain raw envelope bytes or unknown fields and cannot claim canonical hash/signature replay; M0-005/M1 own that boundary. |
+| Event | `trace_id`, `content_hash`, `signature` | Trace is exactly 16 bytes and hash exactly 32 when present. `signature` is the opaque serialized bytes of the complete draft `Signature` submessage. The M0-007 row alone cannot replay the canonical signature, while an M1-004 candidate admission sidecar retains the exact envelope and integrity receipt. |
 | Event | `privacy_class`, `retention_class` | Enums on same-named columns with every prose value. |
 | Evidence object | `evidence_id`, `site_id`, `kind` | `evidence_objects` plus tenant scope; UUIDv7, site FK, and complete evidence-kind enum. |
 | Evidence object | `uri`, `mime_type`, `byte_size`, `sha256` | Same-named columns; non-empty address/type, exact unsigned-64 `numeric(20,0)` size, and exact 32-byte SHA-256. A trusted-external-ID alternative is not yet modeled. |
@@ -87,7 +170,7 @@ rows.
 
 | Normative durable area | Current boundary | Owning future task and required migration |
 |---|---|---|
-| Canonical EMP envelope and time replay | Event payload/signature submessages are retained as opaque serialized bytes, but the normalized row omits raw envelope bytes, unknown fields, and repeated causal/evidence ordering. PostgreSQL `timestamptz`/`interval` have microsecond/calendar semantics while Protobuf Timestamp/Duration carry nanoseconds and Duration has no calendar months/days. Adapters must reject or explicitly canonicalize non-microsecond nanoseconds and must never accept interval calendar months/days as EMP Duration. | M0-005 and M1: specify raw/canonical envelope storage, unknown-field and ordinal preservation, exact nanosecond time/duration representation, hashes, and signature replay under an RFC before any lossless round-trip claim. |
+| Canonical EMP envelope and time replay | M1-004 candidate admissions retain exact envelope bytes and observed/recorded seconds/nanoseconds beside the microsecond relational projection. Legacy events have no sidecar, normalized causal/evidence tables still omit order, and other timestamp/duration projections remain lossy. | Complete the admission RFC and ordered causal/evidence projection contract before claiming general relational round-trip or released cross-node replay compatibility. |
 | Identity hypotheses | Entity/alias/status rows can represent unresolved entities, but there is no hypothesis, candidate-probability, evidence, resolution, or actor table. | M2-001 and M2-010: normalized hypotheses/candidates/evidence plus auditable resolution. |
 | Entity merge/split lineage | `MERGED`/`SPLIT` statuses exist, but source/target entities, evidence, actor, confidence, affected claims, and compensating split lineage are not stored. | M2-001 and M2-010: merge/split records bound to immutable events and reversible reprojection. |
 | Validator manifests | No validator registry is created; IDs, versions, implementation type, predicates/modalities, inputs, latency/cost/hardware/privacy/calibration/failure/license, hash, and signature are absent. | M2-005 and M5-001: immutable signed manifest registry and activation rules. |
@@ -101,7 +184,7 @@ rows.
 | Model manifests | Model-derived claims must carry model/input/prompt provenance, but provider/capabilities/modalities/context/latency/cost/protocol/output/privacy/calibration/license/weights/allowed-role registry is absent. | M4-001: immutable manifest registry with proposal-only trust flags and no `belief_writer` role. |
 | Deletion requests and tombstones | Retention/privacy classes and append-only audit rows exist. All durable tables reject hard delete/truncate except the two explicitly rebuildable current-belief projection tables, but target/scope/mode/legal hold, authorization, affected artifacts, replica status, completion state, deletion time/authority/reason, and content-free tombstone are absent. | M13-003: controlled terminal deletion workflow, payload/key destruction receipts, propagation manifest, projection rebuild, and tombstones. |
 | Fully typed procedure/Skill IR semantics | Procedure JSON is durable but only shape-checked; it cannot enforce parameter, condition, effect, slot, checkpoint, recovery, embodiment, supersession, or content-hash semantics. | M10-001 and M10-002: typed validation, immutable supersession, and content-addressed versions. |
-| Schema registry | Event type/version is stored, but type URL, compatibility mode, defaults, validator IDs, projection handler, and descriptor hash registry is absent. | M1-001 and M1-004: final EventEnvelope/schema registry reconciliation by append migration. |
+| Schema registry | Candidate admission stores the payload type URL and exact schema receipt, but validation uses statically supplied in-process registrations. There is no authenticated registry package/activation state, compatibility/default policy, or general projection-handler registry. | M1-001 plus an accepted admission RFC: authenticated registry snapshots, deterministic validators, compatibility rules, activation/rollback, and handler provenance. |
 | Structured signatures | Event signature is opaque bytes; evidence/claim/model/validator/robot signature algorithms, key IDs, signed times, and verification state are not modeled. A checksum is not a signature. | M1-002 plus M0-011/M12-006: canonical signing, key provenance, verification, SBOM/provenance, and release signatures. |
 | Complete action-decision replay | Proposal/decision/outcome coherence is enforced, but the complete section-06 decision request snapshot, artifact versions/hashes, utilities, evidence, trace, and commit-time reauthorization receipt are not present. | M7-006, M8-007 through M8-012: commit-time authorization and replay-complete append migrations. |
 | Polymorphic task/resource references | `action_proposals.task_id` and `audit_events.resource_id` preserve UUIDv7 syntax but cannot reference a single concrete table in this bootstrap. | M2/M8: add the authoritative task/resource registries and typed composite foreign keys; do not infer referents from UUID shape. |
@@ -109,7 +192,7 @@ rows.
 ## Security and operational boundary
 
 RLS uses a restrictive context policy plus explicit permissive operation
-policies on all 26 scoped tables. Tests cover absent, partial, empty, malformed,
+policies on all 35 scoped tables. Tests cover absent, partial, empty, malformed,
 wrong-tenant, same-tenant/wrong-site, wrong-purpose, valid, post-error, and
 transaction-pool-reset contexts for both app and readonly roles. They also prove
 PUBLIC/schema/DDL/REFERENCES/TRUNCATE restrictions, expected table-set equality,

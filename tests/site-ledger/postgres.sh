@@ -1,0 +1,160 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+image="${ENGRAM_DATABASE_TEST_IMAGE:-engram-db:m0-007-test}"
+container="engram-m1-004-red-$PPID-$$"
+
+fail() {
+  printf 'Site-ledger PostgreSQL test failed: %s\n' "$*" >&2
+  exit 1
+}
+
+cleanup() {
+  status=$?
+  trap - EXIT
+  if (( status != 0 )) && docker inspect "$container" >/dev/null 2>&1; then
+    printf '\nPostgreSQL container state after failure:\n' >&2
+    docker inspect \
+      --format 'status={{.State.Status}} exit_code={{.State.ExitCode}} error={{.State.Error}}' \
+      "$container" >&2 || true
+    printf '\nPostgreSQL container log tail:\n' >&2
+    docker logs --tail 200 "$container" >&2 || true
+  fi
+  docker rm --force "$container" >/dev/null 2>&1 || true
+  exit "$status"
+}
+trap cleanup EXIT
+
+command -v docker >/dev/null 2>&1 || fail "Docker is required"
+
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  docker build --tag "$image" "$repo_root/db/container"
+fi
+
+docker run --detach --name "$container" \
+  --env POSTGRES_DB=engram \
+  --env POSTGRES_PASSWORD=postgres \
+  --publish 127.0.0.1::5432 \
+  "$image" >/dev/null
+
+ready=false
+for ((attempt = 1; attempt <= 600; attempt += 1)); do
+  if docker exec "$container" psql \
+      --no-psqlrc --username postgres --dbname engram \
+      --command 'SELECT 1' >/dev/null 2>&1; then
+    ready=true
+    break
+  fi
+  state="$(docker inspect --format '{{.State.Status}}' "$container" 2>/dev/null || true)"
+  [[ "$state" == "running" ]] \
+    || fail "PostgreSQL container stopped during startup (state: ${state:-missing})"
+  if (( attempt % 100 == 0 )); then
+    printf 'Waiting for PostgreSQL readiness (%s/600)\n' "$attempt" >&2
+  fi
+  sleep 0.1
+done
+[[ "$ready" == "true" ]] || fail "PostgreSQL did not become ready within 60 seconds"
+
+docker exec "$container" psql \
+  --no-psqlrc --username postgres --dbname engram --set ON_ERROR_STOP=1 \
+  --command "
+    CREATE SCHEMA engram_meta;
+    CREATE TABLE engram_meta.schema_migrations (
+      version integer PRIMARY KEY CHECK (version > 0),
+      name text NOT NULL UNIQUE,
+      checksum text NOT NULL,
+      applied_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+      applied_by name NOT NULL DEFAULT session_user,
+      server_version integer NOT NULL
+        DEFAULT current_setting('server_version_num')::integer
+    );
+  " >/dev/null
+
+for migration in "$repo_root"/db/migrations/*.sql; do
+  docker exec --interactive "$container" psql \
+    --no-psqlrc --username postgres --dbname engram --set ON_ERROR_STOP=1 \
+    --single-transaction --file - < "$migration" >/dev/null
+done
+
+docker exec "$container" psql \
+  --no-psqlrc --username postgres --dbname engram --set ON_ERROR_STOP=1 \
+  --command "
+    CREATE ROLE engram_hub_test LOGIN PASSWORD 'engram-hub-test'
+      NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+    GRANT engram_app TO engram_hub_test;
+
+    INSERT INTO engram.tenants (tenant_id, display_name)
+    VALUES ('01989abc-0000-7000-8000-000000000002', 'Golden fixture tenant');
+    INSERT INTO engram.sites (site_id, tenant_id, display_name, purpose_scope)
+    VALUES (
+      '01989abc-0000-7000-8000-000000000003',
+      '01989abc-0000-7000-8000-000000000002',
+      'Golden fixture site',
+      ARRAY['fixture']
+    );
+    INSERT INTO engram.actors (
+      actor_id, tenant_id, site_id, actor_type, display_name, purpose_scope
+    ) VALUES
+      (
+        '01989abc-0000-7000-8000-000000000004',
+        '01989abc-0000-7000-8000-000000000002',
+        '01989abc-0000-7000-8000-000000000003',
+        'ADAPTER',
+        'Golden fixture source',
+        ARRAY['fixture']
+      ),
+      (
+        '01989abc-0000-7000-8000-000000000005',
+        '01989abc-0000-7000-8000-000000000002',
+        '01989abc-0000-7000-8000-000000000003',
+        'ROBOT',
+        'Golden fixture robot',
+        ARRAY['fixture']
+      );
+  " >/dev/null
+
+host_port="$(docker inspect \
+  --format '{{(index (index .NetworkSettings.Ports "5432/tcp") 0).HostPort}}' \
+  "$container")"
+[[ "$host_port" =~ ^[0-9]+$ ]] || fail "could not resolve the PostgreSQL host port"
+
+cd "$repo_root"
+
+default_tests=(
+  local_candidate_batch_commits_event_and_outbox_once_and_replays_as_duplicate
+  batch_preserves_accepted_duplicate_rejected_and_quarantined_order
+  identity_conflict_is_rejected_without_admission_or_outbox
+  rls_blocks_tenant_site_and_purpose_escape
+  outbox_failure_rolls_back_event_and_admission
+  production_append_fails_closed_without_policy_authority
+  local_candidate_is_append_once_and_rejects_rotation
+)
+if (( $# > 0 )); then
+  acceptance_tests=("$@")
+else
+  acceptance_tests=("${default_tests[@]}")
+fi
+
+test_index=0
+for acceptance_test in "${acceptance_tests[@]}"; do
+  test_index=$((test_index + 1))
+  database_name="engram_m1_004_${test_index}"
+  docker exec "$container" createdb \
+    --username postgres --owner postgres --template engram "$database_name"
+  export ENGRAM_SITE_LEDGER_TEST_URL="postgresql://engram_hub_test:engram-hub-test@127.0.0.1:${host_port}/${database_name}"
+  export ENGRAM_SITE_LEDGER_TEST_ADMIN_URL="postgresql://postgres:postgres@127.0.0.1:${host_port}/${database_name}"
+  printf 'Running site-ledger acceptance case: %s\n' "$acceptance_test"
+  if ! test_output="$(
+    ./scripts/mise.sh exec -- cargo test -p engram-hub --test site_event_ledger \
+      "$acceptance_test" -- --exact --ignored --test-threads=1 2>&1
+  )"; then
+    printf '%s\n' "$test_output" >&2
+    fail "acceptance case failed: $acceptance_test"
+  fi
+  printf '%s\n' "$test_output"
+  [[ "$test_output" == *"test ${acceptance_test} ... ok"* ]] \
+    || fail "Cargo did not execute the named acceptance case: $acceptance_test"
+  [[ "$test_output" == *"test result: ok. 1 passed; 0 failed;"* ]] \
+    || fail "Cargo did not report exactly one passing acceptance case: $acceptance_test"
+done

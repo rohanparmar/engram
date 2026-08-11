@@ -78,6 +78,18 @@ WITH expected_columns (table_name, column_name, type_name) AS (
         ('events', 'hlc_node_id', 'bytea'),
         ('events', 'hlc_source_clock_uncertainty_ms', 'bigint'),
         ('events', 'schema_version', 'text'),
+        ('event_admission_records', 'observed_at_seconds', 'bigint'),
+        ('event_admission_records', 'observed_at_nanos', 'integer'),
+        ('event_admission_records', 'recorded_at_seconds', 'bigint'),
+        ('event_admission_records', 'recorded_at_nanos', 'integer'),
+        ('event_admission_records', 'policy_epoch', 'numeric(20,0)'),
+        ('event_projection_outbox', 'outbox_sequence', 'bigint'),
+        ('event_quarantine', 'quarantine_id', 'uuid'),
+        ('event_quarantine', 'claimed_source_actor_id', 'uuid'),
+        ('event_quarantine', 'claimed_privacy_class', 'engram.privacy_class'),
+        ('event_quarantine', 'claimed_retention_class', 'engram.retention_class'),
+        ('event_quarantine', 'admission_scope', 'text'),
+        ('site_event_local_policy', 'policy_epoch', 'numeric(20,0)'),
         ('evidence_objects', 'byte_size', 'numeric(20,0)'),
         ('evidence_objects', 'key_reference', 'bytea'),
         ('evidence_segments', 'start_time', 'timestamp with time zone'),
@@ -269,6 +281,10 @@ INSERT INTO expected_scoped_tables (table_name) VALUES
     ('evidence_segments'),
     ('event_causal_parents'),
     ('event_evidence_segments'),
+    ('event_admission_records'),
+    ('event_projection_outbox'),
+    ('event_quarantine'),
+    ('site_event_local_policy'),
     ('entities'),
     ('entity_aliases'),
     ('claims'),
@@ -307,6 +323,9 @@ INSERT INTO expected_app_table_privileges (table_name, privilege_type) VALUES
     ('evidence_segments', 'INSERT'),
     ('event_causal_parents', 'INSERT'),
     ('event_evidence_segments', 'INSERT'),
+    ('event_admission_records', 'INSERT'),
+    ('event_quarantine', 'INSERT'),
+    ('site_event_local_policy', 'INSERT'),
     ('entities', 'INSERT'),
     ('entity_aliases', 'INSERT'),
     ('claims', 'INSERT'),
@@ -820,6 +839,44 @@ SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
 SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
 SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000201';
 SET LOCAL engram.purpose = 'maintenance';
+SELECT pg_temp.expect_error(
+    '23514',
+    $statement$
+        INSERT INTO engram.event_quarantine (
+            tenant_id, site_id, claimed_source_actor_id, protobuf,
+            wire_sha256, reason_code, claimed_privacy_class,
+            claimed_retention_class, privacy_class, retention_class,
+            admission_scope, purpose_scope
+        ) VALUES (
+            '01900000-0000-7000-8000-000000000001',
+            '01900000-0000-7000-8000-000000000101',
+            '01900000-0000-7000-8000-000000000299',
+            decode('01', 'hex'), digest(decode('01', 'hex'), 'sha256'),
+            'UNKNOWN_SCHEMA', 'PUBLIC', 'DELETE_ON_COMPLETION',
+            'PUBLIC', 'AUDIT_REQUIRED', 'local-development-only',
+            ARRAY['maintenance']
+        )
+    $statement$
+);
+SELECT pg_temp.expect_error(
+    '23514',
+    $statement$
+        INSERT INTO engram.event_quarantine (
+            tenant_id, site_id, claimed_source_actor_id, protobuf,
+            wire_sha256, reason_code, claimed_privacy_class,
+            claimed_retention_class, privacy_class, retention_class,
+            admission_scope, purpose_scope
+        ) VALUES (
+            '01900000-0000-7000-8000-000000000001',
+            '01900000-0000-7000-8000-000000000101',
+            '01900000-0000-7000-8000-000000000299',
+            decode('02', 'hex'), digest(decode('02', 'hex'), 'sha256'),
+            'UNKNOWN_SCHEMA', 'PUBLIC', 'DELETE_ON_COMPLETION',
+            'SAFETY_CRITICAL', 'DELETE_ON_COMPLETION',
+            'local-development-only', ARRAY['maintenance']
+        )
+    $statement$
+);
 SELECT pg_temp.expect_error(
     '42501',
     $statement$

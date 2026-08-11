@@ -1,0 +1,980 @@
+//! PostgreSQL-backed site event ledger.
+
+use std::error::Error;
+use std::fmt::{Display, Formatter};
+use std::net::IpAddr;
+use std::str::FromStr;
+
+use chrono::{DateTime, Utc};
+use engram_core::event::{
+    EventSchemaRegistration, EventValidationError, SchemaAdmission, SchemaAdmissionReceipt,
+};
+use engram_core::proto::{EventEnvelope, PrivacyClass, RetentionClass};
+use engram_core::signature::IntegrityReceipt;
+use engram_core::source_admission::{
+    KeyLifecycle, SourceAdmissionPolicySnapshot, SourcePolicyMatchReceipt,
+    SourcePolicyMatchedEventEnvelope,
+};
+use prost::Message;
+use sha2::{Digest, Sha256};
+use tokio_postgres::config::Host;
+use tokio_postgres::{Client, Config, NoTls, Transaction};
+use uuid::Uuid;
+
+const LOCAL_ADMISSION_SCOPE: &str = "local-development-only";
+const QUARANTINE_PRIVACY_CLASS: &str = "SAFETY_CRITICAL";
+const QUARANTINE_RETENTION_CLASS: &str = "AUDIT_REQUIRED";
+
+/// Trusted tenant/site scope installed transaction-locally before ledger access.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SiteEventContext {
+    tenant_id: Uuid,
+    site_id: Uuid,
+    actor_id: Uuid,
+    purpose: String,
+}
+
+impl SiteEventContext {
+    /// Builds a bounded context after request authentication and authorization.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SiteEventLedgerError::InvalidContext`] when `purpose` is empty
+    /// or has surrounding whitespace.
+    pub fn new(
+        tenant_id: Uuid,
+        site_id: Uuid,
+        actor_id: Uuid,
+        purpose: impl Into<String>,
+    ) -> Result<Self, SiteEventLedgerError> {
+        let purpose = purpose.into();
+        if purpose.is_empty() || purpose.trim() != purpose {
+            return Err(SiteEventLedgerError::InvalidContext);
+        }
+        Ok(Self {
+            tenant_id,
+            site_id,
+            actor_id,
+            purpose,
+        })
+    }
+}
+
+/// Durable admission scope attached to every candidate result and row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SiteEventAdmissionScope {
+    /// Explicitly unapproved local-development policy candidate.
+    LocalDevelopmentOnly,
+}
+
+impl SiteEventAdmissionScope {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::LocalDevelopmentOnly => LOCAL_ADMISSION_SCOPE,
+        }
+    }
+}
+
+/// Stable per-event reason without attacker-controlled event or policy data.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EventAppendReason {
+    InvalidEnvelope,
+    UnknownSchema,
+    IntegrityOrSourceRejected,
+    ScopeMismatch,
+    StalePolicyMatch,
+    IdentityConflict,
+}
+
+/// A durable event identity returned only after transaction commit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DurableSiteEvent {
+    pub event_id: Uuid,
+    pub robot_id: Option<Uuid>,
+    pub robot_boot_id: Option<Uuid>,
+    pub source_sequence: Option<u64>,
+}
+
+/// One ordered event disposition from a committed candidate batch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EventAppendDisposition {
+    Accepted(DurableSiteEvent),
+    Duplicate(DurableSiteEvent),
+    Rejected(EventAppendReason),
+    Quarantined(EventAppendReason),
+}
+
+/// Result for one input wire in the same order as the request batch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EventAppendResult {
+    pub event_id: Option<Uuid>,
+    pub disposition: EventAppendDisposition,
+    pub admission_scope: SiteEventAdmissionScope,
+}
+
+/// Results returned only after the batch transaction commits.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BatchAppendReceipt {
+    pub results: Vec<EventAppendResult>,
+}
+
+/// Stable failures for the complete site-ledger batch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SiteEventLedgerError {
+    InvalidContext,
+    InvalidSchemaRegistry,
+    LocalDatabaseRequired,
+    PolicyAuthorityUnavailable,
+    Database,
+    InvalidStoredState,
+}
+
+impl Display for SiteEventLedgerError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(match self {
+            Self::InvalidContext => "site event context is invalid",
+            Self::InvalidSchemaRegistry => "event schema registry is invalid",
+            Self::LocalDatabaseRequired => {
+                "the no-TLS site ledger candidate requires a loopback or Unix-socket database"
+            }
+            Self::PolicyAuthorityUnavailable => {
+                "authenticated active source-policy authority is unavailable"
+            }
+            Self::Database => "site event ledger database operation failed",
+            Self::InvalidStoredState => "site event ledger stored state is invalid",
+        })
+    }
+}
+
+impl Error for SiteEventLedgerError {}
+
+impl From<tokio_postgres::Error> for SiteEventLedgerError {
+    fn from(_: tokio_postgres::Error) -> Self {
+        Self::Database
+    }
+}
+
+/// Concrete `PostgreSQL` site ledger. `PostgreSQL` details do not cross this seam.
+pub struct SiteEventLedger<'registry> {
+    client: Client,
+    context: SiteEventContext,
+    schema_admission: SchemaAdmission<'registry>,
+    local_candidate: Option<SourceAdmissionPolicySnapshot>,
+}
+
+impl<'registry> SiteEventLedger<'registry> {
+    /// Opens the production-shaped ledger. Append remains fail-closed until an
+    /// authenticated active-policy authority exists.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the schema registry is invalid, the no-TLS
+    /// database endpoint is not local, or the connection cannot be established.
+    pub async fn open(
+        database_url: &str,
+        context: SiteEventContext,
+        registry: &'registry [EventSchemaRegistration<'registry>],
+    ) -> Result<Self, SiteEventLedgerError> {
+        let schema_admission = SchemaAdmission::new(registry)
+            .map_err(|_| SiteEventLedgerError::InvalidSchemaRegistry)?;
+        let database_config = local_database_config(database_url)?;
+        let (client, connection) = database_config.connect(NoTls).await?;
+        tokio::spawn(async move {
+            let _ = connection.await;
+        });
+        Ok(Self {
+            client,
+            context,
+            schema_admission,
+            local_candidate: None,
+        })
+    }
+
+    /// Opens the explicitly local-development candidate ledger.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when opening the ledger fails or the append-once local
+    /// policy row does not exactly match `candidate`.
+    pub async fn open_local_candidate(
+        database_url: &str,
+        context: SiteEventContext,
+        registry: &'registry [EventSchemaRegistration<'registry>],
+        candidate: SourceAdmissionPolicySnapshot,
+    ) -> Result<Self, SiteEventLedgerError> {
+        let mut ledger = Self::open(database_url, context, registry).await?;
+        ledger.record_local_candidate(&candidate).await?;
+        ledger.local_candidate = Some(candidate);
+        Ok(ledger)
+    }
+
+    /// Production append fails closed until authenticated authority is wired.
+    ///
+    /// # Errors
+    ///
+    /// Always returns [`SiteEventLedgerError::PolicyAuthorityUnavailable`]
+    /// until authenticated active-policy authority is implemented.
+    #[allow(
+        clippy::unused_async,
+        reason = "production and local append retain one asynchronous call shape"
+    )]
+    pub async fn append_batch(
+        &mut self,
+        _wires: &[&[u8]],
+    ) -> Result<BatchAppendReceipt, SiteEventLedgerError> {
+        Err(SiteEventLedgerError::PolicyAuthorityUnavailable)
+    }
+
+    /// Validates and appends a raw-wire batch under the explicit local candidate.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when local policy authority is unavailable, stored
+    /// authority is invalid, or any operation in the database transaction
+    /// fails. Per-event validation failures are returned as dispositions.
+    pub async fn append_local_candidate_batch(
+        &mut self,
+        wires: &[&[u8]],
+    ) -> Result<BatchAppendReceipt, SiteEventLedgerError> {
+        let candidate = self
+            .local_candidate
+            .as_ref()
+            .ok_or(SiteEventLedgerError::PolicyAuthorityUnavailable)?;
+        let prepared = prepare_batch(&self.schema_admission, candidate, &self.context, wires)?;
+        self.commit_local_batch(prepared).await
+    }
+
+    async fn record_local_candidate(
+        &mut self,
+        candidate: &SourceAdmissionPolicySnapshot,
+    ) -> Result<(), SiteEventLedgerError> {
+        let transaction = self.client.transaction().await?;
+        scope_transaction(&transaction, &self.context).await?;
+        let policy_epoch = candidate.policy_epoch().to_string();
+        transaction
+            .execute(
+                "INSERT INTO engram.site_event_local_policy (
+                    tenant_id, site_id, policy_snapshot_sha256, policy_epoch,
+                    exact_policy, admission_scope, purpose_scope
+                 ) VALUES ($1, $2, $3, $4::text::numeric, $5, $6, ARRAY[$7]::text[])
+                 ON CONFLICT (tenant_id, site_id) DO NOTHING",
+                &[
+                    &self.context.tenant_id,
+                    &self.context.site_id,
+                    &&candidate.sha256()[..],
+                    &policy_epoch,
+                    &candidate.exact_bytes(),
+                    &LOCAL_ADMISSION_SCOPE,
+                    &self.context.purpose,
+                ],
+            )
+            .await?;
+        let row = transaction
+            .query_opt(
+                "SELECT policy_snapshot_sha256, policy_epoch::text, exact_policy
+                 FROM engram.site_event_local_policy
+                 WHERE tenant_id = $1 AND site_id = $2",
+                &[&self.context.tenant_id, &self.context.site_id],
+            )
+            .await?
+            .ok_or(SiteEventLedgerError::InvalidStoredState)?;
+        let digest: Vec<u8> = row.get(0);
+        let epoch: String = row.get(1);
+        let exact: Vec<u8> = row.get(2);
+        if digest.as_slice() != candidate.sha256()
+            || epoch != policy_epoch
+            || exact != candidate.exact_bytes()
+        {
+            return Err(SiteEventLedgerError::InvalidStoredState);
+        }
+        transaction.commit().await?;
+        Ok(())
+    }
+
+    async fn commit_local_batch(
+        &mut self,
+        prepared: Vec<PreparedBatchItem>,
+    ) -> Result<BatchAppendReceipt, SiteEventLedgerError> {
+        let transaction = self.client.transaction().await?;
+        scope_transaction(&transaction, &self.context).await?;
+        let current_policy = load_current_local_policy(&transaction, &self.context).await?;
+        let mut results = Vec::with_capacity(prepared.len());
+
+        for item in prepared {
+            let result = match item {
+                PreparedBatchItem::Event(event) => {
+                    append_prepared_event(&transaction, &self.context, &current_policy, &event)
+                        .await?
+                }
+                PreparedBatchItem::Rejected(result) => result,
+                PreparedBatchItem::Quarantine(event) => {
+                    quarantine_unknown_schema(&transaction, &self.context, &event).await?;
+                    EventAppendResult {
+                        event_id: Some(event.event_id),
+                        disposition: EventAppendDisposition::Quarantined(
+                            EventAppendReason::UnknownSchema,
+                        ),
+                        admission_scope: SiteEventAdmissionScope::LocalDevelopmentOnly,
+                    }
+                }
+            };
+            results.push(result);
+        }
+
+        transaction.commit().await?;
+        Ok(BatchAppendReceipt { results })
+    }
+}
+
+enum PreparedBatchItem {
+    Event(Box<PreparedEvent>),
+    Rejected(EventAppendResult),
+    Quarantine(PreparedQuarantine),
+}
+
+struct PreparedQuarantine {
+    event_id: Uuid,
+    tenant_id: Uuid,
+    site_id: Uuid,
+    claimed_source_actor_id: Uuid,
+    exact_wire: Vec<u8>,
+    exact_wire_sha256: [u8; 32],
+    claimed_privacy_class: &'static str,
+    claimed_retention_class: &'static str,
+}
+
+struct PreparedEvent {
+    event_id: Uuid,
+    tenant_id: Uuid,
+    site_id: Uuid,
+    source_actor_id: Uuid,
+    robot_id: Option<Uuid>,
+    robot_boot_id: Option<Uuid>,
+    source_sequence: Option<u64>,
+    observed_at: DateTime<Utc>,
+    observed_at_seconds: i64,
+    observed_at_nanos: i32,
+    recorded_at: DateTime<Utc>,
+    recorded_at_seconds: i64,
+    recorded_at_nanos: i32,
+    clock_uncertainty_ms: i64,
+    hlc_physical_ms: i64,
+    hlc_logical: i64,
+    hlc_node_id: Vec<u8>,
+    hlc_source_clock_uncertainty_ms: i64,
+    event_type: String,
+    schema_version: String,
+    payload: Vec<u8>,
+    payload_type_url: String,
+    trace_id: Option<Vec<u8>>,
+    content_hash: Vec<u8>,
+    signature: Vec<u8>,
+    privacy_class: &'static str,
+    retention_class: &'static str,
+    exact_wire: Vec<u8>,
+    schema_receipt: Vec<u8>,
+    integrity_profile: &'static str,
+    integrity_receipt: Vec<u8>,
+    source_policy_profile: &'static str,
+    source_policy_receipt: Vec<u8>,
+    policy_snapshot_sha256: [u8; 32],
+    policy_epoch: u64,
+}
+
+struct StoredLocalPolicy {
+    sha256: [u8; 32],
+    epoch: u64,
+}
+
+async fn load_current_local_policy(
+    transaction: &Transaction<'_>,
+    context: &SiteEventContext,
+) -> Result<StoredLocalPolicy, SiteEventLedgerError> {
+    let row = transaction
+        .query_opt(
+            "SELECT policy_snapshot_sha256, policy_epoch::text, admission_scope
+             FROM engram.site_event_local_policy
+             WHERE tenant_id = $1 AND site_id = $2",
+            &[&context.tenant_id, &context.site_id],
+        )
+        .await?
+        .ok_or(SiteEventLedgerError::PolicyAuthorityUnavailable)?;
+    let sha256: Vec<u8> = row.get(0);
+    let sha256 = sha256
+        .try_into()
+        .map_err(|_| SiteEventLedgerError::InvalidStoredState)?;
+    let epoch = row
+        .get::<_, String>(1)
+        .parse::<u64>()
+        .map_err(|_| SiteEventLedgerError::InvalidStoredState)?;
+    if row.get::<_, String>(2) != LOCAL_ADMISSION_SCOPE {
+        return Err(SiteEventLedgerError::InvalidStoredState);
+    }
+    Ok(StoredLocalPolicy { sha256, epoch })
+}
+
+async fn append_prepared_event(
+    transaction: &Transaction<'_>,
+    context: &SiteEventContext,
+    current_policy: &StoredLocalPolicy,
+    event: &PreparedEvent,
+) -> Result<EventAppendResult, SiteEventLedgerError> {
+    if event.policy_snapshot_sha256 != current_policy.sha256
+        || event.policy_epoch != current_policy.epoch
+    {
+        return Ok(event_result(
+            event,
+            EventAppendDisposition::Rejected(EventAppendReason::StalePolicyMatch),
+        ));
+    }
+    if let Some(disposition) = classify_existing(transaction, context, event).await? {
+        return Ok(event_result(event, disposition));
+    }
+
+    if !insert_event(transaction, context, event).await? {
+        let disposition = classify_existing(transaction, context, event)
+            .await?
+            .unwrap_or(EventAppendDisposition::Rejected(
+                EventAppendReason::IdentityConflict,
+            ));
+        return Ok(event_result(event, disposition));
+    }
+    insert_admission(transaction, context, event).await?;
+    Ok(event_result(
+        event,
+        EventAppendDisposition::Accepted(durable_event(event)),
+    ))
+}
+
+async fn insert_event(
+    transaction: &Transaction<'_>,
+    context: &SiteEventContext,
+    event: &PreparedEvent,
+) -> Result<bool, SiteEventLedgerError> {
+    let source_sequence = event.source_sequence.map(|value| value.to_string());
+    let inserted = transaction
+        .query_opt(
+            "INSERT INTO engram.events (
+                event_id, tenant_id, site_id, source_actor_id, robot_id,
+                robot_boot_id, source_sequence, observed_at, recorded_at,
+                clock_uncertainty_ms, hlc_physical_ms, hlc_logical,
+                hlc_node_id, hlc_source_clock_uncertainty_ms, event_type,
+                schema_version, payload, trace_id, content_hash, signature,
+                privacy_class, retention_class, purpose_scope
+             ) VALUES (
+                $1, $2, $3, $4, $5, $6, $7::text::numeric, $8, $9,
+                $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
+                $21::text::engram.privacy_class,
+                $22::text::engram.retention_class,
+                ARRAY[$23::text]::text[]
+             )
+             ON CONFLICT DO NOTHING
+             RETURNING event_id",
+            &[
+                &event.event_id,
+                &event.tenant_id,
+                &event.site_id,
+                &event.source_actor_id,
+                &event.robot_id,
+                &event.robot_boot_id,
+                &source_sequence,
+                &event.observed_at,
+                &event.recorded_at,
+                &event.clock_uncertainty_ms,
+                &event.hlc_physical_ms,
+                &event.hlc_logical,
+                &event.hlc_node_id,
+                &event.hlc_source_clock_uncertainty_ms,
+                &event.event_type,
+                &event.schema_version,
+                &event.payload,
+                &event.trace_id,
+                &event.content_hash,
+                &event.signature,
+                &event.privacy_class,
+                &event.retention_class,
+                &context.purpose,
+            ],
+        )
+        .await?;
+    Ok(inserted.is_some())
+}
+
+async fn insert_admission(
+    transaction: &Transaction<'_>,
+    context: &SiteEventContext,
+    event: &PreparedEvent,
+) -> Result<(), SiteEventLedgerError> {
+    let policy_epoch = event.policy_epoch.to_string();
+    transaction
+        .execute(
+            "INSERT INTO engram.event_admission_records (
+                event_id, tenant_id, site_id, observed_at_seconds,
+                observed_at_nanos, recorded_at_seconds, recorded_at_nanos,
+                payload_type_url, protobuf, schema_receipt, integrity_profile,
+                integrity_receipt, source_policy_profile, source_policy_receipt,
+                admission_scope, policy_snapshot_sha256, policy_epoch,
+                purpose_scope
+             ) VALUES (
+                $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+                $14, $15, $16, $17::text::numeric, ARRAY[$18::text]::text[]
+             )",
+            &[
+                &event.event_id,
+                &event.tenant_id,
+                &event.site_id,
+                &event.observed_at_seconds,
+                &event.observed_at_nanos,
+                &event.recorded_at_seconds,
+                &event.recorded_at_nanos,
+                &event.payload_type_url,
+                &event.exact_wire,
+                &event.schema_receipt,
+                &event.integrity_profile,
+                &event.integrity_receipt,
+                &event.source_policy_profile,
+                &event.source_policy_receipt,
+                &LOCAL_ADMISSION_SCOPE,
+                &event.policy_snapshot_sha256.as_slice(),
+                &policy_epoch,
+                &context.purpose,
+            ],
+        )
+        .await?;
+    Ok(())
+}
+
+async fn classify_existing(
+    transaction: &Transaction<'_>,
+    context: &SiteEventContext,
+    event: &PreparedEvent,
+) -> Result<Option<EventAppendDisposition>, SiteEventLedgerError> {
+    let rows = match (event.robot_id, event.robot_boot_id, event.source_sequence) {
+        (Some(robot_id), Some(robot_boot_id), Some(source_sequence)) => {
+            let source_sequence = source_sequence.to_string();
+            transaction
+                .query(
+                    "SELECT e.event_id, e.robot_id, e.robot_boot_id,
+                            e.source_sequence::text, a.protobuf
+                     FROM engram.events AS e
+                     LEFT JOIN engram.event_admission_records AS a
+                       ON a.tenant_id = e.tenant_id
+                      AND a.site_id = e.site_id
+                      AND a.event_id = e.event_id
+                     WHERE e.tenant_id = $1 AND e.site_id = $2
+                       AND (
+                           e.event_id = $3
+                           OR (
+                               e.robot_id = $4
+                               AND e.robot_boot_id = $5
+                               AND e.source_sequence = $6::text::numeric
+                           )
+                       )
+                     ORDER BY (e.event_id = $3) DESC",
+                    &[
+                        &context.tenant_id,
+                        &context.site_id,
+                        &event.event_id,
+                        &robot_id,
+                        &robot_boot_id,
+                        &source_sequence,
+                    ],
+                )
+                .await?
+        }
+        (None, None, None) => {
+            transaction
+                .query(
+                    "SELECT e.event_id, e.robot_id, e.robot_boot_id,
+                            e.source_sequence::text, a.protobuf
+                     FROM engram.events AS e
+                     LEFT JOIN engram.event_admission_records AS a
+                       ON a.tenant_id = e.tenant_id
+                      AND a.site_id = e.site_id
+                      AND a.event_id = e.event_id
+                     WHERE e.tenant_id = $1 AND e.site_id = $2
+                       AND e.event_id = $3",
+                    &[&context.tenant_id, &context.site_id, &event.event_id],
+                )
+                .await?
+        }
+        _ => return Err(SiteEventLedgerError::InvalidStoredState),
+    };
+    if rows.is_empty() {
+        return Ok(None);
+    }
+    if rows.len() != 1 {
+        return Ok(Some(EventAppendDisposition::Rejected(
+            EventAppendReason::IdentityConflict,
+        )));
+    }
+
+    let row = &rows[0];
+    let stored_sequence = row
+        .get::<_, Option<String>>(3)
+        .map(|value| {
+            value
+                .parse::<u64>()
+                .map_err(|_| SiteEventLedgerError::InvalidStoredState)
+        })
+        .transpose()?;
+    let exact_wire: Option<Vec<u8>> = row.get(4);
+    let exact_identity = row.get::<_, Uuid>(0) == event.event_id
+        && row.get::<_, Option<Uuid>>(1) == event.robot_id
+        && row.get::<_, Option<Uuid>>(2) == event.robot_boot_id
+        && stored_sequence == event.source_sequence;
+    if exact_identity && exact_wire.as_deref() == Some(event.exact_wire.as_slice()) {
+        Ok(Some(EventAppendDisposition::Duplicate(durable_event(
+            event,
+        ))))
+    } else {
+        Ok(Some(EventAppendDisposition::Rejected(
+            EventAppendReason::IdentityConflict,
+        )))
+    }
+}
+
+async fn quarantine_unknown_schema(
+    transaction: &Transaction<'_>,
+    context: &SiteEventContext,
+    event: &PreparedQuarantine,
+) -> Result<(), SiteEventLedgerError> {
+    transaction
+        .execute(
+            "INSERT INTO engram.event_quarantine (
+                tenant_id, site_id, claimed_source_actor_id, protobuf, wire_sha256,
+                reason_code, claimed_privacy_class, claimed_retention_class,
+                privacy_class, retention_class, admission_scope, purpose_scope
+             ) VALUES (
+                $1, $2, $3, $4, $5, 'UNKNOWN_SCHEMA',
+                $6::text::engram.privacy_class,
+                $7::text::engram.retention_class,
+                $8::text::engram.privacy_class,
+                $9::text::engram.retention_class,
+                $10, ARRAY[$11::text]::text[]
+             )
+             ON CONFLICT (tenant_id, site_id, wire_sha256) DO NOTHING",
+            &[
+                &event.tenant_id,
+                &event.site_id,
+                &event.claimed_source_actor_id,
+                &event.exact_wire,
+                &event.exact_wire_sha256.as_slice(),
+                &event.claimed_privacy_class,
+                &event.claimed_retention_class,
+                &QUARANTINE_PRIVACY_CLASS,
+                &QUARANTINE_RETENTION_CLASS,
+                &LOCAL_ADMISSION_SCOPE,
+                &context.purpose,
+            ],
+        )
+        .await?;
+    Ok(())
+}
+
+fn event_result(event: &PreparedEvent, disposition: EventAppendDisposition) -> EventAppendResult {
+    EventAppendResult {
+        event_id: Some(event.event_id),
+        disposition,
+        admission_scope: SiteEventAdmissionScope::LocalDevelopmentOnly,
+    }
+}
+
+fn durable_event(event: &PreparedEvent) -> DurableSiteEvent {
+    DurableSiteEvent {
+        event_id: event.event_id,
+        robot_id: event.robot_id,
+        robot_boot_id: event.robot_boot_id,
+        source_sequence: event.source_sequence,
+    }
+}
+
+fn prepare_batch(
+    admission: &SchemaAdmission<'_>,
+    candidate: &SourceAdmissionPolicySnapshot,
+    context: &SiteEventContext,
+    wires: &[&[u8]],
+) -> Result<Vec<PreparedBatchItem>, SiteEventLedgerError> {
+    wires
+        .iter()
+        .map(|wire| prepare_item(admission, candidate, context, wire))
+        .collect()
+}
+
+fn prepare_item(
+    admission: &SchemaAdmission<'_>,
+    candidate: &SourceAdmissionPolicySnapshot,
+    context: &SiteEventContext,
+    wire: &[u8],
+) -> Result<PreparedBatchItem, SiteEventLedgerError> {
+    let validated = match admission.decode(wire) {
+        Ok(validated) => validated,
+        Err(error) => {
+            if matches!(error, EventValidationError::UnregisteredSchema(_)) {
+                return prepare_unknown_schema_quarantine(context, wire);
+            }
+            return Ok(rejected(
+                decoded_event_id(wire),
+                EventAppendReason::InvalidEnvelope,
+            ));
+        }
+    };
+    let event_id = event_uuid(validated.event());
+    let Ok(matched) = candidate.evaluate(validated) else {
+        return Ok(rejected(
+            event_id,
+            EventAppendReason::IntegrityOrSourceRejected,
+        ));
+    };
+    if matched.event().tenant_id.as_slice() != context.tenant_id.as_bytes()
+        || matched.event().site_id.as_slice() != context.site_id.as_bytes()
+    {
+        return Ok(rejected(event_id, EventAppendReason::ScopeMismatch));
+    }
+    Ok(PreparedBatchItem::Event(Box::new(prepare_event(matched)?)))
+}
+
+fn prepare_unknown_schema_quarantine(
+    context: &SiteEventContext,
+    wire: &[u8],
+) -> Result<PreparedBatchItem, SiteEventLedgerError> {
+    let event =
+        EventEnvelope::decode(wire).map_err(|_| SiteEventLedgerError::InvalidStoredState)?;
+    let event_id = required_uuid(&event.event_id)?;
+    let tenant_id = required_uuid(&event.tenant_id)?;
+    let site_id = required_uuid(&event.site_id)?;
+    if tenant_id != context.tenant_id || site_id != context.site_id {
+        return Ok(rejected(Some(event_id), EventAppendReason::ScopeMismatch));
+    }
+    let Ok(claimed_privacy_class) = privacy_class(event.privacy_class) else {
+        return Ok(rejected(Some(event_id), EventAppendReason::InvalidEnvelope));
+    };
+    let Ok(claimed_retention_class) = retention_class(event.retention_class) else {
+        return Ok(rejected(Some(event_id), EventAppendReason::InvalidEnvelope));
+    };
+    Ok(PreparedBatchItem::Quarantine(PreparedQuarantine {
+        event_id,
+        tenant_id,
+        site_id,
+        claimed_source_actor_id: required_uuid(&event.source_actor_id)?,
+        exact_wire: wire.to_vec(),
+        exact_wire_sha256: Sha256::digest(wire).into(),
+        claimed_privacy_class,
+        claimed_retention_class,
+    }))
+}
+
+fn local_database_config(database_url: &str) -> Result<Config, SiteEventLedgerError> {
+    let config = Config::from_str(database_url).map_err(|_| SiteEventLedgerError::Database)?;
+    let hosts_are_local = !config.get_hosts().is_empty()
+        && config.get_hosts().iter().all(|host| match host {
+            Host::Tcp(hostname) => {
+                hostname.eq_ignore_ascii_case("localhost")
+                    || hostname
+                        .parse::<IpAddr>()
+                        .is_ok_and(|address| address.is_loopback())
+            }
+            #[cfg(unix)]
+            Host::Unix(_) => true,
+        });
+    let addresses_are_local = config.get_hostaddrs().iter().all(IpAddr::is_loopback);
+    if !hosts_are_local || !addresses_are_local {
+        return Err(SiteEventLedgerError::LocalDatabaseRequired);
+    }
+    Ok(config)
+}
+
+fn rejected(event_id: Option<Uuid>, reason: EventAppendReason) -> PreparedBatchItem {
+    PreparedBatchItem::Rejected(EventAppendResult {
+        event_id,
+        disposition: EventAppendDisposition::Rejected(reason),
+        admission_scope: SiteEventAdmissionScope::LocalDevelopmentOnly,
+    })
+}
+
+fn prepare_event(
+    matched: SourcePolicyMatchedEventEnvelope,
+) -> Result<PreparedEvent, SiteEventLedgerError> {
+    let event = matched.event();
+    let observed = event
+        .observed_at
+        .as_ref()
+        .ok_or(SiteEventLedgerError::InvalidStoredState)?;
+    let recorded = event
+        .recorded_at
+        .as_ref()
+        .ok_or(SiteEventLedgerError::InvalidStoredState)?;
+    let hlc = event
+        .hlc
+        .as_ref()
+        .ok_or(SiteEventLedgerError::InvalidStoredState)?;
+    let payload = event
+        .payload
+        .as_ref()
+        .ok_or(SiteEventLedgerError::InvalidStoredState)?;
+    let signature = event
+        .signature
+        .as_ref()
+        .ok_or(SiteEventLedgerError::InvalidStoredState)?;
+    let policy_receipt = matched.source_policy_match_receipt();
+    let prepared = PreparedEvent {
+        event_id: required_uuid(&event.event_id)?,
+        tenant_id: required_uuid(&event.tenant_id)?,
+        site_id: required_uuid(&event.site_id)?,
+        source_actor_id: required_uuid(&event.source_actor_id)?,
+        robot_id: optional_uuid(&event.robot_id)?,
+        robot_boot_id: optional_uuid(&event.robot_boot_id)?,
+        source_sequence: event.source_sequence,
+        observed_at: timestamp(observed.seconds, observed.nanos)?,
+        observed_at_seconds: observed.seconds,
+        observed_at_nanos: observed.nanos,
+        recorded_at: timestamp(recorded.seconds, recorded.nanos)?,
+        recorded_at_seconds: recorded.seconds,
+        recorded_at_nanos: recorded.nanos,
+        clock_uncertainty_ms: i64::from(event.clock_uncertainty_ms),
+        hlc_physical_ms: hlc.physical_time_ms,
+        hlc_logical: i64::from(hlc.logical_counter),
+        hlc_node_id: hlc.node_id.clone(),
+        hlc_source_clock_uncertainty_ms: i64::from(hlc.source_clock_uncertainty_ms),
+        event_type: event.event_type.clone(),
+        schema_version: event.schema_version.clone(),
+        payload: payload.encode_to_vec(),
+        payload_type_url: payload.type_url.clone(),
+        trace_id: (!event.trace_id.is_empty()).then(|| event.trace_id.clone()),
+        content_hash: event.content_hash.clone(),
+        signature: signature.encode_to_vec(),
+        privacy_class: privacy_class(event.privacy_class)?,
+        retention_class: retention_class(event.retention_class)?,
+        exact_wire: matched.original_wire().to_vec(),
+        schema_receipt: encode_schema_receipt(matched.schema_receipt()),
+        integrity_profile: matched.integrity_receipt().profile(),
+        integrity_receipt: encode_integrity_receipt(matched.integrity_receipt()),
+        source_policy_profile: policy_receipt.profile(),
+        source_policy_receipt: encode_source_policy_receipt(policy_receipt),
+        policy_snapshot_sha256: *policy_receipt.policy_snapshot_sha256(),
+        policy_epoch: policy_receipt.policy_epoch(),
+    };
+    drop(matched);
+    Ok(prepared)
+}
+
+async fn scope_transaction(
+    transaction: &Transaction<'_>,
+    context: &SiteEventContext,
+) -> Result<(), SiteEventLedgerError> {
+    transaction
+        .batch_execute("SET LOCAL ROLE engram_app")
+        .await?;
+    transaction
+        .query_one(
+            "SELECT
+                set_config('engram.tenant_id', $1, true),
+                set_config('engram.site_id', $2, true),
+                set_config('engram.actor_id', $3, true),
+                set_config('engram.purpose', $4, true)",
+            &[
+                &context.tenant_id.to_string(),
+                &context.site_id.to_string(),
+                &context.actor_id.to_string(),
+                &context.purpose,
+            ],
+        )
+        .await?;
+    Ok(())
+}
+
+fn decoded_event_id(wire: &[u8]) -> Option<Uuid> {
+    EventEnvelope::decode(wire)
+        .ok()
+        .and_then(|event| event_uuid(&event))
+}
+
+fn event_uuid(event: &EventEnvelope) -> Option<Uuid> {
+    Uuid::from_slice(&event.event_id).ok()
+}
+
+fn required_uuid(value: &[u8]) -> Result<Uuid, SiteEventLedgerError> {
+    Uuid::from_slice(value).map_err(|_| SiteEventLedgerError::InvalidStoredState)
+}
+
+fn optional_uuid(value: &[u8]) -> Result<Option<Uuid>, SiteEventLedgerError> {
+    if value.is_empty() {
+        Ok(None)
+    } else {
+        required_uuid(value).map(Some)
+    }
+}
+
+fn timestamp(seconds: i64, nanos: i32) -> Result<DateTime<Utc>, SiteEventLedgerError> {
+    let nanos = u32::try_from(nanos).map_err(|_| SiteEventLedgerError::InvalidStoredState)?;
+    DateTime::from_timestamp(seconds, nanos).ok_or(SiteEventLedgerError::InvalidStoredState)
+}
+
+fn privacy_class(value: i32) -> Result<&'static str, SiteEventLedgerError> {
+    Ok(
+        match PrivacyClass::try_from(value).map_err(|_| SiteEventLedgerError::InvalidStoredState)? {
+            PrivacyClass::Public => "PUBLIC",
+            PrivacyClass::SiteInternal => "SITE_INTERNAL",
+            PrivacyClass::Personal => "PERSONAL",
+            PrivacyClass::SensitivePersonal => "SENSITIVE_PERSONAL",
+            PrivacyClass::RestrictedOperational => "RESTRICTED_OPERATIONAL",
+            PrivacyClass::SafetyCritical => "SAFETY_CRITICAL",
+            PrivacyClass::Unspecified => return Err(SiteEventLedgerError::InvalidStoredState),
+        },
+    )
+}
+
+fn retention_class(value: i32) -> Result<&'static str, SiteEventLedgerError> {
+    Ok(
+        match RetentionClass::try_from(value)
+            .map_err(|_| SiteEventLedgerError::InvalidStoredState)?
+        {
+            RetentionClass::EphemeralRing => "EPHEMERAL_RING",
+            RetentionClass::TaskWindow => "TASK_WINDOW",
+            RetentionClass::Incident => "INCIDENT",
+            RetentionClass::TrainingOptIn => "TRAINING_OPT_IN",
+            RetentionClass::AuditRequired => "AUDIT_REQUIRED",
+            RetentionClass::LegalHold => "LEGAL_HOLD",
+            RetentionClass::DeleteOnCompletion => "DELETE_ON_COMPLETION",
+            RetentionClass::Unspecified => return Err(SiteEventLedgerError::InvalidStoredState),
+        },
+    )
+}
+
+fn encode_schema_receipt(receipt: &SchemaAdmissionReceipt) -> Vec<u8> {
+    let mut encoded = Vec::with_capacity(161);
+    encoded.push(receipt.format_version());
+    encoded.extend_from_slice(receipt.admission_profile_sha256());
+    encoded.extend_from_slice(receipt.registry_snapshot_sha256());
+    encoded.extend_from_slice(receipt.schema_entry_sha256());
+    encoded.extend_from_slice(receipt.descriptor_sha256());
+    encoded.extend_from_slice(receipt.validator_manifest_sha256());
+    encoded
+}
+
+fn encode_integrity_receipt(receipt: &IntegrityReceipt) -> Vec<u8> {
+    let mut encoded = Vec::with_capacity(125);
+    encoded.push(receipt.format_version());
+    encoded.extend_from_slice(receipt.integrity_profile_sha256());
+    encoded.extend_from_slice(receipt.exact_wire_sha256());
+    encoded.extend_from_slice(receipt.content_hash());
+    encoded.extend_from_slice(receipt.key_id());
+    encoded.extend_from_slice(&receipt.signed_at_seconds().to_be_bytes());
+    encoded.extend_from_slice(&receipt.signed_at_nanos().to_be_bytes());
+    encoded
+}
+
+fn encode_source_policy_receipt(receipt: &SourcePolicyMatchReceipt) -> Vec<u8> {
+    let mut encoded = Vec::with_capacity(42);
+    encoded.push(receipt.format_version());
+    encoded.extend_from_slice(receipt.policy_snapshot_sha256());
+    encoded.extend_from_slice(&receipt.policy_epoch().to_be_bytes());
+    encoded.push(match receipt.key_lifecycle() {
+        KeyLifecycle::Active => 1,
+        KeyLifecycle::Retired => 2,
+        KeyLifecycle::Revoked => 3,
+        KeyLifecycle::Compromised => 4,
+    });
+    encoded
+}

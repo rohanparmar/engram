@@ -13,6 +13,7 @@ members = [
   "crates/engram-state",
   "crates/engram-telemetry",
   "crates/engram-version",
+  "services/hub",
   "services/inspector-api",
   "tests/conformance/rust",
 ]

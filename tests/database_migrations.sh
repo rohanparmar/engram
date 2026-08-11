@@ -571,6 +571,74 @@ fi
 [[ "$(admin_query "$cross_bootstrap_two" 'SELECT count(*) FROM engram_meta.schema_migrations')" == "$canonical_migration_count" ]] \
   || fail "second cross-database bootstrap did not apply all migrations"
 
+populated_0007_db=engram_populated_0007_upgrade
+populated_0007_migrations="$fixture_root/populated-0007-migrations"
+mkdir -p "$populated_0007_migrations"
+cp "$repo_root"/db/migrations/000[1-7]_*.sql "$populated_0007_migrations/"
+head -n 7 "$canonical_manifest" \
+  > "$populated_0007_migrations/manifest.sha256"
+create_database "$populated_0007_db"
+run_fixture_command \
+  "$populated_0007_db" \
+  "$populated_0007_migrations" \
+  up >/dev/null
+admin_query "$populated_0007_db" "
+  INSERT INTO engram.tenants (tenant_id, display_name)
+  VALUES ('01900000-0000-7000-8000-00000000d001', 'Legacy tenant');
+  INSERT INTO engram.sites (site_id, tenant_id, display_name, purpose_scope)
+  VALUES (
+    '01900000-0000-7000-8000-00000000d101',
+    '01900000-0000-7000-8000-00000000d001',
+    'Legacy site',
+    ARRAY['migration-test']
+  );
+  INSERT INTO engram.actors (
+    actor_id, tenant_id, site_id, actor_type, purpose_scope
+  ) VALUES (
+    '01900000-0000-7000-8000-00000000d201',
+    '01900000-0000-7000-8000-00000000d001',
+    '01900000-0000-7000-8000-00000000d101',
+    'ROBOT',
+    ARRAY['migration-test']
+  );
+  INSERT INTO engram.events (
+    event_id, tenant_id, site_id, source_actor_id, observed_at, recorded_at,
+    clock_uncertainty_ms, hlc_physical_ms, hlc_logical, hlc_node_id,
+    hlc_source_clock_uncertainty_ms, event_type, schema_version, payload,
+    content_hash, privacy_class, retention_class, purpose_scope
+  ) VALUES (
+    '01900000-0000-7000-8000-00000000d401',
+    '01900000-0000-7000-8000-00000000d001',
+    '01900000-0000-7000-8000-00000000d101',
+    '01900000-0000-7000-8000-00000000d201',
+    '2026-08-10T00:00:00Z',
+    '2026-08-10T00:00:01Z',
+    0, 1786320000000, 0, decode('01', 'hex'), 0,
+    'engram.test.legacy', '1', decode('01', 'hex'),
+    decode(repeat('11', 32), 'hex'), 'SITE_INTERNAL', 'AUDIT_REQUIRED',
+    ARRAY['migration-test']
+  );
+" >/dev/null
+legacy_event_before="$(
+  admin_query "$populated_0007_db" \
+    "SELECT to_jsonb(event)::text FROM engram.events AS event"
+)"
+run_database_command "$populated_0007_db" up >/dev/null
+legacy_event_after="$(
+  admin_query "$populated_0007_db" \
+    "SELECT to_jsonb(event)::text FROM engram.events AS event"
+)"
+[[ "$legacy_event_after" == "$legacy_event_before" ]] \
+  || fail "0007 to 0008 upgrade rewrote a legacy event"
+[[ "$(admin_query "$populated_0007_db" "
+  SELECT
+    (SELECT count(*) FROM engram.event_admission_records)
+    + (SELECT count(*) FROM engram.event_projection_outbox)
+    + (SELECT count(*) FROM engram.event_quarantine)
+    + (SELECT count(*) FROM engram.site_event_local_policy)
+")" == '0' ]] \
+  || fail "0007 to 0008 upgrade fabricated lossless admission evidence"
+
 fresh_db=engram_fresh
 create_database "$fresh_db"
 run_database_command "$fresh_db" up
@@ -716,6 +784,7 @@ printf '%s\n' \
   '- pre-existing LOGIN role collision rejection without in-place normalization' \
   '- pre-existing inbound and outbound capability-role membership rejection' \
   '- concurrent first bootstrap in separate databases with cluster-global roles' \
+  '- populated 0007 to 0008 upgrade without fabricated admission evidence' \
   '- fresh apply and no-op rerun' \
   '- extension health and reference snapshot equality' \
   '- migration/snapshot catalog equality in separate databases in one cluster' \

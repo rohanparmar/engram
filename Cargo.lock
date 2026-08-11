@@ -537,6 +537,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "engram-hub"
+version = "0.1.0-dev.0"
+dependencies = [
+ "chrono",
+ "engram-core",
+ "prost",
+ "sha2 0.10.9",
+ "tokio",
+ "tokio-postgres",
+ "uuid",
+]
+
+[[package]]
 name = "engram-inspector-api"
 version = "0.1.0-dev.0"
 dependencies = [
