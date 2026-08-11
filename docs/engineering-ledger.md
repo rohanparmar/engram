@@ -5914,3 +5914,63 @@ WITHOUT ROWID` journal in the same file as
   containing this report, ledger entry, final operational README corrections,
   and final UI formatting. No migration, backfill, accepted contract, deployed
   service, external database, or durable cursor store requires reversal.
+
+## 2026-08-11 — M1-010 bounded immutable Edge append failure matrix
+
+- **Completion boundary:** Implementation commit `73c58d4` on
+  `task/M1-010-chaos` adds one public-seam Edge append/reopen matrix and reuses
+  the existing focused SQLite failure cases. Formal M1-010 remains `TODO`:
+  M1-003, M1-004, M1-006, and M1-008 are incomplete, and the PostgreSQL,
+  filesystem, power-loss, network-loss, randomized crash, accepted replay-hash,
+  and canonical chaos-suite obligations remain absent.
+- **Implemented evidence:** `AppendEvents<EdgeEventBatchSink>` accepts reordered
+  signed sequences `[3, 1]`, reports their exact replay as duplicate, accepts
+  delayed sequence `2`, rejects a separately signed but damaged sequence `4`,
+  then exposes exactly three immutable Protobuf wires in `[1, 2, 3]` order
+  after `EdgeLedger` reopen. The invalid wire creates no acknowledged maximum
+  or durable event.
+- **Existing matrix retained:** The focused ledger suite already proves one
+  post-commit process kill, concurrent duplicate classification, policy
+  freshness, SQL UPDATE/DELETE/REPLACE/upsert denial, logical `SQLITE_FULL`
+  rollback without false acknowledgement, and exact retry recovery. The new
+  test closes the missing bounded multi-event reorder/delay/replay seam without
+  adding production fault hooks or a wrapper framework.
+- **Watermark decision:** `highest_durable_source_sequence` remains the greatest
+  sequence durably accepted or classified as an exact duplicate in one batch.
+  It is not contiguous progress. A delayed sequence-2-only batch correctly
+  reports `2` even after sequence `3` exists.
+- **Observed validation:** The focused Edge file passed 2 tests. The complete
+  Hub crate passed 39 with 9 disposable-PostgreSQL cases ignored. The existing
+  sequential ledger failure suite passed 7. Strict all-target Hub/Ledger
+  Clippy, workspace Rustfmt, and diff hygiene passed with the pinned Rust 1.97.1
+  toolchain and offline dependency resolution.
+- **Dependency provenance:** Hub now declares already locked
+  `ed25519-dalek = 2.2.0` as a direct dev dependency so fixtures use Engram's
+  canonical sign/verify path. Offline Cargo mechanically refreshed one lockfile
+  dependency edge; it fetched no package and changed no production dependency
+  version.
+- **Edge cases:** The matrix compares exact reopened Protobuf bytes, ordered
+  per-event dispositions, unique durable sequences, duplicate replay, delayed
+  lower sequence, and a rejection that cannot advance the acknowledged set.
+  It tests only local-development authority and never inserts unsigned rows or
+  weakens source-policy evaluation.
+- **Unattended boundary:** No shell deletion, worktree cleanup, install,
+  dependency fetch, external database/container, root cleanup-capable gate, or
+  hosted Action ran. Rust test harnesses created process-owned temporary SQLite
+  state, killed only their owned child worker, and removed only their owned
+  temporary database files.
+- **Known limits:** There is no systematic crash failpoint matrix, real ENOSPC,
+  host or PostgreSQL restart/full disk, network interruption, PostgreSQL
+  mutation matrix, 100,000-event replay, accepted public replay hash, root gate,
+  clean-machine, cross-platform, fuzz campaign, or hosted evidence. No full
+  M1-010 completion is claimed.
+- **Future guidance:** Bring M1-011 onto the current capability-protected
+  timeline with a causally closed evidence-linked fixture and an explicit
+  stop/restart/read cycle. Run its guarded cleanup-owning smoke only when
+  attended. Later M1-010 hardening should add deterministic WAL/commit/
+  checkpoint failpoints and the disposable PostgreSQL matrix without changing
+  immutable Event or watermark semantics.
+- **Rollback:** Revert `73c58d4` and the closeout commit containing this ledger
+  entry and task report. No migration, backfill, external database, deployed
+  service, or durable test fixture requires cleanup; never roll back by
+  mutating or deleting admitted event history.
