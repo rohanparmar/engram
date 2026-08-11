@@ -32,7 +32,7 @@ use engram_core::event::{
     decode_and_validate, evidence_object_schema_registration, EventSchemaRegistration,
 };
 use engram_core::proto::{EventEnvelope, EvidenceReference, PrivacyClass, RetentionClass};
-use engram_core::signature::{verify, IntegrityError};
+use engram_core::signature::{verify, IntegrityError, KeyValidity, VerificationKeyRecord};
 use engram_decision::RepairAvailability;
 use engram_ledger::{AppendOutcome, EdgeLedger, LedgerEvent};
 use engram_mcap_adapter::{index_file, AdapterByteSha256, IndexError, IndexLimits, PathErrorKind};
@@ -65,9 +65,6 @@ use crate::procedure_runtime::ProcedureRuntime;
 const DEFAULT_LISTEN: &str = "127.0.0.1:8081";
 const ASSESSMENT_CAPABILITY_HEADER: &str = "x-engram-assessment-capability";
 const USAGE: &str = "usage: engram-http [--listen 127.0.0.1:8081] --database <sqlite-path> --evidence-root <absolute-directory>";
-const KEY_ID: [u8; 16] = [
-    0x6c, 0x31, 0x04, 0x12, 0x68, 0xf4, 0x71, 0x60, 0x9c, 0x79, 0xf5, 0xf2, 0xdb, 0xcc, 0x38, 0xe4,
-];
 const PUBLIC_TEST_KEY: [u8; 32] = [
     0xd7, 0x5a, 0x98, 0x01, 0x82, 0xb1, 0x0a, 0xb7, 0xd5, 0x4b, 0xfe, 0xd3, 0xc9, 0x64, 0x07, 0x3a,
     0x0e, 0xe1, 0x72, 0xf3, 0xda, 0xa6, 0x23, 0x25, 0xaf, 0x02, 0x1a, 0x68, 0xf7, 0x07, 0x51, 0x1a,
@@ -323,7 +320,13 @@ async fn append_event(
         .map_err(|error| validation_error(&error))?;
     let verifying_key = VerifyingKey::from_bytes(&PUBLIC_TEST_KEY)
         .map_err(|_| ApiError::internal("prototype public key is invalid"))?;
-    verify(&validated, &KEY_ID, &verifying_key).map_err(integrity_error)?;
+    let validity = KeyValidity::new(1_700_000_000, 0, 1_900_000_000, 0)
+        .map_err(|_| ApiError::internal("prototype key interval is invalid"))?;
+    let validated = verify(
+        validated,
+        &VerificationKeyRecord::new(&verifying_key, validity),
+    )
+    .map_err(integrity_error)?;
 
     let event = validated.event();
     let source_sequence = event.source_sequence.ok_or_else(|| {

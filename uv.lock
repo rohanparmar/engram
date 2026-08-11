@@ -190,6 +190,18 @@ wheels = [
 name = "engram-physical-ai"
 version = "0.1.0.dev0"
 source = { virtual = "python/engram" }
+dependencies = [
+    { name = "blake3" },
+    { name = "cryptography" },
+    { name = "protobuf" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "blake3", specifier = "==1.0.9" },
+    { name = "cryptography", specifier = "==50.0.0" },
+    { name = "protobuf", specifier = "==7.35.1" },
+]
 
 [[package]]
 name = "engram-workspace"

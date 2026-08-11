@@ -4864,6 +4864,65 @@ WITHOUT ROWID` journal in the same file as
   project-scoped cleanup; never delete unrelated volumes or reopen a reviewed
   privacy boundary.
 
+## 2026-08-10 — M1-002 bounded integrity candidate
+
+- **Status and completion boundary:** The Rust/Python implementation candidate
+  is complete, but M1-002 remains `TODO`. It is intentionally stacked on the
+  M1-001 candidate at `3bc84249525d7f70520155b4a1d03a342e3a702f` while M1-001
+  and M0-011 remain `TODO`. The proposed integrity RFC is `Draft` with no
+  discussion PR or maintainer decision. This receipt is candidate evidence,
+  not accepted EMP semantics, durable admission, deployment, or task closeout.
+- **Implementation and evidence:** A handwritten schema-specific outer encoder
+  now avoids generated deterministic Protobuf as a canonicality authority,
+  rejects ambiguous outer wire, binds registered `Any.value` bytes exactly,
+  reproduces the 757-byte content vector and frozen BLAKE3/Ed25519 result, and
+  returns an exact-wire-owning verified wrapper. Rust and Python each pass six
+  focused tests covering the independent vector, four tamper surfaces,
+  noncanonical/finite-number failures, adjacent key windows, and a matching
+  64-case aggregate
+  `04dc503b80d572adfc3c1f7556e2d60b808d0b8334688ee90c587d97bf9f0bbc`;
+  those cases also exercise UTF-8-sorted `Struct` maps, nested values, finite
+  numbers, and oneof negative zero.
+- **Repository receipts:** Workspace compilation, focused strict Rust Clippy,
+  Python Ruff, 43 core/CLI/ledger tests, 68 Inspector tests, `just fmt`,
+  `just docs-check`, root `just lint`, and the complete Docker-backed
+  Foundation `just test` gate pass. The first full test correctly rejected an
+  earlier manually created generated-binding `__pycache__`; after removal, the
+  Python integrity suite was added to the contained conformance cache and the
+  complete rerun passed without generated-tree residue.
+- **Decisions:** Keep fields 1-17 and 20-21 as content; retain the frozen hash
+  and signature domains only for vector compatibility; sort `Struct` keys by
+  UTF-8 bytes; normalize ordinary floating zero but preserve finite oneof
+  number bits; treat schema-validated payload bytes as opaque and content-
+  significant; derive 16-byte key IDs from public keys; require
+  `signed_at == recorded_at`; and use half-open key-version windows. Exact
+  signed wire is re-admitted before verification. No generated serializer,
+  detachable success token, caller-selected key ID, or unbounded key is a
+  canonical authority.
+- **Edge cases and guidance:** Outer unknown, duplicate, reordered, and
+  non-minimal encodings fail closed. Payload variants remain distinct when the
+  registered validator permits them. Schema additions require a new reviewed
+  profile/domain instead of fallback behavior. The Python adapter covers only
+  the bundled Draft EvidenceObject profile; Rust M1-001 remains the general
+  schema/provenance candidate. Fixture consumers use an explicit fixture-only
+  key interval, not production trust policy.
+- **Security and unresolved choices:** A valid signature does not authorize a
+  source, prove truth/evidence availability, defeat replay, or acknowledge a
+  ledger append. M0-011 still owns key authority, source binding, revocation,
+  compromise time, KMS/HSM custody, emergency disablement, and unsigned-source
+  policy. M1-003/M1-004 own atomic persistence of exact wire plus schema and
+  integrity receipts. No secret, database row, external system, policy bundle,
+  physical action, or task status changed.
+- **Future tasks:** Resolve M1-001 and M0-011 first; open and review the proposed
+  integrity RFC; decide payload canonicality per schema and profile negotiation;
+  define quarantine/failure policy; persist both receipts atomically; replace
+  fixture key records with the accepted authority; and add vectors for every
+  future schema/profile revision.
+- **Rollback:** Revert the signed candidate commit as one slice while retaining
+  the M1-001 base. Do not reinterpret invalid signed events as unsigned, mutate
+  signed bytes, reuse hashes/signatures after mutation, widen key windows,
+  delete audit data, or rewrite this append-only ledger.
+
 ## 2026-08-10 — Dormant M0-011 local-development risk-acceptance machinery
 
 - **Completion state:** M0-011 remains `TODO`; its task-graph status and
@@ -4934,6 +4993,68 @@ WITHOUT ROWID` journal in the same file as
   then run all ten images at the frozen head and retain hosted, merge, and
   post-merge evidence. None of those receipts is claimed here.
 
+## 2026-08-10 — M1-002 integrity candidate review correction
+
+- **Completion state and scope:** M1-002 remains `TODO` and its RFC remains
+  `Draft`. This isolated correction is based exactly on
+  `d0d32b33a42b531dcac7f5b81a831bee3474fc28`; it does not integrate the later
+  `origin/main`, change the task graph, authorize ledger admission, or claim a
+  released protocol. The original M1-002 worktree was not modified.
+- **Red-first findings and fixes:** The permissive Rust/Python verification
+  paths accepted low-order Ed25519 cases; Python decoded before a bounded raw
+  preflight; and the custom encoders forced an empty `Struct` map key field
+  even though the ordinary-default rule omits it. Rust now uses pinned
+  `ed25519-dalek 2.2.0` weak-key checks and `verify_strict`, plus an explicit
+  canonical public-key compressed-`y` check. Python rejects the complete
+  14-encoding low-order set, canonicalizes compressed-point and scalar
+  acceptance before backend verify, and adds no dependency or curve
+  arithmetic. The set is pinned to C2SP CCTV commit
+  `5ea85644bd035c555900a2f707f7e4c31ea65ced` and its BSD-3-Clause source.
+- **Raw-boundary decision:** The Python adapter now scans raw envelope and
+  bundled `EvidenceObject` bytes before their respective Protobuf decodes. It
+  enforces exact inclusive M1-001 boundaries for 1 MiB, 256 causal parents,
+  256 evidence references, 4,096 aggregate metadata nodes, depth 32, and
+  unknown groups. Malformed envelope wire remains `DECODE_ERROR`; malformed
+  registered payload wire is `INVALID_PAYLOAD`; resource-limit families are
+  preserved. Envelope-context groups, including groups inside evidence
+  metadata, report `UNKNOWN_GROUP_DEPTH_LIMIT`; payload groups report the
+  payload nesting family.
+- **Cross-language edge decision:** An empty `Struct` key preserves its map
+  entry and value while omitting the ordinary-default key field. Rust and
+  Python freeze the same signed-wire aggregate
+  `7e960f70fffc4eac4d067b599cb7d40a93301c736efd26a7e3378298b865e714`.
+  The updated declared-profile manifest SHA-256 is
+  `b69f10334dea3e9535108e45cce48ba57d35a1e9a0588039f05eb6ec374e066d`.
+- **Ownership correction:** This entry supersedes the earlier ledger wording
+  that assigned source/key authority to M0-011. M0-011 is the threat-model
+  dependency. A bounded M1-002 continuation owns public verification-key and
+  source binding, signed-only eligibility, key lifecycle/revocation and
+  compromise-time decisions, and bounded eligibility reasons. Private-key
+  KMS/HSM custody remains later operational-security/release work; quarantine
+  storage and routing remain M1-004/M1-006 work.
+- **Observed evidence:** Rust integrity passed 9/9 and Python integrity passed
+  14/14. The latter covers a canonical exactly-1-MiB envelope, exact/over
+  collection and metadata boundaries, overflowing and malformed varints,
+  truncated lengths, outer-versus-payload group context, all 14 low-order
+  encodings in public-key and signature-`R` positions, the shared
+  noncanonical public-key/signature-`R` point, and `S >= L`. Workspace
+  compilation, core/CLI/ledger tests (46 total),
+  Inspector API tests (67 unit plus one HTTP), focused strict Clippy, Ruff,
+  formatting, documentation, and `git diff --check` passed.
+- **Edge cases and future guidance:** The explicit Python checks establish
+  strict encoding and low-order rejection; the audited backend still owns
+  rejection of canonical encodings that are not points. Generated Protobuf
+  serializers remain non-authoritative, including for empty map keys. Complete
+  and review the M1-002 source-admission slice before allowing a valid
+  signature to establish eligibility, then let the persistence/routing owners
+  consume its bounded decision. Add new cryptographic or wire-profile vectors
+  only from pinned primary sources and never relax a boundary to admit a
+  failing fixture.
+- **Rollback:** Revert this signed review-correction commit as one slice. Do
+  not reinterpret rejected signatures as unsigned, mutate signed bytes, widen
+  validity windows, integrate unrelated `origin/main` changes into the fixed
+  review diff, delete accepted history, or rewrite prior ledger entries.
+
 ## 2026-08-10 — Temporary GitHub Actions pause after allowance exhaustion
 
 - **Operational decision:** Repository-level GitHub Actions permissions were
@@ -4963,3 +5084,61 @@ WITHOUT ROWID` journal in the same file as
 - **Rollback:** Re-enable with the repository Actions permissions API and
   verify the readback. This is a reversible repository setting; do not edit or
   delete workflow files merely to represent the temporary pause.
+
+## 2026-08-10 — M1-002 lineage and vector-provenance review correction
+
+- **Completion state:** M1-002 remains `TODO`, its RFC remains `Draft`, and no
+  protocol, admission policy, release, or deployment is approved. This entry
+  appends review evidence; it does not rewrite either earlier M1-002 record.
+- **Exact lineage:** The reviewed code range is
+  `04bb500ae3760cf8e2dc918a906f8280b87d1cc8..5ab5658efca4b96e484eb72b5e4c2c0f274b5f76`.
+  The first SHA is the refreshed M1-001 candidate base and the second is the
+  M1-002 implementation head. Documentation-only publication corrections may
+  follow without changing that implementation range. Before merge, rollback is
+  branch closure/deletion; after merge, revert the one recorded PR integration
+  commit rather than individually reverting the seven internal commits and
+  merge topology.
+- **Provenance decision:** The 14 low-order Ed25519 encodings were manually
+  transcribed without transformation or generated code from the displayed
+  low-order-point table in C2SP CCTV `ed25519vectors/README.md` at commit
+  `5ea85644bd035c555900a2f707f7e4c31ea65ced`, source blob
+  `a6a638c82308edd5bb57989de558da6124d101ef`, and preserved in display order.
+  Regressions exercise every literal in public-key and signature-`R` positions.
+- **License and redistribution:** The source is BSD-3-Clause, Copyright 2019
+  Google LLC and Copyright 2022 Filippo Valsorda. Source and binary
+  redistribution, with or without modification, requires retention of the
+  copyright notice, conditions, and disclaimer and forbids contributor-name
+  endorsement without permission. The full required text now lives in
+  `NOTICE`; no endorsement or third-party model-weight distribution is claimed.
+- **Edge guidance:** Keep the notice with every source distribution containing
+  these literals. Future vector changes require a new pinned revision or
+  digest, recorded extraction/transformation method, license and redistribution
+  review, hostile fixtures, and a fresh cross-language aggregate; never cite a
+  floating branch or silently replace this set.
+
+## 2026-08-10 — M1-002 hostile-review evidence deferral
+
+- **Completion state:** Draft PR #34 remains a bounded candidate; M1-002 remains
+  `TODO` and must not be accepted or released from this entry. The hostile
+  review found no canonical-wire, raw-preflight, or signature-forgery bypass.
+- **Deferred evidence:** The implementation rejects a signed envelope that
+  would exceed 1 MiB, but the paired suites do not yet sign an exact-limit case
+  and its one-byte overflow. The suites also freeze pure low-order,
+  noncanonical-point, and `S >= L` rejection but not representative C2SP
+  mixed-torsion behavior across pinned Rust and Python backends. No mismatch was
+  observed; portable behavior is not yet proven.
+- **Feature-first decision:** These are validation-hardening gaps rather than
+  observed implementation failures. They do not block publishing the Draft or
+  beginning the next feature slice, but they remain acceptance/release gates.
+  Hosted Actions are disabled separately; that pause is not evidence for either
+  invariant.
+- **Future task:** Before RFC acceptance or M1-002 completion, add paired Rust
+  and Python sign-at-limit/overflow regressions with exact error families, plus
+  pinned representative mixed-torsion C2SP vectors with identical expected
+  outcomes. Re-run the focused suites, full local gates, and an independent
+  hostile review, then append the resulting exact SHA and receipts.
+- **Rollback and edge guidance:** If either future vector exposes backend
+  divergence, keep the profile Draft and fail closed rather than normalizing an
+  accepted signature after verification. Do not widen the envelope limit,
+  suppress the size error, or silently substitute a backend to make the test
+  pass.

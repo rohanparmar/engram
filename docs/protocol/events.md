@@ -214,17 +214,23 @@ transport metadata outside the envelope and outside this projection.
 
 This field-membership rule avoids hash self-reference and preserves the M0-005
 golden fixture. It is not a claim that ordinary deterministic Protobuf encoding
-is a universal canonical format. The frozen map-free, known-only golden profile
-continues to produce its 757-byte content vector. M1-002 owns the production
-canonical byte representation, BLAKE3 domain, signature suites, key lifecycle,
-and explicit behavior for maps, `Struct`, floats, duplicate wire fields, and
-unknown fields.
+is a universal canonical format. The bounded M1-002 candidate in the
+[`proposed event-integrity profile`](../rfcs/proposed-event-integrity-profile.md)
+instead uses a handwritten schema-specific encoder. It orders known outer
+fields explicitly, uses shortest varints, sorts `Struct` keys by UTF-8 bytes,
+defines finite/zero floating-point behavior, rejects unknown or duplicate outer
+wire, and binds registered `Any.value` payload bytes opaquely and exactly. The
+proposal remains `Draft`; it is not accepted EMP semantics.
 
 Typed decode/re-encode is not lossless forwarding. The original validated wire
 must remain available. Any typed mutation creates new content and requires new
 integrity metadata; it cannot reuse the old hash or signature.
 
 At this schema-validation stage, a signature is structurally valid only when a
-32-byte `content_hash` is also present. Cryptographic verification and the
-canonical treatment of retained unknown outer fields remain explicitly deferred
-to M1-002; M1-001 does not hash a Prost re-encoding.
+32-byte `content_hash` is also present. M1-001 still does not hash a Prost
+re-encoding. The M1-002 candidate consumes that schema wrapper, requires exact
+outer wire to match its profile encoder, and returns an owning schema-plus-
+integrity wrapper. Key source authorization, revocation, replay, persistence,
+and durable acknowledgement remain later policy and ledger stages. The bounded
+source-admission policy is an M1-002 continuation; M0-011 supplies its threat-
+model dependency rather than owning source/key authority.
