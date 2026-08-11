@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+mod commands;
 mod scope;
 
 use std::collections::BTreeMap;
@@ -8,6 +9,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use chrono::{DateTime, FixedOffset};
+use ed25519_dalek::SigningKey;
 use engram_cli::{read as read_input, InputError, InputKind};
 use engram_core::event::{
     decode_and_validate, evidence_object_schema_registration, EventSchemaRegistration,
@@ -21,8 +23,16 @@ use engram_hub::append::{
     AppendReply, AppendStatus, EdgeEventBatchSink,
 };
 use engram_ledger::{AdmissionScope, EdgeLedger, LedgerError, StoredEvent};
+use engram_projection_engine::{
+    rebuild_beliefs, RebuildError, RebuildPoint, RebuildReport, RebuildRequest,
+};
 use serde_json::{json, Value};
+use tokio_postgres::NoTls;
 
+use commands::rebuild::{
+    rebuild_beliefs_verify_help, run_rebuild_beliefs_verify, RebuildCommandOperationError,
+    RebuildCommandResult, RebuildOutputMode, RebuildVerification,
+};
 use scope::LocalScope;
 
 const SOURCE_POLICY: &[u8] = include_bytes!(concat!(
@@ -43,6 +53,15 @@ async fn main() -> ExitCode {
         Ok(parsed) => parsed,
         Err(error) => return render_error(&error),
     };
+    if let [rebuild, beliefs, verify, rest @ ..] = arguments.as_slice() {
+        if rebuild == "rebuild"
+            && beliefs == "beliefs"
+            && verify == "verify"
+            && !matches!(rest, [help] if is_help(help))
+        {
+            return run_rebuild_command(rest, mode).await;
+        }
+    }
     match run(&arguments).await {
         Ok(output) => {
             println!("{}", output.render(mode));
@@ -68,6 +87,14 @@ async fn run(arguments: &[String]) -> Result<CommandOutput, CliError> {
         [command, help] if command == "replay" && is_help(help) => {
             Ok(CommandOutput::help(replay_help()))
         }
+        [rebuild, beliefs, verify, help]
+            if rebuild == "rebuild"
+                && beliefs == "beliefs"
+                && verify == "verify"
+                && is_help(help) =>
+        {
+            Ok(CommandOutput::help(rebuild_beliefs_verify_help()))
+        }
         [command, rest @ ..] if command == "ingest" => ingest(rest).await,
         [event, command, rest @ ..] if event == "event" && command == "verify" => {
             verify_event(rest)
@@ -75,9 +102,85 @@ async fn run(arguments: &[String]) -> Result<CommandOutput, CliError> {
         [event, command, rest @ ..] if event == "event" && command == "get" => get_event(rest),
         [command, rest @ ..] if command == "replay" => replay(rest),
         _ => Err(CliError::usage(
-            "expected ingest, event verify, event get, replay, or --help",
+            "expected ingest, event verify, event get, replay, rebuild beliefs verify, or --help",
         )),
     }
+}
+
+async fn run_rebuild_command(arguments: &[String], mode: OutputMode) -> ExitCode {
+    let result = run_rebuild_beliefs_verify(
+        arguments,
+        match mode {
+            OutputMode::Human => RebuildOutputMode::Human,
+            OutputMode::Json => RebuildOutputMode::Json,
+        },
+        |name| env::var_os(name),
+        |request| async move {
+            let (mut client, connection) = tokio_postgres::connect(request.database_url(), NoTls)
+                .await
+                .map_err(|_| RebuildCommandOperationError::Database)?;
+            tokio::spawn(async move {
+                let _ = connection.await;
+            });
+            let point = request
+                .recorded_through()
+                .map_or(RebuildPoint::Current, RebuildPoint::RecordedThrough);
+            let rebuild_request = RebuildRequest::new(request.context().clone(), point);
+            let signing_key = SigningKey::from_bytes(request.signing_seed());
+            let report = rebuild_beliefs(&mut client, &rebuild_request, &signing_key)
+                .await
+                .map_err(rebuild_command_error)?;
+            match report.report() {
+                RebuildReport::Verified(verified) => match verified.disposition() {
+                    engram_projection_engine::RebuildDisposition::VerifiedCurrent => {
+                        RebuildVerification::verified_current(
+                            report.signed_wire_v1().to_vec(),
+                            verified.checked_belief_count(),
+                        )
+                    }
+                    engram_projection_engine::RebuildDisposition::VerifiedHistorical => {
+                        RebuildVerification::verified_historical(
+                            report.signed_wire_v1().to_vec(),
+                            verified.checked_belief_count(),
+                        )
+                    }
+                    engram_projection_engine::RebuildDisposition::Diverged => {
+                        Err(RebuildCommandOperationError::InvalidResult)
+                    }
+                },
+                RebuildReport::Diverged(diverged) => RebuildVerification::diverged(
+                    report.signed_wire_v1().to_vec(),
+                    diverged.checked_belief_count(),
+                    diverged.first_divergence().belief_id(),
+                ),
+            }
+        },
+    )
+    .await;
+    render_rebuild_result(&result)
+}
+
+const fn rebuild_command_error(error: RebuildError) -> RebuildCommandOperationError {
+    match error {
+        RebuildError::InvalidRequest => RebuildCommandOperationError::InvalidRequest,
+        RebuildError::InputLimitExceeded => RebuildCommandOperationError::InputLimitExceeded,
+        RebuildError::ImmutableInputUnavailable => RebuildCommandOperationError::NotFound,
+        RebuildError::Projection => RebuildCommandOperationError::Projection,
+        RebuildError::Database => RebuildCommandOperationError::Database,
+        RebuildError::InvalidStoredState => RebuildCommandOperationError::InvalidStoredState,
+        RebuildError::Signing => RebuildCommandOperationError::Signing,
+        RebuildError::InvalidSignature => RebuildCommandOperationError::InvalidResult,
+    }
+}
+
+fn render_rebuild_result(result: &RebuildCommandResult) -> ExitCode {
+    if let Some(output) = result.stdout() {
+        println!("{output}");
+    }
+    if let Some(error) = result.stderr() {
+        eprintln!("{error}");
+    }
+    ExitCode::from(result.exit_code())
 }
 
 async fn ingest(arguments: &[String]) -> Result<CommandOutput, CliError> {

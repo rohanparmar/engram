@@ -6748,3 +6748,77 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   downgrade or delete it. Engram-authored code/tests/SQL/docs use existing
   locked dependencies and add no copied implementation, third-party data,
   prompt, model weight, generated binding, or generated artifact.
+
+## 2026-08-11 — M2-007 isolated Belief-rebuild candidate
+
+- **Completion boundary:** Exact-v1 Belief heads can be reconstructed from
+  immutable typed replay membership inside one authenticated read-only
+  PostgreSQL snapshot, compared with recorded canonical input/output and
+  current materialization receipts, and emitted as a signed report. Formal
+  M2-007 remains `TODO`: M1-008/M2-006 and both relevant RFCs remain
+  unaccepted, and live PostgreSQL/full-corruption/root/hosted evidence is absent.
+- **Isolation decision:** The task allows deleting or isolating materialized
+  projections. This candidate selects isolation because migration `0015`
+  intentionally rejects v1 current-Belief deletion and no privileged repair
+  contract exists. The adapter is `SERIALIZABLE READ ONLY DEFERRABLE`, installs
+  tenant/Site/purpose before the first read, and contains no durable write SQL.
+- **Replay-source decision:** Immutable `belief_history` supplies the ordered
+  head revisions and structured target/artifact receipts. Claims,
+  Claim/Evidence Edges, and validator bindings are reloaded only through the
+  authoritative typed `belief_history_replay_*` membership plus native rows
+  and protected parents. Query JSON and current-segment lineage are never
+  treated as complete input.
+- **Time decision:** `Current` verifies frozen heads plus the complete current
+  key/pointer/revision/output set. `RecordedThrough` selects the last revision
+  no later than exact record time while retaining that revision's own world
+  evaluation time. A successful historical report is explicitly
+  non-promotable.
+- **Divergence decision:** Exact input/output bytes and hashes, set roots,
+  stable keys, current membership, pointers, revisions, and output receipts are
+  compared. The first witness is ordered by stable-key digest/bytes, revision,
+  history ID, and Belief ID. Safely attributable artifact/key/structured-head
+  and typed Claim/Edge/validator decode or pure-projection corruption is signed
+  as `StoredStateMismatch`; malformed head identities, unavailable/hidden
+  native or membership rows, duplicates, database failures, truly empty/hidden
+  input, and overflow fail terminally. Current history-empty/current-nonempty
+  is a signed `UnexpectedCurrentBelief`; truly empty current and historical
+  scopes fail.
+- **Signed-report decision:** A bounded binary payload binds authenticated
+  tenant/Site/actor/purpose selection context, rebuild point, signed time,
+  examined count, expected/rebuilt set roots, disposition, and optional first
+  witness. Report-specific Ed25519
+  domain separation reuses only the existing public-key ID convention, not the
+  Event signature profile. Independent persisted-wire verification rejects
+  tampering, truncation, trailing bytes, wrong domains/keys, and incoherent
+  disposition/time modes and unequal roots on verified reports. The durable
+  verifier binds exact tenant/Site/actor/purpose/point. Prefix roots/counts are
+  not total cardinality; current-only/stored divergence may have equal roots.
+  Signature validity is integrity, not Authority.
+- **CLI decision:** Database URLs come only from a named environment variable;
+  the 32-byte local signing seed comes from a nonsymlink private-permission
+  file and is zeroed on drop. `NoTls` is restricted to numeric loopback or Unix
+  sockets. The report is durably created without overwrite. Exit 0 is verified
+  current or explicitly historical, 3 is signed divergence, 2 is usage, and 1
+  is operational failure.
+- **Observed evidence:** Projection-engine 52/52 and CLI 36/36 tests passed
+  together under locked offline Cargo; 222 affected upstream tests also passed
+  with nine PostgreSQL-fixture tests explicitly ignored. Strict selected
+  all-target Clippy passed. The real command rendered help, rejected raw
+  `--database-url`, and the candidate rejected a non-loopback endpoint.
+  Formatting, diff hygiene, and scoped secret scanning passed. No Mise, Just,
+  Docker, database action, destructive cleanup, dependency download, or hosted
+  Action ran; root Just gates remain deferred under unattended constraints.
+- **Edge cases and limits:** At most 10,000 heads, 256 Claims, 1,024 Edges, and
+  4,096 validator bindings are buffered; oversize fails without truncation.
+  Only `OWNED_BY_V1` and matching checked-in artifact receipts are supported.
+  Current denormalized query-field/lineage equality still depends on database
+  constraints and attended runtime proof.
+- **Future guidance:** Run a fresh migrated full rebuild and authorized
+  corruption/RLS/scale scenarios; accept or revise the report and projection
+  RFCs; define signer lifecycle and a least-privilege audited repair contract;
+  compose Event-to-Claim replay; then continue M2-008 through M2-012.
+- **Rollback and provenance:** Revert the candidate; no database or external
+  state was changed. Operator-created reports remain audit artifacts. All code,
+  SQL strings, tests, and docs are Engram-authored and reuse locked
+  dependencies; no copied implementation, dataset, prompt, model weight,
+  generated binding, or generated artifact was added.

@@ -11,8 +11,17 @@ use engram_state::starter::{BoundValidatorResult, StarterProfile, StarterProject
 use uuid::Uuid;
 
 mod postgres;
+mod rebuild;
+mod rebuild_postgres;
 
 pub use postgres::PostgresProjectionRepository;
+pub use rebuild::{
+    verify_signed_report, verify_signed_report_wire, verify_signed_report_wire_for,
+    DivergedRebuildReport, DivergenceKind, DivergentBelief, RebuildDisposition, RebuildError,
+    RebuildPoint, RebuildReport, RebuildRequest, SignedRebuildReport, VerifiedRebuildReport,
+    VerifiedSignedRebuildReceipt,
+};
+pub use rebuild_postgres::rebuild_beliefs;
 
 /// Maximum trusted validator results accepted by one explicit projection.
 pub const MAX_BOUND_VALIDATOR_RESULTS: usize = 4_096;
