@@ -18,23 +18,32 @@ connected capability, verify the Inspector routes, and clean up automatically,
 run `just demo-product-spine-smoke` from the repository root.
 
 Then open
-`http://127.0.0.1:4173/app/events/`, enter the Hub API base URL, and query a
-robot and boot UUID. The current Hub prototype exposes:
+`http://127.0.0.1:4173/app/events/`, enter the local API base URL, and query a
+robot and boot UUID. The current local API exposes:
 
-- `GET /v1/events?robot_id=...&boot_id=...&after_sequence=...`
+- `GET /v1/events?robot_id=...&boot_id=...&mode=observed|record&event_type=...&from_ns=...&through_ns=...&page_cursor=...`
 - `GET /v1/events/{event_id}/evidence/{reference_ordinal}`
 
+Timeline reads require the independently entered local capability in
+`X-Engram-Timeline-Capability`; evidence reads use
+`X-Engram-Evidence-Capability`. Both remain only in page memory and are never
+placed in a URL or local storage. The timeline renders deterministic
+observed-time or record-time order over one causally closed local snapshot of
+at most 64 events, exact type/time filters, fixed opaque pagination, causal
+parents, trace identity, and complete-snapshot ambiguity/conflict receipts.
+The returned scope value is labelled as a configuration fingerprint, never
+authorization, and the page visibly reports `LOCAL DEVELOPMENT ONLY` and
+`authority_evaluated: false`.
+
 Selecting an event's evidence button sends only its canonical event UUID and
-signed reference ordinal plus the independently entered local read capability
-in `X-Engram-Evidence-Capability`. The capability stays in page memory and is
-not placed in the URL. The Inspector no longer asks the caller for an MCAP
-filename or timestamp and does not reconstruct topic, time, or frame selectors
-in the browser. It binds the response back to the requested event and ordinal,
-then renders event/reference/evidence identity, selector profile, privacy,
-the signed start/end/frame selector, server-verified content SHA-256, file size,
-topic, and exact message coordinates without inventing payload sequence or
-message-data hashes. A newer selection cannot be overwritten by a slower
-earlier response.
+signed reference ordinal plus the evidence capability. The Inspector does not
+ask the caller for an MCAP filename or timestamp and does not reconstruct
+topic, time, or frame selectors in the browser. It binds the response back to
+the requested event and ordinal, then renders event/reference/evidence
+identity, selector profile, privacy, the signed start/end/frame selector,
+server-verified content SHA-256, file size, topic, and exact message coordinates
+without inventing payload sequence or message-data hashes. A newer timeline or
+evidence request cannot be overwritten by a slower earlier response.
 
 The event-linked route is available only when `engram-http` starts with an
 optional absolute `--evidence-catalog` manifest path and the required absolute
@@ -44,6 +53,13 @@ optional absolute `--evidence-catalog` manifest path and the required absolute
 declared SHA-256 values to evidence IDs under one tenant/site/actor/purpose
 scope. See the [Inspector API README](../../services/inspector-api/README.md)
 for its exact JSON format and startup limits.
+
+The timeline route is available only when all six
+`ENGRAM_LOCAL_TIMELINE_*` values documented by the API are configured. Its
+cursor fixes membership for one 15-minute lifetime and excludes later arrivals
+while the current scoped boot remains inside the 64-event/4-MiB local bound.
+Crossing that bound fails closed; this page is not the formal million-event
+timeline and does not embed or deep-link Rerun.
 
 This is a local-only, in-memory catalog and policy candidate. It does not prove
 production authentication/authorization, durable service composition, remote
@@ -314,7 +330,7 @@ or `M10-008` completion. Generic procedure storage/history, source-episode
 linkage, full compatibility reports, calibrated risk inputs/frontier/budget
 visualization, full entity/claim routes, record-time scrubbing, corrections,
 evidence attachment/traversal, accepted assessment Authority and history
-retention/export, compensation execution, type/time filters, million-event
-virtualization, and performance evidence remain deferred. The browser never
+retention/export, compensation execution, million-event virtualization, and
+performance evidence remain deferred. The browser never
 invents Authority, risk, evidence, execution, or procedure lineage fields that
 its source contracts did not return.

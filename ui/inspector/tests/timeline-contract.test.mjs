@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
@@ -6,6 +7,7 @@ import {
   buildEventsUrl,
   createLatestRequestGate,
   openEventEvidence,
+  openTimelinePage,
   renderEvidenceResult,
   renderEventTimeline,
 } from "../app/events/app.js";
@@ -15,21 +17,146 @@ test("Inspector renders an exact event-to-evidence contract", async () => {
   const eventId = "018f3f77-89ab-7def-8abc-0123456789ad";
   const evidenceId = "018f3f77-89ab-7def-8abc-0123456789ae";
   const evidenceCapability = "local-inspector-evidence-capability-0123456789";
+  const timelineCapability = "local-inspector-timeline-capability-0123456789";
 
   assert.equal(
     buildEventsUrl(apiBase, {
       robotId: "018f3f77-89ab-7def-8abc-0123456789ab",
       bootId: "018f3f77-89ab-7def-8abc-0123456789ac",
-      afterSequence: "9007199254740993",
+      mode: "record",
+      eventType: "engram.evidence.observed",
+      fromNs: "-9007199254740993",
+      throughNs: "1700000000000000202",
+      pageCursor: "snapshot/part+1==",
     }),
-    "http://127.0.0.1:8081/v1/events?robot_id=018f3f77-89ab-7def-8abc-0123456789ab&boot_id=018f3f77-89ab-7def-8abc-0123456789ac&after_sequence=9007199254740993",
+    "http://127.0.0.1:8081/v1/events?robot_id=018f3f77-89ab-7def-8abc-0123456789ab&boot_id=018f3f77-89ab-7def-8abc-0123456789ac&mode=record&event_type=engram.evidence.observed&from_ns=-9007199254740993&through_ns=1700000000000000202&page_cursor=snapshot%2Fpart%2B1%3D%3D",
   );
   assert.equal(
-    buildEventEvidenceUrl(
-      apiBase,
-      eventId,
-      "0",
-    ),
+    buildEventsUrl(apiBase, {
+      robotId: "018f3f77-89ab-7def-8abc-0123456789ab",
+      bootId: "018f3f77-89ab-7def-8abc-0123456789ac",
+      mode: "observed",
+    }),
+    "http://127.0.0.1:8081/v1/events?robot_id=018f3f77-89ab-7def-8abc-0123456789ab&boot_id=018f3f77-89ab-7def-8abc-0123456789ac&mode=observed",
+  );
+  assert.match(
+    buildEventsUrl(apiBase, {
+      robotId: "018f3f77-89ab-7def-8abc-0123456789ab",
+      bootId: "018f3f77-89ab-7def-8abc-0123456789ac",
+      mode: "observed",
+      eventType: "engram.感知.observed",
+    }),
+    /event_type=engram\.%E6%84%9F%E7%9F%A5\.observed$/,
+  );
+  assert.throws(
+    () =>
+      buildEventsUrl(apiBase, {
+        robotId: "018f3f77-89ab-7def-8abc-0123456789ab",
+        bootId: "018f3f77-89ab-7def-8abc-0123456789ac",
+        mode: "world",
+      }),
+    /Observed or record time/,
+  );
+  assert.throws(
+    () =>
+      buildEventsUrl(apiBase, {
+        robotId: "018f3f77-89ab-7def-8abc-0123456789ab",
+        bootId: "018f3f77-89ab-7def-8abc-0123456789ac",
+        mode: "observed",
+        pageCursor: "unsafe\ncursor",
+      }),
+    /opaque cursor/,
+  );
+  assert.doesNotThrow(() =>
+    buildEventsUrl(apiBase, {
+      robotId: "018f3f77-89ab-7def-8abc-0123456789ab",
+      bootId: "018f3f77-89ab-7def-8abc-0123456789ac",
+      mode: "observed",
+      pageCursor: "x".repeat(2049),
+    }),
+  );
+  assert.throws(
+    () =>
+      buildEventsUrl(apiBase, {
+        robotId: "018f3f77-89ab-7def-8abc-0123456789ab",
+        bootId: "018f3f77-89ab-7def-8abc-0123456789ac",
+        mode: "observed",
+        pageCursor: "x".repeat(8193),
+      }),
+    /8192 bytes/,
+  );
+  for (const [field, value] of [
+    ["fromNs", "-0"],
+    ["fromNs", " 1"],
+    ["throughNs", "1 "],
+    ["fromNs", "-62135596800000000001"],
+    ["throughNs", "253402300800000000000"],
+  ]) {
+    assert.throws(
+      () =>
+        buildEventsUrl(apiBase, {
+          robotId: "018f3f77-89ab-7def-8abc-0123456789ab",
+          bootId: "018f3f77-89ab-7def-8abc-0123456789ac",
+          mode: "observed",
+          [field]: value,
+        }),
+      /canonical|Protobuf timestamp/,
+    );
+  }
+  for (const eventType of [
+    " engram.evidence.observed",
+    "engram.evidence.observed\t",
+  ]) {
+    assert.throws(
+      () =>
+        buildEventsUrl(apiBase, {
+          robotId: "018f3f77-89ab-7def-8abc-0123456789ab",
+          bootId: "018f3f77-89ab-7def-8abc-0123456789ac",
+          mode: "observed",
+          eventType,
+        }),
+      /surrounding ASCII whitespace/,
+    );
+  }
+  assert.throws(
+    () =>
+      buildEventsUrl(apiBase, {
+        robotId: "018f3f77-89ab-7def-8abc-0123456789ab",
+        bootId: "018f3f77-89ab-7def-8abc-0123456789ac",
+        mode: "observed",
+        eventType: "測".repeat(342),
+      }),
+    /1024 UTF-8 bytes/,
+  );
+  for (const robotId of [
+    "018f3f77-89ab-4def-8abc-0123456789ab",
+    "018f3f77-89ab-7def-7abc-0123456789ab",
+  ]) {
+    assert.throws(
+      () =>
+        buildEventsUrl(apiBase, {
+          robotId,
+          bootId: "018f3f77-89ab-7def-8abc-0123456789ac",
+          mode: "observed",
+        }),
+      /UUIDv7/,
+    );
+  }
+  assert.throws(
+    () =>
+      buildEventsUrl("https://localhost.evil.example", {
+        robotId: "018f3f77-89ab-7def-8abc-0123456789ab",
+        bootId: "018f3f77-89ab-7def-8abc-0123456789ac",
+        mode: "observed",
+      }),
+    /literal loopback/,
+  );
+  assert.throws(
+    () => buildEventEvidenceUrl("http://operator@localhost:8081", eventId, "0"),
+    /credentials/,
+  );
+  assert.equal(
+    buildEventEvidenceUrl(apiBase, eventId, "0"),
     "http://127.0.0.1:8081/v1/events/018f3f77-89ab-7def-8abc-0123456789ad/evidence/0",
   );
   assert.throws(
@@ -137,41 +264,70 @@ test("Inspector renders an exact event-to-evidence contract", async () => {
   assert.equal(evidenceRequests.isCurrent(earlierRequest), false);
   assert.equal(evidenceRequests.isCurrent(latestRequest), true);
 
-  const timeline = renderEventTimeline([
-    {
-      event_id: eventId,
-      robot_id: "018f3f77-89ab-7def-8abc-0123456789ab",
-      robot_boot_id: "018f3f77-89ab-7def-8abc-0123456789ac",
-      source_sequence: "9007199254740993",
-      event_type: "engram.evidence.observed",
-      schema_version: "1.0.0",
-      observed_at_ns: "1700000000000000101",
-      recorded_at_ns: "1700000000000000202",
-      clock_uncertainty_ms: "4",
-      content_hash:
-        "24ca1e65a06164e3af1b49f86bf2ad851888915882a134b3fa3c140d397e9187",
-      signature: {
-        algorithm: "Ed25519",
-        key_id: "11".repeat(32),
-        value: "22".repeat(64),
-        signed_at_ns: "1700000000000000303",
-      },
-      privacy_class: "PRIVACY_CLASS_SITE_INTERNAL",
-      retention_class: "RETENTION_CLASS_TASK_WINDOW",
-      evidence_refs: [
-        {
-          evidence_id: "018f3f77-89ab-7def-8abc-0123456789ae",
-          start_time_ns: "1700000000000000101",
-          end_time_ns: "1700000000000000102",
-          frame_start: "10",
-          frame_end: "11",
-          coordinate_frame: "camera_link",
-          channel_or_topic: "/camera/image",
-          transcript_span: "",
+  const timelinePage = {
+    profile: "engram.event-replay/draft-m1-008-v1",
+    authorization_profile: "engram.local-event-timeline-capability/v1",
+    mode: "record",
+    authority_evaluated: false,
+    scope_configuration_id:
+      "abababababababababababababababababababababababababababababababab",
+    events: [
+      {
+        event_id: eventId,
+        robot_id: "018f3f77-89ab-7def-8abc-0123456789ab",
+        robot_boot_id: "018f3f77-89ab-7def-8abc-0123456789ac",
+        source_sequence: "9007199254740993",
+        event_type: "engram.evidence.observed",
+        schema_version: "1.0.0",
+        observed_at_ns: "1700000000000000101",
+        recorded_at_ns: "1700000000000000202",
+        clock_uncertainty_ms: "4",
+        content_hash:
+          "24ca1e65a06164e3af1b49f86bf2ad851888915882a134b3fa3c140d397e9187",
+        signature: {
+          algorithm: "Ed25519",
+          key_id: "11".repeat(32),
+          value: "22".repeat(64),
+          signed_at_ns: "1700000000000000303",
         },
-      ],
-    },
-  ]);
+        privacy_class: "PRIVACY_CLASS_SITE_INTERNAL",
+        retention_class: "RETENTION_CLASS_TASK_WINDOW",
+        trace_id: "trace-01920000-0000-7000-8000-000000000001",
+        causal_parent_ids: ["018f3f77-89ab-7def-8abc-0123456789aa"],
+        evidence_refs: [
+          {
+            evidence_id: "018f3f77-89ab-7def-8abc-0123456789ae",
+            start_time_ns: "1700000000000000101",
+            end_time_ns: "1700000000000000102",
+            frame_start: "10",
+            frame_end: "11",
+            coordinate_frame: "camera_link",
+            channel_or_topic: "/camera/image",
+            transcript_span: "",
+          },
+        ],
+      },
+    ],
+    ambiguities: [
+      {
+        first_event_id: eventId,
+        second_event_id: "018f3f77-89ab-7def-8abc-0123456789af",
+        mode: "record",
+        reason: "EQUAL_RECORDED_TIME",
+        emitted_first_event_id: eventId,
+        tie_breaker: "EVENT_ID",
+      },
+    ],
+    causal_time_conflicts: [
+      {
+        ancestor_event_id: "018f3f77-89ab-7def-8abc-0123456789aa",
+        descendant_event_id: eventId,
+        mode: "record",
+      },
+    ],
+    next_page_cursor: "must-remain-opaque+9007199254740993",
+  };
+  const timeline = renderEventTimeline(timelinePage, "record");
 
   for (const expected of [
     "Sequence 9007199254740993",
@@ -187,8 +343,25 @@ test("Inspector renders an exact event-to-evidence contract", async () => {
     "1700000000000000303 ns",
     "SITE INTERNAL",
     "TASK WINDOW",
+    "Trace ID",
+    "trace-01920000-0000-7000-8000-000000000001",
+    "Causal parents",
+    "018f3f77-89ab-7def-8abc-0123456789aa",
     "Evidence 018f3f77-89ab-7def-8abc-0123456789ae",
     "/camera/image",
+    "Record time order",
+    "1 ambiguous pair",
+    "Equal recorded time",
+    "Stable tie-breaker: Event ID",
+    "1 causal/time conflict",
+    "Causal ancestor",
+    "LOCAL DEVELOPMENT ONLY",
+    "Privacy and retention authority was not evaluated",
+    "Local scope configuration",
+    "abababababababababababababababababababababababababababababababab",
+    "Configuration fingerprint, not authorization",
+    "engram.local-event-timeline-capability/v1",
+    "Complete-snapshot diagnostics",
   ]) {
     assert.match(
       timeline,
@@ -205,6 +378,175 @@ test("Inspector renders an exact event-to-evidence contract", async () => {
     /data-evidence-id="018f3f77-89ab-7def-8abc-0123456789ae"/,
   );
   assert.doesNotMatch(timeline, /data-log-time-ns|data-file|data-topic/);
+  assert.doesNotMatch(timeline, /must-remain-opaque/);
+  assert.throws(
+    () =>
+      renderEventTimeline(
+        {
+          profile: "engram.event-replay/draft-m1-008-v1",
+          authorization_profile: "engram.local-event-timeline-capability/v1",
+          mode: "observed",
+          authority_evaluated: false,
+          scope_configuration_id:
+            "abababababababababababababababababababababababababababababababab",
+          events: [],
+          ambiguities: [],
+          causal_time_conflicts: [],
+          next_page_cursor: null,
+        },
+        "record",
+      ),
+    /requested record time mode/,
+  );
+  const ambiguityReceipt = timelinePage.ambiguities[0];
+  const conflictReceipt = timelinePage.causal_time_conflicts[0];
+  assert.throws(
+    () =>
+      renderEventTimeline({
+        ...timelinePage,
+        authorization_profile: "engram.other-capability/v1",
+      }),
+    /authorization_profile/,
+  );
+  assert.throws(
+    () =>
+      renderEventTimeline({
+        ...timelinePage,
+        events: [],
+        ambiguities: Array(2017).fill(ambiguityReceipt),
+        causal_time_conflicts: [],
+        next_page_cursor: null,
+      }),
+    /at most 2016 ambiguities/,
+  );
+  assert.throws(
+    () =>
+      renderEventTimeline({
+        ...timelinePage,
+        events: [],
+        ambiguities: [],
+        causal_time_conflicts: Array(2017).fill(conflictReceipt),
+        next_page_cursor: null,
+      }),
+    /at most 2016 causal\/time conflicts/,
+  );
+  const evidenceReference = timelinePage.events[0].evidence_refs[0];
+  assert.throws(
+    () =>
+      renderEventTimeline({
+        ...timelinePage,
+        events: [
+          {
+            ...timelinePage.events[0],
+            evidence_refs: Array(257).fill(evidenceReference),
+          },
+        ],
+        ambiguities: [],
+        causal_time_conflicts: [],
+        next_page_cursor: null,
+      }),
+    /evidence_refs must contain at most 256 references/,
+  );
+  assert.throws(
+    () =>
+      renderEventTimeline({
+        ...timelinePage,
+        events: Array(17).fill({
+          ...timelinePage.events[0],
+          evidence_refs: Array(256).fill(evidenceReference),
+        }),
+        ambiguities: [],
+        causal_time_conflicts: [],
+        next_page_cursor: null,
+      }),
+    /at most 4096 evidence references/,
+  );
+  assert.throws(
+    () =>
+      renderEventTimeline({
+        ...timelinePage,
+        ambiguities: [{ ...ambiguityReceipt, mode: "observed" }],
+        causal_time_conflicts: [],
+        next_page_cursor: null,
+      }),
+    /diagnostic mode/,
+  );
+  assert.throws(
+    () =>
+      renderEventTimeline({
+        ...timelinePage,
+        scope_configuration_id:
+          "ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB",
+      }),
+    /scope_configuration_id/,
+  );
+
+  const timelineRequests = [];
+  assert.deepEqual(
+    await openTimelinePage(
+      apiBase,
+      {
+        robotId: "018f3f77-89ab-7def-8abc-0123456789ab",
+        bootId: "018f3f77-89ab-7def-8abc-0123456789ac",
+        mode: "record",
+        eventType: "engram.evidence.observed",
+        fromNs: "-9007199254740993",
+        throughNs: "1700000000000000202",
+        pageCursor: "snapshot/part+1==",
+      },
+      timelineCapability,
+      async (url, options) => {
+        timelineRequests.push({ url, options });
+        return {
+          ok: true,
+          status: 200,
+          async json() {
+            return timelinePage;
+          },
+        };
+      },
+    ),
+    timelinePage,
+  );
+  assert.deepEqual(timelineRequests, [
+    {
+      url: "http://127.0.0.1:8081/v1/events?robot_id=018f3f77-89ab-7def-8abc-0123456789ab&boot_id=018f3f77-89ab-7def-8abc-0123456789ac&mode=record&event_type=engram.evidence.observed&from_ns=-9007199254740993&through_ns=1700000000000000202&page_cursor=snapshot%2Fpart%2B1%3D%3D",
+      options: {
+        headers: {
+          Accept: "application/json",
+          "X-Engram-Timeline-Capability": timelineCapability,
+        },
+      },
+    },
+  ]);
+  assert.doesNotMatch(timelineRequests[0].url, /capability/i);
+  await assert.rejects(
+    openTimelinePage(
+      apiBase,
+      {
+        robotId: "018f3f77-89ab-7def-8abc-0123456789ab",
+        bootId: "018f3f77-89ab-7def-8abc-0123456789ac",
+        mode: "record",
+        pageCursor: "opaque-expired-or-invalid-cursor",
+      },
+      timelineCapability,
+      async () => ({
+        ok: false,
+        status: 400,
+        async json() {
+          return {
+            error: {
+              code: "ENGRAM_TIMELINE_CURSOR_REJECTED",
+              message: "event timeline cursor was rejected",
+              suggested_recovery:
+                "Restart pagination with the same exact timeline query.",
+            },
+          };
+        },
+      }),
+    ),
+    /ENGRAM_TIMELINE_CURSOR_REJECTED: event timeline cursor was rejected Restart pagination with the same exact timeline query\./,
+  );
 
   const evidence = renderEvidenceResult({
     event_id: eventId,
@@ -254,4 +596,63 @@ test("Inspector renders an exact event-to-evidence contract", async () => {
   );
   assert.doesNotMatch(evidence, /Sequence 10|Payload SHA-256|89d903bc/);
   assert.doesNotMatch(evidence, /1,700,000,000,000,000,000/);
+});
+
+test("Inspector exposes only observed/record filters and stable timeline states", () => {
+  const document = readFileSync(
+    new URL("../app/events/index.html", import.meta.url),
+    "utf8",
+  );
+  const script = readFileSync(
+    new URL("../app/events/app.js", import.meta.url),
+    "utf8",
+  );
+
+  for (const expected of [
+    'id="time-mode"',
+    'value="observed"',
+    'value="record"',
+    'id="event-type"',
+    'id="from-ns"',
+    'id="through-ns"',
+    'id="timeline-capability"',
+    'type="password"',
+    'id="timeline-results"',
+    'aria-busy="false"',
+    'aria-live="polite"',
+  ]) {
+    assert.match(document, new RegExp(expected));
+  }
+  assert.doesNotMatch(document, /value="world"|Rerun/i);
+  assert.doesNotMatch(document, /name="page_cursor"/);
+  assert.match(document, /up to 64 events/i);
+  assert.match(document, /local development only/i);
+  assert.match(document, /authority is not evaluated/i);
+  assert.match(document, /1024 UTF-8 bytes/i);
+
+  for (const expected of [
+    'querySelector("#time-mode")',
+    'querySelector("#event-type")',
+    'querySelector("#from-ns")',
+    'querySelector("#through-ns")',
+    'querySelector("#timeline-capability")',
+    "openTimelinePage(",
+    "payload.next_page_cursor",
+    "Object.freeze(",
+    "new AbortController()",
+    'setAttribute("aria-busy"',
+  ]) {
+    assert.match(
+      script,
+      new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+    );
+  }
+  assert.doesNotMatch(
+    script,
+    /after-sequence|after_sequence|next_after_sequence/,
+  );
+  assert.match(
+    script,
+    /queryForm\.addEventListener\("input",[\s\S]*timelineAbortController\?\.abort\(\);[\s\S]*timelineRequests\.next\(\);/,
+  );
 });

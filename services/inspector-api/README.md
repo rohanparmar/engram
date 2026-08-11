@@ -25,6 +25,27 @@ Catalog entry paths are relative to the evidence root; the MCAP adapter rejects
 traversal and symlink resolution. The server adds browser CORS headers but does
 not serve static UI files.
 
+The bounded event timeline is disabled unless all six server-owned settings
+below are present. A partial set, invalid UUIDv7, invalid purpose, short or
+non-printable secret, or a cursor secret equal to the read capability fails
+startup:
+
+```text
+ENGRAM_LOCAL_TIMELINE_CAPABILITY
+ENGRAM_LOCAL_TIMELINE_CURSOR_SECRET
+ENGRAM_LOCAL_TIMELINE_TENANT_ID
+ENGRAM_LOCAL_TIMELINE_SITE_ID
+ENGRAM_LOCAL_TIMELINE_PRINCIPAL_ID
+ENGRAM_LOCAL_TIMELINE_PURPOSE
+```
+
+Tenant and site constrain the SQLite read on the server. Principal and purpose
+participate in the returned opaque configuration fingerprint, but this local
+mechanism deliberately reports `authority_evaluated: false`: it is not
+production authentication, authorization, privacy, or retention authority.
+The read capability and cursor secret must be independently generated 32 to
+256 byte printable-ASCII values and must never be placed in a URL.
+
 The optional manifest is server-owned startup configuration, not request data:
 
 ```json
@@ -191,19 +212,43 @@ erase that distinction.
 
 ### `GET /v1/events`
 
-Required query parameters are canonical UUIDv7 `robot_id` and `boot_id`.
-Optional `after_sequence` is an exclusive unsigned 64-bit decimal cursor.
-Events are ordered by source sequence. All integer values that can lose
-JavaScript precision, plus nanosecond timestamps, are JSON decimal strings.
+Present the exact local read capability in
+`X-Engram-Timeline-Capability`. Authorization precedes query decoding and all
+responses use `Cache-Control: no-store`. Required query parameters are
+canonical UUIDv7 `robot_id` and `boot_id`. Optional parameters are:
+
+- `mode=observed|record` (default `observed`);
+- exact `event_type` of at most 1,024 UTF-8 bytes;
+- inclusive canonical signed-decimal `from_ns` and `through_ns` in the
+  Protobuf timestamp domain; and
+- the server-issued opaque `page_cursor`, at most 8,192 bytes.
 
 ```text
-GET /v1/events?robot_id=<uuid>&boot_id=<uuid>&after_sequence=<optional-u64>
+GET /v1/events?robot_id=<uuid>&boot_id=<uuid>&mode=observed&event_type=<optional>&from_ns=<optional>&through_ns=<optional>&page_cursor=<optional>
 ```
 
-The response contains `events` and `next_after_sequence`. Each event exposes
-its IDs, sequence, type/schema, observed/recorded nanoseconds, uncertainty,
-content hash, signature metadata and bytes, privacy/retention classes, trace ID,
-and evidence selectors.
+The server reads one exact tenant/site/robot/boot snapshot from SQLite, rejects
+more than 64 events or more than 4 MiB of aggregate exact Protobuf, validates
+stored projections against the immutable wires, plans the complete causally
+closed set, and only then applies filters and fixed 16-event presentation
+pages. It never plans pages independently. The response returns the Draft
+replay profile, selected mode, `authority_evaluated: false`, a 64-lowercase-hex
+`scope_configuration_id`, whole-snapshot ambiguity and causal/time-conflict
+receipts, `events`, and `next_page_cursor`. Each event exposes its IDs,
+sequence, type/schema, observed/recorded nanoseconds, uncertainty, causal
+parents, content hash, signature metadata and bytes, privacy/retention classes,
+trace ID, and evidence selectors. Precision-sensitive integers remain JSON
+decimal strings.
+
+Cursors are keyed, canonical, query/configuration-bound, and valid for one
+fixed 15-minute lifetime. They carry keyed full-provenance membership tokens,
+not plaintext event IDs, and exclude later arrivals while the current scoped
+boot still fits the same 64-event/4-MiB local envelope. If current state crosses
+either bound, continuation fails with the same resource-limit response rather
+than scanning an unbounded boot or weakening snapshot membership. The formal
+million-event timeline requires a different durable pagination/index design.
+World-time mode and Rerun navigation are not implemented by this bounded
+candidate.
 
 ### `GET /v1/events/{event_id}/evidence/{reference_ordinal}`
 
@@ -234,15 +279,14 @@ time. It returns neither raw MCAP payloads nor reconstructed payload sequence or
 message-data hashes.
 
 Missing or incorrect capabilities return uniform HTTP 403
-`ENGRAM_EVIDENCE_ACCESS_DENIED` before event lookup. Missing
-events/references/catalog entries return HTTP 404
-`ENGRAM_EVIDENCE_MISSING`; an unconfigured manifest returns HTTP 503
-`ENGRAM_NOT_CONFIGURED`; scope/privacy denial returns HTTP 403
-`ENGRAM_EVIDENCE_ACCESS_DENIED`; and changed or conflicting catalog content
-returns HTTP 409 `ENGRAM_EVIDENCE_CHANGED`. Storage availability and local
-resource limits remain separately reported. This route proves the bounded
-local exact-coordinate path only; decoded media and Rerun playback remain
-separate work.
+`ENGRAM_EVIDENCE_ACCESS_DENIED` before event lookup. A missing event, missing
+reference, hidden/cross-scope entry, or policy denial collapses to the same HTTP
+404 `ENGRAM_EVIDENCE_MISSING`; an unconfigured manifest returns HTTP 503
+`ENGRAM_NOT_CONFIGURED`; and changed or conflicting catalog content returns
+HTTP 409 `ENGRAM_EVIDENCE_CHANGED`. Storage availability and local resource
+limits remain separately reported. This route proves the bounded local
+exact-coordinate path only; decoded media and Rerun playback remain separate
+work.
 
 ### `POST /v1/ownership:project`
 

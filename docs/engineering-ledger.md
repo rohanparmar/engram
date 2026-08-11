@@ -4482,6 +4482,7 @@ WITHOUT ROWID` journal in the same file as
   data or migration state and need not be merged with M1-001. Remove their
   disposable worktree after this evidence is preserved; keep only the active
   M1-001 worktree until the RFC and task merge.
+
 ## 2026-08-10 — Refresh the Rust dependency lock baseline
 
 - **Status and completion boundary:** Complete on
@@ -4586,7 +4587,7 @@ WITHOUT ROWID` journal in the same file as
 - **Task tests:** `python3 tests/version_contracts.py` passed 11/11 source,
   compiled, consistency, dirty-tree, hostile Git-environment, reproducibility,
   and compatibility checks. `cargo test --locked -p engram-version
-  --all-targets` passed 7/7 Rust tests, and task-scoped Clippy passed with
+--all-targets` passed 7/7 Rust tests, and task-scoped Clippy passed with
   warnings denied.
 - **Live endpoint evidence:** `just compose-test` exited 0. The unique project
   `engram-dev-m0009-ac6c04ef0b1eb24f653b7355` repeatedly validated all four
@@ -4605,8 +4606,7 @@ WITHOUT ROWID` journal in the same file as
 - **Inherited lint boundary:** `just lint` exited 101 during workspace Clippy
   after reporting three unchanged `engram-state` findings:
   `missing_errors_doc` and `too_many_lines` at
-  `crates/engram-state/src/lib.rs:301`, plus `needless_pass_by_value` at line
-  469. The fail-fast gate did not reach its later golden-conformance TypeScript
+  `crates/engram-state/src/lib.rs:301`, plus `needless_pass_by_value` at line 469. The fail-fast gate did not reach its later golden-conformance TypeScript
   checks, so this receipt makes no claim about those checks from the lint run.
   This candidate does not suppress, weaken, fix, or claim the repository-wide
   gate green. Task-specific `engram-version` Clippy is green.
@@ -5831,3 +5831,86 @@ WITHOUT ROWID` journal in the same file as
   exact envelopes from lossy projections, drop ambiguity/conflict receipts, or
   reuse source sequence as a general causal cursor. Keep cutoff/snapshot and
   authenticated boundary-certificate semantics separate until accepted.
+
+## 2026-08-11 — M1-009 bounded deterministic Inspector timeline candidate
+
+- **Completion boundary:** Commits `32cc438`, `ebf9a06`, and `20cb441` on
+  `task/M1-009-inspector` implement the reviewed localhost UI, exact scoped
+  SQLite read, and replay timeline API. The bounded candidate passes its narrow
+  gates and three-axis review. Formal M1-009 remains `TODO`: M1-005, M1-006,
+  and M1-008 remain `TODO`; replay semantics remain Draft; trace links, Rerun,
+  canonical OpenAPI, production Authority, and million-event evidence are
+  absent. M0-009 is `DONE`.
+- **Implemented path:** `GET /v1/events` authorizes before query decoding,
+  reads one exact tenant/site/robot/boot SQLite snapshot, verifies indexed
+  projections against immutable Event wires, plans the complete causally
+  closed set in observed or record mode, then applies exact type/time filters
+  and fixed 16-event presentation pages. Every page retains complete-snapshot
+  ambiguity and causal/time-conflict receipts. The UI exposes causal parents,
+  trace identity, integrity/privacy/retention metadata, and exact signed
+  event-reference evidence navigation.
+- **Authority decision:** Six all-or-none server settings bind independent
+  timeline capability/cursor secrets and tenant/site/principal/purpose scope.
+  Tenant/site constrain the ledger read. A 64-lowercase-hex configuration
+  fingerprint is returned only as configuration identity. Responses and UI
+  state explicitly say `authority_evaluated: false` and
+  `LOCAL DEVELOPMENT ONLY`; neither bearer, fingerprint, ordering, nor stored
+  privacy/retention labels grant production or physical-action Authority.
+- **Cursor decision:** The opaque cursor is canonical, keyed, query/config
+  bound, and valid for one non-renewing 15-minute lifetime. Sorted keyed member
+  tokens and a keyed snapshot digest bind exact Protobuf plus all stored
+  identity/scope/time/type projections, receipts/profiles, admission scope,
+  policy digest, and epoch. It contains no plaintext event-ID list. Planning is
+  whole-set-first; source sequence is never promoted to causal pagination.
+- **Limits and edge cases:** One scoped boot is limited to 64 events, 4 MiB
+  exact Protobuf, 256 causal parents per event, 2,016 pairwise diagnostics,
+  1,024 event-type bytes, a 12-KiB raw query, and an 8,192-byte cursor. Later
+  arrivals are excluded while current state stays within the bounded envelope.
+  If a 65th event or byte overflow appears, continuation returns the same 413
+  resource limit before materialization rather than scanning unbounded state or
+  weakening membership. Tests cover capability-before-query, canonical UUID/
+  time/type input, tamper/query/config/expiry binding, later lower sequence,
+  missing closure and recovery, causal/time conflict, filters/pages, exact
+  evidence, nondisclosure, and the self-proved 64-to-65 boundary.
+- **Nondisclosure and browser boundary:** Missing event/reference, hidden or
+  cross-scope evidence, and policy denial collapse to HTTP 404
+  `ENGRAM_EVIDENCE_MISSING`. Timeline and evidence responses are `no-store` and
+  vary on their capability headers. The process and browser accept literal
+  loopback only; capabilities stay in page memory and dedicated headers. The
+  UI validates replay profile, exact local authorization profile,
+  `authority_evaluated: false`, configuration fingerprint, response bounds,
+  canonical identities, and diagnostic mode before rendering.
+- **Observed evidence:** Ledger recorded 18 passing integration tests; Inspector
+  API recorded 74 passing unit tests plus one passing process/HTTP integration
+  test; the Inspector UI recorded 71 passing Node tests. Strict all-target
+  Ledger and Inspector Clippy, workspace Rustfmt, JavaScript syntax, docs links,
+  and diff hygiene passed with locked offline Rust dependency resolution.
+  Standards, bounded Spec, and final security review passed with no remaining
+  bounded P0/P1/P2 finding. An initial Inspector invocation with a stripped
+  `PATH` did not execute because Cargo could not find `rustc`; the pinned-PATH
+  rerun passed.
+- **Unattended boundary:** No shell deletion or `rm` command, worktree cleanup,
+  package installation, dependency fetch, external database/container, root
+  cleanup-capable gate, or hosted GitHub Action ran. The Inspector integration
+  test did create a process-owned loopback listener, temporary local SQLite
+  file, and manifest; its harness stopped the child and removed only those
+  owned temporary files. Previously downloaded ignored Mise/Cargo artifacts
+  remain preserved.
+- **Known limitations:** Cursor continuation fails if current boot state crosses
+  the 64-event/4-MiB bound. Evidence message count is checked after bounded core
+  resolution/materialization. Trace identity is text, not a link. No million-
+  event ingestion ordinal/index, generated performance fixture, virtualization,
+  Rerun video/3D/transform/telemetry path, accepted OpenAPI, canonical Next.js/
+  TypeScript Inspector, production authorization/privacy/retention, browser
+  matrix, clean-machine, root, fuzz, cross-platform, or hosted evidence exists.
+- **Future guidance:** M1-010 should add acknowledged-event durability and
+  immutability failure evidence without changing timeline semantics. M1-011
+  should update the existing demo to configure separate timeline/evidence
+  capabilities and use a causally closed generated session. The formal
+  million-event timeline needs a durable monotonic ingestion ordinal/index and
+  stable cutoff; do not extend this cursor with ad hoc plaintext IDs, custom
+  encryption, unbounded rescans, or process-local hidden snapshot state.
+- **Rollback:** Revert `20cb441`, `ebf9a06`, `32cc438`, and the closeout commit
+  containing this report, ledger entry, final operational README corrections,
+  and final UI formatting. No migration, backfill, accepted contract, deployed
+  service, external database, or durable cursor store requires reversal.

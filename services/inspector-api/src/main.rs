@@ -2,6 +2,7 @@
 
 mod actions;
 mod event_evidence;
+mod event_timeline;
 mod memory;
 mod ownership;
 mod procedure_assessment_postgres;
@@ -17,7 +18,7 @@ use std::sync::{Arc, Mutex};
 
 use axum::body::Bytes;
 use axum::extract::rejection::{JsonRejection, QueryRejection};
-use axum::extract::{Path as AxumPath, Query, Request, State};
+use axum::extract::{OriginalUri, Path as AxumPath, Query, Request, State};
 use axum::http::header::{
     ACCESS_CONTROL_ALLOW_HEADERS, ACCESS_CONTROL_ALLOW_METHODS, ACCESS_CONTROL_ALLOW_ORIGIN,
     CACHE_CONTROL, VARY,
@@ -49,6 +50,10 @@ use crate::actions::{
     ExecuteProcedureResponse, ProcedureSessionResponse, ReconnectProcedureInput,
 };
 use crate::event_evidence::{valid_local_capability, EventEvidence, EventEvidenceResponse};
+use crate::event_timeline::{
+    EventTimeline, TimelineAmbiguity, TimelineCausalTimeConflict, TimelineError, TimelineQuery,
+    MAX_RAW_QUERY_BYTES,
+};
 use crate::memory::{MemoryCompileBody, MemoryCompileError, MemoryStore};
 use crate::ownership::{OwnershipStore, OwnershipStoreError, OwnershipTrace};
 use crate::procedure_assessment_postgres::PostgresAssessmentError;
@@ -70,6 +75,14 @@ const DEFAULT_LISTEN: &str = "127.0.0.1:8081";
 const ASSESSMENT_CAPABILITY_HEADER: &str = "x-engram-assessment-capability";
 const EVIDENCE_CAPABILITY_HEADER: &str = "x-engram-evidence-capability";
 const EVIDENCE_CAPABILITY_ENV: &str = "ENGRAM_LOCAL_EVIDENCE_CAPABILITY";
+const TIMELINE_CAPABILITY_HEADER: &str = "x-engram-timeline-capability";
+const TIMELINE_CAPABILITY_ENV: &str = "ENGRAM_LOCAL_TIMELINE_CAPABILITY";
+const TIMELINE_CURSOR_SECRET_ENV: &str = "ENGRAM_LOCAL_TIMELINE_CURSOR_SECRET";
+const TIMELINE_TENANT_ID_ENV: &str = "ENGRAM_LOCAL_TIMELINE_TENANT_ID";
+const TIMELINE_SITE_ID_ENV: &str = "ENGRAM_LOCAL_TIMELINE_SITE_ID";
+const TIMELINE_PRINCIPAL_ID_ENV: &str = "ENGRAM_LOCAL_TIMELINE_PRINCIPAL_ID";
+const TIMELINE_PURPOSE_ENV: &str = "ENGRAM_LOCAL_TIMELINE_PURPOSE";
+const TIMELINE_AUTHORIZATION_PROFILE: &str = "engram.local-event-timeline-capability/v1";
 const USAGE: &str = "usage: engram-http [--listen 127.0.0.1:8081] --database <sqlite-path> --evidence-root <absolute-directory> [--evidence-catalog <manifest.json>]";
 const SOURCE_POLICY: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -81,6 +94,7 @@ struct AppState {
     ledger: Arc<Mutex<EdgeLedger>>,
     source_policy: Arc<SourceAdmissionPolicySnapshot>,
     event_evidence: Option<Arc<EventEvidence>>,
+    event_timeline: Option<Arc<EventTimeline>>,
     ownership: Option<Arc<OwnershipStore>>,
     memory: Option<Arc<MemoryStore>>,
     procedure_runtime: Arc<ProcedureRuntime>,
@@ -112,6 +126,7 @@ async fn main() {
 
 async fn run() -> Result<(), String> {
     let config = Config::from_args()?;
+    let event_timeline = local_event_timeline()?.map(Arc::new);
     let source_policy = Arc::new(
         SourceAdmissionPolicySnapshot::compile(SOURCE_POLICY.into())
             .map_err(|_| "local source-policy candidate is invalid".to_owned())?,
@@ -144,6 +159,7 @@ async fn run() -> Result<(), String> {
         ledger: Arc::new(Mutex::new(ledger)),
         source_policy,
         event_evidence,
+        event_timeline,
         memory: MemoryStore::from_environment(ownership.clone())?.map(Arc::new),
         ownership,
         procedure_runtime,
@@ -227,9 +243,7 @@ impl Config {
                 _ => return Err(USAGE.to_owned()),
             }
         }
-        if !listen.ip().is_loopback() {
-            return Err("--listen must use a literal loopback address".to_owned());
-        }
+        validate_listen(listen)?;
         let database = database.ok_or_else(|| USAGE.to_owned())?;
         let evidence_root = evidence_root.ok_or_else(|| USAGE.to_owned())?;
         if !evidence_root.is_absolute() {
@@ -248,6 +262,13 @@ impl Config {
             evidence_catalog,
         })
     }
+}
+
+fn validate_listen(listen: SocketAddr) -> Result<(), String> {
+    if !listen.ip().is_loopback() {
+        return Err("--listen must use a literal loopback address".to_owned());
+    }
+    Ok(())
 }
 
 impl AssessmentJournal {
@@ -340,6 +361,43 @@ fn local_evidence_capability(catalog_configured: bool) -> Result<Option<String>,
     }
 }
 
+fn local_event_timeline() -> Result<Option<EventTimeline>, String> {
+    let capability = std::env::var(TIMELINE_CAPABILITY_ENV).ok();
+    let cursor_secret = std::env::var(TIMELINE_CURSOR_SECRET_ENV).ok();
+    let tenant_id = std::env::var(TIMELINE_TENANT_ID_ENV).ok();
+    let site_id = std::env::var(TIMELINE_SITE_ID_ENV).ok();
+    let principal_id = std::env::var(TIMELINE_PRINCIPAL_ID_ENV).ok();
+    let purpose = std::env::var(TIMELINE_PURPOSE_ENV).ok();
+    match (
+        capability,
+        cursor_secret,
+        tenant_id,
+        site_id,
+        principal_id,
+        purpose,
+    ) {
+        (None, None, None, None, None, None) => Ok(None),
+        (
+            Some(capability),
+            Some(cursor_secret),
+            Some(tenant_id),
+            Some(site_id),
+            Some(principal_id),
+            Some(purpose),
+        ) => EventTimeline::new(
+            &capability,
+            &cursor_secret,
+            &tenant_id,
+            &site_id,
+            &principal_id,
+            &purpose,
+        )
+        .map(Some)
+        .map_err(str::to_owned),
+        _ => Err("all six ENGRAM_LOCAL_TIMELINE_* settings must be configured together".to_owned()),
+    }
+}
+
 fn assessment_scope(store: &OwnershipStore) -> Result<AssessmentScope, WorkspaceError> {
     AssessmentScope::new(
         store.context().tenant_id,
@@ -350,6 +408,7 @@ fn assessment_scope(store: &OwnershipStore) -> Result<AssessmentScope, Workspace
 }
 
 async fn cors(request: Request, next: Next) -> Response {
+    let private_timeline = request.uri().path() == "/v1/events";
     let private_evidence = request.uri().path().starts_with("/v1/events/")
         && request.uri().path().contains("/evidence/");
     let mut response = if request.method() == Method::OPTIONS {
@@ -366,10 +425,16 @@ async fn cors(request: Request, next: Next) -> Response {
     headers.insert(
         ACCESS_CONTROL_ALLOW_HEADERS,
         HeaderValue::from_static(
-            "Content-Type, X-Engram-Assessment-Capability, X-Engram-Evidence-Capability",
+            "Content-Type, X-Engram-Assessment-Capability, X-Engram-Evidence-Capability, X-Engram-Timeline-Capability",
         ),
     );
-    if private_evidence {
+    if private_timeline {
+        headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        headers.insert(
+            VARY,
+            HeaderValue::from_static("X-Engram-Timeline-Capability"),
+        );
+    } else if private_evidence {
         headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
         headers.insert(
             VARY,
@@ -421,32 +486,63 @@ async fn append_event(
 
 async fn list_events(
     State(state): State<AppState>,
-    query: Result<Query<EventsQuery>, QueryRejection>,
+    headers: HeaderMap,
+    OriginalUri(uri): OriginalUri,
 ) -> Result<Json<EventsResponse>, ApiError> {
-    let Query(query) = query.map_err(|_| ApiError::invalid("invalid event query"))?;
-    let robot_id = parse_uuid(&query.robot_id)?;
-    let robot_boot_id = parse_uuid(&query.boot_id)?;
-    let after_sequence = query
-        .after_sequence
-        .as_deref()
-        .map(str::parse::<u64>)
-        .transpose()
-        .map_err(|_| ApiError::invalid("after_sequence must be a uint64 decimal string"))?;
-    let ledger = state
-        .ledger
-        .lock()
-        .map_err(|_| ApiError::internal("ledger lock failed"))?;
-    let replay = ledger
-        .read_boot(&robot_id, &robot_boot_id, after_sequence)
-        .map_err(|_| ApiError::internal("ledger read failed"))?;
-    let events = replay
+    let timeline = state
+        .event_timeline
+        .clone()
+        .ok_or_else(ApiError::timeline_not_configured)?;
+    let capability = timeline_capability(&headers)?;
+    if !timeline.authorize_capability(capability) {
+        return Err(ApiError::timeline_access_denied());
+    }
+    if uri
+        .query()
+        .is_some_and(|query| query.len() > MAX_RAW_QUERY_BYTES)
+    {
+        return Err(ApiError::invalid(
+            "event query exceeds the local size limit",
+        ));
+    }
+    let Query(query) = Query::<EventsQuery>::try_from_uri(&uri)
+        .map_err(|_| ApiError::invalid("invalid event query"))?;
+    let query = TimelineQuery::parse(
+        &query.robot_id,
+        &query.boot_id,
+        query.mode.as_deref(),
+        query.event_type.as_deref(),
+        query.from_ns.as_deref(),
+        query.through_ns.as_deref(),
+        query.page_cursor.as_deref(),
+    )
+    .map_err(timeline_error)?;
+    let configuration_id = timeline.configuration_id().to_owned();
+    let ledger = Arc::clone(&state.ledger);
+    let page = tokio::task::spawn_blocking(move || {
+        let ledger = ledger
+            .lock()
+            .map_err(|_| TimelineError::LedgerUnavailable)?;
+        timeline.page(&ledger, &query)
+    })
+    .await
+    .map_err(|_| ApiError::internal("event timeline worker failed"))?
+    .map_err(timeline_error)?;
+    let events = page
         .events
         .iter()
         .map(EventJson::decode)
         .collect::<Result<Vec<_>, _>>()?;
     Ok(Json(EventsResponse {
+        authority_evaluated: false,
+        authorization_profile: TIMELINE_AUTHORIZATION_PROFILE,
+        scope_configuration_id: configuration_id,
+        profile: page.profile,
+        mode: page.mode,
         events,
-        next_after_sequence: replay.checkpoint.map(|value| value.to_string()),
+        ambiguities: page.ambiguities,
+        causal_time_conflicts: page.causal_time_conflicts,
+        next_page_cursor: page.next_page_cursor,
     }))
 }
 
@@ -483,7 +579,7 @@ async fn open_event_evidence(
             .read_event(&event_id)
             .map_err(|_| ApiError::internal("ledger read failed"))?
     }
-    .ok_or_else(|| ApiError::evidence_missing("event does not exist"))?;
+    .ok_or_else(ApiError::evidence_unavailable)?;
     let event = EventEnvelope::decode(stored.protobuf.as_slice())
         .map_err(|_| ApiError::internal("stored event Protobuf is corrupt"))?;
     catalog
@@ -1063,6 +1159,18 @@ fn evidence_capability(headers: &HeaderMap) -> Result<&str, ApiError> {
         .ok_or_else(ApiError::evidence_access_denied)
 }
 
+fn timeline_capability(headers: &HeaderMap) -> Result<&str, ApiError> {
+    let mut values = headers.get_all(TIMELINE_CAPABILITY_HEADER).iter();
+    let capability = values
+        .next()
+        .and_then(|value| value.to_str().ok())
+        .ok_or_else(ApiError::timeline_access_denied)?;
+    if values.next().is_some() {
+        return Err(ApiError::timeline_access_denied());
+    }
+    Ok(capability)
+}
+
 fn assessment_permit(
     workspace: &AssessmentWorkspace,
     store: &OwnershipStore,
@@ -1363,16 +1471,9 @@ fn event_evidence_error(error: EvidenceCatalogError) -> ApiError {
     match error {
         EvidenceCatalogError::NotFound
         | EvidenceCatalogError::InvalidReference
-        | EvidenceCatalogError::SelectionEmpty => {
-            ApiError::evidence_missing("event evidence reference could not be resolved")
-        }
-        EvidenceCatalogError::PolicyDenied | EvidenceCatalogError::ScopeMismatch => ApiError::new(
-            StatusCode::FORBIDDEN,
-            "ENGRAM_EVIDENCE_ACCESS_DENIED",
-            "event evidence access was denied",
-            false,
-            "Use an event and catalog entry within the configured local evidence scope.",
-        ),
+        | EvidenceCatalogError::SelectionEmpty
+        | EvidenceCatalogError::PolicyDenied
+        | EvidenceCatalogError::ScopeMismatch => ApiError::evidence_unavailable(),
         EvidenceCatalogError::ContentChanged
         | EvidenceCatalogError::Corrupt
         | EvidenceCatalogError::CatalogConflict
@@ -1402,6 +1503,31 @@ fn event_evidence_error(error: EvidenceCatalogError) -> ApiError {
         | EvidenceCatalogError::InvalidSource
         | EvidenceCatalogError::UnsupportedSource => {
             ApiError::internal("event evidence catalog configuration is invalid")
+        }
+    }
+}
+
+fn timeline_error(error: TimelineError) -> ApiError {
+    match error {
+        TimelineError::InvalidQuery(message) => ApiError::invalid(message),
+        TimelineError::CursorRejected => ApiError::timeline_cursor_rejected(),
+        TimelineError::ResourceLimit => ApiError::new(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "ENGRAM_RESOURCE_LIMIT",
+            "event timeline exceeds the bounded local replay limit",
+            false,
+            "Use one causally closed robot boot with at most 64 events and 4 MiB of exact Protobuf.",
+        ),
+        TimelineError::ReplayUnavailable => ApiError::new(
+            StatusCode::CONFLICT,
+            "ENGRAM_TIMELINE_UNAVAILABLE",
+            "event timeline cannot produce a causally closed replay",
+            false,
+            "Repair the bounded boot snapshot before retrying.",
+        ),
+        TimelineError::LedgerUnavailable => ApiError::internal("event timeline ledger read failed"),
+        TimelineError::ClockUnavailable => {
+            ApiError::internal("event timeline clock is unavailable")
         }
     }
 }
@@ -1528,16 +1654,28 @@ struct AppendResponse {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct EventsQuery {
     robot_id: String,
     boot_id: String,
-    after_sequence: Option<String>,
+    mode: Option<String>,
+    event_type: Option<String>,
+    from_ns: Option<String>,
+    through_ns: Option<String>,
+    page_cursor: Option<String>,
 }
 
 #[derive(Serialize)]
 struct EventsResponse {
+    authority_evaluated: bool,
+    authorization_profile: &'static str,
+    scope_configuration_id: String,
+    profile: &'static str,
+    mode: &'static str,
     events: Vec<EventJson>,
-    next_after_sequence: Option<String>,
+    ambiguities: Vec<TimelineAmbiguity>,
+    causal_time_conflicts: Vec<TimelineCausalTimeConflict>,
+    next_page_cursor: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -1555,6 +1693,7 @@ struct EventJson {
     observed_at_ns: String,
     recorded_at_ns: String,
     clock_uncertainty_ms: String,
+    causal_parent_ids: Vec<String>,
     content_hash: String,
     signature: SignatureJson,
     privacy_class: &'static str,
@@ -1588,6 +1727,11 @@ impl EventJson {
             .iter()
             .map(EvidenceReferenceJson::from_event)
             .collect::<Result<Vec<_>, _>>()?;
+        let causal_parent_ids = event
+            .causal_parent_ids
+            .iter()
+            .map(|event_id| uuid_text(event_id))
+            .collect::<Result<Vec<_>, _>>()?;
         Ok(Self {
             admission_scope: stored.admission_scope.as_str(),
             event_id: uuid_text(&event.event_id)?,
@@ -1608,6 +1752,7 @@ impl EventJson {
                 "stored event has no recorded time",
             )?,
             clock_uncertainty_ms: event.clock_uncertainty_ms.to_string(),
+            causal_parent_ids,
             content_hash: hex_bytes(&event.content_hash),
             signature,
             privacy_class: privacy_name(event.privacy_class)?,
@@ -1909,13 +2054,13 @@ impl ApiError {
         )
     }
 
-    fn evidence_missing(message: &'static str) -> Self {
+    fn evidence_unavailable() -> Self {
         Self::new(
             StatusCode::NOT_FOUND,
             "ENGRAM_EVIDENCE_MISSING",
-            message,
+            "event evidence is unavailable",
             false,
-            "Check the event ID, signed reference ordinal, server-owned catalog entry, and exact source object.",
+            "Check the authorized event binding and exact evidence reference.",
         )
     }
 
@@ -1936,6 +2081,36 @@ impl ApiError {
             "event-linked evidence catalog is not configured",
             false,
             "Restart with a reviewed server-owned local evidence catalog manifest.",
+        )
+    }
+
+    fn timeline_access_denied() -> Self {
+        Self::new(
+            StatusCode::FORBIDDEN,
+            "ENGRAM_TIMELINE_ACCESS_DENIED",
+            "event timeline access was denied",
+            false,
+            "Present the configured local timeline capability.",
+        )
+    }
+
+    fn timeline_cursor_rejected() -> Self {
+        Self::new(
+            StatusCode::BAD_REQUEST,
+            "ENGRAM_TIMELINE_CURSOR_REJECTED",
+            "event timeline cursor was rejected",
+            false,
+            "Restart pagination with the same exact timeline query.",
+        )
+    }
+
+    fn timeline_not_configured() -> Self {
+        Self::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_NOT_CONFIGURED",
+            "event timeline is not configured",
+            false,
+            "Configure the local timeline capability and independent cursor secret, then restart.",
         )
     }
 
@@ -2286,5 +2461,35 @@ mod tests {
         assert!(error.body.error.suggested_recovery.contains("execution ID"));
         assert!(!error.body.error.suggested_recovery.contains("ownership"));
         assert!(!error.body.error.suggested_recovery.contains("Decision"));
+    }
+
+    #[test]
+    fn authorized_evidence_unavailability_has_one_nondisclosing_envelope() {
+        let unavailable = [
+            EvidenceCatalogError::NotFound,
+            EvidenceCatalogError::InvalidReference,
+            EvidenceCatalogError::SelectionEmpty,
+            EvidenceCatalogError::PolicyDenied,
+            EvidenceCatalogError::ScopeMismatch,
+        ]
+        .map(event_evidence_error);
+        let expected = serde_json::to_value(unavailable[0].body.as_ref()).unwrap();
+        for error in unavailable {
+            assert_eq!(error.status, StatusCode::NOT_FOUND);
+            assert_eq!(serde_json::to_value(error.body.as_ref()).unwrap(), expected);
+        }
+    }
+
+    #[test]
+    fn http_listener_remains_literal_loopback_only() {
+        for address in ["127.0.0.1:8081", "[::1]:8081"] {
+            assert!(validate_listen(address.parse().unwrap()).is_ok());
+        }
+        for address in ["0.0.0.0:8081", "192.0.2.1:8081", "[::]:8081"] {
+            assert_eq!(
+                validate_listen(address.parse().unwrap()).unwrap_err(),
+                "--listen must use a literal loopback address"
+            );
+        }
     }
 }

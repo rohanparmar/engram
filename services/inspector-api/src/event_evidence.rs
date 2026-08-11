@@ -28,6 +28,7 @@ const MAX_MANIFEST_ENTRIES: usize = 4_096;
 const CAPABILITY_HASH_CONTEXT: &str = "engram.local-evidence-catalog.read-capability.v1";
 const MINIMUM_CAPABILITY_BYTES: usize = 32;
 const MAXIMUM_CAPABILITY_BYTES: usize = 256;
+const MAX_INSPECTOR_EVIDENCE_MESSAGES: usize = 256;
 
 type LocalCatalog =
     EvidenceCatalog<LocalMcapSource, LocalCandidatePolicy, InMemoryMcapCatalogStore>;
@@ -182,6 +183,7 @@ impl EventEvidence {
                 &ReadCapability::CatalogLocator,
             )
             .await?;
+        validate_response_message_count(resolved.messages().len())?;
         let event_id: [u8; 16] = event
             .event_id
             .as_slice()
@@ -450,7 +452,14 @@ fn hex(bytes: &[u8]) -> String {
     encoded
 }
 
-fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
+fn validate_response_message_count(count: usize) -> Result<(), EvidenceCatalogError> {
+    if count > MAX_INSPECTOR_EVIDENCE_MESSAGES {
+        return Err(EvidenceCatalogError::LimitExceeded);
+    }
+    Ok(())
+}
+
+pub(crate) fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
     if left.len() != right.len() {
         return false;
     }
@@ -460,4 +469,18 @@ fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
             difference | (left ^ right)
         })
         == 0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn inspector_response_message_limit_fails_closed_without_truncation() {
+        assert!(validate_response_message_count(MAX_INSPECTOR_EVIDENCE_MESSAGES).is_ok());
+        assert_eq!(
+            validate_response_message_count(MAX_INSPECTOR_EVIDENCE_MESSAGES + 1),
+            Err(EvidenceCatalogError::LimitExceeded)
+        );
+    }
 }

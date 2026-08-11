@@ -585,6 +585,7 @@ name = "engram-inspector-api"
 version = "0.1.0-dev.0"
 dependencies = [
  "axum",
+ "base64",
  "blake3",
  "chrono",
  "ed25519-dalek",
@@ -597,6 +598,7 @@ dependencies = [
  "engram-ledger",
  "engram-mcap-adapter",
  "engram-query",
+ "engram-replay",
  "engram-skill",
  "engram-state",
  "prost",
