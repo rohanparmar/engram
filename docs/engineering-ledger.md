@@ -6167,3 +6167,57 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   application, never rewrite `0010`, drop identity tables, or erase history;
   use a forward corrective migration and a compatible binary. Clean the mise
   cache only in a later attended cleanup pass.
+
+## 2026-08-11 — M2-001 exact-head review remediation
+
+- **Completion:** Formal M2-001 remains `TODO`; M1-004 and M1-008 remain open,
+  and no task-graph, protocol, production, or release completion is claimed. This
+  pass remediates the exact-head review findings within the existing bounded
+  candidate rather than widening it into transport, UI, or manual resolution.
+- **Entity and Alias closure:** New app-role Entity inserts now accept only
+  unretired, targetless `ACTIVE`/`UNRESOLVED` rows in the exact current purpose
+  and within a visible Site. Pre-migration targetless `MERGED` rows remain
+  preserved and transition-locked; no target is invented. EntityAlias inserts
+  independently require exact-current-purpose scope plus visible,
+  purpose-compatible Entity and source-Event parents.
+- **Aggregate closure:** Registry headers and children remain raw app-role
+  inserts for the trusted internal Hub, but are bounded to one exact current
+  purpose, serialized by aggregate, capped at the declared counts, and checked
+  for exact cardinality and domain semantics at deferred commit. This is a
+  guarded internal-role boundary, not a general public write API.
+- **Claim/merge serialization:** New Claim writes take ordered `FOR KEY SHARE`
+  locks on distinct Entity endpoints before status/scope validation. Those locks
+  conflict with the Hub's ordered merge projection locks, preventing a Claim
+  from passing against a source concurrently becoming `MERGED`. Deferred SQL now
+  compares each source prior status, merge target, and final source/target
+  projection against its corresponding snapshot.
+- **Tolerance and policy decision:** An identity hypothesis stores its probability
+  normalization tolerance separately from the automatic merge policy threshold
+  and tie tolerance. Hub rehydration preserves both, requires the configured and
+  submitted policy to match the stored automatic-policy snapshot, and SQL
+  compares merge fields with that policy snapshot rather than the normalization
+  tolerance. The direct app role can still supply that snapshot; no authenticated
+  active-policy authority exists, so configured-policy authority is not
+  production-hardened.
+- **Observed offline proof:** Exact-head Hub validation passed with 47 tests, 0
+  failures, and 9 PostgreSQL-dependent ignores overall; its library target had
+  16 passing tests, including two new adapter contracts. Strict Hub all-target
+  Clippy passed with warnings denied. The static registry schema contract passed
+  11/11, migration source policy passed, and all ten migration receipts matched,
+  including final `0010` SHA-256
+  `322099cdcb6d1640d752bb41fcc61ab232919f5fab2fabfd0d4f24367d31fb56`.
+- **Evidence boundary:** This remains source/static and unit-level evidence. It
+  does not add live PostgreSQL 18 hostile/concurrency proof, regenerate
+  `db/schema.sql`, run root gates, or claim runtime ACL/rollback/restart evidence.
+  Full Entity canonical/display/timestamp/retirement/metadata behavior, typed
+  privacy entitlement, and typed Event payload binding remain follow-ups.
+- **Unattended boundary:** No destructive command, cleanup, database, Docker,
+  network install, commit, push, merge, or hosted GitHub Action is evidence for
+  this remediation. Actions remain disabled through 2026-08-31. The earlier
+  unexpected mise cache incident and its preserved cleanup item remain exactly
+  as recorded above; this pass did not invoke `just` or `mise`.
+- **Next proof:** In an attended pass, apply the migration to fresh PostgreSQL
+  18, regenerate the schema snapshot, run hostile RLS/ACL/raw-DML and concurrent
+  Claim/merge/aggregate tests, then run root formatting, lint, and test gates.
+  Separately accept the Entity/identity RFC and authenticated policy-authority
+  contract before changing formal status.

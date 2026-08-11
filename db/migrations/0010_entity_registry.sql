@@ -76,6 +76,8 @@ CREATE TABLE engram.identity_hypotheses (
     proposed_by_actor_id uuid NOT NULL,
     status text NOT NULL CHECK (btrim(status) <> ''),
     probability_tolerance double precision NOT NULL,
+    automatic_merge_threshold double precision NOT NULL,
+    automatic_merge_tolerance double precision NOT NULL,
     expected_candidate_count integer NOT NULL,
     expected_evidence_segment_count integer NOT NULL,
     recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
@@ -98,6 +100,24 @@ CREATE TABLE engram.identity_hypotheses (
         )
         AND probability_tolerance >= 0.0
         AND probability_tolerance <= 0.000001
+    ),
+    CHECK (
+        automatic_merge_threshold NOT IN (
+            'NaN'::double precision,
+            'Infinity'::double precision,
+            '-Infinity'::double precision
+        )
+        AND automatic_merge_threshold > 0.0
+        AND automatic_merge_threshold <= 1.0
+    ),
+    CHECK (
+        automatic_merge_tolerance NOT IN (
+            'NaN'::double precision,
+            'Infinity'::double precision,
+            '-Infinity'::double precision
+        )
+        AND automatic_merge_tolerance >= 0.0
+        AND automatic_merge_tolerance <= 0.000001
     ),
     CHECK (expected_candidate_count BETWEEN 1 AND 256),
     CHECK (expected_evidence_segment_count BETWEEN 1 AND 256),
@@ -399,6 +419,88 @@ CREATE TABLE engram.entity_split_affected_claims (
     CHECK (cardinality(purpose_scope) > 0)
 );
 
+-- Raw Entity creation is intentionally retained for the application role,
+-- but it may create only a fresh current projection in the exact active
+-- request scope. Historical states require the durable workflows below.
+CREATE FUNCTION engram.guard_entity_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog
+AS $function$
+DECLARE
+    site_purpose_scope text[];
+BEGIN
+    SELECT site.purpose_scope
+    INTO site_purpose_scope
+    FROM engram.sites AS site
+    WHERE site.tenant_id = NEW.tenant_id
+      AND site.site_id = NEW.site_id;
+    IF NEW.tenant_id IS DISTINCT FROM engram.current_tenant_id()
+        OR NEW.site_id IS DISTINCT FROM engram.current_site_id()
+        OR engram.current_purpose() IS NULL
+        OR NEW.status NOT IN ('ACTIVE', 'UNRESOLVED')
+        OR NEW.merge_target_entity_id IS NOT NULL
+        OR NEW.retired_at IS NOT NULL
+        OR NEW.purpose_scope IS DISTINCT FROM ARRAY[engram.current_purpose()]
+        OR site_purpose_scope IS NULL
+        OR NOT (
+            '*' = ANY (site_purpose_scope)
+            OR NEW.purpose_scope <@ site_purpose_scope
+        )
+    THEN
+        RAISE EXCEPTION 'entity insert invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$function$;
+
+-- Alias foreign keys prove existence, not caller visibility. Require the
+-- Entity and source Event to be visible to this invoker and purpose-compatible
+-- before recording an exact single-purpose alias.
+CREATE FUNCTION engram.guard_entity_alias_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog
+AS $function$
+DECLARE
+    entity_purpose_scope text[];
+    event_purpose_scope text[];
+BEGIN
+    SELECT entity.purpose_scope
+    INTO entity_purpose_scope
+    FROM engram.entities AS entity
+    WHERE entity.tenant_id = NEW.tenant_id
+      AND entity.site_id = NEW.site_id
+      AND entity.entity_id = NEW.entity_id;
+    SELECT event.purpose_scope
+    INTO event_purpose_scope
+    FROM engram.events AS event
+    WHERE event.tenant_id = NEW.tenant_id
+      AND event.site_id = NEW.site_id
+      AND event.event_id = NEW.source_event_id;
+    IF NEW.tenant_id IS DISTINCT FROM engram.current_tenant_id()
+        OR NEW.site_id IS DISTINCT FROM engram.current_site_id()
+        OR engram.current_purpose() IS NULL
+        OR NEW.purpose_scope IS DISTINCT FROM ARRAY[engram.current_purpose()]
+        OR entity_purpose_scope IS NULL
+        OR event_purpose_scope IS NULL
+        OR NOT (
+            '*' = ANY (entity_purpose_scope)
+            OR NEW.purpose_scope <@ entity_purpose_scope
+        )
+        OR NOT (
+            '*' = ANY (event_purpose_scope)
+            OR NEW.purpose_scope <@ event_purpose_scope
+        )
+    THEN
+        RAISE EXCEPTION 'entity alias invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$function$;
+
 -- Header/reference guards run with the caller's RLS visibility. Foreign-key
 -- checks are not an authorization boundary, so every linked row is also
 -- required to be visible and purpose-compatible before durable lineage is
@@ -416,6 +518,14 @@ DECLARE
     actor_purpose_scope text[];
     parent_purpose_scope text[];
 BEGIN
+    IF NEW.tenant_id IS DISTINCT FROM engram.current_tenant_id()
+        OR NEW.site_id IS DISTINCT FROM engram.current_site_id()
+        OR engram.current_purpose() IS NULL
+        OR NEW.purpose_scope IS DISTINCT FROM ARRAY[engram.current_purpose()]
+    THEN
+        RAISE EXCEPTION 'entity registry header scope violation'
+            USING ERRCODE = '23514';
+    END IF;
     IF TG_TABLE_NAME = 'identity_hypotheses' THEN
         SELECT entity.status::text, entity.merge_target_entity_id, entity.purpose_scope
         INTO entity_status, entity_merge_target_id, entity_purpose_scope
@@ -978,6 +1088,21 @@ DECLARE
     entity_purpose_scope text[];
     claim_purpose_scope text[] := NEW.purpose_scope;
 BEGIN
+    -- Lock the unique endpoint rows in UUID order before reading their current
+    -- projection states. This safely collapses subject == object and conflicts
+    -- with the Hub's ordered FOR UPDATE merge lock.
+    PERFORM 1
+    FROM engram.entities AS endpoint
+    WHERE endpoint.tenant_id = NEW.tenant_id
+      AND endpoint.site_id = NEW.site_id
+      AND (
+          endpoint.entity_id = NEW.subject_entity_id
+          OR endpoint.entity_id = NEW.object_entity_id
+      )
+    ORDER BY endpoint.entity_id
+    FOR KEY SHARE;
+
+    -- Recheck each status and scope after the endpoint locks are held.
     SELECT entity.status::text, entity.purpose_scope
     INTO entity_status, entity_purpose_scope
     FROM engram.entities AS entity
@@ -1017,6 +1142,13 @@ BEGIN
     RETURN NEW;
 END
 $function$;
+
+CREATE TRIGGER guard_entity_insert
+    BEFORE INSERT ON engram.entities
+    FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_insert();
+CREATE TRIGGER guard_entity_alias_insert
+    BEFORE INSERT ON engram.entity_aliases
+    FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_alias_insert();
 
 CREATE TRIGGER guard_identity_hypothesis_header_insert
     BEFORE INSERT ON engram.identity_hypotheses
@@ -1155,7 +1287,8 @@ DECLARE
     competing_candidate_count bigint;
     winner_probability double precision;
     hypothesis_status text;
-    hypothesis_tolerance double precision;
+    hypothesis_merge_threshold double precision;
+    hypothesis_merge_tolerance double precision;
     observed_entity_id uuid;
     observation_event_id uuid;
     source_entity_id uuid;
@@ -1168,12 +1301,14 @@ DECLARE
 BEGIN
     SELECT
         hypothesis.status,
-        hypothesis.probability_tolerance,
+        hypothesis.automatic_merge_threshold,
+        hypothesis.automatic_merge_tolerance,
         hypothesis.observed_entity_id,
         hypothesis.observation_event_id
     INTO
         hypothesis_status,
-        hypothesis_tolerance,
+        hypothesis_merge_threshold,
+        hypothesis_merge_tolerance,
         observed_entity_id,
         observation_event_id
     FROM engram.identity_hypotheses AS hypothesis
@@ -1277,7 +1412,8 @@ BEGIN
         OR evidence_count <> NEW.expected_evidence_segment_count
         OR affected_claim_count <> NEW.expected_affected_claim_count
         OR hypothesis_status <> 'UNRESOLVED'
-        OR hypothesis_tolerance IS DISTINCT FROM NEW.probability_tolerance
+        OR hypothesis_merge_threshold IS DISTINCT FROM NEW.merge_threshold
+        OR hypothesis_merge_tolerance IS DISTINCT FROM NEW.probability_tolerance
         OR observation_event_id = NEW.source_event_id
         OR winner_candidate_count <> 1
         OR winner_probability < NEW.merge_threshold
@@ -1561,6 +1697,8 @@ REVOKE ALL ON engram.entity_splits FROM PUBLIC;
 REVOKE ALL ON engram.entity_split_targets FROM PUBLIC;
 REVOKE ALL ON engram.entity_split_evidence_segments FROM PUBLIC;
 REVOKE ALL ON engram.entity_split_affected_claims FROM PUBLIC;
+REVOKE ALL ON FUNCTION engram.guard_entity_insert() FROM PUBLIC;
+REVOKE ALL ON FUNCTION engram.guard_entity_alias_insert() FROM PUBLIC;
 REVOKE ALL ON FUNCTION engram.guard_entity_registry_header_insert() FROM PUBLIC;
 REVOKE ALL ON FUNCTION engram.guard_entity_registry_reference_insert() FROM PUBLIC;
 REVOKE ALL ON FUNCTION engram.guard_identity_hypothesis_member_append() FROM PUBLIC;
@@ -1571,6 +1709,10 @@ REVOKE ALL ON FUNCTION engram.guard_claim_entity_references() FROM PUBLIC;
 REVOKE ALL ON FUNCTION engram.require_identity_hypothesis_candidates() FROM PUBLIC;
 REVOKE ALL ON FUNCTION engram.require_entity_merge_members() FROM PUBLIC;
 REVOKE ALL ON FUNCTION engram.require_entity_split_members() FROM PUBLIC;
+REVOKE ALL ON FUNCTION engram.guard_entity_insert()
+    FROM engram_app, engram_readonly;
+REVOKE ALL ON FUNCTION engram.guard_entity_alias_insert()
+    FROM engram_app, engram_readonly;
 REVOKE ALL ON FUNCTION engram.guard_entity_registry_header_insert()
     FROM engram_app, engram_readonly;
 REVOKE ALL ON FUNCTION engram.guard_entity_registry_reference_insert()

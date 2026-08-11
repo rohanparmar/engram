@@ -69,6 +69,8 @@ class EntityRegistrySchemaContract(unittest.TestCase):
             "proposed_by_actor_id uuid NOT NULL",
             "status text NOT NULL",
             "probability_tolerance double precision NOT NULL",
+            "automatic_merge_threshold double precision NOT NULL",
+            "automatic_merge_tolerance double precision NOT NULL",
             "expected_candidate_count integer NOT NULL",
             "expected_evidence_segment_count integer NOT NULL",
             "candidate_entity_id uuid",
@@ -83,6 +85,16 @@ class EntityRegistrySchemaContract(unittest.TestCase):
         )
         self.assertIn("probability NOT IN (", self.source)
         self.assertIn("probability >= 0.0 AND probability <= 1.0", self.source)
+        self.assertIn(
+            "automatic_merge_threshold > 0.0\n"
+            "        AND automatic_merge_threshold <= 1.0",
+            self.source,
+        )
+        self.assertIn(
+            "automatic_merge_tolerance >= 0.0\n"
+            "        AND automatic_merge_tolerance <= 0.000001",
+            self.source,
+        )
         self.assertIn("identity_hypothesis_candidates_one_new_entity", self.source)
         self.assertIn("identity_hypothesis_candidates_known_entity_unique", self.source)
         self.assertIn(
@@ -222,6 +234,8 @@ class EntityRegistrySchemaContract(unittest.TestCase):
             "evidence_count <> NEW.expected_evidence_segment_count",
             "affected_claim_count <> NEW.expected_affected_claim_count",
             "hypothesis_status <> 'UNRESOLVED'",
+            "hypothesis_merge_threshold IS DISTINCT FROM NEW.merge_threshold",
+            "hypothesis_merge_tolerance IS DISTINCT FROM NEW.probability_tolerance",
             "winner_probability < NEW.merge_threshold",
             "abs(NEW.confidence - winner_probability) > NEW.probability_tolerance",
             "competing_candidate_count <> 0",
@@ -230,6 +244,10 @@ class EntityRegistrySchemaContract(unittest.TestCase):
             "current_claim_count <> NEW.expected_affected_claim_count",
         ):
             self.assertIn(invariant, merge_validation)
+        self.assertNotIn(
+            "hypothesis_tolerance IS DISTINCT FROM NEW.probability_tolerance",
+            merge_validation,
+        )
 
         split_validation = self.source.split(
             "CREATE FUNCTION engram.require_entity_split_members()", 1
@@ -248,6 +266,8 @@ class EntityRegistrySchemaContract(unittest.TestCase):
 
     def test_projection_and_claim_writes_require_visible_history_closure(self) -> None:
         for function in (
+            "guard_entity_insert",
+            "guard_entity_alias_insert",
             "guard_entity_registry_header_insert",
             "guard_entity_projection_transition",
             "guard_claim_entity_references",
@@ -258,6 +278,12 @@ class EntityRegistrySchemaContract(unittest.TestCase):
                 self.source,
             )
 
+        self.assertIn(
+            "BEFORE INSERT ON engram.entities", self.source
+        )
+        self.assertIn(
+            "BEFORE INSERT ON engram.entity_aliases", self.source
+        )
         self.assertIn(
             "BEFORE INSERT ON engram.identity_hypotheses", self.source
         )
@@ -277,6 +303,65 @@ class EntityRegistrySchemaContract(unittest.TestCase):
             "NEW.actor_id IS DISTINCT FROM engram.current_actor_id()",
         ):
             self.assertIn(invariant, self.source)
+
+        claim_guard = self.source.split(
+            "CREATE FUNCTION engram.guard_claim_entity_references()", 1
+        )[1].split("$function$;", 1)[0]
+        self.assertIn("ORDER BY endpoint.entity_id", claim_guard)
+        self.assertIn("FOR KEY SHARE", claim_guard)
+        self.assertLess(
+            claim_guard.index("FOR KEY SHARE"),
+            claim_guard.index("SELECT entity.status::text"),
+        )
+
+    def test_raw_entity_alias_and_header_inserts_are_exactly_scoped(self) -> None:
+        entity_guard = self.source.split(
+            "CREATE FUNCTION engram.guard_entity_insert()", 1
+        )[1].split("$function$;", 1)[0]
+        for invariant in (
+            "NEW.status NOT IN ('ACTIVE', 'UNRESOLVED')",
+            "NEW.merge_target_entity_id IS NOT NULL",
+            "NEW.retired_at IS NOT NULL",
+            "NEW.purpose_scope IS DISTINCT FROM ARRAY[engram.current_purpose()]",
+            "FROM engram.sites AS site",
+            "NEW.purpose_scope <@ site_purpose_scope",
+        ):
+            self.assertIn(invariant, entity_guard)
+
+        alias_guard = self.source.split(
+            "CREATE FUNCTION engram.guard_entity_alias_insert()", 1
+        )[1].split("$function$;", 1)[0]
+        for invariant in (
+            "NEW.purpose_scope IS DISTINCT FROM ARRAY[engram.current_purpose()]",
+            "FROM engram.entities AS entity",
+            "FROM engram.events AS event",
+            "NEW.purpose_scope <@ entity_purpose_scope",
+            "NEW.purpose_scope <@ event_purpose_scope",
+        ):
+            self.assertIn(invariant, alias_guard)
+
+        for function in ("guard_entity_insert", "guard_entity_alias_insert"):
+            self.assertIn(
+                f"REVOKE ALL ON FUNCTION engram.{function}() FROM PUBLIC",
+                self.source,
+            )
+            self.assertIn(
+                f"REVOKE ALL ON FUNCTION engram.{function}()\n"
+                "    FROM engram_app, engram_readonly",
+                self.source,
+            )
+
+        header_guard = self.source.split(
+            "CREATE FUNCTION engram.guard_entity_registry_header_insert()", 1
+        )[1].split("$function$;", 1)[0]
+        self.assertIn(
+            "NEW.purpose_scope IS DISTINCT FROM ARRAY[engram.current_purpose()]",
+            header_guard,
+        )
+        self.assertIn(
+            "Legacy MERGED rows may lack\n-- a target",
+            self.source,
+        )
 
     def test_existing_claim_entity_scope_is_validated_outside_rls(self) -> None:
         validation_start = self.source.index(
@@ -339,12 +424,14 @@ class EntityRegistrySchemaContract(unittest.TestCase):
             "entity-registry trigger functions must be fixed-path invokers",
             "entity-registry trigger functions must not be directly executable",
             "post-seal aggregate member append must fail",
-            "claim cannot reference a MERGED entity",
             "claim purpose must remain within referenced Entity purpose",
             "projection transition without matching history must fail",
-            "legacy targetless MERGED rows remain readable but cannot transition",
+            "new targetless MERGED entity must fail",
+            "EntityAlias hidden parent must fail",
+            "registry headers must be exact single current purpose",
         ):
             self.assertIn(hostile_contract, security)
+        self.assertNotIn("'Legacy targetless merge'", security)
 
 
 if __name__ == "__main__":

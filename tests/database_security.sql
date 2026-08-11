@@ -128,6 +128,8 @@ WITH expected_columns (table_name, column_name, type_name) AS (
         ('entities', 'merge_target_entity_id', 'uuid'),
         ('identity_hypotheses', 'hypothesis_id', 'uuid'),
         ('identity_hypotheses', 'probability_tolerance', 'double precision'),
+        ('identity_hypotheses', 'automatic_merge_threshold', 'double precision'),
+        ('identity_hypotheses', 'automatic_merge_tolerance', 'double precision'),
         ('identity_hypotheses', 'expected_candidate_count', 'integer'),
         ('identity_hypotheses', 'expected_evidence_segment_count', 'integer'),
         ('identity_hypothesis_candidates', 'candidate_id', 'uuid'),
@@ -625,6 +627,8 @@ SELECT pg_temp.assert_true(
 
 WITH expected_function (function_name) AS (
     VALUES
+        ('guard_entity_insert'),
+        ('guard_entity_alias_insert'),
         ('guard_entity_registry_header_insert'),
         ('guard_entity_registry_reference_insert'),
         ('guard_identity_hypothesis_member_append'),
@@ -654,6 +658,8 @@ SELECT pg_temp.assert_true(
 
 WITH expected_function (function_name) AS (
     VALUES
+        ('guard_entity_insert'),
+        ('guard_entity_alias_insert'),
         ('guard_entity_registry_header_insert'),
         ('guard_entity_registry_reference_insert'),
         ('guard_identity_hypothesis_member_append'),
@@ -826,6 +832,17 @@ INSERT INTO engram.actors (
         'Robot B',
         ARRAY['inspection']
     );
+SELECT set_config(
+    'engram.tenant_id',
+    '01900000-0000-7000-8000-000000000001',
+    false
+);
+SELECT set_config(
+    'engram.site_id',
+    '01900000-0000-7000-8000-000000000101',
+    false
+);
+SELECT set_config('engram.purpose', 'maintenance', false);
 INSERT INTO engram.entities (
     entity_id,
     tenant_id,
@@ -834,8 +851,7 @@ INSERT INTO engram.entities (
     display_name,
     privacy_scope,
     purpose_scope
-) VALUES
-    (
+) VALUES (
         '01900000-0000-7000-8000-000000000301',
         '01900000-0000-7000-8000-000000000001',
         '01900000-0000-7000-8000-000000000101',
@@ -843,8 +859,21 @@ INSERT INTO engram.entities (
         'Object A',
         ARRAY['site'],
         ARRAY['maintenance']
-    ),
-    (
+    );
+SELECT set_config(
+    'engram.site_id',
+    '01900000-0000-7000-8000-000000000103',
+    false
+);
+INSERT INTO engram.entities (
+    entity_id,
+    tenant_id,
+    site_id,
+    entity_type,
+    display_name,
+    privacy_scope,
+    purpose_scope
+) VALUES (
         '01900000-0000-7000-8000-000000000303',
         '01900000-0000-7000-8000-000000000001',
         '01900000-0000-7000-8000-000000000103',
@@ -852,8 +881,27 @@ INSERT INTO engram.entities (
         'Object A2',
         ARRAY['site'],
         ARRAY['maintenance']
-    ),
-    (
+    );
+SELECT set_config(
+    'engram.tenant_id',
+    '01900000-0000-7000-8000-000000000002',
+    false
+);
+SELECT set_config(
+    'engram.site_id',
+    '01900000-0000-7000-8000-000000000102',
+    false
+);
+SELECT set_config('engram.purpose', 'inspection', false);
+INSERT INTO engram.entities (
+    entity_id,
+    tenant_id,
+    site_id,
+    entity_type,
+    display_name,
+    privacy_scope,
+    purpose_scope
+) VALUES (
         '01900000-0000-7000-8000-000000000302',
         '01900000-0000-7000-8000-000000000002',
         '01900000-0000-7000-8000-000000000102',
@@ -862,6 +910,9 @@ INSERT INTO engram.entities (
         ARRAY['site'],
         ARRAY['inspection']
     );
+RESET engram.tenant_id;
+RESET engram.site_id;
+RESET engram.purpose;
 
 INSERT INTO engram.events (
     event_id,
@@ -1244,6 +1295,63 @@ SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
 SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
 SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000201';
 SET LOCAL engram.purpose = 'maintenance';
+-- new targetless MERGED entity must fail
+SELECT pg_temp.expect_error(
+    '23514',
+    $statement$
+        INSERT INTO engram.entities (
+            entity_id, tenant_id, site_id, entity_type, display_name, status,
+            privacy_scope, purpose_scope
+        ) VALUES (
+            '01900000-0000-7000-8000-000000000313',
+            '01900000-0000-7000-8000-000000000001',
+            '01900000-0000-7000-8000-000000000101',
+            'OBJECT', 'History-free merge', 'MERGED',
+            ARRAY['site'], ARRAY['maintenance']
+        )
+    $statement$
+);
+-- EntityAlias hidden parent must fail
+SELECT pg_temp.expect_error(
+    '23514',
+    $statement$
+        INSERT INTO engram.entity_aliases (
+            alias_id, tenant_id, site_id, entity_id, alias_kind, alias_value,
+            valid_time, source_event_id, version, purpose_scope
+        ) VALUES (
+            '01900000-0000-7000-8000-000000001031',
+            '01900000-0000-7000-8000-000000000001',
+            '01900000-0000-7000-8000-000000000101',
+            '01900000-0000-7000-8000-000000000303',
+            'LABEL', 'hidden parent',
+            tstzrange('2026-08-04 UTC', NULL, '[)'),
+            '01900000-0000-7000-8000-000000000401', 1,
+            ARRAY['maintenance']
+        )
+    $statement$
+);
+-- registry headers must be exact single current purpose
+SELECT pg_temp.expect_error(
+    '23514',
+    $statement$
+        INSERT INTO engram.identity_hypotheses (
+            hypothesis_id, tenant_id, site_id, observed_entity_id,
+            observation_event_id, proposed_by_actor_id, status,
+            probability_tolerance, automatic_merge_threshold,
+            automatic_merge_tolerance, expected_candidate_count,
+            expected_evidence_segment_count, purpose_scope
+        ) VALUES (
+            '01900000-0000-7000-8000-000000001002',
+            '01900000-0000-7000-8000-000000000001',
+            '01900000-0000-7000-8000-000000000101',
+            '01900000-0000-7000-8000-000000000301',
+            '01900000-0000-7000-8000-000000000401',
+            '01900000-0000-7000-8000-000000000201',
+            'UNRESOLVED', 0.000001, 0.8, 0.000001, 2, 1,
+            ARRAY['maintenance', 'inspection']
+        )
+    $statement$
+);
 INSERT INTO engram.entities (
     entity_id, tenant_id, site_id, entity_type, display_name, status,
     privacy_scope, purpose_scope
@@ -1261,18 +1369,12 @@ INSERT INTO engram.entities (
         '01900000-0000-7000-8000-000000000101',
         'OBJECT', 'Registry target two', 'ACTIVE',
         ARRAY['site'], ARRAY['maintenance']
-    ),
-    (
-        '01900000-0000-7000-8000-000000000313',
-        '01900000-0000-7000-8000-000000000001',
-        '01900000-0000-7000-8000-000000000101',
-        'OBJECT', 'Legacy targetless merge', 'MERGED',
-        ARRAY['site'], ARRAY['maintenance']
     );
 INSERT INTO engram.identity_hypotheses (
     hypothesis_id, tenant_id, site_id, observed_entity_id,
     observation_event_id, proposed_by_actor_id, status,
-    probability_tolerance, expected_candidate_count,
+    probability_tolerance, automatic_merge_threshold,
+    automatic_merge_tolerance, expected_candidate_count,
     expected_evidence_segment_count, purpose_scope
 ) VALUES (
     '01900000-0000-7000-8000-000000001001',
@@ -1281,7 +1383,8 @@ INSERT INTO engram.identity_hypotheses (
     '01900000-0000-7000-8000-000000000301',
     '01900000-0000-7000-8000-000000000401',
     '01900000-0000-7000-8000-000000000201',
-    'UNRESOLVED', 0.000001, 2, 1, ARRAY['maintenance']
+    'UNRESOLVED', 0.000001, 0.8, 0.000001, 2, 1,
+    ARRAY['maintenance']
 );
 INSERT INTO engram.identity_hypothesis_candidates (
     candidate_id, tenant_id, site_id, hypothesis_id,
@@ -1342,45 +1445,6 @@ SELECT pg_temp.expect_error(
         SET status = 'MERGED',
             merge_target_entity_id = '01900000-0000-7000-8000-000000000311'
         WHERE entity_id = '01900000-0000-7000-8000-000000000301'
-    $statement$
-);
-SELECT pg_temp.assert_true(
-    EXISTS (
-        SELECT 1
-        FROM engram.entities
-        WHERE entity_id = '01900000-0000-7000-8000-000000000313'
-          AND status = 'MERGED'
-          AND merge_target_entity_id IS NULL
-    ),
-    'legacy targetless MERGED rows remain readable but cannot transition'
-);
-SELECT pg_temp.expect_error(
-    '23514',
-    $statement$
-        UPDATE engram.entities
-        SET status = 'UNRESOLVED'
-        WHERE entity_id = '01900000-0000-7000-8000-000000000313'
-    $statement$
-);
--- claim cannot reference a MERGED entity
-SELECT pg_temp.expect_error(
-    '23514',
-    $statement$
-        INSERT INTO engram.claims (
-            claim_id, tenant_id, site_id, subject_entity_id, predicate,
-            scalar_text, valid_time, source_event_id, proposed_by_actor_id,
-            proposer_type, proposer_version, initial_confidence,
-            purpose_scope, privacy_class
-        ) VALUES (
-            '01900000-0000-7000-8000-000000001021',
-            '01900000-0000-7000-8000-000000000001',
-            '01900000-0000-7000-8000-000000000101',
-            '01900000-0000-7000-8000-000000000313',
-            'registry_test', 'value', tstzrange('2026-08-04 UTC', NULL, '[)'),
-            '01900000-0000-7000-8000-000000000401',
-            '01900000-0000-7000-8000-000000000201',
-            'HUMAN', 'test-v1', 0.8, ARRAY['maintenance'], 'SITE_INTERNAL'
-        )
     $statement$
 );
 -- claim purpose must remain within referenced Entity purpose
