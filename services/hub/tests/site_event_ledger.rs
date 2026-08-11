@@ -5,6 +5,8 @@ use engram_hub::events::{
     EventAppendDisposition, EventAppendReason, SiteEventContext, SiteEventLedger,
     SiteEventLedgerError,
 };
+use engram_hub::replay::SiteReplayError;
+use engram_replay::ReplayMode;
 use prost::Message;
 use tokio_postgres::{Client, NoTls, Row};
 use uuid::Uuid;
@@ -226,6 +228,49 @@ async fn local_candidate_batch_commits_event_and_outbox_once_and_replays_as_dupl
     assert_eq!(admission.get::<_, i32>(7), 42);
     assert_eq!(admission.get::<_, String>(8), "local-development-only");
     assert_eq!(admission.get::<_, String>(9), "1");
+}
+
+#[tokio::test]
+#[ignore = "requires the disposable site-ledger PostgreSQL fixture environment"]
+async fn replay_fixed_set_collapses_missing_parents_and_hidden_sidecars() {
+    let (database_url, _) = database_urls();
+    let registry = [evidence_object_schema_registration()];
+    let mut ledger =
+        SiteEventLedger::open_local_candidate(&database_url, context(), &registry, policy(POLICY))
+            .await
+            .expect("candidate ledger opens");
+    ledger
+        .append_local_candidate_batch(&[GOLDEN_WIRE])
+        .await
+        .expect("golden event commits with its exact admission sidecar");
+
+    let error = ledger
+        .replay_event_set(&[uuid(EVENT_ID)], ReplayMode::ObservedTime)
+        .await
+        .expect_err("the fixed set omits both causal parents");
+
+    assert!(matches!(error, SiteReplayError::IncompleteEventSet));
+    assert_eq!(error.to_string(), "site replay event set is incomplete");
+    assert!(!format!("{error:?}").contains(EVENT_ID));
+
+    let hidden_context = SiteEventContext::new(
+        uuid(TENANT_ID),
+        uuid(SITE_ID),
+        uuid(SOURCE_ACTOR_ID),
+        "different-purpose",
+    )
+    .expect("bounded hidden context is valid");
+    let mut hidden_ledger = SiteEventLedger::open(&database_url, hidden_context, &registry)
+        .await
+        .expect("site ledger opens without policy activation");
+    let hidden_error = hidden_ledger
+        .replay_event_set(&[uuid(EVENT_ID)], ReplayMode::ObservedTime)
+        .await
+        .expect_err("RLS-hidden sidecars fail closed");
+
+    assert!(matches!(hidden_error, SiteReplayError::IncompleteEventSet));
+    assert_eq!(hidden_error.to_string(), error.to_string());
+    assert!(!format!("{hidden_error:?}").contains(EVENT_ID));
 }
 
 #[tokio::test]

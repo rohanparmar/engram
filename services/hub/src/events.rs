@@ -157,9 +157,9 @@ impl From<tokio_postgres::Error> for SiteEventLedgerError {
 
 /// Concrete `PostgreSQL` site ledger. `PostgreSQL` details do not cross this seam.
 pub struct SiteEventLedger<'registry> {
-    client: Client,
-    context: SiteEventContext,
-    schema_admission: SchemaAdmission<'registry>,
+    pub(crate) client: Client,
+    pub(crate) context: SiteEventContext,
+    pub(crate) schema_admission: SchemaAdmission<'registry>,
     local_candidate: Option<SourceAdmissionPolicySnapshot>,
 }
 
@@ -912,7 +912,7 @@ fn prepare_event(
     Ok(prepared)
 }
 
-async fn scope_transaction(
+pub(crate) async fn scope_transaction(
     transaction: &Transaction<'_>,
     context: &SiteEventContext,
 ) -> Result<(), SiteEventLedgerError> {
@@ -995,7 +995,7 @@ fn retention_class(value: i32) -> Result<&'static str, SiteEventLedgerError> {
     )
 }
 
-fn encode_schema_receipt(receipt: &SchemaAdmissionReceipt) -> Vec<u8> {
+pub(crate) fn encode_schema_receipt(receipt: &SchemaAdmissionReceipt) -> Vec<u8> {
     let mut encoded = Vec::with_capacity(161);
     encoded.push(receipt.format_version());
     encoded.extend_from_slice(receipt.admission_profile_sha256());

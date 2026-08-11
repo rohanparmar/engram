@@ -1,0 +1,14 @@
+[package]
+name = "engram-replay"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+engram-core = { path = "../engram-core" }
+prost-types = "=0.14.1"
+
+[lints]
+workspace = true
