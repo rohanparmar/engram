@@ -27,14 +27,15 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use chrono::{DateTime, Utc};
-use ed25519_dalek::VerifyingKey;
 use engram_core::event::{
     decode_and_validate, evidence_object_schema_registration, EventSchemaRegistration,
 };
 use engram_core::proto::{EventEnvelope, EvidenceReference, PrivacyClass, RetentionClass};
-use engram_core::signature::{verify, IntegrityError, KeyValidity, VerificationKeyRecord};
+use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_decision::RepairAvailability;
-use engram_ledger::{AppendOutcome, EdgeLedger, LedgerEvent};
+use engram_ledger::{
+    AdmissionScope, EdgeLedger, LedgerError, LocalCandidateAppendOutcome, StoredEvent,
+};
 use engram_mcap_adapter::{index_file, AdapterByteSha256, IndexError, IndexLimits, PathErrorKind};
 use prost::Message;
 use serde::{Deserialize, Serialize};
@@ -65,14 +66,15 @@ use crate::procedure_runtime::ProcedureRuntime;
 const DEFAULT_LISTEN: &str = "127.0.0.1:8081";
 const ASSESSMENT_CAPABILITY_HEADER: &str = "x-engram-assessment-capability";
 const USAGE: &str = "usage: engram-http [--listen 127.0.0.1:8081] --database <sqlite-path> --evidence-root <absolute-directory>";
-const PUBLIC_TEST_KEY: [u8; 32] = [
-    0xd7, 0x5a, 0x98, 0x01, 0x82, 0xb1, 0x0a, 0xb7, 0xd5, 0x4b, 0xfe, 0xd3, 0xc9, 0x64, 0x07, 0x3a,
-    0x0e, 0xe1, 0x72, 0xf3, 0xda, 0xa6, 0x23, 0x25, 0xaf, 0x02, 0x1a, 0x68, 0xf7, 0x07, 0x51, 0x1a,
-];
+const SOURCE_POLICY: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../config/event-source-admission/draft-m1-002-source-profile.json"
+));
 
 #[derive(Clone)]
 struct AppState {
     ledger: Arc<Mutex<EdgeLedger>>,
+    source_policy: Arc<SourceAdmissionPolicySnapshot>,
     evidence_root: Arc<PathBuf>,
     ownership: Option<Arc<OwnershipStore>>,
     memory: Option<Arc<MemoryStore>>,
@@ -104,7 +106,12 @@ async fn main() {
 
 async fn run() -> Result<(), String> {
     let config = Config::from_args()?;
-    let ledger = EdgeLedger::open(&config.database).map_err(|_| "ledger open failed".to_owned())?;
+    let source_policy = Arc::new(
+        SourceAdmissionPolicySnapshot::compile(SOURCE_POLICY.into())
+            .map_err(|_| "local source-policy candidate is invalid".to_owned())?,
+    );
+    let ledger = EdgeLedger::open_local_candidate(&config.database, source_policy.as_ref())
+        .map_err(|_| "ledger open failed".to_owned())?;
     let ownership = OwnershipStore::from_environment()?.map(Arc::new);
     let procedure_runtime = Arc::new(ProcedureRuntime::from_environment()?);
     let assessment_journal = AssessmentJournal::from_environment(&config.database)?;
@@ -112,6 +119,7 @@ async fn run() -> Result<(), String> {
         Arc::new(assessment_workspace_from_environment(ownership.as_deref())?);
     let state = AppState {
         ledger: Arc::new(Mutex::new(ledger)),
+        source_policy,
         evidence_root: Arc::new(config.evidence_root),
         memory: MemoryStore::from_environment(ownership.clone())?.map(Arc::new),
         ownership,
@@ -318,18 +326,13 @@ async fn append_event(
 ) -> Result<Json<AppendResponse>, ApiError> {
     let validated = decode_and_validate(&body, registry().as_slice())
         .map_err(|error| validation_error(&error))?;
-    let verifying_key = VerifyingKey::from_bytes(&PUBLIC_TEST_KEY)
-        .map_err(|_| ApiError::internal("prototype public key is invalid"))?;
-    let validity = KeyValidity::new(1_700_000_000, 0, 1_900_000_000, 0)
-        .map_err(|_| ApiError::internal("prototype key interval is invalid"))?;
-    let validated = verify(
-        validated,
-        &VerificationKeyRecord::new(&verifying_key, validity),
-    )
-    .map_err(integrity_error)?;
+    let matched = state
+        .source_policy
+        .evaluate(validated)
+        .map_err(|_| ApiError::invalid("event failed source-policy admission"))?;
 
-    let event = validated.event();
-    let source_sequence = event.source_sequence.ok_or_else(|| {
+    let event = matched.event();
+    let _source_sequence = event.source_sequence.ok_or_else(|| {
         ApiError::invalid("prototype append accepts robot events with source_sequence")
     })?;
     if event.robot_id.is_empty() || event.robot_boot_id.is_empty() {
@@ -342,18 +345,13 @@ async fn append_event(
         .lock()
         .map_err(|_| ApiError::internal("ledger lock failed"))?;
     let outcome = ledger
-        .append(LedgerEvent {
-            event_id: &event.event_id,
-            robot_id: &event.robot_id,
-            robot_boot_id: &event.robot_boot_id,
-            source_sequence,
-            protobuf: validated.original_wire(),
-        })
-        .map_err(|_| ApiError::internal("ledger append failed"))?;
+        .append_local_candidate(matched)
+        .map_err(|error| ledger_error(&error))?;
     Ok(Json(AppendResponse {
+        admission_scope: AdmissionScope::LocalDevelopmentOnly.as_str(),
         status: match outcome {
-            AppendOutcome::Accepted => "ACCEPTED",
-            AppendOutcome::Duplicate => "DUPLICATE",
+            LocalCandidateAppendOutcome::Accepted(_) => "ACCEPTED",
+            LocalCandidateAppendOutcome::Duplicate(_) => "DUPLICATE",
         },
     }))
 }
@@ -381,7 +379,7 @@ async fn list_events(
     let events = replay
         .events
         .iter()
-        .map(|stored| EventJson::decode(&stored.protobuf))
+        .map(EventJson::decode)
         .collect::<Result<Vec<_>, _>>()?;
     Ok(Json(EventsResponse {
         events,
@@ -1246,23 +1244,45 @@ fn validation_error(error: &engram_core::event::EventValidationError) -> ApiErro
     }
 }
 
-fn integrity_error(error: IntegrityError) -> ApiError {
-    if error == IntegrityError::ContentHashMismatch {
-        ApiError::new(
-            StatusCode::BAD_REQUEST,
-            "ENGRAM_HASH_MISMATCH",
-            "event content hash does not match immutable content",
+fn ledger_error(error: &LedgerError) -> ApiError {
+    match error {
+        LedgerError::Busy => ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_RETRYABLE",
+            "edge ledger is temporarily busy",
+            true,
+            "Retry the identical event after a bounded delay.",
+        ),
+        LedgerError::DiskFull => ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_DEGRADED_MODE",
+            "edge ledger has no durable storage space available",
             false,
-            "Recreate the envelope hash and signature from canonical content.",
-        )
-    } else {
-        ApiError::new(
-            StatusCode::UNAUTHORIZED,
-            "ENGRAM_UNAUTHENTICATED",
-            "event signature is not valid for the prototype public key",
+            "Restore edge storage capacity before retrying the identical event.",
+        ),
+        LedgerError::PolicyAuthorityUnavailable | LedgerError::StalePolicyMatch => ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ENGRAM_AUTHORITY_STALE",
+            "edge source-policy authority is unavailable or stale",
+            true,
+            "Refresh the server-owned policy state before retrying the identical event.",
+        ),
+        LedgerError::DuplicateIdentityConflict => ApiError::new(
+            StatusCode::CONFLICT,
+            "ENGRAM_EVENT_DUPLICATE",
+            "event identity is already bound to different immutable bytes",
             false,
-            "Sign with the bundled public-test vector key.",
-        )
+            "Use the original exact event or create a new event identity.",
+        ),
+        LedgerError::InvalidIndexedEvent => {
+            ApiError::invalid("event is not a valid robot-scoped ledger input")
+        }
+        LedgerError::LocalCandidatePolicyRegression
+        | LedgerError::LocalCandidatePolicyEpochCollision
+        | LedgerError::LegacySchemaDetected
+        | LedgerError::SchemaVersionMismatch
+        | LedgerError::StorageCorrupt
+        | LedgerError::StorageFailure => ApiError::internal("edge ledger state is invalid"),
     }
 }
 
@@ -1403,6 +1423,7 @@ struct HealthResponse {
 
 #[derive(Serialize)]
 struct AppendResponse {
+    admission_scope: &'static str,
     status: &'static str,
 }
 
@@ -1421,6 +1442,7 @@ struct EventsResponse {
 
 #[derive(Serialize)]
 struct EventJson {
+    admission_scope: &'static str,
     event_id: String,
     tenant_id: String,
     site_id: String,
@@ -1442,8 +1464,8 @@ struct EventJson {
 }
 
 impl EventJson {
-    fn decode(wire: &[u8]) -> Result<Self, ApiError> {
-        let event = EventEnvelope::decode(wire)
+    fn decode(stored: &StoredEvent) -> Result<Self, ApiError> {
+        let event = EventEnvelope::decode(stored.protobuf.as_slice())
             .map_err(|_| ApiError::internal("stored event Protobuf is corrupt"))?;
         let source_sequence = event
             .source_sequence
@@ -1467,6 +1489,7 @@ impl EventJson {
             .map(EvidenceReferenceJson::from_event)
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Self {
+            admission_scope: stored.admission_scope.as_str(),
             event_id: uuid_text(&event.event_id)?,
             tenant_id: uuid_text(&event.tenant_id)?,
             site_id: uuid_text(&event.site_id)?,

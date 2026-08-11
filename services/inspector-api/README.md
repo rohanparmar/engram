@@ -120,7 +120,9 @@ The body is one raw `EventEnvelope` Protobuf with content type
 `application/x-protobuf`. This prototype accepts only the bundled
 `engram.evidence.image.observed` / `EvidenceObject` / `draft-0001` registry
 entry and verifies the frozen public test key in
-`tests/fixtures/golden_event.public-test-key.json` before append.
+`tests/fixtures/golden_event.public-test-key.json` through the exact checked-in
+Draft source-policy candidate before append. The server explicitly opens the
+ledger in local-candidate mode; this is not authenticated policy activation.
 
 ```bash
 curl --fail-with-body \
@@ -129,8 +131,13 @@ curl --fail-with-body \
   http://127.0.0.1:8081/v1/events:append
 ```
 
-The JSON status is `ACCEPTED` on the first append and `DUPLICATE` when event ID
-or robot/boot/source-sequence identity already exists.
+The JSON status is `ACCEPTED` after the first local-candidate transaction
+commits and `DUPLICATE` only for the same full identity and exact signed wire.
+Reusing either unique identity for different immutable bytes fails instead of
+replacing or acknowledging the conflicting event. These are localhost demo
+statuses, not production admission claims. Append and event-read responses
+also return `"admission_scope":"LOCAL_DEVELOPMENT_ONLY"` so callers cannot
+erase that distinction.
 
 ### `GET /v1/events`
 

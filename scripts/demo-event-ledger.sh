@@ -245,8 +245,8 @@ def append_event():
 
 first = append_event()
 second = append_event()
-assert first == {"status": "ACCEPTED"}, first
-assert second == {"status": "DUPLICATE"}, second
+assert first == {"admission_scope": "LOCAL_DEVELOPMENT_ONLY", "status": "ACCEPTED"}, first
+assert second == {"admission_scope": "LOCAL_DEVELOPMENT_ONLY", "status": "DUPLICATE"}, second
 
 events_query = urlencode({"robot_id": robot_id, "boot_id": boot_id})
 timeline = get_json(f"{api_url}/v1/events?{events_query}")
@@ -255,6 +255,7 @@ assert sequences == [source_sequence], sequences
 assert sequences == sorted(sequences, key=int), sequences
 assert timeline["events"][0]["robot_id"] == robot_id
 assert timeline["events"][0]["robot_boot_id"] == boot_id
+assert timeline["events"][0]["admission_scope"] == "LOCAL_DEVELOPMENT_ONLY"
 assert timeline["next_after_sequence"] == source_sequence
 
 evidence_query = urlencode(

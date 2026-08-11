@@ -70,16 +70,16 @@ fn signed_event_can_be_verified_ingested_found_and_replayed_idempotently() {
                 "{{\"command\":\"event.verify\",\"content_hash\":\"{CONTENT_HASH}\",\"event_id\":\"{EVENT_ID}\",\"status\":\"VERIFIED\"}}\n"
             ),
             format!(
-                "{{\"accepted\":\"1\",\"command\":\"ingest\",\"duplicate\":\"0\",\"event_id\":\"{EVENT_ID}\",\"rejected\":\"0\",\"status\":\"ACCEPTED\"}}\n"
+                "{{\"accepted\":\"1\",\"admission_scope\":\"LOCAL_DEVELOPMENT_ONLY\",\"command\":\"ingest\",\"duplicate\":\"0\",\"event_id\":\"{EVENT_ID}\",\"rejected\":\"0\",\"status\":\"ACCEPTED\"}}\n"
             ),
             format!(
-                "{{\"accepted\":\"0\",\"command\":\"ingest\",\"duplicate\":\"1\",\"event_id\":\"{EVENT_ID}\",\"rejected\":\"0\",\"status\":\"DUPLICATE\"}}\n"
+                "{{\"accepted\":\"0\",\"admission_scope\":\"LOCAL_DEVELOPMENT_ONLY\",\"command\":\"ingest\",\"duplicate\":\"1\",\"event_id\":\"{EVENT_ID}\",\"rejected\":\"0\",\"status\":\"DUPLICATE\"}}\n"
             ),
             format!(
-                "{{\"command\":\"event.get\",\"event\":{{\"content_hash\":\"{CONTENT_HASH}\",\"event_id\":\"{EVENT_ID}\",\"event_type\":\"engram.evidence.image.observed\",\"observed_at\":{{\"nanos\":\"123456789\",\"seconds\":\"1785853800\"}},\"recorded_at\":{{\"nanos\":\"223456789\",\"seconds\":\"1785853802\"}},\"robot_boot_id\":\"{BOOT_ID}\",\"robot_id\":\"{ROBOT_ID}\",\"schema_version\":\"draft-0001\",\"source_sequence\":\"{SEQUENCE}\"}},\"status\":\"FOUND\"}}\n"
+                "{{\"command\":\"event.get\",\"event\":{{\"admission_scope\":\"LOCAL_DEVELOPMENT_ONLY\",\"content_hash\":\"{CONTENT_HASH}\",\"event_id\":\"{EVENT_ID}\",\"event_type\":\"engram.evidence.image.observed\",\"observed_at\":{{\"nanos\":\"123456789\",\"seconds\":\"1785853800\"}},\"recorded_at\":{{\"nanos\":\"223456789\",\"seconds\":\"1785853802\"}},\"robot_boot_id\":\"{BOOT_ID}\",\"robot_id\":\"{ROBOT_ID}\",\"schema_version\":\"draft-0001\",\"source_sequence\":\"{SEQUENCE}\"}},\"status\":\"FOUND\"}}\n"
             ),
             format!(
-                "{{\"checkpoint\":\"{SEQUENCE}\",\"command\":\"replay\",\"count\":\"1\",\"events\":[{{\"content_hash\":\"{CONTENT_HASH}\",\"event_id\":\"{EVENT_ID}\",\"event_type\":\"engram.evidence.image.observed\",\"observed_at\":{{\"nanos\":\"123456789\",\"seconds\":\"1785853800\"}},\"recorded_at\":{{\"nanos\":\"223456789\",\"seconds\":\"1785853802\"}},\"robot_boot_id\":\"{BOOT_ID}\",\"robot_id\":\"{ROBOT_ID}\",\"schema_version\":\"draft-0001\",\"source_sequence\":\"{SEQUENCE}\"}}],\"robot_boot_id\":\"{BOOT_ID}\",\"robot_id\":\"{ROBOT_ID}\",\"status\":\"OK\"}}\n"
+                "{{\"checkpoint\":\"{SEQUENCE}\",\"command\":\"replay\",\"count\":\"1\",\"events\":[{{\"admission_scope\":\"LOCAL_DEVELOPMENT_ONLY\",\"content_hash\":\"{CONTENT_HASH}\",\"event_id\":\"{EVENT_ID}\",\"event_type\":\"engram.evidence.image.observed\",\"observed_at\":{{\"nanos\":\"123456789\",\"seconds\":\"1785853800\"}},\"recorded_at\":{{\"nanos\":\"223456789\",\"seconds\":\"1785853802\"}},\"robot_boot_id\":\"{BOOT_ID}\",\"robot_id\":\"{ROBOT_ID}\",\"schema_version\":\"draft-0001\",\"source_sequence\":\"{SEQUENCE}\"}}],\"robot_boot_id\":\"{BOOT_ID}\",\"robot_id\":\"{ROBOT_ID}\",\"status\":\"OK\"}}\n"
             ),
             format!(
                 "{{\"checkpoint\":\"{SEQUENCE}\",\"command\":\"replay\",\"count\":\"0\",\"events\":[],\"robot_boot_id\":\"{BOOT_ID}\",\"robot_id\":\"{ROBOT_ID}\",\"status\":\"OK\"}}\n"

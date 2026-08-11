@@ -10,7 +10,7 @@ publish = false
 ed25519-dalek = "=2.2.0"
 engram-core = { path = "../engram-core" }
 prost = "=0.14.1"
-rusqlite = { version = "=0.37.0", features = ["bundled"] }
+rusqlite = { version = "=0.39.0", features = ["bundled", "fallible_uint"] }
 
 [lints]
 workspace = true

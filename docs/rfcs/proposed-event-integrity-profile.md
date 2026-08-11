@@ -62,10 +62,14 @@ The profile applies only after the M1-001 schema stage returns an exact-wire
    then apply replay and sequence rules; and
 8. persist exact wire and reviewed receipts before acknowledgement.
 
-Step 6 now has a bounded Rust candidate. Steps 7 and 8 remain M1-003/M1-004
-work. A successful signature or policy-match receipt is not current source
-admission, durable admission, evidence availability, truth, or physical-action
-Authority. M0-011 is a threat-model dependency; it does not own source policy.
+Step 6 now has a bounded Rust candidate. M1-003 also has a local-development
+SQLite mechanics candidate for steps 7 and 8, but production append still
+fails closed because there is no authenticated active-policy authority. M1-004
+and the production half of M1-003 remain open. A successful signature,
+policy-match receipt, or local-candidate commit is not current source
+admission, durable production admission, evidence availability, truth, or
+physical-action Authority. M0-011 is a threat-model dependency; it does not own
+source policy.
 
 The candidate Python adapter implements the same exact-wire boundary only for
 the checked-in Draft `EvidenceObject` registration. It is not a general Python
@@ -290,8 +294,13 @@ implementation. Diagnostics redact event, key, hash, wire, and receipt values.
 The source-policy evaluator additionally collapses unknown source, unknown key,
 and invalid-signature outcomes into one non-disclosing authentication error;
 specific lifecycle or capability denials require a valid signature first.
-M1-003 and M1-004 must define persistence and atomicity; the in-memory receipt
-format does not claim a released database or wire representation.
+The M1-003 local candidate freezes one provisional SQLite encoding: schema
+receipt 161 bytes, integrity receipt 125 bytes, and source-policy receipt 42
+bytes, with explicit big-endian signed-time, epoch, and lifecycle fields plus
+separate profile strings. That encoding is scoped
+`local-development-only`, remains unreleased, and is not automatically the Hub
+or cross-node representation. M1-004 coordination and an accepted migration
+decision remain required before the RFC can treat it as durable protocol state.
 
 ## Compatibility
 

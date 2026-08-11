@@ -242,6 +242,15 @@ impl SourceAdmissionPolicySnapshot {
         &self.sha256
     }
 
+    /// Monotonic epoch declared by these exact policy bytes.
+    ///
+    /// This accessor identifies the compiled snapshot only. It does not prove
+    /// that any authority authenticated, approved, or activated the snapshot.
+    #[must_use]
+    pub const fn policy_epoch(&self) -> u64 {
+        self.policy_epoch
+    }
+
     /// Returns the exact immutable policy bytes.
     #[must_use]
     pub fn exact_bytes(&self) -> &[u8] {

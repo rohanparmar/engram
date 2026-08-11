@@ -257,3 +257,64 @@ before append. It grants neither truth nor physical-action Authority. M0-011
 supplies its threat-model dependency rather than owning source/key authority;
 snapshot issuance/signing/distribution still requires an accepted operational
 decision, and replay plus persistence remain M1-003/M1-004 work.
+
+## Draft edge-ledger storage candidate
+
+The bounded M1-003 Rust candidate adds a namespaced SQLite schema and accepts
+only `SourcePolicyMatchedEventEnvelope`; the caller-assembled raw-event append
+seam is removed. `EdgeLedger::open` is the production-shaped mode and append
+fails closed because no authenticated active-policy authority exists.
+`open_local_candidate` plus `append_local_candidate` is a separate,
+explicitly `local-development-only` path for the unapproved fixture. Its
+result cannot be treated as authenticated policy activation or task
+completion.
+
+The local path uses verified WAL mode, `synchronous=FULL`, a bounded busy
+timeout, and one `BEGIN IMMEDIATE` transaction to compare the candidate policy
+digest and epoch, classify an exact duplicate, insert the immutable row, and
+commit before constructing an acknowledgement. Freshness precedes duplicate
+handling. A duplicate requires the same event ID, robot/boot/sequence tuple,
+and exact signed wire. Identity reuse with different immutable bytes fails
+closed. Update, delete, `INSERT OR REPLACE`, and upsert mutation paths are
+guarded at the schema boundary.
+
+Open performs a bounded SQLite `quick_check(1)`, and the ledger exposes an
+explicit passive-checkpoint status seam with busy, WAL-frame, and checkpointed-
+frame counts. Reads return a typed admission scope; localhost CLI and HTTP
+projections serialize it as `LOCAL_DEVELOPMENT_ONLY` beside every stored event
+and append result.
+
+Each row stores the exact original signed Protobuf, the full indexed envelope
+projection, the local-only admission scope, policy digest and epoch, and three
+versioned receipts. Candidate receipt bytes are:
+
+- schema: `u8 format || five SHA-256 digests` (161 bytes);
+- integrity: `u8 format || three SHA-256 digests || key_id[16] || i64 seconds
+  big-endian || u32 nanos big-endian` (125 bytes); and
+- source policy: `u8 format || policy SHA-256 || u64 epoch big-endian || u8
+  lifecycle` (42 bytes), with lifecycle values Active=1, Retired=2, Revoked=3,
+  and Compromised=4.
+
+Integrity and source-policy profile strings are stored separately. Public
+diagnostics redact exact wire, identifiers, profiles, policy identity, and
+receipt bytes. Full-domain unsigned source sequences and policy epochs use
+fixed-width 20-digit text because SQLite integers are signed 64-bit.
+
+This is not a released cross-node receipt or migration contract. Existing
+lossy `edge_events` prototype databases fail closed because missing receipts
+cannot be invented. M1-004 must coordinate any Hub representation. A process
+kill after local acknowledgement, two-writer idempotency, logical
+`SQLITE_FULL`, stale candidate rotation, full-`u64` order, and direct SQL
+mutation paths have focused candidate tests; power-loss, real filesystem
+ENOSPC, stress, and authenticated production-policy freshness remain later
+acceptance work.
+
+The direct SQLite stack is pinned to `rusqlite 0.39.0` with `bundled` and
+`fallible_uint`, resolving `libsqlite3-sys 0.37.0` and SQLite 3.51.3. This is the
+smallest upstream Rust release line bundling SQLite's fix for the documented
+WAL-reset writer/checkpointer race; SQLite 3.50.2 in the prior pin is within the
+upstream-declared likely affected range. See SQLite's
+[WAL-reset notice](https://www.sqlite.org/wal.html#the_wal_reset_bug) and
+[3.51.3 release log](https://sqlite.org/releaselog/3_51_3.html). Concurrent
+append is tested only after deterministic schema/policy initialization; first-
+open contention is not part of the writer race proof.

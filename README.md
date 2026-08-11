@@ -71,6 +71,12 @@ replay is `DUPLICATE`, and checks exact bundled MCAP evidence. It prints the
 fixture robot and boot IDs plus both local URLs, then remains running until
 Ctrl-C. Shutdown removes only the command's temporary database and logs.
 
+The event path explicitly opts into the checked-in
+`draft-candidate-not-approved` source policy. Its `ACCEPTED` status means only
+that the local-candidate SQLite transaction committed; it is not authenticated
+policy activation or production admission. Production-shaped ledger append
+continues to fail closed until that authority exists.
+
 Run the same path unattended and clean it up immediately with:
 
 ```bash

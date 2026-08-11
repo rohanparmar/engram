@@ -14,13 +14,20 @@ use engram_core::event::{
 use engram_core::signature::{
     verify, IntegrityVerifiedEventEnvelope, KeyValidity, VerificationKeyRecord,
 };
-use engram_ledger::{AppendOutcome, EdgeLedger, LedgerEvent, StoredEvent};
+use engram_core::source_admission::{
+    SourceAdmissionPolicySnapshot, SourcePolicyMatchedEventEnvelope,
+};
+use engram_ledger::{AdmissionScope, EdgeLedger, LocalCandidateAppendOutcome, StoredEvent};
 use serde_json::{json, Value};
 
 const FIXTURE_PUBLIC_KEY: [u8; 32] = [
     0xd7, 0x5a, 0x98, 0x01, 0x82, 0xb1, 0x0a, 0xb7, 0xd5, 0x4b, 0xfe, 0xd3, 0xc9, 0x64, 0x07, 0x3a,
     0x0e, 0xe1, 0x72, 0xf3, 0xda, 0xa6, 0x23, 0x25, 0xaf, 0x02, 0x1a, 0x68, 0xf7, 0x07, 0x51, 0x1a,
 ];
+const SOURCE_POLICY: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../config/event-source-admission/draft-m1-002-source-profile.json"
+));
 
 fn main() -> ExitCode {
     let arguments = env::args().skip(1).collect::<Vec<_>>();
@@ -66,30 +73,32 @@ fn verify_event(arguments: &[String]) -> Result<Value, CliError> {
 
 fn ingest(arguments: &[String]) -> Result<Value, CliError> {
     let options = parse_options(arguments, &["--db", "--event"])?;
-    let event = read_verified(required(&options, "--event")?)?;
+    let policy = SourceAdmissionPolicySnapshot::compile(SOURCE_POLICY.into()).map_err(|_| {
+        CliError::operation(
+            "SOURCE_POLICY_INVALID",
+            "local source-policy candidate is invalid",
+        )
+    })?;
+    let event = read_matched(required(&options, "--event")?, &policy)?;
     let envelope = event.event();
-    let source_sequence = robot_sequence(envelope.source_sequence)?;
-    let mut ledger = EdgeLedger::open(required(&options, "--db")?)
+    let _source_sequence = robot_sequence(envelope.source_sequence)?;
+    let event_id = envelope.event_id.clone();
+    let mut ledger = EdgeLedger::open_local_candidate(required(&options, "--db")?, &policy)
         .map_err(|_| CliError::operation("LEDGER_OPEN_FAILED", "could not open edge ledger"))?;
     let outcome = ledger
-        .append(LedgerEvent {
-            event_id: &envelope.event_id,
-            robot_id: &envelope.robot_id,
-            robot_boot_id: &envelope.robot_boot_id,
-            source_sequence,
-            protobuf: event.original_wire(),
-        })
+        .append_local_candidate(event)
         .map_err(|_| CliError::operation("LEDGER_APPEND_FAILED", "could not append event"))?;
     let (status, accepted, duplicate) = match outcome {
-        AppendOutcome::Accepted => ("ACCEPTED", "1", "0"),
-        AppendOutcome::Duplicate => ("DUPLICATE", "0", "1"),
+        LocalCandidateAppendOutcome::Accepted(_) => ("ACCEPTED", "1", "0"),
+        LocalCandidateAppendOutcome::Duplicate(_) => ("DUPLICATE", "0", "1"),
     };
 
     Ok(json!({
         "accepted": accepted,
+        "admission_scope": AdmissionScope::LocalDevelopmentOnly.as_str(),
         "command": "ingest",
         "duplicate": duplicate,
-        "event_id": uuid(&envelope.event_id)?,
+        "event_id": uuid(&event_id)?,
         "rejected": "0",
         "status": status,
     }))
@@ -118,7 +127,7 @@ fn get_event(arguments: &[String]) -> Result<Value, CliError> {
 
     Ok(json!({
         "command": "event.get",
-        "event": event_json(&event)?,
+        "event": event_json(&event, stored.admission_scope)?,
         "status": "FOUND",
     }))
 }
@@ -142,8 +151,9 @@ fn replay(arguments: &[String]) -> Result<Value, CliError> {
     let events = replay
         .events
         .iter()
-        .map(verified_stored)
-        .map(|result| result.and_then(|event| event_json(&event)))
+        .map(|stored| {
+            verified_stored(stored).and_then(|event| event_json(&event, stored.admission_scope))
+        })
         .collect::<Result<Vec<_>, _>>()?;
 
     Ok(json!({
@@ -158,6 +168,27 @@ fn replay(arguments: &[String]) -> Result<Value, CliError> {
 }
 
 fn read_verified(path: &str) -> Result<IntegrityVerifiedEventEnvelope, CliError> {
+    let wire = read_wire(path)?;
+    verified_wire(&wire)
+}
+
+fn read_matched(
+    path: &str,
+    policy: &SourceAdmissionPolicySnapshot,
+) -> Result<SourcePolicyMatchedEventEnvelope, CliError> {
+    let wire = read_wire(path)?;
+    let validated = decode_and_validate(&wire, registry().as_slice()).map_err(|_| {
+        CliError::operation("EVENT_SCHEMA_INVALID", "event failed schema validation")
+    })?;
+    policy.evaluate(validated).map_err(|_| {
+        CliError::operation(
+            "EVENT_SOURCE_POLICY_REJECTED",
+            "event failed source-policy admission",
+        )
+    })
+}
+
+fn read_wire(path: &str) -> Result<Vec<u8>, CliError> {
     let file = File::open(path)
         .map_err(|_| CliError::operation("EVENT_READ_FAILED", "could not read event file"))?;
     let limit = u64::try_from(MAX_EVENT_ENVELOPE_BYTES).expect("the envelope limit fits u64") + 1;
@@ -171,7 +202,7 @@ fn read_verified(path: &str) -> Result<IntegrityVerifiedEventEnvelope, CliError>
             "event exceeds maximum size",
         ));
     }
-    verified_wire(&wire)
+    Ok(wire)
 }
 
 fn verified_stored(stored: &StoredEvent) -> Result<IntegrityVerifiedEventEnvelope, CliError> {
@@ -208,9 +239,13 @@ fn verified_wire(wire: &[u8]) -> Result<IntegrityVerifiedEventEnvelope, CliError
     Ok(event)
 }
 
-fn event_json(event: &IntegrityVerifiedEventEnvelope) -> Result<Value, CliError> {
+fn event_json(
+    event: &IntegrityVerifiedEventEnvelope,
+    admission_scope: AdmissionScope,
+) -> Result<Value, CliError> {
     let envelope = event.event();
     Ok(json!({
+        "admission_scope": admission_scope.as_str(),
         "content_hash": hex(&envelope.content_hash),
         "event_id": uuid(&envelope.event_id)?,
         "event_type": envelope.event_type,
