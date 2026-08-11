@@ -3,7 +3,8 @@
 mod edges;
 pub(crate) mod postgres;
 
-pub use postgres::ClaimStore;
+pub use edges::{canonical_v1_lineage_from_row, CANONICAL_V1_LINEAGE_SELECT_COLUMNS};
+pub use postgres::{canonical_claim_from_row, ClaimStore, CANONICAL_CLAIM_SELECT_COLUMNS};
 
 use std::error::Error;
 use std::fmt::{self, Debug, Display, Formatter};
@@ -56,6 +57,46 @@ impl ClaimStoreContext {
             purpose,
         })
     }
+
+    /// Authenticated tenant installed into every scoped transaction.
+    #[must_use]
+    pub const fn tenant_id(&self) -> Uuid {
+        self.tenant_id
+    }
+
+    /// Authenticated site installed into every scoped transaction.
+    #[must_use]
+    pub const fn site_id(&self) -> Uuid {
+        self.site_id
+    }
+
+    /// Authenticated actor installed into every scoped transaction.
+    #[must_use]
+    pub const fn actor_id(&self) -> Uuid {
+        self.actor_id
+    }
+
+    /// Bounded purpose installed into every scoped transaction.
+    #[must_use]
+    pub fn purpose(&self) -> &str {
+        &self.purpose
+    }
+}
+
+/// Installs an authenticated Claim-store context into a caller-owned
+/// transaction before any scoped read or write.
+///
+/// The caller owns the transaction isolation level and commit/rollback.
+///
+/// # Errors
+///
+/// Returns a redacted database failure when role or transaction-local scope
+/// installation fails.
+pub async fn scope_claim_transaction(
+    transaction: &tokio_postgres::Transaction<'_>,
+    context: &ClaimStoreContext,
+) -> Result<(), ClaimStoreError> {
+    postgres::scope_transaction(transaction, context).await
 }
 
 fn is_uuid_v7(value: Uuid) -> bool {

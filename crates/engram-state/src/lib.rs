@@ -1,5 +1,8 @@
 //! Deterministic state projections derived from immutable Engram history.
 
+pub mod belief;
+pub mod starter;
+
 use std::{
     collections::{BTreeMap, BTreeSet},
     error::Error,

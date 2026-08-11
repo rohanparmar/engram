@@ -60,6 +60,12 @@ macro_rules! canonical_claim_select_columns {
 
 pub(crate) use canonical_claim_select_columns;
 
+/// Exact ordered row projection consumed by [`canonical_claim_from_row`].
+///
+/// Transaction-local adapters may embed this projection in a scoped query and
+/// reuse the canonical v1 decoder without paging through [`ClaimStore`].
+pub const CANONICAL_CLAIM_SELECT_COLUMNS: &str = canonical_claim_select_columns!();
+
 const GET_CLAIM_SQL: &str = concat!(
     "SELECT ",
     canonical_claim_select_columns!(),
@@ -813,6 +819,17 @@ pub(crate) fn claim_from_row(row: &Row) -> Result<Claim, ClaimStoreError> {
         return Err(ClaimStoreError::InvalidStoredState);
     }
     Ok(Claim::record(append_content, recorded_at))
+}
+
+/// Rehydrates one exact canonical-v1 Claim from
+/// [`CANONICAL_CLAIM_SELECT_COLUMNS`] in its declared order.
+///
+/// # Errors
+///
+/// Fails closed when the row is legacy, malformed, lossy, or inconsistent
+/// with its canonical typed projections and receipts.
+pub fn canonical_claim_from_row(row: &Row) -> Result<Claim, ClaimStoreError> {
+    claim_from_row(row)
 }
 
 fn validate_scalar_projection(row: &Row, value: &ScalarValue) -> Result<(), ClaimStoreError> {

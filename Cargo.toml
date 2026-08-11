@@ -17,6 +17,7 @@ members = [
   "crates/engram-version",
   "services/hub",
   "services/inspector-api",
+  "services/projection-engine",
   "tests/conformance/rust",
   "validators",
 ]
