@@ -1,10 +1,10 @@
 use ed25519_dalek::{SigningKey, VerifyingKey};
 use engram_core::event::{
-    decode_and_validate, EventSchemaRegistration, PayloadResourceLimits, PayloadValidationError,
+    decode_and_validate, evidence_object_schema_registration, EventSchemaRegistration,
     SchemaValidatedEventEnvelope,
 };
 use engram_core::hash::{canonical_content_bytes, content_hash};
-use engram_core::proto::{EventEnvelope, EvidenceObject};
+use engram_core::proto::EventEnvelope;
 use engram_core::signature::{sign, verify, IntegrityError};
 use prost::Message;
 
@@ -32,22 +32,8 @@ const TEST_PUBLIC_KEY: [u8; 32] = [
     0x0e, 0xe1, 0x72, 0xf3, 0xda, 0xa6, 0x23, 0x25, 0xaf, 0x02, 0x1a, 0x68, 0xf7, 0x07, 0x51, 0x1a,
 ];
 
-fn validate_payload(
-    wire: &[u8],
-    _limits: PayloadResourceLimits,
-) -> Result<(), PayloadValidationError> {
-    EvidenceObject::decode(wire)
-        .map(|_| ())
-        .map_err(|_| PayloadValidationError::Malformed)
-}
-
 fn registry() -> [EventSchemaRegistration<'static>; 1] {
-    [EventSchemaRegistration {
-        event_type: "engram.evidence.image.observed",
-        payload_type_url: "type.googleapis.com/engram.v1.EvidenceObject",
-        schema_version: "draft-0001",
-        validator: validate_payload,
-    }]
+    [evidence_object_schema_registration()]
 }
 
 fn validated(wire: &[u8]) -> SchemaValidatedEventEnvelope {

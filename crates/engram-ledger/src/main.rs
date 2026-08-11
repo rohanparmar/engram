@@ -5,13 +5,9 @@ use std::io::{Error as IoError, ErrorKind};
 use std::process::ExitCode;
 
 use ed25519_dalek::VerifyingKey;
-use engram_core::event::{
-    decode_and_validate, EventSchemaRegistration, PayloadResourceLimits, PayloadValidationError,
-};
-use engram_core::proto::EvidenceObject;
+use engram_core::event::{decode_and_validate, evidence_object_schema_registration};
 use engram_core::signature::verify;
 use engram_ledger::{AppendOutcome, EdgeLedger, LedgerEvent};
-use prost::Message;
 
 const GOLDEN_WIRE: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -47,12 +43,7 @@ fn run() -> Result<String, Box<dyn Error>> {
         return Err(invalid("usage: engram-ledger-demo <sqlite-path>").into());
     }
 
-    let schemas = [EventSchemaRegistration {
-        event_type: "engram.evidence.image.observed",
-        payload_type_url: "type.googleapis.com/engram.v1.EvidenceObject",
-        schema_version: "draft-0001",
-        validator: validate_payload,
-    }];
+    let schemas = [evidence_object_schema_registration()];
     let validated = decode_and_validate(GOLDEN_WIRE, schemas.as_slice())?;
     let verifying_key = VerifyingKey::from_bytes(&TEST_PUBLIC_KEY)?;
     verify(&validated, &KEY_ID, &verifying_key)?;
@@ -78,15 +69,6 @@ fn run() -> Result<String, Box<dyn Error>> {
         "append={outcome} stored={} source_sequence={source_sequence}",
         replay.events.len()
     ))
-}
-
-fn validate_payload(
-    wire: &[u8],
-    _limits: PayloadResourceLimits,
-) -> Result<(), PayloadValidationError> {
-    EvidenceObject::decode(wire)
-        .map(|_| ())
-        .map_err(|_| PayloadValidationError::Malformed)
 }
 
 fn invalid(message: &'static str) -> IoError {
