@@ -203,7 +203,7 @@ CREATE TABLE engram.entity_merges (
     actor_id uuid NOT NULL,
     confidence double precision NOT NULL,
     merge_threshold double precision NOT NULL,
-    probability_tolerance double precision NOT NULL,
+    automatic_merge_tolerance double precision NOT NULL,
     expected_source_count integer NOT NULL,
     expected_evidence_segment_count integer NOT NULL,
     expected_affected_claim_count integer NOT NULL,
@@ -244,13 +244,13 @@ CREATE TABLE engram.entity_merges (
         AND merge_threshold > 0.0 AND merge_threshold <= 1.0
     ),
     CHECK (
-        probability_tolerance NOT IN (
+        automatic_merge_tolerance NOT IN (
             'NaN'::double precision,
             'Infinity'::double precision,
             '-Infinity'::double precision
         )
-        AND probability_tolerance >= 0.0
-        AND probability_tolerance <= 0.000001
+        AND automatic_merge_tolerance >= 0.0
+        AND automatic_merge_tolerance <= 0.000001
     ),
     CHECK (confidence >= merge_threshold),
     CHECK (expected_source_count = 1),
@@ -1089,8 +1089,8 @@ DECLARE
     claim_purpose_scope text[] := NEW.purpose_scope;
 BEGIN
     -- Lock the unique endpoint rows in UUID order before reading their current
-    -- projection states. This safely collapses subject == object and conflicts
-    -- with the Hub's ordered FOR UPDATE merge lock.
+    -- projection states. FOR SHARE safely collapses subject == object and
+    -- conflicts with both Hub and direct-role projection updates.
     PERFORM 1
     FROM engram.entities AS endpoint
     WHERE endpoint.tenant_id = NEW.tenant_id
@@ -1100,7 +1100,7 @@ BEGIN
           OR endpoint.entity_id = NEW.object_entity_id
       )
     ORDER BY endpoint.entity_id
-    FOR KEY SHARE;
+    FOR SHARE;
 
     -- Recheck each status and scope after the endpoint locks are held.
     SELECT entity.status::text, entity.purpose_scope
@@ -1413,11 +1413,11 @@ BEGIN
         OR affected_claim_count <> NEW.expected_affected_claim_count
         OR hypothesis_status <> 'UNRESOLVED'
         OR hypothesis_merge_threshold IS DISTINCT FROM NEW.merge_threshold
-        OR hypothesis_merge_tolerance IS DISTINCT FROM NEW.probability_tolerance
+        OR hypothesis_merge_tolerance IS DISTINCT FROM NEW.automatic_merge_tolerance
         OR observation_event_id = NEW.source_event_id
         OR winner_candidate_count <> 1
         OR winner_probability < NEW.merge_threshold
-        OR abs(NEW.confidence - winner_probability) > NEW.probability_tolerance
+        OR abs(NEW.confidence - winner_probability) > NEW.automatic_merge_tolerance
         OR competing_candidate_count <> 0
         OR source_entity_id IS DISTINCT FROM observed_entity_id
         OR source_target_entity_id IS DISTINCT FROM NEW.target_entity_id

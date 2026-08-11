@@ -121,7 +121,7 @@ class EntityRegistrySchemaContract(unittest.TestCase):
             "actor_id uuid NOT NULL",
             "confidence double precision NOT NULL",
             "merge_threshold double precision NOT NULL",
-            "probability_tolerance double precision NOT NULL",
+            "automatic_merge_tolerance double precision NOT NULL",
             "expected_source_count integer NOT NULL",
             "expected_target_count integer NOT NULL",
             "expected_evidence_segment_count integer NOT NULL",
@@ -148,8 +148,8 @@ class EntityRegistrySchemaContract(unittest.TestCase):
             "merge_threshold > 0.0 AND merge_threshold <= 1.0", self.source
         )
         self.assertIn(
-            "probability_tolerance >= 0.0\n"
-            "        AND probability_tolerance <= 0.000001",
+            "automatic_merge_tolerance >= 0.0\n"
+            "        AND automatic_merge_tolerance <= 0.000001",
             self.source,
         )
         self.assertIn("CHECK (confidence >= merge_threshold)", self.source)
@@ -235,9 +235,9 @@ class EntityRegistrySchemaContract(unittest.TestCase):
             "affected_claim_count <> NEW.expected_affected_claim_count",
             "hypothesis_status <> 'UNRESOLVED'",
             "hypothesis_merge_threshold IS DISTINCT FROM NEW.merge_threshold",
-            "hypothesis_merge_tolerance IS DISTINCT FROM NEW.probability_tolerance",
+            "hypothesis_merge_tolerance IS DISTINCT FROM NEW.automatic_merge_tolerance",
             "winner_probability < NEW.merge_threshold",
-            "abs(NEW.confidence - winner_probability) > NEW.probability_tolerance",
+            "abs(NEW.confidence - winner_probability) > NEW.automatic_merge_tolerance",
             "competing_candidate_count <> 0",
             "observation_event_id = NEW.source_event_id",
             "source_entity_id IS DISTINCT FROM observed_entity_id",
@@ -308,9 +308,10 @@ class EntityRegistrySchemaContract(unittest.TestCase):
             "CREATE FUNCTION engram.guard_claim_entity_references()", 1
         )[1].split("$function$;", 1)[0]
         self.assertIn("ORDER BY endpoint.entity_id", claim_guard)
-        self.assertIn("FOR KEY SHARE", claim_guard)
+        self.assertIn("FOR SHARE", claim_guard)
+        self.assertNotIn("FOR KEY SHARE", claim_guard)
         self.assertLess(
-            claim_guard.index("FOR KEY SHARE"),
+            claim_guard.index("FOR SHARE"),
             claim_guard.index("SELECT entity.status::text"),
         )
 

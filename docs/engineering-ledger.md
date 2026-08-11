@@ -6221,3 +6221,43 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Claim/merge/aggregate tests, then run root formatting, lint, and test gates.
   Separately accept the Entity/identity RFC and authenticated policy-authority
   contract before changing formal status.
+
+## 2026-08-11 — M2-001 fixed-point reversibility and lock-order correction
+
+- **Completion boundary:** Formal M2-001 remains `TODO`. This append-only entry
+  supersedes only the affected claims in the preceding review-remediation entry;
+  it does not claim live PostgreSQL, production authorization, RFC acceptance,
+  merge, deployment, or release evidence.
+- **Reversibility correction:** Fixed-point Standards, Spec, and security review
+  found that compensation rehydrated a stored merge through the registry's
+  current policy. A later threshold change could therefore strand immutable
+  merge history. New automatic merges still require exact equality among active,
+  submitted, and hypothesis-snapshotted policy. Historical rehydration now
+  compares only the stored hypothesis and merge snapshots, so policy rotation
+  cannot block an otherwise exact compensating split.
+- **Concurrency correction:** The preceding entry's `FOR KEY SHARE` claim was
+  too weak for permitted non-key Entity projection updates, and the Hub locked a
+  merge source before its target rather than in UUID order. Claim insertion now
+  takes ordered `FOR SHARE` endpoint locks, which conflict with both typed-Hub
+  `FOR UPDATE` and direct-role status/merge-target updates. Merge and
+  compensation Entity sets are deduplicated and locked in UUID order, removing
+  the opposite-order deadlock surface.
+- **Naming correction:** The merge header column is now
+  `automatic_merge_tolerance`; `probability_tolerance` remains exclusively the
+  identity-distribution normalization tolerance. Migration `0010` is still an
+  unapplied branch candidate, so the receipt was refreshed rather than a
+  corrective migration being invented.
+- **TDD and evidence:** Focused tests first failed for the missing historical
+  policy seam, missing ordered-lock helper, and insufficient Claim lock mode.
+  They passed after the corrections. The final migration receipt is SHA-256
+  `3f524110ac1c84626f93164ab747056ea833e217556e911b347a65a008e3b3cd`.
+  Full integrated offline validation and a second immutable-head review remain
+  required before publication.
+- **Remaining source/product work:** The raw internal writer still supplies its
+  own automatic-policy snapshot; globally unique caller-selected IDs can expose
+  a hidden collision; and hypothesis/merge/split append retries lack exact
+  persisted replay receipts. Full Entity fields, typed Scope/privacy,
+  merge/split Event payload binding, affected-state reprojection, and the
+  attended PostgreSQL hostile/concurrency suite remain future work. These are
+  explicit blockers to formal completion, not silently accepted production
+  behavior.

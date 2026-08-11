@@ -136,7 +136,7 @@ version checks where callers supply them.
 | Identity hypothesis | observed entity, observation, candidates, evidence, actor, status | `identity_hypotheses`, `identity_hypothesis_candidates`, and `identity_hypothesis_evidence_segments` preserve same-site observation-to-candidate lineage. The header persists the exact probability-normalization tolerance, a separate automatic-merge policy threshold/tie tolerance snapshot, and expected candidate/Evidence cardinalities. Capacity guards serialize and seal child appends at those counts; a deferred semantic check requires the exact counts, exactly one `NEW_ENTITY`, no self-candidate, and probability mass within the normalization tolerance. Status remains open non-empty text until the draft EMP enum is accepted. |
 | Entity merge | source hypothesis/entities, target, evidence, actor, confidence, claims | `entity_merges` is append-only and uniquely consumes one recorded hypothesis; normalized source, evidence-segment, and affected-claim members preserve same-site lineage. The header snapshots its finite `[0,1]` threshold, finite `[0,0.000001]` tie tolerance, and exact expected member counts. Capacity guards serialize and seal child appends; deferred validation requires the exact source/Evidence/Claim sets, equality with the hypothesis's stored automatic-policy snapshot, unique-winner semantics under the tie tolerance, current Claim closure, and the resulting source/target projection. Each source records its prior status for exact compensation. |
 | Entity split | compensated merge, source/targets, evidence, actor, confidence, claims | `entity_splits` is an append-only compensating event with an exact-one scoped link to the merge it reverses. Its header records exact expected target/Evidence/Claim counts; capacity guards seal those child sets and deferred validation requires exact equality with the compensated merge's sources and Claims, distinct history Events, restored source projections, and an unchanged active merge target. |
-| Claim | `claim_id`, `site_id`, `subject_entity_id`, `predicate` | `claims` plus tenant scope; UUIDv7, same-site subject FK, and non-empty namespaced predicate. Claims are immutable. New Claims take ordered `FOR KEY SHARE` locks on the distinct subject/object Entity rows, then require visible, purpose-compatible, non-`MERGED` endpoints. This serializes endpoint validation against the merge path's ordered projection locks and prevents post-merge references from making exact compensation impossible. |
+| Claim | `claim_id`, `site_id`, `subject_entity_id`, `predicate` | `claims` plus tenant scope; UUIDv7, same-site subject FK, and non-empty namespaced predicate. Claims are immutable. New Claims take ordered `FOR SHARE` locks on the distinct subject/object Entity rows, then require visible, purpose-compatible, non-`MERGED` endpoints. This serializes endpoint validation against both typed-Hub and permitted direct-role projection updates and prevents post-merge references from making exact compensation impossible. |
 | Claim | `object_entity_id OR scalar_value` | Exactly one of entity FK, text, integer, finite float, boolean, timestamp, duration, PostGIS geometry, or extension JSON object must be non-null. The JSON arm matches `ScalarValue.json_value`/`Struct` and rejects arrays, scalars, and JSON null. Timestamp/duration are relational projections only; the draft bytes value and structured spatial-pose distribution require an M2-002 migration. |
 | Claim | `unit`, `valid_time`, `recorded_at` | Valid time has a finite inclusive start and a finite exclusive end or no end; record time defaults at insert, preserving relational bitemporality at PostgreSQL microsecond precision. |
 | Claim | `source_event_id`, `proposed_by_actor_id` | Same-site event and actor foreign keys. |
@@ -229,12 +229,17 @@ revoked from PUBLIC and both runtime roles.
 
 `entities.status`/`merge_target_entity_id` transitions are accepted only when
 exactly one matching merge or compensating-split history path already exists.
-Claim inserts first take ordered key-share locks on the distinct endpoints, then
+Claim inserts first take ordered share locks on the distinct endpoints, then
 reject purpose-incompatible or `MERGED` Entity references. Those locks conflict
-with the Hub's ordered merge projection locks, closing the validation/update
-race that could otherwise invalidate the exact affected-Claim set required for
-compensation. These guards remain source/static evidence until the attended
-PostgreSQL 18 hostile and concurrency harness runs.
+with both the Hub's ordered `FOR UPDATE` locks and permitted direct-role
+status/merge-target updates, closing the validation/update race that could
+otherwise invalidate the exact affected-Claim set required for compensation.
+The Hub locks every merge or compensation Entity set in unique UUID order.
+Historical compensation validates the immutable merge policy snapshot against
+the source hypothesis but deliberately does not require today's configured
+policy, so later policy rotation cannot strand reversible history. These guards
+remain source/static evidence until the attended PostgreSQL 18 hostile and
+concurrency harness runs.
 
 Before installing that Claim guard, `0010` locks `claims` and `entities`, uses a
 transaction-local `engram_owner` boundary to temporarily remove `FORCE ROW LEVEL
