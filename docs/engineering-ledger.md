@@ -6373,3 +6373,73 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   repository license and uses only existing locked dependencies. It adds no
   third-party data, prompt, model weight, generated binding, or generated
   artifact.
+
+## 2026-08-11 — M2-003 append-only Claim-lineage candidate
+
+- **Completion boundary:** Core Claim/Claim and Claim/evidence aggregates, the
+  in-place versioned migration, scoped Hub append/direct-adjacency store, static
+  contract, draft RFC, database map, and task report are implemented as a
+  feature candidate. Formal M2-003 remains `TODO`; public protocol acceptance,
+  live PostgreSQL/root/hosted gates, transport, and Inspector integration remain
+  open.
+- **Semantic decision:** Relations have one stable direction. New supersedes
+  old; correcting corrects corrected; derived points to upstream; dependent
+  points to prerequisite; narrower points to broader; a supporting Claim points
+  to the supported Claim. Contradiction and same-proposition relations are
+  symmetric and stored by canonical Claim-ID order. Evidence support and
+  contradiction describe evidence relative to the focal Claim, while evidence
+  derivation and dependency describe the Claim relative to exact evidence.
+- **Identity and provenance decision:** A v1 edge binds UUIDv7 Edge identity,
+  exact tenant/Site/purpose, one focal Claim, one Claim or admitted
+  `(EventId, reference_ordinal)` target, source Event plus its admission
+  requirement, Actor,
+  proposer/version, complete model receipts when applicable, optional historical
+  Authority receipt, bounded metadata, internal canonical bytes, append digest,
+  and DB-owned record time. Record time alone is excluded from retry identity.
+- **Migration decision:** `0012` adds `CORRECTS` in a separately committed enum
+  migration; `0013` upgrades `engram.claim_edges` rather than creating a second
+  graph. Existing rows remain honest v0. New v1 writes cannot choose v0 and must
+  satisfy exact targets, parent visibility, scope, provenance, canonical hash,
+  record-time, symmetry, and graph constraints. Existing append-only triggers,
+  RLS, and grants remain in place.
+- **Cycle decision:** Replacement, dependency, support, and scope-refinement are
+  distinct acyclic families. A transaction-scoped advisory lock keyed by
+  tenant/Site/purpose/family is acquired before recursive reachability checks,
+  preventing concurrent cycle closers without falsely combining semantic
+  families. Compatible v0 edges participate without invented v1 fields.
+  Typed appends explicitly select `READ COMMITTED`, whose procedural statements
+  refresh visibility after a lock wait; the trigger rejects fixed-snapshot
+  isolation instead of accepting write-skew risk.
+- **Read/retry decision:** The Hub locks scoped Edge identity, classifies an
+  exact duplicate before rechecking current parents, and verifies every
+  canonical/query projection on reads. Direct incident pages are exclusive by
+  Edge ID, return at most 16, buffer at most 17, and do not claim a recursive or
+  snapshot-isolated graph view.
+- **Compatibility edge case:** The executable ownership SQL prototype and
+  several shell fixtures still insert legacy Claim/edge shapes. They were
+  already outside the M2-002 canonical writer and cannot fabricate M2-003 Core
+  bytes honestly. Preserve the fail-closed v1 guard; migrate them to shared
+  transaction-local typed Claim and Edge helpers before their next full DB gate.
+- **Security guidance:** Raw `engram_app` is a trusted internal role because SQL
+  validates hashes but cannot decode the internal envelope. Do not expose it as
+  a public write API. Edge identity collision classification, evidence identity
+  visibility, stored privacy fields, and Authority receipts do not themselves
+  grant content access or action permission.
+- **Observed evidence:** Safe offline Core/Hub tests, strict Clippy, formatting,
+  the 8/8 lineage schema contract, the preceding Claim contract, migration
+  source policy, manifest receipts, documentation links, shell parse checks,
+  and diff hygiene passed on the candidate tree. Live database and hosted
+  evidence are explicitly absent.
+- **Future tasks:** Run attended PostgreSQL cycle/retry/concurrency/immutability
+  proof; migrate the ownership executable and fixtures; accept the public RFC
+  and regenerate bindings; add transport/Inspector traversal; build a mixed-v0/
+  v1 reader; then add the M5-009 general dependency DAG, current policy/
+  Authority checks, telemetry, and scale gates.
+- **Rollback guidance:** Before application, revert the commits. After either
+  migration reaches durable data, preserve it and repair only forward with a
+  compatible binary/migration; never remove `CORRECTS`, rewrite history, or
+  downgrade/delete v1 rows. No destructive cleanup or database rollback ran.
+- **Code and dependency provenance:** This slice is Engram-authored code/tests
+  under the repository license and uses only existing locked dependencies. It
+  adds no third-party data, copied code, prompts, model weights, generated
+  bindings, or generated artifacts.
