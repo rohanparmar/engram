@@ -5991,11 +5991,13 @@ WITHOUT ROWID` journal in the same file as
 
 ## 2026-08-11 — M1-011 current-stack event-ledger demo static candidate
 
-- **Completion boundary:** Commits `681663f` and `64a6fae` on
-  `task/M1-011-demo` replace the stale prototype contract with the current
-  CLI/timeline/evidence/restart implementation and preserve its executable
-  entrypoint. Formal M1-011 remains `TODO`: M1-007/M1-009/M1-010 remain `TODO`,
-  and neither cleanup-owning demo target nor the browser/screenshot gate ran.
+- **Completion boundary:** The full
+  `f558a7f916e4520ddc5e85884167372cac9488f7..HEAD` range on
+  `task/M1-011-demo` contains implementation commits `681663f` and `64a6fae`,
+  initial closeout `2fb925a`, code-bearing review remediation `90be05f`, and the
+  current docs-only review closeout. Formal M1-011 remains `TODO`:
+  M1-007/M1-009/M1-010 remain `TODO`, and neither cleanup-owning demo target nor
+  the browser/screenshot gate ran.
 - **Implemented path:** The one Bash entrypoint builds the CLI/API, ingests one
   signed causally closed evidence-linked session through M1-007, starts the API
   with six timeline settings plus a separate evidence capability/catalog,
@@ -6065,7 +6067,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   tool clean-stack path and capture the tutorial's expected Inspector view.
   Keep capabilities out of URLs/storage and keep formal M1-011 `TODO` until
   dependencies and runtime acceptance are proven.
-- **Rollback:** Revert `64a6fae`, `681663f`, and the closeout commit containing
-  this entry/report. No migration, external database, deployed service, or
-  retained demo state requires reversal; never roll back by deleting admitted
-  non-demo event history.
+- **Rollback:** Revert every commit in the
+  `f558a7f916e4520ddc5e85884167372cac9488f7..HEAD` branch range, including
+  implementation, initial closeout, review remediation, and docs-only review
+  closeout. No migration, external database, deployed service, or retained demo
+  state requires reversal; never roll back by deleting admitted non-demo event
+  history.
