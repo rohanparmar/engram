@@ -1,0 +1,53 @@
+use std::{fs, path::PathBuf};
+
+use engram_property_tests::{run, shrinker_probe, Profile, RunConfig, RunStatus};
+
+#[test]
+fn public_runner_stages_a_complete_pass_receipt() {
+    let report_dir = unique_report_dir("pass-receipt");
+    let receipt = run(RunConfig {
+        profile: Profile::Smoke,
+        cases: 4,
+        seed: [7; 32],
+        report_dir: report_dir.clone(),
+    })
+    .unwrap();
+
+    assert_eq!(receipt.status(), RunStatus::Pass);
+    for file in ["result.json", "test.log", "manifest.json"] {
+        assert!(report_dir.join(file).is_file(), "missing {file}");
+    }
+    assert!(!report_dir.join("counterexample.json").exists());
+
+    let result: serde_json::Value =
+        serde_json::from_slice(&fs::read(report_dir.join("result.json")).unwrap()).unwrap();
+    assert_eq!(result["status"], "PASS");
+    assert_eq!(result["histories_generated"], 4);
+    assert!(result["arrival_replays"].as_u64().unwrap() >= 8);
+    for invariant in [
+        "no_destructive_mutation",
+        "deterministic_replay",
+        "temporal_consistency",
+        "lineage_completeness",
+    ] {
+        assert_eq!(result["invariant_checks"][invariant], 4);
+    }
+}
+
+#[test]
+fn shrinker_is_deterministic_and_strictly_decreases_complexity() {
+    let first = shrinker_probe().unwrap();
+    let second = shrinker_probe().unwrap();
+    assert!(first.minimized_complexity < first.original_complexity);
+    assert_eq!(first, second);
+    let fixture: serde_json::Value = serde_json::from_slice(&first.minimized_fixture_json).unwrap();
+    assert_eq!(fixture["claims"].as_array().unwrap().len(), 1);
+}
+
+fn unique_report_dir(label: &str) -> PathBuf {
+    std::env::temp_dir().join(format!(
+        "engram-property-{label}-{}-{}",
+        std::process::id(),
+        std::thread::current().name().unwrap_or("unnamed")
+    ))
+}

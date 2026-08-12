@@ -21,7 +21,7 @@ language boundaries before they contain product logic.
 | `benchmarks/` | MemoryGym tracks, fixtures, and result schemas |
 | `examples/` | Runnable examples and recorded demos |
 | `deploy/` | Local orchestration and later site deployment assets |
-| `tests/` | Cross-language, contract, integration, and acceptance tests |
+| `tests/` | Cross-language, contract, integration, acceptance, and high-volume semantic property tests |
 | `specs/` | Versioned public protocol and semantic specifications |
 | `docs/` | Architecture, operations, decisions, and task evidence |
 
@@ -31,3 +31,10 @@ hand-edited or mixed into `crates/`, `python/`, `adapters/`, `sdk/`, or `ui/`.
 The root `justfile` is the stable developer interface. Language-specific tools
 may change behind it only when the corresponding task updates tests and the
 engineering ledger.
+
+`tests/property/` is a test-only Rust workspace boundary for randomized semantic
+histories. It may depend on public Engram crates but must not become a production
+API or database adapter. Its `claims/` and `beliefs/` directories own reviewed
+regression fixtures and public-seam property tests; generated failure candidates
+remain below `.cache/ci/property/` until a maintainer reviews and promotes the
+minimized semantic JSON unchanged.

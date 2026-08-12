@@ -30,6 +30,8 @@ EXPECTED_ACTIONS = {
     },
 }
 
+CLAIMS_BELIEFS_NIGHTLY = ".github/workflows/claims-beliefs-property-nightly.yml"
+
 
 PRESERVED_COMMANDS = {
     ".github/workflows/toolchain-locks.yml": (
@@ -192,12 +194,26 @@ QUALITY_JOB_CONTRACTS = {
             "uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
             "path: .cache/ci/reports/${{ matrix.language }}-${{ matrix.architecture }}/",
         ),
+        "claims-beliefs-property-smoke": (
+            "run: ./scripts/bootstrap.sh",
+            "./scripts/mise.sh exec -- cargo run --locked -p engram-property-tests --",
+            "--profile smoke",
+            "--cases 256",
+            "--seed a782d05facbf842afbbfb160af1c6a8cd19b4d4d64143714a45ff5213dfd3bc3",
+            "--report-dir .cache/ci/property/smoke",
+            "python3 scripts/property_test_report.py verify",
+            "python3 scripts/property_test_report.py require-pass",
+            "path: .cache/ci/property/smoke/",
+        ),
         "quality-gate": (
             "if: ${{ always() }}",
+            "      - claims-beliefs-property-smoke",
             "      - contracts",
             "      - language-unit",
+            "PROPERTY_SMOKE_RESULT: ${{ needs.claims-beliefs-property-smoke.result }}",
             "CONTRACTS_RESULT: ${{ needs.contracts.result }}",
             "LANGUAGE_RESULT: ${{ needs.language-unit.result }}",
+            'test "$PROPERTY_SMOKE_RESULT" = success',
             'test "$CONTRACTS_RESULT" = success',
             'test "$LANGUAGE_RESULT" = success',
         ),
@@ -223,6 +239,21 @@ QUALITY_JOB_CONTRACTS = {
         ),
     },
 }
+
+NIGHTLY_PROPERTY_JOB_CONTRACT = (
+    "run: ./scripts/bootstrap.sh",
+    "SEED_MATERIAL: engram.claims-beliefs-property.seed.v1:${{ github.sha }}:${{ github.run_id }}",
+    "seed=\"$(printf '%s' \"$SEED_MATERIAL\" | sha256sum | cut -d ' ' -f1)\"",
+    'printf \'ENGRAM_PROPERTY_SEED=%s\\n\' "$seed" >> "$GITHUB_ENV"',
+    "./scripts/mise.sh exec -- cargo run --locked -p engram-property-tests --",
+    "--profile nightly",
+    "--cases 10000",
+    '--seed "$ENGRAM_PROPERTY_SEED"',
+    "--report-dir .cache/ci/property/nightly",
+    "python3 scripts/property_test_report.py verify",
+    "python3 scripts/property_test_report.py require-pass",
+    "path: .cache/ci/property/nightly/",
+)
 
 
 def load_json(path: Path) -> dict:
@@ -389,6 +420,97 @@ def has_contract_line(block: str, fragment: str) -> bool:
     )
 
 
+def validate_property_report_flow(
+    relative: str, job_id: str, job_block: str, profile: str
+) -> list[str]:
+    """Require run, verify, upload, then fail-closed result handling in one job."""
+    errors: list[str] = []
+    report_dir = f".cache/ci/property/{profile}"
+    steps = workflow_step_blocks(job_block)
+    runner_steps = [
+        block
+        for block in steps
+        if has_contract_line(
+            block,
+            "./scripts/mise.sh exec -- cargo run --locked -p engram-property-tests --",
+        )
+    ]
+    runner_fragments = (
+        f"--profile {profile}",
+        f"--cases {256 if profile == 'smoke' else 10000}",
+        f"--report-dir {report_dir}",
+    )
+    if len(runner_steps) != 1 or any(
+        not has_contract_line(runner_steps[0], fragment) for fragment in runner_fragments
+    ):
+        errors.append(f"{relative}: job {job_id!r} lost exact property runner wiring")
+
+    verify_steps = [
+        block
+        for block in steps
+        if has_contract_line(block, "python3 scripts/property_test_report.py verify")
+    ]
+    if len(verify_steps) != 1 or not all(
+        has_contract_line(verify_steps[0], fragment)
+        for fragment in (
+            "id: verify-report",
+            "if: ${{ always() }}",
+            f"--report-dir {report_dir}",
+        )
+    ):
+        errors.append(
+            f"{relative}: job {job_id!r} report verifier must own id verify-report and always run"
+        )
+
+    require_steps = [
+        block
+        for block in steps
+        if has_contract_line(block, "python3 scripts/property_test_report.py require-pass")
+    ]
+    if len(require_steps) != 1 or not all(
+        has_contract_line(require_steps[0], fragment)
+        for fragment in (
+            "if: ${{ always() && steps.verify-report.outcome == 'success' }}",
+            f"--report-dir {report_dir}",
+        )
+    ):
+        errors.append(
+            f"{relative}: job {job_id!r} must fail closed on the verified property result"
+        )
+
+    uploads = [
+        block
+        for action, block in action_blocks(job_block)
+        if action.startswith("actions/upload-artifact@")
+    ]
+    if len(uploads) != 1 or action_value(uploads[0], "path") != [f"{report_dir}/"]:
+        errors.append(f"{relative}: job {job_id!r} must upload exactly its bounded property report")
+
+    step_indexes = {
+        "runner": [index for index, block in enumerate(steps) if block in runner_steps],
+        "verify": [index for index, block in enumerate(steps) if block in verify_steps],
+        "upload": [
+            index
+            for index, block in enumerate(steps)
+            if has_contract_line(
+                block,
+                "uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+            )
+        ],
+        "require": [index for index, block in enumerate(steps) if block in require_steps],
+    }
+    if any(len(indexes) != 1 for indexes in step_indexes.values()) or not (
+        step_indexes["runner"][0]
+        < step_indexes["verify"][0]
+        < step_indexes["upload"][0]
+        < step_indexes["require"][0]
+    ):
+        errors.append(
+            f"{relative}: job {job_id!r} must order run, verification, upload, and pass gate"
+        )
+    return errors
+
+
 def validate_dependabot(root: Path) -> list[str]:
     path = root / ".github/dependabot.yml"
     try:
@@ -433,16 +555,25 @@ def validate_workflow(path: Path, root: Path, action_locks: dict[str, dict]) -> 
         if re.search(rf"^\s*{re.escape(needle)}\s*$", text, re.MULTILINE):
             errors.append(f"{relative}: {diagnostic}")
 
-    expected_triggers = [
-        "  pull_request:",
-        "  push:",
-        "    branches:",
-        "      - main",
-    ]
+    expected_triggers = (
+        ["  schedule:", "    - cron: '17 2 * * *'"]
+        if relative == CLAIMS_BELIEFS_NIGHTLY
+        else [
+            "  pull_request:",
+            "  push:",
+            "    branches:",
+            "      - main",
+        ]
+    )
     if top_level_section(text, "on:") != expected_triggers:
-        errors.append(
-            f"{relative}: triggers must be exactly unrestricted pull_request and main-only push"
-        )
+        if relative == CLAIMS_BELIEFS_NIGHTLY:
+            errors.append(
+                f"{relative}: nightly triggers must be exactly the allowlisted daily schedule"
+            )
+        else:
+            errors.append(
+                f"{relative}: triggers must be exactly unrestricted pull_request and main-only push"
+            )
     permission_section = top_level_section(text, "permissions:")
     if permission_section is None or [line.strip() for line in permission_section] != [
         "contents: read"
@@ -585,6 +716,52 @@ def validate_workflow(path: Path, root: Path, action_locks: dict[str, dict]) -> 
                 errors.append(
                     f"{relative}: report verifier step must own id verify-report and always run"
                 )
+            property_block = jobs.get("claims-beliefs-property-smoke", "")
+            errors.extend(
+                validate_property_report_flow(
+                    relative,
+                    "claims-beliefs-property-smoke",
+                    property_block,
+                    "smoke",
+                )
+            )
+    if relative == CLAIMS_BELIEFS_NIGHTLY:
+        jobs = workflow_job_blocks(text)
+        if set(jobs) != {"nightly-randomized-replay"}:
+            errors.append(
+                f"{relative}: exact nightly job set changed; "
+                f"expected=['nightly-randomized-replay'], actual={sorted(jobs)}"
+            )
+        nightly_block = jobs.get("nightly-randomized-replay", "")
+        for fragment in NIGHTLY_PROPERTY_JOB_CONTRACT:
+            if not has_contract_line(nightly_block, fragment):
+                errors.append(
+                    f"{relative}: job 'nightly-randomized-replay' lost required command "
+                    f"or sentinel fragment: {fragment}"
+                )
+        seed_steps = [
+            block
+            for block in workflow_step_blocks(nightly_block)
+            if has_contract_line(
+                block,
+                "seed=\"$(printf '%s' \"$SEED_MATERIAL\" | sha256sum | cut -d ' ' -f1)\"",
+            )
+        ]
+        if len(seed_steps) != 1 or not has_contract_line(
+            seed_steps[0],
+            "SEED_MATERIAL: engram.claims-beliefs-property.seed.v1:${{ github.sha }}:${{ github.run_id }}",
+        ):
+            errors.append(
+                f"{relative}: nightly seed must be versioned and reproducible across reruns"
+            )
+        errors.extend(
+            validate_property_report_flow(
+                relative,
+                "nightly-randomized-replay",
+                nightly_block,
+                "nightly",
+            )
+        )
     return errors
 
 
@@ -627,6 +804,8 @@ def collect_errors(root: Path) -> list[str]:
     workflow_root = root / ".github/workflows"
     workflow_paths = sorted({*workflow_root.glob("*.yml"), *workflow_root.glob("*.yaml")})
     known_workflows = {path.relative_to(root).as_posix() for path in workflow_paths}
+    if CLAIMS_BELIEFS_NIGHTLY not in known_workflows:
+        errors.append(f"{CLAIMS_BELIEFS_NIGHTLY}: required nightly property workflow is missing")
     for path in workflow_paths:
         errors.extend(validate_workflow(path, root, actions))
     errors.extend(validate_dependabot(root))

@@ -135,6 +135,24 @@ class WorkflowContractSelfTest(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
         self.assert_rejected(root, "job 'quality-gate' lost required")
 
+    def test_property_smoke_cannot_be_removed_from_quality_gate(self) -> None:
+        root = self.fixture()
+        path = root / ".github/workflows/ci.yml"
+        text = path.read_text(encoding="utf-8").replace(
+            "      - claims-beliefs-property-smoke\n", "", 1
+        )
+        self.assertNotEqual(text, path.read_text(encoding="utf-8"))
+        path.write_text(text, encoding="utf-8")
+        self.assert_rejected(root, "job 'quality-gate' lost required")
+
+    def test_property_smoke_case_floor_cannot_be_weakened(self) -> None:
+        root = self.fixture()
+        path = root / ".github/workflows/ci.yml"
+        text = path.read_text(encoding="utf-8").replace("--cases 256", "--cases 1", 1)
+        self.assertNotEqual(text, path.read_text(encoding="utf-8"))
+        path.write_text(text, encoding="utf-8")
+        self.assert_rejected(root, "job 'claims-beliefs-property-smoke' lost required")
+
     def test_security_sentinel_result_cannot_be_forged(self) -> None:
         root = self.fixture()
         path = root / ".github/workflows/security.yml"
@@ -358,6 +376,77 @@ class WorkflowContractSelfTest(unittest.TestCase):
                 )
                 path.write_text(text, encoding="utf-8")
                 self.assert_rejected(root, "triggers must be exactly")
+
+    def test_nightly_property_trigger_is_exactly_allowlisted_schedule(self) -> None:
+        for hostile in (
+            "  pull_request:\n",
+            "  workflow_dispatch:\n",
+            "    - cron: '18 2 * * *'\n",
+        ):
+            with self.subTest(hostile=hostile):
+                root = self.fixture()
+                path = root / ".github/workflows/claims-beliefs-property-nightly.yml"
+                text = path.read_text(encoding="utf-8")
+                if "cron:" in hostile:
+                    text = text.replace("    - cron: '17 2 * * *'\n", hostile, 1)
+                else:
+                    text = text.replace("  schedule:\n", hostile + "  schedule:\n", 1)
+                path.write_text(text, encoding="utf-8")
+                self.assert_rejected(root, "nightly triggers must be exactly")
+
+    def test_nightly_property_workflow_cannot_be_removed(self) -> None:
+        root = self.fixture()
+        path = root / ".github/workflows/claims-beliefs-property-nightly.yml"
+        path.unlink()
+        self.assert_rejected(root, "required nightly property workflow is missing")
+
+    def test_nightly_property_case_floor_cannot_be_weakened(self) -> None:
+        root = self.fixture()
+        path = root / ".github/workflows/claims-beliefs-property-nightly.yml"
+        text = path.read_text(encoding="utf-8").replace("--cases 10000", "--cases 9999", 1)
+        self.assertNotEqual(text, path.read_text(encoding="utf-8"))
+        path.write_text(text, encoding="utf-8")
+        self.assert_rejected(root, "job 'nightly-randomized-replay' lost required")
+
+    def test_nightly_property_rerun_seed_must_remain_reproducible(self) -> None:
+        root = self.fixture()
+        path = root / ".github/workflows/claims-beliefs-property-nightly.yml"
+        text = path.read_text(encoding="utf-8").replace(
+            "${{ github.sha }}:${{ github.run_id }}",
+            "${{ github.sha }}:${{ github.run_id }}:${{ github.run_attempt }}",
+            1,
+        )
+        self.assertNotEqual(text, path.read_text(encoding="utf-8"))
+        path.write_text(text, encoding="utf-8")
+        self.assert_rejected(root, "job 'nightly-randomized-replay' lost required")
+
+    def test_nightly_property_require_pass_cannot_be_removed(self) -> None:
+        root = self.fixture()
+        path = root / ".github/workflows/claims-beliefs-property-nightly.yml"
+        text = path.read_text(encoding="utf-8").replace(
+            "          python3 scripts/property_test_report.py require-pass \\\n"
+            "            --report-dir .cache/ci/property/nightly\n",
+            "          true\n",
+            1,
+        )
+        self.assertNotEqual(text, path.read_text(encoding="utf-8"))
+        path.write_text(text, encoding="utf-8")
+        self.assert_rejected(root, "job 'nightly-randomized-replay' lost required")
+
+    def test_nightly_property_artifact_cannot_upload_before_verification(self) -> None:
+        root = self.fixture()
+        path = root / ".github/workflows/claims-beliefs-property-nightly.yml"
+        text = path.read_text(encoding="utf-8")
+        verify_start = text.index("      - name: Verify bounded property report manifest\n")
+        upload_start = text.index(
+            "      - name: Upload bounded property reports and counterexample\n"
+        )
+        require_start = text.index("      - name: Require passing property result\n")
+        verify = text[verify_start:upload_start]
+        upload = text[upload_start:require_start]
+        text = text[:verify_start] + upload + verify + text[require_start:]
+        path.write_text(text, encoding="utf-8")
+        self.assert_rejected(root, "must order run, verification, upload, and pass gate")
 
     def test_extra_push_branch_fails(self) -> None:
         root = self.fixture()

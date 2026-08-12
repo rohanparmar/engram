@@ -1,0 +1,74 @@
+name: claims-beliefs-property-nightly
+
+on:
+  schedule:
+    - cron: '17 2 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claims-beliefs-property-nightly
+  cancel-in-progress: true
+
+jobs:
+  nightly-randomized-replay:
+    name: claims-beliefs-property-nightly
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository without credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Restore checksum-verified tool caches
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cache/engram-tools
+            .cache/conformance/cpp-deps
+          key: engram-ci-property-nightly-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.lock', 'versions.lock', 'Cargo.lock', 'uv.lock', 'pnpm-lock.yaml', 'tests/conformance/cpp/dependencies.lock.json') }}
+          enableCrossOsArchive: false
+
+      - name: Bootstrap exact native toolchain
+        run: ./scripts/bootstrap.sh
+
+      - name: Derive reproducible randomized seed
+        env:
+          SEED_MATERIAL: engram.claims-beliefs-property.seed.v1:${{ github.sha }}:${{ github.run_id }}
+        run: |
+          seed="$(printf '%s' "$SEED_MATERIAL" | sha256sum | cut -d ' ' -f1)"
+          printf 'ENGRAM_PROPERTY_SEED=%s\n' "$seed" >> "$GITHUB_ENV"
+
+      - name: Run nightly randomized claims and beliefs replay
+        run: |
+          ./scripts/mise.sh exec -- cargo run --locked -p engram-property-tests -- \
+            --profile nightly \
+            --cases 10000 \
+            --seed "$ENGRAM_PROPERTY_SEED" \
+            --report-dir .cache/ci/property/nightly
+
+      - name: Verify bounded property report manifest
+        id: verify-report
+        if: ${{ always() }}
+        run: |
+          python3 scripts/property_test_report.py verify \
+            --report-dir .cache/ci/property/nightly
+
+      - name: Upload bounded property reports and counterexample
+        if: ${{ success() && steps.verify-report.outcome == 'success' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: claims-beliefs-property-nightly-reports
+          path: .cache/ci/property/nightly/
+          if-no-files-found: error
+          include-hidden-files: false
+          retention-days: 7
+
+      - name: Require passing property result
+        if: ${{ always() && steps.verify-report.outcome == 'success' }}
+        run: |
+          python3 scripts/property_test_report.py require-pass \
+            --report-dir .cache/ci/property/nightly

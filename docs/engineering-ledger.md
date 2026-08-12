@@ -7042,6 +7042,61 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   dataset, prompt, model weight, generated binding, or generated artifact was
   added.
 
+## 2026-08-12 — M2-011 claims-and-beliefs property candidate
+
+- **Completion boundary:** M2-010 PR `#54` was merged and its exact feature head
+  was verified as a parent of `origin/main` merge `8e8b3df8910b24e9ff92fe2785af357ff13d3a93`.
+  M2-011 is now the sole active feature slice; no stacked feature PR was opened.
+- **Test seam decision:** Use the pure public `project_owned_by` seam in one
+  test-only workspace crate. Generate distinct acyclic Claim histories with
+  independent record/world time and replay each under multiple arrival orders.
+- **Acceptance decision:** Every generated history must exercise nondestructive
+  extension/correction, deterministic canonical replay, half-open temporal
+  consistency, and exact lineage completeness. The nightly profile itself must
+  prove at least 10,000 histories; regression fixtures are additional and do not
+  inflate that count.
+- **Failure decision:** Deterministically shrink a failing semantic history,
+  preserve the materialized fixture and failing arrival order, write a bounded
+  verified CI artifact, and print the exact promotion/replay command. Passing
+  runs do not write into the tracked source tree.
+- **CI decision:** Add a fixed 256-history smoke job to the existing quality
+  sentinel and one exact non-required scheduled 10,000-history workflow. Keep
+  the six required contexts unchanged. GitHub Actions remain repository-disabled
+  until the requested monthly reset, so the full profile must be observed
+  locally before merge and hosted execution remains explicitly deferred.
+- **Edge cases and guidance:** Do not infer immutable-history preservation from
+  Rust borrowing alone; prove old Claim and edge fingerprints/record times
+  survive an appended correction. Do not require disputed lineage categories
+  to be disjoint. Do not mutate `recorded_at` while permuting arrival. Reject an
+  injected replacement cycle explicitly.
+- **Rollback and provenance:** This slice changes test, workflow, configuration,
+  documentation, and local developer entry points only. Revert the candidate to
+  remove it; it performs no durable database write or deployment. The harness
+  and fixtures are Engram-authored and contain no production or personal data.
+- **Observed evidence:** The fixed smoke profile passed exactly 256 generated
+  histories, 1,024 arrival replays, two regression fixtures, and 256 checks for
+  each required invariant. The local nightly profile passed exactly 10,000
+  generated histories, 40,000 arrival replays, two regressions, and 10,000
+  checks per invariant. Eight focused Rust tests, strict all-target Clippy, 10
+  hostile report tests, 38 hostile workflow tests, repository structure,
+  workflow/required-check validation, both bounded manifest verifications, and
+  diff hygiene passed. GitHub Actions remain disabled, so no hosted result is
+  claimed. Root `just fmt` stopped after Rust/Python formatting because `pnpm`
+  is unavailable; unrelated formatter changes were reverted.
+- **Counterexample guidance:** Semantic failures retain honest partial counts,
+  deterministically shrink to a local fixed point, stage an authenticated
+  counterexample envelope, and print the exact replay and promotion paths. The
+  envelope can be copied unchanged into the regression corpus, retaining its
+  seed, case, invariant, reason, and shrink versions. Invalid metadata, unknown
+  fields, symlinks, oversized artifacts, digest changes, and unexpected report
+  files fail closed.
+- **Completion guidance:** The implementation candidate satisfies the local
+  M2-011 acceptance surface but the formal task remains `TODO`: its declared
+  dependencies remain formally `TODO` and hosted smoke/nightly evidence is
+  unavailable while Actions are disabled. After the monthly reset, enable
+  Actions, observe the smoke plus one scheduled nightly run, and then reconcile
+  formal task status from the authoritative graph rather than inferring it.
+
 ## 2026-08-12 — M2-010 identity hypothesis workflow candidate
 
 - **Completion boundary:** One scoped local workflow now retains every
