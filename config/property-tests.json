@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "generator_schema_version": 1,
+  "shrinker_schema_version": 1,
+  "fixture_schema_version": 1,
+  "report_schema_version": 1,
+  "profiles": {
+    "smoke": {
+      "histories": 256,
+      "seed": "a782d05facbf842afbbfb160af1c6a8cd19b4d4d64143714a45ff5213dfd3bc3"
+    },
+    "nightly": {
+      "histories": 10000,
+      "seed_policy": "dynamic-lowercase-64-hex"
+    }
+  },
+  "minimum_arrival_replays_per_history": 2,
+  "minimum_regression_fixtures": 2,
+  "report": {
+    "root": ".cache/ci/property",
+    "max_result_bytes": 1048576,
+    "max_log_bytes": 10485760,
+    "max_manifest_bytes": 65536,
+    "max_counterexample_bytes": 1048576
+  }
+}

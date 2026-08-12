@@ -236,6 +236,18 @@ ci-unit: ci-unit-rust ci-unit-python ci-unit-typescript ci-unit-cpp
 ci-selftest:
     ./scripts/mise.sh exec -- ./scripts/ci_selftest.sh
 
+# Replay tracked regressions and exactly 256 generated histories from the fixed smoke seed.
+property-test:
+    ./scripts/mise.sh exec -- cargo run --locked -p engram-property-tests -- --profile smoke --cases 256 --seed a782d05facbf842afbbfb160af1c6a8cd19b4d4d64143714a45ff5213dfd3bc3 --report-dir .cache/ci/property/smoke
+    python3 scripts/property_test_report.py verify --report-dir .cache/ci/property/smoke
+    python3 scripts/property_test_report.py require-pass --report-dir .cache/ci/property/smoke
+
+# Replay tracked regressions and exactly 10,000 histories with a reproducible local seed.
+property-test-nightly:
+    ./scripts/mise.sh exec -- cargo run --locked -p engram-property-tests -- --profile nightly --cases 10000 --seed 9e3779b97f4a7c15d1b54a32d192ed0394d049bb133111eb8538ec9d7a4e2f61 --report-dir .cache/ci/property/nightly
+    python3 scripts/property_test_report.py verify --report-dir .cache/ci/property/nightly
+    python3 scripts/property_test_report.py require-pass --report-dir .cache/ci/property/nightly
+
 # Scan the current Git-visible tree for high-confidence secrets.
 ci-secrets:
     ./scripts/mise.sh exec -- python3 scripts/check_secrets.py

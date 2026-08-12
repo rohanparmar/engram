@@ -19,6 +19,7 @@ members = [
   "services/inspector-api",
   "services/projection-engine",
   "tests/conformance/rust",
+  "tests/property",
   "validators",
 ]
 

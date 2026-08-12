@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "name": "disputed-lineage",
+  "history": {
+    "evaluated_at": 40,
+    "subject": 110,
+    "claims": [
+      {
+        "id": 11,
+        "owner": 301,
+        "valid_start": 10,
+        "valid_end": null,
+        "recorded_at": 150,
+        "status": "PROVISIONAL",
+        "confidence_basis_points": 6200
+      },
+      {
+        "id": 12,
+        "owner": 302,
+        "valid_start": 10,
+        "valid_end": null,
+        "recorded_at": 140,
+        "status": "PROVISIONAL",
+        "confidence_basis_points": 6100
+      }
+    ],
+    "relations": [],
+    "pair_validations": [
+      {
+        "first": 11,
+        "second": 12,
+        "verdict": "UNKNOWN"
+      }
+    ],
+    "arrival_seed": "9e3779b97f4a7c15d1b54a32d192ed0394d049bb133111eb8538ec9d7a4e2f61"
+  }
+}

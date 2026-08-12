@@ -32,6 +32,7 @@ config/ci-source-gaps.json
 config/container-vulnerability-policy.json
 config/license-policy.json
 config/osv-scanner.toml
+config/property-tests.json
 config/required-checks.json
 config/version-metadata.toml
 config/trivy-secret.yaml
@@ -66,6 +67,7 @@ scripts/ci_contracts.sh
 scripts/ci_format.py
 scripts/ci_language_tests.sh
 scripts/ci_report_manifest.py
+scripts/property_test_report.py
 scripts/ci_security.sh
 scripts/ci_selftest.sh
 scripts/osv-scanner.sh
@@ -96,6 +98,16 @@ tests/ci_base_selftest.py
 tests/ci_fixture_branch_selftest.py
 tests/ci_security_selftest.py
 tests/ci_workflow_selftest.py
+tests/property_report_selftest.py
+tests/property/Cargo.toml
+tests/property/README.md
+tests/property/src/lib.rs
+tests/property/src/main.rs
+tests/property/claims/properties.rs
+tests/property/claims/fixtures/regressions/correction-preserves-history.json
+tests/property/beliefs/properties.rs
+tests/property/beliefs/fixtures/regressions/disputed-lineage.json
+tests/property/tests/runner.rs
 tests/version_contracts.py
 tests/security_baseline_selftest.py
 tests/conformance_shell_selftest.sh
@@ -114,6 +126,7 @@ tests/fixtures/security/vulnerable-requirements.txt.fixture
 tests/fixtures/golden_event.pb
 tests/fixtures/golden_event.json
 tests/fixtures/manifest.sha256
+docs/task-reports/M2-011.md
 docs/engineering-ledger.md
 docs/repository-layout.md
 docs/supported-platforms.md
@@ -192,6 +205,9 @@ sdk
 services
 specs
 tests
+tests/property
+tests/property/beliefs
+tests/property/claims
 ui
 validators'
 
@@ -234,7 +250,7 @@ grep -Fq '[tool.uv.workspace]' pyproject.toml || failure=1
 grep -Fq 'ui/*' pnpm-workspace.yaml || failure=1
 grep -Fq 'CMAKE_CXX_STANDARD 20' CMakeLists.txt || failure=1
 
-for recipe in bootstrap fmt lint test doctor version toolchain-check lock-check container-digest-check docs docs-check docs-serve proto proto-lint proto-build proto-breaking proto-check db-verify db-up db-status db-health db-schema-check db-test dev dev-down dev-restart dev-health dev-status reset-dev compose-test telemetry-test telemetry-hello golden-fixtures golden-fixtures-check conformance-lint conformance conformance-offline ci-format-check ci-contracts ci-unit-rust ci-unit-python ci-unit-typescript ci-unit-cpp ci-unit ci-selftest ci-secrets ci-licenses dependency-scan dependency-vulnerability-fixture container-security ci-security-policy security-all ci-fast-local ci-check; do
+for recipe in bootstrap fmt lint test doctor version toolchain-check lock-check container-digest-check docs docs-check docs-serve proto proto-lint proto-build proto-breaking proto-check db-verify db-up db-status db-health db-schema-check db-test dev dev-down dev-restart dev-health dev-status reset-dev compose-test telemetry-test telemetry-hello golden-fixtures golden-fixtures-check conformance-lint conformance conformance-offline ci-format-check ci-contracts ci-unit-rust ci-unit-python ci-unit-typescript ci-unit-cpp ci-unit ci-selftest property-test property-test-nightly ci-secrets ci-licenses dependency-scan dependency-vulnerability-fixture container-security ci-security-policy security-all ci-fast-local ci-check; do
   if ! grep -Eq "^${recipe}:" justfile; then
     printf 'missing just recipe: %s\n' "$recipe" >&2
     failure=1

@@ -16,7 +16,7 @@ committed branch.
 
 | Context | Workflow | Purpose |
 |---|---|---|
-| `ci-quality-gate` | `ci.yml` | Formatting, lint, contracts, docs, and all native unit-matrix jobs |
+| `ci-quality-gate` | `ci.yml` | Formatting, lint, contracts, docs, all native unit-matrix jobs, and the deterministic claims/beliefs property smoke |
 | `security-supply-chain` | `security.yml` | Secret/license policy, networked OSV query, and complete unique-Compose-image scan/SBOM gate |
 | `locked-toolchain` | `toolchain-locks.yml` | Existing exact toolchain, root lint/test, and lock gate |
 | `protobuf-contracts` | `proto.yml` | Existing EMP schema, compatibility, and generated-output gate |
@@ -26,6 +26,30 @@ committed branch.
 The exact set, count, workflow path, job ID, owner, and exposed job name are
 validated independently of the mutable JSON manifest. Matrix job names are
 diagnostic contexts, not substitutes for the two M0-006 sentinels.
+
+The `claims-beliefs-property-smoke` diagnostic job is also a mandatory input to
+`ci-quality-gate`. It replays every tracked semantic regression fixture, then
+checks exactly 256 newly generated acyclic histories from the reviewed fixed
+seed. Each generated history exercises immutable correction, canonical replay
+under multiple arrival orders, temporal segmentation, and exact lineage; the
+four assertions do not count as four histories.
+
+The separate non-required `claims-beliefs-property-nightly` workflow runs only
+on the exact daily schedule `17 2 * * *`. It derives a reproducible 256-bit seed
+from a versioned domain, the checked-out commit, and stable workflow run ID,
+then checks exactly 10,000 newly generated histories. The run attempt is
+deliberately excluded so a GitHub rerun reproduces the same cases. This narrow
+scheduled-workflow exception is contract-tested; every required workflow still
+uses unrestricted pull requests and main-only pushes.
+
+Both property jobs stage only `result.json`, `test.log`, `manifest.json`, and a
+conditional minimized `counterexample.json` below their bounded
+`.cache/ci/property/` directory. A separate always-run verifier authenticates
+the exact file set, sizes, digests, profile, quota, replay counts, invariant
+counts, and fixture contract before upload. A well-formed semantic failure can
+therefore preserve its minimized fixture as a seven-day artifact; the final
+`require-pass` step then fails the job. Tracked regression fixtures run before
+random generation and never inflate the 256 or 10,000 generated-history quota.
 
 ## Fast quality matrix
 

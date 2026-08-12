@@ -36,5 +36,12 @@ python3 tests/compose_contracts.py
 ./tests/dev_reset_scope.sh
 ./scripts/telemetry.sh check
 ./scripts/conformance.sh check
+cargo run --locked -p engram-property-tests -- \
+  --profile smoke \
+  --cases 256 \
+  --seed a782d05facbf842afbbfb160af1c6a8cd19b4d4d64143714a45ff5213dfd3bc3 \
+  --report-dir .cache/ci/property/smoke
+python3 scripts/property_test_report.py verify --report-dir .cache/ci/property/smoke
+python3 scripts/property_test_report.py require-pass --report-dir .cache/ci/property/smoke
 
 printf 'Foundation test gate completed.\n'

@@ -138,10 +138,65 @@ jobs:
           include-hidden-files: false
           retention-days: 7
 
+  claims-beliefs-property-smoke:
+    name: claims-beliefs-property-smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository without credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Restore checksum-verified tool caches
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cache/engram-tools
+            .cache/conformance/cpp-deps
+          key: engram-ci-property-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.lock', 'versions.lock', 'Cargo.lock', 'uv.lock', 'pnpm-lock.yaml', 'tests/conformance/cpp/dependencies.lock.json') }}
+          enableCrossOsArchive: false
+
+      - name: Bootstrap exact native toolchain
+        run: ./scripts/bootstrap.sh
+
+      - name: Run deterministic claims and beliefs property smoke suite
+        run: |
+          ./scripts/mise.sh exec -- cargo run --locked -p engram-property-tests -- \
+            --profile smoke \
+            --cases 256 \
+            --seed a782d05facbf842afbbfb160af1c6a8cd19b4d4d64143714a45ff5213dfd3bc3 \
+            --report-dir .cache/ci/property/smoke
+
+      - name: Verify bounded property report manifest
+        id: verify-report
+        if: ${{ always() }}
+        run: |
+          python3 scripts/property_test_report.py verify \
+            --report-dir .cache/ci/property/smoke
+
+      - name: Upload bounded property reports and counterexample
+        if: ${{ success() && steps.verify-report.outcome == 'success' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: claims-beliefs-property-smoke-reports
+          path: .cache/ci/property/smoke/
+          if-no-files-found: error
+          include-hidden-files: false
+          retention-days: 7
+
+      - name: Require passing property result
+        if: ${{ always() && steps.verify-report.outcome == 'success' }}
+        run: |
+          python3 scripts/property_test_report.py require-pass \
+            --report-dir .cache/ci/property/smoke
+
   quality-gate:
     name: ci-quality-gate
     if: ${{ always() }}
     needs:
+      - claims-beliefs-property-smoke
       - contracts
       - language-unit
     runs-on: ubuntu-24.04
@@ -149,8 +204,10 @@ jobs:
     steps:
       - name: Require every quality dependency
         env:
+          PROPERTY_SMOKE_RESULT: ${{ needs.claims-beliefs-property-smoke.result }}
           CONTRACTS_RESULT: ${{ needs.contracts.result }}
           LANGUAGE_RESULT: ${{ needs.language-unit.result }}
         run: |
+          test "$PROPERTY_SMOKE_RESULT" = success
           test "$CONTRACTS_RESULT" = success
           test "$LANGUAGE_RESULT" = success
