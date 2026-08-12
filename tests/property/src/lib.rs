@@ -6,7 +6,7 @@ use std::{
     fmt,
     fmt::Write as _,
     fs,
-    path::{Path, PathBuf},
+    path::{Component, Path, PathBuf},
 };
 
 use engram_core::{
@@ -248,8 +248,8 @@ struct PropertyFailure {
     reason = "the runner owns its path and seed configuration"
 )]
 pub fn run(config: RunConfig) -> Result<RunReceipt, HarnessError> {
-    validate_config(&config)?;
-    prepare_report_dir(&config.report_dir)?;
+    let report_dir = validate_config(&config)?;
+    prepare_report_dir(&report_dir)?;
     let root_seed = hex(&config.seed);
     let fixtures = regression_fixtures()?;
     for fixture in &fixtures {
@@ -286,7 +286,7 @@ pub fn run(config: RunConfig) -> Result<RunReceipt, HarnessError> {
         let case_seed = derive_seed(config.seed, case_index);
         let semantic = generate_history(case_seed, case_index);
         let materialized = materialize(&semantic)?;
-        match check_history(&materialized, &case_seed) {
+        match check_history(&materialized, semantic.arrival_seed.as_bytes()) {
             Ok(()) => {
                 receipt.histories_generated += 1;
                 receipt.arrival_replays += ARRIVAL_REPLAYS_PER_HISTORY;
@@ -300,12 +300,12 @@ pub fn run(config: RunConfig) -> Result<RunReceipt, HarnessError> {
                 failure.root_seed.clone_from(&root_seed);
                 let minimized = shrink_failure(failure)?;
                 receipt.status = RunStatus::PropertyFailure;
-                stage_failure(&config.report_dir, &receipt, &minimized)?;
+                stage_failure(&report_dir, &receipt, &minimized)?;
                 return Ok(receipt);
             }
         }
     }
-    write_reports(&config.report_dir, &receipt, None)?;
+    write_reports(&report_dir, &receipt, None)?;
     Ok(receipt)
 }
 
@@ -336,17 +336,37 @@ pub fn shrinker_probe() -> Result<ShrinkProbe, HarnessError> {
     })
 }
 
-fn validate_config(config: &RunConfig) -> Result<(), HarnessError> {
+fn validate_config(config: &RunConfig) -> Result<PathBuf, HarnessError> {
     if config.cases == 0 {
         return Err(HarnessError("cases must be positive".to_owned()));
     }
-    if config.report_dir.as_os_str().is_empty() {
-        return Err(HarnessError("report directory is empty".to_owned()));
+    let components = config.report_dir.components().collect::<Vec<_>>();
+    let allowed_prefix = [
+        Component::Normal(".cache".as_ref()),
+        Component::Normal("ci".as_ref()),
+        Component::Normal("property".as_ref()),
+    ];
+    if components.len() <= allowed_prefix.len()
+        || components[..allowed_prefix.len()] != allowed_prefix
+        || components
+            .iter()
+            .any(|component| !matches!(component, Component::Normal(_)))
+    {
+        return Err(HarnessError(
+            "report directory must be below .cache/ci/property".to_owned(),
+        ));
     }
-    Ok(())
+    let repository_root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .and_then(Path::parent)
+        .ok_or_else(|| HarnessError("property crate is outside a repository".to_owned()))?;
+    Ok(repository_root.join(&config.report_dir))
 }
 
 fn prepare_report_dir(path: &Path) -> Result<(), HarnessError> {
+    reject_symlink_components(path)?;
+    fs::create_dir_all(path).map_err(io_error)?;
+    reject_symlink_components(path)?;
     if path.exists() {
         for name in [
             "result.json",
@@ -360,7 +380,25 @@ fn prepare_report_dir(path: &Path) -> Result<(), HarnessError> {
             }
         }
     }
-    fs::create_dir_all(path).map_err(io_error)
+    Ok(())
+}
+
+fn reject_symlink_components(path: &Path) -> Result<(), HarnessError> {
+    let mut candidate = PathBuf::new();
+    for component in path.components() {
+        candidate.push(component);
+        match fs::symlink_metadata(&candidate) {
+            Ok(metadata) if metadata.file_type().is_symlink() => {
+                return Err(HarnessError(
+                    "property report path contains a symbolic link".to_owned(),
+                ));
+            }
+            Ok(_) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(io_error(error)),
+        }
+    }
+    Ok(())
 }
 
 fn regression_fixtures() -> Result<Vec<Fixture>, HarnessError> {
@@ -1194,12 +1232,27 @@ fn failure(invariant: Invariant, reason: &str, history: &MaterializedHistory) ->
 
 fn shrink_failure(failure: PropertyFailure) -> Result<PropertyFailure, HarnessError> {
     let invariant = failure.invariant;
-    shrink_matching(failure, |candidate| {
+    let mut still_fails = |candidate: &SemanticHistory| {
         let Ok(materialized) = materialize(candidate) else {
             return false;
         };
         check_history_without_shrink(&materialized, invariant).is_err()
-    })
+    };
+    if !still_fails(&failure.history) {
+        return Err(HarnessError(
+            "property failure did not reproduce before shrinking".to_owned(),
+        ));
+    }
+    let minimized = shrink_matching(failure, &mut still_fails)?;
+    if structural_reductions(&minimized.history)
+        .iter()
+        .any(&mut still_fails)
+    {
+        return Err(HarnessError(
+            "property counterexample is not structurally minimized".to_owned(),
+        ));
+    }
+    Ok(minimized)
 }
 
 fn shrink_matching(
@@ -1207,10 +1260,32 @@ fn shrink_matching(
     mut still_fails: impl FnMut(&SemanticHistory) -> bool,
 ) -> Result<PropertyFailure, HarnessError> {
     loop {
-        let mut improved = false;
-        for index in (1..failure.history.claims.len()).rev() {
-            let removed_id = failure.history.claims[index].id;
-            let mut candidate = failure.history.clone();
+        let Some(candidate) = structural_reductions(&failure.history)
+            .into_iter()
+            .find(|candidate| still_fails(candidate))
+        else {
+            return Ok(failure);
+        };
+        failure.history = candidate;
+    }
+}
+
+fn structural_reductions(history: &SemanticHistory) -> Vec<SemanticHistory> {
+    let mut candidates = Vec::new();
+    for index in (0..history.relations.len()).rev() {
+        let mut candidate = history.clone();
+        candidate.relations.remove(index);
+        candidates.push(candidate);
+    }
+    for index in (0..history.pair_validations.len()).rev() {
+        let mut candidate = history.clone();
+        candidate.pair_validations.remove(index);
+        candidates.push(candidate);
+    }
+    if history.claims.len() > 1 {
+        for index in (0..history.claims.len()).rev() {
+            let removed_id = history.claims[index].id;
+            let mut candidate = history.clone();
             candidate.claims.remove(index);
             candidate
                 .relations
@@ -1218,16 +1293,10 @@ fn shrink_matching(
             candidate
                 .pair_validations
                 .retain(|pair| pair.first != removed_id && pair.second != removed_id);
-            if still_fails(&candidate) {
-                failure.history = candidate;
-                improved = true;
-                break;
-            }
-        }
-        if !improved {
-            return Ok(failure);
+            candidates.push(candidate);
         }
     }
+    candidates
 }
 
 fn complexity(history: &SemanticHistory) -> usize {
@@ -1740,7 +1809,7 @@ mod tests {
                 assert!(edge.source > edge.target);
             }
             let materialized = materialize(&history).unwrap();
-            check_history(&materialized, &seed).unwrap();
+            check_history(&materialized, history.arrival_seed.as_bytes()).unwrap();
         }
     }
 

@@ -99,7 +99,7 @@ class PropertyReportSelfTest(unittest.TestCase):
                         "valid_start": 10,
                         "valid_end": None,
                         "recorded_at": 20,
-                        "status": "ACCEPTED",
+                        "status": "CORROBORATED",
                         "confidence_basis_points": 9000,
                     }
                 ],
@@ -204,6 +204,57 @@ class PropertyReportSelfTest(unittest.TestCase):
         write_json(self.report / "counterexample.json", counterexample)
         self._refresh_manifest(include_counterexample=True)
         self.assert_rejected("minimized")
+
+    def test_property_failure_requires_a_rust_replayable_claim_domain(self) -> None:
+        self.stage("PROPERTY_FAILURE")
+        counterexample = self.counterexample()
+        counterexample["history"]["claims"][0]["status"] = "ACCEPTED"
+        write_json(self.report / "counterexample.json", counterexample)
+        self._refresh_manifest(include_counterexample=True)
+        self.assert_rejected("Claim status")
+
+    def test_property_failure_requires_present_relation_endpoints(self) -> None:
+        self.stage("PROPERTY_FAILURE")
+        counterexample = self.counterexample()
+        counterexample["history"]["relations"] = [
+            {
+                "id": 2,
+                "source": 1,
+                "target": 99,
+                "kind": "SUPPORTS",
+                "recorded_at": 31,
+            }
+        ]
+        write_json(self.report / "counterexample.json", counterexample)
+        self._refresh_manifest(include_counterexample=True)
+        self.assert_rejected("endpoint is absent")
+
+    def test_property_failure_requires_generated_dag_order(self) -> None:
+        self.stage("PROPERTY_FAILURE")
+        counterexample = self.counterexample()
+        counterexample["history"]["claims"].append(
+            {
+                "id": 2,
+                "owner": 10,
+                "valid_start": 11,
+                "valid_end": None,
+                "recorded_at": 21,
+                "status": "RAW",
+                "confidence_basis_points": 8000,
+            }
+        )
+        counterexample["history"]["relations"] = [
+            {
+                "id": 3,
+                "source": 1,
+                "target": 2,
+                "kind": "SUPPORTS",
+                "recorded_at": 31,
+            }
+        ]
+        write_json(self.report / "counterexample.json", counterexample)
+        self._refresh_manifest(include_counterexample=True)
+        self.assert_rejected("DAG order")
 
     def test_infrastructure_failure_cannot_claim_semantic_counts(self) -> None:
         self.stage("INFRA_FAILURE")

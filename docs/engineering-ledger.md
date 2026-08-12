@@ -7077,12 +7077,17 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   histories, 1,024 arrival replays, two regression fixtures, and 256 checks for
   each required invariant. The local nightly profile passed exactly 10,000
   generated histories, 40,000 arrival replays, two regressions, and 10,000
-  checks per invariant. Eight focused Rust tests, strict all-target Clippy, 10
+  checks per invariant. Nine focused Rust tests, strict all-target Clippy, 13
   hostile report tests, 38 hostile workflow tests, repository structure,
   workflow/required-check validation, both bounded manifest verifications, and
   diff hygiene passed. GitHub Actions remain disabled, so no hosted result is
   claimed. Root `just fmt` stopped after Rust/Python formatting because `pnpm`
-  is unavailable; unrelated formatter changes were reverted.
+  is unavailable; unrelated formatter changes were reverted. Root `just lint`
+  reached a pre-existing schema metadata `16` versus migration `0017` mismatch,
+  and `just docs-check` reached four pre-existing M1-008 MkDocs warnings. Root
+  `just test` was not repeated after its CI-self-test prerequisite demonstrated
+  that missing `pnpm` prevents the license-policy branch from executing. This
+  candidate changes none of those implicated baseline files.
 - **Counterexample guidance:** Semantic failures retain honest partial counts,
   deterministically shrink to a local fixed point, stage an authenticated
   counterexample envelope, and print the exact replay and promotion paths. The

@@ -29,6 +29,28 @@ COUNTEREXAMPLE_INVARIANTS = {
     "LINEAGE_COMPLETENESS",
     "REPLACEMENT_CYCLE_REJECTION",
 }
+CLAIM_STATUSES = {
+    "RAW",
+    "PROPOSED",
+    "PROVISIONAL",
+    "CORROBORATED",
+    "DISPUTED",
+    "REJECTED",
+    "STALE",
+    "SUPERSEDED",
+}
+RELATION_KINDS = {
+    "CORRECTS",
+    "SUPERSEDES",
+    "DERIVED_FROM",
+    "DEPENDS_ON",
+    "SUPPORTS",
+    "CONTRADICTS",
+}
+PAIR_VERDICTS = {"SUPPORT", "UNKNOWN"}
+U64_MAX = (1 << 64) - 1
+I64_MIN = -(1 << 63)
+I64_MAX = (1 << 63) - 1
 
 
 class ReportError(RuntimeError):
@@ -62,6 +84,24 @@ def text(value: Any, label: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ReportError(f"{label} must be a nonempty string")
     return value
+
+
+def integer(value: Any, label: str) -> int:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int)
+        or value < I64_MIN
+        or value > I64_MAX
+    ):
+        raise ReportError(f"{label} must be an i64 integer")
+    return value
+
+
+def identifier(value: Any, label: str) -> int:
+    number = positive(value, label)
+    if number > U64_MAX:
+        raise ReportError(f"{label} must fit u64")
+    return number
 
 
 def load_json(path: Path, label: str) -> Any:
@@ -323,9 +363,8 @@ def validate_counterexample(payload: Any, config: dict[str, Any], seed: str) -> 
         },
         "counterexample.history",
     )
-    if isinstance(history["evaluated_at"], bool) or not isinstance(history["evaluated_at"], int):
-        raise ReportError("counterexample evaluated_at must be an integer")
-    positive(history["subject"], "counterexample subject")
+    integer(history["evaluated_at"], "counterexample evaluated_at")
+    identifier(history["subject"], "counterexample subject")
     if not isinstance(history["claims"], list) or not history["claims"]:
         raise ReportError("counterexample claims must be a nonempty array")
     if not isinstance(history["relations"], list):
@@ -337,6 +376,73 @@ def validate_counterexample(payload: Any, config: dict[str, Any], seed: str) -> 
         or HEX_256.fullmatch(history["arrival_seed"]) is None
     ):
         raise ReportError("counterexample arrival_seed must be lowercase 64-hex")
+    claim_ids: set[int] = set()
+    for index, payload in enumerate(history["claims"]):
+        claim = object_exact(
+            payload,
+            {
+                "id",
+                "owner",
+                "valid_start",
+                "valid_end",
+                "recorded_at",
+                "status",
+                "confidence_basis_points",
+            },
+            f"counterexample.history.claims[{index}]",
+        )
+        claim_id = identifier(claim["id"], f"counterexample claim {index} id")
+        if claim_id > I64_MAX:
+            raise ReportError("counterexample claim id exceeds the replayable UUID domain")
+        if claim_id in claim_ids:
+            raise ReportError("counterexample claim ids must be unique")
+        claim_ids.add(claim_id)
+        identifier(claim["owner"], f"counterexample claim {index} owner")
+        start = integer(claim["valid_start"], f"counterexample claim {index} valid_start")
+        end = claim["valid_end"]
+        if end is not None and integer(end, f"counterexample claim {index} valid_end") <= start:
+            raise ReportError("counterexample Claim valid interval must be nonempty")
+        integer(claim["recorded_at"], f"counterexample claim {index} recorded_at")
+        if claim["status"] not in CLAIM_STATUSES:
+            raise ReportError("counterexample Claim status is unknown")
+        confidence = natural(
+            claim["confidence_basis_points"],
+            f"counterexample claim {index} confidence_basis_points",
+        )
+        if confidence > 10_000:
+            raise ReportError("counterexample Claim confidence exceeds one")
+    relation_ids: set[int] = set()
+    for index, payload in enumerate(history["relations"]):
+        relation = object_exact(
+            payload,
+            {"id", "source", "target", "kind", "recorded_at"},
+            f"counterexample.history.relations[{index}]",
+        )
+        relation_id = identifier(relation["id"], f"counterexample relation {index} id")
+        if relation_id in relation_ids:
+            raise ReportError("counterexample relation ids must be unique")
+        relation_ids.add(relation_id)
+        if relation["source"] not in claim_ids or relation["target"] not in claim_ids:
+            raise ReportError("counterexample relation endpoint is absent")
+        if relation["source"] == relation["target"]:
+            raise ReportError("counterexample relation cannot be a self-edge")
+        if relation["source"] < relation["target"]:
+            raise ReportError("counterexample relation violates the generated DAG order")
+        if relation["kind"] not in RELATION_KINDS:
+            raise ReportError("counterexample relation kind is unknown")
+        integer(relation["recorded_at"], f"counterexample relation {index} recorded_at")
+    for index, payload in enumerate(history["pair_validations"]):
+        pair = object_exact(
+            payload,
+            {"first", "second", "verdict"},
+            f"counterexample.history.pair_validations[{index}]",
+        )
+        if pair["first"] not in claim_ids or pair["second"] not in claim_ids:
+            raise ReportError("counterexample pair validation target is absent")
+        if pair["first"] == pair["second"]:
+            raise ReportError("counterexample pair validation targets must differ")
+        if pair["verdict"] not in PAIR_VERDICTS:
+            raise ReportError("counterexample pair validation verdict is unknown")
 
 
 def validate_manifest(
