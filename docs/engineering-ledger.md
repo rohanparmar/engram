@@ -7413,3 +7413,26 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   attest to databases outside this machine. Hosted, deployment, release,
   authoritative-database inventory, fixed-point-review, and RFC-acceptance
   results remain unclaimed.
+
+## 2026-08-13 — PostgreSQL 18 repair evidence correction and focused replay proof
+
+- **Provenance correction:** The validation-baseline work described in the
+  preceding repair entry—eight mechanical Python-format normalizations, root
+  and Hub fuzz lock refreshes, four strict-doc-link repairs, and seven scoped
+  temporary-directory cleanup conversions—was already merged in integration
+  base `fd697d8102941c2789493c0351b0781c9f634b79`. It is inherited prerequisite
+  evidence, not part of the PostgreSQL 18 repair delta. The branch advances
+  `database_schema_version` from that base's version 17 to the new complete
+  manifest version 18; frozen repair-history evidence still correctly uses
+  pre-housekeeping base `5b67f3052ca23e472d5c6904b0be727ee933781e`.
+- **Focused `0015` behavior:** The native PostgreSQL 18 migration harness now
+  inserts a minimally valid v1 Belief history through the real `engram_app`
+  DML seam and forces the production deferred constraint trigger. A non-array
+  Claim manifest and an array whose length differs from its declared count
+  both fail with `Belief history replay Claim manifest does not match declared
+  count`; a count-matching array passes the repaired predicate and reaches the
+  immediately following `Belief history replay Claim membership does not match
+  declared count` guard. Every expected failure rolls back its transaction.
+- **Boundary:** This append-only correction does not rewrite the prior receipt.
+  Fixed-point re-review, RFC acceptance, authoritative-database attestation,
+  publication, and merge remain pending.

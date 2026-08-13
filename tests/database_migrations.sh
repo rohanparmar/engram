@@ -801,6 +801,89 @@ fi
 
 admin_file "$fresh_db" "$repo_root/tests/database_security.sql"
 
+probe_0015_replay_claim_manifest() {
+  local claims_json="$1"
+  admin_query "$fresh_db" "
+    BEGIN;
+    SET LOCAL ROLE engram_app;
+    SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+    SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+    SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000201';
+    SET LOCAL engram.purpose = 'maintenance';
+
+    INSERT INTO engram.belief_history (
+      belief_history_id, belief_id, tenant_id, site_id,
+      snapshot, projection_version, purpose_scope, belief_contract_version,
+      subject_entity_id, predicate, privacy_class, projection_profile,
+      stable_belief_key_bytes, stable_belief_key_sha256,
+      alternative_values, probability, status,
+      canonical_v1_bytes, canonical_v1_sha256,
+      projection_input_v1_bytes, projection_input_sha256,
+      projection_output_sha256, projection_revision,
+      projection_artifact_name, projection_artifact_sha256,
+      adjudicator_version, adjudicator_artifact_name,
+      adjudicator_artifact_sha256,
+      valid_time, valid_from_seconds, valid_from_nanos,
+      evaluated_at_seconds, evaluated_at_nanos,
+      computed_at, computed_at_seconds, computed_at_nanos,
+      expected_supporting_claim_count,
+      expected_contradicting_claim_count,
+      expected_unresolved_claim_count,
+      expected_claim_edge_count,
+      expected_validator_snapshot_count,
+      lineage_manifest_sha256,
+      replay_input_claim_count,
+      replay_input_edge_count,
+      replay_input_validator_count
+    ) VALUES (
+      '01900000-0000-7000-8000-00000000b502',
+      '01900000-0000-7000-8000-00000000b501',
+      '01900000-0000-7000-8000-000000000001',
+      '01900000-0000-7000-8000-000000000101',
+      jsonb_build_object(
+        'replay_input_manifest',
+        jsonb_build_object(
+          'counts', jsonb_build_object('claims', 1),
+          'claims', '$claims_json'::jsonb
+        )
+      ),
+      'projection-v1', ARRAY['maintenance'], 1,
+      '01900000-0000-7000-8000-000000000301',
+      'owned_by', 'SITE_INTERNAL', 'OWNED_BY_V1',
+      decode('01', 'hex'), digest(decode('01', 'hex'), 'sha256'),
+      '[]'::jsonb, 0.0, 'UNKNOWN',
+      decode('02', 'hex'), digest(decode('02', 'hex'), 'sha256'),
+      decode('03', 'hex'), digest(decode('03', 'hex'), 'sha256'),
+      digest(decode('02', 'hex'), 'sha256'), 1,
+      'projection-test', decode(repeat('11', 32), 'hex'),
+      'adjudicator-v1', 'adjudicator-test',
+      decode(repeat('22', 32), 'hex'),
+      tstzrange('2026-08-04T00:00:00Z', NULL, '[)'),
+      1785801600, 0,
+      1785801600, 0,
+      '2026-08-04T00:00:00Z', 1785801600, 0,
+      0, 0, 0, 0, 0,
+      decode(repeat('33', 32), 'hex'),
+      1, 0, 0
+    );
+
+    SET CONSTRAINTS ALL IMMEDIATE;
+  "
+}
+
+expect_failure \
+  replay-claim-manifest-non-array \
+  'Belief history replay Claim manifest does not match declared count' \
+  probe_0015_replay_claim_manifest '{}'
+expect_failure \
+  replay-claim-manifest-array-length-mismatch \
+  'Belief history replay Claim manifest does not match declared count' \
+  probe_0015_replay_claim_manifest '[]'
+expect_failure \
+  replay-claim-manifest-valid-array \
+  'Belief history replay Claim membership does not match declared count' \
+  probe_0015_replay_claim_manifest '[{}]'
+
 override_migrations="$fixture_root/operational-override"
 mkdir -p "$override_migrations"
 printf 'CREATE TABLE public.environment_override_probe (id integer);\n' \
@@ -908,6 +991,7 @@ printf '%s\n' \
   '- concurrent first bootstrap in separate databases with cluster-global roles' \
   '- populated 0007 to 0008 upgrade without fabricated admission evidence' \
   '- exact 0014 upgrade, repaired 0015/0017 receipts, and 0017 legacy-check discovery' \
+  '- repaired 0015 replay Claim-manifest type, length, and valid-array behavior' \
   '- old 0015 and 0017 receipt rejection before repaired schema mutation' \
   '- fresh apply and no-op rerun' \
   '- extension health and reference snapshot equality' \

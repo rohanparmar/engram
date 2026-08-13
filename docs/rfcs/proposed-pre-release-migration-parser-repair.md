@@ -99,8 +99,8 @@ RFC is insufficient and a separate data-preserving upgrade RFC is required.
 
 The regenerated `db/schema.sql` now reflects the already-merged `0010` through
 `0017` schema and additive normalization migration `0018`; the prior snapshot
-was stale at `0009`. `database_schema_version` advances from inherited stale
-value 16 to 18 so metadata matches the complete manifest. Migration `0018`
+was stale at `0009`. `database_schema_version` advances from the complete base
+manifest's version 17 to 18 so metadata matches the new complete manifest. Migration `0018`
 changes only stored expression shape, and the migration-versus-snapshot catalog
 fingerprint proves equal extension, ownership, ACL, RLS, and policy state.
 

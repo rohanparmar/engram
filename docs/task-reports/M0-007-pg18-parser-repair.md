@@ -10,15 +10,17 @@ behavior.
 
 ## Exact repair
 
-- Base commit: `5b67f3052ca23e472d5c6904b0be727ee933781e`.
+- Frozen migration-repair evidence base:
+  `5b67f3052ca23e472d5c6904b0be727ee933781e`; integration base:
+  `fd697d8102941c2789493c0351b0781c9f634b79`.
 - `0015_belief_projection.sql`: `fd02bf423014d8f0b73205edad00f71f9aa5e22fe753c3bd974d2b766d0b5a2b`
   to `c7754df4dc4f30b890e588aa4b296d5210b00f01e29628d72b980b6029d62e7b`.
 - `0017_identity_resolution_workflow.sql`: `b648ba6d69ac2177e291039041c034ea92b4a781bbacda596164a0c51d721a00`
   to `56291d823db0d9999d54d83a02315f12f23dd1474efe1b509a22b16810e51fe5`.
 - `0018_schema_snapshot_normalization.sql`: re-declare only three equivalent
   check predicates with PostgreSQL's stable expanded comparison form.
-- `config/version-metadata.toml`: correct inherited schema version 16 to the
-  complete manifest version 18.
+- `config/version-metadata.toml`: advance the base schema version 17 to the
+  new complete manifest version 18.
 - `db/schema.sql`: regenerate the stale `0009` snapshot from a clean PostgreSQL
   18 database at migration 18.
 
@@ -56,7 +58,11 @@ python3 tests/schema_snapshot_normalization_contract.py
 The PostgreSQL 18 harness observed fresh apply, no-op rerun, exact `0014` prefix
 upgrade, repaired checksum receipts, direct catalog proof that the repaired
 `0017` discovery loop removed every superseded automatic-merge check,
-version-18 health, old `0015` and `0017` receipt rejection without applying
+and direct deferred-trigger proof for the repaired `0015` replay Claim
+manifest. A non-array and a length-mismatched array both fail with the manifest
+diagnostic, while a count-matching array advances to the following replay
+membership diagnostic. The harness also observed version-18 health, old `0015`
+and `0017` receipt rejection without applying
 their repaired schema, snapshot byte equality after restore,
 migration/snapshot catalog equality, RLS and privilege
 adversaries, concurrent bootstrap, corrupt-history rejection, and failed
@@ -69,14 +75,11 @@ when the immutable comparison base advances through an unrelated append-only
 migration commit. This covers the production sequence where the exact repair
 base remains `5b67f30` while later housekeeping commits precede review.
 
-The required formatter exposed eight pre-existing Ruff-format differences. The
-root gates then exposed inherited stale root and Hub fuzz locks and four
-strict-doc links that resolved outside the MkDocs source tree. This candidate
-includes only those mechanical formatter changes, deterministic lock refreshes
-that match the already-merged workspace dependency graph, and direct repository
-links for the four docs targets. It also replaces seven exact temporary-fixture
-`rm -rf` calls on the exercised format/lint/test paths with validated scoped
-Python cleanup so unattended validation honors the operator constraint.
+The integration base already contains the validation-baseline repairs that
+normalized eight inherited Python files, refreshed the root and Hub fuzz locks,
+corrected four strict-doc links, and replaced seven exercised temporary-fixture
+recursive shell deletions with validated scoped Python cleanup. Those changes
+are prerequisites inherited from `fd697d8`, not part of this repair delta.
 
 After rebasing onto `fd697d8102941c2789493c0351b0781c9f634b79`, `just fmt`,
 `just lint`, and `just test` all passed. The full test gate included repository
