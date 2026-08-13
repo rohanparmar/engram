@@ -9,8 +9,8 @@ publish = false
 cargo-fuzz = true
 
 [dependencies]
-engram-core = { path = "../../../crates/engram-core" }
-engram-hub = { path = ".." }
+engram-core = { path = "../../../crates/engram-core", version = "=0.1.0-dev.0" }
+engram-hub = { path = "..", version = "=0.1.0-dev.0" }
 libfuzzer-sys = "=0.4.10"
 prost = "=0.14.1"
 

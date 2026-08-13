@@ -305,7 +305,7 @@ mod tests {
             info.emp_compatible_major
         );
         assert_eq!(info.emp_stability, "DRAFT_NOT_RELEASED");
-        assert_eq!(info.database_schema_version, 16);
+        assert_eq!(info.database_schema_version, 17);
         assert!(info.model_versions.is_empty());
         assert!(info.policy_versions.is_empty());
     }

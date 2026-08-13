@@ -12,14 +12,10 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 ENUM_MIGRATION = ROOT / "db" / "migrations" / "0012_claim_edge_corrects_enum.sql"
 LINEAGE_MIGRATION = ROOT / "db" / "migrations" / "0013_claim_lineage_edges.sql"
-CORRECTION_AUDIT_MIGRATION = (
-    ROOT / "db" / "migrations" / "0016_memory_correction_audit.sql"
-)
+CORRECTION_AUDIT_MIGRATION = ROOT / "db" / "migrations" / "0016_memory_correction_audit.sql"
 MIGRATION_MANIFEST = ROOT / "db" / "migrations" / "manifest.sha256"
 BASE_SCHEMA = ROOT / "db" / "migrations" / "0002_core_schema.sql"
-SECURITY_MIGRATION = (
-    ROOT / "db" / "migrations" / "0003_rls_privileges_and_immutability.sql"
-)
+SECURITY_MIGRATION = ROOT / "db" / "migrations" / "0003_rls_privileges_and_immutability.sql"
 LINT_SCRIPT = ROOT / "scripts" / "lint.sh"
 TEST_SCRIPT = ROOT / "scripts" / "test.sh"
 
@@ -30,9 +26,7 @@ class ClaimLineageSchemaContract(unittest.TestCase):
         cls.enum_source = ENUM_MIGRATION.read_text(encoding="utf-8")
         cls.source = LINEAGE_MIGRATION.read_text(encoding="utf-8")
         cls.normalized_source = " ".join(cls.source.split())
-        cls.correction_audit_source = CORRECTION_AUDIT_MIGRATION.read_text(
-            encoding="utf-8"
-        )
+        cls.correction_audit_source = CORRECTION_AUDIT_MIGRATION.read_text(encoding="utf-8")
         cls.base_source = BASE_SCHEMA.read_text(encoding="utf-8")
         cls.security_source = SECURITY_MIGRATION.read_text(encoding="utf-8")
         cls.lint_source = LINT_SCRIPT.read_text(encoding="utf-8")
@@ -54,9 +48,7 @@ class ClaimLineageSchemaContract(unittest.TestCase):
             "ADD COLUMN claim_edge_contract_version smallint NOT NULL DEFAULT 0",
             self.source,
         )
-        self.assertIn(
-            "ALTER COLUMN claim_edge_contract_version SET DEFAULT 1", self.source
-        )
+        self.assertIn("ALTER COLUMN claim_edge_contract_version SET DEFAULT 1", self.source)
         self.assertIn("DROP CONSTRAINT claim_edges_pkey", self.source)
         self.assertIn("ALTER COLUMN to_claim_id DROP NOT NULL", self.source)
         self.assertIn("claim_edges_v0_tuple_unique", self.source)
@@ -127,18 +119,18 @@ class ClaimLineageSchemaContract(unittest.TestCase):
         )
         self.assertIn("append_request_sha256 = canonical_v1_sha256", self.source)
 
-        function = self.source.split(
-            "CREATE FUNCTION engram.prepare_claim_edge_record_time()", 1
-        )[1].split("CREATE TRIGGER prepare_claim_edge_record_time", 1)[0]
+        function = self.source.split("CREATE FUNCTION engram.prepare_claim_edge_record_time()", 1)[
+            1
+        ].split("CREATE TRIGGER prepare_claim_edge_record_time", 1)[0]
         self.assertEqual(function.count("clock_timestamp()"), 1)
         self.assertIn("NEW.recorded_at := recorded_clock", function)
         self.assertIn("NEW.recorded_at_seconds", function)
         self.assertIn("NEW.recorded_at_nanos", function)
 
     def test_invoker_guard_requires_exact_scope_and_visible_canonical_parents(self) -> None:
-        guard = self.source.split(
-            "CREATE FUNCTION engram.guard_claim_edge_v1_parents()", 1
-        )[1].split("CREATE TRIGGER guard_claim_edge_v1_parents", 1)[0]
+        guard = self.source.split("CREATE FUNCTION engram.guard_claim_edge_v1_parents()", 1)[
+            1
+        ].split("CREATE TRIGGER guard_claim_edge_v1_parents", 1)[0]
         self.assertNotIn("SECURITY DEFINER", self.source)
         self.assertIn("SET search_path = pg_catalog", guard)
         for context_function in (
@@ -176,9 +168,9 @@ class ClaimLineageSchemaContract(unittest.TestCase):
         self.assertIn("claim_edges_v1_symmetric_order_check", self.source)
         self.assertIn("from_claim_id < to_claim_id", self.source)
         self.assertIn("'CONTRADICTS', 'SAME_PROPOSITION_AS'", self.source)
-        family = self.source.split(
-            "CREATE FUNCTION engram.claim_edge_cycle_family(", 1
-        )[1].split("CREATE FUNCTION engram.prevent_claim_edge_cycle", 1)[0]
+        family = self.source.split("CREATE FUNCTION engram.claim_edge_cycle_family(", 1)[1].split(
+            "CREATE FUNCTION engram.prevent_claim_edge_cycle", 1
+        )[0]
         for kind, expected in (
             ("SUPERSEDES", "REPLACEMENT"),
             ("CORRECTS", "REPLACEMENT"),
@@ -191,9 +183,9 @@ class ClaimLineageSchemaContract(unittest.TestCase):
             self.assertIn(f"'{expected}'", family)
         self.assertIn("ELSE NULL", family)
 
-        guard = self.source.split(
-            "CREATE FUNCTION engram.prevent_claim_edge_cycle()", 1
-        )[1].split("CREATE TRIGGER lock_and_prevent_claim_edge_cycle", 1)[0]
+        guard = self.source.split("CREATE FUNCTION engram.prevent_claim_edge_cycle()", 1)[1].split(
+            "CREATE TRIGGER lock_and_prevent_claim_edge_cycle", 1
+        )[0]
         self.assertLess(guard.index("pg_advisory_xact_lock"), guard.index("WITH RECURSIVE"))
         self.assertIn("NEW.tenant_id::text", guard)
         self.assertIn("NEW.site_id::text", guard)
@@ -227,9 +219,7 @@ class ClaimLineageSchemaContract(unittest.TestCase):
         )
 
         self.assertIn("'claim_edges'", self.security_source)
-        self.assertIn(
-            "BEFORE UPDATE OR DELETE OR TRUNCATE ON engram.%1$I", self.security_source
-        )
+        self.assertIn("BEFORE UPDATE OR DELETE OR TRUNCATE ON engram.%1$I", self.security_source)
         self.assertNotRegex(
             self.source,
             re.compile(

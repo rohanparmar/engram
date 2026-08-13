@@ -7,7 +7,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
-engram-core = { path = "../engram-core" }
+engram-core = { path = "../engram-core", version = "=0.1.0-dev.0" }
 prost-types = "=0.14.1"
 
 [lints]

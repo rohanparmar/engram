@@ -65,9 +65,7 @@ class EventLedgerDemoPackagingContract(unittest.TestCase):
 
     def test_demo_api_starts_with_only_its_allowlisted_environment(self) -> None:
         script = SCRIPT.read_text()
-        api_environment = script.split("env -i \\\n", 1)[1].split(
-            '    "$api_binary"', 1
-        )[0]
+        api_environment = script.split("env -i \\\n", 1)[1].split('    "$api_binary"', 1)[0]
 
         self.assertIn("env -i \\", script)
         self.assertEqual(
