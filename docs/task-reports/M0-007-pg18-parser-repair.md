@@ -49,8 +49,10 @@ python3 tests/schema_snapshot_normalization_contract.py
 ```
 
 The PostgreSQL 18 harness observed fresh apply, no-op rerun, exact `0014` prefix
-upgrade, repaired checksum receipts, version-18 health, old `0015` and `0017`
-receipt rejection without applying their repaired schema, snapshot byte
+upgrade, repaired checksum receipts, direct catalog proof that the repaired
+`0017` discovery loop removed every superseded automatic-merge check,
+version-18 health, old `0015` and `0017` receipt rejection without applying
+their repaired schema, snapshot byte
 equality after restore, migration/snapshot catalog equality, RLS and privilege
 adversaries, concurrent bootstrap, corrupt-history rejection, and failed
 migration atomicity on native `linux/arm64`.

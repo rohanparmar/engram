@@ -7375,8 +7375,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   rejected old `0015` and `0017` receipts before applying their repaired
   schemas, reported healthy version 18, restored the generated snapshot with
   byte and catalog equality, passed the expanded RLS/ACL/invariant matrix,
-  serialized concurrent migration, rejected corrupted histories, and preserved
-  failed-migration atomicity on native `linux/arm64`.
+  directly proved the repaired `0017` catalog-discovery loop removed every
+  superseded automatic-merge check, serialized concurrent migration, rejected
+  corrupted histories, and preserved failed-migration atomicity on native
+  `linux/arm64`.
 - **Snapshot and inherited-gate decision:** The prior snapshot stopped at
   migration `0009`. Additive `0018_schema_snapshot_normalization.sql` preserves
   the exact three inherited constraint predicates while expressing their

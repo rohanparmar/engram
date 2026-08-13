@@ -701,6 +701,8 @@ run_database_command "$prefix_0014_db" up >/dev/null
   || fail "0014 upgrade did not record the repaired 0015 checksum"
 [[ "$(admin_query "$prefix_0014_db" "SELECT checksum FROM engram_meta.schema_migrations WHERE version = 17")" == "$repaired_0017_checksum" ]] \
   || fail "0014 upgrade did not record the repaired 0017 checksum"
+[[ "$(admin_query "$prefix_0014_db" "SELECT count(*) FROM pg_catalog.pg_constraint AS candidate_constraint WHERE candidate_constraint.conrelid = 'engram.entity_merges'::regclass AND candidate_constraint.contype = 'c' AND candidate_constraint.conname <> 'entity_merges_decision_shape_check' AND (pg_catalog.pg_get_constraintdef(candidate_constraint.oid) LIKE '%merge_threshold%' OR pg_catalog.pg_get_constraintdef(candidate_constraint.oid) LIKE '%automatic_merge_tolerance%')")" == '0' ]] \
+  || fail "repaired 0017 did not remove every superseded automatic-merge check"
 run_database_command "$prefix_0014_db" health >/dev/null
 
 old_0015_db=engram_old_0015_receipt
@@ -905,6 +907,8 @@ printf '%s\n' \
   '- pre-existing inbound and outbound capability-role membership rejection' \
   '- concurrent first bootstrap in separate databases with cluster-global roles' \
   '- populated 0007 to 0008 upgrade without fabricated admission evidence' \
+  '- exact 0014 upgrade, repaired 0015/0017 receipts, and 0017 legacy-check discovery' \
+  '- old 0015 and 0017 receipt rejection before repaired schema mutation' \
   '- fresh apply and no-op rerun' \
   '- extension health and reference snapshot equality' \
   '- migration/snapshot catalog equality in separate databases in one cluster' \
