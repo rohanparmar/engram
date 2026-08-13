@@ -372,6 +372,17 @@ INSERT INTO expected_scoped_tables (table_name) VALUES
     ('belief_history'),
     ('belief_current_claims'),
     ('belief_history_claims'),
+    ('belief_current_claim_edges'),
+    ('belief_history_claim_edges'),
+    ('belief_current_unresolved_claims'),
+    ('belief_history_unresolved_claims'),
+    ('belief_history_validator_snapshots'),
+    ('belief_history_replay_claims'),
+    ('belief_history_replay_claim_edges'),
+    ('belief_history_replay_validators'),
+    ('belief_projection_outbox'),
+    ('memory_correction_audit'),
+    ('identity_resolution_outcomes'),
     ('action_proposals'),
     ('action_proposal_beliefs'),
     ('action_proposal_claims'),
@@ -432,6 +443,17 @@ INSERT INTO expected_app_table_privileges (table_name, privilege_type) VALUES
     ('belief_current_claims', 'DELETE'),
     ('belief_history', 'INSERT'),
     ('belief_history_claims', 'INSERT'),
+    ('belief_current_claim_edges', 'INSERT'),
+    ('belief_current_claim_edges', 'DELETE'),
+    ('belief_history_claim_edges', 'INSERT'),
+    ('belief_current_unresolved_claims', 'INSERT'),
+    ('belief_current_unresolved_claims', 'DELETE'),
+    ('belief_history_unresolved_claims', 'INSERT'),
+    ('belief_history_validator_snapshots', 'INSERT'),
+    ('belief_history_replay_claims', 'INSERT'),
+    ('belief_history_replay_claim_edges', 'INSERT'),
+    ('belief_history_replay_validators', 'INSERT'),
+    ('identity_resolution_outcomes', 'INSERT'),
     ('action_proposals', 'INSERT'),
     ('action_proposal_beliefs', 'INSERT'),
     ('action_proposal_claims', 'INSERT'),
@@ -552,6 +574,39 @@ INSERT INTO expected_app_column_privileges (table_name, column_name) VALUES
     ('beliefs_current', 'scope_time'),
     ('beliefs_current', 'privacy_class'),
     ('beliefs_current', 'actionability_summary'),
+    ('beliefs_current', 'selected_value_protobuf'),
+    ('beliefs_current', 'selected_value_sha256'),
+    ('beliefs_current', 'alternative_value_protobufs'),
+    ('beliefs_current', 'alternative_value_sha256s'),
+    ('beliefs_current', 'canonical_v1_bytes'),
+    ('beliefs_current', 'canonical_v1_sha256'),
+    ('beliefs_current', 'projection_input_sha256'),
+    ('beliefs_current', 'projection_output_sha256'),
+    ('beliefs_current', 'projection_revision'),
+    ('beliefs_current', 'latest_belief_history_id'),
+    ('beliefs_current', 'projection_artifact_name'),
+    ('beliefs_current', 'projection_artifact_sha256'),
+    ('beliefs_current', 'adjudicator_artifact_name'),
+    ('beliefs_current', 'adjudicator_artifact_sha256'),
+    ('beliefs_current', 'valid_from_seconds'),
+    ('beliefs_current', 'valid_from_nanos'),
+    ('beliefs_current', 'valid_until_seconds'),
+    ('beliefs_current', 'valid_until_nanos'),
+    ('beliefs_current', 'scope_valid_from_seconds'),
+    ('beliefs_current', 'scope_valid_from_nanos'),
+    ('beliefs_current', 'scope_valid_until_seconds'),
+    ('beliefs_current', 'scope_valid_until_nanos'),
+    ('beliefs_current', 'evaluated_at_seconds'),
+    ('beliefs_current', 'evaluated_at_nanos'),
+    ('beliefs_current', 'computed_at_seconds'),
+    ('beliefs_current', 'computed_at_nanos'),
+    ('beliefs_current', 'expected_supporting_claim_count'),
+    ('beliefs_current', 'expected_contradicting_claim_count'),
+    ('beliefs_current', 'expected_unresolved_claim_count'),
+    ('beliefs_current', 'expected_claim_edge_count'),
+    ('beliefs_current', 'expected_validator_snapshot_count'),
+    ('beliefs_current', 'lineage_manifest_sha256'),
+    ('beliefs_current', 'visibility_groups'),
     ('commitments', 'assigned_to'),
     ('commitments', 'deadline'),
     ('commitments', 'priority'),
@@ -559,6 +614,24 @@ INSERT INTO expected_app_column_privileges (table_name, column_name) VALUES
     ('commitments', 'completion_event_id'),
     ('commitments', 'cancel_event_id'),
     ('commitments', 'purpose_scope');
+
+INSERT INTO expected_app_column_privileges (
+    table_name,
+    column_name,
+    privilege_type
+) VALUES
+    ('memory_correction_audit', 'correction_event_id', 'INSERT'),
+    ('memory_correction_audit', 'tenant_id', 'INSERT'),
+    ('memory_correction_audit', 'site_id', 'INSERT'),
+    ('memory_correction_audit', 'target_claim_id', 'INSERT'),
+    ('memory_correction_audit', 'new_claim_id', 'INSERT'),
+    ('memory_correction_audit', 'corrects_edge_id', 'INSERT'),
+    ('memory_correction_audit', 'evidence_edge_id', 'INSERT'),
+    ('memory_correction_audit', 'actor_id', 'INSERT'),
+    ('memory_correction_audit', 'authority_id', 'INSERT'),
+    ('memory_correction_audit', 'authority_epoch', 'INSERT'),
+    ('memory_correction_audit', 'trace_id', 'INSERT'),
+    ('memory_correction_audit', 'purpose_scope', 'INSERT');
 
 WITH actual AS (
     SELECT
@@ -642,8 +715,13 @@ WITH expected_function (function_name) AS (
         ('guard_identity_hypothesis_member_append'),
         ('guard_entity_merge_member_append'),
         ('guard_entity_split_member_append'),
-        ('guard_entity_projection_transition'),
-        ('guard_claim_entity_references')
+        ('guard_entity_projection_transition_v2'),
+        ('guard_claim_entity_references'),
+        ('guard_human_entity_split_event'),
+        ('guard_identity_resolution_outcome_insert'),
+        ('require_identity_resolution_outcome'),
+        ('require_entity_merge_members_v2'),
+        ('guard_memory_correction_audit_parents')
 )
 SELECT pg_temp.assert_true(
     NOT EXISTS (
@@ -673,8 +751,13 @@ WITH expected_function (function_name) AS (
         ('guard_identity_hypothesis_member_append'),
         ('guard_entity_merge_member_append'),
         ('guard_entity_split_member_append'),
-        ('guard_entity_projection_transition'),
-        ('guard_claim_entity_references')
+        ('guard_entity_projection_transition_v2'),
+        ('guard_claim_entity_references'),
+        ('guard_human_entity_split_event'),
+        ('guard_identity_resolution_outcome_insert'),
+        ('require_identity_resolution_outcome'),
+        ('require_entity_merge_members_v2'),
+        ('guard_memory_correction_audit_parents')
 ), registry_function AS (
     SELECT procedure.oid, procedure.proacl, procedure.proowner
     FROM expected_function AS expected
@@ -728,7 +811,11 @@ SELECT pg_temp.assert_true(
               AND policy.tablename = expected.table_name
               AND policy.policyname = 'engram_app_operation'
               AND policy.permissive = 'PERMISSIVE'
-              AND policy.cmd = 'ALL'
+              AND policy.cmd = CASE
+                  WHEN expected.table_name = 'belief_projection_outbox'
+                      THEN 'SELECT'
+                  ELSE 'ALL'
+              END
         )
         OR NOT EXISTS (
             SELECT 1
@@ -750,7 +837,12 @@ SELECT pg_temp.assert_true(
         JOIN pg_namespace AS namespace ON namespace.oid = relation.relnamespace
         WHERE namespace.nspname = 'engram'
           AND relation.relkind IN ('r', 'p')
-          AND relation.relname NOT IN ('beliefs_current', 'belief_current_claims')
+          AND relation.relname NOT IN (
+              'beliefs_current',
+              'belief_current_claims',
+              'belief_current_claim_edges',
+              'belief_current_unresolved_claims'
+          )
           AND NOT EXISTS (
               SELECT 1
               FROM pg_trigger AS trigger
@@ -998,6 +1090,73 @@ INSERT INTO engram.events (
         'AUDIT_REQUIRED',
         ARRAY['inspection']
     );
+
+INSERT INTO engram.site_event_local_policy (
+    tenant_id,
+    site_id,
+    policy_snapshot_sha256,
+    policy_epoch,
+    exact_policy,
+    admission_scope,
+    purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    decode(repeat('c1', 32), 'hex'),
+    1,
+    decode('01', 'hex'),
+    'local-development-only',
+    ARRAY['maintenance']
+);
+INSERT INTO engram.event_admission_records (
+    event_id,
+    tenant_id,
+    site_id,
+    observed_at_seconds,
+    observed_at_nanos,
+    recorded_at_seconds,
+    recorded_at_nanos,
+    payload_type_url,
+    protobuf,
+    schema_receipt,
+    integrity_profile,
+    integrity_receipt,
+    source_policy_profile,
+    source_policy_receipt,
+    admission_scope,
+    policy_snapshot_sha256,
+    policy_epoch,
+    purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000401',
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    1785801600,
+    0,
+    1785801600,
+    0,
+    'type.googleapis.com/engram.v1.EventEnvelope',
+    decode('01', 'hex'),
+    set_byte(decode(repeat('00', 161), 'hex'), 0, 1),
+    'engram-integrity-v1',
+    overlay(
+        set_byte(decode(repeat('00', 125), 'hex'), 0, 1)
+        PLACING digest(decode('01', 'hex'), 'sha256') FROM 34
+    ),
+    'engram-source-policy-v1',
+    set_byte(
+        overlay(
+            set_byte(decode(repeat('00', 42), 'hex'), 0, 1)
+            PLACING decode(repeat('c1', 32), 'hex') FROM 2
+        ),
+        41,
+        1
+    ),
+    'local-development-only',
+    decode(repeat('c1', 32), 'hex'),
+    1,
+    ARRAY['maintenance']
+);
 
 SET ROLE engram_app;
 SELECT pg_temp.assert_true(
@@ -1599,21 +1758,33 @@ SELECT pg_temp.expect_error(
         )
     $statement$
 );
+SET ROLE engram_app;
+BEGIN;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000201';
+SET LOCAL engram.purpose = 'maintenance';
 INSERT INTO engram.claims (
     claim_id, tenant_id, site_id, subject_entity_id, predicate,
-    extension_value, valid_time, source_event_id, proposed_by_actor_id,
-    proposer_type, proposer_version, initial_confidence,
-    purpose_scope, privacy_class
+    value_kind, value_protobuf, value_sha256, extension_value,
+    valid_time, valid_from_seconds, valid_from_nanos,
+    source_event_id, proposed_by_actor_id, proposer_type, proposer_version,
+    initial_confidence, purpose_scope, privacy_class, append_request_sha256
 ) VALUES (
     '01900000-0000-7000-8000-00000000060b',
     '01900000-0000-7000-8000-000000000001',
     '01900000-0000-7000-8000-000000000101',
     '01900000-0000-7000-8000-000000000301', 'structured',
-    '{"key":"value"}'::jsonb, tstzrange('2026-08-04 UTC', NULL, '[)'),
+    'JSON', decode('01', 'hex'), digest(decode('01', 'hex'), 'sha256'),
+    '{"key":"value"}'::jsonb,
+    tstzrange('2026-08-04 UTC', NULL, '[)'), 1785801600, 0,
     '01900000-0000-7000-8000-000000000401',
     '01900000-0000-7000-8000-000000000201', 'HUMAN', 'test-v1',
-    0.8, ARRAY['maintenance'], 'SITE_INTERNAL'
+    0.8, ARRAY['maintenance'], 'SITE_INTERNAL',
+    decode(repeat('a1', 32), 'hex')
 );
+COMMIT;
+RESET ROLE;
 
 SELECT pg_temp.expect_error(
     '23514',

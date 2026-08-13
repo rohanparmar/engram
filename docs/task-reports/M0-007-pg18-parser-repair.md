@@ -1,0 +1,82 @@
+# M0-007 PostgreSQL 18 parser-repair candidate
+
+## Status
+
+**Implementation candidate; blocked on Draft RFC acceptance and database
+inventory.** This isolated infrastructure slice makes the existing migration
+set runnable on the pinned PostgreSQL 18 parser without changing logical
+schema behavior.
+
+## Exact repair
+
+- Base commit: `5b67f3052ca23e472d5c6904b0be727ee933781e`.
+- `0015_belief_projection.sql`: `fd02bf423014d8f0b73205edad00f71f9aa5e22fe753c3bd974d2b766d0b5a2b`
+  to `c7754df4dc4f30b890e588aa4b296d5210b00f01e29628d72b980b6029d62e7b`.
+- `0017_identity_resolution_workflow.sql`: `b648ba6d69ac2177e291039041c034ea92b4a781bbacda596164a0c51d721a00`
+  to `56291d823db0d9999d54d83a02315f12f23dd1474efe1b509a22b16810e51fe5`.
+- `0018_schema_snapshot_normalization.sql`: re-declare only three equivalent
+  check predicates with PostgreSQL's stable expanded comparison form.
+- `config/version-metadata.toml`: correct inherited schema version 16 to the
+  complete manifest version 18.
+- `db/schema.sql`: regenerate the stale `0009` snapshot from a clean PostgreSQL
+  18 database at migration 18.
+
+The repair ledger is exact, append-only, immutable after merge, and cannot be
+activated by environment configuration. Runtime migration history accepts only
+the new checksums.
+
+## Evidence
+
+Observed so far:
+
+```text
+./tests/migration_safety_selftest.sh
+  Migration source and append-only history self-tests passed.
+./scripts/db.sh verify-source
+  Migration manifest, source policy, and append-only history checks passed.
+python3 tests/schema_snapshot_normalization_contract.py
+  Ran 3 tests ... OK
+./scripts/mise.sh exec -- python3 tests/version_contracts.py
+  Ran 11 tests ... OK
+./scripts/mise.sh exec -- ./tests/database_migrations.sh
+  Database migration integration tests passed.
+./scripts/mise.sh exec -- just fmt
+  Formatting checks completed.
+./scripts/mise.sh exec -- just lint
+  Static checks completed.
+./scripts/mise.sh exec -- just test
+  Foundation test gate completed.
+```
+
+The PostgreSQL 18 harness observed fresh apply, no-op rerun, exact `0014` prefix
+upgrade, repaired checksum receipts, version-18 health, old `0015` and `0017`
+receipt rejection without applying their repaired schema, snapshot byte
+equality after restore, migration/snapshot catalog equality, RLS and privilege
+adversaries, concurrent bootstrap, corrupt-history rejection, and failed
+migration atomicity on native `linux/arm64`.
+
+The required formatter exposed eight pre-existing Ruff-format differences. The
+root gates then exposed inherited stale root and Hub fuzz locks and four
+strict-doc links that resolved outside the MkDocs source tree. This candidate
+includes only those mechanical formatter changes, deterministic lock refreshes
+that match the already-merged workspace dependency graph, and direct repository
+links for the four docs targets. It also replaces seven exact temporary-fixture
+`rm -rf` calls on the exercised format/lint/test paths with validated scoped
+Python cleanup so unattended validation honors the operator constraint.
+
+The full root `just test` gate passed, including repository contracts, all
+language suites, database fixtures, cross-language golden conformance, and the
+seeded property smoke run. A read-only local inventory found no Docker
+container or volume named or Compose-labelled for Engram and no checkout-local
+database credential file (only `deploy/compose/.env.example`). That closes the
+local disposable-resource check but cannot attest to databases outside this
+machine. Fixed-point review, RFC acceptance, and maintainer attestation for all
+authoritative databases remain pending and are not claimed. Hosted evidence is
+unavailable while GitHub Actions are disabled.
+
+## Compatibility and rollback
+
+Fresh or exact-`0014` disposable databases may apply the repaired bytes. Any
+old `0015`/`0017` runtime receipt fails closed and requires investigation; never
+rewrite receipt history. Before merge, revert this candidate. After merge,
+repair forward with additive migrations and preserve the repair ledger.

@@ -7354,3 +7354,48 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   redistributed. Revert this candidate to restore the prior mechanical state;
   no database, credential, external service, deployment, or user data is
   touched.
+## 2026-08-13 — Draft PostgreSQL 18 pre-release migration parser repair
+
+- **Completion boundary:** An isolated candidate repairs two parser-invalid,
+  unreleased migrations and records exact base/old/new hashes. It remains
+  blocked on Draft RFC acceptance, database inventory, fixed-point review, and
+  merge.
+- **Decision:** `repairs.sha256` is an append-only, fully consumed exception
+  ledger, not a runtime checksum alias or environment bypass. It binds base
+  `5b67f3052ca23e472d5c6904b0be727ee933781e`, exact filenames and hashes, and
+  the sole `postgresql18_parser_repair` reason. All ordinary evolution remains
+  additive.
+- **Compatibility:** Runtime migration history recognizes only repaired bytes.
+  An old receipt fails before mutation and requires investigation; never edit
+  `engram_meta.schema_migrations`. If authoritative data carries an old receipt,
+  stop and design a data-preserving upgrade under a separate RFC.
+- **Observed evidence:** The migration safety hostile matrix and connection-free
+  source/history verifier passed. PostgreSQL 18.4 applied all 18 migrations from
+  clean state, reran without history change, upgraded an exact `0014` prefix,
+  rejected old `0015` and `0017` receipts before applying their repaired
+  schemas, reported healthy version 18, restored the generated snapshot with
+  byte and catalog equality, passed the expanded RLS/ACL/invariant matrix,
+  serialized concurrent migration, rejected corrupted histories, and preserved
+  failed-migration atomicity on native `linux/arm64`.
+- **Snapshot and inherited-gate decision:** The prior snapshot stopped at
+  migration `0009`. Additive `0018_schema_snapshot_normalization.sql` preserves
+  the exact three inherited constraint predicates while expressing their
+  `BETWEEN` bounds as PostgreSQL's stored comparisons, making the generated
+  snapshot byte-stable after restore. The database security harness now covers
+  the M2 tables, active v2 trigger functions, narrow projection policies,
+  column-level correction-audit inserts, and a canonical admitted Claim fixture.
+  The required formatter passed after enabling the pinned pnpm and normalized
+  eight inherited Python files mechanically. Root lint then exposed and
+  repaired exact-main defects: the root and isolated Hub fuzz locks had drifted
+  from the already-merged workspace dependency graph, and four M1-008 links
+  escaped the MkDocs source tree under strict mode. Deterministic lock refreshes,
+  direct repository links, and validated Python cleanup replacing seven
+  exercised temporary-fixture recursive shell deletions made `just fmt`, `just
+  lint`, and the combined lock-drift gate pass. The full root test gate also
+  passed, including repository contracts, language suites, database fixtures,
+  cross-language golden conformance, and the seeded property smoke run. A
+  read-only local inventory found no Engram-named or Compose-labelled Docker
+  database resource and no checkout-local database credential file; it cannot
+  attest to databases outside this machine. Hosted, deployment, release,
+  authoritative-database inventory, fixed-point-review, and RFC-acceptance
+  results remain unclaimed.

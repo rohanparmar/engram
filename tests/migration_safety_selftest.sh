@@ -234,6 +234,9 @@ append_hash="$(sha256_file "$history_fixture/db/migrations/0002_append.sql")"
 printf '%s  0002_append.sql\n' "$append_hash" \
   >> "$history_fixture/db/migrations/manifest.sha256"
 "$history_fixture/scripts/check-migration-history.sh" "$base_commit" >/dev/null
+git -C "$history_fixture" add db
+git -C "$history_fixture" commit --quiet -m 'append second migration'
+append_base_commit="$(git -C "$history_fixture" rev-parse HEAD)"
 
 unrelated_commit="$(
   printf 'unrelated base\n' \
@@ -254,6 +257,209 @@ rewrite_hash="$(sha256_file "$history_fixture/db/migrations/0001_initial.sql")"
 if "$history_fixture/scripts/check-migration-history.sh" \
     "$base_commit" >/dev/null 2>&1; then
   printf 'Coordinated historical migration rewrite unexpectedly passed.\n' >&2
+  exit 1
+fi
+
+printf '%s  %s  %s  0001_initial.sql  postgresql18_parser_repair\n' \
+  "$base_commit" "$initial_hash" "$rewrite_hash" \
+  > "$history_fixture/db/migrations/repairs.sha256"
+"$history_fixture/scripts/check-migration-history.sh" "$base_commit" >/dev/null
+
+mv "$history_fixture/db/migrations/repairs.sha256" \
+  "$history_fixture/db/migrations/repairs.sha256.saved"
+if "$history_fixture/scripts/check-migration-history.sh" \
+    "$base_commit" >/dev/null 2>&1; then
+  printf 'Historical migration rewrite without its receipt unexpectedly passed.\n' >&2
+  exit 1
+fi
+mv "$history_fixture/db/migrations/repairs.sha256.saved" \
+  "$history_fixture/db/migrations/repairs.sha256"
+
+printf 'malformed receipt\n' > "$history_fixture/db/migrations/repairs.sha256"
+if "$history_fixture/scripts/check-migration-history.sh" \
+    "$base_commit" >/dev/null 2>&1; then
+  printf 'Malformed historical migration repair receipt unexpectedly passed.\n' >&2
+  exit 1
+fi
+
+printf '%s  %s  %s  0001_initial.sql  postgresql18_parser_repair\n' \
+  "$unrelated_commit" "$initial_hash" "$rewrite_hash" \
+  > "$history_fixture/db/migrations/repairs.sha256"
+if "$history_fixture/scripts/check-migration-history.sh" \
+    "$base_commit" >/dev/null 2>&1; then
+  printf 'Wrong-base historical migration repair receipt unexpectedly passed.\n' >&2
+  exit 1
+fi
+
+bogus_hash="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+for wrong_pair in \
+  "$bogus_hash $rewrite_hash" \
+  "$initial_hash $append_hash"; do
+  read -r wrong_old wrong_new <<< "$wrong_pair"
+  printf '%s  %s  %s  0001_initial.sql  postgresql18_parser_repair\n' \
+    "$base_commit" "$wrong_old" "$wrong_new" \
+    > "$history_fixture/db/migrations/repairs.sha256"
+  if "$history_fixture/scripts/check-migration-history.sh" \
+      "$base_commit" >/dev/null 2>&1; then
+    printf 'Wrong-checksum historical migration repair receipt unexpectedly passed.\n' >&2
+    exit 1
+  fi
+done
+
+printf '%s  %s  %s  0001_initial.sql  postgresql18_parser_repair\n' \
+  "$base_commit" "$initial_hash" "$initial_hash" \
+  > "$history_fixture/db/migrations/repairs.sha256"
+if "$history_fixture/scripts/check-migration-history.sh" \
+    "$base_commit" >/dev/null 2>&1; then
+  printf 'No-op historical migration repair receipt unexpectedly passed.\n' >&2
+  exit 1
+fi
+
+printf '%s  %s  %s  0002_append.sql  postgresql18_parser_repair\n' \
+  "$base_commit" "$initial_hash" "$rewrite_hash" \
+  > "$history_fixture/db/migrations/repairs.sha256"
+if "$history_fixture/scripts/check-migration-history.sh" \
+    "$base_commit" >/dev/null 2>&1; then
+  printf 'Wrong-name historical migration repair receipt unexpectedly passed.\n' >&2
+  exit 1
+fi
+
+printf '%s  %s  %s  0001_initial.sql  unsupported_reason\n' \
+  "$base_commit" "$initial_hash" "$rewrite_hash" \
+  > "$history_fixture/db/migrations/repairs.sha256"
+if "$history_fixture/scripts/check-migration-history.sh" \
+    "$base_commit" >/dev/null 2>&1; then
+  printf 'Unsupported historical migration repair reason unexpectedly passed.\n' >&2
+  exit 1
+fi
+
+printf '%s  %s  %s  0001_initial.sql  postgresql18_parser_repair\n' \
+  "$base_commit" "$initial_hash" "$rewrite_hash" \
+  > "$history_fixture/db/migrations/repairs.sha256"
+printf '%s  %s  %s  0001_initial.sql  postgresql18_parser_repair\n' \
+  "$base_commit" "$initial_hash" "$rewrite_hash" \
+  >> "$history_fixture/db/migrations/repairs.sha256"
+if "$history_fixture/scripts/check-migration-history.sh" \
+    "$base_commit" >/dev/null 2>&1; then
+  printf 'Duplicate historical migration repair receipt unexpectedly passed.\n' >&2
+  exit 1
+fi
+
+printf 'SELECT 3;\n' > "$history_fixture/db/migrations/0002_append.sql"
+orphan_new_hash="$(sha256_file \
+  "$history_fixture/db/migrations/0002_append.sql")"
+{
+  printf '%s  0001_initial.sql\n' "$rewrite_hash"
+  printf '%s  0002_append.sql\n' "$orphan_new_hash"
+} > "$history_fixture/db/migrations/manifest.sha256"
+{
+  printf '%s  %s  %s  0001_initial.sql  postgresql18_parser_repair\n' \
+    "$base_commit" "$initial_hash" "$rewrite_hash"
+  printf '%s  %s  %s  0002_append.sql  postgresql18_parser_repair\n' \
+    "$append_base_commit" "$append_hash" "$orphan_new_hash"
+} > "$history_fixture/db/migrations/repairs.sha256"
+if "$history_fixture/scripts/check-migration-history.sh" \
+    "$base_commit" >/dev/null 2>&1; then
+  printf 'Unused historical migration repair receipt unexpectedly passed.\n' >&2
+  exit 1
+fi
+printf 'SELECT 2;\n' > "$history_fixture/db/migrations/0002_append.sql"
+{
+  printf '%s  0001_initial.sql\n' "$rewrite_hash"
+  printf '%s  0002_append.sql\n' "$append_hash"
+} > "$history_fixture/db/migrations/manifest.sha256"
+
+printf '%s  %s  %s  0001_initial.sql  postgresql18_parser_repair\n' \
+  "$base_commit" "$initial_hash" "$rewrite_hash" \
+  > "$history_fixture/db/migrations/repairs.sha256"
+git -C "$history_fixture" add db
+git -C "$history_fixture" commit --quiet -m 'accept exact parser repair'
+accepted_repair_commit="$(git -C "$history_fixture" rev-parse HEAD)"
+"$history_fixture/scripts/check-migration-history.sh" \
+  "$accepted_repair_commit" >/dev/null
+
+cp "$history_fixture/db/migrations/repairs.sha256" \
+  "$history_fixture/db/migrations/repairs.sha256.saved"
+printf '%s  %s  %s  0001_initial.sql  postgresql18_parser_repair\n' \
+  "$base_commit" "$initial_hash" "$append_hash" \
+  > "$history_fixture/db/migrations/repairs.sha256"
+if "$history_fixture/scripts/check-migration-history.sh" \
+    "$accepted_repair_commit" >/dev/null 2>&1; then
+  printf 'Previously accepted repair receipt mutation unexpectedly passed.\n' >&2
+  exit 1
+fi
+mv "$history_fixture/db/migrations/repairs.sha256.saved" \
+  "$history_fixture/db/migrations/repairs.sha256"
+
+mv "$history_fixture/db/migrations/repairs.sha256" \
+  "$history_fixture/db/migrations/repairs.sha256.saved"
+if "$history_fixture/scripts/check-migration-history.sh" \
+    "$accepted_repair_commit" >/dev/null 2>&1; then
+  printf 'Previously accepted repair receipt deletion unexpectedly passed.\n' >&2
+  exit 1
+fi
+mv "$history_fixture/db/migrations/repairs.sha256.saved" \
+  "$history_fixture/db/migrations/repairs.sha256"
+
+mv "$history_fixture/db/migrations/0001_initial.sql" \
+  "$history_fixture/db/migrations/0001_renamed.sql"
+{
+  printf '%s  0001_renamed.sql\n' "$rewrite_hash"
+  printf '%s  0002_append.sql\n' "$append_hash"
+} > "$history_fixture/db/migrations/manifest.sha256"
+if "$history_fixture/scripts/check-migration-history.sh" \
+    "$accepted_repair_commit" >/dev/null 2>&1; then
+  printf 'Historical migration rename unexpectedly passed.\n' >&2
+  exit 1
+fi
+mv "$history_fixture/db/migrations/0001_renamed.sql" \
+  "$history_fixture/db/migrations/0001_initial.sql"
+{
+  printf '%s  0001_initial.sql\n' "$rewrite_hash"
+  printf '%s  0002_append.sql\n' "$append_hash"
+} > "$history_fixture/db/migrations/manifest.sha256"
+
+mv "$history_fixture/db/migrations/0001_initial.sql" \
+  "$history_fixture/db/migrations/0001_initial.sql.saved"
+tail -n +2 "$history_fixture/db/migrations/manifest.sha256" \
+  > "$history_fixture/db/migrations/manifest.sha256.deleted"
+mv "$history_fixture/db/migrations/manifest.sha256.deleted" \
+  "$history_fixture/db/migrations/manifest.sha256"
+if "$history_fixture/scripts/check-migration-history.sh" \
+    "$accepted_repair_commit" >/dev/null 2>&1; then
+  printf 'Historical migration deletion unexpectedly passed.\n' >&2
+  exit 1
+fi
+mv "$history_fixture/db/migrations/0001_initial.sql.saved" \
+  "$history_fixture/db/migrations/0001_initial.sql"
+{
+  printf '%s  0001_initial.sql\n' "$rewrite_hash"
+  printf '%s  0002_append.sql\n' "$append_hash"
+} > "$history_fixture/db/migrations/manifest.sha256"
+
+{
+  printf '%s  0002_append.sql\n' "$append_hash"
+  printf '%s  0001_initial.sql\n' "$rewrite_hash"
+} > "$history_fixture/db/migrations/manifest.sha256"
+if "$history_fixture/scripts/check-migration-history.sh" \
+    "$accepted_repair_commit" >/dev/null 2>&1; then
+  printf 'Historical migration reorder unexpectedly passed.\n' >&2
+  exit 1
+fi
+{
+  printf '%s  0001_initial.sql\n' "$rewrite_hash"
+  printf '%s  0002_append.sql\n' "$append_hash"
+} > "$history_fixture/db/migrations/manifest.sha256"
+
+printf 'SELECT 100;\n' > "$history_fixture/db/migrations/0001_initial.sql"
+second_rewrite_hash="$(sha256_file "$history_fixture/db/migrations/0001_initial.sql")"
+{
+  printf '%s  0001_initial.sql\n' "$second_rewrite_hash"
+  printf '%s  0002_append.sql\n' "$append_hash"
+} > "$history_fixture/db/migrations/manifest.sha256"
+if "$history_fixture/scripts/check-migration-history.sh" \
+    "$accepted_repair_commit" >/dev/null 2>&1; then
+  printf 'Second rewrite of a repaired migration unexpectedly passed.\n' >&2
   exit 1
 fi
 

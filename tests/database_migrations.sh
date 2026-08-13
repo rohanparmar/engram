@@ -92,6 +92,7 @@ manifest_metadata() {
 }
 
 canonical_manifest="$repo_root/db/migrations/manifest.sha256"
+repair_ledger="$repo_root/db/migrations/repairs.sha256"
 if ! canonical_metadata="$(manifest_metadata "$canonical_manifest")"; then
   fail "cannot derive canonical migration metadata"
 fi
@@ -101,6 +102,35 @@ IFS=$'\t' read -r \
   canonical_last_migration \
   canonical_next_version \
   canonical_next_prefix <<< "$canonical_metadata"
+
+repair_old_checksum() {
+  local migration_name="$1"
+  local checksum
+  checksum="$(
+    awk -v migration_name="$migration_name" \
+      '$4 == migration_name { print $2 }' "$repair_ledger"
+  )"
+  [[ "$checksum" =~ ^[0-9a-f]{64}$ ]] \
+    || fail "repair ledger does not contain one old checksum for $migration_name"
+  printf '%s\n' "$checksum"
+}
+
+manifest_checksum() {
+  local migration_name="$1"
+  local checksum
+  checksum="$(
+    awk -v migration_name="$migration_name" \
+      '$2 == migration_name { print $1 }' "$canonical_manifest"
+  )"
+  [[ "$checksum" =~ ^[0-9a-f]{64}$ ]] \
+    || fail "canonical manifest does not contain one checksum for $migration_name"
+  printf '%s\n' "$checksum"
+}
+
+old_0015_checksum="$(repair_old_checksum 0015_belief_projection.sql)"
+old_0017_checksum="$(repair_old_checksum 0017_identity_resolution_workflow.sql)"
+repaired_0015_checksum="$(manifest_checksum 0015_belief_projection.sql)"
+repaired_0017_checksum="$(manifest_checksum 0017_identity_resolution_workflow.sql)"
 
 verify_manifest_metadata_derivation() {
   local extended_manifest="$fixture_root/extended-manifest.sha256"
@@ -252,6 +282,18 @@ copy_migrations() {
   mkdir -p "$destination"
   cp "$repo_root"/db/migrations/*.sql "$destination/"
   cp "$repo_root/db/migrations/manifest.sha256" "$destination/"
+}
+
+copy_migration_prefix() {
+  local destination="$1"
+  local count="$2"
+  local checksum name
+  mkdir -p "$destination"
+  head -n "$count" "$canonical_manifest" \
+    > "$destination/manifest.sha256"
+  while read -r checksum name; do
+    cp "$repo_root/db/migrations/$name" "$destination/$name"
+  done < "$destination/manifest.sha256"
 }
 
 rebuild_manifest() {
@@ -641,6 +683,81 @@ legacy_event_after="$(
     + (SELECT count(*) FROM engram.site_event_local_policy)
 ")" == '0' ]] \
   || fail "0007 to 0008 upgrade fabricated lossless admission evidence"
+
+prefix_0014_db=engram_prefix_0014_upgrade
+prefix_0014_migrations="$fixture_root/prefix-0014-migrations"
+copy_migration_prefix "$prefix_0014_migrations" 14
+create_database "$prefix_0014_db"
+run_fixture_command \
+  "$prefix_0014_db" \
+  "$prefix_0014_migrations" \
+  up >/dev/null
+[[ "$(admin_query "$prefix_0014_db" 'SELECT max(version) FROM engram_meta.schema_migrations')" == '14' ]] \
+  || fail "exact 0014 fixture did not stop at migration 0014"
+run_database_command "$prefix_0014_db" up >/dev/null
+[[ "$(admin_query "$prefix_0014_db" 'SELECT max(version) FROM engram_meta.schema_migrations')" == "$canonical_migration_count" ]] \
+  || fail "exact 0014 prefix did not upgrade through the canonical manifest"
+[[ "$(admin_query "$prefix_0014_db" "SELECT checksum FROM engram_meta.schema_migrations WHERE version = 15")" == "$repaired_0015_checksum" ]] \
+  || fail "0014 upgrade did not record the repaired 0015 checksum"
+[[ "$(admin_query "$prefix_0014_db" "SELECT checksum FROM engram_meta.schema_migrations WHERE version = 17")" == "$repaired_0017_checksum" ]] \
+  || fail "0014 upgrade did not record the repaired 0017 checksum"
+run_database_command "$prefix_0014_db" health >/dev/null
+
+old_0015_db=engram_old_0015_receipt
+old_0015_migrations="$fixture_root/old-0015-prefix-migrations"
+copy_migration_prefix "$old_0015_migrations" 14
+create_database "$old_0015_db"
+run_fixture_command \
+  "$old_0015_db" \
+  "$old_0015_migrations" \
+  up >/dev/null
+admin_query "$old_0015_db" \
+  "INSERT INTO engram_meta.schema_migrations (version, name, checksum) VALUES (15, '0015_belief_projection.sql', '$old_0015_checksum')" \
+  >/dev/null
+old_0015_history_before="$(
+  admin_query "$old_0015_db" \
+    'SELECT jsonb_agg(to_jsonb(history) ORDER BY version) FROM engram_meta.schema_migrations AS history'
+)"
+expect_failure \
+  old-0015-receipt \
+  'migration history contains an unexpected version, name, or checksum' \
+  run_database_command "$old_0015_db" up
+old_0015_history_after="$(
+  admin_query "$old_0015_db" \
+    'SELECT jsonb_agg(to_jsonb(history) ORDER BY version) FROM engram_meta.schema_migrations AS history'
+)"
+[[ "$old_0015_history_after" == "$old_0015_history_before" ]] \
+  || fail "old 0015 receipt rejection changed migration history"
+[[ "$(admin_query "$old_0015_db" "SELECT to_regclass('engram.belief_projection_outbox') IS NULL")" == 't' ]] \
+  || fail "old 0015 receipt rejection applied the repaired 0015 schema"
+
+old_0017_db=engram_old_0017_receipt
+old_0017_migrations="$fixture_root/old-0017-prefix-migrations"
+copy_migration_prefix "$old_0017_migrations" 16
+create_database "$old_0017_db"
+run_fixture_command \
+  "$old_0017_db" \
+  "$old_0017_migrations" \
+  up >/dev/null
+admin_query "$old_0017_db" \
+  "INSERT INTO engram_meta.schema_migrations (version, name, checksum) VALUES (17, '0017_identity_resolution_workflow.sql', '$old_0017_checksum')" \
+  >/dev/null
+old_0017_history_before="$(
+  admin_query "$old_0017_db" \
+    'SELECT jsonb_agg(to_jsonb(history) ORDER BY version) FROM engram_meta.schema_migrations AS history'
+)"
+expect_failure \
+  old-0017-receipt \
+  'migration history contains an unexpected version, name, or checksum' \
+  run_database_command "$old_0017_db" up
+old_0017_history_after="$(
+  admin_query "$old_0017_db" \
+    'SELECT jsonb_agg(to_jsonb(history) ORDER BY version) FROM engram_meta.schema_migrations AS history'
+)"
+[[ "$old_0017_history_after" == "$old_0017_history_before" ]] \
+  || fail "old 0017 receipt rejection changed migration history"
+[[ "$(admin_query "$old_0017_db" "SELECT to_regclass('engram.identity_resolution_outcomes') IS NULL")" == 't' ]] \
+  || fail "old 0017 receipt rejection applied the repaired 0017 schema"
 
 fresh_db=engram_fresh
 create_database "$fresh_db"
