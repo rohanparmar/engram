@@ -16,18 +16,18 @@ base64 = "=0.22.1"
 blake3 = "=1.8.5"
 chrono = { version = "=0.4.45", features = ["serde"] }
 ed25519-dalek = "=2.2.0"
-engram-core = { path = "../../crates/engram-core" }
-engram-compiler = { path = "../../crates/engram-compiler" }
-engram-decision = { path = "../../crates/engram-decision" }
-engram-execution = { path = "../../crates/engram-execution" }
-engram-evidence = { path = "../../crates/engram-evidence" }
-engram-hub = { path = "../hub" }
-engram-ledger = { path = "../../crates/engram-ledger" }
-engram-mcap-adapter = { path = "../../adapters/mcap" }
-engram-query = { path = "../../crates/engram-query" }
-engram-replay = { path = "../../crates/engram-replay" }
-engram-skill = { path = "../../crates/engram-skill" }
-engram-state = { path = "../../crates/engram-state" }
+engram-core = { path = "../../crates/engram-core", version = "=0.1.0-dev.0" }
+engram-compiler = { path = "../../crates/engram-compiler", version = "=0.1.0-dev.0" }
+engram-decision = { path = "../../crates/engram-decision", version = "=0.1.0-dev.0" }
+engram-execution = { path = "../../crates/engram-execution", version = "=0.1.0-dev.0" }
+engram-evidence = { path = "../../crates/engram-evidence", version = "=0.1.0-dev.0" }
+engram-hub = { path = "../hub", version = "=0.1.0-dev.0" }
+engram-ledger = { path = "../../crates/engram-ledger", version = "=0.1.0-dev.0" }
+engram-mcap-adapter = { path = "../../adapters/mcap", version = "=0.1.0-dev.0" }
+engram-query = { path = "../../crates/engram-query", version = "=0.1.0-dev.0" }
+engram-replay = { path = "../../crates/engram-replay", version = "=0.1.0-dev.0" }
+engram-skill = { path = "../../crates/engram-skill", version = "=0.1.0-dev.0" }
+engram-state = { path = "../../crates/engram-state", version = "=0.1.0-dev.0" }
 prost = "=0.14.1"
 prost-types = "=0.14.1"
 rusqlite = { version = "=0.39.0", features = ["bundled", "fallible_uint"] }

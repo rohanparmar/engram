@@ -8,10 +8,10 @@ publish = false
 
 [dependencies]
 ed25519-dalek = "=2.2.0"
-engram-core = { path = "../../crates/engram-core" }
-engram-hub = { path = "../hub" }
-engram-state = { path = "../../crates/engram-state" }
-engram-validators = { path = "../../validators" }
+engram-core = { path = "../../crates/engram-core", version = "=0.1.0-dev.0" }
+engram-hub = { path = "../hub", version = "=0.1.0-dev.0" }
+engram-state = { path = "../../crates/engram-state", version = "=0.1.0-dev.0" }
+engram-validators = { path = "../../validators", version = "=0.1.0-dev.0" }
 serde_json = "=1.0.151"
 sha2 = "=0.10.9"
 tokio = { version = "=1.53.1", features = ["rt"] }

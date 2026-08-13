@@ -87,12 +87,7 @@ def text(value: Any, label: str) -> str:
 
 
 def integer(value: Any, label: str) -> int:
-    if (
-        isinstance(value, bool)
-        or not isinstance(value, int)
-        or value < I64_MIN
-        or value > I64_MAX
-    ):
+    if isinstance(value, bool) or not isinstance(value, int) or value < I64_MIN or value > I64_MAX:
         raise ReportError(f"{label} must be an i64 integer")
     return value
 

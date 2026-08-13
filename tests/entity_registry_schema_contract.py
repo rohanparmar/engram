@@ -49,17 +49,13 @@ class EntityRegistrySchemaContract(unittest.TestCase):
                 f"GRANT SELECT, INSERT ON engram.{table} TO engram_app",
                 self.source,
             )
-            self.assertIn(
-                f"GRANT SELECT ON engram.{table} TO engram_readonly", self.source
-            )
+            self.assertIn(f"GRANT SELECT ON engram.{table} TO engram_readonly", self.source)
 
         self.assertIn(
             "engram.context_matches(tenant_id, site_id, purpose_scope)",
             self.source,
         )
-        self.assertIn(
-            "EXECUTE FUNCTION engram.reject_immutable_mutation()", self.source
-        )
+        self.assertIn("EXECUTE FUNCTION engram.reject_immutable_mutation()", self.source)
         self.assertEqual(self.source.count("PRIMARY KEY DEFAULT uuidv7()"), 4)
 
     def test_hypotheses_preserve_ambiguity_and_observation_lineage(self) -> None:
@@ -86,13 +82,11 @@ class EntityRegistrySchemaContract(unittest.TestCase):
         self.assertIn("probability NOT IN (", self.source)
         self.assertIn("probability >= 0.0 AND probability <= 1.0", self.source)
         self.assertIn(
-            "automatic_merge_threshold > 0.0\n"
-            "        AND automatic_merge_threshold <= 1.0",
+            "automatic_merge_threshold > 0.0\n        AND automatic_merge_threshold <= 1.0",
             self.source,
         )
         self.assertIn(
-            "automatic_merge_tolerance >= 0.0\n"
-            "        AND automatic_merge_tolerance <= 0.000001",
+            "automatic_merge_tolerance >= 0.0\n        AND automatic_merge_tolerance <= 0.000001",
             self.source,
         )
         self.assertIn("identity_hypothesis_candidates_one_new_entity", self.source)
@@ -136,43 +130,28 @@ class EntityRegistrySchemaContract(unittest.TestCase):
             self.assertIn(field, self.source)
 
         self.assertIn("CHECK (source_entity_id <> target_entity_id)", self.source)
-        self.assertIn(
-            "UNIQUE (tenant_id, site_id, source_hypothesis_id)", self.source
-        )
+        self.assertIn("UNIQUE (tenant_id, site_id, source_hypothesis_id)", self.source)
         self.assertIn(
             "CONSTRAINT entity_splits_one_compensation\n"
             "        UNIQUE (tenant_id, site_id, compensates_merge_id)",
             self.source,
         )
+        self.assertIn("merge_threshold > 0.0 AND merge_threshold <= 1.0", self.source)
         self.assertIn(
-            "merge_threshold > 0.0 AND merge_threshold <= 1.0", self.source
-        )
-        self.assertIn(
-            "automatic_merge_tolerance >= 0.0\n"
-            "        AND automatic_merge_tolerance <= 0.000001",
+            "automatic_merge_tolerance >= 0.0\n        AND automatic_merge_tolerance <= 0.000001",
             self.source,
         )
         self.assertIn("CHECK (confidence >= merge_threshold)", self.source)
-        self.assertIn(
-            "CREATE FUNCTION engram.require_entity_merge_members()", self.source
-        )
-        self.assertIn(
-            "CREATE FUNCTION engram.require_entity_split_members()", self.source
-        )
+        self.assertIn("CREATE FUNCTION engram.require_entity_merge_members()", self.source)
+        self.assertIn("CREATE FUNCTION engram.require_entity_split_members()", self.source)
         self.assertEqual(self.source.count("DEFERRABLE INITIALLY DEFERRED"), 3)
-        self.assertIn(
-            "REFERENCES engram.events (tenant_id, site_id, event_id)", self.source
-        )
+        self.assertIn("REFERENCES engram.events (tenant_id, site_id, event_id)", self.source)
         self.assertIn(
             "REFERENCES engram.identity_hypotheses (",
             self.source,
         )
-        self.assertIn(
-            "REFERENCES engram.actors (tenant_id, site_id, actor_id)", self.source
-        )
-        self.assertIn(
-            "REFERENCES engram.claims (tenant_id, site_id, claim_id)", self.source
-        )
+        self.assertIn("REFERENCES engram.actors (tenant_id, site_id, actor_id)", self.source)
+        self.assertIn("REFERENCES engram.claims (tenant_id, site_id, claim_id)", self.source)
         self.assertIn("REFERENCES engram.evidence_segments (", self.source)
         self.assertIn("evidence_segment_id\n        )", self.source)
 
@@ -183,9 +162,9 @@ class EntityRegistrySchemaContract(unittest.TestCase):
             "guard_entity_split_member_append",
         ):
             self.assertIn(f"CREATE FUNCTION engram.{function}()", self.source)
-            function_source = self.source.split(
-                f"CREATE FUNCTION engram.{function}()", 1
-            )[1].split("$function$;", 1)[0]
+            function_source = self.source.split(f"CREATE FUNCTION engram.{function}()", 1)[1].split(
+                "$function$;", 1
+            )[0]
             self.assertNotIn("SECURITY DEFINER", function_source)
             self.assertIn("SET search_path = pg_catalog", function_source)
             self.assertIn("pg_advisory_xact_lock", function_source)
@@ -195,12 +174,9 @@ class EntityRegistrySchemaContract(unittest.TestCase):
             self.assertIn("engram.current_site_id()", function_source)
             self.assertIn("engram.current_purpose()", function_source)
             self.assertIn("purpose_scope IS DISTINCT FROM", function_source)
+            self.assertIn("existing_member_count >= expected_member_count", function_source)
             self.assertIn(
-                "existing_member_count >= expected_member_count", function_source
-            )
-            self.assertIn(
-                f"REVOKE ALL ON FUNCTION engram.{function}()\n"
-                "    FROM engram_app, engram_readonly",
+                f"REVOKE ALL ON FUNCTION engram.{function}()\n    FROM engram_app, engram_readonly",
                 self.source,
             )
             self.assertIn(
@@ -281,15 +257,9 @@ class EntityRegistrySchemaContract(unittest.TestCase):
                 self.source,
             )
 
-        self.assertIn(
-            "BEFORE INSERT ON engram.entities", self.source
-        )
-        self.assertIn(
-            "BEFORE INSERT ON engram.entity_aliases", self.source
-        )
-        self.assertIn(
-            "BEFORE INSERT ON engram.identity_hypotheses", self.source
-        )
+        self.assertIn("BEFORE INSERT ON engram.entities", self.source)
+        self.assertIn("BEFORE INSERT ON engram.entity_aliases", self.source)
+        self.assertIn("BEFORE INSERT ON engram.identity_hypotheses", self.source)
         self.assertIn("BEFORE INSERT ON engram.entity_merges", self.source)
         self.assertIn("BEFORE INSERT ON engram.entity_splits", self.source)
         self.assertIn(
@@ -319,9 +289,9 @@ class EntityRegistrySchemaContract(unittest.TestCase):
         )
 
     def test_raw_entity_alias_and_header_inserts_are_exactly_scoped(self) -> None:
-        entity_guard = self.source.split(
-            "CREATE FUNCTION engram.guard_entity_insert()", 1
-        )[1].split("$function$;", 1)[0]
+        entity_guard = self.source.split("CREATE FUNCTION engram.guard_entity_insert()", 1)[
+            1
+        ].split("$function$;", 1)[0]
         for invariant in (
             "NEW.status NOT IN ('ACTIVE', 'UNRESOLVED')",
             "NEW.merge_target_entity_id IS NOT NULL",
@@ -332,9 +302,9 @@ class EntityRegistrySchemaContract(unittest.TestCase):
         ):
             self.assertIn(invariant, entity_guard)
 
-        alias_guard = self.source.split(
-            "CREATE FUNCTION engram.guard_entity_alias_insert()", 1
-        )[1].split("$function$;", 1)[0]
+        alias_guard = self.source.split("CREATE FUNCTION engram.guard_entity_alias_insert()", 1)[
+            1
+        ].split("$function$;", 1)[0]
         for invariant in (
             "NEW.purpose_scope IS DISTINCT FROM ARRAY[engram.current_purpose()]",
             "FROM engram.entities AS entity",
@@ -350,8 +320,7 @@ class EntityRegistrySchemaContract(unittest.TestCase):
                 self.source,
             )
             self.assertIn(
-                f"REVOKE ALL ON FUNCTION engram.{function}()\n"
-                "    FROM engram_app, engram_readonly",
+                f"REVOKE ALL ON FUNCTION engram.{function}()\n    FROM engram_app, engram_readonly",
                 self.source,
             )
 
@@ -398,9 +367,7 @@ class EntityRegistrySchemaContract(unittest.TestCase):
 
     def test_merge_target_is_a_same_site_current_projection(self) -> None:
         self.assertIn("ADD COLUMN merge_target_entity_id uuid", self.source)
-        self.assertIn(
-            "FOREIGN KEY (tenant_id, site_id, merge_target_entity_id)", self.source
-        )
+        self.assertIn("FOREIGN KEY (tenant_id, site_id, merge_target_entity_id)", self.source)
         self.assertIn("merge_target_entity_id IS NULL", self.source)
         self.assertIn("status = 'MERGED'", self.source)
         self.assertIn("merge_target_entity_id <> entity_id", self.source)

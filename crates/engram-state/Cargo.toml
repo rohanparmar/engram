@@ -7,8 +7,8 @@ repository.workspace = true
 publish = false
 
 [dependencies]
-engram-core = { path = "../engram-core" }
-engram-validators = { path = "../../validators" }
+engram-core = { path = "../engram-core", version = "=0.1.0-dev.0" }
+engram-validators = { path = "../../validators", version = "=0.1.0-dev.0" }
 serde = { version = "=1.0.229", features = ["derive"] }
 
 [dev-dependencies]

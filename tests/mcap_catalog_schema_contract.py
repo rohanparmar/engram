@@ -83,10 +83,10 @@ class McapCatalogSchemaContract(unittest.TestCase):
         self.assertIn("CREATE FUNCTION engram.require_complete_mcap_catalog()", self.source)
         self.assertEqual(self.source.count("DEFERRABLE INITIALLY DEFERRED"), 5)
         for child_suffix in ("schema", "channel", "message", "metadata"):
-            self.assertIn(
-                f"require_complete_mcap_catalog_after_{child_suffix}", self.source
-            )
-        self.assertIn("CHECK (selector_profile = 'mcap-log-time-channel-order-half-open-v0')", self.source)
+            self.assertIn(f"require_complete_mcap_catalog_after_{child_suffix}", self.source)
+        self.assertIn(
+            "CHECK (selector_profile = 'mcap-log-time-channel-order-half-open-v0')", self.source
+        )
         self.assertIn("CHECK (channel_id BETWEEN 0 AND 65535)", self.source)
         self.assertIn("CHECK (time_mode IN ('ALL', 'POINT', 'HALF_OPEN'))", self.source)
         self.assertIn("CHECK (reference_ordinal BETWEEN 0 AND 255)", self.source)

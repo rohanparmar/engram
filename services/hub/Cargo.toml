@@ -10,13 +10,13 @@ publish = false
 axum = "=0.8.9"
 base64 = "=0.22.1"
 chrono = "=0.4.45"
-engram-core = { path = "../../crates/engram-core" }
-engram-evidence = { path = "../../crates/engram-evidence" }
-engram-ledger = { path = "../../crates/engram-ledger" }
-engram-mcap-adapter = { path = "../../adapters/mcap" }
-engram-query = { path = "../../crates/engram-query" }
-engram-replay = { path = "../../crates/engram-replay" }
-engram-telemetry = { path = "../../crates/engram-telemetry" }
+engram-core = { path = "../../crates/engram-core", version = "=0.1.0-dev.0" }
+engram-evidence = { path = "../../crates/engram-evidence", version = "=0.1.0-dev.0" }
+engram-ledger = { path = "../../crates/engram-ledger", version = "=0.1.0-dev.0" }
+engram-mcap-adapter = { path = "../../adapters/mcap", version = "=0.1.0-dev.0" }
+engram-query = { path = "../../crates/engram-query", version = "=0.1.0-dev.0" }
+engram-replay = { path = "../../crates/engram-replay", version = "=0.1.0-dev.0" }
+engram-telemetry = { path = "../../crates/engram-telemetry", version = "=0.1.0-dev.0" }
 http-body-util = "=0.1.4"
 opentelemetry = { version = "=0.32.0", default-features = false, features = ["trace"] }
 prost = "=0.14.1"

@@ -224,9 +224,7 @@ for position, (tag, attrs) in enumerate(identity.elements):
         for target in attrs.get(reference_attribute, "").split():
             require(target in identity_ids, f"identity: {element_id} references missing #{target}")
 
-identity_by_id = {
-    attrs["id"]: (tag, attrs) for tag, attrs in identity.elements if attrs.get("id")
-}
+identity_by_id = {attrs["id"]: (tag, attrs) for tag, attrs in identity.elements if attrs.get("id")}
 capability_tag, capability = identity_by_id["identity-capability"]
 require(
     capability_tag == "input" and capability.get("type") == "password",

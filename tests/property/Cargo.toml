@@ -7,9 +7,9 @@ repository.workspace = true
 publish = false
 
 [dependencies]
-engram-core = { path = "../../crates/engram-core" }
-engram-state = { path = "../../crates/engram-state" }
-engram-validators = { path = "../../validators" }
+engram-core = { path = "../../crates/engram-core", version = "=0.1.0-dev.0" }
+engram-state = { path = "../../crates/engram-state", version = "=0.1.0-dev.0" }
+engram-validators = { path = "../../validators", version = "=0.1.0-dev.0" }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.151"
 

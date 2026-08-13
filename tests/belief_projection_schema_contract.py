@@ -48,9 +48,7 @@ class BeliefProjectionSchemaContract(unittest.TestCase):
             self.assertIn(write, self.legacy_ownership_source)
         self.assertNotIn("belief_contract_version", self.legacy_ownership_source)
         self.assertEqual(
-            self.source.count(
-                "ADD COLUMN belief_contract_version smallint NOT NULL DEFAULT 0"
-            ),
+            self.source.count("ADD COLUMN belief_contract_version smallint NOT NULL DEFAULT 0"),
             4,
         )
         for table in (
@@ -60,9 +58,7 @@ class BeliefProjectionSchemaContract(unittest.TestCase):
             "belief_history_unresolved_claims",
             "belief_history_validator_snapshots",
         ):
-            table_source = self.source.split(f"CREATE TABLE engram.{table}", 1)[1].split(
-                ");", 1
-            )[0]
+            table_source = self.source.split(f"CREATE TABLE engram.{table}", 1)[1].split(");", 1)[0]
             self.assertIn(
                 "belief_contract_version smallint NOT NULL DEFAULT 1",
                 table_source,
@@ -73,8 +69,7 @@ class BeliefProjectionSchemaContract(unittest.TestCase):
         entries = {
             name: checksum
             for checksum, name in (
-                line.split("  ", 1)
-                for line in MANIFEST.read_text(encoding="utf-8").splitlines()
+                line.split("  ", 1) for line in MANIFEST.read_text(encoding="utf-8").splitlines()
             )
         }
         expected = hashlib.sha256(MIGRATION.read_bytes()).hexdigest()
@@ -222,9 +217,7 @@ class BeliefProjectionSchemaContract(unittest.TestCase):
             "expected_validator_snapshot_count integer",
             "lineage_manifest_sha256 bytea",
         )
-        history_source = self.source.split(
-            "ALTER TABLE engram.belief_history", 1
-        )[1]
+        history_source = self.source.split("ALTER TABLE engram.belief_history", 1)[1]
         for column in history_columns:
             self.assertIn(column, history_source)
         for constraint in (
@@ -255,9 +248,9 @@ class BeliefProjectionSchemaContract(unittest.TestCase):
         self.assertNotIn("adjudicator_artifact_id", self.source)
 
     def test_history_retains_complete_projection_input_bytes(self) -> None:
-        current_source = self.source.split(
-            "ALTER TABLE engram.beliefs_current", 1
-        )[1].split("-- History retains", 1)[0]
+        current_source = self.source.split("ALTER TABLE engram.beliefs_current", 1)[1].split(
+            "-- History retains", 1
+        )[0]
         history_source = self.source.split("-- History retains", 1)[1]
         exact_history_contract = history_source.split(
             "ADD CONSTRAINT belief_history_v1_value_contract_check", 1
@@ -271,8 +264,7 @@ class BeliefProjectionSchemaContract(unittest.TestCase):
             exact_history_contract,
         )
         self.assertIn(
-            "projection_input_sha256 = public.digest( "
-            "projection_input_v1_bytes, 'sha256' )",
+            "projection_input_sha256 = public.digest( projection_input_v1_bytes, 'sha256' )",
             " ".join(exact_history_contract.split()),
         )
 
@@ -344,9 +336,9 @@ class BeliefProjectionSchemaContract(unittest.TestCase):
             )
             self.assertIn(
                 f"AFTER INSERT ON engram.{table}",
-                self.source.split(
-                    "CREATE CONSTRAINT TRIGGER verify_belief_projection_revision", 1
-                )[1],
+                self.source.split("CREATE CONSTRAINT TRIGGER verify_belief_projection_revision", 1)[
+                    1
+                ],
             )
 
         append_only = self.source.split("DO $append_only_guards$", 1)[1].split(
@@ -403,9 +395,7 @@ class BeliefProjectionSchemaContract(unittest.TestCase):
         )
         self.assertEqual(self.source.count("ADD COLUMN projection_profile text"), 2)
         self.assertGreaterEqual(self.source.count("projection_profile IS NULL"), 2)
-        self.assertGreaterEqual(
-            self.source.count("projection_profile = 'OWNED_BY_V1'"), 2
-        )
+        self.assertGreaterEqual(self.source.count("projection_profile = 'OWNED_BY_V1'"), 2)
         for history_target_field in (
             "ADD COLUMN subject_entity_id uuid",
             "ADD COLUMN predicate text",
@@ -419,9 +409,7 @@ class BeliefProjectionSchemaContract(unittest.TestCase):
             self.assertIn(history_target_field, self.source)
 
         replay_validator = " ".join(
-            self.source.split(
-                "CREATE TABLE engram.belief_history_replay_validators", 1
-            )[1]
+            self.source.split("CREATE TABLE engram.belief_history_replay_validators", 1)[1]
             .split("\n);\n", 1)[0]
             .split()
         )
@@ -478,24 +466,18 @@ class BeliefProjectionSchemaContract(unittest.TestCase):
         ):
             self.assertIn(source_field, verifier)
         self.assertIn("replay Claim does not match Belief target", verifier)
-        self.assertIn(
-            "history revision target differs from current Belief identity", verifier
-        )
+        self.assertIn("history revision target differs from current Belief identity", verifier)
         self.assertIn("source_edge.from_claim_id", verifier)
         self.assertIn("source_edge.to_claim_id", verifier)
         self.assertIn("replay Edge endpoints are absent from replay Claims", verifier)
         self.assertIn("replay_validator.evaluated_at_seconds", verifier)
         self.assertIn("replay_validator.evaluated_at_nanos", verifier)
-        self.assertIn(
-            "replay validator evaluation time differs from revision", verifier
-        )
+        self.assertIn("replay validator evaluation time differs from revision", verifier)
         self.assertIn("replay_validator.relation_edge_id", verifier)
         self.assertIn("replay_validator.target_claim_id", verifier)
         self.assertIn("replay_validator.second_target_claim_id", verifier)
         self.assertIn("source_edge.edge_kind <> 'CONTRADICTS'", verifier)
-        self.assertIn(
-            "replay validator relation does not match target pair", verifier
-        )
+        self.assertIn("replay validator relation does not match target pair", verifier)
         for target_field in (
             "subject_entity_id",
             "predicate",
@@ -563,9 +545,9 @@ class BeliefProjectionSchemaContract(unittest.TestCase):
         self.assertIn("source_edge.claim_edge_contract_version = 1", self.source)
 
     def test_shared_claim_lineage_version_matches_visible_parent(self) -> None:
-        guard = self.source.split(
-            "CREATE FUNCTION engram.require_belief_lineage_source_v1()", 1
-        )[1].split("CREATE TRIGGER require_belief_current_claim_source_v1", 1)[0]
+        guard = self.source.split("CREATE FUNCTION engram.require_belief_lineage_source_v1()", 1)[
+            1
+        ].split("CREATE TRIGGER require_belief_current_claim_source_v1", 1)[0]
         for parent_lookup in (
             "parent_belief.tenant_id = NEW.tenant_id",
             "parent_belief.site_id = NEW.site_id",
@@ -647,9 +629,9 @@ class BeliefProjectionSchemaContract(unittest.TestCase):
         verifier = self.source.split(
             "CREATE FUNCTION engram.verify_belief_projection_revision()", 1
         )[1].split("CREATE CONSTRAINT TRIGGER verify_belief_projection_revision", 1)[0]
-        legacy_parent_branch = verifier.split(
-            "IF current_row.belief_contract_version = 0 THEN", 1
-        )[1].split("END IF;", 1)[0]
+        legacy_parent_branch = verifier.split("IF current_row.belief_contract_version = 0 THEN", 1)[
+            1
+        ].split("END IF;", 1)[0]
 
         self.assertIn("FROM engram.belief_history AS incompatible_history", legacy_parent_branch)
         self.assertIn(
@@ -660,14 +642,10 @@ class BeliefProjectionSchemaContract(unittest.TestCase):
 
     def test_deferred_guard_binds_every_lineage_scope_to_its_parent(self) -> None:
         history_scope_checks = (
-            "history_claim.purpose_scope IS DISTINCT FROM "
-            "candidate_history_row.purpose_scope",
-            "unresolved_claim.purpose_scope IS DISTINCT FROM "
-            "candidate_history_row.purpose_scope",
-            "history_edge.purpose_scope IS DISTINCT FROM "
-            "candidate_history_row.purpose_scope",
-            "validator_snapshot.purpose_scope IS DISTINCT FROM "
-            "candidate_history_row.purpose_scope",
+            "history_claim.purpose_scope IS DISTINCT FROM candidate_history_row.purpose_scope",
+            "unresolved_claim.purpose_scope IS DISTINCT FROM candidate_history_row.purpose_scope",
+            "history_edge.purpose_scope IS DISTINCT FROM candidate_history_row.purpose_scope",
+            "validator_snapshot.purpose_scope IS DISTINCT FROM candidate_history_row.purpose_scope",
         )
         current_scope_checks = (
             "current_claim.purpose_scope IS DISTINCT FROM current_row.purpose_scope",
@@ -677,8 +655,7 @@ class BeliefProjectionSchemaContract(unittest.TestCase):
         for check in history_scope_checks + current_scope_checks:
             self.assertIn(check, self.source)
         self.assertIn(
-            "current_row.purpose_scope IS DISTINCT FROM "
-            "latest_history_row.purpose_scope",
+            "current_row.purpose_scope IS DISTINCT FROM latest_history_row.purpose_scope",
             self.source,
         )
         self.assertIn("Belief history lineage purpose Scope differs", self.source)
@@ -721,9 +698,7 @@ class BeliefProjectionSchemaContract(unittest.TestCase):
         self.assertIn("v1 current Belief evaluation time cannot regress", guard)
 
     def test_deferred_starter_fields_are_frozen_and_revision_bound(self) -> None:
-        history_source = self.source.split(
-            "ALTER TABLE engram.belief_history", 1
-        )[1]
+        history_source = self.source.split("ALTER TABLE engram.belief_history", 1)[1]
         for column in (
             "independent_evidence_count bigint NOT NULL DEFAULT 0",
             "actionability_summary jsonb NOT NULL DEFAULT '{}'::jsonb",
@@ -735,9 +710,7 @@ class BeliefProjectionSchemaContract(unittest.TestCase):
         ):
             self.assertIn(constraint, self.source)
         self.assertGreaterEqual(self.source.count("independent_evidence_count = 0"), 2)
-        self.assertGreaterEqual(
-            self.source.count("actionability_summary = '{}'::jsonb"), 2
-        )
+        self.assertGreaterEqual(self.source.count("actionability_summary = '{}'::jsonb"), 2)
         self.assertIn("current_row.independent_evidence_count", self.source)
         self.assertIn("latest_history_row.independent_evidence_count", self.source)
         self.assertIn("current_row.actionability_summary", self.source)

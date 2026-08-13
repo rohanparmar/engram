@@ -74,9 +74,9 @@ class ClaimSchemaContract(unittest.TestCase):
         self.assertIn("WHEN nanos % 1000 = 0", self.source)
 
     def test_record_time_is_overwritten_from_one_database_clock_sample(self) -> None:
-        function = self.source.split(
-            "CREATE FUNCTION engram.prepare_claim_record_time()", 1
-        )[1].split("CREATE TRIGGER prepare_claim_record_time", 1)[0]
+        function = self.source.split("CREATE FUNCTION engram.prepare_claim_record_time()", 1)[
+            1
+        ].split("CREATE TRIGGER prepare_claim_record_time", 1)[0]
         self.assertEqual(function.count("clock_timestamp()"), 1)
         self.assertIn("NEW.recorded_at := recorded_clock", function)
         self.assertIn("NEW.recorded_at_seconds", function)
@@ -130,16 +130,16 @@ class ClaimSchemaContract(unittest.TestCase):
             "ALTER COLUMN claim_contract_version SET DEFAULT 1",
             self.source,
         )
-        guard = self.source.split(
-            "CREATE FUNCTION engram.guard_claim_parent_references()", 1
-        )[1].split("CREATE TRIGGER guard_claim_parent_references", 1)[0]
+        guard = self.source.split("CREATE FUNCTION engram.guard_claim_parent_references()", 1)[
+            1
+        ].split("CREATE TRIGGER guard_claim_parent_references", 1)[0]
         self.assertIn("NEW.claim_contract_version <> 1", guard)
         self.assertNotIn("IF NEW.claim_contract_version = 0 THEN\n        RETURN NEW", guard)
 
     def test_parent_guard_uses_current_scope_and_visible_parents(self) -> None:
-        guard = self.source.split(
-            "CREATE FUNCTION engram.guard_claim_parent_references()", 1
-        )[1].split("CREATE TRIGGER guard_claim_parent_references", 1)[0]
+        guard = self.source.split("CREATE FUNCTION engram.guard_claim_parent_references()", 1)[
+            1
+        ].split("CREATE TRIGGER guard_claim_parent_references", 1)[0]
         for context_function in (
             "engram.current_tenant_id()",
             "engram.current_site_id()",
