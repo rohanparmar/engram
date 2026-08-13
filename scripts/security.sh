@@ -259,10 +259,12 @@ run_dependencies() {
 
 run_dependency_fixture() {
   local fixture_root
+  local fixture_parent
   local fixture_report
   local scanner_status
 
-  fixture_root="$(mktemp -d "${TMPDIR:-/tmp}/engram-vulnerable-dependency.XXXXXX")"
+  fixture_parent="$(cd "${TMPDIR:-/tmp}" && pwd -P)"
+  fixture_root="$(mktemp -d "$fixture_parent/engram-vulnerable-dependency.XXXXXX")"
   cp tests/fixtures/security/vulnerable-requirements.txt.fixture \
     "$fixture_root/requirements.txt"
   fixture_report="$fixture_root/osv.json"
@@ -277,17 +279,26 @@ run_dependency_fixture() {
   fi
   if [ "$scanner_status" -eq 0 ]; then
     printf 'OSV accepted the intentionally vulnerable dependency fixture.\n' >&2
-    rm -rf "$fixture_root"
+    python3 scripts/remove_temp_dir.py \
+      --target "$fixture_root" \
+      --allowed-parent "$fixture_parent" \
+      --required-prefix engram-vulnerable-dependency.
     return 1
   fi
   if ! python3 scripts/verify_vulnerability_fixture.py \
     --report "$fixture_report" \
     --package urllib3 \
     --version 1.24.1; then
-    rm -rf "$fixture_root"
+    python3 scripts/remove_temp_dir.py \
+      --target "$fixture_root" \
+      --allowed-parent "$fixture_parent" \
+      --required-prefix engram-vulnerable-dependency.
     return 1
   fi
-  rm -rf "$fixture_root"
+  python3 scripts/remove_temp_dir.py \
+    --target "$fixture_root" \
+    --allowed-parent "$fixture_parent" \
+    --required-prefix engram-vulnerable-dependency.
   printf 'Dependency-vulnerability negative fixture passed.\n'
 }
 

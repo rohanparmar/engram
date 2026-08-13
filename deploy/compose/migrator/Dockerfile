@@ -8,7 +8,7 @@ RUN set -eux; \
         "python3-minimal=3.13.5-1"; \
     git --version; \
     python3 --version; \
-    rm -rf /var/lib/apt/lists/*
+    find /var/lib/apt/lists -mindepth 1 -delete
 
 # The pinned upstream image includes a general-purpose gosu binary built with a
 # Go runtime that has fix-available high/critical advisories. The migrator

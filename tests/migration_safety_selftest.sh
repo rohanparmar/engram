@@ -4,7 +4,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 mkdir -p "$repo_root/.cache"
 fixture_root="$(mktemp -d "$repo_root/.cache/migration-safety.XXXXXX")"
-trap 'rm -rf "$fixture_root"' EXIT
+trap 'python3 "$repo_root/scripts/remove_temp_dir.py" --target "$fixture_root" --allowed-parent "$repo_root/.cache" --required-prefix migration-safety.' EXIT
 
 grep -Fq -- '--host 127.0.0.1' "$repo_root/tests/database_migrations.sh" || {
   printf 'Database readiness probe is not bound to the final TCP server.\n' >&2

@@ -92,10 +92,11 @@ cleanup() {
       fi
     done
   fi
-  if [[ -n "$demo_dir" && -d "$demo_dir" && ! -L "$demo_dir" \
-      && "$(dirname "$demo_dir")" == "$temp_parent" \
-      && "$(basename "$demo_dir")" == engram-event-ledger-demo.* ]]; then
-    rm -rf -- "$demo_dir"
+  if [[ -n "$demo_dir" ]] && ! python3 "$repo_root/scripts/remove_temp_dir.py" \
+      --target "$demo_dir" \
+      --allowed-parent "$temp_parent" \
+      --required-prefix engram-event-ledger-demo.; then
+    (( status == 0 )) && status=1
   fi
   exit "$status"
 }

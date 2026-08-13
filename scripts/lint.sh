@@ -27,6 +27,7 @@ python3 tests/belief_projection_schema_contract.py
 python3 tests/inspector_accessibility_contract.py
 ./scripts/hub-fuzz.sh lint
 ./scripts/check-container-digests.sh
+python3 tests/remove_temp_dir_selftest.py
 ./tests/repository_structure.sh
 ./tests/dco_signoff.sh
 ./tests/license_scanner_smoke.sh

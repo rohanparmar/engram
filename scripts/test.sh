@@ -26,6 +26,7 @@ python3 tests/container_digest_selftest.py
 ./scripts/check-container-digests.sh
 ./scripts/check-lockfiles.sh
 ./tests/lockfile_drift.sh
+python3 tests/remove_temp_dir_selftest.py
 ./tests/docs_build.sh
 ./scripts/proto.sh check
 ./tests/migration_safety_selftest.sh

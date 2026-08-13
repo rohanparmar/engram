@@ -2,8 +2,9 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-probe_root="$(mktemp -d "${TMPDIR:-/tmp}/engram-lock-drift.XXXXXX")"
-trap 'rm -rf "$probe_root"' EXIT
+temp_parent="$(cd "${TMPDIR:-/tmp}" && pwd -P)"
+probe_root="$(mktemp -d "$temp_parent/engram-lock-drift.XXXXXX")"
+trap 'python3 "$repo_root/scripts/remove_temp_dir.py" --target "$probe_root" --allowed-parent "$temp_parent" --required-prefix engram-lock-drift.' EXIT
 
 expect_failure() {
   label="$1"

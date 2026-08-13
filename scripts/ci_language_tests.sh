@@ -34,9 +34,14 @@ case "$architecture" in
     ;;
 esac
 
-report_dir="$repo_root/.cache/ci/reports/$language-$architecture"
+report_parent="$repo_root/.cache/ci/reports"
+report_dir="$report_parent/$language-$architecture"
 build_dir="$repo_root/.cache/ci/build/$language-$architecture"
-rm -rf -- "$report_dir"
+mkdir -p "$report_parent"
+python3 scripts/remove_temp_dir.py \
+  --target "$report_dir" \
+  --allowed-parent "$report_parent" \
+  --required-prefix "$language-$architecture"
 mkdir -p "$report_dir"
 mkdir -p "$build_dir"
 {
