@@ -7356,6 +7356,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   touched.
 ## 2026-08-13 — Draft PostgreSQL 18 pre-release migration parser repair
 
+- **Task evidence:** The exact repair, validation receipts, compatibility
+  boundary, and rollback guidance are in
+  [`M0-007-pg18-parser-repair.md`](task-reports/M0-007-pg18-parser-repair.md).
 - **Completion boundary:** An isolated candidate repairs two parser-invalid,
   unreleased migrations and records exact base/old/new hashes. It remains
   blocked on Draft RFC acceptance, database inventory, fixed-point review, and
