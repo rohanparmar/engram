@@ -2,10 +2,10 @@
 
 ## Status
 
-**Implementation and local validation complete; awaiting Draft RFC acceptance,
-authoritative-database inventory attestation, fixed-point review, publication,
-and merge.** This isolated infrastructure slice makes the existing migration
-set runnable on the pinned PostgreSQL 18 parser without changing logical schema
+**Implementation, local validation, and fixed-point review complete.** Draft
+RFC acceptance, authoritative-database inventory attestation, and merge remain
+required. This isolated infrastructure slice makes the existing migration set
+runnable on the pinned PostgreSQL 18 parser without changing logical schema
 behavior.
 
 ## Exact repair
@@ -89,9 +89,12 @@ found no Docker
 container or volume named or Compose-labelled for Engram and no checkout-local
 database credential file (only `deploy/compose/.env.example`). That closes the
 local disposable-resource check but cannot attest to databases outside this
-machine. Fixed-point review, RFC acceptance, and maintainer attestation for all
-authoritative databases remain pending and are not claimed. Hosted evidence is
-unavailable while GitHub Actions are disabled.
+machine. Independent Standards, Spec, and focused test-mechanics reviews passed
+at implementation fixed point
+`85f2b03d5c38b30487c127a6cd754e50d82b6af9` with no findings. RFC acceptance
+and maintainer attestation for all authoritative databases remain pending and
+are not claimed. Hosted evidence is unavailable while GitHub Actions are
+disabled.
 
 ## Compatibility and rollback
 

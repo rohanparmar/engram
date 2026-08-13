@@ -7436,3 +7436,27 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Boundary:** This append-only correction does not rewrite the prior receipt.
   Fixed-point re-review, RFC acceptance, authoritative-database attestation,
   publication, and merge remain pending.
+
+## 2026-08-13 — PostgreSQL 18 repair fixed-point review receipt
+
+- **Fixed point:** Independent review examined
+  `origin/main...85f2b03d5c38b30487c127a6cd754e50d82b6af9`, with immutable comparison base
+  `fd697d8102941c2789493c0351b0781c9f634b79`. The worktree was clean, all five
+  contribution commits carried DCO sign-off, and `git diff --check` passed.
+- **Standards result:** PASS with no documented-standard violations or Fowler
+  smell findings. The reviewer confirmed the task-report link, append-only
+  provenance correction, accurate 17-to-18 version transition, and focused
+  real-trigger database tests.
+- **Spec result:** PASS with no missing or partial requirements, scope creep, or
+  implemented-but-wrong behavior. The reviewer confirmed the exact repair
+  tuples and fixed ledger digest, syntax-only `0015`/`0017` edits, additive
+  `0018`, strict runtime checksum behavior, fail-closed compatibility, and both
+  focused repaired behaviors.
+- **Independent test audit:** PASS. The non-array, length-mismatch, and
+  count-matching fixtures isolate the repaired `CASE` paths through the real
+  `engram_app`/RLS seam and production deferred trigger. Reusing the same
+  primary key across separate expected failures confirms each failed
+  transaction rolled back.
+- **Boundary:** Review does not accept the Draft RFC or attest to databases
+  outside this machine. Those human gates and merge remain pending; GitHub
+  Actions remain intentionally disabled through August.
