@@ -18,7 +18,7 @@ RUN set -eux; \
         "postgresql-18-pgvector=0.8.6-1.pgdg13+1"; \
     dpkg-query --show --showformat='${binary:Package}\t${Version}\n' \
         | sort > /usr/share/doc/engram/database-installed-packages.manifest; \
-    rm -rf /var/lib/apt/lists/*
+    find /var/lib/apt/lists -mindepth 1 -delete
 
 # The pinned upstream image's gosu 1.19 binary was built with a Go runtime that
 # now has fix-available high/critical advisories. Engram only needs the two

@@ -7222,3 +7222,59 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Engram-authored and reuse locked dependencies; no copied implementation,
   dataset, prompt, model weight, generated binding, or generated artifact was
   added.
+
+## 2026-08-13 — Scoped temporary-directory cleanup candidate
+
+- **Completion boundary:** One standard-library Python helper now owns recursive
+  cleanup for every repository shell caller. The helper deletes only an absolute,
+  non-symlink directory whose resolved parent exactly matches the caller's
+  existing absolute allowed parent and whose basename has the required prefix.
+  A missing target is an idempotent success after the same scope checks.
+- **Decision and scope:** Seventeen shell cleanup sites route through the shared
+  helper with call-site-specific parents and prefixes. The two image-build apt
+  cache sites use `find /var/lib/apt/lists -mindepth 1 -delete`, bounded to the
+  fixed package-list directory where Python is not guaranteed to exist. The
+  root lint and test gates run the focused self-test, and repository structure
+  requires both the helper and its test.
+- **Evidence:** Seven public-interface tests passed, including positive nested
+  cleanup and hostile relative, nested, outside-parent, wrong-prefix, file,
+  missing-parent, empty-prefix, and symlink targets. The migration-safety,
+  conformance-cache containment, reset-scope, golden-fixture regeneration, and
+  pinned Cargo/uv/pnpm drift fixtures passed with the new cleanup path. Focused
+  Ruff formatting, ShellCheck, Bash syntax, repository structure, and diff
+  hygiene passed. Root `just lint` reached the inherited version-contract
+  mismatch (`database_schema_version = 16`, latest immutable migration `17`)
+  and stopped; no migration/version repair is claimed here. Root `just test`
+  passed repository structure, DCO, license-scanner smoke, repository metadata,
+  the seven cleanup tests, and the next 83 contract/self-tests, then stopped in
+  the CI disallowed-license fixture because the inherited Hub fuzz lock cannot
+  satisfy `cargo metadata --locked`. Root `just fmt` was not run because it
+  would rewrite eight inherited Python files outside this isolated objective.
+  Hosted checks are unavailable while GitHub Actions remain intentionally
+  disabled through the August allowance reset.
+- **Compatibility and safety:** No EMP, API, schema, data, configuration,
+  version-negotiation, migration, or generated-client behavior changes. The
+  helper changes only disposal of locally owned temporary directories and
+  fails closed when ownership scope cannot be proved. It does not change
+  authorization order, deterministic denial, physical effects, privacy scope,
+  evidence retention, or Authority. Cleanup failure is visible as a non-zero
+  exit or retained disposable directory; rollback is the Git revert described
+  below. No RFC or human approval is required.
+- **Edge cases and future guidance:** Cleanup refuses relative targets or
+  parents, missing/non-directory parents, indirect descendants, non-matching
+  names, files, and live or dangling target symlinks. Callers resolve their
+  temporary parent before allocation so the target supplied to the helper is
+  absolute. Actual deletion also refuses platforms whose standard-library tree
+  removal is not symlink-attack resistant. New recursive shell cleanup must use
+  this interface and add an exact parent/prefix pair rather than weakening the
+  helper. A standard-library shell-token guard rejects direct, qualified, or
+  indirect `rm` execution (including command substitution, traps, groups,
+  `env`, `xargs`, and `find -exec`) with combined, reordered, split, or
+  long-form recursive-plus-force flags in shell scripts, Dockerfiles, and
+  GitHub workflow shell blocks. Container removal remains valid because it has
+  no recursive flag.
+- **Rollback and provenance:** Revert the helper, gate wiring, and mechanical
+  caller substitutions together; no durable product data or migration history
+  is affected. The implementation and tests are Engram-authored and use only
+  Python's standard library and existing shell/container tools; no dependency,
+  generated artifact, external dataset, prompt, or model weight was added.

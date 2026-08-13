@@ -3,12 +3,16 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 fixture="$repo_root/tests/fixtures/compose/docker"
-scratch="$(mktemp -d "${TMPDIR:-/tmp}/engram-reset-scope.XXXXXX")"
+temp_parent="$(cd "${TMPDIR:-/tmp}" && pwd -P)"
+scratch="$(mktemp -d "$temp_parent/engram-reset-scope.XXXXXX")"
 fake_bin="$scratch/bin"
 log="$scratch/docker.log"
 
 cleanup() {
-  rm -rf "$scratch"
+  python3 "$repo_root/scripts/remove_temp_dir.py" \
+    --target "$scratch" \
+    --allowed-parent "$temp_parent" \
+    --required-prefix engram-reset-scope.
 }
 trap cleanup EXIT
 

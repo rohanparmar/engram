@@ -35,8 +35,9 @@ esac
 export PYTHONPYCACHEPREFIX="$cache_root/python-bytecode"
 
 verify_fixture_generation() {
-  generated_dir="$(mktemp -d "${TMPDIR:-/tmp}/engram-golden-fixtures.XXXXXX")"
-  trap 'rm -rf "$generated_dir"' EXIT
+  generated_parent="$(cd "${TMPDIR:-/tmp}" && pwd -P)"
+  generated_dir="$(mktemp -d "$generated_parent/engram-golden-fixtures.XXXXXX")"
+  trap 'python3 "$repo_root/scripts/remove_temp_dir.py" --target "$generated_dir" --allowed-parent "$generated_parent" --required-prefix engram-golden-fixtures.' EXIT
 
   uv run --frozen --group conformance python \
     tests/conformance/python/golden_event.py generate --output-dir "$generated_dir"
@@ -63,7 +64,10 @@ verify_fixture_generation() {
     shasum -a 256 -c manifest.sha256
   )
   trap - EXIT
-  rm -rf "$generated_dir"
+  python3 scripts/remove_temp_dir.py \
+    --target "$generated_dir" \
+    --allowed-parent "$generated_parent" \
+    --required-prefix engram-golden-fixtures.
   printf 'Golden fixture regeneration and SHA-256 manifest checks passed.\n'
 }
 

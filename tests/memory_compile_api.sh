@@ -5,7 +5,8 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 http_bin="${ENGRAM_HTTP_BIN:-$repo_root/target/debug/engram-http}"
 image="${ENGRAM_DATABASE_TEST_IMAGE:-engram-db:m0-007-test}"
 container="engram-memory-compile-$PPID-$$"
-temporary="$(mktemp -d "${TMPDIR:-/tmp}/engram-memory-compile.XXXXXX")"
+temp_parent="$(cd "${TMPDIR:-/tmp}" && pwd -P)"
+temporary="$(mktemp -d "$temp_parent/engram-memory-compile.XXXXXX")"
 server_pid=
 
 fail() {
@@ -19,7 +20,10 @@ cleanup() {
     wait "$server_pid" >/dev/null 2>&1 || true
   fi
   docker rm --force "$container" >/dev/null 2>&1 || true
-  rm -rf "$temporary"
+  python3 "$repo_root/scripts/remove_temp_dir.py" \
+    --target "$temporary" \
+    --allowed-parent "$temp_parent" \
+    --required-prefix engram-memory-compile.
 }
 trap cleanup EXIT
 

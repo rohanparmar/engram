@@ -5,8 +5,9 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
 fixture_root="$repo_root/tests/fixtures/proto"
-scratch_dir="$(mktemp -d "${TMPDIR:-/tmp}/engram-proto-negative.XXXXXX")"
-trap 'rm -rf "$scratch_dir"' EXIT
+temp_parent="$(cd "${TMPDIR:-/tmp}" && pwd -P)"
+scratch_dir="$(mktemp -d "$temp_parent/engram-proto-negative.XXXXXX")"
+trap 'python3 "$repo_root/scripts/remove_temp_dir.py" --target "$scratch_dir" --allowed-parent "$temp_parent" --required-prefix engram-proto-negative.' EXIT
 
 expect_failure() {
   local label="$1"

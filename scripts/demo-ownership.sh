@@ -123,10 +123,11 @@ cleanup() {
       && "$container" =~ ^engram-ownership-demo-[0-9]+-[0-9]+$ ]]; then
     "${docker_command[@]}" rm --force --volumes "$container" >/dev/null 2>&1 || true
   fi
-  if [[ -n "$demo_dir" && -d "$demo_dir" && ! -L "$demo_dir" \
-      && "$(dirname "$demo_dir")" == "$temp_parent" \
-      && "$(basename "$demo_dir")" == engram-ownership-demo.* ]]; then
-    rm -rf -- "$demo_dir"
+  if [[ -n "$demo_dir" ]] && ! python3 "$repo_root/scripts/remove_temp_dir.py" \
+      --target "$demo_dir" \
+      --allowed-parent "$temp_parent" \
+      --required-prefix engram-ownership-demo.; then
+    (( status == 0 )) && status=1
   fi
   exit "$status"
 }

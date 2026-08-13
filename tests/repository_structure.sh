@@ -63,6 +63,7 @@ scripts/generate_docs_reference.py
 scripts/check_ci_workflows.py
 scripts/check_dependency_licenses.py
 scripts/check_secrets.py
+scripts/remove_temp_dir.py
 scripts/ci_contracts.sh
 scripts/ci_format.py
 scripts/ci_language_tests.sh
@@ -110,6 +111,7 @@ tests/property/beliefs/fixtures/regressions/disputed-lineage.json
 tests/property/tests/runner.rs
 tests/version_contracts.py
 tests/security_baseline_selftest.py
+tests/remove_temp_dir_selftest.py
 tests/conformance_shell_selftest.sh
 tests/conformance/python/golden_event.py
 tests/conformance/python/test_golden_event_unit.py

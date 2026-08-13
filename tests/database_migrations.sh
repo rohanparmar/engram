@@ -16,7 +16,10 @@ cleanup() {
     docker rm --force "$container" >/dev/null 2>&1 || true
   fi
   if [[ -n "$fixture_root" ]]; then
-    rm -rf -- "$fixture_root"
+    python3 "$repo_root/scripts/remove_temp_dir.py" \
+      --target "$fixture_root" \
+      --allowed-parent "$repo_root/.cache" \
+      --required-prefix database-migrations.
   fi
 }
 trap cleanup EXIT

@@ -2,12 +2,16 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-outside="$(mktemp -d "${TMPDIR:-/tmp}/engram-conformance-cache.XXXXXX")"
+temp_parent="$(cd "${TMPDIR:-/tmp}" && pwd -P)"
+outside="$(mktemp -d "$temp_parent/engram-conformance-cache.XXXXXX")"
 link="$repo_root/.cache/conformance-cache-link.$$"
 
 cleanup() {
   rm -f "$link"
-  rm -rf "$outside"
+  python3 "$repo_root/scripts/remove_temp_dir.py" \
+    --target "$outside" \
+    --allowed-parent "$temp_parent" \
+    --required-prefix engram-conformance-cache.
 }
 trap cleanup EXIT
 
