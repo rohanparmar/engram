@@ -7363,15 +7363,23 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Decision:** `repairs.sha256` is an append-only, fully consumed exception
   ledger, not a runtime checksum alias or environment bypass. It binds base
   `5b67f3052ca23e472d5c6904b0be727ee933781e`, exact filenames and hashes, and
-  the sole `postgresql18_parser_repair` reason. All ordinary evolution remains
-  additive.
+  the sole `postgresql18_parser_repair` reason. The checker pins the complete
+  reviewed two-line ledger to SHA-256
+  `66721f1182041a598d3c627cbc5978f0a27598f7e09eef340a78846ebc09a4bf`;
+  a structurally valid third or modified tuple fails rather than reusing the
+  reason as a general historical-rewrite switch. A later exception requires a
+  separate reviewed policy change. All ordinary evolution remains additive.
 - **Compatibility:** Runtime migration history recognizes only repaired bytes.
   An old receipt fails before mutation and requires investigation; never edit
   `engram_meta.schema_migrations`. If authoritative data carries an old receipt,
   stop and design a data-preserving upgrade under a separate RFC.
 - **Observed evidence:** The migration safety hostile matrix and connection-free
-  source/history verifier passed. PostgreSQL 18.4 applied all 18 migrations from
-  clean state, reran without history change, upgraded an exact `0014` prefix,
+  source/history verifier passed after rebasing onto
+  `fd697d8102941c2789493c0351b0781c9f634b79`. The hostile matrix rejects an
+  internally consistent unreviewed tuple and proves an exact receipt remains
+  valid when its frozen repair base precedes an unrelated later comparison
+  base. PostgreSQL 18.4 applied all 18 migrations from clean state, reran
+  without history change, upgraded an exact `0014` prefix,
   rejected old `0015` and `0017` receipts before applying their repaired
   schemas, reported healthy version 18, restored the generated snapshot with
   byte and catalog equality, passed the expanded RLS/ACL/invariant matrix,
@@ -7393,9 +7401,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   escaped the MkDocs source tree under strict mode. Deterministic lock refreshes,
   direct repository links, and validated Python cleanup replacing seven
   exercised temporary-fixture recursive shell deletions made `just fmt`, `just
-  lint`, and the combined lock-drift gate pass. The full root test gate also
-  passed, including repository contracts, language suites, database fixtures,
-  cross-language golden conformance, and the seeded property smoke run. A
+  lint`, and the combined lock-drift gate pass. Post-rebase `just fmt`, `just
+  lint`, and the full root `just test` gate passed, including repository
+  contracts, language suites, database fixtures, cross-language golden
+  conformance, and the seeded property smoke run. A
   read-only local inventory found no Engram-named or Compose-labelled Docker
   database resource and no checkout-local database credential file; it cannot
   attest to databases outside this machine. Hosted, deployment, release,

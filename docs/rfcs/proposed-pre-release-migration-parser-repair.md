@@ -56,7 +56,10 @@ exactly:
 The migration-history checker validates both Git and filesystem evidence. A
 new receipt is valid only when:
 
-- its base is an ancestor and contains the named migration;
+- the complete repair ledger has the fixed reviewed SHA-256
+  `66721f1182041a598d3c627cbc5978f0a27598f7e09eef340a78846ebc09a4bf`;
+- its repair base is an ancestor of the immutable comparison base and contains
+  the named migration;
 - the base migration bytes hash to the recorded old digest;
 - the current migration bytes and manifest hash to the new digest;
 - the compared immutable base manifest names the same file at the same
@@ -68,7 +71,10 @@ new receipt is valid only when:
 
 Accepted repair receipts themselves become immutable history. Operational
 `db.sh` continues to choose the repository's physical manifest and checker;
-no environment variable or command option enables repairs.
+no environment variable or command option enables repairs. The supported
+reason is not a reusable authorization class: any third or modified tuple
+changes the fixed ledger digest and fails until a separate reviewed policy
+change explicitly authorizes a new set.
 
 `0018_schema_snapshot_normalization.sql` is normal append-only evolution, not a
 third repair receipt. PostgreSQL expands `BETWEEN` when it stores check
@@ -114,6 +120,8 @@ the Draft RFC accepted.
 Required evidence:
 
 - exact-receipt positive test;
+- structurally valid but unreviewed receipt-set rejection and later unrelated
+  comparison-base acceptance;
 - missing, malformed, duplicate, unused, wrong-base, wrong-name, wrong-old,
   wrong-new, no-op, unsupported-reason, unrelated rewrite, rename, deletion,
   reorder, and prior-receipt mutation negative tests;

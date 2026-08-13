@@ -7,6 +7,7 @@ repairs="$repo_root/db/migrations/repairs.sha256"
 base_ref="${1:-origin/main}"
 base_manifest=""
 base_repairs=""
+reviewed_repairs_sha256="66721f1182041a598d3c627cbc5978f0a27598f7e09eef340a78846ebc09a4bf"
 
 fail() {
   printf 'Migration history error: %s\n' "$*" >&2
@@ -54,6 +55,8 @@ validate_repairs() {
   local snapshot_checksum=""
 
   [[ -f "$path" ]] || return 0
+  [[ "$(sha256_file "$path")" == "$reviewed_repairs_sha256" ]] \
+    || fail "$label repair ledger is not the fixed reviewed PostgreSQL 18 repair set"
   if [[ "$label" == current ]]; then
     snapshot_manifest="$(< "$manifest")"
   elif [[ "$label" == base && -n "$snapshot_ref" ]]; then
@@ -192,16 +195,23 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   else
     [[ -f "$repairs" ]] \
       || fail "historical migration changed without a repair receipt: $name"
-    repair_prefix="$base_commit  $base_checksum  $current_checksum  $name  "
     repair_line=""
     while IFS= read -r candidate_repair || [[ -n "$candidate_repair" ]]; do
-      if [[ "$candidate_repair" == "$repair_prefix"* ]]; then
+      read -r candidate_base candidate_old candidate_new candidate_name \
+        candidate_reason <<< "$candidate_repair"
+      if [[ "$candidate_old" == "$base_checksum" \
+          && "$candidate_new" == "$current_checksum" \
+          && "$candidate_name" == "$name" \
+          && "$candidate_reason" == postgresql18_parser_repair ]]; then
+        git -C "$repo_root" merge-base --is-ancestor \
+          "$candidate_base" "$base_commit" \
+          || fail "repair base for $name is not an ancestor of $base_commit"
         [[ -z "$repair_line" ]] \
           || fail "historical migration has multiple exact new repair receipts: $name"
         repair_line="$candidate_repair"
       fi
     done < <(tail -n "+$((base_repair_count + 1))" "$repairs")
-    [[ "$repair_line" == "$repair_prefix"* ]] \
+    [[ -n "$repair_line" ]] \
       || fail "historical migration changed without an exact new repair receipt: $name"
     used_repairs+="$repair_line"$'\n'
   fi

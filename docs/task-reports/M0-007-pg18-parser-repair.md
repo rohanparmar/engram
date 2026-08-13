@@ -2,10 +2,11 @@
 
 ## Status
 
-**Implementation candidate; blocked on Draft RFC acceptance and database
-inventory.** This isolated infrastructure slice makes the existing migration
-set runnable on the pinned PostgreSQL 18 parser without changing logical
-schema behavior.
+**Implementation and local validation complete; awaiting Draft RFC acceptance,
+authoritative-database inventory attestation, fixed-point review, publication,
+and merge.** This isolated infrastructure slice makes the existing migration
+set runnable on the pinned PostgreSQL 18 parser without changing logical schema
+behavior.
 
 ## Exact repair
 
@@ -23,7 +24,11 @@ schema behavior.
 
 The repair ledger is exact, append-only, immutable after merge, and cannot be
 activated by environment configuration. Runtime migration history accepts only
-the new checksums.
+the new checksums. The checker also pins the complete two-line ledger to SHA-256
+`66721f1182041a598d3c627cbc5978f0a27598f7e09eef340a78846ebc09a4bf`;
+a third or modified tuple fails even when its Git and checksum evidence is
+otherwise internally consistent. A future exception therefore requires an
+explicitly reviewed checker change rather than reuse of this reason token.
 
 ## Evidence
 
@@ -52,10 +57,17 @@ The PostgreSQL 18 harness observed fresh apply, no-op rerun, exact `0014` prefix
 upgrade, repaired checksum receipts, direct catalog proof that the repaired
 `0017` discovery loop removed every superseded automatic-merge check,
 version-18 health, old `0015` and `0017` receipt rejection without applying
-their repaired schema, snapshot byte
-equality after restore, migration/snapshot catalog equality, RLS and privilege
+their repaired schema, snapshot byte equality after restore,
+migration/snapshot catalog equality, RLS and privilege
 adversaries, concurrent bootstrap, corrupt-history rejection, and failed
 migration atomicity on native `linux/arm64`.
+
+The post-rebase hostile-history self-test additionally proves that a
+structurally valid, fully evidenced but unreviewed repair tuple fails. Its
+fixture then pins that one synthetic tuple and proves the receipt still works
+when the immutable comparison base advances through an unrelated append-only
+migration commit. This covers the production sequence where the exact repair
+base remains `5b67f30` while later housekeeping commits precede review.
 
 The required formatter exposed eight pre-existing Ruff-format differences. The
 root gates then exposed inherited stale root and Hub fuzz locks and four
@@ -66,9 +78,11 @@ links for the four docs targets. It also replaces seven exact temporary-fixture
 `rm -rf` calls on the exercised format/lint/test paths with validated scoped
 Python cleanup so unattended validation honors the operator constraint.
 
-The full root `just test` gate passed, including repository contracts, all
-language suites, database fixtures, cross-language golden conformance, and the
-seeded property smoke run. A read-only local inventory found no Docker
+After rebasing onto `fd697d8102941c2789493c0351b0781c9f634b79`, `just fmt`,
+`just lint`, and `just test` all passed. The full test gate included repository
+contracts, all language suites, database fixtures, cross-language golden
+conformance, and the seeded property smoke run. A read-only local inventory
+found no Docker
 container or volume named or Compose-labelled for Engram and no checkout-local
 database credential file (only `deploy/compose/.env.example`). That closes the
 local disposable-resource check but cannot attest to databases outside this

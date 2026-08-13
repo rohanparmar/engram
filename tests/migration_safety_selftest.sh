@@ -263,7 +263,38 @@ fi
 printf '%s  %s  %s  0001_initial.sql  postgresql18_parser_repair\n' \
   "$base_commit" "$initial_hash" "$rewrite_hash" \
   > "$history_fixture/db/migrations/repairs.sha256"
+if "$history_fixture/scripts/check-migration-history.sh" \
+    "$base_commit" >/dev/null 2>&1; then
+  printf 'Unreviewed historical migration repair tuple unexpectedly passed.\n' >&2
+  exit 1
+fi
+fixture_reviewed_repairs_sha256="$(
+  sha256_file "$history_fixture/db/migrations/repairs.sha256"
+)"
+python3 - \
+  "$history_fixture/scripts/check-migration-history.sh" \
+  "$fixture_reviewed_repairs_sha256" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+checker = Path(sys.argv[1])
+reviewed_checksum = sys.argv[2]
+source = checker.read_text(encoding="utf-8")
+updated, count = re.subn(
+    r'^reviewed_repairs_sha256="[0-9a-f]{64}"$',
+    f'reviewed_repairs_sha256="{reviewed_checksum}"',
+    source,
+    count=1,
+    flags=re.MULTILINE,
+)
+if count != 1:
+    raise SystemExit("fixture checker does not expose one fixed repair-set checksum")
+checker.write_text(updated, encoding="utf-8")
+PY
 "$history_fixture/scripts/check-migration-history.sh" "$base_commit" >/dev/null
+"$history_fixture/scripts/check-migration-history.sh" \
+  "$append_base_commit" >/dev/null
 
 mv "$history_fixture/db/migrations/repairs.sha256" \
   "$history_fixture/db/migrations/repairs.sha256.saved"
