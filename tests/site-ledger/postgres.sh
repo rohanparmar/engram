@@ -25,6 +25,14 @@ test_target_for() {
     generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub)
       printf 'append_events_hub_grpc\n'
       ;;
+    postgres_sync_replays_exact_operation_and_conflicts_on_digest \
+      |postgres_sync_supersedes_concurrent_streams_before_effects \
+      |postgres_sync_failure_rolls_back_event_receipt_and_cursor)
+      printf 'sync_postgres\n'
+      ;;
+    generated_sync_client_replays_exact_batch_and_closes_cleanly)
+      printf 'sync_local_service\n'
+      ;;
     *)
       return 1
       ;;
@@ -152,6 +160,10 @@ default_tests=(
   production_append_fails_closed_without_policy_authority
   local_candidate_is_append_once_and_rejects_rotation
   generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub
+  postgres_sync_replays_exact_operation_and_conflicts_on_digest
+  postgres_sync_supersedes_concurrent_streams_before_effects
+  postgres_sync_failure_rolls_back_event_receipt_and_cursor
+  generated_sync_client_replays_exact_batch_and_closes_cleanly
 )
 if (( $# > 0 )); then
   acceptance_tests=("$@")

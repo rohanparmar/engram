@@ -90,6 +90,11 @@ WITH expected_columns (table_name, column_name, type_name) AS (
         ('event_quarantine', 'claimed_retention_class', 'engram.retention_class'),
         ('event_quarantine', 'admission_scope', 'text'),
         ('site_event_local_policy', 'policy_epoch', 'numeric(20,0)'),
+        ('hub_sync_heads', 'active_session_epoch', 'numeric(20,0)'),
+        ('hub_sync_sessions', 'session_epoch', 'numeric(20,0)'),
+        ('hub_sync_checkpoints', 'created_by_session_epoch', 'numeric(20,0)'),
+        ('hub_sync_operations', 'applied_session_epoch', 'numeric(20,0)'),
+        ('hub_sync_event_results', 'source_sequence', 'numeric(20,0)'),
         ('evidence_objects', 'byte_size', 'numeric(20,0)'),
         ('evidence_objects', 'key_reference', 'bytea'),
         ('evidence_segments', 'start_time', 'timestamp with time zone'),
@@ -347,6 +352,11 @@ INSERT INTO expected_scoped_tables (table_name) VALUES
     ('event_projection_outbox'),
     ('event_quarantine'),
     ('site_event_local_policy'),
+    ('hub_sync_heads'),
+    ('hub_sync_sessions'),
+    ('hub_sync_checkpoints'),
+    ('hub_sync_operations'),
+    ('hub_sync_event_results'),
     ('mcap_catalogs'),
     ('mcap_schemas'),
     ('mcap_channels'),
@@ -416,6 +426,11 @@ INSERT INTO expected_app_table_privileges (table_name, privilege_type) VALUES
     ('event_admission_records', 'INSERT'),
     ('event_quarantine', 'INSERT'),
     ('site_event_local_policy', 'INSERT'),
+    ('hub_sync_heads', 'INSERT'),
+    ('hub_sync_sessions', 'INSERT'),
+    ('hub_sync_checkpoints', 'INSERT'),
+    ('hub_sync_operations', 'INSERT'),
+    ('hub_sync_event_results', 'INSERT'),
     ('mcap_catalogs', 'INSERT'),
     ('mcap_schemas', 'INSERT'),
     ('mcap_channels', 'INSERT'),
@@ -505,7 +520,15 @@ CREATE TEMP TABLE expected_readonly_table_privileges (
 INSERT INTO expected_readonly_table_privileges
 SELECT table_name, 'SELECT'
 FROM expected_scoped_tables
-WHERE table_name NOT IN ('site_event_local_policy', 'event_quarantine');
+WHERE table_name NOT IN (
+    'site_event_local_policy',
+    'event_quarantine',
+    'hub_sync_heads',
+    'hub_sync_sessions',
+    'hub_sync_checkpoints',
+    'hub_sync_operations',
+    'hub_sync_event_results'
+);
 
 WITH actual AS (
     SELECT relation.relname::text AS table_name, access.privilege_type
@@ -614,6 +637,15 @@ INSERT INTO expected_app_column_privileges (table_name, column_name) VALUES
     ('commitments', 'completion_event_id'),
     ('commitments', 'cancel_event_id'),
     ('commitments', 'purpose_scope');
+
+INSERT INTO expected_app_column_privileges (table_name, column_name) VALUES
+    ('hub_sync_heads', 'active_session_id'),
+    ('hub_sync_heads', 'active_session_epoch'),
+    ('hub_sync_heads', 'current_cursor_token'),
+    ('hub_sync_heads', 'cursor_receipt_id'),
+    ('hub_sync_heads', 'resolved_through_source_sequence'),
+    ('hub_sync_heads', 'durable_watermark'),
+    ('hub_sync_heads', 'updated_at');
 
 INSERT INTO expected_app_column_privileges (
     table_name,
@@ -2523,5 +2555,117 @@ RESET engram.tenant_id;
 RESET engram.site_id;
 RESET engram.actor_id;
 RESET engram.purpose;
+
+-- A durable Hub-sync lease can advance only to the next epoch under a new
+-- UUIDv7 session. An older session can never be restored as the active head.
+BEGIN;
+INSERT INTO engram.hub_sync_heads (
+    tenant_id, site_id, robot_id, robot_boot_id,
+    active_session_id, active_session_epoch, current_cursor_token,
+    cursor_receipt_id, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-00000000f001',
+    '01900000-0000-7000-8000-00000000f101', 1,
+    decode(repeat('a1', 32), 'hex'),
+    '01900000-0000-7000-8000-00000000f201',
+    ARRAY['maintenance']
+);
+INSERT INTO engram.hub_sync_sessions (
+    tenant_id, site_id, robot_id, robot_boot_id,
+    session_id, session_epoch, selected_protocol_version, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-00000000f001',
+    '01900000-0000-7000-8000-00000000f101', 1,
+    '1.0.0-draft.1', ARRAY['maintenance']
+);
+INSERT INTO engram.hub_sync_checkpoints (
+    tenant_id, site_id, robot_id, robot_boot_id,
+    cursor_token, cursor_receipt_id,
+    created_by_session_id, created_by_session_epoch, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-00000000f001',
+    decode(repeat('a1', 32), 'hex'),
+    '01900000-0000-7000-8000-00000000f201',
+    '01900000-0000-7000-8000-00000000f101', 1,
+    ARRAY['maintenance']
+);
+COMMIT;
+
+BEGIN;
+INSERT INTO engram.hub_sync_sessions (
+    tenant_id, site_id, robot_id, robot_boot_id,
+    session_id, session_epoch, selected_protocol_version,
+    presented_cursor_token, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-00000000f001',
+    '01900000-0000-7000-8000-00000000f102', 2,
+    '1.0.0-draft.1', decode(repeat('a1', 32), 'hex'),
+    ARRAY['maintenance']
+);
+UPDATE engram.hub_sync_heads
+SET active_session_id = '01900000-0000-7000-8000-00000000f102',
+    active_session_epoch = 2
+WHERE tenant_id = '01900000-0000-7000-8000-000000000001'
+  AND site_id = '01900000-0000-7000-8000-000000000101'
+  AND robot_id = '01900000-0000-7000-8000-000000000201'
+  AND robot_boot_id = '01900000-0000-7000-8000-00000000f001';
+COMMIT;
+
+SET ROLE engram_app;
+BEGIN;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000201';
+SET LOCAL engram.purpose = 'maintenance';
+SELECT pg_temp.expect_error(
+    '23514',
+    $statement$
+        UPDATE engram.hub_sync_heads
+        SET active_session_id = '01900000-0000-7000-8000-00000000f101',
+            active_session_epoch = 1
+        WHERE tenant_id = '01900000-0000-7000-8000-000000000001'
+          AND site_id = '01900000-0000-7000-8000-000000000101'
+          AND robot_id = '01900000-0000-7000-8000-000000000201'
+          AND robot_boot_id = '01900000-0000-7000-8000-00000000f001'
+    $statement$
+);
+SELECT pg_temp.expect_error(
+    '23514',
+    $statement$
+        INSERT INTO engram.hub_sync_sessions (
+            tenant_id, site_id, robot_id, robot_boot_id,
+            session_id, session_epoch, selected_protocol_version,
+            presented_cursor_token, purpose_scope
+        ) VALUES (
+            '01900000-0000-7000-8000-000000000001',
+            '01900000-0000-7000-8000-000000000101',
+            '01900000-0000-7000-8000-000000000201',
+            '01900000-0000-7000-8000-00000000f001',
+            '550e8400-e29b-41d4-a716-446655440000', 3,
+            '1.0.0-draft.1', decode(repeat('a1', 32), 'hex'),
+            ARRAY['maintenance']
+        )
+    $statement$
+);
+UPDATE engram.hub_sync_heads
+SET updated_at = clock_timestamp()
+WHERE tenant_id = '01900000-0000-7000-8000-000000000001'
+  AND site_id = '01900000-0000-7000-8000-000000000101'
+  AND robot_id = '01900000-0000-7000-8000-000000000201'
+  AND robot_boot_id = '01900000-0000-7000-8000-00000000f001';
+COMMIT;
+RESET ROLE;
 
 SELECT 'database security and invariant tests passed' AS result;

@@ -1513,6 +1513,75 @@ $$;
 ALTER FUNCTION engram.guard_entity_split_member_append() OWNER TO engram_owner;
 
 --
+-- Name: guard_hub_sync_head(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_hub_sync_head() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM engram.hub_sync_sessions AS session
+        WHERE session.tenant_id = NEW.tenant_id
+          AND session.site_id = NEW.site_id
+          AND session.robot_id = NEW.robot_id
+          AND session.robot_boot_id = NEW.robot_boot_id
+          AND session.session_epoch = NEW.active_session_epoch
+          AND session.session_id = NEW.active_session_id
+    ) THEN
+        RAISE EXCEPTION 'Hub sync head requires its exact active session'
+            USING ERRCODE = '23503';
+    END IF;
+    IF NEW.cursor_receipt_id IS NULL OR NOT EXISTS (
+        SELECT 1
+        FROM engram.hub_sync_checkpoints AS checkpoint
+        WHERE checkpoint.tenant_id = NEW.tenant_id
+          AND checkpoint.site_id = NEW.site_id
+          AND checkpoint.robot_id = NEW.robot_id
+          AND checkpoint.robot_boot_id = NEW.robot_boot_id
+          AND checkpoint.cursor_token = NEW.current_cursor_token
+          AND checkpoint.cursor_receipt_id = NEW.cursor_receipt_id
+          AND checkpoint.resolved_through_source_sequence
+              IS NOT DISTINCT FROM NEW.resolved_through_source_sequence
+    ) THEN
+        RAISE EXCEPTION 'Hub sync head requires its exact cursor checkpoint'
+            USING ERRCODE = '23503';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_hub_sync_head() OWNER TO engram_owner;
+
+--
+-- Name: guard_hub_sync_head_transition(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_hub_sync_head_transition() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+BEGIN
+    IF NEW.active_session_id IS NOT DISTINCT FROM OLD.active_session_id THEN
+        IF NEW.active_session_epoch IS DISTINCT FROM OLD.active_session_epoch THEN
+            RAISE EXCEPTION 'Hub sync session epoch cannot change without a new session'
+                USING ERRCODE = '23514';
+        END IF;
+    ELSIF NEW.active_session_epoch IS DISTINCT FROM OLD.active_session_epoch + 1 THEN
+        RAISE EXCEPTION 'Hub sync session transition must advance exactly one epoch'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_hub_sync_head_transition() OWNER TO engram_owner;
+
+--
 -- Name: guard_human_entity_split_event(); Type: FUNCTION; Schema: engram; Owner: engram_owner
 --
 
@@ -5222,6 +5291,180 @@ ALTER TABLE ONLY engram.evidence_segments FORCE ROW LEVEL SECURITY;
 ALTER TABLE engram.evidence_segments OWNER TO engram_owner;
 
 --
+-- Name: hub_sync_checkpoints; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.hub_sync_checkpoints (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    robot_id uuid NOT NULL,
+    robot_boot_id uuid NOT NULL,
+    cursor_token bytea NOT NULL,
+    cursor_receipt_id uuid DEFAULT uuidv7() NOT NULL,
+    created_by_session_id uuid NOT NULL,
+    created_by_session_epoch numeric(20,0) NOT NULL,
+    operation_message_id bytea,
+    resolved_through_source_sequence numeric(20,0),
+    durable_watermark numeric(20,0),
+    receipt_authority text DEFAULT 'local-development-only'::text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT hub_sync_checkpoints_check CHECK (((resolved_through_source_sequence IS NULL) OR (durable_watermark >= resolved_through_source_sequence))),
+    CONSTRAINT hub_sync_checkpoints_created_by_session_epoch_check CHECK (((created_by_session_epoch >= (1)::numeric) AND (created_by_session_epoch <= '18446744073709551615'::numeric))),
+    CONSTRAINT hub_sync_checkpoints_cursor_receipt_id_check CHECK ((NOT (uuid_extract_version(cursor_receipt_id) IS DISTINCT FROM 7))),
+    CONSTRAINT hub_sync_checkpoints_cursor_token_check CHECK ((octet_length(cursor_token) = 32)),
+    CONSTRAINT hub_sync_checkpoints_durable_watermark_check CHECK (((durable_watermark IS NULL) OR ((durable_watermark >= (0)::numeric) AND (durable_watermark <= '18446744073709551615'::numeric)))),
+    CONSTRAINT hub_sync_checkpoints_operation_message_id_check CHECK (((operation_message_id IS NULL) OR ((octet_length(operation_message_id) >= 1) AND (octet_length(operation_message_id) <= 64)))),
+    CONSTRAINT hub_sync_checkpoints_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT hub_sync_checkpoints_receipt_authority_check CHECK ((receipt_authority = 'local-development-only'::text)),
+    CONSTRAINT hub_sync_checkpoints_resolved_through_source_sequence_check CHECK (((resolved_through_source_sequence IS NULL) OR ((resolved_through_source_sequence >= (0)::numeric) AND (resolved_through_source_sequence <= '18446744073709551615'::numeric))))
+);
+
+ALTER TABLE ONLY engram.hub_sync_checkpoints FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.hub_sync_checkpoints OWNER TO engram_owner;
+
+--
+-- Name: hub_sync_event_results; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.hub_sync_event_results (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    robot_id uuid NOT NULL,
+    robot_boot_id uuid NOT NULL,
+    message_id bytea NOT NULL,
+    input_index smallint NOT NULL,
+    exact_wire_sha256 bytea NOT NULL,
+    claimed_event_id uuid,
+    durable_event_id uuid,
+    source_sequence numeric(20,0),
+    result_status text NOT NULL,
+    reason_code text,
+    receipt_id uuid,
+    receipt_authority text,
+    purpose_scope text[] NOT NULL,
+    persisted_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT hub_sync_event_results_check CHECK ((((result_status = ANY (ARRAY['ACCEPTED'::text, 'DUPLICATE'::text])) AND (claimed_event_id IS NOT NULL) AND (durable_event_id = claimed_event_id) AND (source_sequence IS NOT NULL) AND (reason_code IS NULL) AND (receipt_id IS NOT NULL) AND (receipt_authority = 'local-development-only'::text)) OR ((result_status = ANY (ARRAY['REJECTED'::text, 'QUARANTINED'::text])) AND (durable_event_id IS NULL) AND (source_sequence IS NULL) AND (reason_code IS NOT NULL) AND (receipt_id IS NULL) AND (receipt_authority IS NULL)))),
+    CONSTRAINT hub_sync_event_results_exact_wire_sha256_check CHECK ((octet_length(exact_wire_sha256) = 32)),
+    CONSTRAINT hub_sync_event_results_input_index_check CHECK (((input_index >= 0) AND (input_index <= 63))),
+    CONSTRAINT hub_sync_event_results_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT hub_sync_event_results_reason_code_check CHECK (((reason_code IS NULL) OR (reason_code ~ '^[A-Z][A-Z0-9_]*$'::text))),
+    CONSTRAINT hub_sync_event_results_receipt_id_check CHECK (((receipt_id IS NULL) OR (NOT (uuid_extract_version(receipt_id) IS DISTINCT FROM 7)))),
+    CONSTRAINT hub_sync_event_results_result_status_check CHECK ((result_status = ANY (ARRAY['ACCEPTED'::text, 'DUPLICATE'::text, 'REJECTED'::text, 'QUARANTINED'::text]))),
+    CONSTRAINT hub_sync_event_results_source_sequence_check CHECK (((source_sequence IS NULL) OR ((source_sequence >= (0)::numeric) AND (source_sequence <= '18446744073709551615'::numeric))))
+);
+
+ALTER TABLE ONLY engram.hub_sync_event_results FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.hub_sync_event_results OWNER TO engram_owner;
+
+--
+-- Name: hub_sync_heads; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.hub_sync_heads (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    robot_id uuid NOT NULL,
+    robot_boot_id uuid NOT NULL,
+    active_session_id uuid NOT NULL,
+    active_session_epoch numeric(20,0) NOT NULL,
+    current_cursor_token bytea NOT NULL,
+    cursor_receipt_id uuid NOT NULL,
+    resolved_through_source_sequence numeric(20,0),
+    durable_watermark numeric(20,0),
+    admission_scope text DEFAULT 'local-development-only'::text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    updated_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT hub_sync_heads_active_session_epoch_check CHECK (((active_session_epoch >= (1)::numeric) AND (active_session_epoch <= '18446744073709551615'::numeric))),
+    CONSTRAINT hub_sync_heads_active_session_id_check CHECK ((NOT (uuid_extract_version(active_session_id) IS DISTINCT FROM 7))),
+    CONSTRAINT hub_sync_heads_admission_scope_check CHECK ((admission_scope = 'local-development-only'::text)),
+    CONSTRAINT hub_sync_heads_check CHECK (((resolved_through_source_sequence IS NULL) OR (durable_watermark >= resolved_through_source_sequence))),
+    CONSTRAINT hub_sync_heads_current_cursor_token_check CHECK ((octet_length(current_cursor_token) = 32)),
+    CONSTRAINT hub_sync_heads_cursor_receipt_id_check CHECK ((NOT (uuid_extract_version(cursor_receipt_id) IS DISTINCT FROM 7))),
+    CONSTRAINT hub_sync_heads_durable_watermark_check CHECK (((durable_watermark IS NULL) OR ((durable_watermark >= (0)::numeric) AND (durable_watermark <= '18446744073709551615'::numeric)))),
+    CONSTRAINT hub_sync_heads_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT hub_sync_heads_resolved_through_source_sequence_check CHECK (((resolved_through_source_sequence IS NULL) OR ((resolved_through_source_sequence >= (0)::numeric) AND (resolved_through_source_sequence <= '18446744073709551615'::numeric)))),
+    CONSTRAINT hub_sync_heads_robot_boot_id_check CHECK ((NOT (uuid_extract_version(robot_boot_id) IS DISTINCT FROM 7)))
+);
+
+ALTER TABLE ONLY engram.hub_sync_heads FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.hub_sync_heads OWNER TO engram_owner;
+
+--
+-- Name: hub_sync_operations; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.hub_sync_operations (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    robot_id uuid NOT NULL,
+    robot_boot_id uuid NOT NULL,
+    message_id bytea NOT NULL,
+    operation_digest bytea NOT NULL,
+    batch_id bytea NOT NULL,
+    batch_sha256 bytea NOT NULL,
+    applied_session_id uuid NOT NULL,
+    applied_session_epoch numeric(20,0) NOT NULL,
+    committed_cursor_token bytea NOT NULL,
+    resolved_through_source_sequence numeric(20,0),
+    durable_watermark numeric(20,0),
+    admission_scope text DEFAULT 'local-development-only'::text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    committed_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT hub_sync_operations_admission_scope_check CHECK ((admission_scope = 'local-development-only'::text)),
+    CONSTRAINT hub_sync_operations_applied_session_epoch_check CHECK (((applied_session_epoch >= (1)::numeric) AND (applied_session_epoch <= '18446744073709551615'::numeric))),
+    CONSTRAINT hub_sync_operations_batch_id_check CHECK (((octet_length(batch_id) >= 1) AND (octet_length(batch_id) <= 64))),
+    CONSTRAINT hub_sync_operations_batch_sha256_check CHECK ((octet_length(batch_sha256) = 32)),
+    CONSTRAINT hub_sync_operations_check CHECK (((resolved_through_source_sequence IS NULL) OR (durable_watermark >= resolved_through_source_sequence))),
+    CONSTRAINT hub_sync_operations_committed_cursor_token_check CHECK ((octet_length(committed_cursor_token) = 32)),
+    CONSTRAINT hub_sync_operations_durable_watermark_check CHECK (((durable_watermark IS NULL) OR ((durable_watermark >= (0)::numeric) AND (durable_watermark <= '18446744073709551615'::numeric)))),
+    CONSTRAINT hub_sync_operations_message_id_check CHECK (((octet_length(message_id) >= 1) AND (octet_length(message_id) <= 64))),
+    CONSTRAINT hub_sync_operations_operation_digest_check CHECK ((octet_length(operation_digest) = 32)),
+    CONSTRAINT hub_sync_operations_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT hub_sync_operations_resolved_through_source_sequence_check CHECK (((resolved_through_source_sequence IS NULL) OR ((resolved_through_source_sequence >= (0)::numeric) AND (resolved_through_source_sequence <= '18446744073709551615'::numeric))))
+);
+
+ALTER TABLE ONLY engram.hub_sync_operations FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.hub_sync_operations OWNER TO engram_owner;
+
+--
+-- Name: hub_sync_sessions; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.hub_sync_sessions (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    robot_id uuid NOT NULL,
+    robot_boot_id uuid NOT NULL,
+    session_id uuid NOT NULL,
+    session_epoch numeric(20,0) NOT NULL,
+    selected_protocol_version text NOT NULL,
+    presented_cursor_token bytea,
+    admission_scope text DEFAULT 'local-development-only'::text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    opened_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT hub_sync_sessions_admission_scope_check CHECK ((admission_scope = 'local-development-only'::text)),
+    CONSTRAINT hub_sync_sessions_presented_cursor_token_check CHECK (((presented_cursor_token IS NULL) OR (octet_length(presented_cursor_token) = 32))),
+    CONSTRAINT hub_sync_sessions_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT hub_sync_sessions_selected_protocol_version_check CHECK (((octet_length(selected_protocol_version) >= 1) AND (octet_length(selected_protocol_version) <= 128) AND (selected_protocol_version = btrim(selected_protocol_version)) AND (selected_protocol_version !~ '[^\x20-\x7e]'::text) AND (selected_protocol_version !~ '\+'::text))),
+    CONSTRAINT hub_sync_sessions_session_epoch_check CHECK (((session_epoch >= (1)::numeric) AND (session_epoch <= '18446744073709551615'::numeric))),
+    CONSTRAINT hub_sync_sessions_session_id_check CHECK ((NOT (uuid_extract_version(session_id) IS DISTINCT FROM 7)))
+);
+
+ALTER TABLE ONLY engram.hub_sync_sessions FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.hub_sync_sessions OWNER TO engram_owner;
+
+--
 -- Name: identity_hypotheses; Type: TABLE; Schema: engram; Owner: engram_owner
 --
 
@@ -6434,6 +6677,86 @@ ALTER TABLE ONLY engram.evidence_segments
 
 
 --
+-- Name: hub_sync_checkpoints hub_sync_checkpoints_cursor_receipt_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_checkpoints
+    ADD CONSTRAINT hub_sync_checkpoints_cursor_receipt_id_key UNIQUE (cursor_receipt_id);
+
+
+--
+-- Name: hub_sync_checkpoints hub_sync_checkpoints_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_checkpoints
+    ADD CONSTRAINT hub_sync_checkpoints_pkey PRIMARY KEY (tenant_id, site_id, robot_id, robot_boot_id, cursor_token);
+
+
+--
+-- Name: hub_sync_event_results hub_sync_event_results_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_event_results
+    ADD CONSTRAINT hub_sync_event_results_pkey PRIMARY KEY (tenant_id, site_id, robot_id, robot_boot_id, message_id, input_index);
+
+
+--
+-- Name: hub_sync_event_results hub_sync_event_results_receipt_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_event_results
+    ADD CONSTRAINT hub_sync_event_results_receipt_id_key UNIQUE (receipt_id);
+
+
+--
+-- Name: hub_sync_heads hub_sync_heads_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_heads
+    ADD CONSTRAINT hub_sync_heads_pkey PRIMARY KEY (tenant_id, site_id, robot_id, robot_boot_id);
+
+
+--
+-- Name: hub_sync_operations hub_sync_operations_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_operations
+    ADD CONSTRAINT hub_sync_operations_pkey PRIMARY KEY (tenant_id, site_id, robot_id, robot_boot_id, message_id);
+
+
+--
+-- Name: hub_sync_operations hub_sync_operations_tenant_id_site_id_robot_id_robot_boot_i_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_operations
+    ADD CONSTRAINT hub_sync_operations_tenant_id_site_id_robot_id_robot_boot_i_key UNIQUE (tenant_id, site_id, robot_id, robot_boot_id, batch_id);
+
+
+--
+-- Name: hub_sync_sessions hub_sync_sessions_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_sessions
+    ADD CONSTRAINT hub_sync_sessions_pkey PRIMARY KEY (tenant_id, site_id, robot_id, robot_boot_id, session_epoch);
+
+
+--
+-- Name: hub_sync_sessions hub_sync_sessions_tenant_id_site_id_robot_id_robot_boot_id__key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_sessions
+    ADD CONSTRAINT hub_sync_sessions_tenant_id_site_id_robot_id_robot_boot_id__key UNIQUE (tenant_id, site_id, robot_id, robot_boot_id, session_id);
+
+
+--
+-- Name: hub_sync_sessions hub_sync_sessions_tenant_id_site_id_robot_id_robot_boot_id_key1; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_sessions
+    ADD CONSTRAINT hub_sync_sessions_tenant_id_site_id_robot_id_robot_boot_id_key1 UNIQUE (tenant_id, site_id, robot_id, robot_boot_id, session_epoch, session_id);
+
+
+--
 -- Name: identity_hypotheses identity_hypotheses_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -7006,6 +7329,13 @@ CREATE INDEX event_projection_outbox_scope_sequence_idx ON engram.event_projecti
 
 
 --
+-- Name: events_hub_sync_identity_unique; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE UNIQUE INDEX events_hub_sync_identity_unique ON engram.events USING btree (tenant_id, site_id, robot_id, robot_boot_id, source_sequence, event_id);
+
+
+--
 -- Name: events_observed_at_idx; Type: INDEX; Schema: engram; Owner: engram_owner
 --
 
@@ -7052,6 +7382,20 @@ CREATE INDEX evidence_segments_region_2d_idx ON engram.evidence_segments USING g
 --
 
 CREATE INDEX evidence_segments_region_3d_idx ON engram.evidence_segments USING gist (region_3d);
+
+
+--
+-- Name: hub_sync_event_results_durable_sequence_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX hub_sync_event_results_durable_sequence_idx ON engram.hub_sync_event_results USING btree (tenant_id, site_id, robot_id, robot_boot_id, source_sequence) WHERE (receipt_id IS NOT NULL);
+
+
+--
+-- Name: hub_sync_sessions_scope_opened_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX hub_sync_sessions_scope_opened_idx ON engram.hub_sync_sessions USING btree (tenant_id, site_id, robot_id, robot_boot_id, opened_at DESC);
 
 
 --
@@ -7251,6 +7595,20 @@ CREATE TRIGGER guard_entity_split_target_reference BEFORE INSERT ON engram.entit
 
 
 --
+-- Name: hub_sync_heads guard_hub_sync_head; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER guard_hub_sync_head AFTER INSERT OR UPDATE ON engram.hub_sync_heads DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.guard_hub_sync_head();
+
+
+--
+-- Name: hub_sync_heads guard_hub_sync_head_transition; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_hub_sync_head_transition BEFORE UPDATE OF active_session_id, active_session_epoch ON engram.hub_sync_heads FOR EACH ROW EXECUTE FUNCTION engram.guard_hub_sync_head_transition();
+
+
+--
 -- Name: entity_splits guard_human_entity_split_event; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
@@ -7388,6 +7746,20 @@ CREATE TRIGGER reject_hard_delete BEFORE DELETE OR TRUNCATE ON engram.sites FOR 
 --
 
 CREATE TRIGGER reject_hard_delete BEFORE DELETE OR TRUNCATE ON engram.tenants FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: hub_sync_heads reject_hub_sync_head_delete; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_hub_sync_head_delete BEFORE DELETE OR TRUNCATE ON engram.hub_sync_heads FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: hub_sync_heads reject_hub_sync_head_identity_rewrite; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_hub_sync_head_identity_rewrite BEFORE UPDATE ON engram.hub_sync_heads FOR EACH ROW EXECUTE FUNCTION engram.reject_immutable_column_rewrite('tenant_id', 'site_id', 'robot_id', 'robot_boot_id', 'admission_scope', 'purpose_scope');
 
 
 --
@@ -7640,6 +8012,34 @@ CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON 
 --
 
 CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.evidence_segments FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: hub_sync_checkpoints reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.hub_sync_checkpoints FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: hub_sync_event_results reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.hub_sync_event_results FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: hub_sync_operations reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.hub_sync_operations FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: hub_sync_sessions reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.hub_sync_sessions FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
 
 
 --
@@ -8846,6 +9246,86 @@ ALTER TABLE ONLY engram.evidence_segments
 
 
 --
+-- Name: hub_sync_checkpoints hub_sync_checkpoints_tenant_id_site_id_robot_id_robot_boo_fkey1; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_checkpoints
+    ADD CONSTRAINT hub_sync_checkpoints_tenant_id_site_id_robot_id_robot_boo_fkey1 FOREIGN KEY (tenant_id, site_id, robot_id, robot_boot_id, operation_message_id) REFERENCES engram.hub_sync_operations(tenant_id, site_id, robot_id, robot_boot_id, message_id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: hub_sync_checkpoints hub_sync_checkpoints_tenant_id_site_id_robot_id_robot_boot_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_checkpoints
+    ADD CONSTRAINT hub_sync_checkpoints_tenant_id_site_id_robot_id_robot_boot_fkey FOREIGN KEY (tenant_id, site_id, robot_id, robot_boot_id, created_by_session_epoch, created_by_session_id) REFERENCES engram.hub_sync_sessions(tenant_id, site_id, robot_id, robot_boot_id, session_epoch, session_id);
+
+
+--
+-- Name: hub_sync_event_results hub_sync_event_results_tenant_id_site_id_durable_event_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_event_results
+    ADD CONSTRAINT hub_sync_event_results_tenant_id_site_id_durable_event_id_fkey FOREIGN KEY (tenant_id, site_id, durable_event_id) REFERENCES engram.event_admission_records(tenant_id, site_id, event_id);
+
+
+--
+-- Name: hub_sync_event_results hub_sync_event_results_tenant_id_site_id_robot_id_robot_b_fkey1; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_event_results
+    ADD CONSTRAINT hub_sync_event_results_tenant_id_site_id_robot_id_robot_b_fkey1 FOREIGN KEY (tenant_id, site_id, robot_id, robot_boot_id, source_sequence, durable_event_id) REFERENCES engram.events(tenant_id, site_id, robot_id, robot_boot_id, source_sequence, event_id);
+
+
+--
+-- Name: hub_sync_event_results hub_sync_event_results_tenant_id_site_id_robot_id_robot_bo_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_event_results
+    ADD CONSTRAINT hub_sync_event_results_tenant_id_site_id_robot_id_robot_bo_fkey FOREIGN KEY (tenant_id, site_id, robot_id, robot_boot_id, message_id) REFERENCES engram.hub_sync_operations(tenant_id, site_id, robot_id, robot_boot_id, message_id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: hub_sync_heads hub_sync_heads_tenant_id_site_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_heads
+    ADD CONSTRAINT hub_sync_heads_tenant_id_site_id_fkey FOREIGN KEY (tenant_id, site_id) REFERENCES engram.sites(tenant_id, site_id);
+
+
+--
+-- Name: hub_sync_heads hub_sync_heads_tenant_id_site_id_robot_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_heads
+    ADD CONSTRAINT hub_sync_heads_tenant_id_site_id_robot_id_fkey FOREIGN KEY (tenant_id, site_id, robot_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: hub_sync_operations hub_sync_operations_tenant_id_site_id_robot_id_robot_boot__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_operations
+    ADD CONSTRAINT hub_sync_operations_tenant_id_site_id_robot_id_robot_boot__fkey FOREIGN KEY (tenant_id, site_id, robot_id, robot_boot_id, applied_session_epoch, applied_session_id) REFERENCES engram.hub_sync_sessions(tenant_id, site_id, robot_id, robot_boot_id, session_epoch, session_id);
+
+
+--
+-- Name: hub_sync_operations hub_sync_operations_tenant_id_site_id_robot_id_robot_boot_fkey1; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_operations
+    ADD CONSTRAINT hub_sync_operations_tenant_id_site_id_robot_id_robot_boot_fkey1 FOREIGN KEY (tenant_id, site_id, robot_id, robot_boot_id, committed_cursor_token) REFERENCES engram.hub_sync_checkpoints(tenant_id, site_id, robot_id, robot_boot_id, cursor_token);
+
+
+--
+-- Name: hub_sync_sessions hub_sync_sessions_tenant_id_site_id_robot_id_robot_boot_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_sync_sessions
+    ADD CONSTRAINT hub_sync_sessions_tenant_id_site_id_robot_id_robot_boot_id_fkey FOREIGN KEY (tenant_id, site_id, robot_id, robot_boot_id) REFERENCES engram.hub_sync_heads(tenant_id, site_id, robot_id, robot_boot_id);
+
+
+--
 -- Name: identity_hypotheses identity_hypotheses_tenant_id_site_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -9611,6 +10091,41 @@ CREATE POLICY engram_app_operation ON engram.evidence_segments TO engram_app USI
 
 
 --
+-- Name: hub_sync_checkpoints engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.hub_sync_checkpoints TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: hub_sync_event_results engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.hub_sync_event_results TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: hub_sync_heads engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.hub_sync_heads TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: hub_sync_operations engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.hub_sync_operations TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: hub_sync_sessions engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.hub_sync_sessions TO engram_app USING (true) WITH CHECK (true);
+
+
+--
 -- Name: identity_hypotheses engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -10049,6 +10564,41 @@ CREATE POLICY engram_context_guard ON engram.evidence_objects AS RESTRICTIVE TO 
 --
 
 CREATE POLICY engram_context_guard ON engram.evidence_segments AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: hub_sync_checkpoints engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.hub_sync_checkpoints AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: hub_sync_event_results engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.hub_sync_event_results AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: hub_sync_heads engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.hub_sync_heads AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: hub_sync_operations engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.hub_sync_operations AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: hub_sync_sessions engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.hub_sync_sessions AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
 
 
 --
@@ -10507,6 +11057,41 @@ CREATE POLICY engram_readonly_operation ON engram.evidence_segments FOR SELECT T
 
 
 --
+-- Name: hub_sync_checkpoints engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.hub_sync_checkpoints FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: hub_sync_event_results engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.hub_sync_event_results FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: hub_sync_heads engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.hub_sync_heads FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: hub_sync_operations engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.hub_sync_operations FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: hub_sync_sessions engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.hub_sync_sessions FOR SELECT TO engram_readonly USING (true);
+
+
+--
 -- Name: identity_hypotheses engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -10759,6 +11344,36 @@ ALTER TABLE engram.evidence_objects ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE engram.evidence_segments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: hub_sync_checkpoints; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.hub_sync_checkpoints ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: hub_sync_event_results; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.hub_sync_event_results ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: hub_sync_heads; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.hub_sync_heads ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: hub_sync_operations; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.hub_sync_operations ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: hub_sync_sessions; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.hub_sync_sessions ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: identity_hypotheses; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
@@ -11056,6 +11671,20 @@ REVOKE ALL ON FUNCTION engram.guard_entity_registry_reference_insert() FROM PUBL
 --
 
 REVOKE ALL ON FUNCTION engram.guard_entity_split_member_append() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_hub_sync_head(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_hub_sync_head() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_hub_sync_head_transition(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_hub_sync_head_transition() FROM PUBLIC;
 
 
 --
@@ -12047,6 +12676,90 @@ GRANT SELECT ON TABLE engram.evidence_objects TO engram_readonly;
 
 GRANT SELECT,INSERT ON TABLE engram.evidence_segments TO engram_app;
 GRANT SELECT ON TABLE engram.evidence_segments TO engram_readonly;
+
+
+--
+-- Name: TABLE hub_sync_checkpoints; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.hub_sync_checkpoints TO engram_app;
+
+
+--
+-- Name: TABLE hub_sync_event_results; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.hub_sync_event_results TO engram_app;
+
+
+--
+-- Name: TABLE hub_sync_heads; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.hub_sync_heads TO engram_app;
+
+
+--
+-- Name: COLUMN hub_sync_heads.active_session_id; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(active_session_id) ON TABLE engram.hub_sync_heads TO engram_app;
+
+
+--
+-- Name: COLUMN hub_sync_heads.active_session_epoch; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(active_session_epoch) ON TABLE engram.hub_sync_heads TO engram_app;
+
+
+--
+-- Name: COLUMN hub_sync_heads.current_cursor_token; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(current_cursor_token) ON TABLE engram.hub_sync_heads TO engram_app;
+
+
+--
+-- Name: COLUMN hub_sync_heads.cursor_receipt_id; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(cursor_receipt_id) ON TABLE engram.hub_sync_heads TO engram_app;
+
+
+--
+-- Name: COLUMN hub_sync_heads.resolved_through_source_sequence; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(resolved_through_source_sequence) ON TABLE engram.hub_sync_heads TO engram_app;
+
+
+--
+-- Name: COLUMN hub_sync_heads.durable_watermark; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(durable_watermark) ON TABLE engram.hub_sync_heads TO engram_app;
+
+
+--
+-- Name: COLUMN hub_sync_heads.updated_at; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(updated_at) ON TABLE engram.hub_sync_heads TO engram_app;
+
+
+--
+-- Name: TABLE hub_sync_operations; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.hub_sync_operations TO engram_app;
+
+
+--
+-- Name: TABLE hub_sync_sessions; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.hub_sync_sessions TO engram_app;
 
 
 --

@@ -10,8 +10,12 @@ use engram_core::event::evidence_object_schema_registration;
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_hub::append::{AppendEvents, TrustedEventScope};
 use engram_hub::grpc::events::GrpcAppendEvents;
+use engram_hub::grpc::sync::CompositeEngramMemoryService;
 use engram_hub::http::events::router as http_router;
 use engram_hub::site_append::SiteEventBatchSink;
+use engram_hub::sync::postgres::LocalSyncScope;
+use engram_hub::sync::service::LocalSyncHandler;
+use engram_hub::sync::state::TrustedSyncScope;
 use tokio::net::TcpListener;
 use tokio::sync::broadcast;
 use tokio_postgres::config::Host;
@@ -27,6 +31,7 @@ const TENANT_ID: &str = "ENGRAM_HUB_LOCAL_TENANT_ID";
 const SITE_ID: &str = "ENGRAM_HUB_LOCAL_SITE_ID";
 const PRINCIPAL_ID: &str = "ENGRAM_HUB_LOCAL_PRINCIPAL_ID";
 const ROBOT_ID: &str = "ENGRAM_HUB_LOCAL_ROBOT_ID";
+const ROBOT_BOOT_ID: &str = "ENGRAM_HUB_LOCAL_ROBOT_BOOT_ID";
 const PURPOSE: &str = "ENGRAM_HUB_LOCAL_PURPOSE";
 const POLICY: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -38,6 +43,7 @@ struct Config {
     grpc_bind: SocketAddr,
     http_bind: SocketAddr,
     scope: TrustedEventScope,
+    sync_scope: LocalSyncScope,
 }
 
 impl Config {
@@ -54,16 +60,25 @@ impl Config {
         let site_id = uuid(&required(&mut read, SITE_ID)?, SITE_ID)?;
         let principal_id = uuid(&required(&mut read, PRINCIPAL_ID)?, PRINCIPAL_ID)?;
         let robot_id = uuid(&required(&mut read, ROBOT_ID)?, ROBOT_ID)?;
+        let robot_boot_id = uuid(&required(&mut read, ROBOT_BOOT_ID)?, ROBOT_BOOT_ID)?;
         let purpose = required(&mut read, PURPOSE)?;
         let scope = TrustedEventScope::new(tenant_id, site_id, principal_id, robot_id, purpose)
             .map_err(|_| {
                 "trusted local Scope requires UUIDv7 identities and a bounded purpose".to_owned()
             })?;
+        let sync_scope = LocalSyncScope::try_new(
+            TrustedSyncScope::try_new(tenant_id, site_id, robot_id, robot_boot_id)
+                .map_err(|_| "trusted local sync Scope requires UUIDv7 identities".to_owned())?,
+            principal_id,
+            scope.purpose(),
+        )
+        .map_err(|_| "trusted local sync Scope requires UUIDv7 identities".to_owned())?;
         Ok(Self {
             database_url,
             grpc_bind,
             http_bind,
             scope,
+            sync_scope,
         })
     }
 
@@ -103,6 +118,15 @@ async fn run() -> Result<(), String> {
         .map_err(|_| "HTTP listener address is unavailable".to_owned())?;
     let append = Arc::new(AppendEvents::new(sink));
     let grpc = GrpcAppendEvents::new(Arc::clone(&append), config.scope.clone()).into_server();
+    let grpc = CompositeEngramMemoryService::new(
+        grpc,
+        LocalSyncHandler::new(
+            config.database_url.clone(),
+            config.sync_scope.clone(),
+            registrations,
+            POLICY,
+        ),
+    );
     let http = http_router(append, config.scope);
     let (shutdown_tx, _) = broadcast::channel(1);
     let grpc_shutdown = shutdown_tx.subscribe();
@@ -210,11 +234,12 @@ mod tests {
 
     use super::*;
 
-    const UUID7: [&str; 4] = [
+    const UUID7: [&str; 5] = [
         "01989abc-0000-7000-8000-000000000002",
         "01989abc-0000-7000-8000-000000000003",
         "01989abc-0000-7000-8000-000000000004",
         "01989abc-0000-7000-8000-000000000005",
+        "01989abc-0000-7000-8000-000000000006",
     ];
 
     #[test]
@@ -230,6 +255,10 @@ mod tests {
         assert_eq!(config.scope.principal_id().to_string(), UUID7[2]);
         assert_eq!(config.scope.robot_id().to_string(), UUID7[3]);
         assert_eq!(config.scope.purpose(), "fixture");
+        assert_eq!(
+            config.sync_scope.trusted().robot_boot_id().to_string(),
+            UUID7[4]
+        );
     }
 
     #[test]
@@ -261,6 +290,13 @@ mod tests {
             Config::from_values(&values).err().as_deref(),
             Some("trusted local Scope requires UUIDv7 identities and a bounded purpose")
         );
+
+        let mut values = valid_values();
+        values.insert(ROBOT_BOOT_ID, "550e8400-e29b-41d4-a716-446655440000");
+        assert_eq!(
+            Config::from_values(&values).err().as_deref(),
+            Some("trusted local sync Scope requires UUIDv7 identities")
+        );
     }
 
     #[tokio::test]
@@ -284,6 +320,7 @@ mod tests {
             (SITE_ID, UUID7[1]),
             (PRINCIPAL_ID, UUID7[2]),
             (ROBOT_ID, UUID7[3]),
+            (ROBOT_BOOT_ID, UUID7[4]),
             (PURPOSE, "fixture"),
         ])
     }

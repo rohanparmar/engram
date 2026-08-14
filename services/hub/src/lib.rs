@@ -14,3 +14,4 @@ pub mod identity;
 pub mod query;
 pub mod replay;
 pub mod site_append;
+pub mod sync;
