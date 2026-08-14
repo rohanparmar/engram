@@ -275,7 +275,8 @@ select {
   appearance: auto;
 }
 
-#load-events {
+#load-events,
+#load-exact-event {
   grid-column: span 2;
 }
 
@@ -368,16 +369,19 @@ button:disabled {
   color: var(--ink);
 }
 
-.timeline-page {
+.timeline-page,
+.exact-event-page {
   display: grid;
   gap: 18px;
 }
 
-.timeline-page > .authority-notice {
+.timeline-page > .authority-notice,
+.exact-event-page > .authority-notice {
   margin-top: 0;
 }
 
 .timeline-context,
+.exact-event-context,
 .timeline-diagnostics {
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -386,6 +390,7 @@ button:disabled {
 }
 
 .timeline-context,
+.exact-event-context,
 .timeline-diagnostics > header {
   display: flex;
   align-items: flex-start;
@@ -394,11 +399,13 @@ button:disabled {
 }
 
 .timeline-context h3,
+.exact-event-context h3,
 .timeline-diagnostics h3 {
   margin-bottom: 0;
 }
 
 .timeline-context > p,
+.exact-event-context > p,
 .timeline-diagnostics > p {
   margin: 0;
   color: var(--muted);
@@ -406,7 +413,8 @@ button:disabled {
   line-height: 1.5;
 }
 
-.timeline-context > p {
+.timeline-context > p,
+.exact-event-context > p {
   max-width: 520px;
   text-align: right;
 }
@@ -663,6 +671,50 @@ code {
   color: var(--ink);
   font-family: inherit;
   font-weight: 800;
+}
+
+.exact-evidence-target-control {
+  border-color: var(--acid);
+  background: rgba(201, 255, 87, 0.08);
+  box-shadow: 0 0 0 2px rgba(201, 255, 87, 0.14);
+}
+
+.exact-evidence-target-control:focus,
+.exact-evidence-target-control:focus-visible {
+  outline: 3px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+.exact-target-badge {
+  width: fit-content;
+  border-radius: 999px;
+  padding: 4px 7px;
+  background: var(--acid);
+  color: #151b0a;
+  font-family: system-ui, sans-serif;
+  font-size: 0.64rem;
+  font-weight: 850;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.evidence-ref-unavailable {
+  border-style: dashed;
+  color: var(--faint);
+  cursor: default;
+}
+
+.unavailable-badge {
+  width: fit-content;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 7px;
+  color: var(--muted);
+  font-family: system-ui, sans-serif;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .inline-empty {

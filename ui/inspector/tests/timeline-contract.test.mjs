@@ -3,14 +3,343 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
+  buildExactEventUrl,
   buildEventEvidenceUrl,
   buildEventsUrl,
   createLatestRequestGate,
+  parseExactEventTarget,
+  openExactEvent,
   openEventEvidence,
   openTimelinePage,
+  renderExactEvent,
   renderEvidenceResult,
   renderEventTimeline,
 } from "../app/events/app.js";
+
+test("Inspector isolates a canonical exact Event URL target from timeline mode", () => {
+  const eventId = "018f3f77-89ab-7def-8abc-0123456789ad";
+
+  assert.equal(parseExactEventTarget(""), null);
+  assert.deepEqual(
+    parseExactEventTarget(`?event_id=${eventId}&evidence_ordinal=0`),
+    { eventId, evidenceOrdinal: "0" },
+  );
+  assert.deepEqual(parseExactEventTarget(`?event_id=${eventId}`), {
+    eventId,
+    evidenceOrdinal: null,
+  });
+  assert.equal(
+    buildExactEventUrl("http://127.0.0.1:8081/", eventId),
+    `http://127.0.0.1:8081/v1/events/${eventId}`,
+  );
+
+  for (const search of [
+    "?evidence_ordinal=0",
+    `?event_id=${eventId}&event_id=${eventId}`,
+    `?event_id=${eventId}&evidence_ordinal=0&evidence_ordinal=1`,
+    `?event_id=${eventId}&evidence_ordinal=01`,
+    `?event_id=${eventId}&evidence_ordinal=256`,
+    "?event_id=018F3F77-89AB-7DEF-8ABC-0123456789AD",
+  ]) {
+    assert.throws(() => parseExactEventTarget(search), /exact Event target/i);
+  }
+});
+
+test("Inspector opens one exact Event with only the memory capability and targets one signed Evidence ordinal", async () => {
+  const eventId = "018f3f77-89ab-7def-8abc-0123456789ad";
+  const firstEvidenceId = "018f3f77-89ab-7def-8abc-0123456789ae";
+  const targetEvidenceId = "018f3f77-89ab-7def-8abc-0123456789af";
+  const memoryCapability = "local-inspector-memory-capability-0123456789";
+  const event = {
+    admission_scope: "local-development-only",
+    event_id: eventId,
+    tenant_id: "018f3f77-89ab-7def-8abc-0123456789a1",
+    site_id: "018f3f77-89ab-7def-8abc-0123456789a2",
+    source_actor_id: "018f3f77-89ab-7def-8abc-0123456789a3",
+    robot_id: "018f3f77-89ab-7def-8abc-0123456789ab",
+    robot_boot_id: "018f3f77-89ab-7def-8abc-0123456789ac",
+    source_sequence: "9007199254740993",
+    event_type: "engram.evidence.observed",
+    schema_version: "1.0.0",
+    observed_at_ns: "1700000000000000101",
+    recorded_at_ns: "1700000000000000202",
+    clock_uncertainty_ms: "4",
+    causal_parent_ids: [],
+    content_hash:
+      "24ca1e65a06164e3af1b49f86bf2ad851888915882a134b3fa3c140d397e9187",
+    signature: {
+      algorithm: "Ed25519",
+      key_id: "11".repeat(16),
+      value: "22".repeat(64),
+      signed_at_ns: "1700000000000000202",
+    },
+    privacy_class: "PRIVACY_CLASS_SITE_INTERNAL",
+    retention_class: "RETENTION_CLASS_TASK_WINDOW",
+    trace_id: "0123456789abcdef0123456789abcdef",
+    evidence_refs: [
+      {
+        reference_ordinal: 0,
+        exact_mcap_available: false,
+        evidence_id: firstEvidenceId,
+        start_time_ns: "1700000000000000101",
+        end_time_ns: "1700000000000000102",
+        frame_start: null,
+        frame_end: null,
+        coordinate_frame: "camera_link",
+        channel_or_topic: "/camera/image",
+        transcript_span: "",
+      },
+      {
+        reference_ordinal: 1,
+        exact_mcap_available: true,
+        evidence_id: targetEvidenceId,
+        start_time_ns: "1700000000000000201",
+        end_time_ns: "1700000000000000202",
+        frame_start: null,
+        frame_end: null,
+        coordinate_frame: "camera_link",
+        channel_or_topic: "/camera/depth",
+        transcript_span: "",
+      },
+    ],
+  };
+  const envelope = {
+    contract_version: "engram.inspector-event-detail/draft-v1",
+    authority_evaluated: false,
+    access_profile: "engram.local-memory-inspector-capability/v1",
+    event,
+  };
+  const calls = [];
+
+  assert.deepEqual(
+    await openExactEvent(
+      "http://127.0.0.1:8081/",
+      eventId,
+      "1",
+      memoryCapability,
+      async (url, options) => {
+        calls.push({ url, options });
+        return {
+          ok: true,
+          status: 200,
+          async json() {
+            return envelope;
+          },
+        };
+      },
+    ),
+    envelope,
+  );
+  assert.deepEqual(calls, [
+    {
+      url: `http://127.0.0.1:8081/v1/events/${eventId}`,
+      options: {
+        headers: {
+          Accept: "application/json",
+          "X-Engram-Memory-Capability": memoryCapability,
+        },
+      },
+    },
+  ]);
+  assert.doesNotMatch(calls[0].url, /capability/i);
+
+  const rendered = renderExactEvent(envelope, eventId, "1");
+  assert.match(rendered, /Exact immutable Event/);
+  assert.match(rendered, new RegExp(eventId));
+  assert.match(rendered, /data-reference-ordinal="1"/);
+  assert.match(
+    rendered,
+    /data-evidence-id="018f3f77-89ab-7def-8abc-0123456789af"/,
+  );
+  assert.equal((rendered.match(/data-exact-target="true"/g) || []).length, 1);
+  assert.equal((rendered.match(/aria-current="true"/g) || []).length, 1);
+  assert.match(rendered, /Requested signed Evidence reference/);
+  assert.match(rendered, /Exact MCAP unavailable/);
+  assert.match(rendered, new RegExp(firstEvidenceId));
+  assert.equal((rendered.match(/<button/g) || []).length, 1);
+  assert.doesNotMatch(renderExactEvent(envelope, eventId), /data-exact-target/);
+  assert.doesNotThrow(() =>
+    renderExactEvent(
+      { ...envelope, event: { ...event, signature: null } },
+      eventId,
+    ),
+  );
+
+  for (const invalidEnvelope of [
+    { ...envelope, event: { ...event, event_id: firstEvidenceId } },
+    {
+      ...envelope,
+      event: { ...event, evidence_refs: event.evidence_refs.slice(0, 1) },
+    },
+    { ...envelope, access_profile: "engram.other-capability/v1" },
+    { ...envelope, authority_evaluated: true },
+    {
+      ...envelope,
+      event: {
+        ...event,
+        evidence_refs: [
+          event.evidence_refs[0],
+          { ...event.evidence_refs[1], reference_ordinal: 2 },
+        ],
+      },
+    },
+    { ...envelope, event: { ...event, admission_scope: "production" } },
+    { ...envelope, event: { ...event, trace_id: "not-a-wire-trace" } },
+    { ...envelope, event: { ...event, tenant_id: "not-a-uuid" } },
+    { ...envelope, event: { ...event, robot_boot_id: null } },
+    { ...envelope, event: { ...event, source_sequence: "01" } },
+    { ...envelope, event: { ...event, event_type: "" } },
+    { ...envelope, event: { ...event, schema_version: " draft" } },
+    { ...envelope, event: { ...event, observed_at_ns: 42 } },
+    {
+      ...envelope,
+      event: { ...event, recorded_at_ns: "253402300800000000000" },
+    },
+    {
+      ...envelope,
+      event: { ...event, clock_uncertainty_ms: "4294967296" },
+    },
+    { ...envelope, event: { ...event, content_hash: "AA".repeat(32) } },
+    { ...envelope, event: { ...event, trace_id: "0".repeat(32) } },
+    {
+      ...envelope,
+      event: { ...event, privacy_class: "PRIVACY_CLASS_UNKNOWN" },
+    },
+    {
+      ...envelope,
+      event: { ...event, retention_class: "RETENTION_CLASS_UNKNOWN" },
+    },
+    {
+      ...envelope,
+      event: {
+        ...event,
+        signature: { ...event.signature, algorithm: "unknown" },
+      },
+    },
+    {
+      ...envelope,
+      event: {
+        ...event,
+        signature: {
+          ...event.signature,
+          signed_at_ns: "1700000000000000304",
+        },
+      },
+    },
+    { ...envelope, event: { ...event, causal_parent_ids: [eventId] } },
+    {
+      ...envelope,
+      event: {
+        ...event,
+        evidence_refs: [
+          {
+            ...event.evidence_refs[0],
+            start_time_ns: null,
+            end_time_ns: "1700000000000000102",
+          },
+          event.evidence_refs[1],
+        ],
+      },
+    },
+    {
+      ...envelope,
+      event: {
+        ...event,
+        evidence_refs: [
+          {
+            ...event.evidence_refs[0],
+            start_time_ns: "1700000000000000102",
+            end_time_ns: "1700000000000000101",
+          },
+          event.evidence_refs[1],
+        ],
+      },
+    },
+    {
+      ...envelope,
+      event: {
+        ...event,
+        evidence_refs: [
+          { ...event.evidence_refs[0], frame_start: null, frame_end: "1" },
+          event.evidence_refs[1],
+        ],
+      },
+    },
+    {
+      ...envelope,
+      event: {
+        ...event,
+        evidence_refs: [
+          { ...event.evidence_refs[0], frame_start: "2", frame_end: "1" },
+          event.evidence_refs[1],
+        ],
+      },
+    },
+    {
+      ...envelope,
+      event: {
+        ...event,
+        evidence_refs: [
+          { ...event.evidence_refs[0], coordinate_frame: " camera_link" },
+          event.evidence_refs[1],
+        ],
+      },
+    },
+    {
+      ...envelope,
+      event: {
+        ...event,
+        evidence_refs: [
+          event.evidence_refs[0],
+          { ...event.evidence_refs[1], exact_mcap_available: false },
+        ],
+      },
+    },
+    {
+      ...envelope,
+      event: {
+        ...event,
+        evidence_refs: [
+          { ...event.evidence_refs[0], exact_mcap_available: null },
+          event.evidence_refs[1],
+        ],
+      },
+    },
+  ]) {
+    await assert.rejects(
+      openExactEvent(
+        "http://127.0.0.1:8081/",
+        eventId,
+        "1",
+        memoryCapability,
+        async () => ({
+          ok: true,
+          status: 200,
+          async json() {
+            return invalidEnvelope;
+          },
+        }),
+      ),
+      /exact Event|signed Evidence|access_profile|authority/i,
+    );
+  }
+
+  let invalidTargetRequested = false;
+  assert.throws(
+    () =>
+      openExactEvent(
+        "http://127.0.0.1:8081/",
+        eventId,
+        "01",
+        memoryCapability,
+        async () => {
+          invalidTargetRequested = true;
+        },
+      ),
+    /signed Evidence ordinal/i,
+  );
+  assert.equal(invalidTargetRequested, false);
+});
 
 test("Inspector renders an exact event-to-evidence contract", async () => {
   const apiBase = "http://127.0.0.1:8081/";
@@ -607,6 +936,10 @@ test("Inspector exposes only observed/record filters and stable timeline states"
     new URL("../app/events/app.js", import.meta.url),
     "utf8",
   );
+  const styles = readFileSync(
+    new URL("../app/events/styles.css", import.meta.url),
+    "utf8",
+  );
 
   for (const expected of [
     'id="time-mode"',
@@ -620,6 +953,10 @@ test("Inspector exposes only observed/record filters and stable timeline states"
     'id="timeline-results"',
     'aria-busy="false"',
     'aria-live="polite"',
+    'id="exact-event-form"',
+    'id="exact-event-id"',
+    'id="memory-capability"',
+    'aria-describedby="memory-capability-note"',
   ]) {
     assert.match(document, new RegExp(expected));
   }
@@ -641,6 +978,13 @@ test("Inspector exposes only observed/record filters and stable timeline states"
     "Object.freeze(",
     "new AbortController()",
     'setAttribute("aria-busy"',
+    "parseExactEventTarget(",
+    "openExactEvent(",
+    "renderExactEvent(",
+    "activeEvidenceApiBase()",
+    "resolvedExactApiBase = requestApiBase",
+    "resetEvidenceSelection()",
+    "target.focus(",
   ]) {
     assert.match(
       script,
@@ -655,4 +999,14 @@ test("Inspector exposes only observed/record filters and stable timeline states"
     script,
     /queryForm\.addEventListener\("input",[\s\S]*timelineAbortController\?\.abort\(\);[\s\S]*timelineRequests\.next\(\);/,
   );
+  assert.match(
+    script,
+    /loadExactEventTarget\(\)[\s\S]*evidenceRequests\.next\(\);\s*resetEvidenceSelection\(\);/,
+  );
+  assert.match(
+    script,
+    /querySelector\(\s*'\[data-exact-target="true"\]'\s*,?\s*\)/,
+  );
+  assert.match(styles, /\.exact-evidence-target-control:focus/);
+  assert.match(styles, /\.exact-target-badge/);
 });

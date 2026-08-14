@@ -463,7 +463,8 @@ async fn cors(request: Request, next: Next) -> Response {
         && request.uri().path().contains("/evidence/");
     let private_memory = ["/v1/entities/", "/v1/claims/", "/v1/beliefs/"]
         .iter()
-        .any(|prefix| request.uri().path().starts_with(prefix));
+        .any(|prefix| request.uri().path().starts_with(prefix))
+        || is_exact_event_detail_path(request.uri().path());
     let private_identity = request.uri().path().starts_with("/v1/identity-hypotheses/")
         || request.uri().path().starts_with("/v1/entity-merges/");
     let mut response = if request.method() == Method::OPTIONS {
@@ -506,6 +507,11 @@ async fn cors(request: Request, next: Next) -> Response {
         );
     }
     response
+}
+
+fn is_exact_event_detail_path(path: &str) -> bool {
+    path.strip_prefix("/v1/events/")
+        .is_some_and(|event_id| !event_id.is_empty() && !event_id.contains('/'))
 }
 
 async fn health() -> Json<HealthResponse> {
@@ -1640,17 +1646,12 @@ fn hex_nibble(byte: u8) -> Result<u8, ApiError> {
 }
 
 fn uuid_text(bytes: &[u8]) -> Result<String, ApiError> {
-    if bytes.len() != 16 {
+    let uuid = Uuid::from_slice(bytes)
+        .map_err(|_| ApiError::internal("stored event contains an invalid UUID"))?;
+    if uuid.get_version_num() != 7 {
         return Err(ApiError::internal("stored event contains an invalid UUID"));
     }
-    Ok(format!(
-        "{}-{}-{}-{}-{}",
-        hex_bytes(&bytes[..4]),
-        hex_bytes(&bytes[4..6]),
-        hex_bytes(&bytes[6..8]),
-        hex_bytes(&bytes[8..10]),
-        hex_bytes(&bytes[10..]),
-    ))
+    Ok(uuid.hyphenated().to_string())
 }
 
 fn hex_bytes(bytes: &[u8]) -> String {
@@ -1742,16 +1743,16 @@ struct EventsResponse {
     next_page_cursor: Option<String>,
 }
 
-#[derive(Serialize)]
-struct EventJson {
-    admission_scope: &'static str,
+#[derive(Clone, Serialize)]
+pub(crate) struct EventJson {
+    admission_scope: String,
     event_id: String,
     tenant_id: String,
     site_id: String,
     source_actor_id: String,
-    robot_id: String,
-    robot_boot_id: String,
-    source_sequence: String,
+    robot_id: Option<String>,
+    robot_boot_id: Option<String>,
+    source_sequence: Option<String>,
     event_type: String,
     schema_version: String,
     observed_at_ns: String,
@@ -1759,7 +1760,7 @@ struct EventJson {
     clock_uncertainty_ms: String,
     causal_parent_ids: Vec<String>,
     content_hash: String,
-    signature: SignatureJson,
+    signature: Option<SignatureJson>,
     privacy_class: &'static str,
     retention_class: &'static str,
     trace_id: String,
@@ -1770,26 +1771,50 @@ impl EventJson {
     fn decode(stored: &StoredEvent) -> Result<Self, ApiError> {
         let event = EventEnvelope::decode(stored.protobuf.as_slice())
             .map_err(|_| ApiError::internal("stored event Protobuf is corrupt"))?;
-        let source_sequence = event
-            .source_sequence
-            .ok_or_else(|| ApiError::internal("stored event has no source sequence"))?;
+        Self::from_envelope(stored.admission_scope.as_str(), event)
+    }
+
+    pub(crate) fn from_envelope(
+        admission_scope: &str,
+        event: EventEnvelope,
+    ) -> Result<Self, ApiError> {
+        let robot_identity = match (
+            event.robot_id.is_empty(),
+            event.robot_boot_id.is_empty(),
+            event.source_sequence,
+        ) {
+            (true, true, None) => (None, None, None),
+            (false, false, Some(sequence)) => (
+                Some(uuid_text(&event.robot_id)?),
+                Some(uuid_text(&event.robot_boot_id)?),
+                Some(sequence.to_string()),
+            ),
+            _ => {
+                return Err(ApiError::internal(
+                    "stored event has an incomplete robot source identity",
+                ));
+            }
+        };
         let signature = event
             .signature
             .as_ref()
-            .ok_or_else(|| ApiError::internal("stored event has no signature"))?;
-        let signature = SignatureJson {
-            algorithm: signature.algorithm.clone(),
-            key_id: hex_bytes(&signature.key_id),
-            value: hex_bytes(&signature.value),
-            signed_at_ns: required_timestamp(
-                signature.signed_at.as_ref(),
-                "stored signature has no signed time",
-            )?,
-        };
+            .map(|signature| {
+                Ok(SignatureJson {
+                    algorithm: signature.algorithm.clone(),
+                    key_id: hex_bytes(&signature.key_id),
+                    value: hex_bytes(&signature.value),
+                    signed_at_ns: required_timestamp(
+                        signature.signed_at.as_ref(),
+                        "stored signature has no signed time",
+                    )?,
+                })
+            })
+            .transpose()?;
         let evidence_refs = event
             .evidence_refs
             .iter()
-            .map(EvidenceReferenceJson::from_event)
+            .enumerate()
+            .map(|(ordinal, reference)| EvidenceReferenceJson::from_event(ordinal, reference))
             .collect::<Result<Vec<_>, _>>()?;
         let causal_parent_ids = event
             .causal_parent_ids
@@ -1797,14 +1822,14 @@ impl EventJson {
             .map(|event_id| uuid_text(event_id))
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Self {
-            admission_scope: stored.admission_scope.as_str(),
+            admission_scope: admission_scope.to_owned(),
             event_id: uuid_text(&event.event_id)?,
             tenant_id: uuid_text(&event.tenant_id)?,
             site_id: uuid_text(&event.site_id)?,
             source_actor_id: uuid_text(&event.source_actor_id)?,
-            robot_id: uuid_text(&event.robot_id)?,
-            robot_boot_id: uuid_text(&event.robot_boot_id)?,
-            source_sequence: source_sequence.to_string(),
+            robot_id: robot_identity.0,
+            robot_boot_id: robot_identity.1,
+            source_sequence: robot_identity.2,
             event_type: event.event_type,
             schema_version: event.schema_version,
             observed_at_ns: required_timestamp(
@@ -1825,9 +1850,28 @@ impl EventJson {
             evidence_refs,
         })
     }
+
+    pub(crate) fn mark_exact_mcap_available(
+        &mut self,
+        reference_ordinal: usize,
+    ) -> Result<(), ApiError> {
+        let reference = self
+            .evidence_refs
+            .get_mut(reference_ordinal)
+            .ok_or_else(|| {
+                ApiError::internal("normalized evidence reference ordinal is out of bounds")
+            })?;
+        if reference.reference_ordinal as usize != reference_ordinal {
+            return Err(ApiError::internal(
+                "signed evidence reference ordinal does not match its array index",
+            ));
+        }
+        reference.exact_mcap_available = true;
+        Ok(())
+    }
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 struct SignatureJson {
     algorithm: String,
     key_id: String,
@@ -1835,8 +1879,10 @@ struct SignatureJson {
     signed_at_ns: String,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 struct EvidenceReferenceJson {
+    reference_ordinal: u8,
+    exact_mcap_available: bool,
     evidence_id: String,
     start_time_ns: Option<String>,
     end_time_ns: Option<String>,
@@ -1848,8 +1894,11 @@ struct EvidenceReferenceJson {
 }
 
 impl EvidenceReferenceJson {
-    fn from_event(reference: &EvidenceReference) -> Result<Self, ApiError> {
+    fn from_event(ordinal: usize, reference: &EvidenceReference) -> Result<Self, ApiError> {
         Ok(Self {
+            reference_ordinal: u8::try_from(ordinal)
+                .map_err(|_| ApiError::internal("stored event has too many evidence references"))?,
+            exact_mcap_available: false,
             evidence_id: uuid_text(&reference.evidence_id)?,
             start_time_ns: reference.start_time.as_ref().map(timestamp_ns),
             end_time_ns: reference.end_time.as_ref().map(timestamp_ns),
@@ -2457,6 +2506,47 @@ mod tests {
             .get(ACCESS_CONTROL_ALLOW_HEADERS)
             .and_then(|value| value.to_str().ok())
             .is_some_and(|value| value.contains("X-Engram-Memory-Capability")));
+    }
+
+    #[tokio::test]
+    async fn exact_event_detail_is_private_without_catching_evidence_hops() {
+        let app = Router::new()
+            .route(
+                "/v1/events/{event_id}",
+                get(|| async { StatusCode::NO_CONTENT }),
+            )
+            .route(
+                "/v1/events/{event_id}/evidence/{ordinal}",
+                get(|| async { StatusCode::NO_CONTENT }),
+            )
+            .layer(middleware::from_fn(cors));
+        let detail = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/events/01950000-0000-7000-8000-000000000604")
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            detail.headers().get(VARY),
+            Some(&HeaderValue::from_static("X-Engram-Memory-Capability"))
+        );
+        let evidence = app
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/events/01950000-0000-7000-8000-000000000604/evidence/0")
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            evidence.headers().get(VARY),
+            Some(&HeaderValue::from_static("X-Engram-Evidence-Capability"))
+        );
     }
 
     #[tokio::test]

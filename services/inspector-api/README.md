@@ -285,7 +285,9 @@ receipts, `events`, and `next_page_cursor`. Each event exposes its IDs,
 sequence, type/schema, observed/recorded nanoseconds, uncertainty, causal
 parents, content hash, signature metadata and bytes, privacy/retention classes,
 trace ID, and evidence selectors. Precision-sensitive integers remain JSON
-decimal strings.
+decimal strings. Evidence selectors now also expose their numeric signed-array
+`reference_ordinal` and `exact_mcap_available: false`; this SQLite timeline does
+not claim that the central PostgreSQL MCAP projection was checked.
 
 Cursors are keyed, canonical, query/configuration-bound, and valid for one
 fixed 15-minute lifetime. They carry keyed full-provenance membership tokens,
@@ -400,14 +402,17 @@ Returns the latest persisted trace with `outcome: "CURRENT"`. It reads the
 current Belief, latest history generation, and immutable Claim receipts under
 the same RLS context. A missing scoped Entity or unprojected Belief returns HTTP
 404 with `ENGRAM_NOT_FOUND`. When ownership is disabled, both ownership routes
-return HTTP 503 with `ENGRAM_NOT_CONFIGURED`; event and evidence routes remain
-available.
+return HTTP 503 with `ENGRAM_NOT_CONFIGURED`. The independently configured
+SQLite timeline and event-plus-ordinal Evidence routes remain available; the
+central PostgreSQL exact Event detail described below is part of the memory
+adapter and also returns HTTP 503 when that adapter is not configured.
 
 ### `GET /v1/entities/{id}`, `GET /v1/claims/{id}`, and `GET /v1/beliefs/{id}`
 
-These private Draft routes return one complete bounded explanation envelope for
-the exact focal UUIDv7. They require `X-Engram-Memory-Capability` before path or
-query decoding. Optional exact RFC 3339 cuts are independent:
+These three private Draft routes return one complete bounded explanation
+envelope for the exact focal UUIDv7. They require
+`X-Engram-Memory-Capability` before path or query decoding. Optional exact RFC
+3339 cuts are independent:
 
 ```text
 GET /v1/entities/{id}?world_at=<exact-time>&recorded_as_of=<exact-time>
@@ -442,6 +447,49 @@ The shared `engram.inspector-lineage/draft-v1` envelope contains:
   and `CORRECTS` Edge appear in the selected normalized replay lineage,
   otherwise `ACCEPTED_PENDING_PROJECTION`.
 
+### `GET /v1/events/{event_id}`
+
+The exact Event route requires the same `X-Engram-Memory-Capability`, checked
+before path or query parsing, but returns a separate
+`engram.inspector-event-detail/draft-v1` envelope with the same local access
+profile and `authority_evaluated: false`. The path requires one canonical
+UUIDv7 and accepts no query string. The route reads the immutable admitted Event
+wire from `engram.event_admission_records` in the same scoped, read-only,
+repeatable-read PostgreSQL transaction as the relational Event row and optional
+normalized MCAP reference projections. It returns immutable Event provenance
+and signed Evidence-reference metadata without returning the payload, evidence
+bytes or locator, admission receipts, policy contents, or capability.
+
+Evidence references preserve their signed repeated-field order and carry a
+numeric `reference_ordinal` equal to their array index. An
+`exact_mcap_available` flag is true only when the same transaction finds an
+exact normalized MCAP projection whose ordinal, Evidence identity, topic,
+time selector, and frame selector match the signed reference. A missing
+projection leaves the signed reference visible and prevents the UI from
+offering an exact MCAP action; a mismatched projection fails as invalid stored
+state. The flag proves only the central normalized binding. It does not prove
+that the separate localhost evidence catalog is configured or that the private
+event-plus-ordinal Evidence endpoint can currently open the segment.
+
+The Event detail is an admitted exact-wire metadata projection, not current
+payload-schema revalidation. Durable admissions may reference different
+historical schema-registry snapshots, while the current Inspector process does
+not yet resolve those snapshots by stored receipt. Structural Event decoding
+and stored receipt/projection binding checks therefore protect this private read
+without claiming that the current registry reproduced the original
+schema-admission receipt or that the read reran Ed25519 signature verification.
+The UI labels the stored signature as not locally verified. Add versioned
+registry-snapshot resolution and explicit signature-verification policy before
+promoting this route to an accepted public contract.
+
+An authorized hidden, missing, or unadmitted Event returns HTTP 404
+`ENGRAM_NOT_FOUND`. A malformed or noncanonical identity or any query string
+returns HTTP 400 `ENGRAM_INVALID_ARGUMENT`; missing, duplicate, or invalid
+capabilities return HTTP 403 `ENGRAM_MEMORY_ACCESS_DENIED`; unavailable storage
+returns HTTP 503; and mismatched durable Event/admission/projection state returns
+HTTP 500 `ENGRAM_INVALID_STORED_STATE`. The route returns one complete Event or
+fails; it has no partial/truncation response.
+
 One server-owned RLS context and one read-only repeatable-read transaction
 assemble the entire envelope. Normalized Belief history membership is checked
 against the stored snapshot before return. A `DISPUTED` segment must have no
@@ -449,11 +497,12 @@ selected value and at least two alternatives. An Entity or Claim that resolves
 to multiple Beliefs returns HTTP 409 `ENGRAM_AMBIGUOUS_RESULT` rather than
 choosing one; open an exact Belief UUID to disambiguate.
 
-The raw query is limited to 4,096 bytes. Results are limited to 256 Claims,
-1,024 lineage Edges, 128 Belief revisions, and 256 Entity links/corrections.
-Overflow returns HTTP 413 `ENGRAM_RESOURCE_LIMIT` without a partial envelope.
-Malformed identities/times return HTTP 400 `ENGRAM_INVALID_ARGUMENT`; missing,
-duplicate, or invalid capabilities return HTTP 403
+For the three lineage routes, the raw query is limited to 4,096 bytes. Results
+are limited to 256 Claims, 1,024 lineage Edges, 128 Belief revisions, and 256
+Entity links/corrections. Overflow returns HTTP 413
+`ENGRAM_RESOURCE_LIMIT` without a partial envelope. Malformed identities/times
+return HTTP 400 `ENGRAM_INVALID_ARGUMENT`; missing, duplicate, or invalid
+capabilities return HTTP 403
 `ENGRAM_MEMORY_ACCESS_DENIED`; an authorized hidden or missing resource returns
 HTTP 404 `ENGRAM_NOT_FOUND`; unavailable storage returns HTTP 503; and
 inconsistent canonical state returns HTTP 500 `ENGRAM_INVALID_STORED_STATE`.
@@ -463,6 +512,10 @@ This is not an accepted OpenAPI/EMP contract and has no generated bindings or
 production Authority adapter. The current automated backend evidence is
 software-fixture based; run an attended fresh migrated PostgreSQL fixture,
 cross-scope/RLS matrix, and root gates before formal M2-009 completion.
+No current test composes the central Event projection with the separate local
+SQLite/catalog Evidence resolver, and the accepted product resource
+`GET /v1/evidence/{id}` remains unimplemented. Causal parents are returned as
+IDs, not navigable Event links, and this read adds no graph-wide cycle proof.
 The Entity route is also deliberately limited to exact `owned_by` /
 `OWNED_BY_V1`; it does not yet implement the product specification's general
 current/historical property or location inspection. Entity rows have no

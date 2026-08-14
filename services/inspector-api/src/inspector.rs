@@ -10,11 +10,15 @@ use axum::routing::get;
 use axum::{Json, Router};
 use base64::Engine as _;
 use chrono::{DateTime, SecondsFormat, Utc};
-use engram_core::claim::{Claim, ExactTimestamp, ScalarValue};
+use engram_core::claim::{Claim, ExactTimestamp, ScalarValue, Sha256Digest};
+use engram_core::proto::{EventEnvelope, EvidenceReference, PrivacyClass, RetentionClass};
+use engram_core::signature::INTEGRITY_PROFILE;
+use engram_core::source_admission::SOURCE_ADMISSION_PROFILE;
 use engram_hub::claims::{
     canonical_claim_from_row, canonical_v1_lineage_from_row, CanonicalV1LineageEntry,
     CANONICAL_CLAIM_SELECT_COLUMNS, CANONICAL_V1_LINEAGE_SELECT_COLUMNS,
 };
+use prost::Message as _;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio_postgres::{IsolationLevel, Row, Transaction};
@@ -22,10 +26,22 @@ use uuid::Uuid;
 
 use crate::event_evidence::{constant_time_eq, valid_local_capability};
 use crate::ownership::{OwnershipStore, OwnershipStoreError};
+use crate::EventJson;
 
 pub(crate) const MEMORY_CAPABILITY_HEADER: &str = "x-engram-memory-capability";
 const CONTRACT_VERSION: &str = "engram.inspector-lineage/draft-v1";
+const EVENT_DETAIL_CONTRACT_VERSION: &str = "engram.inspector-event-detail/draft-v1";
 const ACCESS_PROFILE: &str = "engram.local-memory-inspector-capability/v1";
+const LOCAL_ADMISSION_SCOPE: &str = "local-development-only";
+const MCAP_SELECTOR_PROFILE: &str = "mcap-log-time-channel-order-half-open-v0";
+const SCHEMA_ADMISSION_PROFILE_MANIFEST: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../config/event-admission/draft-m1-001-profile.json"
+));
+const INTEGRITY_PROFILE_MANIFEST: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../config/event-integrity/draft-m1-002-profile.json"
+));
 const CAPABILITY_HASH_CONTEXT: &str = "engram.local-memory-inspector.read-capability.v1";
 const MAX_RAW_QUERY_BYTES: usize = 4_096;
 const MAX_CLAIMS: i64 = 256;
@@ -39,9 +55,13 @@ const MAX_HISTORY_EDGE_LINKS: i64 = MAX_BELIEF_REVISIONS * MAX_LINEAGE_EDGES;
 type ReadFuture<'a> = Pin<
     Box<dyn Future<Output = Result<Option<InspectorEnvelope>, InspectorReadError>> + Send + 'a>,
 >;
+type EventReadFuture<'a> = Pin<
+    Box<dyn Future<Output = Result<Option<EventDetailEnvelope>, InspectorReadError>> + Send + 'a>,
+>;
 
 pub(crate) trait InspectorData: Send + Sync {
     fn read(&self, request: InspectorRequest) -> ReadFuture<'_>;
+    fn read_event(&self, event_id: Uuid) -> EventReadFuture<'_>;
 }
 
 #[derive(Clone)]
@@ -82,11 +102,43 @@ impl PostgresInspectorData {
             .map_err(|_| InspectorReadError::Database)?;
         Ok(envelope.map(|value| value.for_request(request)))
     }
+
+    async fn read_event_inner(
+        &self,
+        event_id: Uuid,
+    ) -> Result<Option<EventDetailEnvelope>, InspectorReadError> {
+        let mut client = self
+            .ownership
+            .connect()
+            .await
+            .map_err(map_ownership_error)?;
+        let transaction = client
+            .build_transaction()
+            .isolation_level(IsolationLevel::RepeatableRead)
+            .read_only(true)
+            .start()
+            .await
+            .map_err(|_| InspectorReadError::Database)?;
+        self.ownership
+            .scope_transaction(&transaction)
+            .await
+            .map_err(map_ownership_error)?;
+        let envelope = read_event_scoped(&transaction, event_id).await?;
+        transaction
+            .commit()
+            .await
+            .map_err(|_| InspectorReadError::Database)?;
+        Ok(envelope)
+    }
 }
 
 impl InspectorData for PostgresInspectorData {
     fn read(&self, request: InspectorRequest) -> ReadFuture<'_> {
         Box::pin(async move { self.read_inner(request).await })
+    }
+
+    fn read_event(&self, event_id: Uuid) -> EventReadFuture<'_> {
+        Box::pin(async move { self.read_event_inner(event_id).await })
     }
 }
 
@@ -136,7 +188,29 @@ pub(crate) fn router(state: InspectorHttpState) -> Router {
         .route("/v1/entities/{id}", get(get_entity))
         .route("/v1/claims/{id}", get(get_claim))
         .route("/v1/beliefs/{id}", get(get_belief))
+        .route("/v1/events/{event_id}", get(get_event))
         .with_state(state)
+}
+
+async fn get_event(
+    State(state): State<InspectorHttpState>,
+    headers: HeaderMap,
+    OriginalUri(uri): OriginalUri,
+) -> Result<Json<EventDetailEnvelope>, InspectorHttpError> {
+    let capability = one_capability(&headers)?;
+    if !state.authorize(capability) {
+        return Err(InspectorHttpError::access_denied());
+    }
+    let data = state.data.ok_or_else(InspectorHttpError::not_configured)?;
+    if uri.query().is_some() {
+        return Err(InspectorHttpError::invalid());
+    }
+    let event_id = parse_exact_uuid_path(uri.path(), "/v1/events/")?;
+    data.read_event(event_id)
+        .await
+        .map_err(InspectorHttpError::from_read)?
+        .map(Json)
+        .ok_or_else(InspectorHttpError::not_found)
 }
 
 async fn get_entity(
@@ -224,6 +298,10 @@ fn parse_path_id(path: &str, kind: FocusKind) -> Result<Uuid, InspectorHttpError
         FocusKind::Claim => "/v1/claims/",
         FocusKind::Belief => "/v1/beliefs/",
     };
+    parse_exact_uuid_path(path, prefix)
+}
+
+fn parse_exact_uuid_path(path: &str, prefix: &str) -> Result<Uuid, InspectorHttpError> {
     let value = path
         .strip_prefix(prefix)
         .filter(|value| !value.is_empty() && !value.contains('/'))
@@ -347,6 +425,14 @@ pub(crate) struct InspectorEnvelope {
     belief_history: Vec<BeliefHistoryDto>,
     conflicts: Vec<ConflictDto>,
     corrections: Vec<CorrectionDto>,
+}
+
+#[derive(Clone, Serialize)]
+pub(crate) struct EventDetailEnvelope {
+    contract_version: &'static str,
+    authority_evaluated: bool,
+    access_profile: &'static str,
+    event: EventJson,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -624,6 +710,513 @@ impl InspectorEnvelope {
         self.focus = request.focus;
         self.query = request.query;
         self
+    }
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exact row/sidecar projection is checked against one immutable admitted wire"
+)]
+async fn read_event_scoped(
+    transaction: &Transaction<'_>,
+    event_id: Uuid,
+) -> Result<Option<EventDetailEnvelope>, InspectorReadError> {
+    let row = transaction
+        .query_opt(
+            "SELECT event.event_id AS row_event_id,
+                    event.tenant_id AS row_tenant_id,
+                    event.site_id AS row_site_id,
+                    event.source_actor_id, event.robot_id, event.robot_boot_id,
+                    event.source_sequence::text AS source_sequence,
+                    event.observed_at, event.recorded_at,
+                    event.clock_uncertainty_ms, event.hlc_physical_ms,
+                    event.hlc_logical, event.hlc_node_id,
+                    event.hlc_source_clock_uncertainty_ms,
+                    event.event_type, event.schema_version, event.payload,
+                    event.trace_id, event.content_hash, event.signature,
+                    event.privacy_class::text AS privacy_class,
+                    event.retention_class::text AS retention_class,
+                    event.purpose_scope AS event_purpose_scope,
+                    admission.event_id AS admission_event_id,
+                    admission.tenant_id AS admission_tenant_id,
+                    admission.site_id AS admission_site_id,
+                    admission.observed_at_seconds,
+                    admission.observed_at_nanos,
+                    admission.recorded_at_seconds,
+                    admission.recorded_at_nanos,
+                    admission.payload_type_url, admission.protobuf,
+                    admission.schema_receipt, admission.integrity_profile,
+                    admission.integrity_receipt,
+                    admission.source_policy_profile,
+                    admission.source_policy_receipt,
+                    admission.admission_scope,
+                    admission.policy_snapshot_sha256,
+                    admission.policy_epoch::text AS policy_epoch,
+                    admission.purpose_scope AS admission_purpose_scope
+             FROM engram.events AS event
+             JOIN engram.event_admission_records AS admission
+               ON admission.tenant_id = event.tenant_id
+              AND admission.site_id = event.site_id
+              AND admission.event_id = event.event_id
+             WHERE event.tenant_id = engram.current_tenant_id()
+               AND event.site_id = engram.current_site_id()
+               AND event.event_id = $1",
+            &[&event_id],
+        )
+        .await
+        .map_err(|_| InspectorReadError::Database)?;
+    let Some(row) = row else { return Ok(None) };
+    let exact_wire: Vec<u8> = row.get("protobuf");
+    let event = EventEnvelope::decode(exact_wire.as_slice())
+        .map_err(|_| InspectorReadError::InvalidStoredState)?;
+    validate_event_projection(&row, event_id, &exact_wire, &event)?;
+    let available_ordinals =
+        load_exact_mcap_projection(transaction, event_id, &event, &row).await?;
+    let mut event_json = EventJson::from_envelope(LOCAL_ADMISSION_SCOPE, event)
+        .map_err(|_| InspectorReadError::InvalidStoredState)?;
+    for ordinal in available_ordinals {
+        event_json
+            .mark_exact_mcap_available(ordinal)
+            .map_err(|_| InspectorReadError::InvalidStoredState)?;
+    }
+    Ok(Some(EventDetailEnvelope {
+        contract_version: EVENT_DETAIL_CONTRACT_VERSION,
+        authority_evaluated: false,
+        access_profile: ACCESS_PROFILE,
+        event: event_json,
+    }))
+}
+
+fn validate_event_projection(
+    row: &Row,
+    requested_event_id: Uuid,
+    exact_wire: &[u8],
+    event: &EventEnvelope,
+) -> Result<(), InspectorReadError> {
+    validate_signed_event_shape(event)?;
+    let event_id = event_uuid(&event.event_id)?;
+    let tenant_id = event_uuid(&event.tenant_id)?;
+    let site_id = event_uuid(&event.site_id)?;
+    let source_actor_id = event_uuid(&event.source_actor_id)?;
+    let robot_id = optional_event_uuid(&event.robot_id)?;
+    let robot_boot_id = optional_event_uuid(&event.robot_boot_id)?;
+    let row_event_id = checked_uuid(row.get("row_event_id"))?;
+    let row_tenant_id = checked_uuid(row.get("row_tenant_id"))?;
+    let row_site_id = checked_uuid(row.get("row_site_id"))?;
+    let source_sequence = row
+        .get::<_, Option<String>>("source_sequence")
+        .map(|value| {
+            value
+                .parse::<u64>()
+                .map_err(|_| InspectorReadError::InvalidStoredState)
+        })
+        .transpose()?;
+    if event_id != requested_event_id
+        || event_id != row_event_id
+        || tenant_id != row_tenant_id
+        || site_id != row_site_id
+        || source_actor_id != checked_uuid(row.get("source_actor_id"))?
+        || robot_id != row.get::<_, Option<Uuid>>("robot_id")
+        || robot_boot_id != row.get::<_, Option<Uuid>>("robot_boot_id")
+        || event.source_sequence != source_sequence
+        || checked_uuid(row.get("admission_event_id"))? != event_id
+        || checked_uuid(row.get("admission_tenant_id"))? != tenant_id
+        || checked_uuid(row.get("admission_site_id"))? != site_id
+    {
+        return Err(InspectorReadError::InvalidStoredState);
+    }
+    if (
+        robot_id.is_some(),
+        robot_boot_id.is_some(),
+        source_sequence.is_some(),
+    ) != (
+        event.robot_id.len() == 16,
+        event.robot_boot_id.len() == 16,
+        event.source_sequence.is_some(),
+    ) {
+        return Err(InspectorReadError::InvalidStoredState);
+    }
+
+    let observed = event
+        .observed_at
+        .as_ref()
+        .ok_or(InspectorReadError::InvalidStoredState)?;
+    let recorded = event
+        .recorded_at
+        .as_ref()
+        .ok_or(InspectorReadError::InvalidStoredState)?;
+    validate_timestamp(observed)?;
+    validate_timestamp(recorded)?;
+    if row.get::<_, i64>("observed_at_seconds") != observed.seconds
+        || row.get::<_, i32>("observed_at_nanos") != observed.nanos
+        || row.get::<_, i64>("recorded_at_seconds") != recorded.seconds
+        || row.get::<_, i32>("recorded_at_nanos") != recorded.nanos
+        || !database_timestamp_matches(row.get("observed_at"), observed)
+        || !database_timestamp_matches(row.get("recorded_at"), recorded)
+    {
+        return Err(InspectorReadError::InvalidStoredState);
+    }
+
+    let hlc = event
+        .hlc
+        .as_ref()
+        .ok_or(InspectorReadError::InvalidStoredState)?;
+    let payload = event
+        .payload
+        .as_ref()
+        .ok_or(InspectorReadError::InvalidStoredState)?;
+    let encoded_signature = event.signature.as_ref().map(prost::Message::encode_to_vec);
+    let stored_trace_id = row.get::<_, Option<Vec<u8>>>("trace_id");
+    if row.get::<_, i64>("clock_uncertainty_ms") != i64::from(event.clock_uncertainty_ms)
+        || row.get::<_, i64>("hlc_physical_ms") != hlc.physical_time_ms
+        || row.get::<_, i64>("hlc_logical") != i64::from(hlc.logical_counter)
+        || row.get::<_, Vec<u8>>("hlc_node_id") != hlc.node_id
+        || row.get::<_, i64>("hlc_source_clock_uncertainty_ms")
+            != i64::from(hlc.source_clock_uncertainty_ms)
+        || row.get::<_, String>("event_type") != event.event_type
+        || row.get::<_, String>("schema_version") != event.schema_version
+        || row.get::<_, Vec<u8>>("payload") != payload.encode_to_vec()
+        || row.get::<_, String>("payload_type_url") != payload.type_url
+        || stored_trace_id.as_deref()
+            != (!event.trace_id.is_empty()).then_some(event.trace_id.as_slice())
+        || row.get::<_, Vec<u8>>("content_hash") != event.content_hash
+        || row.get::<_, Option<Vec<u8>>>("signature") != encoded_signature
+        || row.get::<_, String>("privacy_class") != privacy_class_name(event.privacy_class)?
+        || row.get::<_, String>("retention_class") != retention_class_name(event.retention_class)?
+    {
+        return Err(InspectorReadError::InvalidStoredState);
+    }
+
+    let event_purpose_scope: Vec<String> = row.get("event_purpose_scope");
+    let admission_purpose_scope: Vec<String> = row.get("admission_purpose_scope");
+    if event_purpose_scope.is_empty()
+        || event_purpose_scope != admission_purpose_scope
+        || row.get::<_, String>("admission_scope") != LOCAL_ADMISSION_SCOPE
+    {
+        return Err(InspectorReadError::InvalidStoredState);
+    }
+    validate_admission_receipts(row, exact_wire, event)
+}
+
+fn validate_signed_event_shape(event: &EventEnvelope) -> Result<(), InspectorReadError> {
+    let event_id = event_uuid(&event.event_id)?;
+    if event.causal_parent_ids.len() > 256
+        || event.evidence_refs.len() > 256
+        || event
+            .causal_parent_ids
+            .windows(2)
+            .any(|pair| pair[0] >= pair[1])
+        || event.trace_id.len() != 16
+        || event.trace_id.iter().all(|byte| *byte == 0)
+    {
+        return Err(InspectorReadError::InvalidStoredState);
+    }
+    for parent_id in &event.causal_parent_ids {
+        if event_uuid(parent_id)? == event_id {
+            return Err(InspectorReadError::InvalidStoredState);
+        }
+    }
+    for reference in &event.evidence_refs {
+        event_uuid(&reference.evidence_id)?;
+        match (&reference.start_time, &reference.end_time) {
+            (None, None) => {}
+            (Some(start), None) => validate_timestamp(start)?,
+            (Some(start), Some(end)) => {
+                validate_timestamp(start)?;
+                validate_timestamp(end)?;
+                if (end.seconds, end.nanos) < (start.seconds, start.nanos) {
+                    return Err(InspectorReadError::InvalidStoredState);
+                }
+            }
+            (None, Some(_)) => return Err(InspectorReadError::InvalidStoredState),
+        }
+        match (reference.frame_start, reference.frame_end) {
+            (None | Some(_), None) => {}
+            (Some(start), Some(end)) if start <= end => {}
+            _ => return Err(InspectorReadError::InvalidStoredState),
+        }
+        if has_surrounding_ascii_whitespace(&reference.coordinate_frame)
+            || reference.region_2d.is_some() && reference.region_3d.is_some()
+        {
+            return Err(InspectorReadError::InvalidStoredState);
+        }
+        if let Some(region) = reference.region_2d.as_ref() {
+            let values = [region.x, region.y, region.width, region.height];
+            if values.iter().any(|value| !value.is_finite())
+                || region.width < 0.0
+                || region.height < 0.0
+            {
+                return Err(InspectorReadError::InvalidStoredState);
+            }
+        }
+        if let Some(region) = reference.region_3d.as_ref() {
+            let values = [
+                region.min_x_m,
+                region.min_y_m,
+                region.min_z_m,
+                region.max_x_m,
+                region.max_y_m,
+                region.max_z_m,
+            ];
+            if values.iter().any(|value| !value.is_finite())
+                || region.min_x_m > region.max_x_m
+                || region.min_y_m > region.max_y_m
+                || region.min_z_m > region.max_z_m
+                || region.coordinate_frame.is_empty()
+                || has_surrounding_ascii_whitespace(&region.coordinate_frame)
+                || !reference.coordinate_frame.is_empty()
+                    && reference.coordinate_frame != region.coordinate_frame
+            {
+                return Err(InspectorReadError::InvalidStoredState);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn has_surrounding_ascii_whitespace(value: &str) -> bool {
+    value.trim_matches(|character: char| character.is_ascii_whitespace()) != value
+}
+
+fn validate_admission_receipts(
+    row: &Row,
+    exact_wire: &[u8],
+    event: &EventEnvelope,
+) -> Result<(), InspectorReadError> {
+    let schema_receipt: Vec<u8> = row.get("schema_receipt");
+    let integrity_receipt: Vec<u8> = row.get("integrity_receipt");
+    let source_receipt: Vec<u8> = row.get("source_policy_receipt");
+    let policy_snapshot: Vec<u8> = row.get("policy_snapshot_sha256");
+    let policy_epoch = row
+        .get::<_, String>("policy_epoch")
+        .parse::<u64>()
+        .map_err(|_| InspectorReadError::InvalidStoredState)?;
+    if schema_receipt.len() != 161
+        || schema_receipt[0] != 1
+        || schema_receipt[1..33]
+            != *Sha256Digest::digest(SCHEMA_ADMISSION_PROFILE_MANIFEST).as_bytes()
+        || schema_receipt[33..]
+            .chunks_exact(32)
+            .any(|digest| digest.iter().all(|byte| *byte == 0))
+        || row.get::<_, String>("integrity_profile") != INTEGRITY_PROFILE
+        || integrity_receipt.len() != 125
+        || integrity_receipt[0] != 1
+        || integrity_receipt[1..33] != *Sha256Digest::digest(INTEGRITY_PROFILE_MANIFEST).as_bytes()
+        || integrity_receipt[33..65] != *Sha256Digest::digest(exact_wire).as_bytes()
+        || event.content_hash.as_slice() != &integrity_receipt[65..97]
+        || row.get::<_, String>("source_policy_profile") != SOURCE_ADMISSION_PROFILE
+        || policy_snapshot.len() != 32
+        || source_receipt.len() != 42
+        || source_receipt[0] != 1
+        || source_receipt[1..33] != policy_snapshot
+        || source_receipt[33..41] != policy_epoch.to_be_bytes()
+        || !matches!(source_receipt[41], 1 | 2)
+    {
+        return Err(InspectorReadError::InvalidStoredState);
+    }
+    let signature = event
+        .signature
+        .as_ref()
+        .ok_or(InspectorReadError::InvalidStoredState)?;
+    let signed_at = signature
+        .signed_at
+        .as_ref()
+        .ok_or(InspectorReadError::InvalidStoredState)?;
+    validate_timestamp(signed_at)?;
+    let recorded_at = event
+        .recorded_at
+        .as_ref()
+        .ok_or(InspectorReadError::InvalidStoredState)?;
+    if signature.algorithm != "Ed25519"
+        || signature.key_id.len() != 16
+        || signature.value.len() != 64
+        || event.content_hash.len() != 32
+        || signed_at != recorded_at
+        || signature.key_id.as_slice() != &integrity_receipt[97..113]
+        || integrity_receipt[113..121] != signed_at.seconds.to_be_bytes()
+        || integrity_receipt[121..125]
+            != u32::try_from(signed_at.nanos)
+                .map_err(|_| InspectorReadError::InvalidStoredState)?
+                .to_be_bytes()
+    {
+        return Err(InspectorReadError::InvalidStoredState);
+    }
+    Ok(())
+}
+
+async fn load_exact_mcap_projection(
+    transaction: &Transaction<'_>,
+    event_id: Uuid,
+    event: &EventEnvelope,
+    event_row: &Row,
+) -> Result<Vec<usize>, InspectorReadError> {
+    let rows = transaction
+        .query(
+            "SELECT tenant_id, site_id, event_id, reference_ordinal,
+                    evidence_id, selector_profile, channel_or_topic, time_mode,
+                    time_start_ns::text, time_end_exclusive_ns::text,
+                    frame_start::text, frame_end_exclusive::text, purpose_scope
+             FROM engram.event_mcap_evidence_references
+             WHERE tenant_id = engram.current_tenant_id()
+               AND site_id = engram.current_site_id()
+               AND event_id = $1
+             ORDER BY reference_ordinal",
+            &[&event_id],
+        )
+        .await
+        .map_err(|_| InspectorReadError::Database)?;
+    let tenant_id = event_uuid(&event.tenant_id)?;
+    let site_id = event_uuid(&event.site_id)?;
+    let purpose_scope: Vec<String> = event_row.get("admission_purpose_scope");
+    let mut ordinals = Vec::with_capacity(rows.len());
+    for row in rows {
+        let ordinal = usize::try_from(row.get::<_, i32>("reference_ordinal"))
+            .map_err(|_| InspectorReadError::InvalidStoredState)?;
+        let reference = event
+            .evidence_refs
+            .get(ordinal)
+            .ok_or(InspectorReadError::InvalidStoredState)?;
+        let selection = signed_mcap_selection(reference)?;
+        if ordinals.last().is_some_and(|previous| *previous >= ordinal)
+            || checked_uuid(row.get("tenant_id"))? != tenant_id
+            || checked_uuid(row.get("site_id"))? != site_id
+            || checked_uuid(row.get("event_id"))? != event_id
+            || checked_uuid(row.get("evidence_id"))? != event_uuid(&reference.evidence_id)?
+            || row.get::<_, String>("selector_profile") != MCAP_SELECTOR_PROFILE
+            || row.get::<_, String>("channel_or_topic") != reference.channel_or_topic
+            || row.get::<_, String>("time_mode") != selection.time_mode
+            || row.get::<_, Option<String>>("time_start_ns") != selection.time_start_ns
+            || row.get::<_, Option<String>>("time_end_exclusive_ns")
+                != selection.time_end_exclusive_ns
+            || row.get::<_, Option<String>>("frame_start") != selection.frame_start
+            || row.get::<_, Option<String>>("frame_end_exclusive") != selection.frame_end_exclusive
+            || row.get::<_, Vec<String>>("purpose_scope") != purpose_scope
+        {
+            return Err(InspectorReadError::InvalidStoredState);
+        }
+        ordinals.push(ordinal);
+    }
+    Ok(ordinals)
+}
+
+struct SignedMcapSelection {
+    time_mode: &'static str,
+    time_start_ns: Option<String>,
+    time_end_exclusive_ns: Option<String>,
+    frame_start: Option<String>,
+    frame_end_exclusive: Option<String>,
+}
+
+fn signed_mcap_selection(
+    reference: &EvidenceReference,
+) -> Result<SignedMcapSelection, InspectorReadError> {
+    if reference.channel_or_topic.is_empty()
+        || reference.region_2d.is_some()
+        || reference.region_3d.is_some()
+        || !reference.coordinate_frame.is_empty()
+        || !reference.transcript_span.is_empty()
+        || reference.metadata.is_some()
+    {
+        return Err(InspectorReadError::InvalidStoredState);
+    }
+    let (time_mode, time_start_ns, time_end_exclusive_ns) =
+        match (&reference.start_time, &reference.end_time) {
+            (None, None) => ("ALL", None, None),
+            (Some(start), None) => ("POINT", Some(timestamp_ns_u64(start)?.to_string()), None),
+            (Some(start), Some(end)) => (
+                "HALF_OPEN",
+                Some(timestamp_ns_u64(start)?.to_string()),
+                Some(timestamp_ns_u64(end)?.to_string()),
+            ),
+            (None, Some(_)) => return Err(InspectorReadError::InvalidStoredState),
+        };
+    let (frame_start, frame_end_exclusive) = match (reference.frame_start, reference.frame_end) {
+        (None, None) => (None, None),
+        (Some(start), None) => (
+            Some(start.to_string()),
+            Some(
+                start
+                    .checked_add(1)
+                    .ok_or(InspectorReadError::InvalidStoredState)?
+                    .to_string(),
+            ),
+        ),
+        (Some(start), Some(end)) => (Some(start.to_string()), Some(end.to_string())),
+        (None, Some(_)) => return Err(InspectorReadError::InvalidStoredState),
+    };
+    Ok(SignedMcapSelection {
+        time_mode,
+        time_start_ns,
+        time_end_exclusive_ns,
+        frame_start,
+        frame_end_exclusive,
+    })
+}
+
+fn event_uuid(bytes: &[u8]) -> Result<Uuid, InspectorReadError> {
+    let uuid = Uuid::from_slice(bytes).map_err(|_| InspectorReadError::InvalidStoredState)?;
+    checked_uuid(uuid)
+}
+
+fn optional_event_uuid(bytes: &[u8]) -> Result<Option<Uuid>, InspectorReadError> {
+    if bytes.is_empty() {
+        Ok(None)
+    } else {
+        event_uuid(bytes).map(Some)
+    }
+}
+
+fn validate_timestamp(timestamp: &prost_types::Timestamp) -> Result<(), InspectorReadError> {
+    let nanos =
+        u32::try_from(timestamp.nanos).map_err(|_| InspectorReadError::InvalidStoredState)?;
+    ExactTimestamp::new(timestamp.seconds, nanos)
+        .map(|_| ())
+        .map_err(|_| InspectorReadError::InvalidStoredState)
+}
+
+fn database_timestamp_matches(stored: DateTime<Utc>, exact: &prost_types::Timestamp) -> bool {
+    stored.timestamp() == exact.seconds
+        && stored.timestamp_subsec_micros()
+            == u32::try_from(exact.nanos).unwrap_or(u32::MAX) / 1_000
+}
+
+fn timestamp_ns_u64(timestamp: &prost_types::Timestamp) -> Result<u64, InspectorReadError> {
+    if timestamp.seconds < 0 || !(0..1_000_000_000).contains(&timestamp.nanos) {
+        return Err(InspectorReadError::InvalidStoredState);
+    }
+    u64::try_from(timestamp.seconds)
+        .ok()
+        .and_then(|seconds| seconds.checked_mul(1_000_000_000))
+        .and_then(|whole| {
+            u64::try_from(timestamp.nanos)
+                .ok()
+                .and_then(|nanos| whole.checked_add(nanos))
+        })
+        .ok_or(InspectorReadError::InvalidStoredState)
+}
+
+fn privacy_class_name(value: i32) -> Result<&'static str, InspectorReadError> {
+    match PrivacyClass::try_from(value).map_err(|_| InspectorReadError::InvalidStoredState)? {
+        PrivacyClass::Public => Ok("PUBLIC"),
+        PrivacyClass::SiteInternal => Ok("SITE_INTERNAL"),
+        PrivacyClass::Personal => Ok("PERSONAL"),
+        PrivacyClass::SensitivePersonal => Ok("SENSITIVE_PERSONAL"),
+        PrivacyClass::RestrictedOperational => Ok("RESTRICTED_OPERATIONAL"),
+        PrivacyClass::SafetyCritical => Ok("SAFETY_CRITICAL"),
+        PrivacyClass::Unspecified => Err(InspectorReadError::InvalidStoredState),
+    }
+}
+
+fn retention_class_name(value: i32) -> Result<&'static str, InspectorReadError> {
+    match RetentionClass::try_from(value).map_err(|_| InspectorReadError::InvalidStoredState)? {
+        RetentionClass::EphemeralRing => Ok("EPHEMERAL_RING"),
+        RetentionClass::TaskWindow => Ok("TASK_WINDOW"),
+        RetentionClass::Incident => Ok("INCIDENT"),
+        RetentionClass::TrainingOptIn => Ok("TRAINING_OPT_IN"),
+        RetentionClass::AuditRequired => Ok("AUDIT_REQUIRED"),
+        RetentionClass::LegalHold => Ok("LEGAL_HOLD"),
+        RetentionClass::DeleteOnCompletion => Ok("DELETE_ON_COMPLETION"),
+        RetentionClass::Unspecified => Err(InspectorReadError::InvalidStoredState),
     }
 }
 
@@ -2954,6 +3547,7 @@ pub(crate) enum InspectorReadError {
 #[derive(Clone)]
 struct FixtureInspectorData {
     envelope: InspectorEnvelope,
+    event: Option<(Uuid, EventJson)>,
 }
 
 #[cfg(test)]
@@ -2961,6 +3555,20 @@ impl InspectorData for FixtureInspectorData {
     fn read(&self, request: InspectorRequest) -> ReadFuture<'_> {
         let envelope = self.envelope.clone().for_request(request);
         Box::pin(async move { Ok(Some(envelope)) })
+    }
+
+    fn read_event(&self, event_id: Uuid) -> EventReadFuture<'_> {
+        let event = self
+            .event
+            .clone()
+            .filter(|(stored_event_id, _)| *stored_event_id == event_id)
+            .map(|(_, event)| EventDetailEnvelope {
+                contract_version: EVENT_DETAIL_CONTRACT_VERSION,
+                authority_evaluated: false,
+                access_profile: ACCESS_PROFILE,
+                event,
+            });
+        Box::pin(async move { Ok(event) })
     }
 }
 
@@ -3070,8 +3678,33 @@ impl IntoResponse for InspectorHttpError {
 #[cfg(test)]
 fn test_router(capability: &str, envelope: InspectorEnvelope) -> Router {
     router(
-        InspectorHttpState::enabled(capability, Arc::new(FixtureInspectorData { envelope }))
-            .unwrap(),
+        InspectorHttpState::enabled(
+            capability,
+            Arc::new(FixtureInspectorData {
+                envelope,
+                event: None,
+            }),
+        )
+        .unwrap(),
+    )
+}
+
+#[cfg(test)]
+fn test_router_with_event(
+    capability: &str,
+    envelope: InspectorEnvelope,
+    event: EventJson,
+) -> Router {
+    let event_id = Uuid::parse_str(&event.event_id).expect("fixture event ID is canonical");
+    router(
+        InspectorHttpState::enabled(
+            capability,
+            Arc::new(FixtureInspectorData {
+                envelope,
+                event: Some((event_id, event)),
+            }),
+        )
+        .unwrap(),
     )
 }
 
@@ -3088,6 +3721,175 @@ mod tests {
     const ENTITY_ID: &str = "01950000-0000-7000-8000-000000000601";
     const ALICE_ID: &str = "01950000-0000-7000-8000-000000000602";
     const BOB_ID: &str = "01950000-0000-7000-8000-000000000603";
+    const EVENT_ID: &str = "0195abcd-0000-7000-8000-abcdef000604";
+
+    #[tokio::test]
+    async fn exact_event_detail_authorizes_then_replays_signed_references_in_order() {
+        let app = test_router_with_event(CAPABILITY, fixture(), event_fixture());
+        let unauthorized = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/events/not-a-uuid")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(unauthorized.status(), StatusCode::FORBIDDEN);
+
+        let malformed = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/events/not-a-uuid")
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(malformed.status(), StatusCode::BAD_REQUEST);
+
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(format!("/v1/events/{EVENT_ID}"))
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = json_body(response).await;
+        assert_eq!(
+            body["contract_version"],
+            "engram.inspector-event-detail/draft-v1"
+        );
+        assert_eq!(body["authority_evaluated"], false);
+        assert_eq!(
+            body["access_profile"],
+            "engram.local-memory-inspector-capability/v1"
+        );
+        assert_eq!(body["event"]["event_id"], EVENT_ID);
+        assert_eq!(body["event"]["admission_scope"], LOCAL_ADMISSION_SCOPE);
+        assert_eq!(body["event"]["evidence_refs"][0]["reference_ordinal"], 0);
+        assert_eq!(body["event"]["evidence_refs"][1]["reference_ordinal"], 1);
+        assert_eq!(
+            body["event"]["evidence_refs"][0]["exact_mcap_available"],
+            true
+        );
+        assert_eq!(
+            body["event"]["evidence_refs"][1]["exact_mcap_available"],
+            true
+        );
+        assert_eq!(
+            body["event"]["evidence_refs"][0]["evidence_id"],
+            "0195abcd-0000-7000-8000-abcdef000701"
+        );
+        assert_eq!(
+            body["event"]["evidence_refs"][1]["evidence_id"],
+            "0195abcd-0000-7000-8000-abcdef000702"
+        );
+
+        let missing = app
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/events/0195abcd-0000-7000-8000-abcdef0006ff")
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+        assert_eq!(
+            json_body(missing).await["error"]["code"],
+            "ENGRAM_NOT_FOUND"
+        );
+    }
+
+    #[test]
+    fn exact_event_shape_rejects_invalid_signed_reference_and_trace_state() {
+        let event = signed_event_fixture();
+        assert!(validate_signed_event_shape(&event).is_ok());
+
+        let mut self_parent = event.clone();
+        self_parent.causal_parent_ids = vec![self_parent.event_id.clone()];
+        assert_eq!(
+            validate_signed_event_shape(&self_parent),
+            Err(InspectorReadError::InvalidStoredState)
+        );
+
+        let mut end_without_start = event.clone();
+        let reference = &mut end_without_start.evidence_refs[0];
+        reference.start_time = None;
+        reference.end_time = Some(prost_types::Timestamp {
+            seconds: 1,
+            nanos: 0,
+        });
+        assert_eq!(
+            validate_signed_event_shape(&end_without_start),
+            Err(InspectorReadError::InvalidStoredState)
+        );
+
+        let mut reversed_time = event.clone();
+        let reference = &mut reversed_time.evidence_refs[0];
+        reference.start_time = Some(prost_types::Timestamp {
+            seconds: 2,
+            nanos: 0,
+        });
+        reference.end_time = Some(prost_types::Timestamp {
+            seconds: 1,
+            nanos: 0,
+        });
+        assert_eq!(
+            validate_signed_event_shape(&reversed_time),
+            Err(InspectorReadError::InvalidStoredState)
+        );
+
+        let mut end_frame_without_start = event.clone();
+        let reference = &mut end_frame_without_start.evidence_refs[0];
+        reference.frame_start = None;
+        reference.frame_end = Some(2);
+        assert_eq!(
+            validate_signed_event_shape(&end_frame_without_start),
+            Err(InspectorReadError::InvalidStoredState)
+        );
+
+        let mut reversed_frame = event.clone();
+        let reference = &mut reversed_frame.evidence_refs[0];
+        reference.frame_start = Some(2);
+        reference.frame_end = Some(1);
+        assert_eq!(
+            validate_signed_event_shape(&reversed_frame),
+            Err(InspectorReadError::InvalidStoredState)
+        );
+
+        let mut padded_frame = event.clone();
+        padded_frame.evidence_refs[0].coordinate_frame = " map".to_owned();
+        assert_eq!(
+            validate_signed_event_shape(&padded_frame),
+            Err(InspectorReadError::InvalidStoredState)
+        );
+
+        let mut missing_trace = event;
+        missing_trace.trace_id.clear();
+        assert_eq!(
+            validate_signed_event_shape(&missing_trace),
+            Err(InspectorReadError::InvalidStoredState)
+        );
+    }
+
+    #[test]
+    fn exact_mcap_availability_rejects_unsupported_signed_selectors() {
+        let mut event = signed_event_fixture();
+        let reference = &mut event.evidence_refs[0];
+        reference.coordinate_frame = "map".to_owned();
+        assert!(signed_mcap_selection(reference).is_err());
+    }
 
     #[tokio::test]
     async fn capability_precedes_path_and_query_decoding() {
@@ -3339,6 +4141,43 @@ mod tests {
     async fn json_body(response: axum::response::Response) -> Value {
         let bytes = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
         serde_json::from_slice(&bytes).unwrap()
+    }
+
+    fn event_fixture() -> EventJson {
+        let mut event = signed_event_fixture();
+        let mut first = event.evidence_refs.first().cloned().unwrap();
+        first.evidence_id = Uuid::parse_str("0195abcd-0000-7000-8000-abcdef000701")
+            .unwrap()
+            .as_bytes()
+            .to_vec();
+        let mut second = first.clone();
+        second.evidence_id = Uuid::parse_str("0195abcd-0000-7000-8000-abcdef000702")
+            .unwrap()
+            .as_bytes()
+            .to_vec();
+        event.evidence_refs = vec![first, second];
+        let mut event = EventJson::from_envelope(LOCAL_ADMISSION_SCOPE, event)
+            .unwrap_or_else(|_| panic!("fixture Event must serialize"));
+        event
+            .mark_exact_mcap_available(0)
+            .unwrap_or_else(|_| panic!("first fixture reference exists"));
+        event
+            .mark_exact_mcap_available(1)
+            .unwrap_or_else(|_| panic!("second fixture reference exists"));
+        event
+    }
+
+    fn signed_event_fixture() -> EventEnvelope {
+        let mut event = EventEnvelope::decode(
+            include_bytes!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../tests/fixtures/golden_event.pb"
+            ))
+            .as_slice(),
+        )
+        .unwrap();
+        event.event_id = Uuid::parse_str(EVENT_ID).unwrap().as_bytes().to_vec();
+        event
     }
 
     fn fixture() -> InspectorEnvelope {

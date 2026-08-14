@@ -2,13 +2,15 @@ const UNSIGNED_DECIMAL = /^[0-9]+$/;
 const SIGNED_DECIMAL = /^(?:0|-?[1-9][0-9]*)$/;
 const CANONICAL_UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const SHA256_HEX = /^[0-9a-f]{64}$/;
+const HEX_32_BYTES = /^[0-9a-f]{64}$/;
 const LOCAL_CAPABILITY = /^[\x21-\x7e]{32,256}$/;
 const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "[::1]", "localhost"]);
 const TIMELINE_MODES = new Set(["observed", "record"]);
 const REPLAY_PROFILE = "engram.event-replay/draft-m1-008-v1";
 const TIMELINE_AUTHORIZATION_PROFILE =
   "engram.local-event-timeline-capability/v1";
+const EVENT_DETAIL_CONTRACT = "engram.inspector-event-detail/draft-v1";
+const MEMORY_ACCESS_PROFILE = "engram.local-memory-inspector-capability/v1";
 const MAX_TIMELINE_EVENTS = 64;
 const MAX_CAUSAL_PARENTS = 256;
 const MAX_EVENT_EVIDENCE_REFS = 256;
@@ -19,6 +21,7 @@ const MAX_TIMESTAMP_NS = 253_402_300_799_999_999_999n;
 const MAX_EVENT_TYPE_BYTES = 1024;
 const MAX_CURSOR_BYTES = 8192;
 const TIMELINE_CAPABILITY_HEADER = "X-Engram-Timeline-Capability";
+const MEMORY_CAPABILITY_HEADER = "X-Engram-Memory-Capability";
 const EVIDENCE_CAPABILITY_HEADER = "X-Engram-Evidence-Capability";
 const EVIDENCE_SELECTOR_PROFILE = "mcap-log-time-channel-order-half-open-v0";
 const EVIDENCE_PRIVACY_CLASSES = new Set([
@@ -29,6 +32,20 @@ const EVIDENCE_PRIVACY_CLASSES = new Set([
   "RESTRICTED_OPERATIONAL",
   "SAFETY_CRITICAL",
 ]);
+const EVENT_PRIVACY_CLASSES = new Set(
+  [...EVIDENCE_PRIVACY_CLASSES].map((value) => `PRIVACY_CLASS_${value}`),
+);
+const EVENT_RETENTION_CLASSES = new Set([
+  "RETENTION_CLASS_EPHEMERAL_RING",
+  "RETENTION_CLASS_TASK_WINDOW",
+  "RETENTION_CLASS_INCIDENT",
+  "RETENTION_CLASS_TRAINING_OPT_IN",
+  "RETENTION_CLASS_AUDIT_REQUIRED",
+  "RETENTION_CLASS_LEGAL_HOLD",
+  "RETENTION_CLASS_DELETE_ON_COMPLETION",
+]);
+const UINT32_MAX = 4_294_967_295n;
+const UINT64_MAX = 18_446_744_073_709_551_615n;
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -113,6 +130,32 @@ function requireCapability(value, label) {
   return token;
 }
 
+function requireBoundedUnsignedDecimal(value, maximum, label) {
+  if (
+    typeof value !== "string" ||
+    !UNSIGNED_DECIMAL.test(value) ||
+    (value.length > 1 && value.startsWith("0")) ||
+    BigInt(value) > maximum
+  ) {
+    throw new Error(`${label} must be a canonical bounded unsigned decimal.`);
+  }
+  return value;
+}
+
+function requireBoundedText(value, label, maxBytes = 1024) {
+  if (
+    typeof value !== "string" ||
+    !value ||
+    /^[\u0009-\u000d\u0020]|[\u0009-\u000d\u0020]$/.test(value) ||
+    new TextEncoder().encode(value).byteLength > maxBytes
+  ) {
+    throw new Error(
+      `${label} must be non-empty text without surrounding ASCII whitespace and fit within ${maxBytes} UTF-8 bytes.`,
+    );
+  }
+  return value;
+}
+
 export function buildEventsUrl(
   apiBase,
   {
@@ -175,6 +218,37 @@ export function buildEventsUrl(
   return url.href;
 }
 
+export function parseExactEventTarget(search) {
+  const parameters = new URLSearchParams(String(search ?? ""));
+  const eventIds = parameters.getAll("event_id");
+  const evidenceOrdinals = parameters.getAll("evidence_ordinal");
+  if (!eventIds.length && !evidenceOrdinals.length) return null;
+  if (
+    eventIds.length !== 1 ||
+    evidenceOrdinals.length > 1 ||
+    !CANONICAL_UUID.test(eventIds[0]) ||
+    (evidenceOrdinals.length === 1 &&
+      (!/^(?:0|[1-9][0-9]{0,2})$/.test(evidenceOrdinals[0]) ||
+        Number(evidenceOrdinals[0]) > 255))
+  ) {
+    throw new Error(
+      "Exact Event target must contain one canonical UUIDv7 event_id and at most one evidence_ordinal from 0 to 255.",
+    );
+  }
+  return Object.freeze({
+    eventId: eventIds[0],
+    evidenceOrdinal: evidenceOrdinals[0] ?? null,
+  });
+}
+
+export function buildExactEventUrl(apiBase, eventId) {
+  const canonicalEventId = String(eventId ?? "");
+  if (!CANONICAL_UUID.test(canonicalEventId)) {
+    throw new Error("Event ID must be a canonical UUIDv7.");
+  }
+  return apiUrl(apiBase, `/v1/events/${canonicalEventId}`).href;
+}
+
 export function buildEventEvidenceUrl(apiBase, eventId, referenceOrdinal) {
   const canonicalEventId = String(eventId).trim();
   const ordinal = String(referenceOrdinal).trim();
@@ -218,7 +292,13 @@ function codeField(label, status, value) {
   return `<div class="datum datum-wide"><dt>${escapeHtml(label)}</dt><dd><span class="integrity-status">${escapeHtml(status)}</span><code>${escapeHtml(value || "—")}</code></dd></div>`;
 }
 
-function renderEvidenceReference(eventId, reference, referenceOrdinal) {
+function renderEvidenceReference(
+  eventId,
+  reference,
+  referenceOrdinal,
+  isExactTarget = false,
+  isActionable = true,
+) {
   const evidenceId =
     reference?.evidence_id || `reference-${referenceOrdinal + 1}`;
   const startTime = reference?.start_time_ns ?? "";
@@ -230,20 +310,37 @@ function renderEvidenceReference(eventId, reference, referenceOrdinal) {
     reference?.frame_start || reference?.frame_end
       ? `Frames ${reference?.frame_start || "—"} → ${reference?.frame_end || "—"}`
       : "No frame range";
+  const content = `
+      <span class="evidence-ref-title">Evidence ${escapeHtml(evidenceId)}</span>
+      <span>${escapeHtml(reference?.channel_or_topic || "Topic not recorded")}</span>
+      <span>${escapeHtml(window)} · ${escapeHtml(frames)}</span>
+      ${reference?.coordinate_frame ? `<span>Frame: ${escapeHtml(reference.coordinate_frame)}</span>` : ""}`;
 
-  return `<li>
+  if (!isActionable) {
+    return `<li>
+      <div
+        class="evidence-ref evidence-ref-unavailable"
+        role="note"
+        aria-label="Signed evidence reference ${referenceOrdinal + 1} for event ${escapeHtml(eventId)}; exact MCAP unavailable"
+      >
+        <span class="unavailable-badge">Exact MCAP unavailable</span>
+        ${content}
+      </div>
+    </li>`;
+  }
+
+  return `<li${isExactTarget ? ' class="exact-evidence-target"' : ""}>
     <button
-      class="evidence-ref"
+      class="evidence-ref${isExactTarget ? " exact-evidence-target-control" : ""}"
       type="button"
       data-event-id="${escapeHtml(eventId)}"
       data-reference-ordinal="${referenceOrdinal}"
       data-evidence-id="${escapeHtml(evidenceId)}"
-      aria-label="Open evidence reference ${referenceOrdinal + 1} for event ${escapeHtml(eventId)}"
+      ${isExactTarget ? 'data-exact-target="true" aria-current="true"' : ""}
+      aria-label="Resolve evidence reference ${referenceOrdinal + 1} for event ${escapeHtml(eventId)}"
     >
-      <span class="evidence-ref-title">Evidence ${escapeHtml(evidenceId)}</span>
-      <span>${escapeHtml(reference?.channel_or_topic || "Topic not recorded")}</span>
-      <span>${escapeHtml(window)} · ${escapeHtml(frames)}</span>
-      ${reference?.coordinate_frame ? `<span>Frame: ${escapeHtml(reference.coordinate_frame)}</span>` : ""}
+      ${isExactTarget ? '<span class="exact-target-badge">Requested signed Evidence reference</span>' : ""}
+      ${content}
     </button>
   </li>`;
 }
@@ -257,7 +354,12 @@ function renderCausalParents(parentIds) {
     .join("")}</ul>`;
 }
 
-function renderEvent(event, index) {
+function renderEvent(
+  event,
+  index,
+  targetEvidenceOrdinal = null,
+  exactEventDetail = false,
+) {
   const sequence = event?.source_sequence ?? "—";
   const signature = event?.signature;
   const signatureStatus = signature
@@ -311,9 +413,20 @@ function renderEvent(event, index) {
         ${
           evidenceReferences.length
             ? `<ul class="evidence-list">${evidenceReferences
-                .map((reference, ordinal) =>
-                  renderEvidenceReference(event?.event_id, reference, ordinal),
-                )
+                .map((reference, ordinal) => {
+                  const signedOrdinal =
+                    reference?.reference_ordinal == null
+                      ? ordinal
+                      : Number(reference.reference_ordinal);
+                  return renderEvidenceReference(
+                    event?.event_id,
+                    reference,
+                    signedOrdinal,
+                    targetEvidenceOrdinal !== null &&
+                      String(signedOrdinal) === targetEvidenceOrdinal,
+                    !exactEventDetail || reference.exact_mcap_available,
+                  );
+                })
                 .join("")}</ul>`
             : '<p class="inline-empty">This event has no evidence references.</p>'
         }
@@ -351,7 +464,7 @@ function validateTimelinePage(page, requestedMode = null) {
       "Timeline response must explicitly state that authority was not evaluated.",
     );
   }
-  if (!SHA256_HEX.test(page.scope_configuration_id || "")) {
+  if (!HEX_32_BYTES.test(page.scope_configuration_id || "")) {
     throw new Error(
       "Timeline response scope_configuration_id must be 64 lowercase hexadecimal characters.",
     );
@@ -455,6 +568,282 @@ function validateTimelinePage(page, requestedMode = null) {
   return page;
 }
 
+function validateExactEventEnvelope(
+  envelope,
+  expectedEventId,
+  targetEvidenceOrdinal = null,
+) {
+  const canonicalEventId = String(expectedEventId ?? "");
+  requireCanonicalId(canonicalEventId, "Exact Event ID");
+  if (
+    targetEvidenceOrdinal !== null &&
+    (!/^(?:0|[1-9][0-9]{0,2})$/.test(targetEvidenceOrdinal) ||
+      Number(targetEvidenceOrdinal) > 255)
+  ) {
+    throw new Error(
+      "Exact Event target signed Evidence ordinal must be from 0 to 255.",
+    );
+  }
+  if (!envelope || typeof envelope !== "object" || Array.isArray(envelope)) {
+    throw new Error("Exact Event response must be an object.");
+  }
+  if (envelope.contract_version !== EVENT_DETAIL_CONTRACT) {
+    throw new Error("Exact Event response contract_version is unsupported.");
+  }
+  if (envelope.access_profile !== MEMORY_ACCESS_PROFILE) {
+    throw new Error("Exact Event response access_profile is unsupported.");
+  }
+  if (envelope.authority_evaluated !== false) {
+    throw new Error(
+      "Exact Event response must state that authority was not evaluated.",
+    );
+  }
+  const event = envelope.event;
+  if (!event || typeof event !== "object" || Array.isArray(event)) {
+    throw new Error("Exact Event response must contain an Event.");
+  }
+  requireCanonicalId(event.event_id, "Exact Event response event_id");
+  if (event.event_id !== canonicalEventId) {
+    throw new Error("Exact Event response does not match the requested Event.");
+  }
+  if (event.admission_scope !== "local-development-only") {
+    throw new Error("Exact Event response admission_scope is unsupported.");
+  }
+  if (!/^[0-9a-f]{32}$/.test(event.trace_id || "")) {
+    throw new Error(
+      "Exact Event response trace_id must be 32 lowercase hexadecimal characters.",
+    );
+  }
+  if (/^0{32}$/.test(event.trace_id)) {
+    throw new Error("Exact Event response trace_id must be non-zero.");
+  }
+  for (const [field, value] of [
+    ["tenant_id", event.tenant_id],
+    ["site_id", event.site_id],
+    ["source_actor_id", event.source_actor_id],
+  ]) {
+    requireCanonicalId(value, `Exact Event response ${field}`);
+  }
+  const robotTuple = [
+    event.robot_id,
+    event.robot_boot_id,
+    event.source_sequence,
+  ];
+  if (robotTuple.every((value) => value === null)) {
+    // A non-robot source carries no robot identity tuple.
+  } else if (robotTuple.every((value) => value !== null)) {
+    requireCanonicalId(event.robot_id, "Exact Event response robot_id");
+    requireCanonicalId(
+      event.robot_boot_id,
+      "Exact Event response robot_boot_id",
+    );
+    requireBoundedUnsignedDecimal(
+      event.source_sequence,
+      UINT64_MAX,
+      "Exact Event response source_sequence",
+    );
+  } else {
+    throw new Error(
+      "Exact Event response robot identity and source sequence must be all present or all null.",
+    );
+  }
+  requireBoundedText(event.event_type, "Exact Event response event_type");
+  requireBoundedText(
+    event.schema_version,
+    "Exact Event response schema_version",
+  );
+  if (typeof event.observed_at_ns !== "string") {
+    throw new Error("Exact Event response observed_at_ns must be text.");
+  }
+  if (typeof event.recorded_at_ns !== "string") {
+    throw new Error("Exact Event response recorded_at_ns must be text.");
+  }
+  requireSignedDecimal(
+    event.observed_at_ns,
+    "Exact Event response observed_at_ns",
+  );
+  requireSignedDecimal(
+    event.recorded_at_ns,
+    "Exact Event response recorded_at_ns",
+  );
+  requireBoundedUnsignedDecimal(
+    event.clock_uncertainty_ms,
+    UINT32_MAX,
+    "Exact Event response clock_uncertainty_ms",
+  );
+  if (!HEX_32_BYTES.test(event.content_hash || "")) {
+    throw new Error(
+      "Exact Event response content_hash must be a lowercase BLAKE3-256 digest.",
+    );
+  }
+  if (!EVENT_PRIVACY_CLASSES.has(event.privacy_class)) {
+    throw new Error("Exact Event response privacy_class is unknown.");
+  }
+  if (!EVENT_RETENTION_CLASSES.has(event.retention_class)) {
+    throw new Error("Exact Event response retention_class is unknown.");
+  }
+  if (event.signature !== null) {
+    if (
+      !event.signature ||
+      typeof event.signature !== "object" ||
+      Array.isArray(event.signature) ||
+      event.signature.algorithm !== "Ed25519" ||
+      !/^[0-9a-f]{32}$/.test(event.signature.key_id || "") ||
+      !/^[0-9a-f]{128}$/.test(event.signature.value || "") ||
+      typeof event.signature.signed_at_ns !== "string"
+    ) {
+      throw new Error("Exact Event response signature shape is unsupported.");
+    }
+    requireSignedDecimal(
+      event.signature.signed_at_ns,
+      "Exact Event response signature.signed_at_ns",
+    );
+    if (event.signature.signed_at_ns !== event.recorded_at_ns) {
+      throw new Error(
+        "Exact Event response signature time must equal its recorded time.",
+      );
+    }
+  }
+  if (
+    !Array.isArray(event.causal_parent_ids) ||
+    event.causal_parent_ids.length > MAX_CAUSAL_PARENTS
+  ) {
+    throw new Error(
+      "Exact Event causal_parent_ids must contain at most 256 identities.",
+    );
+  }
+  event.causal_parent_ids.forEach((parentId, index) => {
+    requireCanonicalId(parentId, `Exact Event causal_parent_ids[${index}]`);
+    if (parentId === event.event_id) {
+      throw new Error("Exact Event must not list itself as a causal parent.");
+    }
+    if (index > 0 && event.causal_parent_ids[index - 1] >= parentId) {
+      throw new Error(
+        "Exact Event causal_parent_ids must be strictly ordered without duplicates.",
+      );
+    }
+  });
+  if (
+    !Array.isArray(event.evidence_refs) ||
+    event.evidence_refs.length > MAX_EVENT_EVIDENCE_REFS
+  ) {
+    throw new Error(
+      "Exact Event evidence_refs must contain at most 256 references.",
+    );
+  }
+  event.evidence_refs.forEach((reference, index) => {
+    const ordinal = reference?.reference_ordinal;
+    if (
+      !Number.isInteger(ordinal) ||
+      ordinal < 0 ||
+      ordinal > 255 ||
+      ordinal !== index
+    ) {
+      throw new Error(
+        `Exact Event evidence_refs[${index}] must have a signed Evidence ordinal equal to its array index.`,
+      );
+    }
+    requireCanonicalId(
+      reference?.evidence_id,
+      `Exact Event evidence_refs[${index}].evidence_id`,
+    );
+    if (typeof reference?.exact_mcap_available !== "boolean") {
+      throw new Error(
+        `Exact Event evidence_refs[${index}].exact_mcap_available must be boolean.`,
+      );
+    }
+    for (const [field, value] of [
+      ["start_time_ns", reference.start_time_ns],
+      ["end_time_ns", reference.end_time_ns],
+    ]) {
+      if (value !== null) {
+        if (typeof value !== "string") {
+          throw new Error(
+            `Exact Event evidence_refs[${index}].${field} must be text or null.`,
+          );
+        }
+        requireSignedDecimal(
+          value,
+          `Exact Event evidence_refs[${index}].${field}`,
+        );
+      }
+    }
+    if (reference.end_time_ns !== null && reference.start_time_ns === null) {
+      throw new Error(
+        `Exact Event evidence_refs[${index}] has an end time without a start time.`,
+      );
+    }
+    if (
+      reference.start_time_ns !== null &&
+      reference.end_time_ns !== null &&
+      BigInt(reference.end_time_ns) < BigInt(reference.start_time_ns)
+    ) {
+      throw new Error(
+        `Exact Event evidence_refs[${index}] has an end time before its start time.`,
+      );
+    }
+    for (const [field, value] of [
+      ["frame_start", reference.frame_start],
+      ["frame_end", reference.frame_end],
+    ]) {
+      if (value !== null) {
+        requireBoundedUnsignedDecimal(
+          value,
+          UINT64_MAX,
+          `Exact Event evidence_refs[${index}].${field}`,
+        );
+      }
+    }
+    if (reference.frame_end !== null && reference.frame_start === null) {
+      throw new Error(
+        `Exact Event evidence_refs[${index}] has an end frame without a start frame.`,
+      );
+    }
+    if (
+      reference.frame_start !== null &&
+      reference.frame_end !== null &&
+      BigInt(reference.frame_end) < BigInt(reference.frame_start)
+    ) {
+      throw new Error(
+        `Exact Event evidence_refs[${index}] has an end frame before its start frame.`,
+      );
+    }
+    for (const field of [
+      "coordinate_frame",
+      "channel_or_topic",
+      "transcript_span",
+    ]) {
+      if (typeof reference[field] !== "string") {
+        throw new Error(
+          `Exact Event evidence_refs[${index}].${field} must be text.`,
+        );
+      }
+    }
+    if (
+      /^[\u0009-\u000d\u0020]|[\u0009-\u000d\u0020]$/.test(
+        reference.coordinate_frame,
+      )
+    ) {
+      throw new Error(
+        `Exact Event evidence_refs[${index}].coordinate_frame has surrounding ASCII whitespace.`,
+      );
+    }
+  });
+  if (
+    targetEvidenceOrdinal !== null &&
+    !event.evidence_refs.some(
+      (reference) =>
+        String(reference.reference_ordinal) === targetEvidenceOrdinal &&
+        reference.exact_mcap_available,
+    )
+  ) {
+    throw new Error(
+      "Exact Event response is missing an available requested signed Evidence ordinal.",
+    );
+  }
+  return envelope;
+}
+
 function countLabel(count, singular, plural = `${singular}s`) {
   return `${count} ${count === 1 ? singular : plural}`;
 }
@@ -507,7 +896,7 @@ export function renderEventTimeline(page, requestedMode = null) {
   const mode = validated.mode === "record" ? "Record time" : "Observed time";
   const eventContent = validated.events.length
     ? `<ol class="timeline" aria-label="Events in ${escapeHtml(mode.toLowerCase())} order">${validated.events
-        .map(renderEvent)
+        .map((event, index) => renderEvent(event, index))
         .join("")}</ol>`
     : '<div class="state-card"><strong>No events found</strong><span>Adjust the presentation filters or start a new fixed-snapshot query.</span></div>';
 
@@ -529,6 +918,39 @@ export function renderEventTimeline(page, requestedMode = null) {
       validated.causal_time_conflicts,
     )}
     ${eventContent}
+  </div>`;
+}
+
+export function renderExactEvent(
+  envelope,
+  expectedEventId,
+  targetEvidenceOrdinal = null,
+) {
+  const validated = validateExactEventEnvelope(
+    envelope,
+    expectedEventId,
+    targetEvidenceOrdinal,
+  );
+  const targetNote =
+    targetEvidenceOrdinal === null
+      ? "No Evidence reference was requested."
+      : `Signed Evidence reference ${Number(targetEvidenceOrdinal) + 1} is the only targeted control.`;
+  return `<div class="exact-event-page">
+    <aside class="authority-notice" role="note">
+      <strong>LOCAL DEVELOPMENT ONLY</strong>
+      <span>Privacy and retention authority was not evaluated. Displayed labels are metadata, not authorization decisions.</span>
+      <span>Memory access profile <code>${escapeHtml(validated.access_profile)}</code>.</span>
+    </aside>
+    <section class="exact-event-context" aria-labelledby="exact-event-title">
+      <div>
+        <p class="kicker">EXACT EVENT DETAIL</p>
+        <h3 id="exact-event-title">Exact immutable Event</h3>
+      </div>
+      <p>${escapeHtml(targetNote)}</p>
+    </section>
+    <ol class="timeline exact-event-list" aria-label="Exact immutable Event">
+      ${renderEvent(validated.event, 0, targetEvidenceOrdinal, true)}
+    </ol>
   </div>`;
 }
 
@@ -629,6 +1051,40 @@ export function openTimelinePage(
   ).then((payload) => validateTimelinePage(payload, expectedMode));
 }
 
+export function openExactEvent(
+  apiBase,
+  eventId,
+  targetEvidenceOrdinal,
+  capability,
+  request = fetch,
+  signal = null,
+) {
+  const token = requireCapability(capability, "Memory Inspector");
+  const canonicalEventId = String(eventId ?? "");
+  const canonicalOrdinal =
+    targetEvidenceOrdinal == null ? null : String(targetEvidenceOrdinal);
+  if (
+    canonicalOrdinal !== null &&
+    (!/^(?:0|[1-9][0-9]{0,2})$/.test(canonicalOrdinal) ||
+      Number(canonicalOrdinal) > 255)
+  ) {
+    throw new Error(
+      "Exact Event target signed Evidence ordinal must be from 0 to 255.",
+    );
+  }
+  return requestJson(
+    buildExactEventUrl(apiBase, canonicalEventId),
+    request,
+    {
+      Accept: "application/json",
+      [MEMORY_CAPABILITY_HEADER]: token,
+    },
+    signal,
+  ).then((payload) =>
+    validateExactEventEnvelope(payload, canonicalEventId, canonicalOrdinal),
+  );
+}
+
 export function openEventEvidence(
   apiBase,
   eventId,
@@ -657,7 +1113,7 @@ export function openEventEvidence(
       payload?.reference_ordinal !== canonicalOrdinal ||
       payload?.evidence_id !== canonicalEvidenceId ||
       payload?.selector_profile !== EVIDENCE_SELECTOR_PROFILE ||
-      !SHA256_HEX.test(payload?.content_sha256 || "") ||
+      !HEX_32_BYTES.test(payload?.content_sha256 || "") ||
       !UNSIGNED_DECIMAL.test(payload?.file_bytes || "") ||
       !EVIDENCE_PRIVACY_CLASSES.has(payload?.privacy_class) ||
       typeof payload?.topic !== "string" ||
@@ -707,6 +1163,11 @@ function stateCard(title, detail, tone = "") {
 
 function setupInspector() {
   const queryForm = document.querySelector("#event-query-form");
+  const exactEventForm = document.querySelector("#exact-event-form");
+  const exactApiBase = document.querySelector("#exact-api-base");
+  const exactEventId = document.querySelector("#exact-event-id");
+  const memoryCapability = document.querySelector("#memory-capability");
+  const loadExactEventButton = document.querySelector("#load-exact-event");
   const apiBase = document.querySelector("#api-base");
   const robotId = document.querySelector("#robot-id");
   const bootId = document.querySelector("#boot-id");
@@ -719,6 +1180,16 @@ function setupInspector() {
   const loadNextButton = document.querySelector("#load-next");
   const timelineStatus = document.querySelector("#timeline-status");
   const timelineResults = document.querySelector("#timeline-results");
+  const timelineTitle = document.querySelector("#timeline-title");
+  const timelineQueryTitle = document.querySelector("#timeline-query-title");
+  const timelineQueryNote = document.querySelector("#timeline-query-note");
+  const queryKicker = document.querySelector("#query-kicker");
+  const resultsKicker = document.querySelector("#results-kicker");
+  const inspectorTitle = document.querySelector("#inspector-title");
+  const inspectorLede = document.querySelector("#inspector-lede");
+  const inspectorAuthorityText = document.querySelector(
+    "#inspector-authority-text",
+  );
 
   const evidenceStatus = document.querySelector("#evidence-status");
   const evidenceContext = document.querySelector("#evidence-context");
@@ -730,10 +1201,31 @@ function setupInspector() {
   let timelineAbortController = null;
   const timelineRequests = createLatestRequestGate();
   const evidenceRequests = createLatestRequestGate();
+  let resolvedExactApiBase = null;
+  let exactTarget = null;
+  let exactTargetError = null;
+  try {
+    exactTarget = parseExactEventTarget(globalThis.location?.search ?? "");
+  } catch (error) {
+    exactTargetError = error;
+  }
 
   function setStatus(element, message, tone = "") {
     element.textContent = message;
     element.dataset.tone = tone;
+  }
+
+  function resetEvidenceSelection() {
+    evidenceContext.textContent =
+      "Select an available evidence reference from the loaded immutable Event.";
+    setStatus(
+      evidenceStatus,
+      "Evidence resolves by admitted event ID and signed reference ordinal.",
+    );
+    evidenceResults.innerHTML = stateCard(
+      "No evidence selected",
+      "Verified content identity and exact message coordinates will appear here.",
+    );
   }
 
   function setTimelineBusy(busy) {
@@ -746,6 +1238,15 @@ function setupInspector() {
     loadNextButton.disabled = busy;
   }
 
+  function setExactEventBusy(busy) {
+    exactEventForm.setAttribute("aria-busy", String(busy));
+    timelineResults.setAttribute("aria-busy", String(busy));
+    for (const control of exactEventForm.elements) {
+      control.disabled = busy;
+    }
+    loadExactEventButton.disabled = busy;
+  }
+
   function readTimelineQuery() {
     return Object.freeze({
       robotId: robotId.value,
@@ -755,6 +1256,16 @@ function setupInspector() {
       fromNs: fromNs.value,
       throughNs: throughNs.value,
     });
+  }
+
+  function activeEvidenceApiBase() {
+    if (!exactTarget) return apiBase.value;
+    if (resolvedExactApiBase === null) {
+      throw new Error(
+        "Reload the exact Event before resolving its Evidence reference.",
+      );
+    }
+    return resolvedExactApiBase;
   }
 
   async function loadEvents(query) {
@@ -826,6 +1337,76 @@ function setupInspector() {
     }
   }
 
+  async function loadExactEventTarget() {
+    if (!exactTarget) return;
+    const requestSequence = timelineRequests.next();
+    timelineAbortController?.abort();
+    const controller = new AbortController();
+    timelineAbortController = controller;
+    const requestApiBase = exactApiBase.value;
+    resolvedExactApiBase = null;
+    evidenceRequests.next();
+    resetEvidenceSelection();
+    setExactEventBusy(true);
+    setStatus(timelineStatus, "Opening the exact immutable Event…");
+    timelineResults.innerHTML = stateCard(
+      "Loading exact Event",
+      "Waiting for the localhost memory API.",
+      "loading",
+    );
+
+    try {
+      const payload = await openExactEvent(
+        requestApiBase,
+        exactTarget.eventId,
+        exactTarget.evidenceOrdinal,
+        memoryCapability.value,
+        fetch,
+        controller.signal,
+      );
+      if (!timelineRequests.isCurrent(requestSequence)) return;
+      const rendered = renderExactEvent(
+        payload,
+        exactTarget.eventId,
+        exactTarget.evidenceOrdinal,
+      );
+      resolvedExactApiBase = requestApiBase;
+      timelineResults.innerHTML = rendered;
+      setStatus(
+        timelineStatus,
+        exactTarget.evidenceOrdinal === null
+          ? "Exact immutable Event loaded."
+          : `Exact immutable Event loaded; signed Evidence reference ${Number(exactTarget.evidenceOrdinal) + 1} is targeted.`,
+        "success",
+      );
+      const target = timelineResults.querySelector(
+        '[data-exact-target="true"]',
+      );
+      if (target) {
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    } catch (error) {
+      if (
+        !timelineRequests.isCurrent(requestSequence) ||
+        error?.name === "AbortError"
+      ) {
+        return;
+      }
+      timelineResults.innerHTML = stateCard(
+        "Exact Event unavailable",
+        error.message,
+        "error",
+      );
+      setStatus(timelineStatus, error.message, "error");
+    } finally {
+      if (timelineRequests.isCurrent(requestSequence)) {
+        setExactEventBusy(false);
+        timelineAbortController = null;
+      }
+    }
+  }
+
   async function loadEvidence(
     eventId,
     referenceOrdinal,
@@ -843,7 +1424,7 @@ function setupInspector() {
 
     try {
       const payload = await openEventEvidence(
-        apiBase.value,
+        activeEvidenceApiBase(),
         eventId,
         referenceOrdinal,
         expectedEvidenceId,
@@ -877,6 +1458,11 @@ function setupInspector() {
     void loadEvents(activeQuery);
   });
 
+  exactEventForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void loadExactEventTarget();
+  });
+
   loadNextButton.addEventListener("click", () => {
     if (!activeQuery || !nextPageCursor) return;
     void loadEvents(
@@ -905,7 +1491,7 @@ function setupInspector() {
   timelineResults.addEventListener("click", (event) => {
     const reference =
       event.target instanceof Element
-        ? event.target.closest(".evidence-ref")
+        ? event.target.closest("button.evidence-ref")
         : null;
     if (!reference) return;
 
@@ -918,6 +1504,46 @@ function setupInspector() {
       .querySelector("#evidence-title")
       .scrollIntoView({ behavior: "smooth", block: "start" });
   });
+
+  if (exactTarget || exactTargetError) {
+    queryForm.hidden = true;
+    exactEventForm.hidden = false;
+    loadNextButton.hidden = true;
+    inspectorTitle.textContent = "Exact immutable Event";
+    inspectorLede.textContent =
+      "Inspect one admitted Event, then resolve its exact signed Evidence reference through the independent evidence capability.";
+    inspectorAuthorityText.textContent =
+      "Privacy and retention authority is not evaluated. The memory capability is a localhost mechanistic gate, not production authorization.";
+    queryKicker.textContent = "01 / EXACT EVENT";
+    timelineQueryTitle.textContent = "Open exact Event detail";
+    timelineQueryNote.textContent =
+      "The Event target comes only from this page's canonical URL parameters.";
+    resultsKicker.textContent = "EXACT EVENT";
+    timelineTitle.textContent = "Event detail";
+
+    if (exactTargetError) {
+      loadExactEventButton.disabled = true;
+      timelineResults.innerHTML = stateCard(
+        "Invalid exact Event target",
+        exactTargetError.message,
+        "error",
+      );
+      setStatus(timelineStatus, exactTargetError.message, "error");
+    } else {
+      exactEventId.value = exactTarget.eventId;
+      setStatus(
+        timelineStatus,
+        exactTarget.evidenceOrdinal === null
+          ? "Enter the memory capability to open this exact Event."
+          : `Enter the memory capability to open this Event and target signed Evidence reference ${Number(exactTarget.evidenceOrdinal) + 1}.`,
+      );
+      timelineResults.innerHTML = stateCard(
+        "Exact Event ready",
+        "Submit the memory capability to request the immutable Event detail.",
+      );
+      memoryCapability.focus();
+    }
+  }
 }
 
 if (
