@@ -182,6 +182,16 @@ repository maintainer. No material conflict was disclosed. The maintainer
 accepted this exact one-time exception and attested that no authoritative
 Engram database contains an old migration `0015` or `0017` receipt.
 
+Required review domains were database migration policy, compatibility,
+security, privacy, and safety. Rohan Parmar reviewed and accepted those domains
+as the sole current maintainer; no additional physical-safety, deployment, or
+production-data reviewer was required because this exception changes no
+runtime semantics, physical effect, deployment, or authoritative data.
+Independent implementation evidence was supplied by Ohm the 3rd (Standards),
+Bacon the 3rd (Spec), and Aristotle the 3rd (test mechanics) at fixed point
+`85f2b03d5c38b30487c127a6cd754e50d82b6af9`. Their reviews do not replace the
+maintainer decision.
+
 The rationale is that the two unreleased migrations are parser-invalid on the
 pinned PostgreSQL 18 engine, the reviewed changes are syntax-only, and the
 fixed repair ledger preserves strict runtime history rather than aliasing or

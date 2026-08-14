@@ -7479,7 +7479,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   authoritative database contradicts the accepted inventory premise. Stop
   before mutation and open a separate data-preserving upgrade RFC; do not
   stretch EMP-RFC 0001 to cover that database.
-- **Next action:** Merge the reviewed repair before transplanting the preserved
-  M2-012 ownership-demo work onto repaired `main`. Rebuild only disposable
-  development databases from zero and keep all later schema evolution
-  additive.
+- **Next action:** Merge the reviewed repair, then reconcile M2-011's formal
+  dependency status before continuing the preserved M2-012 ownership-demo
+  work. Transplant M2-012 onto repaired `main` only after M2-011 is `DONE` or
+  the maintainer explicitly assigns that bounded dependency override. Rebuild
+  only disposable development databases from zero and keep all later schema
+  evolution additive.
