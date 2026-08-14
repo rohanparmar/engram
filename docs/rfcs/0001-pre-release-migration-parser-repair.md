@@ -1,16 +1,17 @@
-# EMP-RFC PROPOSED: Pre-release PostgreSQL 18 migration parser repair
+# EMP-RFC 0001: Pre-release PostgreSQL 18 migration parser repair
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Authors:** Rohan Parmar, Engram contributors
 - **Created:** 2026-08-13
-- **Discussion:** Pull request pending
+- **Accepted:** 2026-08-14
+- **Discussion:** [rohanparmar/engram#58](https://github.com/rohanparmar/engram/pull/58)
 - **Supersedes:** None
 - **Superseded by:** None
-- **Normative force:** None until accepted by the RFC process
+- **Normative force:** Accepted one-time pre-release migration-policy exception
 
 ## Summary
 
-This RFC proposes one bounded pre-release exception to Engram's immutable
+This RFC accepts one bounded pre-release exception to Engram's immutable
 migration-source rule. It permits parser-only repairs to migrations `0015` and
 `0017`, records their exact old and new SHA-256 digests plus immutable base
 commit, and keeps runtime migration receipts strict to the repaired bytes.
@@ -111,9 +112,11 @@ privacy, physical dispatch, or production data. The checker remains fail
 closed against arbitrary rewrites, forged receipts, receipt mutation, unused
 receipts, hostile path overrides, and unexpected applied checksums.
 
-This RFC requires explicit approval from a non-conflicted maintainer because
-it changes a locked migration policy. No implementation or passing test makes
-the Draft RFC accepted.
+This RFC required explicit approval from a non-conflicted maintainer because
+it changes a locked migration policy. Rohan Parmar, Engram's sole current
+maintainer, accepted the exception and supplied the required authoritative-
+database inventory attestation on 2026-08-14. No implementation or passing
+test substituted for that human decision.
 
 ## Validation and observability
 
@@ -166,13 +169,28 @@ append migrations and, only if separately accepted, append repair receipts.
 
 ## Unresolved questions
 
-1. Does the maintainer inventory confirm there is no authoritative database
-   carrying an old `0015` or `0017` receipt?
-2. Does a non-conflicted maintainer accept this exact one-time exception and
-   its continuing receipt contract?
-3. What permanent RFC number and reviewer set should replace `PROPOSED`?
+None for this bounded exception. The maintainer confirmed that no authoritative
+Engram database carries an old `0015` or `0017` receipt, accepted the continuing
+receipt contract, and assigned permanent number EMP-RFC 0001. Discovery of a
+contradicting receipt reopens the compatibility boundary; it does not broaden
+this RFC.
 
 ## Decision
 
-Pending. No maintainer acceptance, database-inventory attestation, permanent
-RFC number, or reviewer approval is claimed.
+Accepted on 2026-08-14 by Rohan Parmar, Engram's sole current project and
+repository maintainer. No material conflict was disclosed. The maintainer
+accepted this exact one-time exception and attested that no authoritative
+Engram database contains an old migration `0015` or `0017` receipt.
+
+The rationale is that the two unreleased migrations are parser-invalid on the
+pinned PostgreSQL 18 engine, the reviewed changes are syntax-only, and the
+fixed repair ledger preserves strict runtime history rather than aliasing or
+rewriting receipts. Independent Standards, Spec, and test-mechanics reviews at
+the recorded implementation fixed point passed and form review evidence; they
+do not replace maintainer authority.
+
+Follow-up is limited to merging the reviewed repair before dependent feature
+work, rebuilding disposable databases from zero, preserving the repair ledger
+immutably, and using only additive migrations afterward. If an old receipt is
+ever found in an authoritative database, stop and open a separate
+data-preserving upgrade RFC.

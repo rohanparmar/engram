@@ -1,12 +1,13 @@
-# M0-007 PostgreSQL 18 parser-repair candidate
+# M0-007 PostgreSQL 18 parser repair
 
 ## Status
 
-**Implementation, local validation, and fixed-point review complete.** Draft
-RFC acceptance, authoritative-database inventory attestation, and merge remain
-required. This isolated infrastructure slice makes the existing migration set
-runnable on the pinned PostgreSQL 18 parser without changing logical schema
-behavior.
+**Implementation, local validation, fixed-point review, RFC acceptance, and
+authoritative-database inventory attestation complete.** Merge remains
+required. The accepted design is
+[EMP-RFC 0001](../rfcs/0001-pre-release-migration-parser-repair.md). This
+isolated infrastructure slice makes the existing migration set runnable on the
+pinned PostgreSQL 18 parser without changing logical schema behavior.
 
 ## Exact repair
 
@@ -91,10 +92,11 @@ database credential file (only `deploy/compose/.env.example`). That closes the
 local disposable-resource check but cannot attest to databases outside this
 machine. Independent Standards, Spec, and focused test-mechanics reviews passed
 at implementation fixed point
-`85f2b03d5c38b30487c127a6cd754e50d82b6af9` with no findings. RFC acceptance
-and maintainer attestation for all authoritative databases remain pending and
-are not claimed. Hosted evidence is unavailable while GitHub Actions are
-disabled.
+`85f2b03d5c38b30487c127a6cd754e50d82b6af9` with no findings. On 2026-08-14,
+Rohan Parmar, Engram's sole current maintainer, accepted EMP-RFC 0001 and
+attested that no authoritative Engram database contains an old migration
+`0015` or `0017` receipt. Hosted evidence is unavailable while GitHub Actions
+are disabled.
 
 ## Compatibility and rollback
 

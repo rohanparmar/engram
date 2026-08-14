@@ -7460,3 +7460,26 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Boundary:** Review does not accept the Draft RFC or attest to databases
   outside this machine. Those human gates and merge remain pending; GitHub
   Actions remain intentionally disabled through August.
+
+## 2026-08-14 — EMP-RFC 0001 acceptance and migration inventory attestation
+
+- **Human decision:** Rohan Parmar, Engram's sole current project and repository
+  maintainer, accepted the exact one-time pre-release PostgreSQL 18 migration
+  parser-repair exception and attested that no authoritative Engram database
+  contains an old migration `0015` or `0017` receipt. No material conflict was
+  disclosed. The permanent record is
+  [`EMP-RFC 0001`](rfcs/0001-pre-release-migration-parser-repair.md), discussed
+  in [PR #58](https://github.com/rohanparmar/engram/pull/58).
+- **Decision consequence:** The two exact parser-only repairs and fixed
+  `repairs.sha256` ledger may merge. Runtime history remains strict to the new
+  checksums; the approval does not authorize editing database receipt rows,
+  accepting both hashes, adding another receipt, or making a general migration
+  rewrite exception.
+- **Edge case:** Discovery now or later of an old `0015` or `0017` receipt in an
+  authoritative database contradicts the accepted inventory premise. Stop
+  before mutation and open a separate data-preserving upgrade RFC; do not
+  stretch EMP-RFC 0001 to cover that database.
+- **Next action:** Merge the reviewed repair before transplanting the preserved
+  M2-012 ownership-demo work onto repaired `main`. Rebuild only disposable
+  development databases from zero and keep all later schema evolution
+  additive.
