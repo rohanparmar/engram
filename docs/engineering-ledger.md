@@ -8025,12 +8025,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   query cache, policy runtime, disk/corruption/power-loss, and 72-hour chaos
   gates remain unproved. No hardware, safety, regulatory, or production result
   is claimed.
-- **Publication plan:** Create a DCO-signed feature commit, push one ready PR,
-  review it against the exact base/spec, and
-  merge sequentially before starting the next feature. Repository GitHub
-  Actions remain intentionally disabled through 2026-08-31, so no hosted check
-  may be described as passing. Exact local gates, live review state, and the
-  merge SHA must be appended after observation.
+- **Publication receipt:** DCO-signed feature commit
+  `8138cf1d55eae985080726f39bf4be01e957d2e2` is ready PR #64 against exact base
+  `0906f17dbbaad194fa0f5dcc1bfda4ad1b615043`. Live GitHub state reports
+  non-draft, open, mergeable/CLEAN, zero review threads, and no check runs.
+  Repository GitHub Actions were live-verified disabled and remain
+  intentionally off through 2026-08-31, so no hosted check is described as
+  passing. Merge this PR sequentially before starting the next feature; append
+  the exact merge SHA only after it is observed.
 - **Future work:** M3-001 owns accepted hello/version negotiation, cursors,
   batches, manifests, tickets, packages, backpressure, and acknowledgements;
   later M3 slices own outbox/evidence queues, degraded modes, and the 72-hour
