@@ -8627,7 +8627,21 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   runtime-prove positive contiguous cursor advancement; the only signed golden
   Event has sequence `9007199254740993`, and semantic JSON fixtures must not be
   relabeled as signed evidence.
-- **Publication and rollback:** PR, live review-thread, mergeability, and merge
-  receipts remain pending. Before merge, close the candidate PR; after merge,
+- **Publication and rollback:** The next entry records the ready-PR boundary;
+  the merge receipt remains pending. Before merge, close the candidate PR; after merge,
   disable the local handler and correct forward while preserving migration,
   session, checkpoint, operation, Event-result, and receipt history.
+
+## 2026-08-15 — M3-004A PR #67 publication receipt
+
+- **Ready publication:** [PR #67](https://github.com/rohanparmar/engram/pull/67)
+  was published non-draft from DCO-signed implementation commit
+  `15282fcc2a6fad8bceb9064a7d59133bc230e81a` against exact base
+  `935ab479134c515fa811111db16cf46feb3a7321`.
+- **Live boundary:** At `2026-08-14T20:21:52Z`, GitHub reported the PR open,
+  `MERGEABLE`, and `CLEAN`, with zero review threads, zero submitted reviews,
+  and zero check runs. Actions were live-confirmed disabled, so an empty hosted
+  check set is an explicit operating state rather than inferred validation.
+- **Authority boundary:** Publication does not accept the pending RFC, release
+  EMP, mark formal M3-004 `DONE`, or promote local-development receipts and
+  cursors to production Hub authority. Exact merge evidence remains pending.
