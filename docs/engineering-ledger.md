@@ -7479,9 +7479,20 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   authoritative database contradicts the accepted inventory premise. Stop
   before mutation and open a separate data-preserving upgrade RFC; do not
   stretch EMP-RFC 0001 to cover that database.
-- **Next action:** Merge the reviewed repair, then reconcile M2-011's formal
-  dependency status before continuing the preserved M2-012 ownership-demo
-  work. Transplant M2-012 onto repaired `main` only after M2-011 is `DONE` or
-  the maintainer explicitly assigns that bounded dependency override. Rebuild
-  only disposable development databases from zero and keep all later schema
-  evolution additive.
+- **Next action:** Merge the reviewed repair before transplanting the preserved
+  M2-012 ownership-demo work onto repaired `main`. Rebuild only disposable
+  development databases from zero and keep all later schema evolution
+  additive.
+
+## 2026-08-14 — PG18 follow-up dependency correction
+
+- **Correction:** The preceding acceptance entry named M2-012 transplantation
+  as the immediate post-merge action. The authoritative task graph still marks
+  M2-011 `TODO`, and M2-012 depends on both M2-009 and M2-011 with
+  `can_parallelize_after_dependencies: false`. The correct next action after
+  merging the repair is to reconcile M2-011's formal completion evidence and
+  status. Continue or transplant M2-012 only after M2-011 is `DONE` or the
+  maintainer explicitly assigns that bounded dependency override.
+- **Preserved guidance:** Rebuild only disposable development databases from
+  zero, preserve the accepted repair ledger, and keep later schema evolution
+  additive.
