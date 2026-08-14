@@ -8871,3 +8871,61 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   authenticated coverage for every production robot/service endpoint remain
   explicit future work. Preserve all pending operations, receipts, results,
   and cursors through those changes.
+
+## 2026-08-15 — dependency queue DCO and Hub fuzz-lock correction
+
+- **Observed merges:** Ready Dependabot PRs
+  [#8](https://github.com/rohanparmar/engram/pull/8) and
+  [#9](https://github.com/rohanparmar/engram/pull/9) merged sequentially as
+  `c790e4338e493b542425c1df233662fb324a9e09` and
+  `5032edb732b5f309121fa87efc549b630c136c58`. Their current-`main` merge trees
+  matched the locally validated trees exactly. Root locked workspace builds
+  passed, and the directly affected Protobuf and Ed25519 signing, verification,
+  ledger, Hub, CLI, Inspector, projection, validator, and golden-vector tests
+  passed. GitHub Actions remained disabled, so no hosted result is claimed.
+- **Integration defect and correction:** The separate Hub fuzz workspace was
+  omitted from the initial focused boundary. Its committed lock still selected
+  `tonic-prost 0.14.1` and `ed25519-dalek 2.2.0`, so locked regeneration failed
+  after the root manifests moved to `tonic-prost 0.14.5` and
+  `ed25519-dalek 3.0.0`. Regenerating only
+  `services/hub/fuzz/Cargo.lock` from the accepted exact manifests restores the
+  independently locked fuzz workspace. The exact generation command was
+  `./scripts/mise.sh exec -- cargo generate-lockfile --manifest-path
+  services/hub/fuzz/Cargo.toml`.
+- **Focused evidence and deferred gates:**
+  `./scripts/mise.sh exec -- ./scripts/hub-fuzz.sh check` passed locked format,
+  Clippy with warnings denied, lock regeneration, and target build;
+  `./scripts/mise.sh exec -- cargo check --workspace --all-targets --locked`
+  passed; `DCO_BASE_REF=origin/main ./tests/dco_signoff.sh` passed for the one
+  maintainer contribution commit; and `git diff --check origin/main...HEAD`
+  passed. Independent fixed-point Spec review passed with zero findings; the
+  first Standards review produced the two evidence gaps closed by this amended
+  entry. `just fmt`, `just lint`, and `just test` were deliberately not run
+  under the accepted feature-first policy; no aggregate result is claimed.
+  Hosted checks were unavailable because repository Actions remain disabled.
+- **Provenance and licenses:** Both root and fuzz locked metadata resolve the
+  affected crates from the crates.io index with lockfile SHA-256 checksums:
+  `tonic-prost 0.14.5` (MIT), `ed25519-dalek 3.0.0` and
+  `curve25519-dalek 5.0.0` (BSD-3-Clause), `ed25519 3.0.0` and
+  `signature 3.0.0` (Apache-2.0 OR MIT), `fiat-crypto 0.3.0`
+  (MIT OR Apache-2.0 OR BSD-1-Clause), and retained `sha2 0.10.9` plus
+  `sha2 0.11.0` (MIT OR Apache-2.0). After activating the repository-pinned
+  `pnpm 11.20.0` through Corepack, `./scripts/mise.sh exec --
+  ./scripts/ci_security.sh licenses` passed policy for all 359 resolved
+  packages. No redistribution term or source host changed outside those
+  locked registry resolutions.
+- **DCO incident:** Both Dependabot contribution commits carry the bot's
+  support-address trailer rather than a sign-off matching their author or
+  committer. Repository policy intentionally rejects that shape. Because the
+  commits were already merged while hosted gates were disabled, rewriting
+  `main` would be a disproportionate and unsafe repair; this append-only entry
+  records the exception instead of claiming those contribution commits are
+  DCO-valid. This correction commit is maintainer-signed.
+- **Future guidance:** Never merge a raw dependency-bot head in this repository.
+  Recreate each accepted update from current `main` as a maintainer-owned,
+  DCO-signed commit; regenerate both root and nested lock workspaces; validate
+  the smallest directly affected behavior surface; then publish and merge the
+  replacement sequentially. Close superseded bot PRs with the replacement or
+  incompatibility reason. Preserve Node 24 runtime types, locked protocol and
+  telemetry decisions, and historical evidence unless a dedicated current
+  decision explicitly supersedes them.
