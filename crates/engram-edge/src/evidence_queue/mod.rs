@@ -1,0 +1,1788 @@
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use engram_ledger::EdgeLedger;
+    use rusqlite::Connection;
+    use std::io;
+    use std::path::{Path, PathBuf};
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static NEXT_TEMPORARY_DIRECTORY: AtomicU64 = AtomicU64::new(0);
+
+    struct TempDir {
+        path: PathBuf,
+    }
+
+    impl TempDir {
+        fn new() -> io::Result<Self> {
+            for _ in 0..1_000 {
+                let sequence = NEXT_TEMPORARY_DIRECTORY.fetch_add(1, Ordering::Relaxed);
+                let path = std::env::temp_dir().join(format!(
+                    "engram-evidence-queue-test-{}-{sequence}",
+                    std::process::id()
+                ));
+                match std::fs::create_dir(&path) {
+                    Ok(()) => return Ok(Self { path }),
+                    Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+                    Err(error) => return Err(error),
+                }
+            }
+            Err(io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                "could not allocate a unique test directory",
+            ))
+        }
+
+        fn path(&self) -> &Path {
+            &self.path
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.path);
+        }
+    }
+
+    fn identity(id: u8, size: u64) -> EvidenceIdentity {
+        EvidenceIdentity::new([id; 16], [id.wrapping_add(32); 32], size)
+    }
+
+    fn descriptor(id: u8, size: u64) -> EvidenceDescriptor {
+        EvidenceDescriptor::new(
+            identity(id, size),
+            [id.wrapping_add(64); 16],
+            1,
+            format!("capture/{id:02x}.mcap"),
+            2,
+            2,
+        )
+        .expect("valid local evidence descriptor")
+    }
+
+    fn upload_receipt(id: u8, evidence: EvidenceIdentity) -> UploadReceipt {
+        UploadReceipt::new([id; 16], evidence)
+    }
+
+    fn hub_receipt(
+        id: u8,
+        evidence: EvidenceIdentity,
+        proof: &LocalDevelopmentProof,
+    ) -> HubDurableEvidenceReceipt {
+        HubDurableEvidenceReceipt::local_development_only([id; 16], evidence, proof)
+    }
+
+    fn retention(
+        id: u8,
+        policy_byte: u8,
+        policy_epoch: u64,
+        disposition: RetentionDisposition,
+    ) -> RetentionDecision {
+        RetentionDecision::local_development_only(
+            [id; 16],
+            [policy_byte; 32],
+            policy_epoch,
+            disposition,
+            &LocalDevelopmentProof::for_tests(),
+        )
+    }
+
+    fn open_shared_queue() -> (TempDir, std::path::PathBuf, EvidenceQueue) {
+        let directory = TempDir::new().expect("temporary directory");
+        let path = directory.path().join("edge.sqlite3");
+        drop(EdgeLedger::open(&path).expect("edge ledger initializes shared SQLite"));
+        let queue = EvidenceQueue::open(&path).expect("evidence queue opens shared SQLite");
+        (directory, path, queue)
+    }
+
+    #[test]
+    fn lifecycle_is_durable_and_upload_does_not_imply_hub_acknowledgement() {
+        let (_directory, path, mut queue) = open_shared_queue();
+        let proof = LocalDevelopmentProof::for_tests();
+        let evidence = identity(1, 4_096);
+        let queued = queue
+            .enqueue_local_development(descriptor(1, 4_096), &proof)
+            .expect("evidence becomes durable");
+        assert!(matches!(queued, EnqueueOutcome::Durable(_)));
+
+        let upload_outcome = queue
+            .mark_uploaded(upload_receipt(2, evidence))
+            .expect("upload receipt is recorded");
+        let uploaded = upload_outcome.state();
+        assert!(uploaded.durable());
+        assert!(uploaded.uploaded());
+        assert!(!uploaded.acknowledged());
+        assert!(!uploaded.reclaimable());
+
+        assert_eq!(
+            queue.acknowledge_hub_durable(evidence),
+            Err(EvidenceQueueError::HubAcknowledgementContractUnavailable)
+        );
+        let acknowledgement_outcome = queue
+            .record_local_development_acknowledgement(hub_receipt(3, evidence, &proof), &proof)
+            .expect("local-only acknowledgement mechanics are recorded");
+        let acknowledged = acknowledgement_outcome.state();
+        assert!(acknowledged.uploaded());
+        assert_eq!(
+            acknowledged.acknowledgement_scope(),
+            Some(MilestoneScope::LocalDevelopmentOnly)
+        );
+        assert!(!acknowledged.reclaimable());
+
+        assert_eq!(
+            queue.record_retention_decision(evidence),
+            Err(EvidenceQueueError::RetentionContractUnavailable)
+        );
+        queue
+            .record_local_development_retention_decision(
+                evidence,
+                retention(
+                    4,
+                    0x44,
+                    7,
+                    RetentionDisposition::AllowReclaimAfterHubDurability,
+                ),
+                &proof,
+            )
+            .expect("explicit retention decision is durable");
+        let local_state = queue.state(evidence).unwrap();
+        assert!(!local_state.reclaimable());
+        assert!(local_state.local_development_reclaimable());
+        drop(queue);
+
+        let reopened = EvidenceQueue::open(path).expect("queue reopens");
+        let state = reopened.state(evidence).expect("state is durable");
+        assert!(state.durable());
+        assert!(state.uploaded());
+        assert_eq!(
+            state.acknowledgement_scope(),
+            Some(MilestoneScope::LocalDevelopmentOnly)
+        );
+        assert!(!state.reclaimable());
+        assert!(state.local_development_reclaimable());
+        assert_eq!(state.identity(), evidence);
+    }
+
+    #[test]
+    fn exact_item_receipts_and_immutable_identity_are_enforced() {
+        let (_directory, _path, mut queue) = open_shared_queue();
+        let proof = LocalDevelopmentProof::for_tests();
+        let evidence = identity(5, 512);
+        queue
+            .enqueue_local_development(descriptor(5, 512), &proof)
+            .unwrap();
+
+        let acknowledgement_outcome = queue
+            .record_local_development_acknowledgement(hub_receipt(6, evidence, &proof), &proof)
+            .unwrap();
+        let acknowledged_first = acknowledgement_outcome.state();
+        assert!(!acknowledged_first.uploaded());
+        assert_eq!(
+            acknowledged_first.acknowledgement_scope(),
+            Some(MilestoneScope::LocalDevelopmentOnly)
+        );
+        assert_eq!(
+            queue.mark_uploaded(upload_receipt(7, identity(5, 513))),
+            Err(EvidenceQueueError::IdentityConflict)
+        );
+        queue.mark_uploaded(upload_receipt(7, evidence)).unwrap();
+        assert!(matches!(
+            queue.mark_uploaded(upload_receipt(7, evidence)).unwrap(),
+            TransitionOutcome::AlreadyApplied(_)
+        ));
+        assert_eq!(
+            queue.mark_uploaded(upload_receipt(8, evidence)),
+            Err(EvidenceQueueError::ReceiptConflict)
+        );
+        assert_eq!(
+            queue.enqueue_local_development(descriptor(5, 513), &proof),
+            Err(EvidenceQueueError::IdentityConflict)
+        );
+    }
+
+    #[test]
+    fn latest_policy_bound_retention_decision_controls_reclaimability_without_loss() {
+        let (_directory, _path, mut queue) = open_shared_queue();
+        let proof = LocalDevelopmentProof::for_tests();
+        let evidence = identity(9, 8_192);
+        queue
+            .enqueue_local_development(descriptor(9, 8_192), &proof)
+            .unwrap();
+        queue.mark_uploaded(upload_receipt(10, evidence)).unwrap();
+        queue
+            .record_local_development_acknowledgement(hub_receipt(11, evidence, &proof), &proof)
+            .unwrap();
+
+        let allow = retention(
+            12,
+            0x51,
+            10,
+            RetentionDisposition::AllowReclaimAfterHubDurability,
+        );
+        queue
+            .record_local_development_retention_decision(evidence, allow, &proof)
+            .unwrap();
+        assert!(queue
+            .state(evidence)
+            .unwrap()
+            .local_development_reclaimable());
+
+        let retain = retention(13, 0x52, 11, RetentionDisposition::Retain);
+        queue
+            .record_local_development_retention_decision(evidence, retain, &proof)
+            .unwrap();
+        queue
+            .connection
+            .execute(
+                "INSERT INTO edge_evidence_retention_decisions_v1 (
+                    decision_id, evidence_id, policy_sha256, policy_epoch,
+                    disposition, scope
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                rusqlite::params![
+                    [24_u8; 16],
+                    evidence.evidence_id(),
+                    [0x50_u8; 32],
+                    encode_u64(9),
+                    disposition_text(RetentionDisposition::AllowReclaimAfterHubDurability),
+                    LOCAL_SCOPE,
+                ],
+            )
+            .expect("late historical policy fact remains append-only");
+        let revoked = queue.state(evidence).unwrap();
+        assert!(!revoked.reclaimable());
+        assert_eq!(revoked.retention_decision(), Some(retain));
+        assert_eq!(queue.retention_decision_count(evidence).unwrap(), 3);
+        assert_eq!(
+            queue.record_local_development_retention_decision(evidence, allow, &proof),
+            Err(EvidenceQueueError::StaleRetentionDecision)
+        );
+    }
+
+    #[test]
+    fn scheduler_candidate_is_fifo_bounded_and_excludes_uploaded_evidence() {
+        let (_directory, _path, mut queue) = open_shared_queue();
+        let first_small = identity(15, 500);
+        let second_small = identity(16, 400);
+        let proof = LocalDevelopmentProof::for_tests();
+        queue
+            .enqueue_local_development(descriptor(14, 50_000), &proof)
+            .unwrap();
+        queue
+            .enqueue_local_development(descriptor(15, 500), &proof)
+            .unwrap();
+        queue
+            .enqueue_local_development(descriptor(16, 400), &proof)
+            .unwrap();
+
+        assert_eq!(
+            queue.next_eligible(499).unwrap().unwrap().identity(),
+            second_small
+        );
+        assert_eq!(
+            queue.next_eligible(500).unwrap().unwrap().identity(),
+            first_small
+        );
+        queue
+            .mark_uploaded(upload_receipt(17, first_small))
+            .unwrap();
+        assert_eq!(
+            queue.next_eligible(500).unwrap().unwrap().identity(),
+            second_small
+        );
+        assert_eq!(queue.next_eligible(0).unwrap(), None);
+    }
+
+    #[test]
+    fn disk_pressure_reclaims_only_eligible_evidence_or_explicitly_degrades() {
+        let (_directory, _path, mut queue) = open_shared_queue();
+        let proof = LocalDevelopmentProof::for_tests();
+        let evidence = identity(18, 1_024);
+        queue
+            .enqueue_local_development(descriptor(18, 1_024), &proof)
+            .unwrap();
+        let pressure = DiskPressurePolicy::new(
+            DiskPressureLevel::Critical,
+            2_048,
+            CaptureDegradation::MetadataOnly,
+        );
+
+        assert_eq!(
+            queue.disk_pressure_decision(pressure),
+            DiskPressureDecision::Degrade {
+                level: DiskPressureLevel::Critical,
+                action: CaptureDegradation::MetadataOnly,
+            }
+        );
+        queue.mark_uploaded(upload_receipt(19, evidence)).unwrap();
+        queue
+            .record_local_development_acknowledgement(hub_receipt(20, evidence, &proof), &proof)
+            .unwrap();
+        let allow = retention(
+            21,
+            0x61,
+            1,
+            RetentionDisposition::AllowReclaimAfterHubDurability,
+        );
+        queue
+            .record_local_development_retention_decision(evidence, allow, &proof)
+            .unwrap();
+        assert_eq!(
+            queue.disk_pressure_decision(pressure),
+            DiskPressureDecision::Degrade {
+                level: DiskPressureLevel::Critical,
+                action: CaptureDegradation::MetadataOnly,
+            }
+        );
+        assert_eq!(
+            queue
+                .local_development_disk_pressure_decision(pressure, &proof)
+                .unwrap(),
+            LocalDevelopmentDiskPressureDecision::Reclaim(ReclaimCandidate::new(evidence, allow))
+        );
+
+        let retain = retention(22, 0x62, 2, RetentionDisposition::Retain);
+        queue
+            .record_local_development_retention_decision(evidence, retain, &proof)
+            .unwrap();
+        assert!(matches!(
+            queue
+                .local_development_disk_pressure_decision(pressure, &proof)
+                .unwrap(),
+            LocalDevelopmentDiskPressureDecision::Degrade { .. }
+        ));
+        assert_eq!(
+            queue.state(evidence).unwrap().acknowledgement_scope(),
+            Some(MilestoneScope::LocalDevelopmentOnly)
+        );
+    }
+
+    #[test]
+    fn queue_schema_is_idempotent_and_does_not_change_edge_ledger_marker() {
+        let (_directory, path, queue) = open_shared_queue();
+        drop(queue);
+        let connection = Connection::open(&path).unwrap();
+        let before: Vec<(i64, String)> = connection
+            .prepare("SELECT version, migration_id FROM edge_schema_migrations ORDER BY version")
+            .unwrap()
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        drop(connection);
+
+        drop(EvidenceQueue::open(&path).expect("idempotent queue schema open"));
+        let connection = Connection::open(path).unwrap();
+        let after: Vec<(i64, String)> = connection
+            .prepare("SELECT version, migration_id FROM edge_schema_migrations ORDER BY version")
+            .unwrap()
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(after, before);
+    }
+
+    #[test]
+    fn open_rejects_same_name_no_op_triggers() {
+        let (_directory, path, queue) = open_shared_queue();
+        drop(queue);
+        let connection = Connection::open(&path).unwrap();
+        connection
+            .execute_batch(
+                "DROP TRIGGER edge_evidence_queue_no_delete_v1;
+                 CREATE TRIGGER edge_evidence_queue_no_delete_v1
+                 BEFORE DELETE ON edge_evidence_queue_items_v1
+                 BEGIN
+                     SELECT 1;
+                 END;",
+            )
+            .unwrap();
+        drop(connection);
+
+        assert!(matches!(
+            EvidenceQueue::open(path),
+            Err(EvidenceQueueError::SchemaIncompatible)
+        ));
+    }
+
+    #[test]
+    fn descriptor_rejects_out_of_contract_classifications_sizes_and_locators() {
+        for (kind, privacy, retention_class) in [
+            (0, 2, 2),
+            (12, 2, 2),
+            (1, 0, 2),
+            (1, 7, 2),
+            (1, 2, 0),
+            (1, 2, 8),
+        ] {
+            assert_eq!(
+                EvidenceDescriptor::new(
+                    identity(23, 1),
+                    [23; 16],
+                    kind,
+                    "capture/17.mcap".to_owned(),
+                    privacy,
+                    retention_class,
+                ),
+                Err(EvidenceQueueError::InvalidDescriptor)
+            );
+        }
+        for (size, locator) in [
+            (0, "capture/17.mcap"),
+            (1, "/capture/17.mcap"),
+            (1, "capture/../17.mcap"),
+            (1, "capture\\17.mcap"),
+        ] {
+            assert_eq!(
+                EvidenceDescriptor::new(identity(23, size), [23; 16], 1, locator.to_owned(), 2, 2,),
+                Err(EvidenceQueueError::InvalidDescriptor)
+            );
+        }
+    }
+
+    #[test]
+    fn evidence_state_debug_redacts_milestone_receipt_identifiers() {
+        let (_directory, _path, mut queue) = open_shared_queue();
+        let proof = LocalDevelopmentProof::for_tests();
+        let evidence = identity(24, 256);
+        queue
+            .enqueue_local_development(descriptor(24, 256), &proof)
+            .unwrap();
+        queue.mark_uploaded(upload_receipt(0xDE, evidence)).unwrap();
+        queue
+            .record_local_development_acknowledgement(hub_receipt(0xAD, evidence, &proof), &proof)
+            .unwrap();
+
+        let diagnostic = format!("{:?}", queue.state(evidence).unwrap());
+        assert!(diagnostic.contains("uploaded: true"));
+        assert!(diagnostic.contains("acknowledged: true"));
+        assert!(!diagnostic.contains("222, 222"));
+        assert!(!diagnostic.contains("173, 173"));
+    }
+}
+// Durable local-development evidence queue mechanics.
+//
+// The accepted Evidence writer, Hub durability acknowledgement, and retention
+// authority contracts do not exist yet. Production entry points therefore
+// fail closed. Module-local tests exercise the persisted milestone mechanics
+// with an unconstructible-outside-tests `LOCAL_DEVELOPMENT_ONLY` proof.
+
+use std::error::Error;
+use std::fmt::{Debug, Display, Formatter};
+use std::path::Path;
+use std::time::Duration;
+
+use rusqlite::{params, Connection, ErrorCode, OpenFlags, OptionalExtension};
+
+const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
+const LOCAL_SCOPE: &str = "LOCAL_DEVELOPMENT_ONLY";
+const MIGRATION_ID: &str = "engram.edge-offline-queues/0002-local-candidate";
+const MAX_LOCAL_LOCATOR_BYTES: usize = 1_024;
+
+/// Immutable content identity shared by queue milestones and receipts.
+#[derive(Clone, Copy, Eq, Hash, PartialEq)]
+pub struct EvidenceIdentity {
+    evidence_id: [u8; 16],
+    sha256: [u8; 32],
+    byte_size: u64,
+}
+
+impl EvidenceIdentity {
+    /// Creates a typed Evidence identity from already-validated fixed-width facts.
+    #[must_use]
+    pub const fn new(evidence_id: [u8; 16], sha256: [u8; 32], byte_size: u64) -> Self {
+        Self {
+            evidence_id,
+            sha256,
+            byte_size,
+        }
+    }
+
+    /// Exact Evidence identifier bytes.
+    #[must_use]
+    pub const fn evidence_id(self) -> [u8; 16] {
+        self.evidence_id
+    }
+
+    /// Exact content digest.
+    #[must_use]
+    pub const fn sha256(self) -> [u8; 32] {
+        self.sha256
+    }
+
+    /// Exact payload size in bytes.
+    #[must_use]
+    pub const fn byte_size(self) -> u64 {
+        self.byte_size
+    }
+}
+
+impl Debug for EvidenceIdentity {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("EvidenceIdentity")
+            .field("evidence_id", &"<redacted>")
+            .field("sha256", &"<redacted>")
+            .field("byte_size", &self.byte_size)
+            .finish()
+    }
+}
+
+/// Candidate descriptor facts persisted without claiming accepted admission.
+#[derive(Clone, Eq, PartialEq)]
+pub struct EvidenceDescriptor {
+    identity: EvidenceIdentity,
+    site_id: [u8; 16],
+    kind: i32,
+    local_locator: String,
+    privacy_class: i32,
+    retention_class: i32,
+}
+
+impl EvidenceDescriptor {
+    /// Validates a portable, traversal-safe local descriptor.
+    ///
+    /// This validates shape only. It does not admit Evidence or authorize its
+    /// retention, upload, acknowledgement, or deletion.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EvidenceQueueError::InvalidDescriptor`] for unspecified
+    /// classifications or a non-canonical local locator.
+    pub fn new(
+        identity: EvidenceIdentity,
+        site_id: [u8; 16],
+        kind: i32,
+        local_locator: String,
+        privacy_class: i32,
+        retention_class: i32,
+    ) -> Result<Self, EvidenceQueueError> {
+        if !(1..=11).contains(&kind)
+            || !(1..=6).contains(&privacy_class)
+            || !(1..=7).contains(&retention_class)
+            || identity.byte_size == 0
+            || !valid_local_locator(&local_locator)
+        {
+            return Err(EvidenceQueueError::InvalidDescriptor);
+        }
+        Ok(Self {
+            identity,
+            site_id,
+            kind,
+            local_locator,
+            privacy_class,
+            retention_class,
+        })
+    }
+
+    /// Immutable identity bound by this descriptor.
+    #[must_use]
+    pub const fn identity(&self) -> EvidenceIdentity {
+        self.identity
+    }
+
+    /// Site identifier associated with this local candidate.
+    #[must_use]
+    pub const fn site_id(&self) -> [u8; 16] {
+        self.site_id
+    }
+
+    /// Evidence kind enum value from the canonical protobuf contract.
+    #[must_use]
+    pub const fn kind(&self) -> i32 {
+        self.kind
+    }
+
+    /// Traversal-safe locator relative to the configured Evidence root.
+    #[must_use]
+    pub fn local_locator(&self) -> &str {
+        &self.local_locator
+    }
+
+    /// Privacy class enum value from the canonical protobuf contract.
+    #[must_use]
+    pub const fn privacy_class(&self) -> i32 {
+        self.privacy_class
+    }
+
+    /// Retention class enum value from the canonical protobuf contract.
+    #[must_use]
+    pub const fn retention_class(&self) -> i32 {
+        self.retention_class
+    }
+}
+
+impl Debug for EvidenceDescriptor {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("EvidenceDescriptor")
+            .field("identity", &self.identity)
+            .field("site_id", &"<redacted>")
+            .field("kind", &self.kind)
+            .field("local_locator", &"<redacted>")
+            .field("privacy_class", &self.privacy_class)
+            .field("retention_class", &self.retention_class)
+            .finish()
+    }
+}
+
+/// Exact completion receipt for payload upload only.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub struct UploadReceipt {
+    receipt_id: [u8; 16],
+    identity: EvidenceIdentity,
+}
+
+impl UploadReceipt {
+    /// Binds an uploader-owned completion receipt to exact immutable Evidence.
+    #[must_use]
+    pub const fn new(receipt_id: [u8; 16], identity: EvidenceIdentity) -> Self {
+        Self {
+            receipt_id,
+            identity,
+        }
+    }
+}
+
+impl Debug for UploadReceipt {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("UploadReceipt")
+            .field("receipt_id", &"<redacted>")
+            .field("identity", &self.identity)
+            .finish()
+    }
+}
+
+/// Opaque exact-item receipt reserved for an accepted Hub-durability adapter.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub struct HubDurableEvidenceReceipt {
+    receipt_id: [u8; 16],
+    identity: EvidenceIdentity,
+    scope: MilestoneScope,
+}
+
+impl HubDurableEvidenceReceipt {
+    #[cfg(test)]
+    fn local_development_only(
+        receipt_id: [u8; 16],
+        identity: EvidenceIdentity,
+        _proof: &LocalDevelopmentProof,
+    ) -> Self {
+        Self {
+            receipt_id,
+            identity,
+            scope: MilestoneScope::LocalDevelopmentOnly,
+        }
+    }
+}
+
+impl Debug for HubDurableEvidenceReceipt {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("HubDurableEvidenceReceipt")
+            .field("receipt_id", &"<redacted>")
+            .field("identity", &self.identity)
+            .field("scope", &self.scope)
+            .finish()
+    }
+}
+
+/// Scope attached to unresolved milestone mechanics.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum MilestoneScope {
+    /// Candidate mechanics that must never be promoted by configuration.
+    LocalDevelopmentOnly,
+}
+
+/// Explicit retention result; it is not an Authority decision by itself.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum RetentionDisposition {
+    /// Preserve the local payload.
+    Retain,
+    /// Permit reclaim only after an exact Hub-durability milestone.
+    AllowReclaimAfterHubDurability,
+}
+
+/// Opaque, policy-bound retention fact reserved for an accepted adapter.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub struct RetentionDecision {
+    decision_id: [u8; 16],
+    policy_sha256: [u8; 32],
+    policy_epoch: u64,
+    disposition: RetentionDisposition,
+    scope: MilestoneScope,
+}
+
+impl RetentionDecision {
+    #[cfg(test)]
+    fn local_development_only(
+        decision_id: [u8; 16],
+        policy_sha256: [u8; 32],
+        policy_epoch: u64,
+        disposition: RetentionDisposition,
+        _proof: &LocalDevelopmentProof,
+    ) -> Self {
+        Self {
+            decision_id,
+            policy_sha256,
+            policy_epoch,
+            disposition,
+            scope: MilestoneScope::LocalDevelopmentOnly,
+        }
+    }
+}
+
+impl Debug for RetentionDecision {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("RetentionDecision")
+            .field("decision_id", &"<redacted>")
+            .field("policy_sha256", &"<redacted>")
+            .field("policy_epoch", &self.policy_epoch)
+            .field("disposition", &self.disposition)
+            .field("scope", &self.scope)
+            .finish()
+    }
+}
+
+/// Durable queue state returned after a committed operation.
+#[derive(Clone, Eq, PartialEq)]
+pub struct EvidenceState {
+    descriptor: EvidenceDescriptor,
+    upload_receipt_id: Option<[u8; 16]>,
+    acknowledgement_receipt_id: Option<[u8; 16]>,
+    acknowledgement_scope: Option<MilestoneScope>,
+    retention_decision: Option<RetentionDecision>,
+}
+
+impl Debug for EvidenceState {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("EvidenceState")
+            .field("descriptor", &self.descriptor)
+            .field("uploaded", &self.uploaded())
+            .field("acknowledged", &self.acknowledged())
+            .field("acknowledgement_scope", &self.acknowledgement_scope)
+            .field("retention_decision", &self.retention_decision)
+            .finish_non_exhaustive()
+    }
+}
+
+impl EvidenceState {
+    /// Immutable identity.
+    #[must_use]
+    pub const fn identity(&self) -> EvidenceIdentity {
+        self.descriptor.identity
+    }
+
+    /// Queue methods return state only after its row is durable.
+    #[must_use]
+    pub const fn durable(&self) -> bool {
+        true
+    }
+
+    /// Whether an exact upload-completion receipt is durable.
+    #[must_use]
+    pub const fn uploaded(&self) -> bool {
+        self.upload_receipt_id.is_some()
+    }
+
+    /// Scope of the recorded acknowledgement milestone, if any.
+    #[must_use]
+    pub const fn acknowledgement_scope(&self) -> Option<MilestoneScope> {
+        self.acknowledgement_scope
+    }
+
+    /// Whether an exact acknowledgement receipt is durable.
+    #[must_use]
+    pub const fn acknowledged(&self) -> bool {
+        self.acknowledgement_receipt_id.is_some()
+    }
+
+    /// Latest explicit retention fact, if any.
+    #[must_use]
+    pub const fn retention_decision(&self) -> Option<RetentionDecision> {
+        self.retention_decision
+    }
+
+    /// Production reclaim remains unavailable until accepted contracts exist.
+    #[must_use]
+    pub const fn reclaimable(&self) -> bool {
+        false
+    }
+
+    #[cfg(test)]
+    fn local_development_reclaimable(&self) -> bool {
+        self.acknowledgement_receipt_id.is_some()
+            && self.acknowledgement_scope == Some(MilestoneScope::LocalDevelopmentOnly)
+            && self.retention_decision.is_some_and(|decision| {
+                decision.scope == MilestoneScope::LocalDevelopmentOnly
+                    && decision.disposition == RetentionDisposition::AllowReclaimAfterHubDurability
+            })
+    }
+}
+
+/// Result of a durable enqueue attempt.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum EnqueueOutcome {
+    /// A new descriptor committed.
+    Durable(EvidenceState),
+    /// The exact descriptor was already durable.
+    AlreadyDurable(EvidenceState),
+}
+
+/// Result of an idempotent milestone transition.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum TransitionOutcome {
+    /// A new milestone committed.
+    Applied(EvidenceState),
+    /// The exact milestone was already durable.
+    AlreadyApplied(EvidenceState),
+}
+
+impl TransitionOutcome {
+    /// State after the committed operation.
+    #[must_use]
+    pub const fn state(&self) -> &EvidenceState {
+        match self {
+            Self::Applied(state) | Self::AlreadyApplied(state) => state,
+        }
+    }
+}
+
+/// One bounded evidence-upload candidate. Parent scheduling must select events first.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct UploadCandidate {
+    descriptor: EvidenceDescriptor,
+    scope: MilestoneScope,
+}
+
+impl UploadCandidate {
+    /// Candidate identity.
+    #[must_use]
+    pub const fn identity(&self) -> EvidenceIdentity {
+        self.descriptor.identity
+    }
+
+    /// Candidate scope.
+    #[must_use]
+    pub const fn scope(&self) -> MilestoneScope {
+        self.scope
+    }
+
+    /// Complete immutable descriptor required by the lower-priority uploader.
+    #[must_use]
+    pub const fn descriptor(&self) -> &EvidenceDescriptor {
+        &self.descriptor
+    }
+}
+
+/// Caller-observed disk-pressure level.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum DiskPressureLevel {
+    /// No storage pressure.
+    Normal,
+    /// Storage is constrained.
+    Constrained,
+    /// Storage is critically constrained.
+    Critical,
+}
+
+/// Explicit configured capture degradation; never an implicit deletion.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CaptureDegradation {
+    /// Pause bulk Evidence capture/upload work.
+    PauseBulkEvidence,
+    /// Continue with event metadata only.
+    MetadataOnly,
+    /// Stop new Evidence capture while preserving durable facts.
+    StopEvidenceCapture,
+}
+
+/// Inputs supplied by the parent disk-pressure policy owner.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct DiskPressurePolicy {
+    level: DiskPressureLevel,
+    maximum_reclaim_bytes: u64,
+    degradation: CaptureDegradation,
+}
+
+impl DiskPressurePolicy {
+    /// Creates an explicit disk-pressure decision input.
+    #[must_use]
+    pub const fn new(
+        level: DiskPressureLevel,
+        maximum_reclaim_bytes: u64,
+        degradation: CaptureDegradation,
+    ) -> Self {
+        Self {
+            level,
+            maximum_reclaim_bytes,
+            degradation,
+        }
+    }
+
+    /// Maximum payload size eligible for one reclaim decision.
+    #[must_use]
+    pub const fn maximum_reclaim_bytes(self) -> u64 {
+        self.maximum_reclaim_bytes
+    }
+}
+
+/// Fail-closed production disk-pressure result.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum DiskPressureDecision {
+    /// No action under normal pressure.
+    NoAction,
+    /// Explicit degradation because production reclaim is unavailable.
+    Degrade {
+        /// Observed pressure.
+        level: DiskPressureLevel,
+        /// Configured non-destructive response.
+        action: CaptureDegradation,
+    },
+}
+
+#[cfg(test)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct ReclaimCandidate {
+    identity: EvidenceIdentity,
+    retention_decision: RetentionDecision,
+}
+
+#[cfg(test)]
+impl ReclaimCandidate {
+    const fn new(identity: EvidenceIdentity, retention_decision: RetentionDecision) -> Self {
+        Self {
+            identity,
+            retention_decision,
+        }
+    }
+}
+
+#[cfg(test)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum LocalDevelopmentDiskPressureDecision {
+    NoAction,
+    Reclaim(ReclaimCandidate),
+    Degrade {
+        level: DiskPressureLevel,
+        action: CaptureDegradation,
+    },
+}
+
+#[cfg(test)]
+struct LocalDevelopmentProof(());
+
+#[cfg(test)]
+impl LocalDevelopmentProof {
+    fn for_tests() -> Self {
+        Self(())
+    }
+}
+
+/// Stable, redacted evidence-queue failures.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum EvidenceQueueError {
+    InvalidDescriptor,
+    MigrationUnavailable,
+    SchemaIncompatible,
+    StorageBusy,
+    StorageCorrupt,
+    StorageUnavailable,
+    EvidenceAdmissionContractUnavailable,
+    HubAcknowledgementContractUnavailable,
+    RetentionContractUnavailable,
+    NotFound,
+    IdentityConflict,
+    ReceiptConflict,
+    DecisionConflict,
+    RetentionEpochConflict,
+    StaleRetentionDecision,
+}
+
+impl Display for EvidenceQueueError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(match self {
+            Self::InvalidDescriptor => "invalid evidence descriptor",
+            Self::MigrationUnavailable => "edge offline queue migration unavailable",
+            Self::SchemaIncompatible => "edge evidence queue schema incompatible",
+            Self::StorageBusy => "edge evidence queue storage busy",
+            Self::StorageCorrupt => "edge evidence queue storage corrupt",
+            Self::StorageUnavailable => "edge evidence queue storage unavailable",
+            Self::EvidenceAdmissionContractUnavailable => "evidence admission contract unavailable",
+            Self::HubAcknowledgementContractUnavailable => {
+                "Hub evidence acknowledgement contract unavailable"
+            }
+            Self::RetentionContractUnavailable => "evidence retention contract unavailable",
+            Self::NotFound => "evidence queue item not found",
+            Self::IdentityConflict => "evidence immutable identity conflict",
+            Self::ReceiptConflict => "evidence milestone receipt conflict",
+            Self::DecisionConflict => "evidence retention decision conflict",
+            Self::RetentionEpochConflict => "evidence retention policy epoch conflict",
+            Self::StaleRetentionDecision => "stale evidence retention decision",
+        })
+    }
+}
+
+impl Error for EvidenceQueueError {}
+
+/// SQLite-backed Evidence milestone store sharing the `EdgeLedger` file.
+pub struct EvidenceQueue {
+    connection: Connection,
+}
+
+impl EvidenceQueue {
+    /// Opens the shared `EdgeLedger` database and validates the queue migration.
+    ///
+    /// This method creates no schema. `engram-ledger` migration v2 must already
+    /// have committed atomically.
+    ///
+    /// # Errors
+    ///
+    /// Returns a stable storage or migration error without disclosing the path.
+    pub fn open(path: impl AsRef<Path>) -> Result<Self, EvidenceQueueError> {
+        let path = path.as_ref();
+        let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
+            | OpenFlags::SQLITE_OPEN_URI
+            | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+        let connection = Connection::open_with_flags(path, flags).map_err(map_storage_error)?;
+        connection
+            .busy_timeout(BUSY_TIMEOUT)
+            .map_err(map_storage_error)?;
+        connection
+            .pragma_update(None, "foreign_keys", true)
+            .map_err(map_storage_error)?;
+        connection
+            .pragma_update(None, "recursive_triggers", true)
+            .map_err(map_storage_error)?;
+        validate_migration(&connection)?;
+        validate_schema(&connection)?;
+        engram_ledger::validate_existing_offline_queue_schema(path)
+            .map_err(|error| map_ledger_validation_error(&error))?;
+        Ok(Self { connection })
+    }
+
+    /// Production Evidence admission is unavailable until M1-005 defines its
+    /// authenticated edge writer.
+    ///
+    /// # Errors
+    ///
+    /// Always returns [`EvidenceQueueError::EvidenceAdmissionContractUnavailable`]
+    /// until that accepted writer contract exists.
+    pub fn enqueue(
+        &mut self,
+        _descriptor: EvidenceDescriptor,
+    ) -> Result<EnqueueOutcome, EvidenceQueueError> {
+        Err(EvidenceQueueError::EvidenceAdmissionContractUnavailable)
+    }
+
+    #[cfg(test)]
+    fn enqueue_local_development(
+        &mut self,
+        descriptor: EvidenceDescriptor,
+        _proof: &LocalDevelopmentProof,
+    ) -> Result<EnqueueOutcome, EvidenceQueueError> {
+        let transaction = self
+            .connection
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(map_storage_error)?;
+        if let Some(existing) = load_state_by_id(&transaction, descriptor.identity.evidence_id)? {
+            ensure_descriptor_matches(&existing.descriptor, &descriptor)?;
+            transaction.commit().map_err(map_storage_error)?;
+            return Ok(EnqueueOutcome::AlreadyDurable(existing));
+        }
+        transaction
+            .execute(
+                "INSERT INTO edge_evidence_queue_items_v1 (
+                    evidence_id, site_id, kind, local_locator, sha256, byte_size,
+                    privacy_class, retention_class, scope
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                params![
+                    descriptor.identity.evidence_id,
+                    descriptor.site_id,
+                    descriptor.kind,
+                    &descriptor.local_locator,
+                    descriptor.identity.sha256,
+                    encode_u64(descriptor.identity.byte_size),
+                    descriptor.privacy_class,
+                    descriptor.retention_class,
+                    LOCAL_SCOPE,
+                ],
+            )
+            .map_err(map_storage_error)?;
+        transaction.commit().map_err(map_storage_error)?;
+        Ok(EnqueueOutcome::Durable(EvidenceState {
+            descriptor,
+            upload_receipt_id: None,
+            acknowledgement_receipt_id: None,
+            acknowledgement_scope: None,
+            retention_decision: None,
+        }))
+    }
+
+    /// Loads one exact queue item.
+    ///
+    /// # Errors
+    ///
+    /// Returns `NotFound`, `IdentityConflict`, or a stable storage error.
+    pub fn state(&self, identity: EvidenceIdentity) -> Result<EvidenceState, EvidenceQueueError> {
+        let state = load_state_by_id(&self.connection, identity.evidence_id)?
+            .ok_or(EvidenceQueueError::NotFound)?;
+        ensure_identity_matches(state.identity(), identity)?;
+        Ok(state)
+    }
+
+    /// Durably records exact payload-upload completion without claiming Hub
+    /// durability.
+    ///
+    /// # Errors
+    ///
+    /// Returns a conflict when the identity or an existing receipt differs.
+    pub fn mark_uploaded(
+        &mut self,
+        receipt: UploadReceipt,
+    ) -> Result<TransitionOutcome, EvidenceQueueError> {
+        let transaction = self
+            .connection
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(map_storage_error)?;
+        let mut state = exact_state(&transaction, receipt.identity)?;
+        if let Some(existing) = state.upload_receipt_id {
+            transaction.commit().map_err(map_storage_error)?;
+            return if existing == receipt.receipt_id {
+                Ok(TransitionOutcome::AlreadyApplied(state))
+            } else {
+                Err(EvidenceQueueError::ReceiptConflict)
+            };
+        }
+        transaction
+            .execute(
+                "UPDATE edge_evidence_queue_items_v1
+                 SET upload_receipt_id = ?1
+                 WHERE evidence_id = ?2 AND upload_receipt_id IS NULL",
+                params![receipt.receipt_id, receipt.identity.evidence_id],
+            )
+            .map_err(map_storage_error)?;
+        transaction.commit().map_err(map_storage_error)?;
+        state.upload_receipt_id = Some(receipt.receipt_id);
+        Ok(TransitionOutcome::Applied(state))
+    }
+
+    /// Production Hub-durability acknowledgement remains fail-closed.
+    ///
+    /// # Errors
+    ///
+    /// Always returns
+    /// [`EvidenceQueueError::HubAcknowledgementContractUnavailable`] until an
+    /// accepted exact-item Hub receipt adapter exists.
+    pub fn acknowledge_hub_durable(
+        &mut self,
+        _identity: EvidenceIdentity,
+    ) -> Result<TransitionOutcome, EvidenceQueueError> {
+        Err(EvidenceQueueError::HubAcknowledgementContractUnavailable)
+    }
+
+    #[cfg(test)]
+    fn record_local_development_acknowledgement(
+        &mut self,
+        receipt: HubDurableEvidenceReceipt,
+        _proof: &LocalDevelopmentProof,
+    ) -> Result<TransitionOutcome, EvidenceQueueError> {
+        let transaction = self
+            .connection
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(map_storage_error)?;
+        let mut state = exact_state(&transaction, receipt.identity)?;
+        if let Some(existing) = state.acknowledgement_receipt_id {
+            transaction.commit().map_err(map_storage_error)?;
+            return if existing == receipt.receipt_id
+                && state.acknowledgement_scope == Some(receipt.scope)
+            {
+                Ok(TransitionOutcome::AlreadyApplied(state))
+            } else {
+                Err(EvidenceQueueError::ReceiptConflict)
+            };
+        }
+        transaction
+            .execute(
+                "UPDATE edge_evidence_queue_items_v1
+                 SET ack_receipt_id = ?1, ack_scope = ?2
+                 WHERE evidence_id = ?3 AND ack_receipt_id IS NULL",
+                params![
+                    receipt.receipt_id,
+                    scope_text(receipt.scope),
+                    receipt.identity.evidence_id
+                ],
+            )
+            .map_err(map_storage_error)?;
+        transaction.commit().map_err(map_storage_error)?;
+        state.acknowledgement_receipt_id = Some(receipt.receipt_id);
+        state.acknowledgement_scope = Some(receipt.scope);
+        Ok(TransitionOutcome::Applied(state))
+    }
+
+    /// Production retention authority remains fail-closed.
+    ///
+    /// # Errors
+    ///
+    /// Always returns [`EvidenceQueueError::RetentionContractUnavailable`]
+    /// until the accepted retention authority adapter exists.
+    pub fn record_retention_decision(
+        &mut self,
+        _identity: EvidenceIdentity,
+    ) -> Result<TransitionOutcome, EvidenceQueueError> {
+        Err(EvidenceQueueError::RetentionContractUnavailable)
+    }
+
+    #[cfg(test)]
+    fn record_local_development_retention_decision(
+        &mut self,
+        identity: EvidenceIdentity,
+        decision: RetentionDecision,
+        _proof: &LocalDevelopmentProof,
+    ) -> Result<TransitionOutcome, EvidenceQueueError> {
+        let transaction = self
+            .connection
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(map_storage_error)?;
+        let mut state = exact_state(&transaction, identity)?;
+        let existing = load_retention_decision_by_id(&transaction, decision.decision_id)?;
+        if let Some((existing_identity, existing_decision)) = existing {
+            if existing_identity != identity || existing_decision != decision {
+                return Err(EvidenceQueueError::DecisionConflict);
+            }
+            if state.retention_decision == Some(decision) {
+                transaction.commit().map_err(map_storage_error)?;
+                return Ok(TransitionOutcome::AlreadyApplied(state));
+            }
+            return Err(EvidenceQueueError::StaleRetentionDecision);
+        }
+        if let Some(latest) = state.retention_decision {
+            if decision.policy_epoch < latest.policy_epoch {
+                return Err(EvidenceQueueError::StaleRetentionDecision);
+            }
+            if decision.policy_epoch == latest.policy_epoch {
+                return Err(EvidenceQueueError::RetentionEpochConflict);
+            }
+        }
+        transaction
+            .execute(
+                "INSERT INTO edge_evidence_retention_decisions_v1 (
+                    decision_id, evidence_id, policy_sha256, policy_epoch,
+                    disposition, scope
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![
+                    decision.decision_id,
+                    identity.evidence_id,
+                    decision.policy_sha256,
+                    encode_u64(decision.policy_epoch),
+                    disposition_text(decision.disposition),
+                    scope_text(decision.scope),
+                ],
+            )
+            .map_err(map_storage_error)?;
+        transaction.commit().map_err(map_storage_error)?;
+        state.retention_decision = Some(decision);
+        Ok(TransitionOutcome::Applied(state))
+    }
+
+    /// Returns one bounded FIFO upload candidate. The parent scheduler must
+    /// select all eligible event envelopes before invoking this lower-priority
+    /// Evidence seam.
+    ///
+    /// `maximum_bytes == 0` returns no candidate.
+    ///
+    /// # Errors
+    ///
+    /// Returns a stable storage error when candidate state cannot be read.
+    pub fn next_eligible(
+        &self,
+        maximum_bytes: u64,
+    ) -> Result<Option<UploadCandidate>, EvidenceQueueError> {
+        if maximum_bytes == 0 {
+            return Ok(None);
+        }
+        let mut statement = self
+            .connection
+            .prepare(
+                "SELECT evidence_id, site_id, kind, local_locator, sha256,
+                        byte_size, privacy_class, retention_class, scope
+                 FROM edge_evidence_queue_items_v1
+                 WHERE upload_receipt_id IS NULL
+                   AND byte_size <= ?1
+                   AND scope = ?2
+                 ORDER BY queue_order
+                 LIMIT 1",
+            )
+            .map_err(map_storage_error)?;
+        statement
+            .query_row(params![encode_u64(maximum_bytes), LOCAL_SCOPE], |row| {
+                let (descriptor, scope) = descriptor_from_row(row, 0)?;
+                Ok(UploadCandidate { descriptor, scope })
+            })
+            .optional()
+            .map_err(map_storage_error)
+    }
+
+    /// Returns a non-destructive production disk-pressure decision.
+    ///
+    /// Reclaim stays disabled until accepted Hub acknowledgement and retention
+    /// adapters exist, so pressure always degrades explicitly rather than
+    /// deleting local payloads.
+    pub fn disk_pressure_decision(&self, policy: DiskPressurePolicy) -> DiskPressureDecision {
+        if policy.level == DiskPressureLevel::Normal {
+            DiskPressureDecision::NoAction
+        } else {
+            DiskPressureDecision::Degrade {
+                level: policy.level,
+                action: policy.degradation,
+            }
+        }
+    }
+
+    #[cfg(test)]
+    fn local_development_disk_pressure_decision(
+        &self,
+        policy: DiskPressurePolicy,
+        _proof: &LocalDevelopmentProof,
+    ) -> Result<LocalDevelopmentDiskPressureDecision, EvidenceQueueError> {
+        if policy.level == DiskPressureLevel::Normal {
+            return Ok(LocalDevelopmentDiskPressureDecision::NoAction);
+        }
+        if policy.maximum_reclaim_bytes > 0 {
+            let mut statement = self
+                .connection
+                .prepare(
+                    "SELECT q.evidence_id, q.sha256, q.byte_size,
+                            r.decision_id, r.policy_sha256, r.policy_epoch,
+                            r.disposition, r.scope
+                     FROM edge_evidence_queue_items_v1 q
+                     JOIN edge_evidence_retention_decisions_v1 r
+                       ON r.decision_order = (
+                           SELECT rr.decision_order
+                           FROM edge_evidence_retention_decisions_v1 rr
+                           WHERE rr.evidence_id = q.evidence_id
+                           ORDER BY rr.policy_epoch DESC, rr.decision_order DESC
+                           LIMIT 1
+                       )
+                     WHERE q.ack_receipt_id IS NOT NULL
+                       AND q.ack_scope = ?1
+                       AND q.scope = ?1
+                       AND q.byte_size <= ?2
+                       AND r.scope = ?1
+                       AND r.disposition = 'ALLOW_RECLAIM_AFTER_HUB_DURABILITY'
+                     ORDER BY q.queue_order
+                     LIMIT 1",
+                )
+                .map_err(map_storage_error)?;
+            let candidate = statement
+                .query_row(
+                    params![LOCAL_SCOPE, encode_u64(policy.maximum_reclaim_bytes)],
+                    |row| {
+                        let identity = EvidenceIdentity::new(
+                            fixed_blob(row.get(0)?, 0)?,
+                            fixed_blob(row.get(1)?, 1)?,
+                            parse_u64_column(&row.get::<_, String>(2)?, 2)?,
+                        );
+                        let decision = retention_from_columns(row, 3)?;
+                        Ok(ReclaimCandidate::new(identity, decision))
+                    },
+                )
+                .optional()
+                .map_err(map_storage_error)?;
+            if let Some(candidate) = candidate {
+                return Ok(LocalDevelopmentDiskPressureDecision::Reclaim(candidate));
+            }
+        }
+        Ok(LocalDevelopmentDiskPressureDecision::Degrade {
+            level: policy.level,
+            action: policy.degradation,
+        })
+    }
+
+    #[cfg(test)]
+    fn retention_decision_count(
+        &self,
+        identity: EvidenceIdentity,
+    ) -> Result<u64, EvidenceQueueError> {
+        self.state(identity)?;
+        let count: i64 = self
+            .connection
+            .query_row(
+                "SELECT count(*) FROM edge_evidence_retention_decisions_v1
+                 WHERE evidence_id = ?1",
+                [identity.evidence_id],
+                |row| row.get(0),
+            )
+            .map_err(map_storage_error)?;
+        u64::try_from(count).map_err(|_| EvidenceQueueError::StorageCorrupt)
+    }
+}
+
+fn validate_migration(connection: &Connection) -> Result<(), EvidenceQueueError> {
+    let migration: Option<String> = connection
+        .query_row(
+            "SELECT migration_id FROM edge_schema_migrations WHERE version = 2",
+            [],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(|error| match error {
+            rusqlite::Error::SqliteFailure(ref failure, _)
+                if failure.code == ErrorCode::Unknown =>
+            {
+                EvidenceQueueError::MigrationUnavailable
+            }
+            other => map_storage_error(other),
+        })?;
+    match migration.as_deref() {
+        Some(MIGRATION_ID) => Ok(()),
+        Some(_) => Err(EvidenceQueueError::SchemaIncompatible),
+        None => Err(EvidenceQueueError::MigrationUnavailable),
+    }
+}
+
+fn map_ledger_validation_error(error: &engram_ledger::LedgerError) -> EvidenceQueueError {
+    match error {
+        engram_ledger::LedgerError::Busy => EvidenceQueueError::StorageBusy,
+        engram_ledger::LedgerError::StorageCorrupt => EvidenceQueueError::StorageCorrupt,
+        engram_ledger::LedgerError::LegacySchemaDetected
+        | engram_ledger::LedgerError::LegacyMigrationLimitExceeded
+        | engram_ledger::LedgerError::SchemaVersionMismatch => {
+            EvidenceQueueError::SchemaIncompatible
+        }
+        engram_ledger::LedgerError::PolicyAuthorityUnavailable
+        | engram_ledger::LedgerError::StalePolicyMatch
+        | engram_ledger::LedgerError::LocalCandidatePolicyRegression
+        | engram_ledger::LedgerError::LocalCandidatePolicyEpochCollision
+        | engram_ledger::LedgerError::InvalidIndexedEvent
+        | engram_ledger::LedgerError::DuplicateIdentityConflict
+        | engram_ledger::LedgerError::ReplayLimitExceeded
+        | engram_ledger::LedgerError::DiskFull
+        | engram_ledger::LedgerError::StorageFailure => EvidenceQueueError::StorageUnavailable,
+    }
+}
+
+fn validate_schema(connection: &Connection) -> Result<(), EvidenceQueueError> {
+    for (name, kind) in [
+        ("edge_evidence_queue_items_v1", "table"),
+        ("edge_evidence_retention_decisions_v1", "table"),
+        ("edge_evidence_queue_no_delete_v1", "trigger"),
+        ("edge_evidence_queue_descriptor_immutable_v1", "trigger"),
+        ("edge_evidence_queue_milestones_monotonic_v1", "trigger"),
+        ("edge_evidence_retention_no_update_v1", "trigger"),
+        ("edge_evidence_retention_no_delete_v1", "trigger"),
+    ] {
+        let present: bool = connection
+            .query_row(
+                "SELECT EXISTS(
+                    SELECT 1 FROM sqlite_schema WHERE name = ?1 AND type = ?2
+                 )",
+                params![name, kind],
+                |row| row.get(0),
+            )
+            .map_err(map_storage_error)?;
+        if !present {
+            return Err(EvidenceQueueError::SchemaIncompatible);
+        }
+    }
+
+    connection
+        .prepare(
+            "SELECT queue_order, evidence_id, site_id, kind, local_locator,
+                    sha256, byte_size, privacy_class, retention_class, scope,
+                    upload_receipt_id, ack_receipt_id, ack_scope
+             FROM edge_evidence_queue_items_v1 WHERE 0",
+        )
+        .map_err(|_| EvidenceQueueError::SchemaIncompatible)?;
+    connection
+        .prepare(
+            "SELECT decision_order, decision_id, evidence_id, policy_sha256,
+                    policy_epoch, disposition, scope
+             FROM edge_evidence_retention_decisions_v1 WHERE 0",
+        )
+        .map_err(|_| EvidenceQueueError::SchemaIncompatible)?;
+    Ok(())
+}
+
+fn load_state_by_id(
+    connection: &Connection,
+    evidence_id: [u8; 16],
+) -> Result<Option<EvidenceState>, EvidenceQueueError> {
+    connection
+        .query_row(
+            "SELECT q.evidence_id, q.site_id, q.kind, q.local_locator, q.sha256,
+                    q.byte_size, q.privacy_class, q.retention_class, q.scope,
+                    q.upload_receipt_id, q.ack_receipt_id, q.ack_scope,
+                    r.decision_id, r.policy_sha256, r.policy_epoch,
+                    r.disposition, r.scope
+             FROM edge_evidence_queue_items_v1 q
+             LEFT JOIN edge_evidence_retention_decisions_v1 r
+               ON r.decision_order = (
+                   SELECT rr.decision_order
+                   FROM edge_evidence_retention_decisions_v1 rr
+                   WHERE rr.evidence_id = q.evidence_id
+                   ORDER BY rr.policy_epoch DESC, rr.decision_order DESC
+                   LIMIT 1
+               )
+             WHERE q.evidence_id = ?1",
+            [evidence_id],
+            |row| {
+                let (descriptor, scope) = descriptor_from_row(row, 0)?;
+                if scope != MilestoneScope::LocalDevelopmentOnly {
+                    return Err(stored_state_error(8));
+                }
+                let upload_receipt_id = optional_fixed_blob(row.get(9)?, 9)?;
+                let acknowledgement_receipt_id = optional_fixed_blob(row.get(10)?, 10)?;
+                let acknowledgement_scope_text: Option<String> = row.get(11)?;
+                let acknowledgement_scope = acknowledgement_scope_text
+                    .as_deref()
+                    .map(|value| parse_scope(value, 11))
+                    .transpose()?;
+                if acknowledgement_receipt_id.is_some() != acknowledgement_scope.is_some() {
+                    return Err(stored_state_error(11));
+                }
+                let decision_id: Option<Vec<u8>> = row.get(12)?;
+                let retention_decision = decision_id
+                    .map(|decision_id| {
+                        let policy_sha256 = row.get(13)?;
+                        let policy_epoch: String = row.get(14)?;
+                        let disposition: String = row.get(15)?;
+                        let scope: String = row.get(16)?;
+                        retention_from_values(
+                            decision_id,
+                            policy_sha256,
+                            &policy_epoch,
+                            &disposition,
+                            &scope,
+                            12,
+                        )
+                    })
+                    .transpose()?;
+                Ok(EvidenceState {
+                    descriptor,
+                    upload_receipt_id,
+                    acknowledgement_receipt_id,
+                    acknowledgement_scope,
+                    retention_decision,
+                })
+            },
+        )
+        .optional()
+        .map_err(map_storage_error)
+}
+
+fn exact_state(
+    connection: &Connection,
+    identity: EvidenceIdentity,
+) -> Result<EvidenceState, EvidenceQueueError> {
+    let state =
+        load_state_by_id(connection, identity.evidence_id)?.ok_or(EvidenceQueueError::NotFound)?;
+    ensure_identity_matches(state.identity(), identity)?;
+    Ok(state)
+}
+
+#[cfg(test)]
+fn load_retention_decision_by_id(
+    connection: &Connection,
+    decision_id: [u8; 16],
+) -> Result<Option<(EvidenceIdentity, RetentionDecision)>, EvidenceQueueError> {
+    connection
+        .query_row(
+            "SELECT r.evidence_id, q.sha256, q.byte_size, r.decision_id,
+                    r.policy_sha256, r.policy_epoch, r.disposition, r.scope
+             FROM edge_evidence_retention_decisions_v1 r
+             JOIN edge_evidence_queue_items_v1 q ON q.evidence_id = r.evidence_id
+             WHERE r.decision_id = ?1",
+            [decision_id],
+            |row| {
+                let identity = EvidenceIdentity::new(
+                    fixed_blob(row.get(0)?, 0)?,
+                    fixed_blob(row.get(1)?, 1)?,
+                    parse_u64_column(&row.get::<_, String>(2)?, 2)?,
+                );
+                Ok((identity, retention_from_columns(row, 3)?))
+            },
+        )
+        .optional()
+        .map_err(map_storage_error)
+}
+
+fn descriptor_from_row(
+    row: &rusqlite::Row<'_>,
+    start: usize,
+) -> rusqlite::Result<(EvidenceDescriptor, MilestoneScope)> {
+    let evidence_id = fixed_blob(row.get(start)?, start)?;
+    let site_id = fixed_blob(row.get(start + 1)?, start + 1)?;
+    let kind: i32 = row.get(start + 2)?;
+    let local_locator: String = row.get(start + 3)?;
+    let sha256 = fixed_blob(row.get(start + 4)?, start + 4)?;
+    let byte_size = parse_u64_column(&row.get::<_, String>(start + 5)?, start + 5)?;
+    let privacy_class: i32 = row.get(start + 6)?;
+    let retention_class: i32 = row.get(start + 7)?;
+    let scope: String = row.get(start + 8)?;
+    let descriptor = EvidenceDescriptor::new(
+        EvidenceIdentity::new(evidence_id, sha256, byte_size),
+        site_id,
+        kind,
+        local_locator,
+        privacy_class,
+        retention_class,
+    )
+    .map_err(|_| stored_state_error(start))?;
+    Ok((descriptor, parse_scope(&scope, start + 8)?))
+}
+
+#[cfg(test)]
+fn retention_from_columns(
+    row: &rusqlite::Row<'_>,
+    start: usize,
+) -> rusqlite::Result<RetentionDecision> {
+    let policy_epoch: String = row.get(start + 2)?;
+    let disposition: String = row.get(start + 3)?;
+    let scope: String = row.get(start + 4)?;
+    retention_from_values(
+        row.get(start)?,
+        row.get(start + 1)?,
+        &policy_epoch,
+        &disposition,
+        &scope,
+        start,
+    )
+}
+
+fn retention_from_values(
+    decision_id: Vec<u8>,
+    policy_sha256: Vec<u8>,
+    policy_epoch: &str,
+    disposition: &str,
+    scope: &str,
+    start: usize,
+) -> rusqlite::Result<RetentionDecision> {
+    Ok(RetentionDecision {
+        decision_id: fixed_blob(decision_id, start)?,
+        policy_sha256: fixed_blob(policy_sha256, start + 1)?,
+        policy_epoch: parse_u64_column(policy_epoch, start + 2)?,
+        disposition: parse_disposition(disposition, start + 3)?,
+        scope: parse_scope(scope, start + 4)?,
+    })
+}
+
+#[cfg(test)]
+fn ensure_descriptor_matches(
+    existing: &EvidenceDescriptor,
+    incoming: &EvidenceDescriptor,
+) -> Result<(), EvidenceQueueError> {
+    if existing == incoming {
+        Ok(())
+    } else {
+        Err(EvidenceQueueError::IdentityConflict)
+    }
+}
+
+fn ensure_identity_matches(
+    existing: EvidenceIdentity,
+    incoming: EvidenceIdentity,
+) -> Result<(), EvidenceQueueError> {
+    if existing == incoming {
+        Ok(())
+    } else {
+        Err(EvidenceQueueError::IdentityConflict)
+    }
+}
+
+fn valid_local_locator(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= MAX_LOCAL_LOCATOR_BYTES
+        && !value.starts_with('/')
+        && !value.ends_with('/')
+        && !value.contains("//")
+        && !value.contains('\\')
+        && !value.chars().any(char::is_control)
+        && value
+            .split('/')
+            .all(|segment| !segment.is_empty() && segment != "." && segment != "..")
+}
+
+#[cfg(test)]
+const fn scope_text(scope: MilestoneScope) -> &'static str {
+    match scope {
+        MilestoneScope::LocalDevelopmentOnly => LOCAL_SCOPE,
+    }
+}
+
+fn parse_scope(value: &str, column: usize) -> rusqlite::Result<MilestoneScope> {
+    match value {
+        LOCAL_SCOPE => Ok(MilestoneScope::LocalDevelopmentOnly),
+        _ => Err(stored_state_error(column)),
+    }
+}
+
+#[cfg(test)]
+const fn disposition_text(disposition: RetentionDisposition) -> &'static str {
+    match disposition {
+        RetentionDisposition::Retain => "RETAIN",
+        RetentionDisposition::AllowReclaimAfterHubDurability => {
+            "ALLOW_RECLAIM_AFTER_HUB_DURABILITY"
+        }
+    }
+}
+
+fn parse_disposition(value: &str, column: usize) -> rusqlite::Result<RetentionDisposition> {
+    match value {
+        "RETAIN" => Ok(RetentionDisposition::Retain),
+        "ALLOW_RECLAIM_AFTER_HUB_DURABILITY" => {
+            Ok(RetentionDisposition::AllowReclaimAfterHubDurability)
+        }
+        _ => Err(stored_state_error(column)),
+    }
+}
+
+fn encode_u64(value: u64) -> String {
+    format!("{value:020}")
+}
+
+fn parse_u64_column(value: &str, column: usize) -> rusqlite::Result<u64> {
+    value.parse().map_err(|error| {
+        rusqlite::Error::FromSqlConversionFailure(
+            column,
+            rusqlite::types::Type::Text,
+            Box::new(error),
+        )
+    })
+}
+
+fn fixed_blob<const N: usize>(value: Vec<u8>, column: usize) -> rusqlite::Result<[u8; N]> {
+    value.try_into().map_err(|_| stored_state_error(column))
+}
+
+fn optional_fixed_blob<const N: usize>(
+    value: Option<Vec<u8>>,
+    column: usize,
+) -> rusqlite::Result<Option<[u8; N]>> {
+    value.map(|bytes| fixed_blob(bytes, column)).transpose()
+}
+
+fn stored_state_error(column: usize) -> rusqlite::Error {
+    rusqlite::Error::FromSqlConversionFailure(
+        column,
+        rusqlite::types::Type::Blob,
+        "stored evidence queue state is invalid".into(),
+    )
+}
+
+fn map_storage_error(error: rusqlite::Error) -> EvidenceQueueError {
+    let error_code = error.sqlite_error_code();
+    drop(error);
+    match error_code {
+        Some(ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked) => {
+            EvidenceQueueError::StorageBusy
+        }
+        Some(ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase) => {
+            EvidenceQueueError::StorageCorrupt
+        }
+        _ => EvidenceQueueError::StorageUnavailable,
+    }
+}

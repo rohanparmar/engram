@@ -543,6 +543,7 @@ fn ledger_error_result(event_id: Option<Uuid>, error: &LedgerError) -> AppendEve
             Some(AppendReason::StalePolicyMatch),
         ),
         LedgerError::LegacySchemaDetected
+        | LedgerError::LegacyMigrationLimitExceeded
         | LedgerError::SchemaVersionMismatch
         | LedgerError::ReplayLimitExceeded
         | LedgerError::Busy

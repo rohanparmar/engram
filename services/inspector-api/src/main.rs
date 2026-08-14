@@ -1602,6 +1602,7 @@ fn ledger_error(error: &LedgerError) -> ApiError {
         LedgerError::LocalCandidatePolicyRegression
         | LedgerError::LocalCandidatePolicyEpochCollision
         | LedgerError::LegacySchemaDetected
+        | LedgerError::LegacyMigrationLimitExceeded
         | LedgerError::SchemaVersionMismatch
         | LedgerError::ReplayLimitExceeded
         | LedgerError::StorageCorrupt
