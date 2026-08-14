@@ -8644,4 +8644,25 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   check set is an explicit operating state rather than inferred validation.
 - **Authority boundary:** Publication does not accept the pending RFC, release
   EMP, mark formal M3-004 `DONE`, or promote local-development receipts and
-  cursors to production Hub authority. Exact merge evidence remains pending.
+  cursors to production Hub authority. The next entry records exact merge evidence.
+
+## 2026-08-15 — M3-004A PR #67 merge receipt
+
+- **Observed merge:** Ready [PR #67](https://github.com/rohanparmar/engram/pull/67)
+  merged at `2026-08-14T20:22:51Z` as exact merge commit
+  `a642e4e8007c97b1a5ca66dd38438d768f58337e`. A post-merge fetch confirmed
+  `origin/main` at that exact commit.
+- **Final live boundary:** Immediately before merge, head
+  `d667abbab131e54e926c43de8b219945682da61b` was non-draft,
+  `MERGEABLE`, and `CLEAN`, with zero review threads, zero submitted reviews,
+  and zero check runs. GitHub Actions remained disabled through 2026-08-31.
+- **Completion boundary:** The merge completes the bounded M3-004A local Hub
+  sync Event-lane candidate and unlocks further M3-005/M3-007 implementation
+  work. It does not close formal M3-004 or its formal M1-004/M3-001
+  dependencies, accept the Draft RFC, provide production workload identity or
+  signing authority, implement Evidence/package lanes, or prove positive
+  contiguous cursor advancement over a checked-in signed sequence `0..N`.
+- **Future guidance:** Start the next product slice from this exact merged main.
+  Keep production receipts distinct from local-development receipts, preserve
+  exact Event wire bytes and immutable session/checkpoint/operation history,
+  and do not restore a superseded lease or silently reset a cursor.
