@@ -1,0 +1,41 @@
+{
+  "case_index": 99,
+  "generator_schema_version": 1,
+  "history": {
+    "arrival_seed": "dbf1de640d476fed253a41b297b00f6365c032282aa4939a953ff7e5caccff75",
+    "claims": [
+      {
+        "confidence_basis_points": 1056,
+        "id": 3169,
+        "owner": 20003,
+        "recorded_at": 148,
+        "status": "DISPUTED",
+        "valid_end": 62,
+        "valid_start": 55
+      },
+      {
+        "confidence_basis_points": 6317,
+        "id": 3170,
+        "owner": 20001,
+        "recorded_at": 126,
+        "status": "REJECTED",
+        "valid_end": 62,
+        "valid_start": 33
+      }
+    ],
+    "evaluated_at": 67,
+    "pair_validations": [],
+    "relations": [],
+    "subject": 10099
+  },
+  "invariant": "DETERMINISTIC_REPLAY",
+  "minimized": true,
+  "name": "generated-smoke-99-deterministic-replay",
+  "profile": "smoke",
+  "promotion_path": "tests/property/beliefs/fixtures/regressions/generated-smoke-99-deterministic-replay.json",
+  "reason": "controlled arrival-sensitive first-owner replay negative control",
+  "reproduction_command": "cargo run --locked -p engram-property-tests -- --profile smoke --cases 100 --seed a782d05facbf842afbbfb160af1c6a8cd19b4d4d64143714a45ff5213dfd3bc3 --report-dir .cache/ci/property/reproduction",
+  "schema_version": 1,
+  "seed": "a782d05facbf842afbbfb160af1c6a8cd19b4d4d64143714a45ff5213dfd3bc3",
+  "shrinker_schema_version": 1
+}
