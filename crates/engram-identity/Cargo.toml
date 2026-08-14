@@ -1,0 +1,20 @@
+[package]
+name = "engram-identity"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+rustix = { version = "=1.1.4", features = ["fs"] }
+sha2 = "=0.10.9"
+spiffe = { version = "=0.16.1", default-features = false }
+uuid = { version = "=1.24.0", features = ["v7"] }
+x509-parser = { version = "=0.18.1", default-features = false }
+
+[dev-dependencies]
+rcgen = "=0.14.9"
+
+[lints]
+workspace = true

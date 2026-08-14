@@ -38,7 +38,7 @@ use tokio::time::timeout;
 use uuid::Uuid;
 
 use crate::sync::protocol::LocalSyncScope;
-use crate::sync::LocalSyncConfig;
+use crate::sync::{LocalSyncConfig, WorkloadTlsClientConfig};
 
 const RECEIPT_SCHEMA_VERSION: u8 = 1;
 const SCHEDULER_BUSY_TIMEOUT: Duration = Duration::from_secs(5);
@@ -223,7 +223,7 @@ enum Mode {
     Serve {
         ledger_path: PathBuf,
         health_bind: SocketAddr,
-        sync: Option<LocalSyncConfig>,
+        sync: Option<Box<LocalSyncConfig>>,
     },
     CheckReady(SocketAddr),
 }
@@ -253,6 +253,10 @@ impl Config {
         let mut sync_site_id = None;
         let mut sync_robot_id = None;
         let mut sync_robot_boot_id = None;
+        let mut sync_certificate = None;
+        let mut sync_private_key = None;
+        let mut sync_ca_certificate = None;
+        let mut sync_server_name = None;
         let mut json = false;
 
         while let Some(argument) = arguments.next() {
@@ -289,6 +293,15 @@ impl Config {
             } else if argument == "--sync-robot-boot-id" {
                 sync_robot_boot_id =
                     parse_unique_utf8(&mut arguments, sync_robot_boot_id.as_ref())?;
+            } else if argument == "--sync-certificate" {
+                sync_certificate = parse_unique_utf8(&mut arguments, sync_certificate.as_ref())?;
+            } else if argument == "--sync-private-key" {
+                sync_private_key = parse_unique_utf8(&mut arguments, sync_private_key.as_ref())?;
+            } else if argument == "--sync-ca-certificate" {
+                sync_ca_certificate =
+                    parse_unique_utf8(&mut arguments, sync_ca_certificate.as_ref())?;
+            } else if argument == "--sync-server-name" {
+                sync_server_name = parse_unique_utf8(&mut arguments, sync_server_name.as_ref())?;
             } else if argument == "--json" {
                 if json {
                     return Err(DaemonError::InvalidConfig);
@@ -303,14 +316,19 @@ impl Config {
         if !ledger_path.is_absolute() || ledger_path.file_name().is_none() {
             return Err(DaemonError::InvalidConfig);
         }
-        let sync = parse_local_sync_config(
-            hub_endpoint,
-            sync_peer_id,
-            sync_tenant_id,
-            sync_site_id,
-            sync_robot_id,
-            sync_robot_boot_id,
-        )?;
+        let sync = parse_local_sync_config(SyncArguments {
+            endpoint: hub_endpoint,
+            peer_id: sync_peer_id,
+            tenant_id: sync_tenant_id,
+            site_id: sync_site_id,
+            robot_id: sync_robot_id,
+            robot_boot_id: sync_robot_boot_id,
+            certificate: sync_certificate,
+            private_key: sync_private_key,
+            ca_certificate: sync_ca_certificate,
+            server_name: sync_server_name,
+        })?
+        .map(Box::new);
 
         Ok(Self {
             mode: Mode::Serve {
@@ -359,14 +377,34 @@ fn parse_unique_utf8(
         .ok_or(DaemonError::InvalidConfig)
 }
 
-fn parse_local_sync_config(
+struct SyncArguments {
     endpoint: Option<String>,
     peer_id: Option<String>,
     tenant_id: Option<String>,
     site_id: Option<String>,
     robot_id: Option<String>,
     robot_boot_id: Option<String>,
+    certificate: Option<String>,
+    private_key: Option<String>,
+    ca_certificate: Option<String>,
+    server_name: Option<String>,
+}
+
+fn parse_local_sync_config(
+    arguments: SyncArguments,
 ) -> Result<Option<LocalSyncConfig>, DaemonError> {
+    let SyncArguments {
+        endpoint,
+        peer_id,
+        tenant_id,
+        site_id,
+        robot_id,
+        robot_boot_id,
+        certificate,
+        private_key,
+        ca_certificate,
+        server_name,
+    } = arguments;
     let (endpoint, peer_id, tenant_id, site_id, robot_id, robot_boot_id) = match (
         endpoint,
         peer_id,
@@ -375,7 +413,15 @@ fn parse_local_sync_config(
         robot_id,
         robot_boot_id,
     ) {
-        (None, None, None, None, None, None) => return Ok(None),
+        (None, None, None, None, None, None) => {
+            if [certificate, private_key, ca_certificate, server_name]
+                .into_iter()
+                .any(|value| value.is_some())
+            {
+                return Err(DaemonError::InvalidConfig);
+            }
+            return Ok(None);
+        }
         (
             Some(endpoint),
             Some(peer_id),
@@ -393,9 +439,25 @@ fn parse_local_sync_config(
         parse_uuid(&robot_boot_id)?,
     )
     .map_err(|_| DaemonError::InvalidConfig)?;
-    LocalSyncConfig::try_new(endpoint, parse_uuid(&peer_id)?, scope)
-        .map(Some)
-        .map_err(|_| DaemonError::InvalidConfig)
+    let tls = match (certificate, private_key, ca_certificate, server_name) {
+        (None, None, None, None) => None,
+        (Some(certificate), Some(private_key), Some(ca_certificate), Some(server_name)) => Some(
+            WorkloadTlsClientConfig::try_new(
+                PathBuf::from(certificate),
+                PathBuf::from(private_key),
+                PathBuf::from(ca_certificate),
+                server_name,
+            )
+            .map_err(|_| DaemonError::InvalidConfig)?,
+        ),
+        _ => return Err(DaemonError::InvalidConfig),
+    };
+    match tls {
+        Some(tls) => LocalSyncConfig::try_new_mtls(endpoint, parse_uuid(&peer_id)?, scope, tls),
+        None => LocalSyncConfig::try_new(endpoint, parse_uuid(&peer_id)?, scope),
+    }
+    .map(Some)
+    .map_err(|_| DaemonError::InvalidConfig)
 }
 
 fn parse_uuid(value: &str) -> Result<[u8; 16], DaemonError> {
@@ -475,7 +537,7 @@ pub async fn run(config: Config) -> Result<(), DaemonError> {
 async fn serve(
     ledger_path: PathBuf,
     health_bind: SocketAddr,
-    sync: Option<LocalSyncConfig>,
+    sync: Option<Box<LocalSyncConfig>>,
     json: bool,
 ) -> Result<(), DaemonError> {
     let listener = TcpListener::bind(health_bind)
@@ -491,7 +553,7 @@ async fn serve(
         let (shutdown, receiver) = watch::channel(false);
         let path = ledger_path.clone();
         let task = tokio::spawn(async move {
-            crate::sync::run_reconnecting_local_event_sync(path, sync, receiver).await;
+            crate::sync::run_reconnecting_local_event_sync(path, *sync, receiver).await;
         });
         (Some(shutdown), Some(task))
     } else {
@@ -1096,6 +1158,43 @@ mod tests {
         non_v7_scope[7] = "00000000-0000-4000-8000-000000000001";
         assert_eq!(
             Config::parse(args(&non_v7_scope)).err(),
+            Some(DaemonError::InvalidConfig)
+        );
+    }
+
+    #[test]
+    fn workload_mtls_sync_config_requires_the_complete_reloadable_file_set() {
+        let complete = [
+            "--ledger-path",
+            "/var/lib/engram/edge.sqlite3",
+            "--health-bind",
+            "127.0.0.1:8080",
+            "--hub-endpoint",
+            "https://hub.engram.internal:443",
+            "--sync-peer-id",
+            "01989abc-0000-7000-8000-000000000001",
+            "--sync-tenant-id",
+            "01989abc-0000-7000-8000-000000000002",
+            "--sync-site-id",
+            "01989abc-0000-7000-8000-000000000003",
+            "--sync-robot-id",
+            "01989abc-0000-7000-8000-000000000004",
+            "--sync-robot-boot-id",
+            "01989abc-0000-7000-8000-000000000005",
+            "--sync-certificate",
+            "/run/engram/svid.pem",
+            "--sync-private-key",
+            "/run/engram/svid-key.pem",
+            "--sync-ca-certificate",
+            "/run/engram/bundle.pem",
+            "--sync-server-name",
+            "hub.engram.internal",
+        ];
+        assert!(Config::parse(args(&complete)).is_ok());
+
+        let incomplete = &complete[..complete.len() - 2];
+        assert_eq!(
+            Config::parse(args(incomplete)).err(),
             Some(DaemonError::InvalidConfig)
         );
     }

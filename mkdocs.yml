@@ -50,6 +50,7 @@ nav:
   - Database: database.md
   - Security:
       - Threat model and supply chain: security/threat-model.md
+      - Workload identity and mTLS: security/workload-identity.md
   - Protocol:
       - Proposed event envelope: protocol/events.md
       - Draft golden event: protocol/golden-event.md
