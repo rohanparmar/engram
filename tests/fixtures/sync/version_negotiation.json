@@ -1,0 +1,69 @@
+{
+  "case": "version_negotiation",
+  "profile": "engram-sync-conformance-draft-1",
+  "stability": "DRAFT_NOT_RELEASED",
+  "local_compatible_major": 1,
+  "local_supported": ["1.0.0-draft.1", "1.1.0", "1.3.0"],
+  "scenarios": [
+    {
+      "name": "highest_exact_common_within_major",
+      "peer_offered": ["1.0.0-draft.1", "1.1.0", "1.3.0", "1.4.0"],
+      "expected": {
+        "selected": "1.3.0",
+        "terminal": false,
+        "hello_ack": true,
+        "error_code": null
+      }
+    },
+    {
+      "name": "incompatible_major_is_terminal",
+      "peer_offered": ["2.0.0", "2.1.0"],
+      "expected": {
+        "selected": null,
+        "terminal": true,
+        "hello_ack": false,
+        "error_code": "ENGRAM_ERROR_CODE_PROTOCOL_VERSION_MISMATCH"
+      }
+    },
+    {
+      "name": "empty_offer_is_terminal",
+      "peer_offered": [],
+      "expected": {
+        "selected": null,
+        "terminal": true,
+        "hello_ack": false,
+        "error_code": "ENGRAM_ERROR_CODE_INVALID_ARGUMENT"
+      }
+    },
+    {
+      "name": "duplicate_offer_is_terminal",
+      "peer_offered": ["1.0.0-draft.1", "1.0.0-draft.1"],
+      "expected": {
+        "selected": null,
+        "terminal": true,
+        "hello_ack": false,
+        "error_code": "ENGRAM_ERROR_CODE_INVALID_ARGUMENT"
+      }
+    },
+    {
+      "name": "core_component_above_u64_is_terminal",
+      "peer_offered": ["18446744073709551616.0.0"],
+      "expected": {
+        "selected": null,
+        "terminal": true,
+        "hello_ack": false,
+        "error_code": "ENGRAM_ERROR_CODE_INVALID_ARGUMENT"
+      }
+    },
+    {
+      "name": "build_metadata_is_terminal",
+      "peer_offered": ["1.0.0-draft.1+peer"],
+      "expected": {
+        "selected": null,
+        "terminal": true,
+        "hello_ack": false,
+        "error_code": "ENGRAM_ERROR_CODE_INVALID_ARGUMENT"
+      }
+    }
+  ]
+}

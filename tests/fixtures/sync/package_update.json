@@ -1,0 +1,39 @@
+{
+  "case": "package_update",
+  "profile": "engram-sync-conformance-draft-1",
+  "stability": "DRAFT_NOT_RELEASED",
+  "current": {
+    "version": "policy-17",
+    "content_digest": "sha256:policy-17"
+  },
+  "candidate": {
+    "version": "policy-18",
+    "content_digest": "sha256:policy-18",
+    "signature_verified": false,
+    "content_digest_verified": true
+  },
+  "verified_candidate": {
+    "version": "policy-18",
+    "content_digest": "sha256:policy-18",
+    "signature_verified": true,
+    "content_digest_verified": true
+  },
+  "expected": {
+    "applied": false,
+    "status": "REJECTED",
+    "current": {
+      "version": "policy-17",
+      "content_digest": "sha256:policy-17"
+    },
+    "error_code": "ENGRAM_ERROR_CODE_UNAUTHENTICATED"
+  },
+  "expected_verified": {
+    "applied": false,
+    "status": "STAGED",
+    "current": {
+      "version": "policy-17",
+      "content_digest": "sha256:policy-17"
+    },
+    "error_code": null
+  }
+}

@@ -7,6 +7,7 @@ use semver::Version;
 
 const MAX_TIMESTAMP: u64 = 253_402_300_799;
 const MAX_PROTOCOL_VERSION_BYTES: usize = 128;
+const MAX_PROTOCOL_VERSION_OFFERS: usize = 32;
 
 /// Exact metadata for one Engram build.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -117,6 +118,7 @@ impl BuildInfo {
 /// A protocol version was malformed or belongs to an incompatible major.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ProtocolCompatibilityError {
+    EmptyVersionOffer,
     MalformedVersion {
         received: String,
     },
@@ -124,14 +126,48 @@ pub enum ProtocolCompatibilityError {
         received: String,
         supported_major: u64,
     },
+    NoMutuallySupportedVersion {
+        supported_major: u64,
+    },
+    TooManyOfferedVersions {
+        received: usize,
+        maximum: usize,
+    },
+    DuplicateOfferedVersion {
+        received: String,
+    },
+    BuildMetadataNotAllowed {
+        received: String,
+    },
 }
 
 impl ProtocolCompatibilityError {
     #[must_use]
     pub const fn code(&self) -> &'static str {
         match self {
-            Self::MalformedVersion { .. } => "ENGRAM_PROTOCOL_VERSION_INVALID",
-            Self::IncompatibleMajor { .. } => "ENGRAM_PROTOCOL_VERSION_MISMATCH",
+            Self::EmptyVersionOffer
+            | Self::MalformedVersion { .. }
+            | Self::TooManyOfferedVersions { .. }
+            | Self::DuplicateOfferedVersion { .. }
+            | Self::BuildMetadataNotAllowed { .. } => "ENGRAM_PROTOCOL_VERSION_INVALID",
+            Self::IncompatibleMajor { .. } | Self::NoMutuallySupportedVersion { .. } => {
+                "ENGRAM_PROTOCOL_VERSION_MISMATCH"
+            }
+        }
+    }
+
+    /// Return the allocated EMP `EngramErrorCode` value name for a `SyncError`.
+    #[must_use]
+    pub const fn engram_error_code_name(&self) -> &'static str {
+        match self {
+            Self::IncompatibleMajor { .. } | Self::NoMutuallySupportedVersion { .. } => {
+                "ENGRAM_ERROR_CODE_PROTOCOL_VERSION_MISMATCH"
+            }
+            Self::EmptyVersionOffer
+            | Self::MalformedVersion { .. }
+            | Self::TooManyOfferedVersions { .. }
+            | Self::DuplicateOfferedVersion { .. }
+            | Self::BuildMetadataNotAllowed { .. } => "ENGRAM_ERROR_CODE_INVALID_ARGUMENT",
         }
     }
 }
@@ -139,6 +175,11 @@ impl ProtocolCompatibilityError {
 impl Display for ProtocolCompatibilityError {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::EmptyVersionOffer => write!(
+                formatter,
+                "{}: both protocol version offer sets must contain at least one value",
+                self.code()
+            ),
             Self::MalformedVersion { received } => {
                 write!(formatter, "{}: invalid SemVer {received:?}", self.code())
             }
@@ -148,6 +189,26 @@ impl Display for ProtocolCompatibilityError {
             } => write!(
                 formatter,
                 "{}: protocol {received} has incompatible major; this build accepts major {supported_major}",
+                self.code()
+            ),
+            Self::NoMutuallySupportedVersion { supported_major } => write!(
+                formatter,
+                "{}: no exact mutually supported protocol version in major {supported_major}",
+                self.code()
+            ),
+            Self::TooManyOfferedVersions { received, maximum } => write!(
+                formatter,
+                "{}: protocol offer count {received} exceeds maximum {maximum}",
+                self.code()
+            ),
+            Self::DuplicateOfferedVersion { received } => write!(
+                formatter,
+                "{}: duplicate protocol version offer {received:?}",
+                self.code()
+            ),
+            Self::BuildMetadataNotAllowed { received } => write!(
+                formatter,
+                "{}: protocol negotiation forbids SemVer build metadata in {received:?}",
                 self.code()
             ),
         }
@@ -181,6 +242,110 @@ pub fn ensure_protocol_compatible(peer: &str) -> Result<Version, ProtocolCompati
         });
     }
     Ok(parsed)
+}
+
+/// Select the highest exact version both peers advertise within one compatible
+/// major. Same-major versions that are not explicitly advertised locally are
+/// not selected.
+///
+/// # Errors
+///
+/// Returns a typed invalid-version error for empty, malformed, or unbounded offers and
+/// a version-mismatch error when the two bounded sets have no exact member in
+/// common.
+pub fn select_protocol_version(
+    local_supported: &[&str],
+    peer_supported: &[&str],
+    compatible_major: u64,
+) -> Result<Version, ProtocolCompatibilityError> {
+    if local_supported.is_empty() || peer_supported.is_empty() {
+        return Err(ProtocolCompatibilityError::EmptyVersionOffer);
+    }
+    if local_supported.len() > MAX_PROTOCOL_VERSION_OFFERS
+        || peer_supported.len() > MAX_PROTOCOL_VERSION_OFFERS
+    {
+        return Err(ProtocolCompatibilityError::TooManyOfferedVersions {
+            received: local_supported.len().max(peer_supported.len()),
+            maximum: MAX_PROTOCOL_VERSION_OFFERS,
+        });
+    }
+
+    let mut local_versions = Vec::with_capacity(local_supported.len());
+    for local in local_supported {
+        let parsed = parse_protocol_version(local)?;
+        reject_protocol_build_metadata(local, &parsed)?;
+        if local_versions.iter().any(|(value, _)| value == local) {
+            return Err(ProtocolCompatibilityError::DuplicateOfferedVersion {
+                received: (*local).to_owned(),
+            });
+        }
+        local_versions.push((*local, parsed));
+    }
+
+    let mut seen_peer = Vec::with_capacity(peer_supported.len());
+    let mut selected: Option<Version> = None;
+    for peer in peer_supported {
+        let parsed = parse_protocol_version(peer)?;
+        reject_protocol_build_metadata(peer, &parsed)?;
+        if seen_peer.contains(peer) {
+            return Err(ProtocolCompatibilityError::DuplicateOfferedVersion {
+                received: (*peer).to_owned(),
+            });
+        }
+        seen_peer.push(*peer);
+        if parsed.major != compatible_major
+            || !local_versions.iter().any(|(local, _)| local == peer)
+        {
+            continue;
+        }
+        if selected.as_ref().is_none_or(|current| parsed > *current) {
+            selected = Some(parsed);
+        }
+    }
+    selected.ok_or(ProtocolCompatibilityError::NoMutuallySupportedVersion {
+        supported_major: compatible_major,
+    })
+}
+
+/// Negotiate against the exact EMP versions embedded in this build.
+///
+/// # Errors
+///
+/// Returns [`ProtocolCompatibilityError`] when the peer offer is invalid,
+/// unbounded, or has no exact intersection with this build.
+pub fn negotiate_protocol_version(
+    peer_supported: &[&str],
+) -> Result<Version, ProtocolCompatibilityError> {
+    let info = BuildInfo::current();
+    select_protocol_version(
+        &info.emp_supported_versions,
+        peer_supported,
+        info.emp_compatible_major,
+    )
+}
+
+fn parse_protocol_version(peer: &str) -> Result<Version, ProtocolCompatibilityError> {
+    if peer.is_empty() || peer.len() > MAX_PROTOCOL_VERSION_BYTES || !peer.is_ascii() {
+        return Err(ProtocolCompatibilityError::MalformedVersion {
+            received: bounded_diagnostic(peer),
+        });
+    }
+    Version::parse(peer).map_err(|_| ProtocolCompatibilityError::MalformedVersion {
+        received: bounded_diagnostic(peer),
+    })
+}
+
+fn reject_protocol_build_metadata(
+    value: &str,
+    parsed: &Version,
+) -> Result<(), ProtocolCompatibilityError> {
+    if parsed.build.is_empty() {
+        Ok(())
+    } else {
+        Err(ProtocolCompatibilityError::BuildMetadataNotAllowed {
+            received: value.to_owned(),
+        })
+    }
 }
 
 fn bounded_diagnostic(value: &str) -> String {
@@ -314,6 +479,94 @@ mod tests {
     fn same_major_versions_are_accepted() {
         assert!(ensure_protocol_compatible("1.999.0").is_ok());
         assert!(ensure_protocol_compatible("1.0.0-draft.999+peer").is_ok());
+    }
+
+    #[test]
+    fn negotiation_selects_the_highest_exact_mutual_version() {
+        let selected = select_protocol_version(
+            &["1.0.0-draft.1", "1.1.0-draft.2", "1.2.0-draft.1"],
+            &["1.0.0-draft.1", "1.1.0-draft.2", "2.0.0"],
+            1,
+        )
+        .unwrap();
+        assert_eq!(selected, Version::parse("1.1.0-draft.2").unwrap());
+    }
+
+    #[test]
+    fn negotiation_is_exact_not_merely_same_major() {
+        let error =
+            select_protocol_version(&["1.0.0-draft.1"], &["1.999.0", "2.0.0"], 1).unwrap_err();
+        assert_eq!(error.code(), "ENGRAM_PROTOCOL_VERSION_MISMATCH");
+        assert!(matches!(
+            error,
+            ProtocolCompatibilityError::NoMutuallySupportedVersion { supported_major: 1 }
+        ));
+        assert_eq!(
+            error.engram_error_code_name(),
+            "ENGRAM_ERROR_CODE_PROTOCOL_VERSION_MISMATCH"
+        );
+    }
+
+    #[test]
+    fn negotiation_rejects_malformed_or_unbounded_offers() {
+        for error in [
+            select_protocol_version(&[], &["1.0.0"], 1).unwrap_err(),
+            select_protocol_version(&["1.0.0"], &[], 1).unwrap_err(),
+        ] {
+            assert_eq!(error.code(), "ENGRAM_PROTOCOL_VERSION_INVALID");
+            assert_eq!(
+                error.engram_error_code_name(),
+                "ENGRAM_ERROR_CODE_INVALID_ARGUMENT"
+            );
+            assert!(matches!(
+                error,
+                ProtocolCompatibilityError::EmptyVersionOffer
+            ));
+        }
+
+        let malformed = select_protocol_version(&["1.0.0"], &["01.0.0"], 1).unwrap_err();
+        assert_eq!(malformed.code(), "ENGRAM_PROTOCOL_VERSION_INVALID");
+        assert_eq!(
+            malformed.engram_error_code_name(),
+            "ENGRAM_ERROR_CODE_INVALID_ARGUMENT"
+        );
+
+        let offers = vec!["1.0.0"; MAX_PROTOCOL_VERSION_OFFERS + 1];
+        let unbounded = select_protocol_version(&["1.0.0"], &offers, 1).unwrap_err();
+        assert_eq!(unbounded.code(), "ENGRAM_PROTOCOL_VERSION_INVALID");
+        assert!(matches!(
+            unbounded,
+            ProtocolCompatibilityError::TooManyOfferedVersions { .. }
+        ));
+
+        let duplicate = select_protocol_version(&["1.0.0"], &["1.0.0", "1.0.0"], 1).unwrap_err();
+        assert_eq!(duplicate.code(), "ENGRAM_PROTOCOL_VERSION_INVALID");
+        assert!(matches!(
+            duplicate,
+            ProtocolCompatibilityError::DuplicateOfferedVersion { .. }
+        ));
+
+        let build_metadata = select_protocol_version(&["1.0.0"], &["1.0.0+peer"], 1).unwrap_err();
+        assert_eq!(build_metadata.code(), "ENGRAM_PROTOCOL_VERSION_INVALID");
+        assert!(matches!(
+            build_metadata,
+            ProtocolCompatibilityError::BuildMetadataNotAllowed { .. }
+        ));
+
+        let oversized_core =
+            select_protocol_version(&["1.0.0"], &["18446744073709551616.0.0"], 1).unwrap_err();
+        assert!(matches!(
+            oversized_core,
+            ProtocolCompatibilityError::MalformedVersion { .. }
+        ));
+    }
+
+    #[test]
+    fn current_build_negotiates_only_an_advertised_supported_version() {
+        let info = BuildInfo::current();
+        let selected = negotiate_protocol_version(&[info.emp_version]).unwrap();
+        assert_eq!(selected, Version::parse(info.emp_version).unwrap());
+        assert!(negotiate_protocol_version(&[]).is_err());
     }
 
     #[test]

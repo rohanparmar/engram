@@ -8381,3 +8381,121 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Sequential boundary:** PR #65 is the only feature candidate being
   published. Merge SHA and verified-clean worktree removal remain pending; do
   not begin or publish the next feature branch before observing both.
+
+## 2026-08-14 — M3-003 merge receipt and M3-001 feature-first start
+
+- **Observed merge:** Ready PR #65 merged at `2026-08-14T18:11:25Z` as exact
+  merge commit `014f978c78d95167aa507bd42697c3b090beeccc`. Candidate receipt
+  commit `a6ea742f8ce27692e55c2dc55abd42e722a53347` is an ancestor of the
+  live `origin/main` merge. Post-merge GitHub state retained zero review
+  threads and no hosted check runs; repository Actions remained intentionally
+  disabled through 2026-08-31.
+- **Cleanup:** The merged M3-003 worktree was verified clean and removed with
+  `git worktree remove`. No shell deletion command was used. Dirty user
+  worktrees were preserved, and `git worktree prune --dry-run --verbose`
+  reported no stale registration.
+- **Next exact boundary:** M3-001 starts from that merge on isolated branch
+  `task/M3-001-sync-protocol`. The task graph still records M1-006, M2-006, and
+  M3-001 as `TODO`; the accepted feature-first policy allows a bounded Draft
+  candidate but not a formal completion claim.
+
+## 2026-08-14 — M3-001 offline-safe sync Draft candidate
+
+- **Status and authority:** The implementation is a bounded
+  `DRAFT_NOT_RELEASED` candidate. The proposed sync RFC is pending, production
+  authority is unavailable, formal dependencies remain open, and no released
+  EMP, running Edge/Hub sync, Evidence reclaim, artifact activation, retention
+  decision, or formal M3-001 completion is claimed.
+- **Handshake decision:** Candidate negotiation admits 1–32 unique canonical
+  SemVer strings of at most 128 ASCII octets, forbids build metadata, and
+  selects the highest exact mutual value within the configured compatible
+  major. Same-major compatibility alone is only a preflight. Empty, malformed,
+  duplicate, unbounded, or non-intersecting offers fail closed before an
+  application effect. `engram-version` retains its existing CLI diagnostics
+  and exposes the exact allocated EMP wire-error mapping separately.
+- **Cursor decision:** A watermark may contain gaps and is never resume or
+  reclamation authority. `SyncCursor` uses an opaque Hub token plus
+  tenant/site/robot/boot/checkpoint cross-checks; scalar presence distinguishes
+  no checkpoint from acknowledged source sequence zero. The Hub recomputes
+  cursor state and never trusts an inspectable client value to fast-forward.
+- **Event decision:** The Event lane uses exact ordered serialized
+  `EventEnvelope` wires under the existing domain-separated batch hash and
+  accepts `COMPRESSION_NONE` only. Each ordered `SyncEventResult` binds input
+  index, Event identity, exact-wire hash, status, and an item-specific Hub
+  receipt. `ACCEPTED` and exact `DUPLICATE` can advance only the contiguous
+  receipted prefix; retryable, rejected, and quarantined gaps do not.
+- **Receipt and replay decision:** A production receipt is distinct from every
+  local-development fact and uses an explicit authority. The proposed strict
+  receipt profile signs a canonical field projection with Ed25519; M3-006 must
+  provide accepted key authority. The operation digest binds the exact raw
+  nested body wire under a separate SHA-256 domain. Same operation ID and
+  digest is idempotent replay; the same ID with a different digest is terminal
+  `ENGRAM_ERROR_CODE_HASH_MISMATCH`.
+- **Evidence and control decisions:** Manifest admission, upload completion,
+  Hub durability, and reclaimability are distinct. Package transport,
+  verification, staging, activation, rejection, and rollback are distinct;
+  `apply_immediately` is deprecated. Backpressure is revisioned, scoped to a
+  lane and lifetime, acknowledged explicitly, and can never authorize Event
+  loss or reclaim.
+- **Draft compatibility candidate:** Existing Draft allocations remain intact and
+  unsafe legacy fields are deprecated. Pinned generation refreshes Rust,
+  Python/stubs, TypeScript, and C++ bindings. Draft descriptor sequence 4
+  records the candidate allocation as append-only compatibility evidence. A
+  merge accepts an unreleased Draft machine-contract candidate—proto shapes,
+  deprecations, generated APIs, version selection, and candidate docs/tests—but
+  does not confer accepted public semantic authority or a protocol release.
+  Buf breaking comparison continues to use exact immutable base
+  `014f978c78d95167aa507bd42697c3b090beeccc`, so a candidate cannot legalize a
+  breaking change with its own appended descriptor.
+- **Focused proof:** Version negotiation passed **11/11**; language-neutral
+  reference scenarios passed **8/8**; generated-Python `SyncMessage` checks
+  passed **4/4**. The generated test preserves optional sequence zero, covers
+  every appended ack arm, recomputes the proposed operation digest, verifies
+  exact batch/result/item-receipt binding, and rejects a mismatched receipt.
+  Descriptor shape/current binding, Buf lint/breaking, repository structure,
+  documentation, and diff hygiene are separate gates recorded in the task
+  report and final pre-publication receipt.
+- **Edge cases and guidance:** `u64::MAX` sequence exhaustion, rejected or
+  quarantined gap recovery, multi-boot backlog order, cursor reset/token
+  rotation, concurrent session arbitration, bounded deduplication journals,
+  hostile tickets/directives, receipt runtime validation, snapshot integrity,
+  and package activation remain explicit work. Never infer Hub durability from
+  send/upload/RPC success, derive a cursor from a maximum watermark, decode and
+  re-encode signed Event wires, promote a local receipt, silently reset a
+  cursor, or let backpressure grant deletion authority.
+- **Future owners:** M1-005/M1-006/M2-006 retain their evidence, append, and
+  projection dependencies; M3-004/M3-005/M3-006 own Hub, Edge, and identity;
+  M3-010/M3-012 own degraded/chaos proof; M4-005/M7-009/M8-011 own package
+  activation semantics; M12-001 owns stable release; M13-003 owns deletion.
+- **Rollback:** Before merge, close the candidate. After merge, preserve Draft
+  descriptor history and correct forward additively or revert capability use;
+  do not rewrite allocations, relabel receipts, reset cursors, delete unresolved
+  work, or activate packages during rollback. A verified-clean merged worktree
+  may be removed only with `git worktree remove`; dirty worktrees stay intact.
+
+## 2026-08-15 — M3-001 fixed-point and pre-publication receipt
+
+- **Signed fixed point:** Commit
+  `86e41801278ced8b122154d51d1877bcce0c5e02` is DCO-signed and is the exact
+  implementation reviewed on the Spec/security, Standards/compatibility, and
+  governance/publication axes. All three independent reviews returned PASS
+  with zero actionable findings.
+- **Local gates:** `just fmt` and `CARGO_NET_OFFLINE=true just lint` passed on
+  the signed commit. Focused receipts remain version **11/11**, sync reference
+  **8/8**, and generated Python **4/4**. The exact proto gate passed separately,
+  including source/descriptor/baseline binding, generated idempotence, breaking
+  comparison, reservations, and negative controls.
+- **Unavailable root tail:** `CARGO_NET_OFFLINE=true just test` passed every
+  stage through documentation build and then received Buf
+  `resource_exhausted: too many requests` during remote-generator resolution in
+  proto idempotence. No product assertion failed; repeated integration polling
+  is intentionally deferred. GitHub Actions remain disabled through
+  2026-08-31, so no hosted check is claimed.
+- **Publication decision:** The accepted feature-first policy permits a ready
+  PR with this explicit external integration limitation. The merge may publish
+  the unreleased Draft machine-contract candidate but cannot accept the pending
+  RFC's semantic authority, close formal dependencies, or mark M3-001 `DONE`.
+- **Publication receipt:** Ready PR
+  [#66](https://github.com/rohanparmar/engram/pull/66) is the RFC discussion and
+  candidate review boundary. Hosted checks remain intentionally unavailable;
+  live review threads and merge state must be verified directly before merge.

@@ -206,6 +206,112 @@ EXPECTED_SYNC_UPDATE_FIELDS = {
     "risk_profile_update": (".engram.v1.RiskProfileUpdate", 13, 0),
     "schema_update": (".engram.v1.SchemaUpdate", 14, 0),
 }
+EXPECTED_SYNC_CANDIDATE_FIELDS = {
+    "engram.v1.ProtocolVersion": {
+        "canonical_semver": (1, ""),
+    },
+    "engram.v1.SyncCursor": {
+        "opaque_token": (1, ""),
+        "durably_resolved_through_source_sequence": (2, ""),
+        "tenant_id": (3, ""),
+        "site_id": (4, ""),
+        "robot_id": (5, ""),
+        "robot_boot_id": (6, ""),
+        "checkpoint_receipt_id": (7, ""),
+    },
+    "engram.v1.SyncSession": {
+        "session_id": (1, ""),
+        "session_epoch": (2, ""),
+        "tenant_id": (3, ""),
+        "site_id": (4, ""),
+        "robot_id": (5, ""),
+        "robot_boot_id": (6, ""),
+    },
+    "engram.v1.HubDurabilityReceipt": {
+        "receipt_id": (1, ""),
+        "operation_id": (2, ""),
+        "object_digest": (3, ""),
+        "durable_object_ids": (4, ""),
+        "session_id": (5, ""),
+        "persisted_at": (6, ".google.protobuf.Timestamp"),
+        "authority": (7, ".engram.v1.HubDurabilityAuthority"),
+        "signature": (8, ".engram.v1.Signature"),
+    },
+    "engram.v1.SyncHello": {
+        "protocol_versions": (9, ".engram.v1.ProtocolVersion"),
+        "resume_cursor": (10, ".engram.v1.SyncCursor"),
+    },
+    "engram.v1.SyncHelloAck": {
+        "selected_version": (8, ".engram.v1.ProtocolVersion"),
+        "resume_cursor": (9, ".engram.v1.SyncCursor"),
+        "session": (10, ".engram.v1.SyncSession"),
+    },
+    "engram.v1.SyncEventBatch": {
+        "event_wires": (5, ""),
+        "prior_cursor": (6, ".engram.v1.SyncCursor"),
+        "uncompressed_event_bytes": (7, ""),
+    },
+    "engram.v1.SyncEventAck": {
+        "committed_cursor": (4, ".engram.v1.SyncCursor"),
+        "batch_hash": (5, ""),
+        "sync_results": (6, ".engram.v1.SyncEventResult"),
+    },
+    "engram.v1.SyncEventResult": {
+        "input_index": (1, ""),
+        "event_id": (2, ""),
+        "event_wire_sha256": (3, ""),
+        "status": (4, ".engram.v1.EventAppendStatus"),
+        "reason_code": (5, ".engram.v1.EventAppendReasonCode"),
+        "error": (6, ".engram.v1.ErrorDetail"),
+        "durability_receipt": (7, ".engram.v1.HubDurabilityReceipt"),
+    },
+    "engram.v1.EvidenceManifest": {
+        "manifest_id": (3, ""),
+        "descriptors": (4, ".engram.v1.EvidenceManifestEntry"),
+    },
+    "engram.v1.EvidenceUploadTicket": {
+        "ticket_id": (6, ""),
+        "evidence_sha256": (7, ""),
+        "evidence_byte_size": (8, ""),
+        "method": (9, ""),
+        "issued_at": (10, ".google.protobuf.Timestamp"),
+    },
+    "engram.v1.SyncBackpressure": {
+        "directive_id": (5, ""),
+        "revision": (6, ""),
+        "lane": (7, ".engram.v1.SyncLane"),
+        "expires_at": (8, ".google.protobuf.Timestamp"),
+        "supersedes_directive_id": (9, ""),
+    },
+    "engram.v1.SyncHeartbeat": {
+        "cursor": (5, ".engram.v1.SyncCursor"),
+    },
+    "engram.v1.SyncMessage": {
+        "evidence_manifest_ack": (20, ".engram.v1.EvidenceManifestAck"),
+        "evidence_upload_complete": (21, ".engram.v1.EvidenceUploadComplete"),
+        "evidence_durability_ack": (22, ".engram.v1.EvidenceDurabilityAck"),
+        "artifact_package_ack": (23, ".engram.v1.ArtifactPackageAck"),
+        "backpressure_ack": (24, ".engram.v1.SyncBackpressureAck"),
+        "session_id": (25, ""),
+        "in_reply_to_message_id": (26, ""),
+        "operation_digest": (27, ""),
+    },
+}
+EXPECTED_DEPRECATED_SYNC_FIELDS = {
+    ("engram.v1.SyncHello", "supported_protocol_versions"),
+    ("engram.v1.SyncHello", "last_acknowledged_source_sequence"),
+    ("engram.v1.SyncHelloAck", "selected_protocol_version"),
+    ("engram.v1.SyncHelloAck", "next_required_source_sequence"),
+    ("engram.v1.SyncEventBatch", "events"),
+    ("engram.v1.SyncEventAck", "highest_durable_source_sequence"),
+    ("engram.v1.SyncEventAck", "results"),
+    ("engram.v1.EvidenceManifest", "evidence"),
+    ("engram.v1.PolicyUpdate", "apply_immediately"),
+    ("engram.v1.ModelUpdate", "apply_immediately"),
+    ("engram.v1.RiskProfileUpdate", "apply_immediately"),
+    ("engram.v1.SchemaUpdate", "apply_immediately"),
+    ("engram.v1.SyncHeartbeat", "last_acknowledged_source_sequence"),
+}
 EXPECTED_BUF_CONFIG = """version: v2
 modules:
   - path: proto
@@ -936,6 +1042,8 @@ def verify_descriptor_policy(descriptor_json: Path) -> None:
     any_fields: list[tuple[str, str]] = []
     failures: list[str] = []
     sync_update_fields: dict[str, tuple[str, int, int | None]] | None = None
+    sync_candidate_fields: dict[str, dict[str, tuple[int, str]]] = {}
+    deprecated_sync_fields: set[tuple[str, str]] = set()
     for file_descriptor in descriptor.get("file", []):
         if not file_descriptor["name"].startswith("engram/v1/"):
             continue
@@ -950,6 +1058,15 @@ def verify_descriptor_policy(descriptor_json: Path) -> None:
                     )
                 if field.get("typeName") == ".google.protobuf.Any":
                     any_fields.append((message_name, field["name"]))
+                if field.get("options", {}).get("deprecated") is True:
+                    deprecated_sync_fields.add((message_name, field["name"]))
+            if message_name in EXPECTED_SYNC_CANDIDATE_FIELDS:
+                expected_names = EXPECTED_SYNC_CANDIDATE_FIELDS[message_name]
+                sync_candidate_fields[message_name] = {
+                    field["name"]: (field["number"], field.get("typeName", ""))
+                    for field in message.get("field", [])
+                    if field["name"] in expected_names
+                }
             if message_name == "engram.v1.SyncMessage":
                 sync_update_fields = {
                     field["name"]: (
@@ -1007,6 +1124,18 @@ def verify_descriptor_policy(descriptor_json: Path) -> None:
         failures.append(
             "SyncMessage must expose four distinct typed artifact update arms; "
             f"actual={sync_update_fields!r}"
+        )
+    if sync_candidate_fields != EXPECTED_SYNC_CANDIDATE_FIELDS:
+        failures.append(
+            "Draft sync candidate fields differ from the offline-safe contract:\n"
+            f"expected={EXPECTED_SYNC_CANDIDATE_FIELDS!r}\n"
+            f"actual={sync_candidate_fields!r}"
+        )
+    missing_deprecations = EXPECTED_DEPRECATED_SYNC_FIELDS - deprecated_sync_fields
+    if missing_deprecations:
+        failures.append(
+            "unsafe legacy sync fields must remain allocated and be deprecated: "
+            f"{sorted(missing_deprecations)!r}"
         )
     if actual_services != EXPECTED_SERVICES:
         failures.append(

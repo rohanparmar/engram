@@ -57,6 +57,91 @@ enum BackpressureDirective {
   BACKPRESSURE_DIRECTIVE_DROP_POLICY_PERMITTED_PAYLOADS = 5;
 }
 
+// Receipt authority is explicit so local-development mechanics cannot be
+// mistaken for an authenticated Hub persistence decision.
+enum HubDurabilityAuthority {
+  HUB_DURABILITY_AUTHORITY_UNSPECIFIED = 0;
+  HUB_DURABILITY_AUTHORITY_LOCAL_DEVELOPMENT_ONLY = 1;
+  HUB_DURABILITY_AUTHORITY_AUTHENTICATED_HUB = 2;
+}
+
+enum EvidenceManifestStatus {
+  EVIDENCE_MANIFEST_STATUS_UNSPECIFIED = 0;
+  EVIDENCE_MANIFEST_STATUS_UPLOAD_REQUIRED = 1;
+  EVIDENCE_MANIFEST_STATUS_ALREADY_DURABLE = 2;
+  EVIDENCE_MANIFEST_STATUS_REJECTED = 3;
+  EVIDENCE_MANIFEST_STATUS_RETRYABLE_ERROR = 4;
+}
+
+enum ArtifactPackageStatus {
+  ARTIFACT_PACKAGE_STATUS_UNSPECIFIED = 0;
+  ARTIFACT_PACKAGE_STATUS_DOWNLOADED = 1;
+  ARTIFACT_PACKAGE_STATUS_VERIFIED = 2;
+  ARTIFACT_PACKAGE_STATUS_STAGED = 3;
+  ARTIFACT_PACKAGE_STATUS_ACTIVATED = 4;
+  ARTIFACT_PACKAGE_STATUS_REJECTED = 5;
+  ARTIFACT_PACKAGE_STATUS_ROLLED_BACK = 6;
+}
+
+enum SyncLane {
+  SYNC_LANE_UNSPECIFIED = 0;
+  SYNC_LANE_EVENTS = 1;
+  SYNC_LANE_EVIDENCE = 2;
+  SYNC_LANE_SNAPSHOTS = 3;
+  SYNC_LANE_ARTIFACT_PACKAGES = 4;
+}
+
+enum SyncDirectiveStatus {
+  SYNC_DIRECTIVE_STATUS_UNSPECIFIED = 0;
+  SYNC_DIRECTIVE_STATUS_APPLIED = 1;
+  SYNC_DIRECTIVE_STATUS_REJECTED = 2;
+  SYNC_DIRECTIVE_STATUS_SUPERSEDED = 3;
+  SYNC_DIRECTIVE_STATUS_EXPIRED = 4;
+}
+
+// The canonical SemVer string is bounded to 128 ASCII octets by the Draft
+// profile. Build metadata is forbidden so highest-precedence selection has one
+// deterministic exact result; pre-release identity remains lossless.
+message ProtocolVersion {
+  string canonical_semver = 1;
+}
+
+// A cursor is an opaque Hub checkpoint plus inspectable binding facts. The
+// optional scalar distinguishes an empty boot stream from acknowledged source
+// sequence zero. Only the opaque token is resumable authority.
+message SyncCursor {
+  bytes opaque_token = 1;
+  optional uint64 durably_resolved_through_source_sequence = 2;
+  bytes tenant_id = 3;
+  bytes site_id = 4;
+  bytes robot_id = 5;
+  bytes robot_boot_id = 6;
+  bytes checkpoint_receipt_id = 7;
+}
+
+message SyncSession {
+  bytes session_id = 1;
+  uint64 session_epoch = 2;
+  bytes tenant_id = 3;
+  bytes site_id = 4;
+  bytes robot_id = 5;
+  bytes robot_boot_id = 6;
+}
+
+// The signature covers the receipt fields other than signature using the
+// profile-defined deterministic receipt encoding. object_digest binds the
+// exact operation payload; durable_object_ids binds every admitted item.
+message HubDurabilityReceipt {
+  bytes receipt_id = 1;
+  bytes operation_id = 2;
+  bytes object_digest = 3;
+  repeated bytes durable_object_ids = 4;
+  bytes session_id = 5;
+  google.protobuf.Timestamp persisted_at = 6;
+  HubDurabilityAuthority authority = 7;
+  Signature signature = 8;
+}
+
 message EventAppendResult {
   bytes event_id = 1;
   EventAppendStatus status = 2;
@@ -90,40 +175,97 @@ message AppendEventsResponse {
 message SyncHello {
   RobotManifest robot_manifest = 1;
   bytes robot_boot_id = 2;
-  repeated string supported_protocol_versions = 3;
-  uint64 last_acknowledged_source_sequence = 4;
+  repeated string supported_protocol_versions = 3 [deprecated = true];
+  uint64 last_acknowledged_source_sequence = 4 [deprecated = true];
   repeated ArtifactVersion local_artifact_versions = 5;
   uint64 available_disk_bytes = 6;
   string network_class = 7;
   HybridLogicalClock clock_estimate = 8;
+  repeated ProtocolVersion protocol_versions = 9;
+  SyncCursor resume_cursor = 10;
 }
 
 message SyncHelloAck {
-  string selected_protocol_version = 1;
-  uint64 next_required_source_sequence = 2;
+  string selected_protocol_version = 1 [deprecated = true];
+  uint64 next_required_source_sequence = 2 [deprecated = true];
   repeated ArtifactVersion site_artifact_versions = 3;
   repeated string upload_priorities = 4;
   uint32 maximum_event_batch_size = 5;
   uint64 maximum_evidence_batch_bytes = 6;
   HybridLogicalClock clock_estimate = 7;
+  ProtocolVersion selected_version = 8;
+  SyncCursor resume_cursor = 9;
+  SyncSession session = 10;
 }
 
 message SyncEventBatch {
   bytes batch_id = 1;
-  repeated EventEnvelope events = 2;
+  // Deprecated because typed decoding cannot preserve an exact signed wire.
+  repeated EventEnvelope events = 2 [deprecated = true];
   Compression compression = 3;
   bytes batch_hash = 4;
+  repeated bytes event_wires = 5;
+  SyncCursor prior_cursor = 6;
+  uint64 uncompressed_event_bytes = 7;
 }
 
 message SyncEventAck {
   bytes batch_id = 1;
-  repeated EventAppendResult results = 2;
-  uint64 highest_durable_source_sequence = 3;
+  repeated EventAppendResult results = 2 [deprecated = true];
+  uint64 highest_durable_source_sequence = 3 [deprecated = true];
+  SyncCursor committed_cursor = 4;
+  bytes batch_hash = 5;
+  repeated SyncEventResult sync_results = 6;
+}
+
+// Results appear once per input in exact input order. ACCEPTED and DUPLICATE
+// advance a contiguous cursor only when durability_receipt binds this item.
+message SyncEventResult {
+  uint32 input_index = 1;
+  bytes event_id = 2;
+  bytes event_wire_sha256 = 3;
+  EventAppendStatus status = 4;
+  EventAppendReasonCode reason_code = 5;
+  ErrorDetail error = 6;
+  HubDurabilityReceipt durability_receipt = 7;
+}
+
+// Descriptor-only Evidence inventory. A local locator or upload URI is never
+// sent as durable Evidence identity.
+message EvidenceManifestEntry {
+  bytes evidence_id = 1;
+  bytes site_id = 2;
+  EvidenceKind kind = 3;
+  string mime_type = 4;
+  uint64 byte_size = 5;
+  bytes sha256 = 6;
+  google.protobuf.Timestamp created_at = 7;
+  bool encrypted = 8;
+  bytes key_reference = 9;
+  RetentionClass retention_class = 10;
+  PrivacyClass privacy_class = 11;
+  bytes source_actor_id = 12;
 }
 
 message EvidenceManifest {
-  repeated EvidenceObject evidence = 1;
+  repeated EvidenceObject evidence = 1 [deprecated = true];
   bytes manifest_hash = 2;
+  bytes manifest_id = 3;
+  repeated EvidenceManifestEntry descriptors = 4;
+}
+
+message EvidenceManifestResult {
+  bytes evidence_id = 1;
+  bytes evidence_sha256 = 2;
+  EvidenceManifestStatus status = 3;
+  ErrorDetail error = 4;
+  HubDurabilityReceipt durability_receipt = 5;
+}
+
+message EvidenceManifestAck {
+  bytes manifest_id = 1;
+  bytes manifest_hash = 2;
+  repeated EvidenceManifestResult results = 3;
 }
 
 message EvidenceUploadTicket {
@@ -132,6 +274,27 @@ message EvidenceUploadTicket {
   google.protobuf.Timestamp expires_at = 3;
   uint64 maximum_bytes = 4;
   repeated string required_headers = 5;
+  bytes ticket_id = 6;
+  bytes evidence_sha256 = 7;
+  uint64 evidence_byte_size = 8;
+  string method = 9;
+  google.protobuf.Timestamp issued_at = 10;
+}
+
+message EvidenceUploadComplete {
+  bytes ticket_id = 1;
+  bytes evidence_id = 2;
+  bytes evidence_sha256 = 3;
+  uint64 uploaded_bytes = 4;
+  string object_version = 5;
+}
+
+message EvidenceDurabilityAck {
+  bytes ticket_id = 1;
+  bytes evidence_id = 2;
+  bytes evidence_sha256 = 3;
+  uint64 durable_bytes = 4;
+  HubDurabilityReceipt durability_receipt = 5;
 }
 
 message SnapshotRequest {
@@ -152,28 +315,53 @@ message PolicyUpdate {
   ArtifactVersion artifact = 1;
   string download_uri = 2;
   Signature signature = 3;
-  bool apply_immediately = 4;
+  bool apply_immediately = 4 [deprecated = true];
+  bytes package_id = 5;
+  uint64 byte_size = 6;
+  google.protobuf.Timestamp expires_at = 7;
+  repeated ArtifactVersion dependencies = 8;
 }
 
 message ModelUpdate {
   ArtifactVersion artifact = 1;
   string download_uri = 2;
   Signature signature = 3;
-  bool apply_immediately = 4;
+  bool apply_immediately = 4 [deprecated = true];
+  bytes package_id = 5;
+  uint64 byte_size = 6;
+  google.protobuf.Timestamp expires_at = 7;
+  repeated ArtifactVersion dependencies = 8;
 }
 
 message RiskProfileUpdate {
   ArtifactVersion artifact = 1;
   string download_uri = 2;
   Signature signature = 3;
-  bool apply_immediately = 4;
+  bool apply_immediately = 4 [deprecated = true];
+  bytes package_id = 5;
+  uint64 byte_size = 6;
+  google.protobuf.Timestamp expires_at = 7;
+  repeated ArtifactVersion dependencies = 8;
 }
 
 message SchemaUpdate {
   ArtifactVersion artifact = 1;
   string download_uri = 2;
   Signature signature = 3;
-  bool apply_immediately = 4;
+  bool apply_immediately = 4 [deprecated = true];
+  bytes package_id = 5;
+  uint64 byte_size = 6;
+  google.protobuf.Timestamp expires_at = 7;
+  repeated ArtifactVersion dependencies = 8;
+}
+
+message ArtifactPackageAck {
+  bytes package_id = 1;
+  ArtifactVersion artifact = 2;
+  ArtifactPackageStatus status = 3;
+  ArtifactVersion current_artifact = 4;
+  ArtifactVersion previous_artifact = 5;
+  ErrorDetail error = 6;
 }
 
 message SyncTombstone {
@@ -189,7 +377,8 @@ message SyncHeartbeat {
   google.protobuf.Timestamp sent_at = 1;
   HybridLogicalClock clock = 2;
   uint64 last_local_source_sequence = 3;
-  uint64 last_acknowledged_source_sequence = 4;
+  uint64 last_acknowledged_source_sequence = 4 [deprecated = true];
+  SyncCursor cursor = 5;
 }
 
 message SyncBackpressure {
@@ -197,6 +386,20 @@ message SyncBackpressure {
   uint32 recommended_batch_size = 2;
   uint64 retry_after_ms = 3;
   string safe_reason = 4;
+  bytes directive_id = 5;
+  uint64 revision = 6;
+  SyncLane lane = 7;
+  google.protobuf.Timestamp expires_at = 8;
+  bytes supersedes_directive_id = 9;
+  uint64 maximum_event_batch_bytes = 10;
+  uint64 maximum_evidence_upload_bytes = 11;
+}
+
+message SyncBackpressureAck {
+  bytes directive_id = 1;
+  uint64 revision = 2;
+  SyncDirectiveStatus status = 3;
+  ErrorDetail error = 4;
 }
 
 message SyncError {
@@ -212,6 +415,9 @@ message SyncGoodbye {
 message SyncMessage {
   bytes message_id = 1;
   bytes trace_id = 2;
+  bytes session_id = 25;
+  bytes in_reply_to_message_id = 26;
+  bytes operation_digest = 27;
   oneof body {
     SyncHello hello = 3;
     SyncHelloAck hello_ack = 4;
@@ -230,5 +436,10 @@ message SyncMessage {
     SyncBackpressure backpressure = 17;
     SyncError error = 18;
     SyncGoodbye goodbye = 19;
+    EvidenceManifestAck evidence_manifest_ack = 20;
+    EvidenceUploadComplete evidence_upload_complete = 21;
+    EvidenceDurabilityAck evidence_durability_ack = 22;
+    ArtifactPackageAck artifact_package_ack = 23;
+    SyncBackpressureAck backpressure_ack = 24;
   }
 }
