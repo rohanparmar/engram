@@ -7823,3 +7823,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   released bindings, and full Entity model behavior. Rollback is a single
   code/docs/test revert; no schema, durable data, external state, policy, or
   generated file changed.
+- **Publication candidate:** DCO-signed feature commit
+  `bcfb3da96ed2e2fba01f7356f8b31ce3fb7e8f41` was published as ready PR
+  [#62](https://github.com/rohanparmar/engram/pull/62) against exact base
+  `c18f3251530931a75fcdffbf17e65ccc26d475cb`. GitHub reported the PR clean and
+  mergeable with no hosted checks because repository Actions remain disabled.
+  Three independent fixed-point reviews passed: backend/API/security,
+  UI/accessibility/security, and hostile edge cases.
