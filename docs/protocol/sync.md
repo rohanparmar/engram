@@ -1,0 +1,367 @@
+# Draft Edge-Hub synchronization contract
+
+> **Status: `DRAFT_NOT_RELEASED`.** This page describes the unaccepted M3-001
+> candidate. The governing proposal is
+> [`EMP-RFC 0000: Resumable Edge-Hub synchronization semantics`](../rfcs/proposed-m3-001-sync-protocol.md).
+> It is not a released EMP contract and does not enable production sync.
+
+While the RFC remains Draft, it is the single source for proposed semantics;
+this page is its implementer-facing projection. A contradiction is resolved in
+the RFC and both files are updated in the same change rather than allowing two
+contracts to diverge.
+
+## Contract boundary
+
+`engram.v1.EngramMemoryService.Synchronize` is one long-lived bidirectional gRPC
+stream. One stream is bound to one authenticated tenant, site, robot, and robot
+boot. Transport identity and server-owned Scope are authoritative;
+`SyncHello.robot_manifest` and `robot_boot_id` are checked assertions, not
+authentication.
+
+The current Protobuf messages are bootstrap Draft allocations. Their field
+numbers, enum numbers, and oneof tags must be preserved, but an allocated field
+does not by itself settle the semantics below. M3-006 still owns production
+mTLS/workload identity, and M12-001 owns stable EMP negotiation and release.
+
+## Stream state and direction
+
+The candidate state sequence is:
+
+```text
+AWAITING_HELLO -> NEGOTIATED -> DRAINING -> CLOSED
+       |              |             |
+       +--------------+-------------+-> TERMINAL_ERROR
+```
+
+- In `AWAITING_HELLO`, the Edge sends exactly one `HELLO`. The Hub answers only
+  with `HELLO_ACK` or terminal `ERROR`. No application effect is permitted.
+- In `NEGOTIATED`, only messages authorized by the selected exact Draft version
+  are accepted.
+- `GOODBYE` enters `DRAINING`; no new work begins.
+- A reconnect always starts a new handshake. There is no mid-stream
+  renegotiation.
+- Production negotiation needs a Hub session ID and ordered session epoch. A
+  concurrent stream for the same Scope is atomically rejected or supersedes the
+  older epoch; a superseded stream cannot create new effects.
+  `SyncHelloAck.session` now carries the candidate `SyncSession`, but the
+  arbitration authority and persistence checks remain unaccepted. The Hub
+  persists the exact selected version with the session identity; it cannot be
+  changed or inferred from the inspectable session fields.
+
+The initial `HELLO` has an empty envelope session ID. `HELLO_ACK` replies to its
+message ID, and the acknowledgement envelope session ID equals the nested new
+session ID. A pre-negotiation terminal error has no session. Every later message
+must carry exactly the active session ID.
+
+| Edge to Hub | Hub to Edge |
+|---|---|
+| `HELLO` | `HELLO_ACK` |
+| `EVENT_BATCH` | `EVENT_ACK` |
+| `EVIDENCE_MANIFEST`, `EVIDENCE_UPLOAD_COMPLETE` | `EVIDENCE_MANIFEST_ACK`, `EVIDENCE_UPLOAD_TICKET`, `EVIDENCE_DURABILITY_ACK` |
+| `SNAPSHOT_REQUEST` | `SNAPSHOT_CHUNK` |
+| `ARTIFACT_PACKAGE_ACK`, `BACKPRESSURE_ACK`, `HEARTBEAT` | `POLICY_UPDATE`, `MODEL_UPDATE`, `RISK_PROFILE_UPDATE`, `SCHEMA_UPDATE` |
+| `ERROR`, `GOODBYE` | `TOMBSTONE`, `HEARTBEAT`, `BACKPRESSURE`, `ERROR`, `GOODBYE` |
+
+An unsupported direction is a protocol error. Hub requests for Edge-originated
+snapshots are not part of this candidate.
+
+## Version handshake
+
+The Edge offers 1–32 unique `ProtocolVersion` values. Although the wire field
+can carry any string, candidate validation admits `canonical_semver` only as a
+canonical strict SemVer string of 1–128 ASCII octets with no build metadata.
+Each numeric core component is bounded to an unsigned 64-bit integer so every
+implementation orders the same admitted set.
+The Hub forms the exact string intersection within its
+configured compatible major, selects the highest SemVer precedence, and returns
+it as `selected_version`. The current configured value is `1.0.0-draft.1` with
+stability `DRAFT_NOT_RELEASED`. Deprecated top-level string version fields are
+not candidate negotiation authority.
+
+The repository's same-major compatibility check is only a preflight. It does
+not prove that a peer implements this stream contract. No exact intersection,
+including an incompatible-major-only offer, returns terminal
+`ENGRAM_ERROR_CODE_PROTOCOL_VERSION_MISMATCH` before any application effect.
+Empty, duplicate, malformed, non-canonical, non-ASCII, oversized, or
+build-metadata-bearing offers fail terminally with
+`ENGRAM_ERROR_CODE_INVALID_ARGUMENT`. The Hub never selects a value outside the
+exact mutual set.
+
+## Event lane
+
+### Exact-wire batch
+
+The Event lane carries the exact ordered serialized bytes of each
+`EventEnvelope`. Typed decode/re-encode is not lossless forwarding and cannot
+replace the original signed bytes. `SyncEventBatch.event_wires` carries the
+candidate input, `events` is deprecated, `uncompressed_event_bytes` declares
+the bounded aggregate, and `prior_cursor` binds the resume attempt.
+
+Only `COMPRESSION_NONE` is supported. Gzip and Zstandard stay allocated but are
+rejected until negotiated compressed/decompressed limits exist.
+
+Candidate limits are:
+
+| Limit | Value |
+|---|---:|
+| Event count | 1–64 |
+| Exact bytes per Event | at most 1,048,576 octets |
+| Aggregate exact Event bytes | at most 4,194,304 octets |
+
+The ordered batch hash is:
+
+```text
+SHA-256(
+  "engram.append-events.batch-hash/draft-v1\0"
+  || event_count_u64_be
+  || repeated(event_length_u64_be || exact_event_wire)
+)
+```
+
+Reusing a batch ID with a different ordered body is a terminal idempotency
+conflict. A whole-batch failure produces no receipt and advances no cursor.
+
+### Ordered partial results
+
+`SyncEventAck.sync_results` contains one `SyncEventResult` for every input in
+input order, plus the exact batch ID/hash and `committed_cursor`. Each result
+states its zero-based input index, safely decoded Event ID, SHA-256 of the exact
+Event wire, status/reason/error, and item receipt. Missing, extra, duplicate,
+reordered, or mismatched indices, IDs, hashes, or receipts invalidate the
+acknowledgement. The legacy `results` field is deprecated and is not candidate
+cursor evidence.
+
+| Existing status | Candidate handling |
+|---|---|
+| `ACCEPTED` | Advances a contiguous prefix only with an item-bound `HUB_DURABLE` receipt. |
+| `DUPLICATE` | Advances only when the Hub proves the same Scope, sequence, identity, and exact wire are already durable. |
+| `RETRYABLE_ERROR` | Never advances; retry the exact bytes. |
+| `REJECTED` | Does not advance until an accepted durable skip/correction authority exists. |
+| `QUARANTINED` | Is not canonical acceptance and does not advance in this Draft. |
+
+After a partial result, the Edge atomically records valid receipts and the new
+cursor, then retries unresolved exact bytes under a new batch ID/hash. It never
+mutates an Event or sequence to bypass a gap.
+
+Example: `ACCEPTED`, `RETRYABLE_ERROR`, `ACCEPTED` for sequences 0, 1, and 2
+produces watermark 2 but a logical next required sequence of 1. Once exact
+sequence 1 becomes durable, the already retained sequence-2 result binding
+allows the checkpoint to move to 3.
+
+## Receipts, watermarks, and cursors
+
+These terms are not interchangeable:
+
+- `LOCALLY_DURABLE`: exact local commit only.
+- `HUB_DURABLE`: an exact Hub item and its production receipt were committed
+  atomically, or the Hub proved an exact duplicate.
+- `DurableWatermark`: greatest durable source sequence; lower gaps may remain.
+- `ContiguousCheckpoint`: all lower sequences are resolved under accepted
+  cursor-advancing rules.
+- `SyncCursor`: opaque Hub token for one scoped `ContiguousCheckpoint`.
+- `CONTIGUOUSLY_ACKNOWLEDGED`: the Edge atomically stored applicable item
+  receipts and the cursor.
+- `RECLAIMABLE`: Hub durability plus a separate current retention permission.
+
+The candidate `HubDurabilityReceipt` binds receipt and operation IDs, object
+digest, durable-object IDs, session ID, Hub persistence time, explicit
+authority, and signature. For an Event item, operation ID equals batch ID,
+object digest equals its exact-wire SHA-256, and durable-object IDs contains
+exactly its Event ID.
+
+The proposed strict profile rejects unknown/duplicate/non-canonical receipt
+wire, encodes known fields 1–7 in ascending order with `signature` omitted, and
+uses pure RFC 8032 Ed25519 over:
+
+```text
+"ENGRAM\0SYNC_HUB_RECEIPT\0DRAFT1\0"
+|| receipt_wire_length_u64_be
+|| canonical_receipt_fields_1_through_7
+```
+
+`Signature.algorithm` is exactly `Ed25519`, and `signed_at` equals
+`persisted_at`. M3-006 must map `key_id` to authenticated Hub workload authority
+and accepted key lifecycle. Until this profile and mapping are accepted and
+implemented, `AUTHENTICATED_HUB` remains
+`PRODUCTION_AUTHORITY_UNAVAILABLE`. A local receipt is never promoted or used
+to advance a production cursor.
+
+`SyncCursor` carries an opaque token, optional
+`durably_resolved_through_source_sequence`, inspectable Scope bindings, and the
+checkpoint receipt ID. Only the validated opaque token is resume authority;
+the inspectable values are fail-closed cross-checks. Absent sequence means none
+is contiguously durable, while present zero acknowledges sequence zero. A
+watermark is diagnostic only; it never authorizes resume, compaction, or
+deletion.
+
+Deprecated scalar sequence fields cannot distinguish absent from valid zero
+and are not cursor evidence. Heartbeat scalar sequences are diagnostic
+watermarks only. The candidate cursor fields still require accepted token,
+receipt, Scope, and lifecycle validation before production use.
+
+## Reconnect cases
+
+| Case | Required behavior |
+|---|---|
+| Disconnect before ack | Present the last persisted cursor and resend identical unresolved bytes. |
+| Ack received, local cursor transaction uncertain | Present the older cursor and resend; Hub returns exact-duplicate receipts for durable items. |
+| Partial batch | Persist valid receipts, advance only the contiguous prefix, retry unresolved items in a new batch. |
+| Missing lower sequence | Return `ENGRAM_ERROR_CODE_SEQUENCE_GAP`; do not advance beyond it. |
+| Same identity or sequence, different wire | Terminal integrity/idempotency conflict; never `DUPLICATE`. |
+| Invalid or wrong-Scope cursor | Fail closed; never silently reset to zero. |
+| Clean stream close | Not a durability receipt; reconnect if unresolved local work remains. |
+
+Ordering across multiple historical boot backlogs and the audited cursor-reset
+procedure remain unresolved human decisions.
+
+## Evidence boundary
+
+`EvidenceManifest.descriptors` advertises descriptor-only metadata; the legacy
+full-object field is deprecated. `EvidenceManifestAck` returns per-item
+`UPLOAD_REQUIRED`, `ALREADY_DURABLE`, `REJECTED`, or `RETRYABLE_ERROR` results.
+`ALREADY_DURABLE` requires a valid Hub receipt. `EVIDENCE_UPLOAD_TICKET` grants
+a bounded transfer capability. `UPLOAD_ATTEMPTED`, `UPLOAD_COMPLETED`, Evidence
+admission, `HUB_DURABLE`, and `RECLAIMABLE` are separate facts.
+
+A production ticket needs authenticated Scope, ticket ID, Evidence ID, expected
+hash/size, method, endpoint/issuer/audience, issue/expiry time, maximum bytes,
+header allowlist, redirect/TLS policy, and replay rules. The candidate binds
+ticket/Evidence IDs, hash/size, method, URI, issue/expiry, byte ceiling, and
+required headers. `EvidenceUploadComplete` reports transfer only;
+`EvidenceDurabilityAck` separately binds Evidence identity/hash/durable bytes to
+a Hub receipt. Ticket URIs, headers, and tokens are never logged or followed
+outside approved policy.
+
+Endpoint issuer/audience, redirect/TLS, header allowlist, digest, signature, and
+replay validation remain unaccepted. Production ticket issuance and upload
+therefore fail closed until M1-005 accepts Evidence admission, locator, privacy,
+consent, and retention semantics and M3-006 supplies workload identity. Upload
+completion alone never permits local reclamation.
+
+## Snapshots, packages, and tombstones
+
+Snapshot request/chunk messages transport bytes only. They do not prove
+integrity, projection Scope, completeness, freshness, or atomic activation.
+M2-006 and later projection work own those semantics.
+
+Policy, model, risk-profile, and schema messages are offers, not activation
+commands. Candidate offers carry package ID, content hash, byte size, expiry,
+dependencies, URI, and signature; `ArtifactPackageAck` reports the package
+status and current/previous versions:
+
+```text
+OFFERED -> DOWNLOADED -> VERIFIED -> STAGED -> ACTIVATED
+                               \-> REJECTED       \-> ROLLED_BACK
+```
+
+`apply_immediately` is deprecated and cannot bypass signature, dependency and
+compatibility checks, staging, canary/shadow evaluation, last-known-good
+rollback, or human approval. Package signature/digest/expiry/dependency and
+state-transition validation remain unaccepted. M7-009 owns policy rollout,
+M8-011 model packaging/rollback, M4-005 prompt/schema registration, and M3-005
+sync-client application.
+
+A tombstone transports an already authorized deletion fact. It does not create
+retention/deletion authority or prove propagation completion. M13-003 owns
+retention, redaction, deletion, and completion semantics.
+
+## Backpressure
+
+Only the authenticated Hub may issue a directive. `SyncBackpressure` carries
+directive ID, ordered revision, lane, expiry, superseded ID, retry delay, Event
+count/byte and Evidence-byte limits, and a bounded safe reason. The envelope
+session binds Scope and issuer. `retry_after_ms` is a delay, not a TTL;
+`expires_at` is the lifetime.
+
+`SyncBackpressureAck` records `APPLIED`, `REJECTED`, `SUPERSEDED`, or `EXPIRED`
+for the exact ID/revision. Expiry restores negotiated defaults unless a newer
+valid revision applies. Replayed or reordered directives do not restore older
+state. Issuer-time, revision persistence, composition, and acknowledgement
+validation remain unaccepted.
+
+- Reducing a batch stays within 1 and the negotiated maximum.
+- Pausing Evidence never pauses committed Event metadata.
+- Metadata-only transfer does not claim payload completion.
+- Retain-local does not claim Hub durability.
+- Drop-policy-permitted requires the latest accepted retention authority at
+  deletion time.
+
+No directive can silently drop Event metadata, weaken safety or authorization,
+or make an item reclaimable.
+
+## Errors and authority gaps
+
+Version mismatch, identity/Scope mismatch, forbidden direction, message or
+batch identity conflict, and integrity conflict are terminal. Backpressure,
+temporary storage unavailability, and a recoverable sequence gap are retryable
+without cursor advancement. `stream_terminal`, the error code, and transport
+closure must agree. A gRPC success or close is never an item receipt.
+
+Every consequential message carries bounded trace identity. Message IDs are
+unique per authenticated direction and deduplication window. An exact retry
+reuses the same ID and body and receives the prior semantic outcome; the same
+ID with a different body is terminal. `in_reply_to_message_id` binds replies,
+`session_id` binds negotiated traffic, and `operation_digest` is intended to
+bind the exact body before typed decode:
+
+```text
+SHA-256(
+  "ENGRAM\0SYNC_OPERATION\0DRAFT1\0"
+  || body_field_tag_u32_be
+  || body_wire_length_u64_be
+  || exact_nested_body_wire
+)
+```
+
+The tag is `(oneof_field_number << 3) | 2`; the raw nested-message wire excludes
+the outer key/length and all other envelope fields. Missing/multiple bodies,
+duplicate singular envelope fields, malformed lengths, or a non-32-byte digest
+fail before application. Same ID/different digest is terminal
+`ENGRAM_ERROR_CODE_HASH_MISMATCH`; same ID/same digest replays the prior
+semantic result. The public ID format, authenticated journal, and retention
+window remain unresolved, so these fields alone are not production authority.
+
+The candidate has these explicit status labels:
+
+- `DRAFT_NOT_RELEASED`
+- `LOCAL_DEVELOPMENT_ONLY`
+- `PRODUCTION_AUTHORITY_UNAVAILABLE`
+- `RFC_REQUIRED`
+- `HUMAN_APPROVAL_REQUIRED`
+- `FORMAL_DEPENDENCY_BLOCKED`
+
+The additive Proto and generated bindings are candidate machine shapes recorded
+in append-only Draft baseline 4; that does not accept their semantics.
+Production sync remains unavailable until the RFC is accepted, M1-006/M2-006
+dependencies close, Hub receipt persistence exists, security/authority gaps
+close, and conformance plus compatibility evidence passes. Protocol v1
+publication, retention/consent changes, policy/risk activation, and model
+production promotion retain their human approval gates.
+
+## Candidate conformance cases
+
+`tests/fixtures/sync/` currently provides manifest-bound, language-neutral Draft
+scenarios for version selection, cursor zero presence, partial Event retry,
+operation replay/conflict, Evidence milestones, package staging, and
+backpressure revision. They do not run an Edge/Hub, verify receipt signatures,
+validate the raw-`SyncMessage` operation-digest preimage, or establish production
+authority.
+
+The complete conformance suite must cover:
+
+- state/message direction and handshake ordering;
+- exact version intersection and incompatible-major terminal failure;
+- exact-wire hash/order/count/byte limits and NONE-only compression;
+- ordered partial results and every status/retry rule;
+- sequence zero, unavailable cursor, watermark gaps, and contiguous advancement;
+- item receipt atomicity and local-receipt non-promotion;
+- every reconnect row above;
+- expired/replayed/wrong-Scope tickets and backpressure directives;
+- package download without activation; and
+- bounded, redacted diagnostics with trace continuity.
+
+The listed fixture cases and generated-Python shape checks are implemented and
+locally exercised by this candidate. The remaining matrix cases, receipt and
+cursor cryptographic validators, running Edge/Hub, 72-hour offline run,
+production identity, chaos durability, performance, and stable compatibility
+have not been implemented or observed.

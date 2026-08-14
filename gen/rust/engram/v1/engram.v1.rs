@@ -2794,6 +2794,71 @@ impl CapabilityStatus {
         }
     }
 }
+/// The canonical SemVer string is bounded to 128 ASCII octets by the Draft
+/// profile. Build metadata is forbidden so highest-precedence selection has one
+/// deterministic exact result; pre-release identity remains lossless.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ProtocolVersion {
+    #[prost(string, tag="1")]
+    pub canonical_semver: ::prost::alloc::string::String,
+}
+/// A cursor is an opaque Hub checkpoint plus inspectable binding facts. The
+/// optional scalar distinguishes an empty boot stream from acknowledged source
+/// sequence zero. Only the opaque token is resumable authority.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SyncCursor {
+    #[prost(bytes="vec", tag="1")]
+    pub opaque_token: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, optional, tag="2")]
+    pub durably_resolved_through_source_sequence: ::core::option::Option<u64>,
+    #[prost(bytes="vec", tag="3")]
+    pub tenant_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub site_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="5")]
+    pub robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="6")]
+    pub robot_boot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="7")]
+    pub checkpoint_receipt_id: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SyncSession {
+    #[prost(bytes="vec", tag="1")]
+    pub session_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="2")]
+    pub session_epoch: u64,
+    #[prost(bytes="vec", tag="3")]
+    pub tenant_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub site_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="5")]
+    pub robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="6")]
+    pub robot_boot_id: ::prost::alloc::vec::Vec<u8>,
+}
+/// The signature covers the receipt fields other than signature using the
+/// profile-defined deterministic receipt encoding. object_digest binds the
+/// exact operation payload; durable_object_ids binds every admitted item.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HubDurabilityReceipt {
+    #[prost(bytes="vec", tag="1")]
+    pub receipt_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub operation_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="3")]
+    pub object_digest: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", repeated, tag="4")]
+    pub durable_object_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(bytes="vec", tag="5")]
+    pub session_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="6")]
+    pub persisted_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(enumeration="HubDurabilityAuthority", tag="7")]
+    pub authority: i32,
+    #[prost(message, optional, tag="8")]
+    pub signature: ::core::option::Option<Signature>,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct EventAppendResult {
     #[prost(bytes="vec", tag="1")]
@@ -2846,8 +2911,10 @@ pub struct SyncHello {
     pub robot_manifest: ::core::option::Option<RobotManifest>,
     #[prost(bytes="vec", tag="2")]
     pub robot_boot_id: ::prost::alloc::vec::Vec<u8>,
+    #[deprecated]
     #[prost(string, repeated, tag="3")]
     pub supported_protocol_versions: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[deprecated]
     #[prost(uint64, tag="4")]
     pub last_acknowledged_source_sequence: u64,
     #[prost(message, repeated, tag="5")]
@@ -2858,11 +2925,17 @@ pub struct SyncHello {
     pub network_class: ::prost::alloc::string::String,
     #[prost(message, optional, tag="8")]
     pub clock_estimate: ::core::option::Option<HybridLogicalClock>,
+    #[prost(message, repeated, tag="9")]
+    pub protocol_versions: ::prost::alloc::vec::Vec<ProtocolVersion>,
+    #[prost(message, optional, tag="10")]
+    pub resume_cursor: ::core::option::Option<SyncCursor>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SyncHelloAck {
+    #[deprecated]
     #[prost(string, tag="1")]
     pub selected_protocol_version: ::prost::alloc::string::String,
+    #[deprecated]
     #[prost(uint64, tag="2")]
     pub next_required_source_sequence: u64,
     #[prost(message, repeated, tag="3")]
@@ -2875,33 +2948,130 @@ pub struct SyncHelloAck {
     pub maximum_evidence_batch_bytes: u64,
     #[prost(message, optional, tag="7")]
     pub clock_estimate: ::core::option::Option<HybridLogicalClock>,
+    #[prost(message, optional, tag="8")]
+    pub selected_version: ::core::option::Option<ProtocolVersion>,
+    #[prost(message, optional, tag="9")]
+    pub resume_cursor: ::core::option::Option<SyncCursor>,
+    #[prost(message, optional, tag="10")]
+    pub session: ::core::option::Option<SyncSession>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SyncEventBatch {
     #[prost(bytes="vec", tag="1")]
     pub batch_id: ::prost::alloc::vec::Vec<u8>,
+    /// Deprecated because typed decoding cannot preserve an exact signed wire.
+    #[deprecated]
     #[prost(message, repeated, tag="2")]
     pub events: ::prost::alloc::vec::Vec<EventEnvelope>,
     #[prost(enumeration="Compression", tag="3")]
     pub compression: i32,
     #[prost(bytes="vec", tag="4")]
     pub batch_hash: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", repeated, tag="5")]
+    pub event_wires: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(message, optional, tag="6")]
+    pub prior_cursor: ::core::option::Option<SyncCursor>,
+    #[prost(uint64, tag="7")]
+    pub uncompressed_event_bytes: u64,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SyncEventAck {
     #[prost(bytes="vec", tag="1")]
     pub batch_id: ::prost::alloc::vec::Vec<u8>,
+    #[deprecated]
     #[prost(message, repeated, tag="2")]
     pub results: ::prost::alloc::vec::Vec<EventAppendResult>,
+    #[deprecated]
     #[prost(uint64, tag="3")]
     pub highest_durable_source_sequence: u64,
+    #[prost(message, optional, tag="4")]
+    pub committed_cursor: ::core::option::Option<SyncCursor>,
+    #[prost(bytes="vec", tag="5")]
+    pub batch_hash: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, repeated, tag="6")]
+    pub sync_results: ::prost::alloc::vec::Vec<SyncEventResult>,
+}
+/// Results appear once per input in exact input order. ACCEPTED and DUPLICATE
+/// advance a contiguous cursor only when durability_receipt binds this item.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SyncEventResult {
+    #[prost(uint32, tag="1")]
+    pub input_index: u32,
+    #[prost(bytes="vec", tag="2")]
+    pub event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="3")]
+    pub event_wire_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration="EventAppendStatus", tag="4")]
+    pub status: i32,
+    #[prost(enumeration="EventAppendReasonCode", tag="5")]
+    pub reason_code: i32,
+    #[prost(message, optional, tag="6")]
+    pub error: ::core::option::Option<ErrorDetail>,
+    #[prost(message, optional, tag="7")]
+    pub durability_receipt: ::core::option::Option<HubDurabilityReceipt>,
+}
+/// Descriptor-only Evidence inventory. A local locator or upload URI is never
+/// sent as durable Evidence identity.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EvidenceManifestEntry {
+    #[prost(bytes="vec", tag="1")]
+    pub evidence_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub site_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration="EvidenceKind", tag="3")]
+    pub kind: i32,
+    #[prost(string, tag="4")]
+    pub mime_type: ::prost::alloc::string::String,
+    #[prost(uint64, tag="5")]
+    pub byte_size: u64,
+    #[prost(bytes="vec", tag="6")]
+    pub sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="7")]
+    pub created_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(bool, tag="8")]
+    pub encrypted: bool,
+    #[prost(bytes="vec", tag="9")]
+    pub key_reference: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration="RetentionClass", tag="10")]
+    pub retention_class: i32,
+    #[prost(enumeration="PrivacyClass", tag="11")]
+    pub privacy_class: i32,
+    #[prost(bytes="vec", tag="12")]
+    pub source_actor_id: ::prost::alloc::vec::Vec<u8>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct EvidenceManifest {
+    #[deprecated]
     #[prost(message, repeated, tag="1")]
     pub evidence: ::prost::alloc::vec::Vec<EvidenceObject>,
     #[prost(bytes="vec", tag="2")]
     pub manifest_hash: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="3")]
+    pub manifest_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, repeated, tag="4")]
+    pub descriptors: ::prost::alloc::vec::Vec<EvidenceManifestEntry>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EvidenceManifestResult {
+    #[prost(bytes="vec", tag="1")]
+    pub evidence_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub evidence_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration="EvidenceManifestStatus", tag="3")]
+    pub status: i32,
+    #[prost(message, optional, tag="4")]
+    pub error: ::core::option::Option<ErrorDetail>,
+    #[prost(message, optional, tag="5")]
+    pub durability_receipt: ::core::option::Option<HubDurabilityReceipt>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct EvidenceManifestAck {
+    #[prost(bytes="vec", tag="1")]
+    pub manifest_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub manifest_hash: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, repeated, tag="3")]
+    pub results: ::prost::alloc::vec::Vec<EvidenceManifestResult>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct EvidenceUploadTicket {
@@ -2915,6 +3085,42 @@ pub struct EvidenceUploadTicket {
     pub maximum_bytes: u64,
     #[prost(string, repeated, tag="5")]
     pub required_headers: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(bytes="vec", tag="6")]
+    pub ticket_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="7")]
+    pub evidence_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="8")]
+    pub evidence_byte_size: u64,
+    #[prost(string, tag="9")]
+    pub method: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="10")]
+    pub issued_at: ::core::option::Option<::prost_types::Timestamp>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EvidenceUploadComplete {
+    #[prost(bytes="vec", tag="1")]
+    pub ticket_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub evidence_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="3")]
+    pub evidence_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="4")]
+    pub uploaded_bytes: u64,
+    #[prost(string, tag="5")]
+    pub object_version: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EvidenceDurabilityAck {
+    #[prost(bytes="vec", tag="1")]
+    pub ticket_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub evidence_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="3")]
+    pub evidence_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="4")]
+    pub durable_bytes: u64,
+    #[prost(message, optional, tag="5")]
+    pub durability_receipt: ::core::option::Option<HubDurabilityReceipt>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SnapshotRequest {
@@ -2938,7 +3144,7 @@ pub struct SnapshotChunk {
     #[prost(bool, tag="5")]
     pub final_chunk: bool,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PolicyUpdate {
     #[prost(message, optional, tag="1")]
     pub artifact: ::core::option::Option<ArtifactVersion>,
@@ -2946,10 +3152,19 @@ pub struct PolicyUpdate {
     pub download_uri: ::prost::alloc::string::String,
     #[prost(message, optional, tag="3")]
     pub signature: ::core::option::Option<Signature>,
+    #[deprecated]
     #[prost(bool, tag="4")]
     pub apply_immediately: bool,
+    #[prost(bytes="vec", tag="5")]
+    pub package_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="6")]
+    pub byte_size: u64,
+    #[prost(message, optional, tag="7")]
+    pub expires_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(message, repeated, tag="8")]
+    pub dependencies: ::prost::alloc::vec::Vec<ArtifactVersion>,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ModelUpdate {
     #[prost(message, optional, tag="1")]
     pub artifact: ::core::option::Option<ArtifactVersion>,
@@ -2957,10 +3172,19 @@ pub struct ModelUpdate {
     pub download_uri: ::prost::alloc::string::String,
     #[prost(message, optional, tag="3")]
     pub signature: ::core::option::Option<Signature>,
+    #[deprecated]
     #[prost(bool, tag="4")]
     pub apply_immediately: bool,
+    #[prost(bytes="vec", tag="5")]
+    pub package_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="6")]
+    pub byte_size: u64,
+    #[prost(message, optional, tag="7")]
+    pub expires_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(message, repeated, tag="8")]
+    pub dependencies: ::prost::alloc::vec::Vec<ArtifactVersion>,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RiskProfileUpdate {
     #[prost(message, optional, tag="1")]
     pub artifact: ::core::option::Option<ArtifactVersion>,
@@ -2968,10 +3192,19 @@ pub struct RiskProfileUpdate {
     pub download_uri: ::prost::alloc::string::String,
     #[prost(message, optional, tag="3")]
     pub signature: ::core::option::Option<Signature>,
+    #[deprecated]
     #[prost(bool, tag="4")]
     pub apply_immediately: bool,
+    #[prost(bytes="vec", tag="5")]
+    pub package_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="6")]
+    pub byte_size: u64,
+    #[prost(message, optional, tag="7")]
+    pub expires_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(message, repeated, tag="8")]
+    pub dependencies: ::prost::alloc::vec::Vec<ArtifactVersion>,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SchemaUpdate {
     #[prost(message, optional, tag="1")]
     pub artifact: ::core::option::Option<ArtifactVersion>,
@@ -2979,8 +3212,32 @@ pub struct SchemaUpdate {
     pub download_uri: ::prost::alloc::string::String,
     #[prost(message, optional, tag="3")]
     pub signature: ::core::option::Option<Signature>,
+    #[deprecated]
     #[prost(bool, tag="4")]
     pub apply_immediately: bool,
+    #[prost(bytes="vec", tag="5")]
+    pub package_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="6")]
+    pub byte_size: u64,
+    #[prost(message, optional, tag="7")]
+    pub expires_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(message, repeated, tag="8")]
+    pub dependencies: ::prost::alloc::vec::Vec<ArtifactVersion>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ArtifactPackageAck {
+    #[prost(bytes="vec", tag="1")]
+    pub package_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="2")]
+    pub artifact: ::core::option::Option<ArtifactVersion>,
+    #[prost(enumeration="ArtifactPackageStatus", tag="3")]
+    pub status: i32,
+    #[prost(message, optional, tag="4")]
+    pub current_artifact: ::core::option::Option<ArtifactVersion>,
+    #[prost(message, optional, tag="5")]
+    pub previous_artifact: ::core::option::Option<ArtifactVersion>,
+    #[prost(message, optional, tag="6")]
+    pub error: ::core::option::Option<ErrorDetail>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SyncTombstone {
@@ -3005,8 +3262,11 @@ pub struct SyncHeartbeat {
     pub clock: ::core::option::Option<HybridLogicalClock>,
     #[prost(uint64, tag="3")]
     pub last_local_source_sequence: u64,
+    #[deprecated]
     #[prost(uint64, tag="4")]
     pub last_acknowledged_source_sequence: u64,
+    #[prost(message, optional, tag="5")]
+    pub cursor: ::core::option::Option<SyncCursor>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SyncBackpressure {
@@ -3018,6 +3278,31 @@ pub struct SyncBackpressure {
     pub retry_after_ms: u64,
     #[prost(string, tag="4")]
     pub safe_reason: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="5")]
+    pub directive_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="6")]
+    pub revision: u64,
+    #[prost(enumeration="SyncLane", tag="7")]
+    pub lane: i32,
+    #[prost(message, optional, tag="8")]
+    pub expires_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(bytes="vec", tag="9")]
+    pub supersedes_directive_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="10")]
+    pub maximum_event_batch_bytes: u64,
+    #[prost(uint64, tag="11")]
+    pub maximum_evidence_upload_bytes: u64,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SyncBackpressureAck {
+    #[prost(bytes="vec", tag="1")]
+    pub directive_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="2")]
+    pub revision: u64,
+    #[prost(enumeration="SyncDirectiveStatus", tag="3")]
+    pub status: i32,
+    #[prost(message, optional, tag="4")]
+    pub error: ::core::option::Option<ErrorDetail>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SyncError {
@@ -3039,7 +3324,13 @@ pub struct SyncMessage {
     pub message_id: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes="vec", tag="2")]
     pub trace_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(oneof="sync_message::Body", tags="3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19")]
+    #[prost(bytes="vec", tag="25")]
+    pub session_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="26")]
+    pub in_reply_to_message_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="27")]
+    pub operation_digest: ::prost::alloc::vec::Vec<u8>,
+    #[prost(oneof="sync_message::Body", tags="3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24")]
     pub body: ::core::option::Option<sync_message::Body>,
 }
 /// Nested message and enum types in `SyncMessage`.
@@ -3080,6 +3371,16 @@ pub mod sync_message {
         Error(super::SyncError),
         #[prost(message, tag="19")]
         Goodbye(super::SyncGoodbye),
+        #[prost(message, tag="20")]
+        EvidenceManifestAck(super::EvidenceManifestAck),
+        #[prost(message, tag="21")]
+        EvidenceUploadComplete(super::EvidenceUploadComplete),
+        #[prost(message, tag="22")]
+        EvidenceDurabilityAck(super::EvidenceDurabilityAck),
+        #[prost(message, tag="23")]
+        ArtifactPackageAck(super::ArtifactPackageAck),
+        #[prost(message, tag="24")]
+        BackpressureAck(super::SyncBackpressureAck),
     }
 }
 // Bootstrap draft reconstructed from the prose specification; not released v1.
@@ -3271,6 +3572,183 @@ impl BackpressureDirective {
             "BACKPRESSURE_DIRECTIVE_METADATA_ONLY" => Some(Self::MetadataOnly),
             "BACKPRESSURE_DIRECTIVE_RETAIN_SELECTED_LOCALLY" => Some(Self::RetainSelectedLocally),
             "BACKPRESSURE_DIRECTIVE_DROP_POLICY_PERMITTED_PAYLOADS" => Some(Self::DropPolicyPermittedPayloads),
+            _ => None,
+        }
+    }
+}
+/// Receipt authority is explicit so local-development mechanics cannot be
+/// mistaken for an authenticated Hub persistence decision.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum HubDurabilityAuthority {
+    Unspecified = 0,
+    LocalDevelopmentOnly = 1,
+    AuthenticatedHub = 2,
+}
+impl HubDurabilityAuthority {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "HUB_DURABILITY_AUTHORITY_UNSPECIFIED",
+            Self::LocalDevelopmentOnly => "HUB_DURABILITY_AUTHORITY_LOCAL_DEVELOPMENT_ONLY",
+            Self::AuthenticatedHub => "HUB_DURABILITY_AUTHORITY_AUTHENTICATED_HUB",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "HUB_DURABILITY_AUTHORITY_UNSPECIFIED" => Some(Self::Unspecified),
+            "HUB_DURABILITY_AUTHORITY_LOCAL_DEVELOPMENT_ONLY" => Some(Self::LocalDevelopmentOnly),
+            "HUB_DURABILITY_AUTHORITY_AUTHENTICATED_HUB" => Some(Self::AuthenticatedHub),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum EvidenceManifestStatus {
+    Unspecified = 0,
+    UploadRequired = 1,
+    AlreadyDurable = 2,
+    Rejected = 3,
+    RetryableError = 4,
+}
+impl EvidenceManifestStatus {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "EVIDENCE_MANIFEST_STATUS_UNSPECIFIED",
+            Self::UploadRequired => "EVIDENCE_MANIFEST_STATUS_UPLOAD_REQUIRED",
+            Self::AlreadyDurable => "EVIDENCE_MANIFEST_STATUS_ALREADY_DURABLE",
+            Self::Rejected => "EVIDENCE_MANIFEST_STATUS_REJECTED",
+            Self::RetryableError => "EVIDENCE_MANIFEST_STATUS_RETRYABLE_ERROR",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "EVIDENCE_MANIFEST_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
+            "EVIDENCE_MANIFEST_STATUS_UPLOAD_REQUIRED" => Some(Self::UploadRequired),
+            "EVIDENCE_MANIFEST_STATUS_ALREADY_DURABLE" => Some(Self::AlreadyDurable),
+            "EVIDENCE_MANIFEST_STATUS_REJECTED" => Some(Self::Rejected),
+            "EVIDENCE_MANIFEST_STATUS_RETRYABLE_ERROR" => Some(Self::RetryableError),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ArtifactPackageStatus {
+    Unspecified = 0,
+    Downloaded = 1,
+    Verified = 2,
+    Staged = 3,
+    Activated = 4,
+    Rejected = 5,
+    RolledBack = 6,
+}
+impl ArtifactPackageStatus {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "ARTIFACT_PACKAGE_STATUS_UNSPECIFIED",
+            Self::Downloaded => "ARTIFACT_PACKAGE_STATUS_DOWNLOADED",
+            Self::Verified => "ARTIFACT_PACKAGE_STATUS_VERIFIED",
+            Self::Staged => "ARTIFACT_PACKAGE_STATUS_STAGED",
+            Self::Activated => "ARTIFACT_PACKAGE_STATUS_ACTIVATED",
+            Self::Rejected => "ARTIFACT_PACKAGE_STATUS_REJECTED",
+            Self::RolledBack => "ARTIFACT_PACKAGE_STATUS_ROLLED_BACK",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "ARTIFACT_PACKAGE_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
+            "ARTIFACT_PACKAGE_STATUS_DOWNLOADED" => Some(Self::Downloaded),
+            "ARTIFACT_PACKAGE_STATUS_VERIFIED" => Some(Self::Verified),
+            "ARTIFACT_PACKAGE_STATUS_STAGED" => Some(Self::Staged),
+            "ARTIFACT_PACKAGE_STATUS_ACTIVATED" => Some(Self::Activated),
+            "ARTIFACT_PACKAGE_STATUS_REJECTED" => Some(Self::Rejected),
+            "ARTIFACT_PACKAGE_STATUS_ROLLED_BACK" => Some(Self::RolledBack),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum SyncLane {
+    Unspecified = 0,
+    Events = 1,
+    Evidence = 2,
+    Snapshots = 3,
+    ArtifactPackages = 4,
+}
+impl SyncLane {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "SYNC_LANE_UNSPECIFIED",
+            Self::Events => "SYNC_LANE_EVENTS",
+            Self::Evidence => "SYNC_LANE_EVIDENCE",
+            Self::Snapshots => "SYNC_LANE_SNAPSHOTS",
+            Self::ArtifactPackages => "SYNC_LANE_ARTIFACT_PACKAGES",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "SYNC_LANE_UNSPECIFIED" => Some(Self::Unspecified),
+            "SYNC_LANE_EVENTS" => Some(Self::Events),
+            "SYNC_LANE_EVIDENCE" => Some(Self::Evidence),
+            "SYNC_LANE_SNAPSHOTS" => Some(Self::Snapshots),
+            "SYNC_LANE_ARTIFACT_PACKAGES" => Some(Self::ArtifactPackages),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum SyncDirectiveStatus {
+    Unspecified = 0,
+    Applied = 1,
+    Rejected = 2,
+    Superseded = 3,
+    Expired = 4,
+}
+impl SyncDirectiveStatus {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "SYNC_DIRECTIVE_STATUS_UNSPECIFIED",
+            Self::Applied => "SYNC_DIRECTIVE_STATUS_APPLIED",
+            Self::Rejected => "SYNC_DIRECTIVE_STATUS_REJECTED",
+            Self::Superseded => "SYNC_DIRECTIVE_STATUS_SUPERSEDED",
+            Self::Expired => "SYNC_DIRECTIVE_STATUS_EXPIRED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "SYNC_DIRECTIVE_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
+            "SYNC_DIRECTIVE_STATUS_APPLIED" => Some(Self::Applied),
+            "SYNC_DIRECTIVE_STATUS_REJECTED" => Some(Self::Rejected),
+            "SYNC_DIRECTIVE_STATUS_SUPERSEDED" => Some(Self::Superseded),
+            "SYNC_DIRECTIVE_STATUS_EXPIRED" => Some(Self::Expired),
             _ => None,
         }
     }

@@ -1,0 +1,28 @@
+{
+  "case": "backpressure",
+  "profile": "engram-sync-conformance-draft-1",
+  "stability": "DRAFT_NOT_RELEASED",
+  "updates": [
+    {
+      "revision": 7,
+      "directive": "REDUCE_BATCH_SIZE",
+      "recommended_batch_size": 16
+    },
+    {
+      "revision": 6,
+      "directive": "METADATA_ONLY",
+      "recommended_batch_size": 0
+    },
+    {
+      "revision": 8,
+      "directive": "DROP_POLICY_PERMITTED_PAYLOADS",
+      "recommended_batch_size": 0
+    }
+  ],
+  "expected": {
+    "effective_revision": 8,
+    "effective_directive": "DROP_POLICY_PERMITTED_PAYLOADS",
+    "reclaim_authorized": false,
+    "superseded_revisions": [6, 7]
+  }
+}

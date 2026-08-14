@@ -84,5 +84,7 @@ pins and `btree_map=.` reduce drift but do not define Engram content hashes.
 The string `VerificationPlanningResponse.recommended_steps` field is an
 explicitly provisional bootstrap surface; `M5` owns the typed verification DAG
 instead of M0-004 inventing it from incomplete prose.
-`M12-001` owns stable protocol release/version negotiation and creation of the
-first honestly named released compatibility baseline.
+`M3-001` owns the unreleased Draft operational handshake and exact-version
+selection contract used to develop Edge and Hub sync implementations.
+`M12-001` owns the stable-v1 freeze, support window, public release policy, and
+creation of the first honestly named released compatibility baseline.

@@ -12,6 +12,9 @@ cd "$repo_root"
 python3 tests/toolchain_conformance.py --installed
 python3 tests/toolchain_conformance_selftest.py
 python3 tests/version_contracts.py
+python3 tests/sync_protocol_contracts.py
+PYTHONPYCACHEPREFIX=.cache/sync-python-bytecode \
+  uv run --frozen --group conformance python tests/sync_generated_contracts.py
 uv run --frozen --group docs python3 tests/openapi_append_events_contract.py --runtime
 python3 tests/entity_registry_schema_contract.py
 python3 tests/identity_resolution_schema_contract.py

@@ -110,6 +110,8 @@ tests/property/beliefs/properties.rs
 tests/property/beliefs/fixtures/regressions/disputed-lineage.json
 tests/property/tests/runner.rs
 tests/version_contracts.py
+tests/sync_protocol_contracts.py
+tests/sync_generated_contracts.py
 tests/security_baseline_selftest.py
 tests/remove_temp_dir_selftest.py
 tests/conformance_shell_selftest.sh
@@ -128,6 +130,15 @@ tests/fixtures/security/vulnerable-requirements.txt.fixture
 tests/fixtures/golden_event.pb
 tests/fixtures/golden_event.json
 tests/fixtures/manifest.sha256
+tests/fixtures/sync/README.md
+tests/fixtures/sync/backpressure.json
+tests/fixtures/sync/cursor_resume.json
+tests/fixtures/sync/evidence_milestones.json
+tests/fixtures/sync/manifest.sha256
+tests/fixtures/sync/operation_idempotency.json
+tests/fixtures/sync/package_update.json
+tests/fixtures/sync/partial_batch.json
+tests/fixtures/sync/version_negotiation.json
 docs/task-reports/M2-011.md
 docs/engineering-ledger.md
 docs/repository-layout.md

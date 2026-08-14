@@ -4,9 +4,9 @@
 
 import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
-import type { ArtifactVersion, ErrorDetail, HybridLogicalClock, RequestContext, Signature } from "./common_pb";
+import type { ArtifactVersion, ErrorDetail, HybridLogicalClock, PrivacyClass, RequestContext, RetentionClass, Signature } from "./common_pb";
 import { file_engram_v1_common } from "./common_pb";
-import type { EventEnvelope, EvidenceObject } from "./event_pb";
+import type { EventEnvelope, EvidenceKind, EvidenceObject } from "./event_pb";
 import { file_engram_v1_event } from "./event_pb";
 import type { RobotManifest } from "./robot_manifest_pb";
 import { file_engram_v1_robot_manifest } from "./robot_manifest_pb";
@@ -18,7 +18,177 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file engram/v1/sync.proto.
  */
 export const file_engram_v1_sync: GenFile = /*@__PURE__*/
-  fileDesc("ChRlbmdyYW0vdjEvc3luYy5wcm90bxIJZW5ncmFtLnYxIuoBChFFdmVudEFwcGVuZFJlc3VsdBIQCghldmVudF9pZBgBIAEoDBIsCgZzdGF0dXMYAiABKA4yHC5lbmdyYW0udjEuRXZlbnRBcHBlbmRTdGF0dXMSJQoFZXJyb3IYAyABKAsyFi5lbmdyYW0udjEuRXJyb3JEZXRhaWwSNQoLcmVhc29uX2NvZGUYBCABKA4yIC5lbmdyYW0udjEuRXZlbnRBcHBlbmRSZWFzb25Db2RlEjcKD2FkbWlzc2lvbl9zY29wZRgFIAEoDjIeLmVuZ3JhbS52MS5FdmVudEFkbWlzc2lvblNjb3BlItwBChNBcHBlbmRFdmVudHNSZXF1ZXN0EioKB2NvbnRleHQYASABKAsyGS5lbmdyYW0udjEuUmVxdWVzdENvbnRleHQSFQoNcm9ib3RfYm9vdF9pZBgCIAEoDBIsCgZldmVudHMYAyADKAsyGC5lbmdyYW0udjEuRXZlbnRFbnZlbG9wZUICGAESKwoLY29tcHJlc3Npb24YBCABKA4yFi5lbmdyYW0udjEuQ29tcHJlc3Npb24SEgoKYmF0Y2hfaGFzaBgFIAEoDBITCgtldmVudF93aXJlcxgGIAMoDCLRAQoUQXBwZW5kRXZlbnRzUmVzcG9uc2USLQoHcmVzdWx0cxgBIAMoCzIcLmVuZ3JhbS52MS5FdmVudEFwcGVuZFJlc3VsdBInCh9oaWdoZXN0X2R1cmFibGVfc291cmNlX3NlcXVlbmNlGAIgASgEEjAKDHVwZGF0ZV9oaW50cxgDIAMoCzIaLmVuZ3JhbS52MS5BcnRpZmFjdFZlcnNpb24SLwoLc2VydmVyX3RpbWUYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIs0CCglTeW5jSGVsbG8SMAoOcm9ib3RfbWFuaWZlc3QYASABKAsyGC5lbmdyYW0udjEuUm9ib3RNYW5pZmVzdBIVCg1yb2JvdF9ib290X2lkGAIgASgMEiMKG3N1cHBvcnRlZF9wcm90b2NvbF92ZXJzaW9ucxgDIAMoCRIpCiFsYXN0X2Fja25vd2xlZGdlZF9zb3VyY2Vfc2VxdWVuY2UYBCABKAQSOwoXbG9jYWxfYXJ0aWZhY3RfdmVyc2lvbnMYBSADKAsyGi5lbmdyYW0udjEuQXJ0aWZhY3RWZXJzaW9uEhwKFGF2YWlsYWJsZV9kaXNrX2J5dGVzGAYgASgEEhUKDW5ldHdvcmtfY2xhc3MYByABKAkSNQoOY2xvY2tfZXN0aW1hdGUYCCABKAsyHS5lbmdyYW0udjEuSHlicmlkTG9naWNhbENsb2NrIq4CCgxTeW5jSGVsbG9BY2sSIQoZc2VsZWN0ZWRfcHJvdG9jb2xfdmVyc2lvbhgBIAEoCRIlCh1uZXh0X3JlcXVpcmVkX3NvdXJjZV9zZXF1ZW5jZRgCIAEoBBI6ChZzaXRlX2FydGlmYWN0X3ZlcnNpb25zGAMgAygLMhouZW5ncmFtLnYxLkFydGlmYWN0VmVyc2lvbhIZChF1cGxvYWRfcHJpb3JpdGllcxgEIAMoCRIgChhtYXhpbXVtX2V2ZW50X2JhdGNoX3NpemUYBSABKA0SJAocbWF4aW11bV9ldmlkZW5jZV9iYXRjaF9ieXRlcxgGIAEoBBI1Cg5jbG9ja19lc3RpbWF0ZRgHIAEoCzIdLmVuZ3JhbS52MS5IeWJyaWRMb2dpY2FsQ2xvY2sijQEKDlN5bmNFdmVudEJhdGNoEhAKCGJhdGNoX2lkGAEgASgMEigKBmV2ZW50cxgCIAMoCzIYLmVuZ3JhbS52MS5FdmVudEVudmVsb3BlEisKC2NvbXByZXNzaW9uGAMgASgOMhYuZW5ncmFtLnYxLkNvbXByZXNzaW9uEhIKCmJhdGNoX2hhc2gYBCABKAwieAoMU3luY0V2ZW50QWNrEhAKCGJhdGNoX2lkGAEgASgMEi0KB3Jlc3VsdHMYAiADKAsyHC5lbmdyYW0udjEuRXZlbnRBcHBlbmRSZXN1bHQSJwofaGlnaGVzdF9kdXJhYmxlX3NvdXJjZV9zZXF1ZW5jZRgDIAEoBCJWChBFdmlkZW5jZU1hbmlmZXN0EisKCGV2aWRlbmNlGAEgAygLMhkuZW5ncmFtLnYxLkV2aWRlbmNlT2JqZWN0EhUKDW1hbmlmZXN0X2hhc2gYAiABKAwioAEKFEV2aWRlbmNlVXBsb2FkVGlja2V0EhMKC2V2aWRlbmNlX2lkGAEgASgMEhIKCnVwbG9hZF91cmkYAiABKAkSLgoKZXhwaXJlc19hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFQoNbWF4aW11bV9ieXRlcxgEIAEoBBIYChByZXF1aXJlZF9oZWFkZXJzGAUgAygJIlcKD1NuYXBzaG90UmVxdWVzdBITCgtzbmFwc2hvdF9pZBgBIAEoDBIYChBwcm9qZWN0aW9uX25hbWVzGAIgAygJEhUKDXJlc3VtZV9jdXJzb3IYAyABKAwidQoNU25hcHNob3RDaHVuaxITCgtzbmFwc2hvdF9pZBgBIAEoDBITCgtjaHVua19pbmRleBgCIAEoBBIPCgdwYXlsb2FkGAMgASgMEhQKDHBheWxvYWRfaGFzaBgEIAEoDBITCgtmaW5hbF9jaHVuaxgFIAEoCCKWAQoMUG9saWN5VXBkYXRlEiwKCGFydGlmYWN0GAEgASgLMhouZW5ncmFtLnYxLkFydGlmYWN0VmVyc2lvbhIUCgxkb3dubG9hZF91cmkYAiABKAkSJwoJc2lnbmF0dXJlGAMgASgLMhQuZW5ncmFtLnYxLlNpZ25hdHVyZRIZChFhcHBseV9pbW1lZGlhdGVseRgEIAEoCCKVAQoLTW9kZWxVcGRhdGUSLAoIYXJ0aWZhY3QYASABKAsyGi5lbmdyYW0udjEuQXJ0aWZhY3RWZXJzaW9uEhQKDGRvd25sb2FkX3VyaRgCIAEoCRInCglzaWduYXR1cmUYAyABKAsyFC5lbmdyYW0udjEuU2lnbmF0dXJlEhkKEWFwcGx5X2ltbWVkaWF0ZWx5GAQgASgIIpsBChFSaXNrUHJvZmlsZVVwZGF0ZRIsCghhcnRpZmFjdBgBIAEoCzIaLmVuZ3JhbS52MS5BcnRpZmFjdFZlcnNpb24SFAoMZG93bmxvYWRfdXJpGAIgASgJEicKCXNpZ25hdHVyZRgDIAEoCzIULmVuZ3JhbS52MS5TaWduYXR1cmUSGQoRYXBwbHlfaW1tZWRpYXRlbHkYBCABKAgilgEKDFNjaGVtYVVwZGF0ZRIsCghhcnRpZmFjdBgBIAEoCzIaLmVuZ3JhbS52MS5BcnRpZmFjdFZlcnNpb24SFAoMZG93bmxvYWRfdXJpGAIgASgJEicKCXNpZ25hdHVyZRgDIAEoCzIULmVuZ3JhbS52MS5TaWduYXR1cmUSGQoRYXBwbHlfaW1tZWRpYXRlbHkYBCABKAgiwQEKDVN5bmNUb21ic3RvbmUSGQoRZGVsZXRlZF9vYmplY3RfaWQYASABKAwSLgoKZGVsZXRlZF9hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFAoMYXV0aG9yaXR5X2lkGAMgASgMEg4KBnJlYXNvbhgEIAEoCRIlCh1hZmZlY3RlZF9kZXJpdmVkX2FydGlmYWN0X2lkcxgFIAMoDBIYChBjb21wbGV0aW9uX3N0YXRlGAYgASgJIrkBCg1TeW5jSGVhcnRiZWF0EisKB3NlbnRfYXQYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiwKBWNsb2NrGAIgASgLMh0uZW5ncmFtLnYxLkh5YnJpZExvZ2ljYWxDbG9jaxIiChpsYXN0X2xvY2FsX3NvdXJjZV9zZXF1ZW5jZRgDIAEoBBIpCiFsYXN0X2Fja25vd2xlZGdlZF9zb3VyY2Vfc2VxdWVuY2UYBCABKAQilAEKEFN5bmNCYWNrcHJlc3N1cmUSMwoJZGlyZWN0aXZlGAEgASgOMiAuZW5ncmFtLnYxLkJhY2twcmVzc3VyZURpcmVjdGl2ZRIeChZyZWNvbW1lbmRlZF9iYXRjaF9zaXplGAIgASgNEhYKDnJldHJ5X2FmdGVyX21zGAMgASgEEhMKC3NhZmVfcmVhc29uGAQgASgJIkwKCVN5bmNFcnJvchImCgZkZXRhaWwYASABKAsyFi5lbmdyYW0udjEuRXJyb3JEZXRhaWwSFwoPc3RyZWFtX3Rlcm1pbmFsGAIgASgIIjoKC1N5bmNHb29kYnllEhMKC3NhZmVfcmVhc29uGAEgASgJEhYKDmNsZWFuX3NodXRkb3duGAIgASgIIo8HCgtTeW5jTWVzc2FnZRISCgptZXNzYWdlX2lkGAEgASgMEhAKCHRyYWNlX2lkGAIgASgMEiUKBWhlbGxvGAMgASgLMhQuZW5ncmFtLnYxLlN5bmNIZWxsb0gAEiwKCWhlbGxvX2FjaxgEIAEoCzIXLmVuZ3JhbS52MS5TeW5jSGVsbG9BY2tIABIwCgtldmVudF9iYXRjaBgFIAEoCzIZLmVuZ3JhbS52MS5TeW5jRXZlbnRCYXRjaEgAEiwKCWV2ZW50X2FjaxgGIAEoCzIXLmVuZ3JhbS52MS5TeW5jRXZlbnRBY2tIABI4ChFldmlkZW5jZV9tYW5pZmVzdBgHIAEoCzIbLmVuZ3JhbS52MS5FdmlkZW5jZU1hbmlmZXN0SAASQQoWZXZpZGVuY2VfdXBsb2FkX3RpY2tldBgIIAEoCzIfLmVuZ3JhbS52MS5FdmlkZW5jZVVwbG9hZFRpY2tldEgAEjYKEHNuYXBzaG90X3JlcXVlc3QYCSABKAsyGi5lbmdyYW0udjEuU25hcHNob3RSZXF1ZXN0SAASMgoOc25hcHNob3RfY2h1bmsYCiABKAsyGC5lbmdyYW0udjEuU25hcHNob3RDaHVua0gAEjAKDXBvbGljeV91cGRhdGUYCyABKAsyFy5lbmdyYW0udjEuUG9saWN5VXBkYXRlSAASLgoMbW9kZWxfdXBkYXRlGAwgASgLMhYuZW5ncmFtLnYxLk1vZGVsVXBkYXRlSAASOwoTcmlza19wcm9maWxlX3VwZGF0ZRgNIAEoCzIcLmVuZ3JhbS52MS5SaXNrUHJvZmlsZVVwZGF0ZUgAEjAKDXNjaGVtYV91cGRhdGUYDiABKAsyFy5lbmdyYW0udjEuU2NoZW1hVXBkYXRlSAASLQoJdG9tYnN0b25lGA8gASgLMhguZW5ncmFtLnYxLlN5bmNUb21ic3RvbmVIABItCgloZWFydGJlYXQYECABKAsyGC5lbmdyYW0udjEuU3luY0hlYXJ0YmVhdEgAEjMKDGJhY2twcmVzc3VyZRgRIAEoCzIbLmVuZ3JhbS52MS5TeW5jQmFja3ByZXNzdXJlSAASJQoFZXJyb3IYEiABKAsyFC5lbmdyYW0udjEuU3luY0Vycm9ySAASKQoHZ29vZGJ5ZRgTIAEoCzIWLmVuZ3JhbS52MS5TeW5jR29vZGJ5ZUgAQgYKBGJvZHkqbAoLQ29tcHJlc3Npb24SGwoXQ09NUFJFU1NJT05fVU5TUEVDSUZJRUQQABIUChBDT01QUkVTU0lPTl9OT05FEAESFAoQQ09NUFJFU1NJT05fR1pJUBACEhQKEENPTVBSRVNTSU9OX1pTVEQQAyrtAQoRRXZlbnRBcHBlbmRTdGF0dXMSIwofRVZFTlRfQVBQRU5EX1NUQVRVU19VTlNQRUNJRklFRBAAEiAKHEVWRU5UX0FQUEVORF9TVEFUVVNfQUNDRVBURUQQARIhCh1FVkVOVF9BUFBFTkRfU1RBVFVTX0RVUExJQ0FURRACEiAKHEVWRU5UX0FQUEVORF9TVEFUVVNfUkVKRUNURUQQAxIjCh9FVkVOVF9BUFBFTkRfU1RBVFVTX1FVQVJBTlRJTkVEEAQSJwojRVZFTlRfQVBQRU5EX1NUQVRVU19SRVRSWUFCTEVfRVJST1IQBSqzBAoVRXZlbnRBcHBlbmRSZWFzb25Db2RlEigKJEVWRU5UX0FQUEVORF9SRUFTT05fQ09ERV9VTlNQRUNJRklFRBAAEi0KKUVWRU5UX0FQUEVORF9SRUFTT05fQ09ERV9JTlZBTElEX0VOVkVMT1BFEAESKwonRVZFTlRfQVBQRU5EX1JFQVNPTl9DT0RFX1VOS05PV05fU0NIRU1BEAISOQo1RVZFTlRfQVBQRU5EX1JFQVNPTl9DT0RFX0lOVEVHUklUWV9PUl9TT1VSQ0VfUkVKRUNURUQQAxIrCidFVkVOVF9BUFBFTkRfUkVBU09OX0NPREVfU0NPUEVfTUlTTUFUQ0gQBBIvCitFVkVOVF9BUFBFTkRfUkVBU09OX0NPREVfU1RBTEVfUE9MSUNZX01BVENIEAUSLgoqRVZFTlRfQVBQRU5EX1JFQVNPTl9DT0RFX0lERU5USVRZX0NPTkZMSUNUEAYSMAosRVZFTlRfQVBQRU5EX1JFQVNPTl9DT0RFX0JBVENIX0hBU0hfTUlTTUFUQ0gQBxI0CjBFVkVOVF9BUFBFTkRfUkVBU09OX0NPREVfVU5TVVBQT1JURURfQ09NUFJFU1NJT04QCBIxCi1FVkVOVF9BUFBFTkRfUkVBU09OX0NPREVfSURFTVBPVEVOQ1lfQ09ORkxJQ1QQCRIwCixFVkVOVF9BUFBFTkRfUkVBU09OX0NPREVfU1RPUkFHRV9VTkFWQUlMQUJMRRAKKm4KE0V2ZW50QWRtaXNzaW9uU2NvcGUSJQohRVZFTlRfQURNSVNTSU9OX1NDT1BFX1VOU1BFQ0lGSUVEEAASMAosRVZFTlRfQURNSVNTSU9OX1NDT1BFX0xPQ0FMX0RFVkVMT1BNRU5UX09OTFkQASq4AgoVQmFja3ByZXNzdXJlRGlyZWN0aXZlEiYKIkJBQ0tQUkVTU1VSRV9ESVJFQ1RJVkVfVU5TUEVDSUZJRUQQABIsCihCQUNLUFJFU1NVUkVfRElSRUNUSVZFX1JFRFVDRV9CQVRDSF9TSVpFEAESMAosQkFDS1BSRVNTVVJFX0RJUkVDVElWRV9QQVVTRV9FVklERU5DRV9VUExPQUQQAhIoCiRCQUNLUFJFU1NVUkVfRElSRUNUSVZFX01FVEFEQVRBX09OTFkQAxIyCi5CQUNLUFJFU1NVUkVfRElSRUNUSVZFX1JFVEFJTl9TRUxFQ1RFRF9MT0NBTExZEAQSOQo1QkFDS1BSRVNTVVJFX0RJUkVDVElWRV9EUk9QX1BPTElDWV9QRVJNSVRURURfUEFZTE9BRFMQBWIGcHJvdG8z", [file_engram_v1_common, file_engram_v1_event, file_engram_v1_robot_manifest, file_google_protobuf_timestamp]);
+  fileDesc("ChRlbmdyYW0vdjEvc3luYy5wcm90bxIJZW5ncmFtLnYxIisKD1Byb3RvY29sVmVyc2lvbhIYChBjYW5vbmljYWxfc2VtdmVyGAEgASgJIvIBCgpTeW5jQ3Vyc29yEhQKDG9wYXF1ZV90b2tlbhgBIAEoDBI1CihkdXJhYmx5X3Jlc29sdmVkX3Rocm91Z2hfc291cmNlX3NlcXVlbmNlGAIgASgESACIAQESEQoJdGVuYW50X2lkGAMgASgMEg8KB3NpdGVfaWQYBCABKAwSEAoIcm9ib3RfaWQYBSABKAwSFQoNcm9ib3RfYm9vdF9pZBgGIAEoDBIdChVjaGVja3BvaW50X3JlY2VpcHRfaWQYByABKAxCKwopX2R1cmFibHlfcmVzb2x2ZWRfdGhyb3VnaF9zb3VyY2Vfc2VxdWVuY2UihQEKC1N5bmNTZXNzaW9uEhIKCnNlc3Npb25faWQYASABKAwSFQoNc2Vzc2lvbl9lcG9jaBgCIAEoBBIRCgl0ZW5hbnRfaWQYAyABKAwSDwoHc2l0ZV9pZBgEIAEoDBIQCghyb2JvdF9pZBgFIAEoDBIVCg1yb2JvdF9ib290X2lkGAYgASgMIpgCChRIdWJEdXJhYmlsaXR5UmVjZWlwdBISCgpyZWNlaXB0X2lkGAEgASgMEhQKDG9wZXJhdGlvbl9pZBgCIAEoDBIVCg1vYmplY3RfZGlnZXN0GAMgASgMEhoKEmR1cmFibGVfb2JqZWN0X2lkcxgEIAMoDBISCgpzZXNzaW9uX2lkGAUgASgMEjAKDHBlcnNpc3RlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASNAoJYXV0aG9yaXR5GAcgASgOMiEuZW5ncmFtLnYxLkh1YkR1cmFiaWxpdHlBdXRob3JpdHkSJwoJc2lnbmF0dXJlGAggASgLMhQuZW5ncmFtLnYxLlNpZ25hdHVyZSLqAQoRRXZlbnRBcHBlbmRSZXN1bHQSEAoIZXZlbnRfaWQYASABKAwSLAoGc3RhdHVzGAIgASgOMhwuZW5ncmFtLnYxLkV2ZW50QXBwZW5kU3RhdHVzEiUKBWVycm9yGAMgASgLMhYuZW5ncmFtLnYxLkVycm9yRGV0YWlsEjUKC3JlYXNvbl9jb2RlGAQgASgOMiAuZW5ncmFtLnYxLkV2ZW50QXBwZW5kUmVhc29uQ29kZRI3Cg9hZG1pc3Npb25fc2NvcGUYBSABKA4yHi5lbmdyYW0udjEuRXZlbnRBZG1pc3Npb25TY29wZSLcAQoTQXBwZW5kRXZlbnRzUmVxdWVzdBIqCgdjb250ZXh0GAEgASgLMhkuZW5ncmFtLnYxLlJlcXVlc3RDb250ZXh0EhUKDXJvYm90X2Jvb3RfaWQYAiABKAwSLAoGZXZlbnRzGAMgAygLMhguZW5ncmFtLnYxLkV2ZW50RW52ZWxvcGVCAhgBEisKC2NvbXByZXNzaW9uGAQgASgOMhYuZW5ncmFtLnYxLkNvbXByZXNzaW9uEhIKCmJhdGNoX2hhc2gYBSABKAwSEwoLZXZlbnRfd2lyZXMYBiADKAwi0QEKFEFwcGVuZEV2ZW50c1Jlc3BvbnNlEi0KB3Jlc3VsdHMYASADKAsyHC5lbmdyYW0udjEuRXZlbnRBcHBlbmRSZXN1bHQSJwofaGlnaGVzdF9kdXJhYmxlX3NvdXJjZV9zZXF1ZW5jZRgCIAEoBBIwCgx1cGRhdGVfaGludHMYAyADKAsyGi5lbmdyYW0udjEuQXJ0aWZhY3RWZXJzaW9uEi8KC3NlcnZlcl90aW1lGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCK6AwoJU3luY0hlbGxvEjAKDnJvYm90X21hbmlmZXN0GAEgASgLMhguZW5ncmFtLnYxLlJvYm90TWFuaWZlc3QSFQoNcm9ib3RfYm9vdF9pZBgCIAEoDBInChtzdXBwb3J0ZWRfcHJvdG9jb2xfdmVyc2lvbnMYAyADKAlCAhgBEi0KIWxhc3RfYWNrbm93bGVkZ2VkX3NvdXJjZV9zZXF1ZW5jZRgEIAEoBEICGAESOwoXbG9jYWxfYXJ0aWZhY3RfdmVyc2lvbnMYBSADKAsyGi5lbmdyYW0udjEuQXJ0aWZhY3RWZXJzaW9uEhwKFGF2YWlsYWJsZV9kaXNrX2J5dGVzGAYgASgEEhUKDW5ldHdvcmtfY2xhc3MYByABKAkSNQoOY2xvY2tfZXN0aW1hdGUYCCABKAsyHS5lbmdyYW0udjEuSHlicmlkTG9naWNhbENsb2NrEjUKEXByb3RvY29sX3ZlcnNpb25zGAkgAygLMhouZW5ncmFtLnYxLlByb3RvY29sVmVyc2lvbhIsCg1yZXN1bWVfY3Vyc29yGAogASgLMhUuZW5ncmFtLnYxLlN5bmNDdXJzb3IiwwMKDFN5bmNIZWxsb0FjaxIlChlzZWxlY3RlZF9wcm90b2NvbF92ZXJzaW9uGAEgASgJQgIYARIpCh1uZXh0X3JlcXVpcmVkX3NvdXJjZV9zZXF1ZW5jZRgCIAEoBEICGAESOgoWc2l0ZV9hcnRpZmFjdF92ZXJzaW9ucxgDIAMoCzIaLmVuZ3JhbS52MS5BcnRpZmFjdFZlcnNpb24SGQoRdXBsb2FkX3ByaW9yaXRpZXMYBCADKAkSIAoYbWF4aW11bV9ldmVudF9iYXRjaF9zaXplGAUgASgNEiQKHG1heGltdW1fZXZpZGVuY2VfYmF0Y2hfYnl0ZXMYBiABKAQSNQoOY2xvY2tfZXN0aW1hdGUYByABKAsyHS5lbmdyYW0udjEuSHlicmlkTG9naWNhbENsb2NrEjQKEHNlbGVjdGVkX3ZlcnNpb24YCCABKAsyGi5lbmdyYW0udjEuUHJvdG9jb2xWZXJzaW9uEiwKDXJlc3VtZV9jdXJzb3IYCSABKAsyFS5lbmdyYW0udjEuU3luY0N1cnNvchInCgdzZXNzaW9uGAogASgLMhYuZW5ncmFtLnYxLlN5bmNTZXNzaW9uIvUBCg5TeW5jRXZlbnRCYXRjaBIQCghiYXRjaF9pZBgBIAEoDBIsCgZldmVudHMYAiADKAsyGC5lbmdyYW0udjEuRXZlbnRFbnZlbG9wZUICGAESKwoLY29tcHJlc3Npb24YAyABKA4yFi5lbmdyYW0udjEuQ29tcHJlc3Npb24SEgoKYmF0Y2hfaGFzaBgEIAEoDBITCgtldmVudF93aXJlcxgFIAMoDBIrCgxwcmlvcl9jdXJzb3IYBiABKAsyFS5lbmdyYW0udjEuU3luY0N1cnNvchIgChh1bmNvbXByZXNzZWRfZXZlbnRfYnl0ZXMYByABKAQi9wEKDFN5bmNFdmVudEFjaxIQCghiYXRjaF9pZBgBIAEoDBIxCgdyZXN1bHRzGAIgAygLMhwuZW5ncmFtLnYxLkV2ZW50QXBwZW5kUmVzdWx0QgIYARIrCh9oaWdoZXN0X2R1cmFibGVfc291cmNlX3NlcXVlbmNlGAMgASgEQgIYARIvChBjb21taXR0ZWRfY3Vyc29yGAQgASgLMhUuZW5ncmFtLnYxLlN5bmNDdXJzb3ISEgoKYmF0Y2hfaGFzaBgFIAEoDBIwCgxzeW5jX3Jlc3VsdHMYBiADKAsyGi5lbmdyYW0udjEuU3luY0V2ZW50UmVzdWx0IpwCCg9TeW5jRXZlbnRSZXN1bHQSEwoLaW5wdXRfaW5kZXgYASABKA0SEAoIZXZlbnRfaWQYAiABKAwSGQoRZXZlbnRfd2lyZV9zaGEyNTYYAyABKAwSLAoGc3RhdHVzGAQgASgOMhwuZW5ncmFtLnYxLkV2ZW50QXBwZW5kU3RhdHVzEjUKC3JlYXNvbl9jb2RlGAUgASgOMiAuZW5ncmFtLnYxLkV2ZW50QXBwZW5kUmVhc29uQ29kZRIlCgVlcnJvchgGIAEoCzIWLmVuZ3JhbS52MS5FcnJvckRldGFpbBI7ChJkdXJhYmlsaXR5X3JlY2VpcHQYByABKAsyHy5lbmdyYW0udjEuSHViRHVyYWJpbGl0eVJlY2VpcHQi8QIKFUV2aWRlbmNlTWFuaWZlc3RFbnRyeRITCgtldmlkZW5jZV9pZBgBIAEoDBIPCgdzaXRlX2lkGAIgASgMEiUKBGtpbmQYAyABKA4yFy5lbmdyYW0udjEuRXZpZGVuY2VLaW5kEhEKCW1pbWVfdHlwZRgEIAEoCRIRCglieXRlX3NpemUYBSABKAQSDgoGc2hhMjU2GAYgASgMEi4KCmNyZWF0ZWRfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhEKCWVuY3J5cHRlZBgIIAEoCBIVCg1rZXlfcmVmZXJlbmNlGAkgASgMEjIKD3JldGVudGlvbl9jbGFzcxgKIAEoDjIZLmVuZ3JhbS52MS5SZXRlbnRpb25DbGFzcxIuCg1wcml2YWN5X2NsYXNzGAsgASgOMhcuZW5ncmFtLnYxLlByaXZhY3lDbGFzcxIXCg9zb3VyY2VfYWN0b3JfaWQYDCABKAwipgEKEEV2aWRlbmNlTWFuaWZlc3QSLwoIZXZpZGVuY2UYASADKAsyGS5lbmdyYW0udjEuRXZpZGVuY2VPYmplY3RCAhgBEhUKDW1hbmlmZXN0X2hhc2gYAiABKAwSEwoLbWFuaWZlc3RfaWQYAyABKAwSNQoLZGVzY3JpcHRvcnMYBCADKAsyIC5lbmdyYW0udjEuRXZpZGVuY2VNYW5pZmVzdEVudHJ5It0BChZFdmlkZW5jZU1hbmlmZXN0UmVzdWx0EhMKC2V2aWRlbmNlX2lkGAEgASgMEhcKD2V2aWRlbmNlX3NoYTI1NhgCIAEoDBIxCgZzdGF0dXMYAyABKA4yIS5lbmdyYW0udjEuRXZpZGVuY2VNYW5pZmVzdFN0YXR1cxIlCgVlcnJvchgEIAEoCzIWLmVuZ3JhbS52MS5FcnJvckRldGFpbBI7ChJkdXJhYmlsaXR5X3JlY2VpcHQYBSABKAsyHy5lbmdyYW0udjEuSHViRHVyYWJpbGl0eVJlY2VpcHQidQoTRXZpZGVuY2VNYW5pZmVzdEFjaxITCgttYW5pZmVzdF9pZBgBIAEoDBIVCg1tYW5pZmVzdF9oYXNoGAIgASgMEjIKB3Jlc3VsdHMYAyADKAsyIS5lbmdyYW0udjEuRXZpZGVuY2VNYW5pZmVzdFJlc3VsdCKnAgoURXZpZGVuY2VVcGxvYWRUaWNrZXQSEwoLZXZpZGVuY2VfaWQYASABKAwSEgoKdXBsb2FkX3VyaRgCIAEoCRIuCgpleHBpcmVzX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIVCg1tYXhpbXVtX2J5dGVzGAQgASgEEhgKEHJlcXVpcmVkX2hlYWRlcnMYBSADKAkSEQoJdGlja2V0X2lkGAYgASgMEhcKD2V2aWRlbmNlX3NoYTI1NhgHIAEoDBIaChJldmlkZW5jZV9ieXRlX3NpemUYCCABKAQSDgoGbWV0aG9kGAkgASgJEi0KCWlzc3VlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiiQEKFkV2aWRlbmNlVXBsb2FkQ29tcGxldGUSEQoJdGlja2V0X2lkGAEgASgMEhMKC2V2aWRlbmNlX2lkGAIgASgMEhcKD2V2aWRlbmNlX3NoYTI1NhgDIAEoDBIWCg51cGxvYWRlZF9ieXRlcxgEIAEoBBIWCg5vYmplY3RfdmVyc2lvbhgFIAEoCSKsAQoVRXZpZGVuY2VEdXJhYmlsaXR5QWNrEhEKCXRpY2tldF9pZBgBIAEoDBITCgtldmlkZW5jZV9pZBgCIAEoDBIXCg9ldmlkZW5jZV9zaGEyNTYYAyABKAwSFQoNZHVyYWJsZV9ieXRlcxgEIAEoBBI7ChJkdXJhYmlsaXR5X3JlY2VpcHQYBSABKAsyHy5lbmdyYW0udjEuSHViRHVyYWJpbGl0eVJlY2VpcHQiVwoPU25hcHNob3RSZXF1ZXN0EhMKC3NuYXBzaG90X2lkGAEgASgMEhgKEHByb2plY3Rpb25fbmFtZXMYAiADKAkSFQoNcmVzdW1lX2N1cnNvchgDIAEoDCJ1Cg1TbmFwc2hvdENodW5rEhMKC3NuYXBzaG90X2lkGAEgASgMEhMKC2NodW5rX2luZGV4GAIgASgEEg8KB3BheWxvYWQYAyABKAwSFAoMcGF5bG9hZF9oYXNoGAQgASgMEhMKC2ZpbmFsX2NodW5rGAUgASgIIqMCCgxQb2xpY3lVcGRhdGUSLAoIYXJ0aWZhY3QYASABKAsyGi5lbmdyYW0udjEuQXJ0aWZhY3RWZXJzaW9uEhQKDGRvd25sb2FkX3VyaRgCIAEoCRInCglzaWduYXR1cmUYAyABKAsyFC5lbmdyYW0udjEuU2lnbmF0dXJlEh0KEWFwcGx5X2ltbWVkaWF0ZWx5GAQgASgIQgIYARISCgpwYWNrYWdlX2lkGAUgASgMEhEKCWJ5dGVfc2l6ZRgGIAEoBBIuCgpleHBpcmVzX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIwCgxkZXBlbmRlbmNpZXMYCCADKAsyGi5lbmdyYW0udjEuQXJ0aWZhY3RWZXJzaW9uIqICCgtNb2RlbFVwZGF0ZRIsCghhcnRpZmFjdBgBIAEoCzIaLmVuZ3JhbS52MS5BcnRpZmFjdFZlcnNpb24SFAoMZG93bmxvYWRfdXJpGAIgASgJEicKCXNpZ25hdHVyZRgDIAEoCzIULmVuZ3JhbS52MS5TaWduYXR1cmUSHQoRYXBwbHlfaW1tZWRpYXRlbHkYBCABKAhCAhgBEhIKCnBhY2thZ2VfaWQYBSABKAwSEQoJYnl0ZV9zaXplGAYgASgEEi4KCmV4cGlyZXNfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjAKDGRlcGVuZGVuY2llcxgIIAMoCzIaLmVuZ3JhbS52MS5BcnRpZmFjdFZlcnNpb24iqAIKEVJpc2tQcm9maWxlVXBkYXRlEiwKCGFydGlmYWN0GAEgASgLMhouZW5ncmFtLnYxLkFydGlmYWN0VmVyc2lvbhIUCgxkb3dubG9hZF91cmkYAiABKAkSJwoJc2lnbmF0dXJlGAMgASgLMhQuZW5ncmFtLnYxLlNpZ25hdHVyZRIdChFhcHBseV9pbW1lZGlhdGVseRgEIAEoCEICGAESEgoKcGFja2FnZV9pZBgFIAEoDBIRCglieXRlX3NpemUYBiABKAQSLgoKZXhwaXJlc19hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMAoMZGVwZW5kZW5jaWVzGAggAygLMhouZW5ncmFtLnYxLkFydGlmYWN0VmVyc2lvbiKjAgoMU2NoZW1hVXBkYXRlEiwKCGFydGlmYWN0GAEgASgLMhouZW5ncmFtLnYxLkFydGlmYWN0VmVyc2lvbhIUCgxkb3dubG9hZF91cmkYAiABKAkSJwoJc2lnbmF0dXJlGAMgASgLMhQuZW5ncmFtLnYxLlNpZ25hdHVyZRIdChFhcHBseV9pbW1lZGlhdGVseRgEIAEoCEICGAESEgoKcGFja2FnZV9pZBgFIAEoDBIRCglieXRlX3NpemUYBiABKAQSLgoKZXhwaXJlc19hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMAoMZGVwZW5kZW5jaWVzGAggAygLMhouZW5ncmFtLnYxLkFydGlmYWN0VmVyc2lvbiKcAgoSQXJ0aWZhY3RQYWNrYWdlQWNrEhIKCnBhY2thZ2VfaWQYASABKAwSLAoIYXJ0aWZhY3QYAiABKAsyGi5lbmdyYW0udjEuQXJ0aWZhY3RWZXJzaW9uEjAKBnN0YXR1cxgDIAEoDjIgLmVuZ3JhbS52MS5BcnRpZmFjdFBhY2thZ2VTdGF0dXMSNAoQY3VycmVudF9hcnRpZmFjdBgEIAEoCzIaLmVuZ3JhbS52MS5BcnRpZmFjdFZlcnNpb24SNQoRcHJldmlvdXNfYXJ0aWZhY3QYBSABKAsyGi5lbmdyYW0udjEuQXJ0aWZhY3RWZXJzaW9uEiUKBWVycm9yGAYgASgLMhYuZW5ncmFtLnYxLkVycm9yRGV0YWlsIsEBCg1TeW5jVG9tYnN0b25lEhkKEWRlbGV0ZWRfb2JqZWN0X2lkGAEgASgMEi4KCmRlbGV0ZWRfYXQYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhQKDGF1dGhvcml0eV9pZBgDIAEoDBIOCgZyZWFzb24YBCABKAkSJQodYWZmZWN0ZWRfZGVyaXZlZF9hcnRpZmFjdF9pZHMYBSADKAwSGAoQY29tcGxldGlvbl9zdGF0ZRgGIAEoCSLkAQoNU3luY0hlYXJ0YmVhdBIrCgdzZW50X2F0GAEgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIsCgVjbG9jaxgCIAEoCzIdLmVuZ3JhbS52MS5IeWJyaWRMb2dpY2FsQ2xvY2sSIgoabGFzdF9sb2NhbF9zb3VyY2Vfc2VxdWVuY2UYAyABKAQSLQohbGFzdF9hY2tub3dsZWRnZWRfc291cmNlX3NlcXVlbmNlGAQgASgEQgIYARIlCgZjdXJzb3IYBSABKAsyFS5lbmdyYW0udjEuU3luY0N1cnNvciL6AgoQU3luY0JhY2twcmVzc3VyZRIzCglkaXJlY3RpdmUYASABKA4yIC5lbmdyYW0udjEuQmFja3ByZXNzdXJlRGlyZWN0aXZlEh4KFnJlY29tbWVuZGVkX2JhdGNoX3NpemUYAiABKA0SFgoOcmV0cnlfYWZ0ZXJfbXMYAyABKAQSEwoLc2FmZV9yZWFzb24YBCABKAkSFAoMZGlyZWN0aXZlX2lkGAUgASgMEhAKCHJldmlzaW9uGAYgASgEEiEKBGxhbmUYByABKA4yEy5lbmdyYW0udjEuU3luY0xhbmUSLgoKZXhwaXJlc19hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASHwoXc3VwZXJzZWRlc19kaXJlY3RpdmVfaWQYCSABKAwSIQoZbWF4aW11bV9ldmVudF9iYXRjaF9ieXRlcxgKIAEoBBIlCh1tYXhpbXVtX2V2aWRlbmNlX3VwbG9hZF9ieXRlcxgLIAEoBCKUAQoTU3luY0JhY2twcmVzc3VyZUFjaxIUCgxkaXJlY3RpdmVfaWQYASABKAwSEAoIcmV2aXNpb24YAiABKAQSLgoGc3RhdHVzGAMgASgOMh4uZW5ncmFtLnYxLlN5bmNEaXJlY3RpdmVTdGF0dXMSJQoFZXJyb3IYBCABKAsyFi5lbmdyYW0udjEuRXJyb3JEZXRhaWwiTAoJU3luY0Vycm9yEiYKBmRldGFpbBgBIAEoCzIWLmVuZ3JhbS52MS5FcnJvckRldGFpbBIXCg9zdHJlYW1fdGVybWluYWwYAiABKAgiOgoLU3luY0dvb2RieWUSEwoLc2FmZV9yZWFzb24YASABKAkSFgoOY2xlYW5fc2h1dGRvd24YAiABKAgipQoKC1N5bmNNZXNzYWdlEhIKCm1lc3NhZ2VfaWQYASABKAwSEAoIdHJhY2VfaWQYAiABKAwSEgoKc2Vzc2lvbl9pZBgZIAEoDBIeChZpbl9yZXBseV90b19tZXNzYWdlX2lkGBogASgMEhgKEG9wZXJhdGlvbl9kaWdlc3QYGyABKAwSJQoFaGVsbG8YAyABKAsyFC5lbmdyYW0udjEuU3luY0hlbGxvSAASLAoJaGVsbG9fYWNrGAQgASgLMhcuZW5ncmFtLnYxLlN5bmNIZWxsb0Fja0gAEjAKC2V2ZW50X2JhdGNoGAUgASgLMhkuZW5ncmFtLnYxLlN5bmNFdmVudEJhdGNoSAASLAoJZXZlbnRfYWNrGAYgASgLMhcuZW5ncmFtLnYxLlN5bmNFdmVudEFja0gAEjgKEWV2aWRlbmNlX21hbmlmZXN0GAcgASgLMhsuZW5ncmFtLnYxLkV2aWRlbmNlTWFuaWZlc3RIABJBChZldmlkZW5jZV91cGxvYWRfdGlja2V0GAggASgLMh8uZW5ncmFtLnYxLkV2aWRlbmNlVXBsb2FkVGlja2V0SAASNgoQc25hcHNob3RfcmVxdWVzdBgJIAEoCzIaLmVuZ3JhbS52MS5TbmFwc2hvdFJlcXVlc3RIABIyCg5zbmFwc2hvdF9jaHVuaxgKIAEoCzIYLmVuZ3JhbS52MS5TbmFwc2hvdENodW5rSAASMAoNcG9saWN5X3VwZGF0ZRgLIAEoCzIXLmVuZ3JhbS52MS5Qb2xpY3lVcGRhdGVIABIuCgxtb2RlbF91cGRhdGUYDCABKAsyFi5lbmdyYW0udjEuTW9kZWxVcGRhdGVIABI7ChNyaXNrX3Byb2ZpbGVfdXBkYXRlGA0gASgLMhwuZW5ncmFtLnYxLlJpc2tQcm9maWxlVXBkYXRlSAASMAoNc2NoZW1hX3VwZGF0ZRgOIAEoCzIXLmVuZ3JhbS52MS5TY2hlbWFVcGRhdGVIABItCgl0b21ic3RvbmUYDyABKAsyGC5lbmdyYW0udjEuU3luY1RvbWJzdG9uZUgAEi0KCWhlYXJ0YmVhdBgQIAEoCzIYLmVuZ3JhbS52MS5TeW5jSGVhcnRiZWF0SAASMwoMYmFja3ByZXNzdXJlGBEgASgLMhsuZW5ncmFtLnYxLlN5bmNCYWNrcHJlc3N1cmVIABIlCgVlcnJvchgSIAEoCzIULmVuZ3JhbS52MS5TeW5jRXJyb3JIABIpCgdnb29kYnllGBMgASgLMhYuZW5ncmFtLnYxLlN5bmNHb29kYnllSAASPwoVZXZpZGVuY2VfbWFuaWZlc3RfYWNrGBQgASgLMh4uZW5ncmFtLnYxLkV2aWRlbmNlTWFuaWZlc3RBY2tIABJFChhldmlkZW5jZV91cGxvYWRfY29tcGxldGUYFSABKAsyIS5lbmdyYW0udjEuRXZpZGVuY2VVcGxvYWRDb21wbGV0ZUgAEkMKF2V2aWRlbmNlX2R1cmFiaWxpdHlfYWNrGBYgASgLMiAuZW5ncmFtLnYxLkV2aWRlbmNlRHVyYWJpbGl0eUFja0gAEj0KFGFydGlmYWN0X3BhY2thZ2VfYWNrGBcgASgLMh0uZW5ncmFtLnYxLkFydGlmYWN0UGFja2FnZUFja0gAEjoKEGJhY2twcmVzc3VyZV9hY2sYGCABKAsyHi5lbmdyYW0udjEuU3luY0JhY2twcmVzc3VyZUFja0gAQgYKBGJvZHkqbAoLQ29tcHJlc3Npb24SGwoXQ09NUFJFU1NJT05fVU5TUEVDSUZJRUQQABIUChBDT01QUkVTU0lPTl9OT05FEAESFAoQQ09NUFJFU1NJT05fR1pJUBACEhQKEENPTVBSRVNTSU9OX1pTVEQQAyrtAQoRRXZlbnRBcHBlbmRTdGF0dXMSIwofRVZFTlRfQVBQRU5EX1NUQVRVU19VTlNQRUNJRklFRBAAEiAKHEVWRU5UX0FQUEVORF9TVEFUVVNfQUNDRVBURUQQARIhCh1FVkVOVF9BUFBFTkRfU1RBVFVTX0RVUExJQ0FURRACEiAKHEVWRU5UX0FQUEVORF9TVEFUVVNfUkVKRUNURUQQAxIjCh9FVkVOVF9BUFBFTkRfU1RBVFVTX1FVQVJBTlRJTkVEEAQSJwojRVZFTlRfQVBQRU5EX1NUQVRVU19SRVRSWUFCTEVfRVJST1IQBSqzBAoVRXZlbnRBcHBlbmRSZWFzb25Db2RlEigKJEVWRU5UX0FQUEVORF9SRUFTT05fQ09ERV9VTlNQRUNJRklFRBAAEi0KKUVWRU5UX0FQUEVORF9SRUFTT05fQ09ERV9JTlZBTElEX0VOVkVMT1BFEAESKwonRVZFTlRfQVBQRU5EX1JFQVNPTl9DT0RFX1VOS05PV05fU0NIRU1BEAISOQo1RVZFTlRfQVBQRU5EX1JFQVNPTl9DT0RFX0lOVEVHUklUWV9PUl9TT1VSQ0VfUkVKRUNURUQQAxIrCidFVkVOVF9BUFBFTkRfUkVBU09OX0NPREVfU0NPUEVfTUlTTUFUQ0gQBBIvCitFVkVOVF9BUFBFTkRfUkVBU09OX0NPREVfU1RBTEVfUE9MSUNZX01BVENIEAUSLgoqRVZFTlRfQVBQRU5EX1JFQVNPTl9DT0RFX0lERU5USVRZX0NPTkZMSUNUEAYSMAosRVZFTlRfQVBQRU5EX1JFQVNPTl9DT0RFX0JBVENIX0hBU0hfTUlTTUFUQ0gQBxI0CjBFVkVOVF9BUFBFTkRfUkVBU09OX0NPREVfVU5TVVBQT1JURURfQ09NUFJFU1NJT04QCBIxCi1FVkVOVF9BUFBFTkRfUkVBU09OX0NPREVfSURFTVBPVEVOQ1lfQ09ORkxJQ1QQCRIwCixFVkVOVF9BUFBFTkRfUkVBU09OX0NPREVfU1RPUkFHRV9VTkFWQUlMQUJMRRAKKm4KE0V2ZW50QWRtaXNzaW9uU2NvcGUSJQohRVZFTlRfQURNSVNTSU9OX1NDT1BFX1VOU1BFQ0lGSUVEEAASMAosRVZFTlRfQURNSVNTSU9OX1NDT1BFX0xPQ0FMX0RFVkVMT1BNRU5UX09OTFkQASq4AgoVQmFja3ByZXNzdXJlRGlyZWN0aXZlEiYKIkJBQ0tQUkVTU1VSRV9ESVJFQ1RJVkVfVU5TUEVDSUZJRUQQABIsCihCQUNLUFJFU1NVUkVfRElSRUNUSVZFX1JFRFVDRV9CQVRDSF9TSVpFEAESMAosQkFDS1BSRVNTVVJFX0RJUkVDVElWRV9QQVVTRV9FVklERU5DRV9VUExPQUQQAhIoCiRCQUNLUFJFU1NVUkVfRElSRUNUSVZFX01FVEFEQVRBX09OTFkQAxIyCi5CQUNLUFJFU1NVUkVfRElSRUNUSVZFX1JFVEFJTl9TRUxFQ1RFRF9MT0NBTExZEAQSOQo1QkFDS1BSRVNTVVJFX0RJUkVDVElWRV9EUk9QX1BPTElDWV9QRVJNSVRURURfUEFZTE9BRFMQBSqnAQoWSHViRHVyYWJpbGl0eUF1dGhvcml0eRIoCiRIVUJfRFVSQUJJTElUWV9BVVRIT1JJVFlfVU5TUEVDSUZJRUQQABIzCi9IVUJfRFVSQUJJTElUWV9BVVRIT1JJVFlfTE9DQUxfREVWRUxPUE1FTlRfT05MWRABEi4KKkhVQl9EVVJBQklMSVRZX0FVVEhPUklUWV9BVVRIRU5USUNBVEVEX0hVQhACKvMBChZFdmlkZW5jZU1hbmlmZXN0U3RhdHVzEigKJEVWSURFTkNFX01BTklGRVNUX1NUQVRVU19VTlNQRUNJRklFRBAAEiwKKEVWSURFTkNFX01BTklGRVNUX1NUQVRVU19VUExPQURfUkVRVUlSRUQQARIsCihFVklERU5DRV9NQU5JRkVTVF9TVEFUVVNfQUxSRUFEWV9EVVJBQkxFEAISJQohRVZJREVOQ0VfTUFOSUZFU1RfU1RBVFVTX1JFSkVDVEVEEAMSLAooRVZJREVOQ0VfTUFOSUZFU1RfU1RBVFVTX1JFVFJZQUJMRV9FUlJPUhAEKqgCChVBcnRpZmFjdFBhY2thZ2VTdGF0dXMSJwojQVJUSUZBQ1RfUEFDS0FHRV9TVEFUVVNfVU5TUEVDSUZJRUQQABImCiJBUlRJRkFDVF9QQUNLQUdFX1NUQVRVU19ET1dOTE9BREVEEAESJAogQVJUSUZBQ1RfUEFDS0FHRV9TVEFUVVNfVkVSSUZJRUQQAhIiCh5BUlRJRkFDVF9QQUNLQUdFX1NUQVRVU19TVEFHRUQQAxIlCiFBUlRJRkFDVF9QQUNLQUdFX1NUQVRVU19BQ1RJVkFURUQQBBIkCiBBUlRJRkFDVF9QQUNLQUdFX1NUQVRVU19SRUpFQ1RFRBAFEicKI0FSVElGQUNUX1BBQ0tBR0VfU1RBVFVTX1JPTExFRF9CQUNLEAYqjQEKCFN5bmNMYW5lEhkKFVNZTkNfTEFORV9VTlNQRUNJRklFRBAAEhQKEFNZTkNfTEFORV9FVkVOVFMQARIWChJTWU5DX0xBTkVfRVZJREVOQ0UQAhIXChNTWU5DX0xBTkVfU05BUFNIT1RTEAMSHwobU1lOQ19MQU5FX0FSVElGQUNUX1BBQ0tBR0VTEAQqzAEKE1N5bmNEaXJlY3RpdmVTdGF0dXMSJQohU1lOQ19ESVJFQ1RJVkVfU1RBVFVTX1VOU1BFQ0lGSUVEEAASIQodU1lOQ19ESVJFQ1RJVkVfU1RBVFVTX0FQUExJRUQQARIiCh5TWU5DX0RJUkVDVElWRV9TVEFUVVNfUkVKRUNURUQQAhIkCiBTWU5DX0RJUkVDVElWRV9TVEFUVVNfU1VQRVJTRURFRBADEiEKHVNZTkNfRElSRUNUSVZFX1NUQVRVU19FWFBJUkVEEARiBnByb3RvMw", [file_engram_v1_common, file_engram_v1_event, file_engram_v1_robot_manifest, file_google_protobuf_timestamp]);
+
+/**
+ * The canonical SemVer string is bounded to 128 ASCII octets by the Draft
+ * profile. Build metadata is forbidden so highest-precedence selection has one
+ * deterministic exact result; pre-release identity remains lossless.
+ *
+ * @generated from message engram.v1.ProtocolVersion
+ */
+export type ProtocolVersion = Message<"engram.v1.ProtocolVersion"> & {
+  /**
+   * @generated from field: string canonical_semver = 1;
+   */
+  canonicalSemver: string;
+};
+
+/**
+ * Describes the message engram.v1.ProtocolVersion.
+ * Use `create(ProtocolVersionSchema)` to create a new message.
+ */
+export const ProtocolVersionSchema: GenMessage<ProtocolVersion> = /*@__PURE__*/
+  messageDesc(file_engram_v1_sync, 0);
+
+/**
+ * A cursor is an opaque Hub checkpoint plus inspectable binding facts. The
+ * optional scalar distinguishes an empty boot stream from acknowledged source
+ * sequence zero. Only the opaque token is resumable authority.
+ *
+ * @generated from message engram.v1.SyncCursor
+ */
+export type SyncCursor = Message<"engram.v1.SyncCursor"> & {
+  /**
+   * @generated from field: bytes opaque_token = 1;
+   */
+  opaqueToken: Uint8Array;
+
+  /**
+   * @generated from field: optional uint64 durably_resolved_through_source_sequence = 2;
+   */
+  durablyResolvedThroughSourceSequence?: bigint | undefined;
+
+  /**
+   * @generated from field: bytes tenant_id = 3;
+   */
+  tenantId: Uint8Array;
+
+  /**
+   * @generated from field: bytes site_id = 4;
+   */
+  siteId: Uint8Array;
+
+  /**
+   * @generated from field: bytes robot_id = 5;
+   */
+  robotId: Uint8Array;
+
+  /**
+   * @generated from field: bytes robot_boot_id = 6;
+   */
+  robotBootId: Uint8Array;
+
+  /**
+   * @generated from field: bytes checkpoint_receipt_id = 7;
+   */
+  checkpointReceiptId: Uint8Array;
+};
+
+/**
+ * Describes the message engram.v1.SyncCursor.
+ * Use `create(SyncCursorSchema)` to create a new message.
+ */
+export const SyncCursorSchema: GenMessage<SyncCursor> = /*@__PURE__*/
+  messageDesc(file_engram_v1_sync, 1);
+
+/**
+ * @generated from message engram.v1.SyncSession
+ */
+export type SyncSession = Message<"engram.v1.SyncSession"> & {
+  /**
+   * @generated from field: bytes session_id = 1;
+   */
+  sessionId: Uint8Array;
+
+  /**
+   * @generated from field: uint64 session_epoch = 2;
+   */
+  sessionEpoch: bigint;
+
+  /**
+   * @generated from field: bytes tenant_id = 3;
+   */
+  tenantId: Uint8Array;
+
+  /**
+   * @generated from field: bytes site_id = 4;
+   */
+  siteId: Uint8Array;
+
+  /**
+   * @generated from field: bytes robot_id = 5;
+   */
+  robotId: Uint8Array;
+
+  /**
+   * @generated from field: bytes robot_boot_id = 6;
+   */
+  robotBootId: Uint8Array;
+};
+
+/**
+ * Describes the message engram.v1.SyncSession.
+ * Use `create(SyncSessionSchema)` to create a new message.
+ */
+export const SyncSessionSchema: GenMessage<SyncSession> = /*@__PURE__*/
+  messageDesc(file_engram_v1_sync, 2);
+
+/**
+ * The signature covers the receipt fields other than signature using the
+ * profile-defined deterministic receipt encoding. object_digest binds the
+ * exact operation payload; durable_object_ids binds every admitted item.
+ *
+ * @generated from message engram.v1.HubDurabilityReceipt
+ */
+export type HubDurabilityReceipt = Message<"engram.v1.HubDurabilityReceipt"> & {
+  /**
+   * @generated from field: bytes receipt_id = 1;
+   */
+  receiptId: Uint8Array;
+
+  /**
+   * @generated from field: bytes operation_id = 2;
+   */
+  operationId: Uint8Array;
+
+  /**
+   * @generated from field: bytes object_digest = 3;
+   */
+  objectDigest: Uint8Array;
+
+  /**
+   * @generated from field: repeated bytes durable_object_ids = 4;
+   */
+  durableObjectIds: Uint8Array[];
+
+  /**
+   * @generated from field: bytes session_id = 5;
+   */
+  sessionId: Uint8Array;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp persisted_at = 6;
+   */
+  persistedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: engram.v1.HubDurabilityAuthority authority = 7;
+   */
+  authority: HubDurabilityAuthority;
+
+  /**
+   * @generated from field: engram.v1.Signature signature = 8;
+   */
+  signature?: Signature | undefined;
+};
+
+/**
+ * Describes the message engram.v1.HubDurabilityReceipt.
+ * Use `create(HubDurabilityReceiptSchema)` to create a new message.
+ */
+export const HubDurabilityReceiptSchema: GenMessage<HubDurabilityReceipt> = /*@__PURE__*/
+  messageDesc(file_engram_v1_sync, 3);
 
 /**
  * @generated from message engram.v1.EventAppendResult
@@ -55,7 +225,7 @@ export type EventAppendResult = Message<"engram.v1.EventAppendResult"> & {
  * Use `create(EventAppendResultSchema)` to create a new message.
  */
 export const EventAppendResultSchema: GenMessage<EventAppendResult> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 0);
+  messageDesc(file_engram_v1_sync, 4);
 
 /**
  * @generated from message engram.v1.AppendEventsRequest
@@ -104,7 +274,7 @@ export type AppendEventsRequest = Message<"engram.v1.AppendEventsRequest"> & {
  * Use `create(AppendEventsRequestSchema)` to create a new message.
  */
 export const AppendEventsRequestSchema: GenMessage<AppendEventsRequest> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 1);
+  messageDesc(file_engram_v1_sync, 5);
 
 /**
  * @generated from message engram.v1.AppendEventsResponse
@@ -139,7 +309,7 @@ export type AppendEventsResponse = Message<"engram.v1.AppendEventsResponse"> & {
  * Use `create(AppendEventsResponseSchema)` to create a new message.
  */
 export const AppendEventsResponseSchema: GenMessage<AppendEventsResponse> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 2);
+  messageDesc(file_engram_v1_sync, 6);
 
 /**
  * @generated from message engram.v1.SyncHello
@@ -156,12 +326,14 @@ export type SyncHello = Message<"engram.v1.SyncHello"> & {
   robotBootId: Uint8Array;
 
   /**
-   * @generated from field: repeated string supported_protocol_versions = 3;
+   * @generated from field: repeated string supported_protocol_versions = 3 [deprecated = true];
+   * @deprecated
    */
   supportedProtocolVersions: string[];
 
   /**
-   * @generated from field: uint64 last_acknowledged_source_sequence = 4;
+   * @generated from field: uint64 last_acknowledged_source_sequence = 4 [deprecated = true];
+   * @deprecated
    */
   lastAcknowledgedSourceSequence: bigint;
 
@@ -184,6 +356,16 @@ export type SyncHello = Message<"engram.v1.SyncHello"> & {
    * @generated from field: engram.v1.HybridLogicalClock clock_estimate = 8;
    */
   clockEstimate?: HybridLogicalClock | undefined;
+
+  /**
+   * @generated from field: repeated engram.v1.ProtocolVersion protocol_versions = 9;
+   */
+  protocolVersions: ProtocolVersion[];
+
+  /**
+   * @generated from field: engram.v1.SyncCursor resume_cursor = 10;
+   */
+  resumeCursor?: SyncCursor | undefined;
 };
 
 /**
@@ -191,19 +373,21 @@ export type SyncHello = Message<"engram.v1.SyncHello"> & {
  * Use `create(SyncHelloSchema)` to create a new message.
  */
 export const SyncHelloSchema: GenMessage<SyncHello> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 3);
+  messageDesc(file_engram_v1_sync, 7);
 
 /**
  * @generated from message engram.v1.SyncHelloAck
  */
 export type SyncHelloAck = Message<"engram.v1.SyncHelloAck"> & {
   /**
-   * @generated from field: string selected_protocol_version = 1;
+   * @generated from field: string selected_protocol_version = 1 [deprecated = true];
+   * @deprecated
    */
   selectedProtocolVersion: string;
 
   /**
-   * @generated from field: uint64 next_required_source_sequence = 2;
+   * @generated from field: uint64 next_required_source_sequence = 2 [deprecated = true];
+   * @deprecated
    */
   nextRequiredSourceSequence: bigint;
 
@@ -231,6 +415,21 @@ export type SyncHelloAck = Message<"engram.v1.SyncHelloAck"> & {
    * @generated from field: engram.v1.HybridLogicalClock clock_estimate = 7;
    */
   clockEstimate?: HybridLogicalClock | undefined;
+
+  /**
+   * @generated from field: engram.v1.ProtocolVersion selected_version = 8;
+   */
+  selectedVersion?: ProtocolVersion | undefined;
+
+  /**
+   * @generated from field: engram.v1.SyncCursor resume_cursor = 9;
+   */
+  resumeCursor?: SyncCursor | undefined;
+
+  /**
+   * @generated from field: engram.v1.SyncSession session = 10;
+   */
+  session?: SyncSession | undefined;
 };
 
 /**
@@ -238,7 +437,7 @@ export type SyncHelloAck = Message<"engram.v1.SyncHelloAck"> & {
  * Use `create(SyncHelloAckSchema)` to create a new message.
  */
 export const SyncHelloAckSchema: GenMessage<SyncHelloAck> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 4);
+  messageDesc(file_engram_v1_sync, 8);
 
 /**
  * @generated from message engram.v1.SyncEventBatch
@@ -250,7 +449,10 @@ export type SyncEventBatch = Message<"engram.v1.SyncEventBatch"> & {
   batchId: Uint8Array;
 
   /**
-   * @generated from field: repeated engram.v1.EventEnvelope events = 2;
+   * Deprecated because typed decoding cannot preserve an exact signed wire.
+   *
+   * @generated from field: repeated engram.v1.EventEnvelope events = 2 [deprecated = true];
+   * @deprecated
    */
   events: EventEnvelope[];
 
@@ -263,6 +465,21 @@ export type SyncEventBatch = Message<"engram.v1.SyncEventBatch"> & {
    * @generated from field: bytes batch_hash = 4;
    */
   batchHash: Uint8Array;
+
+  /**
+   * @generated from field: repeated bytes event_wires = 5;
+   */
+  eventWires: Uint8Array[];
+
+  /**
+   * @generated from field: engram.v1.SyncCursor prior_cursor = 6;
+   */
+  priorCursor?: SyncCursor | undefined;
+
+  /**
+   * @generated from field: uint64 uncompressed_event_bytes = 7;
+   */
+  uncompressedEventBytes: bigint;
 };
 
 /**
@@ -270,7 +487,7 @@ export type SyncEventBatch = Message<"engram.v1.SyncEventBatch"> & {
  * Use `create(SyncEventBatchSchema)` to create a new message.
  */
 export const SyncEventBatchSchema: GenMessage<SyncEventBatch> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 5);
+  messageDesc(file_engram_v1_sync, 9);
 
 /**
  * @generated from message engram.v1.SyncEventAck
@@ -282,14 +499,31 @@ export type SyncEventAck = Message<"engram.v1.SyncEventAck"> & {
   batchId: Uint8Array;
 
   /**
-   * @generated from field: repeated engram.v1.EventAppendResult results = 2;
+   * @generated from field: repeated engram.v1.EventAppendResult results = 2 [deprecated = true];
+   * @deprecated
    */
   results: EventAppendResult[];
 
   /**
-   * @generated from field: uint64 highest_durable_source_sequence = 3;
+   * @generated from field: uint64 highest_durable_source_sequence = 3 [deprecated = true];
+   * @deprecated
    */
   highestDurableSourceSequence: bigint;
+
+  /**
+   * @generated from field: engram.v1.SyncCursor committed_cursor = 4;
+   */
+  committedCursor?: SyncCursor | undefined;
+
+  /**
+   * @generated from field: bytes batch_hash = 5;
+   */
+  batchHash: Uint8Array;
+
+  /**
+   * @generated from field: repeated engram.v1.SyncEventResult sync_results = 6;
+   */
+  syncResults: SyncEventResult[];
 };
 
 /**
@@ -297,14 +531,140 @@ export type SyncEventAck = Message<"engram.v1.SyncEventAck"> & {
  * Use `create(SyncEventAckSchema)` to create a new message.
  */
 export const SyncEventAckSchema: GenMessage<SyncEventAck> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 6);
+  messageDesc(file_engram_v1_sync, 10);
+
+/**
+ * Results appear once per input in exact input order. ACCEPTED and DUPLICATE
+ * advance a contiguous cursor only when durability_receipt binds this item.
+ *
+ * @generated from message engram.v1.SyncEventResult
+ */
+export type SyncEventResult = Message<"engram.v1.SyncEventResult"> & {
+  /**
+   * @generated from field: uint32 input_index = 1;
+   */
+  inputIndex: number;
+
+  /**
+   * @generated from field: bytes event_id = 2;
+   */
+  eventId: Uint8Array;
+
+  /**
+   * @generated from field: bytes event_wire_sha256 = 3;
+   */
+  eventWireSha256: Uint8Array;
+
+  /**
+   * @generated from field: engram.v1.EventAppendStatus status = 4;
+   */
+  status: EventAppendStatus;
+
+  /**
+   * @generated from field: engram.v1.EventAppendReasonCode reason_code = 5;
+   */
+  reasonCode: EventAppendReasonCode;
+
+  /**
+   * @generated from field: engram.v1.ErrorDetail error = 6;
+   */
+  error?: ErrorDetail | undefined;
+
+  /**
+   * @generated from field: engram.v1.HubDurabilityReceipt durability_receipt = 7;
+   */
+  durabilityReceipt?: HubDurabilityReceipt | undefined;
+};
+
+/**
+ * Describes the message engram.v1.SyncEventResult.
+ * Use `create(SyncEventResultSchema)` to create a new message.
+ */
+export const SyncEventResultSchema: GenMessage<SyncEventResult> = /*@__PURE__*/
+  messageDesc(file_engram_v1_sync, 11);
+
+/**
+ * Descriptor-only Evidence inventory. A local locator or upload URI is never
+ * sent as durable Evidence identity.
+ *
+ * @generated from message engram.v1.EvidenceManifestEntry
+ */
+export type EvidenceManifestEntry = Message<"engram.v1.EvidenceManifestEntry"> & {
+  /**
+   * @generated from field: bytes evidence_id = 1;
+   */
+  evidenceId: Uint8Array;
+
+  /**
+   * @generated from field: bytes site_id = 2;
+   */
+  siteId: Uint8Array;
+
+  /**
+   * @generated from field: engram.v1.EvidenceKind kind = 3;
+   */
+  kind: EvidenceKind;
+
+  /**
+   * @generated from field: string mime_type = 4;
+   */
+  mimeType: string;
+
+  /**
+   * @generated from field: uint64 byte_size = 5;
+   */
+  byteSize: bigint;
+
+  /**
+   * @generated from field: bytes sha256 = 6;
+   */
+  sha256: Uint8Array;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 7;
+   */
+  createdAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: bool encrypted = 8;
+   */
+  encrypted: boolean;
+
+  /**
+   * @generated from field: bytes key_reference = 9;
+   */
+  keyReference: Uint8Array;
+
+  /**
+   * @generated from field: engram.v1.RetentionClass retention_class = 10;
+   */
+  retentionClass: RetentionClass;
+
+  /**
+   * @generated from field: engram.v1.PrivacyClass privacy_class = 11;
+   */
+  privacyClass: PrivacyClass;
+
+  /**
+   * @generated from field: bytes source_actor_id = 12;
+   */
+  sourceActorId: Uint8Array;
+};
+
+/**
+ * Describes the message engram.v1.EvidenceManifestEntry.
+ * Use `create(EvidenceManifestEntrySchema)` to create a new message.
+ */
+export const EvidenceManifestEntrySchema: GenMessage<EvidenceManifestEntry> = /*@__PURE__*/
+  messageDesc(file_engram_v1_sync, 12);
 
 /**
  * @generated from message engram.v1.EvidenceManifest
  */
 export type EvidenceManifest = Message<"engram.v1.EvidenceManifest"> & {
   /**
-   * @generated from field: repeated engram.v1.EvidenceObject evidence = 1;
+   * @generated from field: repeated engram.v1.EvidenceObject evidence = 1 [deprecated = true];
+   * @deprecated
    */
   evidence: EvidenceObject[];
 
@@ -312,6 +672,16 @@ export type EvidenceManifest = Message<"engram.v1.EvidenceManifest"> & {
    * @generated from field: bytes manifest_hash = 2;
    */
   manifestHash: Uint8Array;
+
+  /**
+   * @generated from field: bytes manifest_id = 3;
+   */
+  manifestId: Uint8Array;
+
+  /**
+   * @generated from field: repeated engram.v1.EvidenceManifestEntry descriptors = 4;
+   */
+  descriptors: EvidenceManifestEntry[];
 };
 
 /**
@@ -319,7 +689,71 @@ export type EvidenceManifest = Message<"engram.v1.EvidenceManifest"> & {
  * Use `create(EvidenceManifestSchema)` to create a new message.
  */
 export const EvidenceManifestSchema: GenMessage<EvidenceManifest> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 7);
+  messageDesc(file_engram_v1_sync, 13);
+
+/**
+ * @generated from message engram.v1.EvidenceManifestResult
+ */
+export type EvidenceManifestResult = Message<"engram.v1.EvidenceManifestResult"> & {
+  /**
+   * @generated from field: bytes evidence_id = 1;
+   */
+  evidenceId: Uint8Array;
+
+  /**
+   * @generated from field: bytes evidence_sha256 = 2;
+   */
+  evidenceSha256: Uint8Array;
+
+  /**
+   * @generated from field: engram.v1.EvidenceManifestStatus status = 3;
+   */
+  status: EvidenceManifestStatus;
+
+  /**
+   * @generated from field: engram.v1.ErrorDetail error = 4;
+   */
+  error?: ErrorDetail | undefined;
+
+  /**
+   * @generated from field: engram.v1.HubDurabilityReceipt durability_receipt = 5;
+   */
+  durabilityReceipt?: HubDurabilityReceipt | undefined;
+};
+
+/**
+ * Describes the message engram.v1.EvidenceManifestResult.
+ * Use `create(EvidenceManifestResultSchema)` to create a new message.
+ */
+export const EvidenceManifestResultSchema: GenMessage<EvidenceManifestResult> = /*@__PURE__*/
+  messageDesc(file_engram_v1_sync, 14);
+
+/**
+ * @generated from message engram.v1.EvidenceManifestAck
+ */
+export type EvidenceManifestAck = Message<"engram.v1.EvidenceManifestAck"> & {
+  /**
+   * @generated from field: bytes manifest_id = 1;
+   */
+  manifestId: Uint8Array;
+
+  /**
+   * @generated from field: bytes manifest_hash = 2;
+   */
+  manifestHash: Uint8Array;
+
+  /**
+   * @generated from field: repeated engram.v1.EvidenceManifestResult results = 3;
+   */
+  results: EvidenceManifestResult[];
+};
+
+/**
+ * Describes the message engram.v1.EvidenceManifestAck.
+ * Use `create(EvidenceManifestAckSchema)` to create a new message.
+ */
+export const EvidenceManifestAckSchema: GenMessage<EvidenceManifestAck> = /*@__PURE__*/
+  messageDesc(file_engram_v1_sync, 15);
 
 /**
  * @generated from message engram.v1.EvidenceUploadTicket
@@ -349,6 +783,31 @@ export type EvidenceUploadTicket = Message<"engram.v1.EvidenceUploadTicket"> & {
    * @generated from field: repeated string required_headers = 5;
    */
   requiredHeaders: string[];
+
+  /**
+   * @generated from field: bytes ticket_id = 6;
+   */
+  ticketId: Uint8Array;
+
+  /**
+   * @generated from field: bytes evidence_sha256 = 7;
+   */
+  evidenceSha256: Uint8Array;
+
+  /**
+   * @generated from field: uint64 evidence_byte_size = 8;
+   */
+  evidenceByteSize: bigint;
+
+  /**
+   * @generated from field: string method = 9;
+   */
+  method: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp issued_at = 10;
+   */
+  issuedAt?: Timestamp | undefined;
 };
 
 /**
@@ -356,7 +815,81 @@ export type EvidenceUploadTicket = Message<"engram.v1.EvidenceUploadTicket"> & {
  * Use `create(EvidenceUploadTicketSchema)` to create a new message.
  */
 export const EvidenceUploadTicketSchema: GenMessage<EvidenceUploadTicket> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 8);
+  messageDesc(file_engram_v1_sync, 16);
+
+/**
+ * @generated from message engram.v1.EvidenceUploadComplete
+ */
+export type EvidenceUploadComplete = Message<"engram.v1.EvidenceUploadComplete"> & {
+  /**
+   * @generated from field: bytes ticket_id = 1;
+   */
+  ticketId: Uint8Array;
+
+  /**
+   * @generated from field: bytes evidence_id = 2;
+   */
+  evidenceId: Uint8Array;
+
+  /**
+   * @generated from field: bytes evidence_sha256 = 3;
+   */
+  evidenceSha256: Uint8Array;
+
+  /**
+   * @generated from field: uint64 uploaded_bytes = 4;
+   */
+  uploadedBytes: bigint;
+
+  /**
+   * @generated from field: string object_version = 5;
+   */
+  objectVersion: string;
+};
+
+/**
+ * Describes the message engram.v1.EvidenceUploadComplete.
+ * Use `create(EvidenceUploadCompleteSchema)` to create a new message.
+ */
+export const EvidenceUploadCompleteSchema: GenMessage<EvidenceUploadComplete> = /*@__PURE__*/
+  messageDesc(file_engram_v1_sync, 17);
+
+/**
+ * @generated from message engram.v1.EvidenceDurabilityAck
+ */
+export type EvidenceDurabilityAck = Message<"engram.v1.EvidenceDurabilityAck"> & {
+  /**
+   * @generated from field: bytes ticket_id = 1;
+   */
+  ticketId: Uint8Array;
+
+  /**
+   * @generated from field: bytes evidence_id = 2;
+   */
+  evidenceId: Uint8Array;
+
+  /**
+   * @generated from field: bytes evidence_sha256 = 3;
+   */
+  evidenceSha256: Uint8Array;
+
+  /**
+   * @generated from field: uint64 durable_bytes = 4;
+   */
+  durableBytes: bigint;
+
+  /**
+   * @generated from field: engram.v1.HubDurabilityReceipt durability_receipt = 5;
+   */
+  durabilityReceipt?: HubDurabilityReceipt | undefined;
+};
+
+/**
+ * Describes the message engram.v1.EvidenceDurabilityAck.
+ * Use `create(EvidenceDurabilityAckSchema)` to create a new message.
+ */
+export const EvidenceDurabilityAckSchema: GenMessage<EvidenceDurabilityAck> = /*@__PURE__*/
+  messageDesc(file_engram_v1_sync, 18);
 
 /**
  * @generated from message engram.v1.SnapshotRequest
@@ -383,7 +916,7 @@ export type SnapshotRequest = Message<"engram.v1.SnapshotRequest"> & {
  * Use `create(SnapshotRequestSchema)` to create a new message.
  */
 export const SnapshotRequestSchema: GenMessage<SnapshotRequest> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 9);
+  messageDesc(file_engram_v1_sync, 19);
 
 /**
  * @generated from message engram.v1.SnapshotChunk
@@ -420,7 +953,7 @@ export type SnapshotChunk = Message<"engram.v1.SnapshotChunk"> & {
  * Use `create(SnapshotChunkSchema)` to create a new message.
  */
 export const SnapshotChunkSchema: GenMessage<SnapshotChunk> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 10);
+  messageDesc(file_engram_v1_sync, 20);
 
 /**
  * @generated from message engram.v1.PolicyUpdate
@@ -442,9 +975,30 @@ export type PolicyUpdate = Message<"engram.v1.PolicyUpdate"> & {
   signature?: Signature | undefined;
 
   /**
-   * @generated from field: bool apply_immediately = 4;
+   * @generated from field: bool apply_immediately = 4 [deprecated = true];
+   * @deprecated
    */
   applyImmediately: boolean;
+
+  /**
+   * @generated from field: bytes package_id = 5;
+   */
+  packageId: Uint8Array;
+
+  /**
+   * @generated from field: uint64 byte_size = 6;
+   */
+  byteSize: bigint;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 7;
+   */
+  expiresAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: repeated engram.v1.ArtifactVersion dependencies = 8;
+   */
+  dependencies: ArtifactVersion[];
 };
 
 /**
@@ -452,7 +1006,7 @@ export type PolicyUpdate = Message<"engram.v1.PolicyUpdate"> & {
  * Use `create(PolicyUpdateSchema)` to create a new message.
  */
 export const PolicyUpdateSchema: GenMessage<PolicyUpdate> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 11);
+  messageDesc(file_engram_v1_sync, 21);
 
 /**
  * @generated from message engram.v1.ModelUpdate
@@ -474,9 +1028,30 @@ export type ModelUpdate = Message<"engram.v1.ModelUpdate"> & {
   signature?: Signature | undefined;
 
   /**
-   * @generated from field: bool apply_immediately = 4;
+   * @generated from field: bool apply_immediately = 4 [deprecated = true];
+   * @deprecated
    */
   applyImmediately: boolean;
+
+  /**
+   * @generated from field: bytes package_id = 5;
+   */
+  packageId: Uint8Array;
+
+  /**
+   * @generated from field: uint64 byte_size = 6;
+   */
+  byteSize: bigint;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 7;
+   */
+  expiresAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: repeated engram.v1.ArtifactVersion dependencies = 8;
+   */
+  dependencies: ArtifactVersion[];
 };
 
 /**
@@ -484,7 +1059,7 @@ export type ModelUpdate = Message<"engram.v1.ModelUpdate"> & {
  * Use `create(ModelUpdateSchema)` to create a new message.
  */
 export const ModelUpdateSchema: GenMessage<ModelUpdate> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 12);
+  messageDesc(file_engram_v1_sync, 22);
 
 /**
  * @generated from message engram.v1.RiskProfileUpdate
@@ -506,9 +1081,30 @@ export type RiskProfileUpdate = Message<"engram.v1.RiskProfileUpdate"> & {
   signature?: Signature | undefined;
 
   /**
-   * @generated from field: bool apply_immediately = 4;
+   * @generated from field: bool apply_immediately = 4 [deprecated = true];
+   * @deprecated
    */
   applyImmediately: boolean;
+
+  /**
+   * @generated from field: bytes package_id = 5;
+   */
+  packageId: Uint8Array;
+
+  /**
+   * @generated from field: uint64 byte_size = 6;
+   */
+  byteSize: bigint;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 7;
+   */
+  expiresAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: repeated engram.v1.ArtifactVersion dependencies = 8;
+   */
+  dependencies: ArtifactVersion[];
 };
 
 /**
@@ -516,7 +1112,7 @@ export type RiskProfileUpdate = Message<"engram.v1.RiskProfileUpdate"> & {
  * Use `create(RiskProfileUpdateSchema)` to create a new message.
  */
 export const RiskProfileUpdateSchema: GenMessage<RiskProfileUpdate> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 13);
+  messageDesc(file_engram_v1_sync, 23);
 
 /**
  * @generated from message engram.v1.SchemaUpdate
@@ -538,9 +1134,30 @@ export type SchemaUpdate = Message<"engram.v1.SchemaUpdate"> & {
   signature?: Signature | undefined;
 
   /**
-   * @generated from field: bool apply_immediately = 4;
+   * @generated from field: bool apply_immediately = 4 [deprecated = true];
+   * @deprecated
    */
   applyImmediately: boolean;
+
+  /**
+   * @generated from field: bytes package_id = 5;
+   */
+  packageId: Uint8Array;
+
+  /**
+   * @generated from field: uint64 byte_size = 6;
+   */
+  byteSize: bigint;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 7;
+   */
+  expiresAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: repeated engram.v1.ArtifactVersion dependencies = 8;
+   */
+  dependencies: ArtifactVersion[];
 };
 
 /**
@@ -548,7 +1165,49 @@ export type SchemaUpdate = Message<"engram.v1.SchemaUpdate"> & {
  * Use `create(SchemaUpdateSchema)` to create a new message.
  */
 export const SchemaUpdateSchema: GenMessage<SchemaUpdate> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 14);
+  messageDesc(file_engram_v1_sync, 24);
+
+/**
+ * @generated from message engram.v1.ArtifactPackageAck
+ */
+export type ArtifactPackageAck = Message<"engram.v1.ArtifactPackageAck"> & {
+  /**
+   * @generated from field: bytes package_id = 1;
+   */
+  packageId: Uint8Array;
+
+  /**
+   * @generated from field: engram.v1.ArtifactVersion artifact = 2;
+   */
+  artifact?: ArtifactVersion | undefined;
+
+  /**
+   * @generated from field: engram.v1.ArtifactPackageStatus status = 3;
+   */
+  status: ArtifactPackageStatus;
+
+  /**
+   * @generated from field: engram.v1.ArtifactVersion current_artifact = 4;
+   */
+  currentArtifact?: ArtifactVersion | undefined;
+
+  /**
+   * @generated from field: engram.v1.ArtifactVersion previous_artifact = 5;
+   */
+  previousArtifact?: ArtifactVersion | undefined;
+
+  /**
+   * @generated from field: engram.v1.ErrorDetail error = 6;
+   */
+  error?: ErrorDetail | undefined;
+};
+
+/**
+ * Describes the message engram.v1.ArtifactPackageAck.
+ * Use `create(ArtifactPackageAckSchema)` to create a new message.
+ */
+export const ArtifactPackageAckSchema: GenMessage<ArtifactPackageAck> = /*@__PURE__*/
+  messageDesc(file_engram_v1_sync, 25);
 
 /**
  * @generated from message engram.v1.SyncTombstone
@@ -590,7 +1249,7 @@ export type SyncTombstone = Message<"engram.v1.SyncTombstone"> & {
  * Use `create(SyncTombstoneSchema)` to create a new message.
  */
 export const SyncTombstoneSchema: GenMessage<SyncTombstone> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 15);
+  messageDesc(file_engram_v1_sync, 26);
 
 /**
  * @generated from message engram.v1.SyncHeartbeat
@@ -612,9 +1271,15 @@ export type SyncHeartbeat = Message<"engram.v1.SyncHeartbeat"> & {
   lastLocalSourceSequence: bigint;
 
   /**
-   * @generated from field: uint64 last_acknowledged_source_sequence = 4;
+   * @generated from field: uint64 last_acknowledged_source_sequence = 4 [deprecated = true];
+   * @deprecated
    */
   lastAcknowledgedSourceSequence: bigint;
+
+  /**
+   * @generated from field: engram.v1.SyncCursor cursor = 5;
+   */
+  cursor?: SyncCursor | undefined;
 };
 
 /**
@@ -622,7 +1287,7 @@ export type SyncHeartbeat = Message<"engram.v1.SyncHeartbeat"> & {
  * Use `create(SyncHeartbeatSchema)` to create a new message.
  */
 export const SyncHeartbeatSchema: GenMessage<SyncHeartbeat> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 16);
+  messageDesc(file_engram_v1_sync, 27);
 
 /**
  * @generated from message engram.v1.SyncBackpressure
@@ -647,6 +1312,41 @@ export type SyncBackpressure = Message<"engram.v1.SyncBackpressure"> & {
    * @generated from field: string safe_reason = 4;
    */
   safeReason: string;
+
+  /**
+   * @generated from field: bytes directive_id = 5;
+   */
+  directiveId: Uint8Array;
+
+  /**
+   * @generated from field: uint64 revision = 6;
+   */
+  revision: bigint;
+
+  /**
+   * @generated from field: engram.v1.SyncLane lane = 7;
+   */
+  lane: SyncLane;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 8;
+   */
+  expiresAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: bytes supersedes_directive_id = 9;
+   */
+  supersedesDirectiveId: Uint8Array;
+
+  /**
+   * @generated from field: uint64 maximum_event_batch_bytes = 10;
+   */
+  maximumEventBatchBytes: bigint;
+
+  /**
+   * @generated from field: uint64 maximum_evidence_upload_bytes = 11;
+   */
+  maximumEvidenceUploadBytes: bigint;
 };
 
 /**
@@ -654,7 +1354,39 @@ export type SyncBackpressure = Message<"engram.v1.SyncBackpressure"> & {
  * Use `create(SyncBackpressureSchema)` to create a new message.
  */
 export const SyncBackpressureSchema: GenMessage<SyncBackpressure> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 17);
+  messageDesc(file_engram_v1_sync, 28);
+
+/**
+ * @generated from message engram.v1.SyncBackpressureAck
+ */
+export type SyncBackpressureAck = Message<"engram.v1.SyncBackpressureAck"> & {
+  /**
+   * @generated from field: bytes directive_id = 1;
+   */
+  directiveId: Uint8Array;
+
+  /**
+   * @generated from field: uint64 revision = 2;
+   */
+  revision: bigint;
+
+  /**
+   * @generated from field: engram.v1.SyncDirectiveStatus status = 3;
+   */
+  status: SyncDirectiveStatus;
+
+  /**
+   * @generated from field: engram.v1.ErrorDetail error = 4;
+   */
+  error?: ErrorDetail | undefined;
+};
+
+/**
+ * Describes the message engram.v1.SyncBackpressureAck.
+ * Use `create(SyncBackpressureAckSchema)` to create a new message.
+ */
+export const SyncBackpressureAckSchema: GenMessage<SyncBackpressureAck> = /*@__PURE__*/
+  messageDesc(file_engram_v1_sync, 29);
 
 /**
  * @generated from message engram.v1.SyncError
@@ -676,7 +1408,7 @@ export type SyncError = Message<"engram.v1.SyncError"> & {
  * Use `create(SyncErrorSchema)` to create a new message.
  */
 export const SyncErrorSchema: GenMessage<SyncError> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 18);
+  messageDesc(file_engram_v1_sync, 30);
 
 /**
  * @generated from message engram.v1.SyncGoodbye
@@ -698,7 +1430,7 @@ export type SyncGoodbye = Message<"engram.v1.SyncGoodbye"> & {
  * Use `create(SyncGoodbyeSchema)` to create a new message.
  */
 export const SyncGoodbyeSchema: GenMessage<SyncGoodbye> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 19);
+  messageDesc(file_engram_v1_sync, 31);
 
 /**
  * @generated from message engram.v1.SyncMessage
@@ -713,6 +1445,21 @@ export type SyncMessage = Message<"engram.v1.SyncMessage"> & {
    * @generated from field: bytes trace_id = 2;
    */
   traceId: Uint8Array;
+
+  /**
+   * @generated from field: bytes session_id = 25;
+   */
+  sessionId: Uint8Array;
+
+  /**
+   * @generated from field: bytes in_reply_to_message_id = 26;
+   */
+  inReplyToMessageId: Uint8Array;
+
+  /**
+   * @generated from field: bytes operation_digest = 27;
+   */
+  operationDigest: Uint8Array;
 
   /**
    * @generated from oneof engram.v1.SyncMessage.body
@@ -819,6 +1566,36 @@ export type SyncMessage = Message<"engram.v1.SyncMessage"> & {
      */
     value: SyncGoodbye;
     case: "goodbye";
+  } | {
+    /**
+     * @generated from field: engram.v1.EvidenceManifestAck evidence_manifest_ack = 20;
+     */
+    value: EvidenceManifestAck;
+    case: "evidenceManifestAck";
+  } | {
+    /**
+     * @generated from field: engram.v1.EvidenceUploadComplete evidence_upload_complete = 21;
+     */
+    value: EvidenceUploadComplete;
+    case: "evidenceUploadComplete";
+  } | {
+    /**
+     * @generated from field: engram.v1.EvidenceDurabilityAck evidence_durability_ack = 22;
+     */
+    value: EvidenceDurabilityAck;
+    case: "evidenceDurabilityAck";
+  } | {
+    /**
+     * @generated from field: engram.v1.ArtifactPackageAck artifact_package_ack = 23;
+     */
+    value: ArtifactPackageAck;
+    case: "artifactPackageAck";
+  } | {
+    /**
+     * @generated from field: engram.v1.SyncBackpressureAck backpressure_ack = 24;
+     */
+    value: SyncBackpressureAck;
+    case: "backpressureAck";
   } | { case: undefined; value?: undefined };
 };
 
@@ -827,7 +1604,7 @@ export type SyncMessage = Message<"engram.v1.SyncMessage"> & {
  * Use `create(SyncMessageSchema)` to create a new message.
  */
 export const SyncMessageSchema: GenMessage<SyncMessage> = /*@__PURE__*/
-  messageDesc(file_engram_v1_sync, 20);
+  messageDesc(file_engram_v1_sync, 32);
 
 /**
  * @generated from enum engram.v1.Compression
@@ -1034,4 +1811,187 @@ export enum BackpressureDirective {
  */
 export const BackpressureDirectiveSchema: GenEnum<BackpressureDirective> = /*@__PURE__*/
   enumDesc(file_engram_v1_sync, 4);
+
+/**
+ * Receipt authority is explicit so local-development mechanics cannot be
+ * mistaken for an authenticated Hub persistence decision.
+ *
+ * @generated from enum engram.v1.HubDurabilityAuthority
+ */
+export enum HubDurabilityAuthority {
+  /**
+   * @generated from enum value: HUB_DURABILITY_AUTHORITY_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: HUB_DURABILITY_AUTHORITY_LOCAL_DEVELOPMENT_ONLY = 1;
+   */
+  LOCAL_DEVELOPMENT_ONLY = 1,
+
+  /**
+   * @generated from enum value: HUB_DURABILITY_AUTHORITY_AUTHENTICATED_HUB = 2;
+   */
+  AUTHENTICATED_HUB = 2,
+}
+
+/**
+ * Describes the enum engram.v1.HubDurabilityAuthority.
+ */
+export const HubDurabilityAuthoritySchema: GenEnum<HubDurabilityAuthority> = /*@__PURE__*/
+  enumDesc(file_engram_v1_sync, 5);
+
+/**
+ * @generated from enum engram.v1.EvidenceManifestStatus
+ */
+export enum EvidenceManifestStatus {
+  /**
+   * @generated from enum value: EVIDENCE_MANIFEST_STATUS_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: EVIDENCE_MANIFEST_STATUS_UPLOAD_REQUIRED = 1;
+   */
+  UPLOAD_REQUIRED = 1,
+
+  /**
+   * @generated from enum value: EVIDENCE_MANIFEST_STATUS_ALREADY_DURABLE = 2;
+   */
+  ALREADY_DURABLE = 2,
+
+  /**
+   * @generated from enum value: EVIDENCE_MANIFEST_STATUS_REJECTED = 3;
+   */
+  REJECTED = 3,
+
+  /**
+   * @generated from enum value: EVIDENCE_MANIFEST_STATUS_RETRYABLE_ERROR = 4;
+   */
+  RETRYABLE_ERROR = 4,
+}
+
+/**
+ * Describes the enum engram.v1.EvidenceManifestStatus.
+ */
+export const EvidenceManifestStatusSchema: GenEnum<EvidenceManifestStatus> = /*@__PURE__*/
+  enumDesc(file_engram_v1_sync, 6);
+
+/**
+ * @generated from enum engram.v1.ArtifactPackageStatus
+ */
+export enum ArtifactPackageStatus {
+  /**
+   * @generated from enum value: ARTIFACT_PACKAGE_STATUS_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: ARTIFACT_PACKAGE_STATUS_DOWNLOADED = 1;
+   */
+  DOWNLOADED = 1,
+
+  /**
+   * @generated from enum value: ARTIFACT_PACKAGE_STATUS_VERIFIED = 2;
+   */
+  VERIFIED = 2,
+
+  /**
+   * @generated from enum value: ARTIFACT_PACKAGE_STATUS_STAGED = 3;
+   */
+  STAGED = 3,
+
+  /**
+   * @generated from enum value: ARTIFACT_PACKAGE_STATUS_ACTIVATED = 4;
+   */
+  ACTIVATED = 4,
+
+  /**
+   * @generated from enum value: ARTIFACT_PACKAGE_STATUS_REJECTED = 5;
+   */
+  REJECTED = 5,
+
+  /**
+   * @generated from enum value: ARTIFACT_PACKAGE_STATUS_ROLLED_BACK = 6;
+   */
+  ROLLED_BACK = 6,
+}
+
+/**
+ * Describes the enum engram.v1.ArtifactPackageStatus.
+ */
+export const ArtifactPackageStatusSchema: GenEnum<ArtifactPackageStatus> = /*@__PURE__*/
+  enumDesc(file_engram_v1_sync, 7);
+
+/**
+ * @generated from enum engram.v1.SyncLane
+ */
+export enum SyncLane {
+  /**
+   * @generated from enum value: SYNC_LANE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: SYNC_LANE_EVENTS = 1;
+   */
+  EVENTS = 1,
+
+  /**
+   * @generated from enum value: SYNC_LANE_EVIDENCE = 2;
+   */
+  EVIDENCE = 2,
+
+  /**
+   * @generated from enum value: SYNC_LANE_SNAPSHOTS = 3;
+   */
+  SNAPSHOTS = 3,
+
+  /**
+   * @generated from enum value: SYNC_LANE_ARTIFACT_PACKAGES = 4;
+   */
+  ARTIFACT_PACKAGES = 4,
+}
+
+/**
+ * Describes the enum engram.v1.SyncLane.
+ */
+export const SyncLaneSchema: GenEnum<SyncLane> = /*@__PURE__*/
+  enumDesc(file_engram_v1_sync, 8);
+
+/**
+ * @generated from enum engram.v1.SyncDirectiveStatus
+ */
+export enum SyncDirectiveStatus {
+  /**
+   * @generated from enum value: SYNC_DIRECTIVE_STATUS_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: SYNC_DIRECTIVE_STATUS_APPLIED = 1;
+   */
+  APPLIED = 1,
+
+  /**
+   * @generated from enum value: SYNC_DIRECTIVE_STATUS_REJECTED = 2;
+   */
+  REJECTED = 2,
+
+  /**
+   * @generated from enum value: SYNC_DIRECTIVE_STATUS_SUPERSEDED = 3;
+   */
+  SUPERSEDED = 3,
+
+  /**
+   * @generated from enum value: SYNC_DIRECTIVE_STATUS_EXPIRED = 4;
+   */
+  EXPIRED = 4,
+}
+
+/**
+ * Describes the enum engram.v1.SyncDirectiveStatus.
+ */
+export const SyncDirectiveStatusSchema: GenEnum<SyncDirectiveStatus> = /*@__PURE__*/
+  enumDesc(file_engram_v1_sync, 9);
 

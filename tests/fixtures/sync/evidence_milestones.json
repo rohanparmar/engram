@@ -1,0 +1,26 @@
+{
+  "case": "evidence_milestones",
+  "profile": "engram-sync-conformance-draft-1",
+  "stability": "DRAFT_NOT_RELEASED",
+  "steps": [
+    {
+      "action": "UPLOAD_COMPLETED",
+      "ticket_id": "upload-ticket-7",
+      "object_version": "object-version-7",
+      "expected": {
+        "upload_completed": true,
+        "hub_durable": false,
+        "reclaimable": false
+      }
+    },
+    {
+      "action": "HUB_DURABILITY_ACKNOWLEDGED",
+      "receipt_id": "hub-receipt-9",
+      "expected": {
+        "upload_completed": true,
+        "hub_durable": true,
+        "reclaimable": false
+      }
+    }
+  ]
+}
