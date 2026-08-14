@@ -15,7 +15,7 @@ axum = "=0.8.9"
 base64 = "=0.22.1"
 blake3 = "=1.8.5"
 chrono = { version = "=0.4.45", features = ["serde"] }
-ed25519-dalek = "=2.2.0"
+ed25519-dalek = "=3.0.0"
 engram-core = { path = "../../crates/engram-core", version = "=0.1.0-dev.0" }
 engram-compiler = { path = "../../crates/engram-compiler", version = "=0.1.0-dev.0" }
 engram-decision = { path = "../../crates/engram-decision", version = "=0.1.0-dev.0" }

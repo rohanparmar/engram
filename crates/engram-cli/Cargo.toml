@@ -9,7 +9,7 @@ publish = false
 [dependencies]
 base64 = "=0.22.1"
 chrono = "=0.4.45"
-ed25519-dalek = "=2.2.0"
+ed25519-dalek = "=3.0.0"
 engram-core = { path = "../engram-core", version = "=0.1.0-dev.0" }
 engram-hub = { path = "../../services/hub", version = "=0.1.0-dev.0" }
 engram-ledger = { path = "../engram-ledger", version = "=0.1.0-dev.0" }
