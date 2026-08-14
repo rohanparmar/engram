@@ -476,6 +476,8 @@ dependencies = [
  "engram-hub",
  "engram-ledger",
  "engram-projection-engine",
+ "engram-state",
+ "engram-validators",
  "mcap",
  "prost",
  "prost-types",
