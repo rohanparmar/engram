@@ -1,0 +1,365 @@
+#![forbid(unsafe_code)]
+
+use std::io::{self, BufRead, BufReader, Read, Write};
+use std::net::TcpStream;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, ExitStatus, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use engram_ledger::EdgeLedger;
+use serde_json::Value;
+
+const WAIT_LIMIT: Duration = Duration::from_secs(20);
+static NEXT_TEMPORARY_DIRECTORY: AtomicU64 = AtomicU64::new(0);
+
+struct TempDir {
+    path: PathBuf,
+}
+
+impl TempDir {
+    fn new() -> io::Result<Self> {
+        for _ in 0..1_000 {
+            let sequence = NEXT_TEMPORARY_DIRECTORY.fetch_add(1, Ordering::Relaxed);
+            let path = std::env::temp_dir().join(format!(
+                "engram-edge-process-test-{}-{sequence}",
+                std::process::id()
+            ));
+            match std::fs::create_dir(&path) {
+                Ok(()) => return Ok(Self { path }),
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+                Err(error) => return Err(error),
+            }
+        }
+        Err(io::Error::new(
+            io::ErrorKind::AlreadyExists,
+            "could not allocate a unique test directory",
+        ))
+    }
+
+    fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.path);
+    }
+}
+
+struct RunningDaemon {
+    child: Child,
+    stdout: BufReader<std::process::ChildStdout>,
+    health_bind: String,
+}
+
+impl RunningDaemon {
+    fn start(ledger_path: &Path) -> Self {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_engramd"))
+            .arg("--ledger-path")
+            .arg(ledger_path)
+            .arg("--health-bind")
+            .arg("127.0.0.1:0")
+            .arg("--json")
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("engramd starts");
+        let mut stdout = BufReader::new(child.stdout.take().expect("stdout is piped"));
+        let startup = read_json_line(&mut stdout);
+        assert_eq!(startup["schema_version"], 1);
+        assert_eq!(startup["event"], "engramd_started");
+        assert_eq!(startup["state"], "OFFLINE_READY");
+        assert_eq!(startup["hub"], "DISCONNECTED");
+        assert_eq!(startup["ledger"], "READY");
+        let health_bind = startup["health_bind"]
+            .as_str()
+            .expect("startup receipt has a health address")
+            .to_owned();
+        Self {
+            child,
+            stdout,
+            health_bind,
+        }
+    }
+
+    fn signal_and_wait(mut self, signal: &str) -> (ExitStatus, Value, String) {
+        let signal_status = Command::new("kill")
+            .arg(signal)
+            .arg(self.child.id().to_string())
+            .status()
+            .expect("signal command runs");
+        assert!(signal_status.success());
+        let shutdown = read_json_line(&mut self.stdout);
+        let status = wait_for_exit(&mut self.child);
+        let mut stderr = String::new();
+        self.child
+            .stderr
+            .take()
+            .expect("stderr is piped")
+            .read_to_string(&mut stderr)
+            .expect("stderr can be read");
+        (status, shutdown, stderr)
+    }
+}
+
+impl Drop for RunningDaemon {
+    fn drop(&mut self) {
+        if self.child.try_wait().ok().flatten().is_none() {
+            let _ = self.child.kill();
+            let _ = self.child.wait();
+        }
+    }
+}
+
+#[test]
+fn daemon_is_offline_ready_and_sigterm_checkpoints_before_successful_exit() {
+    let directory = TempDir::new().expect("temporary directory");
+    let ledger_path = directory.path().join("edge.sqlite3");
+    let daemon = RunningDaemon::start(&ledger_path);
+
+    assert_eq!(get_json(&daemon.health_bind, "/live")["status"], "LIVE");
+    let ready = get_json(&daemon.health_bind, "/ready");
+    assert_eq!(ready["status"], "OFFLINE_READY");
+    assert_eq!(ready["ledger"], "READY");
+    assert_eq!(ready["hub"], "DISCONNECTED");
+
+    let health = get_json(&daemon.health_bind, "/health");
+    assert_eq!(health["status"], "OFFLINE_READY");
+    assert_eq!(health["degraded_mode"], "OFFLINE_READY");
+    assert_eq!(health["components"]["ledger"], "READY");
+    assert_eq!(health["components"]["hub"], "DISCONNECTED");
+    assert_eq!(health["components"]["sync_client"], "UNAVAILABLE");
+    assert_eq!(health["components"]["query_cache"], "UNAVAILABLE");
+    assert_eq!(health["components"]["policy_runtime"], "UNAVAILABLE");
+
+    let version = get_json(&daemon.health_bind, "/version");
+    assert_eq!(version["release_version"], "0.1.0-dev.0");
+    assert_eq!(health["version"], version);
+    assert!(health["version"]["model_versions"].is_array());
+    assert!(health["version"]["policy_versions"].is_array());
+
+    let (metric_headers, metrics) = get_response(&daemon.health_bind, "/metrics");
+    assert!(metric_headers
+        .lines()
+        .any(|line| line
+            .eq_ignore_ascii_case("content-type: text/plain; version=0.0.4; charset=utf-8")));
+    assert_eq!(
+        metrics,
+        "# HELP engram_edge_ready Whether the edge ledger is ready.\n\
+# TYPE engram_edge_ready gauge\n\
+engram_edge_ready 1\n\
+# HELP engram_edge_hub_connected Whether the edge is connected to its hub.\n\
+# TYPE engram_edge_hub_connected gauge\n\
+engram_edge_hub_connected 0\n"
+    );
+
+    let (status, shutdown, stderr) = daemon.signal_and_wait("-TERM");
+    assert!(status.success(), "stderr: {stderr}");
+    assert_eq!(shutdown["schema_version"], 1);
+    assert_eq!(shutdown["event"], "engramd_stopped");
+    assert_eq!(shutdown["state"], "STOPPED");
+    assert_eq!(shutdown["checkpoint"]["mode"], "PASSIVE");
+    assert_eq!(shutdown["checkpoint"]["busy"], false);
+    assert_eq!(shutdown["health_drain"], "COMPLETE");
+    assert!(shutdown["checkpoint"]["log_frames"].is_u64());
+    assert!(shutdown["checkpoint"]["checkpointed_frames"].is_u64());
+    assert!(stderr.is_empty());
+    assert!(ledger_path.is_file());
+    let reopened = EdgeLedger::open(&ledger_path).expect("stopped ledger reopens");
+    let post_shutdown = reopened
+        .checkpoint_passive()
+        .expect("reopened ledger checkpoints");
+    assert!(!post_shutdown.busy);
+    assert_eq!(post_shutdown.checkpointed_frames, post_shutdown.log_frames);
+}
+
+#[test]
+fn sigterm_bounds_a_long_lived_health_connection_before_checkpointing() {
+    let directory = TempDir::new().expect("temporary directory");
+    let ledger_path = directory.path().join("edge.sqlite3");
+    let daemon = RunningDaemon::start(&ledger_path);
+    let mut held_connection =
+        TcpStream::connect(&daemon.health_bind).expect("health connection opens");
+    held_connection
+        .write_all(b"GET /health HTTP/1.1\r\nHost: localhost\r\n")
+        .expect("incomplete request is written");
+
+    let started = Instant::now();
+    let (status, shutdown, stderr) = daemon.signal_and_wait("-TERM");
+
+    assert!(status.success(), "stderr: {stderr}");
+    assert!(started.elapsed() < Duration::from_secs(3));
+    assert_eq!(shutdown["event"], "engramd_stopped");
+    assert_eq!(shutdown["health_drain"], "TIMED_OUT");
+    assert_eq!(shutdown["checkpoint"]["busy"], false);
+    drop(held_connection);
+    let reopened = EdgeLedger::open(&ledger_path).expect("timed-out drain ledger reopens");
+    let post_shutdown = reopened
+        .checkpoint_passive()
+        .expect("timed-out drain ledger checkpoints");
+    assert!(!post_shutdown.busy);
+    assert_eq!(post_shutdown.checkpointed_frames, post_shutdown.log_frames);
+}
+
+#[test]
+fn sigint_uses_the_same_graceful_checkpoint_path() {
+    let directory = TempDir::new().expect("temporary directory");
+    let daemon = RunningDaemon::start(&directory.path().join("edge.sqlite3"));
+
+    let (status, shutdown, stderr) = daemon.signal_and_wait("-INT");
+
+    assert!(status.success(), "stderr: {stderr}");
+    assert_eq!(shutdown["event"], "engramd_stopped");
+    assert_eq!(shutdown["checkpoint"]["mode"], "PASSIVE");
+    assert!(stderr.is_empty());
+}
+
+#[test]
+fn readiness_exec_probe_accepts_only_the_exact_offline_ready_receipt() {
+    let directory = TempDir::new().expect("temporary directory");
+    let daemon = RunningDaemon::start(&directory.path().join("edge.sqlite3"));
+
+    let output = Command::new(env!("CARGO_BIN_EXE_engramd"))
+        .arg("--check-ready")
+        .arg(&daemon.health_bind)
+        .arg("--json")
+        .output()
+        .expect("readiness probe runs");
+
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(output.stderr.is_empty());
+    let receipt: Value = serde_json::from_slice(&output.stdout).expect("JSON probe receipt");
+    assert_eq!(receipt["schema_version"], 1);
+    assert_eq!(receipt["event"], "engramd_readiness_checked");
+    assert_eq!(receipt["status"], "OFFLINE_READY");
+    assert_eq!(receipt["ledger"], "READY");
+    assert_eq!(receipt["hub"], "DISCONNECTED");
+
+    let (status, _, stderr) = daemon.signal_and_wait("-TERM");
+    assert!(status.success(), "stderr: {stderr}");
+}
+
+#[test]
+fn readiness_exec_probe_rejects_non_loopback_without_echoing_it() {
+    let output = Command::new(env!("CARGO_BIN_EXE_engramd"))
+        .arg("--check-ready")
+        .arg("192.0.2.44:8088")
+        .arg("--json")
+        .output()
+        .expect("readiness probe runs");
+
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+    let receipt: Value = serde_json::from_slice(&output.stderr).expect("JSON failure receipt");
+    assert_eq!(receipt["event"], "engramd_failed");
+    assert_eq!(receipt["code"], "READINESS_CHECK_FAILED");
+    assert!(!String::from_utf8(output.stderr)
+        .expect("UTF-8 stderr")
+        .contains("192.0.2.44"));
+}
+
+#[test]
+fn invalid_or_non_loopback_configuration_fails_closed_without_path_disclosure() {
+    let directory = TempDir::new().expect("temporary directory");
+    let ledger_path = directory.path().join("private-ledger-name.sqlite3");
+    let output = Command::new(env!("CARGO_BIN_EXE_engramd"))
+        .arg("--ledger-path")
+        .arg(&ledger_path)
+        .arg("--health-bind")
+        .arg("0.0.0.0:8080")
+        .arg("--json")
+        .output()
+        .expect("engramd runs");
+
+    assert!(!output.status.success());
+    let stderr: Value = serde_json::from_slice(&output.stderr).expect("JSON failure receipt");
+    assert_eq!(stderr["event"], "engramd_failed");
+    assert_eq!(stderr["code"], "INVALID_CONFIG");
+    let diagnostic = String::from_utf8(output.stderr).expect("UTF-8 stderr");
+    assert!(!diagnostic.contains("private-ledger-name"));
+    assert!(!ledger_path.exists());
+}
+
+#[test]
+fn ledger_open_failure_is_redacted() {
+    let directory = TempDir::new().expect("temporary directory");
+    let output = Command::new(env!("CARGO_BIN_EXE_engramd"))
+        .arg("--ledger-path")
+        .arg(directory.path())
+        .arg("--health-bind")
+        .arg("127.0.0.1:0")
+        .arg("--json")
+        .output()
+        .expect("engramd runs");
+
+    assert!(!output.status.success());
+    let stderr: Value = serde_json::from_slice(&output.stderr).expect("JSON failure receipt");
+    assert_eq!(stderr["event"], "engramd_failed");
+    assert_eq!(stderr["code"], "LEDGER_OPEN_FAILED");
+    assert!(!String::from_utf8(output.stderr)
+        .expect("UTF-8 stderr")
+        .contains(directory.path().to_string_lossy().as_ref()));
+}
+
+fn read_json_line(reader: &mut BufReader<std::process::ChildStdout>) -> Value {
+    let mut line = String::new();
+    reader.read_line(&mut line).expect("receipt can be read");
+    assert!(!line.is_empty(), "daemon closed stdout before a receipt");
+    serde_json::from_str(&line).expect("receipt is JSON")
+}
+
+fn get_json(address: &str, path: &str) -> Value {
+    let (headers, body) = get_response(address, path);
+    assert!(headers
+        .lines()
+        .any(|line| line.eq_ignore_ascii_case("content-type: application/json")));
+    serde_json::from_str(&body).expect("response body is JSON")
+}
+
+fn get_response(address: &str, path: &str) -> (String, String) {
+    let deadline = Instant::now() + WAIT_LIMIT;
+    loop {
+        match TcpStream::connect(address) {
+            Ok(mut stream) => {
+                stream
+                    .set_read_timeout(Some(Duration::from_secs(5)))
+                    .expect("read timeout is set");
+                write!(
+                    stream,
+                    "GET {path} HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n\r\n"
+                )
+                .expect("request is written");
+                let mut response = String::new();
+                stream
+                    .read_to_string(&mut response)
+                    .expect("response can be read");
+                let (headers, body) = response.split_once("\r\n\r\n").expect("HTTP response");
+                assert!(headers.starts_with("HTTP/1.1 200 OK"), "{headers}");
+                return (headers.to_owned(), body.to_owned());
+            }
+            Err(_) if Instant::now() < deadline => thread::sleep(Duration::from_millis(20)),
+            Err(error) => panic!("health endpoint unavailable: {error}"),
+        }
+    }
+}
+
+fn wait_for_exit(child: &mut Child) -> ExitStatus {
+    let deadline = Instant::now() + WAIT_LIMIT;
+    loop {
+        if let Some(status) = child.try_wait().expect("daemon status is available") {
+            return status;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "daemon did not stop after signal"
+        );
+        thread::sleep(Duration::from_millis(20));
+    }
+}

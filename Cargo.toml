@@ -7,6 +7,7 @@ members = [
   "crates/engram-core",
   "crates/engram-compiler",
   "crates/engram-decision",
+  "crates/engram-edge",
   "crates/engram-evidence",
   "crates/engram-execution",
   "crates/engram-ledger",
