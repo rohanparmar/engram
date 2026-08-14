@@ -9,6 +9,7 @@ pub mod event;
 pub mod hash;
 pub mod signature;
 pub mod source_admission;
+pub mod sync;
 
 /// Generated EMP messages and service boundaries.
 #[allow(clippy::all, clippy::pedantic, dead_code, missing_docs)]

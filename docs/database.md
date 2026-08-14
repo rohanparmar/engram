@@ -202,6 +202,33 @@ rows.
 | Complete action-decision replay | Proposal/decision/outcome coherence is enforced, but the complete section-06 decision request snapshot, artifact versions/hashes, utilities, evidence, trace, and commit-time reauthorization receipt are not present. | M7-006, M8-007 through M8-012: commit-time authorization and replay-complete append migrations. |
 | Polymorphic task/resource references | `action_proposals.task_id` and `audit_events.resource_id` preserve UUIDv7 syntax but cannot reference a single concrete table in this bootstrap. | M2/M8: add the authoritative task/resource registries and typed composite foreign keys; do not infer referents from UUID shape. |
 
+## Edge SQLite v3 local sync journal candidate
+
+Forward-only Edge migration `db/edge/0003_sync_durability.sql` adds the
+`LOCAL_DEVELOPMENT_ONLY` M3-005A Event-sync journal to the same WAL-backed
+SQLite database as the append-only Event ledger and upload queues. Immutable
+`edge_sync_event_operations_v1` and `edge_sync_operation_events_v1` rows stage
+the exact pending batch identity, prior cursor, canonical Event-batch body, and
+ordered exact-wire hashes before send. Immutable `edge_sync_event_acks_v1` and
+`edge_sync_event_results_v1` retain the validated local Ack header, canonical
+typed Ack/receipt encodings, and ordered item outcomes. The mutable
+`edge_sync_heads_v1` row binds one configured peer and tenant/site/robot/boot
+Scope to its current cursor and at most one pending operation. Those canonical
+typed encodings are not exact inbound wire evidence because the generated
+Tonic client decodes the response before validation.
+
+Schema checks and triggers preserve UUID/size/status/authority bounds, forbid
+updates or deletes of journal history, and permit only stage-pending,
+apply-Ack-and-cursor, or exact no-op head transitions. The store stages before
+network I/O and later appends Ack/results/local receipts, updates any eligible
+outbox local-only acknowledgement facts, advances the cursor, and clears the
+pending pointer in one `BEGIN IMMEDIATE` transaction. No database transaction
+is held across an async network wait. A crash therefore leaves either the old
+cursor plus an exactly replayable pending operation or the fully applied Ack
+and cursor. Local receipts never become production Hub authority and never
+authorize Event reclaim; databases opened at v3 must be corrected forward
+rather than downgraded or stripped of journal history.
+
 ## Security and operational boundary
 
 RLS uses a restrictive context policy plus explicit permissive operation

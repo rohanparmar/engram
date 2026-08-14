@@ -21,6 +21,8 @@ const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 const LOCAL_DEVELOPMENT_SCOPE: &str = "LOCAL_DEVELOPMENT_ONLY";
 const V1_MIGRATION_ID: &str = "engram.edge-event-ledger/0001-local-candidate";
 const V2_MIGRATION_ID: &str = "engram.edge-offline-queues/0002-local-candidate";
+#[cfg(test)]
+const V3_MIGRATION_ID: &str = "engram.edge-sync-durability/0003-local-candidate";
 const OUTBOX_TABLE: &str = "edge_event_outbox_v1";
 const REQUIRED_TRIGGERS: [&str; 4] = [
     "edge_event_outbox_enqueue_v1",
@@ -871,7 +873,8 @@ mod tests {
             markers,
             vec![
                 (1, V1_MIGRATION_ID.to_owned()),
-                (2, V2_MIGRATION_ID.to_owned())
+                (2, V2_MIGRATION_ID.to_owned()),
+                (3, V3_MIGRATION_ID.to_owned())
             ]
         );
     }

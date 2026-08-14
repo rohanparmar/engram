@@ -13,11 +13,18 @@ ledger:
 health:
   bind: "127.0.0.1:8088"
 
-# Reserved for M3-003 through M3-005. These values are documentation, are not
-# consumed by M3-002, and intentionally do not enable or configure Hub access.
+# Documentation-only projection of the M3-005A opt-in flags. engramd does not
+# load this YAML; all six CLI values must be provided together. The local
+# candidate accepts only numeric loopback HTTP. These UUIDv7 values are
+# configured assertions, not authenticated peer or workload identity.
 future:
   hub:
     enabled: false
     endpoint: null
   sync:
     enabled: false
+    peer_id: null
+    tenant_id: null
+    site_id: null
+    robot_id: null
+    robot_boot_id: null

@@ -11,6 +11,8 @@
 pub mod evidence_queue;
 /// Durable robot-local event upload outbox.
 pub mod outbox;
+/// Local-development-only reconnecting Event synchronization.
+pub mod sync;
 
 use std::ffi::OsString;
 use std::future::IntoFuture;
@@ -19,6 +21,7 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::time::Duration;
 
+use axum::extract::State;
 use axum::http::header;
 use axum::response::IntoResponse;
 use axum::routing::get;
@@ -30,12 +33,18 @@ use rusqlite::{Connection, OpenFlags, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
-use tokio::sync::oneshot;
+use tokio::sync::{oneshot, watch};
 use tokio::time::timeout;
+use uuid::Uuid;
+
+use crate::sync::protocol::LocalSyncScope;
+use crate::sync::LocalSyncConfig;
 
 const RECEIPT_SCHEMA_VERSION: u8 = 1;
 const SCHEDULER_BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 const HEALTH_DRAIN_TIMEOUT: Duration = Duration::from_millis(500);
+const SYNC_DRAIN_TIMEOUT: Duration = Duration::from_secs(2);
+const SYNC_ABORT_JOIN_TIMEOUT: Duration = Duration::from_millis(250);
 const READINESS_PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 const MAX_READINESS_RESPONSE_BYTES: usize = 8 * 1024;
 const METRICS: &str = "# HELP engram_edge_ready Whether the edge ledger is ready.\n\
@@ -214,6 +223,7 @@ enum Mode {
     Serve {
         ledger_path: PathBuf,
         health_bind: SocketAddr,
+        sync: Option<LocalSyncConfig>,
     },
     CheckReady(SocketAddr),
 }
@@ -237,6 +247,12 @@ impl Config {
         let mut arguments = arguments.into_iter();
         let mut ledger_path = None;
         let mut health_bind = None;
+        let mut hub_endpoint = None;
+        let mut sync_peer_id = None;
+        let mut sync_tenant_id = None;
+        let mut sync_site_id = None;
+        let mut sync_robot_id = None;
+        let mut sync_robot_boot_id = None;
         let mut json = false;
 
         while let Some(argument) = arguments.next() {
@@ -260,6 +276,19 @@ impl Config {
                     return Err(DaemonError::InvalidConfig);
                 }
                 health_bind = Some(address);
+            } else if argument == "--hub-endpoint" {
+                hub_endpoint = parse_unique_utf8(&mut arguments, hub_endpoint.as_ref())?;
+            } else if argument == "--sync-peer-id" {
+                sync_peer_id = parse_unique_utf8(&mut arguments, sync_peer_id.as_ref())?;
+            } else if argument == "--sync-tenant-id" {
+                sync_tenant_id = parse_unique_utf8(&mut arguments, sync_tenant_id.as_ref())?;
+            } else if argument == "--sync-site-id" {
+                sync_site_id = parse_unique_utf8(&mut arguments, sync_site_id.as_ref())?;
+            } else if argument == "--sync-robot-id" {
+                sync_robot_id = parse_unique_utf8(&mut arguments, sync_robot_id.as_ref())?;
+            } else if argument == "--sync-robot-boot-id" {
+                sync_robot_boot_id =
+                    parse_unique_utf8(&mut arguments, sync_robot_boot_id.as_ref())?;
             } else if argument == "--json" {
                 if json {
                     return Err(DaemonError::InvalidConfig);
@@ -274,11 +303,20 @@ impl Config {
         if !ledger_path.is_absolute() || ledger_path.file_name().is_none() {
             return Err(DaemonError::InvalidConfig);
         }
+        let sync = parse_local_sync_config(
+            hub_endpoint,
+            sync_peer_id,
+            sync_tenant_id,
+            sync_site_id,
+            sync_robot_id,
+            sync_robot_boot_id,
+        )?;
 
         Ok(Self {
             mode: Mode::Serve {
                 ledger_path,
                 health_bind: health_bind.ok_or(DaemonError::InvalidConfig)?,
+                sync,
             },
             json,
         })
@@ -307,6 +345,65 @@ impl Config {
     }
 }
 
+fn parse_unique_utf8(
+    arguments: &mut impl Iterator<Item = OsString>,
+    existing: Option<&String>,
+) -> Result<Option<String>, DaemonError> {
+    if existing.is_some() {
+        return Err(DaemonError::InvalidConfig);
+    }
+    arguments
+        .next()
+        .and_then(|value| value.into_string().ok())
+        .map(Some)
+        .ok_or(DaemonError::InvalidConfig)
+}
+
+fn parse_local_sync_config(
+    endpoint: Option<String>,
+    peer_id: Option<String>,
+    tenant_id: Option<String>,
+    site_id: Option<String>,
+    robot_id: Option<String>,
+    robot_boot_id: Option<String>,
+) -> Result<Option<LocalSyncConfig>, DaemonError> {
+    let (endpoint, peer_id, tenant_id, site_id, robot_id, robot_boot_id) = match (
+        endpoint,
+        peer_id,
+        tenant_id,
+        site_id,
+        robot_id,
+        robot_boot_id,
+    ) {
+        (None, None, None, None, None, None) => return Ok(None),
+        (
+            Some(endpoint),
+            Some(peer_id),
+            Some(tenant_id),
+            Some(site_id),
+            Some(robot_id),
+            Some(boot),
+        ) => (endpoint, peer_id, tenant_id, site_id, robot_id, boot),
+        _ => return Err(DaemonError::InvalidConfig),
+    };
+    let scope = LocalSyncScope::try_new(
+        parse_uuid(&tenant_id)?,
+        parse_uuid(&site_id)?,
+        parse_uuid(&robot_id)?,
+        parse_uuid(&robot_boot_id)?,
+    )
+    .map_err(|_| DaemonError::InvalidConfig)?;
+    LocalSyncConfig::try_new(endpoint, parse_uuid(&peer_id)?, scope)
+        .map(Some)
+        .map_err(|_| DaemonError::InvalidConfig)
+}
+
+fn parse_uuid(value: &str) -> Result<[u8; 16], DaemonError> {
+    Uuid::parse_str(value)
+        .map(Uuid::into_bytes)
+        .map_err(|_| DaemonError::InvalidConfig)
+}
+
 /// Stable, redacted daemon failure classes.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DaemonError {
@@ -318,6 +415,10 @@ pub enum DaemonError {
     LedgerOpenFailed,
     /// The migrated durable queue handles could not open.
     QueueOpenFailed,
+    /// The local sync task panicked or was cancelled unexpectedly.
+    SyncTaskFailed,
+    /// The local sync task did not release its stream and `SQLite` handle in time.
+    SyncDrainTimedOut,
     /// Installing or waiting on a shutdown signal failed.
     SignalFailed,
     /// The read-only HTTP listener failed after startup.
@@ -341,6 +442,8 @@ impl DaemonError {
             Self::HealthBindFailed => "HEALTH_BIND_FAILED",
             Self::LedgerOpenFailed => "LEDGER_OPEN_FAILED",
             Self::QueueOpenFailed => "QUEUE_OPEN_FAILED",
+            Self::SyncTaskFailed => "SYNC_TASK_FAILED",
+            Self::SyncDrainTimedOut => "SYNC_DRAIN_TIMED_OUT",
             Self::SignalFailed => "SIGNAL_FAILED",
             Self::HttpServerFailed => "HTTP_SERVER_FAILED",
             Self::CheckpointBusy => "CHECKPOINT_BUSY",
@@ -363,7 +466,8 @@ pub async fn run(config: Config) -> Result<(), DaemonError> {
         Mode::Serve {
             ledger_path,
             health_bind,
-        } => serve(ledger_path, health_bind, config.json).await,
+            sync,
+        } => serve(ledger_path, health_bind, sync, config.json).await,
         Mode::CheckReady(address) => check_ready(address, config.json).await,
     }
 }
@@ -371,6 +475,7 @@ pub async fn run(config: Config) -> Result<(), DaemonError> {
 async fn serve(
     ledger_path: PathBuf,
     health_bind: SocketAddr,
+    sync: Option<LocalSyncConfig>,
     json: bool,
 ) -> Result<(), DaemonError> {
     let listener = TcpListener::bind(health_bind)
@@ -381,10 +486,21 @@ async fn serve(
         .map_err(|_| DaemonError::HealthBindFailed)?;
     let ledger = EdgeLedger::open(&ledger_path).map_err(|_| DaemonError::LedgerOpenFailed)?;
     let queues = EdgeUploadQueues::open(&ledger_path).map_err(|_| DaemonError::QueueOpenFailed)?;
+    let sync_configured = sync.is_some();
+    let (sync_shutdown, sync_task) = if let Some(sync) = sync {
+        let (shutdown, receiver) = watch::channel(false);
+        let path = ledger_path.clone();
+        let task = tokio::spawn(async move {
+            crate::sync::run_reconnecting_local_event_sync(path, sync, receiver).await;
+        });
+        (Some(shutdown), Some(task))
+    } else {
+        (None, None)
+    };
 
     let signal = shutdown_signal()?;
     let (begin_drain, drain_started) = oneshot::channel();
-    let server = axum::serve(listener, health_router())
+    let server = axum::serve(listener, health_router(sync_configured))
         .with_graceful_shutdown(async {
             let _ = drain_started.await;
         })
@@ -411,13 +527,41 @@ async fn serve(
             }
         }
     };
+    if let Some(shutdown) = sync_shutdown {
+        let _ = shutdown.send(true);
+    }
     drop(server);
+    let sync_drain = drain_sync_task(sync_task).await;
     drop(queues);
     let checkpoint = ledger
         .checkpoint_passive()
         .map_err(|_| DaemonError::CheckpointFailed)
         .and_then(ensure_checkpoint_complete)?;
+    sync_drain?;
     write_shutdown_receipt(checkpoint, drain?, json)
+}
+
+async fn drain_sync_task(task: Option<tokio::task::JoinHandle<()>>) -> Result<(), DaemonError> {
+    drain_sync_task_with_timeouts(task, SYNC_DRAIN_TIMEOUT, SYNC_ABORT_JOIN_TIMEOUT).await
+}
+
+async fn drain_sync_task_with_timeouts(
+    task: Option<tokio::task::JoinHandle<()>>,
+    drain_timeout: Duration,
+    abort_join_timeout: Duration,
+) -> Result<(), DaemonError> {
+    let Some(mut task) = task else {
+        return Ok(());
+    };
+    match timeout(drain_timeout, &mut task).await {
+        Ok(Ok(())) => Ok(()),
+        Ok(Err(_)) => Err(DaemonError::SyncTaskFailed),
+        Err(_) => {
+            task.abort();
+            let _ = timeout(abort_join_timeout, &mut task).await;
+            Err(DaemonError::SyncDrainTimedOut)
+        }
+    }
 }
 
 async fn check_ready(address: SocketAddr, json: bool) -> Result<(), DaemonError> {
@@ -527,13 +671,14 @@ pub fn write_failure_receipt(error: DaemonError, json: bool) {
     }
 }
 
-fn health_router() -> Router {
+fn health_router(sync_configured: bool) -> Router {
     Router::new()
         .route("/live", get(live))
         .route("/ready", get(ready))
         .route("/health", get(health))
         .route("/metrics", get(metrics))
         .route("/version", get(version))
+        .with_state(sync_configured)
 }
 
 async fn live() -> Json<LiveResponse> {
@@ -552,7 +697,7 @@ async fn ready() -> Json<ReadyResponse> {
     })
 }
 
-async fn health() -> Json<HealthResponse> {
+async fn health(State(sync_configured): State<bool>) -> Json<HealthResponse> {
     Json(HealthResponse {
         schema_version: RECEIPT_SCHEMA_VERSION,
         status: "OFFLINE_READY",
@@ -562,7 +707,11 @@ async fn health() -> Json<HealthResponse> {
             event_outbox: "READY",
             evidence_queue: "READY",
             hub: "DISCONNECTED",
-            sync_client: "UNAVAILABLE",
+            sync_client: if sync_configured {
+                "CONFIGURED_LOCAL_ONLY"
+            } else {
+                "UNAVAILABLE"
+            },
             query_cache: "UNAVAILABLE",
             policy_runtime: "UNAVAILABLE",
         },
@@ -751,6 +900,7 @@ mod tests {
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::mpsc;
     use std::thread;
+    use std::time::Instant;
 
     use rusqlite::params;
 
@@ -898,6 +1048,111 @@ mod tests {
             Config::parse(args(&["--unknown"])).err(),
             Some(DaemonError::InvalidConfig)
         );
+    }
+
+    #[test]
+    fn local_sync_config_is_explicit_complete_and_loopback_only() {
+        let complete = [
+            "--ledger-path",
+            "/var/lib/engram/edge.sqlite3",
+            "--health-bind",
+            "127.0.0.1:8080",
+            "--hub-endpoint",
+            "http://127.0.0.1:50051",
+            "--sync-peer-id",
+            "01989abc-0000-7000-8000-000000000001",
+            "--sync-tenant-id",
+            "01989abc-0000-7000-8000-000000000002",
+            "--sync-site-id",
+            "01989abc-0000-7000-8000-000000000003",
+            "--sync-robot-id",
+            "01989abc-0000-7000-8000-000000000004",
+            "--sync-robot-boot-id",
+            "01989abc-0000-7000-8000-000000000005",
+        ];
+        assert!(Config::parse(args(&complete)).is_ok());
+
+        let incomplete = &complete[..complete.len() - 2];
+        assert_eq!(
+            Config::parse(args(incomplete)).err(),
+            Some(DaemonError::InvalidConfig)
+        );
+
+        let mut insecure_boundary = complete;
+        insecure_boundary[5] = "https://127.0.0.1:50051";
+        assert_eq!(
+            Config::parse(args(&insecure_boundary)).err(),
+            Some(DaemonError::InvalidConfig)
+        );
+
+        let mut non_loopback = complete;
+        non_loopback[5] = "http://192.0.2.1:50051";
+        assert_eq!(
+            Config::parse(args(&non_loopback)).err(),
+            Some(DaemonError::InvalidConfig)
+        );
+
+        let mut non_v7_scope = complete;
+        non_v7_scope[7] = "00000000-0000-4000-8000-000000000001";
+        assert_eq!(
+            Config::parse(args(&non_v7_scope)).err(),
+            Some(DaemonError::InvalidConfig)
+        );
+    }
+
+    #[tokio::test]
+    async fn configured_local_sync_is_visible_without_claiming_hub_connectivity() {
+        let Json(configured) = health(State(true)).await;
+        assert_eq!(configured.status, "OFFLINE_READY");
+        assert_eq!(configured.components.hub, "DISCONNECTED");
+        assert_eq!(configured.components.sync_client, "CONFIGURED_LOCAL_ONLY");
+
+        let Json(default) = health(State(false)).await;
+        assert_eq!(default.components.sync_client, "UNAVAILABLE");
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn configured_sync_shutdown_remains_bounded_while_sqlite_is_busy() {
+        let temporary = QueueTempDir::new();
+        let path = temporary.ledger_path();
+        drop(EdgeLedger::open(&path).expect("shared ledger migration succeeds"));
+        let blocker = Connection::open(&path).expect("blocking connection opens");
+        blocker
+            .execute_batch("BEGIN IMMEDIATE")
+            .expect("blocking write transaction begins");
+        let (entered_tx, entered_rx) = mpsc::sync_channel(0);
+        let task_path = path.clone();
+        let task = tokio::spawn(async move {
+            let connection = Connection::open(task_path).expect("sync connection opens");
+            connection
+                .busy_timeout(Duration::from_millis(250))
+                .expect("bounded sync busy timeout configures");
+            entered_tx
+                .send(())
+                .expect("test observes sync storage entry");
+            let _ = connection.execute_batch("BEGIN IMMEDIATE");
+        });
+        entered_rx
+            .recv()
+            .expect("sync task reaches the busy SQLite boundary");
+
+        let started = Instant::now();
+        assert_eq!(
+            drain_sync_task_with_timeouts(
+                Some(task),
+                Duration::from_millis(10),
+                Duration::from_millis(10),
+            )
+            .await,
+            Err(DaemonError::SyncDrainTimedOut)
+        );
+        assert!(
+            started.elapsed() < Duration::from_millis(150),
+            "post-abort join must retain an outer deadline"
+        );
+        blocker
+            .execute_batch("ROLLBACK")
+            .expect("blocking write transaction releases");
     }
 
     #[test]

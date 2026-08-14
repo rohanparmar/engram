@@ -34,8 +34,13 @@ const MIGRATION_V2: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../db/edge/0002_sync_queue.sql"
 ));
+const MIGRATION_V3: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../db/edge/0003_sync_durability.sql"
+));
 const MIGRATION_V1_ID: &str = "engram.edge-event-ledger/0001-local-candidate";
 const MIGRATION_V2_ID: &str = "engram.edge-offline-queues/0002-local-candidate";
+const MIGRATION_V3_ID: &str = "engram.edge-sync-durability/0003-local-candidate";
 const LOCAL_SCOPE: &str = "local-development-only";
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 /// Maximum number of events returned by one bounded replay.
@@ -352,7 +357,7 @@ impl From<rusqlite::Error> for LedgerError {
     }
 }
 
-/// Validates an existing version-2 edge ledger without creating or migrating it.
+/// Validates an existing version-3 edge ledger without creating or migrating it.
 ///
 /// Queue consumers use this owner-provided check so the exact tables, indexes,
 /// triggers, constraints, migration markers, and foreign keys are validated by
@@ -361,7 +366,7 @@ impl From<rusqlite::Error> for LedgerError {
 ///
 /// # Errors
 ///
-/// Returns [`LedgerError::SchemaVersionMismatch`] when the exact version-2
+/// Returns [`LedgerError::SchemaVersionMismatch`] when the exact version-3
 /// schema is absent or incompatible, or a stable storage error when validation
 /// cannot safely complete.
 pub fn validate_existing_offline_queue_schema(path: impl AsRef<Path>) -> Result<(), LedgerError> {
@@ -383,11 +388,12 @@ pub fn validate_existing_offline_queue_schema(path: impl AsRef<Path>) -> Result<
         != [
             (1, MIGRATION_V1_ID.to_owned()),
             (2, MIGRATION_V2_ID.to_owned()),
+            (3, MIGRATION_V3_ID.to_owned()),
         ]
     {
         return Err(LedgerError::SchemaVersionMismatch);
     }
-    validate_schema(&transaction, 2)?;
+    validate_schema(&transaction, 3)?;
     validate_foreign_keys(&transaction)?;
     let quick_check: String =
         transaction.query_row("PRAGMA quick_check(1)", [], |row| row.get(0))?;
@@ -1022,20 +1028,30 @@ fn initialize_schema(connection: &mut Connection) -> Result<(), LedgerError> {
             validate_schema(&transaction, 1)?;
             validate_v1_migration_bound(&transaction)?;
             transaction.execute_batch(MIGRATION_V2)?;
+            transaction.execute_batch(MIGRATION_V3)?;
         }
         [(1, migration_v1), (2, migration_v2)]
-            if migration_v1 == MIGRATION_V1_ID && migration_v2 == MIGRATION_V2_ID => {}
+            if migration_v1 == MIGRATION_V1_ID && migration_v2 == MIGRATION_V2_ID =>
+        {
+            validate_schema(&transaction, 2)?;
+            transaction.execute_batch(MIGRATION_V3)?;
+        }
+        [(1, migration_v1), (2, migration_v2), (3, migration_v3)]
+            if migration_v1 == MIGRATION_V1_ID
+                && migration_v2 == MIGRATION_V2_ID
+                && migration_v3 == MIGRATION_V3_ID => {}
         _ => return Err(LedgerError::SchemaVersionMismatch),
     }
     if migration_markers(&transaction)?
         != [
             (1, MIGRATION_V1_ID.to_owned()),
             (2, MIGRATION_V2_ID.to_owned()),
+            (3, MIGRATION_V3_ID.to_owned()),
         ]
     {
         return Err(LedgerError::SchemaVersionMismatch);
     }
-    validate_schema(&transaction, 2)?;
+    validate_schema(&transaction, 3)?;
     transaction.commit()?;
     Ok(())
 }
@@ -1084,6 +1100,11 @@ fn validate_schema(connection: &Connection, version: u8) -> Result<(), LedgerErr
     if version == 2 {
         reference
             .execute_batch(MIGRATION_V2)
+            .map_err(|_| LedgerError::StorageFailure)?;
+    } else if version == 3 {
+        reference
+            .execute_batch(MIGRATION_V2)
+            .and_then(|()| reference.execute_batch(MIGRATION_V3))
             .map_err(|_| LedgerError::StorageFailure)?;
     }
     if schema_snapshot(connection)? != schema_snapshot(&reference)? {

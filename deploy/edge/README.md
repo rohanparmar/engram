@@ -11,8 +11,48 @@ Linux `engramd` binary at `/usr/local/bin/engramd`. `DynamicUser` keeps the
 process non-root; `StateDirectory=engram` creates the only writable persistent
 directory under the otherwise read-only host filesystem view.
 
-The unit denies non-loopback IP traffic. A later sync task must replace that
-deny rule with the narrow approved Hub destination before enabling sync.
+The unit denies non-loopback IP traffic. A future remote sync deployment must
+replace that deny rule with the narrow approved Hub destination before it can
+leave the local-only candidate boundary.
+
+## Local-only Event sync candidate
+
+M3-005A adds an opt-in local-development client for a Hub in the same network
+namespace, including another process on the host. It accepts only numeric
+loopback HTTP and all six flags are required together:
+
+```sh
+/usr/local/bin/engramd \
+  --ledger-path /var/lib/engram/edge-ledger.sqlite3 \
+  --health-bind 127.0.0.1:8088 \
+  --hub-endpoint http://127.0.0.1:50051 \
+  --sync-peer-id 01989abc-0000-7000-8000-000000000001 \
+  --sync-tenant-id 01989abc-0000-7000-8000-000000000002 \
+  --sync-site-id 01989abc-0000-7000-8000-000000000003 \
+  --sync-robot-id 01989abc-0000-7000-8000-000000000004 \
+  --sync-robot-boot-id 01989abc-0000-7000-8000-000000000005 \
+  --json
+```
+
+Every example identity is an RFC 4122 UUIDv7 placeholder and must be replaced
+with one internally consistent local fixture Scope. These values are configured
+assertions, not authenticated identities. The HTTP endpoint has no TLS or
+server authentication, so this mode must not be exposed beyond loopback or
+used for production. M3-006 owns mTLS and workload/server identity.
+
+Omitting every sync flag preserves the existing Hub-disconnected daemon. A
+partial group, DNS name such as `localhost`, non-loopback address, `https`
+endpoint, path/query, missing port, malformed UUID, or non-v7 UUID fails config
+validation. The candidate synchronizes only exact Event wires. It does not
+enable Evidence transfer, package download/activation, remote backpressure,
+bandwidth policy, pause, production receipts, or Event reclaim. The checked-in
+YAML is documentation only and does not enable these CLI flags.
+
+The command above is a deliberate host/local-fixture invocation; the checked-in
+systemd unit still omits every sync flag. Override its `ExecStart` only for an
+explicit local fixture. The OCI example below uses `--network none` and remains
+Hub-disconnected; it cannot run this local sync mode without a separately
+reviewed network and process composition.
 
 ## OCI
 

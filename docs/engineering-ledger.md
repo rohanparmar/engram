@@ -8666,3 +8666,95 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Keep production receipts distinct from local-development receipts, preserve
   exact Event wire bytes and immutable session/checkpoint/operation history,
   and do not restore a superseded lease or silently reset a cursor.
+
+## 2026-08-15 — M3-005A local-only Edge sync Event-lane candidate
+
+- **Exact boundary:** The feature-first slice starts from merged
+  `origin/main@c922a25057493a04a865430668f72bdbc3f06936` on
+  `task/M3-005-edge-sync`. Formal M3-005 and its formal M3-003/M3-004
+  dependencies remain `TODO`; this entry records a bounded working-tree
+  candidate and does not change task-graph state.
+- **Candidate scope:** `engramd` keeps its Hub-absent default and enables one
+  generated-client stream at a time only when endpoint, configured peer, and
+  tenant/site/robot/boot UUIDv7 assertions are all present. Each bounded
+  session drains current Event work and disconnects while idle; failures
+  reconnect with bounded backoff. The endpoint is restricted to numeric
+  loopback HTTP with an explicit port. This is a local configuration boundary,
+  not authenticated identity or transport security; M3-006 owns mTLS and
+  workload/server identity.
+- **Protocol decision:** The local protocol projection covers `HELLO`,
+  exact-wire `EVENT_BATCH`, `HEARTBEAT`, and `GOODBYE`; the current upload loop
+  uses handshake, Event batches, and graceful close. Hub and Edge share the
+  same Draft operation-digest and ordered-batch-hash functions. Ordered Ack
+  results must bind every input Event ID and exact-wire hash. Evidence,
+  package, tombstone, backpressure, bandwidth, pause, and production effects
+  remain absent or fail closed.
+- **Inbound evidence boundary:** The generated Tonic client decodes responses
+  before Edge validation. Persisted Ack and receipt bytes are canonical typed
+  Prost encodings, not exact inbound wire bytes, signature evidence, or
+  production Hub authority. They must never be relabeled during later
+  production composition.
+- **Crash/replay decision:** Edge SQLite migration `0003` adds immutable staged
+  operation/Event history, immutable Ack/result/local-receipt history, and one
+  mutable peer-plus-Scope cursor/pending head. The exact pending operation is
+  staged before send. After validation, Ack/results/outbox-local evidence,
+  cursor advance, and pending clear commit atomically. No SQLite transaction is
+  held across network await; lost response or restart replays the same durable
+  operation identity and body under the new stream session.
+- **Negotiation and bootstrap decision:** The initial cursor mutation accepts
+  only a sealed, validator-produced `HELLO_ACK` session value, not a raw cursor.
+  A durable pending operation may replay only when its Event count fits the
+  newly negotiated maximum; a lower limit fails closed without splitting or
+  rewriting the immutable batch.
+- **Partial-result and database decision:** The protocol validates the exact
+  contiguous cursor over current durable results plus earlier journaled item
+  receipts above the prior cursor; the SQLite apply transaction independently
+  recomputes that union. Ack, result, and pending-head triggers also enforce
+  exact batch/input/hash binding and one result per input against direct SQL.
+  The RFC case 0 accepted, 1 retryable, 2 accepted followed by 1 accepted now
+  advances from cursor 0 to cursor 2 without permitting an unproved skip.
+- **Authority and reclaim decision:** Local accepted/duplicate results may
+  retain an exact item-bound local-only receipt while remaining eligible for a
+  future production upload. No local receipt, cursor, Ack, or outbox flag grants
+  production durability or Event reclaim. Retryable outcomes may form a later
+  operation; rejected/quarantined outcomes stay explicit local terminal facts
+  rather than being converted to success.
+- **Fixture boundary:** The checked-in signed golden Event has source sequence
+  `9007199254740993`. The integration harness derives sequence 0, recomputes
+  its hash, and signs it with the repository's existing deterministic fixture
+  key, proving positive sequence-0 cursor advancement and lost-Ack recovery.
+  This runtime derivation is not a checked-in signed `0..N` fixture set or the
+  formal 72-hour/chaos evidence.
+- **Formal exclusions:** Server identity/update-signature verification,
+  Evidence and artifact lanes, remote backpressure, bandwidth/fairness/pause,
+  Toxiproxy and package-signature tests, the 72-hour network chaos gate,
+  multi-Scope/multi-boot operation, production deployment, and formal task
+  completion remain future work.
+- **Local validation receipt:** Shared-hash tests passed **4/4**; Edge all
+  targets passed **48/48**; Edge strict Clippy passed; the exact v3 migration
+  suite passed **15/15**; and the disposable PostgreSQL lost-Ack composition
+  passed **1/1** after a deliberate cut between Hub commit and Edge apply. The
+  **3/3** store cases cover atomic rollback, direct zero-result head-clear
+  rejection, exact reopen/replay, and partial cursor catch-up. Cargo formatting,
+  diff hygiene, docs, Hub integration Clippy, and the relevant Rust/repository
+  lint gates passed. Aggregate formatting/lint stopped only when conformance
+  reached unavailable `pnpm`; aggregate `just test` remains deliberately
+  deferred under the accepted feature-first policy.
+- **Review receipt:** Independent Spec/security and Standards/runtime review
+  drove and closed cursor-skip, lost-Ack resume, retry-loop, negotiated-bound
+  and replay-limit, sealed validated DTO/cursor installation, bounded
+  post-abort join, direct-SQL binding, and integration-provenance defects.
+  Both final fixed-byte reviews returned **PASS with zero remaining findings**.
+  Publication and merge facts are recorded only after observation; no PR or
+  merge is claimed in this entry.
+- **Rollback:** Before merge, discard the branch or close its unpublished PR.
+  After a v3 Edge database exists, disable the explicit sync flags and correct
+  forward while preserving the head and immutable operation/Event/Ack/result
+  history. Never edit migration `0003`, downgrade the schema marker, clear a
+  pending operation to skip work, reset a cursor silently, promote a local
+  receipt, or make local acknowledgement reclaimable.
+- **Remaining runtime guidance:** Formal long-lived idle-stream/heartbeat and
+  graceful `GOODBYE` on an in-flight signal remain future work. The current
+  signal path can drop the stream and relies on the durable pending operation
+  for safe replay. Normal sync drain and post-abort join now have independent
+  deadlines; preserve both when moving SQLite work or changing shutdown.

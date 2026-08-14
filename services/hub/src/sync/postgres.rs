@@ -10,6 +10,9 @@ use std::fmt::{Display, Formatter};
 use engram_core::event::EventSchemaRegistration;
 use engram_core::proto::{sync_message, Compression, SyncCursor};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
+use engram_core::sync::{
+    ordered_event_batch_hash, MAX_EVENT_BATCH_BYTES, MAX_EVENT_BATCH_COUNT, MAX_EVENT_WIRE_BYTES,
+};
 use sha2::{Digest, Sha256};
 use tokio_postgres::{Row, Transaction};
 use uuid::{Uuid, Variant};
@@ -24,11 +27,7 @@ use crate::sync::state::{
 };
 
 const LOCAL_AUTHORITY: &str = "local-development-only";
-const MAX_EVENT_COUNT: usize = 64;
-const MAX_EVENT_BYTES: usize = 1_048_576;
-const MAX_BATCH_BYTES: usize = 4_194_304;
 const MAX_PURPOSE_BYTES: usize = 256;
-const BATCH_HASH_DOMAIN: &[u8] = b"engram.append-events.batch-hash/draft-v1\0";
 const CURSOR_HASH_DOMAIN: &[u8] = b"ENGRAM\0LOCAL_SYNC_CURSOR\0DRAFT1\0";
 
 /// Trusted Scope projected from authenticated transport identity.
@@ -739,17 +738,17 @@ fn validate_batch(batch: &ValidatedEventBatch<'_>) -> Result<(), PostgresSyncErr
         || batch.batch_id.is_empty()
         || batch.batch_id.len() > 64
         || batch.event_wires.is_empty()
-        || batch.event_wires.len() > MAX_EVENT_COUNT
+        || batch.event_wires.len() > MAX_EVENT_BATCH_COUNT
         || batch
             .event_wires
             .iter()
-            .any(|wire| wire.len() > MAX_EVENT_BYTES)
+            .any(|wire| wire.len() > MAX_EVENT_WIRE_BYTES)
         || batch
             .event_wires
             .iter()
             .try_fold(0_usize, |total, wire| total.checked_add(wire.len()))
-            .is_none_or(|total| total > MAX_BATCH_BYTES)
-        || ordered_batch_hash(batch.event_wires) != batch.batch_sha256
+            .is_none_or(|total| total > MAX_EVENT_BATCH_BYTES)
+        || ordered_event_batch_hash(batch.event_wires) != batch.batch_sha256
     {
         return Err(PostgresSyncError::InvalidBatch);
     }
@@ -1546,18 +1545,6 @@ fn stored_result_from_row(row: &Row) -> Result<StoredEventResult, PostgresSyncEr
     })
 }
 
-fn ordered_batch_hash<T: AsRef<[u8]>>(wires: &[T]) -> [u8; 32] {
-    let mut hasher = Sha256::new();
-    hasher.update(BATCH_HASH_DOMAIN);
-    hasher.update(u64::try_from(wires.len()).unwrap_or(u64::MAX).to_be_bytes());
-    for wire in wires {
-        let wire = wire.as_ref();
-        hasher.update(u64::try_from(wire.len()).unwrap_or(u64::MAX).to_be_bytes());
-        hasher.update(wire);
-    }
-    hasher.finalize().into()
-}
-
 fn initial_cursor_token(scope: &LocalSyncScope) -> [u8; 32] {
     let mut hasher = Sha256::new();
     hasher.update(CURSOR_HASH_DOMAIN);
@@ -1660,9 +1647,9 @@ mod tests {
 
     #[test]
     fn batch_hash_binds_order_and_lengths() {
-        let first = ordered_batch_hash(&[&b"a"[..], &b"bc"[..]]);
-        assert_ne!(first, ordered_batch_hash(&[&b"ab"[..], &b"c"[..]]));
-        assert_ne!(first, ordered_batch_hash(&[&b"bc"[..], &b"a"[..]]));
+        let first = ordered_event_batch_hash(&[&b"a"[..], &b"bc"[..]]);
+        assert_ne!(first, ordered_event_batch_hash(&[&b"ab"[..], &b"c"[..]]));
+        assert_ne!(first, ordered_event_batch_hash(&[&b"bc"[..], &b"a"[..]]));
     }
 
     #[test]

@@ -1,0 +1,346 @@
+//! One local-development sync session over the generated Tonic client.
+
+use std::error::Error;
+use std::fmt::{Display, Formatter};
+use std::path::Path;
+use std::path::PathBuf;
+use std::time::Duration;
+
+use engram_core::proto::engram_memory_service_client::EngramMemoryServiceClient;
+use engram_core::proto::{sync_message, SyncMessage};
+use engram_version::BuildInfo;
+use tokio::sync::{mpsc, watch};
+use tokio::time::{sleep, timeout};
+use tokio_stream::wrappers::ReceiverStream;
+use uuid::Uuid;
+
+use super::protocol::{
+    build_goodbye, build_hello, validate_event_ack_with_durable_sequences, validate_goodbye,
+    validate_hello_ack, LocalEventResultStatus, ValidatedLocalEventResult,
+};
+use super::store::{BatchIdentity, EdgeSyncStore, LocalSyncPeerId, PendingEventBatch};
+use super::LocalSyncConfig;
+
+const OUTBOUND_CAPACITY: usize = 1;
+const CLEAN_CLOSE_TIMEOUT: Duration = Duration::from_secs(1);
+const IDLE_RECONNECT_DELAY: Duration = Duration::from_secs(5);
+const INITIAL_FAILURE_BACKOFF: Duration = Duration::from_millis(250);
+const MAXIMUM_FAILURE_BACKOFF: Duration = Duration::from_secs(5);
+
+/// Stable, value-free failure classes for the local sync candidate.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LocalSyncError {
+    /// The exact-version Edge sync journal could not open or transition.
+    Storage,
+    /// The loopback Tonic stream could not connect, send, receive, or close.
+    Transport,
+    /// A local or remote Draft message failed the strict protocol projection.
+    Protocol,
+    /// The Hub durably requested a later attempt for at least one Event.
+    RemoteRetryable,
+}
+
+impl LocalSyncError {
+    /// Stable machine-readable failure code.
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Storage => "SYNC_STORAGE_UNAVAILABLE",
+            Self::Transport => "SYNC_TRANSPORT_UNAVAILABLE",
+            Self::Protocol => "SYNC_PROTOCOL_REJECTED",
+            Self::RemoteRetryable => "SYNC_REMOTE_RETRYABLE",
+        }
+    }
+}
+
+impl Display for LocalSyncError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.code())
+    }
+}
+
+impl Error for LocalSyncError {}
+
+/// Bounded receipt for one clean local session.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct LocalSyncRunSummary {
+    /// Event batches transactionally resolved during this connection.
+    pub batches_applied: u64,
+    /// Ordered Event results transactionally recorded during this connection.
+    pub events_resolved: u64,
+}
+
+/// Opens one stream, uploads all currently eligible local Events, and closes.
+///
+/// Existing pending work is replayed with the same message, batch, digest, and
+/// canonical body identity. Only the current session envelope changes. This
+/// function is public so the local Hub acceptance harness exercises the same
+/// generated client and journal used by `engramd`.
+///
+/// # Errors
+///
+/// Fails closed on storage, transport, generated-message, Scope, cursor,
+/// receipt, or acknowledgement mismatches. A lost response leaves the staged
+/// operation pending for the next call.
+pub async fn synchronize_local_events_until_idle(
+    ledger_path: impl AsRef<Path>,
+    config: LocalSyncConfig,
+) -> Result<LocalSyncRunSummary, LocalSyncError> {
+    let peer_id =
+        LocalSyncPeerId::try_new(config.peer_id()).map_err(|_| LocalSyncError::Storage)?;
+    let mut store =
+        EdgeSyncStore::open(ledger_path, peer_id).map_err(|_| LocalSyncError::Storage)?;
+    synchronize_store_until_idle(&mut store, &config).await
+}
+
+/// Reconnects the bounded local Event session until daemon shutdown.
+pub(crate) async fn run_reconnecting_local_event_sync(
+    ledger_path: PathBuf,
+    config: LocalSyncConfig,
+    mut shutdown: watch::Receiver<bool>,
+) {
+    let mut failure_backoff = INITIAL_FAILURE_BACKOFF;
+    loop {
+        if *shutdown.borrow() {
+            return;
+        }
+        let has_work = local_work_requires_connection(&ledger_path, &config);
+        if matches!(has_work, Ok(false)) {
+            tokio::select! {
+                changed = shutdown.changed() => {
+                    let _ = changed;
+                    return;
+                }
+                () = sleep(IDLE_RECONNECT_DELAY) => {}
+            }
+            continue;
+        }
+        let result = tokio::select! {
+            changed = shutdown.changed() => {
+                let _ = changed;
+                return;
+            }
+            result = synchronize_local_events_until_idle(&ledger_path, config.clone()) => result,
+        };
+        let delay = if result.is_ok() {
+            failure_backoff = INITIAL_FAILURE_BACKOFF;
+            IDLE_RECONNECT_DELAY
+        } else {
+            let current = failure_backoff;
+            failure_backoff = failure_backoff
+                .checked_mul(2)
+                .unwrap_or(MAXIMUM_FAILURE_BACKOFF)
+                .min(MAXIMUM_FAILURE_BACKOFF);
+            current
+        };
+        tokio::select! {
+            changed = shutdown.changed() => {
+                let _ = changed;
+                return;
+            }
+            () = sleep(delay) => {}
+        }
+    }
+}
+
+fn local_work_requires_connection(
+    ledger_path: &Path,
+    config: &LocalSyncConfig,
+) -> Result<bool, LocalSyncError> {
+    let peer_id =
+        LocalSyncPeerId::try_new(config.peer_id()).map_err(|_| LocalSyncError::Storage)?;
+    let mut store =
+        EdgeSyncStore::open(ledger_path, peer_id).map_err(|_| LocalSyncError::Storage)?;
+    let scope = config.scope();
+    let Some(resume) = store
+        .resume_state(&scope)
+        .map_err(|_| LocalSyncError::Storage)?
+    else {
+        return Ok(true);
+    };
+    if resume.pending().is_some() {
+        return Ok(true);
+    }
+    store
+        .has_eligible_event(&scope)
+        .map_err(|_| LocalSyncError::Storage)
+}
+
+async fn synchronize_store_until_idle(
+    store: &mut EdgeSyncStore,
+    config: &LocalSyncConfig,
+) -> Result<LocalSyncRunSummary, LocalSyncError> {
+    let scope = config.scope();
+    let offered_versions = BuildInfo::current()
+        .emp_supported_versions
+        .into_iter()
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
+    let resume_state = store
+        .resume_state(&scope)
+        .map_err(|_| LocalSyncError::Storage)?;
+    let resume_cursor = resume_state
+        .as_ref()
+        .map(|state| state.cursor().proto().clone());
+    let hello = build_hello(
+        &scope,
+        &offered_versions,
+        resume_cursor.clone(),
+        new_id(),
+        new_id(),
+    )
+    .map_err(|_| LocalSyncError::Protocol)?;
+
+    let mut client = EngramMemoryServiceClient::connect(config.endpoint().to_owned())
+        .await
+        .map_err(|_| LocalSyncError::Transport)?;
+    let (outbound, receiver) = mpsc::channel(OUTBOUND_CAPACITY);
+    outbound
+        .send(hello.clone())
+        .await
+        .map_err(|_| LocalSyncError::Transport)?;
+    let mut inbound = client
+        .synchronize(ReceiverStream::new(receiver))
+        .await
+        .map_err(|_| LocalSyncError::Transport)?
+        .into_inner();
+    let hello_response = next_message(&mut inbound).await?;
+    let session = validate_hello_ack(
+        &scope,
+        &offered_versions,
+        resume_cursor.as_ref(),
+        resume_state
+            .as_ref()
+            .is_some_and(|state| state.pending().is_some()),
+        &hello,
+        &hello_response,
+    )
+    .map_err(|_| LocalSyncError::Protocol)?;
+    if resume_state.is_none() {
+        store
+            .install_initial_cursor(&scope, &session)
+            .map_err(|_| LocalSyncError::Storage)?;
+    }
+
+    let maximum_events = usize::try_from(session.maximum_event_batch_size())
+        .map_err(|_| LocalSyncError::Protocol)?;
+    let mut summary = LocalSyncRunSummary::default();
+    loop {
+        let identity = BatchIdentity::try_new(new_id(), new_id(), new_id())
+            .map_err(|_| LocalSyncError::Storage)?;
+        let Some(pending) = store
+            .stage_next_event_batch(&scope, identity, maximum_events)
+            .map_err(|_| LocalSyncError::Storage)?
+        else {
+            close_cleanly(&outbound, &mut inbound, session.session_id()).await?;
+            return Ok(summary);
+        };
+        let request = pending_message(&pending, session.session_id());
+        outbound
+            .send(request.clone())
+            .await
+            .map_err(|_| LocalSyncError::Transport)?;
+        let response = next_message(&mut inbound).await?;
+        let previously_durable = store
+            .durable_source_sequences_after_cursor(&scope)
+            .map_err(|_| LocalSyncError::Storage)?;
+        let acknowledgement = validate_event_ack_with_durable_sequences(
+            &scope,
+            &request,
+            &response,
+            &previously_durable,
+        )
+        .map_err(|_| LocalSyncError::Protocol)?;
+        let result_count =
+            u64::try_from(acknowledgement.results.len()).map_err(|_| LocalSyncError::Protocol)?;
+        store
+            .apply_local_event_ack(&scope, &acknowledgement)
+            .map_err(|_| LocalSyncError::Storage)?;
+        summary.batches_applied = summary
+            .batches_applied
+            .checked_add(1)
+            .ok_or(LocalSyncError::Protocol)?;
+        summary.events_resolved = summary
+            .events_resolved
+            .checked_add(result_count)
+            .ok_or(LocalSyncError::Protocol)?;
+        if retryable_results_require_reconnect(&acknowledgement.results) {
+            close_cleanly(&outbound, &mut inbound, session.session_id()).await?;
+            return Err(LocalSyncError::RemoteRetryable);
+        }
+    }
+}
+
+fn retryable_results_require_reconnect(results: &[ValidatedLocalEventResult]) -> bool {
+    results
+        .iter()
+        .any(|result| result.status == LocalEventResultStatus::Retryable)
+}
+
+fn pending_message(pending: &PendingEventBatch, session_id: [u8; 16]) -> SyncMessage {
+    SyncMessage {
+        message_id: pending.message_id().to_vec(),
+        trace_id: pending.trace_id().to_vec(),
+        session_id: session_id.to_vec(),
+        in_reply_to_message_id: Vec::new(),
+        operation_digest: pending.operation_digest().to_vec(),
+        body: Some(sync_message::Body::EventBatch(pending.body().clone())),
+    }
+}
+
+async fn next_message(
+    inbound: &mut tonic::Streaming<SyncMessage>,
+) -> Result<SyncMessage, LocalSyncError> {
+    inbound
+        .message()
+        .await
+        .map_err(|_| LocalSyncError::Transport)?
+        .ok_or(LocalSyncError::Transport)
+}
+
+async fn close_cleanly(
+    outbound: &mpsc::Sender<SyncMessage>,
+    inbound: &mut tonic::Streaming<SyncMessage>,
+    session_id: [u8; 16],
+) -> Result<(), LocalSyncError> {
+    let goodbye = build_goodbye(session_id, new_id(), new_id());
+    outbound
+        .send(goodbye.clone())
+        .await
+        .map_err(|_| LocalSyncError::Transport)?;
+    let response = timeout(CLEAN_CLOSE_TIMEOUT, next_message(inbound))
+        .await
+        .map_err(|_| LocalSyncError::Transport)??;
+    validate_goodbye(&goodbye, &response).map_err(|_| LocalSyncError::Protocol)
+}
+
+fn new_id() -> [u8; 16] {
+    Uuid::now_v7().into_bytes()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn result(status: LocalEventResultStatus) -> ValidatedLocalEventResult {
+        ValidatedLocalEventResult {
+            input_index: 0,
+            event_id: [0; 16],
+            event_wire_sha256: [0; 32],
+            status,
+            reason_code: 0,
+            error: None,
+            receipt: None,
+        }
+    }
+
+    #[test]
+    fn retryable_item_result_ends_the_session_before_restaging() {
+        assert!(retryable_results_require_reconnect(&[result(
+            LocalEventResultStatus::Retryable
+        )]));
+        assert!(!retryable_results_require_reconnect(&[result(
+            LocalEventResultStatus::Accepted
+        )]));
+    }
+}
