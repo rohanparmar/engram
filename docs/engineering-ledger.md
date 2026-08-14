@@ -8495,3 +8495,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   PR with this explicit external integration limitation. The merge may publish
   the unreleased Draft machine-contract candidate but cannot accept the pending
   RFC's semantic authority, close formal dependencies, or mark M3-001 `DONE`.
+- **Publication receipt:** Ready PR
+  [#66](https://github.com/rohanparmar/engram/pull/66) is the RFC discussion and
+  candidate review boundary. Hosted checks remain intentionally unavailable;
+  live review threads and merge state must be verified directly before merge.

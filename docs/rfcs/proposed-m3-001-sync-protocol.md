@@ -3,7 +3,7 @@
 - **Status:** Draft
 - **Authors:** Rohan Parmar (proposal owner)
 - **Created:** 2026-08-14
-- **Discussion:** Pending pull request
+- **Discussion:** [Pull request #66](https://github.com/rohanparmar/engram/pull/66)
 - **Supersedes:** None
 - **Superseded by:** None
 
