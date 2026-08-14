@@ -407,6 +407,21 @@ SQLite timeline and event-plus-ordinal Evidence routes remain available; the
 central PostgreSQL exact Event detail described below is part of the memory
 adapter and also returns HTTP 503 when that adapter is not configured.
 
+### `GET /v1/entities`
+
+This private Draft route requires `X-Engram-Memory-Capability` before request
+validation and accepts no query string. It reuses the Hub
+`EntityRegistry` PostgreSQL list path in a scoped, read-only, repeatable-read
+transaction. The response is deterministic UUID order and contains at most 256
+current Entity projections with type, status, optional merge target, and exact
+privacy Scope. A larger authorized scope fails closed with HTTP 413 rather than
+returning a partial list.
+
+The `engram.inspector-entity-index/draft-v1` envelope reports
+`authority_evaluated: false`; it is a private localhost discovery surface, not
+an accepted OpenAPI/EMP contract, generated binding, mutation route, or
+production authorization decision.
+
 ### `GET /v1/entities/{id}`, `GET /v1/claims/{id}`, and `GET /v1/beliefs/{id}`
 
 These three private Draft routes return one complete bounded explanation
@@ -506,7 +521,8 @@ capabilities return HTTP 403
 `ENGRAM_MEMORY_ACCESS_DENIED`; an authorized hidden or missing resource returns
 HTTP 404 `ENGRAM_NOT_FOUND`; unavailable storage returns HTTP 503; and
 inconsistent canonical state returns HTTP 500 `ENGRAM_INVALID_STORED_STATE`.
-All responses are `Cache-Control: no-store` and vary on the memory capability.
+The Entity index and all lineage responses are `Cache-Control: no-store` and
+vary on the memory capability.
 
 This is not an accepted OpenAPI/EMP contract and has no generated bindings or
 production Authority adapter. The current automated backend evidence is

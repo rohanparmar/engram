@@ -2,7 +2,7 @@
 
 pub(crate) mod postgres;
 
-pub use postgres::{AliasValidity, EntityRegistry};
+pub use postgres::{list_entities_in_scoped_transaction, AliasValidity, EntityRegistry};
 
 use std::error::Error;
 use std::fmt::{self, Debug, Display, Formatter};

@@ -122,10 +122,42 @@
           headers.
         </p>
       </section>
+      <section class="results-panel" aria-labelledby="entity-index-title">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">02 / SCOPED REGISTRY</p>
+            <h2 id="entity-index-title">Browse bounded Entities</h2>
+          </div>
+          <button id="list-entities" type="button">List Entities</button>
+        </div>
+        <p
+          id="entity-index-status"
+          class="status"
+          role="status"
+          aria-live="polite"
+        >
+          Uses the API base and memory capability above; no capability enters a
+          URL.
+        </p>
+        <div
+          id="entity-index-results"
+          aria-live="polite"
+          aria-busy="false"
+          tabindex="-1"
+        >
+          <div class="state-card">
+            <strong>No registry page loaded</strong>
+            <span
+              >At most 256 scoped Entity projections will appear in exact UUID
+              order.</span
+            >
+          </div>
+        </div>
+      </section>
       <section class="results-panel" aria-labelledby="results-title">
         <div class="section-heading">
           <div>
-            <p class="kicker">02 / EXPLANATION</p>
+            <p class="kicker">03 / EXPLANATION</p>
             <h2 id="results-title">Entity memory lineage</h2>
           </div>
           <p>This view explains memory; it does not grant Authority.</p>

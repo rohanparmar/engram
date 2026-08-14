@@ -6,6 +6,10 @@ import {
 
 export { createLatestRequestGate };
 
+export function changesEntityIndexScope(target) {
+  return target?.id === "api-base" || target?.id === "memory-capability";
+}
+
 const UUID_V7 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const RFC3339_EXACT =
@@ -20,9 +24,37 @@ const RESOURCE_KINDS = new Map([
   ["beliefs", "BELIEF"],
 ]);
 const CONTRACT_VERSION = "engram.inspector-lineage/draft-v1";
+const ENTITY_INDEX_CONTRACT_VERSION = "engram.inspector-entity-index/draft-v1";
 const ACCESS_PROFILE = "engram.local-memory-inspector-capability/v1";
 const RECORD_TIME_BASIS = "DATABASE_PRE_COMMIT_RECORDER_STAMP";
 const MEMORY_CAPABILITY_HEADER = "X-Engram-Memory-Capability";
+const MAX_ENTITY_INDEX_RESULTS = 256;
+const MAX_SCOPE_VALUE_BYTES = 256;
+const MAX_SCOPE_VALUES = 256;
+const ASCII_GRAPHIC = /^[\x21-\x7e]+$/;
+const ENTITY_TYPES = new Set([
+  "PERSON",
+  "ROBOT",
+  "OBJECT_INSTANCE",
+  "PLACE",
+  "CONTAINER",
+  "DEVICE",
+  "TASK",
+  "SKILL",
+  "PROCEDURE",
+  "POLICY",
+  "ORGANIZATION",
+  "SITE",
+  "EXTERNAL_SYSTEM",
+]);
+const ENTITY_STATUSES = new Set([
+  "ACTIVE",
+  "UNRESOLVED",
+  "MERGED",
+  "SPLIT",
+  "RETIRED",
+  "REDACTED",
+]);
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -567,6 +599,73 @@ function validateEnvelope(payload, expectedKind = null, expectedId = null) {
   return payload;
 }
 
+function validateEntityIndex(payload) {
+  if (
+    !payload ||
+    typeof payload !== "object" ||
+    payload.contract_version !== ENTITY_INDEX_CONTRACT_VERSION ||
+    payload.authority_evaluated !== false ||
+    payload.access_profile !== ACCESS_PROFILE
+  ) {
+    throw new Error("Entity index trust profile is missing or unsupported.");
+  }
+  const entities = array(payload.entities, "entities");
+  if (entities.length > MAX_ENTITY_INDEX_RESULTS) {
+    throw new Error("Entity index exceeds its bounded result limit.");
+  }
+  let previousId = null;
+  entities.forEach((entity, index) => {
+    const label = `entities[${index}]`;
+    const entityId = requireUuid(entity?.entity_id, `${label}.entity_id`);
+    if (previousId !== null && entityId <= previousId) {
+      throw new Error("Entity index must preserve strict UUID order.");
+    }
+    previousId = entityId;
+    if (!ENTITY_TYPES.has(entity?.entity_type)) {
+      throw new Error(`${label}.entity_type is unsupported.`);
+    }
+    if (!ENTITY_STATUSES.has(entity?.status)) {
+      throw new Error(`${label}.status is unsupported.`);
+    }
+    const mergeTarget =
+      entity.merge_target_entity_id == null
+        ? null
+        : requireUuid(
+            entity.merge_target_entity_id,
+            `${label}.merge_target_entity_id`,
+          );
+    if (
+      (entity.status === "MERGED") !== (mergeTarget !== null) ||
+      mergeTarget === entityId
+    ) {
+      throw new Error(`${label} has an invalid merge target.`);
+    }
+    const privacyScope = requireTextArray(
+      entity.privacy_scope,
+      `${label}.privacy_scope`,
+    );
+    if (!privacyScope.length || privacyScope.length > MAX_SCOPE_VALUES) {
+      throw new Error(
+        `${label}.privacy_scope must contain 1 to ${MAX_SCOPE_VALUES} values.`,
+      );
+    }
+    const uniqueScope = new Set();
+    privacyScope.forEach((value, scopeIndex) => {
+      if (
+        value.length > MAX_SCOPE_VALUE_BYTES ||
+        !ASCII_GRAPHIC.test(value) ||
+        uniqueScope.has(value)
+      ) {
+        throw new Error(
+          `${label}.privacy_scope[${scopeIndex}] must be a unique bounded ASCII-graphic value.`,
+        );
+      }
+      uniqueScope.add(value);
+    });
+  });
+  return payload;
+}
+
 async function requestJson(fetcher, url, options) {
   if (typeof fetcher !== "function") {
     throw new Error("Fetch is unavailable in this browser.");
@@ -619,6 +718,21 @@ export async function openInspectorResource(
     kind,
     id,
   );
+}
+
+export async function openEntityIndex(
+  apiBase,
+  capability,
+  fetcher = globalThis.fetch,
+  signal = null,
+) {
+  const token = requireCapability(capability, "Memory Inspector");
+  const url = apiUrl(apiBase, "/v1/entities");
+  const options = {
+    headers: { Accept: "application/json", [MEMORY_CAPABILITY_HEADER]: token },
+  };
+  if (signal) options.signal = signal;
+  return validateEntityIndex(await requestJson(fetcher, url.href, options));
 }
 
 export function openLineageEvidence(
@@ -834,7 +948,7 @@ function renderIdentityHypotheses(entity) {
     <header class="section-heading"><div><p class="kicker">IDENTITY / UNCERTAINTY</p><h2 id="identity-title">Identity hypotheses</h2></div><p>No candidate is silently promoted to one identity.</p></header>
     ${
       hypotheses.length
-        ? `<ol class="card-list">${hypotheses.map((hypothesis, index) => `<li><article><header><strong>${escapeHtml(hypothesis.status || "UNRESOLVED")}</strong><code>${escapeHtml(hypothesis.hypothesis_id)}</code></header>${exactTime(hypothesis.recorded_at, "Not returned", `entity.identity_hypotheses[${index}].recorded_at`)}${renderValues(hypothesis.candidates)}${renderEvidenceReferences(hypothesis.evidence_refs)}</article></li>`).join("")}</ol>`
+        ? `<ol class="card-list">${hypotheses.map((hypothesis, index) => `<li><article><header><strong>${escapeHtml(hypothesis.status || "UNRESOLVED")}</strong><code>${escapeHtml(hypothesis.hypothesis_id)}</code></header>${exactTime(hypothesis.recorded_at, "Not returned", `entity.identity_hypotheses[${index}].recorded_at`)}${renderValues(hypothesis.candidates)}${renderEvidenceReferences(hypothesis.evidence_refs)}<a href="../identity/?id=${encodeURIComponent(hypothesis.hypothesis_id)}">Open identity workflow</a></article></li>`).join("")}</ol>`
         : '<p class="quiet">No identity hypotheses returned.</p>'
     }
   </section>`;
@@ -1009,6 +1123,26 @@ export function renderEntityInspector(payload) {
   ]);
 }
 
+export function renderEntityIndex(payload) {
+  const entities = validateEntityIndex(payload).entities;
+  if (!entities.length) {
+    return stateCard(
+      "No Entities in scope",
+      "The current tenant, site, and purpose returned an empty registry.",
+    );
+  }
+  return `<ol class="card-list entity-index-list">${entities
+    .map(
+      (entity) =>
+        `<li><article><header><div><strong>${escapeHtml(humanLabel(entity.entity_type))}</strong><code>${escapeHtml(entity.entity_id)}</code></div><code class="status-chip">${escapeHtml(entity.status)}</code></header><div><span>Privacy scope</span>${tokenList(entity.privacy_scope)}</div>${
+          entity.merge_target_entity_id
+            ? `<div><span>Merged into</span>${idLink("entities", entity.merge_target_entity_id)}</div>`
+            : ""
+        }<a href="../entities/?id=${encodeURIComponent(entity.entity_id)}">Open exact Entity</a></article></li>`,
+    )
+    .join("")}</ol>`;
+}
+
 export function renderClaimInspector(payload) {
   validateEnvelope(payload);
   const claim = payload.claims.find(
@@ -1062,9 +1196,14 @@ function setupInspector() {
   const recordedAsOf = document.querySelector("#recorded-as-of");
   const status = document.querySelector("#inspector-status");
   const results = document.querySelector("#inspector-results");
+  const indexButton = document.querySelector("#list-entities");
+  const indexStatus = document.querySelector("#entity-index-status");
+  const indexResults = document.querySelector("#entity-index-results");
   const requests = createLatestRequestGate();
   const evidenceRequests = createLatestRequestGate();
+  const indexRequests = createLatestRequestGate();
   let abortController = null;
+  let indexAbortController = null;
   let currentCuts = null;
 
   function setStatus(message, tone = "") {
@@ -1077,6 +1216,67 @@ function setupInspector() {
     results.setAttribute("aria-busy", String(busy));
     for (const control of form.elements) control.disabled = busy;
   }
+
+  function invalidateEntityIndex() {
+    if (!indexButton) return;
+    indexAbortController?.abort();
+    indexAbortController = null;
+    indexRequests.next();
+    indexButton.disabled = false;
+    indexResults.setAttribute("aria-busy", "false");
+    indexStatus.textContent =
+      "Entity registry scope changed. Load the bounded registry again.";
+    indexStatus.dataset.tone = "";
+    indexResults.innerHTML = stateCard(
+      "Entity registry cleared",
+      "No Entity from the previous API base or memory capability remains visible.",
+    );
+  }
+
+  indexButton?.addEventListener("click", async () => {
+    const sequence = indexRequests.next();
+    indexAbortController?.abort();
+    const controller = new AbortController();
+    indexAbortController = controller;
+    indexButton.disabled = true;
+    indexResults.setAttribute("aria-busy", "true");
+    indexStatus.textContent = "Loading scoped Entity registry…";
+    indexStatus.dataset.tone = "";
+    indexResults.innerHTML = stateCard(
+      "Loading Entities",
+      "Waiting for the capability-gated bounded registry read.",
+      "loading",
+    );
+    try {
+      const payload = await openEntityIndex(
+        apiBase.value,
+        memoryCapability.value,
+        fetch,
+        controller.signal,
+      );
+      if (!indexRequests.isCurrent(sequence)) return;
+      indexResults.innerHTML = renderEntityIndex(payload);
+      indexStatus.textContent = `Loaded ${payload.entities.length} scoped Entities in deterministic UUID order.`;
+      indexStatus.dataset.tone = "success";
+      indexResults.focus();
+    } catch (error) {
+      if (!indexRequests.isCurrent(sequence) || error?.name === "AbortError")
+        return;
+      indexResults.innerHTML = stateCard(
+        "Entity registry unavailable",
+        error.message,
+        "error",
+      );
+      indexStatus.textContent = error.message;
+      indexStatus.dataset.tone = "error";
+    } finally {
+      if (indexRequests.isCurrent(sequence)) {
+        indexButton.disabled = false;
+        indexResults.setAttribute("aria-busy", "false");
+        indexAbortController = null;
+      }
+    }
+  });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -1128,11 +1328,12 @@ function setupInspector() {
     }
   });
 
-  form.addEventListener("input", () => {
+  form.addEventListener("input", (event) => {
     abortController?.abort();
     abortController = null;
     requests.next();
     setBusy(false);
+    if (changesEntityIndexScope(event.target)) invalidateEntityIndex();
     if (results.querySelector(".memory-document")) {
       setStatus("Query changed. Load the new exact temporal cuts.");
     }

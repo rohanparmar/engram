@@ -11,6 +11,7 @@ use axum::{Json, Router};
 use base64::Engine as _;
 use chrono::{DateTime, SecondsFormat, Utc};
 use engram_core::claim::{Claim, ExactTimestamp, ScalarValue, Sha256Digest};
+use engram_core::entity::Entity;
 use engram_core::proto::{EventEnvelope, EvidenceReference, PrivacyClass, RetentionClass};
 use engram_core::signature::INTEGRITY_PROFILE;
 use engram_core::source_admission::SOURCE_ADMISSION_PROFILE;
@@ -18,6 +19,7 @@ use engram_hub::claims::{
     canonical_claim_from_row, canonical_v1_lineage_from_row, CanonicalV1LineageEntry,
     CANONICAL_CLAIM_SELECT_COLUMNS, CANONICAL_V1_LINEAGE_SELECT_COLUMNS,
 };
+use engram_hub::entities::{list_entities_in_scoped_transaction, EntityRegistryError};
 use prost::Message as _;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -30,6 +32,7 @@ use crate::EventJson;
 
 pub(crate) const MEMORY_CAPABILITY_HEADER: &str = "x-engram-memory-capability";
 const CONTRACT_VERSION: &str = "engram.inspector-lineage/draft-v1";
+const ENTITY_INDEX_CONTRACT_VERSION: &str = "engram.inspector-entity-index/draft-v1";
 const EVENT_DETAIL_CONTRACT_VERSION: &str = "engram.inspector-event-detail/draft-v1";
 const ACCESS_PROFILE: &str = "engram.local-memory-inspector-capability/v1";
 const LOCAL_ADMISSION_SCOPE: &str = "local-development-only";
@@ -58,10 +61,13 @@ type ReadFuture<'a> = Pin<
 type EventReadFuture<'a> = Pin<
     Box<dyn Future<Output = Result<Option<EventDetailEnvelope>, InspectorReadError>> + Send + 'a>,
 >;
+type EntityListFuture<'a> =
+    Pin<Box<dyn Future<Output = Result<Vec<EntityIndexEntry>, InspectorReadError>> + Send + 'a>>;
 
 pub(crate) trait InspectorData: Send + Sync {
     fn read(&self, request: InspectorRequest) -> ReadFuture<'_>;
     fn read_event(&self, event_id: Uuid) -> EventReadFuture<'_>;
+    fn list_entities(&self) -> EntityListFuture<'_>;
 }
 
 #[derive(Clone)]
@@ -130,6 +136,33 @@ impl PostgresInspectorData {
             .map_err(|_| InspectorReadError::Database)?;
         Ok(envelope)
     }
+
+    async fn list_entities_inner(&self) -> Result<Vec<EntityIndexEntry>, InspectorReadError> {
+        let mut client = self
+            .ownership
+            .connect()
+            .await
+            .map_err(map_ownership_error)?;
+        let transaction = client
+            .build_transaction()
+            .isolation_level(IsolationLevel::RepeatableRead)
+            .read_only(true)
+            .start()
+            .await
+            .map_err(|_| InspectorReadError::Database)?;
+        self.ownership
+            .scope_transaction(&transaction)
+            .await
+            .map_err(map_ownership_error)?;
+        let entities = list_entities_in_scoped_transaction(&transaction)
+            .await
+            .map_err(map_entity_registry_error)?;
+        transaction
+            .commit()
+            .await
+            .map_err(|_| InspectorReadError::Database)?;
+        entities.iter().map(entity_index_entry).collect()
+    }
 }
 
 impl InspectorData for PostgresInspectorData {
@@ -139,6 +172,10 @@ impl InspectorData for PostgresInspectorData {
 
     fn read_event(&self, event_id: Uuid) -> EventReadFuture<'_> {
         Box::pin(async move { self.read_event_inner(event_id).await })
+    }
+
+    fn list_entities(&self) -> EntityListFuture<'_> {
+        Box::pin(async move { self.list_entities_inner().await })
     }
 }
 
@@ -185,11 +222,37 @@ impl InspectorHttpState {
 
 pub(crate) fn router(state: InspectorHttpState) -> Router {
     Router::new()
+        .route("/v1/entities", get(list_entities))
         .route("/v1/entities/{id}", get(get_entity))
         .route("/v1/claims/{id}", get(get_claim))
         .route("/v1/beliefs/{id}", get(get_belief))
         .route("/v1/events/{event_id}", get(get_event))
         .with_state(state)
+}
+
+async fn list_entities(
+    State(state): State<InspectorHttpState>,
+    headers: HeaderMap,
+    OriginalUri(uri): OriginalUri,
+) -> Result<Json<EntityIndexEnvelope>, InspectorHttpError> {
+    let capability = one_capability(&headers)?;
+    if !state.authorize(capability) {
+        return Err(InspectorHttpError::access_denied());
+    }
+    let data = state.data.ok_or_else(InspectorHttpError::not_configured)?;
+    if uri.query().is_some() {
+        return Err(InspectorHttpError::invalid());
+    }
+    let entities = data
+        .list_entities()
+        .await
+        .map_err(InspectorHttpError::from_read)?;
+    Ok(Json(EntityIndexEnvelope {
+        contract_version: ENTITY_INDEX_CONTRACT_VERSION,
+        authority_evaluated: false,
+        access_profile: ACCESS_PROFILE,
+        entities,
+    }))
 }
 
 async fn get_event(
@@ -433,6 +496,23 @@ pub(crate) struct EventDetailEnvelope {
     authority_evaluated: bool,
     access_profile: &'static str,
     event: EventJson,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub(crate) struct EntityIndexEnvelope {
+    contract_version: &'static str,
+    authority_evaluated: bool,
+    access_profile: &'static str,
+    entities: Vec<EntityIndexEntry>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub(crate) struct EntityIndexEntry {
+    entity_id: Uuid,
+    entity_type: String,
+    status: String,
+    merge_target_entity_id: Option<Uuid>,
+    privacy_scope: Vec<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -1456,6 +1536,40 @@ fn map_ownership_error(error: OwnershipStoreError) -> InspectorReadError {
         OwnershipStoreError::InvalidStoredState | OwnershipStoreError::Projection => {
             InspectorReadError::InvalidStoredState
         }
+    }
+}
+
+fn entity_index_entry(entity: &Entity) -> Result<EntityIndexEntry, InspectorReadError> {
+    let entity_id = Uuid::from_bytes(entity.entity_id().into_bytes());
+    let merge_target_entity_id = entity
+        .merge_target()
+        .map(|id| Uuid::from_bytes(id.into_bytes()));
+    if merge_target_entity_id == Some(entity_id) {
+        return Err(InspectorReadError::InvalidStoredState);
+    }
+    Ok(EntityIndexEntry {
+        entity_id,
+        entity_type: entity.entity_type().as_str().to_owned(),
+        status: entity.status().as_str().to_owned(),
+        merge_target_entity_id,
+        privacy_scope: entity
+            .privacy_scope()
+            .values()
+            .map(|value| value.as_str().to_owned())
+            .collect(),
+    })
+}
+
+const fn map_entity_registry_error(error: EntityRegistryError) -> InspectorReadError {
+    match error {
+        EntityRegistryError::InvalidRequest => InspectorReadError::ResourceLimit,
+        EntityRegistryError::Database
+        | EntityRegistryError::InvalidContext
+        | EntityRegistryError::LocalDatabaseRequired => InspectorReadError::Database,
+        EntityRegistryError::InvalidStoredState
+        | EntityRegistryError::NotFound
+        | EntityRegistryError::Conflict
+        | EntityRegistryError::AlreadyCompensated => InspectorReadError::InvalidStoredState,
     }
 }
 
@@ -3570,6 +3684,21 @@ impl InspectorData for FixtureInspectorData {
             });
         Box::pin(async move { Ok(event) })
     }
+
+    fn list_entities(&self) -> EntityListFuture<'_> {
+        let entity = &self.envelope.entity;
+        let entry = match (&entity.entity_type, &entity.status) {
+            (Some(entity_type), Some(status)) => Ok(EntityIndexEntry {
+                entity_id: entity.entity_id,
+                entity_type: entity_type.clone(),
+                status: status.clone(),
+                merge_target_entity_id: None,
+                privacy_scope: entity.privacy_scope.clone(),
+            }),
+            _ => Err(InspectorReadError::InvalidStoredState),
+        };
+        Box::pin(async move { entry.map(|value| vec![value]) })
+    }
 }
 
 struct InspectorHttpError {
@@ -3921,6 +4050,62 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(malformed.status(), StatusCode::BAD_REQUEST);
+    }
+
+    #[tokio::test]
+    async fn entity_index_authorizes_before_query_and_returns_registry_projection() {
+        let app = test_router(CAPABILITY, fixture());
+        let unauthorized = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/entities?unexpected=1")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(unauthorized.status(), StatusCode::FORBIDDEN);
+
+        let unexpected_query = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/entities?unexpected=1")
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(unexpected_query.status(), StatusCode::BAD_REQUEST);
+
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/entities")
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = json_body(response).await;
+        assert_eq!(
+            body["contract_version"],
+            "engram.inspector-entity-index/draft-v1"
+        );
+        assert_eq!(body["authority_evaluated"], false);
+        assert_eq!(
+            body["access_profile"],
+            "engram.local-memory-inspector-capability/v1"
+        );
+        assert_eq!(body["entities"][0]["entity_id"], ENTITY_ID);
+        assert_eq!(body["entities"][0]["entity_type"], "OBJECT_INSTANCE");
+        assert_eq!(body["entities"][0]["status"], "ACTIVE");
+        assert_eq!(body["entities"][0]["merge_target_entity_id"], Value::Null);
+        assert_eq!(body["entities"][0]["privacy_scope"], json!(["HOUSEHOLD"]));
     }
 
     #[tokio::test]

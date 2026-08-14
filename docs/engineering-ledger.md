@@ -7779,3 +7779,54 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   publish as one DCO-signed ready PR and merge sequentially. After merge, remove
   only the clean merged worktree with `git worktree remove`; preserve dirty
   worktrees and do not use `rm` or `rm -rf`.
+
+## 2026-08-14 — M2-001 bounded Entity explorer
+
+- **Boundary and status:** This authorized feature-first slice started from
+  exact `origin/main@c18f3251530931a75fcdffbf17e65ccc26d475cb`. It adds a
+  private local discovery surface but does not change M2-001 from `TODO`:
+  M1-004/M1-008 remain `TODO`, the Entity RFC/EMP is unaccepted, and Actions
+  remain intentionally disabled through August.
+- **Prior merge receipt:** Base `c18f3251530931a75fcdffbf17e65ccc26d475cb`
+  is the merged main result of ready PR
+  [#61](https://github.com/rohanparmar/engram/pull/61), closing the preceding
+  exact Claim-to-central-Event hop without a standalone integration PR.
+- **Working path:** Capability-first, query-free `GET /v1/entities` reuses the
+  Hub registry's scoped PostgreSQL list semantics and returns at most 256
+  current Entity projections in deterministic UUID order. The shared list
+  transaction is read-only and repeatable-read. Responses are no-store, vary on
+  the memory capability, report `authority_evaluated: false`, and add no public
+  OpenAPI, generated binding, pagination, mutation, or policy decision.
+- **Product hop:** The Entity page can browse the bounded index and open an
+  exact Entity. Exact Entity hypotheses link to the independent identity-review
+  surface, preserving the distinct memory and identity capabilities rather
+  than placing either secret in a URL.
+- **Decision and edge cases:** A read must not invent an automatic-merge policy,
+  so the Inspector scopes its existing configured connection and calls the
+  registry's shared caller-owned transaction seam. This preserves the existing
+  Inspector database/purpose configuration while sharing the exact query,
+  bound, and rehydration logic. The browser fails closed on wrong trust
+  profiles, overflow, noncanonical/reordered/duplicate IDs, unknown Entity
+  types or statuses, inconsistent or self merge targets, and invalid, duplicate,
+  or over-bound privacy Scope. Names, aliases, times, and hypothesis IDs remain
+  on deeper exact surfaces because the registry list does not return them.
+- **Evidence:** TDD first observed HTTP 404 instead of the required
+  capability-first 403. The final Hub/Inspector locked offline suites passed,
+  including 102 Inspector unit tests plus its demo/HTTP tests; PostgreSQL-only
+  Hub tests stayed explicitly ignored. Strict all-target Clippy passed. The
+  Inspector suite passed 97 Node tests and both accessibility contracts;
+  Rustfmt, Prettier, and diff hygiene passed.
+- **Limitations and future work:** The root-wide disposable PostgreSQL database
+  and RLS gate passed, but no endpoint-specific live PostgreSQL/browser
+  composition was run. Formal completion still needs dependency/RFC acceptance,
+  a create-list-get scoped endpoint fixture, pagination, production Authority,
+  released bindings, and full Entity model behavior. Rollback is a single
+  code/docs/test revert; no schema, durable data, external state, policy, or
+  generated file changed.
+- **Publication candidate:** DCO-signed feature commit
+  `bcfb3da96ed2e2fba01f7356f8b31ce3fb7e8f41` was published as ready PR
+  [#62](https://github.com/rohanparmar/engram/pull/62) against exact base
+  `c18f3251530931a75fcdffbf17e65ccc26d475cb`. GitHub reported the PR clean and
+  mergeable with no hosted checks because repository Actions remain disabled.
+  Three independent fixed-point reviews passed: backend/API/security,
+  UI/accessibility/security, and hostile edge cases.
