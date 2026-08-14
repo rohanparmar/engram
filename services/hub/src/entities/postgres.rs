@@ -175,7 +175,7 @@ impl EntityRegistry {
                 "INSERT INTO engram.entities (
                     entity_id, tenant_id, site_id, entity_type, status,
                     privacy_scope, purpose_scope
-                 ) VALUES ($1, $2, $3, $4, $5::engram.entity_status, $6, $7)
+                 ) VALUES ($1, $2, $3, $4, $5::text::engram.entity_status, $6, $7)
                  ON CONFLICT (entity_id) DO NOTHING
                  RETURNING entity_id, site_id, entity_type, status::text,
                            merge_target_entity_id, privacy_scope",
@@ -523,7 +523,7 @@ impl EntityRegistry {
         scope_transaction(&transaction, &self.context).await?;
         transaction
             .query_one(
-                "SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))",
+                "SELECT pg_advisory_xact_lock(hashtextextended($1::uuid::text, 0))",
                 &[&hypothesis_uuid(merge.source_hypothesis_id())],
             )
             .await
@@ -681,7 +681,7 @@ impl EntityRegistry {
                     "INSERT INTO engram.entity_merge_sources (
                         tenant_id, site_id, merge_id, target_entity_id,
                         source_entity_id, prior_status, purpose_scope
-                     ) VALUES ($1, $2, $3, $4, $5, $6::engram.entity_status, $7)",
+                     ) VALUES ($1, $2, $3, $4, $5, $6::text::engram.entity_status, $7)",
                     &[
                         &self.context.tenant_id,
                         &self.context.site_id,
@@ -704,7 +704,7 @@ impl EntityRegistry {
                  WHERE tenant_id = engram.current_tenant_id()
                    AND site_id = engram.current_site_id()
                    AND entity_id = $3
-                   AND status = $4::engram.entity_status
+                   AND status = $4::text::engram.entity_status
                    AND merge_target_entity_id IS NULL
                    AND current_merge_id IS NULL",
                 &[
@@ -888,7 +888,7 @@ impl EntityRegistry {
             let updated = transaction
                 .execute(
                     "UPDATE engram.entities
-                     SET status = $1::engram.entity_status,
+                     SET status = $1::text::engram.entity_status,
                          merge_target_entity_id = NULL,
                          current_merge_id = NULL
                      WHERE tenant_id = engram.current_tenant_id()
@@ -1865,6 +1865,19 @@ mod tests {
         );
         assert!(local_database_config("host=127.0.0.1 hostaddr=10.0.0.8 dbname=engram").is_err());
         assert!(local_database_config("host=127.0.0.1,10.0.0.8 dbname=engram").is_err());
+    }
+
+    #[test]
+    fn sql_parameters_cast_through_builtin_driver_types() {
+        let source = include_str!("postgres.rs");
+        let entity_status_cast = ["::text::engram.", "entity_status"].concat();
+        let uuid_text_cast = ["::uuid::", "text"].concat();
+
+        assert_eq!(source.matches(&entity_status_cast).count(), 4);
+        assert_eq!(source.matches(&uuid_text_cast).count(), 1);
+        for parameter in 1..=7 {
+            assert!(!source.contains(&format!("${parameter}::engram.entity_status")));
+        }
     }
 
     #[test]

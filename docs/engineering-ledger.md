@@ -7496,3 +7496,128 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Preserved guidance:** Rebuild only disposable development databases from
   zero, preserve the accepted repair ledger, and keep later schema evolution
   additive.
+
+## 2026-08-14 — M2-012 feature-first candidate and schema-18 compatibility receipt
+
+- **Authorization and completion boundary:** The maintainer explicitly accepted
+  a bounded feature-first override to continue M2-012 before formal dependency
+  closure. This authorizes an implementation candidate, not a task-graph status
+  rewrite. M2-009, M2-011, and M2-012 remain `TODO`; their dependency and
+  acceptance reconciliation is future work.
+- **Prerequisite receipt:** PostgreSQL 18 repair PR #58 merged as
+  `7208db21f2551a0da72b642cf3813e9dc07676a9`. The M2-012 candidate was
+  transplanted onto that exact `origin/main`, excluding every superseded
+  migration/manifest/repair-ledger edit from the preserved source worktree.
+- **Working capability:** The localhost-only `engram-correction-demo` admits a
+  signed synthetic Event, creates canonical Entities, appends Alice, Bob, and a
+  late wrong Alice Claim plus exact `SUPERSEDES` lineage, then appends a signed
+  correction Event, new Bob Claim, and exact `CORRECTS` lineage. It proves
+  current Bob and historical Alice through independent world and record cuts
+  without mutating the original Claim. The production correction CLI remains
+  fail-closed.
+- **PostgreSQL adapter decisions:** Rust strings cross the `entity_status` enum
+  boundary as `text`; UUID advisory-lock parameters are explicitly typed before
+  text hashing; immutable Claim parent visibility uses SELECT without `FOR
+  SHARE`. The latter preserves least privilege because the app role must not
+  receive UPDATE merely to lock an immutable parent during a read preflight.
+- **Compatibility correction:** The old action/product/pilot seed invoked a
+  superseded Event SQL appender and raw v0 Claim inserts. Schema 18 correctly
+  rejected those paths: the Event admission invariant failed at deferred
+  COMMIT, then the Claim v1 scope/receipt guard rejected the raw insert. Those
+  modes now admit the Event and Claims through `SiteEventLedger` and
+  `ClaimStore`, while retaining the existing v0 Belief compatibility writer.
+  Scoped raw Entity creation remains only to preserve the legacy display-name
+  projection.
+- **Fixture semantic edge:** Correction mode deliberately uses an open-ended
+  late wrong Alice Claim. Reusing it in the action demo correctly produced a
+  `DISPUTED` Belief. The claims-only compatibility surface instead uses the
+  original bounded late-Alice interval ending at Bob's transfer time. Do not
+  collapse these fixtures or reinterpret a real dispute as a transport error.
+- **Observed canonical evidence:** `just demo-ownership-smoke` emitted
+  `ownership_project=PROJECTED`, `current_owner=Bob`, `history=Alice->Bob`,
+  `correction_status=PROJECTED`,
+  `correction_lineage=NEW_CORRECTS_ORIGINAL`,
+  `historical_query=ALICE_BEFORE_CORRECTION`, all three Inspector HTTP 200
+  receipts, and `smoke=PASS`. `just demo-ownership-clean-machine-test` ran two
+  separate build/runtime states and emitted `clean_state_runs=2` plus
+  `deterministic_replay=BYTE_IDENTICAL`.
+- **Observed compatibility evidence:** Action-loop, product-spine, two-robot
+  pilot, and out-of-process process-pilot smokes each reached `smoke=PASS` from
+  disposable state. They preserved current/history lineage, fail-closed action
+  decisions, idempotent replay, cross-embodiment rejection, process
+  retry/reconnect and safe-stop evidence, PostgreSQL/SQLite assessments, and
+  exact persistence receipts.
+- **Observed gates:** The six packaging tests, shell syntax, ShellCheck, locked
+  example compilation, optimized-Python negative control, and `git diff
+  --check` passed. After enabling the repository-pinned pnpm with Corepack,
+  `just fmt`, `just lint`, and `just test` passed, including lock drift,
+  documentation, PostgreSQL 18 integration, language suites, cross-language
+  golden conformance, and property smoke.
+- **Concurrency edge case:** One product-spine run launched alongside three
+  other Docker demos resolved `psql` to a missing host socket and exited before
+  product receipts. Exact cleanup left no owned container or listener. The same
+  command passed sequentially. Treat bootstrap/endpoint-only parallel failures
+  as infrastructure evidence and rerun sequentially before assigning a code
+  verdict.
+- **Safety and cleanup:** Python verification rejects optimized execution before
+  state creation. Temporary-state cleanup uses the centralized validated
+  `scripts/remove_temp_dir.py`; Docker cleanup validates the exact per-process
+  container name. No shell `rm -rf` was added or run. Runtime evidence is
+  synthetic and disposable.
+- **Future work:** Complete fixed-point Standards and Spec review, commit with
+  DCO, push, open a ready PR, and merge sequentially while Actions remain
+  disabled. Then reconcile formal M2-009/M2-011/M2-012 statuses, remove only
+  clean merged worktrees, preserve unique dirty-source work, and continue the
+  next feature slice from current `origin/main`.
+- **Rollback:** Before external state exists, revert the candidate commits.
+  After correction history exists, disable the local adapter and repair
+  forward; never delete or rewrite its Event, Claims, edges, audit, or Belief
+  history.
+
+## 2026-08-14 — M2-012 fixed-point correction and publication handoff
+
+- **Correction and task report:** The preceding entry omitted its required
+  report link and described commit/push as future even though candidate commits
+  `6723ee7` and `b3f9762` were already DCO-signed and pushed. The durable detail
+  is [M2-012 implementation candidate](task-reports/M2-012.md). The candidate
+  was transplanted onto exact `origin/main@7208db2`; it was not yet merged when
+  this correction batch began.
+- **Fixed-point findings closed:** Standards review found inaccurate branch
+  provenance, the missing report link, and stale publication guidance. Spec
+  review found an inaccurate tutorial execution order. The independent risk
+  audit also identified the same PostgreSQL UUID/enum binding failures in
+  adjacent Entity/identity paths and a permissive correction-receipt parser.
+  The documentation now reflects the actual order and boundary, every adjacent
+  binding crosses a built-in PostgreSQL type before the custom type, and the
+  receipt validator requires the exact top-level and nested seed contract.
+- **Durable regression seams:** Hub source-contract tests pin all repaired UUID
+  and `entity_status` casts. The ownership packaging suite now has ten positive
+  and hostile receipt/runner cases and is part of `scripts/test.sh`. The public
+  two-run recipe is named `demo-ownership-clean-state-test`; it rejects
+  pre-existing demo containers, retries only bounded port collisions, and
+  fails if a named demo container remains.
+- **Fresh closure evidence:** `cargo test --locked -p engram-hub --lib` passed
+  61/61. The ten ownership packaging tests, shell syntax, ShellCheck, `just
+  fmt`, `just lint`, and `git diff --check` passed. A fresh canonical smoke on
+  API/UI ports `18086`/`14178` again emitted current Bob, Alice-to-Bob history,
+  projected correction, exact `CORRECTS` lineage, three HTTP 200 receipts, and
+  `smoke=PASS`; no demo container or listener remained. The renamed two-run
+  clean-state recipe emitted `clean_state_runs=2` and
+  `deterministic_replay=BYTE_IDENTICAL`.
+- **Honest deferred hardening:** This is clean-state evidence, not a
+  pristine-host installation. A dedicated concurrent app-role PostgreSQL
+  adapter regression, table-driven demo-Authority negative cases, and a
+  negative control that forces base-demo Docker removal failure remain later
+  hardening. The complete canonical live path already exercised Entity, Claim,
+  and Edge adapters under the bounded application role. Hosted checks remain
+  unavailable because GitHub Actions are intentionally disabled through
+  August.
+- **Publication and next decision:** Give this correction batch its own DCO
+  commit, recheck the fixed-point diff, push it, then open and sequentially
+  merge one ready PR. Formal M2-009/M2-011/M2-012 dependency and task-status
+  reconciliation remains separate; do not call the task `DONE` from this
+  feature-first candidate alone.
+- **Rollback:** Revert the correction batch and candidate commits before any
+  external use. Once immutable correction history exists, disable the local
+  entry point and repair forward rather than deleting Event, Claim, lineage,
+  audit, or Belief history.

@@ -27,10 +27,16 @@ bob_id=01920000-0000-7000-8000-000000000603
 alice_claim_id=01920000-0000-7000-8000-000000000701
 bob_claim_id=01920000-0000-7000-8000-000000000702
 alice_late_claim_id=01920000-0000-7000-8000-000000000703
+correction_event_id=01920000-0000-7000-8000-000000000402
+correction_claim_id=01920000-0000-7000-8000-000000000704
+corrects_edge_id=01920000-0000-7000-8000-000000000801
+supersedes_edge_id=01920000-0000-7000-8000-000000000800
 memory_task_id=01920000-0000-7000-8000-000000001001
 memory_principal_id=01920000-0000-7000-8000-000000001002
 memory_on_behalf_of_id=01920000-0000-7000-8000-000000001003
 world_at=2026-08-04T00:00:00.000000789Z
+historical_world_at=2026-08-02T00:00:00.000000123Z
+memory_inspector_capability=engram-demo-memory-inspector-capability-2026-v1
 assessment_capability=engram-demo-assessment-capability-2026-v1
 assessment_policy_version=engram-demo-assessment-draft-v1
 assessment_capability_expires_at=2099-12-31T23:59:59Z
@@ -153,80 +159,38 @@ run_deterministic_json_demo() {
   printf '%s\n' "$first" > "$output_path"
 }
 
-validate_claim_receipt() {
-  local receipt="$1"
-  local expected_claim="$2"
-  local expected_owner="$3"
-  local expected_valid_from="$4"
-  local expected_valid_to="$5"
-  local expected_confidence="$6"
-  local tag claim subject predicate owner valid_from valid_to recorded source actor
-  local proposer_type proposer_version confidence purpose privacy status trailing
-  IFS='|' read -r tag claim subject predicate owner valid_from valid_to recorded \
-    source actor proposer_type proposer_version confidence purpose privacy status \
-    trailing <<<"$receipt"
-  [[ -z "${trailing:-}" \
-      && "$tag" == OWNERSHIP \
-      && "$claim" == "$expected_claim" \
-      && "$subject" == "$subject_id" \
-      && "$predicate" == owned_by \
-      && "$owner" == "$expected_owner" \
-      && "$valid_from" == "$expected_valid_from" \
-      && "$valid_to" == "$expected_valid_to" \
-      && -n "$recorded" \
-      && "$source" == "$event_id" \
-      && "$actor" == "$actor_id" \
-      && "$proposer_type" == ROBOT \
-      && "$proposer_version" == ownership-demo-v1 \
-      && "$confidence" == "$expected_confidence" \
-      && "$purpose" == household \
-      && "$privacy" == PERSONAL \
-      && "$status" == PROPOSED ]] \
-    || fail "unexpected ownership Claim receipt: $receipt"
-}
-
-validate_transfer_receipt() {
-  local receipt="$1"
-  local tag claim subject owner valid_from valid_to recorded source actor
-  local proposer_type proposer_version confidence purpose privacy status edge old trailing
-  IFS='|' read -r tag claim subject owner valid_from valid_to recorded source actor \
-    proposer_type proposer_version confidence purpose privacy status edge old trailing \
-    <<<"$receipt"
-  [[ -z "${trailing:-}" \
-      && "$tag" == OWNERSHIP_TRANSFER \
-      && "$claim" == "$bob_claim_id" \
-      && "$subject" == "$subject_id" \
-      && "$owner" == "$bob_id" \
-      && "$valid_from" == 2026-08-03T00:00:00.000000Z \
-      && -z "$valid_to" \
-      && -n "$recorded" \
-      && "$source" == "$event_id" \
-      && "$actor" == "$actor_id" \
-      && "$proposer_type" == ROBOT \
-      && "$proposer_version" == ownership-demo-v1 \
-      && "$confidence" == 0.9 \
-      && "$purpose" == household \
-      && "$privacy" == PERSONAL \
-      && "$status" == PROPOSED \
-      && "$edge" == SUPERSEDES \
-      && "$old" == "$alice_claim_id" ]] \
-    || fail "unexpected ownership transfer receipt: $receipt"
-}
-
 probe_http() {
   "${python_command[@]}" - \
     "$api_url" "$overview_url" "$ownership_url" "$decision_url" \
-    "$subject_id" "$action_loop" <<'PY'
+    "$subject_id" "$action_loop" "$memory_inspector_capability" \
+    "$correction_claim_id" "$world_at" <<'PY'
 import json
 import sys
 from urllib.request import ProxyHandler, Request, build_opener
 
-api_url, overview_url, ownership_url, decision_url, subject_id, action_loop = sys.argv[1:]
+(
+    api_url,
+    overview_url,
+    ownership_url,
+    decision_url,
+    subject_id,
+    action_loop,
+    capability,
+    correction_claim_id,
+    world_at,
+) = sys.argv[1:]
 opener = build_opener(ProxyHandler({}))
 with opener.open(Request(f"{api_url}/healthz"), timeout=3) as response:
     if response.status != 200 or json.load(response) != {"status": "ok"}:
         raise SystemExit(1)
-with opener.open(Request(f"{api_url}/v1/ownership/{subject_id}"), timeout=3) as response:
+if action_loop == "1":
+    request = Request(f"{api_url}/v1/ownership/{subject_id}")
+else:
+    request = Request(
+        f"{api_url}/v1/claims/{correction_claim_id}?world_at={world_at}",
+        headers={"X-Engram-Memory-Capability": capability},
+    )
+with opener.open(request, timeout=3) as response:
     if response.status != 200:
         raise SystemExit(1)
 with opener.open(Request(overview_url), timeout=3) as response:
@@ -879,6 +843,15 @@ if [[ -n "${ENGRAM_DEMO_DOCKER:-}" ]]; then
 else
   docker_command=("$(resolve_executable docker docker)")
 fi
+curl_command="$(resolve_executable curl curl)"
+
+"${python_command[@]}" - <<'PY' \
+  || fail "ownership demo verification requires unoptimized Python"
+import sys
+
+if sys.flags.optimize:
+    raise SystemExit("ownership demo verification requires unoptimized Python")
+PY
 
 "${python_command[@]}" - "$api_port" "$ui_port" <<'PY' \
   || fail "requested loopback ports are unavailable"
@@ -908,6 +881,8 @@ trap 'exit 143' TERM
 
 cd "$repo_root"
 "${cargo_command[@]}" build --locked --quiet -p engram-inspector-api --bin engram-http
+"${cargo_command[@]}" build --locked --quiet -p engram-cli \
+  --example engram-correction-demo
 if (( process_pilot )); then
   "${cargo_command[@]}" build --locked --quiet -p engram-execution \
     --bin engram-process-adapter-fixture
@@ -917,6 +892,9 @@ target_dir="${CARGO_TARGET_DIR:-$repo_root/target}"
 [[ "$target_dir" == /* ]] || target_dir="$repo_root/$target_dir"
 api_binary="$target_dir/debug/engram-http"
 [[ -x "$api_binary" ]] || fail "built API binary is unavailable: $api_binary"
+correction_demo_binary="$target_dir/debug/examples/engram-correction-demo"
+[[ -x "$correction_demo_binary" ]] \
+  || fail "built correction demo binary is unavailable: $correction_demo_binary"
 process_adapter_binary="$target_dir/debug/engram-process-adapter-fixture"
 if (( process_pilot )); then
   [[ -x "$process_adapter_binary" ]] \
@@ -989,14 +967,34 @@ done
   --file - \
   < "$repo_root/examples/ownership-transfer/bootstrap.sql" >/dev/null
 
-event_receipt="$("${docker_command[@]}" exec --interactive --workdir /workspace \
-  --env ENGRAM_PSQL_BIN=psql "$container" \
-  bash ./services/hub/bin/append-events \
-  "$hub_database_url" "$tenant_id" "$site_id" "$actor_id" household \
-  < "$repo_root/examples/ownership-transfer/event-batch.json")"
-[[ "$event_receipt" == "1|$event_id|ACCEPTED" ]] \
-  || fail "unexpected source Event receipt: $event_receipt"
+if (( ! action_loop )); then
+correction_json="$(
+  ENGRAM_DEMO_DATABASE_URL="$database_url" \
+    "$correction_demo_binary" \
+    --database-url-env ENGRAM_DEMO_DATABASE_URL \
+    --json
+)" || fail "the canonical ownership seed and correction failed"
 
+correction_receipt="$(
+  printf '%s\n' "$correction_json" \
+    | "${python_command[@]}" \
+      "$repo_root/scripts/validate_ownership_correction_receipt.py"
+)" || fail "unexpected ownership correction receipt"
+
+IFS='|' read -r correction_status observed_correction_event \
+  observed_correction_claim observed_target_claim observed_corrects_edge \
+  _belief_id historical_recorded_as_of correction_trailing <<<"$correction_receipt"
+[[ -z "${correction_trailing:-}" \
+    && "$correction_status" == PROJECTED \
+    && "$observed_correction_event" == "$correction_event_id" \
+    && "$observed_correction_claim" == "$correction_claim_id" \
+    && "$observed_target_claim" == "$alice_late_claim_id" \
+    && "$observed_corrects_edge" == "$corrects_edge_id" ]] \
+  || fail "unexpected ownership correction identity receipt"
+[[ "$historical_recorded_as_of" =~ \
+  ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{9}Z$ ]] \
+  || fail "historical Claim record-time cut is unavailable"
+else
 subject_receipt="$(run_entity_cli entity-create \
   "$subject_id" object_instance ACTIVE 'Blue mug' HOUSEHOLD)"
 alice_receipt="$(run_entity_cli entity-create \
@@ -1008,37 +1006,49 @@ bob_receipt="$(run_entity_cli entity-create \
     && "$bob_receipt" == "ENTITY|$bob_id|person|ACTIVE|Bob|HOUSEHOLD|household" ]] \
   || fail "unexpected Entity CLI receipt"
 
-alice_claim_receipt="$(run_entity_cli ownership-append \
-  "$alice_claim_id" "$subject_id" "$alice_id" \
-  2026-08-01T00:00:00Z - "$event_id" \
-  ROBOT ownership-demo-v1 0.7 PERSONAL)"
-validate_claim_receipt \
-  "$alice_claim_receipt" "$alice_claim_id" "$alice_id" \
-  2026-08-01T00:00:00.000000Z '' 0.7
+claims_json="$(
+  ENGRAM_DEMO_DATABASE_URL="$database_url" \
+    "$correction_demo_binary" \
+    --database-url-env ENGRAM_DEMO_DATABASE_URL \
+    --seed-claims-only \
+    --json
+)" || fail "the canonical ownership Claim seed failed"
+claims_receipt="$("${python_command[@]}" - \
+  "$claims_json" "$event_id" "$alice_claim_id" "$bob_claim_id" \
+  "$alice_late_claim_id" "$supersedes_edge_id" <<'PY'
+import json
+import sys
+from uuid import UUID
 
-bob_claim_receipt="$(run_entity_cli ownership-transfer \
-  "$bob_claim_id" "$subject_id" "$bob_id" \
-  2026-08-03T00:00:00Z - "$event_id" "$alice_claim_id" \
-  ROBOT ownership-demo-v1 0.9 PERSONAL)"
-validate_transfer_receipt "$bob_claim_receipt"
-
-sleep 0.02
-alice_late_claim_receipt="$(run_entity_cli ownership-append \
-  "$alice_late_claim_id" "$subject_id" "$alice_id" \
-  2026-08-01T00:00:00Z 2026-08-03T00:00:00Z "$event_id" \
-  ROBOT ownership-demo-v1 0.6 PERSONAL)"
-validate_claim_receipt \
-  "$alice_late_claim_receipt" "$alice_late_claim_id" "$alice_id" \
-  2026-08-01T00:00:00.000000Z 2026-08-03T00:00:00.000000Z 0.6
-
-lineage_receipt="$(run_entity_cli ownership-lineage "$subject_id")"
-expected_lineage="$(printf '%s\n%s\n%s\n%s' \
-  "OWNERSHIP_LINEAGE_CLAIM|$alice_claim_id|$subject_id|$alice_id|2026-08-01T00:00:00.000000Z||$event_id" \
-  "OWNERSHIP_LINEAGE_CLAIM|$alice_late_claim_id|$subject_id|$alice_id|2026-08-01T00:00:00.000000Z|2026-08-03T00:00:00.000000Z|$event_id" \
-  "OWNERSHIP_LINEAGE_CLAIM|$bob_claim_id|$subject_id|$bob_id|2026-08-03T00:00:00.000000Z||$event_id" \
-  "OWNERSHIP_LINEAGE_EDGE|$bob_claim_id|SUPERSEDES|$alice_claim_id|$event_id|household")"
-[[ "$lineage_receipt" == "$expected_lineage" ]] \
-  || fail "unexpected ownership lineage receipt: $lineage_receipt"
+raw, *expected = sys.argv[1:]
+try:
+    receipt = json.loads(raw)
+except json.JSONDecodeError as error:
+    raise SystemExit("claims-only demo emitted invalid JSON") from error
+fields = (
+    "event_id",
+    "alice_claim_id",
+    "bob_claim_id",
+    "late_claim_id",
+    "supersedes_edge_id",
+)
+if not isinstance(receipt, dict) or set(receipt) != {*fields, "status"}:
+    raise SystemExit("claims-only demo receipt has an unstable shape")
+for field, expected_id in zip(fields, expected, strict=True):
+    try:
+        identifier = UUID(receipt[field])
+    except (TypeError, ValueError) as error:
+        raise SystemExit(f"claims-only demo emitted an invalid {field}") from error
+    if identifier.version != 7 or str(identifier) != expected_id:
+        raise SystemExit(f"claims-only demo emitted an unexpected {field}")
+if receipt["status"] != "CANONICAL":
+    raise SystemExit("claims-only demo did not seed canonical Claims")
+print("|".join([*(receipt[field] for field in fields), receipt["status"]]))
+PY
+)" || fail "unexpected canonical ownership Claim receipt"
+[[ "$claims_receipt" == \
+  "$event_id|$alice_claim_id|$bob_claim_id|$alice_late_claim_id|$supersedes_edge_id|CANONICAL" ]] \
+  || fail "unexpected canonical ownership Claim identity receipt"
 
 seed_receipt="$("${docker_command[@]}" exec "$container" psql \
   --no-psqlrc --tuples-only --no-align --username postgres --dbname engram \
@@ -1048,6 +1058,7 @@ seed_receipt="$("${docker_command[@]}" exec "$container" psql \
   WHERE late.claim_id = '$alice_late_claim_id' AND bob.claim_id = '$bob_claim_id'")"
 [[ "$seed_receipt" == LATE ]] \
   || fail "late-arrival seed invariant failed: $seed_receipt"
+fi
 
 api_url="http://127.0.0.1:$api_port"
 overview_url="http://127.0.0.1:$ui_port/"
@@ -1069,6 +1080,7 @@ api_environment=(
   "ENGRAM_MEMORY_PRINCIPAL_ID=$memory_principal_id"
   "ENGRAM_MEMORY_ON_BEHALF_OF_ID=$memory_on_behalf_of_id"
   "ENGRAM_MEMORY_ALLOWED_PRIVACY_CLASSES=PERSONAL"
+  "ENGRAM_LOCAL_MEMORY_CAPABILITY=$memory_inspector_capability"
   "ENGRAM_ASSESSMENT_CAPABILITY_TOKEN=$assessment_capability"
   "ENGRAM_ASSESSMENT_CAPABILITY_POLICY_VERSION=$assessment_policy_version"
   "ENGRAM_ASSESSMENT_CAPABILITY_EXPIRES_AT=$assessment_capability_expires_at"
@@ -1116,6 +1128,7 @@ wait_for_listener \
   "the Inspector server" "$ui_pid" "$demo_dir/inspector.log" \
   "listening=$ownership_url"
 
+if (( action_loop )); then
 "${python_command[@]}" - \
   "$api_url" "$overview_url" "$ownership_url" "$event_url" "$decision_url" \
   "$compiler_url" "$procedure_url" \
@@ -2220,21 +2233,197 @@ if product_spine == "1":
     print("memory_compile_views=STRUCTURED,PLANNER_TEXT,BEHAVIOR_TREE_BLACKBOARD")
     print("memory_compile_replay=BYTE_IDENTICAL")
 PY
+else
+current_query_json="$demo_dir/current-claim-query.json"
+historical_world_query_json="$demo_dir/historical-world-query.json"
+historical_query_json="$demo_dir/historical-claim-query.json"
+"$curl_command" --fail-with-body --silent --show-error \
+  --header "X-Engram-Memory-Capability: $memory_inspector_capability" \
+  --get "$api_url/v1/claims/$correction_claim_id" \
+  --data-urlencode "world_at=$world_at" \
+  --output "$current_query_json"
+"$curl_command" --fail-with-body --silent --show-error \
+  --header "X-Engram-Memory-Capability: $memory_inspector_capability" \
+  --get "$api_url/v1/claims/$alice_claim_id" \
+  --data-urlencode "world_at=$historical_world_at" \
+  --output "$historical_world_query_json"
+"$curl_command" --fail-with-body --silent --show-error \
+  --header "X-Engram-Memory-Capability: $memory_inspector_capability" \
+  --get "$api_url/v1/claims/$alice_late_claim_id" \
+  --data-urlencode "world_at=$historical_world_at" \
+  --data-urlencode "recorded_as_of=$historical_recorded_as_of" \
+  --output "$historical_query_json"
 
+"${python_command[@]}" - \
+  "$current_query_json" "$historical_world_query_json" \
+  "$historical_query_json" "$historical_world_at" \
+  "$historical_recorded_as_of" "$alice_id" "$bob_id" \
+  "$alice_late_claim_id" "$correction_claim_id" "$correction_event_id" \
+  "$corrects_edge_id" "$correction_status" "$alice_claim_id" \
+  "$overview_url" "$ownership_url" "$event_url" <<'PY'
+import json
+import sys
+from urllib.request import ProxyHandler, Request, build_opener
+
+(
+    current_query_path,
+    historical_world_query_path,
+    historical_query_path,
+    historical_world_at,
+    historical_recorded_as_of,
+    alice_id,
+    bob_id,
+    target_claim_id,
+    new_claim_id,
+    correction_event_id,
+    corrects_edge_id,
+    correction_status,
+    alice_claim_id,
+    overview_url,
+    ownership_url,
+    event_url,
+) = sys.argv[1:]
+opener = build_opener(ProxyHandler({}))
+
+
+def require(condition, diagnostic):
+    if not condition:
+        raise RuntimeError(diagnostic)
+
+
+with open(current_query_path, encoding="utf-8") as handle:
+    current = json.load(handle)
+with open(historical_world_query_path, encoding="utf-8") as handle:
+    historical_world = json.load(handle)
+with open(historical_query_path, encoding="utf-8") as handle:
+    historical = json.load(handle)
+
+current_claims = {claim["claim_id"]: claim for claim in current["claims"]}
+require(new_claim_id in current_claims, "current Inspector omitted the correcting Claim")
+correcting = current_claims[new_claim_id]
+require(
+    correcting["object"] == {"kind": "ENTITY", "entity_id": bob_id},
+    "correcting Claim does not select Bob",
+)
+require(
+    {
+        "edge_id": corrects_edge_id,
+        "edge_type": "CORRECTS",
+        "direction": "OUTGOING",
+        "related_claim_id": target_claim_id,
+    }
+    in correcting["edges"],
+    "correcting Claim omitted exact outgoing CORRECTS lineage",
+)
+require(
+    any(
+        correction["correction_event_id"] == correction_event_id
+        and correction["target_claim_id"] == target_claim_id
+        and correction["new_claim_id"] == new_claim_id
+        and correction["corrects_edge_id"] == corrects_edge_id
+        and correction["propagation_state"] == correction_status
+        for correction in current["corrections"]
+    ),
+    "current Inspector omitted the projected correction receipt",
+)
+require(
+    current["belief"]["selected_value"]
+    == {"kind": "ENTITY", "entity_id": bob_id},
+    "current Inspector did not select Bob",
+)
+
+require(
+    historical_world["belief"]["selected_value"]
+    == {"kind": "ENTITY", "entity_id": alice_id},
+    "world-time history did not select Alice",
+)
+
+require(
+    historical["query"]["world_at"]["rfc3339"] == historical_world_at,
+    "Inspector did not retain the explicit world-time cut",
+)
+require(
+    historical["query"]["recorded_as_of"]["rfc3339"]
+    == historical_recorded_as_of,
+    "Inspector did not retain the explicit record-time cut",
+)
+historical_claims = {claim["claim_id"]: claim for claim in historical["claims"]}
+require(target_claim_id in historical_claims, "historical Inspector omitted Alice Claim")
+require(
+    historical_claims[target_claim_id]["object"]
+    == {"kind": "ENTITY", "entity_id": alice_id},
+    "historical Inspector did not return Alice before correction",
+)
+require(new_claim_id not in historical_claims, "historical cut leaked correcting Claim")
+require(historical["corrections"] == [], "historical cut leaked correction receipt")
+
+for name, url in (
+    ("overview", overview_url),
+    ("ownership", ownership_url),
+    ("event", event_url),
+):
+    with opener.open(Request(url), timeout=3) as response:
+        require(response.status == 200, f"{name} Inspector returned {response.status}")
+
+print("ownership_project=PROJECTED")
+print("current_query_cli=curl")
+print("historical_query_cli=curl")
+print("current_owner=Bob")
+print("history=Alice->Bob")
+print("late_alice=PRESERVED_NOT_SELECTED")
+print(f"correction_status={correction_status}")
+print("correction_lineage=NEW_CORRECTS_ORIGINAL")
+print("original_claim=PRESERVED")
+print("historical_query=ALICE_BEFORE_CORRECTION")
+print("historical_query_axes=WORLD_AT_AND_RECORDED_AS_OF")
+print("overview_ui_http_status=200")
+print("ownership_ui_http_status=200")
+print("event_ui_http_status=200")
+PY
+
+canonical_isolation="$("${docker_command[@]}" exec "$container" psql \
+  --no-psqlrc --tuples-only --no-align --username postgres --dbname engram \
+  --command "SELECT
+    (SELECT count(*) FROM engram.beliefs_current
+      WHERE belief_contract_version = 0)::text || '|' ||
+    (SELECT count(*) FROM engram.belief_history
+      WHERE belief_contract_version = 0)::text")"
+[[ "$canonical_isolation" == '0|0' ]] \
+  || fail "canonical Belief isolation failed: $canonical_isolation"
+fi
+
+if (( action_loop )); then
 persistence="$("${docker_command[@]}" exec "$container" psql \
   --no-psqlrc --tuples-only --no-align --username postgres --dbname engram \
   --command "SELECT
-    (SELECT count(*) FROM engram.beliefs_current)::text || '|' ||
-    (SELECT count(*) FROM engram.belief_history)::text || '|' ||
-    (SELECT count(*) FROM engram.belief_current_claims)::text || '|' ||
-    (SELECT count(*) FROM engram.belief_history_claims)::text || '|' ||
+    (SELECT count(*) FROM engram.beliefs_current
+      WHERE belief_contract_version = 0)::text || '|' ||
+    (SELECT count(*) FROM engram.belief_history
+      WHERE belief_contract_version = 0)::text || '|' ||
+    (SELECT count(*) FROM engram.belief_current_claims
+      WHERE belief_contract_version = 0)::text || '|' ||
+    (SELECT count(*) FROM engram.belief_history_claims
+      WHERE belief_contract_version = 0)::text || '|' ||
     (SELECT string_agg(claim_id::text, ',' ORDER BY claim_id)
-      FROM engram.belief_current_claims) || '|' ||
+      FROM engram.belief_current_claims
+      WHERE belief_contract_version = 0) || '|' ||
     (SELECT string_agg(claim_id::text, ',' ORDER BY claim_id)
-      FROM engram.belief_history_claims)")"
+      FROM engram.belief_history_claims
+      WHERE belief_contract_version = 0)")"
 [[ "$persistence" == "1|2|1|3|$bob_claim_id|$alice_claim_id,$bob_claim_id,$alice_late_claim_id" ]] \
   || fail "unexpected persisted Belief/lineage receipt: $persistence"
 printf 'persistence=CURRENT:1,HISTORY:2,CURRENT_LINEAGE:1,HISTORY_LINEAGE:3\n'
+legacy_isolation="$("${docker_command[@]}" exec "$container" psql \
+  --no-psqlrc --tuples-only --no-align --username postgres --dbname engram \
+  --command "SELECT
+    (SELECT count(*) FROM engram.beliefs_current
+      WHERE belief_contract_version = 1)::text || '|' ||
+    (SELECT count(*) FROM engram.belief_history
+      WHERE belief_contract_version = 1)::text || '|' ||
+    (SELECT count(*) FROM engram.memory_correction_audit)::text")"
+[[ "$legacy_isolation" == '0|0|0' ]] \
+  || fail "legacy Belief isolation failed: $legacy_isolation"
+fi
 
 if (( two_robot_pilot )); then
   read -r pilot_a_proposal_id pilot_a_decision_id pilot_a_execution_id \
@@ -2560,8 +2749,21 @@ printf 'alice_claim_id=%s\n' "$alice_claim_id"
 printf 'bob_claim_id=%s\n' "$bob_claim_id"
 printf 'late_alice_claim_id=%s\n' "$alice_late_claim_id"
 printf 'world_at=%s\n' "$world_at"
-printf 'ownership_project_url=%s/v1/ownership:project\n' "$api_url"
-printf 'ownership_current_url=%s/v1/ownership/%s\n' "$api_url" "$subject_id"
+if (( action_loop )); then
+  printf 'ownership_project_url=%s/v1/ownership:project\n' "$api_url"
+  printf 'ownership_current_url=%s/v1/ownership/%s\n' "$api_url" "$subject_id"
+else
+  printf 'correction_event_id=%s\n' "$correction_event_id"
+  printf 'correction_claim_id=%s\n' "$correction_claim_id"
+  printf 'corrects_edge_id=%s\n' "$corrects_edge_id"
+  printf 'historical_world_at=%s\n' "$historical_world_at"
+  printf 'historical_recorded_as_of=%s\n' "$historical_recorded_as_of"
+  printf 'correction_inspector_url=%s/v1/claims/%s?world_at=%s\n' \
+    "$api_url" "$correction_claim_id" "$world_at"
+  printf 'historical_claim_inspector_url=%s/v1/claims/%s?world_at=%s&recorded_as_of=%s\n' \
+    "$api_url" "$alice_late_claim_id" "$historical_world_at" \
+    "$historical_recorded_as_of"
+fi
 printf 'inspector_overview_url=%s\n' "$overview_url"
 printf 'ownership_inspector_url=%s\n' "$ownership_url"
 printf 'event_inspector_url=%s\n' "$event_url"

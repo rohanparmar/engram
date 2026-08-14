@@ -14,6 +14,8 @@ engram-core = { path = "../engram-core", version = "=0.1.0-dev.0" }
 engram-hub = { path = "../../services/hub", version = "=0.1.0-dev.0" }
 engram-ledger = { path = "../engram-ledger", version = "=0.1.0-dev.0" }
 engram-projection-engine = { path = "../../services/projection-engine", version = "=0.1.0-dev.0" }
+engram-state = { path = "../engram-state", version = "=0.1.0-dev.0" }
+engram-validators = { path = "../../validators", version = "=0.1.0-dev.0" }
 mcap = "=0.25.0"
 prost = "=0.14.1"
 prost-types = "=0.14.1"
@@ -33,6 +35,10 @@ path = "src/input.rs"
 [[bin]]
 name = "engram"
 path = "src/main.rs"
+
+[[example]]
+name = "engram-correction-demo"
+path = "examples/ownership_correction_local.rs"
 
 [lints]
 workspace = true

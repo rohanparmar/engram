@@ -527,7 +527,7 @@ async fn lock_scoped_claim_id(
     transaction
         .query_one(
             "SELECT pg_advisory_xact_lock(hashtextextended(
-                $1::text || ':' || $2::text || ':' || $3::text,
+                $1::uuid::text || ':' || $2::uuid::text || ':' || $3::uuid::text,
                 0
             ))",
             &[&tenant_id, &site_id, &claim_id],
@@ -595,8 +595,7 @@ impl ScopedParent {
                    AND site_id = engram.current_site_id()
                    AND claim_id = ANY($1::uuid[])
                    AND claim_contract_version = 1
-                 ORDER BY claim_id
-                 FOR SHARE"
+                 ORDER BY claim_id"
             }
             Self::CurrentEntity => {
                 "SELECT entity_id FROM engram.entities
@@ -1739,6 +1738,7 @@ mod tests {
         assert!(lock < classify);
         assert!(classify < entity_guard);
         assert!(source.contains("pg_advisory_xact_lock"));
+        assert!(source.contains("$1::uuid::text || ':' || $2::uuid::text || ':' || $3::uuid::text"));
         assert!(source.contains("ON CONFLICT (claim_id) DO NOTHING"));
     }
 
@@ -1800,6 +1800,7 @@ mod tests {
         assert!(ScopedParent::CanonicalClaim
             .query()
             .contains("claim_contract_version = 1"));
+        assert!(!ScopedParent::CanonicalClaim.query().contains("FOR SHARE"));
         assert!(ScopedParent::CurrentEntity.query().contains("FOR SHARE"));
         assert!(ScopedParent::Site.query().contains("retired_at IS NULL"));
     }

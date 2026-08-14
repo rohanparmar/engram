@@ -108,13 +108,14 @@ just demo-ownership
 ```
 
 The command builds `engram-http`, starts a fresh migrated PostgreSQL 18
-container on a random loopback host port, and seeds one scoped synthetic Event,
-the blue mug, Alice, Bob, and immutable ownership Claims through Engram's
-existing CLIs. The Bob transfer command atomically appends
-`Bob-claim SUPERSEDES Alice-claim`; a finite older-world Alice Claim is then
-recorded after Bob to prove arrival time does not overwrite world-time truth.
-The exact `2026-08-04T00:00:00.000000789Z` projection returns Bob now and Alice
-then Bob in history.
+container on a random loopback host port, and runs one localhost-only canonical
+adapter. The adapter admits a signed synthetic Event, creates the blue mug,
+Alice, and Bob, appends immutable ownership Claims plus exact `Bob-claim
+SUPERSEDES Alice-claim` lineage, and records an open-ended wrong Alice Claim
+after Bob. It then admits a signed correction Event and appends a new Bob Claim
+with exact `new-Bob-claim CORRECTS late-Alice-claim` lineage without deleting
+the original. The resulting projection returns Bob now and Alice then Bob in
+history across independent world-time and record-time cuts.
 
 The same command starts the real ownership API with a fresh SQLite ledger and
 MCAP root, serves both Inspector pages on loopback, prints every fixture ID and
@@ -133,8 +134,11 @@ executable overrides must resolve to one executable. See the
 [claims-and-beliefs tutorial](docs/tutorials/claims-beliefs.md) for the exact
 fixture, receipts, UI query, and trust boundary.
 
-This is bounded product-spine evidence, not formal M2-012 completion. Its task
-dependencies, correction flow, clean-machine acceptance run, root gates,
+This is bounded product-spine evidence, not formal M2-012 completion. The
+canonical correction flow, deterministic two-run clean-state proof, and root
+gates are captured in the
+[M2-012 candidate report](docs/task-reports/M2-012.md). Formal dependency
+reconciliation, a pristine-host clean-machine run, production Authority and
 security hardening, and release evidence remain outstanding.
 
 ## Ownership-to-action localhost demo
