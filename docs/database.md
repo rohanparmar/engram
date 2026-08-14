@@ -296,9 +296,11 @@ required.
 
 ## Snapshot and release evidence
 
-Migration `0010_entity_registry.sql` is not yet reflected in `db/schema.sql`.
-That deterministic snapshot requires an attended clean PostgreSQL migration and
-must be regenerated before this candidate can satisfy the database release gate.
+The deterministic `db/schema.sql` snapshot reflects migrations `0001` through
+`0018`. Migration `0018_schema_snapshot_normalization.sql` re-declares three
+semantically identical check constraints with PostgreSQL's stored expanded
+comparisons so a schema-only dump is byte-identical after restore. It changes no
+accepted bound or runtime permission.
 
 The checked-in snapshot is regenerated from migrations and restored to a
 separate empty database within the same PostgreSQL cluster. Roles are

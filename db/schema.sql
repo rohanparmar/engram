@@ -135,6 +135,7 @@ CREATE TYPE engram.claim_edge_kind AS ENUM (
     'SUPPORTS',
     'CONTRADICTS',
     'SUPERSEDES',
+    'CORRECTS',
     'DERIVED_FROM',
     'DEPENDS_ON',
     'SAME_PROPOSITION_AS',
@@ -162,6 +163,27 @@ CREATE TYPE engram.claim_status AS ENUM (
 
 
 ALTER TYPE engram.claim_status OWNER TO engram_owner;
+
+--
+-- Name: claim_value_kind; Type: TYPE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TYPE engram.claim_value_kind AS ENUM (
+    'ENTITY',
+    'STRING',
+    'INTEGER',
+    'FLOAT',
+    'BOOLEAN',
+    'TIMESTAMP',
+    'DURATION',
+    'SPATIAL_POSE',
+    'JSON',
+    'BYTES',
+    'GEOMETRY'
+);
+
+
+ALTER TYPE engram.claim_value_kind OWNER TO engram_owner;
 
 --
 -- Name: commitment_status; Type: TYPE; Schema: engram; Owner: engram_owner
@@ -310,6 +332,71 @@ CREATE TYPE engram.tenant_status AS ENUM (
 ALTER TYPE engram.tenant_status OWNER TO engram_owner;
 
 --
+-- Name: append_memory_correction_audit(uuid, uuid, uuid, uuid, uuid, uuid, uuid, uuid, uuid, numeric, bytea, text[]); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.append_memory_correction_audit(p_correction_event_id uuid, p_tenant_id uuid, p_site_id uuid, p_target_claim_id uuid, p_new_claim_id uuid, p_corrects_edge_id uuid, p_evidence_edge_id uuid, p_actor_id uuid, p_authority_id uuid, p_authority_epoch numeric, p_trace_id bytea, p_purpose_scope text[]) RETURNS TABLE(correction_event_id uuid)
+    LANGUAGE sql
+    SET search_path TO 'pg_catalog'
+    AS $$
+    INSERT INTO engram.memory_correction_audit AS inserted (
+        correction_event_id, tenant_id, site_id, target_claim_id,
+        new_claim_id, corrects_edge_id, evidence_edge_id, actor_id,
+        authority_id, authority_epoch, trace_id, purpose_scope
+    )
+    SELECT
+        p_correction_event_id, p_tenant_id, p_site_id, p_target_claim_id,
+        p_new_claim_id, p_corrects_edge_id, p_evidence_edge_id, p_actor_id,
+        p_authority_id, p_authority_epoch, p_trace_id, p_purpose_scope
+    WHERE engram.context_matches(
+          p_tenant_id,
+          p_site_id,
+          p_purpose_scope
+      )
+    ON CONFLICT DO NOTHING
+    RETURNING inserted.correction_event_id
+$$;
+
+
+ALTER FUNCTION engram.append_memory_correction_audit(p_correction_event_id uuid, p_tenant_id uuid, p_site_id uuid, p_target_claim_id uuid, p_new_claim_id uuid, p_corrects_edge_id uuid, p_evidence_edge_id uuid, p_actor_id uuid, p_authority_id uuid, p_authority_epoch numeric, p_trace_id bytea, p_purpose_scope text[]) OWNER TO engram_owner;
+
+--
+-- Name: bounded_canonical_byte_values(bytea[], bytea[], integer, integer, integer); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.bounded_canonical_byte_values(wires bytea[], hashes bytea[], maximum_count integer, maximum_item_bytes integer, maximum_total_bytes integer) RETURNS boolean
+    LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+    SET search_path TO 'pg_catalog'
+    RETURN ((maximum_count >= 0) AND (maximum_item_bytes > 0) AND (maximum_total_bytes > 0) AND (cardinality(wires) = cardinality(hashes)) AND (cardinality(wires) <= maximum_count) AND (NOT (EXISTS (SELECT 1 FROM generate_subscripts(bounded_canonical_byte_values.wires, 1) item(index) WHERE (((bounded_canonical_byte_values.wires)[item.index] IS NULL) OR ((octet_length((bounded_canonical_byte_values.wires)[item.index]) < 1) OR (octet_length((bounded_canonical_byte_values.wires)[item.index]) > bounded_canonical_byte_values.maximum_item_bytes)) OR ((bounded_canonical_byte_values.hashes)[item.index] IS NULL) OR (octet_length((bounded_canonical_byte_values.hashes)[item.index]) <> 32) OR ((bounded_canonical_byte_values.hashes)[item.index] <> public.digest((bounded_canonical_byte_values.wires)[item.index], 'sha256'::text)))))) AND (cardinality(wires) = (SELECT (count(DISTINCT item.value))::integer AS count FROM unnest(bounded_canonical_byte_values.wires) item(value))) AND (COALESCE((SELECT sum(octet_length(item.value)) AS sum FROM unnest(bounded_canonical_byte_values.wires) item(value)), (0)::bigint) <= maximum_total_bytes));
+
+
+ALTER FUNCTION engram.bounded_canonical_byte_values(wires bytea[], hashes bytea[], maximum_count integer, maximum_item_bytes integer, maximum_total_bytes integer) OWNER TO engram_owner;
+
+--
+-- Name: bounded_unique_ascii_tokens(text[], integer, integer); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.bounded_unique_ascii_tokens(tokens text[], maximum_count integer, maximum_bytes integer) RETURNS boolean
+    LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+    SET search_path TO 'pg_catalog'
+    RETURN ((maximum_count >= 0) AND (maximum_bytes > 0) AND (cardinality(tokens) <= maximum_count) AND (NOT (EXISTS (SELECT 1 FROM unnest(bounded_unique_ascii_tokens.tokens) token(value) WHERE ((token.value IS NULL) OR (token.value = ''::text) OR (token.value <> btrim(token.value)) OR (octet_length(token.value) > bounded_unique_ascii_tokens.maximum_bytes) OR ((token.value COLLATE "C") !~ '^[!-~]+$'::text))))) AND (cardinality(tokens) = (SELECT (count(DISTINCT token.value))::integer AS count FROM unnest(bounded_unique_ascii_tokens.tokens) token(value))));
+
+
+ALTER FUNCTION engram.bounded_unique_ascii_tokens(tokens text[], maximum_count integer, maximum_bytes integer) OWNER TO engram_owner;
+
+--
+-- Name: claim_edge_cycle_family(engram.claim_edge_kind); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.claim_edge_cycle_family(kind engram.claim_edge_kind) RETURNS text
+    LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+    SET search_path TO 'pg_catalog'
+    RETURN CASE WHEN (kind = ANY (ARRAY['SUPERSEDES'::engram.claim_edge_kind, 'CORRECTS'::engram.claim_edge_kind])) THEN 'REPLACEMENT'::text WHEN (kind = ANY (ARRAY['DERIVED_FROM'::engram.claim_edge_kind, 'DEPENDS_ON'::engram.claim_edge_kind])) THEN 'DEPENDENCY'::text WHEN (kind = 'SUPPORTS'::engram.claim_edge_kind) THEN 'SUPPORT'::text WHEN (kind = 'NARROWS_SCOPE_OF'::engram.claim_edge_kind) THEN 'SCOPE'::text ELSE NULL::text END;
+
+
+ALTER FUNCTION engram.claim_edge_cycle_family(kind engram.claim_edge_kind) OWNER TO engram_owner;
+
+--
 -- Name: current_actor_id(); Type: FUNCTION; Schema: engram; Owner: engram_owner
 --
 
@@ -421,6 +508,52 @@ CREATE FUNCTION engram.emp_time_interval(value tstzrange) RETURNS boolean
 ALTER FUNCTION engram.emp_time_interval(value tstzrange) OWNER TO engram_owner;
 
 --
+-- Name: enqueue_belief_projection_outbox(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.enqueue_belief_projection_outbox() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    enqueued_clock timestamptz;
+    enqueued_epoch numeric;
+BEGIN
+    IF NEW.belief_contract_version = 1 THEN
+        enqueued_clock := clock_timestamp();
+        enqueued_epoch := extract(epoch FROM enqueued_clock);
+        INSERT INTO engram.belief_projection_outbox (
+            tenant_id,
+            site_id,
+            belief_id,
+            belief_history_id,
+            projection_revision,
+            projection_output_sha256,
+            enqueued_at,
+            enqueued_at_seconds,
+            enqueued_at_nanos,
+            purpose_scope
+        ) VALUES (
+            NEW.tenant_id,
+            NEW.site_id,
+            NEW.belief_id,
+            NEW.belief_history_id,
+            NEW.projection_revision,
+            NEW.projection_output_sha256,
+            enqueued_clock,
+            floor(enqueued_epoch)::bigint,
+            ((enqueued_epoch - floor(enqueued_epoch)) * 1000000000)::integer,
+            NEW.purpose_scope
+        );
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.enqueue_belief_projection_outbox() OWNER TO engram_owner;
+
+--
 -- Name: enqueue_event_projection_outbox(); Type: FUNCTION; Schema: engram; Owner: engram_owner
 --
 
@@ -446,6 +579,1509 @@ $$;
 
 
 ALTER FUNCTION engram.enqueue_event_projection_outbox() OWNER TO engram_owner;
+
+--
+-- Name: guard_claim_edge_v1_parents(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_claim_edge_v1_parents() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+BEGIN
+    IF NEW.claim_edge_contract_version <> 1
+        OR engram.current_tenant_id() IS NULL
+        OR engram.current_site_id() IS NULL
+        OR engram.current_actor_id() IS NULL
+        OR engram.current_purpose() IS NULL
+        OR NEW.tenant_id IS DISTINCT FROM engram.current_tenant_id()
+        OR NEW.site_id IS DISTINCT FROM engram.current_site_id()
+        OR NEW.proposed_by_actor_id IS DISTINCT FROM engram.current_actor_id()
+        OR NEW.purpose_scope IS DISTINCT FROM ARRAY[engram.current_purpose()]::text[]
+    THEN
+        RAISE EXCEPTION 'claim edge parent invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM engram.sites AS site
+        WHERE site.tenant_id = NEW.tenant_id
+          AND site.site_id = NEW.site_id
+          AND site.retired_at IS NULL
+          AND (
+              '*' = ANY (site.purpose_scope)
+              OR NEW.purpose_scope <@ site.purpose_scope
+          )
+    ) OR NOT EXISTS (
+        SELECT 1
+        FROM engram.claims AS source_claim
+        WHERE source_claim.tenant_id = NEW.tenant_id
+          AND source_claim.site_id = NEW.site_id
+          AND source_claim.claim_id = NEW.from_claim_id
+          AND source_claim.claim_contract_version = 1
+          AND (
+              '*' = ANY (source_claim.purpose_scope)
+              OR NEW.purpose_scope <@ source_claim.purpose_scope
+          )
+    ) OR (
+        NEW.to_claim_id IS NOT NULL
+        AND NOT EXISTS (
+            SELECT 1
+            FROM engram.claims AS target_claim
+            WHERE target_claim.tenant_id = NEW.tenant_id
+              AND target_claim.site_id = NEW.site_id
+              AND target_claim.claim_id = NEW.to_claim_id
+              AND target_claim.claim_contract_version = 1
+              AND (
+                  '*' = ANY (target_claim.purpose_scope)
+                  OR NEW.purpose_scope <@ target_claim.purpose_scope
+              )
+        )
+    ) OR NOT EXISTS (
+        SELECT 1
+        FROM engram.events AS source_event
+        WHERE source_event.tenant_id = NEW.tenant_id
+          AND source_event.site_id = NEW.site_id
+          AND source_event.event_id = NEW.source_event_id
+          AND (
+              '*' = ANY (source_event.purpose_scope)
+              OR NEW.purpose_scope <@ source_event.purpose_scope
+          )
+    ) OR NOT EXISTS (
+        SELECT 1
+        FROM engram.event_admission_records AS source_admission
+        WHERE source_admission.tenant_id = NEW.tenant_id
+          AND source_admission.site_id = NEW.site_id
+          AND source_admission.event_id = NEW.source_event_id
+          AND (
+              '*' = ANY (source_admission.purpose_scope)
+              OR NEW.purpose_scope <@ source_admission.purpose_scope
+          )
+    ) OR NOT EXISTS (
+        SELECT 1
+        FROM engram.actors AS proposer
+        WHERE proposer.tenant_id = NEW.tenant_id
+          AND proposer.site_id = NEW.site_id
+          AND proposer.actor_id = NEW.proposed_by_actor_id
+          AND (
+              '*' = ANY (proposer.purpose_scope)
+              OR NEW.purpose_scope <@ proposer.purpose_scope
+          )
+    ) OR (
+        NEW.target_event_id IS NOT NULL
+        AND (
+            NOT EXISTS (
+                SELECT 1
+                FROM engram.events AS evidence_event
+                WHERE evidence_event.tenant_id = NEW.tenant_id
+                  AND evidence_event.site_id = NEW.site_id
+                  AND evidence_event.event_id = NEW.target_event_id
+                  AND (
+                      '*' = ANY (evidence_event.purpose_scope)
+                      OR NEW.purpose_scope <@ evidence_event.purpose_scope
+                  )
+            ) OR NOT EXISTS (
+                SELECT 1
+                FROM engram.event_admission_records AS evidence_admission
+                WHERE evidence_admission.tenant_id = NEW.tenant_id
+                  AND evidence_admission.site_id = NEW.site_id
+                  AND evidence_admission.event_id = NEW.target_event_id
+                  AND (
+                      '*' = ANY (evidence_admission.purpose_scope)
+                      OR NEW.purpose_scope <@ evidence_admission.purpose_scope
+                  )
+            ) OR NOT EXISTS (
+                SELECT 1
+                FROM engram.event_mcap_evidence_references AS evidence_reference
+                WHERE evidence_reference.tenant_id = NEW.tenant_id
+                  AND evidence_reference.site_id = NEW.site_id
+                  AND evidence_reference.event_id = NEW.target_event_id
+                  AND evidence_reference.reference_ordinal
+                      = NEW.target_evidence_reference_ordinal
+                  AND (
+                      '*' = ANY (evidence_reference.purpose_scope)
+                      OR NEW.purpose_scope <@ evidence_reference.purpose_scope
+                  )
+            )
+        )
+    ) THEN
+        RAISE EXCEPTION 'claim edge parent invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_claim_edge_v1_parents() OWNER TO engram_owner;
+
+--
+-- Name: guard_claim_entity_references(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_claim_entity_references() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    entity_status text;
+    entity_purpose_scope text[];
+    claim_purpose_scope text[] := NEW.purpose_scope;
+BEGIN
+    -- Lock the unique endpoint rows in UUID order before reading their current
+    -- projection states. FOR SHARE safely collapses subject == object and
+    -- conflicts with both Hub and direct-role projection updates.
+    PERFORM 1
+    FROM engram.entities AS endpoint
+    WHERE endpoint.tenant_id = NEW.tenant_id
+      AND endpoint.site_id = NEW.site_id
+      AND (
+          endpoint.entity_id = NEW.subject_entity_id
+          OR endpoint.entity_id = NEW.object_entity_id
+      )
+    ORDER BY endpoint.entity_id
+    FOR SHARE;
+
+    -- Recheck each status and scope after the endpoint locks are held.
+    SELECT entity.status::text, entity.purpose_scope
+    INTO entity_status, entity_purpose_scope
+    FROM engram.entities AS entity
+    WHERE entity.tenant_id = NEW.tenant_id
+      AND entity.site_id = NEW.site_id
+      AND entity.entity_id = NEW.subject_entity_id;
+    IF entity_status IS NULL
+        OR entity_status = 'MERGED'
+        OR NOT (
+            '*' = ANY (entity_purpose_scope)
+            OR claim_purpose_scope <@ entity_purpose_scope
+        )
+    THEN
+        RAISE EXCEPTION 'claim entity invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    IF NEW.object_entity_id IS NOT NULL THEN
+        entity_status := NULL;
+        entity_purpose_scope := NULL;
+        SELECT entity.status::text, entity.purpose_scope
+        INTO entity_status, entity_purpose_scope
+        FROM engram.entities AS entity
+        WHERE entity.tenant_id = NEW.tenant_id
+          AND entity.site_id = NEW.site_id
+          AND entity.entity_id = NEW.object_entity_id;
+        IF entity_status IS NULL
+            OR entity_status = 'MERGED'
+            OR NOT (
+                '*' = ANY (entity_purpose_scope)
+                OR claim_purpose_scope <@ entity_purpose_scope
+            )
+        THEN
+            RAISE EXCEPTION 'claim entity invariant violation'
+                USING ERRCODE = '23514';
+        END IF;
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_claim_entity_references() OWNER TO engram_owner;
+
+--
+-- Name: guard_claim_parent_references(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_claim_parent_references() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+BEGIN
+    IF NEW.claim_contract_version <> 1 THEN
+        RAISE EXCEPTION 'claim parent invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF engram.current_tenant_id() IS NULL
+        OR engram.current_site_id() IS NULL
+        OR engram.current_actor_id() IS NULL
+        OR engram.current_purpose() IS NULL
+        OR NEW.tenant_id IS DISTINCT FROM engram.current_tenant_id()
+        OR NEW.site_id IS DISTINCT FROM engram.current_site_id()
+        OR NEW.proposed_by_actor_id IS DISTINCT FROM engram.current_actor_id()
+        OR NEW.purpose_scope IS DISTINCT FROM ARRAY[engram.current_purpose()]::text[]
+    THEN
+        RAISE EXCEPTION 'claim parent invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM engram.sites AS site
+        WHERE site.tenant_id = NEW.tenant_id
+          AND site.site_id = NEW.site_id
+          AND site.retired_at IS NULL
+          AND (
+              '*' = ANY (site.purpose_scope)
+              OR NEW.purpose_scope <@ site.purpose_scope
+          )
+    ) OR NOT EXISTS (
+        SELECT 1
+        FROM engram.events AS source_event
+        WHERE source_event.tenant_id = NEW.tenant_id
+          AND source_event.site_id = NEW.site_id
+          AND source_event.event_id = NEW.source_event_id
+          AND (
+              '*' = ANY (source_event.purpose_scope)
+              OR NEW.purpose_scope <@ source_event.purpose_scope
+          )
+    ) OR NOT EXISTS (
+        SELECT 1
+        FROM engram.event_admission_records AS admission
+        WHERE admission.tenant_id = NEW.tenant_id
+          AND admission.site_id = NEW.site_id
+          AND admission.event_id = NEW.source_event_id
+          AND (
+              '*' = ANY (admission.purpose_scope)
+              OR NEW.purpose_scope <@ admission.purpose_scope
+          )
+    ) OR NOT EXISTS (
+        SELECT 1
+        FROM engram.actors AS proposer
+        WHERE proposer.tenant_id = NEW.tenant_id
+          AND proposer.site_id = NEW.site_id
+          AND proposer.actor_id = NEW.proposed_by_actor_id
+          AND (
+              '*' = ANY (proposer.purpose_scope)
+              OR NEW.purpose_scope <@ proposer.purpose_scope
+          )
+    ) THEN
+        RAISE EXCEPTION 'claim parent invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_claim_parent_references() OWNER TO engram_owner;
+
+--
+-- Name: guard_entity_alias_insert(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_entity_alias_insert() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    entity_purpose_scope text[];
+    event_purpose_scope text[];
+BEGIN
+    SELECT entity.purpose_scope
+    INTO entity_purpose_scope
+    FROM engram.entities AS entity
+    WHERE entity.tenant_id = NEW.tenant_id
+      AND entity.site_id = NEW.site_id
+      AND entity.entity_id = NEW.entity_id;
+    SELECT event.purpose_scope
+    INTO event_purpose_scope
+    FROM engram.events AS event
+    WHERE event.tenant_id = NEW.tenant_id
+      AND event.site_id = NEW.site_id
+      AND event.event_id = NEW.source_event_id;
+    IF NEW.tenant_id IS DISTINCT FROM engram.current_tenant_id()
+        OR NEW.site_id IS DISTINCT FROM engram.current_site_id()
+        OR engram.current_purpose() IS NULL
+        OR NEW.purpose_scope IS DISTINCT FROM ARRAY[engram.current_purpose()]
+        OR entity_purpose_scope IS NULL
+        OR event_purpose_scope IS NULL
+        OR NOT (
+            '*' = ANY (entity_purpose_scope)
+            OR NEW.purpose_scope <@ entity_purpose_scope
+        )
+        OR NOT (
+            '*' = ANY (event_purpose_scope)
+            OR NEW.purpose_scope <@ event_purpose_scope
+        )
+    THEN
+        RAISE EXCEPTION 'entity alias invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_entity_alias_insert() OWNER TO engram_owner;
+
+--
+-- Name: guard_entity_insert(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_entity_insert() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    site_purpose_scope text[];
+BEGIN
+    SELECT site.purpose_scope
+    INTO site_purpose_scope
+    FROM engram.sites AS site
+    WHERE site.tenant_id = NEW.tenant_id
+      AND site.site_id = NEW.site_id;
+    IF NEW.tenant_id IS DISTINCT FROM engram.current_tenant_id()
+        OR NEW.site_id IS DISTINCT FROM engram.current_site_id()
+        OR engram.current_purpose() IS NULL
+        OR NEW.status NOT IN ('ACTIVE', 'UNRESOLVED')
+        OR NEW.merge_target_entity_id IS NOT NULL
+        OR NEW.retired_at IS NOT NULL
+        OR NEW.purpose_scope IS DISTINCT FROM ARRAY[engram.current_purpose()]
+        OR site_purpose_scope IS NULL
+        OR NOT (
+            '*' = ANY (site_purpose_scope)
+            OR NEW.purpose_scope <@ site_purpose_scope
+        )
+    THEN
+        RAISE EXCEPTION 'entity insert invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_entity_insert() OWNER TO engram_owner;
+
+--
+-- Name: guard_entity_merge_member_append(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_entity_merge_member_append() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    expected_member_count integer;
+    existing_member_count bigint;
+    parent_purpose_scope text[];
+BEGIN
+    PERFORM pg_catalog.pg_advisory_xact_lock(
+        pg_catalog.hashtextextended(
+            'entity-merge|'
+                || NEW.tenant_id::text || '|'
+                || NEW.site_id::text || '|'
+                || NEW.merge_id::text,
+            0
+        )
+    );
+    SELECT CASE TG_TABLE_NAME
+        WHEN 'entity_merge_sources' THEN merge.expected_source_count
+        WHEN 'entity_merge_evidence_segments'
+            THEN merge.expected_evidence_segment_count
+        ELSE merge.expected_affected_claim_count
+    END,
+    merge.purpose_scope
+    INTO expected_member_count, parent_purpose_scope
+    FROM engram.entity_merges AS merge
+    WHERE merge.tenant_id = NEW.tenant_id
+      AND merge.site_id = NEW.site_id
+      AND merge.merge_id = NEW.merge_id
+      AND engram.context_matches(
+          merge.tenant_id,
+          merge.site_id,
+          merge.purpose_scope
+      );
+    IF TG_TABLE_NAME = 'entity_merge_sources' THEN
+        SELECT count(*) INTO existing_member_count
+        FROM engram.entity_merge_sources AS source
+        WHERE source.tenant_id = NEW.tenant_id
+          AND source.site_id = NEW.site_id
+          AND source.merge_id = NEW.merge_id;
+    ELSIF TG_TABLE_NAME = 'entity_merge_evidence_segments' THEN
+        SELECT count(*) INTO existing_member_count
+        FROM engram.entity_merge_evidence_segments AS evidence
+        WHERE evidence.tenant_id = NEW.tenant_id
+          AND evidence.site_id = NEW.site_id
+          AND evidence.merge_id = NEW.merge_id;
+    ELSE
+        SELECT count(*) INTO existing_member_count
+        FROM engram.entity_merge_affected_claims AS claim
+        WHERE claim.tenant_id = NEW.tenant_id
+          AND claim.site_id = NEW.site_id
+          AND claim.merge_id = NEW.merge_id;
+    END IF;
+    IF NEW.tenant_id IS DISTINCT FROM engram.current_tenant_id()
+        OR NEW.site_id IS DISTINCT FROM engram.current_site_id()
+        OR engram.current_purpose() IS NULL
+        OR NOT (
+            '*' = ANY (parent_purpose_scope)
+            OR engram.current_purpose() = ANY (parent_purpose_scope)
+        )
+        OR NEW.purpose_scope IS DISTINCT FROM parent_purpose_scope
+        OR expected_member_count IS NULL
+        OR existing_member_count >= expected_member_count
+    THEN
+        RAISE EXCEPTION 'entity registry invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_entity_merge_member_append() OWNER TO engram_owner;
+
+--
+-- Name: guard_entity_projection_transition_v2(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_entity_projection_transition_v2() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    matching_history_count bigint;
+BEGIN
+    IF NEW.status IS NOT DISTINCT FROM OLD.status
+        AND NEW.merge_target_entity_id IS NOT DISTINCT FROM OLD.merge_target_entity_id
+        AND NEW.current_merge_id IS NOT DISTINCT FROM OLD.current_merge_id
+    THEN
+        RETURN NEW;
+    END IF;
+    IF OLD.status = 'MERGED'
+        AND OLD.merge_target_entity_id IS NULL
+        AND OLD.current_merge_id IS NULL
+    THEN
+        RAISE EXCEPTION 'entity registry invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    IF OLD.status = 'UNRESOLVED'
+        AND NEW.status = 'ACTIVE'
+        AND OLD.merge_target_entity_id IS NULL
+        AND NEW.merge_target_entity_id IS NULL
+        AND OLD.current_merge_id IS NULL
+        AND NEW.current_merge_id IS NULL
+    THEN
+        SELECT count(*)
+        INTO matching_history_count
+        FROM engram.identity_resolution_outcomes AS outcome
+        JOIN engram.identity_hypotheses AS hypothesis
+          ON hypothesis.tenant_id = outcome.tenant_id
+         AND hypothesis.site_id = outcome.site_id
+         AND hypothesis.hypothesis_id = outcome.hypothesis_id
+        WHERE outcome.tenant_id = NEW.tenant_id
+          AND outcome.site_id = NEW.site_id
+          AND outcome.outcome = 'CONFIRM_NEW_ENTITY'
+          AND hypothesis.observed_entity_id = NEW.entity_id
+          AND outcome.purpose_scope = NEW.purpose_scope;
+    ELSIF NEW.status = 'MERGED'
+        AND OLD.status = 'UNRESOLVED'
+        AND OLD.merge_target_entity_id IS NULL
+        AND NEW.merge_target_entity_id IS NOT NULL
+        AND OLD.current_merge_id IS NULL
+        AND NEW.current_merge_id IS NOT NULL
+    THEN
+        SELECT count(*)
+        INTO matching_history_count
+        FROM engram.entity_merges AS merge
+        JOIN engram.entity_merge_sources AS source
+          ON source.tenant_id = merge.tenant_id
+         AND source.site_id = merge.site_id
+         AND source.merge_id = merge.merge_id
+        LEFT JOIN engram.identity_resolution_outcomes AS outcome
+          ON outcome.tenant_id = merge.tenant_id
+         AND outcome.site_id = merge.site_id
+         AND outcome.resolution_id = merge.resolution_id
+        WHERE merge.tenant_id = NEW.tenant_id
+          AND merge.site_id = NEW.site_id
+          AND merge.merge_id = NEW.current_merge_id
+          AND merge.target_entity_id = NEW.merge_target_entity_id
+          AND merge.purpose_scope = NEW.purpose_scope
+          AND source.source_entity_id = NEW.entity_id
+          AND source.prior_status = OLD.status
+          AND source.purpose_scope = NEW.purpose_scope
+          AND (
+              merge.decision_basis = 'AUTOMATIC'
+              OR (
+                  merge.decision_basis = 'HUMAN'
+                  AND outcome.outcome = 'MERGE_EXISTING_ENTITY'
+                  AND outcome.resolution_event_id = merge.source_event_id
+              )
+          )
+          AND NOT EXISTS (
+              SELECT 1
+              FROM engram.entity_splits AS split
+              WHERE split.tenant_id = merge.tenant_id
+                AND split.site_id = merge.site_id
+                AND split.compensates_merge_id = merge.merge_id
+          );
+    ELSIF OLD.status = 'MERGED'
+        AND OLD.merge_target_entity_id IS NOT NULL
+        AND OLD.current_merge_id IS NOT NULL
+        AND NEW.status = 'UNRESOLVED'
+        AND NEW.merge_target_entity_id IS NULL
+        AND NEW.current_merge_id IS NULL
+    THEN
+        SELECT count(*)
+        INTO matching_history_count
+        FROM engram.entity_splits AS split
+        JOIN engram.entity_merges AS merge
+          ON merge.tenant_id = split.tenant_id
+         AND merge.site_id = split.site_id
+         AND merge.merge_id = split.compensates_merge_id
+        JOIN engram.entity_merge_sources AS source
+          ON source.tenant_id = merge.tenant_id
+         AND source.site_id = merge.site_id
+         AND source.merge_id = merge.merge_id
+        JOIN engram.entity_split_targets AS target
+          ON target.tenant_id = split.tenant_id
+         AND target.site_id = split.site_id
+         AND target.split_id = split.split_id
+        WHERE split.tenant_id = NEW.tenant_id
+          AND split.site_id = NEW.site_id
+          AND split.compensates_merge_id = OLD.current_merge_id
+          AND split.source_entity_id = OLD.merge_target_entity_id
+          AND split.purpose_scope = NEW.purpose_scope
+          AND source.source_entity_id = NEW.entity_id
+          AND source.prior_status = NEW.status
+          AND target.target_entity_id = NEW.entity_id;
+    ELSE
+        matching_history_count := 0;
+    END IF;
+    IF matching_history_count <> 1 THEN
+        RAISE EXCEPTION 'entity registry invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_entity_projection_transition_v2() OWNER TO engram_owner;
+
+--
+-- Name: guard_entity_registry_header_insert(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_entity_registry_header_insert() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    entity_status text;
+    entity_merge_target_id uuid;
+    entity_purpose_scope text[];
+    event_purpose_scope text[];
+    actor_purpose_scope text[];
+    parent_purpose_scope text[];
+BEGIN
+    IF NEW.tenant_id IS DISTINCT FROM engram.current_tenant_id()
+        OR NEW.site_id IS DISTINCT FROM engram.current_site_id()
+        OR engram.current_purpose() IS NULL
+        OR NEW.purpose_scope IS DISTINCT FROM ARRAY[engram.current_purpose()]
+    THEN
+        RAISE EXCEPTION 'entity registry header scope violation'
+            USING ERRCODE = '23514';
+    END IF;
+    IF TG_TABLE_NAME = 'identity_hypotheses' THEN
+        SELECT entity.status::text, entity.merge_target_entity_id, entity.purpose_scope
+        INTO entity_status, entity_merge_target_id, entity_purpose_scope
+        FROM engram.entities AS entity
+        WHERE entity.tenant_id = NEW.tenant_id
+          AND entity.site_id = NEW.site_id
+          AND entity.entity_id = NEW.observed_entity_id;
+        SELECT event.purpose_scope
+        INTO event_purpose_scope
+        FROM engram.events AS event
+        WHERE event.tenant_id = NEW.tenant_id
+          AND event.site_id = NEW.site_id
+          AND event.event_id = NEW.observation_event_id;
+        SELECT actor.purpose_scope
+        INTO actor_purpose_scope
+        FROM engram.actors AS actor
+        WHERE actor.tenant_id = NEW.tenant_id
+          AND actor.site_id = NEW.site_id
+          AND actor.actor_id = NEW.proposed_by_actor_id;
+        IF entity_status IS DISTINCT FROM 'UNRESOLVED'
+            OR entity_merge_target_id IS NOT NULL
+            OR NEW.purpose_scope IS DISTINCT FROM entity_purpose_scope
+            OR NEW.proposed_by_actor_id IS DISTINCT FROM engram.current_actor_id()
+            OR event_purpose_scope IS NULL
+            OR actor_purpose_scope IS NULL
+            OR NOT (
+                '*' = ANY (event_purpose_scope)
+                OR NEW.purpose_scope <@ event_purpose_scope
+            )
+            OR NOT (
+                '*' = ANY (actor_purpose_scope)
+                OR NEW.purpose_scope <@ actor_purpose_scope
+            )
+        THEN
+            RAISE EXCEPTION 'entity registry invariant violation'
+                USING ERRCODE = '23514';
+        END IF;
+    ELSIF TG_TABLE_NAME = 'entity_merges' THEN
+        SELECT hypothesis.purpose_scope
+        INTO parent_purpose_scope
+        FROM engram.identity_hypotheses AS hypothesis
+        WHERE hypothesis.tenant_id = NEW.tenant_id
+          AND hypothesis.site_id = NEW.site_id
+          AND hypothesis.hypothesis_id = NEW.source_hypothesis_id;
+        SELECT entity.status::text, entity.merge_target_entity_id, entity.purpose_scope
+        INTO entity_status, entity_merge_target_id, entity_purpose_scope
+        FROM engram.entities AS entity
+        WHERE entity.tenant_id = NEW.tenant_id
+          AND entity.site_id = NEW.site_id
+          AND entity.entity_id = NEW.target_entity_id;
+        SELECT event.purpose_scope
+        INTO event_purpose_scope
+        FROM engram.events AS event
+        WHERE event.tenant_id = NEW.tenant_id
+          AND event.site_id = NEW.site_id
+          AND event.event_id = NEW.source_event_id;
+        SELECT actor.purpose_scope
+        INTO actor_purpose_scope
+        FROM engram.actors AS actor
+        WHERE actor.tenant_id = NEW.tenant_id
+          AND actor.site_id = NEW.site_id
+          AND actor.actor_id = NEW.actor_id;
+        IF NEW.purpose_scope IS DISTINCT FROM parent_purpose_scope
+            OR entity_status IS DISTINCT FROM 'ACTIVE'
+            OR entity_merge_target_id IS NOT NULL
+            OR NOT (
+                '*' = ANY (entity_purpose_scope)
+                OR NEW.purpose_scope <@ entity_purpose_scope
+            )
+            OR NEW.actor_id IS DISTINCT FROM engram.current_actor_id()
+            OR event_purpose_scope IS NULL
+            OR actor_purpose_scope IS NULL
+            OR NOT (
+                '*' = ANY (event_purpose_scope)
+                OR NEW.purpose_scope <@ event_purpose_scope
+            )
+            OR NOT (
+                '*' = ANY (actor_purpose_scope)
+                OR NEW.purpose_scope <@ actor_purpose_scope
+            )
+        THEN
+            RAISE EXCEPTION 'entity registry invariant violation'
+                USING ERRCODE = '23514';
+        END IF;
+    ELSIF TG_TABLE_NAME = 'entity_splits' THEN
+        SELECT merge.purpose_scope
+        INTO parent_purpose_scope
+        FROM engram.entity_merges AS merge
+        WHERE merge.tenant_id = NEW.tenant_id
+          AND merge.site_id = NEW.site_id
+          AND merge.merge_id = NEW.compensates_merge_id
+          AND merge.target_entity_id = NEW.source_entity_id;
+        SELECT entity.status::text, entity.merge_target_entity_id, entity.purpose_scope
+        INTO entity_status, entity_merge_target_id, entity_purpose_scope
+        FROM engram.entities AS entity
+        WHERE entity.tenant_id = NEW.tenant_id
+          AND entity.site_id = NEW.site_id
+          AND entity.entity_id = NEW.source_entity_id;
+        SELECT event.purpose_scope
+        INTO event_purpose_scope
+        FROM engram.events AS event
+        WHERE event.tenant_id = NEW.tenant_id
+          AND event.site_id = NEW.site_id
+          AND event.event_id = NEW.source_event_id;
+        SELECT actor.purpose_scope
+        INTO actor_purpose_scope
+        FROM engram.actors AS actor
+        WHERE actor.tenant_id = NEW.tenant_id
+          AND actor.site_id = NEW.site_id
+          AND actor.actor_id = NEW.actor_id;
+        IF NEW.purpose_scope IS DISTINCT FROM parent_purpose_scope
+            OR entity_status IS DISTINCT FROM 'ACTIVE'
+            OR entity_merge_target_id IS NOT NULL
+            OR NOT (
+                '*' = ANY (entity_purpose_scope)
+                OR NEW.purpose_scope <@ entity_purpose_scope
+            )
+            OR NEW.actor_id IS DISTINCT FROM engram.current_actor_id()
+            OR event_purpose_scope IS NULL
+            OR actor_purpose_scope IS NULL
+            OR NOT (
+                '*' = ANY (event_purpose_scope)
+                OR NEW.purpose_scope <@ event_purpose_scope
+            )
+            OR NOT (
+                '*' = ANY (actor_purpose_scope)
+                OR NEW.purpose_scope <@ actor_purpose_scope
+            )
+        THEN
+            RAISE EXCEPTION 'entity registry invariant violation'
+                USING ERRCODE = '23514';
+        END IF;
+    ELSE
+        RAISE EXCEPTION 'entity registry invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_entity_registry_header_insert() OWNER TO engram_owner;
+
+--
+-- Name: guard_entity_registry_reference_insert(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_entity_registry_reference_insert() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    parent_observed_entity_id uuid;
+    entity_status text;
+    entity_purpose_scope text[];
+    reference_purpose_scope text[];
+BEGIN
+    IF TG_TABLE_NAME = 'identity_hypothesis_candidates' THEN
+        SELECT hypothesis.observed_entity_id
+        INTO parent_observed_entity_id
+        FROM engram.identity_hypotheses AS hypothesis
+        WHERE hypothesis.tenant_id = NEW.tenant_id
+          AND hypothesis.site_id = NEW.site_id
+          AND hypothesis.hypothesis_id = NEW.hypothesis_id;
+        IF NEW.candidate_entity_id IS NOT NULL THEN
+            SELECT entity.status::text, entity.purpose_scope
+            INTO entity_status, entity_purpose_scope
+            FROM engram.entities AS entity
+            WHERE entity.tenant_id = NEW.tenant_id
+              AND entity.site_id = NEW.site_id
+              AND entity.entity_id = NEW.candidate_entity_id;
+            IF NEW.candidate_entity_id = parent_observed_entity_id
+                OR entity_status IS NULL
+                OR NOT (
+                    '*' = ANY (entity_purpose_scope)
+                    OR NEW.purpose_scope <@ entity_purpose_scope
+                )
+            THEN
+                RAISE EXCEPTION 'entity registry invariant violation'
+                    USING ERRCODE = '23514';
+            END IF;
+        END IF;
+    ELSIF TG_TABLE_NAME IN (
+        'identity_hypothesis_evidence_segments',
+        'entity_merge_evidence_segments',
+        'entity_split_evidence_segments'
+    ) THEN
+        SELECT evidence.purpose_scope
+        INTO reference_purpose_scope
+        FROM engram.evidence_segments AS evidence
+        WHERE evidence.tenant_id = NEW.tenant_id
+          AND evidence.site_id = NEW.site_id
+          AND evidence.evidence_segment_id = NEW.evidence_segment_id;
+        IF reference_purpose_scope IS NULL
+            OR NOT (
+                '*' = ANY (reference_purpose_scope)
+                OR NEW.purpose_scope <@ reference_purpose_scope
+            )
+        THEN
+            RAISE EXCEPTION 'entity registry invariant violation'
+                USING ERRCODE = '23514';
+        END IF;
+    ELSIF TG_TABLE_NAME IN ('entity_merge_sources', 'entity_split_targets') THEN
+        SELECT entity.status::text, entity.purpose_scope
+        INTO entity_status, entity_purpose_scope
+        FROM engram.entities AS entity
+        WHERE entity.tenant_id = NEW.tenant_id
+          AND entity.site_id = NEW.site_id
+          AND entity.entity_id = CASE
+              WHEN TG_TABLE_NAME = 'entity_merge_sources'
+                  THEN NEW.source_entity_id
+              ELSE NEW.target_entity_id
+          END;
+        IF entity_status IS NULL
+            OR NEW.purpose_scope IS DISTINCT FROM entity_purpose_scope
+        THEN
+            RAISE EXCEPTION 'entity registry invariant violation'
+                USING ERRCODE = '23514';
+        END IF;
+    ELSIF TG_TABLE_NAME IN (
+        'entity_merge_affected_claims',
+        'entity_split_affected_claims'
+    ) THEN
+        SELECT claim.purpose_scope
+        INTO reference_purpose_scope
+        FROM engram.claims AS claim
+        WHERE claim.tenant_id = NEW.tenant_id
+          AND claim.site_id = NEW.site_id
+          AND claim.claim_id = NEW.claim_id;
+        IF reference_purpose_scope IS NULL
+            OR NOT (
+                '*' = ANY (reference_purpose_scope)
+                OR NEW.purpose_scope <@ reference_purpose_scope
+            )
+        THEN
+            RAISE EXCEPTION 'entity registry invariant violation'
+                USING ERRCODE = '23514';
+        END IF;
+    ELSE
+        RAISE EXCEPTION 'entity registry invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_entity_registry_reference_insert() OWNER TO engram_owner;
+
+--
+-- Name: guard_entity_split_member_append(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_entity_split_member_append() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    expected_member_count integer;
+    existing_member_count bigint;
+    parent_purpose_scope text[];
+BEGIN
+    PERFORM pg_catalog.pg_advisory_xact_lock(
+        pg_catalog.hashtextextended(
+            'entity-split|'
+                || NEW.tenant_id::text || '|'
+                || NEW.site_id::text || '|'
+                || NEW.split_id::text,
+            0
+        )
+    );
+    SELECT CASE TG_TABLE_NAME
+        WHEN 'entity_split_targets' THEN split.expected_target_count
+        WHEN 'entity_split_evidence_segments'
+            THEN split.expected_evidence_segment_count
+        ELSE split.expected_affected_claim_count
+    END,
+    split.purpose_scope
+    INTO expected_member_count, parent_purpose_scope
+    FROM engram.entity_splits AS split
+    WHERE split.tenant_id = NEW.tenant_id
+      AND split.site_id = NEW.site_id
+      AND split.split_id = NEW.split_id
+      AND engram.context_matches(
+          split.tenant_id,
+          split.site_id,
+          split.purpose_scope
+      );
+    IF TG_TABLE_NAME = 'entity_split_targets' THEN
+        SELECT count(*) INTO existing_member_count
+        FROM engram.entity_split_targets AS target
+        WHERE target.tenant_id = NEW.tenant_id
+          AND target.site_id = NEW.site_id
+          AND target.split_id = NEW.split_id;
+    ELSIF TG_TABLE_NAME = 'entity_split_evidence_segments' THEN
+        SELECT count(*) INTO existing_member_count
+        FROM engram.entity_split_evidence_segments AS evidence
+        WHERE evidence.tenant_id = NEW.tenant_id
+          AND evidence.site_id = NEW.site_id
+          AND evidence.split_id = NEW.split_id;
+    ELSE
+        SELECT count(*) INTO existing_member_count
+        FROM engram.entity_split_affected_claims AS claim
+        WHERE claim.tenant_id = NEW.tenant_id
+          AND claim.site_id = NEW.site_id
+          AND claim.split_id = NEW.split_id;
+    END IF;
+    IF NEW.tenant_id IS DISTINCT FROM engram.current_tenant_id()
+        OR NEW.site_id IS DISTINCT FROM engram.current_site_id()
+        OR engram.current_purpose() IS NULL
+        OR NOT (
+            '*' = ANY (parent_purpose_scope)
+            OR engram.current_purpose() = ANY (parent_purpose_scope)
+        )
+        OR NEW.purpose_scope IS DISTINCT FROM parent_purpose_scope
+        OR expected_member_count IS NULL
+        OR existing_member_count >= expected_member_count
+    THEN
+        RAISE EXCEPTION 'entity registry invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_entity_split_member_append() OWNER TO engram_owner;
+
+--
+-- Name: guard_human_entity_split_event(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_human_entity_split_event() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    merge_decision_basis text;
+    event_actor_id uuid;
+    actor_type text;
+    admitted_event_id uuid;
+    other_split_event_count bigint;
+BEGIN
+    SELECT merge.decision_basis
+    INTO merge_decision_basis
+    FROM engram.entity_merges AS merge
+    WHERE merge.tenant_id = NEW.tenant_id
+      AND merge.site_id = NEW.site_id
+      AND merge.merge_id = NEW.compensates_merge_id;
+
+    IF merge_decision_basis IS NULL THEN
+        RAISE EXCEPTION 'entity split requires a visible compensated merge'
+            USING ERRCODE = '23503';
+    END IF;
+
+    IF merge_decision_basis = 'HUMAN' THEN
+        IF current_setting('transaction_isolation') <> 'read committed' THEN
+            RAISE EXCEPTION
+                'human entity split guard requires read committed isolation'
+                USING ERRCODE = '25001';
+        END IF;
+        PERFORM pg_advisory_xact_lock(
+            hashtextextended(NEW.source_event_id::text, 0)
+        );
+
+        SELECT event.source_actor_id, actor.actor_type, admission.event_id
+        INTO event_actor_id, actor_type, admitted_event_id
+        FROM engram.events AS event
+        JOIN engram.actors AS actor
+          ON actor.tenant_id = event.tenant_id
+         AND actor.site_id = event.site_id
+         AND actor.actor_id = event.source_actor_id
+        JOIN engram.event_admission_records AS admission
+          ON admission.tenant_id = event.tenant_id
+         AND admission.site_id = event.site_id
+         AND admission.event_id = event.event_id
+        WHERE event.tenant_id = NEW.tenant_id
+          AND event.site_id = NEW.site_id
+          AND event.event_id = NEW.source_event_id;
+
+        SELECT count(*)
+        INTO other_split_event_count
+        FROM engram.entity_splits AS split
+        WHERE split.tenant_id = NEW.tenant_id
+          AND split.site_id = NEW.site_id
+          AND split.source_event_id = NEW.source_event_id
+          AND split.split_id <> NEW.split_id;
+
+        IF event_actor_id IS DISTINCT FROM NEW.actor_id
+            OR actor_type IS DISTINCT FROM 'HUMAN'
+            OR admitted_event_id IS NULL
+            OR other_split_event_count <> 0
+        THEN
+            RAISE EXCEPTION 'human entity split Event invariant violation'
+                USING ERRCODE = '23514';
+        END IF;
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_human_entity_split_event() OWNER TO engram_owner;
+
+--
+-- Name: guard_identity_hypothesis_member_append(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_identity_hypothesis_member_append() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    expected_member_count integer;
+    existing_member_count bigint;
+    parent_purpose_scope text[];
+BEGIN
+    PERFORM pg_catalog.pg_advisory_xact_lock(
+        pg_catalog.hashtextextended(
+            'entity-hypothesis|'
+                || NEW.tenant_id::text || '|'
+                || NEW.site_id::text || '|'
+                || NEW.hypothesis_id::text,
+            0
+        )
+    );
+    IF TG_TABLE_NAME = 'identity_hypothesis_candidates' THEN
+        SELECT hypothesis.expected_candidate_count, hypothesis.purpose_scope
+        INTO expected_member_count, parent_purpose_scope
+        FROM engram.identity_hypotheses AS hypothesis
+        WHERE hypothesis.tenant_id = NEW.tenant_id
+          AND hypothesis.site_id = NEW.site_id
+          AND hypothesis.hypothesis_id = NEW.hypothesis_id
+          AND engram.context_matches(
+              hypothesis.tenant_id,
+              hypothesis.site_id,
+              hypothesis.purpose_scope
+          );
+        SELECT count(*)
+        INTO existing_member_count
+        FROM engram.identity_hypothesis_candidates AS candidate
+        WHERE candidate.tenant_id = NEW.tenant_id
+          AND candidate.site_id = NEW.site_id
+          AND candidate.hypothesis_id = NEW.hypothesis_id;
+    ELSE
+        SELECT hypothesis.expected_evidence_segment_count, hypothesis.purpose_scope
+        INTO expected_member_count, parent_purpose_scope
+        FROM engram.identity_hypotheses AS hypothesis
+        WHERE hypothesis.tenant_id = NEW.tenant_id
+          AND hypothesis.site_id = NEW.site_id
+          AND hypothesis.hypothesis_id = NEW.hypothesis_id
+          AND engram.context_matches(
+              hypothesis.tenant_id,
+              hypothesis.site_id,
+              hypothesis.purpose_scope
+          );
+        SELECT count(*)
+        INTO existing_member_count
+        FROM engram.identity_hypothesis_evidence_segments AS evidence
+        WHERE evidence.tenant_id = NEW.tenant_id
+          AND evidence.site_id = NEW.site_id
+          AND evidence.hypothesis_id = NEW.hypothesis_id;
+    END IF;
+    IF NEW.tenant_id IS DISTINCT FROM engram.current_tenant_id()
+        OR NEW.site_id IS DISTINCT FROM engram.current_site_id()
+        OR engram.current_purpose() IS NULL
+        OR NOT (
+            '*' = ANY (parent_purpose_scope)
+            OR engram.current_purpose() = ANY (parent_purpose_scope)
+        )
+        OR NEW.purpose_scope IS DISTINCT FROM parent_purpose_scope
+        OR expected_member_count IS NULL
+        OR existing_member_count >= expected_member_count
+    THEN
+        RAISE EXCEPTION 'entity registry invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_identity_hypothesis_member_append() OWNER TO engram_owner;
+
+--
+-- Name: guard_identity_resolution_outcome_insert(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_identity_resolution_outcome_insert() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    hypothesis_purpose_scope text[];
+    hypothesis_status text;
+    actor_type text;
+    actor_purpose_scope text[];
+    event_actor_id uuid;
+    event_purpose_scope text[];
+    admitted_event_id uuid;
+BEGIN
+    SELECT hypothesis.purpose_scope, hypothesis.status
+    INTO hypothesis_purpose_scope, hypothesis_status
+    FROM engram.identity_hypotheses AS hypothesis
+    WHERE hypothesis.tenant_id = NEW.tenant_id
+      AND hypothesis.site_id = NEW.site_id
+      AND hypothesis.hypothesis_id = NEW.hypothesis_id;
+
+    SELECT actor.actor_type, actor.purpose_scope
+    INTO actor_type, actor_purpose_scope
+    FROM engram.actors AS actor
+    WHERE actor.tenant_id = NEW.tenant_id
+      AND actor.site_id = NEW.site_id
+      AND actor.actor_id = NEW.actor_id;
+
+    SELECT event.source_actor_id, event.purpose_scope, admission.event_id
+    INTO event_actor_id, event_purpose_scope, admitted_event_id
+    FROM engram.events AS event
+    JOIN engram.event_admission_records AS admission
+      ON admission.tenant_id = event.tenant_id
+     AND admission.site_id = event.site_id
+     AND admission.event_id = event.event_id
+    WHERE event.tenant_id = NEW.tenant_id
+      AND event.site_id = NEW.site_id
+      AND event.event_id = NEW.resolution_event_id;
+
+    IF NEW.tenant_id IS DISTINCT FROM engram.current_tenant_id()
+        OR NEW.site_id IS DISTINCT FROM engram.current_site_id()
+        OR NEW.actor_id IS DISTINCT FROM engram.current_actor_id()
+        OR engram.current_purpose() IS NULL
+        OR NEW.purpose_scope IS DISTINCT FROM ARRAY[engram.current_purpose()]
+        OR NEW.purpose_scope IS DISTINCT FROM hypothesis_purpose_scope
+        OR hypothesis_status IS DISTINCT FROM 'UNRESOLVED'
+        OR actor_type IS DISTINCT FROM 'HUMAN'
+        OR event_actor_id IS DISTINCT FROM NEW.actor_id
+        OR admitted_event_id IS NULL
+        OR NOT (
+            '*' = ANY (actor_purpose_scope)
+            OR NEW.purpose_scope <@ actor_purpose_scope
+        )
+        OR NOT (
+            '*' = ANY (event_purpose_scope)
+            OR NEW.purpose_scope <@ event_purpose_scope
+        )
+    THEN
+        RAISE EXCEPTION 'identity resolution invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_identity_resolution_outcome_insert() OWNER TO engram_owner;
+
+--
+-- Name: guard_memory_correction_audit_parents(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_memory_correction_audit_parents() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+BEGIN
+    SELECT correction_event.content_hash
+    INTO NEW.event_content_sha256
+    FROM engram.events AS correction_event
+    JOIN engram.event_admission_records AS correction_admission
+      ON correction_admission.tenant_id = correction_event.tenant_id
+     AND correction_admission.site_id = correction_event.site_id
+     AND correction_admission.event_id = correction_event.event_id
+    WHERE correction_event.tenant_id = NEW.tenant_id
+      AND correction_event.site_id = NEW.site_id
+      AND correction_event.event_id = NEW.correction_event_id
+      AND correction_event.event_type = 'engram.memory.correction.recorded'
+      AND correction_event.schema_version = 'draft-0001'
+      AND correction_admission.payload_type_url =
+          'type.googleapis.com/engram.v1.CorrectMemoryRequest'
+      AND substring(correction_admission.schema_receipt FROM 98 FOR 32) =
+          decode(
+              '03f834fee3f4a173207d4691211703efe8f15bffc46ff4aa9096ab9b465aa416',
+              'hex'
+          )
+      AND substring(correction_admission.schema_receipt FROM 130 FOR 32) =
+          decode(
+              'e1abf391a8293add55b94ed3c1f78bd13c1a91b1335bcf25a871180cff4ef7c3',
+              'hex'
+          )
+      AND correction_admission.purpose_scope = NEW.purpose_scope;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM engram.claim_edges AS correction_edge
+        JOIN engram.claims AS correcting_claim
+          ON correcting_claim.tenant_id = correction_edge.tenant_id
+         AND correcting_claim.site_id = correction_edge.site_id
+         AND correcting_claim.claim_id = correction_edge.from_claim_id
+        JOIN engram.claims AS target_claim
+          ON target_claim.tenant_id = correction_edge.tenant_id
+         AND target_claim.site_id = correction_edge.site_id
+         AND target_claim.claim_id = correction_edge.to_claim_id
+        JOIN engram.events AS correction_event
+          ON correction_event.tenant_id = correction_edge.tenant_id
+         AND correction_event.site_id = correction_edge.site_id
+         AND correction_event.event_id = correction_edge.source_event_id
+        JOIN engram.event_admission_records AS correction_admission
+          ON correction_admission.tenant_id = correction_event.tenant_id
+         AND correction_admission.site_id = correction_event.site_id
+         AND correction_admission.event_id = correction_event.event_id
+        WHERE correction_edge.tenant_id = NEW.tenant_id
+          AND correction_edge.site_id = NEW.site_id
+          AND correction_edge.claim_edge_contract_version = 1
+          AND correction_edge.edge_id = NEW.corrects_edge_id
+          AND correction_edge.from_claim_id = NEW.new_claim_id
+          AND correction_edge.to_claim_id = NEW.target_claim_id
+          AND correction_edge.edge_kind = 'CORRECTS'
+          AND correction_edge.source_event_id = NEW.correction_event_id
+          AND correction_edge.proposed_by_actor_id = NEW.actor_id
+          AND correction_edge.purpose_scope = NEW.purpose_scope
+          AND correction_edge.authority_id = NEW.authority_id
+          AND correction_edge.authority_epoch = NEW.authority_epoch
+          AND correcting_claim.claim_contract_version = 1
+          AND target_claim.claim_contract_version = 1
+          AND correcting_claim.claim_id = NEW.new_claim_id
+          AND correcting_claim.predicate = 'owned_by'
+          AND correcting_claim.predicate = target_claim.predicate
+          AND correcting_claim.subject_entity_id = target_claim.subject_entity_id
+          AND correcting_claim.value_kind = 'ENTITY'
+          AND target_claim.value_kind = 'ENTITY'
+          AND correcting_claim.object_entity_id IS NOT NULL
+          AND target_claim.object_entity_id IS NOT NULL
+          AND correcting_claim.object_entity_id <> target_claim.object_entity_id
+          AND correcting_claim.unit IS NULL
+          AND target_claim.unit IS NULL
+          AND correcting_claim.organization_scope_id IS NOT DISTINCT FROM
+              target_claim.organization_scope_id
+          AND correcting_claim.household_scope_id IS NOT DISTINCT FROM
+              target_claim.household_scope_id
+          AND correcting_claim.user_scope_id IS NOT DISTINCT FROM
+              target_claim.user_scope_id
+          AND correcting_claim.robot_scope_id IS NOT DISTINCT FROM
+              target_claim.robot_scope_id
+          AND correcting_claim.task_scope_id IS NOT DISTINCT FROM
+              target_claim.task_scope_id
+          AND correcting_claim.purpose_scope = target_claim.purpose_scope
+          AND correcting_claim.scope_time IS NOT DISTINCT FROM
+              target_claim.scope_time
+          AND correcting_claim.scope_valid_from_seconds IS NOT DISTINCT FROM
+              target_claim.scope_valid_from_seconds
+          AND correcting_claim.scope_valid_from_nanos IS NOT DISTINCT FROM
+              target_claim.scope_valid_from_nanos
+          AND correcting_claim.scope_valid_until_seconds IS NOT DISTINCT FROM
+              target_claim.scope_valid_until_seconds
+          AND correcting_claim.scope_valid_until_nanos IS NOT DISTINCT FROM
+              target_claim.scope_valid_until_nanos
+          AND correcting_claim.visibility_groups = target_claim.visibility_groups
+          AND correcting_claim.privacy_class = target_claim.privacy_class
+          AND (
+              correcting_claim.valid_until_seconds IS NULL
+              OR (
+                  correcting_claim.valid_until_seconds,
+                  correcting_claim.valid_until_nanos
+              ) > (
+                  target_claim.valid_from_seconds,
+                  target_claim.valid_from_nanos
+              )
+          )
+          AND (
+              target_claim.valid_until_seconds IS NULL
+              OR (
+                  target_claim.valid_until_seconds,
+                  target_claim.valid_until_nanos
+              ) > (
+                  correcting_claim.valid_from_seconds,
+                  correcting_claim.valid_from_nanos
+              )
+          )
+          AND correcting_claim.source_event_id = NEW.correction_event_id
+          AND correcting_claim.proposed_by_actor_id = NEW.actor_id
+          AND correcting_claim.purpose_scope = NEW.purpose_scope
+          AND correcting_claim.authority_id = NEW.authority_id
+          AND correcting_claim.authority_epoch = NEW.authority_epoch
+          AND correction_event.source_actor_id = NEW.actor_id
+          AND correction_event.event_type = 'engram.memory.correction.recorded'
+          AND correction_event.schema_version = 'draft-0001'
+          AND correction_event.content_hash = NEW.event_content_sha256
+          AND correction_event.trace_id IS NOT DISTINCT FROM NEW.trace_id
+          AND correction_event.purpose_scope = NEW.purpose_scope
+          AND correction_admission.payload_type_url =
+              'type.googleapis.com/engram.v1.CorrectMemoryRequest'
+          AND substring(correction_admission.schema_receipt FROM 98 FOR 32) =
+              decode(
+                  '03f834fee3f4a173207d4691211703efe8f15bffc46ff4aa9096ab9b465aa416',
+                  'hex'
+              )
+          AND substring(correction_admission.schema_receipt FROM 130 FOR 32) =
+              decode(
+                  'e1abf391a8293add55b94ed3c1f78bd13c1a91b1335bcf25a871180cff4ef7c3',
+                  'hex'
+              )
+          AND correction_admission.purpose_scope = NEW.purpose_scope
+    ) OR (
+        NEW.evidence_edge_id IS NOT NULL
+        AND NOT EXISTS (
+            SELECT 1
+            FROM engram.claim_edges AS evidence_edge
+            WHERE evidence_edge.tenant_id = NEW.tenant_id
+              AND evidence_edge.site_id = NEW.site_id
+              AND evidence_edge.claim_edge_contract_version = 1
+              AND evidence_edge.edge_id = NEW.evidence_edge_id
+              AND evidence_edge.from_claim_id = NEW.new_claim_id
+              AND evidence_edge.to_claim_id IS NULL
+              AND evidence_edge.target_event_id IS NOT NULL
+              AND evidence_edge.edge_kind = 'SUPPORTS'
+              AND evidence_edge.source_event_id = NEW.correction_event_id
+              AND evidence_edge.proposed_by_actor_id = NEW.actor_id
+              AND evidence_edge.purpose_scope = NEW.purpose_scope
+              AND evidence_edge.authority_id = NEW.authority_id
+              AND evidence_edge.authority_epoch = NEW.authority_epoch
+        )
+    ) THEN
+        RAISE EXCEPTION 'memory correction audit parent invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    NEW.accepted_at := clock_timestamp();
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_memory_correction_audit_parents() OWNER TO engram_owner;
+
+--
+-- Name: prepare_claim_edge_record_time(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.prepare_claim_edge_record_time() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    recorded_clock timestamptz;
+    recorded_seconds numeric;
+BEGIN
+    IF NEW.claim_edge_contract_version = 1 THEN
+        recorded_clock := clock_timestamp();
+        recorded_seconds := floor(extract(epoch FROM recorded_clock));
+        NEW.recorded_at := recorded_clock;
+        NEW.recorded_at_seconds := recorded_seconds::bigint;
+        NEW.recorded_at_nanos := (
+            (extract(epoch FROM recorded_clock) - recorded_seconds)
+            * 1000000000
+        )::integer;
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.prepare_claim_edge_record_time() OWNER TO engram_owner;
+
+--
+-- Name: prepare_claim_record_time(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.prepare_claim_record_time() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    recorded_clock timestamptz;
+    recorded_seconds numeric;
+BEGIN
+    IF NEW.claim_contract_version = 1 THEN
+        recorded_clock := clock_timestamp();
+        recorded_seconds := floor(extract(epoch FROM recorded_clock));
+        NEW.recorded_at := recorded_clock;
+        NEW.recorded_at_seconds := recorded_seconds::bigint;
+        NEW.recorded_at_nanos := (
+            (extract(epoch FROM recorded_clock) - recorded_seconds)
+            * 1000000000
+        )::integer;
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.prepare_claim_record_time() OWNER TO engram_owner;
+
+--
+-- Name: prevent_claim_edge_cycle(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.prevent_claim_edge_cycle() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    family text;
+    closes_cycle boolean;
+    separator text := chr(31);
+BEGIN
+    family := engram.claim_edge_cycle_family(NEW.edge_kind);
+    IF NEW.claim_edge_contract_version <> 1
+        OR NEW.to_claim_id IS NULL
+        OR family IS NULL
+    THEN
+        RETURN NEW;
+    END IF;
+
+    -- The PL/pgSQL recursive SELECT refreshes its snapshot after the advisory
+    -- wait only under READ COMMITTED. Refuse fixed-snapshot isolation rather
+    -- than permit two concurrent cycle closers to miss one another.
+    IF current_setting('transaction_isolation') <> 'read committed' THEN
+        RAISE EXCEPTION 'claim edge cycle guard requires read committed isolation'
+            USING ERRCODE = '25001';
+    END IF;
+
+    PERFORM pg_catalog.pg_advisory_xact_lock(
+        pg_catalog.hashtextextended(
+            NEW.tenant_id::text || separator
+                || NEW.site_id::text || separator
+                || NEW.purpose_scope[1] || separator
+                || family,
+            0
+        )
+    );
+
+    WITH RECURSIVE family_edges(from_claim_id, to_claim_id) AS (
+        SELECT existing.from_claim_id, existing.to_claim_id
+        FROM engram.claim_edges AS existing
+        WHERE existing.tenant_id = NEW.tenant_id
+          AND existing.site_id = NEW.site_id
+          AND existing.to_claim_id IS NOT NULL
+          AND (
+              (
+                  existing.claim_edge_contract_version = 1
+                  AND existing.purpose_scope = NEW.purpose_scope
+              ) OR (
+                  existing.claim_edge_contract_version = 0
+                  AND (
+                      '*' = ANY (existing.purpose_scope)
+                      OR NEW.purpose_scope <@ existing.purpose_scope
+                  )
+              )
+          )
+          AND engram.claim_edge_cycle_family(existing.edge_kind) = family
+    ), reachable(claim_id) AS (
+        SELECT existing.to_claim_id
+        FROM family_edges AS existing
+        WHERE existing.from_claim_id = NEW.to_claim_id
+        UNION
+        SELECT existing.to_claim_id
+        FROM family_edges AS existing
+        JOIN reachable
+          ON existing.from_claim_id = reachable.claim_id
+    )
+    SELECT EXISTS (
+        SELECT 1
+        FROM reachable
+        WHERE reachable.claim_id = NEW.from_claim_id
+    ) INTO closes_cycle;
+
+    IF closes_cycle THEN
+        RAISE EXCEPTION 'claim edge cycle invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.prevent_claim_edge_cycle() OWNER TO engram_owner;
+
+--
+-- Name: protobuf_timestamp_projection(bigint, integer); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.protobuf_timestamp_projection(seconds bigint, nanos integer) RETURNS timestamp with time zone
+    LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+    SET search_path TO 'pg_catalog'
+    RETURN (('1970-01-01 00:00:00+00'::timestamp with time zone + ((seconds)::double precision * '00:00:01'::interval)) + (((nanos / 1000))::double precision * '00:00:00.000001'::interval));
+
+
+ALTER FUNCTION engram.protobuf_timestamp_projection(seconds bigint, nanos integer) OWNER TO engram_owner;
+
+--
+-- Name: protobuf_timestamp_upper_projection(bigint, integer); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.protobuf_timestamp_upper_projection(seconds bigint, nanos integer) RETURNS timestamp with time zone
+    LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+    SET search_path TO 'pg_catalog'
+    RETURN (engram.protobuf_timestamp_projection(seconds, nanos) + CASE WHEN ((nanos % 1000) = 0) THEN '00:00:00'::interval ELSE '00:00:00.000001'::interval END);
+
+
+ALTER FUNCTION engram.protobuf_timestamp_upper_projection(seconds bigint, nanos integer) OWNER TO engram_owner;
 
 --
 -- Name: reject_immutable_column_rewrite(); Type: FUNCTION; Schema: engram; Owner: engram_owner
@@ -494,6 +2130,852 @@ $$;
 ALTER FUNCTION engram.reject_immutable_mutation() OWNER TO engram_owner;
 
 --
+-- Name: reject_v1_belief_current_delete(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.reject_v1_belief_current_delete() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+BEGIN
+    IF OLD.belief_contract_version = 1 THEN
+        RAISE EXCEPTION 'v1 current Beliefs are superseded, never deleted'
+            USING ERRCODE = '55000';
+    END IF;
+    RETURN OLD;
+END
+$$;
+
+
+ALTER FUNCTION engram.reject_v1_belief_current_delete() OWNER TO engram_owner;
+
+--
+-- Name: reject_v1_belief_key_projection_rewrite(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.reject_v1_belief_key_projection_rewrite() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+BEGIN
+    IF OLD.belief_contract_version IS DISTINCT FROM NEW.belief_contract_version THEN
+        RAISE EXCEPTION 'Belief contract version is immutable'
+            USING ERRCODE = '55000';
+    END IF;
+
+    -- An unchanged output is handled before persistence. Every application
+    -- update therefore represents a new immutable history revision and must
+    -- move the current projection strictly forward.
+    IF current_user = 'engram_app'
+       AND OLD.belief_contract_version = 1
+       AND NEW.projection_revision <= OLD.projection_revision THEN
+        RAISE EXCEPTION 'v1 current Belief revision must advance'
+            USING ERRCODE = '55000';
+    END IF;
+
+    -- Changed inputs may be reprojected at the same evaluation instant, but a
+    -- current v1 Belief must never move its authoritative world-time target
+    -- backwards.
+    IF current_user = 'engram_app'
+       AND OLD.belief_contract_version = 1
+       AND (NEW.evaluated_at_seconds, NEW.evaluated_at_nanos)
+            < (OLD.evaluated_at_seconds, OLD.evaluated_at_nanos) THEN
+        RAISE EXCEPTION 'v1 current Belief evaluation time cannot regress'
+            USING ERRCODE = '55000';
+    END IF;
+
+    IF OLD.belief_contract_version = 1
+       AND (
+            OLD.stable_belief_key_bytes IS DISTINCT FROM NEW.stable_belief_key_bytes
+            OR OLD.stable_belief_key_sha256 IS DISTINCT FROM NEW.stable_belief_key_sha256
+            OR OLD.organization_scope_id IS DISTINCT FROM NEW.organization_scope_id
+            OR OLD.household_scope_id IS DISTINCT FROM NEW.household_scope_id
+            OR OLD.user_scope_id IS DISTINCT FROM NEW.user_scope_id
+            OR OLD.robot_scope_id IS DISTINCT FROM NEW.robot_scope_id
+            OR OLD.task_scope_id IS DISTINCT FROM NEW.task_scope_id
+            OR OLD.purpose_scope IS DISTINCT FROM NEW.purpose_scope
+            OR OLD.visibility_groups IS DISTINCT FROM NEW.visibility_groups
+            OR OLD.projection_profile IS DISTINCT FROM NEW.projection_profile
+            OR OLD.scope_time IS DISTINCT FROM NEW.scope_time
+            OR OLD.scope_valid_from_seconds IS DISTINCT FROM NEW.scope_valid_from_seconds
+            OR OLD.scope_valid_from_nanos IS DISTINCT FROM NEW.scope_valid_from_nanos
+            OR OLD.scope_valid_until_seconds IS DISTINCT FROM NEW.scope_valid_until_seconds
+            OR OLD.scope_valid_until_nanos IS DISTINCT FROM NEW.scope_valid_until_nanos
+            OR OLD.privacy_class IS DISTINCT FROM NEW.privacy_class
+       ) THEN
+        RAISE EXCEPTION 'v1 Belief key and Scope projections are immutable'
+            USING ERRCODE = '55000';
+    END IF;
+
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.reject_v1_belief_key_projection_rewrite() OWNER TO engram_owner;
+
+--
+-- Name: require_belief_lineage_source_v1(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.require_belief_lineage_source_v1() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    lineage_parent_visible boolean := TRUE;
+BEGIN
+    IF TG_TABLE_NAME = 'belief_current_claims' THEN
+        SELECT EXISTS (
+            SELECT 1
+            FROM engram.beliefs_current AS parent_belief
+            WHERE parent_belief.tenant_id = NEW.tenant_id
+              AND parent_belief.site_id = NEW.site_id
+              AND parent_belief.belief_id = NEW.belief_id
+              AND parent_belief.belief_contract_version = NEW.belief_contract_version
+        ) INTO lineage_parent_visible;
+    ELSIF TG_TABLE_NAME = 'belief_history_claims' THEN
+        SELECT EXISTS (
+            SELECT 1
+            FROM engram.belief_history AS parent_history
+            WHERE parent_history.tenant_id = NEW.tenant_id
+              AND parent_history.site_id = NEW.site_id
+              AND parent_history.belief_history_id = NEW.belief_history_id
+              AND parent_history.belief_contract_version = NEW.belief_contract_version
+        ) INTO lineage_parent_visible;
+    END IF;
+
+    IF NOT lineage_parent_visible THEN
+        RAISE EXCEPTION 'Belief lineage parent is unavailable'
+            USING ERRCODE = '23503';
+    END IF;
+
+    IF TG_TABLE_NAME IN (
+        'belief_current_claims',
+        'belief_history_claims',
+        'belief_current_unresolved_claims',
+        'belief_history_unresolved_claims'
+    ) THEN
+        IF NEW.belief_contract_version = 1
+           AND NOT EXISTS (
+               SELECT 1
+               FROM engram.claims AS source_claim
+               WHERE source_claim.tenant_id = NEW.tenant_id
+                 AND source_claim.site_id = NEW.site_id
+                 AND source_claim.claim_id = NEW.claim_id
+                 AND source_claim.claim_contract_version = 1
+           ) THEN
+            RAISE EXCEPTION 'v1 Belief lineage requires a canonical v1 Claim'
+                USING ERRCODE = '23503';
+        END IF;
+    ELSIF TG_TABLE_NAME IN (
+        'belief_current_claim_edges',
+        'belief_history_claim_edges'
+    ) THEN
+        IF NOT EXISTS (
+            SELECT 1
+            FROM engram.claim_edges AS source_edge
+            WHERE source_edge.tenant_id = NEW.tenant_id
+              AND source_edge.site_id = NEW.site_id
+              AND source_edge.edge_id = NEW.edge_id
+              AND source_edge.claim_edge_contract_version = 1
+        ) THEN
+            RAISE EXCEPTION 'v1 Belief lineage requires a canonical v1 Claim edge'
+                USING ERRCODE = '23503';
+        END IF;
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.require_belief_lineage_source_v1() OWNER TO engram_owner;
+
+--
+-- Name: require_complete_mcap_catalog(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.require_complete_mcap_catalog() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    catalog engram.mcap_catalogs%ROWTYPE;
+    observed_schema_count numeric(20, 0);
+    observed_channel_count numeric(20, 0);
+    observed_message_count numeric(20, 0);
+    observed_metadata_count numeric(20, 0);
+BEGIN
+    SELECT * INTO catalog
+    FROM engram.mcap_catalogs
+    WHERE tenant_id = NEW.tenant_id
+      AND site_id = NEW.site_id
+      AND evidence_id = NEW.evidence_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'MCAP catalog publication has no parent'
+            USING ERRCODE = '23503';
+    END IF;
+
+    SELECT count(*) INTO observed_schema_count
+    FROM engram.mcap_schemas
+    WHERE tenant_id = NEW.tenant_id
+      AND site_id = NEW.site_id
+      AND evidence_id = NEW.evidence_id;
+
+    SELECT count(*) INTO observed_channel_count
+    FROM engram.mcap_channels
+    WHERE tenant_id = NEW.tenant_id
+      AND site_id = NEW.site_id
+      AND evidence_id = NEW.evidence_id;
+
+    SELECT count(*) INTO observed_message_count
+    FROM engram.mcap_messages
+    WHERE tenant_id = NEW.tenant_id
+      AND site_id = NEW.site_id
+      AND evidence_id = NEW.evidence_id;
+
+    SELECT count(*) INTO observed_metadata_count
+    FROM engram.mcap_metadata_records
+    WHERE tenant_id = NEW.tenant_id
+      AND site_id = NEW.site_id
+      AND evidence_id = NEW.evidence_id;
+
+    IF observed_schema_count <> catalog.schema_count
+       OR observed_channel_count <> catalog.channel_count
+       OR observed_message_count <> catalog.message_count
+       OR observed_metadata_count <> catalog.metadata_count
+       OR EXISTS (
+           SELECT 1 FROM engram.mcap_schemas
+           WHERE tenant_id = NEW.tenant_id
+             AND site_id = NEW.site_id
+             AND evidence_id = NEW.evidence_id
+             AND purpose_scope IS DISTINCT FROM catalog.purpose_scope
+       )
+       OR EXISTS (
+           SELECT 1 FROM engram.mcap_channels
+           WHERE tenant_id = NEW.tenant_id
+             AND site_id = NEW.site_id
+             AND evidence_id = NEW.evidence_id
+             AND purpose_scope IS DISTINCT FROM catalog.purpose_scope
+       )
+       OR EXISTS (
+           SELECT 1 FROM engram.mcap_messages
+           WHERE tenant_id = NEW.tenant_id
+             AND site_id = NEW.site_id
+             AND evidence_id = NEW.evidence_id
+             AND purpose_scope IS DISTINCT FROM catalog.purpose_scope
+       )
+       OR EXISTS (
+           SELECT 1 FROM engram.mcap_metadata_records
+           WHERE tenant_id = NEW.tenant_id
+             AND site_id = NEW.site_id
+             AND evidence_id = NEW.evidence_id
+             AND purpose_scope IS DISTINCT FROM catalog.purpose_scope
+       ) THEN
+        RAISE EXCEPTION 'MCAP catalog publication is incomplete'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.require_complete_mcap_catalog() OWNER TO engram_owner;
+
+--
+-- Name: require_entity_merge_members_v2(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.require_entity_merge_members_v2() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    source_count bigint;
+    evidence_count bigint;
+    affected_claim_count bigint;
+    current_claim_count bigint;
+    mismatched_claim_count bigint;
+    winner_candidate_count bigint;
+    competing_candidate_count bigint;
+    winner_probability double precision;
+    hypothesis_status text;
+    hypothesis_merge_threshold double precision;
+    hypothesis_merge_tolerance double precision;
+    observed_entity_id uuid;
+    observation_event_id uuid;
+    source_entity_id uuid;
+    source_target_entity_id uuid;
+    source_prior_status text;
+    source_projection_status text;
+    source_projection_target_id uuid;
+    source_projection_merge_id uuid;
+    target_projection_status text;
+    target_projection_target_id uuid;
+    target_projection_merge_id uuid;
+    outcome_kind text;
+    outcome_hypothesis_id uuid;
+    outcome_event_id uuid;
+    outcome_actor_id uuid;
+    outcome_selected_entity_id uuid;
+    outcome_selected_probability double precision;
+    outcome_merge_id uuid;
+    resolution_outcome_count bigint;
+BEGIN
+    IF current_setting('transaction_isolation') <> 'read committed' THEN
+        RAISE EXCEPTION
+            'entity merge guard requires read committed isolation'
+            USING ERRCODE = '25001';
+    END IF;
+    PERFORM pg_advisory_xact_lock(
+        hashtextextended(NEW.source_hypothesis_id::text, 0)
+    );
+
+    SELECT
+        hypothesis.status,
+        hypothesis.automatic_merge_threshold,
+        hypothesis.automatic_merge_tolerance,
+        hypothesis.observed_entity_id,
+        hypothesis.observation_event_id
+    INTO
+        hypothesis_status,
+        hypothesis_merge_threshold,
+        hypothesis_merge_tolerance,
+        observed_entity_id,
+        observation_event_id
+    FROM engram.identity_hypotheses AS hypothesis
+    WHERE hypothesis.tenant_id = NEW.tenant_id
+      AND hypothesis.site_id = NEW.site_id
+      AND hypothesis.hypothesis_id = NEW.source_hypothesis_id;
+
+    SELECT count(*), max(candidate.probability)
+    INTO winner_candidate_count, winner_probability
+    FROM engram.identity_hypothesis_candidates AS candidate
+    WHERE candidate.tenant_id = NEW.tenant_id
+      AND candidate.site_id = NEW.site_id
+      AND candidate.hypothesis_id = NEW.source_hypothesis_id
+      AND candidate.candidate_entity_id = NEW.target_entity_id
+      AND NOT candidate.new_entity;
+
+    SELECT count(*)
+    INTO competing_candidate_count
+    FROM engram.identity_hypothesis_candidates AS candidate
+    WHERE candidate.tenant_id = NEW.tenant_id
+      AND candidate.site_id = NEW.site_id
+      AND candidate.hypothesis_id = NEW.source_hypothesis_id
+      AND (
+          candidate.candidate_entity_id IS DISTINCT FROM NEW.target_entity_id
+          OR candidate.new_entity
+      )
+      AND NEW.automatic_merge_tolerance IS NOT NULL
+      AND (
+          candidate.probability > winner_probability
+          OR abs(candidate.probability - winner_probability)
+                <= NEW.automatic_merge_tolerance
+      );
+
+    SELECT count(*) INTO source_count
+    FROM engram.entity_merge_sources AS source
+    WHERE source.tenant_id = NEW.tenant_id
+      AND source.site_id = NEW.site_id
+      AND source.merge_id = NEW.merge_id;
+    SELECT source.source_entity_id, source.target_entity_id, source.prior_status::text
+    INTO source_entity_id, source_target_entity_id, source_prior_status
+    FROM engram.entity_merge_sources AS source
+    WHERE source.tenant_id = NEW.tenant_id
+      AND source.site_id = NEW.site_id
+      AND source.merge_id = NEW.merge_id
+    ORDER BY source.source_entity_id
+    LIMIT 1;
+    SELECT count(*) INTO evidence_count
+    FROM engram.entity_merge_evidence_segments AS evidence
+    WHERE evidence.tenant_id = NEW.tenant_id
+      AND evidence.site_id = NEW.site_id
+      AND evidence.merge_id = NEW.merge_id;
+    SELECT count(*) INTO affected_claim_count
+    FROM engram.entity_merge_affected_claims AS claim
+    WHERE claim.tenant_id = NEW.tenant_id
+      AND claim.site_id = NEW.site_id
+      AND claim.merge_id = NEW.merge_id;
+
+    SELECT entity.status::text, entity.merge_target_entity_id, entity.current_merge_id
+    INTO source_projection_status, source_projection_target_id, source_projection_merge_id
+    FROM engram.entities AS entity
+    WHERE entity.tenant_id = NEW.tenant_id
+      AND entity.site_id = NEW.site_id
+      AND entity.entity_id = source_entity_id;
+    SELECT entity.status::text, entity.merge_target_entity_id, entity.current_merge_id
+    INTO target_projection_status, target_projection_target_id, target_projection_merge_id
+    FROM engram.entities AS entity
+    WHERE entity.tenant_id = NEW.tenant_id
+      AND entity.site_id = NEW.site_id
+      AND entity.entity_id = NEW.target_entity_id;
+
+    SELECT count(*) INTO current_claim_count
+    FROM engram.claims AS claim
+    WHERE claim.tenant_id = NEW.tenant_id
+      AND claim.site_id = NEW.site_id
+      AND (
+          claim.subject_entity_id = source_entity_id
+          OR claim.object_entity_id = source_entity_id
+      )
+      AND engram.context_matches(claim.tenant_id, claim.site_id, claim.purpose_scope);
+    SELECT count(*) INTO mismatched_claim_count
+    FROM engram.entity_merge_affected_claims AS affected
+    JOIN engram.claims AS claim
+      ON claim.tenant_id = affected.tenant_id
+     AND claim.site_id = affected.site_id
+     AND claim.claim_id = affected.claim_id
+    WHERE affected.tenant_id = NEW.tenant_id
+      AND affected.site_id = NEW.site_id
+      AND affected.merge_id = NEW.merge_id
+      AND claim.subject_entity_id <> source_entity_id
+      AND claim.object_entity_id IS DISTINCT FROM source_entity_id;
+
+    SELECT count(*)
+    INTO resolution_outcome_count
+    FROM engram.identity_resolution_outcomes AS outcome
+    WHERE outcome.tenant_id = NEW.tenant_id
+      AND outcome.site_id = NEW.site_id
+      AND outcome.hypothesis_id = NEW.source_hypothesis_id;
+
+    IF NEW.resolution_id IS NOT NULL THEN
+        SELECT
+            outcome.outcome,
+            outcome.hypothesis_id,
+            outcome.resolution_event_id,
+            outcome.actor_id,
+            outcome.selected_entity_id,
+            outcome.selected_probability,
+            outcome.merge_id
+        INTO
+            outcome_kind,
+            outcome_hypothesis_id,
+            outcome_event_id,
+            outcome_actor_id,
+            outcome_selected_entity_id,
+            outcome_selected_probability,
+            outcome_merge_id
+        FROM engram.identity_resolution_outcomes AS outcome
+        WHERE outcome.tenant_id = NEW.tenant_id
+          AND outcome.site_id = NEW.site_id
+          AND outcome.resolution_id = NEW.resolution_id;
+    END IF;
+
+    IF source_count <> NEW.expected_source_count
+        OR evidence_count <> NEW.expected_evidence_segment_count
+        OR affected_claim_count <> NEW.expected_affected_claim_count
+        OR hypothesis_status <> 'UNRESOLVED'
+        OR observation_event_id = NEW.source_event_id
+        OR winner_candidate_count <> 1
+        OR source_entity_id IS DISTINCT FROM observed_entity_id
+        OR source_target_entity_id IS DISTINCT FROM NEW.target_entity_id
+        OR source_prior_status IS DISTINCT FROM 'UNRESOLVED'
+        OR source_projection_status IS DISTINCT FROM 'MERGED'
+        OR source_projection_target_id IS DISTINCT FROM NEW.target_entity_id
+        OR source_projection_merge_id IS DISTINCT FROM NEW.merge_id
+        OR target_projection_status IS DISTINCT FROM 'ACTIVE'
+        OR target_projection_target_id IS NOT NULL
+        OR target_projection_merge_id IS NOT NULL
+        OR current_claim_count <> NEW.expected_affected_claim_count
+        OR mismatched_claim_count <> 0
+        OR (
+            NEW.decision_basis = 'AUTOMATIC'
+            AND (
+                resolution_outcome_count <> 0
+                OR hypothesis_merge_threshold IS DISTINCT FROM NEW.merge_threshold
+                OR hypothesis_merge_tolerance
+                    IS DISTINCT FROM NEW.automatic_merge_tolerance
+                OR winner_probability < NEW.merge_threshold
+                OR abs(NEW.confidence - winner_probability)
+                    > NEW.automatic_merge_tolerance
+                OR competing_candidate_count <> 0
+            )
+        )
+        OR (
+            NEW.decision_basis = 'HUMAN'
+            AND (
+                resolution_outcome_count <> 1
+                OR outcome_kind IS DISTINCT FROM 'MERGE_EXISTING_ENTITY'
+                OR outcome_hypothesis_id IS DISTINCT FROM NEW.source_hypothesis_id
+                OR outcome_event_id IS DISTINCT FROM NEW.source_event_id
+                OR outcome_actor_id IS DISTINCT FROM NEW.actor_id
+                OR outcome_selected_entity_id IS DISTINCT FROM NEW.target_entity_id
+                OR outcome_selected_probability IS DISTINCT FROM NEW.confidence
+                OR outcome_merge_id IS DISTINCT FROM NEW.merge_id
+            )
+        )
+    THEN
+        RAISE EXCEPTION 'entity registry invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.require_entity_merge_members_v2() OWNER TO engram_owner;
+
+--
+-- Name: require_entity_split_members(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.require_entity_split_members() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    target_count bigint;
+    evidence_count bigint;
+    affected_claim_count bigint;
+    merge_source_count bigint;
+    merge_claim_count bigint;
+    current_claim_count bigint;
+    mismatched_target_count bigint;
+    mismatched_claim_count bigint;
+    projection_mismatch_count bigint;
+    merge_target_entity_id uuid;
+    merge_source_entity_id uuid;
+    merge_source_event_id uuid;
+    observation_event_id uuid;
+    split_source_event_id uuid := NEW.source_event_id;
+    source_projection_status text;
+    source_projection_target_id uuid;
+BEGIN
+    SELECT
+        merge.target_entity_id,
+        merge.source_event_id,
+        hypothesis.observation_event_id
+    INTO merge_target_entity_id, merge_source_event_id, observation_event_id
+    FROM engram.entity_merges AS merge
+    JOIN engram.identity_hypotheses AS hypothesis
+      ON hypothesis.tenant_id = merge.tenant_id
+     AND hypothesis.site_id = merge.site_id
+     AND hypothesis.hypothesis_id = merge.source_hypothesis_id
+    WHERE merge.tenant_id = NEW.tenant_id
+      AND merge.site_id = NEW.site_id
+      AND merge.merge_id = NEW.compensates_merge_id;
+
+    SELECT count(*) INTO target_count
+    FROM engram.entity_split_targets AS target
+    WHERE target.tenant_id = NEW.tenant_id
+      AND target.site_id = NEW.site_id
+      AND target.split_id = NEW.split_id;
+    SELECT count(*) INTO evidence_count
+    FROM engram.entity_split_evidence_segments AS evidence
+    WHERE evidence.tenant_id = NEW.tenant_id
+      AND evidence.site_id = NEW.site_id
+      AND evidence.split_id = NEW.split_id;
+    SELECT count(*) INTO affected_claim_count
+    FROM engram.entity_split_affected_claims AS claim
+    WHERE claim.tenant_id = NEW.tenant_id
+      AND claim.site_id = NEW.site_id
+      AND claim.split_id = NEW.split_id;
+    SELECT count(*) INTO merge_source_count
+    FROM engram.entity_merge_sources AS source
+    WHERE source.tenant_id = NEW.tenant_id
+      AND source.site_id = NEW.site_id
+      AND source.merge_id = NEW.compensates_merge_id;
+    SELECT source.source_entity_id INTO merge_source_entity_id
+    FROM engram.entity_merge_sources AS source
+    WHERE source.tenant_id = NEW.tenant_id
+      AND source.site_id = NEW.site_id
+      AND source.merge_id = NEW.compensates_merge_id
+    ORDER BY source.source_entity_id
+    LIMIT 1;
+    SELECT count(*) INTO merge_claim_count
+    FROM engram.entity_merge_affected_claims AS claim
+    WHERE claim.tenant_id = NEW.tenant_id
+      AND claim.site_id = NEW.site_id
+      AND claim.merge_id = NEW.compensates_merge_id;
+
+    SELECT count(*) INTO mismatched_target_count
+    FROM engram.entity_split_targets AS target
+    LEFT JOIN engram.entity_merge_sources AS source
+      ON source.tenant_id = target.tenant_id
+     AND source.site_id = target.site_id
+     AND source.merge_id = NEW.compensates_merge_id
+     AND source.source_entity_id = target.target_entity_id
+    WHERE target.tenant_id = NEW.tenant_id
+      AND target.site_id = NEW.site_id
+      AND target.split_id = NEW.split_id
+      AND source.source_entity_id IS NULL;
+    SELECT count(*) INTO mismatched_claim_count
+    FROM engram.entity_split_affected_claims AS split_claim
+    LEFT JOIN engram.entity_merge_affected_claims AS merge_claim
+      ON merge_claim.tenant_id = split_claim.tenant_id
+     AND merge_claim.site_id = split_claim.site_id
+     AND merge_claim.merge_id = NEW.compensates_merge_id
+     AND merge_claim.claim_id = split_claim.claim_id
+    WHERE split_claim.tenant_id = NEW.tenant_id
+      AND split_claim.site_id = NEW.site_id
+      AND split_claim.split_id = NEW.split_id
+      AND merge_claim.claim_id IS NULL;
+
+    SELECT count(*) INTO projection_mismatch_count
+    FROM engram.entity_merge_sources AS source
+    LEFT JOIN engram.entities AS entity
+      ON entity.tenant_id = source.tenant_id
+     AND entity.site_id = source.site_id
+     AND entity.entity_id = source.source_entity_id
+    WHERE source.tenant_id = NEW.tenant_id
+      AND source.site_id = NEW.site_id
+      AND source.merge_id = NEW.compensates_merge_id
+      AND (
+          entity.status IS DISTINCT FROM source.prior_status
+          OR entity.merge_target_entity_id IS NOT NULL
+      );
+    SELECT entity.status::text, entity.merge_target_entity_id
+    INTO source_projection_status, source_projection_target_id
+    FROM engram.entities AS entity
+    WHERE entity.tenant_id = NEW.tenant_id
+      AND entity.site_id = NEW.site_id
+      AND entity.entity_id = NEW.source_entity_id;
+
+    SELECT count(*) INTO current_claim_count
+    FROM engram.claims AS claim
+    WHERE claim.tenant_id = NEW.tenant_id
+      AND claim.site_id = NEW.site_id
+      AND (
+          claim.subject_entity_id = merge_source_entity_id
+          OR claim.object_entity_id = merge_source_entity_id
+      )
+      AND engram.context_matches(
+          claim.tenant_id,
+          claim.site_id,
+          claim.purpose_scope
+      );
+
+    IF target_count <> NEW.expected_target_count
+        OR evidence_count <> NEW.expected_evidence_segment_count
+        OR affected_claim_count <> NEW.expected_affected_claim_count
+        OR merge_source_count <> NEW.expected_target_count
+        OR merge_claim_count <> NEW.expected_affected_claim_count
+        OR current_claim_count <> NEW.expected_affected_claim_count
+        OR mismatched_target_count <> 0
+        OR mismatched_claim_count <> 0
+        OR projection_mismatch_count <> 0
+        OR NEW.source_entity_id IS DISTINCT FROM merge_target_entity_id
+        OR source_projection_status IS DISTINCT FROM 'ACTIVE'
+        OR source_projection_target_id IS NOT NULL
+        OR split_source_event_id = merge_source_event_id
+        OR split_source_event_id = observation_event_id
+    THEN
+        RAISE EXCEPTION 'entity registry invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.require_entity_split_members() OWNER TO engram_owner;
+
+--
+-- Name: require_identity_hypothesis_candidates(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.require_identity_hypothesis_candidates() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    candidate_count bigint;
+    evidence_count bigint;
+    new_entity_count bigint;
+    self_candidate_count bigint;
+    probability_mass double precision;
+BEGIN
+    SELECT
+        count(*),
+        count(*) FILTER (WHERE candidate.new_entity),
+        count(*) FILTER (
+            WHERE candidate.candidate_entity_id = NEW.observed_entity_id
+        ),
+        COALESCE(sum(candidate.probability), 0.0)
+    INTO
+        candidate_count,
+        new_entity_count,
+        self_candidate_count,
+        probability_mass
+    FROM engram.identity_hypothesis_candidates AS candidate
+    WHERE candidate.tenant_id = NEW.tenant_id
+      AND candidate.site_id = NEW.site_id
+      AND candidate.hypothesis_id = NEW.hypothesis_id;
+    SELECT count(*)
+    INTO evidence_count
+    FROM engram.identity_hypothesis_evidence_segments AS evidence
+    WHERE evidence.tenant_id = NEW.tenant_id
+      AND evidence.site_id = NEW.site_id
+      AND evidence.hypothesis_id = NEW.hypothesis_id;
+    IF candidate_count <> NEW.expected_candidate_count
+        OR evidence_count <> NEW.expected_evidence_segment_count
+        OR new_entity_count <> 1
+        OR self_candidate_count <> 0
+        OR abs(probability_mass - 1.0) > NEW.probability_tolerance
+    THEN
+        RAISE EXCEPTION 'entity registry invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.require_identity_hypothesis_candidates() OWNER TO engram_owner;
+
+--
+-- Name: require_identity_resolution_outcome(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.require_identity_resolution_outcome() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    observed_entity_id uuid;
+    observation_event_id uuid;
+    candidate_probability double precision;
+    projection_status text;
+    projection_target_id uuid;
+    projection_merge_id uuid;
+    merge_hypothesis_id uuid;
+    merge_event_id uuid;
+    merge_actor_id uuid;
+    merge_target_id uuid;
+    merge_resolution_id uuid;
+    merge_decision_basis text;
+    merge_confidence double precision;
+    hypothesis_merge_count bigint;
+BEGIN
+    IF current_setting('transaction_isolation') <> 'read committed' THEN
+        RAISE EXCEPTION
+            'identity resolution guard requires read committed isolation'
+            USING ERRCODE = '25001';
+    END IF;
+    PERFORM pg_advisory_xact_lock(
+        hashtextextended(NEW.hypothesis_id::text, 0)
+    );
+
+    SELECT hypothesis.observed_entity_id, hypothesis.observation_event_id
+    INTO observed_entity_id, observation_event_id
+    FROM engram.identity_hypotheses AS hypothesis
+    WHERE hypothesis.tenant_id = NEW.tenant_id
+      AND hypothesis.site_id = NEW.site_id
+      AND hypothesis.hypothesis_id = NEW.hypothesis_id
+      AND hypothesis.status = 'UNRESOLVED';
+
+    IF NEW.outcome = 'CONFIRM_NEW_ENTITY' THEN
+        SELECT candidate.probability
+        INTO candidate_probability
+        FROM engram.identity_hypothesis_candidates AS candidate
+        WHERE candidate.tenant_id = NEW.tenant_id
+          AND candidate.site_id = NEW.site_id
+          AND candidate.hypothesis_id = NEW.hypothesis_id
+          AND candidate.new_entity
+          AND candidate.candidate_entity_id IS NULL;
+    ELSIF NEW.outcome = 'MERGE_EXISTING_ENTITY' THEN
+        SELECT candidate.probability
+        INTO candidate_probability
+        FROM engram.identity_hypothesis_candidates AS candidate
+        WHERE candidate.tenant_id = NEW.tenant_id
+          AND candidate.site_id = NEW.site_id
+          AND candidate.hypothesis_id = NEW.hypothesis_id
+          AND NOT candidate.new_entity
+          AND candidate.candidate_entity_id = NEW.selected_entity_id;
+    END IF;
+
+    SELECT entity.status::text, entity.merge_target_entity_id, entity.current_merge_id
+    INTO projection_status, projection_target_id, projection_merge_id
+    FROM engram.entities AS entity
+    WHERE entity.tenant_id = NEW.tenant_id
+      AND entity.site_id = NEW.site_id
+      AND entity.entity_id = observed_entity_id;
+
+    SELECT count(*)
+    INTO hypothesis_merge_count
+    FROM engram.entity_merges AS merge
+    WHERE merge.tenant_id = NEW.tenant_id
+      AND merge.site_id = NEW.site_id
+      AND merge.source_hypothesis_id = NEW.hypothesis_id;
+
+    IF NEW.merge_id IS NOT NULL THEN
+        SELECT
+            merge.source_hypothesis_id,
+            merge.source_event_id,
+            merge.actor_id,
+            merge.target_entity_id,
+            merge.resolution_id,
+            merge.decision_basis,
+            merge.confidence
+        INTO
+            merge_hypothesis_id,
+            merge_event_id,
+            merge_actor_id,
+            merge_target_id,
+            merge_resolution_id,
+            merge_decision_basis,
+            merge_confidence
+        FROM engram.entity_merges AS merge
+        WHERE merge.tenant_id = NEW.tenant_id
+          AND merge.site_id = NEW.site_id
+          AND merge.merge_id = NEW.merge_id;
+    END IF;
+
+    IF observed_entity_id IS NULL
+        OR NEW.resolution_event_id = observation_event_id
+        OR (
+            NEW.outcome IN ('REMAIN_UNRESOLVED', 'CONFIRM_NEW_ENTITY')
+            AND hypothesis_merge_count <> 0
+        )
+        OR (
+            NEW.outcome = 'REMAIN_UNRESOLVED'
+            AND (
+                projection_status IS DISTINCT FROM 'UNRESOLVED'
+                OR projection_target_id IS NOT NULL
+                OR projection_merge_id IS NOT NULL
+            )
+        )
+        OR (
+            NEW.outcome = 'CONFIRM_NEW_ENTITY'
+            AND (
+                candidate_probability IS NULL
+                OR NEW.selected_probability IS DISTINCT FROM candidate_probability
+                OR projection_status IS DISTINCT FROM 'ACTIVE'
+                OR projection_target_id IS NOT NULL
+                OR projection_merge_id IS NOT NULL
+            )
+        )
+        OR (
+            NEW.outcome = 'MERGE_EXISTING_ENTITY'
+            AND (
+                candidate_probability IS NULL
+                OR NEW.selected_probability IS DISTINCT FROM candidate_probability
+                OR projection_status IS DISTINCT FROM 'MERGED'
+                OR projection_target_id IS DISTINCT FROM NEW.selected_entity_id
+                OR projection_merge_id IS DISTINCT FROM NEW.merge_id
+                OR merge_hypothesis_id IS DISTINCT FROM NEW.hypothesis_id
+                OR merge_event_id IS DISTINCT FROM NEW.resolution_event_id
+                OR merge_actor_id IS DISTINCT FROM NEW.actor_id
+                OR merge_target_id IS DISTINCT FROM NEW.selected_entity_id
+                OR merge_resolution_id IS DISTINCT FROM NEW.resolution_id
+                OR merge_decision_basis IS DISTINCT FROM 'HUMAN'
+                OR merge_confidence IS DISTINCT FROM NEW.selected_probability
+            )
+        )
+    THEN
+        RAISE EXCEPTION 'identity resolution invariant violation'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.require_identity_resolution_outcome() OWNER TO engram_owner;
+
+--
 -- Name: require_site_event_admission(); Type: FUNCTION; Schema: engram; Owner: engram_owner
 --
 
@@ -519,6 +3001,792 @@ $$;
 
 
 ALTER FUNCTION engram.require_site_event_admission() OWNER TO engram_owner;
+
+--
+-- Name: stamp_belief_history_recorded_at(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.stamp_belief_history_recorded_at() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    recorded_clock timestamptz;
+    recorded_epoch numeric;
+BEGIN
+    IF NEW.belief_contract_version = 1 THEN
+        recorded_clock := clock_timestamp();
+        recorded_epoch := extract(epoch FROM recorded_clock);
+        NEW.recorded_at := recorded_clock;
+        NEW.recorded_at_seconds := floor(recorded_epoch)::bigint;
+        NEW.recorded_at_nanos := (
+            (recorded_epoch - floor(recorded_epoch)) * 1000000000
+        )::integer;
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.stamp_belief_history_recorded_at() OWNER TO engram_owner;
+
+--
+-- Name: verify_belief_projection_revision(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.verify_belief_projection_revision() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    affected_tenant_id uuid;
+    affected_site_id uuid;
+    affected_belief_id uuid;
+    current_row engram.beliefs_current%ROWTYPE;
+    latest_history_row engram.belief_history%ROWTYPE;
+    candidate_history_row engram.belief_history%ROWTYPE;
+    supporting_claim_count bigint;
+    contradicting_claim_count bigint;
+    unresolved_claim_count bigint;
+    claim_edge_count bigint;
+    validator_snapshot_count bigint;
+    replay_claim_count bigint;
+    replay_edge_count bigint;
+    replay_validator_count bigint;
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        affected_tenant_id := OLD.tenant_id;
+        affected_site_id := OLD.site_id;
+        affected_belief_id := OLD.belief_id;
+    ELSE
+        affected_tenant_id := NEW.tenant_id;
+        affected_site_id := NEW.site_id;
+        affected_belief_id := NEW.belief_id;
+    END IF;
+
+    FOR candidate_history_row IN
+        SELECT history.*
+        FROM engram.belief_history AS history
+        WHERE history.tenant_id = affected_tenant_id
+          AND history.site_id = affected_site_id
+          AND history.belief_id = affected_belief_id
+          AND history.belief_contract_version = 1
+    LOOP
+        IF candidate_history_row.snapshot #>
+                '{replay_input_manifest,counts,claims}'
+                IS DISTINCT FROM to_jsonb(
+                    candidate_history_row.replay_input_claim_count
+                )
+           OR (
+              CASE
+                WHEN jsonb_typeof(
+                    candidate_history_row.snapshot #>
+                        '{replay_input_manifest,claims}'
+                ) = 'array' THEN
+                    jsonb_array_length(
+                        candidate_history_row.snapshot #>
+                            '{replay_input_manifest,claims}'
+                    ) IS DISTINCT FROM
+                        candidate_history_row.replay_input_claim_count
+                ELSE true
+              END
+           ) THEN
+            RAISE EXCEPTION
+                'Belief history replay Claim manifest does not match declared count'
+                USING ERRCODE = '23514';
+        END IF;
+
+        SELECT
+            count(*) FILTER (WHERE relationship = 'SUPPORTS'),
+            count(*) FILTER (WHERE relationship = 'CONTRADICTS')
+        INTO supporting_claim_count, contradicting_claim_count
+        FROM engram.belief_history_claims AS history_claim
+        WHERE history_claim.tenant_id = candidate_history_row.tenant_id
+          AND history_claim.site_id = candidate_history_row.site_id
+          AND history_claim.belief_history_id
+                = candidate_history_row.belief_history_id
+          AND history_claim.belief_contract_version = 1;
+
+        SELECT count(*)
+        INTO unresolved_claim_count
+        FROM engram.belief_history_unresolved_claims AS unresolved_claim
+        WHERE unresolved_claim.tenant_id = candidate_history_row.tenant_id
+          AND unresolved_claim.site_id = candidate_history_row.site_id
+          AND unresolved_claim.belief_history_id
+                = candidate_history_row.belief_history_id;
+
+        SELECT count(*)
+        INTO claim_edge_count
+        FROM engram.belief_history_claim_edges AS history_edge
+        WHERE history_edge.tenant_id = candidate_history_row.tenant_id
+          AND history_edge.site_id = candidate_history_row.site_id
+          AND history_edge.belief_history_id
+                = candidate_history_row.belief_history_id;
+
+        SELECT count(*)
+        INTO validator_snapshot_count
+        FROM engram.belief_history_validator_snapshots AS validator_snapshot
+        WHERE validator_snapshot.tenant_id = candidate_history_row.tenant_id
+          AND validator_snapshot.site_id = candidate_history_row.site_id
+          AND validator_snapshot.belief_history_id
+                = candidate_history_row.belief_history_id;
+
+        SELECT count(*)
+        INTO replay_claim_count
+        FROM engram.belief_history_replay_claims AS replay_claim
+        WHERE replay_claim.tenant_id = candidate_history_row.tenant_id
+          AND replay_claim.site_id = candidate_history_row.site_id
+          AND replay_claim.belief_history_id
+                = candidate_history_row.belief_history_id;
+
+        SELECT count(*)
+        INTO replay_edge_count
+        FROM engram.belief_history_replay_claim_edges AS replay_edge
+        WHERE replay_edge.tenant_id = candidate_history_row.tenant_id
+          AND replay_edge.site_id = candidate_history_row.site_id
+          AND replay_edge.belief_history_id
+                = candidate_history_row.belief_history_id;
+
+        SELECT count(*)
+        INTO replay_validator_count
+        FROM engram.belief_history_replay_validators AS replay_validator
+        WHERE replay_validator.tenant_id = candidate_history_row.tenant_id
+          AND replay_validator.site_id = candidate_history_row.site_id
+          AND replay_validator.belief_history_id
+                = candidate_history_row.belief_history_id;
+
+        IF replay_claim_count
+                <> candidate_history_row.replay_input_claim_count THEN
+            RAISE EXCEPTION
+                'Belief history replay Claim membership does not match declared count'
+                USING ERRCODE = '23514';
+        END IF;
+
+        IF replay_edge_count
+                <> candidate_history_row.replay_input_edge_count THEN
+            RAISE EXCEPTION
+                'Belief history replay Edge membership does not match declared count'
+                USING ERRCODE = '23514';
+        END IF;
+
+        IF replay_validator_count
+                <> candidate_history_row.replay_input_validator_count THEN
+            RAISE EXCEPTION
+                'Belief history replay validator membership does not match declared count'
+                USING ERRCODE = '23514';
+        END IF;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM engram.beliefs_current AS key_parent
+            WHERE key_parent.tenant_id = candidate_history_row.tenant_id
+              AND key_parent.site_id = candidate_history_row.site_id
+              AND key_parent.belief_id = candidate_history_row.belief_id
+              AND key_parent.belief_contract_version = 1
+              AND ROW(
+                    key_parent.subject_entity_id,
+                    key_parent.predicate,
+                    key_parent.organization_scope_id,
+                    key_parent.household_scope_id,
+                    key_parent.user_scope_id,
+                    key_parent.robot_scope_id,
+                    key_parent.task_scope_id,
+                    key_parent.purpose_scope,
+                    key_parent.scope_time,
+                    key_parent.scope_valid_from_seconds,
+                    key_parent.scope_valid_from_nanos,
+                    key_parent.scope_valid_until_seconds,
+                    key_parent.scope_valid_until_nanos,
+                    key_parent.visibility_groups,
+                    key_parent.privacy_class,
+                    key_parent.projection_profile,
+                    key_parent.stable_belief_key_bytes,
+                    key_parent.stable_belief_key_sha256
+                  ) IS NOT DISTINCT FROM ROW(
+                    candidate_history_row.subject_entity_id,
+                    candidate_history_row.predicate,
+                    candidate_history_row.organization_scope_id,
+                    candidate_history_row.household_scope_id,
+                    candidate_history_row.user_scope_id,
+                    candidate_history_row.robot_scope_id,
+                    candidate_history_row.task_scope_id,
+                    candidate_history_row.purpose_scope,
+                    candidate_history_row.scope_time,
+                    candidate_history_row.scope_valid_from_seconds,
+                    candidate_history_row.scope_valid_from_nanos,
+                    candidate_history_row.scope_valid_until_seconds,
+                    candidate_history_row.scope_valid_until_nanos,
+                    candidate_history_row.visibility_groups,
+                    candidate_history_row.privacy_class,
+                    candidate_history_row.projection_profile,
+                    candidate_history_row.stable_belief_key_bytes,
+                    candidate_history_row.stable_belief_key_sha256
+                  )
+        ) THEN
+            RAISE EXCEPTION
+                'Belief history revision target differs from current Belief identity'
+                USING ERRCODE = '23514';
+        END IF;
+
+        IF EXISTS (
+            SELECT 1
+            FROM engram.belief_history_replay_claims AS replay_claim
+            JOIN engram.claims AS source_claim
+              ON source_claim.tenant_id = replay_claim.tenant_id
+             AND source_claim.site_id = replay_claim.site_id
+             AND source_claim.claim_id = replay_claim.claim_id
+             AND source_claim.claim_contract_version
+                    = replay_claim.claim_contract_version
+             AND source_claim.purpose_scope = replay_claim.purpose_scope
+            WHERE replay_claim.tenant_id = candidate_history_row.tenant_id
+              AND replay_claim.site_id = candidate_history_row.site_id
+              AND replay_claim.belief_history_id
+                    = candidate_history_row.belief_history_id
+              AND (
+                    ROW(
+                        source_claim.subject_entity_id,
+                        source_claim.predicate,
+                        source_claim.organization_scope_id,
+                        source_claim.household_scope_id,
+                        source_claim.user_scope_id,
+                        source_claim.robot_scope_id,
+                        source_claim.task_scope_id,
+                        source_claim.purpose_scope,
+                        source_claim.scope_time,
+                        source_claim.scope_valid_from_seconds,
+                        source_claim.scope_valid_from_nanos,
+                        source_claim.scope_valid_until_seconds,
+                        source_claim.scope_valid_until_nanos,
+                        source_claim.visibility_groups,
+                        source_claim.privacy_class
+                    ) IS DISTINCT FROM ROW(
+                        candidate_history_row.subject_entity_id,
+                        candidate_history_row.predicate,
+                        candidate_history_row.organization_scope_id,
+                        candidate_history_row.household_scope_id,
+                        candidate_history_row.user_scope_id,
+                        candidate_history_row.robot_scope_id,
+                        candidate_history_row.task_scope_id,
+                        candidate_history_row.purpose_scope,
+                        candidate_history_row.scope_time,
+                        candidate_history_row.scope_valid_from_seconds,
+                        candidate_history_row.scope_valid_from_nanos,
+                        candidate_history_row.scope_valid_until_seconds,
+                        candidate_history_row.scope_valid_until_nanos,
+                        candidate_history_row.visibility_groups,
+                        candidate_history_row.privacy_class
+                    )
+                    OR source_claim.value_kind
+                        IS DISTINCT FROM 'ENTITY'::engram.claim_value_kind
+                    OR source_claim.unit IS NOT NULL
+              )
+        ) THEN
+            RAISE EXCEPTION
+                'Belief history replay Claim does not match Belief target'
+                USING ERRCODE = '23514';
+        END IF;
+
+        IF EXISTS (
+            SELECT 1
+            FROM engram.belief_history_replay_claim_edges AS replay_edge
+            JOIN engram.claim_edges AS source_edge
+              ON source_edge.tenant_id = replay_edge.tenant_id
+             AND source_edge.site_id = replay_edge.site_id
+             AND source_edge.edge_id = replay_edge.edge_id
+             AND source_edge.claim_edge_contract_version
+                    = replay_edge.claim_edge_contract_version
+             AND source_edge.purpose_scope = replay_edge.purpose_scope
+            WHERE replay_edge.tenant_id = candidate_history_row.tenant_id
+              AND replay_edge.site_id = candidate_history_row.site_id
+              AND replay_edge.belief_history_id
+                    = candidate_history_row.belief_history_id
+              AND (
+                    NOT EXISTS (
+                        SELECT 1
+                        FROM engram.belief_history_replay_claims AS from_claim
+                        WHERE from_claim.tenant_id = replay_edge.tenant_id
+                          AND from_claim.site_id = replay_edge.site_id
+                          AND from_claim.belief_history_id
+                                = replay_edge.belief_history_id
+                          AND from_claim.claim_id = source_edge.from_claim_id
+                    )
+                    OR (
+                        source_edge.to_claim_id IS NOT NULL
+                        AND NOT EXISTS (
+                            SELECT 1
+                            FROM engram.belief_history_replay_claims AS to_claim
+                            WHERE to_claim.tenant_id = replay_edge.tenant_id
+                              AND to_claim.site_id = replay_edge.site_id
+                              AND to_claim.belief_history_id
+                                    = replay_edge.belief_history_id
+                              AND to_claim.claim_id = source_edge.to_claim_id
+                        )
+                    )
+              )
+        ) THEN
+            RAISE EXCEPTION
+                'Belief history replay Edge endpoints are absent from replay Claims'
+                USING ERRCODE = '23514';
+        END IF;
+
+        IF EXISTS (
+            SELECT 1
+            FROM engram.belief_history_replay_validators AS replay_validator
+            WHERE replay_validator.tenant_id = candidate_history_row.tenant_id
+              AND replay_validator.site_id = candidate_history_row.site_id
+              AND replay_validator.belief_history_id
+                    = candidate_history_row.belief_history_id
+              AND ROW(
+                    replay_validator.evaluated_at_seconds,
+                    replay_validator.evaluated_at_nanos
+                  ) IS DISTINCT FROM ROW(
+                    candidate_history_row.evaluated_at_seconds,
+                    candidate_history_row.evaluated_at_nanos
+                  )
+        ) THEN
+            RAISE EXCEPTION
+                'Belief history replay validator evaluation time differs from revision'
+                USING ERRCODE = '23514';
+        END IF;
+
+        IF EXISTS (
+            SELECT 1
+            FROM engram.belief_history_replay_validators AS replay_validator
+            JOIN engram.claim_edges AS source_edge
+              ON source_edge.tenant_id = replay_validator.tenant_id
+             AND source_edge.site_id = replay_validator.site_id
+             AND source_edge.edge_id = replay_validator.relation_edge_id
+             AND source_edge.claim_edge_contract_version = 1
+             AND source_edge.purpose_scope = replay_validator.purpose_scope
+            WHERE replay_validator.tenant_id = candidate_history_row.tenant_id
+              AND replay_validator.site_id = candidate_history_row.site_id
+              AND replay_validator.belief_history_id
+                    = candidate_history_row.belief_history_id
+              AND replay_validator.relation_edge_id IS NOT NULL
+              AND (
+                    source_edge.to_claim_id IS NULL
+                    OR NOT (
+                        (
+                            source_edge.from_claim_id
+                                = replay_validator.target_claim_id
+                            AND source_edge.to_claim_id
+                                = replay_validator.second_target_claim_id
+                        ) OR (
+                            source_edge.from_claim_id
+                                = replay_validator.second_target_claim_id
+                            AND source_edge.to_claim_id
+                                = replay_validator.target_claim_id
+                        )
+                    )
+                    OR (
+                        replay_validator.validator_kind = 'EXACT_CONTRADICTION'
+                        AND source_edge.edge_kind <> 'CONTRADICTS'
+                    )
+              )
+        ) THEN
+            RAISE EXCEPTION
+                'Belief history replay validator relation does not match target pair'
+                USING ERRCODE = '23514';
+        END IF;
+
+        IF supporting_claim_count
+                <> candidate_history_row.expected_supporting_claim_count
+           OR contradicting_claim_count
+                <> candidate_history_row.expected_contradicting_claim_count
+           OR unresolved_claim_count
+                <> candidate_history_row.expected_unresolved_claim_count
+           OR claim_edge_count
+                <> candidate_history_row.expected_claim_edge_count
+           OR validator_snapshot_count
+                <> candidate_history_row.expected_validator_snapshot_count THEN
+            RAISE EXCEPTION
+                'Belief history revision lineage does not match declared counts'
+                USING ERRCODE = '23514';
+        END IF;
+
+        IF EXISTS (
+            SELECT 1
+            FROM engram.belief_history_claims AS history_claim
+            WHERE history_claim.tenant_id = candidate_history_row.tenant_id
+              AND history_claim.site_id = candidate_history_row.site_id
+              AND history_claim.belief_history_id
+                    = candidate_history_row.belief_history_id
+              AND history_claim.belief_contract_version = 1
+              AND history_claim.purpose_scope IS DISTINCT FROM candidate_history_row.purpose_scope
+            UNION ALL
+            SELECT 1
+            FROM engram.belief_history_unresolved_claims AS unresolved_claim
+            WHERE unresolved_claim.tenant_id = candidate_history_row.tenant_id
+              AND unresolved_claim.site_id = candidate_history_row.site_id
+              AND unresolved_claim.belief_history_id
+                    = candidate_history_row.belief_history_id
+              AND unresolved_claim.purpose_scope IS DISTINCT FROM candidate_history_row.purpose_scope
+            UNION ALL
+            SELECT 1
+            FROM engram.belief_history_claim_edges AS history_edge
+            WHERE history_edge.tenant_id = candidate_history_row.tenant_id
+              AND history_edge.site_id = candidate_history_row.site_id
+              AND history_edge.belief_history_id
+                    = candidate_history_row.belief_history_id
+              AND history_edge.purpose_scope IS DISTINCT FROM candidate_history_row.purpose_scope
+            UNION ALL
+            SELECT 1
+            FROM engram.belief_history_validator_snapshots AS validator_snapshot
+            WHERE validator_snapshot.tenant_id = candidate_history_row.tenant_id
+              AND validator_snapshot.site_id = candidate_history_row.site_id
+              AND validator_snapshot.belief_history_id
+                    = candidate_history_row.belief_history_id
+              AND validator_snapshot.purpose_scope IS DISTINCT FROM candidate_history_row.purpose_scope
+        ) THEN
+            RAISE EXCEPTION
+                'Belief history lineage purpose Scope differs from its revision'
+                USING ERRCODE = '23514';
+        END IF;
+    END LOOP;
+
+    SELECT current_belief.*
+    INTO current_row
+    FROM engram.beliefs_current AS current_belief
+    WHERE current_belief.tenant_id = affected_tenant_id
+      AND current_belief.site_id = affected_site_id
+      AND current_belief.belief_id = affected_belief_id;
+
+    IF NOT FOUND THEN
+        IF EXISTS (
+            SELECT 1
+            FROM engram.belief_history AS orphan_history
+            WHERE orphan_history.tenant_id = affected_tenant_id
+              AND orphan_history.site_id = affected_site_id
+              AND orphan_history.belief_id = affected_belief_id
+              AND orphan_history.belief_contract_version = 1
+        ) THEN
+            RAISE EXCEPTION 'v1 Belief history requires a current projection'
+                USING ERRCODE = '23503';
+        END IF;
+        RETURN NULL;
+    END IF;
+
+    IF current_row.belief_contract_version = 0 THEN
+        IF EXISTS (
+            SELECT 1
+            FROM engram.belief_history AS incompatible_history
+            WHERE incompatible_history.tenant_id = affected_tenant_id
+              AND incompatible_history.site_id = affected_site_id
+              AND incompatible_history.belief_id = affected_belief_id
+              AND incompatible_history.belief_contract_version = 1
+        ) THEN
+            RAISE EXCEPTION 'v1 Belief history requires a v1 current projection'
+                USING ERRCODE = '23503';
+        END IF;
+        RETURN NULL;
+    END IF;
+
+    SELECT history.*
+    INTO latest_history_row
+    FROM engram.belief_history AS history
+    WHERE history.tenant_id = current_row.tenant_id
+      AND history.site_id = current_row.site_id
+      AND history.belief_id = current_row.belief_id
+      AND history.belief_history_id = current_row.latest_belief_history_id
+      AND history.projection_revision = current_row.projection_revision
+      AND history.belief_contract_version = 1;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'current v1 Belief does not name its exact v1 history revision'
+            USING ERRCODE = '23503';
+    END IF;
+
+    IF current_row.purpose_scope IS DISTINCT FROM latest_history_row.purpose_scope THEN
+        RAISE EXCEPTION 'current v1 Belief purpose Scope differs from its revision'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF ROW(
+        current_row.subject_entity_id,
+        current_row.predicate,
+        current_row.organization_scope_id,
+        current_row.household_scope_id,
+        current_row.user_scope_id,
+        current_row.robot_scope_id,
+        current_row.task_scope_id,
+        current_row.visibility_groups,
+        current_row.privacy_class,
+        current_row.projection_profile,
+        current_row.stable_belief_key_bytes,
+        current_row.stable_belief_key_sha256,
+        current_row.selected_value,
+        current_row.alternative_values,
+        current_row.selected_value_protobuf,
+        current_row.selected_value_sha256,
+        current_row.alternative_value_protobufs,
+        current_row.alternative_value_sha256s,
+        current_row.probability,
+        current_row.status,
+        current_row.independent_evidence_count,
+        current_row.actionability_summary,
+        current_row.canonical_v1_bytes,
+        current_row.canonical_v1_sha256,
+        current_row.projection_input_sha256,
+        current_row.projection_output_sha256,
+        current_row.projection_revision,
+        current_row.projection_artifact_name,
+        current_row.projection_version,
+        current_row.projection_artifact_sha256,
+        current_row.adjudicator_artifact_name,
+        current_row.adjudicator_version,
+        current_row.adjudicator_artifact_sha256,
+        current_row.valid_time,
+        current_row.valid_from_seconds,
+        current_row.valid_from_nanos,
+        current_row.valid_until_seconds,
+        current_row.valid_until_nanos,
+        current_row.scope_time,
+        current_row.scope_valid_from_seconds,
+        current_row.scope_valid_from_nanos,
+        current_row.scope_valid_until_seconds,
+        current_row.scope_valid_until_nanos,
+        current_row.evaluated_at_seconds,
+        current_row.evaluated_at_nanos,
+        current_row.computed_at,
+        current_row.computed_at_seconds,
+        current_row.computed_at_nanos,
+        current_row.expected_supporting_claim_count,
+        current_row.expected_contradicting_claim_count,
+        current_row.expected_unresolved_claim_count,
+        current_row.expected_claim_edge_count,
+        current_row.expected_validator_snapshot_count,
+        current_row.lineage_manifest_sha256
+    ) IS DISTINCT FROM ROW(
+        latest_history_row.subject_entity_id,
+        latest_history_row.predicate,
+        latest_history_row.organization_scope_id,
+        latest_history_row.household_scope_id,
+        latest_history_row.user_scope_id,
+        latest_history_row.robot_scope_id,
+        latest_history_row.task_scope_id,
+        latest_history_row.visibility_groups,
+        latest_history_row.privacy_class,
+        latest_history_row.projection_profile,
+        latest_history_row.stable_belief_key_bytes,
+        latest_history_row.stable_belief_key_sha256,
+        latest_history_row.selected_value,
+        latest_history_row.alternative_values,
+        latest_history_row.selected_value_protobuf,
+        latest_history_row.selected_value_sha256,
+        latest_history_row.alternative_value_protobufs,
+        latest_history_row.alternative_value_sha256s,
+        latest_history_row.probability,
+        latest_history_row.status,
+        latest_history_row.independent_evidence_count,
+        latest_history_row.actionability_summary,
+        latest_history_row.canonical_v1_bytes,
+        latest_history_row.canonical_v1_sha256,
+        latest_history_row.projection_input_sha256,
+        latest_history_row.projection_output_sha256,
+        latest_history_row.projection_revision,
+        latest_history_row.projection_artifact_name,
+        latest_history_row.projection_version,
+        latest_history_row.projection_artifact_sha256,
+        latest_history_row.adjudicator_artifact_name,
+        latest_history_row.adjudicator_version,
+        latest_history_row.adjudicator_artifact_sha256,
+        latest_history_row.valid_time,
+        latest_history_row.valid_from_seconds,
+        latest_history_row.valid_from_nanos,
+        latest_history_row.valid_until_seconds,
+        latest_history_row.valid_until_nanos,
+        latest_history_row.scope_time,
+        latest_history_row.scope_valid_from_seconds,
+        latest_history_row.scope_valid_from_nanos,
+        latest_history_row.scope_valid_until_seconds,
+        latest_history_row.scope_valid_until_nanos,
+        latest_history_row.evaluated_at_seconds,
+        latest_history_row.evaluated_at_nanos,
+        latest_history_row.computed_at,
+        latest_history_row.computed_at_seconds,
+        latest_history_row.computed_at_nanos,
+        latest_history_row.expected_supporting_claim_count,
+        latest_history_row.expected_contradicting_claim_count,
+        latest_history_row.expected_unresolved_claim_count,
+        latest_history_row.expected_claim_edge_count,
+        latest_history_row.expected_validator_snapshot_count,
+        latest_history_row.lineage_manifest_sha256
+    ) THEN
+        RAISE EXCEPTION 'current v1 Belief differs from its named history revision'
+            USING ERRCODE = '23514';
+    END IF;
+
+    SELECT
+        count(*) FILTER (WHERE relationship = 'SUPPORTS'),
+        count(*) FILTER (WHERE relationship = 'CONTRADICTS')
+    INTO supporting_claim_count, contradicting_claim_count
+    FROM engram.belief_current_claims AS current_claim
+    WHERE current_claim.tenant_id = current_row.tenant_id
+      AND current_claim.site_id = current_row.site_id
+      AND current_claim.belief_id = current_row.belief_id
+      AND current_claim.belief_contract_version = 1;
+
+    SELECT count(*)
+    INTO unresolved_claim_count
+    FROM engram.belief_current_unresolved_claims AS unresolved_claim
+    WHERE unresolved_claim.tenant_id = current_row.tenant_id
+      AND unresolved_claim.site_id = current_row.site_id
+      AND unresolved_claim.belief_id = current_row.belief_id;
+
+    SELECT count(*)
+    INTO claim_edge_count
+    FROM engram.belief_current_claim_edges AS current_edge
+    WHERE current_edge.tenant_id = current_row.tenant_id
+      AND current_edge.site_id = current_row.site_id
+      AND current_edge.belief_id = current_row.belief_id;
+
+    IF supporting_claim_count <> current_row.expected_supporting_claim_count
+       OR contradicting_claim_count
+            <> current_row.expected_contradicting_claim_count
+       OR unresolved_claim_count <> current_row.expected_unresolved_claim_count
+       OR claim_edge_count <> current_row.expected_claim_edge_count THEN
+        RAISE EXCEPTION 'current v1 Belief lineage does not match declared counts'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM engram.belief_current_claims AS current_claim
+        WHERE current_claim.tenant_id = current_row.tenant_id
+          AND current_claim.site_id = current_row.site_id
+          AND current_claim.belief_id = current_row.belief_id
+          AND current_claim.belief_contract_version = 1
+          AND current_claim.purpose_scope IS DISTINCT FROM current_row.purpose_scope
+        UNION ALL
+        SELECT 1
+        FROM engram.belief_current_unresolved_claims AS current_unresolved
+        WHERE current_unresolved.tenant_id = current_row.tenant_id
+          AND current_unresolved.site_id = current_row.site_id
+          AND current_unresolved.belief_id = current_row.belief_id
+          AND current_unresolved.purpose_scope IS DISTINCT FROM current_row.purpose_scope
+        UNION ALL
+        SELECT 1
+        FROM engram.belief_current_claim_edges AS current_edge
+        WHERE current_edge.tenant_id = current_row.tenant_id
+          AND current_edge.site_id = current_row.site_id
+          AND current_edge.belief_id = current_row.belief_id
+          AND current_edge.purpose_scope IS DISTINCT FROM current_row.purpose_scope
+    ) THEN
+        RAISE EXCEPTION
+            'current v1 Belief lineage purpose Scope differs from its revision'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF EXISTS (
+        (
+            SELECT current_unresolved.claim_id
+            FROM engram.belief_current_unresolved_claims AS current_unresolved
+            WHERE current_unresolved.tenant_id = current_row.tenant_id
+              AND current_unresolved.site_id = current_row.site_id
+              AND current_unresolved.belief_id = current_row.belief_id
+            EXCEPT
+            SELECT history_unresolved.claim_id
+            FROM engram.belief_history_unresolved_claims AS history_unresolved
+            WHERE history_unresolved.tenant_id = latest_history_row.tenant_id
+              AND history_unresolved.site_id = latest_history_row.site_id
+              AND history_unresolved.belief_history_id
+                    = latest_history_row.belief_history_id
+        ) UNION ALL (
+            SELECT history_unresolved.claim_id
+            FROM engram.belief_history_unresolved_claims AS history_unresolved
+            WHERE history_unresolved.tenant_id = latest_history_row.tenant_id
+              AND history_unresolved.site_id = latest_history_row.site_id
+              AND history_unresolved.belief_history_id
+                    = latest_history_row.belief_history_id
+            EXCEPT
+            SELECT current_unresolved.claim_id
+            FROM engram.belief_current_unresolved_claims AS current_unresolved
+            WHERE current_unresolved.tenant_id = current_row.tenant_id
+              AND current_unresolved.site_id = current_row.site_id
+              AND current_unresolved.belief_id = current_row.belief_id
+        )
+    ) THEN
+        RAISE EXCEPTION
+            'current and history unresolved Claim lineage sets differ'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF EXISTS (
+        (
+            SELECT current_claim.claim_id, current_claim.relationship
+            FROM engram.belief_current_claims AS current_claim
+            WHERE current_claim.tenant_id = current_row.tenant_id
+              AND current_claim.site_id = current_row.site_id
+              AND current_claim.belief_id = current_row.belief_id
+              AND current_claim.belief_contract_version = 1
+            EXCEPT
+            SELECT history_claim.claim_id, history_claim.relationship
+            FROM engram.belief_history_claims AS history_claim
+            WHERE history_claim.tenant_id = latest_history_row.tenant_id
+              AND history_claim.site_id = latest_history_row.site_id
+              AND history_claim.belief_history_id
+                    = latest_history_row.belief_history_id
+              AND history_claim.belief_contract_version = 1
+        ) UNION ALL (
+            SELECT history_claim.claim_id, history_claim.relationship
+            FROM engram.belief_history_claims AS history_claim
+            WHERE history_claim.tenant_id = latest_history_row.tenant_id
+              AND history_claim.site_id = latest_history_row.site_id
+              AND history_claim.belief_history_id
+                    = latest_history_row.belief_history_id
+              AND history_claim.belief_contract_version = 1
+            EXCEPT
+            SELECT current_claim.claim_id, current_claim.relationship
+            FROM engram.belief_current_claims AS current_claim
+            WHERE current_claim.tenant_id = current_row.tenant_id
+              AND current_claim.site_id = current_row.site_id
+              AND current_claim.belief_id = current_row.belief_id
+              AND current_claim.belief_contract_version = 1
+        )
+    ) THEN
+        RAISE EXCEPTION 'current and history Claim lineage sets differ'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF EXISTS (
+        (
+            SELECT current_edge.edge_id
+            FROM engram.belief_current_claim_edges AS current_edge
+            WHERE current_edge.tenant_id = current_row.tenant_id
+              AND current_edge.site_id = current_row.site_id
+              AND current_edge.belief_id = current_row.belief_id
+            EXCEPT
+            SELECT history_edge.edge_id
+            FROM engram.belief_history_claim_edges AS history_edge
+            WHERE history_edge.tenant_id = latest_history_row.tenant_id
+              AND history_edge.site_id = latest_history_row.site_id
+              AND history_edge.belief_history_id
+                    = latest_history_row.belief_history_id
+        ) UNION ALL (
+            SELECT history_edge.edge_id
+            FROM engram.belief_history_claim_edges AS history_edge
+            WHERE history_edge.tenant_id = latest_history_row.tenant_id
+              AND history_edge.site_id = latest_history_row.site_id
+              AND history_edge.belief_history_id
+                    = latest_history_row.belief_history_id
+            EXCEPT
+            SELECT current_edge.edge_id
+            FROM engram.belief_current_claim_edges AS current_edge
+            WHERE current_edge.tenant_id = current_row.tenant_id
+              AND current_edge.site_id = current_row.site_id
+              AND current_edge.belief_id = current_row.belief_id
+        )
+    ) THEN
+        RAISE EXCEPTION 'current and history Claim-edge lineage sets differ'
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NULL;
+END
+$$;
+
+
+ALTER FUNCTION engram.verify_belief_projection_revision() OWNER TO engram_owner;
 
 SET default_table_access_method = heap;
 
@@ -736,6 +4004,27 @@ ALTER TABLE ONLY engram.authorization_decisions FORCE ROW LEVEL SECURITY;
 ALTER TABLE engram.authorization_decisions OWNER TO engram_owner;
 
 --
+-- Name: belief_current_claim_edges; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.belief_current_claim_edges (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    belief_id uuid NOT NULL,
+    belief_history_id uuid NOT NULL,
+    projection_revision bigint NOT NULL,
+    edge_id uuid NOT NULL,
+    belief_contract_version smallint DEFAULT 1 NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT belief_current_claim_edges_v1_contract_check CHECK (((belief_contract_version = 1) AND (NOT (uuid_extract_version(edge_id) IS DISTINCT FROM 7)) AND ((projection_revision >= 1) AND (projection_revision <= '9223372036854775807'::bigint)) AND (cardinality(purpose_scope) > 0)))
+);
+
+ALTER TABLE ONLY engram.belief_current_claim_edges FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.belief_current_claim_edges OWNER TO engram_owner;
+
+--
 -- Name: belief_current_claims; Type: TABLE; Schema: engram; Owner: engram_owner
 --
 
@@ -746,14 +4035,39 @@ CREATE TABLE engram.belief_current_claims (
     claim_id uuid NOT NULL,
     relationship engram.claim_edge_kind NOT NULL,
     purpose_scope text[] NOT NULL,
+    belief_contract_version smallint DEFAULT 0 NOT NULL,
+    belief_history_id uuid,
+    projection_revision bigint,
     CONSTRAINT belief_current_claims_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
-    CONSTRAINT belief_current_claims_relationship_check CHECK ((relationship = ANY (ARRAY['SUPPORTS'::engram.claim_edge_kind, 'CONTRADICTS'::engram.claim_edge_kind])))
+    CONSTRAINT belief_current_claims_relationship_check CHECK ((relationship = ANY (ARRAY['SUPPORTS'::engram.claim_edge_kind, 'CONTRADICTS'::engram.claim_edge_kind]))),
+    CONSTRAINT belief_current_claims_v1_contract_check CHECK ((((belief_contract_version = 0) AND (belief_history_id IS NULL) AND (projection_revision IS NULL)) OR ((belief_contract_version = 1) AND (belief_history_id IS NOT NULL) AND (NOT (uuid_extract_version(belief_history_id) IS DISTINCT FROM 7)) AND (projection_revision IS NOT NULL) AND ((projection_revision >= 1) AND (projection_revision <= '9223372036854775807'::bigint)))))
 );
 
 ALTER TABLE ONLY engram.belief_current_claims FORCE ROW LEVEL SECURITY;
 
 
 ALTER TABLE engram.belief_current_claims OWNER TO engram_owner;
+
+--
+-- Name: belief_current_unresolved_claims; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.belief_current_unresolved_claims (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    belief_id uuid NOT NULL,
+    belief_history_id uuid NOT NULL,
+    projection_revision bigint NOT NULL,
+    claim_id uuid NOT NULL,
+    belief_contract_version smallint DEFAULT 1 CONSTRAINT belief_current_unresolved_clai_belief_contract_version_not_null NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT belief_current_unresolved_claims_v1_contract_check CHECK (((belief_contract_version = 1) AND ((projection_revision >= 1) AND (projection_revision <= '9223372036854775807'::bigint)) AND (cardinality(purpose_scope) > 0)))
+);
+
+ALTER TABLE ONLY engram.belief_current_unresolved_claims FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.belief_current_unresolved_claims OWNER TO engram_owner;
 
 --
 -- Name: belief_history; Type: TABLE; Schema: engram; Owner: engram_owner
@@ -768,17 +4082,108 @@ CREATE TABLE engram.belief_history (
     projection_version text NOT NULL,
     recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     purpose_scope text[] NOT NULL,
+    belief_contract_version smallint DEFAULT 0 NOT NULL,
+    subject_entity_id uuid,
+    predicate text,
+    organization_scope_id uuid,
+    household_scope_id uuid,
+    user_scope_id uuid,
+    robot_scope_id uuid,
+    task_scope_id uuid,
+    visibility_groups text[] DEFAULT ARRAY[]::text[] NOT NULL,
+    privacy_class engram.privacy_class,
+    projection_profile text,
+    stable_belief_key_bytes bytea,
+    stable_belief_key_sha256 bytea,
+    selected_value jsonb,
+    alternative_values jsonb,
+    selected_value_protobuf bytea,
+    selected_value_sha256 bytea,
+    alternative_value_protobufs bytea[] DEFAULT ARRAY[]::bytea[] NOT NULL,
+    alternative_value_sha256s bytea[] DEFAULT ARRAY[]::bytea[] NOT NULL,
+    probability double precision,
+    status engram.belief_status,
+    independent_evidence_count bigint DEFAULT 0 NOT NULL,
+    actionability_summary jsonb DEFAULT '{}'::jsonb NOT NULL,
+    canonical_v1_bytes bytea,
+    canonical_v1_sha256 bytea,
+    projection_input_v1_bytes bytea,
+    projection_input_sha256 bytea,
+    replay_input_claim_count integer,
+    replay_input_edge_count integer,
+    replay_input_validator_count integer,
+    projection_output_sha256 bytea,
+    projection_revision bigint,
+    projection_artifact_name text,
+    projection_artifact_sha256 bytea,
+    adjudicator_version text,
+    adjudicator_artifact_name text,
+    adjudicator_artifact_sha256 bytea,
+    valid_time tstzrange,
+    valid_from_seconds bigint,
+    valid_from_nanos integer,
+    valid_until_seconds bigint,
+    valid_until_nanos integer,
+    scope_time tstzrange,
+    scope_valid_from_seconds bigint,
+    scope_valid_from_nanos integer,
+    scope_valid_until_seconds bigint,
+    scope_valid_until_nanos integer,
+    evaluated_at_seconds bigint,
+    evaluated_at_nanos integer,
+    computed_at timestamp with time zone,
+    computed_at_seconds bigint,
+    computed_at_nanos integer,
+    recorded_at_seconds bigint,
+    recorded_at_nanos integer,
+    expected_supporting_claim_count integer,
+    expected_contradicting_claim_count integer,
+    expected_unresolved_claim_count integer,
+    expected_claim_edge_count integer,
+    expected_validator_snapshot_count integer,
+    lineage_manifest_sha256 bytea,
     CONSTRAINT belief_history_belief_history_id_check CHECK ((NOT (uuid_extract_version(belief_history_id) IS DISTINCT FROM 7))),
     CONSTRAINT belief_history_belief_id_check CHECK ((NOT (uuid_extract_version(belief_id) IS DISTINCT FROM 7))),
+    CONSTRAINT belief_history_contract_version_check CHECK ((belief_contract_version = ANY (ARRAY[0, 1]))),
     CONSTRAINT belief_history_projection_version_check CHECK ((btrim(projection_version) <> ''::text)),
     CONSTRAINT belief_history_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
-    CONSTRAINT belief_history_snapshot_check CHECK ((jsonb_typeof(snapshot) = 'object'::text))
+    CONSTRAINT belief_history_snapshot_check CHECK ((jsonb_typeof(snapshot) = 'object'::text)),
+    CONSTRAINT belief_history_v1_computed_time_check CHECK ((((belief_contract_version = 0) AND (computed_at IS NULL) AND (computed_at_seconds IS NULL) AND (computed_at_nanos IS NULL)) OR ((belief_contract_version = 1) AND (computed_at IS NOT NULL) AND (computed_at_seconds IS NOT NULL) AND ((computed_at_seconds >= '-62135596800'::bigint) AND (computed_at_seconds <= '253402300799'::bigint)) AND (computed_at_nanos IS NOT NULL) AND ((computed_at_nanos >= 0) AND (computed_at_nanos <= 999999999)) AND (computed_at = engram.protobuf_timestamp_projection(computed_at_seconds, computed_at_nanos))))),
+    CONSTRAINT belief_history_v1_deferred_fields_check CHECK (((belief_contract_version = 0) OR ((independent_evidence_count = 0) AND (actionability_summary = '{}'::jsonb)))),
+    CONSTRAINT belief_history_v1_evaluated_time_check CHECK ((((belief_contract_version = 0) AND (evaluated_at_seconds IS NULL) AND (evaluated_at_nanos IS NULL)) OR ((belief_contract_version = 1) AND (evaluated_at_seconds IS NOT NULL) AND ((evaluated_at_seconds >= '-62135596800'::bigint) AND (evaluated_at_seconds <= '253402300799'::bigint)) AND (evaluated_at_nanos IS NOT NULL) AND ((evaluated_at_nanos >= 0) AND (evaluated_at_nanos <= 999999999))))),
+    CONSTRAINT belief_history_v1_exact_contract_check CHECK ((((belief_contract_version = 0) AND (subject_entity_id IS NULL) AND (predicate IS NULL) AND (organization_scope_id IS NULL) AND (household_scope_id IS NULL) AND (user_scope_id IS NULL) AND (robot_scope_id IS NULL) AND (task_scope_id IS NULL) AND (cardinality(visibility_groups) = 0) AND (privacy_class IS NULL) AND (projection_profile IS NULL) AND (stable_belief_key_bytes IS NULL) AND (stable_belief_key_sha256 IS NULL) AND (canonical_v1_bytes IS NULL) AND (canonical_v1_sha256 IS NULL) AND (projection_input_v1_bytes IS NULL) AND (projection_input_sha256 IS NULL) AND (replay_input_claim_count IS NULL) AND (replay_input_edge_count IS NULL) AND (replay_input_validator_count IS NULL) AND (projection_output_sha256 IS NULL) AND (projection_revision IS NULL) AND (projection_artifact_name IS NULL) AND (projection_artifact_sha256 IS NULL) AND (adjudicator_version IS NULL) AND (adjudicator_artifact_name IS NULL) AND (adjudicator_artifact_sha256 IS NULL) AND (cardinality(alternative_value_protobufs) = 0) AND (cardinality(alternative_value_sha256s) = 0)) OR ((belief_contract_version = 1) AND (subject_entity_id IS NOT NULL) AND (NOT (uuid_extract_version(subject_entity_id) IS DISTINCT FROM 7)) AND (predicate = 'owned_by'::text) AND ((organization_scope_id IS NULL) OR (NOT (uuid_extract_version(organization_scope_id) IS DISTINCT FROM 7))) AND ((household_scope_id IS NULL) OR (NOT (uuid_extract_version(household_scope_id) IS DISTINCT FROM 7))) AND ((user_scope_id IS NULL) OR (NOT (uuid_extract_version(user_scope_id) IS DISTINCT FROM 7))) AND ((robot_scope_id IS NULL) OR (NOT (uuid_extract_version(robot_scope_id) IS DISTINCT FROM 7))) AND ((task_scope_id IS NULL) OR (NOT (uuid_extract_version(task_scope_id) IS DISTINCT FROM 7))) AND (cardinality(purpose_scope) = 1) AND engram.bounded_unique_ascii_tokens(visibility_groups, 64, 256) AND (privacy_class IS NOT NULL) AND (projection_profile = 'OWNED_BY_V1'::text) AND (stable_belief_key_bytes IS NOT NULL) AND ((octet_length(stable_belief_key_bytes) >= 1) AND (octet_length(stable_belief_key_bytes) <= 1024)) AND (stable_belief_key_sha256 IS NOT NULL) AND (octet_length(stable_belief_key_sha256) = 32) AND (stable_belief_key_sha256 = public.digest(stable_belief_key_bytes, 'sha256'::text)) AND (canonical_v1_bytes IS NOT NULL) AND ((octet_length(canonical_v1_bytes) >= 1) AND (octet_length(canonical_v1_bytes) <= 4194304)) AND (canonical_v1_sha256 IS NOT NULL) AND (octet_length(canonical_v1_sha256) = 32) AND (canonical_v1_sha256 = public.digest(canonical_v1_bytes, 'sha256'::text)) AND (projection_input_v1_bytes IS NOT NULL) AND ((octet_length(projection_input_v1_bytes) >= 1) AND (octet_length(projection_input_v1_bytes) <= 4194304)) AND (projection_input_sha256 IS NOT NULL) AND (octet_length(projection_input_sha256) = 32) AND (projection_input_sha256 = public.digest(projection_input_v1_bytes, 'sha256'::text)) AND (replay_input_claim_count IS NOT NULL) AND ((replay_input_claim_count >= 1) AND (replay_input_claim_count <= 256)) AND (replay_input_edge_count IS NOT NULL) AND ((replay_input_edge_count >= 0) AND (replay_input_edge_count <= 1024)) AND (replay_input_validator_count IS NOT NULL) AND ((replay_input_validator_count >= 0) AND (replay_input_validator_count <= 4096)) AND (projection_output_sha256 IS NOT NULL) AND (projection_output_sha256 = canonical_v1_sha256) AND (projection_revision IS NOT NULL) AND ((projection_revision >= 1) AND (projection_revision <= '9223372036854775807'::bigint)) AND (projection_artifact_name IS NOT NULL) AND ((octet_length(projection_artifact_name) >= 1) AND (octet_length(projection_artifact_name) <= 256)) AND (projection_artifact_name = btrim(projection_artifact_name)) AND ((projection_artifact_name COLLATE "C") ~ '^[!-~]+$'::text) AND ((octet_length(projection_version) >= 1) AND (octet_length(projection_version) <= 256)) AND (projection_version = btrim(projection_version)) AND ((projection_version COLLATE "C") ~ '^[!-~]+$'::text) AND (projection_artifact_sha256 IS NOT NULL) AND (octet_length(projection_artifact_sha256) = 32) AND (adjudicator_version IS NOT NULL) AND ((octet_length(adjudicator_version) >= 1) AND (octet_length(adjudicator_version) <= 256)) AND (adjudicator_version = btrim(adjudicator_version)) AND ((adjudicator_version COLLATE "C") ~ '^[!-~]+$'::text) AND (adjudicator_artifact_name IS NOT NULL) AND ((octet_length(adjudicator_artifact_name) >= 1) AND (octet_length(adjudicator_artifact_name) <= 256)) AND (adjudicator_artifact_name = btrim(adjudicator_artifact_name)) AND ((adjudicator_artifact_name COLLATE "C") ~ '^[!-~]+$'::text) AND (adjudicator_artifact_sha256 IS NOT NULL) AND (octet_length(adjudicator_artifact_sha256) = 32)))),
+    CONSTRAINT belief_history_v1_lineage_counts_check CHECK ((((belief_contract_version = 0) AND (expected_supporting_claim_count IS NULL) AND (expected_contradicting_claim_count IS NULL) AND (expected_unresolved_claim_count IS NULL) AND (expected_claim_edge_count IS NULL) AND (expected_validator_snapshot_count IS NULL) AND (lineage_manifest_sha256 IS NULL)) OR ((belief_contract_version = 1) AND (expected_supporting_claim_count IS NOT NULL) AND ((expected_supporting_claim_count >= 0) AND (expected_supporting_claim_count <= 65535)) AND (expected_contradicting_claim_count IS NOT NULL) AND ((expected_contradicting_claim_count >= 0) AND (expected_contradicting_claim_count <= 65535)) AND (expected_unresolved_claim_count IS NOT NULL) AND ((expected_unresolved_claim_count >= 0) AND (expected_unresolved_claim_count <= 65535)) AND (expected_claim_edge_count IS NOT NULL) AND ((expected_claim_edge_count >= 0) AND (expected_claim_edge_count <= 65535)) AND (expected_validator_snapshot_count IS NOT NULL) AND ((expected_validator_snapshot_count >= 0) AND (expected_validator_snapshot_count <= 65535)) AND (lineage_manifest_sha256 IS NOT NULL) AND (octet_length(lineage_manifest_sha256) = 32)))),
+    CONSTRAINT belief_history_v1_recorded_time_check CHECK ((((belief_contract_version = 0) AND (recorded_at_seconds IS NULL) AND (recorded_at_nanos IS NULL)) OR ((belief_contract_version = 1) AND (recorded_at_seconds IS NOT NULL) AND ((recorded_at_seconds >= '-62135596800'::bigint) AND (recorded_at_seconds <= '253402300799'::bigint)) AND (recorded_at_nanos IS NOT NULL) AND ((recorded_at_nanos >= 0) AND (recorded_at_nanos <= 999999999)) AND (recorded_at = engram.protobuf_timestamp_projection(recorded_at_seconds, recorded_at_nanos))))),
+    CONSTRAINT belief_history_v1_scope_time_check CHECK ((((belief_contract_version = 0) AND (scope_time IS NULL) AND (scope_valid_from_seconds IS NULL) AND (scope_valid_from_nanos IS NULL) AND (scope_valid_until_seconds IS NULL) AND (scope_valid_until_nanos IS NULL)) OR ((belief_contract_version = 1) AND (((scope_time IS NULL) AND (scope_valid_from_seconds IS NULL) AND (scope_valid_from_nanos IS NULL) AND (scope_valid_until_seconds IS NULL) AND (scope_valid_until_nanos IS NULL)) OR ((scope_time IS NOT NULL) AND engram.emp_time_interval(scope_time) AND (scope_valid_from_seconds IS NOT NULL) AND ((scope_valid_from_seconds >= '-62135596800'::bigint) AND (scope_valid_from_seconds <= '253402300799'::bigint)) AND (scope_valid_from_nanos IS NOT NULL) AND ((scope_valid_from_nanos >= 0) AND (scope_valid_from_nanos <= 999999999)) AND (((scope_valid_until_seconds IS NULL) AND (scope_valid_until_nanos IS NULL)) OR ((scope_valid_until_seconds IS NOT NULL) AND (scope_valid_until_nanos IS NOT NULL) AND ((scope_valid_until_seconds >= '-62135596800'::bigint) AND (scope_valid_until_seconds <= '253402300799'::bigint)) AND ((scope_valid_until_nanos >= 0) AND (scope_valid_until_nanos <= 999999999)) AND (ROW(scope_valid_until_seconds, scope_valid_until_nanos) > ROW(scope_valid_from_seconds, scope_valid_from_nanos)))) AND (lower(scope_time) = engram.protobuf_timestamp_projection(scope_valid_from_seconds, scope_valid_from_nanos)) AND (((scope_valid_until_seconds IS NULL) AND (upper(scope_time) IS NULL)) OR (upper(scope_time) = engram.protobuf_timestamp_upper_projection(scope_valid_until_seconds, scope_valid_until_nanos)))))))),
+    CONSTRAINT belief_history_v1_valid_time_check CHECK ((((belief_contract_version = 0) AND (valid_time IS NULL) AND (valid_from_seconds IS NULL) AND (valid_from_nanos IS NULL) AND (valid_until_seconds IS NULL) AND (valid_until_nanos IS NULL)) OR ((belief_contract_version = 1) AND (valid_time IS NOT NULL) AND engram.emp_time_interval(valid_time) AND (valid_from_seconds IS NOT NULL) AND ((valid_from_seconds >= '-62135596800'::bigint) AND (valid_from_seconds <= '253402300799'::bigint)) AND (valid_from_nanos IS NOT NULL) AND ((valid_from_nanos >= 0) AND (valid_from_nanos <= 999999999)) AND (((valid_until_seconds IS NULL) AND (valid_until_nanos IS NULL)) OR ((valid_until_seconds IS NOT NULL) AND (valid_until_nanos IS NOT NULL) AND ((valid_until_seconds >= '-62135596800'::bigint) AND (valid_until_seconds <= '253402300799'::bigint)) AND ((valid_until_nanos >= 0) AND (valid_until_nanos <= 999999999)) AND (ROW(valid_until_seconds, valid_until_nanos) > ROW(valid_from_seconds, valid_from_nanos)))) AND (lower(valid_time) = engram.protobuf_timestamp_projection(valid_from_seconds, valid_from_nanos)) AND (((valid_until_seconds IS NULL) AND (upper(valid_time) IS NULL)) OR (upper(valid_time) = engram.protobuf_timestamp_upper_projection(valid_until_seconds, valid_until_nanos)))))),
+    CONSTRAINT belief_history_v1_value_contract_check CHECK ((((belief_contract_version = 0) AND (selected_value IS NULL) AND (alternative_values IS NULL) AND (selected_value_protobuf IS NULL) AND (selected_value_sha256 IS NULL) AND (probability IS NULL) AND (status IS NULL)) OR ((belief_contract_version = 1) AND (alternative_values IS NOT NULL) AND (jsonb_typeof(alternative_values) = 'array'::text) AND (status IS NOT NULL) AND (((status = 'UNKNOWN'::engram.belief_status) AND (selected_value IS NULL) AND (selected_value_protobuf IS NULL) AND (selected_value_sha256 IS NULL) AND (cardinality(alternative_value_protobufs) = 0)) OR ((status = 'DISPUTED'::engram.belief_status) AND (selected_value IS NULL) AND (selected_value_protobuf IS NULL) AND (selected_value_sha256 IS NULL) AND (cardinality(alternative_value_protobufs) > 0)) OR ((status <> ALL (ARRAY['UNKNOWN'::engram.belief_status, 'DISPUTED'::engram.belief_status])) AND (selected_value IS NOT NULL) AND (selected_value_protobuf IS NOT NULL) AND ((octet_length(selected_value_protobuf) >= 1) AND (octet_length(selected_value_protobuf) <= 1048576)) AND (selected_value_sha256 IS NOT NULL) AND (octet_length(selected_value_sha256) = 32) AND (selected_value_sha256 = public.digest(selected_value_protobuf, 'sha256'::text)))) AND engram.bounded_canonical_byte_values(alternative_value_protobufs, alternative_value_sha256s, 64, 1048576, 4194304) AND (jsonb_array_length(alternative_values) = cardinality(alternative_value_protobufs)) AND (probability IS NOT NULL) AND ((probability >= (0.0)::double precision) AND (probability <= (1.0)::double precision)) AND (probability <> ALL (ARRAY['Infinity'::double precision, '-Infinity'::double precision, 'NaN'::double precision])))))
 );
 
 ALTER TABLE ONLY engram.belief_history FORCE ROW LEVEL SECURITY;
 
 
 ALTER TABLE engram.belief_history OWNER TO engram_owner;
+
+--
+-- Name: belief_history_claim_edges; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.belief_history_claim_edges (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    belief_history_id uuid NOT NULL,
+    belief_id uuid NOT NULL,
+    projection_revision bigint NOT NULL,
+    edge_id uuid NOT NULL,
+    belief_contract_version smallint DEFAULT 1 NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT belief_history_claim_edges_v1_contract_check CHECK (((belief_contract_version = 1) AND (NOT (uuid_extract_version(edge_id) IS DISTINCT FROM 7)) AND ((projection_revision >= 1) AND (projection_revision <= '9223372036854775807'::bigint)) AND (cardinality(purpose_scope) > 0)))
+);
+
+ALTER TABLE ONLY engram.belief_history_claim_edges FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.belief_history_claim_edges OWNER TO engram_owner;
 
 --
 -- Name: belief_history_claims; Type: TABLE; Schema: engram; Owner: engram_owner
@@ -791,14 +4196,192 @@ CREATE TABLE engram.belief_history_claims (
     claim_id uuid NOT NULL,
     relationship engram.claim_edge_kind NOT NULL,
     purpose_scope text[] NOT NULL,
+    belief_contract_version smallint DEFAULT 0 NOT NULL,
+    belief_id uuid,
+    projection_revision bigint,
     CONSTRAINT belief_history_claims_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
-    CONSTRAINT belief_history_claims_relationship_check CHECK ((relationship = ANY (ARRAY['SUPPORTS'::engram.claim_edge_kind, 'CONTRADICTS'::engram.claim_edge_kind])))
+    CONSTRAINT belief_history_claims_relationship_check CHECK ((relationship = ANY (ARRAY['SUPPORTS'::engram.claim_edge_kind, 'CONTRADICTS'::engram.claim_edge_kind]))),
+    CONSTRAINT belief_history_claims_v1_contract_check CHECK ((((belief_contract_version = 0) AND (belief_id IS NULL) AND (projection_revision IS NULL)) OR ((belief_contract_version = 1) AND (belief_id IS NOT NULL) AND (NOT (uuid_extract_version(belief_id) IS DISTINCT FROM 7)) AND (projection_revision IS NOT NULL) AND ((projection_revision >= 1) AND (projection_revision <= '9223372036854775807'::bigint)))))
 );
 
 ALTER TABLE ONLY engram.belief_history_claims FORCE ROW LEVEL SECURITY;
 
 
 ALTER TABLE engram.belief_history_claims OWNER TO engram_owner;
+
+--
+-- Name: belief_history_replay_claim_edges; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.belief_history_replay_claim_edges (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    belief_history_id uuid NOT NULL,
+    belief_id uuid NOT NULL,
+    projection_revision bigint NOT NULL,
+    belief_contract_version smallint DEFAULT 1 CONSTRAINT belief_history_replay_claim_ed_belief_contract_version_not_null NOT NULL,
+    edge_id uuid NOT NULL,
+    claim_edge_contract_version smallint DEFAULT 1 CONSTRAINT belief_history_replay_claim_claim_edge_contract_versio_not_null NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT belief_history_replay_claim_edges_v1_contract_check CHECK (((belief_contract_version = 1) AND (claim_edge_contract_version = 1) AND ((projection_revision >= 1) AND (projection_revision <= '9223372036854775807'::bigint)) AND (cardinality(purpose_scope) > 0)))
+);
+
+ALTER TABLE ONLY engram.belief_history_replay_claim_edges FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.belief_history_replay_claim_edges OWNER TO engram_owner;
+
+--
+-- Name: belief_history_replay_claims; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.belief_history_replay_claims (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    belief_history_id uuid NOT NULL,
+    belief_id uuid NOT NULL,
+    projection_revision bigint NOT NULL,
+    belief_contract_version smallint DEFAULT 1 NOT NULL,
+    claim_id uuid NOT NULL,
+    claim_contract_version smallint DEFAULT 1 NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT belief_history_replay_claims_v1_contract_check CHECK (((belief_contract_version = 1) AND (claim_contract_version = 1) AND ((projection_revision >= 1) AND (projection_revision <= '9223372036854775807'::bigint)) AND (cardinality(purpose_scope) > 0)))
+);
+
+ALTER TABLE ONLY engram.belief_history_replay_claims FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.belief_history_replay_claims OWNER TO engram_owner;
+
+--
+-- Name: belief_history_replay_validators; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.belief_history_replay_validators (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    belief_history_id uuid NOT NULL,
+    belief_id uuid NOT NULL,
+    projection_revision bigint NOT NULL,
+    belief_contract_version smallint DEFAULT 1 CONSTRAINT belief_history_replay_validato_belief_contract_version_not_null NOT NULL,
+    validator_kind text NOT NULL,
+    validation_target_bytes bytea CONSTRAINT belief_history_replay_validato_validation_target_bytes_not_null NOT NULL,
+    validation_target_sha256 bytea CONSTRAINT belief_history_replay_validat_validation_target_sha256_not_null NOT NULL,
+    validation_target_kind text CONSTRAINT belief_history_replay_validator_validation_target_kind_not_null NOT NULL,
+    target_claim_id uuid NOT NULL,
+    second_target_claim_id uuid,
+    relation_edge_id uuid,
+    evaluated_at_seconds bigint NOT NULL,
+    evaluated_at_nanos integer NOT NULL,
+    validator_contract_version smallint CONSTRAINT belief_history_replay_valid_validator_contract_version_not_null NOT NULL,
+    validator_version text NOT NULL,
+    verdict text NOT NULL,
+    reason_codes text[] NOT NULL,
+    canonical_result_bytes bytea CONSTRAINT belief_history_replay_validator_canonical_result_bytes_not_null NOT NULL,
+    canonical_result_sha256 bytea CONSTRAINT belief_history_replay_validato_canonical_result_sha256_not_null NOT NULL,
+    validator_input_sha256 bytea CONSTRAINT belief_history_replay_validator_validator_input_sha256_not_null NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT belief_history_replay_validators_v1_contract_check CHECK (((belief_contract_version = 1) AND ((projection_revision >= 1) AND (projection_revision <= '9223372036854775807'::bigint)) AND ((octet_length(validator_kind) >= 1) AND (octet_length(validator_kind) <= 128)) AND (validator_kind = btrim(validator_kind)) AND ((validator_kind COLLATE "C") ~ '^[!-~]+$'::text) AND ((octet_length(validation_target_bytes) >= 1) AND (octet_length(validation_target_bytes) <= 1024)) AND (octet_length(validation_target_sha256) = 32) AND (validation_target_sha256 = public.digest(validation_target_bytes, 'sha256'::text)) AND (((validator_kind = ANY (ARRAY['SCHEMA'::text, 'SIGNATURE'::text, 'SOURCE_REGISTRATION'::text, 'EXPIRY'::text])) AND (validation_target_kind = 'CLAIM'::text) AND (second_target_claim_id IS NULL) AND (relation_edge_id IS NULL)) OR ((validator_kind = 'EXACT_CONTRADICTION'::text) AND (validation_target_kind = 'CLAIM_PAIR'::text) AND (second_target_claim_id IS NOT NULL) AND (target_claim_id < second_target_claim_id) AND (relation_edge_id IS NOT NULL)) OR ((validator_kind = 'SIMPLE_TEMPORAL'::text) AND (validation_target_kind = 'CLAIM_PAIR'::text) AND (second_target_claim_id IS NOT NULL) AND (target_claim_id < second_target_claim_id))) AND ((evaluated_at_seconds >= '-62135596800'::bigint) AND (evaluated_at_seconds <= '253402300799'::bigint)) AND ((evaluated_at_nanos >= 0) AND (evaluated_at_nanos <= 999999999)) AND (validator_contract_version = 0) AND ((octet_length(validator_version) >= 1) AND (octet_length(validator_version) <= 256)) AND (validator_version = btrim(validator_version)) AND ((validator_version COLLATE "C") ~ '^[!-~]+$'::text) AND (verdict = ANY (ARRAY['SUPPORT'::text, 'CONTRADICT'::text, 'UNKNOWN'::text])) AND engram.bounded_unique_ascii_tokens(reason_codes, 64, 128) AND ((octet_length(canonical_result_bytes) >= 1) AND (octet_length(canonical_result_bytes) <= 1048576)) AND (octet_length(canonical_result_sha256) = 32) AND (canonical_result_sha256 = public.digest(canonical_result_bytes, 'sha256'::text)) AND (octet_length(validator_input_sha256) = 32) AND (cardinality(purpose_scope) > 0)))
+);
+
+ALTER TABLE ONLY engram.belief_history_replay_validators FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.belief_history_replay_validators OWNER TO engram_owner;
+
+--
+-- Name: belief_history_unresolved_claims; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.belief_history_unresolved_claims (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    belief_history_id uuid NOT NULL,
+    belief_id uuid NOT NULL,
+    projection_revision bigint NOT NULL,
+    claim_id uuid NOT NULL,
+    belief_contract_version smallint DEFAULT 1 CONSTRAINT belief_history_unresolved_clai_belief_contract_version_not_null NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT belief_history_unresolved_claims_v1_contract_check CHECK (((belief_contract_version = 1) AND ((projection_revision >= 1) AND (projection_revision <= '9223372036854775807'::bigint)) AND (cardinality(purpose_scope) > 0)))
+);
+
+ALTER TABLE ONLY engram.belief_history_unresolved_claims FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.belief_history_unresolved_claims OWNER TO engram_owner;
+
+--
+-- Name: belief_history_validator_snapshots; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.belief_history_validator_snapshots (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    belief_history_id uuid NOT NULL,
+    belief_id uuid NOT NULL,
+    projection_revision bigint NOT NULL,
+    belief_contract_version smallint DEFAULT 1 CONSTRAINT belief_history_validator_snaps_belief_contract_version_not_null NOT NULL,
+    validator_kind text NOT NULL,
+    validation_target_bytes bytea CONSTRAINT belief_history_validator_snaps_validation_target_bytes_not_null NOT NULL,
+    validation_target_sha256 bytea CONSTRAINT belief_history_validator_snap_validation_target_sha256_not_null NOT NULL,
+    validator_contract_version smallint CONSTRAINT belief_history_validator_sn_validator_contract_version_not_null NOT NULL,
+    validator_version text NOT NULL,
+    verdict text NOT NULL,
+    reason_codes text[] NOT NULL,
+    canonical_result_bytes bytea CONSTRAINT belief_history_validator_snapsh_canonical_result_bytes_not_null NOT NULL,
+    canonical_result_sha256 bytea CONSTRAINT belief_history_validator_snaps_canonical_result_sha256_not_null NOT NULL,
+    validator_input_sha256 bytea CONSTRAINT belief_history_validator_snapsh_validator_input_sha256_not_null NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT belief_history_validator_snapshots_v1_contract_check CHECK (((belief_contract_version = 1) AND ((projection_revision >= 1) AND (projection_revision <= '9223372036854775807'::bigint)) AND ((octet_length(validator_kind) >= 1) AND (octet_length(validator_kind) <= 128)) AND (validator_kind = btrim(validator_kind)) AND ((validator_kind COLLATE "C") ~ '^[!-~]+$'::text) AND ((octet_length(validation_target_bytes) >= 1) AND (octet_length(validation_target_bytes) <= 1024)) AND (octet_length(validation_target_sha256) = 32) AND (validation_target_sha256 = public.digest(validation_target_bytes, 'sha256'::text)) AND (validator_contract_version = 0) AND ((octet_length(validator_version) >= 1) AND (octet_length(validator_version) <= 256)) AND (validator_version = btrim(validator_version)) AND ((validator_version COLLATE "C") ~ '^[!-~]+$'::text) AND (verdict = ANY (ARRAY['SUPPORT'::text, 'CONTRADICT'::text, 'UNKNOWN'::text])) AND engram.bounded_unique_ascii_tokens(reason_codes, 64, 128) AND ((octet_length(canonical_result_bytes) >= 1) AND (octet_length(canonical_result_bytes) <= 1048576)) AND (octet_length(canonical_result_sha256) = 32) AND (canonical_result_sha256 = public.digest(canonical_result_bytes, 'sha256'::text)) AND (octet_length(validator_input_sha256) = 32) AND (cardinality(purpose_scope) > 0)))
+);
+
+ALTER TABLE ONLY engram.belief_history_validator_snapshots FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.belief_history_validator_snapshots OWNER TO engram_owner;
+
+--
+-- Name: belief_projection_outbox; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.belief_projection_outbox (
+    outbox_sequence bigint NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    belief_id uuid NOT NULL,
+    belief_history_id uuid NOT NULL,
+    projection_revision bigint NOT NULL,
+    projection_output_sha256 bytea NOT NULL,
+    enqueued_at timestamp with time zone NOT NULL,
+    enqueued_at_seconds bigint NOT NULL,
+    enqueued_at_nanos integer NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT belief_projection_outbox_check CHECK ((enqueued_at = engram.protobuf_timestamp_projection(enqueued_at_seconds, enqueued_at_nanos))),
+    CONSTRAINT belief_projection_outbox_enqueued_at_nanos_check CHECK (((enqueued_at_nanos >= 0) AND (enqueued_at_nanos <= 999999999))),
+    CONSTRAINT belief_projection_outbox_enqueued_at_seconds_check CHECK (((enqueued_at_seconds >= '-62135596800'::bigint) AND (enqueued_at_seconds <= '253402300799'::bigint))),
+    CONSTRAINT belief_projection_outbox_projection_output_sha256_check CHECK ((octet_length(projection_output_sha256) = 32)),
+    CONSTRAINT belief_projection_outbox_projection_revision_check CHECK (((projection_revision >= 1) AND (projection_revision <= '9223372036854775807'::bigint))),
+    CONSTRAINT belief_projection_outbox_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0))
+);
+
+ALTER TABLE ONLY engram.belief_projection_outbox FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.belief_projection_outbox OWNER TO engram_owner;
+
+--
+-- Name: belief_projection_outbox_outbox_sequence_seq; Type: SEQUENCE; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.belief_projection_outbox ALTER COLUMN outbox_sequence ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME engram.belief_projection_outbox_outbox_sequence_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
 
 --
 -- Name: beliefs_current; Type: TABLE; Schema: engram; Owner: engram_owner
@@ -828,10 +4411,48 @@ CREATE TABLE engram.beliefs_current (
     scope_time tstzrange,
     privacy_class engram.privacy_class NOT NULL,
     actionability_summary jsonb DEFAULT '{}'::jsonb NOT NULL,
+    belief_contract_version smallint DEFAULT 0 NOT NULL,
+    stable_belief_key_bytes bytea,
+    stable_belief_key_sha256 bytea,
+    selected_value_protobuf bytea,
+    selected_value_sha256 bytea,
+    alternative_value_protobufs bytea[] DEFAULT ARRAY[]::bytea[] NOT NULL,
+    alternative_value_sha256s bytea[] DEFAULT ARRAY[]::bytea[] NOT NULL,
+    canonical_v1_bytes bytea,
+    canonical_v1_sha256 bytea,
+    projection_input_sha256 bytea,
+    projection_output_sha256 bytea,
+    projection_revision bigint,
+    latest_belief_history_id uuid,
+    projection_artifact_name text,
+    projection_artifact_sha256 bytea,
+    adjudicator_artifact_name text,
+    adjudicator_artifact_sha256 bytea,
+    valid_from_seconds bigint,
+    valid_from_nanos integer,
+    valid_until_seconds bigint,
+    valid_until_nanos integer,
+    scope_valid_from_seconds bigint,
+    scope_valid_from_nanos integer,
+    scope_valid_until_seconds bigint,
+    scope_valid_until_nanos integer,
+    evaluated_at_seconds bigint,
+    evaluated_at_nanos integer,
+    computed_at_seconds bigint,
+    computed_at_nanos integer,
+    expected_supporting_claim_count integer,
+    expected_contradicting_claim_count integer,
+    expected_unresolved_claim_count integer,
+    expected_claim_edge_count integer,
+    expected_validator_snapshot_count integer,
+    lineage_manifest_sha256 bytea,
+    visibility_groups text[] DEFAULT ARRAY[]::text[] NOT NULL,
+    projection_profile text,
     CONSTRAINT beliefs_current_actionability_summary_check CHECK ((jsonb_typeof(actionability_summary) = 'object'::text)),
     CONSTRAINT beliefs_current_adjudicator_version_check CHECK ((btrim(adjudicator_version) <> ''::text)),
     CONSTRAINT beliefs_current_alternative_values_check CHECK ((jsonb_typeof(alternative_values) = 'array'::text)),
     CONSTRAINT beliefs_current_belief_id_check CHECK ((NOT (uuid_extract_version(belief_id) IS DISTINCT FROM 7))),
+    CONSTRAINT beliefs_current_contract_version_check CHECK ((belief_contract_version = ANY (ARRAY[0, 1]))),
     CONSTRAINT beliefs_current_household_scope_id_check CHECK (((household_scope_id IS NULL) OR (NOT (uuid_extract_version(household_scope_id) IS DISTINCT FROM 7)))),
     CONSTRAINT beliefs_current_independent_evidence_count_check CHECK (((independent_evidence_count >= 0) AND (independent_evidence_count <= '4294967295'::bigint))),
     CONSTRAINT beliefs_current_organization_scope_id_check CHECK (((organization_scope_id IS NULL) OR (NOT (uuid_extract_version(organization_scope_id) IS DISTINCT FROM 7)))),
@@ -843,6 +4464,14 @@ CREATE TABLE engram.beliefs_current (
     CONSTRAINT beliefs_current_scope_time_check CHECK (((scope_time IS NULL) OR engram.emp_time_interval(scope_time))),
     CONSTRAINT beliefs_current_task_scope_id_check CHECK (((task_scope_id IS NULL) OR (NOT (uuid_extract_version(task_scope_id) IS DISTINCT FROM 7)))),
     CONSTRAINT beliefs_current_user_scope_id_check CHECK (((user_scope_id IS NULL) OR (NOT (uuid_extract_version(user_scope_id) IS DISTINCT FROM 7)))),
+    CONSTRAINT beliefs_current_v1_computed_time_check CHECK ((((belief_contract_version = 0) AND (computed_at_seconds IS NULL) AND (computed_at_nanos IS NULL)) OR ((belief_contract_version = 1) AND (computed_at_seconds IS NOT NULL) AND ((computed_at_seconds >= '-62135596800'::bigint) AND (computed_at_seconds <= '253402300799'::bigint)) AND (computed_at_nanos IS NOT NULL) AND ((computed_at_nanos >= 0) AND (computed_at_nanos <= 999999999)) AND (computed_at = engram.protobuf_timestamp_projection(computed_at_seconds, computed_at_nanos))))),
+    CONSTRAINT beliefs_current_v1_deferred_fields_check CHECK (((belief_contract_version = 0) OR ((independent_evidence_count = 0) AND (actionability_summary = '{}'::jsonb)))),
+    CONSTRAINT beliefs_current_v1_evaluated_time_check CHECK ((((belief_contract_version = 0) AND (evaluated_at_seconds IS NULL) AND (evaluated_at_nanos IS NULL)) OR ((belief_contract_version = 1) AND (evaluated_at_seconds IS NOT NULL) AND ((evaluated_at_seconds >= '-62135596800'::bigint) AND (evaluated_at_seconds <= '253402300799'::bigint)) AND (evaluated_at_nanos IS NOT NULL) AND ((evaluated_at_nanos >= 0) AND (evaluated_at_nanos <= 999999999))))),
+    CONSTRAINT beliefs_current_v1_exact_contract_check CHECK ((((belief_contract_version = 0) AND (stable_belief_key_bytes IS NULL) AND (stable_belief_key_sha256 IS NULL) AND (canonical_v1_bytes IS NULL) AND (canonical_v1_sha256 IS NULL) AND (projection_input_sha256 IS NULL) AND (projection_output_sha256 IS NULL) AND (projection_revision IS NULL) AND (latest_belief_history_id IS NULL) AND (projection_artifact_name IS NULL) AND (projection_artifact_sha256 IS NULL) AND (adjudicator_artifact_name IS NULL) AND (adjudicator_artifact_sha256 IS NULL) AND (cardinality(visibility_groups) = 0) AND (projection_profile IS NULL) AND (cardinality(alternative_value_protobufs) = 0) AND (cardinality(alternative_value_sha256s) = 0)) OR ((belief_contract_version = 1) AND (stable_belief_key_bytes IS NOT NULL) AND ((octet_length(stable_belief_key_bytes) >= 1) AND (octet_length(stable_belief_key_bytes) <= 1024)) AND (stable_belief_key_sha256 IS NOT NULL) AND (octet_length(stable_belief_key_sha256) = 32) AND (stable_belief_key_sha256 = public.digest(stable_belief_key_bytes, 'sha256'::text)) AND (canonical_v1_bytes IS NOT NULL) AND ((octet_length(canonical_v1_bytes) >= 1) AND (octet_length(canonical_v1_bytes) <= 4194304)) AND (canonical_v1_sha256 IS NOT NULL) AND (octet_length(canonical_v1_sha256) = 32) AND (canonical_v1_sha256 = public.digest(canonical_v1_bytes, 'sha256'::text)) AND (projection_input_sha256 IS NOT NULL) AND (octet_length(projection_input_sha256) = 32) AND (projection_output_sha256 IS NOT NULL) AND (projection_output_sha256 = canonical_v1_sha256) AND (projection_revision IS NOT NULL) AND ((projection_revision >= 1) AND (projection_revision <= '9223372036854775807'::bigint)) AND (latest_belief_history_id IS NOT NULL) AND (NOT (uuid_extract_version(latest_belief_history_id) IS DISTINCT FROM 7)) AND (projection_artifact_name IS NOT NULL) AND ((octet_length(projection_artifact_name) >= 1) AND (octet_length(projection_artifact_name) <= 256)) AND (projection_artifact_name = btrim(projection_artifact_name)) AND ((projection_artifact_name COLLATE "C") ~ '^[!-~]+$'::text) AND ((octet_length(projection_version) >= 1) AND (octet_length(projection_version) <= 256)) AND (projection_version = btrim(projection_version)) AND ((projection_version COLLATE "C") ~ '^[!-~]+$'::text) AND (projection_artifact_sha256 IS NOT NULL) AND (octet_length(projection_artifact_sha256) = 32) AND (adjudicator_artifact_name IS NOT NULL) AND ((octet_length(adjudicator_artifact_name) >= 1) AND (octet_length(adjudicator_artifact_name) <= 256)) AND (adjudicator_artifact_name = btrim(adjudicator_artifact_name)) AND ((adjudicator_artifact_name COLLATE "C") ~ '^[!-~]+$'::text) AND ((octet_length(adjudicator_version) >= 1) AND (octet_length(adjudicator_version) <= 256)) AND (adjudicator_version = btrim(adjudicator_version)) AND ((adjudicator_version COLLATE "C") ~ '^[!-~]+$'::text) AND (adjudicator_artifact_sha256 IS NOT NULL) AND (octet_length(adjudicator_artifact_sha256) = 32) AND (predicate = 'owned_by'::text) AND (cardinality(purpose_scope) = 1) AND engram.bounded_unique_ascii_tokens(visibility_groups, 64, 256) AND (projection_profile = 'OWNED_BY_V1'::text)))),
+    CONSTRAINT beliefs_current_v1_lineage_counts_check CHECK ((((belief_contract_version = 0) AND (expected_supporting_claim_count IS NULL) AND (expected_contradicting_claim_count IS NULL) AND (expected_unresolved_claim_count IS NULL) AND (expected_claim_edge_count IS NULL) AND (expected_validator_snapshot_count IS NULL) AND (lineage_manifest_sha256 IS NULL)) OR ((belief_contract_version = 1) AND (expected_supporting_claim_count IS NOT NULL) AND ((expected_supporting_claim_count >= 0) AND (expected_supporting_claim_count <= 65535)) AND (expected_contradicting_claim_count IS NOT NULL) AND ((expected_contradicting_claim_count >= 0) AND (expected_contradicting_claim_count <= 65535)) AND (expected_unresolved_claim_count IS NOT NULL) AND ((expected_unresolved_claim_count >= 0) AND (expected_unresolved_claim_count <= 65535)) AND (expected_claim_edge_count IS NOT NULL) AND ((expected_claim_edge_count >= 0) AND (expected_claim_edge_count <= 65535)) AND (expected_validator_snapshot_count IS NOT NULL) AND ((expected_validator_snapshot_count >= 0) AND (expected_validator_snapshot_count <= 65535)) AND (lineage_manifest_sha256 IS NOT NULL) AND (octet_length(lineage_manifest_sha256) = 32)))),
+    CONSTRAINT beliefs_current_v1_scope_time_check CHECK ((((belief_contract_version = 0) AND (scope_valid_from_seconds IS NULL) AND (scope_valid_from_nanos IS NULL) AND (scope_valid_until_seconds IS NULL) AND (scope_valid_until_nanos IS NULL)) OR ((belief_contract_version = 1) AND (((scope_time IS NULL) AND (scope_valid_from_seconds IS NULL) AND (scope_valid_from_nanos IS NULL) AND (scope_valid_until_seconds IS NULL) AND (scope_valid_until_nanos IS NULL)) OR ((scope_time IS NOT NULL) AND (scope_valid_from_seconds IS NOT NULL) AND ((scope_valid_from_seconds >= '-62135596800'::bigint) AND (scope_valid_from_seconds <= '253402300799'::bigint)) AND (scope_valid_from_nanos IS NOT NULL) AND ((scope_valid_from_nanos >= 0) AND (scope_valid_from_nanos <= 999999999)) AND (((scope_valid_until_seconds IS NULL) AND (scope_valid_until_nanos IS NULL)) OR ((scope_valid_until_seconds IS NOT NULL) AND (scope_valid_until_nanos IS NOT NULL) AND ((scope_valid_until_seconds >= '-62135596800'::bigint) AND (scope_valid_until_seconds <= '253402300799'::bigint)) AND ((scope_valid_until_nanos >= 0) AND (scope_valid_until_nanos <= 999999999)) AND (ROW(scope_valid_until_seconds, scope_valid_until_nanos) > ROW(scope_valid_from_seconds, scope_valid_from_nanos)))) AND (lower(scope_time) = engram.protobuf_timestamp_projection(scope_valid_from_seconds, scope_valid_from_nanos)) AND (((scope_valid_until_seconds IS NULL) AND (upper(scope_time) IS NULL)) OR (upper(scope_time) = engram.protobuf_timestamp_upper_projection(scope_valid_until_seconds, scope_valid_until_nanos)))))))),
+    CONSTRAINT beliefs_current_v1_valid_time_check CHECK ((((belief_contract_version = 0) AND (valid_from_seconds IS NULL) AND (valid_from_nanos IS NULL) AND (valid_until_seconds IS NULL) AND (valid_until_nanos IS NULL)) OR ((belief_contract_version = 1) AND (valid_from_seconds IS NOT NULL) AND ((valid_from_seconds >= '-62135596800'::bigint) AND (valid_from_seconds <= '253402300799'::bigint)) AND (valid_from_nanos IS NOT NULL) AND ((valid_from_nanos >= 0) AND (valid_from_nanos <= 999999999)) AND (((valid_until_seconds IS NULL) AND (valid_until_nanos IS NULL)) OR ((valid_until_seconds IS NOT NULL) AND (valid_until_nanos IS NOT NULL) AND ((valid_until_seconds >= '-62135596800'::bigint) AND (valid_until_seconds <= '253402300799'::bigint)) AND ((valid_until_nanos >= 0) AND (valid_until_nanos <= 999999999)) AND (ROW(valid_until_seconds, valid_until_nanos) > ROW(valid_from_seconds, valid_from_nanos)))) AND (lower(valid_time) = engram.protobuf_timestamp_projection(valid_from_seconds, valid_from_nanos)) AND (((valid_until_seconds IS NULL) AND (upper(valid_time) IS NULL)) OR (upper(valid_time) = engram.protobuf_timestamp_upper_projection(valid_until_seconds, valid_until_nanos)))))),
+    CONSTRAINT beliefs_current_v1_value_contract_check CHECK ((((belief_contract_version = 0) AND (selected_value_protobuf IS NULL) AND (selected_value_sha256 IS NULL)) OR ((belief_contract_version = 1) AND (((status = 'UNKNOWN'::engram.belief_status) AND (selected_value IS NULL) AND (selected_value_protobuf IS NULL) AND (selected_value_sha256 IS NULL) AND (cardinality(alternative_value_protobufs) = 0)) OR ((status = 'DISPUTED'::engram.belief_status) AND (selected_value IS NULL) AND (selected_value_protobuf IS NULL) AND (selected_value_sha256 IS NULL) AND (cardinality(alternative_value_protobufs) > 0)) OR ((status <> ALL (ARRAY['UNKNOWN'::engram.belief_status, 'DISPUTED'::engram.belief_status])) AND (selected_value IS NOT NULL) AND (selected_value_protobuf IS NOT NULL) AND ((octet_length(selected_value_protobuf) >= 1) AND (octet_length(selected_value_protobuf) <= 1048576)) AND (selected_value_sha256 IS NOT NULL) AND (octet_length(selected_value_sha256) = 32) AND (selected_value_sha256 = public.digest(selected_value_protobuf, 'sha256'::text)))) AND engram.bounded_canonical_byte_values(alternative_value_protobufs, alternative_value_sha256s, 64, 1048576, 4194304) AND (jsonb_array_length(alternative_values) = cardinality(alternative_value_protobufs)) AND (probability <> ALL (ARRAY['Infinity'::double precision, '-Infinity'::double precision, 'NaN'::double precision]))))),
     CONSTRAINT beliefs_current_valid_time_check CHECK (engram.emp_time_interval(valid_time))
 );
 
@@ -859,12 +4488,47 @@ CREATE TABLE engram.claim_edges (
     tenant_id uuid NOT NULL,
     site_id uuid NOT NULL,
     from_claim_id uuid NOT NULL,
-    to_claim_id uuid NOT NULL,
+    to_claim_id uuid,
     edge_kind engram.claim_edge_kind NOT NULL,
     source_event_id uuid NOT NULL,
     purpose_scope text[] NOT NULL,
+    claim_edge_contract_version smallint DEFAULT 1 NOT NULL,
+    edge_id uuid,
+    target_event_id uuid,
+    target_evidence_reference_ordinal integer,
+    proposed_by_actor_id uuid,
+    proposer_type text,
+    proposer_version text,
+    model_id uuid,
+    model_content_hash bytea,
+    input_hash bytea,
+    prompt_hash bytea,
+    authority_id uuid,
+    authority_epoch numeric(20,0),
+    metadata jsonb,
+    metadata_protobuf bytea,
+    metadata_sha256 bytea,
+    canonical_v1_bytes bytea,
+    canonical_v1_sha256 bytea,
+    append_request_sha256 bytea,
+    recorded_at timestamp with time zone,
+    recorded_at_seconds bigint,
+    recorded_at_nanos integer,
     CONSTRAINT claim_edges_check CHECK ((from_claim_id <> to_claim_id)),
-    CONSTRAINT claim_edges_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0))
+    CONSTRAINT claim_edges_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT claim_edges_v1_authority_check CHECK (((claim_edge_contract_version = 0) OR ((authority_id IS NULL) AND (authority_epoch IS NULL)) OR ((authority_id IS NOT NULL) AND (authority_epoch IS NOT NULL) AND (NOT (uuid_extract_version(authority_id) IS DISTINCT FROM 7)) AND ((authority_epoch >= (0)::numeric) AND (authority_epoch <= '18446744073709551615'::numeric))))),
+    CONSTRAINT claim_edges_v1_canonical_bytes_check CHECK (((claim_edge_contract_version = 0) OR ((octet_length(canonical_v1_bytes) >= 1) AND (octet_length(canonical_v1_bytes) <= 270336) AND (octet_length(canonical_v1_sha256) = 32) AND (canonical_v1_sha256 = public.digest(canonical_v1_bytes, 'sha256'::text)) AND (append_request_sha256 = canonical_v1_sha256)))),
+    CONSTRAINT claim_edges_v1_evidence_kind_check CHECK (((claim_edge_contract_version = 0) OR (to_claim_id IS NOT NULL) OR (edge_kind = ANY (ARRAY['SUPPORTS'::engram.claim_edge_kind, 'CONTRADICTS'::engram.claim_edge_kind, 'DERIVED_FROM'::engram.claim_edge_kind, 'DEPENDS_ON'::engram.claim_edge_kind])))),
+    CONSTRAINT claim_edges_v1_evidence_ordinal_check CHECK (((claim_edge_contract_version = 0) OR (target_evidence_reference_ordinal IS NULL) OR ((target_evidence_reference_ordinal >= 0) AND (target_evidence_reference_ordinal <= 255)))),
+    CONSTRAINT claim_edges_v1_identity_check CHECK (((claim_edge_contract_version = 0) OR (NOT (uuid_extract_version(edge_id) IS DISTINCT FROM 7)))),
+    CONSTRAINT claim_edges_v1_metadata_check CHECK (((claim_edge_contract_version = 0) OR ((jsonb_typeof(metadata) = 'object'::text) AND (pg_column_size(metadata) <= 2097152) AND ((octet_length(metadata_protobuf) >= 0) AND (octet_length(metadata_protobuf) <= 262144)) AND (octet_length(metadata_sha256) = 32) AND (metadata_sha256 = public.digest(metadata_protobuf, 'sha256'::text))))),
+    CONSTRAINT claim_edges_v1_model_provenance_check CHECK (((claim_edge_contract_version = 0) OR ((proposer_type = ANY (ARRAY['HUMAN'::text, 'ROBOT'::text, 'MODEL'::text, 'SERVICE'::text, 'EXTERNAL_SYSTEM'::text])) AND (NULLIF(btrim(proposer_version), ''::text) IS NOT NULL) AND (octet_length(proposer_version) <= 256) AND ((proposer_version COLLATE "C") ~ '^[!-~]+$'::text) AND (((proposer_type = 'MODEL'::text) AND (model_id IS NOT NULL) AND (NOT (uuid_extract_version(model_id) IS DISTINCT FROM 7)) AND (model_content_hash IS NOT NULL) AND (octet_length(model_content_hash) = 32) AND (input_hash IS NOT NULL) AND (octet_length(input_hash) = 32) AND (prompt_hash IS NOT NULL) AND (octet_length(prompt_hash) = 32)) OR ((proposer_type <> 'MODEL'::text) AND (model_id IS NULL) AND (model_content_hash IS NULL) AND (input_hash IS NULL) AND (prompt_hash IS NULL)))))),
+    CONSTRAINT claim_edges_v1_no_self_loop_check CHECK (((claim_edge_contract_version = 0) OR (to_claim_id IS NULL) OR (from_claim_id <> to_claim_id))),
+    CONSTRAINT claim_edges_v1_one_target_check CHECK (((claim_edge_contract_version = 0) OR (((to_claim_id IS NOT NULL) AND (target_event_id IS NULL) AND (target_evidence_reference_ordinal IS NULL)) OR ((to_claim_id IS NULL) AND (target_event_id IS NOT NULL) AND (target_evidence_reference_ordinal IS NOT NULL))))),
+    CONSTRAINT claim_edges_v1_purpose_check CHECK (((claim_edge_contract_version = 0) OR engram.bounded_unique_ascii_tokens(purpose_scope, 1, 256))),
+    CONSTRAINT claim_edges_v1_record_time_check CHECK (((claim_edge_contract_version = 0) OR ((recorded_at_seconds >= '-62135596800'::bigint) AND (recorded_at_seconds <= '253402300799'::bigint) AND (recorded_at_nanos >= 0) AND (recorded_at_nanos <= 999999999) AND ((recorded_at_nanos % 1000) = 0) AND (recorded_at = engram.protobuf_timestamp_projection(recorded_at_seconds, recorded_at_nanos))))),
+    CONSTRAINT claim_edges_v1_symmetric_order_check CHECK (((claim_edge_contract_version = 0) OR (to_claim_id IS NULL) OR (edge_kind <> ALL (ARRAY['CONTRADICTS'::engram.claim_edge_kind, 'SAME_PROPOSITION_AS'::engram.claim_edge_kind])) OR (from_claim_id < to_claim_id))),
+    CONSTRAINT claim_edges_versioned_contract_check CHECK ((((claim_edge_contract_version = 0) AND (to_claim_id IS NOT NULL) AND (edge_id IS NULL) AND (target_event_id IS NULL) AND (target_evidence_reference_ordinal IS NULL) AND (proposed_by_actor_id IS NULL) AND (proposer_type IS NULL) AND (proposer_version IS NULL) AND (model_id IS NULL) AND (model_content_hash IS NULL) AND (input_hash IS NULL) AND (prompt_hash IS NULL) AND (authority_id IS NULL) AND (authority_epoch IS NULL) AND (metadata IS NULL) AND (metadata_protobuf IS NULL) AND (metadata_sha256 IS NULL) AND (canonical_v1_bytes IS NULL) AND (canonical_v1_sha256 IS NULL) AND (append_request_sha256 IS NULL) AND (recorded_at IS NULL) AND (recorded_at_seconds IS NULL) AND (recorded_at_nanos IS NULL)) OR ((claim_edge_contract_version = 1) AND (edge_id IS NOT NULL) AND (proposed_by_actor_id IS NOT NULL) AND (proposer_type IS NOT NULL) AND (proposer_version IS NOT NULL) AND (metadata IS NOT NULL) AND (metadata_protobuf IS NOT NULL) AND (metadata_sha256 IS NOT NULL) AND (canonical_v1_bytes IS NOT NULL) AND (canonical_v1_sha256 IS NOT NULL) AND (append_request_sha256 IS NOT NULL) AND (recorded_at IS NOT NULL) AND (recorded_at_seconds IS NOT NULL) AND (recorded_at_nanos IS NOT NULL))))
 );
 
 ALTER TABLE ONLY engram.claim_edges FORCE ROW LEVEL SECURITY;
@@ -912,7 +4576,28 @@ CREATE TABLE engram.claims (
     privacy_class engram.privacy_class NOT NULL,
     status engram.claim_status DEFAULT 'PROPOSED'::engram.claim_status NOT NULL,
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
-    CONSTRAINT claims_check CHECK ((num_nonnulls(object_entity_id, scalar_text, scalar_integer, scalar_float, scalar_boolean, scalar_timestamp, scalar_duration, scalar_geometry, extension_value) = 1)),
+    claim_contract_version smallint DEFAULT 1 NOT NULL,
+    value_kind engram.claim_value_kind,
+    value_protobuf bytea,
+    value_sha256 bytea,
+    scalar_bytes bytea,
+    valid_from_seconds bigint,
+    valid_from_nanos integer,
+    valid_until_seconds bigint,
+    valid_until_nanos integer,
+    scope_valid_from_seconds bigint,
+    scope_valid_from_nanos integer,
+    scope_valid_until_seconds bigint,
+    scope_valid_until_nanos integer,
+    recorded_at_seconds bigint,
+    recorded_at_nanos integer,
+    visibility_groups text[] DEFAULT ARRAY[]::text[] NOT NULL,
+    model_content_hash bytea,
+    authority_id uuid,
+    authority_epoch numeric(20,0),
+    embodiment_requirement_protobufs bytea[] DEFAULT ARRAY[]::bytea[] NOT NULL,
+    embodiment_requirement_sha256s bytea[] DEFAULT ARRAY[]::bytea[] NOT NULL,
+    append_request_sha256 bytea,
     CONSTRAINT claims_check1 CHECK (((upper(btrim(proposer_type)) <> 'MODEL'::text) OR ((NULLIF(btrim(model_id), ''::text) IS NOT NULL) AND (input_hash IS NOT NULL) AND (prompt_hash IS NOT NULL)))),
     CONSTRAINT claims_claim_id_check CHECK ((NOT (uuid_extract_version(claim_id) IS DISTINCT FROM 7))),
     CONSTRAINT claims_extension_value_check CHECK (((extension_value IS NULL) OR (jsonb_typeof(extension_value) = 'object'::text))),
@@ -931,6 +4616,13 @@ CREATE TABLE engram.claims (
     CONSTRAINT claims_scope_time_check CHECK (((scope_time IS NULL) OR engram.emp_time_interval(scope_time))),
     CONSTRAINT claims_task_scope_id_check CHECK (((task_scope_id IS NULL) OR (NOT (uuid_extract_version(task_scope_id) IS DISTINCT FROM 7)))),
     CONSTRAINT claims_user_scope_id_check CHECK (((user_scope_id IS NULL) OR (NOT (uuid_extract_version(user_scope_id) IS DISTINCT FROM 7)))),
+    CONSTRAINT claims_v1_finite_confidence_check CHECK (((claim_contract_version = 0) OR (initial_confidence <> ALL (ARRAY['NaN'::double precision, 'Infinity'::double precision, '-Infinity'::double precision])))),
+    CONSTRAINT claims_v1_model_provenance_check CHECK ((((claim_contract_version = 0) AND (model_content_hash IS NULL)) OR ((claim_contract_version = 1) AND (proposer_type = ANY (ARRAY['HUMAN'::text, 'ROBOT'::text, 'MODEL'::text, 'SERVICE'::text, 'EXTERNAL_SYSTEM'::text])) AND (((proposer_type = 'MODEL'::text) AND (status = 'PROPOSED'::engram.claim_status) AND (NULLIF(btrim(model_id), ''::text) IS NOT NULL) AND (model_content_hash IS NOT NULL) AND (octet_length(model_content_hash) = 32) AND (input_hash IS NOT NULL) AND (prompt_hash IS NOT NULL)) OR ((proposer_type <> 'MODEL'::text) AND (model_id IS NULL) AND (model_content_hash IS NULL) AND (input_hash IS NULL) AND (prompt_hash IS NULL)))))),
+    CONSTRAINT claims_v1_recorded_time_check CHECK ((((claim_contract_version = 0) AND (recorded_at_seconds IS NULL) AND (recorded_at_nanos IS NULL)) OR ((claim_contract_version = 1) AND (recorded_at_seconds IS NOT NULL) AND ((recorded_at_seconds >= '-62135596800'::bigint) AND (recorded_at_seconds <= '253402300799'::bigint)) AND (recorded_at_nanos IS NOT NULL) AND ((recorded_at_nanos >= 0) AND (recorded_at_nanos <= 999999999)) AND ((recorded_at_nanos % 1000) = 0) AND (recorded_at = engram.protobuf_timestamp_projection(recorded_at_seconds, recorded_at_nanos))))),
+    CONSTRAINT claims_v1_scope_receipt_check CHECK ((((claim_contract_version = 0) AND (cardinality(visibility_groups) = 0) AND (authority_id IS NULL) AND (authority_epoch IS NULL) AND (cardinality(embodiment_requirement_protobufs) = 0) AND (cardinality(embodiment_requirement_sha256s) = 0) AND (append_request_sha256 IS NULL)) OR ((claim_contract_version = 1) AND engram.bounded_unique_ascii_tokens(visibility_groups, 64, 256) AND engram.bounded_canonical_byte_values(embodiment_requirement_protobufs, embodiment_requirement_sha256s, 64, 2098176, 4194304) AND (((authority_id IS NULL) AND (authority_epoch IS NULL)) OR ((authority_id IS NOT NULL) AND (authority_epoch IS NOT NULL) AND (NOT (uuid_extract_version(authority_id) IS DISTINCT FROM 7)) AND ((authority_epoch >= (0)::numeric) AND (authority_epoch <= '18446744073709551615'::numeric)))) AND (append_request_sha256 IS NOT NULL) AND (octet_length(append_request_sha256) = 32)))),
+    CONSTRAINT claims_v1_scope_time_check CHECK ((((claim_contract_version = 0) AND (scope_valid_from_seconds IS NULL) AND (scope_valid_from_nanos IS NULL) AND (scope_valid_until_seconds IS NULL) AND (scope_valid_until_nanos IS NULL)) OR ((claim_contract_version = 1) AND (((scope_time IS NULL) AND (scope_valid_from_seconds IS NULL) AND (scope_valid_from_nanos IS NULL) AND (scope_valid_until_seconds IS NULL) AND (scope_valid_until_nanos IS NULL)) OR ((scope_time IS NOT NULL) AND (scope_valid_from_seconds IS NOT NULL) AND ((scope_valid_from_seconds >= '-62135596800'::bigint) AND (scope_valid_from_seconds <= '253402300799'::bigint)) AND (scope_valid_from_nanos IS NOT NULL) AND ((scope_valid_from_nanos >= 0) AND (scope_valid_from_nanos <= 999999999)) AND (((scope_valid_until_seconds IS NULL) AND (scope_valid_until_nanos IS NULL)) OR ((scope_valid_until_seconds IS NOT NULL) AND (scope_valid_until_nanos IS NOT NULL) AND ((scope_valid_until_seconds >= '-62135596800'::bigint) AND (scope_valid_until_seconds <= '253402300799'::bigint)) AND ((scope_valid_until_nanos >= 0) AND (scope_valid_until_nanos <= 999999999)) AND (ROW(scope_valid_until_seconds, scope_valid_until_nanos) > ROW(scope_valid_from_seconds, scope_valid_from_nanos)))) AND (lower(scope_time) = engram.protobuf_timestamp_projection(scope_valid_from_seconds, scope_valid_from_nanos)) AND (((scope_valid_until_seconds IS NULL) AND (upper(scope_time) IS NULL)) OR ((scope_valid_until_seconds IS NOT NULL) AND (upper(scope_time) = engram.protobuf_timestamp_upper_projection(scope_valid_until_seconds, scope_valid_until_nanos))))))))),
+    CONSTRAINT claims_v1_valid_time_check CHECK ((((claim_contract_version = 0) AND (valid_from_seconds IS NULL) AND (valid_from_nanos IS NULL) AND (valid_until_seconds IS NULL) AND (valid_until_nanos IS NULL)) OR ((claim_contract_version = 1) AND (valid_from_seconds IS NOT NULL) AND ((valid_from_seconds >= '-62135596800'::bigint) AND (valid_from_seconds <= '253402300799'::bigint)) AND (valid_from_nanos IS NOT NULL) AND ((valid_from_nanos >= 0) AND (valid_from_nanos <= 999999999)) AND (((valid_until_seconds IS NULL) AND (valid_until_nanos IS NULL)) OR ((valid_until_seconds IS NOT NULL) AND (valid_until_nanos IS NOT NULL) AND ((valid_until_seconds >= '-62135596800'::bigint) AND (valid_until_seconds <= '253402300799'::bigint)) AND ((valid_until_nanos >= 0) AND (valid_until_nanos <= 999999999)) AND (ROW(valid_until_seconds, valid_until_nanos) > ROW(valid_from_seconds, valid_from_nanos)))) AND (lower(valid_time) = engram.protobuf_timestamp_projection(valid_from_seconds, valid_from_nanos)) AND (((valid_until_seconds IS NULL) AND (upper(valid_time) IS NULL)) OR ((valid_until_seconds IS NOT NULL) AND (upper(valid_time) = engram.protobuf_timestamp_upper_projection(valid_until_seconds, valid_until_nanos))))))),
+    CONSTRAINT claims_v1_value_contract_check CHECK ((((claim_contract_version = 0) AND (value_kind IS NULL) AND (value_protobuf IS NULL) AND (value_sha256 IS NULL) AND (scalar_bytes IS NULL) AND (num_nonnulls(object_entity_id, scalar_text, scalar_integer, scalar_float, scalar_boolean, scalar_timestamp, scalar_duration, scalar_geometry, extension_value) = 1)) OR ((claim_contract_version = 1) AND (value_kind IS NOT NULL) AND (value_protobuf IS NOT NULL) AND ((octet_length(value_protobuf) >= 1) AND (octet_length(value_protobuf) <= 1048576)) AND (value_sha256 IS NOT NULL) AND (octet_length(value_sha256) = 32) AND (value_sha256 = public.digest(value_protobuf, 'sha256'::text)) AND (((value_kind = 'ENTITY'::engram.claim_value_kind) AND (object_entity_id IS NOT NULL) AND (num_nonnulls(object_entity_id, scalar_text, scalar_integer, scalar_float, scalar_boolean, scalar_timestamp, scalar_duration, scalar_geometry, extension_value, scalar_bytes) = 1)) OR ((value_kind = 'STRING'::engram.claim_value_kind) AND (scalar_text IS NOT NULL) AND (num_nonnulls(object_entity_id, scalar_text, scalar_integer, scalar_float, scalar_boolean, scalar_timestamp, scalar_duration, scalar_geometry, extension_value, scalar_bytes) = 1)) OR ((value_kind = 'INTEGER'::engram.claim_value_kind) AND (scalar_integer IS NOT NULL) AND (num_nonnulls(object_entity_id, scalar_text, scalar_integer, scalar_float, scalar_boolean, scalar_timestamp, scalar_duration, scalar_geometry, extension_value, scalar_bytes) = 1)) OR ((value_kind = 'FLOAT'::engram.claim_value_kind) AND (scalar_float IS NOT NULL) AND (num_nonnulls(object_entity_id, scalar_text, scalar_integer, scalar_float, scalar_boolean, scalar_timestamp, scalar_duration, scalar_geometry, extension_value, scalar_bytes) = 1)) OR ((value_kind = 'BOOLEAN'::engram.claim_value_kind) AND (scalar_boolean IS NOT NULL) AND (num_nonnulls(object_entity_id, scalar_text, scalar_integer, scalar_float, scalar_boolean, scalar_timestamp, scalar_duration, scalar_geometry, extension_value, scalar_bytes) = 1)) OR ((value_kind = 'TIMESTAMP'::engram.claim_value_kind) AND (scalar_timestamp IS NOT NULL) AND (num_nonnulls(object_entity_id, scalar_text, scalar_integer, scalar_float, scalar_boolean, scalar_timestamp, scalar_duration, scalar_geometry, extension_value, scalar_bytes) = 1)) OR ((value_kind = 'DURATION'::engram.claim_value_kind) AND (scalar_duration IS NOT NULL) AND (num_nonnulls(object_entity_id, scalar_text, scalar_integer, scalar_float, scalar_boolean, scalar_timestamp, scalar_duration, scalar_geometry, extension_value, scalar_bytes) = 1)) OR ((value_kind = 'SPATIAL_POSE'::engram.claim_value_kind) AND (num_nonnulls(object_entity_id, scalar_text, scalar_integer, scalar_float, scalar_boolean, scalar_timestamp, scalar_duration, scalar_geometry, extension_value, scalar_bytes) = 0)) OR ((value_kind = 'JSON'::engram.claim_value_kind) AND (extension_value IS NOT NULL) AND (num_nonnulls(object_entity_id, scalar_text, scalar_integer, scalar_float, scalar_boolean, scalar_timestamp, scalar_duration, scalar_geometry, extension_value, scalar_bytes) = 1)) OR ((value_kind = 'BYTES'::engram.claim_value_kind) AND (scalar_bytes IS NOT NULL) AND (octet_length(scalar_bytes) <= 1048576) AND (num_nonnulls(object_entity_id, scalar_text, scalar_integer, scalar_float, scalar_boolean, scalar_timestamp, scalar_duration, scalar_geometry, extension_value, scalar_bytes) = 1)) OR ((value_kind = 'GEOMETRY'::engram.claim_value_kind) AND (scalar_geometry IS NOT NULL) AND (num_nonnulls(object_entity_id, scalar_text, scalar_integer, scalar_float, scalar_boolean, scalar_timestamp, scalar_duration, scalar_geometry, extension_value, scalar_bytes) = 1)))))),
     CONSTRAINT claims_valid_time_check CHECK (engram.emp_time_interval(valid_time))
 );
 
@@ -992,9 +4684,13 @@ CREATE TABLE engram.entities (
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
     privacy_scope text[] NOT NULL,
     purpose_scope text[] NOT NULL,
+    merge_target_entity_id uuid,
+    current_merge_id uuid,
     CONSTRAINT entities_check CHECK (((retired_at IS NULL) OR (retired_at >= created_at))),
+    CONSTRAINT entities_current_merge_shape_check CHECK ((((status = 'MERGED'::engram.entity_status) AND (((merge_target_entity_id IS NULL) AND (current_merge_id IS NULL)) OR ((merge_target_entity_id IS NOT NULL) AND (current_merge_id IS NOT NULL)))) OR ((status <> 'MERGED'::engram.entity_status) AND (merge_target_entity_id IS NULL) AND (current_merge_id IS NULL)))),
     CONSTRAINT entities_entity_id_check CHECK ((NOT (uuid_extract_version(entity_id) IS DISTINCT FROM 7))),
     CONSTRAINT entities_entity_type_check CHECK ((btrim(entity_type) <> ''::text)),
+    CONSTRAINT entities_merge_target_status_check CHECK (((merge_target_entity_id IS NULL) OR ((status = 'MERGED'::engram.entity_status) AND (merge_target_entity_id <> entity_id)))),
     CONSTRAINT entities_metadata_check CHECK ((jsonb_typeof(metadata) = 'object'::text)),
     CONSTRAINT entities_privacy_scope_check CHECK ((cardinality(privacy_scope) > 0)),
     CONSTRAINT entities_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0))
@@ -1032,6 +4728,188 @@ ALTER TABLE ONLY engram.entity_aliases FORCE ROW LEVEL SECURITY;
 
 
 ALTER TABLE engram.entity_aliases OWNER TO engram_owner;
+
+--
+-- Name: entity_merge_affected_claims; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.entity_merge_affected_claims (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    merge_id uuid NOT NULL,
+    claim_id uuid NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT entity_merge_affected_claims_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0))
+);
+
+ALTER TABLE ONLY engram.entity_merge_affected_claims FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.entity_merge_affected_claims OWNER TO engram_owner;
+
+--
+-- Name: entity_merge_evidence_segments; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.entity_merge_evidence_segments (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    merge_id uuid NOT NULL,
+    evidence_segment_id uuid NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT entity_merge_evidence_segments_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0))
+);
+
+ALTER TABLE ONLY engram.entity_merge_evidence_segments FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.entity_merge_evidence_segments OWNER TO engram_owner;
+
+--
+-- Name: entity_merge_sources; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.entity_merge_sources (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    merge_id uuid NOT NULL,
+    target_entity_id uuid NOT NULL,
+    source_entity_id uuid NOT NULL,
+    prior_status engram.entity_status NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT entity_merge_sources_check CHECK ((source_entity_id <> target_entity_id)),
+    CONSTRAINT entity_merge_sources_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0))
+);
+
+ALTER TABLE ONLY engram.entity_merge_sources FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.entity_merge_sources OWNER TO engram_owner;
+
+--
+-- Name: entity_merges; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.entity_merges (
+    merge_id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    source_hypothesis_id uuid NOT NULL,
+    target_entity_id uuid NOT NULL,
+    source_event_id uuid NOT NULL,
+    actor_id uuid NOT NULL,
+    confidence double precision NOT NULL,
+    merge_threshold double precision,
+    automatic_merge_tolerance double precision,
+    expected_source_count integer NOT NULL,
+    expected_evidence_segment_count integer NOT NULL,
+    expected_affected_claim_count integer NOT NULL,
+    recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    purpose_scope text[] NOT NULL,
+    decision_basis text DEFAULT 'AUTOMATIC'::text NOT NULL,
+    resolution_id uuid,
+    CONSTRAINT entity_merges_confidence_check CHECK (((confidence <> ALL (ARRAY['NaN'::double precision, 'Infinity'::double precision, '-Infinity'::double precision])) AND (confidence >= (0.0)::double precision) AND (confidence <= (1.0)::double precision))),
+    CONSTRAINT entity_merges_decision_basis_check CHECK ((decision_basis = ANY (ARRAY['AUTOMATIC'::text, 'HUMAN'::text]))),
+    CONSTRAINT entity_merges_decision_shape_check CHECK ((((decision_basis = 'AUTOMATIC'::text) AND (resolution_id IS NULL) AND (merge_threshold IS NOT NULL) AND (automatic_merge_tolerance IS NOT NULL) AND (merge_threshold <> ALL (ARRAY['NaN'::double precision, 'Infinity'::double precision, '-Infinity'::double precision])) AND (merge_threshold > (0.0)::double precision) AND (merge_threshold <= (1.0)::double precision) AND (automatic_merge_tolerance <> ALL (ARRAY['NaN'::double precision, 'Infinity'::double precision, '-Infinity'::double precision])) AND (automatic_merge_tolerance >= (0.0)::double precision) AND (automatic_merge_tolerance <= (0.000001)::double precision) AND (confidence >= merge_threshold)) OR ((decision_basis = 'HUMAN'::text) AND (resolution_id IS NOT NULL) AND (merge_threshold IS NULL) AND (automatic_merge_tolerance IS NULL)))),
+    CONSTRAINT entity_merges_expected_affected_claim_count_check CHECK (((expected_affected_claim_count >= 1) AND (expected_affected_claim_count <= 256))),
+    CONSTRAINT entity_merges_expected_evidence_segment_count_check CHECK (((expected_evidence_segment_count >= 1) AND (expected_evidence_segment_count <= 256))),
+    CONSTRAINT entity_merges_expected_source_count_check CHECK ((expected_source_count = 1)),
+    CONSTRAINT entity_merges_merge_id_check CHECK ((NOT (uuid_extract_version(merge_id) IS DISTINCT FROM 7))),
+    CONSTRAINT entity_merges_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0))
+);
+
+ALTER TABLE ONLY engram.entity_merges FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.entity_merges OWNER TO engram_owner;
+
+--
+-- Name: entity_split_affected_claims; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.entity_split_affected_claims (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    split_id uuid NOT NULL,
+    claim_id uuid NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT entity_split_affected_claims_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0))
+);
+
+ALTER TABLE ONLY engram.entity_split_affected_claims FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.entity_split_affected_claims OWNER TO engram_owner;
+
+--
+-- Name: entity_split_evidence_segments; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.entity_split_evidence_segments (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    split_id uuid NOT NULL,
+    evidence_segment_id uuid NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT entity_split_evidence_segments_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0))
+);
+
+ALTER TABLE ONLY engram.entity_split_evidence_segments FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.entity_split_evidence_segments OWNER TO engram_owner;
+
+--
+-- Name: entity_split_targets; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.entity_split_targets (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    split_id uuid NOT NULL,
+    source_entity_id uuid NOT NULL,
+    target_entity_id uuid NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT entity_split_targets_check CHECK ((source_entity_id <> target_entity_id)),
+    CONSTRAINT entity_split_targets_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0))
+);
+
+ALTER TABLE ONLY engram.entity_split_targets FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.entity_split_targets OWNER TO engram_owner;
+
+--
+-- Name: entity_splits; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.entity_splits (
+    split_id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    source_entity_id uuid NOT NULL,
+    compensates_merge_id uuid NOT NULL,
+    source_event_id uuid NOT NULL,
+    actor_id uuid NOT NULL,
+    confidence double precision NOT NULL,
+    expected_target_count integer NOT NULL,
+    expected_evidence_segment_count integer NOT NULL,
+    expected_affected_claim_count integer NOT NULL,
+    recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT entity_splits_compensates_merge_id_check CHECK ((NOT (uuid_extract_version(compensates_merge_id) IS DISTINCT FROM 7))),
+    CONSTRAINT entity_splits_confidence_check CHECK (((confidence <> ALL (ARRAY['NaN'::double precision, 'Infinity'::double precision, '-Infinity'::double precision])) AND (confidence >= (0.0)::double precision) AND (confidence <= (1.0)::double precision))),
+    CONSTRAINT entity_splits_expected_affected_claim_count_check CHECK (((expected_affected_claim_count >= 1) AND (expected_affected_claim_count <= 256))),
+    CONSTRAINT entity_splits_expected_evidence_segment_count_check CHECK (((expected_evidence_segment_count >= 1) AND (expected_evidence_segment_count <= 256))),
+    CONSTRAINT entity_splits_expected_target_count_check CHECK (((expected_target_count >= 1) AND (expected_target_count <= 256))),
+    CONSTRAINT entity_splits_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT entity_splits_split_id_check CHECK ((NOT (uuid_extract_version(split_id) IS DISTINCT FROM 7)))
+);
+
+ALTER TABLE ONLY engram.entity_splits FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.entity_splits OWNER TO engram_owner;
 
 --
 -- Name: event_admission_records; Type: TABLE; Schema: engram; Owner: engram_owner
@@ -1120,6 +4998,42 @@ ALTER TABLE ONLY engram.event_evidence_segments FORCE ROW LEVEL SECURITY;
 
 
 ALTER TABLE engram.event_evidence_segments OWNER TO engram_owner;
+
+--
+-- Name: event_mcap_evidence_references; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.event_mcap_evidence_references (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    event_id uuid NOT NULL,
+    reference_ordinal integer NOT NULL,
+    evidence_id uuid NOT NULL,
+    selector_profile text NOT NULL,
+    channel_or_topic text NOT NULL,
+    time_mode text NOT NULL,
+    time_start_ns numeric(20,0),
+    time_end_exclusive_ns numeric(20,0),
+    frame_start numeric(20,0),
+    frame_end_exclusive numeric(20,0),
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT event_mcap_evidence_references_channel_or_topic_check CHECK ((btrim(channel_or_topic) <> ''::text)),
+    CONSTRAINT event_mcap_evidence_references_check CHECK ((((time_mode = 'ALL'::text) AND (time_start_ns IS NULL) AND (time_end_exclusive_ns IS NULL)) OR ((time_mode = 'POINT'::text) AND (time_start_ns IS NOT NULL) AND (time_end_exclusive_ns IS NULL)) OR ((time_mode = 'HALF_OPEN'::text) AND (time_start_ns IS NOT NULL) AND (time_end_exclusive_ns IS NOT NULL) AND (time_start_ns < time_end_exclusive_ns)))),
+    CONSTRAINT event_mcap_evidence_references_check1 CHECK ((((frame_start IS NULL) AND (frame_end_exclusive IS NULL)) OR ((frame_start IS NOT NULL) AND (frame_end_exclusive IS NOT NULL) AND (frame_start < frame_end_exclusive)))),
+    CONSTRAINT event_mcap_evidence_references_frame_end_exclusive_check CHECK (((frame_end_exclusive IS NULL) OR ((frame_end_exclusive >= (0)::numeric) AND (frame_end_exclusive <= '18446744073709551615'::numeric)))),
+    CONSTRAINT event_mcap_evidence_references_frame_start_check CHECK (((frame_start IS NULL) OR ((frame_start >= (0)::numeric) AND (frame_start <= '18446744073709551615'::numeric)))),
+    CONSTRAINT event_mcap_evidence_references_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT event_mcap_evidence_references_reference_ordinal_check CHECK (((reference_ordinal >= 0) AND (reference_ordinal <= 255))),
+    CONSTRAINT event_mcap_evidence_references_selector_profile_check CHECK ((selector_profile = 'mcap-log-time-channel-order-half-open-v0'::text)),
+    CONSTRAINT event_mcap_evidence_references_time_end_exclusive_ns_check CHECK (((time_end_exclusive_ns IS NULL) OR ((time_end_exclusive_ns >= (0)::numeric) AND (time_end_exclusive_ns <= '18446744073709551615'::numeric)))),
+    CONSTRAINT event_mcap_evidence_references_time_mode_check CHECK ((time_mode = ANY (ARRAY['ALL'::text, 'POINT'::text, 'HALF_OPEN'::text]))),
+    CONSTRAINT event_mcap_evidence_references_time_start_ns_check CHECK (((time_start_ns IS NULL) OR ((time_start_ns >= (0)::numeric) AND (time_start_ns <= '18446744073709551615'::numeric))))
+);
+
+ALTER TABLE ONLY engram.event_mcap_evidence_references FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.event_mcap_evidence_references OWNER TO engram_owner;
 
 --
 -- Name: event_projection_outbox; Type: TABLE; Schema: engram; Owner: engram_owner
@@ -1306,6 +5220,316 @@ ALTER TABLE ONLY engram.evidence_segments FORCE ROW LEVEL SECURITY;
 
 
 ALTER TABLE engram.evidence_segments OWNER TO engram_owner;
+
+--
+-- Name: identity_hypotheses; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.identity_hypotheses (
+    hypothesis_id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    observed_entity_id uuid NOT NULL,
+    observation_event_id uuid NOT NULL,
+    proposed_by_actor_id uuid NOT NULL,
+    status text NOT NULL,
+    probability_tolerance double precision NOT NULL,
+    automatic_merge_threshold double precision NOT NULL,
+    automatic_merge_tolerance double precision NOT NULL,
+    expected_candidate_count integer NOT NULL,
+    expected_evidence_segment_count integer NOT NULL,
+    recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT identity_hypotheses_automatic_merge_threshold_check CHECK (((automatic_merge_threshold <> ALL (ARRAY['NaN'::double precision, 'Infinity'::double precision, '-Infinity'::double precision])) AND (automatic_merge_threshold > (0.0)::double precision) AND (automatic_merge_threshold <= (1.0)::double precision))),
+    CONSTRAINT identity_hypotheses_automatic_merge_tolerance_check CHECK (((automatic_merge_tolerance <> ALL (ARRAY['NaN'::double precision, 'Infinity'::double precision, '-Infinity'::double precision])) AND (automatic_merge_tolerance >= (0.0)::double precision) AND (automatic_merge_tolerance <= (0.000001)::double precision))),
+    CONSTRAINT identity_hypotheses_expected_candidate_count_check CHECK (((expected_candidate_count >= 1) AND (expected_candidate_count <= 256))),
+    CONSTRAINT identity_hypotheses_expected_evidence_segment_count_check CHECK (((expected_evidence_segment_count >= 1) AND (expected_evidence_segment_count <= 256))),
+    CONSTRAINT identity_hypotheses_hypothesis_id_check CHECK ((NOT (uuid_extract_version(hypothesis_id) IS DISTINCT FROM 7))),
+    CONSTRAINT identity_hypotheses_probability_tolerance_check CHECK (((probability_tolerance <> ALL (ARRAY['NaN'::double precision, 'Infinity'::double precision, '-Infinity'::double precision])) AND (probability_tolerance >= (0.0)::double precision) AND (probability_tolerance <= (0.000001)::double precision))),
+    CONSTRAINT identity_hypotheses_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT identity_hypotheses_status_check CHECK ((btrim(status) <> ''::text))
+);
+
+ALTER TABLE ONLY engram.identity_hypotheses FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.identity_hypotheses OWNER TO engram_owner;
+
+--
+-- Name: identity_hypothesis_candidates; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.identity_hypothesis_candidates (
+    candidate_id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    hypothesis_id uuid NOT NULL,
+    candidate_entity_id uuid,
+    new_entity boolean DEFAULT false NOT NULL,
+    probability double precision NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT identity_hypothesis_candidates_candidate_id_check CHECK ((NOT (uuid_extract_version(candidate_id) IS DISTINCT FROM 7))),
+    CONSTRAINT identity_hypothesis_candidates_check CHECK ((num_nonnulls(candidate_entity_id, NULLIF(new_entity, false)) = 1)),
+    CONSTRAINT identity_hypothesis_candidates_probability_check CHECK (((probability <> ALL (ARRAY['NaN'::double precision, 'Infinity'::double precision, '-Infinity'::double precision])) AND (probability >= (0.0)::double precision) AND (probability <= (1.0)::double precision))),
+    CONSTRAINT identity_hypothesis_candidates_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0))
+);
+
+ALTER TABLE ONLY engram.identity_hypothesis_candidates FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.identity_hypothesis_candidates OWNER TO engram_owner;
+
+--
+-- Name: identity_hypothesis_evidence_segments; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.identity_hypothesis_evidence_segments (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    hypothesis_id uuid NOT NULL,
+    evidence_segment_id uuid CONSTRAINT identity_hypothesis_evidence_segme_evidence_segment_id_not_null NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT identity_hypothesis_evidence_segments_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0))
+);
+
+ALTER TABLE ONLY engram.identity_hypothesis_evidence_segments FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.identity_hypothesis_evidence_segments OWNER TO engram_owner;
+
+--
+-- Name: identity_resolution_outcomes; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.identity_resolution_outcomes (
+    resolution_id uuid DEFAULT uuidv7() NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    hypothesis_id uuid NOT NULL,
+    resolution_event_id uuid NOT NULL,
+    actor_id uuid NOT NULL,
+    outcome text NOT NULL,
+    selected_entity_id uuid,
+    selected_probability double precision,
+    merge_id uuid,
+    reason text NOT NULL,
+    recorded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT identity_resolution_outcomes_check CHECK ((((outcome = 'REMAIN_UNRESOLVED'::text) AND (selected_entity_id IS NULL) AND (selected_probability IS NULL) AND (merge_id IS NULL)) OR ((outcome = 'CONFIRM_NEW_ENTITY'::text) AND (selected_entity_id IS NULL) AND (selected_probability IS NOT NULL) AND (merge_id IS NULL)) OR ((outcome = 'MERGE_EXISTING_ENTITY'::text) AND (selected_entity_id IS NOT NULL) AND (selected_probability IS NOT NULL) AND (merge_id IS NOT NULL)))),
+    CONSTRAINT identity_resolution_outcomes_outcome_check CHECK ((outcome = ANY (ARRAY['REMAIN_UNRESOLVED'::text, 'CONFIRM_NEW_ENTITY'::text, 'MERGE_EXISTING_ENTITY'::text]))),
+    CONSTRAINT identity_resolution_outcomes_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT identity_resolution_outcomes_reason_check CHECK (((octet_length(reason) >= 1) AND (octet_length(reason) <= 256) AND (reason = btrim(reason)))),
+    CONSTRAINT identity_resolution_outcomes_resolution_id_check CHECK ((NOT (uuid_extract_version(resolution_id) IS DISTINCT FROM 7))),
+    CONSTRAINT identity_resolution_outcomes_selected_probability_check CHECK (((selected_probability IS NULL) OR ((selected_probability <> ALL (ARRAY['NaN'::double precision, 'Infinity'::double precision, '-Infinity'::double precision])) AND (selected_probability >= (0.0)::double precision) AND (selected_probability <= (1.0)::double precision))))
+);
+
+ALTER TABLE ONLY engram.identity_resolution_outcomes FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.identity_resolution_outcomes OWNER TO engram_owner;
+
+--
+-- Name: mcap_catalogs; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.mcap_catalogs (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    evidence_id uuid NOT NULL,
+    evidence_kind engram.evidence_kind NOT NULL,
+    file_bytes numeric(20,0) NOT NULL,
+    content_sha256 bytea NOT NULL,
+    catalog_sha256 bytea NOT NULL,
+    locator_kind text NOT NULL,
+    local_root_id text,
+    relative_path text,
+    endpoint_origin text,
+    bucket text,
+    object_key text,
+    selector_profile text NOT NULL,
+    schema_count numeric(20,0) NOT NULL,
+    channel_count numeric(20,0) NOT NULL,
+    message_count numeric(20,0) NOT NULL,
+    metadata_count numeric(20,0) NOT NULL,
+    indexed_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT mcap_catalogs_bucket_check CHECK (((bucket IS NULL) OR (btrim(bucket) <> ''::text))),
+    CONSTRAINT mcap_catalogs_catalog_sha256_check CHECK ((octet_length(catalog_sha256) = 32)),
+    CONSTRAINT mcap_catalogs_channel_count_check CHECK (((channel_count >= (0)::numeric) AND (channel_count <= '18446744073709551615'::numeric))),
+    CONSTRAINT mcap_catalogs_check CHECK ((((locator_kind = 'LOCAL'::text) AND (local_root_id IS NOT NULL) AND (relative_path IS NOT NULL) AND (endpoint_origin IS NULL) AND (bucket IS NULL) AND (object_key IS NULL)) OR ((locator_kind = 'S3_COMPATIBLE'::text) AND (local_root_id IS NULL) AND (relative_path IS NULL) AND (endpoint_origin IS NOT NULL) AND (bucket IS NOT NULL) AND (object_key IS NOT NULL)))),
+    CONSTRAINT mcap_catalogs_content_sha256_check CHECK ((octet_length(content_sha256) = 32)),
+    CONSTRAINT mcap_catalogs_endpoint_origin_check CHECK (((endpoint_origin IS NULL) OR (btrim(endpoint_origin) <> ''::text))),
+    CONSTRAINT mcap_catalogs_evidence_kind_check CHECK ((evidence_kind = 'MCAP'::engram.evidence_kind)),
+    CONSTRAINT mcap_catalogs_file_bytes_check CHECK (((file_bytes >= (0)::numeric) AND (file_bytes <= '18446744073709551615'::numeric))),
+    CONSTRAINT mcap_catalogs_local_root_id_check CHECK (((local_root_id IS NULL) OR (btrim(local_root_id) <> ''::text))),
+    CONSTRAINT mcap_catalogs_locator_kind_check CHECK ((locator_kind = ANY (ARRAY['LOCAL'::text, 'S3_COMPATIBLE'::text]))),
+    CONSTRAINT mcap_catalogs_message_count_check CHECK (((message_count >= (0)::numeric) AND (message_count <= '18446744073709551615'::numeric))),
+    CONSTRAINT mcap_catalogs_metadata_count_check CHECK (((metadata_count >= (0)::numeric) AND (metadata_count <= '18446744073709551615'::numeric))),
+    CONSTRAINT mcap_catalogs_object_key_check CHECK (((object_key IS NULL) OR (btrim(object_key) <> ''::text))),
+    CONSTRAINT mcap_catalogs_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT mcap_catalogs_relative_path_check CHECK (((relative_path IS NULL) OR (btrim(relative_path) <> ''::text))),
+    CONSTRAINT mcap_catalogs_schema_count_check CHECK (((schema_count >= (0)::numeric) AND (schema_count <= '18446744073709551615'::numeric))),
+    CONSTRAINT mcap_catalogs_selector_profile_check CHECK ((selector_profile = 'mcap-log-time-channel-order-half-open-v0'::text))
+);
+
+ALTER TABLE ONLY engram.mcap_catalogs FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.mcap_catalogs OWNER TO engram_owner;
+
+--
+-- Name: mcap_channels; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.mcap_channels (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    evidence_id uuid NOT NULL,
+    channel_id integer NOT NULL,
+    record_ordinal numeric(20,0) NOT NULL,
+    schema_id integer,
+    topic text NOT NULL,
+    message_encoding text NOT NULL,
+    sensor_metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT mcap_channels_channel_id_check CHECK (((channel_id >= 0) AND (channel_id <= 65535))),
+    CONSTRAINT mcap_channels_message_encoding_check CHECK ((btrim(message_encoding) <> ''::text)),
+    CONSTRAINT mcap_channels_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT mcap_channels_record_ordinal_check CHECK (((record_ordinal >= (0)::numeric) AND (record_ordinal <= '18446744073709551615'::numeric))),
+    CONSTRAINT mcap_channels_schema_id_check CHECK (((schema_id IS NULL) OR ((schema_id >= 1) AND (schema_id <= 65535)))),
+    CONSTRAINT mcap_channels_sensor_metadata_check CHECK ((jsonb_typeof(sensor_metadata) = 'object'::text)),
+    CONSTRAINT mcap_channels_topic_check CHECK ((btrim(topic) <> ''::text))
+);
+
+ALTER TABLE ONLY engram.mcap_channels FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.mcap_channels OWNER TO engram_owner;
+
+--
+-- Name: mcap_messages; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.mcap_messages (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    evidence_id uuid NOT NULL,
+    message_ordinal numeric(20,0) NOT NULL,
+    record_ordinal numeric(20,0) NOT NULL,
+    channel_message_ordinal numeric(20,0) NOT NULL,
+    channel_id integer NOT NULL,
+    sequence bigint NOT NULL,
+    log_time_ns numeric(20,0) NOT NULL,
+    publish_time_ns numeric(20,0) NOT NULL,
+    data_bytes numeric(20,0) NOT NULL,
+    data_byte_sha256 bytea NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT mcap_messages_channel_message_ordinal_check CHECK (((channel_message_ordinal >= (0)::numeric) AND (channel_message_ordinal <= '18446744073709551615'::numeric))),
+    CONSTRAINT mcap_messages_data_byte_sha256_check CHECK ((octet_length(data_byte_sha256) = 32)),
+    CONSTRAINT mcap_messages_data_bytes_check CHECK (((data_bytes >= (0)::numeric) AND (data_bytes <= '18446744073709551615'::numeric))),
+    CONSTRAINT mcap_messages_log_time_ns_check CHECK (((log_time_ns >= (0)::numeric) AND (log_time_ns <= '18446744073709551615'::numeric))),
+    CONSTRAINT mcap_messages_message_ordinal_check CHECK (((message_ordinal >= (0)::numeric) AND (message_ordinal <= '18446744073709551615'::numeric))),
+    CONSTRAINT mcap_messages_publish_time_ns_check CHECK (((publish_time_ns >= (0)::numeric) AND (publish_time_ns <= '18446744073709551615'::numeric))),
+    CONSTRAINT mcap_messages_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT mcap_messages_record_ordinal_check CHECK (((record_ordinal >= (0)::numeric) AND (record_ordinal <= '18446744073709551615'::numeric))),
+    CONSTRAINT mcap_messages_sequence_check CHECK (((sequence >= 0) AND (sequence <= '4294967295'::bigint)))
+);
+
+ALTER TABLE ONLY engram.mcap_messages FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.mcap_messages OWNER TO engram_owner;
+
+--
+-- Name: mcap_metadata_records; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.mcap_metadata_records (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    evidence_id uuid NOT NULL,
+    record_ordinal numeric(20,0) NOT NULL,
+    name text NOT NULL,
+    fields jsonb NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT mcap_metadata_records_fields_check CHECK ((jsonb_typeof(fields) = 'object'::text)),
+    CONSTRAINT mcap_metadata_records_name_check CHECK ((btrim(name) <> ''::text)),
+    CONSTRAINT mcap_metadata_records_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT mcap_metadata_records_record_ordinal_check CHECK (((record_ordinal >= (0)::numeric) AND (record_ordinal <= '18446744073709551615'::numeric)))
+);
+
+ALTER TABLE ONLY engram.mcap_metadata_records FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.mcap_metadata_records OWNER TO engram_owner;
+
+--
+-- Name: mcap_schemas; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.mcap_schemas (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    evidence_id uuid NOT NULL,
+    schema_id integer NOT NULL,
+    record_ordinal numeric(20,0) NOT NULL,
+    name text NOT NULL,
+    encoding text NOT NULL,
+    data_bytes numeric(20,0) NOT NULL,
+    data_byte_sha256 bytea NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT mcap_schemas_data_byte_sha256_check CHECK ((octet_length(data_byte_sha256) = 32)),
+    CONSTRAINT mcap_schemas_data_bytes_check CHECK (((data_bytes >= (0)::numeric) AND (data_bytes <= '18446744073709551615'::numeric))),
+    CONSTRAINT mcap_schemas_encoding_check CHECK ((btrim(encoding) <> ''::text)),
+    CONSTRAINT mcap_schemas_name_check CHECK ((btrim(name) <> ''::text)),
+    CONSTRAINT mcap_schemas_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT mcap_schemas_record_ordinal_check CHECK (((record_ordinal >= (0)::numeric) AND (record_ordinal <= '18446744073709551615'::numeric))),
+    CONSTRAINT mcap_schemas_schema_id_check CHECK (((schema_id >= 1) AND (schema_id <= 65535)))
+);
+
+ALTER TABLE ONLY engram.mcap_schemas FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.mcap_schemas OWNER TO engram_owner;
+
+--
+-- Name: memory_correction_audit; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.memory_correction_audit (
+    correction_event_id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    target_claim_id uuid NOT NULL,
+    new_claim_id uuid NOT NULL,
+    corrects_edge_id uuid NOT NULL,
+    evidence_edge_id uuid,
+    actor_id uuid NOT NULL,
+    authority_id uuid NOT NULL,
+    authority_epoch numeric(20,0) NOT NULL,
+    event_content_sha256 bytea NOT NULL,
+    trace_id bytea,
+    accepted_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT memory_correction_audit_actor_id_check CHECK ((NOT (uuid_extract_version(actor_id) IS DISTINCT FROM 7))),
+    CONSTRAINT memory_correction_audit_authority_epoch_check CHECK (((authority_epoch >= (0)::numeric) AND (authority_epoch <= '18446744073709551615'::numeric))),
+    CONSTRAINT memory_correction_audit_authority_id_check CHECK ((NOT (uuid_extract_version(authority_id) IS DISTINCT FROM 7))),
+    CONSTRAINT memory_correction_audit_check CHECK ((target_claim_id <> new_claim_id)),
+    CONSTRAINT memory_correction_audit_check1 CHECK (((evidence_edge_id IS NULL) OR (evidence_edge_id <> corrects_edge_id))),
+    CONSTRAINT memory_correction_audit_correction_event_id_check CHECK ((NOT (uuid_extract_version(correction_event_id) IS DISTINCT FROM 7))),
+    CONSTRAINT memory_correction_audit_corrects_edge_id_check CHECK ((NOT (uuid_extract_version(corrects_edge_id) IS DISTINCT FROM 7))),
+    CONSTRAINT memory_correction_audit_event_content_sha256_check CHECK ((octet_length(event_content_sha256) = 32)),
+    CONSTRAINT memory_correction_audit_evidence_edge_id_check CHECK (((evidence_edge_id IS NULL) OR (NOT (uuid_extract_version(evidence_edge_id) IS DISTINCT FROM 7)))),
+    CONSTRAINT memory_correction_audit_new_claim_id_check CHECK ((NOT (uuid_extract_version(new_claim_id) IS DISTINCT FROM 7))),
+    CONSTRAINT memory_correction_audit_purpose_scope_check CHECK (engram.bounded_unique_ascii_tokens(purpose_scope, 1, 256)),
+    CONSTRAINT memory_correction_audit_target_claim_id_check CHECK ((NOT (uuid_extract_version(target_claim_id) IS DISTINCT FROM 7))),
+    CONSTRAINT memory_correction_audit_trace_id_check CHECK (((trace_id IS NULL) OR (octet_length(trace_id) = 16)))
+);
+
+ALTER TABLE ONLY engram.memory_correction_audit FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.memory_correction_audit OWNER TO engram_owner;
 
 --
 -- Name: procedure_assessment_access_receipts; Type: TABLE; Schema: engram; Owner: engram_owner
@@ -1730,11 +5954,35 @@ ALTER TABLE ONLY engram.authorization_decisions
 
 
 --
+-- Name: belief_current_claim_edges belief_current_claim_edges_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_current_claim_edges
+    ADD CONSTRAINT belief_current_claim_edges_pkey PRIMARY KEY (tenant_id, site_id, belief_id, edge_id);
+
+
+--
 -- Name: belief_current_claims belief_current_claims_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
 ALTER TABLE ONLY engram.belief_current_claims
     ADD CONSTRAINT belief_current_claims_pkey PRIMARY KEY (tenant_id, site_id, belief_id, claim_id, relationship);
+
+
+--
+-- Name: belief_current_unresolved_claims belief_current_unresolved_claims_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_current_unresolved_claims
+    ADD CONSTRAINT belief_current_unresolved_claims_pkey PRIMARY KEY (tenant_id, site_id, belief_id, claim_id);
+
+
+--
+-- Name: belief_history_claim_edges belief_history_claim_edges_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history_claim_edges
+    ADD CONSTRAINT belief_history_claim_edges_pkey PRIMARY KEY (tenant_id, site_id, belief_history_id, edge_id);
 
 
 --
@@ -1746,11 +5994,43 @@ ALTER TABLE ONLY engram.belief_history_claims
 
 
 --
+-- Name: belief_history belief_history_exact_revision_unique; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history
+    ADD CONSTRAINT belief_history_exact_revision_unique UNIQUE (tenant_id, site_id, belief_history_id, belief_id, projection_revision);
+
+
+--
 -- Name: belief_history belief_history_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
 ALTER TABLE ONLY engram.belief_history
     ADD CONSTRAINT belief_history_pkey PRIMARY KEY (belief_history_id);
+
+
+--
+-- Name: belief_history_replay_claim_edges belief_history_replay_claim_edges_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history_replay_claim_edges
+    ADD CONSTRAINT belief_history_replay_claim_edges_pkey PRIMARY KEY (tenant_id, site_id, belief_history_id, edge_id);
+
+
+--
+-- Name: belief_history_replay_claims belief_history_replay_claims_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history_replay_claims
+    ADD CONSTRAINT belief_history_replay_claims_pkey PRIMARY KEY (tenant_id, site_id, belief_history_id, claim_id);
+
+
+--
+-- Name: belief_history_replay_validators belief_history_replay_validators_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history_replay_validators
+    ADD CONSTRAINT belief_history_replay_validators_pkey PRIMARY KEY (tenant_id, site_id, belief_history_id, validator_kind, validation_target_sha256, validation_target_bytes, evaluated_at_seconds, evaluated_at_nanos);
 
 
 --
@@ -1770,6 +6050,46 @@ ALTER TABLE ONLY engram.belief_history
 
 
 --
+-- Name: belief_history_unresolved_claims belief_history_unresolved_claims_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history_unresolved_claims
+    ADD CONSTRAINT belief_history_unresolved_claims_pkey PRIMARY KEY (tenant_id, site_id, belief_history_id, claim_id);
+
+
+--
+-- Name: belief_history belief_history_v1_replay_parent_unique; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history
+    ADD CONSTRAINT belief_history_v1_replay_parent_unique UNIQUE (tenant_id, site_id, belief_history_id, belief_id, projection_revision, belief_contract_version, purpose_scope);
+
+
+--
+-- Name: belief_history_validator_snapshots belief_history_validator_snapshots_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history_validator_snapshots
+    ADD CONSTRAINT belief_history_validator_snapshots_pkey PRIMARY KEY (tenant_id, site_id, belief_history_id, validator_kind, validation_target_sha256, validation_target_bytes);
+
+
+--
+-- Name: belief_projection_outbox belief_projection_outbox_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_projection_outbox
+    ADD CONSTRAINT belief_projection_outbox_pkey PRIMARY KEY (outbox_sequence);
+
+
+--
+-- Name: belief_projection_outbox belief_projection_outbox_tenant_id_site_id_belief_history_i_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_projection_outbox
+    ADD CONSTRAINT belief_projection_outbox_tenant_id_site_id_belief_history_i_key UNIQUE (tenant_id, site_id, belief_history_id);
+
+
+--
 -- Name: beliefs_current beliefs_current_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -1786,11 +6106,11 @@ ALTER TABLE ONLY engram.beliefs_current
 
 
 --
--- Name: claim_edges claim_edges_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+-- Name: claim_edges claim_edges_replay_identity_unique; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
 ALTER TABLE ONLY engram.claim_edges
-    ADD CONSTRAINT claim_edges_pkey PRIMARY KEY (tenant_id, site_id, from_claim_id, to_claim_id, edge_kind);
+    ADD CONSTRAINT claim_edges_replay_identity_unique UNIQUE (tenant_id, site_id, edge_id, claim_edge_contract_version, purpose_scope);
 
 
 --
@@ -1799,6 +6119,14 @@ ALTER TABLE ONLY engram.claim_edges
 
 ALTER TABLE ONLY engram.claims
     ADD CONSTRAINT claims_pkey PRIMARY KEY (claim_id);
+
+
+--
+-- Name: claims claims_replay_identity_unique; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.claims
+    ADD CONSTRAINT claims_replay_identity_unique UNIQUE (tenant_id, site_id, claim_id, claim_contract_version, purpose_scope);
 
 
 --
@@ -1858,6 +6186,126 @@ ALTER TABLE ONLY engram.entity_aliases
 
 
 --
+-- Name: entity_merge_affected_claims entity_merge_affected_claims_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merge_affected_claims
+    ADD CONSTRAINT entity_merge_affected_claims_pkey PRIMARY KEY (tenant_id, site_id, merge_id, claim_id);
+
+
+--
+-- Name: entity_merge_evidence_segments entity_merge_evidence_segments_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merge_evidence_segments
+    ADD CONSTRAINT entity_merge_evidence_segments_pkey PRIMARY KEY (tenant_id, site_id, merge_id, evidence_segment_id);
+
+
+--
+-- Name: entity_merge_sources entity_merge_sources_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merge_sources
+    ADD CONSTRAINT entity_merge_sources_pkey PRIMARY KEY (tenant_id, site_id, merge_id, source_entity_id);
+
+
+--
+-- Name: entity_merges entity_merges_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merges
+    ADD CONSTRAINT entity_merges_pkey PRIMARY KEY (merge_id);
+
+
+--
+-- Name: entity_merges entity_merges_resolution_unique; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merges
+    ADD CONSTRAINT entity_merges_resolution_unique UNIQUE (tenant_id, site_id, resolution_id);
+
+
+--
+-- Name: entity_merges entity_merges_tenant_id_site_id_merge_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merges
+    ADD CONSTRAINT entity_merges_tenant_id_site_id_merge_id_key UNIQUE (tenant_id, site_id, merge_id);
+
+
+--
+-- Name: entity_merges entity_merges_tenant_id_site_id_merge_id_target_entity_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merges
+    ADD CONSTRAINT entity_merges_tenant_id_site_id_merge_id_target_entity_id_key UNIQUE (tenant_id, site_id, merge_id, target_entity_id);
+
+
+--
+-- Name: entity_merges entity_merges_tenant_id_site_id_source_hypothesis_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merges
+    ADD CONSTRAINT entity_merges_tenant_id_site_id_source_hypothesis_id_key UNIQUE (tenant_id, site_id, source_hypothesis_id);
+
+
+--
+-- Name: entity_split_affected_claims entity_split_affected_claims_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_split_affected_claims
+    ADD CONSTRAINT entity_split_affected_claims_pkey PRIMARY KEY (tenant_id, site_id, split_id, claim_id);
+
+
+--
+-- Name: entity_split_evidence_segments entity_split_evidence_segments_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_split_evidence_segments
+    ADD CONSTRAINT entity_split_evidence_segments_pkey PRIMARY KEY (tenant_id, site_id, split_id, evidence_segment_id);
+
+
+--
+-- Name: entity_split_targets entity_split_targets_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_split_targets
+    ADD CONSTRAINT entity_split_targets_pkey PRIMARY KEY (tenant_id, site_id, split_id, target_entity_id);
+
+
+--
+-- Name: entity_splits entity_splits_one_compensation; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_splits
+    ADD CONSTRAINT entity_splits_one_compensation UNIQUE (tenant_id, site_id, compensates_merge_id);
+
+
+--
+-- Name: entity_splits entity_splits_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_splits
+    ADD CONSTRAINT entity_splits_pkey PRIMARY KEY (split_id);
+
+
+--
+-- Name: entity_splits entity_splits_tenant_id_site_id_split_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_splits
+    ADD CONSTRAINT entity_splits_tenant_id_site_id_split_id_key UNIQUE (tenant_id, site_id, split_id);
+
+
+--
+-- Name: entity_splits entity_splits_tenant_id_site_id_split_id_source_entity_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_splits
+    ADD CONSTRAINT entity_splits_tenant_id_site_id_split_id_source_entity_id_key UNIQUE (tenant_id, site_id, split_id, source_entity_id);
+
+
+--
 -- Name: event_admission_records event_admission_records_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -1887,6 +6335,14 @@ ALTER TABLE ONLY engram.event_causal_parents
 
 ALTER TABLE ONLY engram.event_evidence_segments
     ADD CONSTRAINT event_evidence_segments_pkey PRIMARY KEY (tenant_id, site_id, event_id, evidence_segment_id);
+
+
+--
+-- Name: event_mcap_evidence_references event_mcap_evidence_references_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.event_mcap_evidence_references
+    ADD CONSTRAINT event_mcap_evidence_references_pkey PRIMARY KEY (tenant_id, site_id, event_id, reference_ordinal);
 
 
 --
@@ -1938,6 +6394,14 @@ ALTER TABLE ONLY engram.events
 
 
 --
+-- Name: evidence_objects evidence_objects_mcap_identity_unique; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.evidence_objects
+    ADD CONSTRAINT evidence_objects_mcap_identity_unique UNIQUE (tenant_id, site_id, evidence_id, kind, byte_size, sha256);
+
+
+--
 -- Name: evidence_objects evidence_objects_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -1967,6 +6431,190 @@ ALTER TABLE ONLY engram.evidence_segments
 
 ALTER TABLE ONLY engram.evidence_segments
     ADD CONSTRAINT evidence_segments_tenant_id_site_id_evidence_segment_id_key UNIQUE (tenant_id, site_id, evidence_segment_id);
+
+
+--
+-- Name: identity_hypotheses identity_hypotheses_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_hypotheses
+    ADD CONSTRAINT identity_hypotheses_pkey PRIMARY KEY (hypothesis_id);
+
+
+--
+-- Name: identity_hypotheses identity_hypotheses_tenant_id_site_id_hypothesis_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_hypotheses
+    ADD CONSTRAINT identity_hypotheses_tenant_id_site_id_hypothesis_id_key UNIQUE (tenant_id, site_id, hypothesis_id);
+
+
+--
+-- Name: identity_hypothesis_candidates identity_hypothesis_candidate_tenant_id_site_id_candidate_i_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_hypothesis_candidates
+    ADD CONSTRAINT identity_hypothesis_candidate_tenant_id_site_id_candidate_i_key UNIQUE (tenant_id, site_id, candidate_id);
+
+
+--
+-- Name: identity_hypothesis_candidates identity_hypothesis_candidates_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_hypothesis_candidates
+    ADD CONSTRAINT identity_hypothesis_candidates_pkey PRIMARY KEY (candidate_id);
+
+
+--
+-- Name: identity_hypothesis_evidence_segments identity_hypothesis_evidence_segments_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_hypothesis_evidence_segments
+    ADD CONSTRAINT identity_hypothesis_evidence_segments_pkey PRIMARY KEY (tenant_id, site_id, hypothesis_id, evidence_segment_id);
+
+
+--
+-- Name: identity_resolution_outcomes identity_resolution_outcomes_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_resolution_outcomes
+    ADD CONSTRAINT identity_resolution_outcomes_pkey PRIMARY KEY (resolution_id);
+
+
+--
+-- Name: identity_resolution_outcomes identity_resolution_outcomes_tenant_id_site_id_hypothesis_i_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_resolution_outcomes
+    ADD CONSTRAINT identity_resolution_outcomes_tenant_id_site_id_hypothesis_i_key UNIQUE (tenant_id, site_id, hypothesis_id);
+
+
+--
+-- Name: identity_resolution_outcomes identity_resolution_outcomes_tenant_id_site_id_merge_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_resolution_outcomes
+    ADD CONSTRAINT identity_resolution_outcomes_tenant_id_site_id_merge_id_key UNIQUE (tenant_id, site_id, merge_id);
+
+
+--
+-- Name: identity_resolution_outcomes identity_resolution_outcomes_tenant_id_site_id_resolution_e_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_resolution_outcomes
+    ADD CONSTRAINT identity_resolution_outcomes_tenant_id_site_id_resolution_e_key UNIQUE (tenant_id, site_id, resolution_event_id);
+
+
+--
+-- Name: identity_resolution_outcomes identity_resolution_outcomes_tenant_id_site_id_resolution_i_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_resolution_outcomes
+    ADD CONSTRAINT identity_resolution_outcomes_tenant_id_site_id_resolution_i_key UNIQUE (tenant_id, site_id, resolution_id);
+
+
+--
+-- Name: mcap_catalogs mcap_catalogs_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.mcap_catalogs
+    ADD CONSTRAINT mcap_catalogs_pkey PRIMARY KEY (tenant_id, site_id, evidence_id);
+
+
+--
+-- Name: mcap_channels mcap_channels_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.mcap_channels
+    ADD CONSTRAINT mcap_channels_pkey PRIMARY KEY (tenant_id, site_id, evidence_id, channel_id);
+
+
+--
+-- Name: mcap_channels mcap_channels_tenant_id_site_id_evidence_id_record_ordinal_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.mcap_channels
+    ADD CONSTRAINT mcap_channels_tenant_id_site_id_evidence_id_record_ordinal_key UNIQUE (tenant_id, site_id, evidence_id, record_ordinal);
+
+
+--
+-- Name: mcap_messages mcap_messages_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.mcap_messages
+    ADD CONSTRAINT mcap_messages_pkey PRIMARY KEY (tenant_id, site_id, evidence_id, message_ordinal);
+
+
+--
+-- Name: mcap_messages mcap_messages_tenant_id_site_id_evidence_id_channel_id_chan_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.mcap_messages
+    ADD CONSTRAINT mcap_messages_tenant_id_site_id_evidence_id_channel_id_chan_key UNIQUE (tenant_id, site_id, evidence_id, channel_id, channel_message_ordinal);
+
+
+--
+-- Name: mcap_messages mcap_messages_tenant_id_site_id_evidence_id_record_ordinal_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.mcap_messages
+    ADD CONSTRAINT mcap_messages_tenant_id_site_id_evidence_id_record_ordinal_key UNIQUE (tenant_id, site_id, evidence_id, record_ordinal);
+
+
+--
+-- Name: mcap_metadata_records mcap_metadata_records_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.mcap_metadata_records
+    ADD CONSTRAINT mcap_metadata_records_pkey PRIMARY KEY (tenant_id, site_id, evidence_id, record_ordinal);
+
+
+--
+-- Name: mcap_schemas mcap_schemas_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.mcap_schemas
+    ADD CONSTRAINT mcap_schemas_pkey PRIMARY KEY (tenant_id, site_id, evidence_id, schema_id);
+
+
+--
+-- Name: mcap_schemas mcap_schemas_tenant_id_site_id_evidence_id_record_ordinal_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.mcap_schemas
+    ADD CONSTRAINT mcap_schemas_tenant_id_site_id_evidence_id_record_ordinal_key UNIQUE (tenant_id, site_id, evidence_id, record_ordinal);
+
+
+--
+-- Name: memory_correction_audit memory_correction_audit_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.memory_correction_audit
+    ADD CONSTRAINT memory_correction_audit_pkey PRIMARY KEY (correction_event_id);
+
+
+--
+-- Name: memory_correction_audit memory_correction_audit_tenant_id_site_id_correction_event__key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.memory_correction_audit
+    ADD CONSTRAINT memory_correction_audit_tenant_id_site_id_correction_event__key UNIQUE (tenant_id, site_id, correction_event_id);
+
+
+--
+-- Name: memory_correction_audit memory_correction_audit_tenant_id_site_id_corrects_edge_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.memory_correction_audit
+    ADD CONSTRAINT memory_correction_audit_tenant_id_site_id_corrects_edge_id_key UNIQUE (tenant_id, site_id, corrects_edge_id);
+
+
+--
+-- Name: memory_correction_audit memory_correction_audit_tenant_id_site_id_new_claim_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.memory_correction_audit
+    ADD CONSTRAINT memory_correction_audit_tenant_id_site_id_new_claim_id_key UNIQUE (tenant_id, site_id, new_claim_id);
 
 
 --
@@ -2183,6 +6831,48 @@ CREATE INDEX belief_history_lookup_idx ON engram.belief_history USING btree (ten
 
 
 --
+-- Name: belief_history_replay_claim_edges_revision_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX belief_history_replay_claim_edges_revision_idx ON engram.belief_history_replay_claim_edges USING btree (tenant_id, site_id, belief_id, projection_revision);
+
+
+--
+-- Name: belief_history_replay_claims_revision_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX belief_history_replay_claims_revision_idx ON engram.belief_history_replay_claims USING btree (tenant_id, site_id, belief_id, projection_revision);
+
+
+--
+-- Name: belief_history_replay_validators_revision_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX belief_history_replay_validators_revision_idx ON engram.belief_history_replay_validators USING btree (tenant_id, site_id, belief_id, projection_revision);
+
+
+--
+-- Name: belief_history_v1_revision_unique; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE UNIQUE INDEX belief_history_v1_revision_unique ON engram.belief_history USING btree (tenant_id, site_id, belief_id, projection_revision) WHERE (belief_contract_version = 1);
+
+
+--
+-- Name: belief_history_validator_snapshots_revision_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX belief_history_validator_snapshots_revision_idx ON engram.belief_history_validator_snapshots USING btree (tenant_id, site_id, belief_id, projection_revision);
+
+
+--
+-- Name: belief_projection_outbox_scope_sequence_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX belief_projection_outbox_scope_sequence_idx ON engram.belief_projection_outbox USING btree (tenant_id, site_id, outbox_sequence);
+
+
+--
 -- Name: beliefs_current_lookup_idx; Type: INDEX; Schema: engram; Owner: engram_owner
 --
 
@@ -2190,10 +6880,73 @@ CREATE INDEX beliefs_current_lookup_idx ON engram.beliefs_current USING btree (t
 
 
 --
+-- Name: beliefs_current_v1_exact_key_unique; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE UNIQUE INDEX beliefs_current_v1_exact_key_unique ON engram.beliefs_current USING btree (tenant_id, site_id, stable_belief_key_sha256, stable_belief_key_bytes) WHERE (belief_contract_version = 1);
+
+
+--
+-- Name: claim_edges_v0_tuple_unique; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE UNIQUE INDEX claim_edges_v0_tuple_unique ON engram.claim_edges USING btree (tenant_id, site_id, from_claim_id, to_claim_id, edge_kind) WHERE (claim_edge_contract_version = 0);
+
+
+--
+-- Name: claim_edges_v1_cycle_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX claim_edges_v1_cycle_idx ON engram.claim_edges USING btree (tenant_id, site_id, purpose_scope, engram.claim_edge_cycle_family(edge_kind), from_claim_id, to_claim_id, edge_id) WHERE ((claim_edge_contract_version = 1) AND (to_claim_id IS NOT NULL));
+
+
+--
+-- Name: claim_edges_v1_evidence_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX claim_edges_v1_evidence_idx ON engram.claim_edges USING btree (tenant_id, site_id, target_event_id, target_evidence_reference_ordinal, edge_id) WHERE ((claim_edge_contract_version = 1) AND (target_event_id IS NOT NULL));
+
+
+--
+-- Name: claim_edges_v1_incoming_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX claim_edges_v1_incoming_idx ON engram.claim_edges USING btree (tenant_id, site_id, to_claim_id, edge_id) WHERE ((claim_edge_contract_version = 1) AND (to_claim_id IS NOT NULL));
+
+
+--
+-- Name: claim_edges_v1_outgoing_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX claim_edges_v1_outgoing_idx ON engram.claim_edges USING btree (tenant_id, site_id, from_claim_id, edge_id) WHERE (claim_edge_contract_version = 1);
+
+
+--
+-- Name: claim_edges_v1_scope_edge_id_unique; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE UNIQUE INDEX claim_edges_v1_scope_edge_id_unique ON engram.claim_edges USING btree (tenant_id, site_id, edge_id) WHERE (claim_edge_contract_version = 1);
+
+
+--
 -- Name: claims_subject_predicate_idx; Type: INDEX; Schema: engram; Owner: engram_owner
 --
 
 CREATE INDEX claims_subject_predicate_idx ON engram.claims USING btree (tenant_id, site_id, subject_entity_id, predicate, recorded_at);
+
+
+--
+-- Name: claims_v1_subject_predicate_recorded_at_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX claims_v1_subject_predicate_recorded_at_idx ON engram.claims USING btree (tenant_id, site_id, subject_entity_id, predicate, recorded_at, recorded_at_seconds, recorded_at_nanos, claim_id) WHERE (claim_contract_version = 1);
+
+
+--
+-- Name: claims_v1_subject_predicate_valid_time_gist_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX claims_v1_subject_predicate_valid_time_gist_idx ON engram.claims USING gist (tenant_id, site_id, subject_entity_id, predicate, valid_time) WHERE (claim_contract_version = 1);
 
 
 --
@@ -2236,6 +6989,13 @@ CREATE INDEX event_admission_records_observed_time_idx ON engram.event_admission
 --
 
 CREATE INDEX event_admission_records_recorded_time_idx ON engram.event_admission_records USING btree (tenant_id, site_id, recorded_at_seconds, recorded_at_nanos, event_id);
+
+
+--
+-- Name: event_mcap_evidence_object_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX event_mcap_evidence_object_idx ON engram.event_mcap_evidence_references USING btree (tenant_id, site_id, evidence_id, event_id, reference_ordinal);
 
 
 --
@@ -2295,6 +7055,41 @@ CREATE INDEX evidence_segments_region_3d_idx ON engram.evidence_segments USING g
 
 
 --
+-- Name: identity_hypothesis_candidates_known_entity_unique; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE UNIQUE INDEX identity_hypothesis_candidates_known_entity_unique ON engram.identity_hypothesis_candidates USING btree (tenant_id, site_id, hypothesis_id, candidate_entity_id) WHERE (candidate_entity_id IS NOT NULL);
+
+
+--
+-- Name: identity_hypothesis_candidates_one_new_entity; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE UNIQUE INDEX identity_hypothesis_candidates_one_new_entity ON engram.identity_hypothesis_candidates USING btree (tenant_id, site_id, hypothesis_id) WHERE new_entity;
+
+
+--
+-- Name: mcap_channels_topic_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX mcap_channels_topic_idx ON engram.mcap_channels USING btree (tenant_id, site_id, evidence_id, topic, channel_id);
+
+
+--
+-- Name: mcap_messages_time_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX mcap_messages_time_idx ON engram.mcap_messages USING btree (tenant_id, site_id, evidence_id, channel_id, log_time_ns, message_ordinal);
+
+
+--
+-- Name: memory_correction_audit_scope_time_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX memory_correction_audit_scope_time_idx ON engram.memory_correction_audit USING btree (tenant_id, site_id, accepted_at, correction_event_id);
+
+
+--
 -- Name: procedure_assessment_access_receipts_execution_idx; Type: INDEX; Schema: engram; Owner: engram_owner
 --
 
@@ -2302,10 +7097,234 @@ CREATE INDEX procedure_assessment_access_receipts_execution_idx ON engram.proced
 
 
 --
+-- Name: belief_history enqueue_belief_projection_outbox; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER enqueue_belief_projection_outbox AFTER INSERT ON engram.belief_history FOR EACH ROW EXECUTE FUNCTION engram.enqueue_belief_projection_outbox();
+
+
+--
 -- Name: event_admission_records enqueue_event_projection_outbox; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
 CREATE TRIGGER enqueue_event_projection_outbox AFTER INSERT ON engram.event_admission_records FOR EACH ROW EXECUTE FUNCTION engram.enqueue_event_projection_outbox();
+
+
+--
+-- Name: claim_edges guard_claim_edge_v1_parents; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_claim_edge_v1_parents BEFORE INSERT ON engram.claim_edges FOR EACH ROW EXECUTE FUNCTION engram.guard_claim_edge_v1_parents();
+
+
+--
+-- Name: claims guard_claim_entity_references; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_claim_entity_references BEFORE INSERT ON engram.claims FOR EACH ROW EXECUTE FUNCTION engram.guard_claim_entity_references();
+
+
+--
+-- Name: claims guard_claim_parent_references; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_claim_parent_references BEFORE INSERT ON engram.claims FOR EACH ROW EXECUTE FUNCTION engram.guard_claim_parent_references();
+
+
+--
+-- Name: entity_aliases guard_entity_alias_insert; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_entity_alias_insert BEFORE INSERT ON engram.entity_aliases FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_alias_insert();
+
+
+--
+-- Name: entities guard_entity_insert; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_entity_insert BEFORE INSERT ON engram.entities FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_insert();
+
+
+--
+-- Name: entity_merge_affected_claims guard_entity_merge_claim_append; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_entity_merge_claim_append BEFORE INSERT ON engram.entity_merge_affected_claims FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_merge_member_append();
+
+
+--
+-- Name: entity_merge_affected_claims guard_entity_merge_claim_reference; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_entity_merge_claim_reference BEFORE INSERT ON engram.entity_merge_affected_claims FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_registry_reference_insert();
+
+
+--
+-- Name: entity_merge_evidence_segments guard_entity_merge_evidence_append; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_entity_merge_evidence_append BEFORE INSERT ON engram.entity_merge_evidence_segments FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_merge_member_append();
+
+
+--
+-- Name: entity_merge_evidence_segments guard_entity_merge_evidence_reference; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_entity_merge_evidence_reference BEFORE INSERT ON engram.entity_merge_evidence_segments FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_registry_reference_insert();
+
+
+--
+-- Name: entity_merges guard_entity_merge_header_insert; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_entity_merge_header_insert BEFORE INSERT ON engram.entity_merges FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_registry_header_insert();
+
+
+--
+-- Name: entity_merge_sources guard_entity_merge_source_append; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_entity_merge_source_append BEFORE INSERT ON engram.entity_merge_sources FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_merge_member_append();
+
+
+--
+-- Name: entity_merge_sources guard_entity_merge_source_reference; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_entity_merge_source_reference BEFORE INSERT ON engram.entity_merge_sources FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_registry_reference_insert();
+
+
+--
+-- Name: entities guard_entity_projection_transition; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_entity_projection_transition BEFORE UPDATE OF status, merge_target_entity_id, current_merge_id ON engram.entities FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_projection_transition_v2();
+
+
+--
+-- Name: entity_split_affected_claims guard_entity_split_claim_append; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_entity_split_claim_append BEFORE INSERT ON engram.entity_split_affected_claims FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_split_member_append();
+
+
+--
+-- Name: entity_split_affected_claims guard_entity_split_claim_reference; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_entity_split_claim_reference BEFORE INSERT ON engram.entity_split_affected_claims FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_registry_reference_insert();
+
+
+--
+-- Name: entity_split_evidence_segments guard_entity_split_evidence_append; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_entity_split_evidence_append BEFORE INSERT ON engram.entity_split_evidence_segments FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_split_member_append();
+
+
+--
+-- Name: entity_split_evidence_segments guard_entity_split_evidence_reference; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_entity_split_evidence_reference BEFORE INSERT ON engram.entity_split_evidence_segments FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_registry_reference_insert();
+
+
+--
+-- Name: entity_splits guard_entity_split_header_insert; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_entity_split_header_insert BEFORE INSERT ON engram.entity_splits FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_registry_header_insert();
+
+
+--
+-- Name: entity_split_targets guard_entity_split_target_append; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_entity_split_target_append BEFORE INSERT ON engram.entity_split_targets FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_split_member_append();
+
+
+--
+-- Name: entity_split_targets guard_entity_split_target_reference; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_entity_split_target_reference BEFORE INSERT ON engram.entity_split_targets FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_registry_reference_insert();
+
+
+--
+-- Name: entity_splits guard_human_entity_split_event; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_human_entity_split_event BEFORE INSERT ON engram.entity_splits FOR EACH ROW EXECUTE FUNCTION engram.guard_human_entity_split_event();
+
+
+--
+-- Name: identity_hypothesis_candidates guard_identity_hypothesis_candidate_append; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_identity_hypothesis_candidate_append BEFORE INSERT ON engram.identity_hypothesis_candidates FOR EACH ROW EXECUTE FUNCTION engram.guard_identity_hypothesis_member_append();
+
+
+--
+-- Name: identity_hypothesis_candidates guard_identity_hypothesis_candidate_reference; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_identity_hypothesis_candidate_reference BEFORE INSERT ON engram.identity_hypothesis_candidates FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_registry_reference_insert();
+
+
+--
+-- Name: identity_hypothesis_evidence_segments guard_identity_hypothesis_evidence_append; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_identity_hypothesis_evidence_append BEFORE INSERT ON engram.identity_hypothesis_evidence_segments FOR EACH ROW EXECUTE FUNCTION engram.guard_identity_hypothesis_member_append();
+
+
+--
+-- Name: identity_hypothesis_evidence_segments guard_identity_hypothesis_evidence_reference; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_identity_hypothesis_evidence_reference BEFORE INSERT ON engram.identity_hypothesis_evidence_segments FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_registry_reference_insert();
+
+
+--
+-- Name: identity_hypotheses guard_identity_hypothesis_header_insert; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_identity_hypothesis_header_insert BEFORE INSERT ON engram.identity_hypotheses FOR EACH ROW EXECUTE FUNCTION engram.guard_entity_registry_header_insert();
+
+
+--
+-- Name: identity_resolution_outcomes guard_identity_resolution_outcome_insert; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_identity_resolution_outcome_insert BEFORE INSERT ON engram.identity_resolution_outcomes FOR EACH ROW EXECUTE FUNCTION engram.guard_identity_resolution_outcome_insert();
+
+
+--
+-- Name: memory_correction_audit guard_memory_correction_audit_parents; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_memory_correction_audit_parents BEFORE INSERT ON engram.memory_correction_audit FOR EACH ROW EXECUTE FUNCTION engram.guard_memory_correction_audit_parents();
+
+
+--
+-- Name: claim_edges lock_and_prevent_claim_edge_cycle; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER lock_and_prevent_claim_edge_cycle BEFORE INSERT ON engram.claim_edges FOR EACH ROW EXECUTE FUNCTION engram.prevent_claim_edge_cycle();
+
+
+--
+-- Name: claim_edges prepare_claim_edge_record_time; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER prepare_claim_edge_record_time BEFORE INSERT ON engram.claim_edges FOR EACH ROW EXECUTE FUNCTION engram.prepare_claim_edge_record_time();
+
+
+--
+-- Name: claims prepare_claim_record_time; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER prepare_claim_record_time BEFORE INSERT ON engram.claims FOR EACH ROW EXECUTE FUNCTION engram.prepare_claim_record_time();
 
 
 --
@@ -2428,10 +7447,59 @@ CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON 
 
 
 --
+-- Name: belief_history_claim_edges reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.belief_history_claim_edges FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
 -- Name: belief_history_claims reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
 CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.belief_history_claims FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: belief_history_replay_claim_edges reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.belief_history_replay_claim_edges FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: belief_history_replay_claims reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.belief_history_replay_claims FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: belief_history_replay_validators reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.belief_history_replay_validators FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: belief_history_unresolved_claims reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.belief_history_unresolved_claims FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: belief_history_validator_snapshots reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.belief_history_validator_snapshots FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: belief_projection_outbox reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.belief_projection_outbox FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
 
 
 --
@@ -2456,6 +7524,62 @@ CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON 
 
 
 --
+-- Name: entity_merge_affected_claims reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.entity_merge_affected_claims FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: entity_merge_evidence_segments reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.entity_merge_evidence_segments FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: entity_merge_sources reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.entity_merge_sources FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: entity_merges reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.entity_merges FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: entity_split_affected_claims reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.entity_split_affected_claims FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: entity_split_evidence_segments reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.entity_split_evidence_segments FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: entity_split_targets reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.entity_split_targets FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: entity_splits reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.entity_splits FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
 -- Name: event_admission_records reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
@@ -2474,6 +7598,13 @@ CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON 
 --
 
 CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.event_evidence_segments FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: event_mcap_evidence_references reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.event_mcap_evidence_references FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
 
 
 --
@@ -2509,6 +7640,76 @@ CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON 
 --
 
 CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.evidence_segments FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: identity_hypotheses reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.identity_hypotheses FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: identity_hypothesis_candidates reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.identity_hypothesis_candidates FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: identity_hypothesis_evidence_segments reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.identity_hypothesis_evidence_segments FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: identity_resolution_outcomes reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.identity_resolution_outcomes FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: mcap_catalogs reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.mcap_catalogs FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: mcap_channels reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.mcap_channels FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: mcap_messages reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.mcap_messages FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: mcap_metadata_records reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.mcap_metadata_records FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: mcap_schemas reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.mcap_schemas FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: memory_correction_audit reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.memory_correction_audit FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
 
 
 --
@@ -2589,10 +7790,220 @@ CREATE TRIGGER reject_tenant_identity_rewrite BEFORE UPDATE ON engram.tenants FO
 
 
 --
+-- Name: beliefs_current reject_v1_belief_current_delete; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_v1_belief_current_delete BEFORE DELETE ON engram.beliefs_current FOR EACH ROW EXECUTE FUNCTION engram.reject_v1_belief_current_delete();
+
+
+--
+-- Name: beliefs_current reject_v1_belief_key_projection_rewrite; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_v1_belief_key_projection_rewrite BEFORE UPDATE ON engram.beliefs_current FOR EACH ROW EXECUTE FUNCTION engram.reject_v1_belief_key_projection_rewrite();
+
+
+--
+-- Name: belief_current_claims require_belief_current_claim_source_v1; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER require_belief_current_claim_source_v1 BEFORE INSERT OR UPDATE ON engram.belief_current_claims FOR EACH ROW EXECUTE FUNCTION engram.require_belief_lineage_source_v1();
+
+
+--
+-- Name: belief_current_claim_edges require_belief_current_edge_source_v1; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER require_belief_current_edge_source_v1 BEFORE INSERT OR UPDATE ON engram.belief_current_claim_edges FOR EACH ROW EXECUTE FUNCTION engram.require_belief_lineage_source_v1();
+
+
+--
+-- Name: belief_current_unresolved_claims require_belief_current_unresolved_claim_source_v1; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER require_belief_current_unresolved_claim_source_v1 BEFORE INSERT OR UPDATE ON engram.belief_current_unresolved_claims FOR EACH ROW EXECUTE FUNCTION engram.require_belief_lineage_source_v1();
+
+
+--
+-- Name: belief_history_claims require_belief_history_claim_source_v1; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER require_belief_history_claim_source_v1 BEFORE INSERT OR UPDATE ON engram.belief_history_claims FOR EACH ROW EXECUTE FUNCTION engram.require_belief_lineage_source_v1();
+
+
+--
+-- Name: belief_history_claim_edges require_belief_history_edge_source_v1; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER require_belief_history_edge_source_v1 BEFORE INSERT OR UPDATE ON engram.belief_history_claim_edges FOR EACH ROW EXECUTE FUNCTION engram.require_belief_lineage_source_v1();
+
+
+--
+-- Name: belief_history_unresolved_claims require_belief_history_unresolved_claim_source_v1; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER require_belief_history_unresolved_claim_source_v1 BEFORE INSERT OR UPDATE ON engram.belief_history_unresolved_claims FOR EACH ROW EXECUTE FUNCTION engram.require_belief_lineage_source_v1();
+
+
+--
+-- Name: mcap_catalogs require_complete_mcap_catalog; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER require_complete_mcap_catalog AFTER INSERT ON engram.mcap_catalogs DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.require_complete_mcap_catalog();
+
+
+--
+-- Name: mcap_channels require_complete_mcap_catalog_after_channel; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER require_complete_mcap_catalog_after_channel AFTER INSERT ON engram.mcap_channels DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.require_complete_mcap_catalog();
+
+
+--
+-- Name: mcap_messages require_complete_mcap_catalog_after_message; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER require_complete_mcap_catalog_after_message AFTER INSERT ON engram.mcap_messages DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.require_complete_mcap_catalog();
+
+
+--
+-- Name: mcap_metadata_records require_complete_mcap_catalog_after_metadata; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER require_complete_mcap_catalog_after_metadata AFTER INSERT ON engram.mcap_metadata_records DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.require_complete_mcap_catalog();
+
+
+--
+-- Name: mcap_schemas require_complete_mcap_catalog_after_schema; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER require_complete_mcap_catalog_after_schema AFTER INSERT ON engram.mcap_schemas DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.require_complete_mcap_catalog();
+
+
+--
+-- Name: entity_merges require_entity_merge_members; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER require_entity_merge_members AFTER INSERT ON engram.entity_merges DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.require_entity_merge_members_v2();
+
+
+--
+-- Name: entity_splits require_entity_split_members; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER require_entity_split_members AFTER INSERT ON engram.entity_splits DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.require_entity_split_members();
+
+
+--
+-- Name: identity_hypotheses require_identity_hypothesis_candidates; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER require_identity_hypothesis_candidates AFTER INSERT ON engram.identity_hypotheses DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.require_identity_hypothesis_candidates();
+
+
+--
+-- Name: identity_resolution_outcomes require_identity_resolution_outcome; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER require_identity_resolution_outcome AFTER INSERT ON engram.identity_resolution_outcomes DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.require_identity_resolution_outcome();
+
+
+--
 -- Name: events require_site_event_admission; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
 CREATE CONSTRAINT TRIGGER require_site_event_admission AFTER INSERT ON engram.events DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.require_site_event_admission();
+
+
+--
+-- Name: belief_history stamp_belief_history_recorded_at; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER stamp_belief_history_recorded_at BEFORE INSERT ON engram.belief_history FOR EACH ROW EXECUTE FUNCTION engram.stamp_belief_history_recorded_at();
+
+
+--
+-- Name: belief_current_claim_edges verify_belief_projection_revision; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER verify_belief_projection_revision AFTER INSERT OR DELETE OR UPDATE ON engram.belief_current_claim_edges DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.verify_belief_projection_revision();
+
+
+--
+-- Name: belief_current_claims verify_belief_projection_revision; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER verify_belief_projection_revision AFTER INSERT OR DELETE OR UPDATE ON engram.belief_current_claims DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.verify_belief_projection_revision();
+
+
+--
+-- Name: belief_current_unresolved_claims verify_belief_projection_revision; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER verify_belief_projection_revision AFTER INSERT OR DELETE OR UPDATE ON engram.belief_current_unresolved_claims DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.verify_belief_projection_revision();
+
+
+--
+-- Name: belief_history verify_belief_projection_revision; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER verify_belief_projection_revision AFTER INSERT ON engram.belief_history DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.verify_belief_projection_revision();
+
+
+--
+-- Name: belief_history_claim_edges verify_belief_projection_revision; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER verify_belief_projection_revision AFTER INSERT ON engram.belief_history_claim_edges DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.verify_belief_projection_revision();
+
+
+--
+-- Name: belief_history_claims verify_belief_projection_revision; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER verify_belief_projection_revision AFTER INSERT ON engram.belief_history_claims DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.verify_belief_projection_revision();
+
+
+--
+-- Name: belief_history_replay_claim_edges verify_belief_projection_revision; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER verify_belief_projection_revision AFTER INSERT ON engram.belief_history_replay_claim_edges DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.verify_belief_projection_revision();
+
+
+--
+-- Name: belief_history_replay_claims verify_belief_projection_revision; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER verify_belief_projection_revision AFTER INSERT ON engram.belief_history_replay_claims DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.verify_belief_projection_revision();
+
+
+--
+-- Name: belief_history_replay_validators verify_belief_projection_revision; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER verify_belief_projection_revision AFTER INSERT ON engram.belief_history_replay_validators DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.verify_belief_projection_revision();
+
+
+--
+-- Name: belief_history_unresolved_claims verify_belief_projection_revision; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER verify_belief_projection_revision AFTER INSERT ON engram.belief_history_unresolved_claims DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.verify_belief_projection_revision();
+
+
+--
+-- Name: belief_history_validator_snapshots verify_belief_projection_revision; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER verify_belief_projection_revision AFTER INSERT ON engram.belief_history_validator_snapshots DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.verify_belief_projection_revision();
+
+
+--
+-- Name: beliefs_current verify_belief_projection_revision; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE CONSTRAINT TRIGGER verify_belief_projection_revision AFTER INSERT OR DELETE OR UPDATE ON engram.beliefs_current DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.verify_belief_projection_revision();
 
 
 --
@@ -2715,6 +8126,30 @@ ALTER TABLE ONLY engram.authorization_decisions
 
 
 --
+-- Name: belief_current_claim_edges belief_current_claim_edges_tenant_id_site_id_belief_histor_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_current_claim_edges
+    ADD CONSTRAINT belief_current_claim_edges_tenant_id_site_id_belief_histor_fkey FOREIGN KEY (tenant_id, site_id, belief_history_id, belief_id, projection_revision) REFERENCES engram.belief_history(tenant_id, site_id, belief_history_id, belief_id, projection_revision) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: belief_current_claim_edges belief_current_claim_edges_tenant_id_site_id_belief_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_current_claim_edges
+    ADD CONSTRAINT belief_current_claim_edges_tenant_id_site_id_belief_id_fkey FOREIGN KEY (tenant_id, site_id, belief_id) REFERENCES engram.beliefs_current(tenant_id, site_id, belief_id);
+
+
+--
+-- Name: belief_current_claims belief_current_claims_history_revision_fk; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_current_claims
+    ADD CONSTRAINT belief_current_claims_history_revision_fk FOREIGN KEY (tenant_id, site_id, belief_history_id, belief_id, projection_revision) REFERENCES engram.belief_history(tenant_id, site_id, belief_history_id, belief_id, projection_revision) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
 -- Name: belief_current_claims belief_current_claims_tenant_id_site_id_belief_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -2728,6 +8163,46 @@ ALTER TABLE ONLY engram.belief_current_claims
 
 ALTER TABLE ONLY engram.belief_current_claims
     ADD CONSTRAINT belief_current_claims_tenant_id_site_id_claim_id_fkey FOREIGN KEY (tenant_id, site_id, claim_id) REFERENCES engram.claims(tenant_id, site_id, claim_id);
+
+
+--
+-- Name: belief_current_unresolved_claims belief_current_unresolved_cla_tenant_id_site_id_belief_his_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_current_unresolved_claims
+    ADD CONSTRAINT belief_current_unresolved_cla_tenant_id_site_id_belief_his_fkey FOREIGN KEY (tenant_id, site_id, belief_history_id, belief_id, projection_revision) REFERENCES engram.belief_history(tenant_id, site_id, belief_history_id, belief_id, projection_revision) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: belief_current_unresolved_claims belief_current_unresolved_clai_tenant_id_site_id_belief_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_current_unresolved_claims
+    ADD CONSTRAINT belief_current_unresolved_clai_tenant_id_site_id_belief_id_fkey FOREIGN KEY (tenant_id, site_id, belief_id) REFERENCES engram.beliefs_current(tenant_id, site_id, belief_id);
+
+
+--
+-- Name: belief_current_unresolved_claims belief_current_unresolved_claim_tenant_id_site_id_claim_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_current_unresolved_claims
+    ADD CONSTRAINT belief_current_unresolved_claim_tenant_id_site_id_claim_id_fkey FOREIGN KEY (tenant_id, site_id, claim_id) REFERENCES engram.claims(tenant_id, site_id, claim_id);
+
+
+--
+-- Name: belief_history_claim_edges belief_history_claim_edges_tenant_id_site_id_belief_histor_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history_claim_edges
+    ADD CONSTRAINT belief_history_claim_edges_tenant_id_site_id_belief_histor_fkey FOREIGN KEY (tenant_id, site_id, belief_history_id, belief_id, projection_revision) REFERENCES engram.belief_history(tenant_id, site_id, belief_history_id, belief_id, projection_revision);
+
+
+--
+-- Name: belief_history_claims belief_history_claims_history_revision_fk; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history_claims
+    ADD CONSTRAINT belief_history_claims_history_revision_fk FOREIGN KEY (tenant_id, site_id, belief_history_id, belief_id, projection_revision) REFERENCES engram.belief_history(tenant_id, site_id, belief_history_id, belief_id, projection_revision) DEFERRABLE INITIALLY DEFERRED;
 
 
 --
@@ -2747,11 +8222,123 @@ ALTER TABLE ONLY engram.belief_history_claims
 
 
 --
+-- Name: belief_history_replay_claim_edges belief_history_replay_claim_e_tenant_id_site_id_belief_his_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history_replay_claim_edges
+    ADD CONSTRAINT belief_history_replay_claim_e_tenant_id_site_id_belief_his_fkey FOREIGN KEY (tenant_id, site_id, belief_history_id, belief_id, projection_revision, belief_contract_version, purpose_scope) REFERENCES engram.belief_history(tenant_id, site_id, belief_history_id, belief_id, projection_revision, belief_contract_version, purpose_scope) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: belief_history_replay_claim_edges belief_history_replay_claim_e_tenant_id_site_id_edge_id_cl_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history_replay_claim_edges
+    ADD CONSTRAINT belief_history_replay_claim_e_tenant_id_site_id_edge_id_cl_fkey FOREIGN KEY (tenant_id, site_id, edge_id, claim_edge_contract_version, purpose_scope) REFERENCES engram.claim_edges(tenant_id, site_id, edge_id, claim_edge_contract_version, purpose_scope);
+
+
+--
+-- Name: belief_history_replay_claims belief_history_replay_claims_tenant_id_site_id_belief_hist_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history_replay_claims
+    ADD CONSTRAINT belief_history_replay_claims_tenant_id_site_id_belief_hist_fkey FOREIGN KEY (tenant_id, site_id, belief_history_id, belief_id, projection_revision, belief_contract_version, purpose_scope) REFERENCES engram.belief_history(tenant_id, site_id, belief_history_id, belief_id, projection_revision, belief_contract_version, purpose_scope) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: belief_history_replay_claims belief_history_replay_claims_tenant_id_site_id_claim_id_cl_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history_replay_claims
+    ADD CONSTRAINT belief_history_replay_claims_tenant_id_site_id_claim_id_cl_fkey FOREIGN KEY (tenant_id, site_id, claim_id, claim_contract_version, purpose_scope) REFERENCES engram.claims(tenant_id, site_id, claim_id, claim_contract_version, purpose_scope);
+
+
+--
+-- Name: belief_history_replay_validators belief_history_replay_valida_tenant_id_site_id_belief_his_fkey1; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history_replay_validators
+    ADD CONSTRAINT belief_history_replay_valida_tenant_id_site_id_belief_his_fkey1 FOREIGN KEY (tenant_id, site_id, belief_history_id, target_claim_id) REFERENCES engram.belief_history_replay_claims(tenant_id, site_id, belief_history_id, claim_id);
+
+
+--
+-- Name: belief_history_replay_validators belief_history_replay_valida_tenant_id_site_id_belief_his_fkey2; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history_replay_validators
+    ADD CONSTRAINT belief_history_replay_valida_tenant_id_site_id_belief_his_fkey2 FOREIGN KEY (tenant_id, site_id, belief_history_id, second_target_claim_id) REFERENCES engram.belief_history_replay_claims(tenant_id, site_id, belief_history_id, claim_id);
+
+
+--
+-- Name: belief_history_replay_validators belief_history_replay_valida_tenant_id_site_id_belief_his_fkey3; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history_replay_validators
+    ADD CONSTRAINT belief_history_replay_valida_tenant_id_site_id_belief_his_fkey3 FOREIGN KEY (tenant_id, site_id, belief_history_id, relation_edge_id) REFERENCES engram.belief_history_replay_claim_edges(tenant_id, site_id, belief_history_id, edge_id);
+
+
+--
+-- Name: belief_history_replay_validators belief_history_replay_validat_tenant_id_site_id_belief_his_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history_replay_validators
+    ADD CONSTRAINT belief_history_replay_validat_tenant_id_site_id_belief_his_fkey FOREIGN KEY (tenant_id, site_id, belief_history_id, belief_id, projection_revision, belief_contract_version, purpose_scope) REFERENCES engram.belief_history(tenant_id, site_id, belief_history_id, belief_id, projection_revision, belief_contract_version, purpose_scope) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
 -- Name: belief_history belief_history_tenant_id_site_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
 ALTER TABLE ONLY engram.belief_history
     ADD CONSTRAINT belief_history_tenant_id_site_id_fkey FOREIGN KEY (tenant_id, site_id) REFERENCES engram.sites(tenant_id, site_id);
+
+
+--
+-- Name: belief_history_unresolved_claims belief_history_unresolved_cla_tenant_id_site_id_belief_his_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history_unresolved_claims
+    ADD CONSTRAINT belief_history_unresolved_cla_tenant_id_site_id_belief_his_fkey FOREIGN KEY (tenant_id, site_id, belief_history_id, belief_id, projection_revision) REFERENCES engram.belief_history(tenant_id, site_id, belief_history_id, belief_id, projection_revision);
+
+
+--
+-- Name: belief_history_unresolved_claims belief_history_unresolved_claim_tenant_id_site_id_claim_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history_unresolved_claims
+    ADD CONSTRAINT belief_history_unresolved_claim_tenant_id_site_id_claim_id_fkey FOREIGN KEY (tenant_id, site_id, claim_id) REFERENCES engram.claims(tenant_id, site_id, claim_id);
+
+
+--
+-- Name: belief_history belief_history_v1_subject_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history
+    ADD CONSTRAINT belief_history_v1_subject_fkey FOREIGN KEY (tenant_id, site_id, subject_entity_id) REFERENCES engram.entities(tenant_id, site_id, entity_id);
+
+
+--
+-- Name: belief_history_validator_snapshots belief_history_validator_snap_tenant_id_site_id_belief_his_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_history_validator_snapshots
+    ADD CONSTRAINT belief_history_validator_snap_tenant_id_site_id_belief_his_fkey FOREIGN KEY (tenant_id, site_id, belief_history_id, belief_id, projection_revision) REFERENCES engram.belief_history(tenant_id, site_id, belief_history_id, belief_id, projection_revision);
+
+
+--
+-- Name: belief_projection_outbox belief_projection_outbox_tenant_id_site_id_belief_history__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.belief_projection_outbox
+    ADD CONSTRAINT belief_projection_outbox_tenant_id_site_id_belief_history__fkey FOREIGN KEY (tenant_id, site_id, belief_history_id, belief_id, projection_revision) REFERENCES engram.belief_history(tenant_id, site_id, belief_history_id, belief_id, projection_revision);
+
+
+--
+-- Name: beliefs_current beliefs_current_latest_history_fk; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.beliefs_current
+    ADD CONSTRAINT beliefs_current_latest_history_fk FOREIGN KEY (tenant_id, site_id, latest_belief_history_id, belief_id) REFERENCES engram.belief_history(tenant_id, site_id, belief_history_id, belief_id) DEFERRABLE INITIALLY DEFERRED;
 
 
 --
@@ -2792,6 +8379,22 @@ ALTER TABLE ONLY engram.claim_edges
 
 ALTER TABLE ONLY engram.claim_edges
     ADD CONSTRAINT claim_edges_tenant_id_site_id_to_claim_id_fkey FOREIGN KEY (tenant_id, site_id, to_claim_id) REFERENCES engram.claims(tenant_id, site_id, claim_id);
+
+
+--
+-- Name: claim_edges claim_edges_v1_evidence_reference_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.claim_edges
+    ADD CONSTRAINT claim_edges_v1_evidence_reference_fkey FOREIGN KEY (tenant_id, site_id, target_event_id, target_evidence_reference_ordinal) REFERENCES engram.event_mcap_evidence_references(tenant_id, site_id, event_id, reference_ordinal);
+
+
+--
+-- Name: claim_edges claim_edges_v1_proposer_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.claim_edges
+    ADD CONSTRAINT claim_edges_v1_proposer_fkey FOREIGN KEY (tenant_id, site_id, proposed_by_actor_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
 
 
 --
@@ -2891,6 +8494,22 @@ ALTER TABLE ONLY engram.commitments
 
 
 --
+-- Name: entities entities_current_merge_fk; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entities
+    ADD CONSTRAINT entities_current_merge_fk FOREIGN KEY (tenant_id, site_id, current_merge_id, merge_target_entity_id) REFERENCES engram.entity_merges(tenant_id, site_id, merge_id, target_entity_id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: entities entities_merge_target_entity_fk; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entities
+    ADD CONSTRAINT entities_merge_target_entity_fk FOREIGN KEY (tenant_id, site_id, merge_target_entity_id) REFERENCES engram.entities(tenant_id, site_id, entity_id);
+
+
+--
 -- Name: entities entities_tenant_id_site_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -2912,6 +8531,190 @@ ALTER TABLE ONLY engram.entity_aliases
 
 ALTER TABLE ONLY engram.entity_aliases
     ADD CONSTRAINT entity_aliases_tenant_id_site_id_source_event_id_fkey FOREIGN KEY (tenant_id, site_id, source_event_id) REFERENCES engram.events(tenant_id, site_id, event_id);
+
+
+--
+-- Name: entity_merge_affected_claims entity_merge_affected_claims_tenant_id_site_id_claim_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merge_affected_claims
+    ADD CONSTRAINT entity_merge_affected_claims_tenant_id_site_id_claim_id_fkey FOREIGN KEY (tenant_id, site_id, claim_id) REFERENCES engram.claims(tenant_id, site_id, claim_id);
+
+
+--
+-- Name: entity_merge_affected_claims entity_merge_affected_claims_tenant_id_site_id_merge_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merge_affected_claims
+    ADD CONSTRAINT entity_merge_affected_claims_tenant_id_site_id_merge_id_fkey FOREIGN KEY (tenant_id, site_id, merge_id) REFERENCES engram.entity_merges(tenant_id, site_id, merge_id);
+
+
+--
+-- Name: entity_merge_evidence_segments entity_merge_evidence_segment_tenant_id_site_id_evidence_s_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merge_evidence_segments
+    ADD CONSTRAINT entity_merge_evidence_segment_tenant_id_site_id_evidence_s_fkey FOREIGN KEY (tenant_id, site_id, evidence_segment_id) REFERENCES engram.evidence_segments(tenant_id, site_id, evidence_segment_id);
+
+
+--
+-- Name: entity_merge_evidence_segments entity_merge_evidence_segments_tenant_id_site_id_merge_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merge_evidence_segments
+    ADD CONSTRAINT entity_merge_evidence_segments_tenant_id_site_id_merge_id_fkey FOREIGN KEY (tenant_id, site_id, merge_id) REFERENCES engram.entity_merges(tenant_id, site_id, merge_id);
+
+
+--
+-- Name: entity_merge_sources entity_merge_sources_tenant_id_site_id_merge_id_target_ent_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merge_sources
+    ADD CONSTRAINT entity_merge_sources_tenant_id_site_id_merge_id_target_ent_fkey FOREIGN KEY (tenant_id, site_id, merge_id, target_entity_id) REFERENCES engram.entity_merges(tenant_id, site_id, merge_id, target_entity_id);
+
+
+--
+-- Name: entity_merge_sources entity_merge_sources_tenant_id_site_id_source_entity_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merge_sources
+    ADD CONSTRAINT entity_merge_sources_tenant_id_site_id_source_entity_id_fkey FOREIGN KEY (tenant_id, site_id, source_entity_id) REFERENCES engram.entities(tenant_id, site_id, entity_id);
+
+
+--
+-- Name: entity_merges entity_merges_resolution_fk; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merges
+    ADD CONSTRAINT entity_merges_resolution_fk FOREIGN KEY (tenant_id, site_id, resolution_id) REFERENCES engram.identity_resolution_outcomes(tenant_id, site_id, resolution_id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: entity_merges entity_merges_tenant_id_site_id_actor_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merges
+    ADD CONSTRAINT entity_merges_tenant_id_site_id_actor_id_fkey FOREIGN KEY (tenant_id, site_id, actor_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: entity_merges entity_merges_tenant_id_site_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merges
+    ADD CONSTRAINT entity_merges_tenant_id_site_id_fkey FOREIGN KEY (tenant_id, site_id) REFERENCES engram.sites(tenant_id, site_id);
+
+
+--
+-- Name: entity_merges entity_merges_tenant_id_site_id_source_event_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merges
+    ADD CONSTRAINT entity_merges_tenant_id_site_id_source_event_id_fkey FOREIGN KEY (tenant_id, site_id, source_event_id) REFERENCES engram.events(tenant_id, site_id, event_id);
+
+
+--
+-- Name: entity_merges entity_merges_tenant_id_site_id_source_hypothesis_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merges
+    ADD CONSTRAINT entity_merges_tenant_id_site_id_source_hypothesis_id_fkey FOREIGN KEY (tenant_id, site_id, source_hypothesis_id) REFERENCES engram.identity_hypotheses(tenant_id, site_id, hypothesis_id);
+
+
+--
+-- Name: entity_merges entity_merges_tenant_id_site_id_target_entity_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_merges
+    ADD CONSTRAINT entity_merges_tenant_id_site_id_target_entity_id_fkey FOREIGN KEY (tenant_id, site_id, target_entity_id) REFERENCES engram.entities(tenant_id, site_id, entity_id);
+
+
+--
+-- Name: entity_split_affected_claims entity_split_affected_claims_tenant_id_site_id_claim_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_split_affected_claims
+    ADD CONSTRAINT entity_split_affected_claims_tenant_id_site_id_claim_id_fkey FOREIGN KEY (tenant_id, site_id, claim_id) REFERENCES engram.claims(tenant_id, site_id, claim_id);
+
+
+--
+-- Name: entity_split_affected_claims entity_split_affected_claims_tenant_id_site_id_split_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_split_affected_claims
+    ADD CONSTRAINT entity_split_affected_claims_tenant_id_site_id_split_id_fkey FOREIGN KEY (tenant_id, site_id, split_id) REFERENCES engram.entity_splits(tenant_id, site_id, split_id);
+
+
+--
+-- Name: entity_split_evidence_segments entity_split_evidence_segment_tenant_id_site_id_evidence_s_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_split_evidence_segments
+    ADD CONSTRAINT entity_split_evidence_segment_tenant_id_site_id_evidence_s_fkey FOREIGN KEY (tenant_id, site_id, evidence_segment_id) REFERENCES engram.evidence_segments(tenant_id, site_id, evidence_segment_id);
+
+
+--
+-- Name: entity_split_evidence_segments entity_split_evidence_segments_tenant_id_site_id_split_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_split_evidence_segments
+    ADD CONSTRAINT entity_split_evidence_segments_tenant_id_site_id_split_id_fkey FOREIGN KEY (tenant_id, site_id, split_id) REFERENCES engram.entity_splits(tenant_id, site_id, split_id);
+
+
+--
+-- Name: entity_split_targets entity_split_targets_tenant_id_site_id_split_id_source_ent_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_split_targets
+    ADD CONSTRAINT entity_split_targets_tenant_id_site_id_split_id_source_ent_fkey FOREIGN KEY (tenant_id, site_id, split_id, source_entity_id) REFERENCES engram.entity_splits(tenant_id, site_id, split_id, source_entity_id);
+
+
+--
+-- Name: entity_split_targets entity_split_targets_tenant_id_site_id_target_entity_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_split_targets
+    ADD CONSTRAINT entity_split_targets_tenant_id_site_id_target_entity_id_fkey FOREIGN KEY (tenant_id, site_id, target_entity_id) REFERENCES engram.entities(tenant_id, site_id, entity_id);
+
+
+--
+-- Name: entity_splits entity_splits_tenant_id_site_id_actor_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_splits
+    ADD CONSTRAINT entity_splits_tenant_id_site_id_actor_id_fkey FOREIGN KEY (tenant_id, site_id, actor_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: entity_splits entity_splits_tenant_id_site_id_compensates_merge_id_sourc_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_splits
+    ADD CONSTRAINT entity_splits_tenant_id_site_id_compensates_merge_id_sourc_fkey FOREIGN KEY (tenant_id, site_id, compensates_merge_id, source_entity_id) REFERENCES engram.entity_merges(tenant_id, site_id, merge_id, target_entity_id);
+
+
+--
+-- Name: entity_splits entity_splits_tenant_id_site_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_splits
+    ADD CONSTRAINT entity_splits_tenant_id_site_id_fkey FOREIGN KEY (tenant_id, site_id) REFERENCES engram.sites(tenant_id, site_id);
+
+
+--
+-- Name: entity_splits entity_splits_tenant_id_site_id_source_entity_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_splits
+    ADD CONSTRAINT entity_splits_tenant_id_site_id_source_entity_id_fkey FOREIGN KEY (tenant_id, site_id, source_entity_id) REFERENCES engram.entities(tenant_id, site_id, entity_id);
+
+
+--
+-- Name: entity_splits entity_splits_tenant_id_site_id_source_event_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.entity_splits
+    ADD CONSTRAINT entity_splits_tenant_id_site_id_source_event_id_fkey FOREIGN KEY (tenant_id, site_id, source_event_id) REFERENCES engram.events(tenant_id, site_id, event_id);
 
 
 --
@@ -2960,6 +8763,22 @@ ALTER TABLE ONLY engram.event_evidence_segments
 
 ALTER TABLE ONLY engram.event_evidence_segments
     ADD CONSTRAINT event_evidence_segments_tenant_id_site_id_evidence_segment_fkey FOREIGN KEY (tenant_id, site_id, evidence_segment_id) REFERENCES engram.evidence_segments(tenant_id, site_id, evidence_segment_id);
+
+
+--
+-- Name: event_mcap_evidence_references event_mcap_evidence_reference_tenant_id_site_id_evidence_i_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.event_mcap_evidence_references
+    ADD CONSTRAINT event_mcap_evidence_reference_tenant_id_site_id_evidence_i_fkey FOREIGN KEY (tenant_id, site_id, evidence_id) REFERENCES engram.mcap_catalogs(tenant_id, site_id, evidence_id);
+
+
+--
+-- Name: event_mcap_evidence_references event_mcap_evidence_references_tenant_id_site_id_event_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.event_mcap_evidence_references
+    ADD CONSTRAINT event_mcap_evidence_references_tenant_id_site_id_event_id_fkey FOREIGN KEY (tenant_id, site_id, event_id) REFERENCES engram.event_admission_records(tenant_id, site_id, event_id);
 
 
 --
@@ -3024,6 +8843,198 @@ ALTER TABLE ONLY engram.evidence_objects
 
 ALTER TABLE ONLY engram.evidence_segments
     ADD CONSTRAINT evidence_segments_tenant_id_site_id_evidence_id_fkey FOREIGN KEY (tenant_id, site_id, evidence_id) REFERENCES engram.evidence_objects(tenant_id, site_id, evidence_id);
+
+
+--
+-- Name: identity_hypotheses identity_hypotheses_tenant_id_site_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_hypotheses
+    ADD CONSTRAINT identity_hypotheses_tenant_id_site_id_fkey FOREIGN KEY (tenant_id, site_id) REFERENCES engram.sites(tenant_id, site_id);
+
+
+--
+-- Name: identity_hypotheses identity_hypotheses_tenant_id_site_id_observation_event_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_hypotheses
+    ADD CONSTRAINT identity_hypotheses_tenant_id_site_id_observation_event_id_fkey FOREIGN KEY (tenant_id, site_id, observation_event_id) REFERENCES engram.events(tenant_id, site_id, event_id);
+
+
+--
+-- Name: identity_hypotheses identity_hypotheses_tenant_id_site_id_observed_entity_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_hypotheses
+    ADD CONSTRAINT identity_hypotheses_tenant_id_site_id_observed_entity_id_fkey FOREIGN KEY (tenant_id, site_id, observed_entity_id) REFERENCES engram.entities(tenant_id, site_id, entity_id);
+
+
+--
+-- Name: identity_hypotheses identity_hypotheses_tenant_id_site_id_proposed_by_actor_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_hypotheses
+    ADD CONSTRAINT identity_hypotheses_tenant_id_site_id_proposed_by_actor_id_fkey FOREIGN KEY (tenant_id, site_id, proposed_by_actor_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: identity_hypothesis_candidates identity_hypothesis_candidate_tenant_id_site_id_candidate__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_hypothesis_candidates
+    ADD CONSTRAINT identity_hypothesis_candidate_tenant_id_site_id_candidate__fkey FOREIGN KEY (tenant_id, site_id, candidate_entity_id) REFERENCES engram.entities(tenant_id, site_id, entity_id);
+
+
+--
+-- Name: identity_hypothesis_candidates identity_hypothesis_candidate_tenant_id_site_id_hypothesis_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_hypothesis_candidates
+    ADD CONSTRAINT identity_hypothesis_candidate_tenant_id_site_id_hypothesis_fkey FOREIGN KEY (tenant_id, site_id, hypothesis_id) REFERENCES engram.identity_hypotheses(tenant_id, site_id, hypothesis_id);
+
+
+--
+-- Name: identity_hypothesis_evidence_segments identity_hypothesis_evidence__tenant_id_site_id_evidence_s_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_hypothesis_evidence_segments
+    ADD CONSTRAINT identity_hypothesis_evidence__tenant_id_site_id_evidence_s_fkey FOREIGN KEY (tenant_id, site_id, evidence_segment_id) REFERENCES engram.evidence_segments(tenant_id, site_id, evidence_segment_id);
+
+
+--
+-- Name: identity_hypothesis_evidence_segments identity_hypothesis_evidence__tenant_id_site_id_hypothesis_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_hypothesis_evidence_segments
+    ADD CONSTRAINT identity_hypothesis_evidence__tenant_id_site_id_hypothesis_fkey FOREIGN KEY (tenant_id, site_id, hypothesis_id) REFERENCES engram.identity_hypotheses(tenant_id, site_id, hypothesis_id);
+
+
+--
+-- Name: identity_resolution_outcomes identity_resolution_merge_fk; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_resolution_outcomes
+    ADD CONSTRAINT identity_resolution_merge_fk FOREIGN KEY (tenant_id, site_id, merge_id) REFERENCES engram.entity_merges(tenant_id, site_id, merge_id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: identity_resolution_outcomes identity_resolution_outcomes_tenant_id_site_id_actor_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_resolution_outcomes
+    ADD CONSTRAINT identity_resolution_outcomes_tenant_id_site_id_actor_id_fkey FOREIGN KEY (tenant_id, site_id, actor_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: identity_resolution_outcomes identity_resolution_outcomes_tenant_id_site_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_resolution_outcomes
+    ADD CONSTRAINT identity_resolution_outcomes_tenant_id_site_id_fkey FOREIGN KEY (tenant_id, site_id) REFERENCES engram.sites(tenant_id, site_id);
+
+
+--
+-- Name: identity_resolution_outcomes identity_resolution_outcomes_tenant_id_site_id_hypothesis__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_resolution_outcomes
+    ADD CONSTRAINT identity_resolution_outcomes_tenant_id_site_id_hypothesis__fkey FOREIGN KEY (tenant_id, site_id, hypothesis_id) REFERENCES engram.identity_hypotheses(tenant_id, site_id, hypothesis_id);
+
+
+--
+-- Name: identity_resolution_outcomes identity_resolution_outcomes_tenant_id_site_id_resolution__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_resolution_outcomes
+    ADD CONSTRAINT identity_resolution_outcomes_tenant_id_site_id_resolution__fkey FOREIGN KEY (tenant_id, site_id, resolution_event_id) REFERENCES engram.events(tenant_id, site_id, event_id);
+
+
+--
+-- Name: identity_resolution_outcomes identity_resolution_outcomes_tenant_id_site_id_selected_en_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.identity_resolution_outcomes
+    ADD CONSTRAINT identity_resolution_outcomes_tenant_id_site_id_selected_en_fkey FOREIGN KEY (tenant_id, site_id, selected_entity_id) REFERENCES engram.entities(tenant_id, site_id, entity_id);
+
+
+--
+-- Name: mcap_catalogs mcap_catalogs_tenant_id_site_id_evidence_id_evidence_kind__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.mcap_catalogs
+    ADD CONSTRAINT mcap_catalogs_tenant_id_site_id_evidence_id_evidence_kind__fkey FOREIGN KEY (tenant_id, site_id, evidence_id, evidence_kind, file_bytes, content_sha256) REFERENCES engram.evidence_objects(tenant_id, site_id, evidence_id, kind, byte_size, sha256);
+
+
+--
+-- Name: mcap_channels mcap_channels_tenant_id_site_id_evidence_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.mcap_channels
+    ADD CONSTRAINT mcap_channels_tenant_id_site_id_evidence_id_fkey FOREIGN KEY (tenant_id, site_id, evidence_id) REFERENCES engram.mcap_catalogs(tenant_id, site_id, evidence_id);
+
+
+--
+-- Name: mcap_channels mcap_channels_tenant_id_site_id_evidence_id_schema_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.mcap_channels
+    ADD CONSTRAINT mcap_channels_tenant_id_site_id_evidence_id_schema_id_fkey FOREIGN KEY (tenant_id, site_id, evidence_id, schema_id) REFERENCES engram.mcap_schemas(tenant_id, site_id, evidence_id, schema_id);
+
+
+--
+-- Name: mcap_messages mcap_messages_tenant_id_site_id_evidence_id_channel_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.mcap_messages
+    ADD CONSTRAINT mcap_messages_tenant_id_site_id_evidence_id_channel_id_fkey FOREIGN KEY (tenant_id, site_id, evidence_id, channel_id) REFERENCES engram.mcap_channels(tenant_id, site_id, evidence_id, channel_id);
+
+
+--
+-- Name: mcap_metadata_records mcap_metadata_records_tenant_id_site_id_evidence_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.mcap_metadata_records
+    ADD CONSTRAINT mcap_metadata_records_tenant_id_site_id_evidence_id_fkey FOREIGN KEY (tenant_id, site_id, evidence_id) REFERENCES engram.mcap_catalogs(tenant_id, site_id, evidence_id);
+
+
+--
+-- Name: mcap_schemas mcap_schemas_tenant_id_site_id_evidence_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.mcap_schemas
+    ADD CONSTRAINT mcap_schemas_tenant_id_site_id_evidence_id_fkey FOREIGN KEY (tenant_id, site_id, evidence_id) REFERENCES engram.mcap_catalogs(tenant_id, site_id, evidence_id);
+
+
+--
+-- Name: memory_correction_audit memory_correction_audit_tenant_id_site_id_actor_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.memory_correction_audit
+    ADD CONSTRAINT memory_correction_audit_tenant_id_site_id_actor_id_fkey FOREIGN KEY (tenant_id, site_id, actor_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: memory_correction_audit memory_correction_audit_tenant_id_site_id_correction_event_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.memory_correction_audit
+    ADD CONSTRAINT memory_correction_audit_tenant_id_site_id_correction_event_fkey FOREIGN KEY (tenant_id, site_id, correction_event_id) REFERENCES engram.events(tenant_id, site_id, event_id);
+
+
+--
+-- Name: memory_correction_audit memory_correction_audit_tenant_id_site_id_new_claim_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.memory_correction_audit
+    ADD CONSTRAINT memory_correction_audit_tenant_id_site_id_new_claim_id_fkey FOREIGN KEY (tenant_id, site_id, new_claim_id) REFERENCES engram.claims(tenant_id, site_id, claim_id);
+
+
+--
+-- Name: memory_correction_audit memory_correction_audit_tenant_id_site_id_target_claim_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.memory_correction_audit
+    ADD CONSTRAINT memory_correction_audit_tenant_id_site_id_target_claim_id_fkey FOREIGN KEY (tenant_id, site_id, target_claim_id) REFERENCES engram.claims(tenant_id, site_id, claim_id);
 
 
 --
@@ -3203,10 +9214,22 @@ ALTER TABLE engram.audit_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE engram.authorization_decisions ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: belief_current_claim_edges; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.belief_current_claim_edges ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: belief_current_claims; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
 --
 
 ALTER TABLE engram.belief_current_claims ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: belief_current_unresolved_claims; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.belief_current_unresolved_claims ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: belief_history; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
@@ -3215,10 +9238,52 @@ ALTER TABLE engram.belief_current_claims ENABLE ROW LEVEL SECURITY;
 ALTER TABLE engram.belief_history ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: belief_history_claim_edges; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.belief_history_claim_edges ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: belief_history_claims; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
 --
 
 ALTER TABLE engram.belief_history_claims ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: belief_history_replay_claim_edges; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.belief_history_replay_claim_edges ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: belief_history_replay_claims; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.belief_history_replay_claims ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: belief_history_replay_validators; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.belief_history_replay_validators ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: belief_history_unresolved_claims; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.belief_history_unresolved_claims ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: belief_history_validator_snapshots; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.belief_history_validator_snapshots ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: belief_projection_outbox; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.belief_projection_outbox ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: beliefs_current; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
@@ -3301,10 +9366,24 @@ CREATE POLICY engram_app_operation ON engram.authorization_decisions TO engram_a
 
 
 --
+-- Name: belief_current_claim_edges engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.belief_current_claim_edges TO engram_app USING (true) WITH CHECK (true);
+
+
+--
 -- Name: belief_current_claims engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
 CREATE POLICY engram_app_operation ON engram.belief_current_claims TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: belief_current_unresolved_claims engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.belief_current_unresolved_claims TO engram_app USING (true) WITH CHECK (true);
 
 
 --
@@ -3315,10 +9394,59 @@ CREATE POLICY engram_app_operation ON engram.belief_history TO engram_app USING 
 
 
 --
+-- Name: belief_history_claim_edges engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.belief_history_claim_edges TO engram_app USING (true) WITH CHECK (true);
+
+
+--
 -- Name: belief_history_claims engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
 CREATE POLICY engram_app_operation ON engram.belief_history_claims TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: belief_history_replay_claim_edges engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.belief_history_replay_claim_edges TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: belief_history_replay_claims engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.belief_history_replay_claims TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: belief_history_replay_validators engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.belief_history_replay_validators TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: belief_history_unresolved_claims engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.belief_history_unresolved_claims TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: belief_history_validator_snapshots engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.belief_history_validator_snapshots TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: belief_projection_outbox engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.belief_projection_outbox FOR SELECT TO engram_app USING (true);
 
 
 --
@@ -3364,6 +9492,62 @@ CREATE POLICY engram_app_operation ON engram.entity_aliases TO engram_app USING 
 
 
 --
+-- Name: entity_merge_affected_claims engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.entity_merge_affected_claims TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: entity_merge_evidence_segments engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.entity_merge_evidence_segments TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: entity_merge_sources engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.entity_merge_sources TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: entity_merges engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.entity_merges TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: entity_split_affected_claims engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.entity_split_affected_claims TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: entity_split_evidence_segments engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.entity_split_evidence_segments TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: entity_split_targets engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.entity_split_targets TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: entity_splits engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.entity_splits TO engram_app USING (true) WITH CHECK (true);
+
+
+--
 -- Name: event_admission_records engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -3382,6 +9566,13 @@ CREATE POLICY engram_app_operation ON engram.event_causal_parents TO engram_app 
 --
 
 CREATE POLICY engram_app_operation ON engram.event_evidence_segments TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: event_mcap_evidence_references engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.event_mcap_evidence_references TO engram_app USING (true) WITH CHECK (true);
 
 
 --
@@ -3417,6 +9608,76 @@ CREATE POLICY engram_app_operation ON engram.evidence_objects TO engram_app USIN
 --
 
 CREATE POLICY engram_app_operation ON engram.evidence_segments TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: identity_hypotheses engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.identity_hypotheses TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: identity_hypothesis_candidates engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.identity_hypothesis_candidates TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: identity_hypothesis_evidence_segments engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.identity_hypothesis_evidence_segments TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: identity_resolution_outcomes engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.identity_resolution_outcomes TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: mcap_catalogs engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.mcap_catalogs TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: mcap_channels engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.mcap_channels TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: mcap_messages engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.mcap_messages TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: mcap_metadata_records engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.mcap_metadata_records TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: mcap_schemas engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.mcap_schemas TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: memory_correction_audit engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.memory_correction_audit TO engram_app USING (true) WITH CHECK (true);
 
 
 --
@@ -3546,10 +9807,24 @@ CREATE POLICY engram_context_guard ON engram.authorization_decisions AS RESTRICT
 
 
 --
+-- Name: belief_current_claim_edges engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.belief_current_claim_edges AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
 -- Name: belief_current_claims engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
 CREATE POLICY engram_context_guard ON engram.belief_current_claims AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: belief_current_unresolved_claims engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.belief_current_unresolved_claims AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
 
 
 --
@@ -3560,10 +9835,59 @@ CREATE POLICY engram_context_guard ON engram.belief_history AS RESTRICTIVE TO en
 
 
 --
+-- Name: belief_history_claim_edges engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.belief_history_claim_edges AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
 -- Name: belief_history_claims engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
 CREATE POLICY engram_context_guard ON engram.belief_history_claims AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: belief_history_replay_claim_edges engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.belief_history_replay_claim_edges AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: belief_history_replay_claims engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.belief_history_replay_claims AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: belief_history_replay_validators engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.belief_history_replay_validators AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: belief_history_unresolved_claims engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.belief_history_unresolved_claims AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: belief_history_validator_snapshots engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.belief_history_validator_snapshots AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: belief_projection_outbox engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.belief_projection_outbox AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
 
 
 --
@@ -3609,6 +9933,62 @@ CREATE POLICY engram_context_guard ON engram.entity_aliases AS RESTRICTIVE TO en
 
 
 --
+-- Name: entity_merge_affected_claims engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.entity_merge_affected_claims AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: entity_merge_evidence_segments engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.entity_merge_evidence_segments AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: entity_merge_sources engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.entity_merge_sources AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: entity_merges engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.entity_merges AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: entity_split_affected_claims engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.entity_split_affected_claims AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: entity_split_evidence_segments engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.entity_split_evidence_segments AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: entity_split_targets engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.entity_split_targets AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: entity_splits engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.entity_splits AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
 -- Name: event_admission_records engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -3627,6 +10007,13 @@ CREATE POLICY engram_context_guard ON engram.event_causal_parents AS RESTRICTIVE
 --
 
 CREATE POLICY engram_context_guard ON engram.event_evidence_segments AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: event_mcap_evidence_references engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.event_mcap_evidence_references AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
 
 
 --
@@ -3662,6 +10049,76 @@ CREATE POLICY engram_context_guard ON engram.evidence_objects AS RESTRICTIVE TO 
 --
 
 CREATE POLICY engram_context_guard ON engram.evidence_segments AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: identity_hypotheses engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.identity_hypotheses AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: identity_hypothesis_candidates engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.identity_hypothesis_candidates AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: identity_hypothesis_evidence_segments engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.identity_hypothesis_evidence_segments AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: identity_resolution_outcomes engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.identity_resolution_outcomes AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: mcap_catalogs engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.mcap_catalogs AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: mcap_channels engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.mcap_channels AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: mcap_messages engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.mcap_messages AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: mcap_metadata_records engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.mcap_metadata_records AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: mcap_schemas engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.mcap_schemas AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: memory_correction_audit engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.memory_correction_audit AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
 
 
 --
@@ -3735,6 +10192,13 @@ CREATE POLICY engram_context_guard ON engram.sites AS RESTRICTIVE TO engram_app,
 
 
 --
+-- Name: belief_projection_outbox engram_owner_trigger_insert; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_owner_trigger_insert ON engram.belief_projection_outbox FOR INSERT TO engram_owner WITH CHECK (true);
+
+
+--
 -- Name: event_projection_outbox engram_owner_trigger_insert; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -3798,10 +10262,24 @@ CREATE POLICY engram_readonly_operation ON engram.authorization_decisions FOR SE
 
 
 --
+-- Name: belief_current_claim_edges engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.belief_current_claim_edges FOR SELECT TO engram_readonly USING (true);
+
+
+--
 -- Name: belief_current_claims engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
 CREATE POLICY engram_readonly_operation ON engram.belief_current_claims FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: belief_current_unresolved_claims engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.belief_current_unresolved_claims FOR SELECT TO engram_readonly USING (true);
 
 
 --
@@ -3812,10 +10290,59 @@ CREATE POLICY engram_readonly_operation ON engram.belief_history FOR SELECT TO e
 
 
 --
+-- Name: belief_history_claim_edges engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.belief_history_claim_edges FOR SELECT TO engram_readonly USING (true);
+
+
+--
 -- Name: belief_history_claims engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
 CREATE POLICY engram_readonly_operation ON engram.belief_history_claims FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: belief_history_replay_claim_edges engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.belief_history_replay_claim_edges FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: belief_history_replay_claims engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.belief_history_replay_claims FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: belief_history_replay_validators engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.belief_history_replay_validators FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: belief_history_unresolved_claims engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.belief_history_unresolved_claims FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: belief_history_validator_snapshots engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.belief_history_validator_snapshots FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: belief_projection_outbox engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.belief_projection_outbox FOR SELECT TO engram_readonly USING (true);
 
 
 --
@@ -3861,6 +10388,62 @@ CREATE POLICY engram_readonly_operation ON engram.entity_aliases FOR SELECT TO e
 
 
 --
+-- Name: entity_merge_affected_claims engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.entity_merge_affected_claims FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: entity_merge_evidence_segments engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.entity_merge_evidence_segments FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: entity_merge_sources engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.entity_merge_sources FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: entity_merges engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.entity_merges FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: entity_split_affected_claims engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.entity_split_affected_claims FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: entity_split_evidence_segments engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.entity_split_evidence_segments FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: entity_split_targets engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.entity_split_targets FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: entity_splits engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.entity_splits FOR SELECT TO engram_readonly USING (true);
+
+
+--
 -- Name: event_admission_records engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -3879,6 +10462,13 @@ CREATE POLICY engram_readonly_operation ON engram.event_causal_parents FOR SELEC
 --
 
 CREATE POLICY engram_readonly_operation ON engram.event_evidence_segments FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: event_mcap_evidence_references engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.event_mcap_evidence_references FOR SELECT TO engram_readonly USING (true);
 
 
 --
@@ -3914,6 +10504,76 @@ CREATE POLICY engram_readonly_operation ON engram.evidence_objects FOR SELECT TO
 --
 
 CREATE POLICY engram_readonly_operation ON engram.evidence_segments FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: identity_hypotheses engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.identity_hypotheses FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: identity_hypothesis_candidates engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.identity_hypothesis_candidates FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: identity_hypothesis_evidence_segments engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.identity_hypothesis_evidence_segments FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: identity_resolution_outcomes engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.identity_resolution_outcomes FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: mcap_catalogs engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.mcap_catalogs FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: mcap_channels engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.mcap_channels FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: mcap_messages engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.mcap_messages FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: mcap_metadata_records engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.mcap_metadata_records FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: mcap_schemas engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.mcap_schemas FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: memory_correction_audit engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.memory_correction_audit FOR SELECT TO engram_readonly USING (true);
 
 
 --
@@ -3999,6 +10659,54 @@ ALTER TABLE engram.entities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE engram.entity_aliases ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: entity_merge_affected_claims; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.entity_merge_affected_claims ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: entity_merge_evidence_segments; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.entity_merge_evidence_segments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: entity_merge_sources; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.entity_merge_sources ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: entity_merges; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.entity_merges ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: entity_split_affected_claims; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.entity_split_affected_claims ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: entity_split_evidence_segments; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.entity_split_evidence_segments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: entity_split_targets; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.entity_split_targets ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: entity_splits; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.entity_splits ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: event_admission_records; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
 --
 
@@ -4015,6 +10723,12 @@ ALTER TABLE engram.event_causal_parents ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE engram.event_evidence_segments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: event_mcap_evidence_references; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.event_mcap_evidence_references ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: event_projection_outbox; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
@@ -4045,6 +10759,66 @@ ALTER TABLE engram.evidence_objects ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE engram.evidence_segments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: identity_hypotheses; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.identity_hypotheses ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: identity_hypothesis_candidates; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.identity_hypothesis_candidates ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: identity_hypothesis_evidence_segments; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.identity_hypothesis_evidence_segments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: identity_resolution_outcomes; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.identity_resolution_outcomes ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: mcap_catalogs; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.mcap_catalogs ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: mcap_channels; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.mcap_channels ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: mcap_messages; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.mcap_messages ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: mcap_metadata_records; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.mcap_metadata_records ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: mcap_schemas; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.mcap_schemas ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: memory_correction_audit; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.memory_correction_audit ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: procedure_assessment_access_receipts; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
@@ -4115,6 +10889,39 @@ GRANT USAGE ON SCHEMA engram TO engram_readonly;
 
 
 --
+-- Name: FUNCTION append_memory_correction_audit(p_correction_event_id uuid, p_tenant_id uuid, p_site_id uuid, p_target_claim_id uuid, p_new_claim_id uuid, p_corrects_edge_id uuid, p_evidence_edge_id uuid, p_actor_id uuid, p_authority_id uuid, p_authority_epoch numeric, p_trace_id bytea, p_purpose_scope text[]); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.append_memory_correction_audit(p_correction_event_id uuid, p_tenant_id uuid, p_site_id uuid, p_target_claim_id uuid, p_new_claim_id uuid, p_corrects_edge_id uuid, p_evidence_edge_id uuid, p_actor_id uuid, p_authority_id uuid, p_authority_epoch numeric, p_trace_id bytea, p_purpose_scope text[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION engram.append_memory_correction_audit(p_correction_event_id uuid, p_tenant_id uuid, p_site_id uuid, p_target_claim_id uuid, p_new_claim_id uuid, p_corrects_edge_id uuid, p_evidence_edge_id uuid, p_actor_id uuid, p_authority_id uuid, p_authority_epoch numeric, p_trace_id bytea, p_purpose_scope text[]) TO engram_app;
+
+
+--
+-- Name: FUNCTION bounded_canonical_byte_values(wires bytea[], hashes bytea[], maximum_count integer, maximum_item_bytes integer, maximum_total_bytes integer); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.bounded_canonical_byte_values(wires bytea[], hashes bytea[], maximum_count integer, maximum_item_bytes integer, maximum_total_bytes integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION engram.bounded_canonical_byte_values(wires bytea[], hashes bytea[], maximum_count integer, maximum_item_bytes integer, maximum_total_bytes integer) TO engram_app;
+
+
+--
+-- Name: FUNCTION bounded_unique_ascii_tokens(tokens text[], maximum_count integer, maximum_bytes integer); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.bounded_unique_ascii_tokens(tokens text[], maximum_count integer, maximum_bytes integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION engram.bounded_unique_ascii_tokens(tokens text[], maximum_count integer, maximum_bytes integer) TO engram_app;
+
+
+--
+-- Name: FUNCTION claim_edge_cycle_family(kind engram.claim_edge_kind); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.claim_edge_cycle_family(kind engram.claim_edge_kind) FROM PUBLIC;
+GRANT ALL ON FUNCTION engram.claim_edge_cycle_family(kind engram.claim_edge_kind) TO engram_app;
+GRANT ALL ON FUNCTION engram.claim_edge_cycle_family(kind engram.claim_edge_kind) TO engram_readonly;
+
+
+--
 -- Name: FUNCTION current_actor_id(); Type: ACL; Schema: engram; Owner: engram_owner
 --
 
@@ -4168,10 +10975,152 @@ GRANT ALL ON FUNCTION engram.emp_time_interval(value tstzrange) TO engram_app;
 
 
 --
+-- Name: FUNCTION enqueue_belief_projection_outbox(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.enqueue_belief_projection_outbox() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION enqueue_event_projection_outbox(); Type: ACL; Schema: engram; Owner: engram_owner
 --
 
 REVOKE ALL ON FUNCTION engram.enqueue_event_projection_outbox() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_claim_edge_v1_parents(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_claim_edge_v1_parents() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_claim_entity_references(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_claim_entity_references() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_claim_parent_references(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_claim_parent_references() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_entity_alias_insert(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_entity_alias_insert() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_entity_insert(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_entity_insert() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_entity_merge_member_append(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_entity_merge_member_append() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_entity_projection_transition_v2(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_entity_projection_transition_v2() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_entity_registry_header_insert(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_entity_registry_header_insert() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_entity_registry_reference_insert(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_entity_registry_reference_insert() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_entity_split_member_append(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_entity_split_member_append() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_human_entity_split_event(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_human_entity_split_event() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_identity_hypothesis_member_append(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_identity_hypothesis_member_append() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_identity_resolution_outcome_insert(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_identity_resolution_outcome_insert() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_memory_correction_audit_parents(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_memory_correction_audit_parents() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION prepare_claim_edge_record_time(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.prepare_claim_edge_record_time() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION prepare_claim_record_time(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.prepare_claim_record_time() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION prevent_claim_edge_cycle(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.prevent_claim_edge_cycle() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION protobuf_timestamp_projection(seconds bigint, nanos integer); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.protobuf_timestamp_projection(seconds bigint, nanos integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION engram.protobuf_timestamp_projection(seconds bigint, nanos integer) TO engram_app;
+
+
+--
+-- Name: FUNCTION protobuf_timestamp_upper_projection(seconds bigint, nanos integer); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.protobuf_timestamp_upper_projection(seconds bigint, nanos integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION engram.protobuf_timestamp_upper_projection(seconds bigint, nanos integer) TO engram_app;
 
 
 --
@@ -4189,10 +11138,80 @@ REVOKE ALL ON FUNCTION engram.reject_immutable_mutation() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION reject_v1_belief_current_delete(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.reject_v1_belief_current_delete() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION reject_v1_belief_key_projection_rewrite(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.reject_v1_belief_key_projection_rewrite() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION require_belief_lineage_source_v1(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.require_belief_lineage_source_v1() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION require_complete_mcap_catalog(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.require_complete_mcap_catalog() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION require_entity_merge_members_v2(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.require_entity_merge_members_v2() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION require_entity_split_members(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.require_entity_split_members() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION require_identity_hypothesis_candidates(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.require_identity_hypothesis_candidates() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION require_identity_resolution_outcome(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.require_identity_resolution_outcome() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION require_site_event_admission(); Type: ACL; Schema: engram; Owner: engram_owner
 --
 
 REVOKE ALL ON FUNCTION engram.require_site_event_admission() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION stamp_belief_history_recorded_at(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.stamp_belief_history_recorded_at() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION verify_belief_projection_revision(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.verify_belief_projection_revision() FROM PUBLIC;
 
 
 --
@@ -4260,11 +11279,27 @@ GRANT SELECT ON TABLE engram.authorization_decisions TO engram_readonly;
 
 
 --
+-- Name: TABLE belief_current_claim_edges; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT,DELETE ON TABLE engram.belief_current_claim_edges TO engram_app;
+GRANT SELECT ON TABLE engram.belief_current_claim_edges TO engram_readonly;
+
+
+--
 -- Name: TABLE belief_current_claims; Type: ACL; Schema: engram; Owner: engram_owner
 --
 
 GRANT SELECT,INSERT,DELETE ON TABLE engram.belief_current_claims TO engram_app;
 GRANT SELECT ON TABLE engram.belief_current_claims TO engram_readonly;
+
+
+--
+-- Name: TABLE belief_current_unresolved_claims; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT,DELETE ON TABLE engram.belief_current_unresolved_claims TO engram_app;
+GRANT SELECT ON TABLE engram.belief_current_unresolved_claims TO engram_readonly;
 
 
 --
@@ -4276,11 +11311,75 @@ GRANT SELECT ON TABLE engram.belief_history TO engram_readonly;
 
 
 --
+-- Name: TABLE belief_history_claim_edges; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.belief_history_claim_edges TO engram_app;
+GRANT SELECT ON TABLE engram.belief_history_claim_edges TO engram_readonly;
+
+
+--
 -- Name: TABLE belief_history_claims; Type: ACL; Schema: engram; Owner: engram_owner
 --
 
 GRANT SELECT,INSERT ON TABLE engram.belief_history_claims TO engram_app;
 GRANT SELECT ON TABLE engram.belief_history_claims TO engram_readonly;
+
+
+--
+-- Name: TABLE belief_history_replay_claim_edges; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.belief_history_replay_claim_edges TO engram_app;
+GRANT SELECT ON TABLE engram.belief_history_replay_claim_edges TO engram_readonly;
+
+
+--
+-- Name: TABLE belief_history_replay_claims; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.belief_history_replay_claims TO engram_app;
+GRANT SELECT ON TABLE engram.belief_history_replay_claims TO engram_readonly;
+
+
+--
+-- Name: TABLE belief_history_replay_validators; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.belief_history_replay_validators TO engram_app;
+GRANT SELECT ON TABLE engram.belief_history_replay_validators TO engram_readonly;
+
+
+--
+-- Name: TABLE belief_history_unresolved_claims; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.belief_history_unresolved_claims TO engram_app;
+GRANT SELECT ON TABLE engram.belief_history_unresolved_claims TO engram_readonly;
+
+
+--
+-- Name: TABLE belief_history_validator_snapshots; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.belief_history_validator_snapshots TO engram_app;
+GRANT SELECT ON TABLE engram.belief_history_validator_snapshots TO engram_readonly;
+
+
+--
+-- Name: TABLE belief_projection_outbox; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT ON TABLE engram.belief_projection_outbox TO engram_app;
+GRANT SELECT ON TABLE engram.belief_projection_outbox TO engram_readonly;
+
+
+--
+-- Name: SEQUENCE belief_projection_outbox_outbox_sequence_seq; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON SEQUENCE engram.belief_projection_outbox_outbox_sequence_seq FROM engram_owner;
+GRANT USAGE ON SEQUENCE engram.belief_projection_outbox_outbox_sequence_seq TO engram_owner;
 
 
 --
@@ -4415,6 +11514,237 @@ GRANT UPDATE(privacy_class) ON TABLE engram.beliefs_current TO engram_app;
 --
 
 GRANT UPDATE(actionability_summary) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.selected_value_protobuf; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(selected_value_protobuf) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.selected_value_sha256; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(selected_value_sha256) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.alternative_value_protobufs; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(alternative_value_protobufs) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.alternative_value_sha256s; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(alternative_value_sha256s) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.canonical_v1_bytes; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(canonical_v1_bytes) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.canonical_v1_sha256; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(canonical_v1_sha256) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.projection_input_sha256; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(projection_input_sha256) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.projection_output_sha256; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(projection_output_sha256) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.projection_revision; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(projection_revision) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.latest_belief_history_id; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(latest_belief_history_id) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.projection_artifact_name; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(projection_artifact_name) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.projection_artifact_sha256; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(projection_artifact_sha256) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.adjudicator_artifact_name; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(adjudicator_artifact_name) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.adjudicator_artifact_sha256; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(adjudicator_artifact_sha256) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.valid_from_seconds; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(valid_from_seconds) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.valid_from_nanos; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(valid_from_nanos) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.valid_until_seconds; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(valid_until_seconds) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.valid_until_nanos; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(valid_until_nanos) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.scope_valid_from_seconds; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(scope_valid_from_seconds) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.scope_valid_from_nanos; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(scope_valid_from_nanos) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.scope_valid_until_seconds; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(scope_valid_until_seconds) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.scope_valid_until_nanos; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(scope_valid_until_nanos) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.evaluated_at_seconds; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(evaluated_at_seconds) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.evaluated_at_nanos; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(evaluated_at_nanos) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.computed_at_seconds; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(computed_at_seconds) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.computed_at_nanos; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(computed_at_nanos) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.expected_supporting_claim_count; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(expected_supporting_claim_count) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.expected_contradicting_claim_count; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(expected_contradicting_claim_count) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.expected_unresolved_claim_count; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(expected_unresolved_claim_count) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.expected_claim_edge_count; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(expected_claim_edge_count) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.expected_validator_snapshot_count; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(expected_validator_snapshot_count) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.lineage_manifest_sha256; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(lineage_manifest_sha256) ON TABLE engram.beliefs_current TO engram_app;
+
+
+--
+-- Name: COLUMN beliefs_current.visibility_groups; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(visibility_groups) ON TABLE engram.beliefs_current TO engram_app;
 
 
 --
@@ -4555,11 +11885,89 @@ GRANT UPDATE(purpose_scope) ON TABLE engram.entities TO engram_app;
 
 
 --
+-- Name: COLUMN entities.merge_target_entity_id; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(merge_target_entity_id) ON TABLE engram.entities TO engram_app;
+
+
+--
+-- Name: COLUMN entities.current_merge_id; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(current_merge_id) ON TABLE engram.entities TO engram_app;
+
+
+--
 -- Name: TABLE entity_aliases; Type: ACL; Schema: engram; Owner: engram_owner
 --
 
 GRANT SELECT,INSERT ON TABLE engram.entity_aliases TO engram_app;
 GRANT SELECT ON TABLE engram.entity_aliases TO engram_readonly;
+
+
+--
+-- Name: TABLE entity_merge_affected_claims; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.entity_merge_affected_claims TO engram_app;
+GRANT SELECT ON TABLE engram.entity_merge_affected_claims TO engram_readonly;
+
+
+--
+-- Name: TABLE entity_merge_evidence_segments; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.entity_merge_evidence_segments TO engram_app;
+GRANT SELECT ON TABLE engram.entity_merge_evidence_segments TO engram_readonly;
+
+
+--
+-- Name: TABLE entity_merge_sources; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.entity_merge_sources TO engram_app;
+GRANT SELECT ON TABLE engram.entity_merge_sources TO engram_readonly;
+
+
+--
+-- Name: TABLE entity_merges; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.entity_merges TO engram_app;
+GRANT SELECT ON TABLE engram.entity_merges TO engram_readonly;
+
+
+--
+-- Name: TABLE entity_split_affected_claims; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.entity_split_affected_claims TO engram_app;
+GRANT SELECT ON TABLE engram.entity_split_affected_claims TO engram_readonly;
+
+
+--
+-- Name: TABLE entity_split_evidence_segments; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.entity_split_evidence_segments TO engram_app;
+GRANT SELECT ON TABLE engram.entity_split_evidence_segments TO engram_readonly;
+
+
+--
+-- Name: TABLE entity_split_targets; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.entity_split_targets TO engram_app;
+GRANT SELECT ON TABLE engram.entity_split_targets TO engram_readonly;
+
+
+--
+-- Name: TABLE entity_splits; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.entity_splits TO engram_app;
+GRANT SELECT ON TABLE engram.entity_splits TO engram_readonly;
 
 
 --
@@ -4584,6 +11992,14 @@ GRANT SELECT ON TABLE engram.event_causal_parents TO engram_readonly;
 
 GRANT SELECT,INSERT ON TABLE engram.event_evidence_segments TO engram_app;
 GRANT SELECT ON TABLE engram.event_evidence_segments TO engram_readonly;
+
+
+--
+-- Name: TABLE event_mcap_evidence_references; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.event_mcap_evidence_references TO engram_app;
+GRANT SELECT ON TABLE engram.event_mcap_evidence_references TO engram_readonly;
 
 
 --
@@ -4631,6 +12047,170 @@ GRANT SELECT ON TABLE engram.evidence_objects TO engram_readonly;
 
 GRANT SELECT,INSERT ON TABLE engram.evidence_segments TO engram_app;
 GRANT SELECT ON TABLE engram.evidence_segments TO engram_readonly;
+
+
+--
+-- Name: TABLE identity_hypotheses; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.identity_hypotheses TO engram_app;
+GRANT SELECT ON TABLE engram.identity_hypotheses TO engram_readonly;
+
+
+--
+-- Name: TABLE identity_hypothesis_candidates; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.identity_hypothesis_candidates TO engram_app;
+GRANT SELECT ON TABLE engram.identity_hypothesis_candidates TO engram_readonly;
+
+
+--
+-- Name: TABLE identity_hypothesis_evidence_segments; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.identity_hypothesis_evidence_segments TO engram_app;
+GRANT SELECT ON TABLE engram.identity_hypothesis_evidence_segments TO engram_readonly;
+
+
+--
+-- Name: TABLE identity_resolution_outcomes; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.identity_resolution_outcomes TO engram_app;
+GRANT SELECT ON TABLE engram.identity_resolution_outcomes TO engram_readonly;
+
+
+--
+-- Name: TABLE mcap_catalogs; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.mcap_catalogs TO engram_app;
+GRANT SELECT ON TABLE engram.mcap_catalogs TO engram_readonly;
+
+
+--
+-- Name: TABLE mcap_channels; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.mcap_channels TO engram_app;
+GRANT SELECT ON TABLE engram.mcap_channels TO engram_readonly;
+
+
+--
+-- Name: TABLE mcap_messages; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.mcap_messages TO engram_app;
+GRANT SELECT ON TABLE engram.mcap_messages TO engram_readonly;
+
+
+--
+-- Name: TABLE mcap_metadata_records; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.mcap_metadata_records TO engram_app;
+GRANT SELECT ON TABLE engram.mcap_metadata_records TO engram_readonly;
+
+
+--
+-- Name: TABLE mcap_schemas; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.mcap_schemas TO engram_app;
+GRANT SELECT ON TABLE engram.mcap_schemas TO engram_readonly;
+
+
+--
+-- Name: TABLE memory_correction_audit; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT ON TABLE engram.memory_correction_audit TO engram_app;
+GRANT SELECT ON TABLE engram.memory_correction_audit TO engram_readonly;
+
+
+--
+-- Name: COLUMN memory_correction_audit.correction_event_id; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT INSERT(correction_event_id) ON TABLE engram.memory_correction_audit TO engram_app;
+
+
+--
+-- Name: COLUMN memory_correction_audit.tenant_id; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT INSERT(tenant_id) ON TABLE engram.memory_correction_audit TO engram_app;
+
+
+--
+-- Name: COLUMN memory_correction_audit.site_id; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT INSERT(site_id) ON TABLE engram.memory_correction_audit TO engram_app;
+
+
+--
+-- Name: COLUMN memory_correction_audit.target_claim_id; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT INSERT(target_claim_id) ON TABLE engram.memory_correction_audit TO engram_app;
+
+
+--
+-- Name: COLUMN memory_correction_audit.new_claim_id; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT INSERT(new_claim_id) ON TABLE engram.memory_correction_audit TO engram_app;
+
+
+--
+-- Name: COLUMN memory_correction_audit.corrects_edge_id; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT INSERT(corrects_edge_id) ON TABLE engram.memory_correction_audit TO engram_app;
+
+
+--
+-- Name: COLUMN memory_correction_audit.evidence_edge_id; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT INSERT(evidence_edge_id) ON TABLE engram.memory_correction_audit TO engram_app;
+
+
+--
+-- Name: COLUMN memory_correction_audit.actor_id; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT INSERT(actor_id) ON TABLE engram.memory_correction_audit TO engram_app;
+
+
+--
+-- Name: COLUMN memory_correction_audit.authority_id; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT INSERT(authority_id) ON TABLE engram.memory_correction_audit TO engram_app;
+
+
+--
+-- Name: COLUMN memory_correction_audit.authority_epoch; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT INSERT(authority_epoch) ON TABLE engram.memory_correction_audit TO engram_app;
+
+
+--
+-- Name: COLUMN memory_correction_audit.trace_id; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT INSERT(trace_id) ON TABLE engram.memory_correction_audit TO engram_app;
+
+
+--
+-- Name: COLUMN memory_correction_audit.purpose_scope; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT INSERT(purpose_scope) ON TABLE engram.memory_correction_audit TO engram_app;
 
 
 --

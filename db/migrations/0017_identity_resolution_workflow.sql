@@ -8,13 +8,13 @@ DECLARE
     constraint_name text;
 BEGIN
     FOR constraint_name IN
-        SELECT constraint.conname
-        FROM pg_catalog.pg_constraint AS constraint
-        WHERE constraint.conrelid = 'engram.entity_merges'::regclass
-          AND constraint.contype = 'c'
+        SELECT candidate_constraint.conname
+        FROM pg_catalog.pg_constraint AS candidate_constraint
+        WHERE candidate_constraint.conrelid = 'engram.entity_merges'::regclass
+          AND candidate_constraint.contype = 'c'
           AND (
-              pg_catalog.pg_get_constraintdef(constraint.oid) LIKE '%merge_threshold%'
-              OR pg_catalog.pg_get_constraintdef(constraint.oid)
+              pg_catalog.pg_get_constraintdef(candidate_constraint.oid) LIKE '%merge_threshold%'
+              OR pg_catalog.pg_get_constraintdef(candidate_constraint.oid)
                     LIKE '%automatic_merge_tolerance%'
           )
     LOOP

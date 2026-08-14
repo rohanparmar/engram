@@ -1535,7 +1535,8 @@ BEGIN
                 IS DISTINCT FROM to_jsonb(
                     candidate_history_row.replay_input_claim_count
                 )
-           OR CASE
+           OR (
+              CASE
                 WHEN jsonb_typeof(
                     candidate_history_row.snapshot #>
                         '{replay_input_manifest,claims}'
@@ -1546,7 +1547,8 @@ BEGIN
                     ) IS DISTINCT FROM
                         candidate_history_row.replay_input_claim_count
                 ELSE true
-              END THEN
+              END
+           ) THEN
             RAISE EXCEPTION
                 'Belief history replay Claim manifest does not match declared count'
                 USING ERRCODE = '23514';

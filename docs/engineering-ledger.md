@@ -7354,3 +7354,145 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   redistributed. Revert this candidate to restore the prior mechanical state;
   no database, credential, external service, deployment, or user data is
   touched.
+## 2026-08-13 — Draft PostgreSQL 18 pre-release migration parser repair
+
+- **Task evidence:** The exact repair, validation receipts, compatibility
+  boundary, and rollback guidance are in
+  [`M0-007-pg18-parser-repair.md`](task-reports/M0-007-pg18-parser-repair.md).
+- **Completion boundary:** An isolated candidate repairs two parser-invalid,
+  unreleased migrations and records exact base/old/new hashes. It remains
+  blocked on Draft RFC acceptance, database inventory, fixed-point review, and
+  merge.
+- **Decision:** `repairs.sha256` is an append-only, fully consumed exception
+  ledger, not a runtime checksum alias or environment bypass. It binds base
+  `5b67f3052ca23e472d5c6904b0be727ee933781e`, exact filenames and hashes, and
+  the sole `postgresql18_parser_repair` reason. The checker pins the complete
+  reviewed two-line ledger to SHA-256
+  `66721f1182041a598d3c627cbc5978f0a27598f7e09eef340a78846ebc09a4bf`;
+  a structurally valid third or modified tuple fails rather than reusing the
+  reason as a general historical-rewrite switch. A later exception requires a
+  separate reviewed policy change. All ordinary evolution remains additive.
+- **Compatibility:** Runtime migration history recognizes only repaired bytes.
+  An old receipt fails before mutation and requires investigation; never edit
+  `engram_meta.schema_migrations`. If authoritative data carries an old receipt,
+  stop and design a data-preserving upgrade under a separate RFC.
+- **Observed evidence:** The migration safety hostile matrix and connection-free
+  source/history verifier passed after rebasing onto
+  `fd697d8102941c2789493c0351b0781c9f634b79`. The hostile matrix rejects an
+  internally consistent unreviewed tuple and proves an exact receipt remains
+  valid when its frozen repair base precedes an unrelated later comparison
+  base. PostgreSQL 18.4 applied all 18 migrations from clean state, reran
+  without history change, upgraded an exact `0014` prefix,
+  rejected old `0015` and `0017` receipts before applying their repaired
+  schemas, reported healthy version 18, restored the generated snapshot with
+  byte and catalog equality, passed the expanded RLS/ACL/invariant matrix,
+  directly proved the repaired `0017` catalog-discovery loop removed every
+  superseded automatic-merge check, serialized concurrent migration, rejected
+  corrupted histories, and preserved failed-migration atomicity on native
+  `linux/arm64`.
+- **Snapshot and inherited-gate decision:** The prior snapshot stopped at
+  migration `0009`. Additive `0018_schema_snapshot_normalization.sql` preserves
+  the exact three inherited constraint predicates while expressing their
+  `BETWEEN` bounds as PostgreSQL's stored comparisons, making the generated
+  snapshot byte-stable after restore. The database security harness now covers
+  the M2 tables, active v2 trigger functions, narrow projection policies,
+  column-level correction-audit inserts, and a canonical admitted Claim fixture.
+  The required formatter passed after enabling the pinned pnpm and normalized
+  eight inherited Python files mechanically. Root lint then exposed and
+  repaired exact-main defects: the root and isolated Hub fuzz locks had drifted
+  from the already-merged workspace dependency graph, and four M1-008 links
+  escaped the MkDocs source tree under strict mode. Deterministic lock refreshes,
+  direct repository links, and validated Python cleanup replacing seven
+  exercised temporary-fixture recursive shell deletions made `just fmt`, `just
+  lint`, and the combined lock-drift gate pass. Post-rebase `just fmt`, `just
+  lint`, and the full root `just test` gate passed, including repository
+  contracts, language suites, database fixtures, cross-language golden
+  conformance, and the seeded property smoke run. A
+  read-only local inventory found no Engram-named or Compose-labelled Docker
+  database resource and no checkout-local database credential file; it cannot
+  attest to databases outside this machine. Hosted, deployment, release,
+  authoritative-database inventory, fixed-point-review, and RFC-acceptance
+  results remain unclaimed.
+
+## 2026-08-13 — PostgreSQL 18 repair evidence correction and focused replay proof
+
+- **Provenance correction:** The validation-baseline work described in the
+  preceding repair entry—eight mechanical Python-format normalizations, root
+  and Hub fuzz lock refreshes, four strict-doc-link repairs, and seven scoped
+  temporary-directory cleanup conversions—was already merged in integration
+  base `fd697d8102941c2789493c0351b0781c9f634b79`. It is inherited prerequisite
+  evidence, not part of the PostgreSQL 18 repair delta. The branch advances
+  `database_schema_version` from that base's version 17 to the new complete
+  manifest version 18; frozen repair-history evidence still correctly uses
+  pre-housekeeping base `5b67f3052ca23e472d5c6904b0be727ee933781e`.
+- **Focused `0015` behavior:** The native PostgreSQL 18 migration harness now
+  inserts a minimally valid v1 Belief history through the real `engram_app`
+  DML seam and forces the production deferred constraint trigger. A non-array
+  Claim manifest and an array whose length differs from its declared count
+  both fail with `Belief history replay Claim manifest does not match declared
+  count`; a count-matching array passes the repaired predicate and reaches the
+  immediately following `Belief history replay Claim membership does not match
+  declared count` guard. Every expected failure rolls back its transaction.
+- **Boundary:** This append-only correction does not rewrite the prior receipt.
+  Fixed-point re-review, RFC acceptance, authoritative-database attestation,
+  publication, and merge remain pending.
+
+## 2026-08-13 — PostgreSQL 18 repair fixed-point review receipt
+
+- **Fixed point:** Independent review examined
+  `origin/main...85f2b03d5c38b30487c127a6cd754e50d82b6af9`, with immutable comparison base
+  `fd697d8102941c2789493c0351b0781c9f634b79`. The worktree was clean, all five
+  contribution commits carried DCO sign-off, and `git diff --check` passed.
+- **Standards result:** PASS with no documented-standard violations or Fowler
+  smell findings. The reviewer confirmed the task-report link, append-only
+  provenance correction, accurate 17-to-18 version transition, and focused
+  real-trigger database tests.
+- **Spec result:** PASS with no missing or partial requirements, scope creep, or
+  implemented-but-wrong behavior. The reviewer confirmed the exact repair
+  tuples and fixed ledger digest, syntax-only `0015`/`0017` edits, additive
+  `0018`, strict runtime checksum behavior, fail-closed compatibility, and both
+  focused repaired behaviors.
+- **Independent test audit:** PASS. The non-array, length-mismatch, and
+  count-matching fixtures isolate the repaired `CASE` paths through the real
+  `engram_app`/RLS seam and production deferred trigger. Reusing the same
+  primary key across separate expected failures confirms each failed
+  transaction rolled back.
+- **Boundary:** Review does not accept the Draft RFC or attest to databases
+  outside this machine. Those human gates and merge remain pending; GitHub
+  Actions remain intentionally disabled through August.
+
+## 2026-08-14 — EMP-RFC 0001 acceptance and migration inventory attestation
+
+- **Human decision:** Rohan Parmar, Engram's sole current project and repository
+  maintainer, accepted the exact one-time pre-release PostgreSQL 18 migration
+  parser-repair exception and attested that no authoritative Engram database
+  contains an old migration `0015` or `0017` receipt. No material conflict was
+  disclosed. The permanent record is
+  [`EMP-RFC 0001`](rfcs/0001-pre-release-migration-parser-repair.md), discussed
+  in [PR #58](https://github.com/rohanparmar/engram/pull/58).
+- **Decision consequence:** The two exact parser-only repairs and fixed
+  `repairs.sha256` ledger may merge. Runtime history remains strict to the new
+  checksums; the approval does not authorize editing database receipt rows,
+  accepting both hashes, adding another receipt, or making a general migration
+  rewrite exception.
+- **Edge case:** Discovery now or later of an old `0015` or `0017` receipt in an
+  authoritative database contradicts the accepted inventory premise. Stop
+  before mutation and open a separate data-preserving upgrade RFC; do not
+  stretch EMP-RFC 0001 to cover that database.
+- **Next action:** Merge the reviewed repair before transplanting the preserved
+  M2-012 ownership-demo work onto repaired `main`. Rebuild only disposable
+  development databases from zero and keep all later schema evolution
+  additive.
+
+## 2026-08-14 — PG18 follow-up dependency correction
+
+- **Correction:** The preceding acceptance entry named M2-012 transplantation
+  as the immediate post-merge action. The authoritative task graph still marks
+  M2-011 `TODO`, and M2-012 depends on both M2-009 and M2-011 with
+  `can_parallelize_after_dependencies: false`. The correct next action after
+  merging the repair is to reconcile M2-011's formal completion evidence and
+  status. Continue or transplant M2-012 only after M2-011 is `DONE` or the
+  maintainer explicitly assigns that bounded dependency override.
+- **Preserved guidance:** Rebuild only disposable development databases from
+  zero, preserve the accepted repair ledger, and keep later schema evolution
+  additive.

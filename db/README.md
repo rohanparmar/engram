@@ -61,7 +61,11 @@ access:
 3. The committed migration set must be an append-only extension of an immutable
    target-base commit. Historical manifest bytes and migration bytes cannot be
    changed. Sequence `0001` has the explicit one-time bootstrap exception when
-   the target base contains no migration history.
+   the target base contains no migration history. A checked-in
+   `repairs.sha256` receipt may authorize only an RFC-approved pre-release
+   parser repair by binding the immutable base commit, exact old/new hashes,
+   unchanged filename, and supported reason. Repair receipts are themselves
+   append-only, fully consumed, and unavailable through environment bypasses.
 4. Operational `db.sh` always resolves the repository's physical
    `db/migrations/manifest.sha256`; ambient migration-directory or manifest
    variables cannot replace it. Adversarial custom migrations run only through
@@ -87,6 +91,12 @@ To add a migration:
 4. apply the entire set to an empty database;
 5. run `scripts/db.sh snapshot --write` against that clean migrated database;
 6. run `just db-verify` and `just db-test`.
+
+Do not use a repair receipt for normal schema evolution. It cannot authorize a
+rename, reorder, semantic or data change, a second edit of the same migration,
+or acceptance of both old and new runtime checksums. Any database carrying an
+old repaired-migration receipt fails closed before mutation; inventory and
+investigate it instead of editing `engram_meta.schema_migrations`.
 
 The database harness derives its expected receipt count, current last migration,
 and first unused four-digit hostile-fixture prefix from the validated canonical
