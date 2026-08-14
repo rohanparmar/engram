@@ -5,15 +5,18 @@ import test from "node:test";
 import {
   buildExactEventUrl,
   buildEventEvidenceUrl,
+  buildRerunOpenUrl,
   buildEventsUrl,
   createLatestRequestGate,
   parseExactEventTarget,
   openExactEvent,
   openEventEvidence,
+  openEventInRerun,
   openTimelinePage,
   renderExactEvent,
   renderEvidenceResult,
   renderEventTimeline,
+  renderRerunOpenReceipt,
 } from "../app/events/app.js";
 
 test("Inspector isolates a canonical exact Event URL target from timeline mode", () => {
@@ -155,8 +158,10 @@ test("Inspector opens one exact Event with only the memory capability and target
   assert.equal((rendered.match(/aria-current="true"/g) || []).length, 1);
   assert.match(rendered, /Requested signed Evidence reference/);
   assert.match(rendered, /Exact MCAP unavailable/);
+  assert.equal((rendered.match(/class="rerun-ref"/g) || []).length, 1);
+  assert.match(rendered, /Open exact selection in Rerun/);
   assert.match(rendered, new RegExp(firstEvidenceId));
-  assert.equal((rendered.match(/<button/g) || []).length, 1);
+  assert.equal((rendered.match(/<button/g) || []).length, 2);
   assert.doesNotMatch(renderExactEvent(envelope, eventId), /data-exact-target/);
   assert.doesNotThrow(() =>
     renderExactEvent(
@@ -339,6 +344,92 @@ test("Inspector opens one exact Event with only the memory capability and target
     /signed Evidence ordinal/i,
   );
   assert.equal(invalidTargetRequested, false);
+});
+
+test("Inspector opens only one exact signed Evidence ordinal in ephemeral native Rerun", async () => {
+  const eventId = "018f3f77-89ab-7def-8abc-0123456789ad";
+  const capability = "local-inspector-memory-capability-0123456789";
+  const receipt = {
+    contract_version: "engram.inspector-rerun-open/draft-v1",
+    authority_evaluated: false,
+    access_profile: "engram.local-evidence-capability/v1",
+    status: "LAUNCHED",
+    viewer_profile: "engram.rerun-native-loopback-ephemeral/v1",
+    evidence_profile: "EXACT_SIGNED_MCAP_RAW_ONLY",
+    semantic_media_decoded: false,
+  };
+  const calls = [];
+
+  assert.equal(
+    buildRerunOpenUrl("http://127.0.0.1:8081/", eventId, "1"),
+    `http://127.0.0.1:8081/v1/events/${eventId}/evidence/1:open-rerun`,
+  );
+  assert.deepEqual(
+    await openEventInRerun(
+      "http://127.0.0.1:8081/",
+      eventId,
+      "1",
+      capability,
+      async (url, options) => {
+        calls.push({ url, options });
+        return {
+          ok: true,
+          status: 200,
+          async json() {
+            return receipt;
+          },
+        };
+      },
+    ),
+    receipt,
+  );
+  assert.deepEqual(calls, [
+    {
+      url: `http://127.0.0.1:8081/v1/events/${eventId}/evidence/1:open-rerun`,
+      options: {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "X-Engram-Evidence-Capability": capability,
+        },
+      },
+    },
+  ]);
+  assert.doesNotMatch(calls[0].url, /capability|mcap|path=/i);
+  assert.match(renderRerunOpenReceipt(receipt), /Rerun launch accepted/i);
+  assert.match(renderRerunOpenReceipt(receipt), /raw exact MCAP/i);
+  assert.match(renderRerunOpenReceipt(receipt), /does not claim.*video.*3D/i);
+
+  for (const ordinal of ["01", "256", "-1"]) {
+    assert.throws(
+      () => buildRerunOpenUrl("http://127.0.0.1:8081/", eventId, ordinal),
+      /signed Evidence ordinal/i,
+    );
+  }
+  for (const hostile of [
+    { ...receipt, source_path: "/private/source.mcap" },
+    { ...receipt, viewer_profile: "persistent" },
+    { ...receipt, evidence_profile: "VIDEO_AND_3D" },
+    { ...receipt, semantic_media_decoded: true },
+    { ...receipt, authority_evaluated: true },
+  ]) {
+    await assert.rejects(
+      openEventInRerun(
+        "http://127.0.0.1:8081/",
+        eventId,
+        "1",
+        capability,
+        async () => ({
+          ok: true,
+          status: 200,
+          async json() {
+            return hostile;
+          },
+        }),
+      ),
+      /Rerun open receipt/i,
+    );
+  }
 });
 
 test("Inspector renders an exact event-to-evidence contract", async () => {
@@ -960,7 +1051,9 @@ test("Inspector exposes only observed/record filters and stable timeline states"
   ]) {
     assert.match(document, new RegExp(expected));
   }
-  assert.doesNotMatch(document, /value="world"|Rerun/i);
+  assert.doesNotMatch(document, /value="world"/i);
+  assert.match(document, /ephemeral native\s+Rerun/i);
+  assert.match(document, /does not claim decoded video.*3D/ims);
   assert.doesNotMatch(document, /name="page_cursor"/);
   assert.match(document, /up to 64 events/i);
   assert.match(document, /local development only/i);
@@ -1001,12 +1094,24 @@ test("Inspector exposes only observed/record filters and stable timeline states"
   );
   assert.match(
     script,
-    /loadExactEventTarget\(\)[\s\S]*evidenceRequests\.next\(\);\s*resetEvidenceSelection\(\);/,
+    /loadExactEventTarget\(\)[\s\S]*evidenceSelectionRequests\.next\(\);\s*resetEvidenceSelection\(\);/,
+  );
+  assert.match(
+    script,
+    /openExactEvent\([\s\S]*?exactTarget\.evidenceOrdinal,[\s\S]*?memoryCapability\.value,/,
+    "the exact Event hop must use the independent memory capability",
   );
   assert.match(
     script,
     /querySelector\(\s*'\[data-exact-target="true"\]'\s*,?\s*\)/,
   );
+  assert.equal(
+    (script.match(/const requestSequence = evidenceSelectionRequests\.next\(\);/g) || [])
+      .length,
+    2,
+    "Evidence resolution and Rerun opening must supersede each other through one gate",
+  );
+  assert.doesNotMatch(script, /evidenceRequests|rerunRequests/);
   assert.match(styles, /\.exact-evidence-target-control:focus/);
   assert.match(styles, /\.exact-target-badge/);
 });

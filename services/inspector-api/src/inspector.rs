@@ -3,6 +3,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
+use axum::body::{to_bytes, Body};
 use axum::extract::{OriginalUri, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -34,7 +35,10 @@ pub(crate) const MEMORY_CAPABILITY_HEADER: &str = "x-engram-memory-capability";
 const CONTRACT_VERSION: &str = "engram.inspector-lineage/draft-v1";
 const ENTITY_INDEX_CONTRACT_VERSION: &str = "engram.inspector-entity-index/draft-v1";
 const EVENT_DETAIL_CONTRACT_VERSION: &str = "engram.inspector-event-detail/draft-v1";
+const RERUN_OPEN_CONTRACT_VERSION: &str = "engram.inspector-rerun-open/draft-v1";
 const ACCESS_PROFILE: &str = "engram.local-memory-inspector-capability/v1";
+const RERUN_ACCESS_PROFILE: &str = "engram.local-evidence-capability/v1";
+const RERUN_EVIDENCE_CAPABILITY_HEADER: &str = "x-engram-evidence-capability";
 const LOCAL_ADMISSION_SCOPE: &str = "local-development-only";
 const MCAP_SELECTOR_PROFILE: &str = "mcap-log-time-channel-order-half-open-v0";
 const SCHEMA_ADMISSION_PROFILE_MANIFEST: &[u8] = include_bytes!(concat!(
@@ -63,6 +67,34 @@ type EventReadFuture<'a> = Pin<
 >;
 type EntityListFuture<'a> =
     Pin<Box<dyn Future<Output = Result<Vec<EntityIndexEntry>, InspectorReadError>> + Send + 'a>>;
+pub(crate) type RerunOpenFuture<'a> =
+    Pin<Box<dyn Future<Output = Result<(), RerunOpenError>> + Send + 'a>>;
+type RerunCapabilityAuthorizer = Arc<dyn Fn(&str) -> bool + Send + Sync>;
+
+pub(crate) struct RerunOpenRequest {
+    pub(crate) exact_event_wire: Arc<[u8]>,
+    pub(crate) reference_ordinal: u8,
+}
+
+/// Opens only an exact Event and signed Evidence ordinal resolved by the adapter.
+///
+/// Implementations must authorize the independent raw-Evidence capability in
+/// constant time, derive an opaque least-privilege local projection from this
+/// coordinate, launch an ephemeral loopback Rerun viewer, and return no locator
+/// or capability material.
+pub(crate) trait RerunOpener: Send + Sync {
+    fn authorize_capability(&self, capability: &str) -> bool;
+    fn open(&self, request: RerunOpenRequest) -> RerunOpenFuture<'_>;
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum RerunOpenError {
+    Missing,
+    Unavailable,
+    InvalidStoredState,
+    ResourceLimit,
+    ContentChanged,
+}
 
 pub(crate) trait InspectorData: Send + Sync {
     fn read(&self, request: InspectorRequest) -> ReadFuture<'_>;
@@ -183,6 +215,8 @@ impl InspectorData for PostgresInspectorData {
 pub(crate) struct InspectorHttpState {
     data: Option<Arc<dyn InspectorData>>,
     capability_hash: Option<[u8; 32]>,
+    rerun_opener: Option<Arc<dyn RerunOpener>>,
+    rerun_authorizer: Option<RerunCapabilityAuthorizer>,
 }
 
 impl InspectorHttpState {
@@ -190,6 +224,8 @@ impl InspectorHttpState {
         Self {
             data: None,
             capability_hash: None,
+            rerun_opener: None,
+            rerun_authorizer: None,
         }
     }
 
@@ -206,7 +242,26 @@ impl InspectorHttpState {
                 CAPABILITY_HASH_CONTEXT,
                 capability.as_bytes(),
             )),
+            rerun_opener: None,
+            rerun_authorizer: None,
         })
+    }
+
+    #[must_use]
+    pub(crate) fn with_rerun_opener(mut self, opener: Arc<dyn RerunOpener>) -> Self {
+        self.rerun_opener = Some(opener);
+        self
+    }
+
+    #[must_use]
+    pub(crate) fn with_rerun_authorizer(mut self, authorizer: RerunCapabilityAuthorizer) -> Self {
+        self.rerun_authorizer = Some(authorizer);
+        self
+    }
+
+    #[must_use]
+    pub(crate) const fn is_enabled(&self) -> bool {
+        self.data.is_some() && self.capability_hash.is_some()
     }
 
     fn authorize(&self, capability: &str) -> bool {
@@ -228,6 +283,18 @@ pub(crate) fn router(state: InspectorHttpState) -> Router {
         .route("/v1/beliefs/{id}", get(get_belief))
         .route("/v1/events/{event_id}", get(get_event))
         .with_state(state)
+}
+
+pub(crate) async fn open_event_in_rerun_response(
+    state: InspectorHttpState,
+    headers: HeaderMap,
+    uri: axum::http::Uri,
+    body: Body,
+) -> Response {
+    match open_event_in_rerun_inner(state, headers, uri, body).await {
+        Ok(receipt) => receipt.into_response(),
+        Err(error) => error.into_response(),
+    }
 }
 
 async fn list_entities(
@@ -274,6 +341,83 @@ async fn get_event(
         .map_err(InspectorHttpError::from_read)?
         .map(Json)
         .ok_or_else(InspectorHttpError::not_found)
+}
+
+#[cfg(test)]
+async fn open_event_in_rerun(
+    State(state): State<InspectorHttpState>,
+    headers: HeaderMap,
+    OriginalUri(uri): OriginalUri,
+    request: axum::extract::Request,
+) -> Result<Json<RerunOpenReceipt>, InspectorHttpError> {
+    open_event_in_rerun_inner(state, headers, uri, request.into_body()).await
+}
+
+async fn open_event_in_rerun_inner(
+    state: InspectorHttpState,
+    headers: HeaderMap,
+    uri: axum::http::Uri,
+    body: Body,
+) -> Result<Json<RerunOpenReceipt>, InspectorHttpError> {
+    let capability = one_header_capability(&headers, RERUN_EVIDENCE_CAPABILITY_HEADER)
+        .map_err(|_| InspectorHttpError::evidence_access_denied())?;
+    let authorized = state
+        .rerun_opener
+        .as_ref()
+        .is_some_and(|opener| opener.authorize_capability(capability))
+        || state
+            .rerun_authorizer
+            .as_ref()
+            .is_some_and(|authorizer| authorizer(capability));
+    if !authorized {
+        return Err(InspectorHttpError::evidence_access_denied());
+    }
+    let opener = state
+        .rerun_opener
+        .ok_or_else(InspectorHttpError::rerun_not_configured)?;
+    if !to_bytes(body, 1)
+        .await
+        .map_err(|_| InspectorHttpError::invalid())?
+        .is_empty()
+    {
+        return Err(InspectorHttpError::invalid());
+    }
+    if uri.query().is_some() {
+        return Err(InspectorHttpError::invalid());
+    }
+    let (event_id, reference_ordinal) = parse_rerun_open_path(uri.path())?;
+    let data = state.data.ok_or_else(InspectorHttpError::not_configured)?;
+    let event = data
+        .read_event(event_id)
+        .await
+        .map_err(InspectorHttpError::from_read)?
+        .ok_or_else(InspectorHttpError::not_found)?;
+    if !event
+        .event
+        .evidence_refs
+        .get(usize::from(reference_ordinal))
+        .is_some_and(|reference| {
+            reference.reference_ordinal == reference_ordinal && reference.exact_mcap_available
+        })
+    {
+        return Err(InspectorHttpError::not_found());
+    }
+    opener
+        .open(RerunOpenRequest {
+            exact_event_wire: Arc::clone(&event.exact_event_wire),
+            reference_ordinal,
+        })
+        .await
+        .map_err(InspectorHttpError::from_rerun)?;
+    Ok(Json(RerunOpenReceipt {
+        contract_version: RERUN_OPEN_CONTRACT_VERSION,
+        authority_evaluated: false,
+        access_profile: RERUN_ACCESS_PROFILE,
+        status: "LAUNCHED",
+        viewer_profile: "engram.rerun-native-loopback-ephemeral/v1",
+        evidence_profile: "EXACT_SIGNED_MCAP_RAW_ONLY",
+        semantic_media_decoded: false,
+    }))
 }
 
 async fn get_entity(
@@ -343,7 +487,14 @@ async fn get_resource(
 }
 
 fn one_capability(headers: &HeaderMap) -> Result<&str, InspectorHttpError> {
-    let mut values = headers.get_all(MEMORY_CAPABILITY_HEADER).iter();
+    one_header_capability(headers, MEMORY_CAPABILITY_HEADER)
+}
+
+fn one_header_capability<'a>(
+    headers: &'a HeaderMap,
+    name: &str,
+) -> Result<&'a str, InspectorHttpError> {
+    let mut values = headers.get_all(name).iter();
     let capability = values
         .next()
         .and_then(|value| value.to_str().ok())
@@ -374,6 +525,27 @@ fn parse_exact_uuid_path(path: &str, prefix: &str) -> Result<Uuid, InspectorHttp
         return Err(InspectorHttpError::invalid());
     }
     Ok(id)
+}
+
+fn parse_rerun_open_path(path: &str) -> Result<(Uuid, u8), InspectorHttpError> {
+    let target = path
+        .strip_prefix("/v1/events/")
+        .and_then(|value| value.split_once("/evidence/"))
+        .ok_or_else(InspectorHttpError::invalid)?;
+    let event_id =
+        parse_exact_uuid_path(format!("/v1/events/{}", target.0).as_str(), "/v1/events/")?;
+    let ordinal = target
+        .1
+        .strip_suffix(":open-rerun")
+        .filter(|value| {
+            !value.is_empty()
+                && !value.contains('/')
+                && (value.len() == 1 || !value.starts_with('0'))
+        })
+        .ok_or_else(InspectorHttpError::invalid)?
+        .parse::<u8>()
+        .map_err(|_| InspectorHttpError::invalid())?;
+    Ok((event_id, ordinal))
 }
 
 fn parse_exact_time(value: &str) -> Result<ExactTime, InspectorHttpError> {
@@ -496,6 +668,19 @@ pub(crate) struct EventDetailEnvelope {
     authority_evaluated: bool,
     access_profile: &'static str,
     event: EventJson,
+    #[serde(skip)]
+    exact_event_wire: Arc<[u8]>,
+}
+
+#[derive(Serialize)]
+pub(crate) struct RerunOpenReceipt {
+    contract_version: &'static str,
+    authority_evaluated: bool,
+    access_profile: &'static str,
+    status: &'static str,
+    viewer_profile: &'static str,
+    evidence_profile: &'static str,
+    semantic_media_decoded: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -864,6 +1049,7 @@ async fn read_event_scoped(
         authority_evaluated: false,
         access_profile: ACCESS_PROFILE,
         event: event_json,
+        exact_event_wire: exact_wire.into(),
     }))
 }
 
@@ -3681,6 +3867,7 @@ impl InspectorData for FixtureInspectorData {
                 authority_evaluated: false,
                 access_profile: ACCESS_PROFILE,
                 event,
+                exact_event_wire: fixture_event_wire(event_id),
             });
         Box::pin(async move { Ok(event) })
     }
@@ -3701,6 +3888,26 @@ impl InspectorData for FixtureInspectorData {
     }
 }
 
+#[cfg(test)]
+fn fixture_event_wire(event_id: Uuid) -> Arc<[u8]> {
+    let mut event = EventEnvelope::decode(
+        include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../tests/fixtures/golden_event.pb"
+        ))
+        .as_slice(),
+    )
+    .expect("golden fixture Event decodes");
+    event.event_id = event_id.as_bytes().to_vec();
+    let reference = event
+        .evidence_refs
+        .first()
+        .cloned()
+        .expect("golden fixture has Evidence");
+    event.evidence_refs.push(reference);
+    event.encode_to_vec().into()
+}
+
 struct InspectorHttpError {
     status: StatusCode,
     code: &'static str,
@@ -3717,6 +3924,16 @@ impl InspectorHttpError {
             message: "memory Inspector access was denied",
             retryable: false,
             recovery: "Present the configured local memory capability.",
+        }
+    }
+
+    const fn evidence_access_denied() -> Self {
+        Self {
+            status: StatusCode::FORBIDDEN,
+            code: "ENGRAM_EVIDENCE_ACCESS_DENIED",
+            message: "exact Evidence access was denied",
+            retryable: false,
+            recovery: "Present the configured local Evidence capability.",
         }
     }
 
@@ -3747,6 +3964,50 @@ impl InspectorHttpError {
             message: "memory Inspector resource was not found",
             retryable: false,
             recovery: "Check the authorized scoped resource identity.",
+        }
+    }
+
+    const fn rerun_not_configured() -> Self {
+        Self {
+            status: StatusCode::SERVICE_UNAVAILABLE,
+            code: "ENGRAM_RERUN_NOT_CONFIGURED",
+            message: "exact Evidence Rerun opening is not configured",
+            retryable: false,
+            recovery: "Configure the local exact-Evidence Rerun adapter and restart.",
+        }
+    }
+
+    const fn from_rerun(error: RerunOpenError) -> Self {
+        match error {
+            RerunOpenError::Missing => Self::not_found(),
+            RerunOpenError::Unavailable => Self {
+                status: StatusCode::SERVICE_UNAVAILABLE,
+                code: "ENGRAM_RERUN_UNAVAILABLE",
+                message: "the local Rerun viewer is unavailable",
+                retryable: true,
+                recovery: "Retry after the local Rerun viewer is available.",
+            },
+            RerunOpenError::InvalidStoredState => Self {
+                status: StatusCode::INTERNAL_SERVER_ERROR,
+                code: "ENGRAM_INVALID_STORED_STATE",
+                message: "the exact Evidence projection is invalid",
+                retryable: false,
+                recovery: "Inspect the exact Evidence projection before retrying.",
+            },
+            RerunOpenError::ResourceLimit => Self {
+                status: StatusCode::PAYLOAD_TOO_LARGE,
+                code: "ENGRAM_RESOURCE_LIMIT",
+                message: "the exact Evidence projection exceeds its local resource policy",
+                retryable: false,
+                recovery: "Narrow the signed Evidence selection before retrying.",
+            },
+            RerunOpenError::ContentChanged => Self {
+                status: StatusCode::CONFLICT,
+                code: "ENGRAM_EVIDENCE_CHANGED",
+                message: "the cataloged Evidence content changed",
+                retryable: false,
+                recovery: "Re-index and re-admit the exact Evidence before retrying.",
+            },
         }
     }
 
@@ -3838,7 +4099,82 @@ fn test_router_with_event(
 }
 
 #[cfg(test)]
+const TEST_RERUN_EVIDENCE_CAPABILITY: &str = "local-evidence-capability-0123456789abcdef";
+
+#[cfg(test)]
+fn test_router_with_event_and_rerun(
+    capability: &str,
+    envelope: InspectorEnvelope,
+    event: EventJson,
+    opener: Arc<dyn RerunOpener>,
+) -> Router {
+    test_rerun_router(capability, envelope, event, Some(opener))
+}
+
+#[cfg(test)]
+fn test_rerun_router(
+    capability: &str,
+    envelope: InspectorEnvelope,
+    event: EventJson,
+    opener: Option<Arc<dyn RerunOpener>>,
+) -> Router {
+    let event_id = Uuid::parse_str(&event.event_id).expect("fixture event ID is canonical");
+    let mut state = InspectorHttpState::enabled(
+        capability,
+        Arc::new(FixtureInspectorData {
+            envelope,
+            event: Some((event_id, event)),
+        }),
+    )
+    .unwrap();
+    if let Some(opener) = opener {
+        state = state.with_rerun_opener(opener);
+    }
+    state = state.with_rerun_authorizer(Arc::new(|capability| {
+        valid_local_capability(capability)
+            && constant_time_eq(
+                &blake3::derive_key("engram.fixture.rerun-capability.v1", capability.as_bytes()),
+                &blake3::derive_key(
+                    "engram.fixture.rerun-capability.v1",
+                    TEST_RERUN_EVIDENCE_CAPABILITY.as_bytes(),
+                ),
+            )
+    }));
+    Router::new()
+        .route(
+            "/v1/events/{event_id}/evidence/{rerun_action}",
+            axum::routing::post(open_event_in_rerun),
+        )
+        .with_state(state)
+}
+
+#[cfg(test)]
+fn test_rerun_router_without_authorizer(
+    capability: &str,
+    envelope: InspectorEnvelope,
+    event: EventJson,
+) -> Router {
+    let event_id = Uuid::parse_str(&event.event_id).expect("fixture event ID is canonical");
+    let state = InspectorHttpState::enabled(
+        capability,
+        Arc::new(FixtureInspectorData {
+            envelope,
+            event: Some((event_id, event)),
+        }),
+    )
+    .unwrap();
+    Router::new()
+        .route(
+            "/v1/events/{event_id}/evidence/{rerun_action}",
+            axum::routing::post(open_event_in_rerun),
+        )
+        .with_state(state)
+}
+
+#[cfg(test)]
 mod tests {
+    use std::sync::Mutex;
+
     use axum::body::{to_bytes, Body};
     use axum::http::{Request, StatusCode};
     use serde_json::{json, Value};
@@ -3847,10 +4183,277 @@ mod tests {
     use super::*;
 
     const CAPABILITY: &str = "local-memory-inspector-capability-0123456789";
+    const EVIDENCE_CAPABILITY: &str = TEST_RERUN_EVIDENCE_CAPABILITY;
     const ENTITY_ID: &str = "01950000-0000-7000-8000-000000000601";
     const ALICE_ID: &str = "01950000-0000-7000-8000-000000000602";
     const BOB_ID: &str = "01950000-0000-7000-8000-000000000603";
     const EVENT_ID: &str = "0195abcd-0000-7000-8000-abcdef000604";
+
+    #[derive(Clone)]
+    struct FixtureRerunOpener {
+        calls: Arc<Mutex<Vec<(Uuid, u8)>>>,
+        result: Result<(), RerunOpenError>,
+    }
+
+    impl RerunOpener for FixtureRerunOpener {
+        fn authorize_capability(&self, capability: &str) -> bool {
+            valid_local_capability(capability)
+                && constant_time_eq(
+                    &blake3::derive_key(
+                        "engram.fixture.rerun-capability.v1",
+                        capability.as_bytes(),
+                    ),
+                    &blake3::derive_key(
+                        "engram.fixture.rerun-capability.v1",
+                        EVIDENCE_CAPABILITY.as_bytes(),
+                    ),
+                )
+        }
+
+        fn open(&self, request: RerunOpenRequest) -> RerunOpenFuture<'_> {
+            let event = EventEnvelope::decode(request.exact_event_wire.as_ref())
+                .expect("fixture opener receives an exact admitted Event wire");
+            let event_id = Uuid::from_slice(&event.event_id)
+                .expect("fixture opener receives a canonical Event identity");
+            self.calls
+                .lock()
+                .expect("fixture Rerun call log remains available")
+                .push((event_id, request.reference_ordinal));
+            let result = self.result;
+            Box::pin(async move { result })
+        }
+    }
+
+    #[tokio::test]
+    async fn rerun_open_hides_configuration_without_evidence_authorizer() {
+        let no_evidence_authorizer =
+            test_rerun_router_without_authorizer(CAPABILITY, fixture(), event_fixture());
+        let hidden_configuration = no_evidence_authorizer
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri(format!("/v1/events/{EVENT_ID}/evidence/0:open-rerun"))
+                    .header(RERUN_EVIDENCE_CAPABILITY_HEADER, EVIDENCE_CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(hidden_configuration.status(), StatusCode::FORBIDDEN);
+    }
+
+    #[tokio::test]
+    async fn rerun_open_authorizes_before_target_parsing_and_defaults_closed() {
+        let unconfigured_app = test_rerun_router(CAPABILITY, fixture(), event_fixture(), None);
+        let unauthorized = unconfigured_app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/v1/events/not-a-uuid/evidence/00:open-rerun?leak=1")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(unauthorized.status(), StatusCode::FORBIDDEN);
+
+        let wrong_gate = unconfigured_app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri(format!("/v1/events/{EVENT_ID}/evidence/0:open-rerun"))
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(wrong_gate.status(), StatusCode::FORBIDDEN);
+
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let configured_app = test_router_with_event_and_rerun(
+            CAPABILITY,
+            fixture(),
+            event_fixture(),
+            Arc::new(FixtureRerunOpener {
+                calls: Arc::clone(&calls),
+                result: Ok(()),
+            }),
+        );
+
+        for uri in [
+            "/v1/events/not-a-uuid/evidence/0:open-rerun",
+            "/v1/events/0195abcd-0000-7000-8000-abcdef000604/evidence/00:open-rerun",
+            "/v1/events/0195abcd-0000-7000-8000-abcdef000604/evidence/256:open-rerun",
+            "/v1/events/0195abcd-0000-7000-8000-abcdef000604/evidence/0:open-rerun?unexpected=1",
+        ] {
+            let malformed = configured_app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .method("POST")
+                        .uri(uri)
+                        .header(RERUN_EVIDENCE_CAPABILITY_HEADER, EVIDENCE_CAPABILITY)
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(malformed.status(), StatusCode::BAD_REQUEST, "{uri}");
+        }
+        assert!(calls.lock().unwrap().is_empty());
+
+        let nonempty_body = configured_app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri(format!("/v1/events/{EVENT_ID}/evidence/0:open-rerun"))
+                    .header(RERUN_EVIDENCE_CAPABILITY_HEADER, EVIDENCE_CAPABILITY)
+                    .body(Body::from("x"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(nonempty_body.status(), StatusCode::BAD_REQUEST);
+        assert!(calls.lock().unwrap().is_empty());
+
+        let unconfigured = unconfigured_app
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri(format!("/v1/events/{EVENT_ID}/evidence/0:open-rerun"))
+                    .header(RERUN_EVIDENCE_CAPABILITY_HEADER, EVIDENCE_CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(unconfigured.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(
+            json_body(unconfigured).await["error"]["code"],
+            "ENGRAM_RERUN_NOT_CONFIGURED"
+        );
+    }
+
+    #[tokio::test]
+    async fn rerun_open_accepts_only_a_projected_signed_ordinal_and_returns_no_locator() {
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let opener = Arc::new(FixtureRerunOpener {
+            calls: Arc::clone(&calls),
+            result: Ok(()),
+        });
+        let app = test_router_with_event_and_rerun(CAPABILITY, fixture(), event_fixture(), opener);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri(format!("/v1/events/{EVENT_ID}/evidence/1:open-rerun"))
+                    .header(RERUN_EVIDENCE_CAPABILITY_HEADER, EVIDENCE_CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = json_body(response).await;
+        assert_eq!(
+            body,
+            json!({
+                "contract_version": "engram.inspector-rerun-open/draft-v1",
+                "authority_evaluated": false,
+                "access_profile": "engram.local-evidence-capability/v1",
+                "status": "LAUNCHED",
+                "viewer_profile": "engram.rerun-native-loopback-ephemeral/v1",
+                "evidence_profile": "EXACT_SIGNED_MCAP_RAW_ONLY",
+                "semantic_media_decoded": false
+            })
+        );
+        assert_eq!(
+            calls.lock().unwrap().as_slice(),
+            &[(Uuid::parse_str(EVENT_ID).unwrap(), 1)]
+        );
+        let serialized = body.to_string().to_ascii_lowercase();
+        assert!(!serialized.contains("path"));
+        assert!(!serialized.contains("url"));
+        assert!(!serialized.contains("mcap://"));
+        assert!(!serialized.contains(&EVIDENCE_CAPABILITY.to_ascii_lowercase()));
+    }
+
+    #[tokio::test]
+    async fn rerun_open_hides_unprojected_evidence_and_maps_adapter_failure() {
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let opener = Arc::new(FixtureRerunOpener {
+            calls: Arc::clone(&calls),
+            result: Ok(()),
+        });
+        let mut event = event_fixture();
+        event.evidence_refs[0].exact_mcap_available = false;
+        let unavailable = test_router_with_event_and_rerun(CAPABILITY, fixture(), event, opener)
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri(format!("/v1/events/{EVENT_ID}/evidence/0:open-rerun"))
+                    .header(RERUN_EVIDENCE_CAPABILITY_HEADER, EVIDENCE_CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(unavailable.status(), StatusCode::NOT_FOUND);
+        assert_eq!(
+            json_body(unavailable).await["error"]["code"],
+            "ENGRAM_NOT_FOUND"
+        );
+        assert!(calls.lock().unwrap().is_empty());
+
+        let failing_calls = Arc::new(Mutex::new(Vec::new()));
+        let failing = test_router_with_event_and_rerun(
+            CAPABILITY,
+            fixture(),
+            event_fixture(),
+            Arc::new(FixtureRerunOpener {
+                calls: Arc::clone(&failing_calls),
+                result: Err(RerunOpenError::Unavailable),
+            }),
+        )
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(format!("/v1/events/{EVENT_ID}/evidence/0:open-rerun"))
+                .header(RERUN_EVIDENCE_CAPABILITY_HEADER, EVIDENCE_CAPABILITY)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(failing.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(
+            json_body(failing).await["error"]["code"],
+            "ENGRAM_RERUN_UNAVAILABLE"
+        );
+        assert_eq!(failing_calls.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn rerun_projection_failures_keep_resource_and_content_recovery_truthful() {
+        let missing = InspectorHttpError::from_rerun(RerunOpenError::Missing);
+        assert_eq!(missing.status, StatusCode::NOT_FOUND);
+        assert_eq!(missing.code, "ENGRAM_NOT_FOUND");
+        assert!(!missing.retryable);
+
+        let limit = InspectorHttpError::from_rerun(RerunOpenError::ResourceLimit);
+        assert_eq!(limit.status, StatusCode::PAYLOAD_TOO_LARGE);
+        assert_eq!(limit.code, "ENGRAM_RESOURCE_LIMIT");
+        assert!(!limit.retryable);
+
+        let changed = InspectorHttpError::from_rerun(RerunOpenError::ContentChanged);
+        assert_eq!(changed.status, StatusCode::CONFLICT);
+        assert_eq!(changed.code, "ENGRAM_EVIDENCE_CHANGED");
+        assert!(!changed.retryable);
+    }
 
     #[tokio::test]
     async fn exact_event_detail_authorizes_then_replays_signed_references_in_order() {

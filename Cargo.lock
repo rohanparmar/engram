@@ -607,6 +607,7 @@ dependencies = [
  "engram-mcap-adapter",
  "engram-query",
  "engram-replay",
+ "engram-rerun-adapter",
  "engram-skill",
  "engram-state",
  "prost",
@@ -683,6 +684,14 @@ version = "0.1.0-dev.0"
 dependencies = [
  "engram-core",
  "prost-types",
+]
+
+[[package]]
+name = "engram-rerun-adapter"
+version = "0.1.0-dev.0"
+dependencies = [
+ "rustix",
+ "sha2 0.10.9",
 ]
 
 [[package]]

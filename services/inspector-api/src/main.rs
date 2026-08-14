@@ -12,6 +12,7 @@ mod procedure_assessment_sqlite;
 mod procedure_assessments;
 mod procedure_fixtures;
 mod procedure_runtime;
+mod rerun_evidence;
 
 use std::fmt::Write as _;
 use std::net::SocketAddr;
@@ -74,6 +75,7 @@ use crate::procedure_assessments::{
     MAX_PROJECTION_REVISION,
 };
 use crate::procedure_runtime::ProcedureRuntime;
+use crate::rerun_evidence::{ExactEvidenceRerunOpener, RerunConfigurationError};
 
 const DEFAULT_LISTEN: &str = "127.0.0.1:8081";
 const ASSESSMENT_CAPABILITY_HEADER: &str = "x-engram-assessment-capability";
@@ -88,6 +90,8 @@ const TIMELINE_PRINCIPAL_ID_ENV: &str = "ENGRAM_LOCAL_TIMELINE_PRINCIPAL_ID";
 const TIMELINE_PURPOSE_ENV: &str = "ENGRAM_LOCAL_TIMELINE_PURPOSE";
 const TIMELINE_AUTHORIZATION_PROFILE: &str = "engram.local-event-timeline-capability/v1";
 const MEMORY_CAPABILITY_ENV: &str = "ENGRAM_LOCAL_MEMORY_CAPABILITY";
+const RERUN_EXECUTABLE_ENV: &str = "ENGRAM_RERUN_BIN";
+const RERUN_ARTIFACT_ROOT_ENV: &str = "ENGRAM_RERUN_ARTIFACT_ROOT";
 const USAGE: &str = "usage: engram-http [--listen 127.0.0.1:8081] --database <sqlite-path> --evidence-root <absolute-directory> [--evidence-catalog <manifest.json>]";
 const SOURCE_POLICY: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -100,6 +104,7 @@ struct AppState {
     source_policy: Arc<SourceAdmissionPolicySnapshot>,
     event_evidence: Option<Arc<EventEvidence>>,
     event_timeline: Option<Arc<EventTimeline>>,
+    inspector: InspectorHttpState,
     ownership: Option<Arc<OwnershipStore>>,
     memory: Option<Arc<MemoryStore>>,
     procedure_runtime: Arc<ProcedureRuntime>,
@@ -145,28 +150,13 @@ async fn run() -> Result<(), String> {
     let assessment_journal = AssessmentJournal::from_environment(&config.database)?;
     let assessment_workspace =
         Arc::new(assessment_workspace_from_environment(ownership.as_deref())?);
-    let evidence_capability = local_evidence_capability(config.evidence_catalog.is_some())?;
-    let event_evidence = match (
-        config.evidence_catalog.as_deref(),
-        evidence_capability.as_deref(),
-    ) {
-        (Some(manifest), Some(capability)) => Some(
-            EventEvidence::load(
-                manifest,
-                &config.evidence_root,
-                prototype_evidence_limits(),
-                capability,
-            )
-            .await?,
-        ),
-        (None, None) => None,
-        _ => unreachable!("evidence capability configuration is complete or absent"),
-    };
+    let (event_evidence, inspector) = local_event_evidence_and_rerun(&config, inspector).await?;
     let state = AppState {
         ledger: Arc::new(Mutex::new(ledger)),
         source_policy,
         event_evidence,
         event_timeline,
+        inspector: inspector.clone(),
         memory: MemoryStore::from_environment(ownership.clone())?.map(Arc::new),
         ownership,
         procedure_runtime,
@@ -179,7 +169,7 @@ async fn run() -> Result<(), String> {
         .route("/v1/events", get(list_events))
         .route(
             "/v1/events/{event_id}/evidence/{reference_ordinal}",
-            get(open_event_evidence),
+            get(open_event_evidence).post(open_event_in_rerun),
         )
         .route("/v1/ownership:project", post(project_ownership))
         .route("/v1/ownership/{subject_entity_id}", get(get_ownership))
@@ -381,6 +371,77 @@ fn local_memory_inspector(
     })?;
     InspectorHttpState::enabled(&capability, Arc::new(PostgresInspectorData::new(ownership)))
         .map_err(str::to_owned)
+}
+
+fn local_rerun_inspector(
+    inspector: InspectorHttpState,
+    event_evidence: Option<Arc<EventEvidence>>,
+) -> Result<InspectorHttpState, String> {
+    let executable = std::env::var_os(RERUN_EXECUTABLE_ENV);
+    let artifact_root = std::env::var_os(RERUN_ARTIFACT_ROOT_ENV);
+    match (executable, artifact_root) {
+        (None, None) => Ok(inspector),
+        (Some(_), None) | (None, Some(_)) => Err(format!(
+            "{RERUN_EXECUTABLE_ENV} and {RERUN_ARTIFACT_ROOT_ENV} must be configured together"
+        )),
+        (Some(executable), Some(artifact_root)) => {
+            if !inspector.is_enabled() {
+                return Err(format!(
+                    "Rerun opening requires {MEMORY_CAPABILITY_ENV} and complete scoped PostgreSQL configuration"
+                ));
+            }
+            let event_evidence = event_evidence.ok_or_else(|| {
+                format!("Rerun opening requires --evidence-catalog and {EVIDENCE_CAPABILITY_ENV}")
+            })?;
+            let opener = ExactEvidenceRerunOpener::new(
+                executable,
+                PathBuf::from(artifact_root),
+                event_evidence,
+            )
+            .map_err(|error| match error {
+                RerunConfigurationError::InvalidExecutable => {
+                    format!("{RERUN_EXECUTABLE_ENV} must name a trusted absolute executable")
+                }
+                RerunConfigurationError::InvalidArtifactRoot => format!(
+                    "{RERUN_ARTIFACT_ROOT_ENV} must name an existing absolute mode-0700 directory"
+                ),
+            })?;
+            Ok(inspector.with_rerun_opener(Arc::new(opener)))
+        }
+    }
+}
+
+async fn local_event_evidence_and_rerun(
+    config: &Config,
+    inspector: InspectorHttpState,
+) -> Result<(Option<Arc<EventEvidence>>, InspectorHttpState), String> {
+    let evidence_capability = local_evidence_capability(config.evidence_catalog.is_some())?;
+    let event_evidence = match (
+        config.evidence_catalog.as_deref(),
+        evidence_capability.as_deref(),
+    ) {
+        (Some(manifest), Some(capability)) => Some(
+            EventEvidence::load(
+                manifest,
+                &config.evidence_root,
+                prototype_evidence_limits(),
+                capability,
+            )
+            .await?,
+        ),
+        (None, None) => None,
+        _ => unreachable!("evidence capability configuration is complete or absent"),
+    };
+    let inspector = event_evidence
+        .as_ref()
+        .map_or(inspector.clone(), |evidence| {
+            let evidence = Arc::clone(evidence);
+            inspector.with_rerun_authorizer(Arc::new(move |capability| {
+                evidence.authorize_capability(capability)
+            }))
+        });
+    let inspector = local_rerun_inspector(inspector, event_evidence.clone())?;
+    Ok((event_evidence, inspector))
 }
 
 fn local_identity_workflow(
@@ -662,6 +723,16 @@ async fn open_event_evidence(
         .await
         .map(Json)
         .map_err(event_evidence_error)
+}
+
+async fn open_event_in_rerun(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    OriginalUri(uri): OriginalUri,
+    request: Request,
+) -> Response {
+    inspector::open_event_in_rerun_response(state.inspector, headers, uri, request.into_body())
+        .await
 }
 
 async fn project_ownership(
@@ -2525,7 +2596,7 @@ mod tests {
             )
             .route(
                 "/v1/events/{event_id}/evidence/{ordinal}",
-                get(|| async { StatusCode::NO_CONTENT }),
+                get(|| async { StatusCode::NO_CONTENT }).post(|| async { StatusCode::NO_CONTENT }),
             )
             .layer(middleware::from_fn(cors));
         let detail = app
@@ -2543,6 +2614,7 @@ mod tests {
             Some(&HeaderValue::from_static("X-Engram-Memory-Capability"))
         );
         let evidence = app
+            .clone()
             .oneshot(
                 Request::builder()
                     .uri("/v1/events/01950000-0000-7000-8000-000000000604/evidence/0")
@@ -2553,6 +2625,24 @@ mod tests {
             .unwrap();
         assert_eq!(
             evidence.headers().get(VARY),
+            Some(&HeaderValue::from_static("X-Engram-Evidence-Capability"))
+        );
+        let rerun = app
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/v1/events/01950000-0000-7000-8000-000000000604/evidence/0:open-rerun")
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            rerun.headers().get(CACHE_CONTROL),
+            Some(&HeaderValue::from_static("no-store"))
+        );
+        assert_eq!(
+            rerun.headers().get(VARY),
             Some(&HeaderValue::from_static("X-Engram-Evidence-Capability"))
         );
     }

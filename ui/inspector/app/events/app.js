@@ -10,7 +10,11 @@ const REPLAY_PROFILE = "engram.event-replay/draft-m1-008-v1";
 const TIMELINE_AUTHORIZATION_PROFILE =
   "engram.local-event-timeline-capability/v1";
 const EVENT_DETAIL_CONTRACT = "engram.inspector-event-detail/draft-v1";
+const RERUN_OPEN_CONTRACT = "engram.inspector-rerun-open/draft-v1";
 const MEMORY_ACCESS_PROFILE = "engram.local-memory-inspector-capability/v1";
+const RERUN_ACCESS_PROFILE = "engram.local-evidence-capability/v1";
+const RERUN_VIEWER_PROFILE = "engram.rerun-native-loopback-ephemeral/v1";
+const RERUN_EVIDENCE_PROFILE = "EXACT_SIGNED_MCAP_RAW_ONLY";
 const MAX_TIMELINE_EVENTS = 64;
 const MAX_CAUSAL_PARENTS = 256;
 const MAX_EVENT_EVIDENCE_REFS = 256;
@@ -268,6 +272,23 @@ export function buildEventEvidenceUrl(apiBase, eventId, referenceOrdinal) {
   return url.href;
 }
 
+export function buildRerunOpenUrl(apiBase, eventId, referenceOrdinal) {
+  const canonicalEventId = String(eventId).trim();
+  const ordinal = String(referenceOrdinal).trim();
+  if (!CANONICAL_UUID.test(canonicalEventId)) {
+    throw new Error("Event ID must be a canonical UUIDv7.");
+  }
+  if (!/^(?:0|[1-9][0-9]{0,2})$/.test(ordinal) || Number(ordinal) > 255) {
+    throw new Error(
+      "Signed Evidence ordinal must be an integer from 0 to 255.",
+    );
+  }
+  return apiUrl(
+    apiBase,
+    `/v1/events/${canonicalEventId}/evidence/${ordinal}:open-rerun`,
+  ).href;
+}
+
 function enumLabel(value, prefix) {
   const raw = String(value ?? "UNKNOWN");
   return raw.startsWith(prefix)
@@ -298,6 +319,7 @@ function renderEvidenceReference(
   referenceOrdinal,
   isExactTarget = false,
   isActionable = true,
+  showRerunAction = false,
 ) {
   const evidenceId =
     reference?.evidence_id || `reference-${referenceOrdinal + 1}`;
@@ -342,6 +364,17 @@ function renderEvidenceReference(
       ${isExactTarget ? '<span class="exact-target-badge">Requested signed Evidence reference</span>' : ""}
       ${content}
     </button>
+    ${
+      showRerunAction
+        ? `<button
+      class="rerun-ref"
+      type="button"
+      data-event-id="${escapeHtml(eventId)}"
+      data-reference-ordinal="${referenceOrdinal}"
+      aria-label="Open exact signed Evidence reference ${referenceOrdinal + 1} for event ${escapeHtml(eventId)} in Rerun"
+    >Open exact selection in Rerun</button>`
+        : ""
+    }
   </li>`;
 }
 
@@ -425,6 +458,7 @@ function renderEvent(
                     targetEvidenceOrdinal !== null &&
                       String(signedOrdinal) === targetEvidenceOrdinal,
                     !exactEventDetail || reference.exact_mcap_available,
+                    exactEventDetail && reference.exact_mcap_available,
                   );
                 })
                 .join("")}</ul>`
@@ -1004,13 +1038,62 @@ export function renderEvidenceResult(result) {
   </article>`;
 }
 
+function validateRerunOpenReceipt(receipt) {
+  const expectedFields = [
+    "access_profile",
+    "authority_evaluated",
+    "contract_version",
+    "evidence_profile",
+    "semantic_media_decoded",
+    "status",
+    "viewer_profile",
+  ];
+  if (
+    !receipt ||
+    typeof receipt !== "object" ||
+    Array.isArray(receipt) ||
+    Object.keys(receipt).sort().join("\0") !== expectedFields.join("\0") ||
+    receipt.contract_version !== RERUN_OPEN_CONTRACT ||
+    receipt.authority_evaluated !== false ||
+    receipt.access_profile !== RERUN_ACCESS_PROFILE ||
+    receipt.status !== "LAUNCHED" ||
+    receipt.viewer_profile !== RERUN_VIEWER_PROFILE ||
+    receipt.evidence_profile !== RERUN_EVIDENCE_PROFILE ||
+    receipt.semantic_media_decoded !== false
+  ) {
+    throw new Error("Rerun open receipt is unsupported or malformed.");
+  }
+  return receipt;
+}
+
+export function renderRerunOpenReceipt(receipt) {
+  const validated = validateRerunOpenReceipt(receipt);
+  return `<article class="evidence-result">
+    <header>
+      <div>
+        <p class="kicker">EPHEMERAL LOCAL VIEWER</p>
+        <h3>Rerun launch accepted</h3>
+      </div>
+      <span class="match-count">Raw exact MCAP</span>
+    </header>
+    <div class="state-card">
+      <strong>Exact derived selection only</strong>
+      <span>The server spawned Rerun with an opaque local projection; readiness and rendering are not attested. This generic raw handoff does not claim decoded video, depth, point-cloud, or 3D semantics.</span>
+      <span>Viewer persistence is disabled; closing the native viewer discards its session state.</span>
+      <code>${escapeHtml(validated.viewer_profile)}</code>
+    </div>
+  </article>`;
+}
+
 async function requestJson(
   url,
   request = fetch,
   headers = { Accept: "application/json" },
   signal = null,
+  method = "GET",
 ) {
   const options = { headers };
+  if (method !== "GET") options.method = method;
   if (signal) options.signal = signal;
   const response = await request(url, options);
   let body;
@@ -1144,6 +1227,27 @@ export function openEventEvidence(
   });
 }
 
+export function openEventInRerun(
+  apiBase,
+  eventId,
+  referenceOrdinal,
+  capability,
+  request = fetch,
+  signal = null,
+) {
+  const token = requireCapability(capability, "Evidence");
+  return requestJson(
+    buildRerunOpenUrl(apiBase, eventId, referenceOrdinal),
+    request,
+    {
+      Accept: "application/json",
+      [EVIDENCE_CAPABILITY_HEADER]: token,
+    },
+    signal,
+    "POST",
+  ).then(validateRerunOpenReceipt);
+}
+
 export function createLatestRequestGate() {
   let current = 0;
   return {
@@ -1200,7 +1304,7 @@ function setupInspector() {
   let nextPageCursor = null;
   let timelineAbortController = null;
   const timelineRequests = createLatestRequestGate();
-  const evidenceRequests = createLatestRequestGate();
+  const evidenceSelectionRequests = createLatestRequestGate();
   let resolvedExactApiBase = null;
   let exactTarget = null;
   let exactTargetError = null;
@@ -1273,7 +1377,7 @@ function setupInspector() {
     timelineAbortController?.abort();
     const controller = new AbortController();
     timelineAbortController = controller;
-    evidenceRequests.next();
+    evidenceSelectionRequests.next();
     setTimelineBusy(true);
     setStatus(timelineStatus, "Planning the bounded fixed snapshot…");
     timelineResults.innerHTML = stateCard(
@@ -1345,7 +1449,7 @@ function setupInspector() {
     timelineAbortController = controller;
     const requestApiBase = exactApiBase.value;
     resolvedExactApiBase = null;
-    evidenceRequests.next();
+    evidenceSelectionRequests.next();
     resetEvidenceSelection();
     setExactEventBusy(true);
     setStatus(timelineStatus, "Opening the exact immutable Event…");
@@ -1413,7 +1517,7 @@ function setupInspector() {
     expectedEvidenceId,
     referenceButton,
   ) {
-    const requestSequence = evidenceRequests.next();
+    const requestSequence = evidenceSelectionRequests.next();
     referenceButton.disabled = true;
     setStatus(evidenceStatus, "Resolving exact MCAP messages…");
     evidenceResults.innerHTML = stateCard(
@@ -1430,7 +1534,7 @@ function setupInspector() {
         expectedEvidenceId,
         evidenceCapability.value,
       );
-      if (!evidenceRequests.isCurrent(requestSequence)) return;
+      if (!evidenceSelectionRequests.isCurrent(requestSequence)) return;
       evidenceResults.innerHTML = renderEvidenceResult(payload);
       setStatus(
         evidenceStatus,
@@ -1438,7 +1542,7 @@ function setupInspector() {
         "success",
       );
     } catch (error) {
-      if (!evidenceRequests.isCurrent(requestSequence)) return;
+      if (!evidenceSelectionRequests.isCurrent(requestSequence)) return;
       evidenceResults.innerHTML = stateCard(
         "Evidence unavailable",
         error.message,
@@ -1447,6 +1551,46 @@ function setupInspector() {
       setStatus(evidenceStatus, error.message, "error");
     } finally {
       referenceButton.disabled = false;
+    }
+  }
+
+  async function loadRerun(eventId, referenceOrdinal, rerunButton) {
+    const requestSequence = evidenceSelectionRequests.next();
+    rerunButton.disabled = true;
+    setStatus(
+      evidenceStatus,
+      "Opening an ephemeral exact projection in Rerun…",
+    );
+    evidenceResults.innerHTML = stateCard(
+      "Opening Rerun",
+      "The server is deriving the signed exact Evidence selection without exposing its source locator.",
+      "loading",
+    );
+
+    try {
+      const receipt = await openEventInRerun(
+        activeEvidenceApiBase(),
+        eventId,
+        referenceOrdinal,
+        evidenceCapability.value,
+      );
+      if (!evidenceSelectionRequests.isCurrent(requestSequence)) return;
+      evidenceResults.innerHTML = renderRerunOpenReceipt(receipt);
+      setStatus(
+        evidenceStatus,
+        "Ephemeral native Rerun was launched with the raw exact MCAP selection; readiness is not attested.",
+        "success",
+      );
+    } catch (error) {
+      if (!evidenceSelectionRequests.isCurrent(requestSequence)) return;
+      evidenceResults.innerHTML = stateCard(
+        "Rerun unavailable",
+        error.message,
+        "error",
+      );
+      setStatus(evidenceStatus, error.message, "error");
+    } finally {
+      rerunButton.disabled = false;
     }
   }
 
@@ -1489,6 +1633,20 @@ function setupInspector() {
   });
 
   timelineResults.addEventListener("click", (event) => {
+    const rerun =
+      event.target instanceof Element
+        ? event.target.closest("button.rerun-ref")
+        : null;
+    if (rerun) {
+      const eventId = rerun.dataset.eventId;
+      const referenceOrdinal = rerun.dataset.referenceOrdinal;
+      evidenceContext.textContent = `Event ${eventId} · signed Evidence reference ${Number(referenceOrdinal) + 1} · Rerun raw-only projection.`;
+      void loadRerun(eventId, referenceOrdinal, rerun);
+      document
+        .querySelector("#evidence-title")
+        .scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     const reference =
       event.target instanceof Element
         ? event.target.closest("button.evidence-ref")
@@ -1511,7 +1669,7 @@ function setupInspector() {
     loadNextButton.hidden = true;
     inspectorTitle.textContent = "Exact immutable Event";
     inspectorLede.textContent =
-      "Inspect one admitted Event, then resolve its exact signed Evidence reference through the independent evidence capability.";
+      "Inspect one admitted Event, resolve its exact signed Evidence reference, or open its opaque raw-only projection in native Rerun.";
     inspectorAuthorityText.textContent =
       "Privacy and retention authority is not evaluated. The memory capability is a localhost mechanistic gate, not production authorization.";
     queryKicker.textContent = "01 / EXACT EVENT";
