@@ -525,6 +525,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "engram-edge"
+version = "0.1.0-dev.0"
+dependencies = [
+ "axum",
+ "engram-ledger",
+ "engram-version",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "engram-evidence"
 version = "0.1.0-dev.0"
 dependencies = [

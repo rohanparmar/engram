@@ -1,0 +1,23 @@
+# M3-002 deployment-schema candidate. The current engramd binary does not load
+# this YAML; deploy/edge/engramd.service maps ledger.path and health.bind to the
+# corresponding command-line flags.
+schema_version: 1
+
+runtime:
+  # Expected only after the local ledger and health interface are ready.
+  expected_ready_state: OFFLINE_READY
+
+ledger:
+  path: /var/lib/engram/edge-ledger.sqlite3
+
+health:
+  bind: "127.0.0.1:8088"
+
+# Reserved for M3-003 through M3-005. These values are documentation, are not
+# consumed by M3-002, and intentionally do not enable or configure Hub access.
+future:
+  hub:
+    enabled: false
+    endpoint: null
+  sync:
+    enabled: false

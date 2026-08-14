@@ -7951,3 +7951,96 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   seam, production composition, tests, and these docs together. This increment
   adds no database migration or durable write path and performs no deployment
   or production-data mutation.
+
+## 2026-08-14 — M3-002 `engramd` OFFLINE_READY feature-first start
+
+- **Exact boundary:** The bounded edge-daemon slice starts from exact
+  `origin/main@0906f17dbbaad194fa0f5dcc1bfda4ad1b615043` on
+  `task/M3-002-edge-daemon`. Formal M3-002 remains `TODO`: M0-009 is `DONE`,
+  but M1-003 and M3-001 remain `TODO`. This authorized feature-first candidate
+  does not edit the task graph or claim dependency reconciliation.
+- **Why work moved forward:** An M2-008 audit confirmed that the internal
+  correction path and localhost real-PostgreSQL correction/projector demo
+  already work as a candidate. Production correction remains blocked on
+  accepted public `CORRECTS` semantics, the Authority action/resource and
+  current-grant adapter, authenticated source policy and signing, a complete
+  trusted-validator loader with durable projection handoff, and public
+  transport. Repeating the internal demo would not resolve those human and
+  contract decisions, so the next independent product slice is the robot-local
+  daemon skeleton. M2-008 remains `TODO`, and its production CLI remains
+  deliberately fail-closed.
+- **Intended scope:** Implement the smallest Rust/Tokio `engramd` lifecycle
+  that starts with no Hub, reports the truthful local state `OFFLINE_READY`,
+  owns a bounded durable-state seam, and flushes that owned state during
+  graceful shutdown. Preserve explicit seams for local ledger, sync, query
+  cache, policy/runtime hooks, health, and admin behavior without representing
+  unimplemented modules as operational. Candidate config plus OCI/systemd
+  surfaces may be added only with honest evidence boundaries.
+- **State decision:** `OFFLINE_READY` means the candidate process crossed its
+  declared local-readiness boundary while disconnected. It is not `NORMAL`, a
+  Hub connection, a policy grant, production sync readiness, or proof of the
+  72-hour NFR-OFF-001 requirement. Required local-state open/validation failure
+  must prevent readiness. Any reused M1-003 ledger stays explicitly
+  local-development-only and cannot be promoted by composition.
+- **Edge cases and safety:** Hub absence is expected and must not block local
+  readiness. Malformed/unsafe config fails before readiness; incomplete hooks
+  remain unavailable; an admin listener must not silently expand beyond its
+  declared local boundary; repeated shutdown must not double-finalize; and a
+  graceful exit must stop new work and prove its durable flush. Actual signal,
+  restart, corruption, disk-full, kill, architecture, container, and systemd
+  coverage must be recorded exactly rather than inferred.
+- **Implemented process:** `engramd` now accepts only an absolute ledger path
+  and literal loopback health bind, opens the default-deny production-shaped
+  `EdgeLedger`, serves `/live`, `/ready`, `/health`, and the complete build
+  `/version`, and reports `OFFLINE_READY` with the Hub `DISCONNECTED`. Its
+  bounded exec readiness probe rejects non-loopback, timeout, over-8-KiB,
+  non-200, malformed, ambiguous, or wrong-state responses. SIGINT and SIGTERM
+  stop the server, require a complete passive WAL checkpoint, and emit a stable
+  shutdown receipt before successful exit.
+- **Focused evidence:** TDD first observed the missing-binary compile failure.
+  The final locked package run passed 3 unit and 7 real process tests, including
+  Hub-absent startup, all health/version surfaces, exec readiness, both signal
+  paths, ledger reopen/checkpoint, and redacted failures. Strict
+  held-connection bounded drain, complete build/degraded health, and truthful
+  readiness/Hub metrics. Strict all-target/all-feature Clippy, Rustfmt, and
+  diff hygiene passed. Docker's
+  static build check passed without warnings, and a wrong-payload negative
+  build was rejected by the digest-pinned target-platform verifier before the
+  final scratch stage.
+- **Root-gate and review receipt:** Root `just fmt`, `just lint`, and the
+  complete lockfile-preserving `CARGO_NET_OFFLINE=true just test` gate passed.
+  The authoritative run used the repository's existing pinned offline
+  Mise/Cargo snapshot after the fresh worktree cache exposed one absent locked
+  crate and the live sparse index proposed unrelated transitive upgrades; the
+  committed lockfile was restored, and its only diff is the new path package.
+  The passing gate covered disposable PostgreSQL migration/RLS and Hub tests,
+  protocol and Python/Rust/TypeScript/C++ conformance, documentation,
+  telemetry, negative controls, property tests, and the complete Rust
+  workspace. Three independent fixed-point reviews returned unconditional
+  PASS after all runtime, packaging, health/metrics, and bounded-shutdown
+  findings were closed.
+- **Deployment proof boundary:** The systemd and OCI definitions are
+  production-shaped candidates, not observed Linux deployments. The positive
+  static image, Linux systemd runtime, ARM64/x86_64 behavior, full telemetry, sync,
+  query cache, policy runtime, disk/corruption/power-loss, and 72-hour chaos
+  gates remain unproved. No hardware, safety, regulatory, or production result
+  is claimed.
+- **Publication receipt:** DCO-signed feature commit
+  `8138cf1d55eae985080726f39bf4be01e957d2e2` is ready PR #64 against exact base
+  `0906f17dbbaad194fa0f5dcc1bfda4ad1b615043`. Live GitHub state reports
+  non-draft, open, mergeable/CLEAN, zero review threads, and no check runs.
+  Repository GitHub Actions were live-verified disabled and remain
+  intentionally off through 2026-08-31, so no hosted check is described as
+  passing. Merge this PR sequentially before starting the next feature; append
+  the exact merge SHA only after it is observed.
+- **Future work:** M3-001 owns accepted hello/version negotiation, cursors,
+  batches, manifests, tickets, packages, backpressure, and acknowledgements;
+  later M3 slices own outbox/evidence queues, degraded modes, and the 72-hour
+  offline chaos matrix. Production correction resumes only after its Authority,
+  source-policy/signing, validator/handoff, public protocol, and transport
+  decisions are accepted.
+- **Rollback and cleanup:** Before merge, close the branch/PR. After merge,
+  revert the bounded daemon/config/deployment/tests/docs slice together; do not
+  rewrite task history, promote Draft policy state, delete immutable history,
+  or force-remove dirty worktrees. Remove only a verified-clean merged worktree
+  with `git worktree remove`; no shell deletion command is needed.
