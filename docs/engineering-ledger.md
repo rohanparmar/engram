@@ -7673,3 +7673,105 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Rollback:** Revert the shared serializer/probe field, focused runner test,
   and tracked envelope together. No production runtime, schema, external data,
   policy, or deployment state changed.
+
+## 2026-08-14 — M2-009 exact Claim-to-Event hop
+
+- **Goal, provenance, and completion boundary:** This authorized feature-first
+  slice started on `task/M2-009-exact-event-hop` from exact
+  `origin/main@426ba7604ceb66dcf26409ad2d59ace04ee5c77b`. It closes the working
+  Belief → Claim → central Event UI/API gap and conditionally offers the existing
+  private Event-plus-ordinal Evidence action. The durable detail is
+  [M2-009 implementation candidate](task-reports/M2-009.md). M2-009 remains
+  `TODO`: dependencies M1-009, M2-001, M2-006, and M2-008 are still `TODO`, and
+  this private Draft does not satisfy the task's full general Entity,
+  production Authority, accepted-contract, browser, or release obligations.
+  A DCO commit, ready PR, merge receipt, and exact merged SHA are pending.
+- **Working behavior:** `GET /v1/events/{id}` requires the existing memory
+  capability before path or query parsing, accepts one canonical UUIDv7 and no
+  query string, and returns
+  `engram.inspector-event-detail/draft-v1` with
+  `authority_evaluated: false`. Claim links carry only canonical Event identity
+  and an optional verified Evidence ordinal. Exact mode renders one admitted
+  Event, focuses only the requested centrally projected reference, and uses the
+  independent Evidence capability for the existing local MCAP route.
+- **Authority and integrity decision:** The immutable
+  `event_admission_records.protobuf` wire is authoritative. One RLS-scoped,
+  read-only, repeatable-read transaction cross-checks its Event, admission,
+  exact clocks, relational projections, integrity receipt, source
+  receipt, classifications, payload projection, signature, and optional MCAP
+  reference projection. Raw payload, locator/bytes, policy content, receipts,
+  and capability never enter the response. Authorized hidden and missing rows
+  collapse to the same 404; malformed input is 400, unavailable storage is 503,
+  and inconsistent durable state is 500. The route returns one complete Event
+  or fails rather than truncating it.
+- **Historical registry edge:** Admission receipts bind the registry snapshot
+  active when each Event was admitted; Evidence, ownership, and correction
+  Events may therefore name different snapshots. The Inspector cannot yet
+  resolve every versioned snapshot from its stored receipt. This route is
+  deliberately an admitted exact-wire metadata projection with reproducible
+  receipt/projection binding checks, not a claim that the process's current
+  Evidence-only registry revalidated every historical payload or that this
+  read reran Ed25519 signature verification. The browser labels the stored
+  signature as not locally verified.
+- **Evidence projection decision:** Signed Evidence references retain wire
+  order and a numeric ordinal equal to the array index. A same-transaction
+  normalized MCAP row must exactly match ordinal, identity, topic, time/frame
+  selector, purpose, and supported selector shape before
+  `exact_mcap_available` becomes true. The flag proves that central normalized
+  binding only; it does not prove that the independently configured localhost
+  SQLite ledger/catalog contains or can open the segment. Missing central
+  projection remains visible and non-actionable; mismatched projection is
+  corrupt stored state. This prevents a signed non-MCAP reference from
+  masquerading as an offered local-file action without overstating actual
+  retrieval.
+- **Browser edge cases:** Exact-target parsing rejects missing, duplicate,
+  noncanonical, or out-of-range identities/ordinals. Hostile Event identity,
+  robot tuple, timestamp, digest, signature, classification, causal-parent,
+  Evidence ordering/selector, availability, and trust-label fields fail closed.
+  Event reload cancels requests and clears stale Evidence. Evidence stays bound
+  to the API base that supplied the Event even if the editable field later
+  changes. Unavailable references use non-interactive semantic markup.
+- **TDD and focused proof:** The exact backend test was introduced before its
+  trait/handler and first failed at compile. The completed locked Inspector API
+  suite passed 101 unit tests, one demo fixture, and one public HTTP test;
+  workspace Rustfmt and strict package Clippy passed. The full Inspector suite
+  passed 94 Node tests and the existing M2-009/M2-010 accessibility contracts.
+  UI review corrections covered central-projection wording, request-base
+  binding, stale Evidence, causal/selector checks, signature time, and the
+  BLAKE3 label. JavaScript syntax and diff hygiene passed. The exact Event mode
+  has Node/static DOM coverage but is not included in the three-page M2-009
+  Python accessibility contract or a live browser run. `just fmt`, `just lint`,
+  and the complete lockfile-preserving `CARGO_NET_OFFLINE=true just test` root
+  gate passed, including disposable PostgreSQL/RLS integration tests.
+- **Bootstrap edge:** The first locked offline Rust test stopped before compile
+  because the local cache did not contain locked `futures-channel 0.3.34`. A
+  locked online rerun fetched that exact version without lockfile drift; the
+  subsequent locked offline Clippy run passed. Do not reinterpret this cache
+  miss as a code verdict. The root formatter also initially lacked its
+  Corepack `pnpm` shim; enabling the repository-pinned shim fixed the bootstrap
+  seam. The first offline root test attempt lacked a pinned transitive crate in
+  a temporary negative-control clone. An online pass fetched it and reached the
+  intended license rejection, then hit the unchanged base's known live-index
+  `cargo generate-lockfile --locked` drift. The final offline root run passed
+  without changing `Cargo.lock`, `pnpm-lock.yaml`, `uv.lock`, or `mise.lock`.
+- **Specification and proof boundary:** No current test composes the exact-mode
+  browser, central PostgreSQL Event row, and separate SQLite/catalog Evidence
+  resolver, so FR-EVT-002's exact-segment resolution and M2-009's full
+  Belief → Claim → Event → Evidence acceptance remain partial. The product
+  specification's accepted `GET /v1/evidence/{id}` resource is not implemented;
+  causal parents render as IDs rather than navigable Event links; and this slice
+  adds no graph-wide cycle proof.
+- **Future work and decisions:** Add a fresh PostgreSQL/RLS exact-route fixture,
+  a composed Event-to-Evidence integration, versioned schema-registry snapshot
+  resolution, explicit signature-verification policy, accepted
+  OpenAPI/generated bindings, central or remote Evidence-object resolution,
+  causal-parent navigation/cycle evidence, Rerun/media, and all-route
+  browser/accessibility coverage. Formal status changes remain a dependency
+  reconciliation decision. Hosted checks remain intentionally absent while
+  GitHub Actions are disabled through August.
+- **Rollback and cleanup:** Revert the exact Event route, DTO additions, UI
+  exact mode, docs, and tests together; there is no migration or durable write
+  or external mutation to unwind. After root gates and fixed-point review,
+  publish as one DCO-signed ready PR and merge sequentially. After merge, remove
+  only the clean merged worktree with `git worktree remove`; preserve dirty
+  worktrees and do not use `rm` or `rm -rf`.

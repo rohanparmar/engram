@@ -22,12 +22,14 @@ Then open
 robot and boot UUID. The current local API exposes:
 
 - `GET /v1/events?robot_id=...&boot_id=...&mode=observed|record&event_type=...&from_ns=...&through_ns=...&page_cursor=...`
+- `GET /v1/events/{event_id}`
 - `GET /v1/events/{event_id}/evidence/{reference_ordinal}`
 
 Timeline reads require the independently entered local capability in
 `X-Engram-Timeline-Capability`; evidence reads use
-`X-Engram-Evidence-Capability`. Both remain only in page memory and are never
-placed in a URL or local storage. The timeline renders deterministic
+`X-Engram-Evidence-Capability`. An exact Event detail opened from a Claim uses
+the separate `X-Engram-Memory-Capability`. All three remain only in page memory
+and are never placed in a URL or local storage. The timeline renders deterministic
 observed-time or record-time order over one causally closed local snapshot of
 at most 64 events, exact type/time filters, fixed opaque pagination, causal
 parents, trace identity, and complete-snapshot ambiguity/conflict receipts.
@@ -60,6 +62,20 @@ cursor fixes membership for one 15-minute lifetime and excludes later arrivals
 while the current scoped boot remains inside the 64-event/4-MiB local bound.
 Crossing that bound fails closed; this page is not the formal million-event
 timeline and does not embed or deep-link Rerun.
+
+The central exact Event route is available only when the PostgreSQL memory
+adapter and `ENGRAM_LOCAL_MEMORY_CAPABILITY` are configured. From a Claim, the
+browser opens this exact-mode URL:
+
+```text
+/app/events/?event_id=<canonical-uuidv7>[&evidence_ordinal=<0-through-255>]
+```
+
+The page rejects missing, duplicate, noncanonical, or out-of-range targets.
+`evidence_ordinal` has no leading zero and must identify a signed reference with
+a matching normalized central MCAP projection. The API request itself is
+`GET /v1/events/{event_id}` with no query string; browser-only target parameters
+are never forwarded to it.
 
 This is a local-only, in-memory catalog and policy candidate. It does not prove
 production authentication/authorization, durable service composition, remote
@@ -97,12 +113,21 @@ distinct:
   current normalized Claim/Edge lineage, Evidence roots, ordered history,
   validator/change reasons, conflicts, and correction propagation.
 
-Belief Claim IDs link to Claim pages. Claim source Events link to the Event
-surface, but do not yet focus a central Event-detail record. Evidence actions
-call the existing exact
+Belief Claim IDs link to Claim pages. Claim source Events open the exact
+central admitted Event detail. An optional verified Evidence ordinal focuses
+only that signed reference; references without an exact normalized MCAP
+projection remain visible but are not rendered as evidence actions. A matching
+central projection permits the page to offer an Evidence action; it does not
+prove that the separately configured local catalog can open the segment. The
+action calls the existing exact
 `GET /v1/events/{event_id}/evidence/{reference_ordinal}` route with
 `X-Engram-Evidence-Capability`; an Event without a verified Evidence tuple is
 not presented as evidence.
+
+The current private event-plus-ordinal Evidence route is not the product
+specification's accepted `GET /v1/evidence/{id}` resource. Exact Event detail
+shows causal-parent IDs but does not yet make them navigable, and this UI slice
+does not add graph-wide cycle proof.
 
 World and record scrubbers use the exact strings returned in history. The world
 axis comes from `evaluated_at`; the record axis comes from the distinct
@@ -125,6 +150,11 @@ all-route browser automation, screen-reader, axe, declared WCAG-level,
 cross-browser, performance, live PostgreSQL, Authority, or release proof. Rerun
 deep links, decoded media, long-history virtualization, and the accepted public
 API remain future work.
+
+The exact Event mode has Node/static DOM contract coverage, but it is not
+included in the three-page M2-009 Python accessibility contract or the earlier
+live Chrome inspection. No current test composes its browser request, central
+PostgreSQL Event read, and separate SQLite/catalog Evidence resolution.
 
 The Entity route is currently an `owned_by` / `OWNED_BY_V1` explanation, not a
 general current/historical properties or location view. Entity-level privacy

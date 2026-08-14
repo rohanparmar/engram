@@ -25,8 +25,8 @@
       <header class="masthead">
         <div>
           <p class="product-mark">ENGRAM / INSPECTOR</p>
-          <h1>Immutable event timeline</h1>
-          <p class="lede">
+          <h1 id="inspector-title">Immutable event timeline</h1>
+          <p id="inspector-lede" class="lede">
             Inspect a deterministic fixed snapshot of up to 64 events in
             observed-time or record-time order, then resolve the exact MCAP
             messages behind each admitted reference.
@@ -37,7 +37,7 @@
 
       <aside class="authority-notice" role="note">
         <strong>LOCAL DEVELOPMENT ONLY</strong>
-        <span
+        <span id="inspector-authority-text"
           >Privacy and retention authority is not evaluated. The timeline
           capability is a localhost mechanistic gate, not production
           authorization.</span
@@ -47,14 +47,66 @@
       <section class="query-panel" aria-labelledby="timeline-query-title">
         <div class="section-heading">
           <div>
-            <p class="kicker">01 / HISTORY</p>
+            <p id="query-kicker" class="kicker">01 / HISTORY</p>
             <h2 id="timeline-query-title">Configure bounded replay</h2>
           </div>
-          <p>
+          <p id="timeline-query-note">
             Filters and paging change presentation only. Diagnostics describe
             the complete fixed snapshot.
           </p>
         </div>
+
+        <form
+          id="exact-event-form"
+          class="query-form exact-event-form"
+          aria-busy="false"
+          hidden
+        >
+          <label class="field field-wide">
+            <span>API base URL</span>
+            <input
+              id="exact-api-base"
+              name="exact_api_base"
+              type="url"
+              value="http://127.0.0.1:8081"
+              autocomplete="url"
+              spellcheck="false"
+              required
+            />
+          </label>
+          <label class="field field-wide">
+            <span>Exact Event ID</span>
+            <input
+              id="exact-event-id"
+              name="exact_event_id"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              readonly
+            />
+          </label>
+          <label class="field field-wide">
+            <span>Memory read capability</span>
+            <input
+              id="memory-capability"
+              name="memory_capability"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="memory-capability-note"
+              placeholder="Local memory capability"
+              required
+            />
+          </label>
+          <p id="memory-capability-note" class="form-note field-wide">
+            Use the separate 32–256 character localhost memory capability. It is
+            sent only in the exact Event request header and retained only in
+            this page's memory.
+          </p>
+          <button id="load-exact-event" class="primary-action" type="submit">
+            Open exact Event
+          </button>
+        </form>
 
         <form id="event-query-form" class="query-form">
           <label class="field field-wide">
@@ -167,7 +219,7 @@
       <section class="results-panel" aria-labelledby="timeline-title">
         <div class="section-heading">
           <div>
-            <p class="kicker">EVENT STREAM</p>
+            <p id="results-kicker" class="kicker">EVENT STREAM</p>
             <h2 id="timeline-title">Timeline</h2>
           </div>
           <button id="load-next" class="secondary-action" type="button" hidden>
