@@ -175,7 +175,7 @@ impl EntityRegistry {
                 "INSERT INTO engram.entities (
                     entity_id, tenant_id, site_id, entity_type, status,
                     privacy_scope, purpose_scope
-                 ) VALUES ($1, $2, $3, $4, $5::engram.entity_status, $6, $7)
+                 ) VALUES ($1, $2, $3, $4, $5::text::engram.entity_status, $6, $7)
                  ON CONFLICT (entity_id) DO NOTHING
                  RETURNING entity_id, site_id, entity_type, status::text,
                            merge_target_entity_id, privacy_scope",

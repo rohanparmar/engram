@@ -465,7 +465,7 @@ async fn lock_scoped_edge_id(
     transaction
         .query_one(
             "SELECT pg_advisory_xact_lock(hashtextextended(
-                $1::text || ':' || $2::text || ':' || $3 || ':' || $4::text,
+                $1::uuid::text || ':' || $2::uuid::text || ':' || $3 || ':' || $4::uuid::text,
                 0
             ))",
             &[
