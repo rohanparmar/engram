@@ -8472,3 +8472,26 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   do not rewrite allocations, relabel receipts, reset cursors, delete unresolved
   work, or activate packages during rollback. A verified-clean merged worktree
   may be removed only with `git worktree remove`; dirty worktrees stay intact.
+
+## 2026-08-15 — M3-001 fixed-point and pre-publication receipt
+
+- **Signed fixed point:** Commit
+  `86e41801278ced8b122154d51d1877bcce0c5e02` is DCO-signed and is the exact
+  implementation reviewed on the Spec/security, Standards/compatibility, and
+  governance/publication axes. All three independent reviews returned PASS
+  with zero actionable findings.
+- **Local gates:** `just fmt` and `CARGO_NET_OFFLINE=true just lint` passed on
+  the signed commit. Focused receipts remain version **11/11**, sync reference
+  **8/8**, and generated Python **4/4**. The exact proto gate passed separately,
+  including source/descriptor/baseline binding, generated idempotence, breaking
+  comparison, reservations, and negative controls.
+- **Unavailable root tail:** `CARGO_NET_OFFLINE=true just test` passed every
+  stage through documentation build and then received Buf
+  `resource_exhausted: too many requests` during remote-generator resolution in
+  proto idempotence. No product assertion failed; repeated integration polling
+  is intentionally deferred. GitHub Actions remain disabled through
+  2026-08-31, so no hosted check is claimed.
+- **Publication decision:** The accepted feature-first policy permits a ready
+  PR with this explicit external integration limitation. The merge may publish
+  the unreleased Draft machine-contract candidate but cannot accept the pending
+  RFC's semantic authority, close formal dependencies, or mark M3-001 `DONE`.
