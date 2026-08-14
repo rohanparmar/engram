@@ -918,6 +918,9 @@ mod tests {
 
         assert!(lock < classify);
         assert!(classify < parent);
+        assert!(source.contains(
+            "$1::uuid::text || ':' || $2::uuid::text || ':' || $3 || ':' || $4::uuid::text"
+        ));
         assert!(append.contains("ScopedParent::EventAdmission"));
         assert!(append.contains("ScopedParent::Actor"));
         assert!(append.contains("require_exact_evidence_reference"));

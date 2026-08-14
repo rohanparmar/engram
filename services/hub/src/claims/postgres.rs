@@ -1738,6 +1738,7 @@ mod tests {
         assert!(lock < classify);
         assert!(classify < entity_guard);
         assert!(source.contains("pg_advisory_xact_lock"));
+        assert!(source.contains("$1::uuid::text || ':' || $2::uuid::text || ':' || $3::uuid::text"));
         assert!(source.contains("ON CONFLICT (claim_id) DO NOTHING"));
     }
 
@@ -1799,6 +1800,7 @@ mod tests {
         assert!(ScopedParent::CanonicalClaim
             .query()
             .contains("claim_contract_version = 1"));
+        assert!(!ScopedParent::CanonicalClaim.query().contains("FOR SHARE"));
         assert!(ScopedParent::CurrentEntity.query().contains("FOR SHARE"));
         assert!(ScopedParent::Site.query().contains("retired_at IS NULL"));
     }
