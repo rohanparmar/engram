@@ -42,7 +42,47 @@ fn shrinker_is_deterministic_and_strictly_decreases_complexity() {
     assert!(first.minimized_complexity < first.original_complexity);
     assert_eq!(first, second);
     let fixture: serde_json::Value = serde_json::from_slice(&first.minimized_fixture_json).unwrap();
-    assert_eq!(fixture["claims"].as_array().unwrap().len(), 1);
+    let claims = fixture["claims"].as_array().unwrap();
+    assert_eq!(claims.len(), 2);
+    assert_ne!(claims[0]["owner"], claims[1]["owner"]);
+}
+
+#[test]
+fn minimized_counterexample_is_persisted_unchanged_and_replayed() {
+    let probe = shrinker_probe().unwrap();
+    let fixture_path = repository_root().join(
+        "tests/property/beliefs/fixtures/regressions/generated-smoke-99-deterministic-replay.json",
+    );
+    let fixture_bytes = fs::read(&fixture_path).unwrap();
+    assert_eq!(fixture_bytes, probe.minimized_counterexample_json);
+
+    let fixture: serde_json::Value = serde_json::from_slice(&fixture_bytes).unwrap();
+    assert_eq!(fixture["minimized"], true);
+    assert_eq!(fixture["profile"], "smoke");
+    assert_eq!(fixture["case_index"], 99);
+    assert_eq!(fixture["invariant"], "DETERMINISTIC_REPLAY");
+    assert_eq!(
+        fixture["promotion_path"],
+        "tests/property/beliefs/fixtures/regressions/generated-smoke-99-deterministic-replay.json"
+    );
+
+    let report_dir = unique_report_dir("promoted-counterexample");
+    let receipt = run(RunConfig {
+        profile: Profile::Smoke,
+        cases: 1,
+        seed: [7; 32],
+        report_dir: report_dir.clone(),
+    })
+    .unwrap();
+    let replay = receipt
+        .regression_replays()
+        .iter()
+        .find(|replay| replay.name() == "generated-smoke-99-deterministic-replay")
+        .expect("tracked minimized counterexample was not replayed");
+    assert_eq!(
+        replay.sha256(),
+        "4082beb1f0590f2f527616d0b359bfb24b344af6eb65e12d0f68a9f589562177"
+    );
 }
 
 #[test]

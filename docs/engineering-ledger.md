@@ -7621,3 +7621,55 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   external use. Once immutable correction history exists, disable the local
   entry point and repair forward rather than deleting Event, Claim, lineage,
   audit, or Belief history.
+
+## 2026-08-14 — M2-011 persisted shrinker-fixture closure
+
+- **Task report and boundary:** [M2-011 claims-and-beliefs properties](task-reports/M2-011.md)
+  is now functionally complete at its local acceptance seam. The task remains
+  `TODO` because its formal dependencies remain `TODO` and GitHub Actions are
+  intentionally disabled; this entry does not manufacture hosted evidence or
+  rewrite the dependency graph.
+- **Gap closed:** The merged harness could shrink, stage, validate, and replay a
+  counterexample, but neither tracked regression retained a shrinker-produced
+  envelope. The public deterministic shrinker probe now injects a controlled
+  arrival-sensitive replay defect, proves the defect before shrinking, retains
+  it through structural minimization, and emits the exact envelope. The tracked
+  bytes pass the authoritative report verifier; the runner byte-compares fresh
+  output and identifies the successful replay by exact name and content digest.
+- **TDD receipt:** The focused runner test first failed because `ShrinkProbe`
+  did not expose counterexample-envelope bytes. After sharing the production
+  serializer between staged failures and the probe, the focused test passed
+  1/1 and the complete property crate passed 10/10 across library, Claims,
+  Beliefs, and runner targets. Rust formatting, Clippy with warnings denied,
+  and diff hygiene passed.
+- **Fixed-point review closure:** Independent Spec, Standards, and risk passes
+  rejected the first candidate's synthetic always-true shrink predicate,
+  count-only replay evidence, underscore-bearing promotion filename, stale gate
+  notes, and overstated loader wording. The corrected candidate uses the fixed
+  smoke seed, a failure-preserving arrival-sensitive negative control, a
+  verifier-compatible slug, and a successful replay receipt bound to exact
+  fixture name and SHA-256. The authoritative report verifier passed all 14
+  self-tests including the tracked envelope.
+- **Fresh exact nightly receipt:** The post-closure profile passed exactly
+  10,000 generated histories, 40,000 arrival replays, three regressions, and
+  10,000 checks for no destructive mutation, deterministic replay, temporal
+  consistency, and lineage completeness. Both report verification commands
+  passed. The ignored `result.json` SHA-256 is
+  `21603cbf19c09de6c5c9a1a0316db4422b95b1b998014ceef5b32a22e6777bf9`;
+  the ignored `manifest.json` SHA-256 is
+  `6dc9d7c51fa2cbea7657db6e7fe6ca2cb6442c01665a20a7edefc12507eb9e78`.
+- **Root-gate receipt and edge case:** `just fmt` and `just lint` passed. The
+  complete `just test` gate passed with `CARGO_NET_OFFLINE=true`. Without that
+  setting, the unchanged `origin/main` lockfiles fail the same
+  `cargo generate-lockfile --locked` step after updating the live crates.io
+  index; the offline form passes without changing one byte of `Cargo.lock`.
+  This is a pre-existing time-dependent lock-check defect, not a manifest or
+  lock change in this branch, and it remains future repository-hardening work.
+- **Decision and future work:** Keep the nightly report files ephemeral and
+  the semantic regression corpus durable. When Actions are re-enabled, observe
+  both the required smoke job and one scheduled nightly job. Continue product
+  work with M2-009's exact Event hop and general Claim-backed Entity facts;
+  do not mislabel unadjudicated location Claims as selected current location.
+- **Rollback:** Revert the shared serializer/probe field, focused runner test,
+  and tracked envelope together. No production runtime, schema, external data,
+  policy, or deployment state changed.

@@ -153,6 +153,17 @@ class PropertyReportSelfTest(unittest.TestCase):
         self.assertNotEqual(completed.returncode, 0)
         self.assertIn("PROPERTY_FAILURE", completed.stderr)
 
+    def test_tracked_shrinker_envelope_passes_the_authoritative_verifier(self) -> None:
+        self.stage("PROPERTY_FAILURE")
+        tracked = (
+            ROOT
+            / "tests/property/beliefs/fixtures/regressions"
+            / "generated-smoke-99-deterministic-replay.json"
+        )
+        (self.report / "counterexample.json").write_bytes(tracked.read_bytes())
+        self._refresh_manifest(include_counterexample=True)
+        self.assertEqual(self.run_cli("verify").returncode, 0)
+
     def test_well_formed_infrastructure_failure_verifies_without_semantic_claims(self) -> None:
         self.stage("INFRA_FAILURE")
         self.assertEqual(self.run_cli("verify").returncode, 0)

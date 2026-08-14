@@ -40,6 +40,11 @@ pub const FIXTURE_SCHEMA_VERSION: u64 = 1;
 pub const REPORT_SCHEMA_VERSION: u64 = 1;
 pub const ARRIVAL_REPLAYS_PER_HISTORY: u64 = 4;
 
+const SMOKE_SEED: [u8; 32] = [
+    0xa7, 0x82, 0xd0, 0x5f, 0xac, 0xbf, 0x84, 0x2a, 0xfb, 0xbf, 0xb1, 0x60, 0xaf, 0x1c, 0x6a, 0x8c,
+    0xd1, 0x9b, 0x4d, 0x4d, 0x64, 0x14, 0x37, 0x14, 0xa4, 0x5f, 0xf5, 0x21, 0x3d, 0xfd, 0x3b, 0xc3,
+];
+
 const INVARIANTS: [&str; 4] = [
     "no_destructive_mutation",
     "deterministic_replay",
@@ -84,6 +89,25 @@ pub struct ShrinkProbe {
     pub original_complexity: usize,
     pub minimized_complexity: usize,
     pub minimized_fixture_json: Vec<u8>,
+    pub minimized_counterexample_json: Vec<u8>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RegressionReplay {
+    name: String,
+    sha256: String,
+}
+
+impl RegressionReplay {
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    #[must_use]
+    pub fn sha256(&self) -> &str {
+        &self.sha256
+    }
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -100,12 +124,19 @@ pub struct RunReceipt {
     arrival_replays: u64,
     regression_fixtures_replayed: u64,
     invariant_checks: BTreeMap<String, u64>,
+    #[serde(skip)]
+    regression_replays: Vec<RegressionReplay>,
 }
 
 impl RunReceipt {
     #[must_use]
     pub const fn status(&self) -> RunStatus {
         self.status
+    }
+
+    #[must_use]
+    pub fn regression_replays(&self) -> &[RegressionReplay] {
+        &self.regression_replays
     }
 }
 
@@ -126,6 +157,11 @@ struct Fixture {
     schema_version: u64,
     name: String,
     history: SemanticHistory,
+}
+
+struct TrackedFixture {
+    fixture: Fixture,
+    sha256: String,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -252,7 +288,9 @@ pub fn run(config: RunConfig) -> Result<RunReceipt, HarnessError> {
     prepare_report_dir(&report_dir)?;
     let root_seed = hex(&config.seed);
     let fixtures = regression_fixtures()?;
-    for fixture in &fixtures {
+    let mut regression_replays = Vec::with_capacity(fixtures.len());
+    for tracked in &fixtures {
+        let fixture = &tracked.fixture;
         let materialized = materialize(&fixture.history)?;
         check_history(&materialized, fixture.history.arrival_seed.as_bytes()).map_err(
             |failure| {
@@ -262,6 +300,10 @@ pub fn run(config: RunConfig) -> Result<RunReceipt, HarnessError> {
                 ))
             },
         )?;
+        regression_replays.push(RegressionReplay {
+            name: fixture.name.clone(),
+            sha256: tracked.sha256.clone(),
+        });
     }
 
     let mut receipt = RunReceipt {
@@ -275,11 +317,12 @@ pub fn run(config: RunConfig) -> Result<RunReceipt, HarnessError> {
         status: RunStatus::Pass,
         histories_generated: 0,
         arrival_replays: 0,
-        regression_fixtures_replayed: u64::try_from(fixtures.len()).unwrap_or(u64::MAX),
+        regression_fixtures_replayed: u64::try_from(regression_replays.len()).unwrap_or(u64::MAX),
         invariant_checks: INVARIANTS
             .into_iter()
             .map(|name| (name.to_owned(), 0))
             .collect(),
+        regression_replays,
     };
 
     for case_index in 0..config.cases {
@@ -317,22 +360,34 @@ pub fn run(config: RunConfig) -> Result<RunReceipt, HarnessError> {
 /// Returns an error when the synthetic history cannot be materialized or the
 /// fixture cannot be serialized.
 pub fn shrinker_probe() -> Result<ShrinkProbe, HarnessError> {
-    let semantic = generate_history([0x5a; 32], 99);
+    let root_seed = SMOKE_SEED;
+    let case_index = 99;
+    let semantic = generate_history(derive_seed(root_seed, case_index), case_index);
     let original_complexity = complexity(&semantic);
     let failure = PropertyFailure {
         invariant: Invariant::DeterministicReplay,
-        reason: "synthetic deterministic shrink probe".to_owned(),
+        reason: "controlled arrival-sensitive first-owner replay negative control".to_owned(),
         history: semantic,
-        case_index: 99,
-        root_seed: hex(&[0x5a; 32]),
+        case_index,
+        root_seed: hex(&root_seed),
     };
-    let minimized = shrink_matching(failure, |_| true)?;
+    let minimized = shrink_failure_matching(failure, |candidate| {
+        let Some(first) = candidate.claims.first() else {
+            return false;
+        };
+        candidate
+            .claims
+            .iter()
+            .any(|claim| claim.owner != first.owner)
+    })?;
     let minimized_complexity = complexity(&minimized.history);
     let minimized_fixture_json = serde_json::to_vec(&minimized.history).map_err(json_error)?;
+    let minimized_counterexample_json = json_bytes(&counterexample_value("smoke", &minimized))?;
     Ok(ShrinkProbe {
         original_complexity,
         minimized_complexity,
         minimized_fixture_json,
+        minimized_counterexample_json,
     })
 }
 
@@ -401,7 +456,7 @@ fn reject_symlink_components(path: &Path) -> Result<(), HarnessError> {
     Ok(())
 }
 
-fn regression_fixtures() -> Result<Vec<Fixture>, HarnessError> {
+fn regression_fixtures() -> Result<Vec<TrackedFixture>, HarnessError> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut paths = Vec::new();
     for class in ["claims", "beliefs"] {
@@ -431,7 +486,8 @@ fn regression_fixtures() -> Result<Vec<Fixture>, HarnessError> {
                     "property regression fixture is not a regular file".to_owned(),
                 ));
             }
-            let fixture = decode_fixture(&fs::read(&path).map_err(io_error)?)?;
+            let bytes = fs::read(&path).map_err(io_error)?;
+            let fixture = decode_fixture(&bytes)?;
             if fixture.schema_version != FIXTURE_SCHEMA_VERSION
                 || !names.insert(fixture.name.clone())
             {
@@ -439,7 +495,10 @@ fn regression_fixtures() -> Result<Vec<Fixture>, HarnessError> {
                     "property regression fixture schema or name is invalid".to_owned(),
                 ));
             }
-            Ok(fixture)
+            Ok(TrackedFixture {
+                fixture,
+                sha256: sha256_hex(&bytes),
+            })
         })
         .collect()
 }
@@ -1232,12 +1291,19 @@ fn failure(invariant: Invariant, reason: &str, history: &MaterializedHistory) ->
 
 fn shrink_failure(failure: PropertyFailure) -> Result<PropertyFailure, HarnessError> {
     let invariant = failure.invariant;
-    let mut still_fails = |candidate: &SemanticHistory| {
+    let still_fails = |candidate: &SemanticHistory| {
         let Ok(materialized) = materialize(candidate) else {
             return false;
         };
         check_history_without_shrink(&materialized, invariant).is_err()
     };
+    shrink_failure_matching(failure, still_fails)
+}
+
+fn shrink_failure_matching(
+    failure: PropertyFailure,
+    mut still_fails: impl FnMut(&SemanticHistory) -> bool,
+) -> Result<PropertyFailure, HarnessError> {
     if !still_fails(&failure.history) {
         return Err(HarnessError(
             "property failure did not reproduce before shrinking".to_owned(),
@@ -1354,37 +1420,7 @@ fn write_reports(
     if let Some(failure) = failure {
         write_json(
             report_dir.join("counterexample.json"),
-            &json!({
-                "schema_version": FIXTURE_SCHEMA_VERSION,
-                "name": format!(
-                    "generated-{}-{}-{}",
-                    receipt.profile,
-                    failure.case_index,
-                    invariant_key(failure.invariant).unwrap_or("replacement-cycle-rejection")
-                ),
-                "generator_schema_version": GENERATOR_SCHEMA_VERSION,
-                "shrinker_schema_version": SHRINKER_SCHEMA_VERSION,
-                "minimized": true,
-                "profile": receipt.profile,
-                "seed": failure.root_seed,
-                "case_index": failure.case_index,
-                "invariant": failure.invariant.fixture_name(),
-                "reason": failure.reason,
-                "reproduction_command": format!(
-                    "cargo run --locked -p engram-property-tests -- --profile {} --cases {} --seed {} --report-dir .cache/ci/property/reproduction",
-                    receipt.profile,
-                    failure.case_index.saturating_add(1),
-                    failure.root_seed
-                ),
-                "promotion_path": format!(
-                    "tests/property/{}/fixtures/regressions/generated-{}-{}-{}.json",
-                    if failure.invariant == Invariant::NoDestructiveMutation { "claims" } else { "beliefs" },
-                    receipt.profile,
-                    failure.case_index,
-                    invariant_key(failure.invariant).unwrap_or("replacement-cycle-rejection")
-                ),
-                "history": failure.history,
-            }),
+            &counterexample_value(&receipt.profile, failure),
         )?;
     }
     let mut paths = vec!["result.json", "test.log"];
@@ -1439,20 +1475,51 @@ fn result_value(receipt: &RunReceipt, failure: Option<&PropertyFailure>) -> Valu
     value
 }
 
-fn invariant_key(invariant: Invariant) -> Option<&'static str> {
+fn invariant_slug(invariant: Invariant) -> &'static str {
     match invariant {
-        Invariant::NoDestructiveMutation => Some("no_destructive_mutation"),
-        Invariant::DeterministicReplay => Some("deterministic_replay"),
-        Invariant::TemporalConsistency => Some("temporal_consistency"),
-        Invariant::LineageCompleteness => Some("lineage_completeness"),
-        Invariant::ReplacementCycleRejection => None,
+        Invariant::NoDestructiveMutation => "no-destructive-mutation",
+        Invariant::DeterministicReplay => "deterministic-replay",
+        Invariant::TemporalConsistency => "temporal-consistency",
+        Invariant::LineageCompleteness => "lineage-completeness",
+        Invariant::ReplacementCycleRejection => "replacement-cycle-rejection",
     }
 }
 
-fn write_json(path: PathBuf, value: &impl Serialize) -> Result<(), HarnessError> {
+fn counterexample_value(profile: &str, failure: &PropertyFailure) -> Value {
+    let invariant_slug = invariant_slug(failure.invariant);
+    json!({
+        "schema_version": FIXTURE_SCHEMA_VERSION,
+        "name": format!("generated-{profile}-{}-{invariant_slug}", failure.case_index),
+        "generator_schema_version": GENERATOR_SCHEMA_VERSION,
+        "shrinker_schema_version": SHRINKER_SCHEMA_VERSION,
+        "minimized": true,
+        "profile": profile,
+        "seed": failure.root_seed,
+        "case_index": failure.case_index,
+        "invariant": failure.invariant.fixture_name(),
+        "reason": failure.reason,
+        "reproduction_command": format!(
+            "cargo run --locked -p engram-property-tests -- --profile {profile} --cases {} --seed {} --report-dir .cache/ci/property/reproduction",
+            failure.case_index.saturating_add(1),
+            failure.root_seed
+        ),
+        "promotion_path": format!(
+            "tests/property/{}/fixtures/regressions/generated-{profile}-{}-{invariant_slug}.json",
+            if failure.invariant == Invariant::NoDestructiveMutation { "claims" } else { "beliefs" },
+            failure.case_index
+        ),
+        "history": failure.history,
+    })
+}
+
+fn json_bytes(value: &impl Serialize) -> Result<Vec<u8>, HarnessError> {
     let mut bytes = serde_json::to_vec_pretty(value).map_err(json_error)?;
     bytes.push(b'\n');
-    fs::write(path, bytes).map_err(io_error)
+    Ok(bytes)
+}
+
+fn write_json(path: PathBuf, value: &impl Serialize) -> Result<(), HarnessError> {
+    fs::write(path, json_bytes(value)?).map_err(io_error)
 }
 
 fn materialize_claim(subject: u64, claim: &SemanticClaim) -> Result<Claim, HarnessError> {
@@ -1815,7 +1882,8 @@ mod tests {
 
     #[test]
     fn fixture_round_trip_is_byte_idempotent() {
-        for fixture in regression_fixtures().unwrap() {
+        for tracked in regression_fixtures().unwrap() {
+            let fixture = tracked.fixture;
             let mut bytes = serde_json::to_vec_pretty(&fixture).unwrap();
             bytes.push(b'\n');
             let decoded: Fixture = serde_json::from_slice(&bytes).unwrap();
