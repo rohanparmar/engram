@@ -8758,3 +8758,31 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   signal path can drop the stream and relies on the durable pending operation
   for safe replay. Normal sync drain and post-abort join now have independent
   deadlines; preserve both when moving SQLite work or changing shutdown.
+
+## 2026-08-15 — M3-005A PR #69 publication and merge receipt
+
+- **Ready publication:** [PR #69](https://github.com/rohanparmar/engram/pull/69)
+  published the exact 27-file candidate non-draft from DCO-signed implementation
+  commit `74d3b7eae56cc1744f06e70868de80366372b157` against exact base
+  `c922a25057493a04a865430668f72bdbc3f06936`.
+- **Live boundary:** Immediately before merge, GitHub reported `MERGEABLE` and
+  `CLEAN`, with zero review threads, zero submitted reviews, and zero check
+  runs. Actions were live-confirmed disabled through 2026-08-31, so no hosted
+  validation is claimed. Independent fixed-byte Spec/security and
+  Standards/runtime reviews both returned PASS with zero remaining findings.
+- **Observed merge:** The PR merged at `2026-08-14T21:40:32Z` as exact merge
+  commit `909bb48e8aaee15dcb550035a1bb11d5f78d827f`; a post-merge fetch confirmed
+  `origin/main` at that exact commit. The final GraphQL thread read remained
+  empty.
+- **Completion boundary:** This closes the bounded M3-005A local-only Edge
+  Event-lane candidate, including transactional cursor/result persistence,
+  lost-Ack replay, partial-retry catch-up, lowered-limit fail-closed behavior,
+  sealed bootstrap provenance, and bounded shutdown drain. Formal M3-005 stays
+  `TODO`; mTLS/identity, production authority, Evidence/packages,
+  bandwidth/pause, long-lived idle streaming, Toxiproxy/72-hour proof, and
+  package signatures remain unimplemented.
+- **Future guidance:** Continue from exact merged main. Preserve immutable
+  pending operations and receipt/cursor history, never promote local-only
+  receipts or reclaim Events from them, and resolve an incompatible lowered
+  replay limit through an accepted recovery protocol rather than rewriting the
+  batch.
