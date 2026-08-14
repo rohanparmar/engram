@@ -121,11 +121,16 @@ fn event_get_rejects_recorded_time_projection_that_disagrees_with_signed_wire() 
     ));
     let connection = Connection::open(&database).unwrap();
     connection
-        .execute_batch(
-            "DROP TRIGGER edge_events_v1_reject_update;
-             UPDATE edge_events_v1
-             SET recorded_at_nanos = recorded_at_nanos + 1;",
-        )
+        .execute_batch(concat!(
+            "DROP TRIGGER edge_events_v1_reject_update;\n",
+            "UPDATE edge_events_v1\n",
+            "SET recorded_at_nanos = recorded_at_nanos + 1;\n",
+            "CREATE TRIGGER edge_events_v1_reject_update\n",
+            "BEFORE UPDATE ON edge_events_v1\n",
+            "BEGIN\n",
+            "    SELECT RAISE(ABORT, 'edge event ledger is append-only');\n",
+            "END;",
+        ))
         .unwrap();
     drop(connection);
 

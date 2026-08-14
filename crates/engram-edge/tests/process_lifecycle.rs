@@ -130,6 +130,8 @@ fn daemon_is_offline_ready_and_sigterm_checkpoints_before_successful_exit() {
     assert_eq!(health["status"], "OFFLINE_READY");
     assert_eq!(health["degraded_mode"], "OFFLINE_READY");
     assert_eq!(health["components"]["ledger"], "READY");
+    assert_eq!(health["components"]["event_outbox"], "READY");
+    assert_eq!(health["components"]["evidence_queue"], "READY");
     assert_eq!(health["components"]["hub"], "DISCONNECTED");
     assert_eq!(health["components"]["sync_client"], "UNAVAILABLE");
     assert_eq!(health["components"]["query_cache"], "UNAVAILABLE");
@@ -151,6 +153,9 @@ fn daemon_is_offline_ready_and_sigterm_checkpoints_before_successful_exit() {
         "# HELP engram_edge_ready Whether the edge ledger is ready.\n\
 # TYPE engram_edge_ready gauge\n\
 engram_edge_ready 1\n\
+# HELP engram_edge_queues_ready Whether the durable event and Evidence queues are ready.\n\
+# TYPE engram_edge_queues_ready gauge\n\
+engram_edge_queues_ready 1\n\
 # HELP engram_edge_hub_connected Whether the edge is connected to its hub.\n\
 # TYPE engram_edge_hub_connected gauge\n\
 engram_edge_hub_connected 0\n"

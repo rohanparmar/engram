@@ -8044,3 +8044,340 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   rewrite task history, promote Draft policy state, delete immutable history,
   or force-remove dirty worktrees. Remove only a verified-clean merged worktree
   with `git worktree remove`; no shell deletion command is needed.
+
+## 2026-08-14 — M3-002 merge receipt and M3-003 feature-first start
+
+- **M3-002 merge receipt:** Ready PR #64 merged sequentially at
+  `0a94bf72b2c175860398ef46406e3d84fc500892` after exact head
+  `029b3d7b17c6634a1cbd0145ebcc620df8eebaef` was live-verified
+  mergeable/CLEAN with zero review threads, zero submitted reviews, and no
+  check runs. Repository GitHub Actions remained disabled. The verified-clean
+  `/Users/rohanparmar/Desktop/engram-m3-002-edge-daemon` worktree was removed
+  using `git worktree remove`; older dirty worktrees were preserved.
+- **Next exact boundary:** M3-003 starts on `task/M3-003-edge-outbox` from that
+  exact merge. Formal M3-003 remains `TODO`: M1-005 and M3-002 are still formal
+  dependencies, and this feature-first slice does not alter their graph state.
+- **State decision:** Durable, uploaded, acknowledged, and reclaimable are
+  distinct monotonic facts. A send or completed object upload is not Hub
+  durability. Event envelopes always receive scheduler priority over large
+  Evidence objects, but priority must not mutate or discard either queue.
+- **Disk-pressure decision:** Capacity pressure must return a named degraded
+  outcome or reject new work before mutation. It may not silently reclaim an
+  unacknowledged event or Evidence record. Reclamation requires exact
+  item-bound durability evidence plus the applicable retention decision.
+- **Parallel plan:** Separate workers own the event outbox, Evidence queue, and
+  shared persistence/state-machine audit; root owns composition, daemon-facing
+  state, acceptance tests, fixed-point review, publication, merge, and this
+  durable report. No worker may commit or publish independently.
+- **Future dependencies:** M3-001 owns accepted resume/acknowledgement and
+  Evidence-ticket semantics; M3-004/M3-005 own the real Hub and client. Until
+  those contracts exist, this slice can prove local durable queue mechanics
+  and fail-closed transitions, not end-to-end synchronization or Hub
+  durability.
+
+## 2026-08-14 — M3-003 edge outbox and Evidence queue implementation receipt
+
+- **Status and proof boundary:** The bounded feature-first candidate is
+  implemented and locally green from exact base
+  `0a94bf72b2c175860398ef46406e3d84fc500892`; formal M3-003 remains `TODO`
+  because M3-002 and M1-005 remain formal task-graph dependencies. This entry
+  does not claim accepted M3-001 transport/receipt semantics, production
+  Evidence admission, end-to-end sync, physical reclaim, publication, merge,
+  or formal completion.
+- **Atomic persistence:** `db/edge/0002_sync_queue.sql` and the
+  `engram-ledger` migration runner add an exact atomic v1-to-v2 upgrade in the
+  existing WAL-backed edge database. Exact v1 is validated before v2; the
+  migration rebuilds the version marker, deterministically backfills existing
+  events with stable `ROW_NUMBER()` order, creates an `AFTER INSERT` event
+  trigger, requires the exact ordered v1/v2 marker pair, validates the exact
+  final schema, and commits together. Unknown, malformed, partial, or
+  out-of-order schemas fail closed. An interrupted transaction restores exact
+  v1 and can be retried on reopen.
+- **Schema and invariants:** `edge_event_outbox_v1` stores stable event order
+  and an optional exact acknowledgement receipt. `edge_evidence_queue_items_v1`
+  binds fixed-width identity/hash/site facts, canonical classifications,
+  non-zero full-`u64` size, a bounded traversal-safe relative locator, and
+  independent upload and acknowledgement receipts.
+  `edge_evidence_retention_decisions_v1` stores immutable policy-bound history.
+  Triggers forbid queue/history deletion, descriptor or identity rewrite, and
+  upload/acknowledgement regression. The newest policy epoch controls Evidence
+  eligibility; a late older decision cannot override a newer `RETAIN`.
+- **Event API:** `EventOutbox` is validate-only, returns bounded stable FIFO
+  event envelopes before Evidence, provides bounded idempotent reconciliation
+  for pre-trigger gaps, reports exact retained count/bytes and named pressure,
+  and exposes locally durable/acknowledged/reclaimable milestones. Production
+  acknowledgement fails closed pending M3-001. Test-only acknowledgement uses
+  an opaque `LOCAL_DEVELOPMENT_ONLY` exact-item proof. Events remain in the
+  append-only ledger and always report non-reclaimable; no physical delete API
+  exists.
+- **Evidence API:** `EvidenceQueue` is validate-only and persists exact
+  descriptor, upload, acknowledgement, and latest retention facts. Upload does
+  not imply Hub durability, and acknowledgement may precede upload after
+  content-addressed deduplication. Production admission, acknowledgement,
+  retention authorization, and reclaim fail closed pending M1-005/M3-001.
+  Local-only mechanics require exact acknowledgement plus the latest explicit
+  allow decision before returning a bounded reclaim candidate; they never
+  delete the payload.
+- **Daemon and scheduling:** `EdgeUploadQueues` hosts both validate-only handles
+  against the daemon's exact ledger file after migration. Queue-open failure is
+  redacted and fail-closed. `/health` reports `event_outbox: READY` and
+  `evidence_queue: READY`; `/metrics` adds `engram_edge_queues_ready 1` without
+  changing truthful `hub_connected 0`. The composed scheduler selects bounded
+  event work first, then one size-bounded Evidence candidate, then `Idle`.
+- **Observed acceptance:** Migration tests passed **9/9**, and the complete
+  ledger package passed **27/27**: 2 admission, 7 failure, 8 ledger, 1 signed
+  demo, and 9 migration tests. Outbox tests passed **8/8**, and Evidence tests
+  passed **7/7**. The complete edge proof passed **18 library + 7 process + 1
+  scheduler integration test = 26/26**. The scheduler test first
+  selected Evidence with an empty event lane, then observed a trigger-created
+  event preempt the still-pending Evidence object, and observed the same
+  priority after reopen. Strict all-target Clippy with warnings denied,
+  Rustfmt, and diff hygiene passed.
+- **Disk pressure and starvation:** Capacity pressure returns `Normal` or a
+  named non-destructive degradation; it does not silently discard or reclaim
+  events or Evidence. Strict event priority can starve Evidence indefinitely
+  under a continuous event backlog. M3-005 must define bounded fairness or
+  bandwidth allocation without allowing large Evidence to delay event
+  envelopes, and M3-010 must expose the resulting queue depth/age/disk-pressure
+  degraded state.
+- **Future contract work:** M3-001 owns exact Hub receipts, cursors, resume,
+  deduplication, tickets/packages, versioning, and backpressure. M1-005 owns the
+  authenticated production Evidence writer/admission, trusted locator/root,
+  lifecycle, consent, and retention contract. M3-004 owns Hub durable ingest;
+  M3-005 owns reconnecting sync, retries, transactional cursor application,
+  and fairness; M3-010 owns configured degraded-mode thresholds and operator
+  recovery. Power-loss/SIGKILL, disk-full mutation, multi-process contention,
+  physical reclaim, bandwidth, 72-hour chaos, hardware, benchmark, safety,
+  regulatory, and production results remain unproved.
+- **Rollback, publication, and merge:** Before publication, discard the branch.
+  After any v2 database exists, do not delete or rewrite markers, queue rows,
+  acknowledgement facts, or retention history and do not downgrade in place;
+  use a forward-compatible reader/migration plan that preserves durable facts.
+  DCO commit, PR, independent fixed-point review, live review-thread state,
+  merge SHA, and clean worktree-removal receipts remain pending. GitHub Actions
+  remain intentionally disabled through 2026-08-31, so no hosted check is
+  claimed.
+
+## 2026-08-14 — M3-003 fixed-point non-completion and scheduler-race findings
+
+- **Review verdict:** Focused component and integration tests remain valid, but
+  fixed-point review found five blockers, so the candidate is not ready for
+  publication or formal completion. This is a review correction receipt, not a
+  replacement for the earlier observed test counts.
+- **Incomplete event state:** Events have local durability and a local-only
+  acknowledgement storage mechanic, while physical reclaim remains disabled.
+  They do not yet expose a distinct uploaded state or an accepted reclaimable
+  transition, so the required durable/uploaded/acknowledged/reclaimable event
+  state model is incomplete.
+- **Pressure is not daemon-configured:** Component APIs classify caller-
+  supplied outbox limits and return caller-supplied Evidence degradation, but
+  `engramd` neither configures nor invokes queue pressure policy and exposes no
+  pressure-triggered degraded state. The no-silent-loss mechanics passed; the
+  configured daemon pressure-response acceptance criterion did not.
+- **Sync and chaos remain absent:** M3-001 has not accepted resumable cursor or
+  production acknowledgement semantics, and M3-004/M3-005 do not yet provide
+  the real Hub/client. Production acknowledgement therefore remains fail-
+  closed. No 72-hour offline/chaos matrix has proven zero acknowledged-event
+  loss or duplicates; local reopen tests are not that proof.
+- **Queue readiness boundary:** `event_outbox: READY`, `evidence_queue: READY`,
+  and `engram_edge_queues_ready 1` mean only that the two migrated local queue
+  handles opened successfully. They do not mean sync, Hub acknowledgement,
+  configured pressure response, acceptable backlog, or reclaim authority is
+  ready.
+- **Standards race:** `EdgeUploadQueues::next_upload` reads the event outbox and
+  Evidence queue through separate SQLite connections. An event can commit
+  after the event read reports empty but before Evidence selection completes,
+  allowing Evidence to be returned while event work is pending. The existing
+  sequential integration test does not cover that interleaving. A linearized
+  selection or final event-priority recheck plus a deterministic regression
+  test is required; remediation evidence remains pending.
+- **Publication state:** Do not commit, publish, merge, or report fixed-point
+  PASS until the race is closed and the report distinguishes any deliberately
+  deferred Spec requirements from completed acceptance. Formal task/dependency
+  state remains unchanged.
+
+## 2026-08-14 — M3-003 scheduler-race remediation receipt
+
+- **Inspected correction:** `EdgeUploadQueues` now owns a third validate-only
+  WAL connection used only for scheduling arbitration. Mutable `next_upload`
+  starts `BEGIN IMMEDIATE` before reading either lane and commits only after an
+  event, Evidence, or idle selection is formed. SQLite therefore blocks event
+  writers during the gap between the separate outbox and Evidence reader
+  connections. Bounded lock/open failures map to stable redacted
+  `SCHEDULER_BUSY` and `SCHEDULER_STORAGE_UNAVAILABLE` results.
+- **Deterministic race proof:** The channel-controlled unit test pauses exactly
+  after an empty event read while arbitration remains active. A separate
+  zero-timeout SQLite writer receives `BUSY`/`LOCKED`; after arbitration commits,
+  the writer retries successfully and the next scheduler call returns the
+  trigger-enqueued event ahead of the still-pending Evidence object. The exact
+  focused command passed **1/1** with 18 other library tests filtered out.
+- **Integration proof:** The external `queue_scheduler` integration still
+  passed **1/1**, proving Evidence selection with an empty event lane,
+  trigger-created event preemption, and priority after reopen. These focused
+  receipts close the Standards cross-connection race at the local SQLite seam.
+  Refreshed full-package, strict-lint, formatting, and root-gate receipts are
+  still pending and are not inferred.
+- **Remaining review blockers:** The correction does not add full event
+  uploaded/reclaimable state, daemon-configured pressure response, accepted
+  resumable cursor/production acknowledgement, or 72-hour offline proof. Queue
+  `READY` still means only that local migrated handles opened. Do not hold the
+  immediate arbitration lock across future M3-005 transport I/O.
+
+## 2026-08-14 — M3-003 post-arbitration focused gate addendum
+
+- **Final edge count:** After the arbitration correction, full
+  `cargo test --locked -p engram-edge` passed **19 library + 7 process + 1
+  scheduler integration = 27/27**. This supersedes the earlier 26-test branch
+  count by adding the deterministic scheduler-race unit; no earlier ledger
+  entry is rewritten.
+- **Focused and static receipts:** The scheduler-race unit passed, the external
+  scheduler integration passed **1/1**, strict all-target
+  `engram-edge` Clippy with warnings denied passed, `cargo fmt --all -- --check`
+  passed, and `git diff --check` passed.
+- **Review state:** These receipts close the scheduler race only. The four Spec
+  non-completion blockers remain, and migration Standards findings are still
+  under remediation. Do not claim a final ledger/fixed-point PASS, publication,
+  or merge receipt yet.
+
+## 2026-08-14 — M3-003 migration Standards remediation receipt
+
+- **Foreign-key integrity:** Every `EdgeLedger::open` now runs
+  `PRAGMA foreign_key_check` after schema initialization and returns
+  `StorageCorrupt` if any row is reported. The hostile test disables foreign-
+  key enforcement, inserts an orphan event-outbox row, observes
+  `PRAGMA quick_check(1) = ok`, and then proves reopen rejects the database.
+  This closes the gap where exact schema text plus `quick_check` could accept
+  referential corruption.
+- **Bounded legacy upgrade:** The public
+  `MAX_ATOMIC_V1_QUEUE_MIGRATION_EVENTS` boundary is exactly **4,096**. Inside
+  the existing immediate initialization transaction, exact v1 is validated and
+  checked for a 4,097th event before v2 SQL runs. A 4,096-event fixture migrates;
+  4,097 fails closed with `LegacyMigrationLimitExceeded`, leaves only the v1
+  marker, and creates no v2 outbox. Larger v1 ledgers require a future resumable
+  bounded migration; extending the startup write transaction is not accepted.
+- **Full-`u64` constraints:** Evidence `byte_size` and retention
+  `policy_epoch` remain canonical 20-digit decimal text and now also require a
+  lexicographic value no greater than `18446744073709551615`. Equal width makes
+  lexical and unsigned numeric order equivalent. Tests accept exact `u64::MAX`
+  and reject max-plus-one in both domains; Evidence size remains non-zero.
+- **Corrected final ledger counts:** The final migration suite is **11/11**,
+  superseding the historical 9/9 receipt. The final full `engram-ledger` total
+  is **29/29**: 2 admission, 7 failure, 8 ledger, 1 signed-demo, and 11
+  migration tests. Earlier 9/9 and 27/27 entries remain immutable historical
+  snapshots rather than being rewritten.
+- **Remaining scope:** These corrections close the three migration Standards
+  findings but do not close M3-003's four Spec non-completion blockers: full
+  event uploaded/reclaimable state, daemon-configured pressure response,
+  accepted resumable sync/production acknowledgement, and 72-hour offline
+  proof. Publication, merge, and formal task status remain unchanged.
+
+## 2026-08-14 — M3-003 migration post-remediation gate addendum
+
+- **Exact final receipts:** The migration suite passed **11/11** and full
+  `engram-ledger` passed **29/29**. Strict all-feature/all-target Clippy with
+  warnings denied passed, Rustfmt check passed, and `git diff --check` passed.
+- **TDD evidence:** Red states were observed before implementation for the
+  orphan foreign-key fixture, max-plus-one fixed-width decimals, and the
+  missing bounded-migration API/error. Their final green coverage corresponds
+  to the three inspected Standards corrections in the prior ledger entry.
+- **Verdict boundary:** Migration Standards remediation is green. Formal
+  M3-003 remains `TODO` for the unchanged four Spec blockers; this receipt does
+  not claim publication, merge, production sync, or 72-hour evidence.
+
+## 2026-08-14 — M3-003 final pre-publication local gate receipt
+
+- **Root lint remediation:** The first root `just lint` found two exhaustive-
+  match regressions introduced by `LegacyMigrationLimitExceeded`. The Hub
+  append adapter now classifies it as retryable `StorageUnavailable`; Inspector
+  API classifies it as the existing internal invalid-ledger-state response.
+  Root `just lint` then passed.
+- **CLI corruption fixture:** The first full pinned-cache `just test` reached a
+  CLI fixture whose deliberate row tampering had dropped an exact-schema
+  append-only trigger, making the intended corrupt-projection assertion
+  unreachable. The fixture now restores the exact original trigger bytes after
+  tampering, and its focused CLI test passed.
+- **Final root receipts:** After `corepack enable`, root `just fmt` passed. Root
+  `just lint` passed. The exact command
+  `ENGRAM_MISE_ROOT=/Users/rohanparmar/Desktop/engram/.cache/mise/macos-arm64
+  CARGO_NET_OFFLINE=true just test` passed through
+  `Foundation test gate completed.` without lockfile mutation.
+- **Transient environment attempts:** One forced-offline fresh-cache attempt
+  stopped before the intended license negative control because a required crate
+  was not cached. One normal fresh-cache test stopped on lockfile drift. Neither
+  is a product failure or a contrary test result; the pinned repository snapshot
+  subsequently completed the full root test gate without mutating the lockfile.
+- **Verdict boundary:** Local pre-publication root gates are green, but the four
+  fixed-point Spec blockers remain: complete event uploaded/reclaimable state,
+  daemon-configured pressure response, accepted resumable sync/production
+  acknowledgement, and 72-hour offline proof. Formal M3-003 remains `TODO`; no
+  publication, review, merge, or hosted-check receipt is claimed.
+
+## 2026-08-14 — M3-003 feature-first publication-boundary correction
+
+- **Decision correction:** The four explicit Spec blockers prevent formal
+  M3-003 `DONE`; they do not prevent publishing and merging the accepted
+  bounded feature-first candidate after its final actionable review findings
+  close. Earlier pre-remediation entries that described publication as blocked
+  record the state at those review points, not the final merge policy.
+- **Changed-file correction:** Root-gate remediation also changes
+  `crates/engram-cli/tests/m1_007_formats.rs`, `services/hub/src/append.rs`, and
+  `services/inspector-api/src/main.rs`. The Hub and Inspector changes are
+  exhaustive classification for `LegacyMigrationLimitExceeded`; the CLI
+  fixture restores the exact immutable trigger after deliberate row tampering.
+  No protobuf, generated binding, API route/schema, accepted RFC/ADR, task-graph
+  state, or deployment unit changes in this slice.
+
+## 2026-08-14 — M3-003 final Standards remediation and root-gate receipt
+
+- **Local acknowledgement authority:** The final Standards pass found that a
+  test-only Event acknowledgement could leave the retry lane and look like Hub
+  durability. Local-only receipts now remain eligible for upload, production
+  acknowledgement still fails closed, and `EventMilestones` exposes the
+  explicit `AwaitingAcceptedHubReceipt` or `LocalDevelopmentOnly` authority
+  instead of overlapping Hub/local booleans. M3-001 must add a separate
+  production receipt fact rather than reinterpret or replace local evidence.
+- **Diagnostic boundary:** `QueuedEvent` and `EvidenceState` now use custom
+  bounded `Debug` output. Exact Event/Evidence identities, protobuf bytes,
+  upload/acknowledgement receipts, and retention decision identifiers are
+  redacted; sentinel tests prove those bytes are absent from diagnostics.
+- **Single exact schema authority:** `engram-ledger` now exposes a validate-only
+  exact-v2 check that verifies WAL mode, the exact ordered marker pair, complete
+  schema snapshot, foreign keys, and `quick_check` under `BEGIN IMMEDIATE`
+  without creating or migrating schema. Both public queue constructors call
+  this owner check after their stable error classification. Three regressions
+  replace real guards with same-name no-op triggers and prove the ledger,
+  outbox, and Evidence queue fail closed without mutating the hostile schema.
+- **Focused receipts:** The v2 migration suite passed **12/12** and the complete
+  ledger package passed **30/30**. Event-outbox tests passed **10/10**,
+  Evidence-queue tests **9/9**, and the complete edge package passed **23
+  library + 7 process + 1 scheduler integration = 31/31**. Strict package
+  Clippy with warnings denied, Rustfmt, and diff hygiene passed.
+- **Repository receipt:** On the final code bytes, root `just fmt` and
+  `CARGO_NET_OFFLINE=true just lint` passed. The pinned-cache
+  `CARGO_NET_OFFLINE=true just test` completed the disposable PostgreSQL,
+  complete Rust workspace, Python, TypeScript, C++, cross-language conformance,
+  and property-test gates through `Foundation test gate completed.`
+- **Fixed-point review receipt:** Independent final Standards and Spec reviews
+  returned unconditional `PASS` on the corrected branch. Standards confirmed
+  the local-only acknowledgement boundary, redacted diagnostics, exact schema
+  authority, and scheduler arbitration. Spec confirmed that the report matches
+  the code and separates bounded publication from formal completion.
+- **Status boundary:** The four formal M3-003 blockers remain unchanged:
+  complete event uploaded/reclaimable state, daemon-configured pressure
+  response, accepted resumable sync/production acknowledgement, and 72-hour
+  offline proof. They prevent formal `DONE`, not the accepted bounded
+  feature-first publication and sequential merge.
+
+## 2026-08-14 — M3-003 publication receipt
+
+- **Exact candidate:** DCO-signed commit
+  `19907c6eb4e8889ee72a53a8ab92307ec9596bcd` was pushed as ready, non-draft PR
+  #65 from `task/M3-003-edge-outbox` to `main`, whose exact base was
+  `0a94bf72b2c175860398ef46406e3d84fc500892`.
+- **Live GitHub state:** PR #65 reported `OPEN`, `MERGEABLE`, and `CLEAN`, with
+  zero review threads, zero submitted reviews, and zero status-check runs.
+  Repository Actions permissions reported `enabled: false`; no hosted check is
+  claimed.
+- **Sequential boundary:** PR #65 is the only feature candidate being
+  published. Merge SHA and verified-clean worktree removal remain pending; do
+  not begin or publish the next feature branch before observing both.

@@ -26,16 +26,27 @@ use rusqlite::{
     params, Connection, OpenFlags, OptionalExtension, Transaction, TransactionBehavior,
 };
 
-const MIGRATION: &str = include_str!(concat!(
+const MIGRATION_V1: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../db/edge/0001_event_ledger.sql"
 ));
+const MIGRATION_V2: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../db/edge/0002_sync_queue.sql"
+));
+const MIGRATION_V1_ID: &str = "engram.edge-event-ledger/0001-local-candidate";
+const MIGRATION_V2_ID: &str = "engram.edge-offline-queues/0002-local-candidate";
 const LOCAL_SCOPE: &str = "local-development-only";
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 /// Maximum number of events returned by one bounded replay.
 pub const MAX_BOUNDED_REPLAY_EVENTS: usize = 64;
 /// Maximum aggregate exact protobuf bytes returned by one scoped boot read.
 pub const MAX_BOUNDED_REPLAY_PROTOBUF_BYTES: usize = 4 * 1024 * 1024;
+/// Largest legacy candidate ledger supported by the one-transaction v2 migration.
+///
+/// Larger ledgers fail closed until a future version provides a resumable
+/// bounded migration rather than extending the startup write transaction.
+pub const MAX_ATOMIC_V1_QUEUE_MIGRATION_EVENTS: u64 = 4_096;
 
 #[derive(Clone, Copy)]
 struct PolicyIdentity {
@@ -277,6 +288,8 @@ pub enum LedgerError {
     LocalCandidatePolicyEpochCollision,
     /// A pre-M1-003 prototype table exists and cannot be upgraded losslessly.
     LegacySchemaDetected,
+    /// A legacy candidate ledger requires a future resumable queue migration.
+    LegacyMigrationLimitExceeded,
     /// The namespaced edge-ledger schema version is absent or unsupported.
     SchemaVersionMismatch,
     /// A stored row or admitted event violated the indexed storage contract.
@@ -305,6 +318,9 @@ impl Display for LedgerError {
                 "different local policy candidates claimed one epoch"
             }
             Self::LegacySchemaDetected => "legacy edge ledger requires an explicit migration",
+            Self::LegacyMigrationLimitExceeded => {
+                "legacy edge ledger exceeds the bounded queue migration limit"
+            }
             Self::SchemaVersionMismatch => "edge ledger schema version is unsupported",
             Self::InvalidIndexedEvent => "event or stored index is invalid",
             Self::DuplicateIdentityConflict => {
@@ -334,6 +350,52 @@ impl From<rusqlite::Error> for LedgerError {
             _ => Self::StorageFailure,
         }
     }
+}
+
+/// Validates an existing version-2 edge ledger without creating or migrating it.
+///
+/// Queue consumers use this owner-provided check so the exact tables, indexes,
+/// triggers, constraints, migration markers, and foreign keys are validated by
+/// the same crate that installs them. The validation transaction performs no
+/// durable writes.
+///
+/// # Errors
+///
+/// Returns [`LedgerError::SchemaVersionMismatch`] when the exact version-2
+/// schema is absent or incompatible, or a stable storage error when validation
+/// cannot safely complete.
+pub fn validate_existing_offline_queue_schema(path: impl AsRef<Path>) -> Result<(), LedgerError> {
+    let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
+        | OpenFlags::SQLITE_OPEN_URI
+        | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    let mut connection = Connection::open_with_flags(path, flags)?;
+    connection.busy_timeout(BUSY_TIMEOUT)?;
+    connection.pragma_update(None, "foreign_keys", true)?;
+    connection.pragma_update(None, "recursive_triggers", true)?;
+    let journal_mode: String =
+        connection.pragma_query_value(None, "journal_mode", |row| row.get(0))?;
+    if !journal_mode.eq_ignore_ascii_case("wal") {
+        return Err(LedgerError::SchemaVersionMismatch);
+    }
+
+    let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    if migration_markers(&transaction)?
+        != [
+            (1, MIGRATION_V1_ID.to_owned()),
+            (2, MIGRATION_V2_ID.to_owned()),
+        ]
+    {
+        return Err(LedgerError::SchemaVersionMismatch);
+    }
+    validate_schema(&transaction, 2)?;
+    validate_foreign_keys(&transaction)?;
+    let quick_check: String =
+        transaction.query_row("PRAGMA quick_check(1)", [], |row| row.get(0))?;
+    if quick_check != "ok" {
+        return Err(LedgerError::StorageCorrupt);
+    }
+    transaction.commit()?;
+    Ok(())
 }
 
 /// A local `SQLite` event ledger.
@@ -369,6 +431,7 @@ impl EdgeLedger {
         }
         connection.pragma_update(None, "synchronous", "FULL")?;
         initialize_schema(&mut connection)?;
+        validate_foreign_keys(&connection)?;
         let quick_check: String =
             connection.query_row("PRAGMA quick_check(1)", [], |row| row.get(0))?;
         if quick_check != "ok" {
@@ -946,21 +1009,108 @@ fn initialize_schema(connection: &mut Connection) -> Result<(), LedgerError> {
     if table_exists(&transaction, "edge_events")? {
         return Err(LedgerError::LegacySchemaDetected);
     }
-    if !table_exists(&transaction, "edge_events_v1")? {
-        transaction.execute_batch(MIGRATION)?;
-    }
-    let migration_id = transaction
-        .query_row(
-            "SELECT migration_id FROM edge_schema_migrations WHERE version = 1",
-            [],
-            |row| row.get::<_, String>(0),
-        )
-        .optional()?;
-    if migration_id.as_deref() != Some("engram.edge-event-ledger/0001-local-candidate") {
+    let events_exist = table_exists(&transaction, "edge_events_v1")?;
+    let markers_exist = table_exists(&transaction, "edge_schema_migrations")?;
+    if !events_exist && !markers_exist {
+        transaction.execute_batch(MIGRATION_V1)?;
+    } else if events_exist != markers_exist {
         return Err(LedgerError::SchemaVersionMismatch);
     }
+
+    match migration_markers(&transaction)?.as_slice() {
+        [(1, migration_id)] if migration_id == MIGRATION_V1_ID => {
+            validate_schema(&transaction, 1)?;
+            validate_v1_migration_bound(&transaction)?;
+            transaction.execute_batch(MIGRATION_V2)?;
+        }
+        [(1, migration_v1), (2, migration_v2)]
+            if migration_v1 == MIGRATION_V1_ID && migration_v2 == MIGRATION_V2_ID => {}
+        _ => return Err(LedgerError::SchemaVersionMismatch),
+    }
+    if migration_markers(&transaction)?
+        != [
+            (1, MIGRATION_V1_ID.to_owned()),
+            (2, MIGRATION_V2_ID.to_owned()),
+        ]
+    {
+        return Err(LedgerError::SchemaVersionMismatch);
+    }
+    validate_schema(&transaction, 2)?;
     transaction.commit()?;
     Ok(())
+}
+
+fn validate_foreign_keys(connection: &Connection) -> Result<(), LedgerError> {
+    let mut statement = connection.prepare("PRAGMA foreign_key_check")?;
+    if statement.query([])?.next()?.is_some() {
+        return Err(LedgerError::StorageCorrupt);
+    }
+    Ok(())
+}
+
+fn validate_v1_migration_bound(connection: &Connection) -> Result<(), LedgerError> {
+    let offset = i64::try_from(MAX_ATOMIC_V1_QUEUE_MIGRATION_EVENTS)
+        .map_err(|_| LedgerError::StorageFailure)?;
+    let exceeds_bound: bool = connection.query_row(
+        "SELECT EXISTS (
+             SELECT 1 FROM edge_events_v1 LIMIT 1 OFFSET ?1
+         )",
+        [offset],
+        |row| row.get(0),
+    )?;
+    if exceeds_bound {
+        return Err(LedgerError::LegacyMigrationLimitExceeded);
+    }
+    Ok(())
+}
+
+fn migration_markers(connection: &Connection) -> Result<Vec<(i64, String)>, LedgerError> {
+    let mut statement = connection
+        .prepare("SELECT version, migration_id FROM edge_schema_migrations ORDER BY version")
+        .map_err(|_| LedgerError::SchemaVersionMismatch)?;
+    let markers = statement
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+        .map_err(|_| LedgerError::SchemaVersionMismatch)?
+        .collect::<Result<_, _>>()
+        .map_err(|_| LedgerError::SchemaVersionMismatch)?;
+    Ok(markers)
+}
+
+fn validate_schema(connection: &Connection, version: u8) -> Result<(), LedgerError> {
+    let reference = Connection::open_in_memory().map_err(|_| LedgerError::StorageFailure)?;
+    reference
+        .execute_batch(MIGRATION_V1)
+        .map_err(|_| LedgerError::StorageFailure)?;
+    if version == 2 {
+        reference
+            .execute_batch(MIGRATION_V2)
+            .map_err(|_| LedgerError::StorageFailure)?;
+    }
+    if schema_snapshot(connection)? != schema_snapshot(&reference)? {
+        return Err(LedgerError::SchemaVersionMismatch);
+    }
+    Ok(())
+}
+
+fn schema_snapshot(
+    connection: &Connection,
+) -> Result<Vec<(String, String, String, String)>, LedgerError> {
+    let mut statement = connection
+        .prepare(
+            "SELECT type, name, tbl_name, coalesce(sql, '')
+             FROM sqlite_schema
+             WHERE name NOT LIKE 'sqlite_%'
+             ORDER BY type, name",
+        )
+        .map_err(|_| LedgerError::SchemaVersionMismatch)?;
+    let snapshot = statement
+        .query_map([], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+        })
+        .map_err(|_| LedgerError::SchemaVersionMismatch)?
+        .collect::<Result<_, _>>()
+        .map_err(|_| LedgerError::SchemaVersionMismatch)?;
+    Ok(snapshot)
 }
 
 fn table_exists(connection: &Connection, name: &str) -> rusqlite::Result<bool> {

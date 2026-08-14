@@ -7,6 +7,11 @@
 //! graceful signal-driven exit. Later sync, query-cache, and policy-runtime
 //! tasks remain explicitly unavailable rather than being simulated here.
 
+/// Durable robot-local Evidence upload queue.
+pub mod evidence_queue;
+/// Durable robot-local event upload outbox.
+pub mod outbox;
+
 use std::ffi::OsString;
 use std::future::IntoFuture;
 use std::io::{self, Write};
@@ -20,6 +25,8 @@ use axum::routing::get;
 use axum::{Json, Router};
 use engram_ledger::{EdgeLedger, WalCheckpointStatus};
 use engram_version::BuildInfo;
+use rusqlite::ffi::ErrorCode;
+use rusqlite::{Connection, OpenFlags, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
@@ -27,15 +34,175 @@ use tokio::sync::oneshot;
 use tokio::time::timeout;
 
 const RECEIPT_SCHEMA_VERSION: u8 = 1;
+const SCHEDULER_BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 const HEALTH_DRAIN_TIMEOUT: Duration = Duration::from_millis(500);
 const READINESS_PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 const MAX_READINESS_RESPONSE_BYTES: usize = 8 * 1024;
 const METRICS: &str = "# HELP engram_edge_ready Whether the edge ledger is ready.\n\
 # TYPE engram_edge_ready gauge\n\
 engram_edge_ready 1\n\
+# HELP engram_edge_queues_ready Whether the durable event and Evidence queues are ready.\n\
+# TYPE engram_edge_queues_ready gauge\n\
+engram_edge_queues_ready 1\n\
 # HELP engram_edge_hub_connected Whether the edge is connected to its hub.\n\
 # TYPE engram_edge_hub_connected gauge\n\
 engram_edge_hub_connected 0\n";
+
+/// One bounded upload selection from the robot-local scheduler.
+#[derive(Debug, Eq, PartialEq)]
+pub enum ScheduledUpload {
+    /// Highest-priority immutable event envelopes.
+    Events(Vec<outbox::QueuedEvent>),
+    /// One lower-priority Evidence object that fits the supplied byte budget.
+    Evidence(evidence_queue::UploadCandidate),
+    /// Neither lane currently has eligible work.
+    Idle,
+}
+
+/// Stable, redacted queue-composition failure classes.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum QueueError {
+    /// The event outbox could not open or select work.
+    EventOutbox,
+    /// The Evidence queue could not open or select work.
+    EvidenceQueue,
+    /// Another writer held scheduler arbitration beyond the bounded timeout.
+    SchedulerBusy,
+    /// Scheduler arbitration storage could not open, validate, or commit.
+    SchedulerStorage,
+}
+
+impl QueueError {
+    /// Stable machine-readable failure code.
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::EventOutbox => "EVENT_OUTBOX_UNAVAILABLE",
+            Self::EvidenceQueue => "EVIDENCE_QUEUE_UNAVAILABLE",
+            Self::SchedulerBusy => "SCHEDULER_BUSY",
+            Self::SchedulerStorage => "SCHEDULER_STORAGE_UNAVAILABLE",
+        }
+    }
+}
+
+impl std::fmt::Display for QueueError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.code())
+    }
+}
+
+impl std::error::Error for QueueError {}
+
+/// Durable event and Evidence queues sharing the exact Edge ledger file.
+pub struct EdgeUploadQueues {
+    event_outbox: outbox::EventOutbox,
+    evidence_queue: evidence_queue::EvidenceQueue,
+    scheduler: Connection,
+}
+
+impl EdgeUploadQueues {
+    /// Opens the validate-only queue handles after the ledger migration commits.
+    ///
+    /// # Errors
+    ///
+    /// Returns a stable queue error when a migrated queue or scheduler
+    /// arbitration connection cannot open.
+    pub fn open(path: impl AsRef<std::path::Path>) -> Result<Self, QueueError> {
+        let path = path.as_ref();
+        let event_outbox = outbox::EventOutbox::open(path).map_err(|_| QueueError::EventOutbox)?;
+        let evidence_queue =
+            evidence_queue::EvidenceQueue::open(path).map_err(|_| QueueError::EvidenceQueue)?;
+        let scheduler = open_scheduler_connection(path)?;
+        Ok(Self {
+            event_outbox,
+            evidence_queue,
+            scheduler,
+        })
+    }
+
+    /// Selects bounded event work before considering one Evidence upload.
+    ///
+    /// # Errors
+    ///
+    /// Returns a stable queue error if arbitration cannot commit or either
+    /// durable lane cannot be read.
+    pub fn next_upload(
+        &mut self,
+        maximum_events: usize,
+        maximum_evidence_bytes: u64,
+    ) -> Result<ScheduledUpload, QueueError> {
+        self.next_upload_after_event_read(maximum_events, maximum_evidence_bytes, || {})
+    }
+
+    fn next_upload_after_event_read(
+        &mut self,
+        maximum_events: usize,
+        maximum_evidence_bytes: u64,
+        after_event_read: impl FnOnce(),
+    ) -> Result<ScheduledUpload, QueueError> {
+        let arbitration = self
+            .scheduler
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|error| map_scheduler_error(&error))?;
+        let events = self
+            .event_outbox
+            .next_eligible_events(maximum_events)
+            .map_err(|_| QueueError::EventOutbox)?;
+        after_event_read();
+        let selected = if events.is_empty() {
+            self.evidence_queue
+                .next_eligible(maximum_evidence_bytes)
+                .map(|candidate| match candidate {
+                    Some(candidate) => ScheduledUpload::Evidence(candidate),
+                    None => ScheduledUpload::Idle,
+                })
+                .map_err(|_| QueueError::EvidenceQueue)?
+        } else {
+            ScheduledUpload::Events(events)
+        };
+        arbitration
+            .commit()
+            .map_err(|error| map_scheduler_error(&error))?;
+        Ok(selected)
+    }
+
+    /// Read-only access to the event outbox for sync and pressure orchestration.
+    #[must_use]
+    pub const fn event_outbox(&self) -> &outbox::EventOutbox {
+        &self.event_outbox
+    }
+
+    /// Read-only access to the Evidence queue for sync and pressure orchestration.
+    #[must_use]
+    pub const fn evidence_queue(&self) -> &evidence_queue::EvidenceQueue {
+        &self.evidence_queue
+    }
+}
+
+fn open_scheduler_connection(path: &std::path::Path) -> Result<Connection, QueueError> {
+    let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
+        | OpenFlags::SQLITE_OPEN_URI
+        | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    let connection =
+        Connection::open_with_flags(path, flags).map_err(|error| map_scheduler_error(&error))?;
+    connection
+        .busy_timeout(SCHEDULER_BUSY_TIMEOUT)
+        .map_err(|error| map_scheduler_error(&error))?;
+    let journal_mode: String = connection
+        .pragma_query_value(None, "journal_mode", |row| row.get(0))
+        .map_err(|error| map_scheduler_error(&error))?;
+    if !journal_mode.eq_ignore_ascii_case("wal") {
+        return Err(QueueError::SchedulerStorage);
+    }
+    Ok(connection)
+}
+
+fn map_scheduler_error(error: &rusqlite::Error) -> QueueError {
+    match error.sqlite_error_code() {
+        Some(ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked) => QueueError::SchedulerBusy,
+        _ => QueueError::SchedulerStorage,
+    }
+}
 
 /// Fully validated daemon configuration.
 pub struct Config {
@@ -149,6 +316,8 @@ pub enum DaemonError {
     HealthBindFailed,
     /// The production-shaped local ledger could not open.
     LedgerOpenFailed,
+    /// The migrated durable queue handles could not open.
+    QueueOpenFailed,
     /// Installing or waiting on a shutdown signal failed.
     SignalFailed,
     /// The read-only HTTP listener failed after startup.
@@ -171,6 +340,7 @@ impl DaemonError {
             Self::InvalidConfig => "INVALID_CONFIG",
             Self::HealthBindFailed => "HEALTH_BIND_FAILED",
             Self::LedgerOpenFailed => "LEDGER_OPEN_FAILED",
+            Self::QueueOpenFailed => "QUEUE_OPEN_FAILED",
             Self::SignalFailed => "SIGNAL_FAILED",
             Self::HttpServerFailed => "HTTP_SERVER_FAILED",
             Self::CheckpointBusy => "CHECKPOINT_BUSY",
@@ -209,7 +379,8 @@ async fn serve(
     let actual_bind = listener
         .local_addr()
         .map_err(|_| DaemonError::HealthBindFailed)?;
-    let ledger = EdgeLedger::open(ledger_path).map_err(|_| DaemonError::LedgerOpenFailed)?;
+    let ledger = EdgeLedger::open(&ledger_path).map_err(|_| DaemonError::LedgerOpenFailed)?;
+    let queues = EdgeUploadQueues::open(&ledger_path).map_err(|_| DaemonError::QueueOpenFailed)?;
 
     let signal = shutdown_signal()?;
     let (begin_drain, drain_started) = oneshot::channel();
@@ -241,6 +412,7 @@ async fn serve(
         }
     };
     drop(server);
+    drop(queues);
     let checkpoint = ledger
         .checkpoint_passive()
         .map_err(|_| DaemonError::CheckpointFailed)
@@ -387,6 +559,8 @@ async fn health() -> Json<HealthResponse> {
         degraded_mode: "OFFLINE_READY",
         components: ComponentStates {
             ledger: "READY",
+            event_outbox: "READY",
+            evidence_queue: "READY",
             hub: "DISCONNECTED",
             sync_client: "UNAVAILABLE",
             query_cache: "UNAVAILABLE",
@@ -562,6 +736,8 @@ impl HealthDrain {
 #[derive(Serialize)]
 struct ComponentStates {
     ledger: &'static str,
+    event_outbox: &'static str,
+    evidence_queue: &'static str,
     hub: &'static str,
     sync_client: &'static str,
     query_cache: &'static str,
@@ -570,7 +746,97 @@ struct ComponentStates {
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+    use std::path::{Path, PathBuf};
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::mpsc;
+    use std::thread;
+
+    use rusqlite::params;
+
     use super::*;
+
+    static NEXT_QUEUE_TEMP: AtomicU64 = AtomicU64::new(0);
+
+    struct QueueTempDir(PathBuf);
+
+    impl QueueTempDir {
+        fn new() -> Self {
+            let unique = NEXT_QUEUE_TEMP.fetch_add(1, Ordering::Relaxed);
+            let path = std::env::temp_dir().join(format!(
+                "engram-edge-scheduler-race-{}-{unique}",
+                std::process::id()
+            ));
+            fs::create_dir(&path).expect("unique temporary directory is created");
+            Self(path)
+        }
+
+        fn ledger_path(&self) -> PathBuf {
+            self.0.join("edge.sqlite")
+        }
+    }
+
+    impl Drop for QueueTempDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn insert_scheduler_evidence(path: &Path) {
+        let connection = Connection::open(path).expect("test database opens");
+        connection
+            .execute(
+                "INSERT INTO edge_evidence_queue_items_v1 (
+                     evidence_id, site_id, kind, local_locator, sha256, byte_size,
+                     privacy_class, retention_class, scope
+                 ) VALUES (
+                     ?1, ?2, 1, 'captures/race.mcap', ?3,
+                     '00000000000000000016', 1, 2, 'LOCAL_DEVELOPMENT_ONLY'
+                 )",
+                params![[0x61_u8; 16], [0x62_u8; 16], [0x63_u8; 32]],
+            )
+            .expect("valid local-development Evidence fixture inserts");
+    }
+
+    fn insert_scheduler_event(connection: &Connection) -> rusqlite::Result<usize> {
+        connection.execute(
+            "INSERT INTO edge_events_v1 (
+                 event_id, tenant_id, site_id, source_actor_id, robot_id,
+                 robot_boot_id, source_sequence, observed_at_seconds,
+                 observed_at_nanos, recorded_at_seconds, recorded_at_nanos,
+                 clock_uncertainty_ms, hlc_physical_time_ms,
+                 hlc_logical_counter, hlc_node_id,
+                 hlc_source_clock_uncertainty_ms, event_type, schema_version,
+                 payload_type_url, trace_id, content_hash, privacy_class,
+                 retention_class, protobuf, schema_receipt, integrity_profile,
+                 integrity_receipt, source_policy_profile,
+                 source_policy_receipt, admission_scope,
+                 policy_snapshot_sha256, policy_epoch
+             ) VALUES (
+                 ?1, ?2, ?3, ?4, ?5, ?6, '00000000000000000001',
+                 1, 0, 1, 0, 0, 1, 0, X'01', 0, 'engram.test.event',
+                 '1.0.0', 'type.engram.test/Event', ?7, ?8, 1, 2, ?9, ?10,
+                 'engram.schema-admission-receipt/1', ?11,
+                 'engram.integrity-receipt/1', ?12, 'local-development-only',
+                 ?13, '00000000000000000001'
+             )",
+            params![
+                [0x71_u8; 16],
+                [0x72_u8; 16],
+                [0x73_u8; 16],
+                [0x74_u8; 16],
+                [0x75_u8; 16],
+                [0x76_u8; 16],
+                [0x77_u8; 16],
+                [0x78_u8; 32],
+                [0x79_u8; 2],
+                [0x7A_u8; 161],
+                [0x7B_u8; 125],
+                [0x7C_u8; 42],
+                [0x7D_u8; 32],
+            ],
+        )
+    }
 
     fn args(values: &[&str]) -> Vec<OsString> {
         values.iter().map(OsString::from).collect()
@@ -669,5 +935,77 @@ mod tests {
             validate_readiness_response(&vec![b'x'; MAX_READINESS_RESPONSE_BYTES + 1]),
             Err(DaemonError::ReadinessCheckFailed)
         );
+    }
+
+    #[test]
+    fn scheduler_arbitration_blocks_event_commit_between_lane_reads() {
+        let temporary = QueueTempDir::new();
+        let path = temporary.ledger_path();
+        drop(EdgeLedger::open(&path).expect("shared ledger migration succeeds"));
+        insert_scheduler_evidence(&path);
+        let mut queues = EdgeUploadQueues::open(&path).expect("shared queues open");
+
+        let (event_read_tx, event_read_rx) = mpsc::sync_channel(0);
+        let (release_selection_tx, release_selection_rx) = mpsc::sync_channel(0);
+        let selector = thread::spawn(move || {
+            let selected = queues.next_upload_after_event_read(8, 1_024, || {
+                event_read_tx
+                    .send(())
+                    .expect("test observes the empty event read");
+                release_selection_rx
+                    .recv()
+                    .expect("test releases scheduler arbitration");
+            });
+            (queues, selected)
+        });
+        event_read_rx
+            .recv()
+            .expect("empty event lane is observed before writer starts");
+
+        let writer_path = path.clone();
+        let (blocked_tx, blocked_rx) = mpsc::sync_channel(0);
+        let (retry_tx, retry_rx) = mpsc::sync_channel(0);
+        let writer = thread::spawn(move || {
+            let connection = Connection::open(writer_path).expect("writer database opens");
+            connection
+                .busy_timeout(Duration::ZERO)
+                .expect("zero-timeout probe configures");
+            let first_error = insert_scheduler_event(&connection)
+                .expect_err("scheduler arbitration blocks the event commit");
+            blocked_tx
+                .send(first_error.sqlite_error_code())
+                .expect("writer reports the blocked commit");
+            retry_rx.recv().expect("test releases writer retry");
+            connection
+                .busy_timeout(SCHEDULER_BUSY_TIMEOUT)
+                .expect("bounded writer timeout configures");
+            insert_scheduler_event(&connection).expect("event commits after arbitration releases");
+        });
+        assert!(matches!(
+            blocked_rx.recv().expect("blocked writer reports"),
+            Some(ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked)
+        ));
+
+        release_selection_tx
+            .send(())
+            .expect("selection may commit its arbitration");
+        let (mut queues, selected) = selector.join().expect("selector thread joins");
+        assert!(matches!(
+            selected.expect("arbitrated selection succeeds"),
+            ScheduledUpload::Evidence(_)
+        ));
+
+        retry_tx.send(()).expect("writer may retry");
+        writer.join().expect("writer thread joins");
+        match queues
+            .next_upload(8, 1_024)
+            .expect("next arbitration observes committed event")
+        {
+            ScheduledUpload::Events(events) => {
+                assert_eq!(events.len(), 1);
+                assert_eq!(events[0].event_id, [0x71; 16]);
+            }
+            other => panic!("expected Event after writer commit, got {other:?}"),
+        }
     }
 }
