@@ -7685,7 +7685,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `TODO`: dependencies M1-009, M2-001, M2-006, and M2-008 are still `TODO`, and
   this private Draft does not satisfy the task's full general Entity,
   production Authority, accepted-contract, browser, or release obligations.
-  A DCO commit, ready PR, merge receipt, and exact merged SHA are pending.
+  The DCO implementation commit is
+  `ef8819d693b12e40e0e37648dd61de8d778fa299`; ready PR
+  [#61](https://github.com/rohanparmar/engram/pull/61) targets exact base
+  `426ba7604ceb66dcf26409ad2d59ace04ee5c77b`. Its merge receipt and exact
+  merged SHA remain pending at this ledger point.
 - **Working behavior:** `GET /v1/events/{id}` requires the existing memory
   capability before path or query parsing, accepts one canonical UUIDv7 and no
   query string, and returns
