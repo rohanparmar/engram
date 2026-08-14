@@ -8,7 +8,7 @@ publish = false
 description = "Private native Rerun launch adapter for exact Engram evidence projections"
 
 [dependencies]
-sha2 = "=0.10.9"
+sha2 = "=0.11.0"
 
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "=1.1.4", features = ["fs"] }

@@ -595,7 +595,7 @@ dependencies = [
  "prost-types",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.0",
  "tonic",
  "tonic-prost",
 ]
@@ -622,7 +622,7 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.0",
  "tokio",
  "tokio-stream",
  "tonic",
@@ -634,7 +634,7 @@ name = "engram-evidence"
 version = "0.1.0-dev.0"
 dependencies = [
  "http",
- "sha2 0.10.9",
+ "sha2 0.11.0",
 ]
 
 [[package]]
@@ -689,7 +689,7 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.0",
  "time",
  "tokio",
  "tokio-postgres",
@@ -705,7 +705,7 @@ version = "0.1.0-dev.0"
 dependencies = [
  "rcgen",
  "rustix",
- "sha2 0.10.9",
+ "sha2 0.11.0",
  "spiffe",
  "uuid",
  "x509-parser",
@@ -761,7 +761,7 @@ dependencies = [
  "crc32fast",
  "mcap",
  "rustix",
- "sha2 0.10.9",
+ "sha2 0.11.0",
 ]
 
 [[package]]
@@ -774,7 +774,7 @@ dependencies = [
  "engram-state",
  "engram-validators",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.0",
  "tokio",
  "tokio-postgres",
  "uuid",
@@ -814,7 +814,7 @@ name = "engram-rerun-adapter"
 version = "0.1.0-dev.0"
 dependencies = [
  "rustix",
- "sha2 0.10.9",
+ "sha2 0.11.0",
 ]
 
 [[package]]

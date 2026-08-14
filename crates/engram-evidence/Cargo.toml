@@ -9,7 +9,7 @@ description = "Bounded evidence identity, locator, index-fact, and routing-polic
 
 [dependencies]
 http = "=1.5.0"
-sha2 = { version = "=0.10.9", default-features = false }
+sha2 = { version = "=0.11.0", default-features = false }
 
 [lints]
 workspace = true
