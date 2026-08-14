@@ -10,7 +10,7 @@ publish = false
 engram-core = { path = "../crates/engram-core", version = "=0.1.0-dev.0" }
 
 [dev-dependencies]
-ed25519-dalek = "=2.2.0"
+ed25519-dalek = "=3.0.0"
 prost-types = "=0.14.1"
 
 [lib]

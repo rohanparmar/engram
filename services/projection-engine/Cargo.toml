@@ -7,7 +7,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
-ed25519-dalek = "=2.2.0"
+ed25519-dalek = "=3.0.0"
 engram-core = { path = "../../crates/engram-core", version = "=0.1.0-dev.0" }
 engram-hub = { path = "../hub", version = "=0.1.0-dev.0" }
 engram-state = { path = "../../crates/engram-state", version = "=0.1.0-dev.0" }
