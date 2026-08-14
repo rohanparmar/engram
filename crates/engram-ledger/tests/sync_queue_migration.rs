@@ -10,6 +10,7 @@ use rusqlite::{params, Connection, TransactionBehavior};
 
 const MIGRATION_V1: &str = include_str!("../../../db/edge/0001_event_ledger.sql");
 const MIGRATION_V2: &str = include_str!("../../../db/edge/0002_sync_queue.sql");
+const MIGRATION_V3: &str = include_str!("../../../db/edge/0003_sync_durability.sql");
 
 static NEXT_TEMPORARY_DIRECTORY: AtomicU64 = AtomicU64::new(0);
 
@@ -201,6 +202,10 @@ fn fresh_open_installs_the_exact_versioned_offline_queue_schema() {
                 2,
                 "engram.edge-offline-queues/0002-local-candidate".to_owned()
             ),
+            (
+                3,
+                "engram.edge-sync-durability/0003-local-candidate".to_owned()
+            ),
         ]
     );
 
@@ -209,6 +214,11 @@ fn fresh_open_installs_the_exact_versioned_offline_queue_schema() {
         "edge_event_outbox_v1",
         "edge_evidence_queue_items_v1",
         "edge_evidence_retention_decisions_v1",
+        "edge_sync_heads_v1",
+        "edge_sync_event_operations_v1",
+        "edge_sync_operation_events_v1",
+        "edge_sync_event_acks_v1",
+        "edge_sync_event_results_v1",
     ] {
         assert!(tables.iter().any(|table| table == expected), "{expected}");
     }
@@ -224,7 +234,7 @@ fn validate_only_queue_schema_check_rejects_same_name_no_op_triggers() {
     let directory = TempDir::new().unwrap();
     let path = directory.path().join("edge.sqlite3");
     drop(EdgeLedger::open(&path).expect("fresh ledger opens"));
-    validate_existing_offline_queue_schema(&path).expect("exact v2 validates");
+    validate_existing_offline_queue_schema(&path).expect("exact v3 validates");
 
     let connection = Connection::open(&path).unwrap();
     connection
@@ -274,7 +284,7 @@ fn exact_v1_is_migrated_once_with_a_deterministic_existing_event_backfill() {
     drop(connection);
 
     drop(EdgeLedger::open(&path).expect("exact v1 migrates"));
-    drop(EdgeLedger::open(&path).expect("migrated v2 reopens"));
+    drop(EdgeLedger::open(&path).expect("migrated v3 reopens"));
 
     let connection = Connection::open(path).unwrap();
     insert_v1_event(&connection, 3, 3, 30).unwrap();
@@ -288,6 +298,71 @@ fn exact_v1_is_migrated_once_with_a_deterministic_existing_event_backfill() {
     assert_eq!(
         outbox,
         [(1, vec![1; 16]), (2, vec![2; 16]), (3, vec![3; 16])]
+    );
+}
+
+#[test]
+fn exact_v2_is_migrated_once_without_rewriting_existing_queue_facts() {
+    let directory = TempDir::new().unwrap();
+    let path = directory.path().join("edge.sqlite3");
+    let connection = Connection::open(&path).unwrap();
+    connection.execute_batch(MIGRATION_V1).unwrap();
+    connection.execute_batch(MIGRATION_V2).unwrap();
+    insert_v1_event(&connection, 7, 7, 70).unwrap();
+    connection
+        .execute(
+            "UPDATE edge_event_outbox_v1
+             SET ack_receipt_id = ?1, ack_scope = 'LOCAL_DEVELOPMENT_ONLY'
+             WHERE event_id = ?2",
+            params![[8_u8; 16], [7_u8; 16]],
+        )
+        .unwrap();
+    drop(connection);
+
+    drop(EdgeLedger::open(&path).expect("exact v2 migrates"));
+    drop(EdgeLedger::open(&path).expect("migrated v3 reopens"));
+
+    let connection = Connection::open(path).unwrap();
+    let queue_fact: (i64, Vec<u8>, Vec<u8>, String) = connection
+        .query_row(
+            "SELECT queue_order, event_id, ack_receipt_id, ack_scope
+             FROM edge_event_outbox_v1",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        queue_fact,
+        (
+            1,
+            vec![7; 16],
+            vec![8; 16],
+            "LOCAL_DEVELOPMENT_ONLY".to_owned()
+        )
+    );
+    let markers: Vec<(i64, String)> = connection
+        .prepare("SELECT version, migration_id FROM edge_schema_migrations ORDER BY version")
+        .unwrap()
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(
+        markers,
+        [
+            (
+                1,
+                "engram.edge-event-ledger/0001-local-candidate".to_owned()
+            ),
+            (
+                2,
+                "engram.edge-offline-queues/0002-local-candidate".to_owned()
+            ),
+            (
+                3,
+                "engram.edge-sync-durability/0003-local-candidate".to_owned()
+            ),
+        ]
     );
 }
 
@@ -351,7 +426,7 @@ fn open_rejects_unknown_markers_and_malformed_versioned_objects() {
     connection
         .execute(
             "INSERT INTO edge_schema_migrations (version, migration_id)
-             VALUES (3, 'engram.edge-unknown/0003')",
+             VALUES (4, 'engram.edge-unknown/0004')",
             [],
         )
         .unwrap();
@@ -433,6 +508,72 @@ fn interrupted_v2_transaction_rolls_back_the_marker_rebuild_and_all_queue_object
     drop(connection);
 
     drop(EdgeLedger::open(path).expect("v1 reopens and retries migration after rollback"));
+}
+
+#[test]
+fn interrupted_v3_transaction_rolls_back_the_marker_and_all_sync_objects() {
+    let directory = TempDir::new().unwrap();
+    let path = directory.path().join("edge.sqlite3");
+    let mut connection = Connection::open(&path).unwrap();
+    connection.execute_batch(MIGRATION_V1).unwrap();
+    connection.execute_batch(MIGRATION_V2).unwrap();
+    {
+        let transaction = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .unwrap();
+        transaction.execute_batch(MIGRATION_V3).unwrap();
+        assert!(transaction
+            .execute_batch("INSERT INTO deliberately_missing_table VALUES (1)")
+            .is_err());
+    }
+
+    let markers: Vec<(i64, String)> = connection
+        .prepare("SELECT version, migration_id FROM edge_schema_migrations ORDER BY version")
+        .unwrap()
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(
+        markers,
+        [
+            (
+                1,
+                "engram.edge-event-ledger/0001-local-candidate".to_owned()
+            ),
+            (
+                2,
+                "engram.edge-offline-queues/0002-local-candidate".to_owned()
+            ),
+        ]
+    );
+    assert!(!names(&connection, "table")
+        .iter()
+        .any(|table| table == "edge_sync_heads_v1"));
+    drop(connection);
+
+    drop(EdgeLedger::open(path).expect("v2 reopens and retries migration after rollback"));
+}
+
+#[test]
+fn exact_v3_schema_validation_rejects_a_same_name_no_op_sync_trigger() {
+    let directory = TempDir::new().unwrap();
+    let path = directory.path().join("edge.sqlite3");
+    drop(EdgeLedger::open(&path).unwrap());
+    let connection = Connection::open(&path).unwrap();
+    connection
+        .execute_batch(
+            "DROP TRIGGER edge_sync_heads_transition_v1;
+             CREATE TRIGGER edge_sync_heads_transition_v1
+             BEFORE UPDATE ON edge_sync_heads_v1
+             BEGIN
+                 SELECT 1;
+             END;",
+        )
+        .unwrap();
+    drop(connection);
+
+    assert_schema_version_mismatch(&path);
 }
 
 #[test]

@@ -33,6 +33,9 @@ test_target_for() {
     generated_sync_client_replays_exact_batch_and_closes_cleanly)
       printf 'sync_local_service\n'
       ;;
+    edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effect)
+      printf 'edge_sync_local_service\n'
+      ;;
     *)
       return 1
       ;;
@@ -164,6 +167,7 @@ default_tests=(
   postgres_sync_supersedes_concurrent_streams_before_effects
   postgres_sync_failure_rolls_back_event_receipt_and_cursor
   generated_sync_client_replays_exact_batch_and_closes_cleanly
+  edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effect
 )
 if (( $# > 0 )); then
   acceptance_tests=("$@")

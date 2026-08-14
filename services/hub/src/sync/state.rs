@@ -7,9 +7,9 @@ use std::fmt::{Display, Formatter};
 use engram_core::proto::{
     sync_message, EngramErrorCode, SyncCursor, SyncHello, SyncMessage, SyncSession,
 };
+use engram_core::sync::operation_digest as core_operation_digest;
 use engram_version::{select_protocol_version, ProtocolCompatibilityError};
 use prost::Message as _;
-use sha2::{Digest as _, Sha256};
 use uuid::{Uuid, Variant};
 
 /// Domain separator defined by the unreleased Draft sync contract.
@@ -279,17 +279,7 @@ impl RawSyncMessage {
 /// Compute the Draft digest from the allocated body tag and exact nested bytes.
 #[must_use]
 pub fn operation_digest(kind: BodyKind, body_wire: &[u8]) -> [u8; 32] {
-    Sha256::new()
-        .chain_update(OPERATION_DIGEST_DOMAIN)
-        .chain_update(((kind.field_number() << 3) | 2).to_be_bytes())
-        .chain_update(
-            u64::try_from(body_wire.len())
-                .unwrap_or(u64::MAX)
-                .to_be_bytes(),
-        )
-        .chain_update(body_wire)
-        .finalize()
-        .into()
+    core_operation_digest(kind.field_number(), body_wire)
 }
 
 fn validate_envelope_shape(

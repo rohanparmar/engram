@@ -7,20 +7,19 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
-use engram_core::event::{
-    EventSchemaRegistration, EventValidationError, SchemaAdmission, MAX_EVENT_ENVELOPE_BYTES,
-};
+use engram_core::event::{EventSchemaRegistration, EventValidationError, SchemaAdmission};
 use engram_core::proto::{ArtifactVersion, Compression, RequestContext};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
+use engram_core::sync::{
+    ordered_event_batch_hash, MAX_EVENT_BATCH_BYTES, MAX_EVENT_BATCH_COUNT, MAX_EVENT_WIRE_BYTES,
+};
 use engram_ledger::{EdgeLedger, LedgerError, LocalCandidateAppendOutcome};
-use sha2::{Digest, Sha256};
 use uuid::{Uuid, Variant};
 
 /// Maximum number of exact Event wires admitted in one candidate batch.
-pub const MAX_BATCH_EVENTS: usize = 64;
+pub const MAX_BATCH_EVENTS: usize = MAX_EVENT_BATCH_COUNT;
 /// Maximum aggregate exact Event wire bytes admitted in one candidate batch.
-pub const MAX_BATCH_BYTES: usize = 4 * 1024 * 1024;
-const DRAFT_BATCH_HASH_DOMAIN: &[u8] = b"engram.append-events.batch-hash/draft-v1\0";
+pub const MAX_BATCH_BYTES: usize = MAX_EVENT_BATCH_BYTES;
 
 /// Server-owned Scope. Request fields are assertions checked against this value.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -294,18 +293,7 @@ pub fn validate_append_call(
 /// Draft SHA-256 profile over ordered exact Event wires.
 #[must_use]
 pub fn draft_batch_hash(event_wires: &[Vec<u8>]) -> [u8; 32] {
-    let mut hash = Sha256::new();
-    hash.update(DRAFT_BATCH_HASH_DOMAIN);
-    hash.update(
-        u64::try_from(event_wires.len())
-            .unwrap_or(u64::MAX)
-            .to_be_bytes(),
-    );
-    for wire in event_wires {
-        hash.update(u64::try_from(wire.len()).unwrap_or(u64::MAX).to_be_bytes());
-        hash.update(wire);
-    }
-    hash.finalize().into()
+    ordered_event_batch_hash(event_wires)
 }
 
 fn validate_batch_shape(call: &AppendCall) -> Result<(), AppendError> {
@@ -320,7 +308,7 @@ fn validate_batch_shape(call: &AppendCall) -> Result<(), AppendError> {
     }
     let mut total = 0_usize;
     for wire in &call.event_wires {
-        if wire.len() > MAX_EVENT_ENVELOPE_BYTES {
+        if wire.len() > MAX_EVENT_WIRE_BYTES {
             return Err(AppendError::EventTooLarge);
         }
         total = total

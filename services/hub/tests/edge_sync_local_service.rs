@@ -1,0 +1,675 @@
+#![forbid(unsafe_code)]
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+
+use ed25519_dalek::SigningKey;
+use engram_core::event::{decode_and_validate, evidence_object_schema_registration};
+use engram_core::proto::engram_memory_service_client::EngramMemoryServiceClient;
+use engram_core::proto::{
+    sync_message, EventEnvelope, HubDurabilityReceipt, SyncCursor, SyncMessage,
+};
+use engram_core::signature::{sign, KeyValidity, SigningKeyRecord};
+use engram_core::source_admission::SourceAdmissionPolicySnapshot;
+use engram_edge::outbox::{EventAcknowledgement, EventOutbox};
+use engram_edge::sync::protocol::{
+    build_hello, validate_event_ack, validate_hello_ack, LocalEventResultStatus,
+    LocalSyncScope as EdgeLocalSyncScope,
+};
+use engram_edge::sync::store::{BatchIdentity, EdgeSyncStore, LocalSyncPeerId, PendingEventBatch};
+use engram_edge::sync::{synchronize_local_events_until_idle, LocalSyncConfig};
+use engram_hub::append::{AppendEvents, AppendFuture, EventBatchSink, TrustedEventScope};
+use engram_hub::grpc::events::GrpcAppendEvents;
+use engram_hub::grpc::sync::CompositeEngramMemoryService;
+use engram_hub::sync::postgres::LocalSyncScope as HubLocalSyncScope;
+use engram_hub::sync::service::LocalSyncHandler;
+use engram_hub::sync::state::TrustedSyncScope;
+use engram_ledger::{EdgeLedger, LocalCandidateAppendOutcome};
+use engram_version::BuildInfo;
+use prost::Message;
+use rusqlite::Connection;
+use tokio::sync::{mpsc, oneshot};
+use tokio::time::{timeout, Duration};
+use tokio_postgres::NoTls;
+use tokio_stream::wrappers::{ReceiverStream, TcpListenerStream};
+use tonic::transport::Server;
+use uuid::Uuid;
+
+const GOLDEN_WIRE: &[u8] = include_bytes!("../../../tests/fixtures/golden_event.pb");
+const POLICY: &[u8] =
+    include_bytes!("../../../config/event-source-admission/draft-m1-002-source-profile.json");
+
+const EVENT_ID: &str = "01989abc-0000-7000-8000-000000000001";
+const TENANT_ID: &str = "01989abc-0000-7000-8000-000000000002";
+const SITE_ID: &str = "01989abc-0000-7000-8000-000000000003";
+const SOURCE_ACTOR_ID: &str = "01989abc-0000-7000-8000-000000000004";
+const ROBOT_ID: &str = "01989abc-0000-7000-8000-000000000005";
+const ROBOT_BOOT_ID: &str = "01989abc-0000-7000-8000-000000000006";
+const PEER_ID: &str = "01989abc-0000-7000-8000-000000000007";
+const PURPOSE: &str = "fixture";
+const CONTIGUOUS_SOURCE_SEQUENCE: &str = "0";
+// Public RFC 8032 Ed25519 test-vector-1 seed already used by the canonical
+// repository fixture generator in crates/engram-core/tests/integrity.rs.
+const TEST_SEED: [u8; 32] = [
+    0x9d, 0x61, 0xb1, 0x9d, 0xef, 0xfd, 0x5a, 0x60, 0xba, 0x84, 0x4a, 0xf4, 0x92, 0xec, 0x2c, 0xc4,
+    0x44, 0x49, 0xc5, 0x69, 0x7b, 0x32, 0x69, 0x19, 0x70, 0x3b, 0xac, 0x03, 0x1c, 0xae, 0x7f, 0x60,
+];
+
+static NEXT_TEMPORARY_DIRECTORY: AtomicU64 = AtomicU64::new(0);
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one ordered lost-Ack synchronization acceptance scenario"
+)]
+async fn edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effect() {
+    let database_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL")
+        .expect("site-ledger test URL supplied by harness");
+    let admin_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL")
+        .expect("site-ledger admin URL supplied by harness");
+    let temporary = TempDir::new();
+    let ledger_path = temporary.path().join("edge.sqlite3");
+    let event_wire = signed_contiguous_golden_event();
+    seed_edge_ledger(&ledger_path, &event_wire);
+
+    let registrations = Box::leak(Box::new([evidence_object_schema_registration()]));
+    let handler = LocalSyncHandler::new(database_url, hub_scope(), registrations, POLICY);
+    let (endpoint, stop, server) = start_server(handler).await;
+    let scope = edge_scope();
+    let peer_id = uuid(PEER_ID).into_bytes();
+    let config = LocalSyncConfig::try_new(endpoint.clone(), peer_id, scope)
+        .expect("loopback local sync configuration is valid");
+
+    let lost = timeout(
+        Duration::from_secs(10),
+        commit_hub_event_and_drop_ack(&ledger_path, &endpoint, scope, peer_id),
+    )
+    .await
+    .expect("lost-Ack setup stays bounded");
+    assert_ne!(lost.initial_cursor, lost.committed_cursor);
+    assert_eq!(
+        lost.committed_cursor
+            .durably_resolved_through_source_sequence,
+        Some(0)
+    );
+
+    let replay = timeout(
+        Duration::from_secs(10),
+        synchronize_local_events_until_idle(&ledger_path, config.clone()),
+    )
+    .await
+    .expect("lost-Ack reconnect stays bounded")
+    .expect("pending Event operation replays after the lost Ack");
+    assert_eq!(replay.batches_applied, 1);
+    assert_eq!(replay.events_resolved, 1);
+    let first = edge_sync_facts(&ledger_path);
+    assert_eq!(first.operation_count, 1);
+    assert_eq!(first.ack_count, 1);
+    assert_eq!(first.result_count, 1);
+    assert_eq!(first.result_status, "ACCEPTED");
+    assert_eq!(first.result_authority, "LOCAL_DEVELOPMENT_ONLY");
+    assert_eq!(first.pending_operation_count, 0);
+    assert_eq!(
+        first.resolved_source_sequence.as_deref(),
+        Some("00000000000000000000")
+    );
+    assert_eq!(
+        first.cursor_token.as_slice(),
+        lost.committed_cursor.opaque_token.as_slice()
+    );
+    assert_eq!(first.message_id, lost.pending.message_id());
+    assert_eq!(first.trace_id, lost.pending.trace_id());
+    assert_eq!(first.operation_digest, lost.pending.operation_digest());
+    assert_eq!(first.batch_id, lost.pending.batch_id());
+    assert_eq!(first.batch_hash, lost.pending.batch_hash());
+    assert_eq!(
+        first.canonical_batch_body,
+        lost.pending.canonical_body_bytes()
+    );
+    assert_eq!(first.original_session_id, lost.original_session_id);
+    assert_eq!(first.result_receipt_id, lost.receipt_id);
+    assert_eq!(first.outbox_receipt_id, first.result_receipt_id);
+    assert!(!first.canonical_receipt_bytes.is_empty());
+
+    let outbox = EventOutbox::open(&ledger_path).expect("migrated Edge outbox reopens");
+    let milestones = outbox
+        .milestones(uuid(EVENT_ID).into_bytes())
+        .expect("golden Event remains in the outbox");
+    assert_eq!(
+        milestones.acknowledgement,
+        EventAcknowledgement::LocalDevelopmentOnly
+    );
+    assert!(!milestones.reclaimable);
+
+    let idle = timeout(
+        Duration::from_secs(10),
+        synchronize_local_events_until_idle(&ledger_path, config),
+    )
+    .await
+    .expect("reconnect local sync run stays bounded")
+    .expect("reconnect resumes from the persisted cursor and closes idle");
+    assert_eq!(idle.batches_applied, 0);
+    assert_eq!(idle.events_resolved, 0);
+    let second = edge_sync_facts(&ledger_path);
+    assert_eq!(
+        second, first,
+        "idle reconnect creates no duplicate Edge effect"
+    );
+
+    let hub = hub_sync_facts(&admin_url).await;
+    assert_eq!(hub.event_count, 1);
+    assert_eq!(hub.operation_count, 1);
+    assert_eq!(hub.result_count, 1);
+    assert_eq!(hub.session_count, 3);
+    assert_eq!(hub.cursor_token, second.cursor_token);
+    assert_eq!(hub.cursor_receipt_id, second.cursor_receipt_id);
+    assert_eq!(hub.applied_session_id, second.original_session_id);
+    assert_eq!(hub.message_id, second.message_id);
+    assert_eq!(hub.operation_digest, second.operation_digest);
+    assert_eq!(hub.batch_id, second.batch_id);
+    assert_eq!(hub.batch_hash, second.batch_hash);
+    assert_eq!(
+        hub.replay_presented_cursor.as_slice(),
+        lost.initial_cursor.opaque_token.as_slice()
+    );
+    assert_eq!(hub.idle_presented_cursor, second.cursor_token);
+    assert_ne!(hub.active_session_id, hub.applied_session_id);
+    assert_eq!(
+        hub.resolved_source_sequence.as_deref(),
+        Some(CONTIGUOUS_SOURCE_SEQUENCE)
+    );
+    assert_eq!(
+        hub.durable_watermark.as_deref(),
+        Some(CONTIGUOUS_SOURCE_SEQUENCE)
+    );
+
+    stop.send(()).expect("local Hub stop receiver remains open");
+    server.await.expect("local Hub server task joins");
+}
+
+#[derive(Debug)]
+struct LostAckFacts {
+    pending: PendingEventBatch,
+    initial_cursor: SyncCursor,
+    committed_cursor: SyncCursor,
+    original_session_id: Uuid,
+    receipt_id: Uuid,
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "one ordered generated-client crash-window setup"
+)]
+async fn commit_hub_event_and_drop_ack(
+    ledger_path: &Path,
+    endpoint: &str,
+    scope: EdgeLocalSyncScope,
+    peer_id: [u8; 16],
+) -> LostAckFacts {
+    let mut store = EdgeSyncStore::open(
+        ledger_path,
+        LocalSyncPeerId::try_new(peer_id).expect("fixture peer is valid"),
+    )
+    .expect("Edge sync store opens before bootstrap");
+    assert!(store
+        .resume_state(&scope)
+        .expect("empty sync state is readable")
+        .is_none());
+
+    let offered_versions = BuildInfo::current()
+        .emp_supported_versions
+        .into_iter()
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
+    let hello = build_hello(
+        &scope,
+        &offered_versions,
+        None,
+        Uuid::now_v7().into_bytes(),
+        Uuid::now_v7().into_bytes(),
+    )
+    .expect("bootstrap Hello is valid");
+    let mut client = EngramMemoryServiceClient::connect(endpoint.to_owned())
+        .await
+        .expect("generated Edge client connects to the local Hub");
+    let (outbound, receiver) = mpsc::channel(1);
+    outbound
+        .send(hello.clone())
+        .await
+        .expect("bootstrap Hello enters the stream");
+    let mut inbound = client
+        .synchronize(ReceiverStream::new(receiver))
+        .await
+        .expect("generated bidirectional stream opens")
+        .into_inner();
+    let hello_response = next_sync_message(&mut inbound).await;
+    let hello_ack = validate_hello_ack(
+        &scope,
+        &offered_versions,
+        None,
+        false,
+        &hello,
+        &hello_response,
+    )
+    .expect("local Hub bootstrap acknowledgement validates");
+    let initial_cursor = hello_ack.cursor().clone();
+    store
+        .install_initial_cursor(&scope, &hello_ack)
+        .expect("initial Hub cursor installs durably");
+
+    let pending = store
+        .stage_next_event_batch(
+            &scope,
+            BatchIdentity::try_new(
+                Uuid::now_v7().into_bytes(),
+                Uuid::now_v7().into_bytes(),
+                Uuid::now_v7().into_bytes(),
+            )
+            .expect("pending identities are valid"),
+            usize::try_from(hello_ack.maximum_event_batch_size())
+                .expect("negotiated Event limit fits usize"),
+        )
+        .expect("pending Event operation stages")
+        .expect("seeded Event creates pending work");
+    assert_eq!(
+        pending.canonical_body_bytes(),
+        pending.body().encode_to_vec()
+    );
+    let event_request = pending_message(&pending, hello_ack.session_id());
+    outbound
+        .send(event_request.clone())
+        .await
+        .expect("pending Event operation enters the stream");
+    let event_response = next_sync_message(&mut inbound).await;
+    let acknowledgement = validate_event_ack(&scope, &event_request, &event_response)
+        .expect("Hub EventAck validates before the simulated cut");
+    assert!(matches!(
+        acknowledgement.results(),
+        [result] if result.status() == LocalEventResultStatus::Accepted
+    ));
+    let receipt = acknowledgement.results()[0]
+        .receipt()
+        .expect("accepted Event carries a local receipt");
+    assert_eq!(receipt.original_session_id(), hello_ack.session_id());
+    let receipt_proto = HubDurabilityReceipt::decode(receipt.canonical_receipt_bytes())
+        .expect("canonical typed local receipt decodes");
+    let facts = LostAckFacts {
+        pending: pending.clone(),
+        initial_cursor,
+        committed_cursor: acknowledgement.committed_cursor().clone(),
+        original_session_id: Uuid::from_bytes(receipt.original_session_id()),
+        receipt_id: Uuid::from_slice(&receipt_proto.receipt_id)
+            .expect("validated local receipt ID is UUID"),
+    };
+
+    drop(acknowledgement);
+    drop(event_response);
+    drop(outbound);
+    drop(inbound);
+    drop(client);
+    drop(store);
+
+    let reopened = EdgeSyncStore::open(
+        ledger_path,
+        LocalSyncPeerId::try_new(peer_id).expect("fixture peer remains valid"),
+    )
+    .expect("Edge sync store reopens after the simulated cut");
+    let durable_pending = reopened
+        .resume_state(&scope)
+        .expect("pending state remains readable")
+        .and_then(|state| state.pending().cloned())
+        .expect("lost EventAck leaves the exact operation pending");
+    assert_eq!(durable_pending, pending);
+    facts
+}
+
+fn pending_message(pending: &PendingEventBatch, session_id: [u8; 16]) -> SyncMessage {
+    SyncMessage {
+        message_id: pending.message_id().to_vec(),
+        trace_id: pending.trace_id().to_vec(),
+        session_id: session_id.to_vec(),
+        in_reply_to_message_id: Vec::new(),
+        operation_digest: pending.operation_digest().to_vec(),
+        body: Some(sync_message::Body::EventBatch(pending.body().clone())),
+    }
+}
+
+async fn next_sync_message(inbound: &mut tonic::Streaming<SyncMessage>) -> SyncMessage {
+    inbound
+        .message()
+        .await
+        .expect("local sync transport remains valid")
+        .expect("local sync response is present")
+}
+
+fn signed_contiguous_golden_event() -> Vec<u8> {
+    let mut event = EventEnvelope::decode(GOLDEN_WIRE).expect("golden Event decodes");
+    event.source_sequence = Some(0);
+    event.content_hash.clear();
+    event.signature = None;
+    let validated = decode_and_validate(
+        &event.encode_to_vec(),
+        &[evidence_object_schema_registration()],
+    )
+    .expect("contiguous golden-derived Event validates before signing");
+    let signing_key = SigningKey::from_bytes(&TEST_SEED);
+    let validity = KeyValidity::new(1_700_000_000, 0, 1_900_000_000, 0)
+        .expect("public fixture signing validity is valid");
+    sign(&validated, &SigningKeyRecord::new(&signing_key, validity))
+        .expect("contiguous golden-derived Event signs")
+        .wire()
+        .to_vec()
+}
+
+fn seed_edge_ledger(path: &Path, event_wire: &[u8]) {
+    let policy = SourceAdmissionPolicySnapshot::compile(POLICY.into())
+        .expect("checked-in local source policy compiles");
+    let event = decode_and_validate(event_wire, &[evidence_object_schema_registration()])
+        .expect("checked-in golden Event validates");
+    let matched = policy
+        .evaluate(event)
+        .expect("golden Event matches the local policy");
+    let mut ledger =
+        EdgeLedger::open_local_candidate(path, &policy).expect("migrated local Edge ledger opens");
+    assert!(matches!(
+        ledger
+            .append_local_candidate(matched)
+            .expect("golden Event commits locally"),
+        LocalCandidateAppendOutcome::Accepted(_)
+    ));
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct EdgeSyncFacts {
+    operation_count: i64,
+    ack_count: i64,
+    result_count: i64,
+    pending_operation_count: i64,
+    result_status: String,
+    result_authority: String,
+    cursor_token: Vec<u8>,
+    cursor_receipt_id: Uuid,
+    resolved_source_sequence: Option<String>,
+    result_receipt_id: Uuid,
+    original_session_id: Uuid,
+    canonical_receipt_bytes: Vec<u8>,
+    outbox_receipt_id: Uuid,
+    message_id: [u8; 16],
+    trace_id: [u8; 16],
+    operation_digest: [u8; 32],
+    batch_id: [u8; 16],
+    batch_hash: [u8; 32],
+    canonical_batch_body: Vec<u8>,
+}
+
+fn edge_sync_facts(path: &Path) -> EdgeSyncFacts {
+    let connection = Connection::open(path).expect("Edge sync journal opens");
+    connection
+        .query_row(
+            "SELECT
+                 (SELECT count(*) FROM edge_sync_event_operations_v1),
+                 (SELECT count(*) FROM edge_sync_event_acks_v1),
+                 (SELECT count(*) FROM edge_sync_event_results_v1),
+                 (SELECT count(*) FROM edge_sync_heads_v1
+                    WHERE pending_operation_order IS NOT NULL),
+                 result.result_status,
+                 result.authority_scope,
+                 head.cursor_token,
+                 head.cursor_receipt_id,
+                 head.resolved_source_sequence,
+                 result.receipt_id,
+                 result.original_session_id,
+                 result.canonical_receipt_bytes,
+                 (SELECT queued.ack_receipt_id
+                    FROM edge_event_outbox_v1 AS queued
+                   WHERE queued.event_id = result.event_id),
+                 operation.message_id,
+                 operation.trace_id,
+                 operation.operation_digest,
+                 operation.batch_id,
+                 operation.batch_hash,
+                 operation.canonical_event_batch_body
+             FROM edge_sync_heads_v1 AS head
+             JOIN edge_sync_event_results_v1 AS result ON true
+             JOIN edge_sync_event_acks_v1 AS ack
+               ON ack.ack_order = result.ack_order
+             JOIN edge_sync_event_operations_v1 AS operation
+               ON operation.operation_order = ack.operation_order",
+            [],
+            |row| {
+                let receipt: Vec<u8> = row.get(7)?;
+                let result_receipt: Vec<u8> = row.get(9)?;
+                let original_session: Vec<u8> = row.get(10)?;
+                let outbox_receipt: Vec<u8> = row.get(12)?;
+                let message_id: Vec<u8> = row.get(13)?;
+                let trace_id: Vec<u8> = row.get(14)?;
+                let operation_digest: Vec<u8> = row.get(15)?;
+                let batch_id: Vec<u8> = row.get(16)?;
+                let batch_hash: Vec<u8> = row.get(17)?;
+                Ok(EdgeSyncFacts {
+                    operation_count: row.get(0)?,
+                    ack_count: row.get(1)?,
+                    result_count: row.get(2)?,
+                    pending_operation_count: row.get(3)?,
+                    result_status: row.get(4)?,
+                    result_authority: row.get(5)?,
+                    cursor_token: row.get(6)?,
+                    cursor_receipt_id: Uuid::from_slice(&receipt).expect("stored receipt is UUID"),
+                    resolved_source_sequence: row.get(8)?,
+                    result_receipt_id: Uuid::from_slice(&result_receipt)
+                        .expect("stored Event receipt is UUID"),
+                    original_session_id: Uuid::from_slice(&original_session)
+                        .expect("stored original session is UUID"),
+                    canonical_receipt_bytes: row.get(11)?,
+                    outbox_receipt_id: Uuid::from_slice(&outbox_receipt)
+                        .expect("outbox receipt is UUID"),
+                    message_id: message_id.try_into().expect("stored message ID is UUID"),
+                    trace_id: trace_id.try_into().expect("stored trace ID is UUID"),
+                    operation_digest: operation_digest
+                        .try_into()
+                        .expect("stored operation digest is SHA-256"),
+                    batch_id: batch_id.try_into().expect("stored batch ID is UUID"),
+                    batch_hash: batch_hash.try_into().expect("stored batch hash is SHA-256"),
+                    canonical_batch_body: row.get(18)?,
+                })
+            },
+        )
+        .expect("one completed local Edge sync operation is durable")
+}
+
+#[derive(Debug)]
+struct HubSyncFacts {
+    event_count: i64,
+    operation_count: i64,
+    result_count: i64,
+    session_count: i64,
+    cursor_token: Vec<u8>,
+    cursor_receipt_id: Uuid,
+    resolved_source_sequence: Option<String>,
+    durable_watermark: Option<String>,
+    applied_session_id: Uuid,
+    active_session_id: Uuid,
+    message_id: [u8; 16],
+    operation_digest: [u8; 32],
+    batch_id: [u8; 16],
+    batch_hash: [u8; 32],
+    replay_presented_cursor: Vec<u8>,
+    idle_presented_cursor: Vec<u8>,
+}
+
+async fn hub_sync_facts(admin_url: &str) -> HubSyncFacts {
+    let (client, connection) = tokio_postgres::connect(admin_url, NoTls)
+        .await
+        .expect("PostgreSQL acceptance probe connects");
+    let connection_task = tokio::spawn(connection);
+    let row = client
+        .query_one(
+            "SELECT
+                 (SELECT count(*) FROM engram.events),
+                 (SELECT count(*) FROM engram.hub_sync_operations),
+                 (SELECT count(*) FROM engram.hub_sync_event_results),
+                 (SELECT count(*) FROM engram.hub_sync_sessions),
+                 head.current_cursor_token,
+                 head.cursor_receipt_id,
+                 head.resolved_through_source_sequence::text,
+                 head.durable_watermark::text,
+                 operation.applied_session_id,
+                 head.active_session_id,
+                 operation.message_id,
+                 operation.operation_digest,
+                 operation.batch_id,
+                 operation.batch_sha256,
+                 (SELECT session.presented_cursor_token
+                    FROM engram.hub_sync_sessions AS session
+                   ORDER BY session.session_epoch
+                   LIMIT 1 OFFSET 1),
+                 (SELECT session.presented_cursor_token
+                    FROM engram.hub_sync_sessions AS session
+                   ORDER BY session.session_epoch
+                   LIMIT 1 OFFSET 2)
+             FROM engram.hub_sync_heads AS head
+             JOIN engram.hub_sync_operations AS operation
+               ON operation.tenant_id = head.tenant_id
+              AND operation.site_id = head.site_id
+              AND operation.robot_id = head.robot_id
+              AND operation.robot_boot_id = head.robot_boot_id",
+            &[],
+        )
+        .await
+        .expect("one Hub sync head is durable");
+    let message_id: Vec<u8> = row.get(10);
+    let operation_digest: Vec<u8> = row.get(11);
+    let batch_id: Vec<u8> = row.get(12);
+    let batch_hash: Vec<u8> = row.get(13);
+    let facts = HubSyncFacts {
+        event_count: row.get(0),
+        operation_count: row.get(1),
+        result_count: row.get(2),
+        session_count: row.get(3),
+        cursor_token: row.get(4),
+        cursor_receipt_id: row.get(5),
+        resolved_source_sequence: row.get(6),
+        durable_watermark: row.get(7),
+        applied_session_id: row.get(8),
+        active_session_id: row.get(9),
+        message_id: message_id.try_into().expect("Hub message ID is UUID"),
+        operation_digest: operation_digest
+            .try_into()
+            .expect("Hub operation digest is SHA-256"),
+        batch_id: batch_id.try_into().expect("Hub batch ID is UUID"),
+        batch_hash: batch_hash.try_into().expect("Hub batch hash is SHA-256"),
+        replay_presented_cursor: row.get(14),
+        idle_presented_cursor: row.get(15),
+    };
+    drop(client);
+    connection_task
+        .await
+        .expect("PostgreSQL connection task joins")
+        .expect("PostgreSQL connection closes cleanly");
+    facts
+}
+
+async fn start_server(
+    handler: LocalSyncHandler,
+) -> (String, oneshot::Sender<()>, tokio::task::JoinHandle<()>) {
+    let fallback = GrpcAppendEvents::new(
+        Arc::new(AppendEvents::new(UnusedSink)),
+        TrustedEventScope::new(
+            uuid(TENANT_ID),
+            uuid(SITE_ID),
+            uuid(SOURCE_ACTOR_ID),
+            uuid(ROBOT_ID),
+            PURPOSE,
+        )
+        .expect("golden append Scope is valid"),
+    )
+    .into_server();
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .expect("loopback Hub listener binds");
+    let address = listener
+        .local_addr()
+        .expect("listener address is available");
+    let service = CompositeEngramMemoryService::new(fallback, handler);
+    let (stop_tx, stop_rx) = oneshot::channel();
+    let server = tokio::spawn(async move {
+        Server::builder()
+            .add_service(service)
+            .serve_with_incoming_shutdown(TcpListenerStream::new(listener), async {
+                let _ = stop_rx.await;
+            })
+            .await
+            .expect("local Hub server runs");
+    });
+    (format!("http://{address}"), stop_tx, server)
+}
+
+fn hub_scope() -> HubLocalSyncScope {
+    HubLocalSyncScope::try_new(
+        TrustedSyncScope::try_new(
+            uuid(TENANT_ID),
+            uuid(SITE_ID),
+            uuid(ROBOT_ID),
+            uuid(ROBOT_BOOT_ID),
+        )
+        .expect("golden Hub Sync Scope is valid"),
+        uuid(SOURCE_ACTOR_ID),
+        PURPOSE,
+    )
+    .expect("golden local Hub Scope is valid")
+}
+
+fn edge_scope() -> EdgeLocalSyncScope {
+    EdgeLocalSyncScope::try_new(
+        uuid(TENANT_ID).into_bytes(),
+        uuid(SITE_ID).into_bytes(),
+        uuid(ROBOT_ID).into_bytes(),
+        uuid(ROBOT_BOOT_ID).into_bytes(),
+    )
+    .expect("golden Edge Scope is valid")
+}
+
+fn uuid(value: &str) -> Uuid {
+    Uuid::parse_str(value).expect("checked-in fixture UUID is valid")
+}
+
+#[derive(Clone, Copy)]
+struct UnusedSink;
+
+impl EventBatchSink for UnusedSink {
+    fn append<'a>(
+        &'a self,
+        _scope: &'a TrustedEventScope,
+        _robot_boot_id: Uuid,
+        _event_wires: Vec<Vec<u8>>,
+    ) -> AppendFuture<'a> {
+        Box::pin(async { Err(engram_hub::append::AppendError::SinkUnavailable) })
+    }
+}
+
+struct TempDir(PathBuf);
+
+impl TempDir {
+    fn new() -> Self {
+        let unique = NEXT_TEMPORARY_DIRECTORY.fetch_add(1, Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!(
+            "engram-edge-sync-local-service-{}-{unique}",
+            std::process::id()
+        ));
+        fs::create_dir(&path).expect("unique temporary directory is created");
+        Self(path)
+    }
+
+    fn path(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}

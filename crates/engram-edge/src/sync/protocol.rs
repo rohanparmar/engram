@@ -1,0 +1,1140 @@
+//! Pure local-development projection of the unreleased Draft sync protocol.
+//!
+//! Tonic's generated client decodes `SyncMessage` before this module sees it.
+//! Consequently, retained acknowledgement and receipt bytes are canonical Prost
+//! re-encodings for the local candidate, not exact inbound wire evidence. They
+//! have no production identity, signature, or Hub-durability authority.
+
+use std::collections::{BTreeSet, HashSet};
+use std::error::Error;
+use std::fmt::{Debug, Display, Formatter};
+
+use engram_core::proto::{
+    sync_message, Compression, EngramErrorCode, ErrorDetail, EventAppendReasonCode,
+    EventAppendStatus, EventEnvelope, HubDurabilityAuthority, HubDurabilityReceipt,
+    ProtocolVersion, RobotManifest, SyncCursor, SyncEventAck, SyncEventBatch, SyncGoodbye,
+    SyncHeartbeat, SyncHello, SyncMessage,
+};
+use engram_core::sync::{
+    operation_digest, ordered_event_batch_hash, MAX_EVENT_BATCH_BYTES, MAX_EVENT_BATCH_COUNT,
+    MAX_EVENT_WIRE_BYTES,
+};
+use engram_version::{select_protocol_version, BuildInfo};
+use prost::Message;
+use sha2::{Digest as _, Sha256};
+use uuid::{Uuid, Variant};
+
+const HELLO_FIELD: u32 = 3;
+const HELLO_ACK_FIELD: u32 = 4;
+const EVENT_BATCH_FIELD: u32 = 5;
+const EVENT_ACK_FIELD: u32 = 6;
+const HEARTBEAT_FIELD: u32 = 16;
+const ERROR_FIELD: u32 = 18;
+const GOODBYE_FIELD: u32 = 19;
+const MAX_PROTOCOL_VERSIONS: usize = 32;
+const MAX_PROTOCOL_VERSION_BYTES: usize = 128;
+const MAX_BATCH_ID_BYTES: usize = 64;
+const MAX_SAFE_TEXT_BYTES: usize = 1_024;
+const MAX_RELATED_OBJECT_IDS: usize = 64;
+const MAX_RELATED_OBJECT_ID_BYTES: usize = 64;
+
+/// Exact local tenant/site/robot/boot Scope asserted during the Draft handshake.
+#[allow(
+    clippy::struct_field_names,
+    reason = "canonical EMP Scope identity field names"
+)]
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub struct LocalSyncScope {
+    tenant_id: [u8; 16],
+    site_id: [u8; 16],
+    robot_id: [u8; 16],
+    robot_boot_id: [u8; 16],
+}
+
+impl Debug for LocalSyncScope {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("LocalSyncScope")
+            .field("tenant_id", &"<redacted>")
+            .field("site_id", &"<redacted>")
+            .field("robot_id", &"<redacted>")
+            .field("robot_boot_id", &"<redacted>")
+            .finish()
+    }
+}
+
+impl LocalSyncScope {
+    /// Constructs one local Scope from four `UUIDv7` identities.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ProtocolError::InvalidScope`] if any identity is not `UUIDv7`.
+    pub fn try_new(
+        tenant_id: [u8; 16],
+        site_id: [u8; 16],
+        robot_id: [u8; 16],
+        robot_boot_id: [u8; 16],
+    ) -> Result<Self, ProtocolError> {
+        if [tenant_id, site_id, robot_id, robot_boot_id]
+            .into_iter()
+            .any(|identity| !is_uuid_v7(identity))
+        {
+            return Err(ProtocolError::InvalidScope);
+        }
+        Ok(Self {
+            tenant_id,
+            site_id,
+            robot_id,
+            robot_boot_id,
+        })
+    }
+
+    #[must_use]
+    pub const fn tenant_id(self) -> [u8; 16] {
+        self.tenant_id
+    }
+
+    #[must_use]
+    pub const fn site_id(self) -> [u8; 16] {
+        self.site_id
+    }
+
+    #[must_use]
+    pub const fn robot_id(self) -> [u8; 16] {
+        self.robot_id
+    }
+
+    #[must_use]
+    pub const fn robot_boot_id(self) -> [u8; 16] {
+        self.robot_boot_id
+    }
+}
+
+/// Stable, value-free local Draft protocol failure classes.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ProtocolError {
+    InvalidScope,
+    InvalidProtocolVersion,
+    InvalidCursor,
+    InvalidBatch,
+    InvalidEnvelope,
+    InvalidOperationDigest,
+    InvalidAcknowledgement,
+    UnsupportedLocalEffect,
+    RemoteRetryable,
+    RemoteTerminal,
+}
+
+impl ProtocolError {
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::InvalidScope => "INVALID_SCOPE",
+            Self::InvalidProtocolVersion => "INVALID_PROTOCOL_VERSION",
+            Self::InvalidCursor => "INVALID_CURSOR",
+            Self::InvalidBatch => "INVALID_BATCH",
+            Self::InvalidEnvelope => "INVALID_ENVELOPE",
+            Self::InvalidOperationDigest => "INVALID_OPERATION_DIGEST",
+            Self::InvalidAcknowledgement => "INVALID_ACKNOWLEDGEMENT",
+            Self::UnsupportedLocalEffect => "UNSUPPORTED_LOCAL_EFFECT",
+            Self::RemoteRetryable => "REMOTE_RETRYABLE",
+            Self::RemoteTerminal => "REMOTE_TERMINAL",
+        }
+    }
+}
+
+impl Display for ProtocolError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.code())
+    }
+}
+
+impl Error for ProtocolError {}
+
+/// Negotiated local session state safe to pass to the transport and store.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ValidatedHelloAck {
+    session_id: [u8; 16],
+    session_epoch: u64,
+    selected_version: String,
+    cursor: SyncCursor,
+    maximum_event_batch_size: u32,
+}
+
+impl ValidatedHelloAck {
+    /// Returns the Hub-issued session identity.
+    #[must_use]
+    pub const fn session_id(&self) -> [u8; 16] {
+        self.session_id
+    }
+
+    /// Returns the monotonic local session epoch.
+    #[must_use]
+    pub const fn session_epoch(&self) -> u64 {
+        self.session_epoch
+    }
+
+    /// Returns the exact negotiated Draft protocol version.
+    #[must_use]
+    pub fn selected_version(&self) -> &str {
+        &self.selected_version
+    }
+
+    /// Returns the Scope-bound cursor supplied by the Hub.
+    #[must_use]
+    pub const fn cursor(&self) -> &SyncCursor {
+        &self.cursor
+    }
+
+    /// Returns the negotiated maximum number of Events per batch.
+    #[must_use]
+    pub const fn maximum_event_batch_size(&self) -> u32 {
+        self.maximum_event_batch_size
+    }
+}
+
+/// Local Event result classes retained without upgrading their authority.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LocalEventResultStatus {
+    Accepted,
+    Duplicate,
+    Retryable,
+    Rejected,
+    Quarantined,
+}
+
+/// Bounded structured error facts from one local Event result.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ValidatedLocalError {
+    pub(crate) code: i32,
+    pub(crate) retryable: bool,
+}
+
+/// Validated local-only receipt binding. Canonical bytes are not inbound wire evidence.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ValidatedLocalReceipt {
+    pub(crate) receipt_id: [u8; 16],
+    pub(crate) original_session_id: [u8; 16],
+    pub(crate) canonical_receipt_bytes: Vec<u8>,
+}
+
+impl ValidatedLocalReceipt {
+    /// Returns the session that originally issued this local-only receipt.
+    #[must_use]
+    pub const fn original_session_id(&self) -> [u8; 16] {
+        self.original_session_id
+    }
+
+    /// Returns the canonical typed receipt bytes retained as local evidence.
+    #[must_use]
+    pub fn canonical_receipt_bytes(&self) -> &[u8] {
+        &self.canonical_receipt_bytes
+    }
+}
+
+/// One ordered, item-bound local Event result.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ValidatedLocalEventResult {
+    pub(crate) input_index: u32,
+    pub(crate) event_id: [u8; 16],
+    pub(crate) event_wire_sha256: [u8; 32],
+    pub(crate) status: LocalEventResultStatus,
+    pub(crate) reason_code: i32,
+    pub(crate) error: Option<ValidatedLocalError>,
+    pub(crate) receipt: Option<ValidatedLocalReceipt>,
+}
+
+impl ValidatedLocalEventResult {
+    /// Returns the validated local result class.
+    #[must_use]
+    pub const fn status(&self) -> LocalEventResultStatus {
+        self.status
+    }
+
+    /// Returns the validated local-only receipt, when this result is durable.
+    #[must_use]
+    pub const fn receipt(&self) -> Option<&ValidatedLocalReceipt> {
+        self.receipt.as_ref()
+    }
+}
+
+/// Protocol-validated local Event acknowledgement ready for one `SQLite` transaction.
+///
+/// The durable store still proves the committed cursor against all previously
+/// journaled item receipts. That stateful proof cannot be completed from one
+/// acknowledgement in isolation after a partial retry.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ValidatedLocalEventAck {
+    pub(crate) response_message_id: [u8; 16],
+    pub(crate) response_operation_digest: [u8; 32],
+    pub(crate) canonical_ack_body_bytes: Vec<u8>,
+    pub(crate) committed_cursor: SyncCursor,
+    pub(crate) batch_id: Vec<u8>,
+    pub(crate) batch_hash: [u8; 32],
+    pub(crate) results: Vec<ValidatedLocalEventResult>,
+}
+
+impl ValidatedLocalEventAck {
+    /// Returns the validated committed cursor.
+    #[must_use]
+    pub const fn committed_cursor(&self) -> &SyncCursor {
+        &self.committed_cursor
+    }
+
+    /// Returns the validated batch identifier.
+    #[must_use]
+    pub fn batch_id(&self) -> &[u8] {
+        &self.batch_id
+    }
+
+    /// Returns the validated ordered batch hash.
+    #[must_use]
+    pub const fn batch_hash(&self) -> [u8; 32] {
+        self.batch_hash
+    }
+
+    /// Returns all validated ordered item results.
+    #[must_use]
+    pub fn results(&self) -> &[ValidatedLocalEventResult] {
+        &self.results
+    }
+
+    /// Returns the canonical typed acknowledgement bytes retained locally.
+    #[must_use]
+    pub fn canonical_ack_body_bytes(&self) -> &[u8] {
+        &self.canonical_ack_body_bytes
+    }
+}
+
+/// One locally durable Event identity and its exact immutable wire.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LocalEventWire {
+    pub event_id: [u8; 16],
+    pub exact_wire: Vec<u8>,
+}
+
+/// Constructed Event operation plus canonical body evidence for durable retry.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PreparedLocalEventBatch {
+    pub message: SyncMessage,
+    pub canonical_body_bytes: Vec<u8>,
+    pub batch_hash: [u8; 32],
+}
+
+/// Builds the first `HELLO` for a new local stream.
+///
+/// # Errors
+///
+/// Rejects malformed version offers or a cursor outside `scope`.
+pub fn build_hello(
+    scope: &LocalSyncScope,
+    offered_versions: &[String],
+    resume_cursor: Option<SyncCursor>,
+    message_id: [u8; 16],
+    trace_id: [u8; 16],
+) -> Result<SyncMessage, ProtocolError> {
+    validate_version_offer(offered_versions)?;
+    if resume_cursor
+        .as_ref()
+        .is_some_and(|cursor| validate_sync_cursor(scope, cursor).is_err())
+    {
+        return Err(ProtocolError::InvalidCursor);
+    }
+    let body = SyncHello {
+        robot_manifest: Some(RobotManifest {
+            robot_id: scope.robot_id.to_vec(),
+            ..RobotManifest::default()
+        }),
+        robot_boot_id: scope.robot_boot_id.to_vec(),
+        protocol_versions: offered_versions
+            .iter()
+            .map(|version| ProtocolVersion {
+                canonical_semver: version.clone(),
+            })
+            .collect(),
+        resume_cursor,
+        ..SyncHello::default()
+    };
+    Ok(outbound_message(
+        HELLO_FIELD,
+        &body,
+        sync_message::Body::Hello(body.clone()),
+        message_id,
+        trace_id,
+        None,
+    ))
+}
+
+/// Validates a generated-client local `HELLO_ACK`.
+///
+/// # Errors
+///
+/// Fails closed on envelope, version, session, Scope, cursor, remote error, or
+/// unsupported-effect mismatches.
+pub fn validate_hello_ack(
+    scope: &LocalSyncScope,
+    offered_versions: &[String],
+    sent_resume_cursor: Option<&SyncCursor>,
+    replaying_pending_operation: bool,
+    request: &SyncMessage,
+    response: &SyncMessage,
+) -> Result<ValidatedHelloAck, ProtocolError> {
+    validate_version_offer(offered_versions)?;
+    validate_hello_request(request)?;
+    let body = match response.body.as_ref() {
+        Some(sync_message::Body::HelloAck(body)) => body,
+        Some(sync_message::Body::Error(error)) => {
+            validate_remote_error(request, response, error, SessionExpectation::Empty)?;
+            unreachable!("validated remote errors return an error")
+        }
+        Some(_) => return Err(ProtocolError::UnsupportedLocalEffect),
+        None => return Err(ProtocolError::InvalidEnvelope),
+    };
+    let body_wire = body.encode_to_vec();
+    let envelope = validate_response_envelope(
+        request,
+        response,
+        HELLO_ACK_FIELD,
+        &body_wire,
+        SessionExpectation::AnyUuidV7,
+    )?;
+
+    #[allow(deprecated)]
+    if !body.selected_protocol_version.is_empty()
+        || body.next_required_source_sequence != 0
+        || !body.site_artifact_versions.is_empty()
+        || !body.upload_priorities.is_empty()
+        || body.maximum_evidence_batch_bytes != 0
+        || body.maximum_event_batch_size == 0
+        || usize::try_from(body.maximum_event_batch_size)
+            .map_or(true, |limit| limit > MAX_EVENT_BATCH_COUNT)
+    {
+        return Err(ProtocolError::UnsupportedLocalEffect);
+    }
+    let selected_version = body
+        .selected_version
+        .as_ref()
+        .map(|version| version.canonical_semver.as_str())
+        .ok_or(ProtocolError::InvalidProtocolVersion)?;
+    if !offered_versions
+        .iter()
+        .any(|offered| offered == selected_version)
+    {
+        return Err(ProtocolError::InvalidProtocolVersion);
+    }
+    let session = body
+        .session
+        .as_ref()
+        .ok_or(ProtocolError::InvalidEnvelope)?;
+    let session_id = fixed_uuid_v7(&session.session_id).ok_or(ProtocolError::InvalidEnvelope)?;
+    if session.session_epoch == 0
+        || envelope.session_id != Some(session_id)
+        || session.tenant_id.as_slice() != scope.tenant_id
+        || session.site_id.as_slice() != scope.site_id
+        || session.robot_id.as_slice() != scope.robot_id
+        || session.robot_boot_id.as_slice() != scope.robot_boot_id
+    {
+        return Err(ProtocolError::InvalidScope);
+    }
+    let cursor = body
+        .resume_cursor
+        .clone()
+        .ok_or(ProtocolError::InvalidCursor)?;
+    validate_sync_cursor(scope, &cursor)?;
+    if !replaying_pending_operation && sent_resume_cursor.is_some_and(|sent| sent != &cursor) {
+        return Err(ProtocolError::InvalidCursor);
+    }
+    Ok(ValidatedHelloAck {
+        session_id,
+        session_epoch: session.session_epoch,
+        selected_version: selected_version.to_owned(),
+        cursor,
+        maximum_event_batch_size: body.maximum_event_batch_size,
+    })
+}
+
+/// Builds one bounded exact-wire local Event batch.
+///
+/// # Errors
+///
+/// Rejects wrong-Scope cursors, invalid identifiers, empty/oversized batches,
+/// invalid Event identity bindings, or counts above the negotiated maximum.
+pub fn build_event_batch(
+    scope: &LocalSyncScope,
+    session: &ValidatedHelloAck,
+    prior_cursor: SyncCursor,
+    message_id: [u8; 16],
+    trace_id: [u8; 16],
+    batch_id: [u8; 16],
+    events: &[LocalEventWire],
+) -> Result<PreparedLocalEventBatch, ProtocolError> {
+    validate_sync_cursor(scope, &prior_cursor)?;
+    let negotiated_limit = usize::try_from(session.maximum_event_batch_size)
+        .map_err(|_| ProtocolError::InvalidBatch)?;
+    validate_event_wires(events, negotiated_limit)?;
+    let wires = events
+        .iter()
+        .map(|event| event.exact_wire.as_slice())
+        .collect::<Vec<_>>();
+    let batch_hash = ordered_event_batch_hash(&wires);
+    let uncompressed_event_bytes = wires.iter().try_fold(0_u64, |total, wire| {
+        total.checked_add(u64::try_from(wire.len()).ok()?)
+    });
+    let body = SyncEventBatch {
+        batch_id: batch_id.to_vec(),
+        compression: Compression::None as i32,
+        batch_hash: batch_hash.to_vec(),
+        event_wires: events
+            .iter()
+            .map(|event| event.exact_wire.clone())
+            .collect(),
+        prior_cursor: Some(prior_cursor),
+        uncompressed_event_bytes: uncompressed_event_bytes.ok_or(ProtocolError::InvalidBatch)?,
+        ..SyncEventBatch::default()
+    };
+    let canonical_body_bytes = body.encode_to_vec();
+    let message = outbound_message(
+        EVENT_BATCH_FIELD,
+        &body,
+        sync_message::Body::EventBatch(body.clone()),
+        message_id,
+        trace_id,
+        Some(session.session_id),
+    );
+    Ok(PreparedLocalEventBatch {
+        message,
+        canonical_body_bytes,
+        batch_hash,
+    })
+}
+
+/// Validates one ordered local-only Event acknowledgement.
+///
+/// # Errors
+///
+/// Rejects any envelope, batch, index, Event, digest, status/error, receipt, or
+/// cursor mismatch. Authenticated-Hub receipts fail closed in this local slice.
+pub fn validate_event_ack(
+    scope: &LocalSyncScope,
+    request: &SyncMessage,
+    response: &SyncMessage,
+) -> Result<ValidatedLocalEventAck, ProtocolError> {
+    validate_event_ack_with_durable_sequences(scope, request, response, &[])
+}
+
+/// Validates an Event acknowledgement using earlier item receipts retained
+/// beyond the request cursor after a partial result.
+///
+/// The supplied sequences are evidence inputs, not authority: the durable
+/// store independently recomputes the same union inside the apply transaction.
+///
+/// # Errors
+///
+/// Rejects all failures from [`validate_event_ack`] and any committed cursor
+/// that is not the exact contiguous prefix of earlier plus current durable
+/// item results.
+pub fn validate_event_ack_with_durable_sequences(
+    scope: &LocalSyncScope,
+    request: &SyncMessage,
+    response: &SyncMessage,
+    previously_durable_sequences: &[u64],
+) -> Result<ValidatedLocalEventAck, ProtocolError> {
+    let request_batch = event_batch_request(scope, request)?;
+    let current_session =
+        fixed_uuid_v7(&request.session_id).ok_or(ProtocolError::InvalidEnvelope)?;
+    let body = match response.body.as_ref() {
+        Some(sync_message::Body::EventAck(body)) => body,
+        Some(sync_message::Body::Error(error)) => {
+            validate_remote_error(
+                request,
+                response,
+                error,
+                SessionExpectation::Exact(current_session),
+            )?;
+            unreachable!("validated remote errors return an error")
+        }
+        Some(_) => return Err(ProtocolError::UnsupportedLocalEffect),
+        None => return Err(ProtocolError::InvalidEnvelope),
+    };
+    let canonical_ack_body_bytes = body.encode_to_vec();
+    let envelope = validate_response_envelope(
+        request,
+        response,
+        EVENT_ACK_FIELD,
+        &canonical_ack_body_bytes,
+        SessionExpectation::Exact(current_session),
+    )?;
+    validate_event_ack_shape(scope, request_batch, body, response.trace_id.as_slice())?;
+
+    let results = body
+        .sync_results
+        .iter()
+        .zip(request_batch.event_wires.iter())
+        .enumerate()
+        .map(|(index, (result, event_wire))| {
+            validated_event_result(
+                index,
+                result,
+                event_wire,
+                &request_batch.batch_id,
+                &response.trace_id,
+            )
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let committed_cursor = body
+        .committed_cursor
+        .clone()
+        .ok_or(ProtocolError::InvalidCursor)?;
+    validate_committed_resolution(
+        request_batch,
+        &results,
+        previously_durable_sequences,
+        &committed_cursor,
+    )?;
+    Ok(ValidatedLocalEventAck {
+        response_message_id: envelope.message_id,
+        response_operation_digest: envelope.operation_digest,
+        canonical_ack_body_bytes,
+        committed_cursor,
+        batch_id: body.batch_id.clone(),
+        batch_hash: body
+            .batch_hash
+            .as_slice()
+            .try_into()
+            .map_err(|_| ProtocolError::InvalidAcknowledgement)?,
+        results,
+    })
+}
+
+fn validate_committed_resolution(
+    request: &SyncEventBatch,
+    results: &[ValidatedLocalEventResult],
+    previously_durable_sequences: &[u64],
+    committed: &SyncCursor,
+) -> Result<(), ProtocolError> {
+    let mut resolved = request
+        .prior_cursor
+        .as_ref()
+        .ok_or(ProtocolError::InvalidCursor)?
+        .durably_resolved_through_source_sequence;
+    let mut durable = previously_durable_sequences
+        .iter()
+        .copied()
+        .collect::<BTreeSet<_>>();
+    for (wire, result) in request.event_wires.iter().zip(results) {
+        let sequence = EventEnvelope::decode(wire.as_slice())
+            .map_err(|_| ProtocolError::InvalidBatch)?
+            .source_sequence
+            .ok_or(ProtocolError::InvalidBatch)?;
+        if matches!(
+            result.status,
+            LocalEventResultStatus::Accepted | LocalEventResultStatus::Duplicate
+        ) {
+            durable.insert(sequence);
+        }
+    }
+    loop {
+        let next = resolved.map_or(Some(0), |current| current.checked_add(1));
+        let Some(next) = next else {
+            break;
+        };
+        if !durable.contains(&next) {
+            break;
+        }
+        resolved = Some(next);
+    }
+    if committed.durably_resolved_through_source_sequence != resolved {
+        return Err(ProtocolError::InvalidAcknowledgement);
+    }
+    Ok(())
+}
+
+/// Builds a no-effect liveness heartbeat for an active local stream.
+///
+/// # Errors
+///
+/// Rejects a cursor outside `scope`.
+pub fn build_heartbeat(
+    scope: &LocalSyncScope,
+    session_id: [u8; 16],
+    cursor: SyncCursor,
+    last_local_source_sequence: u64,
+    message_id: [u8; 16],
+    trace_id: [u8; 16],
+) -> Result<SyncMessage, ProtocolError> {
+    validate_sync_cursor(scope, &cursor)?;
+    let body = SyncHeartbeat {
+        last_local_source_sequence,
+        cursor: Some(cursor),
+        ..SyncHeartbeat::default()
+    };
+    Ok(outbound_message(
+        HEARTBEAT_FIELD,
+        &body,
+        sync_message::Body::Heartbeat(body.clone()),
+        message_id,
+        trace_id,
+        Some(session_id),
+    ))
+}
+
+/// Builds the bounded clean-shutdown request for an active local stream.
+#[must_use]
+pub fn build_goodbye(
+    session_id: [u8; 16],
+    message_id: [u8; 16],
+    trace_id: [u8; 16],
+) -> SyncMessage {
+    let body = SyncGoodbye {
+        safe_reason: "edge shutdown".to_owned(),
+        clean_shutdown: true,
+    };
+    outbound_message(
+        GOODBYE_FIELD,
+        &body,
+        sync_message::Body::Goodbye(body.clone()),
+        message_id,
+        trace_id,
+        Some(session_id),
+    )
+}
+
+/// Validates the Hub's clean local `GOODBYE` reply.
+///
+/// # Errors
+///
+/// Rejects remote errors, unsupported effects, mismatched sessions/replies, or
+/// an unclean/oversized close body.
+pub fn validate_goodbye(
+    request: &SyncMessage,
+    response: &SyncMessage,
+) -> Result<(), ProtocolError> {
+    let session_id = fixed_uuid_v7(&request.session_id).ok_or(ProtocolError::InvalidEnvelope)?;
+    let body = match response.body.as_ref() {
+        Some(sync_message::Body::Goodbye(body)) => body,
+        Some(sync_message::Body::Error(error)) => {
+            validate_remote_error(
+                request,
+                response,
+                error,
+                SessionExpectation::Exact(session_id),
+            )?;
+            unreachable!("validated remote errors return an error")
+        }
+        Some(_) => return Err(ProtocolError::UnsupportedLocalEffect),
+        None => return Err(ProtocolError::InvalidEnvelope),
+    };
+    validate_response_envelope(
+        request,
+        response,
+        GOODBYE_FIELD,
+        &body.encode_to_vec(),
+        SessionExpectation::Exact(session_id),
+    )?;
+    if !body.clean_shutdown || !bounded_text(&body.safe_reason) {
+        return Err(ProtocolError::InvalidAcknowledgement);
+    }
+    Ok(())
+}
+
+fn validate_version_offer(offered: &[String]) -> Result<(), ProtocolError> {
+    if offered.is_empty() || offered.len() > MAX_PROTOCOL_VERSIONS {
+        return Err(ProtocolError::InvalidProtocolVersion);
+    }
+    let mut unique = HashSet::with_capacity(offered.len());
+    if offered.iter().any(|version| {
+        version.is_empty()
+            || version.len() > MAX_PROTOCOL_VERSION_BYTES
+            || !version.is_ascii()
+            || version.trim() != version
+            || !unique.insert(version.as_str())
+    }) {
+        return Err(ProtocolError::InvalidProtocolVersion);
+    }
+    let values = offered.iter().map(String::as_str).collect::<Vec<_>>();
+    select_protocol_version(&values, &values, BuildInfo::current().emp_compatible_major)
+        .map(|_| ())
+        .map_err(|_| ProtocolError::InvalidProtocolVersion)
+}
+
+pub(crate) fn validate_sync_cursor(
+    scope: &LocalSyncScope,
+    cursor: &SyncCursor,
+) -> Result<(), ProtocolError> {
+    if cursor.opaque_token.len() != 32
+        || cursor.checkpoint_receipt_id.len() != 16
+        || cursor.tenant_id.as_slice() != scope.tenant_id
+        || cursor.site_id.as_slice() != scope.site_id
+        || cursor.robot_id.as_slice() != scope.robot_id
+        || cursor.robot_boot_id.as_slice() != scope.robot_boot_id
+    {
+        return Err(ProtocolError::InvalidCursor);
+    }
+    Ok(())
+}
+
+fn validate_hello_request(request: &SyncMessage) -> Result<(), ProtocolError> {
+    let Some(sync_message::Body::Hello(body)) = request.body.as_ref() else {
+        return Err(ProtocolError::InvalidEnvelope);
+    };
+    if !request.session_id.is_empty() || !request.in_reply_to_message_id.is_empty() {
+        return Err(ProtocolError::InvalidEnvelope);
+    }
+    validate_outbound_digest(request, HELLO_FIELD, &body.encode_to_vec())
+}
+
+fn validate_event_wires(
+    events: &[LocalEventWire],
+    negotiated_limit: usize,
+) -> Result<(), ProtocolError> {
+    if events.is_empty()
+        || events.len() > negotiated_limit
+        || events.len() > MAX_EVENT_BATCH_COUNT
+        || events.iter().any(|event| {
+            event.exact_wire.is_empty()
+                || event.exact_wire.len() > MAX_EVENT_WIRE_BYTES
+                || !is_uuid_v7(event.event_id)
+                || EventEnvelope::decode(event.exact_wire.as_slice()).map_or(true, |decoded| {
+                    decoded.event_id.as_slice() != event.event_id
+                })
+        })
+        || events
+            .iter()
+            .try_fold(0_usize, |total, event| {
+                total.checked_add(event.exact_wire.len())
+            })
+            .is_none_or(|total| total > MAX_EVENT_BATCH_BYTES)
+    {
+        return Err(ProtocolError::InvalidBatch);
+    }
+    Ok(())
+}
+
+fn event_batch_request<'a>(
+    scope: &LocalSyncScope,
+    request: &'a SyncMessage,
+) -> Result<&'a SyncEventBatch, ProtocolError> {
+    let Some(sync_message::Body::EventBatch(body)) = request.body.as_ref() else {
+        return Err(ProtocolError::InvalidEnvelope);
+    };
+    validate_outbound_digest(request, EVENT_BATCH_FIELD, &body.encode_to_vec())?;
+    let cursor = body
+        .prior_cursor
+        .as_ref()
+        .ok_or(ProtocolError::InvalidCursor)?;
+    validate_sync_cursor(scope, cursor)?;
+    #[allow(deprecated)]
+    if request.session_id.len() != 16
+        || body.batch_id.is_empty()
+        || body.batch_id.len() > MAX_BATCH_ID_BYTES
+        || !body.events.is_empty()
+        || body.compression != Compression::None as i32
+        || body.event_wires.is_empty()
+        || body.event_wires.len() > MAX_EVENT_BATCH_COUNT
+        || body
+            .event_wires
+            .iter()
+            .any(|wire| wire.is_empty() || wire.len() > MAX_EVENT_WIRE_BYTES)
+        || body
+            .event_wires
+            .iter()
+            .try_fold(0_usize, |total, wire| total.checked_add(wire.len()))
+            .is_none_or(|total| total > MAX_EVENT_BATCH_BYTES)
+        || body.uncompressed_event_bytes
+            != body
+                .event_wires
+                .iter()
+                .map(|wire| u64::try_from(wire.len()).unwrap_or(u64::MAX))
+                .sum::<u64>()
+        || body.batch_hash.as_slice() != ordered_event_batch_hash(&body.event_wires)
+    {
+        return Err(ProtocolError::InvalidBatch);
+    }
+    Ok(body)
+}
+
+fn validate_event_ack_shape(
+    scope: &LocalSyncScope,
+    request: &SyncEventBatch,
+    ack: &SyncEventAck,
+    response_trace_id: &[u8],
+) -> Result<(), ProtocolError> {
+    #[allow(deprecated)]
+    if !ack.results.is_empty()
+        || ack.highest_durable_source_sequence != 0
+        || ack.batch_id != request.batch_id
+        || ack.batch_hash != request.batch_hash
+        || ack.sync_results.len() != request.event_wires.len()
+        || response_trace_id.len() != 16
+    {
+        return Err(ProtocolError::InvalidAcknowledgement);
+    }
+    validate_sync_cursor(
+        scope,
+        ack.committed_cursor
+            .as_ref()
+            .ok_or(ProtocolError::InvalidCursor)?,
+    )
+}
+
+fn validated_event_result(
+    index: usize,
+    result: &engram_core::proto::SyncEventResult,
+    event_wire: &[u8],
+    batch_id: &[u8],
+    response_trace_id: &[u8],
+) -> Result<ValidatedLocalEventResult, ProtocolError> {
+    let expected_index = u32::try_from(index).map_err(|_| ProtocolError::InvalidAcknowledgement)?;
+    let event = EventEnvelope::decode(event_wire).map_err(|_| ProtocolError::InvalidBatch)?;
+    let event_id: [u8; 16] = event
+        .event_id
+        .as_slice()
+        .try_into()
+        .map_err(|_| ProtocolError::InvalidBatch)?;
+    let event_wire_sha256: [u8; 32] = Sha256::digest(event_wire).into();
+    if result.input_index != expected_index
+        || result.event_id.as_slice() != event_id
+        || result.event_wire_sha256.as_slice() != event_wire_sha256
+    {
+        return Err(ProtocolError::InvalidAcknowledgement);
+    }
+    let status = EventAppendStatus::try_from(result.status)
+        .map_err(|_| ProtocolError::InvalidAcknowledgement)?;
+    let reason = EventAppendReasonCode::try_from(result.reason_code)
+        .map_err(|_| ProtocolError::InvalidAcknowledgement)?;
+    let error = result
+        .error
+        .as_ref()
+        .map(|error| validated_item_error(error, response_trace_id))
+        .transpose()?;
+    let receipt = result
+        .durability_receipt
+        .as_ref()
+        .map(|receipt| validated_local_receipt(receipt, batch_id, event_id, event_wire_sha256))
+        .transpose()?;
+    let status = match status {
+        EventAppendStatus::Accepted | EventAppendStatus::Duplicate
+            if reason == EventAppendReasonCode::Unspecified
+                && error.is_none()
+                && receipt.is_some() =>
+        {
+            if status == EventAppendStatus::Accepted {
+                LocalEventResultStatus::Accepted
+            } else {
+                LocalEventResultStatus::Duplicate
+            }
+        }
+        EventAppendStatus::RetryableError
+            if reason == EventAppendReasonCode::StorageUnavailable
+                && error.is_some_and(|error| error.retryable)
+                && receipt.is_none() =>
+        {
+            LocalEventResultStatus::Retryable
+        }
+        EventAppendStatus::Rejected | EventAppendStatus::Quarantined
+            if reason != EventAppendReasonCode::Unspecified
+                && reason != EventAppendReasonCode::StorageUnavailable
+                && error.is_some_and(|error| !error.retryable)
+                && receipt.is_none() =>
+        {
+            if status == EventAppendStatus::Rejected {
+                LocalEventResultStatus::Rejected
+            } else {
+                LocalEventResultStatus::Quarantined
+            }
+        }
+        _ => return Err(ProtocolError::InvalidAcknowledgement),
+    };
+    Ok(ValidatedLocalEventResult {
+        input_index: expected_index,
+        event_id,
+        event_wire_sha256,
+        status,
+        reason_code: result.reason_code,
+        error,
+        receipt,
+    })
+}
+
+fn validated_item_error(
+    error: &ErrorDetail,
+    response_trace_id: &[u8],
+) -> Result<ValidatedLocalError, ProtocolError> {
+    if EngramErrorCode::try_from(error.code)
+        .map_or(true, |code| code == EngramErrorCode::Unspecified)
+        || !bounded_text(&error.human_safe_message)
+        || !bounded_text(&error.suggested_recovery)
+        || error.trace_id.as_slice() != response_trace_id
+        || error.related_object_ids.len() > MAX_RELATED_OBJECT_IDS
+        || error
+            .related_object_ids
+            .iter()
+            .any(|identity| identity.is_empty() || identity.len() > MAX_RELATED_OBJECT_ID_BYTES)
+    {
+        return Err(ProtocolError::InvalidAcknowledgement);
+    }
+    Ok(ValidatedLocalError {
+        code: error.code,
+        retryable: error.retryable,
+    })
+}
+
+fn validated_local_receipt(
+    receipt: &HubDurabilityReceipt,
+    batch_id: &[u8],
+    event_id: [u8; 16],
+    wire_sha256: [u8; 32],
+) -> Result<ValidatedLocalReceipt, ProtocolError> {
+    let receipt_id =
+        fixed_bytes(&receipt.receipt_id).ok_or(ProtocolError::InvalidAcknowledgement)?;
+    let original_session_id =
+        fixed_uuid_v7(&receipt.session_id).ok_or(ProtocolError::InvalidAcknowledgement)?;
+    if receipt.operation_id != batch_id
+        || receipt.object_digest.as_slice() != wire_sha256
+        || receipt.durable_object_ids.as_slice() != [event_id.as_slice()]
+        || receipt.authority != HubDurabilityAuthority::LocalDevelopmentOnly as i32
+        || receipt.persisted_at.is_some()
+        || receipt.signature.is_some()
+    {
+        return Err(ProtocolError::InvalidAcknowledgement);
+    }
+    Ok(ValidatedLocalReceipt {
+        receipt_id,
+        original_session_id,
+        canonical_receipt_bytes: receipt.encode_to_vec(),
+    })
+}
+
+fn validate_remote_error(
+    request: &SyncMessage,
+    response: &SyncMessage,
+    error: &engram_core::proto::SyncError,
+    session: SessionExpectation,
+) -> Result<(), ProtocolError> {
+    validate_response_envelope(
+        request,
+        response,
+        ERROR_FIELD,
+        &error.encode_to_vec(),
+        session,
+    )?;
+    let detail = error
+        .detail
+        .as_ref()
+        .ok_or(ProtocolError::InvalidAcknowledgement)?;
+    let validated = validated_item_error(detail, &response.trace_id)?;
+    if error.stream_terminal == validated.retryable {
+        return Err(ProtocolError::InvalidAcknowledgement);
+    }
+    if validated.retryable {
+        Err(ProtocolError::RemoteRetryable)
+    } else {
+        Err(ProtocolError::RemoteTerminal)
+    }
+}
+
+fn validate_outbound_digest(
+    message: &SyncMessage,
+    field: u32,
+    body_wire: &[u8],
+) -> Result<(), ProtocolError> {
+    if message.message_id.len() != 16 || message.trace_id.len() != 16 {
+        return Err(ProtocolError::InvalidEnvelope);
+    }
+    if message.operation_digest.as_slice() != operation_digest(field, body_wire) {
+        return Err(ProtocolError::InvalidOperationDigest);
+    }
+    Ok(())
+}
+
+#[derive(Clone, Copy)]
+enum SessionExpectation {
+    Empty,
+    AnyUuidV7,
+    Exact([u8; 16]),
+}
+
+struct ValidatedEnvelope {
+    message_id: [u8; 16],
+    operation_digest: [u8; 32],
+    session_id: Option<[u8; 16]>,
+}
+
+fn validate_response_envelope(
+    request: &SyncMessage,
+    response: &SyncMessage,
+    body_field: u32,
+    body_wire: &[u8],
+    session: SessionExpectation,
+) -> Result<ValidatedEnvelope, ProtocolError> {
+    let message_id = fixed_uuid_v7(&response.message_id).ok_or(ProtocolError::InvalidEnvelope)?;
+    let operation: [u8; 32] = response
+        .operation_digest
+        .as_slice()
+        .try_into()
+        .map_err(|_| ProtocolError::InvalidOperationDigest)?;
+    if response.trace_id != request.trace_id
+        || response.in_reply_to_message_id != request.message_id
+    {
+        return Err(ProtocolError::InvalidEnvelope);
+    }
+    if operation != operation_digest(body_field, body_wire) {
+        return Err(ProtocolError::InvalidOperationDigest);
+    }
+    let session_id = match session {
+        SessionExpectation::Empty if response.session_id.is_empty() => None,
+        SessionExpectation::AnyUuidV7 => {
+            Some(fixed_uuid_v7(&response.session_id).ok_or(ProtocolError::InvalidEnvelope)?)
+        }
+        SessionExpectation::Exact(expected) if response.session_id.as_slice() == expected => {
+            Some(expected)
+        }
+        SessionExpectation::Empty | SessionExpectation::Exact(_) => {
+            return Err(ProtocolError::InvalidEnvelope);
+        }
+    };
+    Ok(ValidatedEnvelope {
+        message_id,
+        operation_digest: operation,
+        session_id,
+    })
+}
+
+fn outbound_message<M: Message>(
+    body_field: u32,
+    body: &M,
+    wrapped: sync_message::Body,
+    message_id: [u8; 16],
+    trace_id: [u8; 16],
+    session_id: Option<[u8; 16]>,
+) -> SyncMessage {
+    let body_wire = body.encode_to_vec();
+    SyncMessage {
+        message_id: message_id.to_vec(),
+        trace_id: trace_id.to_vec(),
+        session_id: session_id.map_or_else(Vec::new, |identity| identity.to_vec()),
+        in_reply_to_message_id: Vec::new(),
+        operation_digest: operation_digest(body_field, &body_wire).to_vec(),
+        body: Some(wrapped),
+    }
+}
+
+fn bounded_text(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= MAX_SAFE_TEXT_BYTES
+        && !value.contains('\0')
+        && !value.contains(['\r', '\n'])
+}
+
+fn fixed_bytes<const N: usize>(value: &[u8]) -> Option<[u8; N]> {
+    value.try_into().ok()
+}
+
+fn fixed_uuid_v7(value: &[u8]) -> Option<[u8; 16]> {
+    fixed_bytes(value).filter(|identity| is_uuid_v7(*identity))
+}
+
+fn is_uuid_v7(value: [u8; 16]) -> bool {
+    let value = Uuid::from_bytes(value);
+    value.get_version_num() == 7 && value.get_variant() == Variant::RFC4122
+}
