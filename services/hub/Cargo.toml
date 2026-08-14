@@ -21,7 +21,7 @@ engram-telemetry = { path = "../../crates/engram-telemetry", version = "=0.1.0-d
 engram-version = { path = "../../crates/engram-version", version = "=0.1.0-dev.0" }
 http-body-util = "=0.1.4"
 opentelemetry = { version = "=0.32.0", default-features = false, features = ["trace"] }
-prost = "=0.14.1"
+prost = "=0.14.4"
 prost-types = "=0.14.1"
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.151"
