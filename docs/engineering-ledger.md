@@ -8367,3 +8367,17 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   response, accepted resumable sync/production acknowledgement, and 72-hour
   offline proof. They prevent formal `DONE`, not the accepted bounded
   feature-first publication and sequential merge.
+
+## 2026-08-14 — M3-003 publication receipt
+
+- **Exact candidate:** DCO-signed commit
+  `19907c6eb4e8889ee72a53a8ab92307ec9596bcd` was pushed as ready, non-draft PR
+  #65 from `task/M3-003-edge-outbox` to `main`, whose exact base was
+  `0a94bf72b2c175860398ef46406e3d84fc500892`.
+- **Live GitHub state:** PR #65 reported `OPEN`, `MERGEABLE`, and `CLEAN`, with
+  zero review threads, zero submitted reviews, and zero status-check runs.
+  Repository Actions permissions reported `enabled: false`; no hosted check is
+  claimed.
+- **Sequential boundary:** PR #65 is the only feature candidate being
+  published. Merge SHA and verified-clean worktree removal remain pending; do
+  not begin or publish the next feature branch before observing both.
