@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use engram_mcap_adapter::{
-    index_bytes, index_file, AdapterByteSha256, CorruptionKind, DefinitionKind, IndexError,
-    IndexLimits, LimitKind, PathErrorKind, WholeObjectMcapIndexer,
+    index_bytes, index_file, read_indexed_file, AdapterByteSha256, CorruptionKind, DefinitionKind,
+    IndexError, IndexLimits, LimitKind, PathErrorKind, WholeObjectMcapIndexer,
 };
 use mcap::records::{MessageHeader, Metadata};
 use mcap::{Compression, WriteOptions};
@@ -101,8 +101,17 @@ fn valid_fixture_is_deterministic_and_preserves_raw_order_and_both_clocks() {
         &test_limits(),
     )
     .expect("repeat valid fixture index");
+    let retained = read_indexed_file(
+        &root.path,
+        Path::new("nested/session.mcap"),
+        Some(expected),
+        &test_limits(),
+    )
+    .expect("retain bytes from the authenticated descriptor");
 
     assert_eq!(first, second);
+    assert_eq!(retained.bytes(), bytes);
+    assert_eq!(retained.index(), &first);
     assert_eq!(first.byte_integrity_sha256, expected);
     assert_eq!(first.file_bytes, bytes.len() as u64);
     assert_eq!(first.schemas.len(), 1);

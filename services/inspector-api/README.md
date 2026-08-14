@@ -334,8 +334,54 @@ reference, hidden/cross-scope entry, or policy denial collapses to the same HTTP
 `ENGRAM_NOT_CONFIGURED`; and changed or conflicting catalog content returns
 HTTP 409 `ENGRAM_EVIDENCE_CHANGED`. Storage availability and local resource
 limits remain separately reported. This route proves the bounded local
-exact-coordinate path only; decoded media and Rerun playback remain separate
-work.
+exact-coordinate path only; decoded media remains separate work.
+
+### `POST /v1/events/{event_id}/evidence/{reference_ordinal}:open-rerun`
+
+This private Draft action opens only a normalized central MCAP projection that
+matches the admitted Event's exact signed Evidence ordinal. It accepts no body
+or query string. The independent `X-Engram-Evidence-Capability` is validated in
+constant time before Event, path, query, or projection lookup; the memory
+capability cannot authorize raw Evidence.
+
+After scoped read-only Event/projection validation, the injected opener receives
+only the exact server-side admitted Event wire and the ordinal. It receives no
+browser selector, source path, object URI, or capability. The success receipt is
+also locator-free and only reports the private contract, `LAUNCHED`, an ephemeral
+native-loopback viewer profile, and `EXACT_SIGNED_MCAP_RAW_ONLY`. The generic
+profile does not claim decoded video, depth, point-cloud, or 3D semantics.
+Viewer persistence is disabled by omitting Rerun's `--persist-state` option.
+`LAUNCHED` acknowledges a successful operating-system spawn only; it does not
+claim Viewer readiness, continued liveness, ingestion, rendering, or human
+visibility.
+
+Without an injected opener the action fails closed with HTTP 503
+`ENGRAM_RERUN_NOT_CONFIGURED`. A missing, hidden, unsigned, or unprojected
+ordinal collapses to HTTP 404; viewer failure is HTTP 503. Every response is
+`Cache-Control: no-store` and varies on `X-Engram-Evidence-Capability`.
+
+The production-local opener is enabled only when all of the existing scoped
+PostgreSQL memory Inspector configuration, local Evidence catalog configuration,
+and these two variables are present:
+
+```text
+ENGRAM_RERUN_BIN=/absolute/path/to/rerun-0.36.0
+ENGRAM_RERUN_ARTIFACT_ROOT=/absolute/path/to/existing-private-directory
+```
+
+`ENGRAM_RERUN_BIN` must be an absolute, regular, executable Rerun `0.36.0`
+binary. `ENGRAM_RERUN_ARTIFACT_ROOT` must already be an absolute, non-symlink
+Unix directory with exact mode `0700`; the adapter creates and later removes an
+owned opaque `0700` launch directory beneath it. Partial configuration stops
+startup. The separately entered Evidence capability remains the only HTTP
+authorization for this action.
+
+The server securely reopens the cataloged source below its allowlisted root,
+rechecks the source SHA-256, maps the catalog's signed physical message
+ordinals to full raw coordinates, and derives at most 256 messages and 64 MiB.
+The native adapter independently reenforces the 64 MiB artifact ceiling before
+creating the mode-`0600` file. The official binary is installed separately and
+is not committed or redistributed by Engram.
 
 ### `POST /v1/ownership:project`
 

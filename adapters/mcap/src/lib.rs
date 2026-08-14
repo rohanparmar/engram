@@ -5,6 +5,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod projection;
+
 use std::cmp;
 use std::collections::{BTreeMap, HashMap};
 use std::fmt;
@@ -114,6 +116,28 @@ pub struct RawMcapIndex {
     pub channels: Vec<RawChannelFact>,
     pub messages: Vec<RawMessageFact>,
     pub metadata: Vec<RawMetadataFact>,
+}
+
+/// One securely opened, bounded MCAP together with its authenticated index.
+///
+/// The source path is deliberately not retained. Callers that must derive an
+/// exact private projection can use the bytes and index without reopening the
+/// source through a weaker path API.
+pub struct IndexedMcapFile {
+    bytes: Vec<u8>,
+    index: RawMcapIndex,
+}
+
+impl IndexedMcapFile {
+    #[must_use]
+    pub fn bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+
+    #[must_use]
+    pub const fn index(&self) -> &RawMcapIndex {
+        &self.index
+    }
 }
 
 /// Path-opening failure categories. No variant carries a path or OS message.
@@ -378,8 +402,31 @@ pub fn index_file(
     expected_byte_integrity_sha256: Option<AdapterByteSha256>,
     limits: &IndexLimits,
 ) -> Result<RawMcapIndex, IndexError> {
+    read_indexed_file(
+        allowlist_root,
+        relative_path,
+        expected_byte_integrity_sha256,
+        limits,
+    )
+    .map(|opened| opened.index)
+}
+
+/// Securely opens, authenticates, bounds, and indexes one local MCAP while
+/// retaining the exact bytes read through the admitted descriptor.
+///
+/// # Errors
+///
+/// Returns a value-free [`IndexError`] for unsafe resolution, source changes,
+/// digest mismatch, malformed MCAP, or a resource-limit violation.
+#[cfg(unix)]
+pub fn read_indexed_file(
+    allowlist_root: &Path,
+    relative_path: &Path,
+    expected_byte_integrity_sha256: Option<AdapterByteSha256>,
+    limits: &IndexLimits,
+) -> Result<IndexedMcapFile, IndexError> {
     let file = open_beneath(allowlist_root, relative_path)?;
-    index_open_file(file, expected_byte_integrity_sha256, limits)
+    read_indexed_open_file(file, expected_byte_integrity_sha256, limits)
 }
 
 /// Engram currently supports this adapter only on its Unix development hosts.
@@ -390,6 +437,18 @@ pub fn index_file(
     _expected_byte_integrity_sha256: Option<AdapterByteSha256>,
     _limits: &IndexLimits,
 ) -> Result<RawMcapIndex, IndexError> {
+    Err(IndexError::UnsupportedPlatform)
+}
+
+/// Non-Unix hosts cannot provide the descriptor-relative path boundary used by
+/// the exact local Evidence adapter.
+#[cfg(not(unix))]
+pub fn read_indexed_file(
+    _allowlist_root: &Path,
+    _relative_path: &Path,
+    _expected_byte_integrity_sha256: Option<AdapterByteSha256>,
+    _limits: &IndexLimits,
+) -> Result<IndexedMcapFile, IndexError> {
     Err(IndexError::UnsupportedPlatform)
 }
 
@@ -489,11 +548,11 @@ impl FileSnapshot {
 }
 
 #[cfg(unix)]
-fn index_open_file(
+fn read_indexed_open_file(
     mut file: File,
     expected_byte_integrity_sha256: Option<AdapterByteSha256>,
     limits: &IndexLimits,
-) -> Result<RawMcapIndex, IndexError> {
+) -> Result<IndexedMcapFile, IndexError> {
     let before = FileSnapshot::read(&file)?;
     enforce(before.bytes, limits.max_file_bytes, LimitKind::FileBytes)?;
 
@@ -526,7 +585,8 @@ fn index_open_file(
         return Err(IndexError::HashMismatch);
     }
 
-    parse_bytes(&bytes, digest, limits)
+    let index = parse_bytes(&bytes, digest, limits)?;
+    Ok(IndexedMcapFile { bytes, index })
 }
 
 fn parse_bytes(
@@ -1456,12 +1516,13 @@ mod private_tests {
         fs::rename(&original, &held).expect("replace path after open");
         fs::write(&original, b"replacement").expect("write replacement");
 
-        let index = index_open_file(
+        let opened = read_indexed_open_file(
             file,
             Some(adapter_byte_sha256(&original_bytes)),
             &private_test_limits(),
         )
         .expect("open descriptor retains original bytes");
+        let index = opened.index();
         assert_eq!(index.file_bytes, original_bytes.len() as u64);
         assert!(index.messages.is_empty());
 

@@ -7830,3 +7830,124 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   mergeable with no hosted checks because repository Actions remain disabled.
   Three independent fixed-point reviews passed: backend/API/security,
   UI/accessibility/security, and hostile edge cases.
+
+## 2026-08-14 — M2-009 exact Evidence-to-Rerun candidate
+
+- **Prerequisite merge:** Ready PR
+  [#62](https://github.com/rohanparmar/engram/pull/62) merged the bounded Entity
+  explorer as `491d60f3bbb374eb6ad3ae77c719aff52508a428`. This slice starts from
+  that exact `origin/main`; no feature draft was left open and repository
+  Actions remain disabled through August.
+- **Feature-first boundary:** The accepted acceleration plan authorizes one
+  private local Evidence-to-Rerun vertical slice before formal dependency
+  reconciliation. M2-009 remains `TODO`; this work does not claim the public
+  `GET /v1/evidence/{id}` resource, central/remote object resolution, accepted
+  transport bindings, semantic video/3D support, or formal task completion.
+- **Integration decision:** Engram must remain the authorization and exact
+  selection boundary. Rerun 0.36.0 has no documented selector for Engram's
+  exact channel and physical/per-channel message ordinals, so the source MCAP,
+  catalog locator, and Evidence capability must never be handed to the viewer.
+  Engram will instead derive a bounded opaque mode-0600 MCAP containing only
+  the authorized messages and their exact schema/channel definitions, verify
+  the derived artifact by re-indexing it, and launch a native loopback viewer
+  with random ports and persistence disabled.
+- **Semantic decision:** The bundled generic MCAP fixture is JSON with a JSON
+  schema, not a supported ROS 2/Foxglove semantic media profile. The first
+  honest viewer path is therefore an explicit generic/raw evidence projection;
+  it must not label bytes as video, transforms, 3D geometry, or telemetry.
+  Semantic profiles require separately signed companion evidence and pinned
+  fixture proof in future slices.
+- **Parallel tracks:** Work is split across non-overlapping exact-MCAP
+  projection, native Rerun process adapter, and private Inspector API/UI seams.
+  Root integration, fixed-point review, root gates, publication, and merge stay
+  sequential so the next feature does not begin from an unmerged base.
+- **Worktree cleanup note:** The merged Entity worktree was removed safely with
+  `git worktree remove`; no shell deletion command was used. The older M2-009
+  worktree retains an untracked `.playwright-cli/` directory and the M2-012
+  worktree retains material uncommitted work, so both are intentionally
+  preserved rather than force-removed. Their cleanup remains a future attended
+  decision.
+- **Pinned runtime bootstrap:** The official Rerun 0.36.0 Apple-arm64 release
+  binary was downloaded into the ignored shared tool cache. Its observed
+  SHA-256 was
+  `74e55044a7e5518beac881ef41684d9531e59ecd8c81fae22106de88e4b2c076`,
+  matching the digest published on the upstream GitHub release, and
+  `--version` reported `rerun-cli 0.36.0` at upstream commit `ecfc3de`. The
+  first invocation stated that no usage data had yet been sent; analytics was
+  then explicitly disabled before any evidence launch. This proves binary
+  identity only, not viewer ingestion or rendering.
+- **CLI edge-case correction:** Live 0.36.0 help shows that `--persist-state`
+  is a presence flag and `--port auto` selects a fresh port. The safe native
+  launch must therefore omit `--persist-state` entirely, pass
+  `--bind 127.0.0.1 --port auto`, and reject the earlier research shorthand
+  `--persist-state false` as invalid CLI syntax.
+- **Implemented candidate:** The MCAP adapter now upgrades the catalog's signed
+  selections to full source coordinates, derives only the selected messages
+  and required definitions, emits Rerun-compatible uncompressed chunks and
+  summary indexes, and re-indexes the output under explicit 256-message and
+  64 MiB limits. The production Inspector opener composes the exact admitted
+  Event, independent Evidence capability, local catalog, derived opaque MCAP,
+  and pinned native Rerun adapter. The private browser action sends no selector,
+  locator, source path, viewer argument, or capability beyond the server's
+  authorization boundary and returns only a spawn-level `LAUNCHED` receipt.
+- **Native lifecycle decision:** A four-slot process-wide reservation is taken
+  before source access. Ownership moves into the blocking projection closure,
+  then atomic artifact creation and native launch, and finally the reaper. An
+  abandoned HTTP future therefore cannot release capacity while detached
+  blocking work continues. Each launch owns an opaque mode-`0700` directory and
+  mode-`0600` artifact beneath an existing private parent; the reaper removes
+  that owned state after Viewer exit.
+- **Review corrections:** Three independent fixed-point tracks found and closed
+  wrong-token Event loading, competing Evidence/Rerun browser requests, ignored
+  POST bytes, MCAP/Rerun chunk compatibility, randomized repeated definitions,
+  spawn-vs-ready overclaim, late capacity admission, configuration disclosure,
+  flattened recovery errors, and cancellation lifetime. Missing, hidden,
+  denied, unsigned, and unprojected Evidence now retain the existing value-free
+  404 contract; catalog conflicts/content drift remain 409; limits are 413;
+  temporary Viewer/storage failures are 503; invalid internal state is 500.
+- **Observed focused proof:** Locked/offline strict all-target Clippy passed for
+  `engram-mcap-adapter`, `engram-rerun-adapter`, and
+  `engram-inspector-api`. MCAP passed 1 library, 17 indexer, 1 CLI, and 6 normal
+  projection tests; its explicitly invoked live test also passed official
+  Rerun 0.36.0 `mcap info` and `mcap check --full`. Rerun passed 10 native
+  lifecycle tests. Inspector passed 111 unit, 1 demo, and 1 HTTP integration
+  test. The UI passed 98 Node contracts and both accessibility contracts.
+- **Root-gate receipt:** The final publication candidate passed `just fmt`,
+  `just lint`, and the complete lockfile-preserving
+  `CARGO_NET_OFFLINE=true just test` gate, including disposable PostgreSQL
+  migration/RLS and Hub acceptance tests, protocol and cross-language
+  conformance, negative controls, documentation, telemetry, property tests,
+  and the complete Rust workspace. Three independent fixed-point reviewers
+  returned unconditional PASS for projection/specification, native/runtime
+  integration, and API/UI/security; no review finding remains.
+- **Root-gate bootstrap edge:** The fresh worktree's pinned mise state first
+  required trusting its copied `mise.toml` and enabling the repository-pinned
+  Corepack `pnpm` shim. The first offline root test then stopped in a disposable
+  negative-control clone because locked `android_system_properties 0.1.6` was
+  absent from that fresh cache. One online root pass fetched the exact locked
+  crate and reached the unchanged live-index lock-drift guard; the authoritative
+  offline rerun then passed without lockfile drift. These were local bootstrap
+  receipts, not product failures. The ignored `.cache/`, `.venv/`,
+  `.ruff_cache/`, `node_modules/`, and build outputs remain outside the commit;
+  no shell deletion command was used.
+- **Completion and proof boundary:** The bounded private raw-MCAP-to-native-
+  Rerun candidate is implemented and focused-review green, but formal M2-009
+  remains `TODO`. `LAUNCHED` proves only a successful OS spawn, not viewer
+  readiness, liveness, ingestion, decoding, or rendering. The fixture payloads
+  are generic JSON rather than signed Rerun semantic video/depth/transform/3D
+  data. No attended GUI, live PostgreSQL/browser/native composition, central or
+  remote object retrieval, public OpenAPI/bindings, production Authority/TLS,
+  or cross-browser matrix is claimed.
+- **Guidance and future tasks:** Preserve Engram as the sole authorization and
+  selector boundary; do not pass source MCAP locators or capabilities to Rerun.
+  Add semantic media only from an explicit signed profile with pinned fixture
+  and rendered-view proof. Later product slices should add accepted Evidence
+  resources and transport bindings, central/remote retrieval, versioned schema
+  registry replay, production Authority/TLS, attended GUI/browser evidence,
+  and formal dependency reconciliation. Root publication gates, ready PR
+  metadata, exact merge SHA, and clean-worktree cleanup are appended only after
+  they are observed.
+- **Rollback:** Revert the projection module, native adapter, private POST/UI
+  seam, production composition, tests, and these docs together. This increment
+  adds no database migration or durable write path and performs no deployment
+  or production-data mutation.

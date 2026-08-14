@@ -26,6 +26,7 @@ engram-ledger = { path = "../../crates/engram-ledger", version = "=0.1.0-dev.0" 
 engram-mcap-adapter = { path = "../../adapters/mcap", version = "=0.1.0-dev.0" }
 engram-query = { path = "../../crates/engram-query", version = "=0.1.0-dev.0" }
 engram-replay = { path = "../../crates/engram-replay", version = "=0.1.0-dev.0" }
+engram-rerun-adapter = { path = "../../adapters/rerun", version = "=0.1.0-dev.0" }
 engram-skill = { path = "../../crates/engram-skill", version = "=0.1.0-dev.0" }
 engram-state = { path = "../../crates/engram-state", version = "=0.1.0-dev.0" }
 prost = "=0.14.1"

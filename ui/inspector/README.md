@@ -24,6 +24,7 @@ robot and boot UUID. The current local API exposes:
 - `GET /v1/events?robot_id=...&boot_id=...&mode=observed|record&event_type=...&from_ns=...&through_ns=...&page_cursor=...`
 - `GET /v1/events/{event_id}`
 - `GET /v1/events/{event_id}/evidence/{reference_ordinal}`
+- `POST /v1/events/{event_id}/evidence/{reference_ordinal}:open-rerun`
 
 Timeline reads require the independently entered local capability in
 `X-Engram-Timeline-Capability`; evidence reads use
@@ -61,7 +62,8 @@ The timeline route is available only when all six
 cursor fixes membership for one 15-minute lifetime and excludes later arrivals
 while the current scoped boot remains inside the 64-event/4-MiB local bound.
 Crossing that bound fails closed; this page is not the formal million-event
-timeline and does not embed or deep-link Rerun.
+timeline. Rerun opening is available only from validated exact Event detail,
+not from the local SQLite timeline.
 
 The central exact Event route is available only when the PostgreSQL memory
 adapter and `ENGRAM_LOCAL_MEMORY_CAPABILITY` are configured. From a Claim, the
@@ -77,9 +79,18 @@ a matching normalized central MCAP projection. The API request itself is
 `GET /v1/events/{event_id}` with no query string; browser-only target parameters
 are never forwarded to it.
 
+An exact reference with a matching normalized projection also offers “Open
+exact selection in Rerun.” The browser sends only Event ID and signed ordinal,
+using `X-Engram-Evidence-Capability`; the memory capability cannot authorize
+raw Evidence. The server passes the opener an exact admitted Event wire and
+ordinal, never browser-supplied selectors or paths, and returns no locator.
+Rerun is native-loopback and ephemeral; persistence is disabled by omitting
+`--persist-state`. The generic profile is a raw exact MCAP view and does not
+claim decoded video, depth, point-cloud, or 3D semantics.
+
 This is a local-only, in-memory catalog and policy candidate. It does not prove
 production authentication/authorization, durable service composition, remote
-S3-compatible or presigned reading, decoded media, or Rerun playback.
+S3-compatible or presigned reading, decoded media, or semantic Rerun playback.
 
 The linked memory-lineage views are available at:
 
@@ -150,9 +161,9 @@ This remains a dependency-free localhost Draft, not the final Next.js and
 TypeScript Inspector. Static accessibility and Node contract checks plus one
 live installed-Chrome Belief-page desktop/mobile/scrubber inspection are not
 all-route browser automation, screen-reader, axe, declared WCAG-level,
-cross-browser, performance, live PostgreSQL, Authority, or release proof. Rerun
-deep links, decoded media, long-history virtualization, and the accepted public
-API remain future work.
+cross-browser, performance, live PostgreSQL, Authority, or release proof.
+Decoded/semantic Rerun media, browser embedding/deep links, long-history
+virtualization, and the accepted public API remain future work.
 
 The exact Event mode has Node/static DOM contract coverage, but it is not
 included in the three-page M2-009 Python accessibility contract or the earlier

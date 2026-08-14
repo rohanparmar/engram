@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use engram_core::event::EVIDENCE_OBJECT_TYPE_URL;
@@ -10,13 +10,18 @@ use engram_core::proto::{
     EventEnvelope, EvidenceKind, EvidenceObject, PrivacyClass as EventPrivacyClass,
 };
 use engram_evidence::{
-    ContentSha256, EvidenceId, LocalLocator, PrivacyClass, StableLocator, MCAP_SELECTOR_PROFILE,
+    ContentSha256, EvidenceId, LocalLocator, PrivacyClass, ResolvedEvidence, StableLocator,
+    MCAP_SELECTOR_PROFILE,
 };
 use engram_hub::evidence::{
     EvidenceAccessContext, EvidenceAccessPolicy, EvidenceCatalog, EvidenceCatalogError,
     EvidenceOperation, InMemoryMcapCatalogStore, IndexMcap, LocalMcapSource, ReadCapability,
 };
-use engram_mcap_adapter::IndexLimits;
+use engram_mcap_adapter::projection::{
+    project_exact_messages, ExactMcapProjection, ExactMessageCoordinate, ProjectionError,
+    ProjectionLimits,
+};
+use engram_mcap_adapter::{read_indexed_file, AdapterByteSha256, IndexError, IndexLimits};
 use prost::Message;
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex;
@@ -29,6 +34,7 @@ const CAPABILITY_HASH_CONTEXT: &str = "engram.local-evidence-catalog.read-capabi
 const MINIMUM_CAPABILITY_BYTES: usize = 32;
 const MAXIMUM_CAPABILITY_BYTES: usize = 256;
 const MAX_INSPECTOR_EVIDENCE_MESSAGES: usize = 256;
+pub(crate) const MAX_RERUN_PROJECTION_BYTES: u64 = 64 * 1024 * 1024;
 
 type LocalCatalog =
     EvidenceCatalog<LocalMcapSource, LocalCandidatePolicy, InMemoryMcapCatalogStore>;
@@ -39,6 +45,17 @@ pub(crate) struct EventEvidence {
     catalog: Mutex<LocalCatalog>,
     authorities: HashMap<EvidenceId, LocalObjectAuthority>,
     capability_hash: [u8; 32],
+    evidence_root: PathBuf,
+    index_limits: IndexLimits,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum ExactMcapProjectionError {
+    Missing,
+    Unavailable,
+    InvalidStoredState,
+    ResourceLimit,
+    ContentChanged,
 }
 
 impl EventEvidence {
@@ -80,7 +97,7 @@ impl EventEvidence {
             &manifest.purpose,
         )
         .map_err(|_| "local evidence catalog access context is invalid".to_owned())?;
-        let source = LocalMcapSource::new(&manifest.root_id, evidence_root, limits)
+        let source = LocalMcapSource::new(&manifest.root_id, evidence_root, limits.clone())
             .map_err(|_| "local evidence catalog root is invalid".to_owned())?;
 
         let mut entries = Vec::with_capacity(manifest.entries.len());
@@ -132,6 +149,8 @@ impl EventEvidence {
             catalog: Mutex::new(catalog),
             authorities,
             capability_hash: blake3::derive_key(CAPABILITY_HASH_CONTEXT, capability.as_bytes()),
+            evidence_root: evidence_root.to_owned(),
+            index_limits: limits,
         }))
     }
 
@@ -149,41 +168,14 @@ impl EventEvidence {
         event: &EventEnvelope,
         reference_ordinal: usize,
     ) -> Result<EventEvidenceResponse, EvidenceCatalogError> {
-        if event.tenant_id.as_slice() != self.context.tenant_id()
-            || event.site_id.as_slice() != self.context.site_id()
-        {
-            return Err(EvidenceCatalogError::ScopeMismatch);
-        }
         let reference = event
             .evidence_refs
             .get(reference_ordinal)
             .ok_or(EvidenceCatalogError::InvalidReference)?;
-        let evidence_id = EvidenceId::new(
-            reference
-                .evidence_id
-                .as_slice()
-                .try_into()
-                .map_err(|_| EvidenceCatalogError::InvalidReference)?,
-        );
-        let authority = self
-            .authorities
-            .get(&evidence_id)
-            .ok_or(EvidenceCatalogError::NotFound)?;
-        validate_parent(event, evidence_id, *authority)?;
         let selection = selection_response(reference)?;
         let resolved = self
-            .catalog
-            .lock()
-            .await
-            .open_event_reference(
-                &self.context,
-                exact_event_wire,
-                event,
-                reference_ordinal,
-                &ReadCapability::CatalogLocator,
-            )
+            .resolve(exact_event_wire, event, reference_ordinal)
             .await?;
-        validate_response_message_count(resolved.messages().len())?;
         let event_id: [u8; 16] = event
             .event_id
             .as_slice()
@@ -211,6 +203,185 @@ impl EventEvidence {
                 })
                 .collect(),
         })
+    }
+
+    /// Resolves and materializes only the signed exact MCAP messages required
+    /// by the native Rerun handoff. Source paths remain inside this local
+    /// catalog boundary and are never returned to the Viewer adapter.
+    /// Keeps `guard` alive inside the blocking projection once that work has
+    /// started, even if the caller's asynchronous request is cancelled.
+    pub(crate) async fn project_exact_mcap_guarded<Guard: Send + 'static>(
+        &self,
+        exact_event_wire: &[u8],
+        reference_ordinal: u8,
+        guard: Guard,
+    ) -> Result<(ExactMcapProjection, Guard), ExactMcapProjectionError> {
+        let event = EventEnvelope::decode(exact_event_wire)
+            .map_err(|_| ExactMcapProjectionError::InvalidStoredState)?;
+        let resolved = self
+            .resolve(exact_event_wire, &event, usize::from(reference_ordinal))
+            .await
+            .map_err(map_exact_projection_catalog_error)?;
+        let StableLocator::Local(locator) = resolved.locator() else {
+            return Err(ExactMcapProjectionError::InvalidStoredState);
+        };
+
+        let root = self.evidence_root.clone();
+        let relative_path = PathBuf::from(locator.relative_path());
+        let expected_source_sha256 = AdapterByteSha256::from_bytes(*resolved.content().as_bytes());
+        let selected_messages = resolved.messages().to_vec();
+        let index_limits = self.index_limits.clone();
+        let (projection, guard) = tokio::task::spawn_blocking(move || {
+            let projection = (|| {
+                let source = read_indexed_file(
+                    &root,
+                    &relative_path,
+                    Some(expected_source_sha256),
+                    &index_limits,
+                )
+                .map_err(|error| map_exact_projection_index_error(&error))?;
+                let coordinates = selected_messages
+                    .iter()
+                    .map(|selected| {
+                        let ordinal = usize::try_from(selected.message_order())
+                            .map_err(|_| ExactMcapProjectionError::InvalidStoredState)?;
+                        let raw = source
+                            .index()
+                            .messages
+                            .get(ordinal)
+                            .filter(|raw| {
+                                raw.message_ordinal == selected.message_order()
+                                    && raw.channel_message_ordinal
+                                        == selected.channel_message_order()
+                                    && raw.channel_id == selected.channel_id().get()
+                                    && raw.log_time_ns == selected.log_time_ns()
+                                    && raw.publish_time_ns == selected.publish_time_ns()
+                            })
+                            .ok_or(ExactMcapProjectionError::InvalidStoredState)?;
+                        Ok(ExactMessageCoordinate {
+                            record_ordinal: raw.record_ordinal,
+                            message_ordinal: raw.message_ordinal,
+                            channel_message_ordinal: raw.channel_message_ordinal,
+                            channel_id: raw.channel_id,
+                            sequence: raw.sequence,
+                            log_time_ns: raw.log_time_ns,
+                            publish_time_ns: raw.publish_time_ns,
+                            data_bytes: raw.data_bytes,
+                            data_byte_sha256: raw.data_byte_sha256,
+                        })
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
+                project_exact_messages(
+                    source.bytes(),
+                    expected_source_sha256,
+                    &coordinates,
+                    &index_limits,
+                    &ProjectionLimits {
+                        max_selected_messages: MAX_INSPECTOR_EVIDENCE_MESSAGES as u64,
+                        max_output_bytes: MAX_RERUN_PROJECTION_BYTES,
+                    },
+                )
+                .map_err(map_exact_projection_error)
+            })();
+            (projection, guard)
+        })
+        .await
+        .map_err(|_| ExactMcapProjectionError::Unavailable)?;
+        projection.map(|projection| (projection, guard))
+    }
+
+    async fn resolve(
+        &self,
+        exact_event_wire: &[u8],
+        event: &EventEnvelope,
+        reference_ordinal: usize,
+    ) -> Result<ResolvedEvidence, EvidenceCatalogError> {
+        if event.tenant_id.as_slice() != self.context.tenant_id()
+            || event.site_id.as_slice() != self.context.site_id()
+        {
+            return Err(EvidenceCatalogError::ScopeMismatch);
+        }
+        let reference = event
+            .evidence_refs
+            .get(reference_ordinal)
+            .ok_or(EvidenceCatalogError::InvalidReference)?;
+        let evidence_id = EvidenceId::new(
+            reference
+                .evidence_id
+                .as_slice()
+                .try_into()
+                .map_err(|_| EvidenceCatalogError::InvalidReference)?,
+        );
+        let authority = self
+            .authorities
+            .get(&evidence_id)
+            .ok_or(EvidenceCatalogError::NotFound)?;
+        validate_parent(event, evidence_id, *authority)?;
+        let resolved = self
+            .catalog
+            .lock()
+            .await
+            .open_event_reference(
+                &self.context,
+                exact_event_wire,
+                event,
+                reference_ordinal,
+                &ReadCapability::CatalogLocator,
+            )
+            .await?;
+        validate_response_message_count(resolved.messages().len())?;
+        Ok(resolved)
+    }
+}
+
+const fn map_exact_projection_catalog_error(
+    error: EvidenceCatalogError,
+) -> ExactMcapProjectionError {
+    match error {
+        EvidenceCatalogError::NotFound
+        | EvidenceCatalogError::InvalidReference
+        | EvidenceCatalogError::SelectionEmpty
+        | EvidenceCatalogError::PolicyDenied
+        | EvidenceCatalogError::ScopeMismatch => ExactMcapProjectionError::Missing,
+        EvidenceCatalogError::LimitExceeded => ExactMcapProjectionError::ResourceLimit,
+        EvidenceCatalogError::ContentChanged
+        | EvidenceCatalogError::CatalogConflict
+        | EvidenceCatalogError::SelectionAmbiguous
+        | EvidenceCatalogError::Corrupt => ExactMcapProjectionError::ContentChanged,
+        EvidenceCatalogError::StorageUnavailable => ExactMcapProjectionError::Unavailable,
+        EvidenceCatalogError::InvalidContext
+        | EvidenceCatalogError::InvalidCapability
+        | EvidenceCatalogError::InvalidSource
+        | EvidenceCatalogError::UnsupportedSource => ExactMcapProjectionError::InvalidStoredState,
+    }
+}
+
+fn map_exact_projection_index_error(error: &IndexError) -> ExactMcapProjectionError {
+    match error {
+        IndexError::LimitExceeded(_) => ExactMcapProjectionError::ResourceLimit,
+        IndexError::SourceChanged | IndexError::HashMismatch | IndexError::SizeMismatch => {
+            ExactMcapProjectionError::ContentChanged
+        }
+        IndexError::Corrupt(_)
+        | IndexError::DuplicateDefinition(_)
+        | IndexError::UnsupportedCompression => ExactMcapProjectionError::InvalidStoredState,
+        IndexError::Path(_) | IndexError::ReadFailed | IndexError::UnsupportedPlatform => {
+            ExactMcapProjectionError::Unavailable
+        }
+    }
+}
+
+fn map_exact_projection_error(error: ProjectionError) -> ExactMcapProjectionError {
+    match error {
+        ProjectionError::SelectionLimitExceeded | ProjectionError::OutputLimitExceeded => {
+            ExactMcapProjectionError::ResourceLimit
+        }
+        ProjectionError::SourceRejected(error) => map_exact_projection_index_error(&error),
+        ProjectionError::EmptySelection
+        | ProjectionError::DuplicateCoordinate
+        | ProjectionError::CoordinateMismatch
+        | ProjectionError::OutputRejected
+        | ProjectionError::VerificationFailed => ExactMcapProjectionError::InvalidStoredState,
     }
 }
 
@@ -481,6 +652,37 @@ mod tests {
         assert_eq!(
             validate_response_message_count(MAX_INSPECTOR_EVIDENCE_MESSAGES + 1),
             Err(EvidenceCatalogError::LimitExceeded)
+        );
+    }
+
+    #[test]
+    fn exact_projection_preserves_evidence_catalog_http_taxonomy() {
+        for error in [
+            EvidenceCatalogError::NotFound,
+            EvidenceCatalogError::InvalidReference,
+            EvidenceCatalogError::SelectionEmpty,
+            EvidenceCatalogError::PolicyDenied,
+            EvidenceCatalogError::ScopeMismatch,
+        ] {
+            assert_eq!(
+                map_exact_projection_catalog_error(error),
+                ExactMcapProjectionError::Missing
+            );
+        }
+        for error in [
+            EvidenceCatalogError::ContentChanged,
+            EvidenceCatalogError::CatalogConflict,
+            EvidenceCatalogError::SelectionAmbiguous,
+            EvidenceCatalogError::Corrupt,
+        ] {
+            assert_eq!(
+                map_exact_projection_catalog_error(error),
+                ExactMcapProjectionError::ContentChanged
+            );
+        }
+        assert_eq!(
+            map_exact_projection_catalog_error(EvidenceCatalogError::StorageUnavailable),
+            ExactMcapProjectionError::Unavailable
         );
     }
 }
