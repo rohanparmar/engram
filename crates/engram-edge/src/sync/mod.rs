@@ -1,11 +1,12 @@
-//! Reconnecting, local-development-only Edge synchronization.
+//! Reconnecting Edge synchronization with explicit local or workload-mTLS transport.
 //!
-//! This module deliberately exposes only the Event lane. Authenticated Hub
-//! identity, Evidence transfer, update packages, remote backpressure, and
-//! production acknowledgement authority remain fail-closed future work.
+//! This module deliberately exposes only the Event lane. Evidence transfer,
+//! update packages, remote backpressure, and production acknowledgement
+//! authority remain fail-closed future work.
 
 use std::fmt::{Debug, Display, Formatter};
 use std::net::IpAddr;
+use std::path::PathBuf;
 
 use axum::http::Uri;
 use uuid::{Uuid, Variant};
@@ -19,24 +20,33 @@ pub use client::{synchronize_local_events_until_idle, LocalSyncError, LocalSyncR
 
 use protocol::LocalSyncScope;
 
-/// Explicit local-only peer and Scope assertion for the candidate transport.
-///
-/// This is configuration, not authenticated server identity. M3-006 owns that
-/// production trust boundary.
+/// Explicit peer, Scope, and optional workload-mTLS transport configuration.
 #[derive(Clone)]
 pub struct LocalSyncConfig {
     endpoint: String,
     peer_id: [u8; 16],
     scope: LocalSyncScope,
+    tls: Option<WorkloadTlsClientConfig>,
+}
+
+/// Reloadable PEM files for one Edge workload mTLS identity.
+#[derive(Clone)]
+pub struct WorkloadTlsClientConfig {
+    certificate_path: PathBuf,
+    private_key_path: PathBuf,
+    ca_certificate_path: PathBuf,
+    server_name: String,
 }
 
 /// Stable, value-free local sync configuration failures.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum LocalSyncConfigError {
-    /// The endpoint is not an explicit HTTP loopback address with a port.
+    /// The endpoint violates its selected plaintext-local or HTTPS profile.
     InvalidEndpoint,
     /// The asserted peer identifier is not an RFC 4122 `UUIDv7`.
     InvalidPeerId,
+    /// Workload certificate paths or the expected Hub DNS identity are invalid.
+    InvalidTlsConfig,
 }
 
 impl Display for LocalSyncConfigError {
@@ -44,6 +54,7 @@ impl Display for LocalSyncConfigError {
         formatter.write_str(match self {
             Self::InvalidEndpoint => "INVALID_ENDPOINT",
             Self::InvalidPeerId => "INVALID_PEER_ID",
+            Self::InvalidTlsConfig => "INVALID_TLS_CONFIG",
         })
     }
 }
@@ -54,10 +65,72 @@ impl Debug for LocalSyncConfig {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
         formatter
             .debug_struct("LocalSyncConfig")
-            .field("endpoint", &"<loopback>")
+            .field("endpoint", &"<redacted>")
             .field("peer_id", &"<redacted>")
             .field("scope", &self.scope)
+            .field(
+                "transport",
+                &if self.tls.is_some() {
+                    "mTLS"
+                } else {
+                    "plaintext"
+                },
+            )
             .finish()
+    }
+}
+
+impl Debug for WorkloadTlsClientConfig {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("WorkloadTlsClientConfig")
+            .field("credential_files", &"<redacted>")
+            .field("server_name", &self.server_name)
+            .finish_non_exhaustive()
+    }
+}
+
+impl WorkloadTlsClientConfig {
+    /// Configures absolute PEM paths that are re-read for every connection.
+    ///
+    /// # Errors
+    ///
+    /// Rejects relative or directory-like paths and invalid DNS names.
+    pub fn try_new(
+        certificate_path: PathBuf,
+        private_key_path: PathBuf,
+        ca_certificate_path: PathBuf,
+        server_name: String,
+    ) -> Result<Self, LocalSyncConfigError> {
+        if [&certificate_path, &private_key_path, &ca_certificate_path]
+            .into_iter()
+            .any(|path| !path.is_absolute() || path.file_name().is_none())
+            || !valid_dns_name(&server_name)
+        {
+            return Err(LocalSyncConfigError::InvalidTlsConfig);
+        }
+        Ok(Self {
+            certificate_path,
+            private_key_path,
+            ca_certificate_path,
+            server_name,
+        })
+    }
+
+    pub(crate) fn certificate_path(&self) -> &std::path::Path {
+        &self.certificate_path
+    }
+
+    pub(crate) fn private_key_path(&self) -> &std::path::Path {
+        &self.private_key_path
+    }
+
+    pub(crate) fn ca_certificate_path(&self) -> &std::path::Path {
+        &self.ca_certificate_path
+    }
+
+    pub(crate) fn server_name(&self) -> &str {
+        &self.server_name
     }
 }
 
@@ -67,8 +140,7 @@ impl LocalSyncConfig {
     /// # Errors
     ///
     /// Returns a value-free failure for malformed, remote, encrypted, or
-    /// non-v7 candidate configuration. TLS is deliberately unavailable until
-    /// M3-006.
+    /// non-v7 candidate configuration.
     pub fn try_new(
         endpoint: String,
         peer_id: [u8; 16],
@@ -101,6 +173,43 @@ impl LocalSyncConfig {
             endpoint,
             peer_id,
             scope,
+            tls: None,
+        })
+    }
+
+    /// Validates an HTTPS endpoint with reloadable workload credentials.
+    ///
+    /// # Errors
+    ///
+    /// Rejects non-HTTPS, malformed, path-bearing, or non-UUIDv7 candidate
+    /// configuration. Certificate contents are read only when connecting so a
+    /// sidecar can atomically rotate the files between reconnects.
+    pub fn try_new_mtls(
+        endpoint: String,
+        peer_id: [u8; 16],
+        scope: LocalSyncScope,
+        tls: WorkloadTlsClientConfig,
+    ) -> Result<Self, LocalSyncConfigError> {
+        let uri = endpoint
+            .parse::<Uri>()
+            .map_err(|_| LocalSyncConfigError::InvalidEndpoint)?;
+        let authority = uri
+            .authority()
+            .ok_or(LocalSyncConfigError::InvalidEndpoint)?;
+        let root_path = uri
+            .path_and_query()
+            .is_none_or(|path| matches!(path.as_str(), "" | "/"));
+        if uri.scheme_str() != Some("https") || authority.host().is_empty() || !root_path {
+            return Err(LocalSyncConfigError::InvalidEndpoint);
+        }
+        if !is_uuid_v7(peer_id) {
+            return Err(LocalSyncConfigError::InvalidPeerId);
+        }
+        Ok(Self {
+            endpoint,
+            peer_id,
+            scope,
+            tls: Some(tls),
         })
     }
 
@@ -115,9 +224,34 @@ impl LocalSyncConfig {
     pub(crate) const fn scope(&self) -> LocalSyncScope {
         self.scope
     }
+
+    pub(crate) const fn tls(&self) -> Option<&WorkloadTlsClientConfig> {
+        self.tls.as_ref()
+    }
 }
 
 fn is_uuid_v7(bytes: [u8; 16]) -> bool {
     let uuid = Uuid::from_bytes(bytes);
     uuid.get_version_num() == 7 && uuid.get_variant() == Variant::RFC4122
+}
+
+fn valid_dns_name(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 253
+        && value.trim() == value
+        && value.split('.').all(|label| {
+            !label.is_empty()
+                && label.len() <= 63
+                && label
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+                && label
+                    .as_bytes()
+                    .first()
+                    .is_some_and(u8::is_ascii_alphanumeric)
+                && label
+                    .as_bytes()
+                    .last()
+                    .is_some_and(u8::is_ascii_alphanumeric)
+        })
 }

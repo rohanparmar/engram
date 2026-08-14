@@ -2,16 +2,19 @@
 
 use std::error::Error;
 use std::fmt::{Display, Formatter};
+use std::future::Future;
 use std::path::Path;
 use std::path::PathBuf;
 use std::time::Duration;
 
 use engram_core::proto::engram_memory_service_client::EngramMemoryServiceClient;
 use engram_core::proto::{sync_message, SyncMessage};
+use engram_identity::read_bounded_pem_file;
 use engram_version::BuildInfo;
-use tokio::sync::{mpsc, watch};
+use tokio::sync::{mpsc, watch, Semaphore};
 use tokio::time::{sleep, timeout};
 use tokio_stream::wrappers::ReceiverStream;
+use tonic::transport::{Certificate, ClientTlsConfig, Endpoint, Identity};
 use uuid::Uuid;
 
 use super::protocol::{
@@ -23,9 +26,15 @@ use super::LocalSyncConfig;
 
 const OUTBOUND_CAPACITY: usize = 1;
 const CLEAN_CLOSE_TIMEOUT: Duration = Duration::from_secs(1);
+const CONNECTION_ATTEMPT_TIMEOUT: Duration = Duration::from_secs(10);
+const CREDENTIAL_READ_TIMEOUT: Duration = Duration::from_secs(2);
+const MAXIMUM_OUTSTANDING_CREDENTIAL_READS: usize = 3;
+const PROTOCOL_RESPONSE_TIMEOUT: Duration = Duration::from_secs(10);
 const IDLE_RECONNECT_DELAY: Duration = Duration::from_secs(5);
 const INITIAL_FAILURE_BACKOFF: Duration = Duration::from_millis(250);
 const MAXIMUM_FAILURE_BACKOFF: Duration = Duration::from_secs(5);
+static CREDENTIAL_READ_PERMITS: Semaphore =
+    Semaphore::const_new(MAXIMUM_OUTSTANDING_CREDENTIAL_READS);
 
 /// Stable, value-free failure classes for the local sync candidate.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -191,19 +200,15 @@ async fn synchronize_store_until_idle(
     )
     .map_err(|_| LocalSyncError::Protocol)?;
 
-    let mut client = EngramMemoryServiceClient::connect(config.endpoint().to_owned())
-        .await
-        .map_err(|_| LocalSyncError::Transport)?;
+    let mut client = connect_client(config).await?;
     let (outbound, receiver) = mpsc::channel(OUTBOUND_CAPACITY);
-    outbound
-        .send(hello.clone())
-        .await
-        .map_err(|_| LocalSyncError::Transport)?;
-    let mut inbound = client
-        .synchronize(ReceiverStream::new(receiver))
-        .await
-        .map_err(|_| LocalSyncError::Transport)?
-        .into_inner();
+    within_transport_deadline(PROTOCOL_RESPONSE_TIMEOUT, outbound.send(hello.clone())).await?;
+    let mut inbound = within_transport_deadline(
+        PROTOCOL_RESPONSE_TIMEOUT,
+        client.synchronize(ReceiverStream::new(receiver)),
+    )
+    .await?
+    .into_inner();
     let hello_response = next_message(&mut inbound).await?;
     let session = validate_hello_ack(
         &scope,
@@ -236,10 +241,8 @@ async fn synchronize_store_until_idle(
             return Ok(summary);
         };
         let request = pending_message(&pending, session.session_id());
-        outbound
-            .send(request.clone())
-            .await
-            .map_err(|_| LocalSyncError::Transport)?;
+        within_transport_deadline(PROTOCOL_RESPONSE_TIMEOUT, outbound.send(request.clone()))
+            .await?;
         let response = next_message(&mut inbound).await?;
         let previously_durable = store
             .durable_source_sequences_after_cursor(&scope)
@@ -271,6 +274,50 @@ async fn synchronize_store_until_idle(
     }
 }
 
+async fn connect_client(
+    config: &LocalSyncConfig,
+) -> Result<EngramMemoryServiceClient<tonic::transport::Channel>, LocalSyncError> {
+    let mut endpoint = Endpoint::from_shared(config.endpoint().to_owned())
+        .map_err(|_| LocalSyncError::Transport)?
+        .connect_timeout(CONNECTION_ATTEMPT_TIMEOUT);
+    if let Some(tls) = config.tls() {
+        let (certificate, private_key, ca_certificate) = tokio::try_join!(
+            read_credential_file(tls.certificate_path()),
+            read_credential_file(tls.private_key_path()),
+            read_credential_file(tls.ca_certificate_path()),
+        )?;
+        let tls = ClientTlsConfig::new()
+            .identity(Identity::from_pem(certificate, private_key))
+            .ca_certificate(Certificate::from_pem(ca_certificate))
+            .domain_name(tls.server_name())
+            .timeout(CONNECTION_ATTEMPT_TIMEOUT);
+        endpoint = endpoint
+            .tls_config(tls)
+            .map_err(|_| LocalSyncError::Transport)?;
+    }
+    let channel = within_transport_deadline(CONNECTION_ATTEMPT_TIMEOUT, endpoint.connect()).await?;
+    Ok(EngramMemoryServiceClient::new(channel))
+}
+
+async fn read_credential_file(path: &Path) -> Result<Vec<u8>, LocalSyncError> {
+    let path = path.to_path_buf();
+    let read = async move {
+        let permit = CREDENTIAL_READ_PERMITS
+            .acquire()
+            .await
+            .map_err(|_| LocalSyncError::Transport)?;
+        tokio::task::spawn_blocking(move || {
+            let _permit = permit;
+            read_bounded_pem_file(&path)
+        })
+        .await
+        .map_err(|_| LocalSyncError::Transport)
+    };
+    within_transport_deadline(CREDENTIAL_READ_TIMEOUT, read)
+        .await?
+        .map_err(|_| LocalSyncError::Transport)
+}
+
 fn retryable_results_require_reconnect(results: &[ValidatedLocalEventResult]) -> bool {
     results
         .iter()
@@ -291,11 +338,19 @@ fn pending_message(pending: &PendingEventBatch, session_id: [u8; 16]) -> SyncMes
 async fn next_message(
     inbound: &mut tonic::Streaming<SyncMessage>,
 ) -> Result<SyncMessage, LocalSyncError> {
-    inbound
-        .message()
+    within_transport_deadline(PROTOCOL_RESPONSE_TIMEOUT, inbound.message())
+        .await?
+        .ok_or(LocalSyncError::Transport)
+}
+
+async fn within_transport_deadline<T, E>(
+    deadline: Duration,
+    future: impl Future<Output = Result<T, E>>,
+) -> Result<T, LocalSyncError> {
+    timeout(deadline, future)
         .await
         .map_err(|_| LocalSyncError::Transport)?
-        .ok_or(LocalSyncError::Transport)
+        .map_err(|_| LocalSyncError::Transport)
 }
 
 async fn close_cleanly(
@@ -304,10 +359,7 @@ async fn close_cleanly(
     session_id: [u8; 16],
 ) -> Result<(), LocalSyncError> {
     let goodbye = build_goodbye(session_id, new_id(), new_id());
-    outbound
-        .send(goodbye.clone())
-        .await
-        .map_err(|_| LocalSyncError::Transport)?;
+    within_transport_deadline(PROTOCOL_RESPONSE_TIMEOUT, outbound.send(goodbye.clone())).await?;
     let response = timeout(CLEAN_CLOSE_TIMEOUT, next_message(inbound))
         .await
         .map_err(|_| LocalSyncError::Transport)??;
@@ -332,6 +384,16 @@ mod tests {
             error: None,
             receipt: None,
         }
+    }
+
+    #[tokio::test]
+    async fn stalled_transport_future_hits_the_explicit_deadline() {
+        let result = within_transport_deadline(
+            Duration::from_millis(5),
+            std::future::pending::<Result<(), ()>>(),
+        )
+        .await;
+        assert_eq!(result, Err(LocalSyncError::Transport));
     }
 
     #[test]

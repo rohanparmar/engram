@@ -8786,3 +8786,59 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   receipts or reclaim Events from them, and resolve an incompatible lowered
   replay limit through an accepted recovery protocol rather than rewriting the
   batch.
+
+## 2026-08-15 — M3-006A workload identity and mTLS candidate
+
+- **Exact boundary:** The feature-first slice starts from merged
+  `origin/main@05b3d9e47d262a0730c824abf2c6b5edb0cbb62f` on
+  `task/M3-006-workload-identity`. Formal M3-006 and its M0-011/M3-004/M3-005
+  dependencies remain `TODO`; no task-graph status changes in this candidate.
+- **Identity decision:** The certificate adapter treats a validated SPIFFE ID
+  as an opaque exact key and maps it through an explicit UUIDv7
+  tenant/site/robot registration. URI path text never grants authority. This
+  avoids locking a public namespace before ADR/RFC acceptance while still
+  rejecting unknown, revoked, and wrong-site identities before the inner sync
+  handler exists. The leaf must also satisfy the official X.509-SVID profile:
+  nonempty path, `cA=false`, critical signing usage without CA/CRL signing,
+  both client/server EKUs when EKU is present, and critical SAN when Subject is
+  empty.
+- **Transport decision:** The secure Edge path requires HTTPS, a pinned CA,
+  expected Hub DNS SAN, and a client leaf/key. The Hub requires a client leaf
+  under its configured CA and authorizes the leaf's sole SPIFFE URI SAN from
+  Tonic TLS connection extensions. Plaintext remains a separate explicit
+  numeric-loopback-only candidate; partial secure config does not downgrade.
+- **Rotation decision:** Edge rereads its three PEM files on every reconnect;
+  Hub server material rotates through a graceful restart. Shared reads accept
+  only atomically no-follow-opened, nonempty regular files no larger than one
+  MiB on the supported Unix adapter. The caller deadline is two seconds and a
+  three-per-process permit bound prevents detached blocking-read accumulation;
+  remote connect/handshake/protocol waits have explicit ten-second bounds. The
+  Hub refuses to start with a service leaf exceeding
+  the same maximum enforced on robot leaves. The disposable PostgreSQL case
+  issued distinct initial and rotated robot/Hub leaves, synced once, restarted,
+  reconnected idle, and proved unchanged Edge durable state, one Hub Event/
+  operation/result, and two sessions.
+- **Observed focused evidence:** Identity adapter **7/7**, real mTLS transport
+  **3/3**, Edge TLS configuration **2/2**, local Hub configuration **5/5**, and
+  disposable PostgreSQL rotation **1/1** passed. The complete relevant
+  real stalled-Hello public-client case passed **1/1** at the ten-second bound
+  with all five durable sync tables unchanged. The complete relevant all-target
+  set passed **183/183** non-ignored tests; strict Clippy with
+  warnings denied, Cargo formatting, diff hygiene, strict docs, repository
+  structure, pinned lock regeneration, and the security policy gate passed.
+  Fixed-point review, publication, and merge receipts remain to be recorded.
+  Aggregate `just test` is deferred under the accepted feature-first policy
+  rather than represented as green.
+- **Security edge cases:** New-stream identity and leaf-fingerprint revocation
+  exist, but active HTTP/2 streams are not immediately cancelled on binding or
+  root change. No Workload API CRL/OCSP, source-health deadline, live SPIRE
+  interoperability, root-removal runtime, production Hub authority, or HTTP
+  listener authentication is claimed. Formal hardening must preserve the
+  M3-005 durable cursor and pending operation through every forced reconnect.
+- **Operational guidance:** Use per-file atomically replaced, least-privilege
+  PEM files from a local SPIFFE/SPIRE materializer; never commit keys, use
+  native roots, insecure bootstrap, trust-on-first-use, token fallback, or
+  plaintext fallback. A mixed three-file generation fails its handshake and
+  retries without durable mutation; atomic set publication remains follow-up
+  adapter work. Rotate roots with an overlap bundle. Roll back by disabling the
+  optional sync composition while preserving all Edge/Hub durable history.

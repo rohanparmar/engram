@@ -54,6 +54,21 @@ explicit local fixture. The OCI example below uses `--network none` and remains
 Hub-disconnected; it cannot run this local sync mode without a separately
 reviewed network and process composition.
 
+## Workload-mTLS Event sync candidate
+
+M3-006A adds an HTTPS alternative using a client certificate, private key, and
+site CA bundle materialized as absolute PEM files. Add
+`--sync-certificate`, `--sync-private-key`, `--sync-ca-certificate`, and
+`--sync-server-name` to the six Scope/peer flags, and change the Hub endpoint
+to `https://`. See [workload identity and mTLS](../../docs/security/workload-identity.md)
+and the [SPIRE adapter contract](../spire/README.md) for the exact invocation,
+rotation behavior, identity mapping, and current limitations.
+
+The checked-in systemd unit still denies non-loopback network traffic. A remote
+Hub deployment must replace that rule with the narrow approved destination and
+mount the credential directory read-only. Do not weaken the remaining service
+hardening or put PEM contents on the command line.
+
 ## OCI
 
 The final scratch image deliberately accepts only a prebuilt static Linux

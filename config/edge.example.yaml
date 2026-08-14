@@ -13,10 +13,13 @@ ledger:
 health:
   bind: "127.0.0.1:8088"
 
-# Documentation-only projection of the M3-005A opt-in flags. engramd does not
-# load this YAML; all six CLI values must be provided together. The local
-# candidate accepts only numeric loopback HTTP. These UUIDv7 values are
-# configured assertions, not authenticated peer or workload identity.
+# Documentation-only projection of the M3-005A/M3-006A opt-in flags. engramd
+# does not load this YAML. All six Scope/peer CLI values are required together.
+# Select exactly one transport profile: plaintext development uses a numeric
+# loopback HTTP endpoint and no credentials; workload mTLS uses HTTPS and all
+# four absolute-path/name values. The workload certificate's X.509-SVID is the
+# authenticated identity; the configured UUIDv7 values remain expected Scope
+# assertions checked against its exact Hub-side registration.
 future:
   hub:
     enabled: false
@@ -28,3 +31,12 @@ future:
     site_id: null
     robot_id: null
     robot_boot_id: null
+    transport_profiles:
+      plaintext_local:
+        endpoint: "http://127.0.0.1:50051"
+      workload_mtls:
+        endpoint: "https://hub.engram.internal:443"
+        certificate: /run/engram/workload/svid.pem
+        private_key: /run/engram/workload/svid-key.pem
+        ca_certificate: /run/engram/workload/bundle.pem
+        server_name: hub.engram.internal

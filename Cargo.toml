@@ -10,6 +10,7 @@ members = [
   "crates/engram-edge",
   "crates/engram-evidence",
   "crates/engram-execution",
+  "crates/engram-identity",
   "crates/engram-ledger",
   "crates/engram-query",
   "crates/engram-replay",

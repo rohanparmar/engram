@@ -92,8 +92,9 @@ impl ExactSyncMessage {
 
 /// Transport evidence retained when one synchronization stream is accepted.
 ///
-/// Metadata and extensions are inputs to a later authentication boundary; the
-/// raw transport does not interpret either as synchronization authority.
+/// Metadata and extensions are inputs to the optional workload-authentication
+/// wrapper; the raw transport does not interpret either as synchronization
+/// authority.
 pub struct RawSyncStreamContext {
     metadata: MetadataMap,
     extensions: http::Extensions,

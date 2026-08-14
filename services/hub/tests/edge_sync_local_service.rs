@@ -4,6 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::time::Instant;
 
 use ed25519_dalek::SigningKey;
 use engram_core::event::{decode_and_validate, evidence_object_schema_registration};
@@ -19,22 +20,36 @@ use engram_edge::sync::protocol::{
     LocalSyncScope as EdgeLocalSyncScope,
 };
 use engram_edge::sync::store::{BatchIdentity, EdgeSyncStore, LocalSyncPeerId, PendingEventBatch};
-use engram_edge::sync::{synchronize_local_events_until_idle, LocalSyncConfig};
+use engram_edge::sync::{
+    synchronize_local_events_until_idle, LocalSyncConfig, LocalSyncError, WorkloadTlsClientConfig,
+};
 use engram_hub::append::{AppendEvents, AppendFuture, EventBatchSink, TrustedEventScope};
 use engram_hub::grpc::events::GrpcAppendEvents;
-use engram_hub::grpc::sync::CompositeEngramMemoryService;
+use engram_hub::grpc::sync::{
+    CompositeEngramMemoryService, ExactSyncMessage, RawSyncHandler, RawSyncHandlerFuture,
+    RawSyncOutcome, RawSyncStreamContext, RawSyncStreamHandler,
+};
 use engram_hub::sync::postgres::LocalSyncScope as HubLocalSyncScope;
 use engram_hub::sync::service::LocalSyncHandler;
 use engram_hub::sync::state::TrustedSyncScope;
+use engram_hub::sync::workload_identity::AuthenticatedSyncHandler;
+use engram_identity::{
+    CertificateWorkloadAuthorizer, RobotWorkloadScope, WorkloadRegistration, WorkloadRevocations,
+};
 use engram_ledger::{EdgeLedger, LocalCandidateAppendOutcome};
 use engram_version::BuildInfo;
 use prost::Message;
+use rcgen::{
+    BasicConstraints, CertificateParams, CertifiedIssuer, ExtendedKeyUsagePurpose, IsCa, KeyPair,
+    KeyUsagePurpose, SanType,
+};
 use rusqlite::Connection;
+use time::{Duration as CertificateDuration, OffsetDateTime};
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::{timeout, Duration};
 use tokio_postgres::NoTls;
 use tokio_stream::wrappers::{ReceiverStream, TcpListenerStream};
-use tonic::transport::Server;
+use tonic::transport::{Certificate, Identity, Server, ServerTlsConfig};
 use uuid::Uuid;
 
 const GOLDEN_WIRE: &[u8] = include_bytes!("../../../tests/fixtures/golden_event.pb");
@@ -50,6 +65,7 @@ const ROBOT_BOOT_ID: &str = "01989abc-0000-7000-8000-000000000006";
 const PEER_ID: &str = "01989abc-0000-7000-8000-000000000007";
 const PURPOSE: &str = "fixture";
 const CONTIGUOUS_SOURCE_SEQUENCE: &str = "0";
+const ROBOT_SPIFFE_ID: &str = "spiffe://engram.example/robot/fixture";
 // Public RFC 8032 Ed25519 test-vector-1 seed already used by the canonical
 // repository fixture generator in crates/engram-core/tests/integrity.rs.
 const TEST_SEED: [u8; 32] = [
@@ -58,6 +74,98 @@ const TEST_SEED: [u8; 32] = [
 ];
 
 static NEXT_TEMPORARY_DIRECTORY: AtomicU64 = AtomicU64::new(0);
+
+#[tokio::test]
+async fn stalled_hello_ack_is_bounded_and_preserves_edge_sync_state() {
+    let temporary = TempDir::new();
+    let ledger_path = temporary.path().join("edge.sqlite3");
+    seed_edge_ledger(&ledger_path, &signed_contiguous_golden_event());
+    let durable_before = edge_sync_row_counts(&ledger_path);
+    assert_eq!(durable_before, [0; 5]);
+
+    let handled = Arc::new(AtomicU64::new(0));
+    let (endpoint, stop, server) = start_server(StalledHandler {
+        handled: Arc::clone(&handled),
+    })
+    .await;
+    let config = LocalSyncConfig::try_new(endpoint, uuid(PEER_ID).into_bytes(), edge_scope())
+        .expect("loopback stalled-peer configuration is valid");
+    let started = Instant::now();
+    let result = timeout(
+        Duration::from_secs(12),
+        synchronize_local_events_until_idle(&ledger_path, config),
+    )
+    .await
+    .expect("the public Edge client enforces its own protocol deadline");
+    let elapsed = started.elapsed();
+
+    assert_eq!(result, Err(LocalSyncError::Transport));
+    assert!(
+        elapsed >= Duration::from_secs(9) && elapsed < Duration::from_secs(12),
+        "the real stalled stream must end at the ten-second protocol deadline"
+    );
+    assert_eq!(handled.load(Ordering::SeqCst), 1);
+    assert_eq!(edge_sync_row_counts(&ledger_path), durable_before);
+
+    stop.send(())
+        .expect("stalled server stop receiver remains open");
+    server.await.expect("stalled server task joins");
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn workload_certificate_rotation_preserves_edge_and_hub_sync_state() {
+    let database_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL")
+        .expect("site-ledger test URL supplied by harness");
+    let admin_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL")
+        .expect("site-ledger admin URL supplied by harness");
+    let temporary = TempDir::new();
+    let ledger_path = temporary.path().join("edge.sqlite3");
+    seed_edge_ledger(&ledger_path, &signed_contiguous_golden_event());
+
+    let pki = WorkloadTestPki::new();
+    let certificate_path = temporary.path().join("robot-svid.pem");
+    let private_key_path = temporary.path().join("robot-svid-key.pem");
+    let ca_path = temporary.path().join("bundle.pem");
+    fs::write(&ca_path, &pki.ca_pem).expect("test trust bundle is written");
+    write_identity(&certificate_path, &private_key_path, &pki.client);
+
+    let registrations = Box::leak(Box::new([evidence_object_schema_registration()]));
+    let handler = LocalSyncHandler::new(database_url.clone(), hub_scope(), registrations, POLICY);
+    let (endpoint, stop, server) = start_mtls_server(handler, &pki.server, &pki.ca_pem).await;
+    let first = synchronize_local_events_until_idle(
+        &ledger_path,
+        mtls_edge_config(endpoint, &certificate_path, &private_key_path, &ca_path),
+    )
+    .await
+    .expect("first workload-authenticated sync completes");
+    assert_eq!(first.batches_applied, 1);
+    assert_eq!(first.events_resolved, 1);
+    let durable_before_rotation = edge_sync_facts(&ledger_path);
+    stop.send(()).unwrap();
+    server.await.unwrap();
+
+    let rotated_client = pki.issue_client();
+    let rotated_server = pki.issue_server();
+    assert_ne!(rotated_client.cert_pem, pki.client.cert_pem);
+    assert_ne!(rotated_server.cert_pem, pki.server.cert_pem);
+    write_identity(&certificate_path, &private_key_path, &rotated_client);
+    let handler = LocalSyncHandler::new(database_url, hub_scope(), registrations, POLICY);
+    let (endpoint, stop, server) = start_mtls_server(handler, &rotated_server, &pki.ca_pem).await;
+    let after_rotation = synchronize_local_events_until_idle(
+        &ledger_path,
+        mtls_edge_config(endpoint, &certificate_path, &private_key_path, &ca_path),
+    )
+    .await
+    .expect("rotated workload credentials reconnect from durable state");
+    assert_eq!(after_rotation.batches_applied, 0);
+    assert_eq!(after_rotation.events_resolved, 0);
+    assert_eq!(edge_sync_facts(&ledger_path), durable_before_rotation);
+    assert_eq!(hub_rotation_counts(&admin_url).await, (1, 1, 1, 2));
+
+    stop.send(()).unwrap();
+    server.await.unwrap();
+}
 
 #[tokio::test]
 #[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
@@ -572,8 +680,8 @@ async fn hub_sync_facts(admin_url: &str) -> HubSyncFacts {
     facts
 }
 
-async fn start_server(
-    handler: LocalSyncHandler,
+async fn start_server<H: RawSyncHandler>(
+    handler: H,
 ) -> (String, oneshot::Sender<()>, tokio::task::JoinHandle<()>) {
     let fallback = GrpcAppendEvents::new(
         Arc::new(AppendEvents::new(UnusedSink)),
@@ -605,6 +713,238 @@ async fn start_server(
             .expect("local Hub server runs");
     });
     (format!("http://{address}"), stop_tx, server)
+}
+
+#[derive(Clone)]
+struct StalledHandler {
+    handled: Arc<AtomicU64>,
+}
+
+struct StalledStreamHandler {
+    handled: Arc<AtomicU64>,
+}
+
+impl RawSyncHandler for StalledHandler {
+    type StreamHandler = StalledStreamHandler;
+
+    fn open_stream(&self, _context: RawSyncStreamContext) -> Self::StreamHandler {
+        StalledStreamHandler {
+            handled: Arc::clone(&self.handled),
+        }
+    }
+}
+
+impl RawSyncStreamHandler for StalledStreamHandler {
+    fn handle(&mut self, _message: ExactSyncMessage) -> RawSyncHandlerFuture<'_> {
+        self.handled.fetch_add(1, Ordering::SeqCst);
+        Box::pin(std::future::ready(Ok(RawSyncOutcome::Continue(None))))
+    }
+}
+
+fn edge_sync_row_counts(ledger_path: &Path) -> [i64; 5] {
+    let connection = Connection::open(ledger_path).expect("Edge ledger opens for state probe");
+    connection
+        .query_row(
+            "SELECT
+                (SELECT COUNT(*) FROM edge_sync_heads_v1),
+                (SELECT COUNT(*) FROM edge_sync_event_operations_v1),
+                (SELECT COUNT(*) FROM edge_sync_operation_events_v1),
+                (SELECT COUNT(*) FROM edge_sync_event_acks_v1),
+                (SELECT COUNT(*) FROM edge_sync_event_results_v1)",
+            [],
+            |row| {
+                Ok([
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                ])
+            },
+        )
+        .expect("Edge sync durability tables remain readable")
+}
+
+async fn start_mtls_server(
+    handler: LocalSyncHandler,
+    server_identity: &IssuedIdentity,
+    ca_pem: &str,
+) -> (String, oneshot::Sender<()>, tokio::task::JoinHandle<()>) {
+    let fallback = GrpcAppendEvents::new(
+        Arc::new(AppendEvents::new(UnusedSink)),
+        TrustedEventScope::new(
+            uuid(TENANT_ID),
+            uuid(SITE_ID),
+            uuid(SOURCE_ACTOR_ID),
+            uuid(ROBOT_ID),
+            PURPOSE,
+        )
+        .expect("golden append Scope is valid"),
+    )
+    .into_server();
+    let scope = workload_scope(SITE_ID);
+    let authorizer = CertificateWorkloadAuthorizer::try_new(
+        Duration::from_mins(5),
+        vec![WorkloadRegistration::try_new(ROBOT_SPIFFE_ID, scope).unwrap()],
+        WorkloadRevocations::default(),
+    )
+    .unwrap();
+    let handler = AuthenticatedSyncHandler::new(handler, authorizer, scope);
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .expect("loopback mTLS Hub listener binds");
+    let address = listener.local_addr().unwrap();
+    let service = CompositeEngramMemoryService::new(fallback, handler);
+    let tls = ServerTlsConfig::new()
+        .identity(Identity::from_pem(
+            &server_identity.cert_pem,
+            &server_identity.key_pem,
+        ))
+        .client_ca_root(Certificate::from_pem(ca_pem));
+    let (stop_tx, stop_rx) = oneshot::channel();
+    let server = tokio::spawn(async move {
+        Server::builder()
+            .tls_config(tls)
+            .unwrap()
+            .add_service(service)
+            .serve_with_incoming_shutdown(TcpListenerStream::new(listener), async {
+                let _ = stop_rx.await;
+            })
+            .await
+            .expect("workload-authenticated Hub server runs");
+    });
+    (format!("https://{address}"), stop_tx, server)
+}
+
+fn mtls_edge_config(
+    endpoint: String,
+    certificate_path: &Path,
+    private_key_path: &Path,
+    ca_path: &Path,
+) -> LocalSyncConfig {
+    let tls = WorkloadTlsClientConfig::try_new(
+        certificate_path.to_path_buf(),
+        private_key_path.to_path_buf(),
+        ca_path.to_path_buf(),
+        "localhost".to_owned(),
+    )
+    .unwrap();
+    LocalSyncConfig::try_new_mtls(endpoint, uuid(PEER_ID).into_bytes(), edge_scope(), tls).unwrap()
+}
+
+fn workload_scope(site_id: &str) -> RobotWorkloadScope {
+    RobotWorkloadScope::try_new(
+        uuid(TENANT_ID).into_bytes(),
+        uuid(site_id).into_bytes(),
+        uuid(ROBOT_ID).into_bytes(),
+    )
+    .unwrap()
+}
+
+async fn hub_rotation_counts(admin_url: &str) -> (i64, i64, i64, i64) {
+    let (client, connection) = tokio_postgres::connect(admin_url, NoTls)
+        .await
+        .expect("PostgreSQL acceptance probe connects");
+    let connection_task = tokio::spawn(connection);
+    let row = client
+        .query_one(
+            "SELECT
+                (SELECT count(*) FROM engram.events),
+                (SELECT count(*) FROM engram.hub_sync_operations),
+                (SELECT count(*) FROM engram.hub_sync_event_results),
+                (SELECT count(*) FROM engram.hub_sync_sessions)",
+            &[],
+        )
+        .await
+        .expect("rotated Hub state is queryable");
+    let counts = (row.get(0), row.get(1), row.get(2), row.get(3));
+    drop(client);
+    connection_task.await.unwrap().unwrap();
+    counts
+}
+
+struct WorkloadTestPki {
+    ca: CertifiedIssuer<'static, KeyPair>,
+    ca_pem: String,
+    server: IssuedIdentity,
+    client: IssuedIdentity,
+}
+
+impl WorkloadTestPki {
+    fn new() -> Self {
+        let now = OffsetDateTime::now_utc();
+        let mut params = CertificateParams::default();
+        params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
+        params.key_usages = vec![
+            KeyUsagePurpose::DigitalSignature,
+            KeyUsagePurpose::KeyCertSign,
+            KeyUsagePurpose::CrlSign,
+        ];
+        params.not_before = now - CertificateDuration::days(1);
+        params.not_after = now + CertificateDuration::days(365);
+        let ca = CertifiedIssuer::self_signed(params, KeyPair::generate().unwrap()).unwrap();
+        let ca_pem = ca.pem();
+        let server = issue_server(&ca);
+        let client = issue_client(&ca);
+        Self {
+            ca,
+            ca_pem,
+            server,
+            client,
+        }
+    }
+
+    fn issue_server(&self) -> IssuedIdentity {
+        issue_server(&self.ca)
+    }
+
+    fn issue_client(&self) -> IssuedIdentity {
+        issue_client(&self.ca)
+    }
+}
+
+struct IssuedIdentity {
+    cert_pem: String,
+    key_pem: String,
+}
+
+fn issue_server(ca: &CertifiedIssuer<'_, KeyPair>) -> IssuedIdentity {
+    let now = OffsetDateTime::now_utc();
+    let mut params = CertificateParams::new(vec!["localhost".to_owned()]).unwrap();
+    params.not_before = now - CertificateDuration::minutes(1);
+    params.not_after = now + CertificateDuration::minutes(2);
+    params.key_usages = vec![KeyUsagePurpose::DigitalSignature];
+    params.extended_key_usages = vec![ExtendedKeyUsagePurpose::ServerAuth];
+    issue(&params, ca)
+}
+
+fn issue_client(ca: &CertifiedIssuer<'_, KeyPair>) -> IssuedIdentity {
+    let now = OffsetDateTime::now_utc();
+    let mut params = CertificateParams::default();
+    params.is_ca = IsCa::ExplicitNoCa;
+    params.subject_alt_names = vec![SanType::URI(ROBOT_SPIFFE_ID.try_into().unwrap())];
+    params.not_before = now - CertificateDuration::minutes(1);
+    params.not_after = now + CertificateDuration::minutes(2);
+    params.key_usages = vec![KeyUsagePurpose::DigitalSignature];
+    params.extended_key_usages = vec![
+        ExtendedKeyUsagePurpose::ServerAuth,
+        ExtendedKeyUsagePurpose::ClientAuth,
+    ];
+    issue(&params, ca)
+}
+
+fn issue(params: &CertificateParams, ca: &CertifiedIssuer<'_, KeyPair>) -> IssuedIdentity {
+    let key = KeyPair::generate().unwrap();
+    let certificate = params.signed_by(&key, ca).unwrap();
+    IssuedIdentity {
+        cert_pem: certificate.pem(),
+        key_pem: key.serialize_pem(),
+    }
+}
+
+fn write_identity(certificate_path: &Path, private_key_path: &Path, identity: &IssuedIdentity) {
+    fs::write(certificate_path, &identity.cert_pem).expect("test SVID is written");
+    fs::write(private_key_path, &identity.key_pem).expect("test SVID key is written");
 }
 
 fn hub_scope() -> HubLocalSyncScope {
