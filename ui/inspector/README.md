@@ -90,10 +90,12 @@ The linked memory-lineage views are available at:
 Each page accepts one canonical UUIDv7, an in-memory local memory capability,
 and optional independent exact RFC 3339 `world_at` and `recorded_as_of` cuts.
 It calls the matching `GET /v1/entities/{id}`, `GET /v1/claims/{id}`, or
-`GET /v1/beliefs/{id}` route with `X-Engram-Memory-Capability`. Capabilities are
-password inputs, remain only in page memory, and are never placed in URLs or
-local storage. The optional evidence capability is separate and is used only
-when the operator opens a verified exact Evidence reference.
+`GET /v1/beliefs/{id}` route with `X-Engram-Memory-Capability`. The Entity page
+can also call query-free `GET /v1/entities` to render the deterministic bounded
+registry and open one exact Entity. Capabilities are password inputs, remain
+only in page memory, and are never placed in URLs or local storage. The optional
+evidence capability is separate and is used only when the operator opens a
+verified exact Evidence reference.
 
 The pages share one validated rendering contract while keeping their focus
 distinct:
@@ -101,7 +103,8 @@ distinct:
 - **Entity** renders the current names and status, privacy and purpose scope
   separately, aliases, unresolved identity hypotheses and probabilities,
   hypothesis evidence, merge/split history, Claims, Belief, conflicts, and
-  corrections. Under a record cut the API marks its mutable projection header
+  corrections. Each returned hypothesis links to the existing identity-review
+  workflow. Under a record cut the API marks its mutable projection header
   unevaluated and redacts it; the UI must preserve that source gap rather than
   substitute the current row.
 - **Claim** renders the immutable typed assertion, half-open world validity,

@@ -461,9 +461,10 @@ async fn cors(request: Request, next: Next) -> Response {
     let private_timeline = request.uri().path() == "/v1/events";
     let private_evidence = request.uri().path().starts_with("/v1/events/")
         && request.uri().path().contains("/evidence/");
-    let private_memory = ["/v1/entities/", "/v1/claims/", "/v1/beliefs/"]
-        .iter()
-        .any(|prefix| request.uri().path().starts_with(prefix))
+    let private_memory = request.uri().path() == "/v1/entities"
+        || ["/v1/entities/", "/v1/claims/", "/v1/beliefs/"]
+            .iter()
+            .any(|prefix| request.uri().path().starts_with(prefix))
         || is_exact_event_detail_path(request.uri().path());
     let private_identity = request.uri().path().starts_with("/v1/identity-hypotheses/")
         || request.uri().path().starts_with("/v1/entity-merges/");
@@ -2479,33 +2480,40 @@ mod tests {
     #[tokio::test]
     async fn capability_protected_memory_reads_are_not_cacheable() {
         let app = Router::new()
+            .route("/v1/entities", get(|| async { StatusCode::NO_CONTENT }))
             .route(
                 "/v1/entities/{id}",
                 get(|| async { StatusCode::NO_CONTENT }),
             )
             .layer(middleware::from_fn(cors));
-        let response = app
-            .oneshot(
-                Request::builder()
-                    .uri("/v1/entities/01950000-0000-7000-8000-000000000601")
-                    .body(axum::body::Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        assert_eq!(
-            response.headers().get(CACHE_CONTROL),
-            Some(&HeaderValue::from_static("no-store"))
-        );
-        assert_eq!(
-            response.headers().get(VARY),
-            Some(&HeaderValue::from_static("X-Engram-Memory-Capability"))
-        );
-        assert!(response
-            .headers()
-            .get(ACCESS_CONTROL_ALLOW_HEADERS)
-            .and_then(|value| value.to_str().ok())
-            .is_some_and(|value| value.contains("X-Engram-Memory-Capability")));
+        for path in [
+            "/v1/entities",
+            "/v1/entities/01950000-0000-7000-8000-000000000601",
+        ] {
+            let response = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .uri(path)
+                        .body(axum::body::Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(
+                response.headers().get(CACHE_CONTROL),
+                Some(&HeaderValue::from_static("no-store"))
+            );
+            assert_eq!(
+                response.headers().get(VARY),
+                Some(&HeaderValue::from_static("X-Engram-Memory-Capability"))
+            );
+            assert!(response
+                .headers()
+                .get(ACCESS_CONTROL_ALLOW_HEADERS)
+                .and_then(|value| value.to_str().ok())
+                .is_some_and(|value| value.contains("X-Engram-Memory-Capability")));
+        }
     }
 
     #[tokio::test]

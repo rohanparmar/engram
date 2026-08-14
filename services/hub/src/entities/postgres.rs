@@ -252,28 +252,16 @@ impl EntityRegistry {
     /// Fails closed when the scope contains more than 256 rows or invalid
     /// legacy stored state.
     pub async fn list_entities(&mut self) -> Result<Vec<Entity>, EntityRegistryError> {
-        let transaction = self.client.transaction().await.map_err(map_db_error)?;
-        scope_transaction(&transaction, &self.context).await?;
-        let rows = transaction
-            .query(
-                "SELECT entity_id, site_id, entity_type, status::text,
-                        merge_target_entity_id, privacy_scope
-                 FROM engram.entities
-                 WHERE tenant_id = engram.current_tenant_id()
-                   AND site_id = engram.current_site_id()
-                 ORDER BY entity_id
-                 LIMIT $1",
-                &[&(MAX_ENTITY_LIST_RESULTS + 1)],
-            )
+        let transaction = self
+            .client
+            .build_transaction()
+            .isolation_level(IsolationLevel::RepeatableRead)
+            .read_only(true)
+            .start()
             .await
             .map_err(map_db_error)?;
-        if i64::try_from(rows.len()).map_err(|_| EntityRegistryError::InvalidStoredState)?
-            > MAX_ENTITY_LIST_RESULTS
-        {
-            transaction.rollback().await.map_err(map_db_error)?;
-            return Err(EntityRegistryError::InvalidRequest);
-        }
-        let entities = rows.iter().map(entity_from_row).collect::<Result<_, _>>()?;
+        scope_transaction(&transaction, &self.context).await?;
+        let entities = list_entities_in_scoped_transaction(&transaction).await?;
         transaction.commit().await.map_err(map_db_error)?;
         Ok(entities)
     }
@@ -922,6 +910,41 @@ impl EntityRegistry {
             Err(EntityRegistryError::InvalidRequest)
         }
     }
+}
+
+/// Lists the deterministic bounded Entity projection from a caller-owned,
+/// already scoped `PostgreSQL` transaction.
+///
+/// The caller owns transaction isolation, read-only mode, RLS scope, and
+/// commit or rollback. This composition seam lets another Hub consumer share
+/// the registry's exact projection and bound without reopening its database.
+///
+/// # Errors
+///
+/// Fails closed when the visible scope contains more than 256 rows, storage is
+/// unavailable, or any row cannot be rehydrated as a canonical Entity.
+pub async fn list_entities_in_scoped_transaction(
+    transaction: &Transaction<'_>,
+) -> Result<Vec<Entity>, EntityRegistryError> {
+    let rows = transaction
+        .query(
+            "SELECT entity_id, site_id, entity_type, status::text,
+                    merge_target_entity_id, privacy_scope
+             FROM engram.entities
+             WHERE tenant_id = engram.current_tenant_id()
+               AND site_id = engram.current_site_id()
+             ORDER BY entity_id
+             LIMIT $1",
+            &[&(MAX_ENTITY_LIST_RESULTS + 1)],
+        )
+        .await
+        .map_err(map_db_error)?;
+    if i64::try_from(rows.len()).map_err(|_| EntityRegistryError::InvalidStoredState)?
+        > MAX_ENTITY_LIST_RESULTS
+    {
+        return Err(EntityRegistryError::InvalidRequest);
+    }
+    rows.iter().map(entity_from_row).collect()
 }
 
 #[derive(Clone, Copy)]

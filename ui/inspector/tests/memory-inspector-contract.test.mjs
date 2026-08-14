@@ -3,13 +3,16 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
+  changesEntityIndexScope,
   createLatestRequestGate,
   applyHistoricalCut,
   historicalCutValues,
+  openEntityIndex,
   openLineageEvidence,
   openInspectorResource,
   renderBeliefInspector,
   renderClaimInspector,
+  renderEntityIndex,
   renderEntityInspector,
 } from "../app/memory-inspector.js";
 
@@ -388,6 +391,175 @@ test("Inspector request keeps exact independent cuts and the capability out of t
   assert.equal(called, false);
 });
 
+test("Entity index uses the capability-only registry route and opens exact Entity views", async () => {
+  const calls = [];
+  const payload = {
+    contract_version: "engram.inspector-entity-index/draft-v1",
+    authority_evaluated: false,
+    access_profile: "engram.local-memory-inspector-capability/v1",
+    entities: [
+      {
+        entity_id: ENTITY_ID,
+        entity_type: "OBJECT_INSTANCE",
+        status: "UNRESOLVED",
+        merge_target_entity_id: null,
+        privacy_scope: ["HOUSEHOLD"],
+      },
+      {
+        entity_id: BOB_ID,
+        entity_type: "PERSON",
+        status: "MERGED",
+        merge_target_entity_id: ALICE_ID,
+        privacy_scope: ["HOUSEHOLD"],
+      },
+    ],
+  };
+  const result = await openEntityIndex(
+    "http://127.0.0.1:8081",
+    CAPABILITY,
+    async (url, options) => {
+      calls.push({ url, options });
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return payload;
+        },
+      };
+    },
+  );
+
+  assert.deepEqual(result, payload);
+  assert.equal(calls[0].url, "http://127.0.0.1:8081/v1/entities");
+  assert.deepEqual(calls[0].options.headers, {
+    Accept: "application/json",
+    "X-Engram-Memory-Capability": CAPABILITY,
+  });
+  assert.doesNotMatch(calls[0].url, /capability/i);
+
+  const rendered = renderEntityIndex(payload);
+  assert.match(rendered, new RegExp(`entities/\\?id=${ENTITY_ID}`));
+  assert.match(rendered, /UNRESOLVED/);
+  assert.match(rendered, new RegExp(ALICE_ID));
+  assert.doesNotMatch(rendered, /undefined/);
+});
+
+test("Entity index rejects reordered, invalid-domain, or self-merged hostile projections", async () => {
+  const base = {
+    contract_version: "engram.inspector-entity-index/draft-v1",
+    authority_evaluated: false,
+    access_profile: "engram.local-memory-inspector-capability/v1",
+    entities: [
+      {
+        entity_id: BOB_ID,
+        entity_type: "PERSON",
+        status: "MERGED",
+        merge_target_entity_id: ALICE_ID,
+        privacy_scope: ["HOUSEHOLD"],
+      },
+      {
+        entity_id: ENTITY_ID,
+        entity_type: "OBJECT_INSTANCE",
+        status: "ACTIVE",
+        merge_target_entity_id: null,
+        privacy_scope: ["HOUSEHOLD"],
+      },
+    ],
+  };
+  await assert.rejects(
+    openEntityIndex("http://127.0.0.1:8081", CAPABILITY, async () => ({
+      ok: true,
+      status: 200,
+      async json() {
+        return structuredClone(base);
+      },
+    })),
+    /strict UUID order/i,
+  );
+
+  base.entities = [
+    {
+      entity_id: ENTITY_ID,
+      entity_type: "NOT_AN_ENTITY_TYPE",
+      status: "TRUST_ME",
+      merge_target_entity_id: null,
+      privacy_scope: ["HOUSEHOLD", "HOUSEHOLD"],
+    },
+  ];
+  await assert.rejects(
+    openEntityIndex("http://127.0.0.1:8081", CAPABILITY, async () => ({
+      ok: true,
+      status: 200,
+      async json() {
+        return structuredClone(base);
+      },
+    })),
+    /entity_type is unsupported/i,
+  );
+
+  base.entities[0].entity_type = "OBJECT_INSTANCE";
+  await assert.rejects(
+    openEntityIndex("http://127.0.0.1:8081", CAPABILITY, async () => ({
+      ok: true,
+      status: 200,
+      async json() {
+        return structuredClone(base);
+      },
+    })),
+    /status is unsupported/i,
+  );
+
+  base.entities[0].status = "ACTIVE";
+  await assert.rejects(
+    openEntityIndex("http://127.0.0.1:8081", CAPABILITY, async () => ({
+      ok: true,
+      status: 200,
+      async json() {
+        return structuredClone(base);
+      },
+    })),
+    /unique bounded ASCII-graphic/i,
+  );
+
+  for (const privacyScope of [
+    ["HOUSE HOLD"],
+    ["x".repeat(257)],
+    Array.from({ length: 257 }, (_, index) => `scope-${index}`),
+  ]) {
+    base.entities[0].privacy_scope = privacyScope;
+    await assert.rejects(
+      openEntityIndex("http://127.0.0.1:8081", CAPABILITY, async () => ({
+        ok: true,
+        status: 200,
+        async json() {
+          return structuredClone(base);
+        },
+      })),
+      /privacy_scope/i,
+    );
+  }
+
+  base.entities = [
+    {
+      entity_id: ENTITY_ID,
+      entity_type: "OBJECT_INSTANCE",
+      status: "MERGED",
+      merge_target_entity_id: ENTITY_ID,
+      privacy_scope: ["HOUSEHOLD"],
+    },
+  ];
+  await assert.rejects(
+    openEntityIndex("http://127.0.0.1:8081", CAPABILITY, async () => ({
+      ok: true,
+      status: 200,
+      async json() {
+        return structuredClone(base);
+      },
+    })),
+    /merge target/i,
+  );
+});
+
 test("Entity view keeps unresolved identity, evidence, privacy, and merge/split lineage visible", () => {
   const rendered = renderEntityInspector(fixture("ENTITY", ENTITY_ID, null));
 
@@ -400,6 +572,7 @@ test("Entity view keeps unresolved identity, evidence, privacy, and merge/split 
   assert.match(rendered, /HOUSEHOLD/);
   assert.match(rendered, /<li>household<\/li>/);
   assert.match(rendered, /SPLIT/);
+  assert.match(rendered, /identity\/\?id=01950000-0000-7000-8000-000000000604/);
   assert.match(
     rendered,
     new RegExp(`events/\\?event_id=${EVENT_ID}&evidence_ordinal=0`),
@@ -626,6 +799,25 @@ test("latest-request gate suppresses an earlier response", () => {
   const latest = gate.next();
   assert.equal(gate.isCurrent(earlier), false);
   assert.equal(gate.isCurrent(latest), true);
+});
+
+test("Entity index scope is invalidated only by its API base or memory capability", () => {
+  assert.equal(changesEntityIndexScope({ id: "api-base" }), true);
+  assert.equal(changesEntityIndexScope({ id: "memory-capability" }), true);
+  assert.equal(changesEntityIndexScope({ id: "resource-id" }), false);
+  assert.equal(changesEntityIndexScope({ id: "world-at" }), false);
+
+  const source = readFileSync(
+    new URL("../app/memory-inspector.js", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    source,
+    /if \(changesEntityIndexScope\(event\.target\)\) invalidateEntityIndex\(\);/,
+  );
+  assert.match(source, /indexAbortController\?\.abort\(\);/);
+  assert.match(source, /indexRequests\.next\(\);/);
+  assert.match(source, /Entity registry cleared/);
 });
 
 test("three semantic pages expose the shared accessible query seam", () => {
