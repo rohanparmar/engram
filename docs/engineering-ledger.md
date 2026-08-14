@@ -8842,3 +8842,32 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   retries without durable mutation; atomic set publication remains follow-up
   adapter work. Rotate roots with an overlap bundle. Roll back by disabling the
   optional sync composition while preserving all Edge/Hub durable history.
+
+## 2026-08-15 — M3-006A review, publication, and merge receipt
+
+- **Reviewed bytes:** Independent Spec/security and Standards/runtime axes
+  returned **PASS with zero findings** on exact staged tree
+  `d93cfa014ce76d50e4584a111e3ad275c34e2e51`. The DCO-signed feature commit is
+  `c7eb4e48df95608d02d2b72f5837eb3b3020ef33`.
+- **GitHub receipt:** [Ready PR #71](https://github.com/rohanparmar/engram/pull/71)
+  was non-draft, `CLEAN`, and `MERGEABLE` at the reviewed head. Live state had
+  zero review threads, submitted reviews, checks, or check rollups while
+  repository Actions remained disabled through 2026-08-31. It merged at
+  `2026-08-14T23:10:34Z` as
+  `42aec2c1ff6001f3a94a3c09b04f5ff65c79b357`; local `main` advanced to that
+  exact merge commit.
+- **Correction ledger:** Review drove and closed official X.509-SVID leaf
+  profile validation, service-leaf lifetime enforcement, denial-before-inner-
+  handler counting, bounded remote waits, atomic no-follow/nonblocking
+  descriptor opens, a three-worker retained-read cap, real stalled-Hello
+  durable-state proof, accurate checked-in configuration, and exact file/test
+  evidence. Final focused evidence was 183/183 non-ignored tests plus the
+  separate disposable-PostgreSQL rotation case.
+- **Completion boundary and future guidance:** This receipt merges the bounded
+  M3-006A feature candidate only. Formal M3-006, M0-011, M3-004, and M3-005
+  remain `TODO`. Direct Workload API sourcing, exact Hub service SPIFFE
+  authorization, active-stream generation cancellation, CRL/OCSP if required,
+  root removal, live pinned SPIRE composition, atomic set publication, and
+  authenticated coverage for every production robot/service endpoint remain
+  explicit future work. Preserve all pending operations, receipts, results,
+  and cursors through those changes.
