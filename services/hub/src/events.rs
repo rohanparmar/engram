@@ -160,7 +160,7 @@ pub struct SiteEventLedger<'registry> {
     pub(crate) client: Client,
     pub(crate) context: SiteEventContext,
     pub(crate) schema_admission: SchemaAdmission<'registry>,
-    local_candidate: Option<SourceAdmissionPolicySnapshot>,
+    pub(crate) local_candidate: Option<SourceAdmissionPolicySnapshot>,
 }
 
 impl<'registry> SiteEventLedger<'registry> {
@@ -439,6 +439,39 @@ pub(crate) async fn append_local_candidate_event_in_transaction(
 ) -> Result<EventAppendResult, SiteEventLedgerError> {
     let current_policy = load_current_local_policy(transaction, context).await?;
     let prepared = prepare_item(admission, candidate, context, None, wire)?;
+    append_prepared_item_in_transaction(transaction, context, &current_policy, prepared).await
+}
+
+/// Validates and appends one robot-scoped Event inside a caller-owned transaction.
+///
+/// This is the atomic sync-ingest seam: it preserves the shared Event admission
+/// implementation while allowing the sync journal, local receipts, and cursor
+/// checkpoint to commit in the same `PostgreSQL` transaction.
+///
+/// # Errors
+///
+/// Returns the same validation, policy-authority, and storage failures as the
+/// local candidate robot batch append.
+pub(crate) async fn append_local_candidate_robot_event_in_transaction(
+    transaction: &Transaction<'_>,
+    admission: &SchemaAdmission<'_>,
+    candidate: &SourceAdmissionPolicySnapshot,
+    context: &SiteEventContext,
+    wire: &[u8],
+    robot_id: Uuid,
+    robot_boot_id: Uuid,
+) -> Result<EventAppendResult, SiteEventLedgerError> {
+    let current_policy = load_current_local_policy(transaction, context).await?;
+    let prepared = prepare_item(
+        admission,
+        candidate,
+        context,
+        Some(RobotScope {
+            robot_id,
+            robot_boot_id,
+        }),
+        wire,
+    )?;
     append_prepared_item_in_transaction(transaction, context, &current_policy, prepared).await
 }
 
@@ -797,7 +830,7 @@ fn prepare_item(
         Ok(validated) => validated,
         Err(error) => {
             if matches!(error, EventValidationError::UnregisteredSchema(_)) {
-                return prepare_unknown_schema_quarantine(context, wire);
+                return prepare_unknown_schema_quarantine(context, robot_scope, wire);
             }
             return Ok(rejected(
                 decoded_event_id(wire),
@@ -828,6 +861,7 @@ fn prepare_item(
 
 fn prepare_unknown_schema_quarantine(
     context: &SiteEventContext,
+    robot_scope: Option<RobotScope>,
     wire: &[u8],
 ) -> Result<PreparedBatchItem, SiteEventLedgerError> {
     let event =
@@ -836,6 +870,12 @@ fn prepare_unknown_schema_quarantine(
     let tenant_id = required_uuid(&event.tenant_id)?;
     let site_id = required_uuid(&event.site_id)?;
     if tenant_id != context.tenant_id || site_id != context.site_id {
+        return Ok(rejected(Some(event_id), EventAppendReason::ScopeMismatch));
+    }
+    if robot_scope.is_some_and(|scope| {
+        event.robot_id.as_slice() != scope.robot_id.as_bytes()
+            || event.robot_boot_id.as_slice() != scope.robot_boot_id.as_bytes()
+    }) {
         return Ok(rejected(Some(event_id), EventAppendReason::ScopeMismatch));
     }
     let Ok(claimed_privacy_class) = privacy_class(event.privacy_class) else {
@@ -1072,6 +1112,10 @@ fn encode_source_policy_receipt(receipt: &SourcePolicyMatchReceipt) -> Vec<u8> {
 
 #[cfg(test)]
 mod transaction_helper_tests {
+    use engram_core::proto::{EventEnvelope, PrivacyClass, RetentionClass};
+    use prost::Message;
+    use uuid::Uuid;
+
     #[allow(dead_code)]
     async fn correction_history_can_append_event_in_caller_transaction(
         transaction: &tokio_postgres::Transaction<'_>,
@@ -1132,5 +1176,48 @@ mod transaction_helper_tests {
         assert!(prepare < append);
         assert!(!helper.contains("scope_transaction"));
         assert!(!helper.contains("transaction.commit()"));
+    }
+
+    #[test]
+    fn unknown_schema_quarantine_rejects_a_different_robot_boot_scope() {
+        let tenant_id = Uuid::now_v7();
+        let site_id = Uuid::now_v7();
+        let trusted_robot_id = Uuid::now_v7();
+        let trusted_robot_boot_id = Uuid::now_v7();
+        let context =
+            super::SiteEventContext::new(tenant_id, site_id, Uuid::now_v7(), "sync-event-append")
+                .expect("bounded context");
+        let wire = EventEnvelope {
+            event_id: Uuid::now_v7().as_bytes().to_vec(),
+            tenant_id: tenant_id.as_bytes().to_vec(),
+            site_id: site_id.as_bytes().to_vec(),
+            source_actor_id: Uuid::now_v7().as_bytes().to_vec(),
+            robot_id: trusted_robot_id.as_bytes().to_vec(),
+            robot_boot_id: Uuid::now_v7().as_bytes().to_vec(),
+            privacy_class: PrivacyClass::SiteInternal as i32,
+            retention_class: RetentionClass::AuditRequired as i32,
+            ..EventEnvelope::default()
+        }
+        .encode_to_vec();
+
+        let prepared = super::prepare_unknown_schema_quarantine(
+            &context,
+            Some(super::RobotScope {
+                robot_id: trusted_robot_id,
+                robot_boot_id: trusted_robot_boot_id,
+            }),
+            &wire,
+        )
+        .expect("structurally valid unknown-schema envelope");
+
+        assert!(matches!(
+            prepared,
+            super::PreparedBatchItem::Rejected(super::EventAppendResult {
+                disposition: super::EventAppendDisposition::Rejected(
+                    super::EventAppendReason::ScopeMismatch
+                ),
+                ..
+            })
+        ));
     }
 }

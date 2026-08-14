@@ -297,10 +297,12 @@ required.
 ## Snapshot and release evidence
 
 The deterministic `db/schema.sql` snapshot reflects migrations `0001` through
-`0018`. Migration `0018_schema_snapshot_normalization.sql` re-declares three
+`0019`. Migration `0018_schema_snapshot_normalization.sql` re-declares three
 semantically identical check constraints with PostgreSQL's stored expanded
 comparisons so a schema-only dump is byte-identical after restore. It changes no
-accepted bound or runtime permission.
+accepted bound or runtime permission. Migration `0019_hub_sync_sessions.sql`
+adds the local-development Hub sync session, checkpoint, operation, and Event
+result state used by the bounded M3-004A candidate.
 
 The checked-in snapshot is regenerated from migrations and restored to a
 separate empty database within the same PostgreSQL cluster. Roles are

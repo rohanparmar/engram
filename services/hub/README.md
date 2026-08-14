@@ -44,6 +44,15 @@ Scope fields through `ENGRAM_HUB_LOCAL_*` environment variables. It has no
 authentication or TLS and refuses non-loopback listeners, so it is not a
 production deployment entrypoint.
 
+The same binary now composes the bounded M3-004A `Synchronize` Event lane. In
+addition to the existing Scope values it requires
+`ENGRAM_HUB_LOCAL_ROBOT_BOOT_ID`. A generated client can negotiate the exact
+Draft version, receive a durable local session/cursor, append exact Event wires,
+replay an uncertain operation, and close cleanly. Every resulting receipt and
+cursor is explicitly `LOCAL_DEVELOPMENT_ONLY`; configured Scope is not peer
+authentication, and Evidence, package updates, production backpressure, mTLS,
+and authenticated Hub authority remain unavailable.
+
 Focused local checks are:
 
 ```text
@@ -54,6 +63,13 @@ uv run --frozen --group docs python3 \
   tests/openapi_append_events_contract.py --runtime
 ./tests/site-ledger/postgres.sh \
   generated_grpc_client_appends_exact_golden_wire_to_postgresql_hub
+cargo test --locked -p engram-hub --test sync_state \
+  --test sync_grpc_transport
+./tests/site-ledger/postgres.sh \
+  postgres_sync_replays_exact_operation_and_conflicts_on_digest \
+  postgres_sync_supersedes_concurrent_streams_before_effects \
+  postgres_sync_failure_rolls_back_event_receipt_and_cursor \
+  generated_sync_client_replays_exact_batch_and_closes_cleanly
 ```
 
 The PostgreSQL command uses a disposable Docker database and performs cleanup;

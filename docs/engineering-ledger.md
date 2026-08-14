@@ -8499,3 +8499,149 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   [#66](https://github.com/rohanparmar/engram/pull/66) is the RFC discussion and
   candidate review boundary. Hosted checks remain intentionally unavailable;
   live review threads and merge state must be verified directly before merge.
+
+## 2026-08-15 — M3-001 PR #66 merge receipt
+
+- **Observed merge:** Ready PR
+  [#66](https://github.com/rohanparmar/engram/pull/66) merged at
+  `2026-08-14T19:03:51Z` as exact merge commit
+  `935ab479134c515fa811111db16cf46feb3a7321`.
+- **Live review boundary:** The merged PR had zero live review threads and zero
+  check runs. Repository GitHub Actions remained intentionally disabled through
+  2026-08-31, so no hosted validation result is inferred.
+- **Status boundary:** The merge preserves the unreleased
+  `DRAFT_NOT_RELEASED` machine-contract candidate and its RFC discussion. It
+  does not accept the pending RFC, publish EMP v1, close M1-006/M2-006, confer
+  production receipt/cursor authority, or change formal M3-001 from `TODO`.
+
+## 2026-08-15 — M3-004A local-only Hub sync Event-lane candidate
+
+- **Exact start and status:** The bounded working-tree slice starts from merged
+  `origin/main@935ab479134c515fa811111db16cf46feb3a7321` on
+  `task/M3-004-hub-sync`. Formal M3-004 remains `TODO`; M3-001 and M1-004 remain
+  formal `TODO` dependencies. No task-graph, accepted RFC, protocol-release, or
+  production-authority status changes in this candidate.
+- **Owned product boundary:** M3-004A implements only one configured trusted
+  local-development tenant/site/robot/boot Scope, exact Draft `HELLO`
+  negotiation, durable session arbitration, and the Event lane. Evidence
+  tickets, snapshot activation, policy/model/risk/schema distribution,
+  production backpressure, authenticated workload identity, and general
+  multi-Scope service composition are excluded and fail closed.
+- **Exact-wire decision:** The manual Tonic `Synchronize` codec preserves the
+  exact outer message and exact nested body before Prost use, rejects malformed
+  or ambiguous envelope shapes under a 5 MiB ceiling, and keeps a one-response
+  queue. The operation digest binds the allocated body tag and exact nested
+  bytes under `ENGRAM\0SYNC_OPERATION\0DRAFT1\0`; decode/re-encode is never
+  journal or signature evidence.
+- **Handshake and Scope decision:** `HELLO` is the only pre-negotiation message,
+  carries no session/reply binding, uses the Draft presence-aware version and
+  cursor fields, and must exactly match server-owned robot/boot assertions and
+  every inspectable cursor Scope field. The Hub selects only the highest exact
+  mutual version through `engram-version`; same-major compatibility alone is
+  insufficient.
+- **Session decision:** `AWAITING_HELLO`, `NEGOTIATED`, `DRAINING`, `CLOSED`,
+  and `TERMINAL_ERROR` are explicit pure states. PostgreSQL owns the durable
+  arbitration head. One lease is current only when its session ID and epoch
+  exactly match that head; a newer session deterministically supersedes the old
+  stream before another Event effect.
+- **Durable schema decision:** Forward-only migration `0019` adds forced-RLS
+  local sync heads plus append-only session, checkpoint, operation, and ordered
+  Event-result history. Scope and `local-development-only` labels cannot be
+  rewritten. Database schema metadata advances to 19 only as part of this
+  migration candidate.
+- **Replay and cursor decision:** Message ID plus exact operation digest and
+  batch ID plus exact batch hash are durable idempotency bindings. Exact replay
+  returns the prior semantic result; changed bytes conflict. The contiguous
+  checkpoint remains distinct from the greatest durable watermark, unknown or
+  wrong-Scope cursors never reset silently, and `REJECTED`/`QUARANTINED` items
+  do not advance the checkpoint.
+- **Atomic Event decision:** Event admission reuses the existing exact-wire
+  local candidate inside the sync transaction. Event/admission state, ordered
+  local result, operation journal, local receipt, checkpoint, and head cursor
+  commit or roll back together. Only `ACCEPTED` and exact `DUPLICATE` results
+  carry a receipt, and that receipt is explicitly
+  `LOCAL_DEVELOPMENT_ONLY`, unsigned, and not production Hub authority.
+- **Unsupported-effect decision:** Evidence, snapshot, package, tombstone, and
+  backpressure acknowledgements create no effect in M3-004A. An allocated
+  fail-closed error is not an acknowledgement, ticket, activation, retention
+  decision, reclaim permission, or deletion fact. Heartbeat and transport close
+  similarly create no durable Event receipt.
+- **Edge cases and guidance:** Preserve exact nested and Event wires; reject
+  duplicate singular envelope fields, missing/multiple bodies, wrong
+  directions, invalid digest size/content, stale leases, wrong sessions, and
+  same-ID/different-body reuse before effects. Never wrap a `u64::MAX`
+  checkpoint, infer resume from a watermark, trust a client Scope assertion,
+  promote a local receipt, or restore an older session after supersession.
+- **Validation state:** Focused raw-state, PostgreSQL reconnect/concurrency/
+  rollback, and generated-client transport tests are present in the working
+  tree, but no passing command, root gate, fixed-point review, PR, or merge is
+  claimed in this entry. Exact receipts must be appended only after observation;
+  see `docs/task-reports/M3-004.md` for the pending validation matrix.
+- **Future ownership:** M3-005 owns the Edge client; M3-006 owns mTLS/workload
+  identity and Hub signing authority; M3-010/M3-012 own degraded/chaos proof;
+  M1-005 and later M3 work own Evidence; M4-005/M7-009/M8-011 own package
+  activation; M12-001 owns release; and M13-003 owns deletion.
+- **Rollback:** Before merge, discard the branch or close an unpublished PR.
+  After merge, preserve applied migration and immutable history, disable the
+  local handler, and correct forward. Never edit migration/checksum history,
+  decrement schema metadata, delete journal/checkpoint rows, silently reset a
+  cursor, or relabel local-development evidence.
+
+## 2026-08-15 — M3-004A corrected fixed-point validation receipt
+
+- **Exact review base:** The candidate remains based on merged
+  `origin/main@935ab479134c515fa811111db16cf46feb3a7321`. Before the report and
+  ledger receipt update, the unchanged corrected code fingerprint was tracked
+  diff `1dc8944b0599a34f616f352ad20339ce7380735ee62d8e1942a30eb00e102c80`
+  plus untracked aggregate
+  `7280c5be5fc7d0760d9cacb8c01ae7ac26f9ef12d8cc95a1c6ad277c38a7deb5`.
+- **Review closure:** Independent Spec/security and Standards/runtime reviews
+  both returned PASS with zero remaining actionable blockers. The corrective
+  loop closed cross-robot unknown-schema quarantine, full cursor checkpoint
+  proof, stable replay receipt provenance, retryable Edge-error behavior,
+  bounded replay memory, UUIDv7 trusted/session boundaries, operation-free
+  lost-first-`HELLO_ACK` recovery, and immediate monotonic session transitions
+  that reject restoration of a superseded stream.
+- **Runtime receipt:** `cargo test --locked -p engram-hub --all-targets` passed
+  **118** tests with zero failures; the normal runner ignored the **13**
+  PostgreSQL-only cases. The disposable PostgreSQL harness then passed all
+  **13/13**, including the three sync-store cases and the generated-client
+  three-epoch lost-ack/append/reconnect/exact-replay/clean-EOF case.
+- **Database receipt:** Migration `0019_hub_sync_sessions.sql` has checksum
+  `aeae75123db279c2f7e5c9f2c649f49ffec66233edcbbf076c8c7fb172e732c8`.
+  The full disposable migration suite applied schema version **19** and passed
+  migrated/snapshot catalog equality, forced RLS, ACLs, hostile UUID/session
+  rollback, append-only history, concurrency, and failed-migration atomicity.
+- **Static and repository receipt:** Hub all-target Clippy with warnings denied,
+  version **11/11**, DB source/history verification, strict documentation,
+  repository structure, Cargo formatting, `just fmt`, and diff hygiene passed.
+  `CARGO_NET_OFFLINE=true just lint` stopped only because `libfuzzer-sys` is
+  absent from the local Cargo cache at the Hub fuzz step; the relevant Hub,
+  PostgreSQL, database, docs, version, and structure gates passed independently.
+  GitHub Actions remain intentionally disabled through 2026-08-31, so no
+  hosted check is claimed.
+- **Decision and remaining evidence:** The accepted feature-first policy allows
+  publication of this locally validated, local-only candidate without waiting
+  for the external fuzz dependency or formal RFC acceptance. Formal M3-004 is
+  still `TODO`. A checked-in signed Event sequence `0..N` is still needed to
+  runtime-prove positive contiguous cursor advancement; the only signed golden
+  Event has sequence `9007199254740993`, and semantic JSON fixtures must not be
+  relabeled as signed evidence.
+- **Publication and rollback:** The next entry records the ready-PR boundary;
+  the merge receipt remains pending. Before merge, close the candidate PR; after merge,
+  disable the local handler and correct forward while preserving migration,
+  session, checkpoint, operation, Event-result, and receipt history.
+
+## 2026-08-15 — M3-004A PR #67 publication receipt
+
+- **Ready publication:** [PR #67](https://github.com/rohanparmar/engram/pull/67)
+  was published non-draft from DCO-signed implementation commit
+  `15282fcc2a6fad8bceb9064a7d59133bc230e81a` against exact base
+  `935ab479134c515fa811111db16cf46feb3a7321`.
+- **Live boundary:** At `2026-08-14T20:21:52Z`, GitHub reported the PR open,
+  `MERGEABLE`, and `CLEAN`, with zero review threads, zero submitted reviews,
+  and zero check runs. Actions were live-confirmed disabled, so an empty hosted
+  check set is an explicit operating state rather than inferred validation.
+- **Authority boundary:** Publication does not accept the pending RFC, release
+  EMP, mark formal M3-004 `DONE`, or promote local-development receipts and
+  cursors to production Hub authority. Exact merge evidence remains pending.
