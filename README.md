@@ -133,8 +133,11 @@ executable overrides must resolve to one executable. See the
 [claims-and-beliefs tutorial](docs/tutorials/claims-beliefs.md) for the exact
 fixture, receipts, UI query, and trust boundary.
 
-This is bounded product-spine evidence, not formal M2-012 completion. Its task
-dependencies, correction flow, clean-machine acceptance run, root gates,
+This is bounded product-spine evidence, not formal M2-012 completion. The
+canonical correction flow, deterministic two-run clean-state proof, and root
+gates are captured in the
+[M2-012 candidate report](docs/task-reports/M2-012.md). Formal dependency
+reconciliation, a pristine-host clean-machine run, production Authority and
 security hardening, and release evidence remain outstanding.
 
 ## Ownership-to-action localhost demo

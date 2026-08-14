@@ -10,6 +10,12 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "scripts" / "demo-ownership.sh"
+CONTAINER_PREFIX = "engram-ownership-demo-"
+PORT_ATTEMPTS = 3
+PORT_FAILURE_MARKERS = (
+    "requested loopback ports are unavailable",
+    "address already in use",
+)
 
 
 if sys.flags.optimize:
@@ -29,35 +35,82 @@ def available_ports() -> tuple[int, int]:
             listener.close()
 
 
+def demo_containers(environment: dict[str, str]) -> set[str]:
+    docker = environment.get("ENGRAM_DEMO_DOCKER", "docker")
+    try:
+        completed = subprocess.run(
+            [docker, "ps", "--all", "--format", "{{.Names}}"],
+            cwd=ROOT,
+            env=environment,
+            text=True,
+            capture_output=True,
+            check=False,
+            timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise SystemExit(f"ownership clean-state could not inspect demo containers: {error}")
+    if completed.returncode:
+        sys.stderr.write(completed.stderr)
+        raise SystemExit(
+            f"ownership clean-state container inspection failed: {completed.returncode}"
+        )
+    return {
+        name
+        for raw_name in completed.stdout.splitlines()
+        if (name := raw_name.strip()).startswith(CONTAINER_PREFIX)
+    }
+
+
 def run_once(target: Path) -> str:
-    api_port, ui_port = available_ports()
     environment = os.environ.copy()
     environment["CARGO_TARGET_DIR"] = str(target)
-    environment["ENGRAM_DEMO_API_PORT"] = str(api_port)
-    environment["ENGRAM_DEMO_UI_PORT"] = str(ui_port)
-    completed = subprocess.run(
-        [str(DEMO), "--smoke"],
-        cwd=ROOT,
-        env=environment,
-        text=True,
-        capture_output=True,
-        check=False,
-    )
-    if completed.returncode:
+    for attempt in range(1, PORT_ATTEMPTS + 1):
+        api_port, ui_port = available_ports()
+        environment["ENGRAM_DEMO_API_PORT"] = str(api_port)
+        environment["ENGRAM_DEMO_UI_PORT"] = str(ui_port)
+        completed = subprocess.run(
+            [str(DEMO), "--smoke"],
+            cwd=ROOT,
+            env=environment,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        residual = demo_containers(environment)
+        if residual:
+            sys.stderr.write(completed.stdout)
+            sys.stderr.write(completed.stderr)
+            names = ", ".join(sorted(residual))
+            raise SystemExit(f"ownership clean-state leaked demo containers: {names}")
+        if not completed.returncode:
+            return completed.stdout
+        diagnostic = f"{completed.stdout}\n{completed.stderr}".lower()
+        if attempt < PORT_ATTEMPTS and any(marker in diagnostic for marker in PORT_FAILURE_MARKERS):
+            continue
         sys.stderr.write(completed.stdout)
         sys.stderr.write(completed.stderr)
         raise SystemExit(f"ownership clean-state run failed: {completed.returncode}")
-    return completed.stdout
+    raise AssertionError("bounded clean-state port attempts were exhausted")
 
 
-with TemporaryDirectory(prefix="engram-ownership-clean-state-") as temporary:
-    root = Path(temporary)
-    first = run_once(root / "target-first")
-    second = run_once(root / "target-second")
+def main() -> None:
+    existing = demo_containers(os.environ.copy())
+    if existing:
+        names = ", ".join(sorted(existing))
+        raise SystemExit(f"ownership clean-state requires no existing demo containers: {names}")
 
-if first != second:
-    raise SystemExit("ownership clean-state runs emitted different receipts")
+    with TemporaryDirectory(prefix="engram-ownership-clean-state-") as temporary:
+        root = Path(temporary)
+        first = run_once(root / "target-first")
+        second = run_once(root / "target-second")
 
-sys.stdout.write(first)
-print("clean_state_runs=2")
-print("deterministic_replay=BYTE_IDENTICAL")
+    if first != second:
+        raise SystemExit("ownership clean-state runs emitted different receipts")
+
+    sys.stdout.write(first)
+    print("clean_state_runs=2")
+    print("deterministic_replay=BYTE_IDENTICAL")
+
+
+if __name__ == "__main__":
+    main()

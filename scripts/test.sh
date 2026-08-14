@@ -18,6 +18,7 @@ python3 tests/identity_resolution_schema_contract.py
 python3 tests/claim_schema_contract.py
 python3 tests/claim_lineage_schema_contract.py
 python3 tests/bitemporal_claim_query_contract.py
+python3 tests/demo_ownership_contract.py
 python3 tests/belief_projection_schema_contract.py
 python3 tests/inspector_accessibility_contract.py
 node --test ui/inspector/tests/*.test.mjs

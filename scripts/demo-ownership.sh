@@ -975,81 +975,10 @@ correction_json="$(
     --json
 )" || fail "the canonical ownership seed and correction failed"
 
-correction_receipt="$("${python_command[@]}" - \
-  "$correction_json" "$correction_event_id" "$correction_claim_id" \
-  "$alice_late_claim_id" "$corrects_edge_id" <<'PY'
-import json
-import re
-import sys
-from datetime import datetime
-from uuid import UUID
-
-raw, expected_event, expected_new, expected_target, expected_edge = sys.argv[1:]
-
-
-def require(condition, diagnostic):
-    if not condition:
-        raise SystemExit(diagnostic)
-
-
-try:
-    receipt = json.loads(raw)
-except json.JSONDecodeError as error:
-    raise SystemExit("correction demo emitted invalid JSON") from error
-
-required = (
-    "correction_status",
-    "correction_event_id",
-    "new_claim_id",
-    "target_claim_id",
-    "corrects_edge_id",
-    "belief_id",
-    "historical_recorded_as_of",
-)
-require(isinstance(receipt, dict), "correction demo receipt must be an object")
-require(
-    all(isinstance(receipt.get(field), str) for field in required),
-    "correction demo receipt is missing a stable field",
-)
-require(receipt["correction_status"] == "PROJECTED", "correction was not projected")
-for field, expected in (
-    ("correction_event_id", expected_event),
-    ("new_claim_id", expected_new),
-    ("target_claim_id", expected_target),
-    ("corrects_edge_id", expected_edge),
-):
-    try:
-        parsed = UUID(receipt[field])
-    except ValueError as error:
-        raise SystemExit(f"correction demo emitted an invalid {field}") from error
-    require(parsed.version == 7, f"correction demo emitted a non-v7 {field}")
-    require(str(parsed) == expected, f"correction demo emitted an unexpected {field}")
-try:
-    belief_id = UUID(receipt["belief_id"])
-except ValueError as error:
-    raise SystemExit("correction demo emitted an invalid belief_id") from error
-require(belief_id.version == 7, "correction demo emitted a non-v7 belief_id")
-recorded_cut = receipt["historical_recorded_as_of"]
-six_digit_cut = re.fullmatch(
-    r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6})Z", recorded_cut
-)
-if six_digit_cut:
-    recorded_cut = f"{six_digit_cut.group(1)}000Z"
-require(
-    re.fullmatch(
-        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{9}Z", recorded_cut
-    )
-    is not None,
-    "correction demo emitted a non-canonical historical cut",
-)
-try:
-    datetime.fromisoformat(recorded_cut.replace("Z", "+00:00"))
-except ValueError as error:
-    raise SystemExit("correction demo emitted an invalid historical cut") from error
-receipt["historical_recorded_as_of"] = recorded_cut
-
-print("|".join(receipt[field] for field in required))
-PY
+correction_receipt="$(
+  printf '%s\n' "$correction_json" \
+    | "${python_command[@]}" \
+      "$repo_root/scripts/validate_ownership_correction_receipt.py"
 )" || fail "unexpected ownership correction receipt"
 
 IFS='|' read -r correction_status observed_correction_event \

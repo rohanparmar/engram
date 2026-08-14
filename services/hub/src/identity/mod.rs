@@ -649,7 +649,7 @@ impl IdentityWorkflow {
             let updated = transaction
                 .execute(
                     "UPDATE engram.entities
-                     SET status = $1::engram.entity_status,
+                     SET status = $1::text::engram.entity_status,
                          merge_target_entity_id = NULL,
                          current_merge_id = NULL
                      WHERE tenant_id = engram.current_tenant_id()
@@ -1314,7 +1314,7 @@ async fn insert_human_merge(
                     tenant_id, site_id, merge_id, target_entity_id,
                     source_entity_id, prior_status, purpose_scope
                  ) VALUES (engram.current_tenant_id(), engram.current_site_id(),
-                           $1, $2, $3, $4::engram.entity_status, $5)",
+                           $1, $2, $3, $4::text::engram.entity_status, $5)",
                 &[
                     &merge_uuid(merge.merge_id()),
                     &entity_uuid(merge.target_entity_id()),
@@ -1448,7 +1448,7 @@ async fn lock_workflow_ids(
     for id in ids.into_iter().collect::<BTreeSet<_>>() {
         transaction
             .query_one(
-                "SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))",
+                "SELECT pg_advisory_xact_lock(hashtextextended($1::uuid::text, 0))",
                 &[&id],
             )
             .await
@@ -1531,5 +1531,18 @@ mod tests {
             IdentityWorkflowError::from(EntityRegistryError::InvalidStoredState),
             IdentityWorkflowError::InvalidStoredState
         );
+    }
+
+    #[test]
+    fn sql_parameters_cast_through_builtin_driver_types() {
+        let source = include_str!("mod.rs");
+        let entity_status_cast = ["::text::engram.", "entity_status"].concat();
+        let uuid_text_cast = ["::uuid::", "text"].concat();
+
+        assert_eq!(source.matches(&entity_status_cast).count(), 2);
+        assert_eq!(source.matches(&uuid_text_cast).count(), 1);
+        for parameter in 1..=4 {
+            assert!(!source.contains(&format!("${parameter}::engram.entity_status")));
+        }
     }
 }

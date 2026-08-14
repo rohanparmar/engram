@@ -169,8 +169,8 @@ demo-ownership:
 demo-ownership-smoke:
     ./scripts/demo-ownership.sh --smoke
 
-# Build and run two independent ownership demos and compare stable receipts.
-demo-ownership-clean-machine-test:
+# Build and run two clean-state ownership demos and compare stable receipts.
+demo-ownership-clean-state-test:
     ./scripts/mise.sh exec -- python3 tests/demo_ownership_clean_state.py
 
 # Run ownership projection through action evaluation, commit, and Inspector.

@@ -18,22 +18,21 @@ The command performs these steps from fresh state:
 1. Build `engram-http` and start the pinned PostgreSQL 18 image on a random
    loopback host port.
 2. Apply the existing migrations, then seed only tenant/site/actor context.
-3. Run the localhost-only canonical adapter, which admits a signed synthetic
-   source Event and appends the blue mug, Alice, Bob, and their canonical-v1
-   Claims through the guarded Hub stores.
-4. Append Alice's baseline ownership Claim followed by Bob's Claim and exact
-   `Bob-claim SUPERSEDES Alice-claim` lineage.
-5. Append a late Alice Claim after Bob in record time. Its world interval starts
-   at Bob's transfer time, intentionally creating the wrong assertion that the
-   correction resolves without deleting it.
-6. Verify the transfer lineage, start the ownership-enabled API with a fresh
-   SQLite ledger and MCAP root, and serve the Inspector pages.
-7. Continue the same `engram-correction-demo` operation. It admits one
-   signed correction Event, appends a new Bob Claim and exact
-   `new-claim CORRECTS late-Alice-claim` lineage, and observes the correction
-   in the canonical projection. The production correction command remains
+3. Run the localhost-only canonical adapter once. That invocation admits a
+   signed synthetic source Event; creates the blue mug, Alice, and Bob; appends
+   Alice's baseline ownership Claim, Bob's Claim, and exact `Bob-claim
+   SUPERSEDES Alice-claim` lineage; then appends a late Alice Claim after Bob in
+   record time. The late Claim's world interval starts at Bob's transfer time,
+   intentionally creating the wrong assertion that the correction resolves
+   without deleting it.
+4. In that same adapter invocation, project and record the pre-correction cut,
+   admit one signed correction Event, append a new Bob Claim and exact
+   `new-claim CORRECTS late-Alice-claim` lineage, and validate the corrected
+   canonical projection. The production correction command remains
    fail-closed.
-8. Query the canonical Claim Inspector with `curl`: the current cut proves the
+5. Start the ownership-enabled API with a fresh SQLite ledger and MCAP root,
+   then serve the Inspector pages.
+6. Query the canonical Claim Inspector with `curl`: the current cut proves the
    new Claim and `CORRECTS` edge, while an explicit `world_at` plus the exact
    pre-correction Belief revision's database-owned `recorded_as_of` proves
    Alice was known before the correction. The original Claim remains queryable
@@ -112,7 +111,7 @@ SQLite ledger, MCAP root, and loopback ports for each run, then compares the
 entire stable receipt stream byte for byte:
 
 ```bash
-just demo-ownership-clean-machine-test
+just demo-ownership-clean-state-test
 ```
 
 A pass adds these final receipts:
@@ -124,7 +123,11 @@ deterministic_replay=BYTE_IDENTICAL
 
 Both the demo and clean-state verifier reject optimized Python before starting
 runtime state, because Python `assert` statements would otherwise disappear
-under `PYTHONOPTIMIZE` or `python -O`.
+under `PYTHONOPTIMIZE` or `python -O`. The wrapper also rejects pre-existing
+demo containers, retries a bounded port-collision race, and verifies that each
+run leaves no named demo container. It reuses the installed toolchain and
+dependency caches, so it is clean-state evidence rather than a pristine-host
+installation test.
 
 ## Port and executable overrides
 
@@ -153,8 +156,9 @@ Claims plus the `SUPERSEDES` and `CORRECTS` edges remain append-only;
 current/history Beliefs are rebuildable projections. The correction uses an
 exact, synthetic, local source-policy candidate and a context-bound demo
 Authority adapter; neither activates production policy or changes the public
-protocol. Ctrl-C and smoke completion remove only the exact owned container,
-captured API/UI processes, and validated temporary directory.
+protocol. Ctrl-C and smoke completion target only the exact owned container,
+captured API/UI processes, and validated temporary directory. The clean-state
+wrapper independently fails if a named demo container remains.
 
 The local base smoke, two-run clean-state proof, compatibility demos, and root
 format/lint/test gates have been observed. M2-012 nevertheless remains `TODO`

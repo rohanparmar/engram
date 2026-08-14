@@ -7573,3 +7573,51 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   After correction history exists, disable the local adapter and repair
   forward; never delete or rewrite its Event, Claims, edges, audit, or Belief
   history.
+
+## 2026-08-14 — M2-012 fixed-point correction and publication handoff
+
+- **Correction and task report:** The preceding entry omitted its required
+  report link and described commit/push as future even though candidate commits
+  `6723ee7` and `b3f9762` were already DCO-signed and pushed. The durable detail
+  is [M2-012 implementation candidate](task-reports/M2-012.md). The candidate
+  was transplanted onto exact `origin/main@7208db2`; it was not yet merged when
+  this correction batch began.
+- **Fixed-point findings closed:** Standards review found inaccurate branch
+  provenance, the missing report link, and stale publication guidance. Spec
+  review found an inaccurate tutorial execution order. The independent risk
+  audit also identified the same PostgreSQL UUID/enum binding failures in
+  adjacent Entity/identity paths and a permissive correction-receipt parser.
+  The documentation now reflects the actual order and boundary, every adjacent
+  binding crosses a built-in PostgreSQL type before the custom type, and the
+  receipt validator requires the exact top-level and nested seed contract.
+- **Durable regression seams:** Hub source-contract tests pin all repaired UUID
+  and `entity_status` casts. The ownership packaging suite now has ten positive
+  and hostile receipt/runner cases and is part of `scripts/test.sh`. The public
+  two-run recipe is named `demo-ownership-clean-state-test`; it rejects
+  pre-existing demo containers, retries only bounded port collisions, and
+  fails if a named demo container remains.
+- **Fresh closure evidence:** `cargo test --locked -p engram-hub --lib` passed
+  61/61. The ten ownership packaging tests, shell syntax, ShellCheck, `just
+  fmt`, `just lint`, and `git diff --check` passed. A fresh canonical smoke on
+  API/UI ports `18086`/`14178` again emitted current Bob, Alice-to-Bob history,
+  projected correction, exact `CORRECTS` lineage, three HTTP 200 receipts, and
+  `smoke=PASS`; no demo container or listener remained. The renamed two-run
+  clean-state recipe emitted `clean_state_runs=2` and
+  `deterministic_replay=BYTE_IDENTICAL`.
+- **Honest deferred hardening:** This is clean-state evidence, not a
+  pristine-host installation. A dedicated concurrent app-role PostgreSQL
+  adapter regression, table-driven demo-Authority negative cases, and a
+  negative control that forces base-demo Docker removal failure remain later
+  hardening. The complete canonical live path already exercised Entity, Claim,
+  and Edge adapters under the bounded application role. Hosted checks remain
+  unavailable because GitHub Actions are intentionally disabled through
+  August.
+- **Publication and next decision:** Give this correction batch its own DCO
+  commit, recheck the fixed-point diff, push it, then open and sequentially
+  merge one ready PR. Formal M2-009/M2-011/M2-012 dependency and task-status
+  reconciliation remains separate; do not call the task `DONE` from this
+  feature-first candidate alone.
+- **Rollback:** Revert the correction batch and candidate commits before any
+  external use. Once immutable correction history exists, disable the local
+  entry point and repair forward rather than deleting Event, Claim, lineage,
+  audit, or Belief history.
