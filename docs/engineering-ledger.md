@@ -9758,3 +9758,23 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   recovery and metadata-only adapter boundaries; then collect M3-012
   production-shaped chaos evidence. Do not invent pressure constants merely to
   close the task.
+
+## 2026-08-15 — Database schema 20 version-metadata repair
+
+- **Observed failure:** The M0-012 static contract rejected
+  `database_schema_version = 19` because the immutable migration manifest now
+  ends at `0020_robot_manifests.sql`.
+- **Root cause:** The M3-007 migration commit added migration 20 and its
+  checksum without advancing the canonical version metadata or the independent
+  Python and Rust runtime expectations. The manifest itself is contiguous and
+  valid; no migration or schema rewrite is required.
+- **Decision:** Advance the canonical metadata and both runtime projection
+  expectations to 20. Keep the test independently bound to the immutable
+  manifest so future migration/version drift remains a fast, deterministic
+  failure.
+- **Compatibility and safety:** This restores truthful build/health metadata
+  for an already-merged schema. It adds no migration, API or EMP change,
+  dependency, credential, policy/model activation, external mutation, or
+  physical effect.
+- **Future guidance:** Every migration-adding change must update the canonical
+  database schema version and runtime expectations in the same PR.
