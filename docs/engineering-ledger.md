@@ -10187,8 +10187,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   physical behavior. Formal M3-004 and its TODO dependencies remain open.
 - **Authority decision:** A profile is effective only when the Hub's workload
   wrapper authenticated the stream with mTLS and the Edge used its workload TLS
-  configuration. A profile attached to plaintext composition issues nothing;
-  an Edge presented a directive on plaintext fails closed.
+  configuration. The shipped local Hub requires explicit mode, lifetime, and
+  safe-reason fields plus the Event count when reducing; it rejects a profile
+  without complete workload TLS and never attaches one to plaintext. An Edge
+  presented a directive on plaintext fails closed.
 - **Protocol decision:** One directive may be active per session. The bounded
   Hub issues revision 1 once, on the first accepted Event or Heartbeat, with an
   empty reply field. It sends `[Backpressure, ordinary EventAck]` without
@@ -10202,16 +10204,20 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Replay and expiry:** UUIDv7 identity, exact digest/session/trace/reply
   binding, monotonic revision, explicit predecessor, lane, zero retry delay,
   zero unsupported byte limits, bounded reason, and at-most-ten-minute lifetime
-  are enforced. Exact replay returns its cached Ack message identity and status
-  and is not recounted; changed same-revision envelope identity fails closed.
+  are enforced. A non-evicting, 64-outcome session cache is separate from the
+  active/head state. Exact replay of applied, expired, rejected, or superseded
+  input returns its original Ack identity and status after later revisions and
+  is not recounted; the 65th unique outcome and changed same-revision envelope
+  identity fail closed.
   A higher revision with the wrong predecessor is rejected without state
   change. Effective state independently returns to negotiated defaults at expiry.
 - **Status decision:** Edge can emit all allocated statuses: applied, rejected,
   superseded for stale input, and expired for a first-seen already-expired
-  directive. This one-revision Hub accepts first-seen applied only before
-  expiry, first-seen expired only at or after expiry, an exact cached replay
-  after time advances, and a bounded rejected error; it rejects superseded
-  because no tracked newer Hub revision can exist. Unsupported effects remain
+  directive. The Edge evaluates applied versus expired at receipt. Because the
+  Ack has no authenticated Edge receipt timestamp, this one-revision Hub accepts
+  either no-error status without inferring receipt time from its later clock,
+  plus a bounded rejected error; it rejects superseded because no tracked newer
+  Hub revision can exist. Unsupported effects remain
   rejected even if already expired, and Evidence pause requires a negotiated,
   configured local upload lane.
 - **Observed runtime:** Disposable PostgreSQL plus real workload mTLS passed the
@@ -10222,6 +10228,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   MCAP upload/durability and duplicate-free reconnect. The plaintext configured
   negative case passed 1/1 with zero observed directives and exact lost-Ack
   replay.
+- **Fixed-head remediation receipt:** The shipped Hub configuration suite passed
+  17/17 with both explicit backpressure modes and fail-closed negatives; Edge
+  protocol passed 16/16 including every-status replay and the 64-outcome bound;
+  Hub library passed 83/83. Full Edge/Hub all-target tests, strict Clippy, strict
+  docs, formatting, and all three disposable-PostgreSQL sync cases passed.
 - **Edge cases and future guidance:** The current request-driven handler cannot
   push while idle; an Evidence-only pause needs an Event or Heartbeat. Dynamic
   byte limits, mid-upload interruption, persisted revisions, issuer time,

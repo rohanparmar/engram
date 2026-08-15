@@ -13,6 +13,7 @@ use std::str::FromStr;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
+use chrono::Duration as ChronoDuration;
 use engram_core::event::{
     action_outcome_schema_registration, evidence_object_schema_registration,
     robot_observation_schema_registration, EventSchemaRegistration,
@@ -30,7 +31,9 @@ use engram_hub::http::evidence::router as evidence_http_router;
 use engram_hub::http::evidence_upload::router as evidence_upload_http_router;
 use engram_hub::site_append::SiteEventBatchSink;
 use engram_hub::sync::postgres::LocalSyncScope;
-use engram_hub::sync::service::{LocalEvidenceSyncProfile, LocalSyncHandler};
+use engram_hub::sync::service::{
+    LocalBackpressureProfile, LocalEvidenceSyncProfile, LocalSyncHandler,
+};
 use engram_hub::sync::state::TrustedSyncScope;
 use engram_hub::sync::workload_identity::AuthenticatedSyncHandler;
 use engram_identity::{
@@ -76,6 +79,11 @@ const TLS_CLIENT_CA: &str = "ENGRAM_HUB_LOCAL_TLS_CLIENT_CA";
 const ROBOT_SPIFFE_ID: &str = "ENGRAM_HUB_LOCAL_ROBOT_SPIFFE_ID";
 const MAX_CERTIFICATE_LIFETIME_SECONDS: &str = "ENGRAM_HUB_LOCAL_MAX_CERTIFICATE_LIFETIME_SECONDS";
 const REVOKED_SPIFFE_IDS: &str = "ENGRAM_HUB_LOCAL_REVOKED_SPIFFE_IDS";
+const BACKPRESSURE_MODE: &str = "ENGRAM_HUB_LOCAL_BACKPRESSURE_MODE";
+const BACKPRESSURE_MAXIMUM_EVENTS: &str = "ENGRAM_HUB_LOCAL_BACKPRESSURE_MAXIMUM_EVENTS";
+const BACKPRESSURE_LIFETIME_MILLISECONDS: &str =
+    "ENGRAM_HUB_LOCAL_BACKPRESSURE_LIFETIME_MILLISECONDS";
+const BACKPRESSURE_SAFE_REASON: &str = "ENGRAM_HUB_LOCAL_BACKPRESSURE_SAFE_REASON";
 const CREDENTIAL_READ_TIMEOUT: Duration = Duration::from_secs(2);
 const MAXIMUM_OUTSTANDING_CREDENTIAL_READS: usize = 3;
 static CREDENTIAL_READ_PERMITS: Semaphore =
@@ -94,6 +102,7 @@ struct Config {
     workload_tls: Option<HubWorkloadTlsConfig>,
     evidence: Option<EvidenceConfig>,
     evidence_upload: Option<EvidenceUploadConfig>,
+    backpressure: Option<LocalBackpressureProfile>,
 }
 
 /// One optional and mutually exclusive local-development evidence mode.
@@ -160,6 +169,8 @@ impl Config {
         let workload_tls = workload_tls_config(&mut read)?;
         let evidence = evidence_config(&mut read)?;
         let evidence_upload = evidence_upload_config(&mut read)?;
+        let backpressure =
+            backpressure_config(&mut read, workload_tls.is_some(), evidence_upload.is_some())?;
         Ok(Self {
             database_url,
             grpc_bind,
@@ -169,6 +180,7 @@ impl Config {
             workload_tls,
             evidence,
             evidence_upload,
+            backpressure,
         })
     }
 
@@ -176,6 +188,67 @@ impl Config {
     fn from_values(values: &std::collections::HashMap<&str, &str>) -> Result<Self, String> {
         Self::from_reader(|name| values.get(name).map(|value| (*value).to_owned()))
     }
+}
+
+fn backpressure_config(
+    read: &mut impl FnMut(&str) -> Option<String>,
+    workload_tls_configured: bool,
+    evidence_upload_configured: bool,
+) -> Result<Option<LocalBackpressureProfile>, String> {
+    let mode = read(BACKPRESSURE_MODE);
+    let maximum_events = read(BACKPRESSURE_MAXIMUM_EVENTS);
+    let lifetime_milliseconds = read(BACKPRESSURE_LIFETIME_MILLISECONDS);
+    let safe_reason = read(BACKPRESSURE_SAFE_REASON);
+    if mode.is_none()
+        && maximum_events.is_none()
+        && lifetime_milliseconds.is_none()
+        && safe_reason.is_none()
+    {
+        return Ok(None);
+    }
+    let (Some(mode), Some(lifetime_milliseconds), Some(safe_reason)) =
+        (mode, lifetime_milliseconds, safe_reason)
+    else {
+        return Err("local backpressure configuration must be complete".to_owned());
+    };
+    if !workload_tls_configured {
+        return Err("local backpressure requires complete workload TLS configuration".to_owned());
+    }
+    let lifetime_milliseconds =
+        positive_u64(&lifetime_milliseconds, BACKPRESSURE_LIFETIME_MILLISECONDS)?;
+    let lifetime_milliseconds = i64::try_from(lifetime_milliseconds)
+        .map_err(|_| "local backpressure lifetime is invalid".to_owned())?;
+    let lifetime = ChronoDuration::milliseconds(lifetime_milliseconds);
+    let profile = match mode.as_str() {
+        "reduce-event-count" => {
+            let maximum_events = maximum_events
+                .ok_or_else(|| {
+                    "reduce-event-count backpressure requires a maximum Event count".to_owned()
+                })?
+                .parse::<u32>()
+                .map_err(|_| "local backpressure maximum Event count is invalid".to_owned())?;
+            LocalBackpressureProfile::try_reduce_event_batch(maximum_events, lifetime, &safe_reason)
+        }
+        "pause-evidence" => {
+            if maximum_events.is_some() {
+                return Err("pause-evidence backpressure forbids a maximum Event count".to_owned());
+            }
+            if !evidence_upload_configured {
+                return Err(
+                    "pause-evidence backpressure requires local Evidence upload configuration"
+                        .to_owned(),
+                );
+            }
+            LocalBackpressureProfile::try_pause_evidence(lifetime, &safe_reason)
+        }
+        _ => {
+            return Err(
+                "local backpressure mode must be reduce-event-count or pause-evidence".to_owned(),
+            )
+        }
+    }
+    .map_err(|_| "local backpressure profile is invalid".to_owned())?;
+    Ok(Some(profile))
 }
 
 fn evidence_upload_config(
@@ -363,6 +436,9 @@ async fn run() -> Result<(), String> {
         );
         if let Some(profile) = sync_evidence_profile.clone() {
             handler = handler.with_local_evidence(profile);
+        }
+        if let Some(profile) = config.backpressure.clone() {
+            handler = handler.with_local_backpressure(profile);
         }
         let service = CompositeEngramMemoryService::new(
             fallback,
@@ -840,6 +916,7 @@ mod tests {
             UUID7[4]
         );
         assert!(config.evidence.is_none());
+        assert!(config.backpressure.is_none());
     }
 
     #[test]
@@ -1140,6 +1217,119 @@ mod tests {
         assert_eq!(tls.revoked_spiffe_ids.len(), 1);
     }
 
+    #[test]
+    fn backpressure_configuration_is_explicit_mtls_only_and_selects_one_effect() {
+        let mut reduce = valid_workload_values();
+        reduce.extend([
+            (BACKPRESSURE_MODE, "reduce-event-count"),
+            (BACKPRESSURE_MAXIMUM_EVENTS, "1"),
+            (BACKPRESSURE_LIFETIME_MILLISECONDS, "5000"),
+            (BACKPRESSURE_SAFE_REASON, "bounded local ingress pressure"),
+        ]);
+        assert!(Config::from_values(&reduce)
+            .expect("mTLS Event reduction is valid")
+            .backpressure
+            .is_some());
+
+        let mut pause = valid_workload_values();
+        pause.extend([
+            (
+                EVIDENCE_UPLOAD_ROOT,
+                "/var/lib/engram/evidence-sync-uploads",
+            ),
+            (
+                EVIDENCE_UPLOAD_CAPABILITY,
+                "fixture-upload-capability-that-is-at-least-thirty-two-bytes",
+            ),
+            (BACKPRESSURE_MODE, "pause-evidence"),
+            (BACKPRESSURE_LIFETIME_MILLISECONDS, "200"),
+            (BACKPRESSURE_SAFE_REASON, "bounded local Evidence pressure"),
+        ]);
+        assert!(Config::from_values(&pause)
+            .expect("mTLS Evidence pause is valid")
+            .backpressure
+            .is_some());
+
+        let mut plaintext = valid_values();
+        plaintext.extend([
+            (BACKPRESSURE_MODE, "reduce-event-count"),
+            (BACKPRESSURE_MAXIMUM_EVENTS, "1"),
+            (BACKPRESSURE_LIFETIME_MILLISECONDS, "5000"),
+            (BACKPRESSURE_SAFE_REASON, "bounded local ingress pressure"),
+        ]);
+        assert_eq!(
+            Config::from_values(&plaintext).err().as_deref(),
+            Some("local backpressure requires complete workload TLS configuration")
+        );
+    }
+
+    #[test]
+    fn backpressure_configuration_rejects_partial_ambiguous_or_unavailable_effects() {
+        let mut partial = valid_workload_values();
+        partial.insert(BACKPRESSURE_MODE, "reduce-event-count");
+        assert_eq!(
+            Config::from_values(&partial).err().as_deref(),
+            Some("local backpressure configuration must be complete")
+        );
+
+        let mut missing_count = valid_workload_values();
+        missing_count.extend([
+            (BACKPRESSURE_MODE, "reduce-event-count"),
+            (BACKPRESSURE_LIFETIME_MILLISECONDS, "5000"),
+            (BACKPRESSURE_SAFE_REASON, "bounded local pressure"),
+        ]);
+        assert_eq!(
+            Config::from_values(&missing_count).err().as_deref(),
+            Some("reduce-event-count backpressure requires a maximum Event count")
+        );
+
+        let mut unknown = valid_workload_values();
+        unknown.extend([
+            (BACKPRESSURE_MODE, "drop-payloads"),
+            (BACKPRESSURE_LIFETIME_MILLISECONDS, "5000"),
+            (BACKPRESSURE_SAFE_REASON, "bounded local pressure"),
+        ]);
+        assert_eq!(
+            Config::from_values(&unknown).err().as_deref(),
+            Some("local backpressure mode must be reduce-event-count or pause-evidence")
+        );
+
+        let mut ambiguous_pause = valid_workload_values();
+        ambiguous_pause.extend([
+            (BACKPRESSURE_MODE, "pause-evidence"),
+            (BACKPRESSURE_MAXIMUM_EVENTS, "1"),
+            (BACKPRESSURE_LIFETIME_MILLISECONDS, "200"),
+            (BACKPRESSURE_SAFE_REASON, "bounded local Evidence pressure"),
+        ]);
+        assert_eq!(
+            Config::from_values(&ambiguous_pause).err().as_deref(),
+            Some("pause-evidence backpressure forbids a maximum Event count")
+        );
+
+        let mut unavailable_pause = valid_workload_values();
+        unavailable_pause.extend([
+            (BACKPRESSURE_MODE, "pause-evidence"),
+            (BACKPRESSURE_LIFETIME_MILLISECONDS, "200"),
+            (BACKPRESSURE_SAFE_REASON, "bounded local Evidence pressure"),
+        ]);
+        assert_eq!(
+            Config::from_values(&unavailable_pause).err().as_deref(),
+            Some("pause-evidence backpressure requires local Evidence upload configuration")
+        );
+
+        let mut non_reducing = valid_workload_values();
+        non_reducing.extend([
+            (BACKPRESSURE_MODE, "reduce-event-count"),
+            (BACKPRESSURE_MAXIMUM_EVENTS, "64"),
+            (BACKPRESSURE_LIFETIME_MILLISECONDS, "5000"),
+            (BACKPRESSURE_SAFE_REASON, "bounded local pressure"),
+        ]);
+        assert_eq!(
+            Config::from_values(&non_reducing).err().as_deref(),
+            Some("local backpressure profile is invalid")
+        );
+    }
+
     #[tokio::test]
     async fn listener_wiring_binds_two_loopback_sockets_without_postgresql() {
         let config = Config::from_values(&valid_values()).expect("valid explicit local config");
@@ -1164,6 +1354,18 @@ mod tests {
             (ROBOT_BOOT_ID, UUID7[4]),
             (PURPOSE, "fixture"),
         ])
+    }
+
+    fn valid_workload_values() -> HashMap<&'static str, &'static str> {
+        let mut values = valid_values();
+        values.extend([
+            (TLS_CERTIFICATE, "/run/engram/hub.pem"),
+            (TLS_PRIVATE_KEY, "/run/engram/hub-key.pem"),
+            (TLS_CLIENT_CA, "/run/engram/bundle.pem"),
+            (ROBOT_SPIFFE_ID, "spiffe://engram.example/robot/fixture"),
+            (MAX_CERTIFICATE_LIFETIME_SECONDS, "3600"),
+        ]);
+        values
     }
 
     fn valid_presigned_values() -> HashMap<&'static str, &'static str> {

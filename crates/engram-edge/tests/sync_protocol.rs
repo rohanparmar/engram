@@ -1133,12 +1133,13 @@ fn local_backpressure_pause_expiry_replay_supersession_and_unsafe_effects_fail_c
     let wrong_predecessor = controller
         .apply(&missing_predecessor, now, v7(115))
         .expect("wrong predecessor is acknowledged without changing state");
-    let Some(sync_message::Body::BackpressureAck(wrong_predecessor)) = wrong_predecessor.body
+    let wrong_predecessor_message_id = wrong_predecessor.message_id.clone();
+    let Some(sync_message::Body::BackpressureAck(wrong_predecessor_body)) = wrong_predecessor.body
     else {
         panic!("BackpressureAck")
     };
     assert_eq!(
-        wrong_predecessor.status,
+        wrong_predecessor_body.status,
         SyncDirectiveStatus::Rejected as i32
     );
     assert!(controller.evidence_upload_paused(now));
@@ -1150,7 +1151,7 @@ fn local_backpressure_pause_expiry_replay_supersession_and_unsafe_effects_fail_c
         v7(118),
         session_id,
         metadata_id,
-        5,
+        6,
         BackpressureDirective::MetadataOnly,
         SyncLane::Evidence,
         0,
@@ -1169,25 +1170,118 @@ fn local_backpressure_pause_expiry_replay_supersession_and_unsafe_effects_fail_c
         v7(121),
         session_id,
         v7(122),
-        4,
+        3,
         BackpressureDirective::ReduceBatchSize,
         SyncLane::Events,
         8,
         1_700_000_060,
         Some(metadata_id),
     );
-    let stale = controller.apply(&stale, now, v7(123)).unwrap();
-    let Some(sync_message::Body::BackpressureAck(stale)) = stale.body else {
+    let stale_ack = controller.apply(&stale, now, v7(123)).unwrap();
+    let stale_message_id = stale_ack.message_id.clone();
+    let Some(sync_message::Body::BackpressureAck(stale_body)) = stale_ack.body else {
         panic!("BackpressureAck")
     };
-    assert_eq!(stale.status, SyncDirectiveStatus::Superseded as i32);
+    assert_eq!(stale_body.status, SyncDirectiveStatus::Superseded as i32);
+
+    let stale_replay = controller.apply(&stale, now, v7(138)).unwrap();
+    assert_eq!(stale_replay.message_id, stale_message_id);
+    let Some(sync_message::Body::BackpressureAck(stale_replay_body)) = stale_replay.body else {
+        panic!("BackpressureAck")
+    };
+    assert_eq!(
+        stale_replay_body.status,
+        SyncDirectiveStatus::Superseded as i32
+    );
+
+    let wrong_predecessor_replay = controller
+        .apply(&missing_predecessor, now, v7(139))
+        .unwrap();
+    assert_eq!(
+        wrong_predecessor_replay.message_id,
+        wrong_predecessor_message_id
+    );
+    let Some(sync_message::Body::BackpressureAck(wrong_predecessor_replay_body)) =
+        wrong_predecessor_replay.body
+    else {
+        panic!("BackpressureAck")
+    };
+    assert_eq!(
+        wrong_predecessor_replay_body.status,
+        SyncDirectiveStatus::Rejected as i32
+    );
+
+    let earlier_applied_replay = controller
+        .apply(&pause, now + Duration::from_secs(2), v7(140))
+        .unwrap();
+    assert_eq!(earlier_applied_replay.message_id, first.message_id);
+    let Some(sync_message::Body::BackpressureAck(earlier_applied_replay_body)) =
+        earlier_applied_replay.body
+    else {
+        panic!("BackpressureAck")
+    };
+    assert_eq!(
+        earlier_applied_replay_body.status,
+        SyncDirectiveStatus::Applied as i32
+    );
+    assert_eq!(controller.applied_directives(), 1);
+
+    let expired_id = v7(143);
+    let expired = backpressure_message(
+        v7(141),
+        v7(142),
+        session_id,
+        expired_id,
+        7,
+        BackpressureDirective::ReduceBatchSize,
+        SyncLane::Events,
+        8,
+        1_699_999_999,
+        Some(metadata_id),
+    );
+    let expired_ack = controller.apply(&expired, now, v7(144)).unwrap();
+    let expired_ack_message_id = expired_ack.message_id.clone();
+    let Some(sync_message::Body::BackpressureAck(expired_body)) = expired_ack.body else {
+        panic!("BackpressureAck")
+    };
+    assert_eq!(expired_body.status, SyncDirectiveStatus::Expired as i32);
+
+    let later_id = v7(147);
+    let later = backpressure_message(
+        v7(145),
+        v7(146),
+        session_id,
+        later_id,
+        8,
+        BackpressureDirective::ReduceBatchSize,
+        SyncLane::Events,
+        4,
+        1_700_000_060,
+        Some(expired_id),
+    );
+    let later_ack = controller.apply(&later, now, v7(148)).unwrap();
+    let Some(sync_message::Body::BackpressureAck(later_body)) = later_ack.body else {
+        panic!("BackpressureAck")
+    };
+    assert_eq!(later_body.status, SyncDirectiveStatus::Applied as i32);
+
+    let expired_replay = controller.apply(&expired, now, v7(149)).unwrap();
+    assert_eq!(expired_replay.message_id, expired_ack_message_id);
+    let Some(sync_message::Body::BackpressureAck(expired_replay_body)) = expired_replay.body else {
+        panic!("BackpressureAck")
+    };
+    assert_eq!(
+        expired_replay_body.status,
+        SyncDirectiveStatus::Expired as i32
+    );
+    assert_eq!(controller.applied_directives(), 2);
 
     let mut unbounded = backpressure_message(
         v7(124),
         v7(125),
         session_id,
         v7(126),
-        6,
+        9,
         BackpressureDirective::ReduceBatchSize,
         SyncLane::Events,
         8,
@@ -1233,6 +1327,65 @@ fn local_backpressure_pause_expiry_replay_supersession_and_unsafe_effects_fail_c
     };
     assert_eq!(unavailable.status, SyncDirectiveStatus::Rejected as i32);
     assert!(!no_evidence.evidence_upload_paused(now));
+}
+
+#[test]
+fn local_backpressure_outcome_cache_fails_closed_before_exact_replay_can_be_evicted() {
+    let scope = scope();
+    let session_id = Uuid::now_v7().into_bytes();
+    let negotiated = negotiated(session_id, &cursor(&scope, 141));
+    let now = UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    let mut controller = BackpressureController::new(&negotiated, true, true);
+    let mut predecessor = None;
+    let mut first = None;
+
+    for revision in 1..=64 {
+        let directive_id = Uuid::now_v7().into_bytes();
+        let directive = backpressure_message(
+            Uuid::now_v7().into_bytes(),
+            Uuid::now_v7().into_bytes(),
+            session_id,
+            directive_id,
+            revision,
+            BackpressureDirective::ReduceBatchSize,
+            SyncLane::Events,
+            1,
+            1_700_000_060,
+            predecessor,
+        );
+        let acknowledgement = controller
+            .apply(&directive, now, Uuid::now_v7().into_bytes())
+            .unwrap();
+        if revision == 1 {
+            first = Some((directive.clone(), acknowledgement.message_id));
+        }
+        predecessor = Some(directive_id);
+    }
+
+    let (first_directive, first_acknowledgement_id) = first.unwrap();
+    let replay = controller
+        .apply(&first_directive, now, Uuid::now_v7().into_bytes())
+        .unwrap();
+    assert_eq!(replay.message_id, first_acknowledgement_id);
+    assert_eq!(controller.applied_directives(), 64);
+
+    let overflow = backpressure_message(
+        Uuid::now_v7().into_bytes(),
+        Uuid::now_v7().into_bytes(),
+        session_id,
+        Uuid::now_v7().into_bytes(),
+        65,
+        BackpressureDirective::ReduceBatchSize,
+        SyncLane::Events,
+        1,
+        1_700_000_060,
+        predecessor,
+    );
+    assert_eq!(
+        controller.apply(&overflow, now, Uuid::now_v7().into_bytes()),
+        Err(ProtocolError::InvalidBackpressure)
+    );
+    assert_eq!(controller.applied_directives(), 64);
 }
 
 #[test]

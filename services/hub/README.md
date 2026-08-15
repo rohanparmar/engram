@@ -40,9 +40,10 @@ product metric.
 
 `engram-hub-local` is the runnable local-only composition. It requires explicit
 loopback gRPC/HTTP binds, a loopback or Unix-socket PostgreSQL URL, and trusted
-Scope fields through `ENGRAM_HUB_LOCAL_*` environment variables. It has no
-authentication or TLS and refuses non-loopback listeners, so it is not a
-production deployment entrypoint.
+Scope fields through `ENGRAM_HUB_LOCAL_*` environment variables. Plaintext is
+the default; the sync listener has an optional all-or-nothing workload-mTLS
+configuration. It refuses non-loopback listeners and is not a production
+deployment entrypoint.
 
 The binary can optionally expose the durable local MCAP catalog through the
 same loopback HTTP listener. The following three settings are all-or-nothing:
@@ -122,6 +123,25 @@ with the same unexpired ticket; exact replay reuses the one observation. A new
 ticket after expiry may add another observation for the same immutable object,
 so production recovery still needs a typed upload-status reconciliation path.
 
+Local semantic backpressure is disabled by default and is accepted only with
+the complete workload-mTLS configuration documented in
+`docs/security/workload-identity.md`. Event-count reduction uses:
+
+```text
+ENGRAM_HUB_LOCAL_BACKPRESSURE_MODE=reduce-event-count
+ENGRAM_HUB_LOCAL_BACKPRESSURE_MAXIMUM_EVENTS=1
+ENGRAM_HUB_LOCAL_BACKPRESSURE_LIFETIME_MILLISECONDS=5000
+ENGRAM_HUB_LOCAL_BACKPRESSURE_SAFE_REASON=bounded local ingress pressure
+```
+
+The count must be from 1 through 63, strictly below the negotiated maximum of
+64. Evidence pause uses `ENGRAM_HUB_LOCAL_BACKPRESSURE_MODE=pause-evidence`,
+omits `ENGRAM_HUB_LOCAL_BACKPRESSURE_MAXIMUM_EVENTS`, and requires the Evidence
+upload pair above. Both modes require a positive lifetime no longer than ten
+minutes and a 1–1024 byte reason without NUL or line breaks. Partial, unknown,
+ambiguous, nonreducing, Evidence-unavailable, or plaintext configurations fail
+startup; no profile is silently ignored.
+
 The same binary now composes the bounded M3-004A `Synchronize` Event lane. In
 addition to the existing Scope values it requires
 `ENGRAM_HUB_LOCAL_ROBOT_BOOT_ID`. A generated client can negotiate the exact
@@ -130,8 +150,9 @@ replay an uncertain operation, and close cleanly. Every resulting receipt and
 cursor is explicitly `LOCAL_DEVELOPMENT_ONLY`; configured Scope is not peer
 authentication. The optional local MCAP transfer and runtime parent projection
 above are available, while package updates, production
-backpressure, remote object storage, mTLS, and authenticated Hub authority
-remain unavailable.
+backpressure, remote object storage, production mTLS composition, and
+authenticated production Hub authority remain unavailable. The optional local
+workload-mTLS sync adapter does not confer those production authorities.
 
 Focused local checks are:
 

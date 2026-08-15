@@ -319,7 +319,8 @@ valid revision applies. Replayed or reordered directives do not restore older
 state. Issuer-time, revision persistence, composition, and acknowledgement
 validation remain unaccepted.
 
-- Reducing a batch stays within 1 and the negotiated maximum.
+- Reducing an Event-count batch stays from 1 through one less than the
+  negotiated maximum.
 - Pausing Evidence never pauses committed Event metadata.
 - Metadata-only transfer does not claim payload completion.
 - Retain-local does not claim Hub durability.
@@ -333,9 +334,10 @@ or make an item reclaimable.
 
 The M3-004C candidate is an opt-in, in-memory subset of this Draft surface. It
 is enabled only inside `AuthenticatedSyncHandler` after workload mTLS
-authorization succeeds. Configuring the same profile on the plaintext local
-transport issues no directive, and the Edge rejects a directive unless its
-client connection was configured for workload mTLS.
+authorization succeeds. The shipped local Hub refuses a backpressure
+configuration unless its complete workload-mTLS group is also present; the
+plaintext branch cannot attach the profile. The Edge rejects a directive unless
+its client connection was configured for workload mTLS.
 
 The bounded Hub issues at most one revision in a session, on the first accepted
 Event batch or Heartbeat. It sends an independently initiated
@@ -347,9 +349,9 @@ directives while continuing to wait for the exact ordinary response.
 
 This candidate supports only:
 
-- `REDUCE_BATCH_SIZE` on `EVENTS`, count only, within 1 and the negotiated
-  maximum. The current in-flight batch is unchanged; subsequent staging reads
-  the effective count again.
+- `REDUCE_BATCH_SIZE` on `EVENTS`, count only, from 1 through one less than the
+  negotiated maximum. The current in-flight batch is unchanged; subsequent
+  staging reads the effective count again.
 - `PAUSE_EVIDENCE_UPLOAD` on `EVIDENCE`. It delays selection of a new Evidence
   item only when the Evidence lane was negotiated and local upload was
   configured, while the Event loop continues to poll and drain metadata. It
@@ -360,15 +362,20 @@ supersedes field is empty, and a later revision must name the current ID. Safe
 reason is 1–1024 bytes without NUL or line breaks. `retry_after_ms` must be zero
 because retry scheduling is not implemented. A valid expiry may already have
 elapsed or be no more than ten minutes in the future; expiry restores negotiated
-defaults. Exact replay returns the cached Ack message identity and status, a
-lower revision is acknowledged `SUPERSEDED`, a higher revision naming the wrong
-predecessor is `REJECTED` without state change, and same-revision changed body or
-envelope identity fails closed. `METADATA_ONLY`, `RETAIN_SELECTED_LOCALLY`, and
+defaults. The Edge caches every admitted outcome, including `SUPERSEDED` and
+`REJECTED`, separately from the active/head ordering state. Exact replay of any
+cached directive returns the original Ack identity and status without changing
+state, including after later revisions. The session admits at most 64 unique
+outcomes and fails closed before one could be evicted. A lower revision is
+acknowledged `SUPERSEDED`, a higher revision naming the wrong predecessor is
+`REJECTED` without state change, and same-revision changed body or envelope
+identity fails closed. `METADATA_ONLY`, `RETAIN_SELECTED_LOCALLY`, and
 `DROP_POLICY_PERMITTED_PAYLOADS` are acknowledged `REJECTED` and have no local
 effect even when already expired. In particular, this candidate has no deletion
-or reclaim authority. The Hub accepts first-seen `APPLIED` only before the
-issued expiry and first-seen `EXPIRED` only at or after it; an exact cached Ack
-replay remains valid after time advances.
+or reclaim authority. The Edge selects `APPLIED` versus `EXPIRED` against its
+receipt time. Because the Ack has no authenticated Edge receipt timestamp, the
+Hub accepts either status with no error and does not reinterpret it against the
+Hub's later receive clock.
 
 The Hub validates acknowledgement session, operation digest, directive
 ID/revision, trace, and reply binding. `APPLIED` and `EXPIRED` carry no error;

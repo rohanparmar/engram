@@ -54,6 +54,7 @@ const MAX_SAFE_TEXT_BYTES: usize = 1_024;
 const MAX_RELATED_OBJECT_IDS: usize = 64;
 const MAX_RELATED_OBJECT_ID_BYTES: usize = 64;
 const MAX_LOCAL_BACKPRESSURE_LIFETIME: std::time::Duration = std::time::Duration::from_mins(10);
+const MAX_CACHED_BACKPRESSURE_OUTCOMES: usize = 64;
 
 /// Exact local tenant/site/robot/boot Scope asserted during the Draft handshake.
 #[allow(
@@ -177,7 +178,13 @@ struct ActiveBackpressure {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-struct LastBackpressure {
+struct BackpressureHead {
+    directive_id: [u8; 16],
+    revision: u64,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct BackpressureOutcome {
     directive_id: [u8; 16],
     directive_message_id: [u8; 16],
     directive_trace_id: [u8; 16],
@@ -192,6 +199,8 @@ struct LastBackpressure {
 ///
 /// One controller owns at most one active directive. Reconnect constructs a
 /// fresh controller from the new negotiation and therefore restores defaults.
+/// Every admitted outcome remains cached for exact replay; a session fails
+/// closed at the fixed cache bound rather than evicting replay identity.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BackpressureController {
     session_id: [u8; 16],
@@ -199,7 +208,8 @@ pub struct BackpressureController {
     authenticated_hub: bool,
     evidence_available: bool,
     active: Option<ActiveBackpressure>,
-    last: Option<LastBackpressure>,
+    head: Option<BackpressureHead>,
+    outcomes: Vec<BackpressureOutcome>,
     applied_directives: u64,
 }
 
@@ -217,7 +227,8 @@ impl BackpressureController {
             authenticated_hub,
             evidence_available: session.maximum_evidence_batch_bytes > 0 && evidence_configured,
             active: None,
-            last: None,
+            head: None,
+            outcomes: Vec::new(),
             applied_directives: 0,
         }
     }
@@ -263,6 +274,36 @@ impl BackpressureController {
         {
             return Err(ProtocolError::InvalidBackpressure);
         }
+        if let Some(outcome) = self
+            .outcomes
+            .iter()
+            .find(|outcome| {
+                outcome.directive_id == directive_id
+                    || outcome.directive_message_id == envelope.message_id
+                    || outcome.revision == body.revision
+            })
+            .copied()
+        {
+            if outcome.directive_id != directive_id
+                || outcome.directive_message_id != envelope.message_id
+                || outcome.directive_trace_id.as_slice() != response.trace_id
+                || outcome.revision != body.revision
+                || outcome.operation_digest != envelope.operation_digest
+            {
+                return Err(ProtocolError::InvalidBackpressure);
+            }
+            return Ok(backpressure_ack(
+                response,
+                directive_id,
+                body.revision,
+                outcome.status,
+                outcome.acknowledgement_message_id,
+            ));
+        }
+        if self.outcomes.len() >= MAX_CACHED_BACKPRESSURE_OUTCOMES {
+            return Err(ProtocolError::InvalidBackpressure);
+        }
+
         let expires_at = body
             .expires_at
             .as_ref()
@@ -282,49 +323,39 @@ impl BackpressureController {
             return Err(ProtocolError::InvalidBackpressure);
         }
 
-        if let Some(last) = self.last {
-            if body.revision < last.revision {
-                return Ok(backpressure_ack(
+        if let Some(head) = self.head {
+            if body.revision < head.revision {
+                return self.cache_backpressure_ack(
                     response,
+                    &envelope,
                     directive_id,
                     body.revision,
                     SyncDirectiveStatus::Superseded,
                     acknowledgement_message_id,
-                ));
+                );
             }
-            if body.revision == last.revision {
-                if directive_id != last.directive_id
-                    || envelope.message_id != last.directive_message_id
-                    || response.trace_id.as_slice() != last.directive_trace_id
-                    || envelope.operation_digest != last.operation_digest
-                {
-                    return Err(ProtocolError::InvalidBackpressure);
-                }
-                return Ok(backpressure_ack(
-                    response,
-                    directive_id,
-                    body.revision,
-                    last.status,
-                    last.acknowledgement_message_id,
-                ));
+            if body.revision == head.revision {
+                return Err(ProtocolError::InvalidBackpressure);
             }
-            if body.supersedes_directive_id.as_slice() != last.directive_id {
-                return Ok(backpressure_ack(
+            if body.supersedes_directive_id.as_slice() != head.directive_id {
+                return self.cache_backpressure_ack(
                     response,
+                    &envelope,
                     directive_id,
                     body.revision,
                     SyncDirectiveStatus::Rejected,
                     acknowledgement_message_id,
-                ));
+                );
             }
         } else if !body.supersedes_directive_id.is_empty() {
-            return Ok(backpressure_ack(
+            return self.cache_backpressure_ack(
                 response,
+                &envelope,
                 directive_id,
                 body.revision,
                 SyncDirectiveStatus::Rejected,
                 acknowledgement_message_id,
-            ));
+            );
         }
 
         let status = match effect {
@@ -340,20 +371,46 @@ impl BackpressureController {
                 }
             }
         };
-        self.last = Some(LastBackpressure {
+        self.head = Some(BackpressureHead {
+            directive_id,
+            revision: body.revision,
+        });
+        self.cache_backpressure_ack(
+            response,
+            &envelope,
+            directive_id,
+            body.revision,
+            status,
+            acknowledgement_message_id,
+        )
+    }
+
+    fn cache_backpressure_ack(
+        &mut self,
+        response: &SyncMessage,
+        envelope: &ValidatedEnvelope,
+        directive_id: [u8; 16],
+        revision: u64,
+        status: SyncDirectiveStatus,
+        acknowledgement_message_id: [u8; 16],
+    ) -> Result<SyncMessage, ProtocolError> {
+        if self.outcomes.len() >= MAX_CACHED_BACKPRESSURE_OUTCOMES {
+            return Err(ProtocolError::InvalidBackpressure);
+        }
+        self.outcomes.push(BackpressureOutcome {
             directive_id,
             directive_message_id: envelope.message_id,
             directive_trace_id: fixed_bytes(&response.trace_id)
                 .ok_or(ProtocolError::InvalidEnvelope)?,
             acknowledgement_message_id,
-            revision: body.revision,
+            revision,
             operation_digest: envelope.operation_digest,
             status,
         });
         Ok(backpressure_ack(
             response,
             directive_id,
-            body.revision,
+            revision,
             status,
             acknowledgement_message_id,
         ))

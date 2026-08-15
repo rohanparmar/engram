@@ -110,6 +110,15 @@ PostgreSQL sync state survives that restart; the Edge reconnects from its
 durable cursor. The Hub service identity in this adapter is its DNS SAN plus
 the Edge-pinned CA bundle.
 
+The optional local semantic-backpressure profile is admitted only when this
+complete workload-TLS group is present. Set
+`ENGRAM_HUB_LOCAL_BACKPRESSURE_MODE` to exactly `reduce-event-count` or
+`pause-evidence`, plus `ENGRAM_HUB_LOCAL_BACKPRESSURE_LIFETIME_MILLISECONDS`
+and `ENGRAM_HUB_LOCAL_BACKPRESSURE_SAFE_REASON`. Event reduction also requires
+`ENGRAM_HUB_LOCAL_BACKPRESSURE_MAXIMUM_EVENTS` from 1 through 63. Evidence pause
+forbids that count and requires the complete local Evidence-upload pair. Any
+partial or plaintext combination fails startup.
+
 ## Rotation and revocation semantics
 
 Use short-lived leaves no longer than the Hub's configured lifetime. The Hub

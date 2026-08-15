@@ -772,33 +772,20 @@ impl LocalSyncStream {
             .operation_digest()
             .try_into()
             .map_err(|_| SyncStateError::InvalidOperationDigest)?;
-        let exact_replay =
-            if let Some((seen_id, seen_digest, seen_status)) = self.acknowledged_backpressure {
-                if seen_id != message_id || seen_digest != digest || seen_status != status {
-                    return Err(SyncStateError::IdempotencyConflict);
-                }
-                true
-            } else {
-                false
-            };
-        let expires_at = directive
-            .expires_at
-            .as_ref()
-            .and_then(timestamp_datetime)
-            .ok_or(SyncStateError::UnexpectedMessage)?;
-        let directive_expired = Utc::now() >= expires_at;
+        if let Some((seen_id, seen_digest, seen_status)) = self.acknowledged_backpressure {
+            if seen_id != message_id || seen_digest != digest || seen_status != status {
+                return Err(SyncStateError::IdempotencyConflict);
+            }
+        }
+        // The Ack carries no authenticated Edge receipt timestamp. Comparing
+        // APPLIED/EXPIRED with this later Hub clock would reject truthful Acks
+        // delayed in transport, so only their exact error shape is admissible.
         if request.in_reply_to_message_id != issued.message_id
             || request.trace_id != issued.trace_id
             || request.session_id != issued.session_id
             || ack.directive_id != directive.directive_id
             || ack.revision != directive.revision
-            || !valid_backpressure_ack_status(
-                status,
-                ack.error.as_ref(),
-                &issued.trace_id,
-                directive_expired,
-                exact_replay,
-            )
+            || !valid_backpressure_ack_status(status, ack.error.as_ref(), &issued.trace_id)
         {
             return Err(SyncStateError::UnexpectedMessage);
         }
@@ -969,12 +956,9 @@ fn valid_backpressure_ack_status(
     status: SyncDirectiveStatus,
     error: Option<&ErrorDetail>,
     trace_id: &[u8],
-    directive_expired: bool,
-    exact_replay: bool,
 ) -> bool {
     match (status, error) {
-        (SyncDirectiveStatus::Applied, None) => exact_replay || !directive_expired,
-        (SyncDirectiveStatus::Expired, None) => exact_replay || directive_expired,
+        (SyncDirectiveStatus::Applied | SyncDirectiveStatus::Expired, None) => true,
         (SyncDirectiveStatus::Rejected, Some(error)) => {
             error.code == EngramErrorCode::SyncBackpressure as i32
                 && !error.retryable
@@ -987,13 +971,6 @@ fn valid_backpressure_ack_status(
         // truthfully receive SUPERSEDED without an untracked newer directive.
         _ => false,
     }
-}
-
-fn timestamp_datetime(value: &prost_types::Timestamp) -> Option<DateTime<Utc>> {
-    let nanos = u32::try_from(value.nanos)
-        .ok()
-        .filter(|nanos| *nanos < 1_000_000_000)?;
-    DateTime::from_timestamp(value.seconds, nanos)
 }
 
 fn bounded_safe_text(value: &str) -> bool {
@@ -1519,36 +1496,11 @@ mod tests {
             SyncDirectiveStatus::Applied,
             None,
             &trace_id,
-            false,
-            false,
         ));
         assert!(valid_backpressure_ack_status(
             SyncDirectiveStatus::Expired,
             None,
             &trace_id,
-            true,
-            false,
-        ));
-        assert!(!valid_backpressure_ack_status(
-            SyncDirectiveStatus::Applied,
-            None,
-            &trace_id,
-            true,
-            false,
-        ));
-        assert!(!valid_backpressure_ack_status(
-            SyncDirectiveStatus::Expired,
-            None,
-            &trace_id,
-            false,
-            false,
-        ));
-        assert!(valid_backpressure_ack_status(
-            SyncDirectiveStatus::Applied,
-            None,
-            &trace_id,
-            true,
-            true,
         ));
         let rejection = ErrorDetail {
             code: EngramErrorCode::SyncBackpressure as i32,
@@ -1562,22 +1514,16 @@ mod tests {
             SyncDirectiveStatus::Rejected,
             Some(&rejection),
             &trace_id,
-            false,
-            false,
         ));
         assert!(!valid_backpressure_ack_status(
             SyncDirectiveStatus::Superseded,
             None,
             &trace_id,
-            false,
-            false,
         ));
         assert!(!valid_backpressure_ack_status(
             SyncDirectiveStatus::Unspecified,
             None,
             &trace_id,
-            false,
-            false,
         ));
     }
 
