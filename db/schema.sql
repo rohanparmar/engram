@@ -6153,7 +6153,7 @@ CREATE TABLE engram.robot_manifest_versions (
     CONSTRAINT robot_manifest_versions_declared_content_hash_check CHECK ((octet_length(declared_content_hash) = 32)),
     CONSTRAINT robot_manifest_versions_integrity_verified_check CHECK ((integrity_verified = false)),
     CONSTRAINT robot_manifest_versions_manifest_storage_sha256_check CHECK ((octet_length(manifest_storage_sha256) = 32)),
-    CONSTRAINT robot_manifest_versions_manifest_version_check CHECK ((((octet_length(manifest_version) >= 1) AND (octet_length(manifest_version) <= 256)) AND (manifest_version = btrim(manifest_version)) AND (manifest_version !~ '[^\x20-\x7e]'::text))),
+    CONSTRAINT robot_manifest_versions_manifest_version_check CHECK (((octet_length(manifest_version) >= 1) AND (octet_length(manifest_version) <= 256) AND (manifest_version = btrim(manifest_version)) AND (manifest_version !~ '[^\x20-\x7e]'::text))),
     CONSTRAINT robot_manifest_versions_manifest_wire_check CHECK (((octet_length(manifest_wire) >= 1) AND (octet_length(manifest_wire) <= 4194304))),
     CONSTRAINT robot_manifest_versions_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
     CONSTRAINT robot_manifest_versions_robot_id_check CHECK ((NOT (uuid_extract_version(robot_id) IS DISTINCT FROM 7)))

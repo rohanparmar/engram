@@ -9759,22 +9759,32 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   production-shaped chaos evidence. Do not invent pressure constants merely to
   close the task.
 
-## 2026-08-15 — Database schema 20 version-metadata repair
+## 2026-08-15 — Database schema 21 metadata and snapshot repair
 
 - **Observed failure:** The M0-012 static contract rejected
-  `database_schema_version = 19` because the immutable migration manifest now
-  ends at `0020_robot_manifests.sql`.
+  `database_schema_version = 19` because the immutable migration manifest
+  reached `0020_robot_manifests.sql`. The database round-trip gate then showed
+  that migration 20's `BETWEEN` predicate produced a non-idempotent snapshot
+  expression after restore. After normalization, the security harness rejected
+  the three RobotManifest tables because its exact privilege inventory had not
+  advanced with migration 20's existing grants.
 - **Root cause:** The M3-007 migration commit added migration 20 and its
   checksum without advancing the canonical version metadata or the independent
-  Python and Rust runtime expectations. The manifest itself is contiguous and
-  valid; no migration or schema rewrite is required.
-- **Decision:** Advance the canonical metadata and both runtime projection
-  expectations to 20. Keep the test independently bound to the immutable
-  manifest so future migration/version drift remains a fast, deterministic
-  failure.
+  Python and Rust runtime expectations. Its bounded-text check also repeated a
+  PostgreSQL expression-shape issue already normalized in migration 18.
+- **Decision:** Preserve migration 20 and add migration 21, which re-declares
+  only the affected check with explicit lower/upper comparisons. Advance the
+  canonical metadata and both runtime projection expectations to 21. Keep the
+  test independently bound to the immutable manifest so future drift remains
+  a fast, deterministic failure. Add the existing RobotManifest privileges to
+  the exact security inventory without changing any grant or policy.
 - **Compatibility and safety:** This restores truthful build/health metadata
   for an already-merged schema. It adds no migration, API or EMP change,
   dependency, credential, policy/model activation, external mutation, or
-  physical effect.
+  physical effect. The PostgreSQL 18 harness passed fresh/no-op migration,
+  schema-21 health, snapshot/restore byte equality, catalog equality, exact
+  RLS/ACL/role checks, history adversaries, and failed-migration atomicity.
 - **Future guidance:** Every migration-adding change must update the canonical
-  database schema version and runtime expectations in the same PR.
+  database schema version and runtime expectations in the same PR. Avoid
+  `BETWEEN` in stored check expressions unless the same change proves snapshot
+  restore idempotence.

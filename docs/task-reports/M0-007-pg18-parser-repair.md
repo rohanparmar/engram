@@ -1,5 +1,22 @@
 # M0-007 PostgreSQL 18 parser repair
 
+## 2026-08-15 schema 21 snapshot normalization
+
+Migration `0020_robot_manifests.sql` introduced one bounded-text `BETWEEN`
+predicate after the original migration-18 normalization. PostgreSQL expanded
+the comparison on the first schema dump and removed redundant grouping after
+that dump was restored, so the round-trip byte comparison correctly failed.
+Additive migration `0021_robot_manifest_snapshot_normalization.sql` drops and
+re-adds only `robot_manifest_versions_manifest_version_check` with explicit
+lower and upper comparisons. The accepted 1–256-byte printable-ASCII bound is
+unchanged, migration 20 remains immutable, and the checked-in schema snapshot
+uses the stable restored form.
+
+The exact database security matrix now also inventories the three already
+granted RobotManifest tables and the two narrowly updatable active-pointer
+columns. This closes a test-inventory omission without adding a privilege,
+policy, or role membership.
+
 ## Status
 
 **Implementation, local validation, fixed-point review, RFC acceptance, and
