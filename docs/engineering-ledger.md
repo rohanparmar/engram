@@ -9802,9 +9802,15 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   digest therefore correctly failed the append-once authority match.
 - **Decision and completion:** Align the integration fixture with the same
   bundled M3-009 policy used by the process it starts. The exact previously red
-  acceptance case then passed against a fresh database. This changes only test
-  authority data; production admission behavior remains fail-closed and no
-  runtime policy, grant, schema, API, dependency, or external state changes.
+  acceptance case and the complete root test gate then passed against fresh
+  databases at code head `c0f5eaa3551a71d76cc718c793744f723476ece7`.
+  This changes only test authority data; production admission behavior remains
+  fail-closed and no runtime policy, grant, schema, API, dependency, or external
+  state changes.
+- **Delivery-scope decision:** Include this one gate-blocking fixture repair in
+  the schema/version consistency delivery rather than publish a knowingly red
+  intermediate head. The reviewable objective is repository consistency after
+  migration 20; this is bounded integration follow-through, not a new feature.
 - **Edge case and future guidance:** Any runtime source-profile replacement must
   update every fixture that seeds durable policy authority in the same change.
   Keep the exact-byte mismatch rejection; do not weaken startup validation or

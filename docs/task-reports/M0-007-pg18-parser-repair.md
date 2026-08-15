@@ -17,6 +17,21 @@ granted RobotManifest tables and the two narrowly updatable active-pointer
 columns. This closes a test-inventory omission without adding a privilege,
 policy, or role membership.
 
+### Schema-21 repair evidence and rollback
+
+At exact code head `c0f5eaa3551a71d76cc718c793744f723476ece7`, the current
+normalization suite passed 6/6, migration source and safety checks passed, and
+the full PostgreSQL 18 harness passed migration-21 apply/no-op, snapshot restore
+byte equality, catalog equality, the exact security matrix, hostile histories,
+serialization, and atomic failure. Root `just lint` and `just test` both exited
+0. Root `just fmt` was unavailable only because this machine lacks
+`clang-format`; Rust format, documentation, and diff checks passed.
+
+Before application, the branch may be reverted. After migration 21 is recorded,
+preserve migrations 20 and 21 and correct any defect with a new forward
+migration; never remove the receipt, rewrite accepted SQL, or lower canonical
+version metadata.
+
 ## Status
 
 **Implementation, local validation, fixed-point review, RFC acceptance, and
@@ -50,9 +65,11 @@ a third or modified tuple fails even when its Git and checksum evidence is
 otherwise internally consistent. A future exception therefore requires an
 explicitly reviewed checker change rather than reuse of this reason token.
 
-## Evidence
+## Historical schema-18 repair evidence
 
-Observed so far:
+The following exact receipt predates the schema-21 follow-up above. Its three
+normalization tests describe the then-current schema-18 suite; the current
+schema-21 suite has six tests as recorded above.
 
 ```text
 ./tests/migration_safety_selftest.sh
