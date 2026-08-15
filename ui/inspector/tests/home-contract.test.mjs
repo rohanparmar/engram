@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { normalizeApiBase, probeHealth } from "../app.js";
@@ -58,4 +59,13 @@ test("product overview rejects malformed and unhealthy receipts", async () => {
     })),
     /HTTP 503/,
   );
+});
+
+test("product overview links the bounded sync Inspector without claiming fleet control", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /href="\.\/app\/sync\/"/);
+  assert.match(html, /HUB SYNCHRONIZATION/);
+  assert.match(html, /BOUNDED READ/);
+  assert.match(html, /Connectivity[\s\S]*Unknown/);
+  assert.match(html, /Controls[\s\S]*Unavailable/);
 });

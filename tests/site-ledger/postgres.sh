@@ -45,7 +45,8 @@ test_target_for() {
       |running_local_hub_opens_presigned_evidence_without_disclosing_bearer)
       printf 'evidence_catalog_postgres\n'
       ;;
-    postgres_registered_robot_is_visible_through_route)
+    postgres_registered_robot_is_visible_through_route \
+      |postgres_sync_index_preserves_exact_head_and_unknowns)
       printf 'inspector_api\n'
       ;;
     generated_sync_client_replays_exact_batch_and_closes_cleanly)
@@ -198,6 +199,7 @@ default_tests=(
   running_local_hub_reopens_exact_evidence_after_restart_and_rejects_changed_bytes
   running_local_hub_opens_presigned_evidence_without_disclosing_bearer
   postgres_registered_robot_is_visible_through_route
+  postgres_sync_index_preserves_exact_head_and_unknowns
   generated_sync_client_replays_exact_batch_and_closes_cleanly
   edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effect
   edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effect

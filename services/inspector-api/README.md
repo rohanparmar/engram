@@ -249,6 +249,33 @@ The route labels `integrity_profile: UNVERIFIED_DRAFT` and
 bytes as a portable canonical signature preimage, invent offline operating
 bounds, grant Authority, or expose an onboarding write surface.
 
+### `GET /v1/sync`
+
+Present the same exact local memory capability in
+`X-Engram-Memory-Capability`. Authorization occurs before request-shape or
+database evaluation, query parameters are rejected, and every response is
+private with `Cache-Control: no-store` and
+`Vary: X-Engram-Memory-Capability`.
+
+The Draft response is one bounded, repeatable-read projection of persisted Hub
+facts. It unions active-manifest robots with sync-head robots, retains up to 256
+robots and 256 boot heads, and fails closed rather than truncating larger
+scopes. Each boot reports the exact active session, session count, protocol,
+`head_updated_at`, cursor receipt, contiguous source sequence, durable
+watermark, Event-result counts, and Hub-side Evidence ticket/observation/
+durability counts. Every database `numeric(20,0)` is returned as a canonical
+decimal string so valid `uint64` values survive JavaScript unchanged.
+
+`head_updated_at` is a lease/cursor mutation time, not a heartbeat or last-seen
+signal. The route therefore fixes connectivity to `UNKNOWN` and Edge backlog,
+disk, degraded mode, policy/model versions, and artifact hints to
+`NOT_REPORTED`. Retry and Pause are unavailable because no authorized,
+append-only audited sync-control endpoint exists. The route never returns
+cursor tokens, upload ticket tokens, paths, message/batch digests, Evidence
+digests, key references, capability material, or purpose-scope arrays. Its
+`LOCAL_DEVELOPMENT_ONLY` receipts are observations, not production Hub
+authority, Evidence reclamation permission, or physical-action permission.
+
 ### `POST /v1/events:append`
 
 The body is one raw `EventEnvelope` Protobuf with content type
