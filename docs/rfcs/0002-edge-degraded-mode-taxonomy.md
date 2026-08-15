@@ -366,6 +366,14 @@ after every faulted source explicitly reports healthy. The six legacy Product
 Specification names are removed rather than published as aliases because no
 lossless one-to-one mapping exists.
 
+Required review domains were domain semantics, compatibility, security, safety,
+and privacy. Rohan Parmar is the maintainer reviewer and human approver for all
+five domains. Supporting Codex Standards and Spec reviewers examined the full
+PR #94 diff from `origin/main` commit
+`9e58a1a282343ddb3e9fe89d81e8d1b996497599`; their exact-head findings and
+remediation are recorded on the pull request. Those supporting reviews provide
+evidence but do not replace maintainer authority.
+
 Implementation remains owned by `M3-010` and must preserve the validation,
 observability, compatibility, safety, and migration obligations above. This
 decision does not mark `M3-010` or its dependencies `DONE`, authorize a release
