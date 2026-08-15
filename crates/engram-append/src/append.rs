@@ -235,6 +235,29 @@ pub trait EventBatchSink: Send + Sync {
     ) -> AppendFuture<'a>;
 }
 
+/// One canonical Edge write operation held behind an external admission gate.
+pub type CanonicalWriteOperation =
+    Box<dyn FnOnce() -> Result<AppendReply, AppendError> + Send + 'static>;
+
+/// Linearization seam for an external runtime to fence canonical Edge writes.
+pub trait CanonicalWriteGate: Send + Sync {
+    /// Runs one operation only while its admission decision remains valid.
+    ///
+    /// # Errors
+    ///
+    /// Returns a stable append error when the gate rejects or the operation
+    /// fails.
+    fn run(&self, operation: CanonicalWriteOperation) -> Result<AppendReply, AppendError>;
+}
+
+struct UnrestrictedCanonicalWriteGate;
+
+impl CanonicalWriteGate for UnrestrictedCanonicalWriteGate {
+    fn run(&self, operation: CanonicalWriteOperation) -> Result<AppendReply, AppendError> {
+        operation()
+    }
+}
+
 /// Deep append module used by gRPC and HTTP adapters.
 pub struct AppendEvents<B> {
     sink: B,
@@ -346,6 +369,7 @@ fn validate_context(
 pub struct EdgeEventBatchSink<'registry> {
     state: Arc<Mutex<EdgeEventBatchState<'registry>>>,
     write_admission: Arc<Semaphore>,
+    canonical_write_gate: Arc<dyn CanonicalWriteGate>,
 }
 
 struct EdgeEventBatchState<'registry> {
@@ -374,7 +398,15 @@ impl<'registry> EdgeEventBatchSink<'registry> {
                 policy,
             })),
             write_admission: Arc::new(Semaphore::new(MAX_CONCURRENT_EDGE_WRITES)),
+            canonical_write_gate: Arc::new(UnrestrictedCanonicalWriteGate),
         })
+    }
+
+    /// Installs a runtime gate that remains held through canonical persistence.
+    #[must_use]
+    pub fn with_canonical_write_gate(mut self, gate: Arc<dyn CanonicalWriteGate>) -> Self {
+        self.canonical_write_gate = gate;
+        self
     }
 
     /// Waits until every admitted blocking write, including work detached by
@@ -500,9 +532,12 @@ impl EventBatchSink for EdgeEventBatchSink<'static> {
     ) -> AppendFuture<'a> {
         let state = Arc::clone(&self.state);
         let write_admission = Arc::clone(&self.write_admission);
+        let canonical_write_gate = Arc::clone(&self.canonical_write_gate);
         let scope = scope.clone();
         Box::pin(run_tracked_blocking_append(write_admission, move || {
-            Self::append_now(&state, &scope, robot_boot_id, event_wires)
+            canonical_write_gate.run(Box::new(move || {
+                Self::append_now(&state, &scope, robot_boot_id, event_wires)
+            }))
         }))
     }
 }

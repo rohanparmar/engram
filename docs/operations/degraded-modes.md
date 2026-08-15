@@ -1,15 +1,53 @@
 # Edge degraded modes
 
-> **Implementation status:** EMP-RFC 0002 is accepted. The runtime reducer,
-> live producers, versioned health response, and telemetry described here are
-> not yet implemented. Current `engramd` health output is a bounded static
-> `OFFLINE_READY` candidate and must not be read as complete subsystem health.
+> **Implementation status:** EMP-RFC 0002 is accepted. A bounded feature-first
+> runtime candidate implements the fixed-slot reducer, capture-only startup,
+> sync failure producers, versioned health response, readiness, receipts, and
+> fixed-cardinality telemetry. Formal M3-010 remains `TODO` until its
+> dependencies and production fault/chaos acceptance evidence are complete.
 
 This runbook summarizes the operator contract accepted in
 [EMP-RFC 0002](../rfcs/0002-edge-degraded-mode-taxonomy.md). The mode and its
 operational envelope only restrict use of memory. Neither grants Authority,
 overrides deterministic denial, extends expired permission, or commands a
 robot emergency stop.
+
+## Current implementation boundary
+
+- `engramd` currently declares the capture-only capability. After the ledger
+  and queues open, it explicitly reports durable memory and the reducer state
+  machine healthy, and reports the Hub disconnected. The expected startup mode
+  is therefore `OFFLINE_READY` rather than an inferred all-subsystem state.
+- Policy, Authority, models, calibration, required Evidence, clock, and sensors
+  are `NOT_REQUIRED` for this capability. They are not reported unavailable or
+  healthy without an owning producer.
+- The bounded local sync client maps transport, retryable, or rejected remote
+  protocol traffic to `HUB_DISCONNECTED`, storage failure to
+  `STORAGE_CRITICAL`, and only a local protocol/state invariant to
+  `STATE_INVARIANT_VIOLATION`. A validated mTLS session reports the Hub
+  connected only while that session remains active and reports it disconnected
+  after close; plaintext local-development sync never claims authenticated Hub
+  reachability.
+- Queue and storage pressure remain `UNKNOWN` until real pressure observers own
+  those facts. The reducer supports constrained/critical inputs, but the daemon
+  does not manufacture them from queue availability.
+- `SAFE_STOP_MEMORY` rejects new adapter sink admissions and prevents further
+  memory-dependent synchronization work. It cancels the active async session,
+  and every daemon sync-store open, read, and write uses the same admission
+  boundary as canonical append persistence. Updates that newly restrict either
+  operation drain in-flight synchronous work before publication; no later full
+  append or sync-store operation enters after the restriction is visible. A
+  monotonic stop generation ensures immediate recovery cannot erase the
+  cancellation owed by a pre-stop session.
+  Hub, policy, Authority, and other updates that leave durable-capture posture
+  unchanged do not wait for persistence. The current full-event adapter rejects
+  constrained metadata-only posture rather than pretending it can down-convert
+  an Event.
+- Recovery is available only through a newer healthy typed update from the
+  same source. A read-only store probe is not proof that durable writes have
+  recovered, so a sync-observed storage fault stays latched until a
+  durability-capable owner proves recovery or restart reacquires the fact. No
+  production fault endpoint or generic clear operation exists.
 
 ## Modes and operational envelope
 
@@ -67,18 +105,20 @@ mode to at least `ABSTAIN_PROTECTED`.
 
 ## Health and telemetry contract
 
-The implementation must derive every surface from one immutable reducer
-snapshot:
+The runtime derives every surface from one immutable reducer snapshot:
 
 - `/live` reports process liveness only.
-- `/ready` reports whether local memory can serve its declared capabilities and
-  includes the exact mode. `SAFE_STOP_MEMORY` is not ready.
-- `/health` reports a versioned schema containing the mode, transition
+- `/ready` uses compatibility schema 1, reports whether local memory can serve
+  its declared capabilities, and includes the exact mode.
+  `SAFE_STOP_MEMORY` returns HTTP 503; the other four coherent modes return 200.
+- `/health` uses schema 2 and reports the mode, transition
   generation, stable reasons, recovery conditions, static guidance,
   operational envelope, component health, and existing build metadata.
-- `/metrics` exposes fixed-cardinality one-hot mode gauges, finite reason
-  gauges, transition count, readiness, Hub connectivity, queue pressure, and
-  storage pressure. Guidance and dynamic values are never labels.
+- `/metrics` exposes `engram_edge_ready`, `engram_edge_queues_ready`,
+  `engram_edge_hub_connected`, `engram_edge_degraded_transitions_total`, five
+  one-hot `engram_edge_degraded_mode` series, 13 finite
+  `engram_edge_degraded_reason` series, and bounded queue/storage-pressure
+  series. Guidance and dynamic values are never labels.
 - Startup and readiness receipts use the same snapshot.
 
 Readers must reject an unknown incompatible health schema instead of inferring
