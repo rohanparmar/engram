@@ -1,13 +1,37 @@
 # M1-005 remote evidence transport research note
 
-> **Status: exploratory and non-accepted.** This note proposes an implementation
-> shape; it is not an RFC, ADR, locked decision, dependency approval, or
-> acceptance evidence. No proposed dependency has been resolved into Engram's
-> lockfile, built, audited, or runtime-tested as part of this research.
+> **Status: exploratory architecture note with a later implemented candidate.**
+> This note is not an RFC, ADR, or locked D5-D8 decision. The original research
+> did not resolve or test dependencies; the 2026-08-15 update below records the
+> narrower presigned-only implementation and its evidence.
 
 Research date: 2026-08-11. The proposal covers bounded HTTPS reads,
 S3-compatible `GetObject`, and short-lived presigned `GET` for exact MCAP
 evidence.
+
+## 2026-08-15 implementation update
+
+Engram now has a concrete presigned HTTPS `GET` candidate behind the existing
+`McapIndexSource`. It implements only the narrow path-style, URI-query-auth
+portion of this proposal: caller-supplied Rustls roots, exact stable-authority
+and canonical bucket/key path binding, identity `200` responses, no retries or
+redirects, one shared in-flight admission permit, one absolute deadline, and
+the existing streamed size/SHA-256/MCAP integrity boundary.
+
+The Hub manifest directly pins `hyper-rustls 0.27.9` (Apache-2.0 OR ISC OR
+MIT), `hyper-util 0.1.20` (MIT), and `rustls 0.23.43` (Apache-2.0 OR ISC OR
+MIT). Only `hyper-rustls` was new to the resolved production graph; the other
+families and Ring provider were already resolved. The main and Hub-fuzz locks
+were regenerated, the source built under Rust 1.97.1, and real Rustls loopback
+tests plus strict Hub Clippy passed. `webpki-roots` was not added because its
+current top-level license is outside the repository allowlist; production
+public/platform/site trust loading remains an operations decision.
+
+This implemented candidate still does not provide direct credential-backed S3,
+AWS SDK signing/presign issuance, signed headers, virtual-hosted addressing,
+root rotation, mTLS, ranges, or production Hub/viewer composition. Those
+remain non-accepted future decisions; see the M1-005 task report and engineering
+ledger for the exact completion boundary, runtime matrix, and rollback path.
 
 ## Implemented prerequisites
 
@@ -195,8 +219,10 @@ provenance.
 13. Concurrency and cancellation respect a bounded in-flight request and byte
     budget.
 
-No real AWS, S3-compatible server, certificate, credential, dependency-build,
-or remote-network test result is claimed here.
+No real AWS account, pinned third-party S3-compatible server, provider
+credential, or direct-S3 result is claimed. The later presigned-only update
+does prove a generated test CA/certificate and loopback HTTPS transport; it
+does not broaden the original direct-S3 claims.
 
 ## Unresolved decisions and source gaps
 
@@ -215,8 +241,10 @@ or remote-network test result is claimed here.
   authorization and non-disclosure boundary.
 - **Redirect guarantee:** zero-follow is an inference from Hyper's API/source;
   make it a tested Engram property.
-- **Dependencies:** no fetch, resolution, build, license scan, or advisory scan
-  has occurred. The exact AWS feature set is unproven.
+- **Dependencies:** The presigned-only Hyper/Rustls graph was fetched,
+  resolved, built, and reviewed for top-level source/license as recorded above.
+  A full dependency-license/advisory scan remains deferred, and the exact AWS
+  feature set is still unproven because the AWS SDK was not added.
 - **Operational limits:** primary sources describe mechanisms and library
   defaults, not valid Engram file-size, latency, retry, or TTL budgets. Reuse
   canonical limits where defined and review any new configuration.

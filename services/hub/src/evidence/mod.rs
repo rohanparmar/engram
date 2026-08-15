@@ -2,12 +2,14 @@
 
 mod local_manifest;
 mod postgres;
+mod remote;
 mod site;
 
 pub use local_manifest::{
     load_local_site_mcap_catalog, LocalEvidenceManifestError, LocalManifestEvidencePolicy,
 };
 pub use postgres::PostgresMcapCatalogStore;
+pub use remote::PresignedGetSource;
 pub use site::LocalSiteMcapCatalog;
 
 use std::collections::HashMap;

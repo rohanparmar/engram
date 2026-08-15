@@ -9328,3 +9328,64 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - Post-merge live state showed PR #84 `MERGED`, `origin/main` at the merge SHA,
   and zero open PRs. Formal M1-005 remains `TODO`; this receipt proves only the
   bounded running local Hub path described above.
+
+## 2026-08-15 — M1-005 real presigned HTTPS transport candidate
+
+- **Completion boundary:** A concrete `PresignedGetSource` now implements the
+  existing `McapIndexSource` contract for a single real path-style
+  S3-compatible presigned HTTPS whole-object read. Formal M1-005 remains
+  `TODO`; direct credential-backed S3, production Authority and trust-root
+  lifecycle, remote Hub composition, retention/privacy routing, and decoded
+  viewer behavior remain open.
+- **Design choice:** Three interfaces were compared in parallel: a minimal
+  presigned adapter, a common local/remote dispatcher, and a full direct-S3
+  plus presigned subsystem. The minimal deep adapter won because it delivers
+  real TLS/network behavior without changing catalog callers or adding the AWS
+  SDK, endpoint profiles, credential refresh, signing, retries, or a second
+  speculative transport trait. The larger two-adapter design remains the
+  extension path once a direct-S3 caller exists.
+- **Identity and capability rule:** Durable identity stays the bounded endpoint,
+  bucket, and object key. A transient bearer must pass the existing exact HTTPS
+  authority and expiry preflight plus a new canonical path-style binding before
+  any request. Bucket and key bytes use AWS-style percent encoding with `/`
+  preserved only inside the object key; query bytes are never decoded or
+  reconstructed. Bearers remain non-serializable and value-free errors do not
+  expose transport inputs.
+- **Transport and integrity rule:** The source performs exactly one HTTP/1.1
+  `GET`, disables Hyper-util canceled-request retries, does not follow
+  redirects, requests identity encoding, and admits only `200`. An absent
+  length is allowed but never relaxes the byte cap; any declared,
+  authoritative, streamed, digest, or MCAP mismatch fails before catalog facts
+  are returned. One timeout covers connect, TLS, headers, every frame, and the
+  blocking-pool parse join. All clones share one v0 admission permit, and the
+  blocking parser owns that permit until it really exits even when the caller
+  has already timed out; memory, requests, queued work, and detached parses are
+  therefore bounded to one object operation.
+- **Trust/dependency decision:** The caller provides a non-empty
+  `rustls::RootCertStore`; the adapter fixes the Ring provider, safe TLS
+  protocol versions, and no-client-auth mode. `hyper-rustls 0.27.9` is the only
+  newly resolved production crate. Public/platform/site roots remain an
+  operations decision, and `webpki-roots` was not added because its current
+  license is outside the allowlist. The AWS SDK remains deferred.
+- **Focused evidence:** The expected red compile failed on the missing source.
+  After implementation, 8/8 real Rustls transport tests passed for exact
+  dispatch, changed content, path mismatch with zero requests, redirect
+  non-following, unrelated CA rejection before HTTP, header/body deadlines,
+  partial/encoded/length-conflicting responses, missing/truncated/long/streamed-
+  oversized bodies, and shared clone admission. The runtime admission case
+  proves ordinary request serialization; fixed-point code/security review,
+  rather than an artificial parser-stall hook, verifies that a timed-out
+  blocking parse retains the permit until it actually exits.
+  The existing catalog passed 15/15, the canonical-path unit passed 1/1,
+  formatting and strict Hub all-target Clippy passed, the Hub-fuzz lock was
+  regenerated and verified, and `git diff --check` passed. Fixed-point Spec
+  review reported no P0-P2 findings.
+- **Edge cases and future guidance:** The v0 adapter intentionally supports
+  only URI-query-authenticated path-style GETs. It does not claim
+  virtual-hosted addressing or capabilities that require signed headers.
+  Add direct S3 later through the existing source contract and a server-owned
+  exact endpoint-profile registry; do not broaden the stable locator with
+  credentials, queries, regions, or retry state. A timeout can suppress
+  publication but cannot kill an already-running blocking parser, so retain
+  bounded file limits and replace the fixed one-read slot only with a reviewed
+  aggregate budget when operational concurrency is introduced.
