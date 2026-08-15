@@ -1937,6 +1937,24 @@ mod tests {
             .recv()
             .expect("canonical operation holds the shared fence");
 
+        let health_modes = degraded_modes.clone();
+        let (health_send, health_receive) = mpsc::channel();
+        let health_updater = thread::spawn(move || {
+            health_send
+                .send(health_modes.update(HealthUpdate::HubSync(HealthFact {
+                    revision: NonZeroU64::new(2).expect("non-zero revision"),
+                    state: HubSyncHealth::AuthenticatedReachable,
+                })))
+                .expect("test observes ordinary health transition");
+        });
+        let health_transition = health_receive
+            .recv_timeout(Duration::from_millis(250))
+            .expect("ordinary health update does not wait for persistence");
+        health_updater
+            .join()
+            .expect("health update thread does not panic");
+        assert_eq!(health_transition.current.mode, DegradedMode::Normal);
+
         let update_modes = degraded_modes.clone();
         let (update_started_send, update_started_receive) = mpsc::channel();
         let (transition_send, transition_receive) = mpsc::channel();
@@ -1958,7 +1976,7 @@ mod tests {
         assert!(transition_receive
             .recv_timeout(Duration::from_millis(25))
             .is_err());
-        assert_eq!(degraded_modes.snapshot().mode, DegradedMode::OfflineReady);
+        assert_eq!(degraded_modes.snapshot().mode, DegradedMode::Normal);
         release_send.send(()).expect("admitted write may finish");
         writer
             .join()

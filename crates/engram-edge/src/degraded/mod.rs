@@ -760,26 +760,24 @@ impl DegradedModes {
     /// Applies one typed health fact and returns immutable before/after views.
     #[must_use]
     pub fn update(&self, update: HealthUpdate) -> Transition {
+        let mut inner = self.lock();
+        let mut projected = inner.clone();
+        let preview = apply_update(&mut projected, update);
+        let restricts_canonical_writes = preview.previous.envelope.durable_capture
+            == DurableCapturePosture::NoAdditionalRestriction
+            && preview.current.envelope.durable_capture
+                != DurableCapturePosture::NoAdditionalRestriction;
+        if !restricts_canonical_writes {
+            return apply_update(&mut inner, update);
+        }
+        drop(inner);
+
         let _transition_guard = self
             .canonical_write_fence
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut inner = self.lock();
-        let previous = snapshot(&inner);
-        let faults_before = inner.integrity_faults;
-        let disposition = apply_health_update(&mut inner, update);
-        if disposition == UpdateDisposition::Applied || inner.integrity_faults != faults_before {
-            match inner.generation.checked_add(1) {
-                Some(generation) => inner.generation = generation,
-                None => inner.integrity_faults |= GENERATION_OVERFLOW_INTEGRITY,
-            }
-        }
-        let current = snapshot(&inner);
-        Transition {
-            disposition,
-            previous,
-            current,
-        }
+        apply_update(&mut inner, update)
     }
 
     /// Returns one immutable projection without performing I/O.
@@ -805,6 +803,24 @@ impl DegradedModes {
         self.inner
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+}
+
+fn apply_update(inner: &mut Inner, update: HealthUpdate) -> Transition {
+    let previous = snapshot(inner);
+    let faults_before = inner.integrity_faults;
+    let disposition = apply_health_update(inner, update);
+    if disposition == UpdateDisposition::Applied || inner.integrity_faults != faults_before {
+        match inner.generation.checked_add(1) {
+            Some(generation) => inner.generation = generation,
+            None => inner.integrity_faults |= GENERATION_OVERFLOW_INTEGRITY,
+        }
+    }
+    let current = snapshot(inner);
+    Transition {
+        disposition,
+        previous,
+        current,
     }
 }
 

@@ -136,6 +136,16 @@ pub(crate) async fn run_reconnecting_local_event_sync(
         if *shutdown.borrow() {
             return;
         }
+        if health.memory_stopped() {
+            tokio::select! {
+                changed = shutdown.changed() => {
+                    let _ = changed;
+                    return;
+                }
+                () = sleep(IDLE_RECONNECT_DELAY) => {}
+            }
+            continue;
+        }
         let has_work = match local_work_requires_connection(&ledger_path, &config) {
             Ok(has_work) => has_work,
             Err(error) => {
@@ -497,6 +507,7 @@ mod tests {
         DegradedConfig, DegradedMode, DegradedModes, DegradedReason, DurableMemoryHealth,
         HealthFact, HealthUpdate, HubSyncHealth, StateMachineHealth,
     };
+    use crate::sync::protocol::LocalSyncScope;
 
     fn healthy_capture_modes() -> DegradedModes {
         let modes = DegradedModes::start(DegradedConfig::capture_only()).expect("valid config");
@@ -535,6 +546,42 @@ mod tests {
         )
         .await;
         assert_eq!(result, Err(LocalSyncError::Transport));
+    }
+
+    #[tokio::test]
+    async fn safe_stop_skips_sync_store_probes_until_shutdown() {
+        let modes = healthy_capture_modes();
+        let _ = modes.update(HealthUpdate::DurableMemory(HealthFact {
+            revision: NonZeroU64::new(10).expect("non-zero revision"),
+            state: DurableMemoryHealth::Critical,
+        }));
+        let before = modes.snapshot();
+        let id = || Uuid::now_v7().into_bytes();
+        let config = LocalSyncConfig::try_new(
+            "http://127.0.0.1:50051".to_owned(),
+            id(),
+            LocalSyncScope::try_new(id(), id(), id(), id()).expect("valid local Scope"),
+        )
+        .expect("valid local sync config");
+        let absent_parent =
+            std::env::temp_dir().join(format!("engram-safe-stop-no-probe-{}", Uuid::now_v7()));
+        assert!(!absent_parent.exists());
+        let ledger_path = absent_parent.join("edge.sqlite3");
+        let (shutdown_send, shutdown_receive) = watch::channel(false);
+        let sync = tokio::spawn(run_reconnecting_local_event_sync(
+            ledger_path,
+            config,
+            shutdown_receive,
+            modes.clone(),
+        ));
+        sleep(Duration::from_millis(25)).await;
+        shutdown_send.send(true).expect("signal shutdown");
+        timeout(Duration::from_millis(250), sync)
+            .await
+            .expect("safe-stopped sync exits promptly")
+            .expect("sync task does not panic");
+        assert_eq!(modes.snapshot(), before);
+        assert!(!absent_parent.exists());
     }
 
     #[test]
