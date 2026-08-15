@@ -9468,3 +9468,69 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   and zero open PRs. Formal M1-005 remains `TODO`; direct authenticated S3,
   production issuer/Authority/trust lifecycle, and Inspector/Rerun browser
   composition remain future slices.
+
+## 2026-08-15 — M1-009 Hub-backed exact Evidence consumption, focused green
+
+- **Completion boundary:** Inspector's existing exact Event/reference-ordinal
+  Evidence route can now consume the real Hub HTTP contract through a separate
+  server-owned capability. Formal M1-009 remains `TODO`; this is a
+  localhost/Draft feature slice under the user's explicit feature-first
+  sequencing exception, not closure of its unfinished dependencies, timeline,
+  media, scale, or Authority requirements.
+- **Design choice:** A server-side Inspector adapter won over direct browser-to-
+  Hub calls and a shared in-process catalog. It preserves the current
+  same-origin browser contract, leaves PostgreSQL/Event/catalog/object policy in
+  Hub, and prevents Hub credentials, stable locators, bucket/key values, or
+  presigned bearers from entering browser URLs, storage, headers, or JSON.
+- **Capability/configuration rule:** Local-catalog and Hub-backed modes are
+  mutually exclusive. Hub origin, upstream capability, and timeout are a
+  complete profile; the origin must be literal loopback HTTP with an explicit
+  port. Browser and Hub capabilities must differ. Denial and query rejection
+  happen before Hub contact; no retry, redirect, or backend fallback occurs.
+- **Contract decision:** Hub's private Draft response now includes the original
+  signed Event reference selection alongside resolved messages. Point selectors
+  retain an absent signed end. Inspector strictly bounds and reconstructs the
+  response and never relays upstream headers or error bodies. Exact Event detail
+  adds private Draft `rerun_available`; Hub-backed metadata keeps Evidence
+  actionable while hiding the local raw-Rerun action.
+- **Observed evidence:** The TDD process test first failed before Inspector
+  listener readiness. Green proves an authorized Hub-backed request succeeds
+  with a fresh empty SQLite Event ledger, while missing/wrong/duplicate browser
+  capabilities and a query make zero upstream calls. A captured upstream
+  request contained only canonical Event/ordinal plus the Hub capability. Hub
+  409 mapped to `ENGRAM_EVIDENCE_CHANGED` without relaying a sentinel upstream
+  body, locator text, or capability.
+- **Validation:** Inspector all-targets passed 119 unit tests, one fixture test,
+  and four process/HTTP tests; one existing PostgreSQL unit was ignored. Hub
+  all-targets passed 79 library, 13 binary, and all non-ignored integration
+  tests, including 15 catalog and 8 presigned HTTPS transport cases. The real
+  presigned Hub/disposable-PostgreSQL process case passed separately. All 103 UI
+  Node tests, JavaScript syntax, Prettier, Rustfmt, and strict affected-package
+  all-feature/all-target Clippy passed. Hosted Actions remained disabled through
+  2026-08-31.
+- **Gate/provenance receipt:** Exact Rustfmt and documentation-link checks
+  passed. After a first `pnpm`-missing environment failure, the repository-
+  pinned Corepack shim let the license policy pass all 361 resolved packages.
+  The newly direct crates remain already-locked crates.io/MIT code with
+  unchanged source and redistribution terms: `http-body-util` 0.1.4, `hyper`
+  1.11.0, and `hyper-util` 0.1.20.
+  Root `just fmt`, `just lint`, and `just test` were explicitly not run under
+  the user's feature-first sequencing exception; the focused gates above are
+  this slice's evidence.
+- **Edge cases and future guidance:** v0 uses one fixed 512-KiB response cap,
+  one timeout, and one in-memory upstream capability. It has no rotation,
+  retry/circuit breaker, non-loopback service identity, or adapter telemetry.
+  The current UI treats a missing Draft `rerun_available` field as false, while
+  an older UI against current Hub mode may still render a failing local-Rerun
+  control; deploy this private UI/API pair together until the contract is
+  versioned. Hyper retries are explicitly disabled; stale pooled-connection and
+  oversized-stream process cases remain deferred test hardening. Focused tests
+  cover timeout, body-error classification, signed-selector binding, status
+  mapping, wrong Content-Type, unknown success fields, and upstream
+  nondisclosure.
+  Do not add remote raw-artifact materialization or Rerun projection without an
+  accepted content/lifetime/cleanup/privacy contract. A single attended browser
+  plus real Inspector, real Hub, fresh PostgreSQL, and presigned origin remains
+  future acceptance; current real-process proofs are split at the Hub HTTP
+  boundary. No migration, Protobuf/OpenAPI, generated binding, or durable secret
+  change occurred, so rollback is a code/DTO/UI revert only.

@@ -2,9 +2,13 @@
 
 use std::collections::HashMap;
 use std::fs;
+use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
 
+use axum::body::Bytes;
+use axum::http::{header, HeaderValue, Method, Request, StatusCode, Uri};
 use engram_core::event::EVIDENCE_OBJECT_TYPE_URL;
 use engram_core::proto::{
     EventEnvelope, EvidenceKind, EvidenceObject, PrivacyClass as EventPrivacyClass,
@@ -22,6 +26,10 @@ use engram_mcap_adapter::projection::{
     ProjectionLimits,
 };
 use engram_mcap_adapter::{read_indexed_file, AdapterByteSha256, IndexError, IndexLimits};
+use http_body_util::{BodyExt as _, Collected, Empty, LengthLimitError, Limited};
+use hyper_util::client::legacy::connect::HttpConnector;
+use hyper_util::client::legacy::Client;
+use hyper_util::rt::TokioExecutor;
 use prost::Message;
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex;
@@ -34,6 +42,7 @@ const CAPABILITY_HASH_CONTEXT: &str = "engram.local-evidence-catalog.read-capabi
 const MINIMUM_CAPABILITY_BYTES: usize = 32;
 const MAXIMUM_CAPABILITY_BYTES: usize = 256;
 const MAX_INSPECTOR_EVIDENCE_MESSAGES: usize = 256;
+const MAX_HUB_EVIDENCE_RESPONSE_BYTES: usize = 512 * 1024;
 pub(crate) const MAX_RERUN_PROJECTION_BYTES: u64 = 64 * 1024 * 1024;
 
 type LocalCatalog =
@@ -47,6 +56,15 @@ pub(crate) struct EventEvidence {
     capability_hash: [u8; 32],
     evidence_root: PathBuf,
     index_limits: IndexLimits,
+}
+
+/// Server-side Inspector client for the localhost Hub evidence endpoint.
+pub(crate) struct HubEventEvidence {
+    origin: String,
+    client: Client<HttpConnector, Empty<Bytes>>,
+    hub_capability: HeaderValue,
+    browser_capability_hash: [u8; 32],
+    request_timeout: Duration,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -332,6 +350,351 @@ impl EventEvidence {
         validate_response_message_count(resolved.messages().len())?;
         Ok(resolved)
     }
+}
+
+impl HubEventEvidence {
+    pub(crate) fn new(
+        origin: &str,
+        browser_capability: &str,
+        hub_capability: &str,
+        request_timeout: Duration,
+    ) -> Result<Arc<Self>, String> {
+        if !valid_local_capability(browser_capability) || !valid_local_capability(hub_capability) {
+            return Err("Inspector and Hub evidence capabilities are invalid".to_owned());
+        }
+        if constant_time_eq(browser_capability.as_bytes(), hub_capability.as_bytes()) {
+            return Err("Inspector and Hub evidence capabilities must be distinct".to_owned());
+        }
+        if request_timeout.is_zero() {
+            return Err("Hub evidence request timeout is invalid".to_owned());
+        }
+        let origin = validate_hub_origin(origin)?;
+        let mut hub_capability = HeaderValue::from_str(hub_capability)
+            .map_err(|_| "Hub evidence capability is invalid".to_owned())?;
+        hub_capability.set_sensitive(true);
+        let mut connector = HttpConnector::new();
+        connector.enforce_http(true);
+        connector.set_connect_timeout(Some(request_timeout));
+        let mut client_builder = Client::builder(TokioExecutor::new());
+        client_builder.retry_canceled_requests(false);
+        let client = client_builder.build(connector);
+        Ok(Arc::new(Self {
+            origin,
+            client,
+            hub_capability,
+            browser_capability_hash: blake3::derive_key(
+                CAPABILITY_HASH_CONTEXT,
+                browser_capability.as_bytes(),
+            ),
+            request_timeout,
+        }))
+    }
+
+    pub(crate) fn authorize_capability(&self, capability: &str) -> bool {
+        valid_local_capability(capability)
+            && constant_time_eq(
+                &blake3::derive_key(CAPABILITY_HASH_CONTEXT, capability.as_bytes()),
+                &self.browser_capability_hash,
+            )
+    }
+
+    pub(crate) async fn open(
+        &self,
+        event_id: Uuid,
+        reference_ordinal: u8,
+    ) -> Result<EventEvidenceResponse, EvidenceCatalogError> {
+        let uri = format!(
+            "{}/v1/events/{event_id}/evidence/{reference_ordinal}",
+            self.origin
+        )
+        .parse::<Uri>()
+        .map_err(|_| EvidenceCatalogError::InvalidSource)?;
+        let request = Request::builder()
+            .method(Method::GET)
+            .uri(uri)
+            .header(header::ACCEPT, "application/json")
+            .header("x-engram-evidence-capability", self.hub_capability.clone())
+            .body(Empty::new())
+            .map_err(|_| EvidenceCatalogError::InvalidCapability)?;
+        let response_bytes = tokio::time::timeout(self.request_timeout, async {
+            let response = self
+                .client
+                .request(request)
+                .await
+                .map_err(|_| EvidenceCatalogError::StorageUnavailable)?;
+            if response.status() != StatusCode::OK {
+                return Err(map_hub_status(response.status()));
+            }
+            if response
+                .headers()
+                .get(header::CONTENT_TYPE)
+                .and_then(|value| value.to_str().ok())
+                .is_none_or(|value| value != "application/json")
+            {
+                return Err(EvidenceCatalogError::InvalidSource);
+            }
+            Limited::new(response.into_body(), MAX_HUB_EVIDENCE_RESPONSE_BYTES)
+                .collect()
+                .await
+                .map(Collected::to_bytes)
+                .map_err(|error| map_hub_body_error(error.as_ref()))
+        })
+        .await
+        .map_err(|_| EvidenceCatalogError::StorageUnavailable)??;
+        let response: HubEvidenceResponse = serde_json::from_slice(&response_bytes)
+            .map_err(|_| EvidenceCatalogError::InvalidSource)?;
+        response.validate(event_id, reference_ordinal)
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HubEvidenceResponse {
+    event_id: String,
+    reference_ordinal: String,
+    evidence_id: String,
+    selector_profile: String,
+    content_sha256: String,
+    file_bytes: String,
+    privacy_class: String,
+    topic: String,
+    selection: HubEvidenceSelectionResponse,
+    messages: Vec<HubEvidenceMessageResponse>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HubEvidenceSelectionResponse {
+    start_time_ns: Option<String>,
+    end_time_exclusive_ns: Option<String>,
+    frame_start: Option<String>,
+    frame_end_exclusive: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HubEvidenceMessageResponse {
+    message_ordinal: String,
+    channel_message_ordinal: String,
+    channel_id: String,
+    log_time_ns: String,
+    publish_time_ns: String,
+}
+
+#[derive(Clone, Copy)]
+struct HubSelectionBounds {
+    start_time_ns: Option<u64>,
+    end_time_exclusive_ns: Option<u64>,
+    frame_start: Option<u64>,
+    frame_end_exclusive: Option<u64>,
+}
+
+impl HubEvidenceResponse {
+    fn validate(
+        self,
+        requested_event_id: Uuid,
+        requested_ordinal: u8,
+    ) -> Result<EventEvidenceResponse, EvidenceCatalogError> {
+        if self.event_id != requested_event_id.to_string()
+            || self.reference_ordinal != requested_ordinal.to_string()
+            || !is_canonical_uuid_v7(&self.evidence_id)
+            || self.selector_profile != MCAP_SELECTOR_PROFILE
+            || !is_lower_sha256(&self.content_sha256)
+            || canonical_u64(&self.file_bytes).is_none_or(|bytes| bytes == 0)
+            || !valid_topic(&self.topic)
+            || self.messages.is_empty()
+            || self.messages.len() > MAX_INSPECTOR_EVIDENCE_MESSAGES
+        {
+            return Err(EvidenceCatalogError::InvalidSource);
+        }
+        let privacy_class =
+            canonical_privacy(&self.privacy_class).ok_or(EvidenceCatalogError::InvalidSource)?;
+        let selection = validate_hub_selection(&self.selection)?;
+        validate_hub_messages(&self.messages, selection)?;
+        Ok(EventEvidenceResponse {
+            event_id: self.event_id,
+            reference_ordinal: self.reference_ordinal,
+            evidence_id: self.evidence_id,
+            selector_profile: MCAP_SELECTOR_PROFILE,
+            content_sha256: self.content_sha256,
+            file_bytes: self.file_bytes,
+            privacy_class,
+            topic: self.topic,
+            selection: EventEvidenceSelectionResponse {
+                start_time_ns: self.selection.start_time_ns,
+                end_time_exclusive_ns: self.selection.end_time_exclusive_ns,
+                frame_start: self.selection.frame_start,
+                frame_end_exclusive: self.selection.frame_end_exclusive,
+            },
+            messages: self
+                .messages
+                .into_iter()
+                .map(|message| EventEvidenceMessageResponse {
+                    message_ordinal: message.message_ordinal,
+                    channel_message_ordinal: message.channel_message_ordinal,
+                    channel_id: message.channel_id,
+                    log_time_ns: message.log_time_ns,
+                    publish_time_ns: message.publish_time_ns,
+                })
+                .collect(),
+        })
+    }
+}
+
+fn validate_hub_origin(origin: &str) -> Result<String, String> {
+    let uri = origin
+        .parse::<Uri>()
+        .map_err(|_| "Hub evidence origin is invalid".to_owned())?;
+    if uri.scheme_str() != Some("http") || uri.query().is_some() || !matches!(uri.path(), "" | "/")
+    {
+        return Err("Hub evidence origin must be an HTTP loopback origin".to_owned());
+    }
+    let address = uri
+        .authority()
+        .and_then(|authority| authority.as_str().parse::<SocketAddr>().ok())
+        .filter(|address| address.ip().is_loopback() && address.port() != 0)
+        .ok_or_else(|| "Hub evidence origin must be an HTTP loopback origin".to_owned())?;
+    Ok(format!("http://{address}"))
+}
+
+const fn map_hub_status(status: StatusCode) -> EvidenceCatalogError {
+    match status {
+        StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => EvidenceCatalogError::InvalidCapability,
+        StatusCode::NOT_FOUND => EvidenceCatalogError::NotFound,
+        StatusCode::CONFLICT => EvidenceCatalogError::ContentChanged,
+        StatusCode::PAYLOAD_TOO_LARGE => EvidenceCatalogError::LimitExceeded,
+        StatusCode::SERVICE_UNAVAILABLE => EvidenceCatalogError::StorageUnavailable,
+        _ => EvidenceCatalogError::InvalidSource,
+    }
+}
+
+fn map_hub_body_error(
+    error: &(dyn std::error::Error + Send + Sync + 'static),
+) -> EvidenceCatalogError {
+    if error.is::<LengthLimitError>() {
+        EvidenceCatalogError::LimitExceeded
+    } else {
+        EvidenceCatalogError::StorageUnavailable
+    }
+}
+
+fn validate_hub_selection(
+    selection: &HubEvidenceSelectionResponse,
+) -> Result<HubSelectionBounds, EvidenceCatalogError> {
+    let start = optional_canonical_u64(selection.start_time_ns.as_deref())?;
+    let end = optional_canonical_u64(selection.end_time_exclusive_ns.as_deref())?;
+    let frame_start = optional_canonical_u64(selection.frame_start.as_deref())?;
+    let frame_end = optional_canonical_u64(selection.frame_end_exclusive.as_deref())?;
+    if end.is_some_and(|end| start.is_none_or(|start| end <= start))
+        || frame_end.is_some_and(|end| frame_start.is_none_or(|start| end <= start))
+    {
+        return Err(EvidenceCatalogError::InvalidSource);
+    }
+    Ok(HubSelectionBounds {
+        start_time_ns: start,
+        end_time_exclusive_ns: end,
+        frame_start,
+        frame_end_exclusive: frame_end,
+    })
+}
+
+fn validate_hub_messages(
+    messages: &[HubEvidenceMessageResponse],
+    selection: HubSelectionBounds,
+) -> Result<(), EvidenceCatalogError> {
+    let mut previous_message = None;
+    let mut previous_channel_message = None;
+    let mut expected_channel = None;
+    for message in messages {
+        let message_ordinal =
+            canonical_u64(&message.message_ordinal).ok_or(EvidenceCatalogError::InvalidSource)?;
+        let channel_message_ordinal = canonical_u64(&message.channel_message_ordinal)
+            .ok_or(EvidenceCatalogError::InvalidSource)?;
+        let channel_id = message
+            .channel_id
+            .parse::<u16>()
+            .ok()
+            .filter(|value| *value != 0)
+            .filter(|value| value.to_string() == message.channel_id)
+            .ok_or(EvidenceCatalogError::InvalidSource)?;
+        let log_time_ns =
+            canonical_u64(&message.log_time_ns).ok_or(EvidenceCatalogError::InvalidSource)?;
+        let _ =
+            canonical_u64(&message.publish_time_ns).ok_or(EvidenceCatalogError::InvalidSource)?;
+        if previous_message.is_some_and(|previous| message_ordinal <= previous)
+            || previous_channel_message.is_some_and(|previous| channel_message_ordinal <= previous)
+            || expected_channel.is_some_and(|expected| channel_id != expected)
+            || !within_hub_selection(
+                log_time_ns,
+                selection.start_time_ns,
+                selection.end_time_exclusive_ns,
+            )
+            || !within_hub_selection(
+                channel_message_ordinal,
+                selection.frame_start,
+                selection.frame_end_exclusive,
+            )
+        {
+            return Err(EvidenceCatalogError::InvalidSource);
+        }
+        previous_message = Some(message_ordinal);
+        previous_channel_message = Some(channel_message_ordinal);
+        expected_channel = Some(channel_id);
+    }
+    Ok(())
+}
+
+const fn within_hub_selection(value: u64, start: Option<u64>, end: Option<u64>) -> bool {
+    match (start, end) {
+        (None, None) => true,
+        (Some(start), None) => value == start,
+        (Some(start), Some(end)) => value >= start && value < end,
+        (None, Some(_)) => false,
+    }
+}
+
+fn optional_canonical_u64(value: Option<&str>) -> Result<Option<u64>, EvidenceCatalogError> {
+    value
+        .map(|value| canonical_u64(value).ok_or(EvidenceCatalogError::InvalidSource))
+        .transpose()
+}
+
+fn canonical_u64(value: &str) -> Option<u64> {
+    value
+        .parse::<u64>()
+        .ok()
+        .filter(|parsed| parsed.to_string() == value)
+}
+
+fn is_canonical_uuid_v7(value: &str) -> bool {
+    Uuid::parse_str(value)
+        .is_ok_and(|uuid| uuid.get_version_num() == 7 && uuid.hyphenated().to_string() == value)
+}
+
+fn is_lower_sha256(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
+fn canonical_privacy(value: &str) -> Option<&'static str> {
+    match value {
+        "PUBLIC" => Some("PUBLIC"),
+        "SITE_INTERNAL" => Some("SITE_INTERNAL"),
+        "PERSONAL" => Some("PERSONAL"),
+        "SENSITIVE_PERSONAL" => Some("SENSITIVE_PERSONAL"),
+        "RESTRICTED_OPERATIONAL" => Some("RESTRICTED_OPERATIONAL"),
+        "SAFETY_CRITICAL" => Some("SAFETY_CRITICAL"),
+        _ => None,
+    }
+}
+
+fn valid_topic(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 1_024
+        && !value.bytes().any(|byte| byte.is_ascii_control())
+        && value.trim_matches(char::is_whitespace) == value
 }
 
 const fn map_exact_projection_catalog_error(
@@ -646,6 +1009,9 @@ pub(crate) fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
 mod tests {
     use super::*;
 
+    const BROWSER_CAPABILITY: &str = "browser-evidence-capability-0123456789abcdef";
+    const HUB_CAPABILITY: &str = "server-hub-evidence-capability-0123456789abcdef";
+
     #[test]
     fn inspector_response_message_limit_fails_closed_without_truncation() {
         assert!(validate_response_message_count(MAX_INSPECTOR_EVIDENCE_MESSAGES).is_ok());
@@ -684,5 +1050,167 @@ mod tests {
             map_exact_projection_catalog_error(EvidenceCatalogError::StorageUnavailable),
             ExactMcapProjectionError::Unavailable
         );
+    }
+
+    #[test]
+    fn hub_client_accepts_only_literal_loopback_http_origins_and_distinct_capabilities() {
+        for origin in ["http://127.0.0.1:8081", "http://[::1]:8081/"] {
+            let client = HubEventEvidence::new(
+                origin,
+                BROWSER_CAPABILITY,
+                HUB_CAPABILITY,
+                Duration::from_secs(2),
+            )
+            .unwrap();
+            assert!(client.hub_capability.is_sensitive());
+        }
+        for origin in [
+            "https://127.0.0.1:8081",
+            "http://localhost:8081",
+            "http://192.0.2.1:8081",
+            "http://127.0.0.1:8081/private",
+            "http://127.0.0.1:8081/?token=forbidden",
+            "http://user@127.0.0.1:8081",
+            "http://127.0.0.1",
+            "http://127.0.0.1:0",
+            "http://[::1]:0",
+        ] {
+            assert!(HubEventEvidence::new(
+                origin,
+                BROWSER_CAPABILITY,
+                HUB_CAPABILITY,
+                Duration::from_secs(2),
+            )
+            .is_err());
+        }
+        assert!(HubEventEvidence::new(
+            "http://127.0.0.1:8081",
+            BROWSER_CAPABILITY,
+            BROWSER_CAPABILITY,
+            Duration::from_secs(2),
+        )
+        .is_err());
+        assert!(HubEventEvidence::new(
+            "http://127.0.0.1:8081",
+            BROWSER_CAPABILITY,
+            HUB_CAPABILITY,
+            Duration::ZERO,
+        )
+        .is_err());
+    }
+
+    #[tokio::test]
+    async fn hub_body_errors_distinguish_size_limits_from_transport_failures() {
+        let limit_error =
+            Limited::new(http_body_util::Full::new(Bytes::from_static(b"too big")), 1)
+                .collect()
+                .await
+                .unwrap_err();
+        assert_eq!(
+            map_hub_body_error(limit_error.as_ref()),
+            EvidenceCatalogError::LimitExceeded
+        );
+
+        let transport_error = std::io::Error::other("fixture transport failure");
+        assert_eq!(
+            map_hub_body_error(&transport_error),
+            EvidenceCatalogError::StorageUnavailable
+        );
+    }
+
+    #[test]
+    fn hub_messages_must_match_signed_selection_and_strict_channel_order() {
+        let selection = HubSelectionBounds {
+            start_time_ns: Some(101),
+            end_time_exclusive_ns: None,
+            frame_start: None,
+            frame_end_exclusive: None,
+        };
+        let mut messages = vec![hub_message("0", "0", "101"), hub_message("2", "1", "101")];
+        assert!(validate_hub_messages(&messages, selection).is_ok());
+
+        messages[1].log_time_ns = "102".to_owned();
+        assert_eq!(
+            validate_hub_messages(&messages, selection),
+            Err(EvidenceCatalogError::InvalidSource)
+        );
+        messages[1].log_time_ns = "101".to_owned();
+        messages[1].channel_message_ordinal = "0".to_owned();
+        assert_eq!(
+            validate_hub_messages(&messages, selection),
+            Err(EvidenceCatalogError::InvalidSource)
+        );
+    }
+
+    #[tokio::test]
+    async fn hub_client_whole_request_timeout_is_retryable_storage_unavailability() {
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+            .await
+            .unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let _connection = listener.accept().await.unwrap();
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        });
+        let client = HubEventEvidence::new(
+            &format!("http://{address}"),
+            BROWSER_CAPABILITY,
+            HUB_CAPABILITY,
+            Duration::from_millis(5),
+        )
+        .unwrap();
+        let Err(error) = client
+            .open(
+                Uuid::parse_str("01989abc-0000-7000-8000-000000000001").unwrap(),
+                0,
+            )
+            .await
+        else {
+            panic!("fixture Hub must exceed the whole-request timeout");
+        };
+        assert_eq!(error, EvidenceCatalogError::StorageUnavailable);
+        server.await.unwrap();
+    }
+
+    #[test]
+    fn hub_status_mapping_preserves_the_stable_inspector_taxonomy() {
+        for (status, expected) in [
+            (
+                StatusCode::UNAUTHORIZED,
+                EvidenceCatalogError::InvalidCapability,
+            ),
+            (
+                StatusCode::FORBIDDEN,
+                EvidenceCatalogError::InvalidCapability,
+            ),
+            (StatusCode::NOT_FOUND, EvidenceCatalogError::NotFound),
+            (StatusCode::CONFLICT, EvidenceCatalogError::ContentChanged),
+            (
+                StatusCode::PAYLOAD_TOO_LARGE,
+                EvidenceCatalogError::LimitExceeded,
+            ),
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                EvidenceCatalogError::StorageUnavailable,
+            ),
+            (StatusCode::BAD_REQUEST, EvidenceCatalogError::InvalidSource),
+            (StatusCode::FOUND, EvidenceCatalogError::InvalidSource),
+        ] {
+            assert_eq!(map_hub_status(status), expected);
+        }
+    }
+
+    fn hub_message(
+        message_ordinal: &str,
+        channel_message_ordinal: &str,
+        log_time_ns: &str,
+    ) -> HubEvidenceMessageResponse {
+        HubEvidenceMessageResponse {
+            message_ordinal: message_ordinal.to_owned(),
+            channel_message_ordinal: channel_message_ordinal.to_owned(),
+            channel_id: "1".to_owned(),
+            log_time_ns: log_time_ns.to_owned(),
+            publish_time_ns: "100".to_owned(),
+        }
     }
 }

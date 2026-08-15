@@ -392,6 +392,7 @@ function renderEvent(
   index,
   targetEvidenceOrdinal = null,
   exactEventDetail = false,
+  rerunAvailable = false,
 ) {
   const sequence = event?.source_sequence ?? "—";
   const signature = event?.signature;
@@ -458,7 +459,9 @@ function renderEvent(
                     targetEvidenceOrdinal !== null &&
                       String(signedOrdinal) === targetEvidenceOrdinal,
                     !exactEventDetail || reference.exact_mcap_available,
-                    exactEventDetail && reference.exact_mcap_available,
+                    exactEventDetail &&
+                      rerunAvailable &&
+                      reference.exact_mcap_available,
                   );
                 })
                 .join("")}</ul>`
@@ -631,6 +634,12 @@ function validateExactEventEnvelope(
     throw new Error(
       "Exact Event response must state that authority was not evaluated.",
     );
+  }
+  if (
+    envelope.rerun_available !== undefined &&
+    typeof envelope.rerun_available !== "boolean"
+  ) {
+    throw new Error("Exact Event response rerun_available must be boolean.");
   }
   const event = envelope.event;
   if (!event || typeof event !== "object" || Array.isArray(event)) {
@@ -875,7 +884,10 @@ function validateExactEventEnvelope(
       "Exact Event response is missing an available requested signed Evidence ordinal.",
     );
   }
-  return envelope;
+  return {
+    ...envelope,
+    rerun_available: envelope.rerun_available === true,
+  };
 }
 
 function countLabel(count, singular, plural = `${singular}s`) {
@@ -983,7 +995,13 @@ export function renderExactEvent(
       <p>${escapeHtml(targetNote)}</p>
     </section>
     <ol class="timeline exact-event-list" aria-label="Exact immutable Event">
-      ${renderEvent(validated.event, 0, targetEvidenceOrdinal, true)}
+      ${renderEvent(
+        validated.event,
+        0,
+        targetEvidenceOrdinal,
+        true,
+        validated.rerun_available,
+      )}
     </ol>
   </div>`;
 }

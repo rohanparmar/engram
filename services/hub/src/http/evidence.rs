@@ -9,6 +9,7 @@ use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
+use engram_core::proto::EvidenceReference;
 use engram_evidence::{PrivacyClass, ResolvedEvidence, MCAP_SELECTOR_PROFILE};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -94,15 +95,16 @@ where
         return Err(EvidenceHttpError::access_denied());
     }
     let (event_id, reference_ordinal) = parse_reference_path(&uri)?;
-    let resolved = state
+    let (resolved, signed_reference) = state
         .catalog
-        .open_event_reference(event_id, usize::from(reference_ordinal))
+        .open_event_reference_with_signed_reference(event_id, usize::from(reference_ordinal))
         .await
         .map_err(EvidenceHttpError::from_catalog)?;
     let mut response = Json(EvidenceResponse::from_resolved(
         event_id,
         reference_ordinal,
         &resolved,
+        &signed_reference,
     )?)
     .into_response();
     private_headers(response.headers_mut());
@@ -300,7 +302,16 @@ struct EvidenceResponse {
     file_bytes: String,
     privacy_class: &'static str,
     topic: String,
+    selection: EvidenceSelectionResponse,
     messages: Vec<EvidenceMessageResponse>,
+}
+
+#[derive(Serialize)]
+struct EvidenceSelectionResponse {
+    start_time_ns: Option<String>,
+    end_time_exclusive_ns: Option<String>,
+    frame_start: Option<String>,
+    frame_end_exclusive: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -317,6 +328,7 @@ impl EvidenceResponse {
         event_id: Uuid,
         reference_ordinal: u8,
         resolved: &ResolvedEvidence,
+        signed_reference: &EvidenceReference,
     ) -> Result<Self, EvidenceHttpError> {
         if resolved.messages().len() > MAX_HTTP_MESSAGES {
             return Err(EvidenceHttpError::resource_limit());
@@ -330,6 +342,7 @@ impl EvidenceResponse {
             file_bytes: resolved.file_bytes().to_string(),
             privacy_class: privacy_name(resolved.privacy()),
             topic: resolved.topic().to_owned(),
+            selection: selection_response(signed_reference)?,
             messages: resolved
                 .messages()
                 .iter()
@@ -343,6 +356,39 @@ impl EvidenceResponse {
                 .collect(),
         })
     }
+}
+
+fn selection_response(
+    reference: &EvidenceReference,
+) -> Result<EvidenceSelectionResponse, EvidenceHttpError> {
+    Ok(EvidenceSelectionResponse {
+        start_time_ns: reference
+            .start_time
+            .as_ref()
+            .map(timestamp_ns)
+            .transpose()?
+            .map(|value| value.to_string()),
+        end_time_exclusive_ns: reference
+            .end_time
+            .as_ref()
+            .map(timestamp_ns)
+            .transpose()?
+            .map(|value| value.to_string()),
+        frame_start: reference.frame_start.map(|value| value.to_string()),
+        frame_end_exclusive: reference.frame_end.map(|value| value.to_string()),
+    })
+}
+
+fn timestamp_ns(value: &prost_types::Timestamp) -> Result<u64, EvidenceHttpError> {
+    let seconds = u64::try_from(value.seconds).map_err(|_| EvidenceHttpError::invalid())?;
+    let nanos = u32::try_from(value.nanos).map_err(|_| EvidenceHttpError::invalid())?;
+    if nanos >= 1_000_000_000 {
+        return Err(EvidenceHttpError::invalid());
+    }
+    seconds
+        .checked_mul(1_000_000_000)
+        .and_then(|value| value.checked_add(u64::from(nanos)))
+        .ok_or_else(EvidenceHttpError::invalid)
 }
 
 fn parse_reference_path(uri: &axum::http::Uri) -> Result<(Uuid, u8), EvidenceHttpError> {
@@ -588,14 +634,25 @@ mod tests {
             .resolve(&reference, content)
             .expect("resolved evidence");
 
+        let signed_reference = EvidenceReference {
+            start_time: Some(prost_types::Timestamp {
+                seconds: 0,
+                nanos: 101,
+            }),
+            frame_start: Some(7),
+            ..EvidenceReference::default()
+        };
         let response = EvidenceResponse::from_resolved(
             Uuid::parse_str("01989abc-0000-7000-8000-000000000001").expect("valid event ID"),
             0,
             &resolved,
+            &signed_reference,
         )
         .unwrap_or_else(|_| panic!("fixture must produce a bounded response"));
         let body = serde_json::to_value(response).expect("serializable response");
         assert_eq!(body["file_bytes"], "857");
+        assert_eq!(body["selection"]["start_time_ns"], "101");
+        assert_eq!(body["selection"]["frame_start"], "7");
         assert_eq!(body["messages"][0]["message_ordinal"], "2");
         assert!(body.get("locator").is_none());
         assert!(!body.to_string().contains("private/session.mcap"));
