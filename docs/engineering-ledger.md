@@ -9994,6 +9994,17 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   or safety claim. Revert the bounded code to stop new admission, but never
   delete append-only rows or Evidence bytes; no schema downgrade exists because
   M3-005C adds no migration.
+- **Publication receipt:** Standards, Spec, and adversarial reviewers passed the
+  exact DCO-signed head `77da2b2683e442da7a2e86c5680d84234cc0631a`
+  with no P0–P2 findings. Ready PR
+  [#100](https://github.com/rohanparmar/engram/pull/100) had zero review threads,
+  `MERGEABLE` / `CLEAN` state, and no hosted checks because all eight repository
+  workflows were verified `disabled_manually`; the platform-managed Dependabot
+  updater remained active. PR #100 merged at `2026-08-15T17:18:03Z` as
+  `b9caaede37125e2a8c98d72d597a8f0cfade8979`, and post-merge `origin/main`
+  resolved to that exact SHA with the reviewed head as an ancestor. The isolated
+  feature/receipt worktree is removed after the receipt PR merges and is
+  verified in the final operator handoff.
 - **Edge cases and future guidance:** The current registered Event name is still
   image-oriented for MCAP payloads. There is no signed Event-to-Evidence
   projection receipt or exact-nanosecond database sidecar. Production still
