@@ -1,0 +1,64 @@
+cmake_minimum_required(VERSION 3.24)
+
+project(engram_ros VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+find_package(ament_cmake REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(rclcpp_lifecycle REQUIRED)
+find_package(rcpputils REQUIRED)
+find_package(rmw REQUIRED)
+
+add_library(engram_ros_intake
+  src/intake_queue.cpp
+  src/lifecycle_node.cpp
+)
+target_include_directories(engram_ros_intake
+  PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:include>
+)
+target_link_libraries(engram_ros_intake
+  PUBLIC
+    rclcpp::rclcpp
+    rclcpp_lifecycle::rclcpp_lifecycle
+    rcpputils::rcpputils
+    rmw::rmw
+)
+
+add_executable(engram_ros_adapter src/main.cpp)
+target_link_libraries(engram_ros_adapter PRIVATE engram_ros_intake)
+
+install(
+  DIRECTORY include/
+  DESTINATION include
+)
+install(
+  TARGETS engram_ros_adapter engram_ros_intake
+  EXPORT export_engram_ros_intake
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin
+)
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  find_package(std_msgs REQUIRED)
+
+  ament_add_gtest(test_intake_queue test/test_intake_queue.cpp)
+  target_link_libraries(test_intake_queue engram_ros_intake)
+
+  ament_add_gtest(test_lifecycle_node test/test_lifecycle_node.cpp)
+  target_link_libraries(
+    test_lifecycle_node
+    engram_ros_intake
+    std_msgs::std_msgs__rosidl_typesupport_cpp
+  )
+endif()
+
+ament_export_targets(export_engram_ros_intake HAS_LIBRARY_TARGET)
+ament_export_dependencies(rclcpp rclcpp_lifecycle rmw)
+ament_package()
