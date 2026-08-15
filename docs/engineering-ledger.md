@@ -9926,8 +9926,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   creates or exactly matches the Evidence parent in the signed-Event admission
   transaction. Exact durable Edge replay no longer depends on a still-readable
   file; Hub ticket replay uses one explicit PostgreSQL microsecond projection;
-  first ticket issuance requires an admitted Evidence Event in the current
-  robot/boot Scope.
+  first ticket issuance requires exactly one admitted Evidence Event in the
+  current robot/boot Scope whose envelope and complete normalized ticket
+  descriptor match.
 - **Schema and lane boundary:** The registered triple is
   `engram.evidence.image.observed` / `draft-0001` /
   `type.googleapis.com/engram.v1.EvidenceObject`. At Edge, non-MCAP Events keep
@@ -9960,27 +9961,33 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   strict Clippy. Focused Hub projection and full Edge/Hub transfer cases passed
   against disposable PostgreSQL without a manually seeded Evidence parent.
   PostgreSQL also proved `123_456_789` source nanoseconds normalize/replay as
-  `123_456_000` with one ticket and a boot-A Event cannot authorize boot B. The
-  combined MCAP adapter/Ledger/Edge/Hub all-target run passed and strict Clippy
+  `123_456_000` with one ticket, a boot-A Event cannot authorize boot B, and a
+  current-boot Event with the same Evidence ID but a different SHA-256 cannot
+  authorize the exact parent. The combined MCAP adapter/Ledger/Edge/Hub
+  all-target run passed and strict Clippy
   passed across Append, Ledger, Edge, and Hub. Root `just fmt` stopped only at missing
   `clang-format`; `just lint` and `just test` reached their documented tooling
   boundaries and stopped because `pnpm` is unavailable. Those aggregate gates
   are recorded as unavailable, not passing.
-- **Fixed-head review at `65521c1442199b5e4a0bef171ce8e3830b6176cd`:** Two
-  replay P1s, one restart-Scope P1, one filesystem-lifetime P2, and one
-  documentation P2 were corrected. Exact durable replay uses a single-snapshot
-  Event/descriptor read; missing descriptors still require live verification.
-  Hub descriptor time is normalized without changing exact manifest bytes or
-  digest. First tickets require bounded decoded admitted-Event provenance in
-  the current robot/boot Scope. The securely opened MCAP descriptor remains
-  alive through commit without claiming locator immutability. The exact schema
-  name and completion fields are corrected here and in the task report.
+- **Corrected runtime head
+  `2d1c0398de9f5a767c9147741b2cf3ef1d57ec6d`:** Fixed-head review found two
+  replay P1s, one restart-Scope P1, one Event-descriptor provenance P1, one
+  filesystem-lifetime P2, and one documentation P2; all are corrected. Exact
+  durable replay uses a single-snapshot Event/descriptor read; missing
+  descriptors still require live verification. Hub descriptor time is
+  normalized without changing exact manifest bytes or digest. First tickets
+  require exactly one bounded decoded admitted Event in the current robot/boot
+  Scope, with the envelope and every normalized ticket descriptor field
+  matching. The securely opened MCAP descriptor remains alive through commit
+  without claiming locator immutability. The exact schema name and completion
+  fields are corrected here and in the task report.
 - **Tests-only judgement call:** Similar signed Evidence fixture builders remain
   local to the Edge process and Hub/PostgreSQL harnesses. Their crate-specific
   trust and lifecycle setup differs; a new cross-crate fixture abstraction would
   widen this slice without improving the asserted machine contracts.
-- **Provenance, safety, and rollback:** The fixed head is a DCO-signed commit on
-  base `3fa74258fe39edd58bed1d51db9977e277eb4cba`. It reuses the existing
+- **Provenance, safety, and rollback:** The three corrected commits through
+  `2d1c0398de9f5a767c9147741b2cf3ef1d57ec6d` are DCO-signed on base
+  `3fa74258fe39edd58bed1d51db9977e277eb4cba`. They reuse the existing
   Engram-authored Apache-2.0 857-byte MCAP; the lockfile resolves no new external
   package. This remains loopback `LOCAL_DEVELOPMENT_ONLY`, performs no physical
   dispatch/package activation/retention change/reclaim, and makes no production
