@@ -909,10 +909,13 @@ async fn require_current_scope_evidence_event(
         if event.event_id.as_slice() != event_id.as_bytes()
             || event.tenant_id.as_slice() != scope.trusted().tenant_id().as_bytes()
             || event.site_id.as_slice() != scope.trusted().site_id().as_bytes()
+            || event.source_actor_id.as_slice() != descriptor.source_actor_id.as_bytes()
             || event.robot_id.as_slice() != scope.trusted().robot_id().as_bytes()
             || event.robot_boot_id.as_slice() != scope.trusted().robot_boot_id().as_bytes()
             || event.event_type != EVIDENCE_OBJECT_EVENT_TYPE
             || event.schema_version != EVIDENCE_OBJECT_SCHEMA_VERSION
+            || event.privacy_class != descriptor.privacy_class as i32
+            || event.retention_class != descriptor.retention_class as i32
         {
             return Err(EvidenceUploadStoreError::InvalidStoredState);
         }
@@ -924,7 +927,12 @@ async fn require_current_scope_evidence_event(
         }
         let evidence = EvidenceObject::decode(payload.value.as_slice())
             .map_err(|_| EvidenceUploadStoreError::InvalidStoredState)?;
-        if evidence.evidence_id.as_slice() == descriptor.evidence_id.as_bytes() {
+        let event_descriptor = exact_descriptor_from_evidence(evidence)?;
+        if event_descriptor.evidence_id == descriptor.evidence_id && event_descriptor != *descriptor
+        {
+            return Err(EvidenceUploadStoreError::InvalidStoredState);
+        }
+        if event_descriptor == *descriptor {
             exact_matches += 1;
         }
     }
@@ -934,6 +942,58 @@ async fn require_current_scope_evidence_event(
         0 => Err(EvidenceUploadStoreError::ParentUnavailable),
         _ => Err(EvidenceUploadStoreError::InvalidStoredState),
     }
+}
+
+fn exact_descriptor_from_evidence(
+    evidence: EvidenceObject,
+) -> Result<ExactEvidenceDescriptor, EvidenceUploadStoreError> {
+    let evidence_id = Uuid::from_slice(&evidence.evidence_id)
+        .map_err(|_| EvidenceUploadStoreError::InvalidStoredState)?;
+    let site_id = Uuid::from_slice(&evidence.site_id)
+        .map_err(|_| EvidenceUploadStoreError::InvalidStoredState)?;
+    let source_actor_id = Uuid::from_slice(&evidence.source_actor_id)
+        .map_err(|_| EvidenceUploadStoreError::InvalidStoredState)?;
+    let kind = EvidenceKind::try_from(evidence.kind)
+        .map_err(|_| EvidenceUploadStoreError::InvalidStoredState)?;
+    let sha256 = evidence
+        .sha256
+        .as_slice()
+        .try_into()
+        .map_err(|_| EvidenceUploadStoreError::InvalidStoredState)?;
+    let created_at = evidence
+        .created_at
+        .ok_or(EvidenceUploadStoreError::InvalidStoredState)
+        .and_then(|timestamp| {
+            let nanos = u32::try_from(timestamp.nanos)
+                .map_err(|_| EvidenceUploadStoreError::InvalidStoredState)?;
+            DateTime::from_timestamp(timestamp.seconds, nanos)
+                .ok_or(EvidenceUploadStoreError::InvalidStoredState)
+        })?;
+    let key_reference = match (evidence.encrypted, evidence.key_reference.is_empty()) {
+        (false, true) => None,
+        (true, false) => Some(evidence.key_reference),
+        _ => return Err(EvidenceUploadStoreError::InvalidStoredState),
+    };
+    let retention_class = RetentionClass::try_from(evidence.retention_class)
+        .map_err(|_| EvidenceUploadStoreError::InvalidStoredState)?;
+    let privacy_class = PrivacyClass::try_from(evidence.privacy_class)
+        .map_err(|_| EvidenceUploadStoreError::InvalidStoredState)?;
+
+    ExactEvidenceDescriptor::try_new(
+        evidence_id,
+        site_id,
+        kind,
+        &evidence.mime_type,
+        evidence.byte_size,
+        sha256,
+        created_at,
+        evidence.encrypted,
+        key_reference,
+        retention_class,
+        privacy_class,
+        source_actor_id,
+    )
+    .map_err(|_| EvidenceUploadStoreError::InvalidStoredState)
 }
 
 async fn load_ticket_by_message(

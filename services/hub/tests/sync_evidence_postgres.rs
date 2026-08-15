@@ -326,6 +326,19 @@ async fn seed_other_robot(admin: &Client) {
     reason = "one exact admitted Event fixture keeps its wire and database projections together"
 )]
 async fn seed_admitted_evidence_event(admin: &Client, robot_id: Uuid, robot_boot_id: Uuid) {
+    seed_admitted_evidence_event_with_digest(admin, robot_id, robot_boot_id, EVIDENCE_SHA256).await;
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exact admitted Event fixture keeps its wire and database projections together"
+)]
+async fn seed_admitted_evidence_event_with_digest(
+    admin: &Client,
+    robot_id: Uuid,
+    robot_boot_id: Uuid,
+    evidence_sha256: [u8; 32],
+) {
     let evidence = EvidenceObject {
         evidence_id: uuid(EVIDENCE_ID).as_bytes().to_vec(),
         site_id: uuid(SITE_ID).as_bytes().to_vec(),
@@ -333,7 +346,7 @@ async fn seed_admitted_evidence_event(admin: &Client, robot_id: Uuid, robot_boot
         uri: "engram-fixture://camera/evidence".to_owned(),
         mime_type: MIME_TYPE.to_owned(),
         byte_size: EVIDENCE_BYTES,
-        sha256: EVIDENCE_SHA256.to_vec(),
+        sha256: evidence_sha256.to_vec(),
         created_at: Some(timestamp(created_at())),
         encrypted: false,
         key_reference: Vec::new(),
@@ -647,6 +660,53 @@ async fn evidence_ticket_requires_exact_parent_and_replays_exact_issue() {
         Some(issue.descriptor.created_at())
     );
     assert_eq!(stored.get::<_, Option<bool>>(3), Some(true));
+}
+
+#[tokio::test]
+#[ignore = "run against disposable PostgreSQL with the site-ledger harness"]
+async fn evidence_ticket_rejects_current_scope_event_with_mismatched_descriptor() {
+    let (database_url, admin_url) = database_urls();
+    let admin = connect(&admin_url).await;
+    seed_parent(&admin).await;
+
+    let registry = [evidence_object_schema_registration()];
+    let mut sync =
+        PostgresSyncStore::open_local_candidate(&database_url, scope(), &registry, policy())
+            .await
+            .expect("local sync store opens");
+    let session = sync
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000023"), VERSION, None)
+        .await
+        .expect("sync session commits");
+    drop(sync);
+    seed_admitted_evidence_event_with_digest(
+        &admin,
+        uuid(ROBOT_ID),
+        uuid(ROBOT_BOOT_ID),
+        [0x99; 32],
+    )
+    .await;
+
+    let mut store = PostgresEvidenceUploadStore::open_local_candidate(&database_url, scope())
+        .await
+        .expect("Evidence upload store opens");
+    let issue = EvidenceTicketIssue {
+        message_id: b"mismatched-provenance-manifest".to_vec(),
+        operation_digest: [0x23; 32],
+        descriptor: descriptor(),
+        token_sha256: [0x24; 32],
+        placement: LocalLocator::new("hub-evidence", "mismatched-provenance.mcap")
+            .expect("fixture placement is safe"),
+        expires_at: Utc::now() + Duration::minutes(10),
+    };
+
+    assert_eq!(
+        store
+            .issue_ticket(session.lease, &issue)
+            .await
+            .expect_err("same Evidence ID cannot substitute conflicting Event facts"),
+        EvidenceUploadStoreError::InvalidStoredState
+    );
 }
 
 #[tokio::test]
