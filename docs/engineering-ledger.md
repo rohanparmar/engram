@@ -9924,7 +9924,17 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   queue and Hub parent. Edge verifies the local MCAP before one transaction
   creates the Event, trigger-created outbox row, and complete descriptor. Hub
   creates or exactly matches the Evidence parent in the signed-Event admission
-  transaction. Exact replays converge without duplicate durable effects.
+  transaction. Exact durable Edge replay no longer depends on a still-readable
+  file; Hub ticket replay uses one explicit PostgreSQL microsecond projection;
+  first ticket issuance requires an admitted Evidence Event in the current
+  robot/boot Scope.
+- **Schema and lane boundary:** The registered triple is
+  `engram.evidence.image.observed` / `draft-0001` /
+  `type.googleapis.com/engram.v1.EvidenceObject`. At Edge, non-MCAP Events keep
+  the Event/outbox-only path. Hub intentionally projects an authoritative
+  `evidence_objects` parent for every kind accepted by that registered schema as
+  additive full-product compatibility; this neither creates an Edge descriptor
+  nor claims transfer/upload support for non-MCAP Evidence.
 - **Decision:** `EvidenceObject.uri` is durable logical identity and never a
   private path. The server-owned local locator is exactly
   `objects/<canonical-lowercase-evidence-uuid>.mcap` beneath the configured
@@ -9935,23 +9945,48 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   unreadable, or changing local storage is retryable; malformed, unsafe,
   oversized, size-mismatched, or digest-mismatched input is rejected. Neither
   class may leave an Event, outbox, or descriptor row behind.
-- **Decision:** Both Edge and Hub replays compare immutable facts exactly.
-  Exact duplicates may repair a missing derived parent/descriptor, while Event
-  or Evidence identity reuse with changed facts fails closed and never
-  overwrites prior state.
+- **Decision:** Event or Evidence identity reuse with changed facts fails closed
+  and never overwrites prior state. Exact duplicate admission must use already-
+  durable Event/descriptor facts without depending on a still-readable file;
+  only first admission or missing-descriptor repair requires byte verification.
 - **Compatibility and precision:** No migration, protobuf, RFC, or ADR changed.
-  Existing non-MCAP Events keep the Event-only path. PostgreSQL normalizes
-  Evidence `created_at` to microseconds while the exact admitted Event wire
-  preserves protobuf nanoseconds.
-- **Observed evidence:** Edge generated-client happy and missing/corrupt paths
-  passed with exact durable counts. Ledger all-target tests passed 41 tests and
+  PostgreSQL normalizes Evidence `created_at` to microseconds while the exact
+  admitted Event wire preserves protobuf nanoseconds. The Hub manifest/ticket
+  comparison must use that same explicit microsecond projection; this is not a
+  claim that PostgreSQL preserves exact protobuf nanoseconds.
+- **Observed evidence:** Edge generated-client happy, missing/corrupt, and
+  durable replay after file removal paths passed with exact durable counts.
+  Ledger all-target tests passed 42 tests and
   strict Clippy. Focused Hub projection and full Edge/Hub transfer cases passed
-  against disposable PostgreSQL without a manually seeded Evidence parent. The
-  combined affected-package all-target run passed and strict Clippy passed
-  across Append, Ledger, Edge, and Hub. Root `just fmt` stopped only at missing
+  against disposable PostgreSQL without a manually seeded Evidence parent.
+  PostgreSQL also proved `123_456_789` source nanoseconds normalize/replay as
+  `123_456_000` with one ticket and a boot-A Event cannot authorize boot B. The
+  combined MCAP adapter/Ledger/Edge/Hub all-target run passed and strict Clippy
+  passed across Append, Ledger, Edge, and Hub. Root `just fmt` stopped only at missing
   `clang-format`; `just lint` and `just test` reached their documented tooling
   boundaries and stopped because `pnpm` is unavailable. Those aggregate gates
   are recorded as unavailable, not passing.
+- **Fixed-head review at `65521c1442199b5e4a0bef171ce8e3830b6176cd`:** Two
+  replay P1s, one restart-Scope P1, one filesystem-lifetime P2, and one
+  documentation P2 were corrected. Exact durable replay uses a single-snapshot
+  Event/descriptor read; missing descriptors still require live verification.
+  Hub descriptor time is normalized without changing exact manifest bytes or
+  digest. First tickets require bounded decoded admitted-Event provenance in
+  the current robot/boot Scope. The securely opened MCAP descriptor remains
+  alive through commit without claiming locator immutability. The exact schema
+  name and completion fields are corrected here and in the task report.
+- **Tests-only judgement call:** Similar signed Evidence fixture builders remain
+  local to the Edge process and Hub/PostgreSQL harnesses. Their crate-specific
+  trust and lifecycle setup differs; a new cross-crate fixture abstraction would
+  widen this slice without improving the asserted machine contracts.
+- **Provenance, safety, and rollback:** The fixed head is a DCO-signed commit on
+  base `3fa74258fe39edd58bed1d51db9977e277eb4cba`. It reuses the existing
+  Engram-authored Apache-2.0 857-byte MCAP; the lockfile resolves no new external
+  package. This remains loopback `LOCAL_DEVELOPMENT_ONLY`, performs no physical
+  dispatch/package activation/retention change/reclaim, and makes no production
+  or safety claim. Revert the bounded code to stop new admission, but never
+  delete append-only rows or Evidence bytes; no schema downgrade exists because
+  M3-005C adds no migration.
 - **Edge cases and future guidance:** The current registered Event name is still
   image-oriented for MCAP payloads. There is no signed Event-to-Evidence
   projection receipt or exact-nanosecond database sidecar. Production still

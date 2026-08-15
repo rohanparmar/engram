@@ -250,11 +250,9 @@ async fn local_adapter_atomically_projects_verified_mcap_for_sync() {
     let evidence_root = directory.path().join("evidence");
     std::fs::create_dir_all(evidence_root.join("objects"))
         .expect("private Evidence object directory is created");
-    std::fs::write(
-        evidence_root.join(format!("objects/{}.mcap", uuid(EVIDENCE_ID))),
-        MCAP_FIXTURE,
-    )
-    .expect("exact local MCAP is written beneath the server-owned root");
+    let object_path = evidence_root.join(format!("objects/{}.mcap", uuid(EVIDENCE_ID)));
+    std::fs::write(&object_path, MCAP_FIXTURE)
+        .expect("exact local MCAP is written beneath the server-owned root");
     let event_wire = signed_mcap_evidence_event();
 
     let daemon = RunningDaemon::start_adapter_with_evidence(&ledger_path, &evidence_root);
@@ -266,6 +264,8 @@ async fn local_adapter_atomically_projects_verified_mcap_for_sync() {
         append_wire(adapter_bind, &event_wire).await,
         EventAppendStatus::Accepted
     );
+    std::fs::remove_file(object_path)
+        .expect("accepted local MCAP is removed before exact durable replay");
     assert_eq!(
         append_wire(adapter_bind, &event_wire).await,
         EventAppendStatus::Duplicate

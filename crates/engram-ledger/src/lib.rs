@@ -572,20 +572,42 @@ impl EdgeLedger {
         self.append_local_candidate_with_evidence(matched, Some(local_locator))
     }
 
+    /// Reads an exact already-durable local Evidence replay.
+    ///
+    /// A returned acknowledgement proves that the current local candidate,
+    /// exact Event, and exact immutable Evidence descriptor matched in one
+    /// `SQLite` snapshot. `None` means at least one durable fact is missing, so
+    /// the caller must continue through local-object verification and the
+    /// atomic append/repair path. This read does not assert that local object
+    /// bytes still exist or remain unchanged.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LedgerError`] when the policy match is stale, either durable
+    /// identity conflicts, the descriptor is invalid, or storage cannot be
+    /// read safely.
+    pub fn read_exact_local_evidence_replay(
+        &mut self,
+        matched: &SourcePolicyMatchedEventEnvelope,
+        local_locator: &str,
+    ) -> Result<Option<DurableAcknowledgement>, LedgerError> {
+        let selected = self.current_local_candidate_for(matched)?;
+        let event = prepare_candidate_event(matched)?;
+        let evidence = prepare_local_evidence(matched, &event, local_locator)?;
+        let transaction = self.connection.transaction()?;
+        ensure_local_candidate_current(&transaction, selected)?;
+        let duplicate = classify_duplicate(&transaction, &event)?;
+        let evidence_is_exact = classify_local_evidence(&transaction, &evidence)?;
+        transaction.commit()?;
+        Ok(duplicate.filter(|_| evidence_is_exact))
+    }
+
     fn append_local_candidate_with_evidence(
         &mut self,
         matched: SourcePolicyMatchedEventEnvelope,
         local_locator: Option<&str>,
     ) -> Result<LocalCandidateAppendOutcome, LedgerError> {
-        let selected = self
-            .local_candidate
-            .ok_or(LedgerError::PolicyAuthorityUnavailable)?;
-        let match_receipt = matched.source_policy_match_receipt();
-        if match_receipt.policy_snapshot_sha256() != &selected.digest
-            || match_receipt.policy_epoch() != selected.epoch
-        {
-            return Err(LedgerError::StalePolicyMatch);
-        }
+        let selected = self.current_local_candidate_for(&matched)?;
         let event = prepare_candidate_event(&matched)?;
         let evidence = local_locator
             .map(|locator| prepare_local_evidence(&matched, &event, locator))
@@ -617,6 +639,22 @@ impl EdgeLedger {
         } else {
             LocalCandidateAppendOutcome::Accepted(acknowledgement)
         })
+    }
+
+    fn current_local_candidate_for(
+        &self,
+        matched: &SourcePolicyMatchedEventEnvelope,
+    ) -> Result<PolicyIdentity, LedgerError> {
+        let selected = self
+            .local_candidate
+            .ok_or(LedgerError::PolicyAuthorityUnavailable)?;
+        let match_receipt = matched.source_policy_match_receipt();
+        if match_receipt.policy_snapshot_sha256() != &selected.digest
+            || match_receipt.policy_epoch() != selected.epoch
+        {
+            return Err(LedgerError::StalePolicyMatch);
+        }
+        Ok(selected)
     }
 
     /// Replays one boot session after an exclusive source-sequence cursor.
@@ -1181,6 +1219,44 @@ fn insert_or_match_local_evidence(
     transaction: &Transaction<'_>,
     evidence: &PreparedLocalEvidence,
 ) -> Result<(), LedgerError> {
+    if classify_local_evidence(transaction, evidence)? {
+        return Ok(());
+    }
+
+    transaction.execute(
+        "INSERT INTO edge_evidence_queue_items_v1 (
+             evidence_id, site_id, kind, local_locator, mime_type, sha256,
+             byte_size, created_at_seconds, created_at_nanos, encrypted,
+             key_reference, privacy_class, retention_class, source_actor_id, scope
+         ) VALUES (
+             ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14,
+             ?15
+         )",
+        params![
+            evidence.evidence_id,
+            evidence.site_id,
+            evidence.kind,
+            evidence.local_locator,
+            evidence.mime_type,
+            evidence.sha256,
+            encode_u64(evidence.byte_size),
+            evidence.created_at_seconds,
+            evidence.created_at_nanos,
+            evidence.encrypted,
+            evidence.key_reference,
+            evidence.privacy_class,
+            evidence.retention_class,
+            evidence.source_actor_id,
+            LOCAL_EVIDENCE_SCOPE,
+        ],
+    )?;
+    Ok(())
+}
+
+fn classify_local_evidence(
+    transaction: &Transaction<'_>,
+    evidence: &PreparedLocalEvidence,
+) -> Result<bool, LedgerError> {
     let existing = transaction
         .query_row(
             "SELECT evidence_id, site_id, kind, local_locator, mime_type, sha256,
@@ -1216,40 +1292,12 @@ fn insert_or_match_local_evidence(
         .optional()?;
     if let Some((existing, scope)) = existing {
         return if existing == *evidence && scope == LOCAL_EVIDENCE_SCOPE {
-            Ok(())
+            Ok(true)
         } else {
             Err(LedgerError::DuplicateIdentityConflict)
         };
     }
-
-    transaction.execute(
-        "INSERT INTO edge_evidence_queue_items_v1 (
-             evidence_id, site_id, kind, local_locator, mime_type, sha256,
-             byte_size, created_at_seconds, created_at_nanos, encrypted,
-             key_reference, privacy_class, retention_class, source_actor_id, scope
-         ) VALUES (
-             ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14,
-             ?15
-         )",
-        params![
-            evidence.evidence_id,
-            evidence.site_id,
-            evidence.kind,
-            evidence.local_locator,
-            evidence.mime_type,
-            evidence.sha256,
-            encode_u64(evidence.byte_size),
-            evidence.created_at_seconds,
-            evidence.created_at_nanos,
-            evidence.encrypted,
-            evidence.key_reference,
-            evidence.privacy_class,
-            evidence.retention_class,
-            evidence.source_actor_id,
-            LOCAL_EVIDENCE_SCOPE,
-        ],
-    )?;
-    Ok(())
+    Ok(false)
 }
 
 fn initialize_schema(connection: &mut Connection) -> Result<(), LedgerError> {

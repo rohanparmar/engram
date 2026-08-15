@@ -938,11 +938,16 @@ impl LocalEdgeEventAppender for LocalMcapEventAppender {
             .as_slice()
             .try_into()
             .map_err(|_| LedgerError::InvalidIndexedEvent)?;
+        let local_locator = format!("objects/{evidence_id}.mcap");
+        if let Some(acknowledgement) =
+            ledger.read_exact_local_evidence_replay(&matched, &local_locator)?
+        {
+            return Ok(LocalCandidateAppendOutcome::Duplicate(acknowledgement));
+        }
         let evidence_root = self
             .evidence_root
             .as_ref()
             .ok_or(LedgerError::StorageFailure)?;
-        let local_locator = format!("objects/{evidence_id}.mcap");
         let opened = read_indexed_file(
             evidence_root,
             std::path::Path::new(&local_locator),
@@ -953,8 +958,11 @@ impl LocalEdgeEventAppender for LocalMcapEventAppender {
         if opened.index().file_bytes != object.byte_size {
             return Err(LedgerError::InvalidIndexedEvent);
         }
+        let outcome = ledger.append_local_evidence_candidate(matched, &local_locator);
+        // Keep the verified file descriptor open through the SQLite commit. This
+        // narrows replacement races but does not make the filesystem immutable.
         drop(opened);
-        ledger.append_local_evidence_candidate(matched, &local_locator)
+        outcome
     }
 }
 

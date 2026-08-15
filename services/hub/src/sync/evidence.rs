@@ -8,8 +8,14 @@ use std::error::Error;
 use std::fmt::{Display, Formatter};
 
 use chrono::{DateTime, Utc};
-use engram_core::proto::{EvidenceKind, PrivacyClass, RetentionClass};
+use engram_core::event::{
+    EVIDENCE_OBJECT_EVENT_TYPE, EVIDENCE_OBJECT_SCHEMA_VERSION, EVIDENCE_OBJECT_TYPE_URL,
+};
+use engram_core::proto::{
+    EventEnvelope, EvidenceKind, EvidenceObject, PrivacyClass, RetentionClass,
+};
 use engram_evidence::LocalLocator;
+use prost::Message;
 use sha2::{Digest, Sha256};
 use tokio_postgres::error::SqlState;
 use tokio_postgres::{Client, NoTls, Row, Transaction};
@@ -23,6 +29,7 @@ const LOCAL_AUTHORITY: &str = "local-development-only";
 const CAPABILITY_HASH_DOMAIN: &[u8] = b"ENGRAM\0LOCAL_EVIDENCE_UPLOAD_CAPABILITY\0DRAFT1\0";
 const MAX_MIME_TYPE_BYTES: usize = 256;
 const MAX_MESSAGE_ID_BYTES: usize = 64;
+const MAX_EVIDENCE_EVENT_PROVENANCE_CANDIDATES: usize = 8;
 
 /// Stable, redacted upload-store failures.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -129,6 +136,11 @@ impl ExactEvidenceDescriptor {
         {
             return Err(EvidenceUploadStoreError::InvalidRequest);
         }
+        let created_at = DateTime::from_timestamp(
+            created_at.timestamp(),
+            created_at.timestamp_subsec_micros() * 1_000,
+        )
+        .ok_or(EvidenceUploadStoreError::InvalidRequest)?;
         Ok(Self {
             evidence_id,
             site_id,
@@ -390,6 +402,7 @@ impl PostgresEvidenceUploadStore {
         }
 
         require_exact_parent(&transaction, &self.scope, &issue.descriptor).await?;
+        require_current_scope_evidence_event(&transaction, &self.scope, &issue.descriptor).await?;
         let row = transaction
             .query_one(
                 "INSERT INTO engram.hub_evidence_upload_tickets (
@@ -844,6 +857,82 @@ async fn require_exact_parent(
         Ok(())
     } else {
         Err(EvidenceUploadStoreError::ParentUnavailable)
+    }
+}
+
+async fn require_current_scope_evidence_event(
+    transaction: &Transaction<'_>,
+    scope: &LocalSyncScope,
+    descriptor: &ExactEvidenceDescriptor,
+) -> Result<(), EvidenceUploadStoreError> {
+    let candidate_limit = i64::try_from(MAX_EVIDENCE_EVENT_PROVENANCE_CANDIDATES + 1)
+        .map_err(|_| EvidenceUploadStoreError::InvalidStoredState)?;
+    let rows = transaction
+        .query(
+            "SELECT event.event_id, admission.protobuf
+             FROM engram.events AS event
+             JOIN engram.event_admission_records AS admission
+               ON admission.tenant_id = event.tenant_id
+              AND admission.site_id = event.site_id
+              AND admission.event_id = event.event_id
+             WHERE event.tenant_id = $1 AND event.site_id = $2
+               AND event.robot_id = $3 AND event.robot_boot_id = $4
+               AND event.event_type = $5 AND event.schema_version = $6
+               AND admission.payload_type_url = $7
+               AND position($8::bytea in admission.protobuf) > 0
+             ORDER BY event.event_id
+             LIMIT $9",
+            &[
+                &scope.trusted().tenant_id(),
+                &scope.trusted().site_id(),
+                &scope.trusted().robot_id(),
+                &scope.trusted().robot_boot_id(),
+                &EVIDENCE_OBJECT_EVENT_TYPE,
+                &EVIDENCE_OBJECT_SCHEMA_VERSION,
+                &EVIDENCE_OBJECT_TYPE_URL,
+                &descriptor.evidence_id.as_bytes().as_slice(),
+                &candidate_limit,
+            ],
+        )
+        .await
+        .map_err(map_db_error)?;
+    if rows.len() > MAX_EVIDENCE_EVENT_PROVENANCE_CANDIDATES {
+        return Err(EvidenceUploadStoreError::InvalidStoredState);
+    }
+
+    let mut exact_matches = 0_usize;
+    for row in rows {
+        let event_id = row.get::<_, Uuid>(0);
+        let exact_wire = row.get::<_, Vec<u8>>(1);
+        let event = EventEnvelope::decode(exact_wire.as_slice())
+            .map_err(|_| EvidenceUploadStoreError::InvalidStoredState)?;
+        if event.event_id.as_slice() != event_id.as_bytes()
+            || event.tenant_id.as_slice() != scope.trusted().tenant_id().as_bytes()
+            || event.site_id.as_slice() != scope.trusted().site_id().as_bytes()
+            || event.robot_id.as_slice() != scope.trusted().robot_id().as_bytes()
+            || event.robot_boot_id.as_slice() != scope.trusted().robot_boot_id().as_bytes()
+            || event.event_type != EVIDENCE_OBJECT_EVENT_TYPE
+            || event.schema_version != EVIDENCE_OBJECT_SCHEMA_VERSION
+        {
+            return Err(EvidenceUploadStoreError::InvalidStoredState);
+        }
+        let payload = event
+            .payload
+            .ok_or(EvidenceUploadStoreError::InvalidStoredState)?;
+        if payload.type_url != EVIDENCE_OBJECT_TYPE_URL {
+            return Err(EvidenceUploadStoreError::InvalidStoredState);
+        }
+        let evidence = EvidenceObject::decode(payload.value.as_slice())
+            .map_err(|_| EvidenceUploadStoreError::InvalidStoredState)?;
+        if evidence.evidence_id.as_slice() == descriptor.evidence_id.as_bytes() {
+            exact_matches += 1;
+        }
+    }
+
+    match exact_matches {
+        1 => Ok(()),
+        0 => Err(EvidenceUploadStoreError::ParentUnavailable),
+        _ => Err(EvidenceUploadStoreError::InvalidStoredState),
     }
 }
 

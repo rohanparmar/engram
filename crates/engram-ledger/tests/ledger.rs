@@ -422,15 +422,21 @@ fn local_evidence_append_is_atomic_idempotent_and_conflict_safe() {
         EvidenceObject::decode(matched.event().payload.as_ref().unwrap().value.as_slice()).unwrap();
     let mut ledger = EdgeLedger::open_local_candidate(database.path(), &policy).unwrap();
 
+    let LocalCandidateAppendOutcome::Accepted(accepted) = ledger
+        .append_local_evidence_candidate(matched, "captures/front.mcap")
+        .unwrap()
+    else {
+        panic!("first exact Event and descriptor append is accepted");
+    };
+    let replay = matched_local_mcap(&policy, 0x31, 41);
+    assert_eq!(
+        ledger
+            .read_exact_local_evidence_replay(&replay, "captures/front.mcap")
+            .unwrap(),
+        Some(accepted)
+    );
     assert!(matches!(
-        ledger.append_local_evidence_candidate(matched, "captures/front.mcap"),
-        Ok(LocalCandidateAppendOutcome::Accepted(_))
-    ));
-    assert!(matches!(
-        ledger.append_local_evidence_candidate(
-            matched_local_mcap(&policy, 0x31, 41),
-            "captures/front.mcap"
-        ),
+        ledger.append_local_evidence_candidate(replay, "captures/front.mcap"),
         Ok(LocalCandidateAppendOutcome::Duplicate(_))
     ));
     drop(ledger);
@@ -447,16 +453,46 @@ fn local_evidence_append_is_atomic_idempotent_and_conflict_safe() {
     insert_conflicting_local_evidence(&conflict, &evidence);
     drop(conflict);
 
+    let conflicting_replay = matched_local_mcap(&policy, 0x32, 42);
     assert!(matches!(
-        conflict_ledger.append_local_evidence_candidate(
-            matched_local_mcap(&policy, 0x32, 42),
-            "captures/front.mcap"
-        ),
+        conflict_ledger
+            .read_exact_local_evidence_replay(&conflicting_replay, "captures/front.mcap"),
+        Err(LedgerError::DuplicateIdentityConflict)
+    ));
+    assert!(matches!(
+        conflict_ledger.append_local_evidence_candidate(conflicting_replay, "captures/front.mcap"),
         Err(LedgerError::DuplicateIdentityConflict)
     ));
     drop(conflict_ledger);
     let conflict = Connection::open(conflict_database.path()).unwrap();
     assert_queue_counts(&conflict, (0, 0, 1));
+}
+
+#[test]
+fn local_evidence_replay_waits_for_missing_descriptor_repair() {
+    let database = TestDatabase::new("local-evidence-replay-repair");
+    let policy = policy();
+    let mut ledger = EdgeLedger::open_local_candidate(database.path(), &policy).unwrap();
+
+    assert!(matches!(
+        ledger.append_local_candidate(matched_local_mcap(&policy, 0x38, 48)),
+        Ok(LocalCandidateAppendOutcome::Accepted(_))
+    ));
+    let replay = matched_local_mcap(&policy, 0x38, 48);
+    assert_eq!(
+        ledger
+            .read_exact_local_evidence_replay(&replay, "captures/front.mcap")
+            .unwrap(),
+        None
+    );
+    assert!(matches!(
+        ledger.append_local_evidence_candidate(replay, "captures/front.mcap"),
+        Ok(LocalCandidateAppendOutcome::Duplicate(_))
+    ));
+    drop(ledger);
+
+    let connection = Connection::open(database.path()).unwrap();
+    assert_queue_counts(&connection, (1, 1, 1));
 }
 
 #[test]
