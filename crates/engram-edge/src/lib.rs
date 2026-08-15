@@ -7,6 +7,8 @@
 //! graceful signal-driven exit. Later sync, query-cache, and policy-runtime
 //! tasks remain explicitly unavailable rather than being simulated here.
 
+/// Conservative Edge degraded-mode reducer.
+pub mod degraded;
 /// Durable robot-local Evidence upload queue.
 pub mod evidence_queue;
 /// Durable robot-local event upload outbox.
@@ -19,13 +21,14 @@ use std::future::Future;
 use std::future::IntoFuture;
 use std::io::{self, Write};
 use std::net::SocketAddr;
+use std::num::NonZeroU64;
 use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::State;
-use axum::http::header;
+use axum::http::{header, StatusCode};
 use axum::response::IntoResponse;
 use axum::routing::get;
 use axum::{Json, Router};
@@ -49,10 +52,16 @@ use tokio_stream::wrappers::TcpListenerStream;
 use tonic::transport::Server;
 use uuid::Uuid;
 
+use crate::degraded::{
+    ActiveReason, ComponentHealth, DegradedConfig, DegradedMode, DegradedModes, DegradedReason,
+    DegradedSnapshot, DurableMemoryHealth, HealthFact, HealthUpdate, HubSyncHealth,
+    StateMachineHealth,
+};
 use crate::sync::protocol::LocalSyncScope;
 use crate::sync::{LocalSyncConfig, WorkloadTlsClientConfig};
 
 const RECEIPT_SCHEMA_VERSION: u8 = 1;
+const HEALTH_SCHEMA_VERSION: u8 = 2;
 const SCHEDULER_BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 const HEALTH_DRAIN_TIMEOUT: Duration = Duration::from_millis(500);
 const ADAPTER_DRAIN_TIMEOUT: Duration = Duration::from_secs(2);
@@ -60,15 +69,6 @@ const SYNC_DRAIN_TIMEOUT: Duration = Duration::from_secs(2);
 const SYNC_ABORT_JOIN_TIMEOUT: Duration = Duration::from_millis(250);
 const READINESS_PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 const MAX_READINESS_RESPONSE_BYTES: usize = 8 * 1024;
-const METRICS: &str = "# HELP engram_edge_ready Whether the edge ledger is ready.\n\
-# TYPE engram_edge_ready gauge\n\
-engram_edge_ready 1\n\
-# HELP engram_edge_queues_ready Whether the durable event and Evidence queues are ready.\n\
-# TYPE engram_edge_queues_ready gauge\n\
-engram_edge_queues_ready 1\n\
-# HELP engram_edge_hub_connected Whether the edge is connected to its hub.\n\
-# TYPE engram_edge_hub_connected gauge\n\
-engram_edge_hub_connected 0\n";
 const LOCAL_CANDIDATE_POLICY: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../config/event-source-admission/draft-m3-009-adapter-source-profile.json"
@@ -692,6 +692,8 @@ async fn serve(
         .map_err(|_| DaemonError::HealthBindFailed)?;
     let ledger = EdgeLedger::open(&ledger_path).map_err(|_| DaemonError::LedgerOpenFailed)?;
     let queues = EdgeUploadQueues::open(&ledger_path).map_err(|_| DaemonError::QueueOpenFailed)?;
+    let degraded_modes = capture_only_degraded_modes()?;
+
     let mut adapter = match adapter_config {
         Some(config) => Some(prepare_adapter_ingress(&ledger_path, *config).await?),
         None => None,
@@ -702,8 +704,10 @@ async fn serve(
     let (sync_shutdown, sync_task) = if let Some(sync) = sync {
         let (shutdown, receiver) = watch::channel(false);
         let path = ledger_path.clone();
+        let sync_health = degraded_modes.clone();
         let task = tokio::spawn(async move {
-            crate::sync::run_reconnecting_local_event_sync(path, *sync, receiver).await;
+            crate::sync::run_reconnecting_local_event_sync(path, *sync, receiver, sync_health)
+                .await;
         });
         (Some(shutdown), Some(task))
     } else {
@@ -712,14 +716,18 @@ async fn serve(
 
     let signal = shutdown_signal()?;
     let (begin_drain, drain_started) = oneshot::channel();
-    let server = axum::serve(listener, health_router(sync_configured))
+    let health_state = HealthState {
+        degraded_modes: degraded_modes.clone(),
+        sync_configured,
+    };
+    let server = axum::serve(listener, health_router(health_state))
         .with_graceful_shutdown(async {
             let _ = drain_started.await;
         })
         .into_future();
     let mut server = Box::pin(server);
     let mut signal = Box::pin(signal);
-    write_startup_receipt(actual_bind, adapter_bind, json)?;
+    write_startup_receipt(actual_bind, adapter_bind, &degraded_modes.snapshot(), json)?;
 
     let mut adapter_finished = false;
     let drain = {
@@ -781,6 +789,24 @@ async fn serve(
         .and_then(ensure_checkpoint_complete)?;
     sync_drain?;
     write_shutdown_receipt(checkpoint, drain?, json)
+}
+
+fn capture_only_degraded_modes() -> Result<DegradedModes, DaemonError> {
+    let degraded_modes = DegradedModes::start(DegradedConfig::capture_only())
+        .map_err(|_| DaemonError::InvalidConfig)?;
+    let _ = degraded_modes.update(HealthUpdate::DurableMemory(HealthFact {
+        revision: NonZeroU64::MIN,
+        state: DurableMemoryHealth::Healthy,
+    }));
+    let _ = degraded_modes.update(HealthUpdate::StateMachine(HealthFact {
+        revision: NonZeroU64::MIN,
+        state: StateMachineHealth::Healthy,
+    }));
+    let _ = degraded_modes.update(HealthUpdate::HubSync(HealthFact {
+        revision: NonZeroU64::MIN,
+        state: HubSyncHealth::Disconnected,
+    }));
+    Ok(degraded_modes)
 }
 
 type AdapterServer = Pin<Box<dyn Future<Output = Result<(), DaemonError>> + Send>>;
@@ -896,7 +922,7 @@ async fn drain_sync_task_with_timeouts(
 }
 
 async fn check_ready(address: SocketAddr, json: bool) -> Result<(), DaemonError> {
-    timeout(READINESS_PROBE_TIMEOUT, async {
+    let receipt = timeout(READINESS_PROBE_TIMEOUT, async {
         let mut stream = tokio::net::TcpStream::connect(address)
             .await
             .map_err(|_| DaemonError::ReadinessCheckFailed)?;
@@ -914,10 +940,10 @@ async fn check_ready(address: SocketAddr, json: bool) -> Result<(), DaemonError>
     })
     .await
     .map_err(|_| DaemonError::ReadinessCheckFailed)??;
-    write_readiness_receipt(json)
+    write_readiness_receipt(&receipt, json)
 }
 
-fn validate_readiness_response(response: &[u8]) -> Result<(), DaemonError> {
+fn validate_readiness_response(response: &[u8]) -> Result<ReadyProbeResponse, DaemonError> {
     if response.len() > MAX_READINESS_RESPONSE_BYTES {
         return Err(DaemonError::ReadinessCheckFailed);
     }
@@ -978,14 +1004,22 @@ fn validate_readiness_response(response: &[u8]) -> Result<(), DaemonError> {
 
     let receipt: ReadyProbeResponse =
         serde_json::from_slice(body).map_err(|_| DaemonError::ReadinessCheckFailed)?;
-    if receipt.schema_version != RECEIPT_SCHEMA_VERSION
-        || receipt.status != "OFFLINE_READY"
-        || receipt.ledger != "READY"
-        || receipt.hub != "DISCONNECTED"
-    {
+    let coherent = match receipt.status.as_str() {
+        "NORMAL" => receipt.ledger == "READY" && receipt.hub == "CONNECTED",
+        "OFFLINE_READY" => receipt.ledger == "READY" && receipt.hub == "DISCONNECTED",
+        "VERIFY_ONLY" | "ABSTAIN_PROTECTED" => {
+            matches!(receipt.ledger.as_str(), "READY" | "CONSTRAINED")
+                && matches!(
+                    receipt.hub.as_str(),
+                    "CONNECTED" | "DISCONNECTED" | "UNKNOWN"
+                )
+        }
+        _ => false,
+    };
+    if receipt.schema_version != RECEIPT_SCHEMA_VERSION || !coherent {
         return Err(DaemonError::ReadinessCheckFailed);
     }
-    Ok(())
+    Ok(receipt)
 }
 
 /// Writes one redacted failure receipt to stderr.
@@ -1002,14 +1036,20 @@ pub fn write_failure_receipt(error: DaemonError, json: bool) {
     }
 }
 
-fn health_router(sync_configured: bool) -> Router {
+#[derive(Clone, Debug)]
+struct HealthState {
+    degraded_modes: DegradedModes,
+    sync_configured: bool,
+}
+
+fn health_router(state: HealthState) -> Router {
     Router::new()
         .route("/live", get(live))
         .route("/ready", get(ready))
         .route("/health", get(health))
         .route("/metrics", get(metrics))
         .route("/version", get(version))
-        .with_state(sync_configured)
+        .with_state(state)
 }
 
 async fn live() -> Json<LiveResponse> {
@@ -1019,45 +1059,177 @@ async fn live() -> Json<LiveResponse> {
     })
 }
 
-async fn ready() -> Json<ReadyResponse> {
-    Json(ReadyResponse {
+async fn ready(State(state): State<HealthState>) -> (StatusCode, Json<ReadyResponse>) {
+    let snapshot = state.degraded_modes.snapshot();
+    let response = ReadyResponse {
         schema_version: RECEIPT_SCHEMA_VERSION,
-        status: "OFFLINE_READY",
-        ledger: "READY",
-        hub: "DISCONNECTED",
-    })
+        status: snapshot.mode.code(),
+        ledger: durable_component(&snapshot),
+        hub: hub_component(&snapshot),
+    };
+    (
+        if snapshot.ready {
+            StatusCode::OK
+        } else {
+            StatusCode::SERVICE_UNAVAILABLE
+        },
+        Json(response),
+    )
 }
 
-async fn health(State(sync_configured): State<bool>) -> Json<HealthResponse> {
+async fn health(State(state): State<HealthState>) -> Json<HealthResponse> {
+    let snapshot = state.degraded_modes.snapshot();
     Json(HealthResponse {
-        schema_version: RECEIPT_SCHEMA_VERSION,
-        status: "OFFLINE_READY",
-        degraded_mode: "OFFLINE_READY",
+        schema_version: HEALTH_SCHEMA_VERSION,
+        status: snapshot.mode.code(),
+        degraded_mode: snapshot.mode.code(),
+        transition_generation: snapshot.generation,
+        reasons: snapshot
+            .reasons
+            .iter()
+            .copied()
+            .map(ReasonResponse::from)
+            .collect(),
+        operational_envelope: OperationalEnvelopeResponse {
+            durable_capture: snapshot.envelope.durable_capture.code(),
+            memory_reads: snapshot.envelope.memory_reads.code(),
+            verification: snapshot.envelope.verification.code(),
+            protected_actions: snapshot.envelope.protected_actions.code(),
+        },
         components: ComponentStates {
-            ledger: "READY",
-            event_outbox: "READY",
-            evidence_queue: "READY",
-            hub: "DISCONNECTED",
-            sync_client: if sync_configured {
+            ledger: durable_component(&snapshot),
+            event_outbox: durable_component(&snapshot),
+            evidence_queue: durable_component(&snapshot),
+            hub: hub_component(&snapshot),
+            sync_client: if state.sync_configured {
                 "CONFIGURED_LOCAL_ONLY"
             } else {
                 "UNAVAILABLE"
             },
-            query_cache: "UNAVAILABLE",
-            policy_runtime: "UNAVAILABLE",
+            query_cache: "NOT_REQUIRED",
+            policy_runtime: snapshot.components.policy.code(),
+            authority: snapshot.components.authority.code(),
+            required_models: snapshot.components.required_models.code(),
+            calibration: snapshot.components.calibration.code(),
+            required_evidence: snapshot.components.required_evidence.code(),
+            clock: snapshot.components.clock.code(),
+            required_sensors: snapshot.components.required_sensors.code(),
+            state_machine: snapshot.components.state_machine.code(),
+            queue_pressure: "UNKNOWN",
+            storage_pressure: "UNKNOWN",
         },
         version: version_value(),
     })
 }
 
-async fn metrics() -> impl IntoResponse {
+async fn metrics(State(state): State<HealthState>) -> impl IntoResponse {
+    let body = metrics_body(&state.degraded_modes.snapshot());
     (
         [(
             header::CONTENT_TYPE,
             "text/plain; version=0.0.4; charset=utf-8",
         )],
-        METRICS,
+        body,
     )
+}
+
+fn metrics_body(snapshot: &DegradedSnapshot) -> String {
+    use std::fmt::Write as _;
+
+    let mut metrics = String::new();
+    let _ = writeln!(
+        metrics,
+        "# HELP engram_edge_ready Whether the declared local Edge capability is ready.\n\
+# TYPE engram_edge_ready gauge\n\
+engram_edge_ready {}",
+        u8::from(snapshot.ready)
+    );
+    let queues_ready = !has_reason(snapshot, DegradedReason::StorageCritical);
+    let _ = writeln!(
+        metrics,
+        "# HELP engram_edge_queues_ready Whether the durable event and Evidence queues are available.\n\
+# TYPE engram_edge_queues_ready gauge\n\
+engram_edge_queues_ready {}",
+        u8::from(queues_ready)
+    );
+    let hub_connected = !has_reason(snapshot, DegradedReason::HubDisconnected);
+    let _ = writeln!(
+        metrics,
+        "# HELP engram_edge_hub_connected Whether the Edge has an authenticated Hub connection.\n\
+# TYPE engram_edge_hub_connected gauge\n\
+engram_edge_hub_connected {}",
+        u8::from(hub_connected)
+    );
+    let _ = writeln!(
+        metrics,
+        "# HELP engram_edge_degraded_transitions_total Applied degraded-mode health transitions.\n\
+# TYPE engram_edge_degraded_transitions_total counter\n\
+engram_edge_degraded_transitions_total {}",
+        snapshot.generation
+    );
+    metrics.push_str(
+        "# HELP engram_edge_degraded_mode Current degraded mode as a one-hot gauge.\n\
+# TYPE engram_edge_degraded_mode gauge\n",
+    );
+    for mode in DegradedMode::ALL {
+        let _ = writeln!(
+            metrics,
+            "engram_edge_degraded_mode{{mode=\"{}\"}} {}",
+            mode.code(),
+            u8::from(snapshot.mode == mode)
+        );
+    }
+    metrics.push_str(
+        "# HELP engram_edge_degraded_reason Active stable degraded reasons.\n\
+# TYPE engram_edge_degraded_reason gauge\n",
+    );
+    for reason in DegradedReason::ALL {
+        let _ = writeln!(
+            metrics,
+            "engram_edge_degraded_reason{{reason=\"{}\"}} {}",
+            reason.code(),
+            u8::from(has_reason(snapshot, reason))
+        );
+    }
+    metrics.push_str(
+        "# HELP engram_edge_queue_pressure Current configured queue pressure class.\n\
+# TYPE engram_edge_queue_pressure gauge\n\
+engram_edge_queue_pressure{level=\"UNKNOWN\"} 1\n\
+# HELP engram_edge_storage_pressure Current observed storage pressure class.\n\
+# TYPE engram_edge_storage_pressure gauge\n\
+engram_edge_storage_pressure{level=\"UNKNOWN\"} 1\n",
+    );
+    metrics
+}
+
+fn has_reason(snapshot: &DegradedSnapshot, reason: DegradedReason) -> bool {
+    snapshot
+        .reasons
+        .iter()
+        .any(|active| active.reason == reason)
+}
+
+fn hub_component(snapshot: &DegradedSnapshot) -> &'static str {
+    match snapshot.components.hub_sync {
+        ComponentHealth::Connected => "CONNECTED",
+        ComponentHealth::Disconnected => "DISCONNECTED",
+        ComponentHealth::Unknown => "UNKNOWN",
+        ComponentHealth::InvariantViolation => "INVARIANT_VIOLATION",
+        other => other.code(),
+    }
+}
+
+fn durable_component(snapshot: &DegradedSnapshot) -> &'static str {
+    match snapshot.components.durable_memory {
+        ComponentHealth::Healthy => "READY",
+        ComponentHealth::Constrained => "CONSTRAINED",
+        ComponentHealth::Critical | ComponentHealth::Unavailable | ComponentHealth::Corrupt => {
+            "CRITICAL"
+        }
+        ComponentHealth::Unknown => "UNKNOWN",
+        ComponentHealth::InvariantViolation => "INVARIANT_VIOLATION",
+        other => other.code(),
+    }
 }
 
 async fn version() -> Json<serde_json::Value> {
@@ -1107,31 +1279,35 @@ fn ensure_checkpoint_complete(
 fn write_startup_receipt(
     health_bind: SocketAddr,
     adapter_bind: Option<SocketAddr>,
+    snapshot: &DegradedSnapshot,
     json: bool,
 ) -> Result<(), DaemonError> {
     let mut stdout = io::stdout().lock();
+    let state = snapshot.mode.code();
+    let hub = hub_component(snapshot);
+    let ledger = durable_component(snapshot);
     if let (true, Some(adapter_bind)) = (json, adapter_bind) {
         writeln!(
             stdout,
-            "{{\"schema_version\":{RECEIPT_SCHEMA_VERSION},\"event\":\"engramd_started\",\"state\":\"OFFLINE_READY\",\"hub\":\"DISCONNECTED\",\"ledger\":\"READY\",\"health_bind\":\"{health_bind}\",\"adapter_grpc_bind\":\"{adapter_bind}\",\"adapter_admission\":\"LOCAL_DEVELOPMENT_ONLY\"}}"
+            "{{\"schema_version\":{RECEIPT_SCHEMA_VERSION},\"event\":\"engramd_started\",\"state\":\"{state}\",\"hub\":\"{hub}\",\"ledger\":\"{ledger}\",\"health_bind\":\"{health_bind}\",\"adapter_grpc_bind\":\"{adapter_bind}\",\"adapter_admission\":\"LOCAL_DEVELOPMENT_ONLY\"}}"
         )
         .map_err(|_| DaemonError::OutputFailed)?;
     } else if json {
         writeln!(
             stdout,
-            "{{\"schema_version\":{RECEIPT_SCHEMA_VERSION},\"event\":\"engramd_started\",\"state\":\"OFFLINE_READY\",\"hub\":\"DISCONNECTED\",\"ledger\":\"READY\",\"health_bind\":\"{health_bind}\"}}"
+            "{{\"schema_version\":{RECEIPT_SCHEMA_VERSION},\"event\":\"engramd_started\",\"state\":\"{state}\",\"hub\":\"{hub}\",\"ledger\":\"{ledger}\",\"health_bind\":\"{health_bind}\"}}"
         )
         .map_err(|_| DaemonError::OutputFailed)?;
     } else if let Some(adapter_bind) = adapter_bind {
         writeln!(
             stdout,
-            "event=engramd_started state=OFFLINE_READY hub=DISCONNECTED ledger=READY health_bind={health_bind} adapter_grpc_bind={adapter_bind} adapter_admission=LOCAL_DEVELOPMENT_ONLY"
+            "event=engramd_started state={state} hub={hub} ledger={ledger} health_bind={health_bind} adapter_grpc_bind={adapter_bind} adapter_admission=LOCAL_DEVELOPMENT_ONLY"
         )
         .map_err(|_| DaemonError::OutputFailed)?;
     } else {
         writeln!(
             stdout,
-            "event=engramd_started state=OFFLINE_READY hub=DISCONNECTED ledger=READY health_bind={health_bind}"
+            "event=engramd_started state={state} hub={hub} ledger={ledger} health_bind={health_bind}"
         )
         .map_err(|_| DaemonError::OutputFailed)?;
     }
@@ -1164,18 +1340,21 @@ fn write_shutdown_receipt(
     stdout.flush().map_err(|_| DaemonError::OutputFailed)
 }
 
-fn write_readiness_receipt(json: bool) -> Result<(), DaemonError> {
+fn write_readiness_receipt(receipt: &ReadyProbeResponse, json: bool) -> Result<(), DaemonError> {
     let mut stdout = io::stdout().lock();
+    let status = &receipt.status;
+    let ledger = &receipt.ledger;
+    let hub = &receipt.hub;
     if json {
         writeln!(
             stdout,
-            "{{\"schema_version\":{RECEIPT_SCHEMA_VERSION},\"event\":\"engramd_readiness_checked\",\"status\":\"OFFLINE_READY\",\"ledger\":\"READY\",\"hub\":\"DISCONNECTED\"}}"
+            "{{\"schema_version\":{RECEIPT_SCHEMA_VERSION},\"event\":\"engramd_readiness_checked\",\"status\":\"{status}\",\"ledger\":\"{ledger}\",\"hub\":\"{hub}\"}}"
         )
         .map_err(|_| DaemonError::OutputFailed)?;
     } else {
         writeln!(
             stdout,
-            "event=engramd_readiness_checked status=OFFLINE_READY ledger=READY hub=DISCONNECTED"
+            "event=engramd_readiness_checked status={status} ledger={ledger} hub={hub}"
         )
         .map_err(|_| DaemonError::OutputFailed)?;
     }
@@ -1196,7 +1375,7 @@ struct ReadyResponse {
     hub: &'static str,
 }
 
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
 struct ReadyProbeResponse {
     schema_version: u8,
@@ -1210,8 +1389,38 @@ struct HealthResponse {
     schema_version: u8,
     status: &'static str,
     degraded_mode: &'static str,
+    transition_generation: u64,
+    reasons: Vec<ReasonResponse>,
+    operational_envelope: OperationalEnvelopeResponse,
     components: ComponentStates,
     version: serde_json::Value,
+}
+
+#[derive(Serialize)]
+struct ReasonResponse {
+    code: &'static str,
+    minimum_mode: &'static str,
+    recovery_condition: &'static str,
+    operator_guidance: &'static str,
+}
+
+impl From<ActiveReason> for ReasonResponse {
+    fn from(active: ActiveReason) -> Self {
+        Self {
+            code: active.reason.code(),
+            minimum_mode: active.minimum_mode.code(),
+            recovery_condition: active.reason.recovery_condition(),
+            operator_guidance: active.reason.operator_guidance(),
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct OperationalEnvelopeResponse {
+    durable_capture: &'static str,
+    memory_reads: &'static str,
+    verification: &'static str,
+    protected_actions: &'static str,
 }
 
 #[derive(Clone, Copy)]
@@ -1238,6 +1447,15 @@ struct ComponentStates {
     sync_client: &'static str,
     query_cache: &'static str,
     policy_runtime: &'static str,
+    authority: &'static str,
+    required_models: &'static str,
+    calibration: &'static str,
+    required_evidence: &'static str,
+    clock: &'static str,
+    required_sensors: &'static str,
+    state_machine: &'static str,
+    queue_pressure: &'static str,
+    storage_pressure: &'static str,
 }
 
 #[cfg(test)]
@@ -1530,13 +1748,130 @@ mod tests {
 
     #[tokio::test]
     async fn configured_local_sync_is_visible_without_claiming_hub_connectivity() {
-        let Json(configured) = health(State(true)).await;
+        let degraded_modes = capture_only_degraded_modes().expect("valid capture-only reducer");
+        let Json(configured) = health(State(HealthState {
+            degraded_modes: degraded_modes.clone(),
+            sync_configured: true,
+        }))
+        .await;
         assert_eq!(configured.status, "OFFLINE_READY");
         assert_eq!(configured.components.hub, "DISCONNECTED");
         assert_eq!(configured.components.sync_client, "CONFIGURED_LOCAL_ONLY");
 
-        let Json(default) = health(State(false)).await;
+        let Json(default) = health(State(HealthState {
+            degraded_modes,
+            sync_configured: false,
+        }))
+        .await;
         assert_eq!(default.components.sync_client, "UNAVAILABLE");
+    }
+
+    #[tokio::test]
+    async fn fault_matrix_keeps_ready_health_and_metrics_on_one_snapshot() {
+        use crate::degraded::{
+            AuthorityHealth, CalibrationHealth, ClockHealth, ConfigurableInput, PolicyHealth,
+            RequiredEvidenceHealth, RequiredModelHealth, RequiredSensorHealth,
+        };
+
+        fn fact<T>(revision: u64, state: T) -> HealthFact<T> {
+            HealthFact {
+                revision: NonZeroU64::new(revision).expect("test revision is non-zero"),
+                state,
+            }
+        }
+
+        let modes = DegradedModes::start(DegradedConfig::protected_actions(
+            [
+                ConfigurableInput::RequiredModels,
+                ConfigurableInput::Calibration,
+                ConfigurableInput::RequiredEvidence,
+                ConfigurableInput::RequiredSensors,
+            ],
+            [
+                ConfigurableInput::RequiredEvidence,
+                ConfigurableInput::RequiredSensors,
+            ],
+        ))
+        .expect("valid protected config");
+        for update in [
+            HealthUpdate::HubSync(fact(1, HubSyncHealth::AuthenticatedReachable)),
+            HealthUpdate::DurableMemory(fact(1, DurableMemoryHealth::Healthy)),
+            HealthUpdate::Policy(fact(1, PolicyHealth::Current)),
+            HealthUpdate::Authority(fact(1, AuthorityHealth::Current)),
+            HealthUpdate::RequiredModels(fact(1, RequiredModelHealth::Current)),
+            HealthUpdate::Calibration(fact(1, CalibrationHealth::Current)),
+            HealthUpdate::RequiredEvidence(fact(1, RequiredEvidenceHealth::Current)),
+            HealthUpdate::Clock(fact(1, ClockHealth::WithinBounds)),
+            HealthUpdate::RequiredSensors(fact(1, RequiredSensorHealth::Current)),
+            HealthUpdate::StateMachine(fact(1, StateMachineHealth::Healthy)),
+        ] {
+            let _ = modes.update(update);
+        }
+        let state = HealthState {
+            degraded_modes: modes.clone(),
+            sync_configured: true,
+        };
+
+        let Json(normal) = health(State(state.clone())).await;
+        assert_eq!(normal.status, "NORMAL");
+        assert!(normal.reasons.is_empty());
+
+        let _ = modes.update(HealthUpdate::HubSync(fact(2, HubSyncHealth::Disconnected)));
+        assert_eq!(health(State(state.clone())).await.0.status, "OFFLINE_READY");
+
+        let _ = modes.update(HealthUpdate::HubSync(fact(
+            3,
+            HubSyncHealth::AuthenticatedReachable,
+        )));
+        let _ = modes.update(HealthUpdate::DurableMemory(fact(
+            2,
+            DurableMemoryHealth::Constrained,
+        )));
+        assert_eq!(health(State(state.clone())).await.0.status, "VERIFY_ONLY");
+
+        let _ = modes.update(HealthUpdate::DurableMemory(fact(
+            3,
+            DurableMemoryHealth::Healthy,
+        )));
+        let _ = modes.update(HealthUpdate::Policy(fact(2, PolicyHealth::Stale)));
+        let Json(abstain) = health(State(state.clone())).await;
+        assert_eq!(abstain.status, "ABSTAIN_PROTECTED");
+        assert_eq!(abstain.components.policy_runtime, "STALE");
+        assert_eq!(abstain.reasons[0].code, "POLICY_STALE");
+        assert_eq!(abstain.reasons[0].minimum_mode, "ABSTAIN_PROTECTED");
+
+        let _ = modes.update(HealthUpdate::Policy(fact(3, PolicyHealth::Current)));
+        let _ = modes.update(HealthUpdate::DurableMemory(fact(
+            4,
+            DurableMemoryHealth::Critical,
+        )));
+        let (status, Json(not_ready)) = ready(State(state.clone())).await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(not_ready.status, "SAFE_STOP_MEMORY");
+        assert_eq!(not_ready.ledger, "CRITICAL");
+
+        let snapshot = modes.snapshot();
+        let metrics = metrics_body(&snapshot);
+        assert_eq!(
+            metrics.matches("engram_edge_degraded_mode{mode=").count(),
+            5
+        );
+        assert_eq!(
+            metrics
+                .matches("engram_edge_degraded_reason{reason=")
+                .count(),
+            13
+        );
+        assert!(metrics.contains("engram_edge_degraded_mode{mode=\"SAFE_STOP_MEMORY\"} 1"));
+        assert!(metrics.contains("engram_edge_degraded_reason{reason=\"STORAGE_CRITICAL\"} 1"));
+
+        let _ = modes.update(HealthUpdate::DurableMemory(fact(
+            5,
+            DurableMemoryHealth::Healthy,
+        )));
+        let (status, Json(recovered)) = ready(State(state)).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(recovered.status, "NORMAL");
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1607,7 +1942,34 @@ mod tests {
     #[test]
     fn readiness_response_requires_one_complete_exact_json_document() {
         let valid = b"HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: 83\r\n\r\n{\"schema_version\":1,\"status\":\"OFFLINE_READY\",\"ledger\":\"READY\",\"hub\":\"DISCONNECTED\"}";
-        assert_eq!(validate_readiness_response(valid), Ok(()));
+        assert_eq!(
+            validate_readiness_response(valid)
+                .expect("offline receipt is valid")
+                .status,
+            "OFFLINE_READY"
+        );
+
+        let verify_body = r#"{"schema_version":1,"status":"VERIFY_ONLY","ledger":"CONSTRAINED","hub":"CONNECTED"}"#;
+        let verify = format!(
+            "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{verify_body}",
+            verify_body.len()
+        );
+        assert_eq!(
+            validate_readiness_response(verify.as_bytes())
+                .expect("verify-only receipt is ready")
+                .status,
+            "VERIFY_ONLY"
+        );
+
+        let safe_stop_body = r#"{"schema_version":1,"status":"SAFE_STOP_MEMORY","ledger":"CRITICAL","hub":"DISCONNECTED"}"#;
+        let safe_stop = format!(
+            "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{safe_stop_body}",
+            safe_stop_body.len()
+        );
+        assert_eq!(
+            validate_readiness_response(safe_stop.as_bytes()),
+            Err(DaemonError::ReadinessCheckFailed)
+        );
 
         let extra_field = b"HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: 99\r\n\r\n{\"schema_version\":1,\"status\":\"OFFLINE_READY\",\"ledger\":\"READY\",\"hub\":\"DISCONNECTED\",\"admin\":\"READY\"}";
         assert_eq!(

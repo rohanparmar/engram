@@ -3,6 +3,7 @@
 use std::error::Error;
 use std::fmt::{Display, Formatter};
 use std::future::Future;
+use std::num::NonZeroU64;
 use std::path::Path;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -16,6 +17,10 @@ use tokio::time::{sleep, timeout};
 use tokio_stream::wrappers::ReceiverStream;
 use tonic::transport::{Certificate, ClientTlsConfig, Endpoint, Identity};
 use uuid::Uuid;
+
+use crate::degraded::{
+    DegradedModes, DurableMemoryHealth, HealthFact, HealthUpdate, HubSyncHealth, StateMachineHealth,
+};
 
 use super::protocol::{
     build_goodbye, build_hello, validate_event_ack_with_durable_sequences, validate_goodbye,
@@ -107,13 +112,18 @@ pub(crate) async fn run_reconnecting_local_event_sync(
     ledger_path: PathBuf,
     config: LocalSyncConfig,
     mut shutdown: watch::Receiver<bool>,
+    degraded_modes: DegradedModes,
 ) {
     let mut failure_backoff = INITIAL_FAILURE_BACKOFF;
+    let mut health = SyncHealthReporter::new(degraded_modes);
     loop {
         if *shutdown.borrow() {
             return;
         }
         let has_work = local_work_requires_connection(&ledger_path, &config);
+        if let Err(error) = has_work {
+            health.report_failure(error);
+        }
         if matches!(has_work, Ok(false)) {
             tokio::select! {
                 changed = shutdown.changed() => {
@@ -131,16 +141,20 @@ pub(crate) async fn run_reconnecting_local_event_sync(
             }
             result = synchronize_local_events_until_idle(&ledger_path, config.clone()) => result,
         };
-        let delay = if result.is_ok() {
-            failure_backoff = INITIAL_FAILURE_BACKOFF;
-            IDLE_RECONNECT_DELAY
-        } else {
-            let current = failure_backoff;
-            failure_backoff = failure_backoff
-                .checked_mul(2)
-                .unwrap_or(MAXIMUM_FAILURE_BACKOFF)
-                .min(MAXIMUM_FAILURE_BACKOFF);
-            current
+        let delay = match result {
+            Ok(_) => {
+                failure_backoff = INITIAL_FAILURE_BACKOFF;
+                IDLE_RECONNECT_DELAY
+            }
+            Err(error) => {
+                health.report_failure(error);
+                let current = failure_backoff;
+                failure_backoff = failure_backoff
+                    .checked_mul(2)
+                    .unwrap_or(MAXIMUM_FAILURE_BACKOFF)
+                    .min(MAXIMUM_FAILURE_BACKOFF);
+                current
+            }
         };
         tokio::select! {
             changed = shutdown.changed() => {
@@ -150,6 +164,49 @@ pub(crate) async fn run_reconnecting_local_event_sync(
             () = sleep(delay) => {}
         }
     }
+}
+
+struct SyncHealthReporter {
+    degraded_modes: DegradedModes,
+    hub_revision: u64,
+    durable_memory_revision: u64,
+    state_machine_revision: u64,
+}
+
+impl SyncHealthReporter {
+    fn new(degraded_modes: DegradedModes) -> Self {
+        Self {
+            degraded_modes,
+            hub_revision: 1,
+            durable_memory_revision: 1,
+            state_machine_revision: 1,
+        }
+    }
+
+    fn report_failure(&mut self, error: LocalSyncError) {
+        let update = match error {
+            LocalSyncError::Transport | LocalSyncError::RemoteRetryable => {
+                HealthUpdate::HubSync(HealthFact {
+                    revision: next_revision(&mut self.hub_revision),
+                    state: HubSyncHealth::Disconnected,
+                })
+            }
+            LocalSyncError::Storage => HealthUpdate::DurableMemory(HealthFact {
+                revision: next_revision(&mut self.durable_memory_revision),
+                state: DurableMemoryHealth::Critical,
+            }),
+            LocalSyncError::Protocol => HealthUpdate::StateMachine(HealthFact {
+                revision: next_revision(&mut self.state_machine_revision),
+                state: StateMachineHealth::InvariantViolation,
+            }),
+        };
+        let _ = self.degraded_modes.update(update);
+    }
+}
+
+fn next_revision(revision: &mut u64) -> NonZeroU64 {
+    *revision = revision.checked_add(1).unwrap_or(u64::MAX);
+    NonZeroU64::new(*revision).expect("health revision starts non-zero")
 }
 
 fn local_work_requires_connection(
@@ -374,6 +431,28 @@ fn new_id() -> [u8; 16] {
 mod tests {
     use super::*;
 
+    use crate::degraded::{
+        DegradedConfig, DegradedMode, DegradedModes, DegradedReason, DurableMemoryHealth,
+        HealthFact, HealthUpdate, HubSyncHealth, StateMachineHealth,
+    };
+
+    fn healthy_capture_modes() -> DegradedModes {
+        let modes = DegradedModes::start(DegradedConfig::capture_only()).expect("valid config");
+        let _ = modes.update(HealthUpdate::DurableMemory(HealthFact {
+            revision: std::num::NonZeroU64::MIN,
+            state: DurableMemoryHealth::Healthy,
+        }));
+        let _ = modes.update(HealthUpdate::StateMachine(HealthFact {
+            revision: std::num::NonZeroU64::MIN,
+            state: StateMachineHealth::Healthy,
+        }));
+        let _ = modes.update(HealthUpdate::HubSync(HealthFact {
+            revision: std::num::NonZeroU64::MIN,
+            state: HubSyncHealth::Disconnected,
+        }));
+        modes
+    }
+
     fn result(status: LocalEventResultStatus) -> ValidatedLocalEventResult {
         ValidatedLocalEventResult {
             input_index: 0,
@@ -404,5 +483,36 @@ mod tests {
         assert!(!retryable_results_require_reconnect(&[result(
             LocalEventResultStatus::Accepted
         )]));
+    }
+
+    #[test]
+    fn stable_sync_failure_classes_update_only_their_owned_health_slot() {
+        let transport_modes = healthy_capture_modes();
+        let mut transport = SyncHealthReporter::new(transport_modes.clone());
+        transport.report_failure(LocalSyncError::Transport);
+        let snapshot = transport_modes.snapshot();
+        assert_eq!(snapshot.mode, DegradedMode::OfflineReady);
+        assert_eq!(snapshot.reasons.len(), 1);
+        assert_eq!(snapshot.reasons[0].reason, DegradedReason::HubDisconnected);
+
+        let storage_modes = healthy_capture_modes();
+        let mut storage = SyncHealthReporter::new(storage_modes.clone());
+        storage.report_failure(LocalSyncError::Storage);
+        let snapshot = storage_modes.snapshot();
+        assert_eq!(snapshot.mode, DegradedMode::SafeStopMemory);
+        assert!(snapshot
+            .reasons
+            .iter()
+            .any(|reason| reason.reason == DegradedReason::StorageCritical));
+
+        let protocol_modes = healthy_capture_modes();
+        let mut protocol = SyncHealthReporter::new(protocol_modes.clone());
+        protocol.report_failure(LocalSyncError::Protocol);
+        let snapshot = protocol_modes.snapshot();
+        assert_eq!(snapshot.mode, DegradedMode::SafeStopMemory);
+        assert!(snapshot
+            .reasons
+            .iter()
+            .any(|reason| reason.reason == DegradedReason::StateInvariantViolation));
     }
 }

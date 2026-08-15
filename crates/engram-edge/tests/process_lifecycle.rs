@@ -293,15 +293,36 @@ fn daemon_is_offline_ready_and_sigterm_checkpoints_before_successful_exit() {
     assert_eq!(ready["hub"], "DISCONNECTED");
 
     let health = get_json(&daemon.health_bind, "/health");
+    assert_eq!(health["schema_version"], 2);
     assert_eq!(health["status"], "OFFLINE_READY");
     assert_eq!(health["degraded_mode"], "OFFLINE_READY");
+    assert_eq!(health["transition_generation"], 3);
+    assert_eq!(health["reasons"][0]["code"], "HUB_DISCONNECTED");
+    assert_eq!(
+        health["reasons"][0]["recovery_condition"],
+        "RESTORE_AUTHENTICATED_HUB"
+    );
+    assert_eq!(
+        health["operational_envelope"]["durable_capture"],
+        "NO_ADDITIONAL_RESTRICTION"
+    );
+    assert_eq!(
+        health["operational_envelope"]["protected_actions"],
+        "NOT_CONFIGURED"
+    );
     assert_eq!(health["components"]["ledger"], "READY");
     assert_eq!(health["components"]["event_outbox"], "READY");
     assert_eq!(health["components"]["evidence_queue"], "READY");
     assert_eq!(health["components"]["hub"], "DISCONNECTED");
     assert_eq!(health["components"]["sync_client"], "UNAVAILABLE");
-    assert_eq!(health["components"]["query_cache"], "UNAVAILABLE");
-    assert_eq!(health["components"]["policy_runtime"], "UNAVAILABLE");
+    assert_eq!(health["components"]["query_cache"], "NOT_REQUIRED");
+    assert_eq!(health["components"]["policy_runtime"], "NOT_REQUIRED");
+    assert_eq!(health["components"]["authority"], "NOT_REQUIRED");
+    assert_eq!(health["components"]["required_models"], "NOT_REQUIRED");
+    assert_eq!(health["components"]["calibration"], "NOT_REQUIRED");
+    assert_eq!(health["components"]["required_evidence"], "NOT_REQUIRED");
+    assert_eq!(health["components"]["clock"], "NOT_REQUIRED");
+    assert_eq!(health["components"]["required_sensors"], "NOT_REQUIRED");
 
     let version = get_json(&daemon.health_bind, "/version");
     assert_eq!(version["release_version"], "0.1.0-dev.0");
@@ -314,18 +335,16 @@ fn daemon_is_offline_ready_and_sigterm_checkpoints_before_successful_exit() {
         .lines()
         .any(|line| line
             .eq_ignore_ascii_case("content-type: text/plain; version=0.0.4; charset=utf-8")));
-    assert_eq!(
-        metrics,
-        "# HELP engram_edge_ready Whether the edge ledger is ready.\n\
-# TYPE engram_edge_ready gauge\n\
-engram_edge_ready 1\n\
-# HELP engram_edge_queues_ready Whether the durable event and Evidence queues are ready.\n\
-# TYPE engram_edge_queues_ready gauge\n\
-engram_edge_queues_ready 1\n\
-# HELP engram_edge_hub_connected Whether the edge is connected to its hub.\n\
-# TYPE engram_edge_hub_connected gauge\n\
-engram_edge_hub_connected 0\n"
-    );
+    assert!(metrics.contains("engram_edge_ready 1\n"));
+    assert!(metrics.contains("engram_edge_queues_ready 1\n"));
+    assert!(metrics.contains("engram_edge_hub_connected 0\n"));
+    assert!(metrics.contains("engram_edge_degraded_transitions_total 3\n"));
+    assert!(metrics.contains("engram_edge_degraded_mode{mode=\"OFFLINE_READY\"} 1\n"));
+    assert!(metrics.contains("engram_edge_degraded_mode{mode=\"NORMAL\"} 0\n"));
+    assert!(metrics.contains("engram_edge_degraded_reason{reason=\"HUB_DISCONNECTED\"} 1\n"));
+    assert!(metrics.contains("engram_edge_degraded_reason{reason=\"POLICY_STALE\"} 0\n"));
+    assert!(metrics.contains("engram_edge_queue_pressure{level=\"UNKNOWN\"} 1\n"));
+    assert!(metrics.contains("engram_edge_storage_pressure{level=\"UNKNOWN\"} 1\n"));
 
     let (status, shutdown, stderr) = daemon.signal_and_wait("-TERM");
     assert!(status.success(), "stderr: {stderr}");

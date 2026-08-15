@@ -9671,3 +9671,44 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - Post-merge live state showed PR #94 `MERGED`, `origin/main` at the merge SHA,
   and zero open PRs. EMP-RFC 0002 is now the accepted source of truth; formal
   M3-010 remains `TODO` pending its dependencies and runtime evidence.
+
+## 2026-08-15 — M3-010 feature-first degraded-mode runtime candidate
+
+- **Completion boundary:** The bounded runtime slice is implemented and locally
+  green, but formal M3-010 remains `TODO`. M3-002, M3-005, and M3-006 are still
+  incomplete, and M3-012 owns production-shaped fault, restart, network, and
+  72-hour offline/chaos evidence.
+- **Module decision:** One cloneable fixed-slot reducer owns all mode semantics
+  behind `start`, typed `update`, and immutable `snapshot`. It retains all
+  active reasons in canonical order and selects their maximum minimum mode.
+  Startup, readiness, health, metrics, receipts, and sync reporting project the
+  same snapshot instead of independently inferring degraded state.
+- **Recovery decision:** Each producer owns a monotonic revision and one typed
+  slot. Identical updates are idempotent. Older facts and same-revision
+  contradictions latch `STATE_INVARIANT_VIOLATION`; only a newer healthy update
+  from that same source clears its latch. Never add timeout recovery,
+  cross-owner recovery, or a generic clear-all operation.
+- **Current producer boundary:** Capture-only startup explicitly marks durable
+  memory and the reducer state machine healthy and the Hub disconnected, so its
+  truthful mode is `OFFLINE_READY`. Optional policy, Authority, model,
+  calibration, Evidence, clock, and sensor slots are `NOT_REQUIRED`. Sync
+  transport/retryable failures own the Hub slot; storage and protocol failures
+  fail closed through durable-memory and state-machine slots.
+- **Telemetry decision:** `/health` schema 2, `/ready` compatibility schema 1,
+  startup/readiness receipts, and Prometheus output share the reducer snapshot.
+  Metrics have exactly five mode and 13 reason series. Queue and storage
+  pressure remain the value-free bounded label `UNKNOWN` until real observers
+  exist; do not fabricate an available/constrained state from queue opening.
+- **Observed evidence:** Strict Clippy passed with warnings denied. All 65 Edge
+  targets passed. The property-style reducer test covers 1,536 representative
+  fault vectors in both canonical and reverse order; focused tests cover all
+  five modes, stable reason metadata, source-isolated recovery, replay and
+  contradiction handling, process surfaces, fixed cardinality, and sync error
+  ownership.
+- **Edge cases and future guidance:** A bounded sync session ending successfully
+  does not prove a persistent authenticated Hub connection, so it must not
+  transition the daemon to `NORMAL`. Transition generation and integrity latches
+  are process-local; restart reacquires required truth from unknown. There is no
+  production fault endpoint. Future protected-action capabilities must declare
+  and wire their exact required inputs before consuming this reducer rather
+  than treating capture-only `NOT_REQUIRED` slots as healthy.

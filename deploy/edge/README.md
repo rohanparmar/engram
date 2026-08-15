@@ -112,5 +112,7 @@ docker exec engramd /usr/local/bin/engramd \
 The explicit state mount is required; Docker does not correct its host
 ownership. Health remains container-local on `127.0.0.1:8088`; it is not a
 remotely exposed admin interface. The image `HEALTHCHECK` uses the same bounded
-readiness command and fails closed unless `/ready` reports `OFFLINE_READY`, a
-ready ledger, and a disconnected Hub.
+readiness command. It accepts a coherent ready receipt in `NORMAL`,
+`OFFLINE_READY`, `VERIFY_ONLY`, or `ABSTAIN_PROTECTED` and rejects
+`SAFE_STOP_MEMORY` or inconsistent ledger/Hub fields. Capture-only startup is
+expected to report `OFFLINE_READY`, a ready ledger, and a disconnected Hub.
