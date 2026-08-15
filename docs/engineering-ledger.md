@@ -9855,15 +9855,16 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   and same-ticket ambiguous-PUT recovery. The full migration integration gate
   passed schema-22 apply/no-op, snapshot/catalog equality, exact security
   inventories, adversarial history, serialization, and failure atomicity.
-- **Fixed-head review corrections:** Four review rounds across Standards,
-  specification, and adversarial axes found five P1 and seven P2 issues. Edge
+- **Fixed-head review corrections:** Five review rounds across Standards,
+  specification, and adversarial axes found five P1 and eight P2 issues. Edge
   v5 now durably stages the exact attempt before PUT, retries the same unexpired
   ticket after an ambiguous response, and replays completion after local upload
   confirmation. The attempt also binds peer, capability digest, exact origin,
   and canonical ticket path so configuration drift cannot transmit bytes or a
   current bearer secret to an earlier endpoint. Expired unconfirmed attempts
   remain immutable but may obtain a fresh current-binding ticket, so legitimate
-  reconfiguration does not wedge the item. Hub ticket,
+  reconfiguration does not wedge the item; its regression directly seeds the
+  expired fact and has no wall-clock race. Hub ticket,
   observation, and receipt facts are robot/boot-bound at query and FK levels;
   exact existing files re-fsync their root; simultaneous identical observations
   converge through conflict-free insert plus exact reload; and a committed exact

@@ -1633,29 +1633,45 @@ mod lifecycle_tests {
         let (upload_origin, upload_stop, upload_server) =
             start_upload_server(upload_count.clone()).await;
         let scripted = Arc::new(Mutex::new(ScriptState::new(scope, upload_origin.clone())));
-        scripted.lock().unwrap().ticket_lifetime_seconds = 1;
         let (endpoint, sync_stop, sync_server) = start_sync_server(scripted.clone()).await;
-        let original = LocalSyncConfig::try_new(endpoint.clone(), uuid_v7(9), scope)
+        let previous_upload = EvidenceUploadConfig::try_new(
+            evidence_root.clone(),
+            TEST_CAPABILITY.to_owned(),
+            &upload_origin,
+        )
+        .unwrap();
+        let expired_ticket = uuid_v7(90);
+        Connection::open(&ledger_path)
             .unwrap()
-            .with_evidence_upload(
-                EvidenceUploadConfig::try_new(
-                    evidence_root.clone(),
-                    TEST_CAPABILITY.to_owned(),
+            .execute(
+                "INSERT INTO edge_evidence_upload_attempts_v1 (
+                    evidence_id, tenant_id, site_id, robot_id, robot_boot_id,
+                    peer_id, capability_sha256, upload_origin, ticket_id,
+                    upload_uri, expires_at_seconds, expires_at_nanos,
+                    completion_message_id, completion_trace_id, scope
+                 ) VALUES (
+                    ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 1, 0,
+                    ?11, ?12, 'LOCAL_DEVELOPMENT_ONLY'
+                 )",
+                params![
+                    evidence.evidence_id(),
+                    scope.tenant_id(),
+                    scope.site_id(),
+                    scope.robot_id(),
+                    scope.robot_boot_id(),
+                    uuid_v7(9),
+                    previous_upload.capability_sha256(),
                     &upload_origin,
-                )
-                .unwrap(),
-            );
-
-        CUT_AFTER_PUT_BEFORE_UPLOAD_RECEIPT
-            .lock()
-            .unwrap()
-            .insert(evidence.evidence_id());
-        assert_eq!(
-            synchronize_local_events_until_idle(&ledger_path, original).await,
-            Err(LocalSyncError::Transport),
-        );
-        assert_eq!(upload_count.load(Ordering::SeqCst), 1);
-        tokio::time::sleep(Duration::from_millis(1_100)).await;
+                    expired_ticket,
+                    format!(
+                        "{upload_origin}/v1/sync/evidence-uploads/{}",
+                        Uuid::from_bytes(expired_ticket)
+                    ),
+                    uuid_v7(91),
+                    uuid_v7(92),
+                ],
+            )
+            .unwrap();
 
         let current = LocalSyncConfig::try_new(endpoint, uuid_v7(10), scope)
             .unwrap()
@@ -1672,15 +1688,24 @@ mod lifecycle_tests {
             .unwrap();
         assert_eq!(recovered.evidence_uploaded, 1);
         assert_eq!(recovered.evidence_durable, 1);
-        assert_eq!(upload_count.load(Ordering::SeqCst), 2);
+        assert_eq!(upload_count.load(Ordering::SeqCst), 1);
         {
             let state = scripted.lock().unwrap();
-            assert_eq!(state.ticket_count, 2);
-            assert_eq!(
-                state.order,
-                ["hello", "manifest", "hello", "manifest", "complete", "goodbye",]
-            );
+            assert_eq!(state.ticket_count, 1);
+            assert_eq!(state.order, ["hello", "manifest", "complete", "goodbye"]);
         }
+        assert_eq!(
+            Connection::open(&ledger_path)
+                .unwrap()
+                .query_row(
+                    "SELECT count(*) FROM edge_evidence_upload_attempts_v1
+                     WHERE evidence_id = ?1",
+                    [evidence.evidence_id()],
+                    |row| row.get::<_, i64>(0),
+                )
+                .unwrap(),
+            2,
+        );
         assert!(EvidenceQueue::open(&ledger_path)
             .unwrap()
             .state(evidence)
@@ -1872,7 +1897,6 @@ mod lifecycle_tests {
         dropped_completion: Option<SyncMessage>,
         replayed_exact_completion: bool,
         ticket_count: u64,
-        ticket_lifetime_seconds: u64,
         next_session: u8,
         next_response: u8,
     }
@@ -1889,7 +1913,6 @@ mod lifecycle_tests {
                 dropped_completion: None,
                 replayed_exact_completion: false,
                 ticket_count: 0,
-                ticket_lifetime_seconds: 60,
                 next_session: 100,
                 next_response: 150,
             }
@@ -2119,8 +2142,7 @@ mod lifecycle_tests {
                 )];
                 if !already_durable {
                     state.ticket_count += 1;
-                    let ticket_seed = u8::try_from(34 + state.ticket_count).unwrap();
-                    let ticket_id = uuid_v7(ticket_seed);
+                    let ticket_id = uuid_v7(35);
                     let now = SystemTime::now()
                         .duration_since(std::time::UNIX_EPOCH)
                         .unwrap()
@@ -2133,7 +2155,7 @@ mod lifecycle_tests {
                             Uuid::from_bytes(ticket_id)
                         ),
                         expires_at: Some(Timestamp {
-                            seconds: i64::try_from(now + state.ticket_lifetime_seconds).unwrap(),
+                            seconds: i64::try_from(now + 60).unwrap(),
                             nanos: 0,
                         }),
                         maximum_bytes: entry.byte_size,
