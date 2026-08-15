@@ -8,12 +8,20 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use ed25519_dalek::SigningKey;
 use engram_append::draft_batch_hash;
+use engram_core::event::{decode_and_validate, evidence_object_schema_registration};
 use engram_core::proto::engram_memory_service_client::EngramMemoryServiceClient;
-use engram_core::proto::{AppendEventsRequest, Compression, EventAppendStatus, RequestContext};
+use engram_core::proto::{
+    AppendEventsRequest, Compression, EventAppendStatus, EventEnvelope, EvidenceKind,
+    EvidenceObject, RequestContext,
+};
+use engram_core::signature::{sign, KeyValidity, SigningKeyRecord};
 use engram_ledger::EdgeLedger;
+use prost::Message;
 use rusqlite::Connection;
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use tonic::Request;
 use uuid::Uuid;
 
@@ -24,8 +32,17 @@ const SITE_ID: &str = "01989abc-0000-7000-8000-000000000003";
 const PRINCIPAL_ID: &str = "01989abc-0000-7000-8000-000000000004";
 const ROBOT_ID: &str = "01989abc-0000-7000-8000-000000000005";
 const ROBOT_BOOT_ID: &str = "01989abc-0000-7000-8000-000000000006";
+const PEER_ID: &str = "01989abc-0000-7000-8000-000000000007";
+const EVIDENCE_ID: &str = "01989abc-0000-7000-8000-000000000008";
 const PURPOSE: &str = "robot-observation";
 const TRACEPARENT: &str = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
+const EVIDENCE_UPLOAD_CAPABILITY: &str = "local-evidence-upload-capability-0001";
+const MCAP_FIXTURE: &[u8] =
+    include_bytes!("../../../adapters/mcap/fixtures/synthetic-two-channel.mcap");
+const TEST_SEED: [u8; 32] = [
+    0x9d, 0x61, 0xb1, 0x9d, 0xef, 0xfd, 0x5a, 0x60, 0xba, 0x84, 0x4a, 0xf4, 0x92, 0xec, 0x2c, 0xc4,
+    0x44, 0x49, 0xc5, 0x69, 0x7b, 0x32, 0x69, 0x19, 0x70, 0x3b, 0xac, 0x03, 0x1c, 0xae, 0x7f, 0x60,
+];
 static NEXT_TEMPORARY_DIRECTORY: AtomicU64 = AtomicU64::new(0);
 
 struct TempDir {
@@ -72,14 +89,18 @@ struct RunningDaemon {
 
 impl RunningDaemon {
     fn start(ledger_path: &Path) -> Self {
-        Self::start_with_adapter(ledger_path, false)
+        Self::start_with_adapter(ledger_path, false, None)
     }
 
     fn start_adapter(ledger_path: &Path) -> Self {
-        Self::start_with_adapter(ledger_path, true)
+        Self::start_with_adapter(ledger_path, true, None)
     }
 
-    fn start_with_adapter(ledger_path: &Path, adapter: bool) -> Self {
+    fn start_adapter_with_evidence(ledger_path: &Path, evidence_root: &Path) -> Self {
+        Self::start_with_adapter(ledger_path, true, Some(evidence_root))
+    }
+
+    fn start_with_adapter(ledger_path: &Path, adapter: bool, evidence_root: Option<&Path>) -> Self {
         let mut command = Command::new(env!("CARGO_BIN_EXE_engramd"));
         command
             .arg("--ledger-path")
@@ -101,6 +122,27 @@ impl RunningDaemon {
                 .arg("--adapter-purpose")
                 .arg(PURPOSE)
                 .arg("--adapter-local-candidate");
+        }
+        if let Some(evidence_root) = evidence_root {
+            command
+                .arg("--hub-endpoint")
+                .arg("http://127.0.0.1:9")
+                .arg("--sync-peer-id")
+                .arg(PEER_ID)
+                .arg("--sync-tenant-id")
+                .arg(TENANT_ID)
+                .arg("--sync-site-id")
+                .arg(SITE_ID)
+                .arg("--sync-robot-id")
+                .arg(ROBOT_ID)
+                .arg("--sync-robot-boot-id")
+                .arg(ROBOT_BOOT_ID)
+                .arg("--sync-evidence-root")
+                .arg(evidence_root)
+                .arg("--sync-evidence-upload-capability")
+                .arg(EVIDENCE_UPLOAD_CAPABILITY)
+                .arg("--sync-evidence-upload-origin")
+                .arg("http://127.0.0.1:9");
         }
         let mut child = command
             .arg("--json")
@@ -202,6 +244,124 @@ async fn local_adapter_append_is_idempotent_and_durable_across_restart() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn local_adapter_atomically_projects_verified_mcap_for_sync() {
+    let directory = TempDir::new().expect("temporary directory");
+    let ledger_path = directory.path().join("edge.sqlite3");
+    let evidence_root = directory.path().join("evidence");
+    std::fs::create_dir_all(evidence_root.join("objects"))
+        .expect("private Evidence object directory is created");
+    let object_path = evidence_root.join(format!("objects/{}.mcap", uuid(EVIDENCE_ID)));
+    std::fs::write(&object_path, MCAP_FIXTURE)
+        .expect("exact local MCAP is written beneath the server-owned root");
+    let event_wire = signed_mcap_evidence_event();
+
+    let daemon = RunningDaemon::start_adapter_with_evidence(&ledger_path, &evidence_root);
+    let adapter_bind = daemon
+        .adapter_bind
+        .as_deref()
+        .expect("adapter receipt includes bound address");
+    assert_eq!(
+        append_wire(adapter_bind, &event_wire).await,
+        EventAppendStatus::Accepted
+    );
+    std::fs::remove_file(object_path)
+        .expect("accepted local MCAP is removed before exact durable replay");
+    assert_eq!(
+        append_wire(adapter_bind, &event_wire).await,
+        EventAppendStatus::Duplicate
+    );
+    let (status, _, stderr) = daemon.signal_and_wait("-TERM");
+    assert!(status.success(), "stderr: {stderr}");
+
+    let connection = Connection::open(&ledger_path).expect("projected Edge ledger opens");
+    let counts = connection
+        .query_row(
+            "SELECT
+                (SELECT count(*) FROM edge_events_v1),
+                (SELECT count(*) FROM edge_event_outbox_v1),
+                (SELECT count(*) FROM edge_evidence_queue_items_v1)",
+            [],
+            |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, i64>(2)?,
+                ))
+            },
+        )
+        .expect("atomic projection counts are readable");
+    assert_eq!(counts, (1, 1, 1));
+    let descriptor = connection
+        .query_row(
+            "SELECT local_locator, mime_type, byte_size, sha256
+             FROM edge_evidence_queue_items_v1 WHERE evidence_id = ?1",
+            [uuid(EVIDENCE_ID).as_bytes()],
+            |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                    row.get::<_, Vec<u8>>(3)?,
+                ))
+            },
+        )
+        .expect("exact Evidence descriptor is readable");
+    assert_eq!(descriptor.0, format!("objects/{}.mcap", uuid(EVIDENCE_ID)));
+    assert_eq!(descriptor.1, "application/mcap");
+    assert_eq!(descriptor.2, format!("{:020}", MCAP_FIXTURE.len()));
+    assert_eq!(descriptor.3, Sha256::digest(MCAP_FIXTURE).as_slice());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn local_adapter_rejects_unverified_mcap_without_durable_rows() {
+    let directory = TempDir::new().expect("temporary directory");
+    let ledger_path = directory.path().join("edge.sqlite3");
+    let evidence_root = directory.path().join("evidence");
+    std::fs::create_dir_all(evidence_root.join("objects"))
+        .expect("private Evidence object directory is created");
+    let event_wire = signed_mcap_evidence_event();
+    let object_path = evidence_root.join(format!("objects/{}.mcap", uuid(EVIDENCE_ID)));
+
+    let daemon = RunningDaemon::start_adapter_with_evidence(&ledger_path, &evidence_root);
+    let adapter_bind = daemon
+        .adapter_bind
+        .as_deref()
+        .expect("adapter receipt includes bound address");
+    assert_eq!(
+        append_wire(adapter_bind, &event_wire).await,
+        EventAppendStatus::RetryableError
+    );
+
+    std::fs::write(&object_path, b"not the declared MCAP")
+        .expect("corrupt local object is written beneath the server-owned root");
+    assert_eq!(
+        append_wire(adapter_bind, &event_wire).await,
+        EventAppendStatus::Rejected
+    );
+    let (status, _, stderr) = daemon.signal_and_wait("-TERM");
+    assert!(status.success(), "stderr: {stderr}");
+
+    let connection = Connection::open(&ledger_path).expect("Edge ledger opens");
+    let counts = connection
+        .query_row(
+            "SELECT
+                (SELECT count(*) FROM edge_events_v1),
+                (SELECT count(*) FROM edge_event_outbox_v1),
+                (SELECT count(*) FROM edge_evidence_queue_items_v1)",
+            [],
+            |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, i64>(2)?,
+                ))
+            },
+        )
+        .expect("failed admission counts are readable");
+    assert_eq!(counts, (0, 0, 0));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn canceled_adapter_write_is_fenced_before_sigterm_checkpoint() {
     let directory = TempDir::new().expect("temporary directory");
     let ledger_path = directory.path().join("edge.sqlite3");
@@ -235,10 +395,15 @@ async fn canceled_adapter_write_is_fenced_before_sigterm_checkpoint() {
 
 #[allow(deprecated)]
 async fn append_golden(address: &str) -> EventAppendStatus {
+    append_wire(address, GOLDEN_WIRE).await
+}
+
+#[allow(deprecated)]
+async fn append_wire(address: &str, wire: &[u8]) -> EventAppendStatus {
     let mut client = EngramMemoryServiceClient::connect(format!("http://{address}"))
         .await
         .expect("generated client connects to the adapter ingress");
-    let event_wires = vec![GOLDEN_WIRE.to_vec()];
+    let event_wires = vec![wire.to_vec()];
     let message = AppendEventsRequest {
         context: Some(RequestContext {
             principal_id: uuid(PRINCIPAL_ID).as_bytes().to_vec(),
@@ -265,6 +430,51 @@ async fn append_golden(address: &str) -> EventAppendStatus {
         .expect("append request succeeds")
         .into_inner();
     EventAppendStatus::try_from(response.results[0].status).expect("known append status")
+}
+
+fn signed_mcap_evidence_event() -> Vec<u8> {
+    let mut event = EventEnvelope::decode(GOLDEN_WIRE).expect("golden Event decodes");
+    event.source_sequence = Some(0);
+    let mut evidence = EvidenceObject::decode(
+        event
+            .payload
+            .as_ref()
+            .expect("golden payload is present")
+            .value
+            .as_slice(),
+    )
+    .expect("golden EvidenceObject decodes");
+    evidence.evidence_id = uuid(EVIDENCE_ID).as_bytes().to_vec();
+    evidence.site_id.clone_from(&event.site_id);
+    evidence.source_actor_id.clone_from(&event.source_actor_id);
+    evidence.kind = EvidenceKind::Mcap as i32;
+    "engram://fixture/local-mcap".clone_into(&mut evidence.uri);
+    "application/mcap".clone_into(&mut evidence.mime_type);
+    evidence.byte_size = u64::try_from(MCAP_FIXTURE.len()).expect("fixture size fits u64");
+    evidence.sha256 = Sha256::digest(MCAP_FIXTURE).to_vec();
+    evidence.encrypted = false;
+    evidence.key_reference.clear();
+    evidence.privacy_class = event.privacy_class;
+    evidence.retention_class = event.retention_class;
+    event
+        .payload
+        .as_mut()
+        .expect("golden payload remains present")
+        .value = evidence.encode_to_vec();
+    event.content_hash.clear();
+    event.signature = None;
+    let validated = decode_and_validate(
+        &event.encode_to_vec(),
+        &[evidence_object_schema_registration()],
+    )
+    .expect("local MCAP EvidenceObject validates before signing");
+    let signing_key = SigningKey::from_bytes(&TEST_SEED);
+    let validity = KeyValidity::new(1_700_000_000, 0, 1_900_000_000, 0)
+        .expect("public fixture signing validity is valid");
+    sign(&validated, &SigningKeyRecord::new(&signing_key, validity))
+        .expect("local MCAP EvidenceObject signs")
+        .wire()
+        .to_vec()
 }
 
 fn uuid(value: &str) -> Uuid {

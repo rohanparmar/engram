@@ -105,9 +105,14 @@ ENGRAM_HUB_LOCAL_EVIDENCE_UPLOAD_ROOT=/absolute/existing/path/uploads
 ENGRAM_HUB_LOCAL_EVIDENCE_UPLOAD_CAPABILITY=the-same-32-to-256-visible-ascii-secret-as-edge
 ```
 
-The Hub advertises Evidence capacity only when this pair is present. It issues
+The Hub advertises Evidence capacity only when this pair is present. An
+accepted signed Event using the registered EvidenceObject triple atomically
+creates its exact authoritative `evidence_objects` parent alongside Event
+admission; an exact duplicate repairs a missing parent in the same transaction,
+while any conflicting parent fails closed without overwrite. PostgreSQL stores
+`created_at` at microsecond precision. The transfer lane then issues
 numeric-loopback, PUT-only tickets for exact one-entry MCAP manifests whose
-authoritative `evidence_objects` parent already exists. The capability is
+parent exists. The capability is
 stored only as a domain-separated digest. Successful PUT verifies exact size,
 SHA-256, and bounded MCAP structure, durably places the bytes, and records an
 upload observation; only a later sync completion returns an unsigned
@@ -123,8 +128,8 @@ addition to the existing Scope values it requires
 Draft version, receive a durable local session/cursor, append exact Event wires,
 replay an uncertain operation, and close cleanly. Every resulting receipt and
 cursor is explicitly `LOCAL_DEVELOPMENT_ONLY`; configured Scope is not peer
-authentication. The optional local MCAP transfer above is available, while
-runtime Evidence-parent projection/enqueue, package updates, production
+authentication. The optional local MCAP transfer and runtime parent projection
+above are available, while package updates, production
 backpressure, remote object storage, mTLS, and authenticated Hub authority
 remain unavailable.
 

@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use ed25519_dalek::SigningKey;
 use engram_core::event::{decode_and_validate, evidence_object_schema_registration};
-use engram_core::proto::{EventEnvelope, EvidenceObject};
+use engram_core::proto::{EventEnvelope, EvidenceKind, EvidenceObject};
 use engram_core::signature::{sign, KeyValidity, SigningKeyRecord};
 use engram_core::source_admission::{
     SourceAdmissionPolicySnapshot, SourcePolicyMatchedEventEnvelope,
@@ -13,6 +13,7 @@ use engram_ledger::{
     MAX_BOUNDED_REPLAY_PROTOBUF_BYTES,
 };
 use prost::Message;
+use rusqlite::{params, Connection};
 
 const GOLDEN_WIRE: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -411,6 +412,257 @@ fn scoped_boot_read_enforces_the_aggregate_protobuf_byte_boundary() {
     ));
 }
 
+#[test]
+fn local_evidence_append_is_atomic_idempotent_and_conflict_safe() {
+    let database = TestDatabase::new("local-evidence-atomic");
+    let policy = policy();
+    let matched = matched_local_mcap(&policy, 0x31, 41);
+    let event_id = matched.event().event_id.clone();
+    let evidence =
+        EvidenceObject::decode(matched.event().payload.as_ref().unwrap().value.as_slice()).unwrap();
+    let mut ledger = EdgeLedger::open_local_candidate(database.path(), &policy).unwrap();
+
+    let LocalCandidateAppendOutcome::Accepted(accepted) = ledger
+        .append_local_evidence_candidate(matched, "captures/front.mcap")
+        .unwrap()
+    else {
+        panic!("first exact Event and descriptor append is accepted");
+    };
+    let replay = matched_local_mcap(&policy, 0x31, 41);
+    assert_eq!(
+        ledger
+            .read_exact_local_evidence_replay(&replay, "captures/front.mcap")
+            .unwrap(),
+        Some(accepted)
+    );
+    assert!(matches!(
+        ledger.append_local_evidence_candidate(replay, "captures/front.mcap"),
+        Ok(LocalCandidateAppendOutcome::Duplicate(_))
+    ));
+    drop(ledger);
+
+    let connection = Connection::open(database.path()).unwrap();
+    assert_queue_counts(&connection, (1, 1, 1));
+    assert_local_evidence_descriptor(&connection, &evidence, &event_id);
+    drop(connection);
+
+    let conflict_database = TestDatabase::new("local-evidence-conflict");
+    let mut conflict_ledger =
+        EdgeLedger::open_local_candidate(conflict_database.path(), &policy).unwrap();
+    let conflict = Connection::open(conflict_database.path()).unwrap();
+    insert_conflicting_local_evidence(&conflict, &evidence);
+    drop(conflict);
+
+    let conflicting_replay = matched_local_mcap(&policy, 0x32, 42);
+    assert!(matches!(
+        conflict_ledger
+            .read_exact_local_evidence_replay(&conflicting_replay, "captures/front.mcap"),
+        Err(LedgerError::DuplicateIdentityConflict)
+    ));
+    assert!(matches!(
+        conflict_ledger.append_local_evidence_candidate(conflicting_replay, "captures/front.mcap"),
+        Err(LedgerError::DuplicateIdentityConflict)
+    ));
+    drop(conflict_ledger);
+    let conflict = Connection::open(conflict_database.path()).unwrap();
+    assert_queue_counts(&conflict, (0, 0, 1));
+}
+
+#[test]
+fn local_evidence_replay_waits_for_missing_descriptor_repair() {
+    let database = TestDatabase::new("local-evidence-replay-repair");
+    let policy = policy();
+    let mut ledger = EdgeLedger::open_local_candidate(database.path(), &policy).unwrap();
+
+    assert!(matches!(
+        ledger.append_local_candidate(matched_local_mcap(&policy, 0x38, 48)),
+        Ok(LocalCandidateAppendOutcome::Accepted(_))
+    ));
+    let replay = matched_local_mcap(&policy, 0x38, 48);
+    assert_eq!(
+        ledger
+            .read_exact_local_evidence_replay(&replay, "captures/front.mcap")
+            .unwrap(),
+        None
+    );
+    assert!(matches!(
+        ledger.append_local_evidence_candidate(replay, "captures/front.mcap"),
+        Ok(LocalCandidateAppendOutcome::Duplicate(_))
+    ));
+    drop(ledger);
+
+    let connection = Connection::open(database.path()).unwrap();
+    assert_queue_counts(&connection, (1, 1, 1));
+}
+
+#[test]
+fn local_evidence_append_event_conflict_cannot_create_a_descriptor() {
+    let database = TestDatabase::new("local-evidence-event-conflict");
+    let policy = policy();
+    let mut ledger = EdgeLedger::open_local_candidate(database.path(), &policy).unwrap();
+
+    assert!(matches!(
+        ledger.append_local_candidate(matched_local_mcap(&policy, 0x37, 47)),
+        Ok(LocalCandidateAppendOutcome::Accepted(_))
+    ));
+    assert!(matches!(
+        ledger.append_local_evidence_candidate(
+            matched_local_mcap(&policy, 0x37, 48),
+            "captures/front.mcap"
+        ),
+        Err(LedgerError::DuplicateIdentityConflict)
+    ));
+    drop(ledger);
+
+    let connection = Connection::open(database.path()).unwrap();
+    assert_queue_counts(&connection, (1, 1, 0));
+}
+
+#[test]
+fn local_evidence_append_rejects_unsafe_or_incoherent_descriptors_without_writes() {
+    let database = TestDatabase::new("local-evidence-invalid");
+    let policy = policy();
+    let mut ledger = EdgeLedger::open_local_candidate(database.path(), &policy).unwrap();
+
+    assert!(matches!(
+        ledger.append_local_evidence_candidate(
+            matched_local_mcap(&policy, 0x33, 43),
+            "../captures/front.mcap"
+        ),
+        Err(LedgerError::InvalidIndexedEvent)
+    ));
+    assert!(matches!(
+        ledger.append_local_evidence_candidate(
+            matched_local_mcap_with(&policy, 0x34, 44, |evidence| {
+                *evidence.site_id.last_mut().unwrap() ^= 1;
+            }),
+            "captures/front.mcap"
+        ),
+        Err(LedgerError::InvalidIndexedEvent)
+    ));
+    assert!(matches!(
+        ledger.append_local_evidence_candidate(
+            matched_local_mcap_with(&policy, 0x35, 45, |evidence| {
+                evidence.kind = EvidenceKind::Image as i32;
+                "image/jpeg".clone_into(&mut evidence.mime_type);
+            }),
+            "captures/front.mcap"
+        ),
+        Err(LedgerError::InvalidIndexedEvent)
+    ));
+    assert!(matches!(
+        ledger.append_local_evidence_candidate(
+            matched_local_mcap_with(&policy, 0x36, 46, |evidence| {
+                evidence.encrypted = true;
+                evidence.key_reference = vec![0x5a; 16];
+            }),
+            "captures/front.mcap"
+        ),
+        Err(LedgerError::InvalidIndexedEvent)
+    ));
+    drop(ledger);
+
+    let connection = Connection::open(database.path()).unwrap();
+    assert_queue_counts(&connection, (0, 0, 0));
+}
+
+fn assert_queue_counts(connection: &Connection, expected: (i64, i64, i64)) {
+    let actual = connection
+        .query_row(
+            "SELECT
+                (SELECT count(*) FROM edge_events_v1),
+                (SELECT count(*) FROM edge_event_outbox_v1),
+                (SELECT count(*) FROM edge_evidence_queue_items_v1)",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(actual, expected);
+}
+
+fn insert_conflicting_local_evidence(connection: &Connection, evidence: &EvidenceObject) {
+    connection
+        .execute(
+            "INSERT INTO edge_evidence_queue_items_v1 (
+                 evidence_id, site_id, kind, local_locator, mime_type, sha256,
+                 byte_size, created_at_seconds, created_at_nanos, encrypted,
+                 key_reference, privacy_class, retention_class, source_actor_id, scope
+             ) VALUES (
+                 ?1, ?2, 1, 'captures/other.mcap', 'application/mcap', ?3,
+                 '00000000000000000857', 1785853800, 123456789, 0, X'', ?4, ?5,
+                 ?6, 'LOCAL_DEVELOPMENT_ONLY'
+             )",
+            params![
+                evidence.evidence_id,
+                evidence.site_id,
+                [0xa5_u8; 32],
+                evidence.privacy_class,
+                evidence.retention_class,
+                evidence.source_actor_id,
+            ],
+        )
+        .unwrap();
+}
+
+fn assert_local_evidence_descriptor(
+    connection: &Connection,
+    evidence: &EvidenceObject,
+    event_id: &[u8],
+) {
+    let descriptor = connection
+        .query_row(
+            "SELECT evidence_id, site_id, kind, local_locator, mime_type, sha256,
+                    byte_size, created_at_seconds, created_at_nanos, encrypted,
+                    key_reference, privacy_class, retention_class, source_actor_id,
+                    scope, upload_receipt_id, ack_receipt_id
+             FROM edge_evidence_queue_items_v1",
+            [],
+            |row| {
+                Ok((
+                    row.get::<_, Vec<u8>>(0)?,
+                    row.get::<_, Vec<u8>>(1)?,
+                    row.get::<_, i32>(2)?,
+                    row.get::<_, String>(3)?,
+                    row.get::<_, String>(4)?,
+                    row.get::<_, Vec<u8>>(5)?,
+                    row.get::<_, String>(6)?,
+                    row.get::<_, i64>(7)?,
+                    row.get::<_, i32>(8)?,
+                    row.get::<_, bool>(9)?,
+                    row.get::<_, Vec<u8>>(10)?,
+                    row.get::<_, i32>(11)?,
+                    row.get::<_, i32>(12)?,
+                    row.get::<_, Vec<u8>>(13)?,
+                    row.get::<_, String>(14)?,
+                    row.get::<_, Option<Vec<u8>>>(15)?,
+                    row.get::<_, Option<Vec<u8>>>(16)?,
+                ))
+            },
+        )
+        .unwrap();
+    assert_eq!(descriptor.0, evidence.evidence_id);
+    assert_eq!(descriptor.1, evidence.site_id);
+    assert_eq!(descriptor.2, EvidenceKind::Mcap as i32);
+    assert_eq!(descriptor.3, "captures/front.mcap");
+    assert_eq!(descriptor.4, "application/mcap");
+    assert_eq!(descriptor.5, vec![0xa5; 32]);
+    assert_eq!(descriptor.6, "00000000000000000857");
+    assert_eq!(descriptor.7, 1_785_853_800);
+    assert_eq!(descriptor.8, 123_456_789);
+    assert!(!descriptor.9);
+    assert!(descriptor.10.is_empty());
+    assert_eq!(descriptor.11, evidence.privacy_class);
+    assert_eq!(descriptor.12, evidence.retention_class);
+    assert_eq!(descriptor.13, evidence.source_actor_id);
+    assert_eq!(descriptor.14, "LOCAL_DEVELOPMENT_ONLY");
+    assert_eq!(descriptor.15, None);
+    assert_eq!(descriptor.16, None);
+    let stored_event_id: Vec<u8> = connection
+        .query_row("SELECT event_id FROM edge_events_v1", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(stored_event_id, event_id);
+}
+
 fn scoped_sequences(ledger: &EdgeLedger, base: &EventEnvelope) -> Vec<u64> {
     ledger
         .read_scoped_boot_bounded(
@@ -427,6 +679,52 @@ fn scoped_sequences(ledger: &EdgeLedger, base: &EventEnvelope) -> Vec<u64> {
 
 fn policy() -> SourceAdmissionPolicySnapshot {
     SourceAdmissionPolicySnapshot::compile(POLICY.into()).unwrap()
+}
+
+fn matched_local_mcap(
+    policy: &SourceAdmissionPolicySnapshot,
+    event_discriminator: u8,
+    source_sequence: u64,
+) -> SourcePolicyMatchedEventEnvelope {
+    matched_local_mcap_with(policy, event_discriminator, source_sequence, |_| {})
+}
+
+fn matched_local_mcap_with(
+    policy: &SourceAdmissionPolicySnapshot,
+    event_discriminator: u8,
+    source_sequence: u64,
+    mutate: impl FnOnce(&mut EvidenceObject),
+) -> SourcePolicyMatchedEventEnvelope {
+    let mut event = EventEnvelope::decode(GOLDEN_WIRE).unwrap();
+    *event.event_id.last_mut().unwrap() = event_discriminator;
+    event.source_sequence = Some(source_sequence);
+    event.content_hash.clear();
+    event.signature = None;
+    let mut evidence =
+        EvidenceObject::decode(event.payload.as_ref().unwrap().value.as_slice()).unwrap();
+    evidence.kind = EvidenceKind::Mcap as i32;
+    "engram://site/evidence/front".clone_into(&mut evidence.uri);
+    "application/mcap".clone_into(&mut evidence.mime_type);
+    evidence.byte_size = 857;
+    evidence.sha256 = vec![0xa5; 32];
+    evidence.created_at.as_mut().unwrap().seconds = 1_785_853_800;
+    evidence.created_at.as_mut().unwrap().nanos = 123_456_789;
+    evidence.encrypted = false;
+    evidence.key_reference.clear();
+    mutate(&mut evidence);
+    event.payload.as_mut().unwrap().value = evidence.encode_to_vec();
+
+    let unsigned = decode_and_validate(
+        &event.encode_to_vec(),
+        &[evidence_object_schema_registration()],
+    )
+    .unwrap();
+    let signing_key = SigningKey::from_bytes(&SIGNING_SEED);
+    let validity = KeyValidity::new(1_600_000_000, 0, 2_000_000_000, 0).unwrap();
+    let signed = sign(&unsigned, &SigningKeyRecord::new(&signing_key, validity)).unwrap();
+    let validated =
+        decode_and_validate(signed.wire(), &[evidence_object_schema_registration()]).unwrap();
+    policy.evaluate(validated).unwrap()
 }
 
 fn matched(

@@ -124,6 +124,7 @@ pub struct RawMcapIndex {
 /// exact private projection can use the bytes and index without reopening the
 /// source through a weaker path API.
 pub struct IndexedMcapFile {
+    _file: File,
     bytes: Vec<u8>,
     index: RawMcapIndex,
 }
@@ -586,7 +587,11 @@ fn read_indexed_open_file(
     }
 
     let index = parse_bytes(&bytes, digest, limits)?;
-    Ok(IndexedMcapFile { bytes, index })
+    Ok(IndexedMcapFile {
+        _file: file,
+        bytes,
+        index,
+    })
 }
 
 fn parse_bytes(

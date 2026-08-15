@@ -1,6 +1,11 @@
 use chrono::{DateTime, Duration, Utc};
-use engram_core::event::evidence_object_schema_registration;
-use engram_core::proto::{EvidenceKind, PrivacyClass, RetentionClass};
+use engram_core::event::{
+    evidence_object_schema_registration, EVIDENCE_OBJECT_EVENT_TYPE,
+    EVIDENCE_OBJECT_SCHEMA_VERSION, EVIDENCE_OBJECT_TYPE_URL,
+};
+use engram_core::proto::{
+    EventEnvelope, EvidenceKind, EvidenceObject, HybridLogicalClock, PrivacyClass, RetentionClass,
+};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_evidence::LocalLocator;
 use engram_hub::sync::evidence::{
@@ -10,6 +15,9 @@ use engram_hub::sync::evidence::{
 };
 use engram_hub::sync::postgres::{LocalSyncScope, OperationApplication, PostgresSyncStore};
 use engram_hub::sync::state::TrustedSyncScope;
+use prost::Message;
+use prost_types::{Any, Timestamp};
+use sha2::{Digest, Sha256};
 use tokio_postgres::{Client, NoTls};
 use uuid::Uuid;
 
@@ -24,6 +32,7 @@ const ROBOT_BOOT_ID: &str = "01989abc-0000-7000-8000-000000000006";
 const OTHER_ROBOT_ID: &str = "01989abc-0000-7000-8000-000000000008";
 const OTHER_ROBOT_BOOT_ID: &str = "01989abc-0000-7000-8000-000000000009";
 const EVIDENCE_ID: &str = "01989abc-0000-7000-8000-000000000007";
+const EVIDENCE_EVENT_ID: &str = "01989abc-0000-7000-8000-000000000010";
 const PURPOSE: &str = "fixture";
 const VERSION: &str = "1.0.0-draft.1";
 const MIME_TYPE: &str = "application/mcap";
@@ -92,6 +101,7 @@ async fn evidence_transfer_facts_are_bound_to_one_robot_boot_scope() {
         .await
         .expect("other sync session commits");
     drop(other_sync);
+    seed_admitted_evidence_event(&admin, uuid(ROBOT_ID), uuid(ROBOT_BOOT_ID)).await;
 
     let issue = EvidenceTicketIssue {
         message_id: b"scope-bound-manifest".to_vec(),
@@ -245,7 +255,7 @@ async fn connect(database_url: &str) -> Client {
 }
 
 fn created_at() -> DateTime<Utc> {
-    DateTime::from_timestamp(1_700_000_000, 123_000_000).expect("fixture timestamp")
+    DateTime::from_timestamp(1_700_000_000, 123_456_789).expect("fixture timestamp")
 }
 
 fn descriptor() -> ExactEvidenceDescriptor {
@@ -311,6 +321,172 @@ async fn seed_other_robot(admin: &Client) {
         .expect("other robot actor is seeded");
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exact admitted Event fixture keeps its wire and database projections together"
+)]
+async fn seed_admitted_evidence_event(admin: &Client, robot_id: Uuid, robot_boot_id: Uuid) {
+    seed_admitted_evidence_event_with_digest(admin, robot_id, robot_boot_id, EVIDENCE_SHA256).await;
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exact admitted Event fixture keeps its wire and database projections together"
+)]
+async fn seed_admitted_evidence_event_with_digest(
+    admin: &Client,
+    robot_id: Uuid,
+    robot_boot_id: Uuid,
+    evidence_sha256: [u8; 32],
+) {
+    let evidence = EvidenceObject {
+        evidence_id: uuid(EVIDENCE_ID).as_bytes().to_vec(),
+        site_id: uuid(SITE_ID).as_bytes().to_vec(),
+        kind: EvidenceKind::Mcap as i32,
+        uri: "engram-fixture://camera/evidence".to_owned(),
+        mime_type: MIME_TYPE.to_owned(),
+        byte_size: EVIDENCE_BYTES,
+        sha256: evidence_sha256.to_vec(),
+        created_at: Some(timestamp(created_at())),
+        encrypted: false,
+        key_reference: Vec::new(),
+        retention_class: RetentionClass::AuditRequired as i32,
+        privacy_class: PrivacyClass::SiteInternal as i32,
+        source_actor_id: uuid(SOURCE_ACTOR_ID).as_bytes().to_vec(),
+        metadata: None,
+    };
+    let payload = Any {
+        type_url: EVIDENCE_OBJECT_TYPE_URL.to_owned(),
+        value: evidence.encode_to_vec(),
+    };
+    let event = EventEnvelope {
+        event_id: uuid(EVIDENCE_EVENT_ID).as_bytes().to_vec(),
+        tenant_id: uuid(TENANT_ID).as_bytes().to_vec(),
+        site_id: uuid(SITE_ID).as_bytes().to_vec(),
+        source_actor_id: uuid(SOURCE_ACTOR_ID).as_bytes().to_vec(),
+        robot_id: robot_id.as_bytes().to_vec(),
+        robot_boot_id: robot_boot_id.as_bytes().to_vec(),
+        source_sequence: Some(0),
+        observed_at: Some(timestamp(created_at())),
+        recorded_at: Some(timestamp(created_at() + Duration::seconds(1))),
+        clock_uncertainty_ms: 0,
+        hlc: Some(HybridLogicalClock {
+            physical_time_ms: 1_700_000_000_000,
+            logical_counter: 0,
+            node_id: b"fixture-node".to_vec(),
+            source_clock_uncertainty_ms: 0,
+        }),
+        event_type: EVIDENCE_OBJECT_EVENT_TYPE.to_owned(),
+        schema_version: EVIDENCE_OBJECT_SCHEMA_VERSION.to_owned(),
+        payload: Some(payload),
+        content_hash: vec![0x61; 32],
+        privacy_class: PrivacyClass::SiteInternal as i32,
+        retention_class: RetentionClass::AuditRequired as i32,
+        ..EventEnvelope::default()
+    };
+    let payload = event
+        .payload
+        .as_ref()
+        .expect("fixture Evidence payload is present")
+        .encode_to_vec();
+    let exact_wire = event.encode_to_vec();
+    let observed = event
+        .observed_at
+        .as_ref()
+        .expect("fixture observed time is present");
+    let recorded = event
+        .recorded_at
+        .as_ref()
+        .expect("fixture recorded time is present");
+    let observed_at = created_at();
+    let recorded_at = created_at() + Duration::seconds(1);
+    admin
+        .execute(
+            "INSERT INTO engram.events (
+                event_id, tenant_id, site_id, source_actor_id,
+                robot_id, robot_boot_id, source_sequence,
+                observed_at, recorded_at, clock_uncertainty_ms,
+                hlc_physical_ms, hlc_logical, hlc_node_id,
+                hlc_source_clock_uncertainty_ms, event_type, schema_version,
+                payload, trace_id, content_hash, signature,
+                privacy_class, retention_class, purpose_scope
+             ) VALUES (
+                $1, $2, $3, $4, $5, $6, 0,
+                $7, $8, 0, 1700000000000, 0, $9, 0, $10, $11,
+                $12, NULL, $13, NULL,
+                'SITE_INTERNAL', 'AUDIT_REQUIRED', ARRAY[$14::text]::text[]
+             )",
+            &[
+                &uuid(EVIDENCE_EVENT_ID),
+                &uuid(TENANT_ID),
+                &uuid(SITE_ID),
+                &uuid(SOURCE_ACTOR_ID),
+                &robot_id,
+                &robot_boot_id,
+                &observed_at,
+                &recorded_at,
+                &b"fixture-node".as_slice(),
+                &EVIDENCE_OBJECT_EVENT_TYPE,
+                &EVIDENCE_OBJECT_SCHEMA_VERSION,
+                &payload,
+                &event.content_hash,
+                &PURPOSE,
+            ],
+        )
+        .await
+        .expect("accepted Evidence Event row is seeded");
+
+    let wire_sha256: [u8; 32] = Sha256::digest(&exact_wire).into();
+    let policy_sha256: [u8; 32] = Sha256::digest(POLICY).into();
+    let mut integrity_receipt = vec![0_u8; 125];
+    integrity_receipt[0] = 1;
+    integrity_receipt[33..65].copy_from_slice(&wire_sha256);
+    let mut source_policy_receipt = vec![0_u8; 42];
+    source_policy_receipt[0] = 1;
+    source_policy_receipt[1..33].copy_from_slice(&policy_sha256);
+    source_policy_receipt[41] = 1;
+    admin
+        .execute(
+            "INSERT INTO engram.event_admission_records (
+                event_id, tenant_id, site_id, observed_at_seconds,
+                observed_at_nanos, recorded_at_seconds, recorded_at_nanos,
+                payload_type_url, protobuf, schema_receipt, integrity_profile,
+                integrity_receipt, source_policy_profile, source_policy_receipt,
+                policy_snapshot_sha256, policy_epoch, purpose_scope
+             ) VALUES (
+                $1, $2, $3, $4, $5, $6, $7,
+                $8, $9, $10, 'fixture-integrity',
+                $11, 'fixture-policy', $12, $13, 1,
+                ARRAY[$14::text]::text[]
+             )",
+            &[
+                &uuid(EVIDENCE_EVENT_ID),
+                &uuid(TENANT_ID),
+                &uuid(SITE_ID),
+                &observed.seconds,
+                &observed.nanos,
+                &recorded.seconds,
+                &recorded.nanos,
+                &EVIDENCE_OBJECT_TYPE_URL,
+                &exact_wire,
+                &vec![1_u8; 161],
+                &integrity_receipt,
+                &source_policy_receipt,
+                &policy_sha256.as_slice(),
+                &PURPOSE,
+            ],
+        )
+        .await
+        .expect("exact admitted Evidence Event sidecar is seeded");
+}
+
+fn timestamp(value: DateTime<Utc>) -> Timestamp {
+    Timestamp {
+        seconds: value.timestamp(),
+        nanos: i32::try_from(value.timestamp_subsec_nanos()).expect("fixture nanos fit i32"),
+    }
+}
+
 #[test]
 fn local_upload_capability_hash_has_one_bounded_domain() {
     assert_eq!(
@@ -350,6 +526,7 @@ async fn evidence_ticket_requires_exact_parent_and_replays_exact_issue() {
         .await
         .expect("sync session commits");
     drop(sync);
+    seed_admitted_evidence_event(&admin, uuid(ROBOT_ID), uuid(ROBOT_BOOT_ID)).await;
 
     let mut store = PostgresEvidenceUploadStore::open_local_candidate(&database_url, scope())
         .await
@@ -363,6 +540,10 @@ async fn evidence_ticket_requires_exact_parent_and_replays_exact_issue() {
             .expect("fixture placement is safe"),
         expires_at: Utc::now() + Duration::minutes(10),
     };
+    assert_eq!(
+        issue.descriptor.created_at(),
+        DateTime::from_timestamp(1_700_000_000, 123_456_000).unwrap()
+    );
 
     let first = store
         .issue_ticket(session.lease, &issue)
@@ -382,6 +563,32 @@ async fn evidence_ticket_requires_exact_parent_and_replays_exact_issue() {
     assert_eq!(replay.application, OperationApplication::Replayed);
     assert_eq!(replay.ticket_id, first.ticket_id);
     assert_eq!(replay.issued_at, first.issued_at);
+
+    let boot_b_scope = scope_for(uuid(ROBOT_ID), uuid(OTHER_ROBOT_BOOT_ID));
+    let mut boot_b_sync = PostgresSyncStore::open_local_candidate(
+        &database_url,
+        boot_b_scope.clone(),
+        &registry,
+        policy(),
+    )
+    .await
+    .expect("boot B sync store opens");
+    let boot_b_session = boot_b_sync
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000022"), VERSION, None)
+        .await
+        .expect("boot B sync session commits");
+    drop(boot_b_sync);
+    let mut boot_b_store =
+        PostgresEvidenceUploadStore::open_local_candidate(&database_url, boot_b_scope)
+            .await
+            .expect("boot B Evidence store opens");
+    assert_eq!(
+        boot_b_store
+            .issue_ticket(boot_b_session.lease, &issue)
+            .await
+            .expect_err("boot A Event cannot authorize a boot B ticket"),
+        EvidenceUploadStoreError::ParentUnavailable
+    );
 
     let authorized = store
         .authorize_upload(first.ticket_id, issue.token_sha256)
@@ -438,14 +645,68 @@ async fn evidence_ticket_requires_exact_parent_and_replays_exact_issue() {
 
     let stored = admin
         .query_one(
-            "SELECT count(*), min(octet_length(ticket_token_sha256))
+            "SELECT count(*), min(octet_length(ticket_token_sha256)),
+                    min(source_created_at),
+                    bool_and(manifest_operation_digest = $1)
              FROM engram.hub_evidence_upload_tickets",
-            &[],
+            &[&issue.operation_digest.as_slice()],
         )
         .await
         .expect("ticket persistence is inspectable in the acceptance test");
     assert_eq!(stored.get::<_, i64>(0), 1);
     assert_eq!(stored.get::<_, Option<i32>>(1), Some(32));
+    assert_eq!(
+        stored.get::<_, Option<DateTime<Utc>>>(2),
+        Some(issue.descriptor.created_at())
+    );
+    assert_eq!(stored.get::<_, Option<bool>>(3), Some(true));
+}
+
+#[tokio::test]
+#[ignore = "run against disposable PostgreSQL with the site-ledger harness"]
+async fn evidence_ticket_rejects_current_scope_event_with_mismatched_descriptor() {
+    let (database_url, admin_url) = database_urls();
+    let admin = connect(&admin_url).await;
+    seed_parent(&admin).await;
+
+    let registry = [evidence_object_schema_registration()];
+    let mut sync =
+        PostgresSyncStore::open_local_candidate(&database_url, scope(), &registry, policy())
+            .await
+            .expect("local sync store opens");
+    let session = sync
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000023"), VERSION, None)
+        .await
+        .expect("sync session commits");
+    drop(sync);
+    seed_admitted_evidence_event_with_digest(
+        &admin,
+        uuid(ROBOT_ID),
+        uuid(ROBOT_BOOT_ID),
+        [0x99; 32],
+    )
+    .await;
+
+    let mut store = PostgresEvidenceUploadStore::open_local_candidate(&database_url, scope())
+        .await
+        .expect("Evidence upload store opens");
+    let issue = EvidenceTicketIssue {
+        message_id: b"mismatched-provenance-manifest".to_vec(),
+        operation_digest: [0x23; 32],
+        descriptor: descriptor(),
+        token_sha256: [0x24; 32],
+        placement: LocalLocator::new("hub-evidence", "mismatched-provenance.mcap")
+            .expect("fixture placement is safe"),
+        expires_at: Utc::now() + Duration::minutes(10),
+    };
+
+    assert_eq!(
+        store
+            .issue_ticket(session.lease, &issue)
+            .await
+            .expect_err("same Evidence ID cannot substitute conflicting Event facts"),
+        EvidenceUploadStoreError::InvalidStoredState
+    );
 }
 
 #[tokio::test]
@@ -469,6 +730,7 @@ async fn evidence_upload_observation_and_durability_are_distinct_and_idempotent(
         .await
         .expect("sync session commits");
     drop(sync);
+    seed_admitted_evidence_event(&admin, uuid(ROBOT_ID), uuid(ROBOT_BOOT_ID)).await;
 
     let mut store = PostgresEvidenceUploadStore::open_local_candidate(&database_url, scope())
         .await
@@ -653,6 +915,7 @@ async fn concurrent_exact_upload_observations_converge_on_one_row() {
         .await
         .expect("sync session commits");
     drop(sync);
+    seed_admitted_evidence_event(&admin, uuid(ROBOT_ID), uuid(ROBOT_BOOT_ID)).await;
 
     let issue = EvidenceTicketIssue {
         message_id: b"concurrent-manifest".to_vec(),

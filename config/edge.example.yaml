@@ -31,7 +31,11 @@ future:
     site_id: null
     robot_id: null
     robot_boot_id: null
-    # Optional local M3-005B triplet; all CLI values are required together.
+    # Optional local M3-005B/M3-005C triplet; all CLI values are required
+    # together. Runtime MCAP admission reads only
+    # root/objects/<canonical-lowercase-evidence-uuid>.mcap after exact Scope,
+    # size, SHA-256, and bounded MCAP verification. EvidenceObject.uri is not a
+    # filesystem locator.
     evidence_upload:
       root: /var/lib/engram/evidence
       capability_from_secret: null

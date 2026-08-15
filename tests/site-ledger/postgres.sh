@@ -31,6 +31,7 @@ test_target_for() {
       printf 'sync_postgres\n'
       ;;
     evidence_ticket_requires_exact_parent_and_replays_exact_issue \
+      |evidence_ticket_rejects_current_scope_event_with_mismatched_descriptor \
       |evidence_upload_observation_and_durability_are_distinct_and_idempotent \
       |concurrent_exact_upload_observations_converge_on_one_row \
       |evidence_transfer_facts_are_bound_to_one_robot_boot_scope)
@@ -188,6 +189,7 @@ default_tests=(
   postgres_sync_supersedes_concurrent_streams_before_effects
   postgres_sync_failure_rolls_back_event_receipt_and_cursor
   evidence_ticket_requires_exact_parent_and_replays_exact_issue
+  evidence_ticket_rejects_current_scope_event_with_mismatched_descriptor
   evidence_upload_observation_and_durability_are_distinct_and_idempotent
   concurrent_exact_upload_observations_converge_on_one_row
   evidence_transfer_facts_are_bound_to_one_robot_boot_scope

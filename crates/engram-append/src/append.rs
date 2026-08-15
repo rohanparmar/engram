@@ -9,7 +9,9 @@ use std::time::SystemTime;
 
 use engram_core::event::{EventSchemaRegistration, EventValidationError, SchemaAdmission};
 use engram_core::proto::{ArtifactVersion, Compression, RequestContext};
-use engram_core::source_admission::SourceAdmissionPolicySnapshot;
+use engram_core::source_admission::{
+    SourceAdmissionPolicySnapshot, SourcePolicyMatchedEventEnvelope,
+};
 use engram_core::sync::{
     ordered_event_batch_hash, MAX_EVENT_BATCH_BYTES, MAX_EVENT_BATCH_COUNT, MAX_EVENT_WIRE_BYTES,
 };
@@ -250,6 +252,39 @@ pub trait CanonicalWriteGate: Send + Sync {
     fn run(&self, operation: CanonicalWriteOperation) -> Result<AppendReply, AppendError>;
 }
 
+/// Edge-owned local append policy invoked after schema, integrity, source, and
+/// trusted-Scope admission.
+///
+/// The default implementation appends only the Event. An Edge runtime may
+/// install a deeper implementation that verifies server-owned local capture
+/// state and commits additional projections through the ledger's atomic append
+/// seam. Transport callers never supply that private state.
+pub trait LocalEdgeEventAppender: Send + Sync {
+    /// Commits one already-admitted local candidate.
+    ///
+    /// # Errors
+    ///
+    /// Returns a ledger error when the Event or an owned local projection
+    /// cannot be committed as one durable operation.
+    fn append(
+        &self,
+        ledger: &mut EdgeLedger,
+        matched: SourcePolicyMatchedEventEnvelope,
+    ) -> Result<LocalCandidateAppendOutcome, LedgerError>;
+}
+
+struct EventOnlyLocalAppender;
+
+impl LocalEdgeEventAppender for EventOnlyLocalAppender {
+    fn append(
+        &self,
+        ledger: &mut EdgeLedger,
+        matched: SourcePolicyMatchedEventEnvelope,
+    ) -> Result<LocalCandidateAppendOutcome, LedgerError> {
+        ledger.append_local_candidate(matched)
+    }
+}
+
 struct UnrestrictedCanonicalWriteGate;
 
 impl CanonicalWriteGate for UnrestrictedCanonicalWriteGate {
@@ -376,6 +411,7 @@ struct EdgeEventBatchState<'registry> {
     ledger: EdgeLedger,
     registrations: Vec<EventSchemaRegistration<'registry>>,
     policy: SourceAdmissionPolicySnapshot,
+    local_appender: Arc<dyn LocalEdgeEventAppender>,
 }
 
 impl<'registry> EdgeEventBatchSink<'registry> {
@@ -396,6 +432,7 @@ impl<'registry> EdgeEventBatchSink<'registry> {
                 ledger,
                 registrations,
                 policy,
+                local_appender: Arc::new(EventOnlyLocalAppender),
             })),
             write_admission: Arc::new(Semaphore::new(MAX_CONCURRENT_EDGE_WRITES)),
             canonical_write_gate: Arc::new(UnrestrictedCanonicalWriteGate),
@@ -407,6 +444,24 @@ impl<'registry> EdgeEventBatchSink<'registry> {
     pub fn with_canonical_write_gate(mut self, gate: Arc<dyn CanonicalWriteGate>) -> Self {
         self.canonical_write_gate = gate;
         self
+    }
+
+    /// Installs the Edge runtime's server-owned local projection appender.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AppendError::SinkUnavailable`] when this sink was already
+    /// cloned or its internal state lock was poisoned.
+    pub fn with_local_event_appender(
+        mut self,
+        appender: Arc<dyn LocalEdgeEventAppender>,
+    ) -> Result<Self, AppendError> {
+        let state = Arc::get_mut(&mut self.state).ok_or(AppendError::SinkUnavailable)?;
+        state
+            .get_mut()
+            .map_err(|_| AppendError::SinkUnavailable)?
+            .local_appender = appender;
+        Ok(self)
     }
 
     /// Waits until every admitted blocking write, including work detached by
@@ -438,6 +493,7 @@ impl<'registry> EdgeEventBatchSink<'registry> {
             ledger,
             registrations,
             policy,
+            local_appender,
         } = &mut *state;
         let admission =
             SchemaAdmission::new(registrations).map_err(|_| AppendError::InvalidSchemaRegistry)?;
@@ -487,7 +543,7 @@ impl<'registry> EdgeEventBatchSink<'registry> {
                 continue;
             }
 
-            match ledger.append_local_candidate(matched) {
+            match local_appender.append(ledger, matched) {
                 Ok(LocalCandidateAppendOutcome::Accepted(acknowledgement)) => {
                     highest_durable_source_sequence = Some(max_sequence(
                         highest_durable_source_sequence,

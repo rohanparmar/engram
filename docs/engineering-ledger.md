@@ -9915,3 +9915,88 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   durability, local durability as production authority, or either as reclaim.
   Every migration-adding feature must advance canonical schema metadata and
   exact privilege inventories in the same candidate.
+
+## 2026-08-15 — M3-005C runtime MCAP Evidence admission candidate
+
+- **Status:** Working local-development candidate; formal M3-005 remains
+  `TODO`. Publication and merge receipts are not claimed before observation.
+- **Completion:** Connected the actual Edge adapter to the existing Evidence
+  queue and Hub parent. Edge verifies the local MCAP before one transaction
+  creates the Event, trigger-created outbox row, and complete descriptor. Hub
+  creates or exactly matches the Evidence parent in the signed-Event admission
+  transaction. Exact durable Edge replay no longer depends on a still-readable
+  file; Hub ticket replay uses one explicit PostgreSQL microsecond projection;
+  first ticket issuance requires exactly one admitted Evidence Event in the
+  current robot/boot Scope whose envelope and complete normalized ticket
+  descriptor match.
+- **Schema and lane boundary:** The registered triple is
+  `engram.evidence.image.observed` / `draft-0001` /
+  `type.googleapis.com/engram.v1.EvidenceObject`. At Edge, non-MCAP Events keep
+  the Event/outbox-only path. Hub intentionally projects an authoritative
+  `evidence_objects` parent for every kind accepted by that registered schema as
+  additive full-product compatibility; this neither creates an Edge descriptor
+  nor claims transfer/upload support for non-MCAP Evidence.
+- **Decision:** `EvidenceObject.uri` is durable logical identity and never a
+  private path. The server-owned local locator is exactly
+  `objects/<canonical-lowercase-evidence-uuid>.mcap` beneath the configured
+  Evidence root. Capture must place immutable bytes there before Event append.
+- **Decision:** MCAP admission requires exact configured sync
+  tenant/site/robot/boot Scope, unencrypted `application/mcap`, the existing
+  64 MiB bound, declared size and SHA-256, and a valid bounded MCAP. Missing,
+  unreadable, or changing local storage is retryable; malformed, unsafe,
+  oversized, size-mismatched, or digest-mismatched input is rejected. Neither
+  class may leave an Event, outbox, or descriptor row behind.
+- **Decision:** Event or Evidence identity reuse with changed facts fails closed
+  and never overwrites prior state. Exact duplicate admission must use already-
+  durable Event/descriptor facts without depending on a still-readable file;
+  only first admission or missing-descriptor repair requires byte verification.
+- **Compatibility and precision:** No migration, protobuf, RFC, or ADR changed.
+  PostgreSQL normalizes Evidence `created_at` to microseconds while the exact
+  admitted Event wire preserves protobuf nanoseconds. The Hub manifest/ticket
+  comparison must use that same explicit microsecond projection; this is not a
+  claim that PostgreSQL preserves exact protobuf nanoseconds.
+- **Observed evidence:** Edge generated-client happy, missing/corrupt, and
+  durable replay after file removal paths passed with exact durable counts.
+  Ledger all-target tests passed 42 tests and
+  strict Clippy. Focused Hub projection and full Edge/Hub transfer cases passed
+  against disposable PostgreSQL without a manually seeded Evidence parent.
+  PostgreSQL also proved `123_456_789` source nanoseconds normalize/replay as
+  `123_456_000` with one ticket, a boot-A Event cannot authorize boot B, and a
+  current-boot Event with the same Evidence ID but a different SHA-256 cannot
+  authorize the exact parent. The combined MCAP adapter/Ledger/Edge/Hub
+  all-target run passed and strict Clippy
+  passed across Append, Ledger, Edge, and Hub. Root `just fmt` stopped only at missing
+  `clang-format`; `just lint` and `just test` reached their documented tooling
+  boundaries and stopped because `pnpm` is unavailable. Those aggregate gates
+  are recorded as unavailable, not passing.
+- **Corrected runtime head
+  `2d1c0398de9f5a767c9147741b2cf3ef1d57ec6d`:** Fixed-head review found two
+  replay P1s, one restart-Scope P1, one Event-descriptor provenance P1, one
+  filesystem-lifetime P2, and one documentation P2; all are corrected. Exact
+  durable replay uses a single-snapshot Event/descriptor read; missing
+  descriptors still require live verification. Hub descriptor time is
+  normalized without changing exact manifest bytes or digest. First tickets
+  require exactly one bounded decoded admitted Event in the current robot/boot
+  Scope, with the envelope and every normalized ticket descriptor field
+  matching. The securely opened MCAP descriptor remains alive through commit
+  without claiming locator immutability. The exact schema name and completion
+  fields are corrected here and in the task report.
+- **Tests-only judgement call:** Similar signed Evidence fixture builders remain
+  local to the Edge process and Hub/PostgreSQL harnesses. Their crate-specific
+  trust and lifecycle setup differs; a new cross-crate fixture abstraction would
+  widen this slice without improving the asserted machine contracts.
+- **Provenance, safety, and rollback:** The three corrected commits through
+  `2d1c0398de9f5a767c9147741b2cf3ef1d57ec6d` are DCO-signed on base
+  `3fa74258fe39edd58bed1d51db9977e277eb4cba`. They reuse the existing
+  Engram-authored Apache-2.0 857-byte MCAP; the lockfile resolves no new external
+  package. This remains loopback `LOCAL_DEVELOPMENT_ONLY`, performs no physical
+  dispatch/package activation/retention change/reclaim, and makes no production
+  or safety claim. Revert the bounded code to stop new admission, but never
+  delete append-only rows or Evidence bytes; no schema downgrade exists because
+  M3-005C adds no migration.
+- **Edge cases and future guidance:** The current registered Event name is still
+  image-oriented for MCAP payloads. There is no signed Event-to-Evidence
+  projection receipt or exact-nanosecond database sidecar. Production still
+  needs accepted locator/capture authority, mTLS/server identity, streaming
+  object storage, quotas, bandwidth/pause/fairness, package signatures,
+  retention/reclaim, and the formal chaos/72-hour evidence.
