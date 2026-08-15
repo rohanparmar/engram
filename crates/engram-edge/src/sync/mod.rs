@@ -1,8 +1,8 @@
 //! Reconnecting Edge synchronization with explicit local or workload-mTLS transport.
 //!
-//! This module deliberately exposes only the Event lane. Evidence transfer,
-//! update packages, remote backpressure, and production acknowledgement
-//! authority remain fail-closed future work.
+//! Event synchronization remains higher priority than the bounded local-only
+//! MCAP Evidence lane. Update packages, remote backpressure, production
+//! acknowledgement authority, and Evidence reclaim remain fail closed.
 
 use std::fmt::{Debug, Display, Formatter};
 use std::net::IpAddr;
@@ -27,6 +27,14 @@ pub struct LocalSyncConfig {
     peer_id: [u8; 16],
     scope: LocalSyncScope,
     tls: Option<WorkloadTlsClientConfig>,
+    evidence_upload: Option<EvidenceUploadConfig>,
+}
+
+/// Private local MCAP root plus out-of-band loopback upload capability.
+#[derive(Clone)]
+pub struct EvidenceUploadConfig {
+    evidence_root: PathBuf,
+    capability: String,
 }
 
 /// Reloadable PEM files for one Edge workload mTLS identity.
@@ -47,6 +55,8 @@ pub enum LocalSyncConfigError {
     InvalidPeerId,
     /// Workload certificate paths or the expected Hub DNS identity are invalid.
     InvalidTlsConfig,
+    /// The Evidence root or out-of-band upload capability is invalid.
+    InvalidEvidenceUploadConfig,
 }
 
 impl Display for LocalSyncConfigError {
@@ -55,6 +65,7 @@ impl Display for LocalSyncConfigError {
             Self::InvalidEndpoint => "INVALID_ENDPOINT",
             Self::InvalidPeerId => "INVALID_PEER_ID",
             Self::InvalidTlsConfig => "INVALID_TLS_CONFIG",
+            Self::InvalidEvidenceUploadConfig => "INVALID_EVIDENCE_UPLOAD_CONFIG",
         })
     }
 }
@@ -76,7 +87,50 @@ impl Debug for LocalSyncConfig {
                     "plaintext"
                 },
             )
+            .field("evidence_upload", &self.evidence_upload.is_some())
             .finish()
+    }
+}
+
+impl Debug for EvidenceUploadConfig {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("EvidenceUploadConfig")
+            .field("evidence_root", &"<redacted>")
+            .field("capability", &"<redacted>")
+            .finish()
+    }
+}
+
+impl EvidenceUploadConfig {
+    /// Validates one absolute private root and one bounded visible-ASCII secret.
+    ///
+    /// # Errors
+    ///
+    /// Rejects relative/root-only paths and capabilities outside 32–256 bytes.
+    pub fn try_new(
+        evidence_root: PathBuf,
+        capability: String,
+    ) -> Result<Self, LocalSyncConfigError> {
+        if !evidence_root.is_absolute()
+            || evidence_root.file_name().is_none()
+            || !(32..=256).contains(&capability.len())
+            || !capability.bytes().all(|byte| (0x21..=0x7e).contains(&byte))
+        {
+            return Err(LocalSyncConfigError::InvalidEvidenceUploadConfig);
+        }
+        Ok(Self {
+            evidence_root,
+            capability,
+        })
+    }
+
+    pub(crate) fn evidence_root(&self) -> &std::path::Path {
+        &self.evidence_root
+    }
+
+    pub(crate) fn capability(&self) -> &str {
+        &self.capability
     }
 }
 
@@ -174,6 +228,7 @@ impl LocalSyncConfig {
             peer_id,
             scope,
             tls: None,
+            evidence_upload: None,
         })
     }
 
@@ -210,7 +265,15 @@ impl LocalSyncConfig {
             peer_id,
             scope,
             tls: Some(tls),
+            evidence_upload: None,
         })
+    }
+
+    /// Enables the bounded local-only Evidence lane for this sync peer.
+    #[must_use]
+    pub fn with_evidence_upload(mut self, evidence_upload: EvidenceUploadConfig) -> Self {
+        self.evidence_upload = Some(evidence_upload);
+        self
     }
 
     pub(crate) fn endpoint(&self) -> &str {
@@ -227,6 +290,10 @@ impl LocalSyncConfig {
 
     pub(crate) const fn tls(&self) -> Option<&WorkloadTlsClientConfig> {
         self.tls.as_ref()
+    }
+
+    pub(crate) const fn evidence_upload(&self) -> Option<&EvidenceUploadConfig> {
+        self.evidence_upload.as_ref()
     }
 }
 

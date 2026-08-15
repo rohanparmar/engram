@@ -249,6 +249,41 @@ fn handshake_selects_exact_version_and_stale_epoch_closes_the_stream() {
 }
 
 #[test]
+fn negotiated_stream_accepts_evidence_manifest_and_upload_completion_effects() {
+    let scope = trusted_scope();
+    let hello = hello_wire(&scope, b"hello-evidence", &["1.0.0-draft.1"]);
+    let mut state = HubSyncState::new(scope, vec!["1.0.0-draft.1".to_owned()], 1);
+    let validated = state.validate_hello(&hello).expect("Hello is valid");
+    let lease = SessionLease {
+        session_id: Uuid::from_u128(35),
+        session_epoch: 1,
+    };
+    state.activate(validated, lease).expect("lease activates");
+
+    for (message_id, kind) in [
+        (b"evidence-manifest".as_slice(), BodyKind::EvidenceManifest),
+        (
+            b"evidence-upload-complete".as_slice(),
+            BodyKind::EvidenceUploadComplete,
+        ),
+    ] {
+        let message = exact_message(
+            message_id,
+            lease.session_id.as_bytes(),
+            kind,
+            &[],
+            Direction::EdgeToHub,
+        )
+        .expect("allocated Evidence body passes the raw direction gate");
+        let accepted = state
+            .accept(&message, &lease)
+            .expect("negotiated Evidence effect reaches its owning Module");
+        assert_eq!(accepted.replay, ReplayDisposition::FirstSeen);
+    }
+    assert_eq!(state.phase(), StreamPhase::Negotiated);
+}
+
+#[test]
 fn malformed_and_non_intersecting_version_offers_have_distinct_error_classes() {
     let scope = trusted_scope();
     let state = HubSyncState::new(scope.clone(), vec!["1.0.0-draft.1".to_owned()], 1);

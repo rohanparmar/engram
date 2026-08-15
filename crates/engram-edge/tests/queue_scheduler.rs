@@ -37,15 +37,25 @@ fn insert_evidence(path: &Path) {
     connection
         .execute(
             "INSERT INTO edge_evidence_queue_items_v1 (
-                 evidence_id, site_id, kind, local_locator, sha256, byte_size,
-                 privacy_class, retention_class, scope
+                 evidence_id, site_id, kind, local_locator, mime_type, sha256,
+                 byte_size, created_at_seconds, created_at_nanos, encrypted,
+                 key_reference, privacy_class, retention_class,
+                 source_actor_id, scope
              ) VALUES (
-                 ?1, ?2, 1, 'captures/front.mcap', ?3,
-                 '00000000000000000016', 1, 2, 'LOCAL_DEVELOPMENT_ONLY'
+                 ?1, ?2, 1, 'captures/front.mcap', 'application/mcap', ?3,
+                 '00000000000000000016', 1700000000, 123456789, 0, X'',
+                 1, 2, ?4, 'LOCAL_DEVELOPMENT_ONLY'
              )",
-            params![[0x31_u8; 16], [0x32_u8; 16], [0x33_u8; 32]],
+            params![uuid_v7(0x31), uuid_v7(0x32), [0x33_u8; 32], uuid_v7(0x34)],
         )
         .expect("valid local-development Evidence fixture inserts");
+}
+
+fn uuid_v7(id: u8) -> [u8; 16] {
+    let mut bytes = [id; 16];
+    bytes[6] = 0x70 | (id & 0x0f);
+    bytes[8] = 0x80 | (id & 0x3f);
+    bytes
 }
 
 fn insert_event(path: &Path) {
@@ -104,7 +114,7 @@ fn scheduler_persists_event_before_evidence_priority() {
         .expect("Evidence-only selection succeeds")
     {
         ScheduledUpload::Evidence(candidate) => {
-            assert_eq!(candidate.identity().evidence_id(), [0x31; 16]);
+            assert_eq!(candidate.identity().evidence_id(), uuid_v7(0x31));
         }
         other => panic!("expected pending Evidence, got {other:?}"),
     }

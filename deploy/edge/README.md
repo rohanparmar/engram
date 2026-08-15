@@ -15,7 +15,7 @@ The unit denies non-loopback IP traffic. A future remote sync deployment must
 replace that deny rule with the narrow approved Hub destination before it can
 leave the local-only candidate boundary.
 
-## Local-only Event sync candidate
+## Local-only Event and Evidence sync candidate
 
 M3-005A adds an opt-in local-development client for a Hub in the same network
 namespace, including another process on the host. It accepts only numeric
@@ -31,6 +31,8 @@ loopback HTTP and all six flags are required together:
   --sync-site-id 01989abc-0000-7000-8000-000000000003 \
   --sync-robot-id 01989abc-0000-7000-8000-000000000004 \
   --sync-robot-boot-id 01989abc-0000-7000-8000-000000000005 \
+  --sync-evidence-root /var/lib/engram/evidence \
+  --sync-evidence-upload-capability replace-with-32-visible-ascii-bytes \
   --json
 ```
 
@@ -40,13 +42,22 @@ assertions, not authenticated identities. The HTTP endpoint has no TLS or
 server authentication, so this mode must not be exposed beyond loopback or
 used for production. M3-006 owns mTLS and workload/server identity.
 
+The Evidence root/capability pair is optional, but both values are required to
+enable the M3-005B lane. The root must be absolute. The capability is a local
+bearer secret supplied out of band to the Hub and must not be logged or checked
+into configuration. Events are always staged first; the client then transfers
+one exact unacknowledged, unencrypted `application/mcap` object at a time.
+
 Omitting every sync flag preserves the existing Hub-disconnected daemon. A
 partial group, DNS name such as `localhost`, non-loopback address, `https`
 endpoint, path/query, missing port, malformed UUID, or non-v7 UUID fails config
-validation. The candidate synchronizes only exact Event wires. It does not
-enable Evidence transfer, package download/activation, remote backpressure,
-bandwidth policy, pause, production receipts, or Event reclaim. The checked-in
-YAML is documentation only and does not enable these CLI flags.
+validation. The candidate synchronizes exact Event wires and already-enqueued
+MCAP Evidence. It does not admit or enqueue captured Evidence at runtime; that
+projection must already have created the complete local descriptor and exact
+Hub parent. It also does not enable package download/activation, remote
+backpressure, bandwidth policy, pause, production receipts, or Event/Evidence
+reclaim. The checked-in YAML is documentation only and does not enable these
+CLI flags.
 
 The command above is a deliberate host/local-fixture invocation; the checked-in
 systemd unit still omits every sync flag. Override its `ExecStart` only for an

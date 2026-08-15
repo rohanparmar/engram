@@ -185,6 +185,33 @@ async fn outcomes_may_continue_and_close_without_emitting_responses() {
     server.await.unwrap();
 }
 
+#[tokio::test]
+async fn one_inbound_message_may_emit_a_bounded_ordered_response_sequence() {
+    let (channel, stop, server) = start_server(MultipleResponseHandler).await;
+    let mut client = EngramMemoryServiceClient::new(channel);
+    let request = SyncMessage {
+        message_id: b"edge-manifest".to_vec(),
+        body: Some(sync_message::Body::Hello(SyncHello::default())),
+        ..SyncMessage::default()
+    };
+
+    let response = client
+        .synchronize(tokio_stream::iter([request]))
+        .await
+        .unwrap();
+    let mut inbound = response.into_inner();
+    let first = inbound.message().await.unwrap().unwrap();
+    let second = inbound.message().await.unwrap().unwrap();
+    assert_eq!(first.message_id, b"hub-manifest-ack");
+    assert_eq!(second.message_id, b"hub-upload-ticket");
+    assert_eq!(first.in_reply_to_message_id, b"edge-manifest");
+    assert_eq!(second.in_reply_to_message_id, b"edge-manifest");
+    assert!(inbound.message().await.unwrap().is_none());
+
+    stop.send(()).unwrap();
+    server.await.unwrap();
+}
+
 #[derive(Clone, Default)]
 struct RecordingHandler {
     observed: Arc<Mutex<Vec<ExactSyncMessage>>>,
@@ -244,6 +271,36 @@ impl RawSyncStreamHandler for RecordingStreamHandler {
 
 struct SilentHandler {
     handled: Arc<AtomicUsize>,
+}
+
+struct MultipleResponseHandler;
+
+impl RawSyncHandler for MultipleResponseHandler {
+    type StreamHandler = MultipleResponseStreamHandler;
+
+    fn open_stream(&self, _context: RawSyncStreamContext) -> Self::StreamHandler {
+        MultipleResponseStreamHandler
+    }
+}
+
+struct MultipleResponseStreamHandler;
+
+impl RawSyncStreamHandler for MultipleResponseStreamHandler {
+    fn handle(&mut self, message: ExactSyncMessage) -> RawSyncHandlerFuture<'_> {
+        let reply_to = message.message().message_id.clone();
+        Box::pin(std::future::ready(Ok(RawSyncOutcome::CloseMany(vec![
+            SyncMessage {
+                message_id: b"hub-manifest-ack".to_vec(),
+                in_reply_to_message_id: reply_to.clone(),
+                ..SyncMessage::default()
+            },
+            SyncMessage {
+                message_id: b"hub-upload-ticket".to_vec(),
+                in_reply_to_message_id: reply_to,
+                ..SyncMessage::default()
+            },
+        ]))))
+    }
 }
 
 impl RawSyncHandler for SilentHandler {

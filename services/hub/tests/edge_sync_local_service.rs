@@ -10,7 +10,7 @@ use ed25519_dalek::SigningKey;
 use engram_core::event::{decode_and_validate, evidence_object_schema_registration};
 use engram_core::proto::engram_memory_service_client::EngramMemoryServiceClient;
 use engram_core::proto::{
-    sync_message, EventEnvelope, HubDurabilityReceipt, SyncCursor, SyncMessage,
+    sync_message, EventEnvelope, EvidenceKind, HubDurabilityReceipt, SyncCursor, SyncMessage,
 };
 use engram_core::signature::{sign, KeyValidity, SigningKeyRecord};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
@@ -21,7 +21,8 @@ use engram_edge::sync::protocol::{
 };
 use engram_edge::sync::store::{BatchIdentity, EdgeSyncStore, LocalSyncPeerId, PendingEventBatch};
 use engram_edge::sync::{
-    synchronize_local_events_until_idle, LocalSyncConfig, LocalSyncError, WorkloadTlsClientConfig,
+    synchronize_local_events_until_idle, EvidenceUploadConfig, LocalSyncConfig, LocalSyncError,
+    WorkloadTlsClientConfig,
 };
 use engram_hub::append::{AppendEvents, AppendFuture, EventBatchSink, TrustedEventScope};
 use engram_hub::grpc::events::GrpcAppendEvents;
@@ -29,14 +30,16 @@ use engram_hub::grpc::sync::{
     CompositeEngramMemoryService, ExactSyncMessage, RawSyncHandler, RawSyncHandlerFuture,
     RawSyncOutcome, RawSyncStreamContext, RawSyncStreamHandler,
 };
+use engram_hub::http::evidence_upload::router as evidence_upload_router;
 use engram_hub::sync::postgres::LocalSyncScope as HubLocalSyncScope;
-use engram_hub::sync::service::LocalSyncHandler;
+use engram_hub::sync::service::{LocalEvidenceSyncProfile, LocalSyncHandler};
 use engram_hub::sync::state::TrustedSyncScope;
 use engram_hub::sync::workload_identity::AuthenticatedSyncHandler;
 use engram_identity::{
     CertificateWorkloadAuthorizer, RobotWorkloadScope, WorkloadRegistration, WorkloadRevocations,
 };
 use engram_ledger::{EdgeLedger, LocalCandidateAppendOutcome};
+use engram_mcap_adapter::IndexLimits;
 use engram_version::BuildInfo;
 use prost::Message;
 use rcgen::{
@@ -44,6 +47,7 @@ use rcgen::{
     KeyUsagePurpose, SanType,
 };
 use rusqlite::Connection;
+use sha2::{Digest, Sha256};
 use time::{Duration as CertificateDuration, OffsetDateTime};
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::{timeout, Duration};
@@ -63,9 +67,13 @@ const SOURCE_ACTOR_ID: &str = "01989abc-0000-7000-8000-000000000004";
 const ROBOT_ID: &str = "01989abc-0000-7000-8000-000000000005";
 const ROBOT_BOOT_ID: &str = "01989abc-0000-7000-8000-000000000006";
 const PEER_ID: &str = "01989abc-0000-7000-8000-000000000007";
+const EVIDENCE_ID: &str = "01989abc-0000-7000-8000-000000000008";
 const PURPOSE: &str = "fixture";
 const CONTIGUOUS_SOURCE_SEQUENCE: &str = "0";
 const ROBOT_SPIFFE_ID: &str = "spiffe://engram.example/robot/fixture";
+const EVIDENCE_UPLOAD_CAPABILITY: &str = "local-evidence-upload-capability-0001";
+const MCAP_FIXTURE: &[u8] =
+    include_bytes!("../../../adapters/mcap/fixtures/synthetic-two-channel.mcap");
 // Public RFC 8032 Ed25519 test-vector-1 seed already used by the canonical
 // repository fixture generator in crates/engram-core/tests/integrity.rs.
 const TEST_SEED: [u8; 32] = [
@@ -298,6 +306,102 @@ async fn edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effe
     server.await.expect("local Hub server task joins");
 }
 
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effect() {
+    let database_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL")
+        .expect("site-ledger test URL supplied by harness");
+    let admin_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL")
+        .expect("site-ledger admin URL supplied by harness");
+    let temporary = TempDir::new();
+    let ledger_path = temporary.path().join("edge.sqlite3");
+    let edge_evidence_root = temporary.path().join("edge-evidence");
+    let hub_evidence_root = temporary.path().join("hub-evidence");
+    fs::create_dir(&edge_evidence_root).expect("Edge Evidence root is created");
+    fs::create_dir(&hub_evidence_root).expect("Hub Evidence root is created");
+    fs::write(edge_evidence_root.join("capture.mcap"), MCAP_FIXTURE)
+        .expect("exact Edge MCAP fixture is written");
+    seed_edge_evidence(&ledger_path);
+    seed_hub_evidence_parent(&admin_url).await;
+
+    let upload_router = evidence_upload_router(
+        database_url.clone(),
+        hub_scope(),
+        &hub_evidence_root,
+        evidence_limits(),
+    )
+    .expect("local Evidence upload router is valid");
+    let (upload_origin, stop_http, http_server) = start_http_server(upload_router).await;
+    let profile = LocalEvidenceSyncProfile::try_new(&upload_origin, EVIDENCE_UPLOAD_CAPABILITY)
+        .expect("local Evidence sync profile is valid");
+    let registrations = Box::leak(Box::new([evidence_object_schema_registration()]));
+    let handler = LocalSyncHandler::new(database_url, hub_scope(), registrations, POLICY)
+        .with_local_evidence(profile);
+    let (endpoint, stop_grpc, grpc_server) = start_server(handler).await;
+    let config = LocalSyncConfig::try_new(endpoint, uuid(PEER_ID).into_bytes(), edge_scope())
+        .expect("local sync configuration is valid")
+        .with_evidence_upload(
+            EvidenceUploadConfig::try_new(
+                edge_evidence_root,
+                EVIDENCE_UPLOAD_CAPABILITY.to_owned(),
+            )
+            .expect("local Edge Evidence upload configuration is valid"),
+        );
+
+    let first = timeout(
+        Duration::from_secs(15),
+        synchronize_local_events_until_idle(&ledger_path, config.clone()),
+    )
+    .await
+    .expect("Evidence transfer stays bounded")
+    .expect("exact MCAP transfers and receives local durability");
+    assert_eq!(first.batches_applied, 0);
+    assert_eq!(first.events_resolved, 0);
+    assert_eq!(first.evidence_uploaded, 1);
+    assert_eq!(first.evidence_durable, 1);
+    assert_eq!(
+        fs::read(hub_evidence_root.join(format!("{}.mcap", uuid(EVIDENCE_ID))))
+            .expect("Hub Evidence object is durable"),
+        MCAP_FIXTURE
+    );
+    assert_eq!(edge_evidence_milestones(&ledger_path), (true, true));
+    assert_eq!(hub_evidence_counts(&admin_url).await, (1, 1, 1));
+
+    let lost_ack_ledger_path = temporary.path().join("edge-lost-ack.sqlite3");
+    seed_edge_evidence(&lost_ack_ledger_path);
+    copy_edge_sync_head(&ledger_path, &lost_ack_ledger_path);
+    let recovered = timeout(
+        Duration::from_secs(10),
+        synchronize_local_events_until_idle(&lost_ack_ledger_path, config.clone()),
+    )
+    .await
+    .expect("lost Evidence Ack recovery stays bounded")
+    .expect("re-manifest recovers the existing Hub durability receipt");
+    assert_eq!(recovered.evidence_uploaded, 0);
+    assert_eq!(recovered.evidence_durable, 1);
+    assert_eq!(
+        edge_evidence_milestones(&lost_ack_ledger_path),
+        (false, true)
+    );
+    assert_eq!(hub_evidence_counts(&admin_url).await, (1, 1, 1));
+
+    let replay = timeout(
+        Duration::from_secs(10),
+        synchronize_local_events_until_idle(&ledger_path, config),
+    )
+    .await
+    .expect("durable Evidence reconnect stays bounded")
+    .expect("durable Evidence reconnect closes cleanly");
+    assert_eq!(replay.evidence_uploaded, 0);
+    assert_eq!(replay.evidence_durable, 0);
+    assert_eq!(hub_evidence_counts(&admin_url).await, (1, 1, 1));
+
+    stop_grpc.send(()).expect("gRPC stop receiver remains open");
+    grpc_server.await.expect("gRPC server joins");
+    stop_http.send(()).expect("HTTP stop receiver remains open");
+    http_server.await.expect("HTTP server joins");
+}
+
 #[derive(Debug)]
 struct LostAckFacts {
     pending: PendingEventBatch,
@@ -488,6 +592,152 @@ fn seed_edge_ledger(path: &Path, event_wire: &[u8]) {
             .expect("golden Event commits locally"),
         LocalCandidateAppendOutcome::Accepted(_)
     ));
+}
+
+fn seed_edge_evidence(path: &Path) {
+    let policy = SourceAdmissionPolicySnapshot::compile(POLICY.into())
+        .expect("checked-in local source policy compiles");
+    drop(
+        EdgeLedger::open_local_candidate(path, &policy).expect("migrated local Edge ledger opens"),
+    );
+    let connection = Connection::open(path).expect("Edge ledger opens for Evidence seed");
+    let digest: [u8; 32] = Sha256::digest(MCAP_FIXTURE).into();
+    connection
+        .execute(
+            "INSERT INTO edge_evidence_queue_items_v1 (
+                evidence_id, site_id, kind, local_locator, mime_type, sha256,
+                byte_size, created_at_seconds, created_at_nanos, encrypted,
+                key_reference, privacy_class, retention_class,
+                source_actor_id, scope
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, 0, ?9, 2, 5, ?10, ?11)",
+            rusqlite::params![
+                uuid(EVIDENCE_ID).as_bytes(),
+                uuid(SITE_ID).as_bytes(),
+                EvidenceKind::Mcap as i32,
+                "capture.mcap",
+                "application/mcap",
+                digest,
+                format!("{:020}", MCAP_FIXTURE.len()),
+                1_700_000_000_i64,
+                Vec::<u8>::new(),
+                uuid(SOURCE_ACTOR_ID).as_bytes(),
+                "LOCAL_DEVELOPMENT_ONLY",
+            ],
+        )
+        .expect("complete local Evidence descriptor is seeded");
+}
+
+async fn seed_hub_evidence_parent(admin_url: &str) {
+    let (client, connection) = tokio_postgres::connect(admin_url, NoTls)
+        .await
+        .expect("PostgreSQL acceptance probe connects");
+    let connection_task = tokio::spawn(connection);
+    let digest: [u8; 32] = Sha256::digest(MCAP_FIXTURE).into();
+    client
+        .execute(
+            "INSERT INTO engram.evidence_objects (
+                evidence_id, tenant_id, site_id, kind, uri, mime_type,
+                byte_size, sha256, created_at, encrypted, key_reference,
+                retention_class, privacy_class, source_actor_id, purpose_scope
+             ) VALUES (
+                $1, $2, $3, 'MCAP', 'engram-fixture://edge/capture',
+                'application/mcap', $4::text::numeric, $5,
+                to_timestamp(1700000000), false, NULL,
+                'AUDIT_REQUIRED', 'SITE_INTERNAL', $6, ARRAY[$7::text]::text[]
+             )",
+            &[
+                &uuid(EVIDENCE_ID),
+                &uuid(TENANT_ID),
+                &uuid(SITE_ID),
+                &MCAP_FIXTURE.len().to_string(),
+                &digest.as_slice(),
+                &uuid(SOURCE_ACTOR_ID),
+                &PURPOSE,
+            ],
+        )
+        .await
+        .expect("exact authoritative Hub Evidence parent is seeded");
+    drop(client);
+    connection_task
+        .await
+        .expect("PostgreSQL seed connection task joins")
+        .expect("PostgreSQL seed connection closes cleanly");
+}
+
+fn edge_evidence_milestones(path: &Path) -> (bool, bool) {
+    let connection = Connection::open(path).expect("Edge ledger opens for Evidence facts");
+    connection
+        .query_row(
+            "SELECT upload_receipt_id IS NOT NULL, ack_receipt_id IS NOT NULL
+             FROM edge_evidence_queue_items_v1 WHERE evidence_id = ?1",
+            [uuid(EVIDENCE_ID).as_bytes()],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .expect("one Edge Evidence queue item is durable")
+}
+
+fn copy_edge_sync_head(source: &Path, target: &Path) {
+    let source = Connection::open(source).expect("source Edge ledger opens");
+    let row = source
+        .query_row(
+            "SELECT peer_id, tenant_id, site_id, robot_id, robot_boot_id,
+                    cursor_token, cursor_receipt_id, resolved_source_sequence,
+                    canonical_cursor_bytes, authority_scope
+             FROM edge_sync_heads_v1",
+            [],
+            |row| {
+                Ok((
+                    row.get::<_, Vec<u8>>(0)?,
+                    row.get::<_, Vec<u8>>(1)?,
+                    row.get::<_, Vec<u8>>(2)?,
+                    row.get::<_, Vec<u8>>(3)?,
+                    row.get::<_, Vec<u8>>(4)?,
+                    row.get::<_, Vec<u8>>(5)?,
+                    row.get::<_, Vec<u8>>(6)?,
+                    row.get::<_, Option<String>>(7)?,
+                    row.get::<_, Vec<u8>>(8)?,
+                    row.get::<_, String>(9)?,
+                ))
+            },
+        )
+        .expect("source Edge sync head is durable");
+    let target = Connection::open(target).expect("target Edge ledger opens");
+    target
+        .execute(
+            "INSERT INTO edge_sync_heads_v1 (
+                peer_id, tenant_id, site_id, robot_id, robot_boot_id,
+                cursor_token, cursor_receipt_id, resolved_source_sequence,
+                canonical_cursor_bytes, authority_scope
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+            rusqlite::params![
+                row.0, row.1, row.2, row.3, row.4, row.5, row.6, row.7, row.8, row.9,
+            ],
+        )
+        .expect("lost-Ack fixture resumes from the exact durable cursor");
+}
+
+async fn hub_evidence_counts(admin_url: &str) -> (i64, i64, i64) {
+    let (client, connection) = tokio_postgres::connect(admin_url, NoTls)
+        .await
+        .expect("PostgreSQL acceptance probe connects");
+    let connection_task = tokio::spawn(connection);
+    let row = client
+        .query_one(
+            "SELECT
+                (SELECT count(*) FROM engram.hub_evidence_upload_tickets),
+                (SELECT count(*) FROM engram.hub_evidence_upload_observations),
+                (SELECT count(*) FROM engram.hub_evidence_durability_receipts)",
+            &[],
+        )
+        .await
+        .expect("Hub Evidence lifecycle counts are queryable");
+    let counts = (row.get(0), row.get(1), row.get(2));
+    drop(client);
+    connection_task
+        .await
+        .expect("PostgreSQL facts connection task joins")
+        .expect("PostgreSQL facts connection closes cleanly");
+    counts
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -713,6 +963,46 @@ async fn start_server<H: RawSyncHandler>(
             .expect("local Hub server runs");
     });
     (format!("http://{address}"), stop_tx, server)
+}
+
+async fn start_http_server(
+    router: axum::Router,
+) -> (String, oneshot::Sender<()>, tokio::task::JoinHandle<()>) {
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .expect("loopback HTTP listener binds");
+    let address = listener
+        .local_addr()
+        .expect("HTTP listener address is available");
+    let (stop_tx, stop_rx) = oneshot::channel();
+    let server = tokio::spawn(async move {
+        axum::serve(listener, router)
+            .with_graceful_shutdown(async {
+                let _ = stop_rx.await;
+            })
+            .await
+            .expect("local Evidence HTTP server runs");
+    });
+    (format!("http://{address}"), stop_tx, server)
+}
+
+const fn evidence_limits() -> IndexLimits {
+    IndexLimits {
+        max_file_bytes: 64 * 1_024 * 1_024,
+        max_record_bytes: 16 * 1_024 * 1_024,
+        max_chunks: 1_024,
+        max_decoded_chunk_bytes: 64 * 1_024 * 1_024,
+        max_total_decoded_chunk_bytes: 256 * 1_024 * 1_024,
+        max_schema_records: 4_096,
+        max_schema_bytes: 32 * 1_024 * 1_024,
+        max_channel_records: 4_096,
+        max_message_records: 1_000_000,
+        max_message_bytes: 256 * 1_024 * 1_024,
+        max_metadata_records: 4_096,
+        max_metadata_bytes: 32 * 1_024 * 1_024,
+        max_string_bytes: 64 * 1_024,
+        max_attachment_records: 1_024,
+    }
 }
 
 #[derive(Clone)]

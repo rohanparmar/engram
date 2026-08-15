@@ -148,7 +148,7 @@ fn assert_schema_version_mismatch(path: &Path) {
     }
 }
 
-fn insert_evidence(
+fn insert_legacy_evidence(
     connection: &Connection,
     id: u8,
     local_locator: &str,
@@ -171,6 +171,41 @@ fn insert_evidence(
             byte_size,
             privacy_class,
             retention_class,
+        ],
+    )?;
+    Ok(())
+}
+
+fn insert_evidence(
+    connection: &Connection,
+    id: u8,
+    local_locator: &str,
+    byte_size: &str,
+    kind: i64,
+    privacy_class: i64,
+    retention_class: i64,
+) -> rusqlite::Result<()> {
+    connection.execute(
+        "INSERT INTO edge_evidence_queue_items_v1 (
+            evidence_id, site_id, kind, local_locator, mime_type, sha256,
+            byte_size, created_at_seconds, created_at_nanos, encrypted,
+            key_reference, privacy_class, retention_class, source_actor_id,
+            scope
+         ) VALUES (
+            ?1, ?2, ?3, ?4, 'application/mcap', ?5, ?6,
+            1700000000, 123456789, 0, X'', ?7, ?8, ?9,
+            'LOCAL_DEVELOPMENT_ONLY'
+         )",
+        params![
+            [id; 16],
+            [12_u8; 16],
+            kind,
+            local_locator,
+            [id.wrapping_add(64); 32],
+            byte_size,
+            privacy_class,
+            retention_class,
+            [13_u8; 16],
         ],
     )?;
     Ok(())
@@ -206,8 +241,33 @@ fn fresh_open_installs_the_exact_versioned_offline_queue_schema() {
                 3,
                 "engram.edge-sync-durability/0003-local-candidate".to_owned()
             ),
+            (
+                4,
+                "engram.edge-evidence-sync-descriptor/0004-local-candidate".to_owned()
+            ),
         ]
     );
+
+    let evidence_columns = connection
+        .prepare("PRAGMA table_info(edge_evidence_queue_items_v1)")
+        .unwrap()
+        .query_map([], |row| row.get::<_, String>(1))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    for expected in [
+        "mime_type",
+        "created_at_seconds",
+        "created_at_nanos",
+        "encrypted",
+        "key_reference",
+        "source_actor_id",
+    ] {
+        assert!(
+            evidence_columns.iter().any(|column| column == expected),
+            "{expected}"
+        );
+    }
 
     let tables = names(&connection, "table");
     for expected in [
@@ -234,7 +294,7 @@ fn validate_only_queue_schema_check_rejects_same_name_no_op_triggers() {
     let directory = TempDir::new().unwrap();
     let path = directory.path().join("edge.sqlite3");
     drop(EdgeLedger::open(&path).expect("fresh ledger opens"));
-    validate_existing_offline_queue_schema(&path).expect("exact v3 validates");
+    validate_existing_offline_queue_schema(&path).expect("exact v4 validates");
 
     let connection = Connection::open(&path).unwrap();
     connection
@@ -284,7 +344,7 @@ fn exact_v1_is_migrated_once_with_a_deterministic_existing_event_backfill() {
     drop(connection);
 
     drop(EdgeLedger::open(&path).expect("exact v1 migrates"));
-    drop(EdgeLedger::open(&path).expect("migrated v3 reopens"));
+    drop(EdgeLedger::open(&path).expect("migrated v4 reopens"));
 
     let connection = Connection::open(path).unwrap();
     insert_v1_event(&connection, 3, 3, 30).unwrap();
@@ -320,7 +380,7 @@ fn exact_v2_is_migrated_once_without_rewriting_existing_queue_facts() {
     drop(connection);
 
     drop(EdgeLedger::open(&path).expect("exact v2 migrates"));
-    drop(EdgeLedger::open(&path).expect("migrated v3 reopens"));
+    drop(EdgeLedger::open(&path).expect("migrated v4 reopens"));
 
     let connection = Connection::open(path).unwrap();
     let queue_fact: (i64, Vec<u8>, Vec<u8>, String) = connection
@@ -362,8 +422,111 @@ fn exact_v2_is_migrated_once_without_rewriting_existing_queue_facts() {
                 3,
                 "engram.edge-sync-durability/0003-local-candidate".to_owned()
             ),
+            (
+                4,
+                "engram.edge-evidence-sync-descriptor/0004-local-candidate".to_owned()
+            ),
         ]
     );
+}
+
+#[test]
+fn v4_migration_rejects_legacy_evidence_without_inventing_descriptor_facts() {
+    let directory = TempDir::new().unwrap();
+    let path = directory.path().join("edge.sqlite3");
+    let connection = Connection::open(&path).unwrap();
+    connection.execute_batch(MIGRATION_V1).unwrap();
+    connection.execute_batch(MIGRATION_V2).unwrap();
+    connection.execute_batch(MIGRATION_V3).unwrap();
+    insert_legacy_evidence(
+        &connection,
+        9,
+        "captures/legacy.mcap",
+        "00000000000000000016",
+        1,
+        2,
+        2,
+    )
+    .unwrap();
+    drop(connection);
+
+    assert!(matches!(
+        EdgeLedger::open(&path),
+        Err(LedgerError::SchemaVersionMismatch)
+    ));
+
+    let connection = Connection::open(path).unwrap();
+    let markers: Vec<(i64, String)> = connection
+        .prepare("SELECT version, migration_id FROM edge_schema_migrations ORDER BY version")
+        .unwrap()
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(markers.len(), 3);
+    let legacy_rows: i64 = connection
+        .query_row(
+            "SELECT count(*) FROM edge_evidence_queue_items_v1",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(legacy_rows, 1);
+    let columns = connection
+        .prepare("PRAGMA table_info(edge_evidence_queue_items_v1)")
+        .unwrap()
+        .query_map([], |row| row.get::<_, String>(1))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert!(!columns.iter().any(|column| column == "mime_type"));
+}
+
+#[test]
+fn v4_migration_preserves_orphaned_legacy_retention_facts_for_forensics() {
+    let directory = TempDir::new().unwrap();
+    let path = directory.path().join("edge.sqlite3");
+    let connection = Connection::open(&path).unwrap();
+    connection.execute_batch(MIGRATION_V1).unwrap();
+    connection.execute_batch(MIGRATION_V2).unwrap();
+    connection.execute_batch(MIGRATION_V3).unwrap();
+    connection
+        .pragma_update(None, "foreign_keys", false)
+        .unwrap();
+    connection
+        .execute(
+            "INSERT INTO edge_evidence_retention_decisions_v1 (
+                decision_id, evidence_id, policy_sha256, policy_epoch,
+                disposition, scope
+             ) VALUES (
+                ?1, ?2, ?3, '00000000000000000001', 'RETAIN',
+                'LOCAL_DEVELOPMENT_ONLY'
+             )",
+            params![[10_u8; 16], [11_u8; 16], [12_u8; 32]],
+        )
+        .expect("foreign keys are disabled on this forensic corruption fixture");
+    drop(connection);
+
+    assert!(matches!(
+        EdgeLedger::open(&path),
+        Err(LedgerError::SchemaVersionMismatch)
+    ));
+
+    let connection = Connection::open(path).unwrap();
+    let legacy_rows: i64 = connection
+        .query_row(
+            "SELECT count(*) FROM edge_evidence_retention_decisions_v1",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(legacy_rows, 1);
+    let marker_count: i64 = connection
+        .query_row("SELECT count(*) FROM edge_schema_migrations", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    assert_eq!(marker_count, 3);
 }
 
 #[test]
@@ -426,7 +589,7 @@ fn open_rejects_unknown_markers_and_malformed_versioned_objects() {
     connection
         .execute(
             "INSERT INTO edge_schema_migrations (version, migration_id)
-             VALUES (4, 'engram.edge-unknown/0004')",
+             VALUES (5, 'engram.edge-unknown/0005')",
             [],
         )
         .unwrap();

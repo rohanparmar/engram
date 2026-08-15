@@ -27,9 +27,10 @@ use engram_hub::grpc::events::GrpcAppendEvents;
 use engram_hub::grpc::sync::CompositeEngramMemoryService;
 use engram_hub::http::events::router as http_router;
 use engram_hub::http::evidence::router as evidence_http_router;
+use engram_hub::http::evidence_upload::router as evidence_upload_http_router;
 use engram_hub::site_append::SiteEventBatchSink;
 use engram_hub::sync::postgres::LocalSyncScope;
-use engram_hub::sync::service::LocalSyncHandler;
+use engram_hub::sync::service::{LocalEvidenceSyncProfile, LocalSyncHandler};
 use engram_hub::sync::state::TrustedSyncScope;
 use engram_hub::sync::workload_identity::AuthenticatedSyncHandler;
 use engram_identity::{
@@ -53,6 +54,8 @@ const HTTP_BIND: &str = "ENGRAM_HUB_LOCAL_HTTP_BIND";
 const EVIDENCE_MANIFEST: &str = "ENGRAM_HUB_LOCAL_EVIDENCE_MANIFEST";
 const EVIDENCE_ROOT: &str = "ENGRAM_HUB_LOCAL_EVIDENCE_ROOT";
 const EVIDENCE_CAPABILITY: &str = "ENGRAM_HUB_LOCAL_EVIDENCE_CAPABILITY";
+const EVIDENCE_UPLOAD_ROOT: &str = "ENGRAM_HUB_LOCAL_EVIDENCE_UPLOAD_ROOT";
+const EVIDENCE_UPLOAD_CAPABILITY: &str = "ENGRAM_HUB_LOCAL_EVIDENCE_UPLOAD_CAPABILITY";
 const PRESIGNED_EVIDENCE_MANIFEST: &str = "ENGRAM_HUB_LOCAL_PRESIGNED_EVIDENCE_MANIFEST";
 const PRESIGNED_EVIDENCE_URL: &str = "ENGRAM_HUB_LOCAL_PRESIGNED_EVIDENCE_URL";
 const PRESIGNED_EVIDENCE_EXPIRES_AT_UNIX_SECONDS: &str =
@@ -90,6 +93,7 @@ struct Config {
     sync_scope: LocalSyncScope,
     workload_tls: Option<HubWorkloadTlsConfig>,
     evidence: Option<EvidenceConfig>,
+    evidence_upload: Option<EvidenceUploadConfig>,
 }
 
 /// One optional and mutually exclusive local-development evidence mode.
@@ -101,6 +105,11 @@ enum EvidenceConfig {
 struct LocalEvidenceConfig {
     manifest_path: PathBuf,
     evidence_root: PathBuf,
+    capability: String,
+}
+
+struct EvidenceUploadConfig {
+    root: PathBuf,
     capability: String,
 }
 
@@ -150,6 +159,7 @@ impl Config {
         .map_err(|_| "trusted local sync Scope requires UUIDv7 identities".to_owned())?;
         let workload_tls = workload_tls_config(&mut read)?;
         let evidence = evidence_config(&mut read)?;
+        let evidence_upload = evidence_upload_config(&mut read)?;
         Ok(Self {
             database_url,
             grpc_bind,
@@ -158,6 +168,7 @@ impl Config {
             sync_scope,
             workload_tls,
             evidence,
+            evidence_upload,
         })
     }
 
@@ -165,6 +176,24 @@ impl Config {
     fn from_values(values: &std::collections::HashMap<&str, &str>) -> Result<Self, String> {
         Self::from_reader(|name| values.get(name).map(|value| (*value).to_owned()))
     }
+}
+
+fn evidence_upload_config(
+    read: &mut impl FnMut(&str) -> Option<String>,
+) -> Result<Option<EvidenceUploadConfig>, String> {
+    let root = read(EVIDENCE_UPLOAD_ROOT);
+    let capability = read(EVIDENCE_UPLOAD_CAPABILITY);
+    let (root, capability) = match (root, capability) {
+        (None, None) => return Ok(None),
+        (Some(root), Some(capability)) => (PathBuf::from(root), capability),
+        _ => return Err("local Evidence upload configuration must be complete".to_owned()),
+    };
+    if !root.is_absolute() || root.file_name().is_none() {
+        return Err("local Evidence upload root must be absolute".to_owned());
+    }
+    validate_evidence_http_capability(&capability)
+        .map_err(|_| "local Evidence upload capability is invalid".to_owned())?;
+    Ok(Some(EvidenceUploadConfig { root, capability }))
 }
 
 fn evidence_config(
@@ -282,6 +311,10 @@ async fn main() {
     }
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "one local binary composition keeps listener ownership and shutdown order visible"
+)]
 async fn run() -> Result<(), String> {
     let config = Config::from_environment()?;
     let policy = local_source_admission_policy()?;
@@ -295,6 +328,7 @@ async fn run() -> Result<(), String> {
     .await
     .map_err(|_| "local-development Site Event sink could not open".to_owned())?;
     let local_evidence_http = build_local_evidence_http(&config).await?;
+    let local_evidence_upload_http = build_local_evidence_upload_http(&config)?;
     let (grpc_listener, http_listener) = bind_listeners(&config).await?;
     let grpc_address = listener_address(&grpc_listener, "gRPC")?;
     let http_address = listener_address(&http_listener, "HTTP")?;
@@ -303,6 +337,17 @@ async fn run() -> Result<(), String> {
     if let Some(evidence) = local_evidence_http {
         http = http.merge(evidence);
     }
+    if let Some(upload) = local_evidence_upload_http {
+        http = http.merge(upload);
+    }
+    let sync_evidence_profile = config
+        .evidence_upload
+        .as_ref()
+        .map(|upload| {
+            LocalEvidenceSyncProfile::try_new(&format!("http://{http_address}"), &upload.capability)
+                .map_err(|_| "local Evidence sync upload profile is invalid".to_owned())
+        })
+        .transpose()?;
     let (shutdown_tx, _) = broadcast::channel(1);
     let (grpc_shutdown, http_shutdown) = (shutdown_tx.subscribe(), shutdown_tx.subscribe());
     let grpc_task = if let Some(tls) = config.workload_tls {
@@ -310,12 +355,15 @@ async fn run() -> Result<(), String> {
         let (server_tls, authorizer) = load_workload_tls(&tls, scope).await?;
         let fallback =
             GrpcAppendEvents::new(Arc::clone(&append), config.scope.clone()).into_server();
-        let handler = LocalSyncHandler::new(
+        let mut handler = LocalSyncHandler::new(
             config.database_url.clone(),
             config.sync_scope.clone(),
             registrations,
             POLICY,
         );
+        if let Some(profile) = sync_evidence_profile.clone() {
+            handler = handler.with_local_evidence(profile);
+        }
         let service = CompositeEngramMemoryService::new(
             fallback,
             AuthenticatedSyncHandler::new(handler, authorizer, scope),
@@ -337,15 +385,16 @@ async fn run() -> Result<(), String> {
     } else {
         let fallback =
             GrpcAppendEvents::new(Arc::clone(&append), config.scope.clone()).into_server();
-        let service = CompositeEngramMemoryService::new(
-            fallback,
-            LocalSyncHandler::new(
-                config.database_url.clone(),
-                config.sync_scope.clone(),
-                registrations,
-                POLICY,
-            ),
+        let mut handler = LocalSyncHandler::new(
+            config.database_url.clone(),
+            config.sync_scope.clone(),
+            registrations,
+            POLICY,
         );
+        if let Some(profile) = sync_evidence_profile {
+            handler = handler.with_local_evidence(profile);
+        }
+        let service = CompositeEngramMemoryService::new(fallback, handler);
         eprintln!("warning=local-development-only authentication=absent tls=absent");
         println!("grpc=http://{grpc_address}");
         tokio::spawn(async move {
@@ -382,6 +431,20 @@ async fn run() -> Result<(), String> {
         },
     )?;
     Ok(())
+}
+
+fn build_local_evidence_upload_http(config: &Config) -> Result<Option<axum::Router>, String> {
+    let Some(upload) = config.evidence_upload.as_ref() else {
+        return Ok(None);
+    };
+    evidence_upload_http_router(
+        config.database_url.clone(),
+        config.sync_scope.clone(),
+        &upload.root,
+        prototype_evidence_limits(),
+    )
+    .map(Some)
+    .map_err(|_| "local Evidence upload HTTP configuration is invalid".to_owned())
 }
 
 fn adapter_schema_registrations() -> &'static [EventSchemaRegistration<'static>] {
@@ -808,6 +871,69 @@ mod tests {
         assert_eq!(
             evidence.evidence_root,
             PathBuf::from("/var/lib/engram/evidence")
+        );
+    }
+
+    #[test]
+    fn evidence_upload_configuration_is_explicit_complete_and_local() {
+        let mut values = valid_values();
+        values.extend([
+            (
+                EVIDENCE_UPLOAD_ROOT,
+                "/var/lib/engram/evidence-sync-uploads",
+            ),
+            (
+                EVIDENCE_UPLOAD_CAPABILITY,
+                "fixture-upload-capability-that-is-at-least-thirty-two-bytes",
+            ),
+        ]);
+
+        let config = Config::from_values(&values).expect("complete upload config is valid");
+        let upload = config
+            .evidence_upload
+            .expect("Evidence upload configuration is present");
+        assert_eq!(
+            upload.root,
+            PathBuf::from("/var/lib/engram/evidence-sync-uploads")
+        );
+    }
+
+    #[test]
+    fn evidence_upload_configuration_rejects_partial_relative_or_short_values() {
+        let mut partial = valid_values();
+        partial.insert(
+            EVIDENCE_UPLOAD_ROOT,
+            "/var/lib/engram/evidence-sync-uploads",
+        );
+        assert_eq!(
+            Config::from_values(&partial).err().as_deref(),
+            Some("local Evidence upload configuration must be complete")
+        );
+
+        let mut relative = valid_values();
+        relative.extend([
+            (EVIDENCE_UPLOAD_ROOT, "relative/uploads"),
+            (
+                EVIDENCE_UPLOAD_CAPABILITY,
+                "fixture-upload-capability-that-is-at-least-thirty-two-bytes",
+            ),
+        ]);
+        assert_eq!(
+            Config::from_values(&relative).err().as_deref(),
+            Some("local Evidence upload root must be absolute")
+        );
+
+        let mut short = valid_values();
+        short.extend([
+            (
+                EVIDENCE_UPLOAD_ROOT,
+                "/var/lib/engram/evidence-sync-uploads",
+            ),
+            (EVIDENCE_UPLOAD_CAPABILITY, "too-short"),
+        ]);
+        assert_eq!(
+            Config::from_values(&short).err().as_deref(),
+            Some("local Evidence upload capability is invalid")
         );
     }
 

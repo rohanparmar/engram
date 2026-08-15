@@ -8,12 +8,16 @@
 use std::collections::{BTreeSet, HashSet};
 use std::error::Error;
 use std::fmt::{Debug, Display, Formatter};
+use std::net::IpAddr;
+use std::time::{SystemTime, UNIX_EPOCH};
 
+use axum::http::Uri;
 use engram_core::proto::{
     sync_message, Compression, EngramErrorCode, ErrorDetail, EventAppendReasonCode,
-    EventAppendStatus, EventEnvelope, HubDurabilityAuthority, HubDurabilityReceipt,
-    ProtocolVersion, RobotManifest, SyncCursor, SyncEventAck, SyncEventBatch, SyncGoodbye,
-    SyncHeartbeat, SyncHello, SyncMessage,
+    EventAppendStatus, EventEnvelope, EvidenceDurabilityAck, EvidenceKind, EvidenceManifest,
+    EvidenceManifestEntry, EvidenceManifestStatus, EvidenceUploadComplete, HubDurabilityAuthority,
+    HubDurabilityReceipt, PrivacyClass, ProtocolVersion, RetentionClass, RobotManifest, SyncCursor,
+    SyncEventAck, SyncEventBatch, SyncGoodbye, SyncHeartbeat, SyncHello, SyncMessage,
 };
 use engram_core::sync::{
     operation_digest, ordered_event_batch_hash, MAX_EVENT_BATCH_BYTES, MAX_EVENT_BATCH_COUNT,
@@ -28,9 +32,16 @@ const HELLO_FIELD: u32 = 3;
 const HELLO_ACK_FIELD: u32 = 4;
 const EVENT_BATCH_FIELD: u32 = 5;
 const EVENT_ACK_FIELD: u32 = 6;
+const EVIDENCE_MANIFEST_FIELD: u32 = 7;
+const EVIDENCE_UPLOAD_TICKET_FIELD: u32 = 8;
 const HEARTBEAT_FIELD: u32 = 16;
 const ERROR_FIELD: u32 = 18;
 const GOODBYE_FIELD: u32 = 19;
+const EVIDENCE_MANIFEST_ACK_FIELD: u32 = 20;
+const EVIDENCE_UPLOAD_COMPLETE_FIELD: u32 = 21;
+const EVIDENCE_DURABILITY_ACK_FIELD: u32 = 22;
+const MAX_EVIDENCE_UPLOAD_BYTES: u64 = 64 * 1_024 * 1_024;
+const EVIDENCE_UPLOAD_CAPABILITY_HEADER: &str = "x-engram-evidence-upload-capability";
 const MAX_PROTOCOL_VERSIONS: usize = 32;
 const MAX_PROTOCOL_VERSION_BYTES: usize = 128;
 const MAX_BATCH_ID_BYTES: usize = 64;
@@ -120,6 +131,7 @@ pub enum ProtocolError {
     InvalidEnvelope,
     InvalidOperationDigest,
     InvalidAcknowledgement,
+    InvalidEvidence,
     UnsupportedLocalEffect,
     RemoteRetryable,
     RemoteTerminal,
@@ -136,6 +148,7 @@ impl ProtocolError {
             Self::InvalidEnvelope => "INVALID_ENVELOPE",
             Self::InvalidOperationDigest => "INVALID_OPERATION_DIGEST",
             Self::InvalidAcknowledgement => "INVALID_ACKNOWLEDGEMENT",
+            Self::InvalidEvidence => "INVALID_EVIDENCE",
             Self::UnsupportedLocalEffect => "UNSUPPORTED_LOCAL_EFFECT",
             Self::RemoteRetryable => "REMOTE_RETRYABLE",
             Self::RemoteTerminal => "REMOTE_TERMINAL",
@@ -159,6 +172,7 @@ pub struct ValidatedHelloAck {
     selected_version: String,
     cursor: SyncCursor,
     maximum_event_batch_size: u32,
+    maximum_evidence_batch_bytes: u64,
 }
 
 impl ValidatedHelloAck {
@@ -191,6 +205,12 @@ impl ValidatedHelloAck {
     pub const fn maximum_event_batch_size(&self) -> u32 {
         self.maximum_event_batch_size
     }
+
+    /// Returns the negotiated maximum bytes for one local MCAP upload.
+    #[must_use]
+    pub const fn maximum_evidence_batch_bytes(&self) -> u64 {
+        self.maximum_evidence_batch_bytes
+    }
 }
 
 /// Local Event result classes retained without upgrading their authority.
@@ -219,6 +239,12 @@ pub struct ValidatedLocalReceipt {
 }
 
 impl ValidatedLocalReceipt {
+    /// Exact local-only receipt identity.
+    #[must_use]
+    pub const fn receipt_id(&self) -> [u8; 16] {
+        self.receipt_id
+    }
+
     /// Returns the session that originally issued this local-only receipt.
     #[must_use]
     pub const fn original_session_id(&self) -> [u8; 16] {
@@ -321,6 +347,97 @@ pub struct PreparedLocalEventBatch {
     pub batch_hash: [u8; 32],
 }
 
+/// One exact one-entry local Evidence manifest ready for transport.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PreparedLocalEvidenceManifest {
+    pub message: SyncMessage,
+    entry: EvidenceManifestEntry,
+    manifest_id: [u8; 16],
+    manifest_hash: [u8; 32],
+}
+
+impl PreparedLocalEvidenceManifest {
+    /// Exact descriptor advertised without its private local locator.
+    #[must_use]
+    pub const fn entry(&self) -> &EvidenceManifestEntry {
+        &self.entry
+    }
+
+    /// Local candidate manifest identity.
+    #[must_use]
+    pub const fn manifest_id(&self) -> [u8; 16] {
+        self.manifest_id
+    }
+
+    /// Candidate SHA-256 over the sole canonical descriptor bytes.
+    #[must_use]
+    pub const fn manifest_hash(&self) -> [u8; 32] {
+        self.manifest_hash
+    }
+}
+
+/// Validated result of advertising one local Evidence descriptor.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum LocalEvidenceManifestDisposition {
+    /// Hub issued no durability receipt and requires an upload ticket next.
+    UploadRequired,
+    /// Exact Evidence was already locally durable at the Hub candidate.
+    AlreadyDurable(ValidatedLocalReceipt),
+}
+
+/// Strict numeric-loopback PUT capability bound to one Evidence identity.
+#[derive(Clone, Eq, PartialEq)]
+pub struct ValidatedEvidenceUploadTicket {
+    ticket_id: [u8; 16],
+    evidence_id: [u8; 16],
+    evidence_sha256: [u8; 32],
+    evidence_byte_size: u64,
+    upload_uri: Uri,
+}
+
+impl Debug for ValidatedEvidenceUploadTicket {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("ValidatedEvidenceUploadTicket")
+            .field("ticket_id", &"<redacted>")
+            .field("evidence_id", &"<redacted>")
+            .field("evidence_sha256", &"<redacted>")
+            .field("evidence_byte_size", &self.evidence_byte_size)
+            .field("upload_uri", &"<redacted>")
+            .finish()
+    }
+}
+
+impl ValidatedEvidenceUploadTicket {
+    /// Exact Hub-issued local candidate ticket identity.
+    #[must_use]
+    pub const fn ticket_id(&self) -> [u8; 16] {
+        self.ticket_id
+    }
+
+    /// Exact Evidence identity bound by the ticket.
+    #[must_use]
+    pub const fn evidence_id(&self) -> [u8; 16] {
+        self.evidence_id
+    }
+
+    /// Exact expected Evidence SHA-256.
+    #[must_use]
+    pub const fn evidence_sha256(&self) -> [u8; 32] {
+        self.evidence_sha256
+    }
+
+    /// Exact expected Evidence size.
+    #[must_use]
+    pub const fn evidence_byte_size(&self) -> u64 {
+        self.evidence_byte_size
+    }
+
+    pub(crate) const fn upload_uri(&self) -> &Uri {
+        &self.upload_uri
+    }
+}
+
 /// Builds the first `HELLO` for a new local stream.
 ///
 /// # Errors
@@ -404,7 +521,7 @@ pub fn validate_hello_ack(
         || body.next_required_source_sequence != 0
         || !body.site_artifact_versions.is_empty()
         || !body.upload_priorities.is_empty()
-        || body.maximum_evidence_batch_bytes != 0
+        || body.maximum_evidence_batch_bytes > MAX_EVIDENCE_UPLOAD_BYTES
         || body.maximum_event_batch_size == 0
         || usize::try_from(body.maximum_event_batch_size)
             .map_or(true, |limit| limit > MAX_EVENT_BATCH_COUNT)
@@ -450,6 +567,7 @@ pub fn validate_hello_ack(
         selected_version: selected_version.to_owned(),
         cursor,
         maximum_event_batch_size: body.maximum_event_batch_size,
+        maximum_evidence_batch_bytes: body.maximum_evidence_batch_bytes,
     })
 }
 
@@ -506,6 +624,304 @@ pub fn build_event_batch(
         canonical_body_bytes,
         batch_hash,
     })
+}
+
+/// Builds one local-only manifest containing exactly one unencrypted MCAP.
+///
+/// The candidate manifest hash is SHA-256 over the sole canonical descriptor
+/// encoding. It is not an accepted production manifest-hash profile.
+///
+/// # Errors
+///
+/// Rejects wrong-Scope, malformed, encrypted, non-MCAP, oversized, or invalid
+/// identity/classification facts.
+pub fn build_evidence_manifest(
+    scope: &LocalSyncScope,
+    session: &ValidatedHelloAck,
+    entry: EvidenceManifestEntry,
+    message_id: [u8; 16],
+    trace_id: [u8; 16],
+    manifest_id: [u8; 16],
+) -> Result<PreparedLocalEvidenceManifest, ProtocolError> {
+    validate_evidence_entry(scope, &entry, session.maximum_evidence_batch_bytes)?;
+    if !is_uuid_v7(message_id) || !is_uuid_v7(trace_id) || !is_uuid_v7(manifest_id) {
+        return Err(ProtocolError::InvalidEvidence);
+    }
+    let manifest_hash: [u8; 32] = Sha256::digest(entry.encode_to_vec()).into();
+    let body = EvidenceManifest {
+        manifest_hash: manifest_hash.to_vec(),
+        manifest_id: manifest_id.to_vec(),
+        descriptors: vec![entry.clone()],
+        ..EvidenceManifest::default()
+    };
+    let message = outbound_message(
+        EVIDENCE_MANIFEST_FIELD,
+        &body,
+        sync_message::Body::EvidenceManifest(body.clone()),
+        message_id,
+        trace_id,
+        Some(session.session_id),
+    );
+    Ok(PreparedLocalEvidenceManifest {
+        message,
+        entry,
+        manifest_id,
+        manifest_hash,
+    })
+}
+
+/// Validates the sole per-item result for a one-entry local manifest.
+///
+/// # Errors
+///
+/// Rejects envelope, identity, hash, status/error, or local receipt mismatches.
+pub fn validate_evidence_manifest_ack(
+    request: &SyncMessage,
+    response: &SyncMessage,
+) -> Result<LocalEvidenceManifestDisposition, ProtocolError> {
+    let (manifest, entry) = validate_manifest_request(request)?;
+    let ack = match response.body.as_ref() {
+        Some(sync_message::Body::EvidenceManifestAck(ack)) => ack,
+        Some(sync_message::Body::Error(error)) => {
+            validate_remote_error(
+                request,
+                response,
+                error,
+                SessionExpectation::Exact(request_session(request)?),
+            )?;
+            unreachable!("validated remote errors return an error")
+        }
+        Some(_) => return Err(ProtocolError::UnsupportedLocalEffect),
+        None => return Err(ProtocolError::InvalidEnvelope),
+    };
+    validate_response_envelope(
+        request,
+        response,
+        EVIDENCE_MANIFEST_ACK_FIELD,
+        &ack.encode_to_vec(),
+        SessionExpectation::Exact(request_session(request)?),
+    )?;
+    let [result] = ack.results.as_slice() else {
+        return Err(ProtocolError::InvalidEvidence);
+    };
+    if ack.manifest_id != manifest.manifest_id
+        || ack.manifest_hash != manifest.manifest_hash
+        || result.evidence_id != entry.evidence_id
+        || result.evidence_sha256 != entry.sha256
+    {
+        return Err(ProtocolError::InvalidEvidence);
+    }
+    match EvidenceManifestStatus::try_from(result.status) {
+        Ok(EvidenceManifestStatus::UploadRequired)
+            if result.error.is_none() && result.durability_receipt.is_none() =>
+        {
+            Ok(LocalEvidenceManifestDisposition::UploadRequired)
+        }
+        Ok(EvidenceManifestStatus::AlreadyDurable) if result.error.is_none() => {
+            let receipt = result
+                .durability_receipt
+                .as_ref()
+                .ok_or(ProtocolError::InvalidEvidence)
+                .and_then(|receipt| {
+                    validated_local_receipt(
+                        receipt,
+                        &manifest.manifest_id,
+                        fixed_uuid_v7(&entry.evidence_id).ok_or(ProtocolError::InvalidEvidence)?,
+                        fixed_bytes(&entry.sha256).ok_or(ProtocolError::InvalidEvidence)?,
+                    )
+                })?;
+            Ok(LocalEvidenceManifestDisposition::AlreadyDurable(receipt))
+        }
+        Ok(EvidenceManifestStatus::RetryableError) if result.durability_receipt.is_none() => {
+            let error = result
+                .error
+                .as_ref()
+                .ok_or(ProtocolError::InvalidEvidence)
+                .and_then(|error| validated_item_error(error, &response.trace_id))?;
+            if error.retryable {
+                Err(ProtocolError::RemoteRetryable)
+            } else {
+                Err(ProtocolError::InvalidEvidence)
+            }
+        }
+        Ok(EvidenceManifestStatus::Rejected) if result.durability_receipt.is_none() => {
+            let error = result
+                .error
+                .as_ref()
+                .ok_or(ProtocolError::InvalidEvidence)
+                .and_then(|error| validated_item_error(error, &response.trace_id))?;
+            if error.retryable {
+                Err(ProtocolError::InvalidEvidence)
+            } else {
+                Err(ProtocolError::RemoteTerminal)
+            }
+        }
+        _ => Err(ProtocolError::InvalidEvidence),
+    }
+}
+
+/// Validates the strict local HTTP PUT ticket following `UPLOAD_REQUIRED`.
+///
+/// # Errors
+///
+/// Rejects any envelope/identity mismatch, expired or future-issued ticket,
+/// non-loopback URI, non-PUT method, header mismatch, or byte-cap mismatch.
+pub fn validate_evidence_upload_ticket(
+    manifest_request: &SyncMessage,
+    response: &SyncMessage,
+    entry: &EvidenceManifestEntry,
+    now: SystemTime,
+) -> Result<ValidatedEvidenceUploadTicket, ProtocolError> {
+    let (_, request_entry) = validate_manifest_request(manifest_request)?;
+    if request_entry != entry {
+        return Err(ProtocolError::InvalidEvidence);
+    }
+    let ticket = match response.body.as_ref() {
+        Some(sync_message::Body::EvidenceUploadTicket(ticket)) => ticket,
+        Some(sync_message::Body::Error(error)) => {
+            validate_remote_error(
+                manifest_request,
+                response,
+                error,
+                SessionExpectation::Exact(request_session(manifest_request)?),
+            )?;
+            unreachable!("validated remote errors return an error")
+        }
+        Some(_) => return Err(ProtocolError::UnsupportedLocalEffect),
+        None => return Err(ProtocolError::InvalidEnvelope),
+    };
+    validate_response_envelope(
+        manifest_request,
+        response,
+        EVIDENCE_UPLOAD_TICKET_FIELD,
+        &ticket.encode_to_vec(),
+        SessionExpectation::Exact(request_session(manifest_request)?),
+    )?;
+    let ticket_id = fixed_uuid_v7(&ticket.ticket_id).ok_or(ProtocolError::InvalidEvidence)?;
+    let evidence_id = fixed_uuid_v7(&entry.evidence_id).ok_or(ProtocolError::InvalidEvidence)?;
+    let evidence_sha256 = fixed_bytes(&entry.sha256).ok_or(ProtocolError::InvalidEvidence)?;
+    let upload_uri = valid_loopback_upload_uri(&ticket.upload_uri)?;
+    let issued_at = ticket
+        .issued_at
+        .as_ref()
+        .and_then(timestamp_to_system_time)
+        .ok_or(ProtocolError::InvalidEvidence)?;
+    let expires_at = ticket
+        .expires_at
+        .as_ref()
+        .and_then(timestamp_to_system_time)
+        .ok_or(ProtocolError::InvalidEvidence)?;
+    if ticket.evidence_id != entry.evidence_id
+        || ticket.evidence_sha256 != entry.sha256
+        || ticket.evidence_byte_size != entry.byte_size
+        || ticket.maximum_bytes < entry.byte_size
+        || ticket.maximum_bytes > MAX_EVIDENCE_UPLOAD_BYTES
+        || ticket.method != "PUT"
+        || ticket.required_headers.as_slice() != [EVIDENCE_UPLOAD_CAPABILITY_HEADER]
+        || issued_at > now
+        || now >= expires_at
+        || issued_at >= expires_at
+    {
+        return Err(ProtocolError::InvalidEvidence);
+    }
+    Ok(ValidatedEvidenceUploadTicket {
+        ticket_id,
+        evidence_id,
+        evidence_sha256,
+        evidence_byte_size: entry.byte_size,
+        upload_uri,
+    })
+}
+
+/// Builds the transfer-complete fact after a successful verified HTTP PUT.
+///
+/// # Errors
+///
+/// Rejects any object version other than the lowercase SHA-256 hex bound by
+/// the ticket or invalid outbound `UUIDv7` identities.
+pub fn build_evidence_upload_complete(
+    session: &ValidatedHelloAck,
+    ticket: &ValidatedEvidenceUploadTicket,
+    object_version: &str,
+    message_id: [u8; 16],
+    trace_id: [u8; 16],
+) -> Result<SyncMessage, ProtocolError> {
+    if !is_uuid_v7(message_id)
+        || !is_uuid_v7(trace_id)
+        || object_version != lowercase_hex(&ticket.evidence_sha256)
+    {
+        return Err(ProtocolError::InvalidEvidence);
+    }
+    let body = EvidenceUploadComplete {
+        ticket_id: ticket.ticket_id.to_vec(),
+        evidence_id: ticket.evidence_id.to_vec(),
+        evidence_sha256: ticket.evidence_sha256.to_vec(),
+        uploaded_bytes: ticket.evidence_byte_size,
+        object_version: object_version.to_owned(),
+    };
+    Ok(outbound_message(
+        EVIDENCE_UPLOAD_COMPLETE_FIELD,
+        &body,
+        sync_message::Body::EvidenceUploadComplete(body.clone()),
+        message_id,
+        trace_id,
+        Some(session.session_id),
+    ))
+}
+
+/// Validates an exact local-only Hub durability receipt after upload complete.
+///
+/// # Errors
+///
+/// Rejects envelope, ticket, Evidence, size, digest, or receipt mismatches.
+pub fn validate_evidence_durability_ack(
+    request: &SyncMessage,
+    response: &SyncMessage,
+    ticket: &ValidatedEvidenceUploadTicket,
+) -> Result<ValidatedLocalReceipt, ProtocolError> {
+    let Some(sync_message::Body::EvidenceUploadComplete(complete)) = request.body.as_ref() else {
+        return Err(ProtocolError::InvalidEvidence);
+    };
+    validate_outbound_digest(
+        request,
+        EVIDENCE_UPLOAD_COMPLETE_FIELD,
+        &complete.encode_to_vec(),
+    )?;
+    let ack = match response.body.as_ref() {
+        Some(sync_message::Body::EvidenceDurabilityAck(ack)) => ack,
+        Some(sync_message::Body::Error(error)) => {
+            validate_remote_error(
+                request,
+                response,
+                error,
+                SessionExpectation::Exact(request_session(request)?),
+            )?;
+            unreachable!("validated remote errors return an error")
+        }
+        Some(_) => return Err(ProtocolError::UnsupportedLocalEffect),
+        None => return Err(ProtocolError::InvalidEnvelope),
+    };
+    validate_response_envelope(
+        request,
+        response,
+        EVIDENCE_DURABILITY_ACK_FIELD,
+        &ack.encode_to_vec(),
+        SessionExpectation::Exact(request_session(request)?),
+    )?;
+    if !durability_ack_matches(ack, complete, ticket) {
+        return Err(ProtocolError::InvalidEvidence);
+    }
+    ack.durability_receipt
+        .as_ref()
+        .ok_or(ProtocolError::InvalidEvidence)
+        .and_then(|receipt| {
+            validated_local_receipt(
+                receipt,
+                &ticket.ticket_id,
+                ticket.evidence_id,
+                ticket.evidence_sha256,
+            )
+        })
 }
 
 /// Validates one ordered local-only Event acknowledgement.
@@ -808,6 +1224,124 @@ fn validate_event_wires(
         return Err(ProtocolError::InvalidBatch);
     }
     Ok(())
+}
+
+fn validate_evidence_entry(
+    scope: &LocalSyncScope,
+    entry: &EvidenceManifestEntry,
+    negotiated_maximum_bytes: u64,
+) -> Result<(), ProtocolError> {
+    let valid_created_at = entry.created_at.as_ref().is_some_and(|timestamp| {
+        (-62_135_596_800..=253_402_300_799).contains(&timestamp.seconds)
+            && (0..=999_999_999).contains(&timestamp.nanos)
+    });
+    if fixed_uuid_v7(&entry.evidence_id).is_none()
+        || entry.site_id.as_slice() != scope.site_id
+        || EvidenceKind::try_from(entry.kind) != Ok(EvidenceKind::Mcap)
+        || entry.mime_type != "application/mcap"
+        || entry.byte_size == 0
+        || entry.byte_size > negotiated_maximum_bytes
+        || entry.byte_size > MAX_EVIDENCE_UPLOAD_BYTES
+        || fixed_bytes::<32>(&entry.sha256).is_none()
+        || !valid_created_at
+        || entry.encrypted
+        || !entry.key_reference.is_empty()
+        || RetentionClass::try_from(entry.retention_class)
+            .map_or(true, |value| value == RetentionClass::Unspecified)
+        || PrivacyClass::try_from(entry.privacy_class)
+            .map_or(true, |value| value == PrivacyClass::Unspecified)
+        || fixed_uuid_v7(&entry.source_actor_id).is_none()
+    {
+        return Err(ProtocolError::InvalidEvidence);
+    }
+    Ok(())
+}
+
+fn validate_manifest_request(
+    request: &SyncMessage,
+) -> Result<(&EvidenceManifest, &EvidenceManifestEntry), ProtocolError> {
+    let Some(sync_message::Body::EvidenceManifest(manifest)) = request.body.as_ref() else {
+        return Err(ProtocolError::InvalidEvidence);
+    };
+    validate_outbound_digest(request, EVIDENCE_MANIFEST_FIELD, &manifest.encode_to_vec())?;
+    request_session(request)?;
+    let [entry] = manifest.descriptors.as_slice() else {
+        return Err(ProtocolError::InvalidEvidence);
+    };
+    #[allow(deprecated)]
+    if !manifest.evidence.is_empty()
+        || !is_uuid_v7(fixed_bytes(&manifest.manifest_id).ok_or(ProtocolError::InvalidEvidence)?)
+        || manifest.manifest_hash.as_slice() != Sha256::digest(entry.encode_to_vec()).as_slice()
+    {
+        return Err(ProtocolError::InvalidEvidence);
+    }
+    Ok((manifest, entry))
+}
+
+fn request_session(request: &SyncMessage) -> Result<[u8; 16], ProtocolError> {
+    fixed_uuid_v7(&request.session_id).ok_or(ProtocolError::InvalidEnvelope)
+}
+
+fn valid_loopback_upload_uri(value: &str) -> Result<Uri, ProtocolError> {
+    if value.len() > 2_048 || value.bytes().any(|byte| byte.is_ascii_control()) {
+        return Err(ProtocolError::InvalidEvidence);
+    }
+    let uri = value
+        .parse::<Uri>()
+        .map_err(|_| ProtocolError::InvalidEvidence)?;
+    let authority = uri.authority().ok_or(ProtocolError::InvalidEvidence)?;
+    let host = authority
+        .host()
+        .parse::<IpAddr>()
+        .map_err(|_| ProtocolError::InvalidEvidence)?;
+    let path = uri
+        .path_and_query()
+        .map_or("", axum::http::uri::PathAndQuery::path);
+    if uri.scheme_str() != Some("http")
+        || authority.port_u16().is_none()
+        || !host.is_loopback()
+        || path.is_empty()
+        || path == "/"
+        || uri
+            .path_and_query()
+            .is_some_and(|path_and_query| path_and_query.query().is_some())
+    {
+        return Err(ProtocolError::InvalidEvidence);
+    }
+    Ok(uri)
+}
+
+fn timestamp_to_system_time(timestamp: &prost_types::Timestamp) -> Option<SystemTime> {
+    let seconds = u64::try_from(timestamp.seconds).ok()?;
+    let nanos = u32::try_from(timestamp.nanos).ok()?;
+    (nanos <= 999_999_999)
+        .then(|| UNIX_EPOCH.checked_add(std::time::Duration::new(seconds, nanos)))
+        .flatten()
+}
+
+fn lowercase_hex(value: &[u8; 32]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut output = String::with_capacity(64);
+    for byte in value {
+        output.push(char::from(HEX[usize::from(byte >> 4)]));
+        output.push(char::from(HEX[usize::from(byte & 0x0f)]));
+    }
+    output
+}
+
+fn durability_ack_matches(
+    ack: &EvidenceDurabilityAck,
+    complete: &EvidenceUploadComplete,
+    ticket: &ValidatedEvidenceUploadTicket,
+) -> bool {
+    complete.ticket_id.as_slice() == ticket.ticket_id
+        && complete.evidence_id.as_slice() == ticket.evidence_id
+        && complete.evidence_sha256.as_slice() == ticket.evidence_sha256
+        && complete.uploaded_bytes == ticket.evidence_byte_size
+        && ack.ticket_id == complete.ticket_id
+        && ack.evidence_id == complete.evidence_id
+        && ack.evidence_sha256 == complete.evidence_sha256
+        && ack.durable_bytes == complete.uploaded_bytes
 }
 
 fn event_batch_request<'a>(

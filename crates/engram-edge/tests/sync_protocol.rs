@@ -1,17 +1,24 @@
 use engram_core::proto::{
     sync_message, Compression, EngramErrorCode, ErrorDetail, EventAppendReasonCode,
-    EventAppendStatus, EventEnvelope, HubDurabilityAuthority, HubDurabilityReceipt,
-    ProtocolVersion, SyncBackpressure, SyncCursor, SyncError, SyncEventAck, SyncEventResult,
-    SyncGoodbye, SyncHelloAck, SyncMessage, SyncSession,
+    EventAppendStatus, EventEnvelope, EvidenceDurabilityAck, EvidenceKind, EvidenceManifestAck,
+    EvidenceManifestEntry, EvidenceManifestResult, EvidenceManifestStatus, EvidenceUploadTicket,
+    HubDurabilityAuthority, HubDurabilityReceipt, PrivacyClass, ProtocolVersion, RetentionClass,
+    SyncBackpressure, SyncCursor, SyncError, SyncEventAck, SyncEventResult, SyncGoodbye,
+    SyncHelloAck, SyncMessage, SyncSession,
 };
 use engram_core::sync::{operation_digest, ordered_event_batch_hash};
 use engram_edge::sync::protocol::{
-    build_event_batch, build_goodbye, build_heartbeat, build_hello, validate_event_ack,
-    validate_event_ack_with_durable_sequences, validate_goodbye, validate_hello_ack,
-    LocalEventResultStatus, LocalEventWire, LocalSyncScope, ProtocolError, ValidatedHelloAck,
+    build_event_batch, build_evidence_manifest, build_evidence_upload_complete, build_goodbye,
+    build_heartbeat, build_hello, validate_event_ack, validate_event_ack_with_durable_sequences,
+    validate_evidence_durability_ack, validate_evidence_manifest_ack,
+    validate_evidence_upload_ticket, validate_goodbye, validate_hello_ack, LocalEventResultStatus,
+    LocalEventWire, LocalEvidenceManifestDisposition, LocalSyncScope, ProtocolError,
+    ValidatedHelloAck,
 };
 use prost::Message;
+use prost_types::Timestamp;
 use sha2::{Digest as _, Sha256};
+use std::time::{Duration, UNIX_EPOCH};
 
 fn v7(seed: u8) -> [u8; 16] {
     let mut value = [seed; 16];
@@ -46,9 +53,12 @@ fn hub_message(
     let (field, wire) = match &body {
         sync_message::Body::HelloAck(body) => (4, body.encode_to_vec()),
         sync_message::Body::EventAck(body) => (6, body.encode_to_vec()),
+        sync_message::Body::EvidenceUploadTicket(body) => (8, body.encode_to_vec()),
         sync_message::Body::Backpressure(body) => (17, body.encode_to_vec()),
         sync_message::Body::Error(body) => (18, body.encode_to_vec()),
         sync_message::Body::Goodbye(body) => (19, body.encode_to_vec()),
+        sync_message::Body::EvidenceManifestAck(body) => (20, body.encode_to_vec()),
+        sync_message::Body::EvidenceDurabilityAck(body) => (22, body.encode_to_vec()),
         other => panic!("unsupported test body: {other:?}"),
     };
     SyncMessage {
@@ -58,6 +68,26 @@ fn hub_message(
         in_reply_to_message_id: in_reply_to.to_vec(),
         operation_digest: operation_digest(field, &wire).to_vec(),
         body: Some(body),
+    }
+}
+
+fn evidence_entry(seed: u8) -> EvidenceManifestEntry {
+    EvidenceManifestEntry {
+        evidence_id: v7(seed).to_vec(),
+        site_id: scope().site_id().to_vec(),
+        kind: EvidenceKind::Mcap as i32,
+        mime_type: "application/mcap".to_owned(),
+        byte_size: 857,
+        sha256: vec![seed; 32],
+        created_at: Some(Timestamp {
+            seconds: 1_700_000_000,
+            nanos: 123,
+        }),
+        encrypted: false,
+        key_reference: Vec::new(),
+        retention_class: RetentionClass::AuditRequired as i32,
+        privacy_class: PrivacyClass::SensitivePersonal as i32,
+        source_actor_id: v7(seed.wrapping_add(1)).to_vec(),
     }
 }
 
@@ -72,6 +102,7 @@ fn negotiated(session_id: [u8; 16], cursor: &SyncCursor) -> ValidatedHelloAck {
         v7(240),
         sync_message::Body::HelloAck(SyncHelloAck {
             maximum_event_batch_size: 64,
+            maximum_evidence_batch_bytes: 64 * 1_024 * 1_024,
             selected_version: Some(ProtocolVersion {
                 canonical_semver: "1.0.0-draft.1".to_owned(),
             }),
@@ -175,7 +206,7 @@ fn hello_negotiates_one_exact_local_scope_and_presence_aware_cursor() {
 }
 
 #[test]
-fn hello_rejects_cross_scope_cursor_and_nonzero_evidence_capacity() {
+fn hello_rejects_cross_scope_cursor_and_oversized_evidence_capacity() {
     let scope = scope();
     let message_id = v7(20);
     let trace_id = v7(21);
@@ -186,7 +217,7 @@ fn hello_rejects_cross_scope_cursor_and_nonzero_evidence_capacity() {
     wrong_cursor.site_id = v7(24).to_vec();
     let ack = SyncHelloAck {
         maximum_event_batch_size: 64,
-        maximum_evidence_batch_bytes: 1,
+        maximum_evidence_batch_bytes: 64 * 1_024 * 1_024 + 1,
         selected_version: Some(ProtocolVersion {
             canonical_semver: "1.0.0-draft.1".to_owned(),
         }),
@@ -257,6 +288,114 @@ fn pending_replay_accepts_a_newer_hub_cursor_without_advancing_local_state() {
             .cursor(),
         &current
     );
+}
+
+#[test]
+fn one_local_mcap_manifest_ticket_completion_and_durability_ack_are_exactly_bound() {
+    let scope = scope();
+    let session_id = v7(60);
+    let session = negotiated(session_id, &cursor(&scope, 61));
+    let entry = evidence_entry(62);
+    let prepared = build_evidence_manifest(&scope, &session, entry.clone(), v7(63), v7(64), v7(65))
+        .expect("one unencrypted MCAP manifest is valid");
+    let mut mislabeled = entry.clone();
+    mislabeled.mime_type = "application/octet-stream".to_owned();
+    assert_eq!(
+        build_evidence_manifest(&scope, &session, mislabeled, v7(73), v7(74), v7(75),),
+        Err(ProtocolError::InvalidEvidence),
+    );
+    let manifest_ack = hub_message(
+        v7(66),
+        v7(64),
+        session_id,
+        v7(63),
+        sync_message::Body::EvidenceManifestAck(EvidenceManifestAck {
+            manifest_id: prepared.manifest_id().to_vec(),
+            manifest_hash: prepared.manifest_hash().to_vec(),
+            results: vec![EvidenceManifestResult {
+                evidence_id: entry.evidence_id.clone(),
+                evidence_sha256: entry.sha256.clone(),
+                status: EvidenceManifestStatus::UploadRequired as i32,
+                error: None,
+                durability_receipt: None,
+            }],
+        }),
+    );
+    assert_eq!(
+        validate_evidence_manifest_ack(&prepared.message, &manifest_ack).unwrap(),
+        LocalEvidenceManifestDisposition::UploadRequired
+    );
+
+    let now = UNIX_EPOCH + Duration::new(1_700_000_100, 0);
+    let ticket_message = hub_message(
+        v7(67),
+        v7(64),
+        session_id,
+        v7(63),
+        sync_message::Body::EvidenceUploadTicket(EvidenceUploadTicket {
+            evidence_id: entry.evidence_id.clone(),
+            upload_uri: "http://127.0.0.1:8081/v1/sync/evidence/ticket".to_owned(),
+            expires_at: Some(Timestamp {
+                seconds: 1_700_000_200,
+                nanos: 0,
+            }),
+            maximum_bytes: entry.byte_size,
+            required_headers: vec!["x-engram-evidence-upload-capability".to_owned()],
+            ticket_id: v7(68).to_vec(),
+            evidence_sha256: entry.sha256.clone(),
+            evidence_byte_size: entry.byte_size,
+            method: "PUT".to_owned(),
+            issued_at: Some(Timestamp {
+                seconds: 1_700_000_000,
+                nanos: 0,
+            }),
+        }),
+    );
+    let ticket =
+        validate_evidence_upload_ticket(&prepared.message, &ticket_message, prepared.entry(), now)
+            .expect("numeric-loopback PUT ticket is valid");
+    assert_eq!(ticket.ticket_id(), v7(68));
+    let upload_complete =
+        build_evidence_upload_complete(&session, &ticket, &hex(&entry.sha256), v7(69), v7(70))
+            .expect("bounded lowercase digest object version is valid");
+    let durability = hub_message(
+        v7(71),
+        v7(70),
+        session_id,
+        v7(69),
+        sync_message::Body::EvidenceDurabilityAck(EvidenceDurabilityAck {
+            ticket_id: v7(68).to_vec(),
+            evidence_id: entry.evidence_id.clone(),
+            evidence_sha256: entry.sha256.clone(),
+            durable_bytes: entry.byte_size,
+            durability_receipt: Some(HubDurabilityReceipt {
+                receipt_id: v7(72).to_vec(),
+                operation_id: v7(68).to_vec(),
+                object_digest: entry.sha256.clone(),
+                durable_object_ids: vec![entry.evidence_id.clone()],
+                session_id: session_id.to_vec(),
+                authority: HubDurabilityAuthority::LocalDevelopmentOnly as i32,
+                ..HubDurabilityReceipt::default()
+            }),
+        }),
+    );
+    let receipt = validate_evidence_durability_ack(&upload_complete, &durability, &ticket)
+        .expect("local-only exact Evidence receipt validates");
+    assert_eq!(receipt.receipt_id(), v7(72));
+    assert_eq!(receipt.original_session_id(), session_id);
+
+    let debug = format!("{ticket:?}");
+    assert!(!debug.contains("127.0.0.1"));
+    assert!(!debug.contains("/v1/sync/evidence/ticket"));
+}
+
+fn hex(bytes: &[u8]) -> String {
+    use std::fmt::Write as _;
+
+    bytes.iter().fold(String::new(), |mut output, byte| {
+        write!(&mut output, "{byte:02x}").expect("writing to a String cannot fail");
+        output
+    })
 }
 
 #[test]

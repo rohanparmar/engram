@@ -31,6 +31,10 @@ future:
     site_id: null
     robot_id: null
     robot_boot_id: null
+    # Optional local M3-005B pair; both CLI values are required together.
+    evidence_upload:
+      root: /var/lib/engram/evidence
+      capability_from_secret: null
     transport_profiles:
       plaintext_local:
         endpoint: "http://127.0.0.1:50051"

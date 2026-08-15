@@ -229,6 +229,34 @@ and cursor. Local receipts never become production Hub authority and never
 authorize Event reclaim; databases opened at v3 must be corrected forward
 rather than downgraded or stripped of journal history.
 
+## Local Evidence transfer candidate
+
+Edge migration `db/edge/0004_evidence_sync_descriptor.sql` replaces the
+prototype Evidence queue shape with a complete local-only transfer descriptor:
+the canonical manifest fields, exact SHA-256 and byte size, source time/actor,
+privacy/retention classes, and one private traversal-safe locator. Opening v4
+fails closed if the legacy queue or retention table contains rows; the migration
+does not invent fields or silently reinterpret prior facts. Upload completion
+and Hub durability are distinct monotonic milestones, and only the latter
+removes an item from sync eligibility. Neither milestone is production
+admission, retention authority, or reclaim permission.
+
+Hub migration `0022_hub_evidence_upload_lifecycle.sql` adds append-only local
+ticket, verified-upload observation, and unsigned durability-receipt tables.
+Every ticket requires an existing exact `evidence_objects` parent; manifest
+transfer cannot author or change Evidence provenance. The shared loopback
+capability is stored only as a domain-separated SHA-256 digest. The HTTP
+adapter writes a ticket-selected MCAP beneath an already-opened root only after
+exact size, digest, and bounded MCAP validation; the later sync completion is
+acknowledged only after that observation exists. Exact replays return the same
+ticket or receipt, while identity reuse with changed facts fails closed.
+
+This is explicitly `LOCAL_DEVELOPMENT_ONLY`: receipts are unsigned, the
+transient ticket URI is not durable Evidence identity, and no row authorizes
+physical deletion. Production object storage, authenticated ticket authority,
+bandwidth/fairness policy, and the runtime projection that admits an
+`EvidenceObject` parent and enqueues its Edge descriptor remain later work.
+
 ## Security and operational boundary
 
 RLS uses a restrictive context policy plus explicit permissive operation
@@ -324,7 +352,7 @@ required.
 ## Snapshot and release evidence
 
 The deterministic `db/schema.sql` snapshot reflects migrations `0001` through
-`0021`. Migration `0018_schema_snapshot_normalization.sql` re-declares three
+`0022`. Migration `0018_schema_snapshot_normalization.sql` re-declares three
 semantically identical check constraints with PostgreSQL's stored expanded
 comparisons so a schema-only dump is byte-identical after restore. It changes no
 accepted bound or runtime permission. Migration `0019_hub_sync_sessions.sql`
@@ -333,7 +361,9 @@ result state used by the bounded M3-004A candidate. Migration
 `0020_robot_manifests.sql` adds the local-development manifest registry;
 `0021_robot_manifest_snapshot_normalization.sql` re-declares its bounded
 manifest-version check in the same stable expanded form without changing its
-predicate.
+predicate. Migration `0022_hub_evidence_upload_lifecycle.sql` adds the bounded
+local transfer lifecycle described above without changing the authoritative
+Evidence parent.
 
 The checked-in snapshot is regenerated from migrations and restored to a
 separate empty database within the same PostgreSQL cluster. Roles are
