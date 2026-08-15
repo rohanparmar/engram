@@ -9060,3 +9060,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   middleware/type-support bound before untrusted or production DDS traffic.
   Direct MCAP versus live DDS semantic equality is distinct from a separate
   `ros2 bag play` discovery/QoS compatibility test.
+- **Publication receipt:** Ready PR
+  [#76](https://github.com/rohanparmar/engram/pull/76) merged reviewed head
+  `64954d63472e6d9fadc35954a1c0cc91f89495f0` to `main` as
+  `42517b120f9bcc16d1638421ce3e9630dc5cb882` with zero review threads. The
+  check rollup was empty because GitHub Actions remained disabled under the
+  temporary August 2026 pause.
