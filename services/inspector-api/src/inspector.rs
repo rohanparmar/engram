@@ -903,8 +903,9 @@ struct SyncBootDto {
     resolved_through_source_sequence: Option<String>,
     durable_watermark: Option<String>,
     durable_beyond_contiguous_prefix: bool,
-    operation_count: String,
+    event_batch_operation_count: String,
     event_results: SyncEventResultCountsDto,
+    event_result_reason_detail_status: &'static str,
     latest_result_persisted_at: Option<ExactTime>,
     evidence: SyncEvidenceLifecycleDto,
 }
@@ -2186,13 +2187,14 @@ fn sync_index_entry(robot: &RobotSyncSnapshot) -> Result<SyncRobotIndexEntry, In
                     .map(|value| value.to_string()),
                 durable_watermark: boot.durable_watermark.map(|value| value.to_string()),
                 durable_beyond_contiguous_prefix: boot.durable_beyond_contiguous_prefix(),
-                operation_count: boot.operation_count.to_string(),
+                event_batch_operation_count: boot.event_batch_operation_count.to_string(),
                 event_results: SyncEventResultCountsDto {
                     accepted: boot.event_results.accepted.to_string(),
                     duplicate: boot.event_results.duplicate.to_string(),
                     rejected: boot.event_results.rejected.to_string(),
                     quarantined: boot.event_results.quarantined.to_string(),
                 },
+                event_result_reason_detail_status: "NOT_INCLUDED",
                 latest_result_persisted_at: boot
                     .latest_result_persisted_at
                     .map(ExactTime::from_database)
@@ -4734,6 +4736,7 @@ mod tests {
     };
     use prost_types::{Struct, Timestamp};
     use serde_json::{json, Value};
+    use tokio_postgres::NoTls;
     use tower::ServiceExt as _;
 
     use super::*;
@@ -5462,7 +5465,7 @@ mod tests {
                 cursor_receipt_id: Uuid::parse_str("01989abc-0000-7000-8000-000000000008").unwrap(),
                 resolved_through_source_sequence: Some(0),
                 durable_watermark: Some(u64::MAX),
-                operation_count: u64::MAX,
+                event_batch_operation_count: u64::MAX,
                 event_results: SyncEventResultCounts {
                     accepted: u64::MAX,
                     duplicate: 0,
@@ -5602,6 +5605,9 @@ mod tests {
         let active_session_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000007").unwrap();
         let previous_session_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000009").unwrap();
         let cursor_receipt_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000008").unwrap();
+        let hidden_boot_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000010").unwrap();
+        let hidden_session_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000011").unwrap();
+        let hidden_receipt_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000012").unwrap();
         let ownership = Arc::new(OwnershipStore::test_candidate(
             &database_url,
             tenant_id,
@@ -5609,6 +5615,74 @@ mod tests {
             actor_id,
             "fixture",
         ));
+        let admin_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL").unwrap();
+        let (mut admin, admin_connection) =
+            tokio_postgres::connect(&admin_url, NoTls).await.unwrap();
+        tokio::spawn(async move {
+            let _ = admin_connection.await;
+        });
+        let hidden_transaction = admin.transaction().await.unwrap();
+        let hidden_cursor = [0xbb_u8; 32];
+        hidden_transaction
+            .execute(
+                "INSERT INTO engram.hub_sync_heads (
+                    tenant_id, site_id, robot_id, robot_boot_id,
+                    active_session_id, active_session_epoch, current_cursor_token,
+                    cursor_receipt_id, purpose_scope
+                 ) VALUES ($1, $2, $3, $4, $5, 1, $6, $7,
+                           ARRAY['other-purpose'])",
+                &[
+                    &tenant_id,
+                    &site_id,
+                    &robot_id,
+                    &hidden_boot_id,
+                    &hidden_session_id,
+                    &hidden_cursor.as_slice(),
+                    &hidden_receipt_id,
+                ],
+            )
+            .await
+            .unwrap();
+        hidden_transaction
+            .execute(
+                "INSERT INTO engram.hub_sync_sessions (
+                    tenant_id, site_id, robot_id, robot_boot_id,
+                    session_id, session_epoch, selected_protocol_version,
+                    purpose_scope
+                 ) VALUES ($1, $2, $3, $4, $5, 1, 'engram.sync.v1',
+                           ARRAY['other-purpose'])",
+                &[
+                    &tenant_id,
+                    &site_id,
+                    &robot_id,
+                    &hidden_boot_id,
+                    &hidden_session_id,
+                ],
+            )
+            .await
+            .unwrap();
+        hidden_transaction
+            .execute(
+                "INSERT INTO engram.hub_sync_checkpoints (
+                    tenant_id, site_id, robot_id, robot_boot_id, cursor_token,
+                    cursor_receipt_id, created_by_session_id,
+                    created_by_session_epoch, purpose_scope
+                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, 1,
+                           ARRAY['other-purpose'])",
+                &[
+                    &tenant_id,
+                    &site_id,
+                    &robot_id,
+                    &hidden_boot_id,
+                    &hidden_cursor.as_slice(),
+                    &hidden_receipt_id,
+                    &hidden_session_id,
+                ],
+            )
+            .await
+            .unwrap();
+        hidden_transaction.commit().await.unwrap();
+
         let mut client = ownership.connect().await.unwrap();
         let transaction = client.transaction().await.unwrap();
         ownership.scope_transaction(&transaction).await.unwrap();
@@ -5684,6 +5758,237 @@ mod tests {
             )
             .await
             .unwrap();
+
+        for (message_id, batch_id, digest_byte) in [
+            (
+                b"event-batch-message-1".as_slice(),
+                b"event-batch-id-1".as_slice(),
+                0x11_u8,
+            ),
+            (
+                b"event-batch-message-2".as_slice(),
+                b"event-batch-id-2".as_slice(),
+                0x12_u8,
+            ),
+        ] {
+            let digest = [digest_byte; 32];
+            transaction
+                .execute(
+                    "INSERT INTO engram.hub_sync_operations (
+                        tenant_id, site_id, robot_id, robot_boot_id, message_id,
+                        operation_digest, batch_id, batch_sha256,
+                        applied_session_id, applied_session_epoch,
+                        committed_cursor_token, resolved_through_source_sequence,
+                        durable_watermark, purpose_scope
+                     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $6, $8,
+                               $9::text::numeric, $10, 0, 9, ARRAY['fixture'])",
+                    &[
+                        &tenant_id,
+                        &site_id,
+                        &robot_id,
+                        &robot_boot_id,
+                        &message_id,
+                        &digest.as_slice(),
+                        &batch_id,
+                        &active_session_id,
+                        &maximum_epoch,
+                        &cursor_token.as_slice(),
+                    ],
+                )
+                .await
+                .unwrap();
+        }
+        for (message_id, input_index, status, reason, digest_byte) in [
+            (
+                b"event-batch-message-1".as_slice(),
+                0_i16,
+                "REJECTED",
+                "SCHEMA_REJECTED",
+                0x21_u8,
+            ),
+            (
+                b"event-batch-message-1".as_slice(),
+                1_i16,
+                "QUARANTINED",
+                "POLICY_QUARANTINED",
+                0x22_u8,
+            ),
+            (
+                b"event-batch-message-2".as_slice(),
+                0_i16,
+                "QUARANTINED",
+                "POLICY_QUARANTINED",
+                0x23_u8,
+            ),
+        ] {
+            let exact_wire_sha256 = [digest_byte; 32];
+            transaction
+                .execute(
+                    "INSERT INTO engram.hub_sync_event_results (
+                        tenant_id, site_id, robot_id, robot_boot_id, message_id,
+                        input_index, exact_wire_sha256, result_status,
+                        reason_code, purpose_scope
+                     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+                               ARRAY['fixture'])",
+                    &[
+                        &tenant_id,
+                        &site_id,
+                        &robot_id,
+                        &robot_boot_id,
+                        &message_id,
+                        &input_index,
+                        &exact_wire_sha256.as_slice(),
+                        &status,
+                        &reason,
+                    ],
+                )
+                .await
+                .unwrap();
+        }
+
+        let source_created_at = DateTime::<Utc>::from_timestamp(1_700_000_000, 0).unwrap();
+        let evidence_fixtures = [
+            (
+                Uuid::parse_str("01989abc-0000-7000-8000-000000000021").unwrap(),
+                Uuid::parse_str("01989abc-0000-7000-8000-000000000031").unwrap(),
+                0x31_u8,
+                10_u64,
+            ),
+            (
+                Uuid::parse_str("01989abc-0000-7000-8000-000000000022").unwrap(),
+                Uuid::parse_str("01989abc-0000-7000-8000-000000000032").unwrap(),
+                0x32_u8,
+                11_u64,
+            ),
+            (
+                Uuid::parse_str("01989abc-0000-7000-8000-000000000023").unwrap(),
+                Uuid::parse_str("01989abc-0000-7000-8000-000000000033").unwrap(),
+                0x33_u8,
+                12_u64,
+            ),
+        ];
+        for (evidence_id, ticket_id, digest_byte, byte_size) in evidence_fixtures {
+            let digest = [digest_byte; 32];
+            let manifest_message_id = format!("evidence-manifest-{digest_byte}");
+            let relative_path = format!("capture-{digest_byte}.mcap");
+            transaction
+                .execute(
+                    "INSERT INTO engram.evidence_objects (
+                        evidence_id, tenant_id, site_id, kind, uri, mime_type,
+                        byte_size, sha256, created_at, retention_class,
+                        privacy_class, source_actor_id, purpose_scope
+                     ) VALUES ($1, $2, $3, 'MCAP', 'engram://fixture/sync',
+                               'application/mcap', $4::text::numeric, $5, $6,
+                               'AUDIT_REQUIRED', 'SITE_INTERNAL', $7,
+                               ARRAY['fixture'])",
+                    &[
+                        &evidence_id,
+                        &tenant_id,
+                        &site_id,
+                        &byte_size.to_string(),
+                        &digest.as_slice(),
+                        &source_created_at,
+                        &robot_id,
+                    ],
+                )
+                .await
+                .unwrap();
+            transaction
+                .execute(
+                    "INSERT INTO engram.hub_evidence_upload_tickets (
+                        tenant_id, site_id, robot_id, robot_boot_id,
+                        manifest_message_id, manifest_operation_digest,
+                        ticket_id, evidence_id, evidence_kind, mime_type,
+                        evidence_byte_size, evidence_sha256, source_created_at,
+                        encrypted, key_reference, retention_class,
+                        privacy_class, source_actor_id,
+                        ticket_token_sha256, local_root_id, relative_path,
+                        expires_at, applied_session_id, applied_session_epoch,
+                        purpose_scope
+                     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'MCAP',
+                               'application/mcap', $9::text::numeric, $10, $11,
+                               false, NULL, 'AUDIT_REQUIRED', 'SITE_INTERNAL', $3, $6,
+                               'fixture-root', $12, clock_timestamp() + interval '10 minutes',
+                               $13, $14::text::numeric, ARRAY['fixture'])",
+                    &[
+                        &tenant_id,
+                        &site_id,
+                        &robot_id,
+                        &robot_boot_id,
+                        &manifest_message_id.as_bytes(),
+                        &digest.as_slice(),
+                        &ticket_id,
+                        &evidence_id,
+                        &byte_size.to_string(),
+                        &digest.as_slice(),
+                        &source_created_at,
+                        &relative_path,
+                        &active_session_id,
+                        &maximum_epoch,
+                    ],
+                )
+                .await
+                .unwrap();
+        }
+        for (evidence_id, ticket_id, digest_byte, byte_size) in
+            evidence_fixtures.into_iter().skip(1)
+        {
+            let digest = [digest_byte; 32];
+            let object_version = format!("{digest_byte:02x}").repeat(32);
+            transaction
+                .execute(
+                    "INSERT INTO engram.hub_evidence_upload_observations (
+                        tenant_id, site_id, robot_id, robot_boot_id, ticket_id,
+                        evidence_id, evidence_sha256, uploaded_bytes,
+                        object_version, purpose_scope
+                     ) VALUES ($1, $2, $3, $4, $5, $6, $7,
+                               $8::text::numeric, $9, ARRAY['fixture'])",
+                    &[
+                        &tenant_id,
+                        &site_id,
+                        &robot_id,
+                        &robot_boot_id,
+                        &ticket_id,
+                        &evidence_id,
+                        &digest.as_slice(),
+                        &byte_size.to_string(),
+                        &object_version,
+                    ],
+                )
+                .await
+                .unwrap();
+        }
+        let (durable_evidence_id, durable_ticket_id, durable_digest_byte, durable_byte_size) =
+            evidence_fixtures[2];
+        let durable_digest = [durable_digest_byte; 32];
+        let durable_object_version = format!("{durable_digest_byte:02x}").repeat(32);
+        transaction
+            .execute(
+                "INSERT INTO engram.hub_evidence_durability_receipts (
+                    tenant_id, site_id, robot_id, robot_boot_id,
+                    completion_message_id, completion_operation_digest,
+                    ticket_id, evidence_id, object_digest, durable_bytes,
+                    verified_object_version, applied_session_id,
+                    applied_session_epoch, purpose_scope
+                 ) VALUES ($1, $2, $3, $4, 'evidence-completion'::bytea, $5,
+                           $6, $7, $5, $8::text::numeric, $9, $10,
+                           $11::text::numeric, ARRAY['fixture'])",
+                &[
+                    &tenant_id,
+                    &site_id,
+                    &robot_id,
+                    &robot_boot_id,
+                    &durable_digest.as_slice(),
+                    &durable_ticket_id,
+                    &durable_evidence_id,
+                    &durable_byte_size.to_string(),
+                    &durable_object_version,
+                    &active_session_id,
+                    &maximum_epoch,
+                ],
+            )
+            .await
+            .unwrap();
         transaction.commit().await.unwrap();
 
         let response = router(
@@ -5711,15 +6016,31 @@ mod tests {
         assert_eq!(robot["connectivity_status"], "UNKNOWN");
         assert_eq!(robot["edge_disk_status"], "NOT_REPORTED");
         assert_eq!(robot["controls_available"], false);
+        assert_eq!(robot["boots"].as_array().unwrap().len(), 1);
         assert_eq!(boot["robot_boot_id"], robot_boot_id.to_string());
         assert_eq!(boot["active_session_epoch"], u64::MAX.to_string());
         assert_eq!(boot["session_count"], "2");
         assert_eq!(boot["resolved_through_source_sequence"], "0");
         assert_eq!(boot["durable_watermark"], "9");
         assert_eq!(boot["durable_beyond_contiguous_prefix"], true);
+        assert_eq!(boot["event_batch_operation_count"], "2");
         assert_eq!(boot["event_results"]["accepted"], "0");
-        assert_eq!(boot["evidence"]["ticket_count"], "0");
+        assert_eq!(boot["event_results"]["duplicate"], "0");
+        assert_eq!(boot["event_results"]["rejected"], "1");
+        assert_eq!(boot["event_results"]["quarantined"], "2");
+        assert_eq!(boot["evidence"]["ticket_count"], "3");
+        assert_eq!(boot["evidence"]["upload_observation_count"], "2");
+        assert_eq!(boot["evidence"]["durability_receipt_count"], "1");
+        assert_eq!(
+            boot["evidence"]["tickets_without_upload_observation_count"],
+            "1"
+        );
+        assert_eq!(
+            boot["evidence"]["uploads_without_durability_receipt_count"],
+            "1"
+        );
         let serialized = serde_json::to_string(&body).unwrap();
+        assert!(!serialized.contains(&hidden_boot_id.to_string()));
         assert!(!serialized.contains("current_cursor_token"));
         assert!(!serialized.contains(&"aa".repeat(32)));
     }

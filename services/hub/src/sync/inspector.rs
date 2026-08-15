@@ -89,7 +89,7 @@ pub struct RobotBootSyncSnapshot {
     pub cursor_receipt_id: Uuid,
     pub resolved_through_source_sequence: Option<u64>,
     pub durable_watermark: Option<u64>,
-    pub operation_count: u64,
+    pub event_batch_operation_count: u64,
     pub event_results: SyncEventResultCounts,
     pub latest_result_persisted_at: Option<DateTime<Utc>>,
     pub evidence: SyncEvidenceCounts,
@@ -202,9 +202,10 @@ const SYNC_INDEX_QUERY: &str = "WITH manifests AS (
             AND session.site_id = engram.current_site_id()
           GROUP BY session.tenant_id, session.site_id,
                    session.robot_id, session.robot_boot_id
-     ), operation_counts AS (
+     ), event_batch_operation_counts AS (
          SELECT operation.tenant_id, operation.site_id, operation.robot_id,
-                operation.robot_boot_id, count(*)::text AS operation_count
+                operation.robot_boot_id,
+                count(*)::text AS event_batch_operation_count
            FROM engram.hub_sync_operations AS operation
           WHERE operation.tenant_id = engram.current_tenant_id()
             AND operation.site_id = engram.current_site_id()
@@ -289,7 +290,8 @@ const SYNC_INDEX_QUERY: &str = "WITH manifests AS (
             head.cursor_receipt_id,
             head.resolved_through_source_sequence::text,
             head.durable_watermark::text,
-            COALESCE(operation_counts.operation_count, '0') AS operation_count,
+            COALESCE(event_batch_operation_counts.event_batch_operation_count, '0')
+                AS event_batch_operation_count,
             COALESCE(event_counts.accepted_count, '0') AS accepted_count,
             COALESCE(event_counts.duplicate_count, '0') AS duplicate_count,
             COALESCE(event_counts.rejected_count, '0') AS rejected_count,
@@ -324,11 +326,11 @@ const SYNC_INDEX_QUERY: &str = "WITH manifests AS (
         AND session_counts.site_id = head.site_id
         AND session_counts.robot_id = head.robot_id
         AND session_counts.robot_boot_id = head.robot_boot_id
-       LEFT JOIN operation_counts
-         ON operation_counts.tenant_id = head.tenant_id
-        AND operation_counts.site_id = head.site_id
-        AND operation_counts.robot_id = head.robot_id
-        AND operation_counts.robot_boot_id = head.robot_boot_id
+       LEFT JOIN event_batch_operation_counts
+         ON event_batch_operation_counts.tenant_id = head.tenant_id
+        AND event_batch_operation_counts.site_id = head.site_id
+        AND event_batch_operation_counts.robot_id = head.robot_id
+        AND event_batch_operation_counts.robot_boot_id = head.robot_boot_id
        LEFT JOIN event_counts
          ON event_counts.tenant_id = head.tenant_id
         AND event_counts.site_id = head.site_id
@@ -413,7 +415,7 @@ fn boot_from_row(row: &Row) -> Result<RobotBootSyncSnapshot, SyncInspectorReadEr
         cursor_receipt_id,
         resolved_through_source_sequence: resolved,
         durable_watermark: watermark,
-        operation_count: required_u64(row, "operation_count")?,
+        event_batch_operation_count: required_u64(row, "event_batch_operation_count")?,
         event_results: SyncEventResultCounts {
             accepted: required_u64(row, "accepted_count")?,
             duplicate: required_u64(row, "duplicate_count")?,
@@ -514,7 +516,7 @@ mod tests {
             cursor_receipt_id: Uuid::now_v7(),
             resolved_through_source_sequence: Some(4),
             durable_watermark: Some(7),
-            operation_count: 1,
+            event_batch_operation_count: 1,
             event_results: SyncEventResultCounts::default(),
             latest_result_persisted_at: None,
             evidence: SyncEvidenceCounts::default(),

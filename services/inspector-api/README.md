@@ -262,7 +262,7 @@ facts. It unions active-manifest robots with sync-head robots, retains up to 256
 robots and 256 boot heads, and fails closed rather than truncating larger
 scopes. Each boot reports the exact active session, session count, protocol,
 `head_updated_at`, cursor receipt, contiguous source sequence, durable
-watermark, Event-result counts, and Hub-side Evidence ticket/observation/
+watermark, Event-batch operation and result counts, and Hub-side Evidence ticket/observation/
 durability counts. Every database `numeric(20,0)` is returned as a canonical
 decimal string so valid `uint64` values survive JavaScript unchanged.
 
@@ -275,6 +275,9 @@ cursor tokens, upload ticket tokens, paths, message/batch digests, Evidence
 digests, key references, capability material, or purpose-scope arrays. Its
 `LOCAL_DEVELOPMENT_ONLY` receipts are observations, not production Hub
 authority, Evidence reclamation permission, or physical-action permission.
+The bounded index reports Event result counts but explicitly marks detailed
+error reason codes as `NOT_INCLUDED`; reason drill-down remains part of formal
+M3-011 rather than being silently implied by the aggregate.
 
 ### `POST /v1/events:append`
 

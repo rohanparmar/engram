@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import {
@@ -61,13 +62,14 @@ function fixture() {
             resolved_through_source_sequence: "0",
             durable_watermark: "9",
             durable_beyond_contiguous_prefix: true,
-            operation_count: "3",
+            event_batch_operation_count: "3",
             event_results: {
               accepted: "1",
               duplicate: "1",
               rejected: "1",
               quarantined: "1",
             },
+            event_result_reason_detail_status: "NOT_INCLUDED",
             latest_result_persisted_at: exactTime(1_700_000_002),
             evidence: {
               ticket_count: "3",
@@ -129,6 +131,7 @@ test("sync Inspector renders Hub facts and explicit source gaps without liveness
   assert.match(html, /18446744073709551615/);
   assert.match(html, /Hub-local contiguous sequence/);
   assert.match(html, /Tickets without upload observation/);
+  assert.match(html, /Detailed Event error reasons.+NOT INCLUDED/s);
   assert.match(html, /Retry unavailable/);
   assert.match(html, /Pause unavailable/);
   assert.doesNotMatch(html, /robot online|last seen/i);
@@ -217,4 +220,17 @@ test("an older overlapping sync response cannot replace the latest projection", 
   assert.equal((await second).robots[0].boots[0].active_session_epoch, "3");
   resolveFirst(response(fixture()));
   assert.equal(await first, null);
+});
+
+test("contract-valid long diagnostic versions wrap instead of clipping", async () => {
+  const envelope = fixture();
+  envelope.robots[0].active_manifest.active_manifest_version = "m".repeat(256);
+  envelope.robots[0].boots[0].selected_protocol_version = "p".repeat(128);
+  assert.match(renderSyncIndex(envelope), new RegExp(`m{256}|p{128}`));
+
+  const css = await readFile(
+    new URL("../app/sync/styles.css", import.meta.url),
+    "utf8",
+  );
+  assert.match(css, /\.sync-(?:robot|boot) dd[^}]*overflow-wrap:\s*anywhere/s);
 });

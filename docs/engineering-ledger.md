@@ -10283,7 +10283,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   rendered disabled with no handlers because no separate authorized,
   append-only audited command seam exists. A future control path must append
   audit evidence before dispatch and return an immutable audit/outcome ID.
-- **Data/security notes:** Sessions, operations, Event results, tickets,
+- **Data/security notes:** Sessions, Event-batch operations/results, tickets,
   observations, and durability receipts are independently preaggregated by
   tenant/site/robot/boot before joining. Every `numeric(20,0)` is decoded as
   bounded `u64` and serialized as a canonical decimal string. Cursor tokens,
@@ -10292,11 +10292,17 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Edge cases:** Manifest-only and sync-only robots remain visible. A durable
   watermark beyond the contiguous prefix is diagnostic only. Ticket/receipt
   gaps are Hub transfer lifecycle facts, not the complete Edge backlog. More
-  than 256 robots or 256 boot heads fails closed rather than truncating.
+  than 256 robots or 256 boot heads fails closed rather than truncating. Event
+  result reasons are explicitly `NOT_INCLUDED` pending a bounded drill-down.
 - **Evidence:** Hub unit tests pass 2/2; focused Inspector route proof passes
   1/1; two disposable-PostgreSQL route cases pass 1/1 each; focused browser/home
-  contracts pass 8/8; the accessibility contract passes; affected Hub/Inspector
-  strict Clippy, formatting, and whitespace checks pass. See
+  contracts pass 9/9 and the full browser suite passes 110/110; the
+  accessibility contract passes; affected Hub/Inspector
+  strict Clippy, formatting, and whitespace checks pass. The nonzero PostgreSQL
+  case also proves exact non-multiplied Event/Evidence aggregates and excludes
+  a wrong-purpose boot. Required root gates were attempted: `just fmt` stopped
+  at missing `clang-format`, while `just lint` and `just test` stopped at
+  missing `pnpm` after their preceding checks passed. See
   [the M3-011 report](task-reports/M3-011.md).
 - **Future guidance:** Add authenticated liveness, exact Edge queue/disk/mode
   observers, and installed artifact state before filling the visible source

@@ -182,8 +182,9 @@ function validateBoot(value, label) {
       "resolved_through_source_sequence",
       "durable_watermark",
       "durable_beyond_contiguous_prefix",
-      "operation_count",
+      "event_batch_operation_count",
       "event_results",
+      "event_result_reason_detail_status",
       "latest_result_persisted_at",
       "evidence",
     ],
@@ -216,8 +217,16 @@ function validateBoot(value, label) {
   if (value.durable_beyond_contiguous_prefix !== derivedGap) {
     throw new Error("durable gap flag must match exact cursor values");
   }
-  uint64(value.operation_count, `${label}.operation_count`);
+  uint64(
+    value.event_batch_operation_count,
+    `${label}.event_batch_operation_count`,
+  );
   validateEventResults(value.event_results, `${label}.event_results`);
+  if (value.event_result_reason_detail_status !== "NOT_INCLUDED") {
+    throw new Error(
+      "Event result reason detail must remain explicitly unavailable",
+    );
+  }
   nullableTime(
     value.latest_result_persisted_at,
     `${label}.latest_result_persisted_at`,
@@ -407,7 +416,7 @@ function renderBoot(boot) {
       <div><dt>Cursor receipt</dt><dd><code>${escapeHtml(boot.cursor_receipt_id)}</code></dd></div>
       <div><dt>Hub-local contiguous sequence</dt><dd>${valueOrNone(boot.resolved_through_source_sequence)}</dd></div>
       <div><dt>Durable watermark</dt><dd>${valueOrNone(boot.durable_watermark)}${boot.durable_beyond_contiguous_prefix ? " · gap visible" : ""}</dd></div>
-      <div><dt>Sync operations</dt><dd>${escapeHtml(boot.operation_count)}</dd></div>
+      <div><dt>Event batch operations</dt><dd>${escapeHtml(boot.event_batch_operation_count)}</dd></div>
       <div><dt>Latest Event result</dt><dd>${timeOrNone(boot.latest_result_persisted_at)}</dd></div>
     </dl>
     <section class="sync-domain"><h4>Durable Event results</h4><dl class="metric-grid">
@@ -415,7 +424,7 @@ function renderBoot(boot) {
       <div><dt>Duplicate</dt><dd>${boot.event_results.duplicate}</dd></div>
       <div><dt>Rejected</dt><dd>${boot.event_results.rejected}</dd></div>
       <div><dt>Quarantined</dt><dd>${boot.event_results.quarantined}</dd></div>
-    </dl></section>
+    </dl><p class="quiet">Detailed Event error reasons · NOT INCLUDED IN THIS BOUNDED INDEX.</p></section>
     <section class="sync-domain"><h4>Hub Evidence transfer lifecycle</h4><dl class="metric-grid">
       <div><dt>Tickets</dt><dd>${boot.evidence.ticket_count}</dd></div>
       <div><dt>Upload observations</dt><dd>${boot.evidence.upload_observation_count}</dd></div>
@@ -429,11 +438,11 @@ function renderBoot(boot) {
 function renderRobot(robot) {
   const manifest =
     robot.active_manifest === null
-      ? '<div class="source-gap"><strong>No active manifest registered</strong><p>This sync head is visible without inventing a RobotManifest.</p></div>'
+      ? '<div class="source-gap"><strong>No active manifest visible in this scope</strong><p>This sync head is visible without inventing a RobotManifest or claiming global absence.</p></div>'
       : `<dl class="detail-grid manifest-summary"><div><dt>Active manifest</dt><dd>v${escapeHtml(robot.active_manifest.active_manifest_version)}</dd></div><div><dt>Activation generation</dt><dd>${robot.active_manifest.activation_generation}</dd></div><div><dt>Integrity</dt><dd>UNVERIFIED DRAFT</dd></div><div><dt>Registered</dt><dd>${escapeHtml(robot.active_manifest.registered_at.rfc3339)}</dd></div></dl>`;
   const boots =
     robot.boots.length === 0
-      ? '<div class="state-card"><strong>No Hub sync head recorded</strong><span>The active manifest is registered, but no durable local sync boot is visible.</span></div>'
+      ? '<div class="state-card"><strong>No Hub sync head visible in this scope</strong><span>The active manifest is visible, but this scoped read exposes no durable local sync boot.</span></div>'
       : robot.boots.map(renderBoot).join("");
   return `<article class="sync-robot"><header><div><p class="kicker">ROBOT</p><h2>${escapeHtml(robot.robot_id)}</h2></div><span class="status-chip">CONNECTIVITY UNKNOWN</span></header>
     ${manifest}
