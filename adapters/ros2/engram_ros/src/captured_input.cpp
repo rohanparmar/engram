@@ -53,8 +53,6 @@ FreezeBindingResult freeze_ros_binding(ConfiguredRosBinding configuration) noexc
     return RosBindingHandle(new FrozenRosBinding(std::move(configuration)));
   } catch (const std::bad_alloc&) {
     return CaptureError::kAllocationFailure;
-  } catch (const std::length_error&) {
-    return CaptureError::kOversize;
   }
 }
 
@@ -105,6 +103,8 @@ CaptureResult capture_ros_input(RosBindingHandle binding, RosTransportProvenance
                             std::move(provenance));
   } catch (const std::bad_alloc&) {
     return CaptureError::kAllocationFailure;
+  } catch (const std::length_error&) {
+    return CaptureError::kOversize;
   }
 }
 
