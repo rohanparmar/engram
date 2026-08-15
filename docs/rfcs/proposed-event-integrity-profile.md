@@ -23,9 +23,10 @@ serialization option as a canonical format. It preserves exact registered
 independent M0-005 golden event without changing its content hash or signature.
 
 This RFC remains `Draft`. M1-002 remains `TODO` because M1-001 and M0-011 are
-not `DONE`, the related EventEnvelope RFC is not accepted, and no authorized
-maintainer has approved this integrity profile. The implementation is a bounded
-candidate, not released EMP semantics or permission for durable acceptance.
+not `DONE` and no authorized maintainer has approved this integrity profile.
+EMP-RFC 0003 accepts the related EventEnvelope admission semantics, but not this
+proposal. The implementation is a bounded candidate, not released EMP semantics
+or permission for durable acceptance.
 
 ## Motivation
 
@@ -438,8 +439,9 @@ both stage results and exact wire.
 
 ## Unresolved questions
 
-1. Will maintainers accept, revise, or reject the related EventEnvelope RFC and
-   its generated-interface compatibility break?
+1. How will this integrity profile implement the accepted EMP-RFC 0003
+   generated-interface and immutable-content boundaries without mutating exact
+   event wire?
 2. Which authority creates, authenticates, distributes, activates, and revokes
    immutable source-policy snapshots after applying the M0-011 threat model?
 3. Should a newer revoked or compromised snapshot retroactively invalidate an

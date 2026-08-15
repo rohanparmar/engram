@@ -1,17 +1,15 @@
-# Proposed event envelope contract
+# Event envelope contract
 
-!!! warning "Draft semantics pending RFC review"
+!!! note "Accepted unreleased semantics"
 
-    The rules on this page are the M1-001 implementation proposal described by
-    [`EMP-RFC 0000`](../rfcs/0000-event-envelope-admission.md). The RFC is
-    `Draft` and is under public review in
-    [pull request #7](https://github.com/rohanparmar/engram/pull/7), but it has
-    no permanent number or maintainer decision and does not yet authorize
-    accepted EMP semantics or task completion.
+    The rules on this page implement accepted
+    [`EMP-RFC 0003`](../rfcs/0003-event-envelope-admission.md). Acceptance
+    fixes semantics for the unreleased EMP draft; it does not by itself mark
+    M1-001 `DONE`, publish EMP v1, or authorize a release.
 
 `engram.v1.EventEnvelope` is the immutable unit admitted to the Engram event
-ledger under the proposed M1-001 contract. This page does not rename the draft
-as a released `v1` or claim governance acceptance.
+ledger under the accepted M1-001 contract. This page does not rename the draft
+as a released `v1` or claim implementation completion.
 
 The machine-readable field allocation is
 [`proto/engram/v1/event.proto`](https://github.com/generalrobotics/engram/blob/main/proto/engram/v1/event.proto). The frozen
@@ -37,12 +35,11 @@ An acceptance path must apply these steps in order:
 8. Atomically retain the exact wire and all three stage receipts with durable
    append.
 
-The 1 MiB value is an M1-001 proposal because the supplied product specification
-required a limit but supplied no number. It remains an open RFC choice. The
-proposal keeps the event lane compact while high-bandwidth media remains in the
-evidence store. Compressed size, gRPC message size, event-batch count, and
-evidence-upload size are separate limits. An oversized envelope is rejected,
-not truncated.
+The accepted 1 MiB value resolves a source gap because the supplied product
+specification required a limit but supplied no number. It keeps the event lane
+compact while high-bandwidth media remains in the evidence store. Compressed
+size, gRPC message size, event-batch count, and evidence-upload size are
+separate limits. An oversized envelope is rejected, not truncated.
 
 The candidate Rust boundary exposes `SchemaAdmission`,
 `MAX_EVENT_ENVELOPE_BYTES`, `decode_and_validate`, and `validate_event` from
@@ -204,11 +201,12 @@ format 1 with five fixed SHA-256 fields:
 The profile and bundled EvidenceObject validator manifests live under
 `config/event-admission/` and `config/schema-registry/`. Hash preimages, domains,
 the independent known vector, and task ownership are normative in
-[`EMP-RFC 0000`](../rfcs/0000-event-envelope-admission.md). Receipt diagnostics
+[`EMP-RFC 0003`](../rfcs/0003-event-envelope-admission.md). Receipt diagnostics
 redact every digest. These digests identify declared artifact bytes; they are
 not compiled-binary attestation or proof that a privileged registration is
-honest. M1-002 adds the non-optional integrity result;
-M1-003/M1-004 own atomic persistence of both receipts with exact event wire.
+honest. M1-002 adds the non-optional integrity and source-policy results;
+M1-003/M1-004 own atomic persistence of all three receipts with exact event
+wire.
 
 The exact bounded schema key remains available to error handlers for recovery or
 quarantine routing. Default `Debug` and `Display` output redacts those

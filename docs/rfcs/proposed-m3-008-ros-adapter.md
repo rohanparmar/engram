@@ -331,9 +331,9 @@ closed rather than receiving a newly invented uncertainty.
 An explicit attested value of zero would remain distinguishable from missing
 authority and would be admitted only if the accepted site policy permits that
 authority to assert zero. The envelope uncertainty and HLC source-clock
-uncertainty remain distinct fields under the current EventEnvelope proposal.
-Review must define whether one attestation supplies both or whether independent
-authorities are required.
+uncertainty remain distinct fields under accepted EMP-RFC 0003. Review must
+define whether one attestation supplies both or whether independent authorities
+are required.
 
 ### 5. tf2 inputs and failures
 
@@ -458,10 +458,10 @@ or equality-profile versions would fail closed. A new profile would coexist
 with the old profile for its declared support window; it would not reinterpret
 old events in place.
 
-The proposal assumes the Draft EventEnvelope identity and time semantics in
-[`0000-event-envelope-admission.md`](0000-event-envelope-admission.md). That RFC
-is still pending. If it changes, this proposal must be revised before
-acceptance. M1-005 selector, evidence-locator, nanosecond, and MCAP profile
+The proposal uses the accepted EventEnvelope identity and time semantics in
+[`EMP-RFC 0003`](0003-event-envelope-admission.md). A superseding change would
+require this proposal to be revised before acceptance. M1-005 selector,
+evidence-locator, nanosecond, and MCAP profile
 decisions also remain open and cannot be imported by assumption.
 
 ROS distribution names, apt repositories, package versions, and container tags

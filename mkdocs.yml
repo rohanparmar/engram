@@ -54,7 +54,7 @@ nav:
       - Threat model and supply chain: security/threat-model.md
       - Workload identity and mTLS: security/workload-identity.md
   - Protocol:
-      - Proposed event envelope: protocol/events.md
+      - Event envelope: protocol/events.md
       - Draft golden event: protocol/golden-event.md
       - Draft Edge-Hub sync: protocol/sync.md
   - Decisions:
@@ -65,7 +65,7 @@ nav:
       - RFCs:
           - RFC process: rfcs/README.md
           - RFC template: rfcs/0000-template.md
-          - Draft EventEnvelope admission: rfcs/0000-event-envelope-admission.md
+          - EMP-RFC 0003 EventEnvelope admission: rfcs/0003-event-envelope-admission.md
           - Proposed MCAP evidence semantics: rfcs/proposed-m1-005-mcap-evidence-catalog.md
           - Proposed Edge-Hub sync semantics: rfcs/proposed-m3-001-sync-protocol.md
           - EMP-RFC 0001 PostgreSQL 18 parser repair: rfcs/0001-pre-release-migration-parser-repair.md

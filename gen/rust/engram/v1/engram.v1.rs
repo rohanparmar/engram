@@ -1665,6 +1665,7 @@ pub struct SchemaRegistryEntry {
     pub event_type: ::prost::alloc::string::String,
 }
 // Bootstrap draft reconstructed from the prose specification; not released v1.
+// EventEnvelope admission semantics are accepted by EMP-RFC 0003.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]

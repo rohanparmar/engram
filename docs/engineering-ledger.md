@@ -10011,3 +10011,45 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   needs accepted locator/capture authority, mTLS/server identity, streaming
   object storage, quotas, bandwidth/pause/fairness, package signatures,
   retention/reclaim, and the formal chaos/72-hour evidence.
+
+## 2026-08-15 — EMP-RFC 0003 EventEnvelope acceptance checkpoint
+
+- **Current state:** Rohan Parmar accepted the complete 14-question
+  EventEnvelope resolution set as EMP-RFC 0003 and supplied explicit human
+  approval for the unreleased optional `source_sequence` generated-interface
+  change. M1-001 remains `TODO` until exact-head local and hosted implementation
+  receipts are complete; this checkpoint does not authorize a release,
+  deployment, or physical effect.
+- **Corrected publication facts:** Ready RFC PR
+  [#7](https://github.com/rohanparmar/engram/pull/7) merged at
+  `2026-08-11T11:48:59Z` as
+  `adba56511be6f246f45cdab0fd161d5d50d97078`; ready implementation PR
+  [#22](https://github.com/rohanparmar/engram/pull/22) followed at
+  `2026-08-11T11:49:23Z` as
+  `002b2d4ba674e559152f6a5b39011ae56aae8de2`. Neither PR has a submitted
+  GitHub review. Earlier report text describing them as open/conflicting Draft
+  PRs was stale.
+- **Decision:** Accept the global 1 MiB boundary, bounded causal/evidence and
+  metadata collections, sorted causal-parent set semantics, fail-closed unknown
+  schemas, exact three-part registry binding, first-durable-recorder time
+  ownership, optional source-sequence presence, fixed receipt format 1, the
+  six-code-point ASCII boundary, and the remaining ownership assignments in the
+  RFC. Rohan reviewed protocol/domain, compatibility, security, safety,
+  privacy/retention, and edge/Hub ledger operations as sole maintainer. The RFC
+  is numbered 0003 because 0001 and 0002 were already assigned; PR #7 remains
+  the public discussion history.
+- **Closeout order:** Publish the reviewed RFC rename/status change, append the
+  next immutable Draft compatibility baseline, run the current local and hosted
+  gates, and update the task graph only after those receipts exist.
+  Hosted Actions remain deliberately unavailable through 2026-08-31, so this
+  checkpoint does not represent M1-001 as complete.
+- **Edge cases and future guidance:** Acceptance does not make a schema digest
+  authority, allow quarantine to advance durable acknowledgement, define
+  M1-002 canonical bytes or key lifecycle, or complete M1-003/M1-004 storage.
+  The historical Draft merge remains Draft-at-merge; authoritative acceptance
+  begins on 2026-08-15. The maintainer separately authorized M3-004B/C
+  feature-first work across TODO dependencies without formal DONE claims.
+- **Rollback:** Before external adoption, the implementation can be disabled,
+  but accepted semantics and immutable history cannot be silently rewritten.
+  A semantic change requires a superseding RFC; retained event wire and receipts
+  must remain intact.

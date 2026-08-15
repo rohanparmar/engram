@@ -8,6 +8,7 @@ import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
 
 // Bootstrap draft reconstructed from the prose specification; not released v1.
+// EventEnvelope admission semantics are accepted by EMP-RFC 0003.
 
 enum EvidenceKind {
   EVIDENCE_KIND_UNSPECIFIED = 0;
