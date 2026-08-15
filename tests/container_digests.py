@@ -166,6 +166,21 @@ def verify_database_dockerfile(versions: dict[str, object], root: Path = ROOT) -
     return failures
 
 
+def verify_ros_dockerfile(versions: dict[str, object], root: Path = ROOT) -> list[str]:
+    """Bind the ROS adapter Dockerfile to the separately reviewed image lock."""
+    dockerfile = root / "adapters/ros2/Dockerfile"
+    source = dockerfile.read_text()
+    expected_base = str(versions["containers"]["ros_lyrical_base"]["reference"])
+    instructions = dockerfile_instructions(source)
+    from_values = [value for keyword, value in instructions if keyword == "FROM"]
+    failures: list[str] = []
+    if from_values != [expected_base]:
+        failures.append("ROS adapter Dockerfile base differs from versions.lock")
+    if re.search(r"^\s*ARG\s+", source, re.MULTILINE | re.IGNORECASE):
+        failures.append("ROS adapter base lock must not be caller-overridable")
+    return failures
+
+
 def verify_migrator_dockerfile(versions: dict[str, object], root: Path = ROOT) -> list[str]:
     """Bind the migration runner to its base, direct packages, wrapper, and user."""
     dockerfile = root / "deploy/compose/migrator/Dockerfile"
@@ -290,6 +305,7 @@ def main() -> int:
 
     failures = scan_dockerfiles()
     failures.extend(verify_database_dockerfile(versions))
+    failures.extend(verify_ros_dockerfile(versions))
     failures.extend(verify_migrator_dockerfile(versions))
     for name, container in containers.items():
         reference = container["reference"]

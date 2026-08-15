@@ -8,10 +8,24 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use engram_append::draft_batch_hash;
+use engram_core::proto::engram_memory_service_client::EngramMemoryServiceClient;
+use engram_core::proto::{AppendEventsRequest, Compression, EventAppendStatus, RequestContext};
 use engram_ledger::EdgeLedger;
+use rusqlite::Connection;
 use serde_json::Value;
+use tonic::Request;
+use uuid::Uuid;
 
 const WAIT_LIMIT: Duration = Duration::from_secs(20);
+const GOLDEN_WIRE: &[u8] = include_bytes!("../../../tests/fixtures/golden_event.pb");
+const TENANT_ID: &str = "01989abc-0000-7000-8000-000000000002";
+const SITE_ID: &str = "01989abc-0000-7000-8000-000000000003";
+const PRINCIPAL_ID: &str = "01989abc-0000-7000-8000-000000000004";
+const ROBOT_ID: &str = "01989abc-0000-7000-8000-000000000005";
+const ROBOT_BOOT_ID: &str = "01989abc-0000-7000-8000-000000000006";
+const PURPOSE: &str = "robot-observation";
+const TRACEPARENT: &str = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
 static NEXT_TEMPORARY_DIRECTORY: AtomicU64 = AtomicU64::new(0);
 
 struct TempDir {
@@ -53,15 +67,42 @@ struct RunningDaemon {
     child: Child,
     stdout: BufReader<std::process::ChildStdout>,
     health_bind: String,
+    adapter_bind: Option<String>,
 }
 
 impl RunningDaemon {
     fn start(ledger_path: &Path) -> Self {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_engramd"))
+        Self::start_with_adapter(ledger_path, false)
+    }
+
+    fn start_adapter(ledger_path: &Path) -> Self {
+        Self::start_with_adapter(ledger_path, true)
+    }
+
+    fn start_with_adapter(ledger_path: &Path, adapter: bool) -> Self {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_engramd"));
+        command
             .arg("--ledger-path")
             .arg(ledger_path)
             .arg("--health-bind")
-            .arg("127.0.0.1:0")
+            .arg("127.0.0.1:0");
+        if adapter {
+            command
+                .arg("--adapter-grpc-bind")
+                .arg("127.0.0.1:0")
+                .arg("--adapter-tenant-id")
+                .arg(TENANT_ID)
+                .arg("--adapter-site-id")
+                .arg(SITE_ID)
+                .arg("--adapter-principal-id")
+                .arg(PRINCIPAL_ID)
+                .arg("--adapter-robot-id")
+                .arg(ROBOT_ID)
+                .arg("--adapter-purpose")
+                .arg(PURPOSE)
+                .arg("--adapter-local-candidate");
+        }
+        let mut child = command
             .arg("--json")
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -78,22 +119,42 @@ impl RunningDaemon {
             .as_str()
             .expect("startup receipt has a health address")
             .to_owned();
+        let adapter_bind = startup["adapter_grpc_bind"].as_str().map(str::to_owned);
+        assert_eq!(adapter_bind.is_some(), adapter);
+        if adapter {
+            assert_eq!(startup["adapter_admission"], "LOCAL_DEVELOPMENT_ONLY");
+        }
         Self {
             child,
             stdout,
             health_bind,
+            adapter_bind,
         }
     }
 
     fn signal_and_wait(mut self, signal: &str) -> (ExitStatus, Value, String) {
+        self.send_signal(signal);
+        let shutdown = read_json_line(&mut self.stdout);
+        let (status, remaining_stdout, stderr) = self.finish_after_signal();
+        assert!(remaining_stdout.is_empty());
+        (status, shutdown, stderr)
+    }
+
+    fn send_signal(&mut self, signal: &str) {
         let signal_status = Command::new("kill")
             .arg(signal)
             .arg(self.child.id().to_string())
             .status()
             .expect("signal command runs");
         assert!(signal_status.success());
-        let shutdown = read_json_line(&mut self.stdout);
+    }
+
+    fn finish_after_signal(mut self) -> (ExitStatus, String, String) {
         let status = wait_for_exit(&mut self.child);
+        let mut remaining_stdout = String::new();
+        self.stdout
+            .read_to_string(&mut remaining_stdout)
+            .expect("remaining stdout can be read");
         let mut stderr = String::new();
         self.child
             .stderr
@@ -101,8 +162,113 @@ impl RunningDaemon {
             .expect("stderr is piped")
             .read_to_string(&mut stderr)
             .expect("stderr can be read");
-        (status, shutdown, stderr)
+        (status, remaining_stdout, stderr)
     }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn local_adapter_append_is_idempotent_and_durable_across_restart() {
+    let directory = TempDir::new().expect("temporary directory");
+    let ledger_path = directory.path().join("edge.sqlite3");
+
+    let daemon = RunningDaemon::start_adapter(&ledger_path);
+    let adapter_bind = daemon
+        .adapter_bind
+        .as_deref()
+        .expect("adapter receipt includes bound address");
+    assert_eq!(
+        append_golden(adapter_bind).await,
+        EventAppendStatus::Accepted
+    );
+    assert_eq!(
+        append_golden(adapter_bind).await,
+        EventAppendStatus::Duplicate
+    );
+    let (status, shutdown, stderr) = daemon.signal_and_wait("-TERM");
+    assert!(status.success(), "stderr: {stderr}");
+    assert_eq!(shutdown["checkpoint"]["busy"], false);
+
+    let restarted = RunningDaemon::start_adapter(&ledger_path);
+    let restarted_bind = restarted
+        .adapter_bind
+        .as_deref()
+        .expect("restarted adapter receipt includes bound address");
+    assert_eq!(
+        append_golden(restarted_bind).await,
+        EventAppendStatus::Duplicate
+    );
+    let (status, _, stderr) = restarted.signal_and_wait("-TERM");
+    assert!(status.success(), "stderr: {stderr}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn canceled_adapter_write_is_fenced_before_sigterm_checkpoint() {
+    let directory = TempDir::new().expect("temporary directory");
+    let ledger_path = directory.path().join("edge.sqlite3");
+    let mut daemon = RunningDaemon::start_adapter(&ledger_path);
+    let adapter_bind = daemon
+        .adapter_bind
+        .as_deref()
+        .expect("adapter receipt includes bound address")
+        .to_owned();
+
+    let lock = Connection::open(&ledger_path).expect("test lock opens the Edge ledger");
+    lock.execute_batch("BEGIN IMMEDIATE")
+        .expect("test holds the SQLite writer lock");
+    let request = tokio::spawn(async move { append_golden(&adapter_bind).await });
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert!(!request.is_finished(), "the writer lock stalls the append");
+    request.abort();
+    assert!(request
+        .await
+        .expect_err("the request waiter is canceled")
+        .is_cancelled());
+
+    daemon.send_signal("-TERM");
+    let (status, stdout, stderr) = daemon.finish_after_signal();
+    assert!(!status.success());
+    assert!(stdout.is_empty(), "no clean shutdown receipt is emitted");
+    assert!(stderr.contains("\"code\":\"ADAPTER_DRAIN_TIMED_OUT\""));
+    lock.execute_batch("ROLLBACK")
+        .expect("test releases the SQLite writer lock");
+}
+
+#[allow(deprecated)]
+async fn append_golden(address: &str) -> EventAppendStatus {
+    let mut client = EngramMemoryServiceClient::connect(format!("http://{address}"))
+        .await
+        .expect("generated client connects to the adapter ingress");
+    let event_wires = vec![GOLDEN_WIRE.to_vec()];
+    let message = AppendEventsRequest {
+        context: Some(RequestContext {
+            principal_id: uuid(PRINCIPAL_ID).as_bytes().to_vec(),
+            tenant_id: uuid(TENANT_ID).as_bytes().to_vec(),
+            site_id: uuid(SITE_ID).as_bytes().to_vec(),
+            robot_id: uuid(ROBOT_ID).as_bytes().to_vec(),
+            purpose: PURPOSE.to_owned(),
+            ..RequestContext::default()
+        }),
+        robot_boot_id: uuid(ROBOT_BOOT_ID).as_bytes().to_vec(),
+        events: Vec::new(),
+        compression: Compression::None as i32,
+        batch_hash: draft_batch_hash(&event_wires).to_vec(),
+        event_wires,
+    };
+    let mut request = Request::new(message);
+    request.metadata_mut().insert(
+        "traceparent",
+        TRACEPARENT.parse().expect("valid traceparent"),
+    );
+    let response = client
+        .append_events(request)
+        .await
+        .expect("append request succeeds")
+        .into_inner();
+    EventAppendStatus::try_from(response.results[0].status).expect("known append status")
+}
+
+fn uuid(value: &str) -> Uuid {
+    Uuid::parse_str(value).expect("fixture UUID is valid")
 }
 
 impl Drop for RunningDaemon {

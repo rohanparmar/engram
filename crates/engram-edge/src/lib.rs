@@ -15,10 +15,13 @@ pub mod outbox;
 pub mod sync;
 
 use std::ffi::OsString;
+use std::future::Future;
 use std::future::IntoFuture;
 use std::io::{self, Write};
 use std::net::SocketAddr;
 use std::path::PathBuf;
+use std::pin::Pin;
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::State;
@@ -26,6 +29,10 @@ use axum::http::header;
 use axum::response::IntoResponse;
 use axum::routing::get;
 use axum::{Json, Router};
+use engram_append::grpc::{AppendIngressFence, AppendPersistTarget, GrpcAppendEvents};
+use engram_append::{AppendEvents, EdgeEventBatchSink, TrustedEventScope};
+use engram_core::event::evidence_object_schema_registration;
+use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_ledger::{EdgeLedger, WalCheckpointStatus};
 use engram_version::BuildInfo;
 use rusqlite::ffi::ErrorCode;
@@ -35,6 +42,8 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio::sync::{oneshot, watch};
 use tokio::time::timeout;
+use tokio_stream::wrappers::TcpListenerStream;
+use tonic::transport::Server;
 use uuid::Uuid;
 
 use crate::sync::protocol::LocalSyncScope;
@@ -43,6 +52,7 @@ use crate::sync::{LocalSyncConfig, WorkloadTlsClientConfig};
 const RECEIPT_SCHEMA_VERSION: u8 = 1;
 const SCHEDULER_BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 const HEALTH_DRAIN_TIMEOUT: Duration = Duration::from_millis(500);
+const ADAPTER_DRAIN_TIMEOUT: Duration = Duration::from_secs(2);
 const SYNC_DRAIN_TIMEOUT: Duration = Duration::from_secs(2);
 const SYNC_ABORT_JOIN_TIMEOUT: Duration = Duration::from_millis(250);
 const READINESS_PROBE_TIMEOUT: Duration = Duration::from_secs(2);
@@ -56,6 +66,10 @@ engram_edge_queues_ready 1\n\
 # HELP engram_edge_hub_connected Whether the edge is connected to its hub.\n\
 # TYPE engram_edge_hub_connected gauge\n\
 engram_edge_hub_connected 0\n";
+const LOCAL_CANDIDATE_POLICY: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../config/event-source-admission/draft-m1-002-source-profile.json"
+));
 
 /// One bounded upload selection from the robot-local scheduler.
 #[derive(Debug, Eq, PartialEq)]
@@ -224,8 +238,14 @@ enum Mode {
         ledger_path: PathBuf,
         health_bind: SocketAddr,
         sync: Option<Box<LocalSyncConfig>>,
+        adapter: Option<Box<AdapterIngressConfig>>,
     },
     CheckReady(SocketAddr),
+}
+
+struct AdapterIngressConfig {
+    bind: SocketAddr,
+    scope: TrustedEventScope,
 }
 
 impl Config {
@@ -235,6 +255,10 @@ impl Config {
     ///
     /// Returns [`DaemonError::InvalidConfig`] for invalid daemon-server inputs
     /// and [`DaemonError::ReadinessCheckFailed`] for an invalid probe command.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one strict all-or-none CLI contract keeps option interactions visible"
+    )]
     pub fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Self, DaemonError> {
         let arguments: Vec<OsString> = arguments.into_iter().collect();
         if arguments
@@ -257,6 +281,13 @@ impl Config {
         let mut sync_private_key = None;
         let mut sync_ca_certificate = None;
         let mut sync_server_name = None;
+        let mut adapter_grpc_bind = None;
+        let mut adapter_tenant_id = None;
+        let mut adapter_site_id = None;
+        let mut adapter_principal_id = None;
+        let mut adapter_robot_id = None;
+        let mut adapter_purpose = None;
+        let mut adapter_local_candidate = false;
         let mut json = false;
 
         while let Some(argument) = arguments.next() {
@@ -302,6 +333,35 @@ impl Config {
                     parse_unique_utf8(&mut arguments, sync_ca_certificate.as_ref())?;
             } else if argument == "--sync-server-name" {
                 sync_server_name = parse_unique_utf8(&mut arguments, sync_server_name.as_ref())?;
+            } else if argument == "--adapter-grpc-bind" {
+                if adapter_grpc_bind.is_some() {
+                    return Err(DaemonError::InvalidConfig);
+                }
+                let value = arguments.next().ok_or(DaemonError::InvalidConfig)?;
+                let value = value.to_str().ok_or(DaemonError::InvalidConfig)?;
+                let address = value
+                    .parse::<SocketAddr>()
+                    .map_err(|_| DaemonError::InvalidConfig)?;
+                if !address.ip().is_loopback() {
+                    return Err(DaemonError::InvalidConfig);
+                }
+                adapter_grpc_bind = Some(address);
+            } else if argument == "--adapter-tenant-id" {
+                adapter_tenant_id = parse_unique_utf8(&mut arguments, adapter_tenant_id.as_ref())?;
+            } else if argument == "--adapter-site-id" {
+                adapter_site_id = parse_unique_utf8(&mut arguments, adapter_site_id.as_ref())?;
+            } else if argument == "--adapter-principal-id" {
+                adapter_principal_id =
+                    parse_unique_utf8(&mut arguments, adapter_principal_id.as_ref())?;
+            } else if argument == "--adapter-robot-id" {
+                adapter_robot_id = parse_unique_utf8(&mut arguments, adapter_robot_id.as_ref())?;
+            } else if argument == "--adapter-purpose" {
+                adapter_purpose = parse_unique_utf8(&mut arguments, adapter_purpose.as_ref())?;
+            } else if argument == "--adapter-local-candidate" {
+                if adapter_local_candidate {
+                    return Err(DaemonError::InvalidConfig);
+                }
+                adapter_local_candidate = true;
             } else if argument == "--json" {
                 if json {
                     return Err(DaemonError::InvalidConfig);
@@ -329,12 +389,23 @@ impl Config {
             server_name: sync_server_name,
         })?
         .map(Box::new);
+        let adapter = parse_adapter_ingress_config(AdapterArguments {
+            bind: adapter_grpc_bind,
+            tenant_id: adapter_tenant_id,
+            site_id: adapter_site_id,
+            principal_id: adapter_principal_id,
+            robot_id: adapter_robot_id,
+            purpose: adapter_purpose,
+            local_candidate: adapter_local_candidate,
+        })?
+        .map(Box::new);
 
         Ok(Self {
             mode: Mode::Serve {
                 ledger_path,
                 health_bind: health_bind.ok_or(DaemonError::InvalidConfig)?,
                 sync,
+                adapter,
             },
             json,
         })
@@ -361,6 +432,60 @@ impl Config {
             json,
         })
     }
+}
+
+struct AdapterArguments {
+    bind: Option<SocketAddr>,
+    tenant_id: Option<String>,
+    site_id: Option<String>,
+    principal_id: Option<String>,
+    robot_id: Option<String>,
+    purpose: Option<String>,
+    local_candidate: bool,
+}
+
+fn parse_adapter_ingress_config(
+    arguments: AdapterArguments,
+) -> Result<Option<AdapterIngressConfig>, DaemonError> {
+    let AdapterArguments {
+        bind,
+        tenant_id,
+        site_id,
+        principal_id,
+        robot_id,
+        purpose,
+        local_candidate,
+    } = arguments;
+    let (bind, tenant_id, site_id, principal_id, robot_id, purpose) = match (
+        bind,
+        tenant_id,
+        site_id,
+        principal_id,
+        robot_id,
+        purpose,
+        local_candidate,
+    ) {
+        (None, None, None, None, None, None, false) => return Ok(None),
+        (
+            Some(bind),
+            Some(tenant_id),
+            Some(site_id),
+            Some(principal_id),
+            Some(robot_id),
+            Some(purpose),
+            true,
+        ) => (bind, tenant_id, site_id, principal_id, robot_id, purpose),
+        _ => return Err(DaemonError::InvalidConfig),
+    };
+    let scope = TrustedEventScope::new(
+        parse_uuid_value(&tenant_id)?,
+        parse_uuid_value(&site_id)?,
+        parse_uuid_value(&principal_id)?,
+        parse_uuid_value(&robot_id)?,
+        purpose,
+    )
+    .map_err(|_| DaemonError::InvalidConfig)?;
+    Ok(Some(AdapterIngressConfig { bind, scope }))
 }
 
 fn parse_unique_utf8(
@@ -461,9 +586,11 @@ fn parse_local_sync_config(
 }
 
 fn parse_uuid(value: &str) -> Result<[u8; 16], DaemonError> {
-    Uuid::parse_str(value)
-        .map(Uuid::into_bytes)
-        .map_err(|_| DaemonError::InvalidConfig)
+    parse_uuid_value(value).map(Uuid::into_bytes)
+}
+
+fn parse_uuid_value(value: &str) -> Result<Uuid, DaemonError> {
+    Uuid::parse_str(value).map_err(|_| DaemonError::InvalidConfig)
 }
 
 /// Stable, redacted daemon failure classes.
@@ -473,6 +600,14 @@ pub enum DaemonError {
     InvalidConfig,
     /// The loopback health listener could not bind.
     HealthBindFailed,
+    /// The explicitly local adapter gRPC listener could not bind.
+    AdapterBindFailed,
+    /// The explicitly local adapter admission candidate could not open.
+    AdapterOpenFailed,
+    /// The explicitly local adapter gRPC listener failed after startup.
+    AdapterServerFailed,
+    /// The adapter listener did not release its Edge ledger handle in time.
+    AdapterDrainTimedOut,
     /// The production-shaped local ledger could not open.
     LedgerOpenFailed,
     /// The migrated durable queue handles could not open.
@@ -502,6 +637,10 @@ impl DaemonError {
         match self {
             Self::InvalidConfig => "INVALID_CONFIG",
             Self::HealthBindFailed => "HEALTH_BIND_FAILED",
+            Self::AdapterBindFailed => "ADAPTER_BIND_FAILED",
+            Self::AdapterOpenFailed => "ADAPTER_OPEN_FAILED",
+            Self::AdapterServerFailed => "ADAPTER_SERVER_FAILED",
+            Self::AdapterDrainTimedOut => "ADAPTER_DRAIN_TIMED_OUT",
             Self::LedgerOpenFailed => "LEDGER_OPEN_FAILED",
             Self::QueueOpenFailed => "QUEUE_OPEN_FAILED",
             Self::SyncTaskFailed => "SYNC_TASK_FAILED",
@@ -529,7 +668,8 @@ pub async fn run(config: Config) -> Result<(), DaemonError> {
             ledger_path,
             health_bind,
             sync,
-        } => serve(ledger_path, health_bind, sync, config.json).await,
+            adapter,
+        } => serve(ledger_path, health_bind, sync, adapter, config.json).await,
         Mode::CheckReady(address) => check_ready(address, config.json).await,
     }
 }
@@ -538,6 +678,7 @@ async fn serve(
     ledger_path: PathBuf,
     health_bind: SocketAddr,
     sync: Option<Box<LocalSyncConfig>>,
+    adapter_config: Option<Box<AdapterIngressConfig>>,
     json: bool,
 ) -> Result<(), DaemonError> {
     let listener = TcpListener::bind(health_bind)
@@ -548,6 +689,12 @@ async fn serve(
         .map_err(|_| DaemonError::HealthBindFailed)?;
     let ledger = EdgeLedger::open(&ledger_path).map_err(|_| DaemonError::LedgerOpenFailed)?;
     let queues = EdgeUploadQueues::open(&ledger_path).map_err(|_| DaemonError::QueueOpenFailed)?;
+    let mut adapter = match adapter_config {
+        Some(config) => Some(prepare_adapter_ingress(&ledger_path, *config).await?),
+        None => None,
+    };
+    let adapter_bind = adapter.as_ref().map(|runtime| runtime.bind);
+    let mut adapter_shutdown = adapter.as_mut().and_then(|runtime| runtime.shutdown.take());
     let sync_configured = sync.is_some();
     let (sync_shutdown, sync_task) = if let Some(sync) = sync {
         let (shutdown, receiver) = watch::channel(false);
@@ -569,38 +716,153 @@ async fn serve(
         .into_future();
     let mut server = Box::pin(server);
     let mut signal = Box::pin(signal);
-    write_startup_receipt(actual_bind, json)?;
+    write_startup_receipt(actual_bind, adapter_bind, json)?;
 
-    let drain = tokio::select! {
-        result = server.as_mut() => {
-            let _ = result;
-            Err(DaemonError::HttpServerFailed)
-        }
-        result = signal.as_mut() => {
-            if let Err(error) = result {
-                Err(error)
-            } else {
-                let _ = begin_drain.send(());
-                match timeout(HEALTH_DRAIN_TIMEOUT, server.as_mut()).await {
-                    Ok(Ok(())) => Ok(HealthDrain::Complete),
-                    Ok(Err(_)) => Err(DaemonError::HttpServerFailed),
-                    Err(_) => Ok(HealthDrain::TimedOut),
+    let mut adapter_finished = false;
+    let drain = {
+        let adapter_server = async {
+            match adapter.as_mut() {
+                Some(runtime) => runtime.server.as_mut().await,
+                None => std::future::pending::<Result<(), DaemonError>>().await,
+            }
+        };
+        tokio::pin!(adapter_server);
+
+        tokio::select! {
+            result = server.as_mut() => {
+                let _ = result;
+                Err(DaemonError::HttpServerFailed)
+            }
+            result = signal.as_mut() => {
+                if let Err(error) = result {
+                    Err(error)
+                } else {
+                    let _ = begin_drain.send(());
+                    if let Some(shutdown) = adapter_shutdown.take() {
+                        let _ = shutdown.send(());
+                    }
+                    match timeout(HEALTH_DRAIN_TIMEOUT, server.as_mut()).await {
+                        Ok(Ok(())) => Ok(HealthDrain::Complete),
+                        Ok(Err(_)) => Err(DaemonError::HttpServerFailed),
+                        Err(_) => Ok(HealthDrain::TimedOut),
+                    }
+                }
+            }
+            result = adapter_server.as_mut() => {
+                adapter_finished = true;
+                match result {
+                    Ok(()) => Err(DaemonError::AdapterServerFailed),
+                    Err(error) => Err(error),
                 }
             }
         }
     };
+    if let Some(shutdown) = adapter_shutdown.take() {
+        let _ = shutdown.send(());
+    }
     if let Some(shutdown) = sync_shutdown {
         let _ = shutdown.send(true);
     }
     drop(server);
     let sync_drain = drain_sync_task(sync_task).await;
+    let adapter_drain = drain_adapter_ingress(adapter.as_mut(), adapter_finished).await;
+    drop(adapter);
     drop(queues);
+    // A timed-out adapter server may still own a blocking append. Never emit a
+    // checkpoint or clean-shutdown receipt until every admitted adapter write
+    // has been fenced by graceful server termination.
+    adapter_drain?;
     let checkpoint = ledger
         .checkpoint_passive()
         .map_err(|_| DaemonError::CheckpointFailed)
         .and_then(ensure_checkpoint_complete)?;
     sync_drain?;
     write_shutdown_receipt(checkpoint, drain?, json)
+}
+
+type AdapterServer = Pin<Box<dyn Future<Output = Result<(), DaemonError>> + Send>>;
+
+struct AdapterIngressRuntime {
+    bind: SocketAddr,
+    shutdown: Option<oneshot::Sender<()>>,
+    server: AdapterServer,
+    ingress_fence: AppendIngressFence,
+    writer_fence: EdgeEventBatchSink<'static>,
+}
+
+async fn prepare_adapter_ingress(
+    ledger_path: &std::path::Path,
+    config: AdapterIngressConfig,
+) -> Result<AdapterIngressRuntime, DaemonError> {
+    let listener = TcpListener::bind(config.bind)
+        .await
+        .map_err(|_| DaemonError::AdapterBindFailed)?;
+    let bind = listener
+        .local_addr()
+        .map_err(|_| DaemonError::AdapterBindFailed)?;
+    let policy = SourceAdmissionPolicySnapshot::compile(LOCAL_CANDIDATE_POLICY.into())
+        .map_err(|_| DaemonError::AdapterOpenFailed)?;
+    let adapter_ledger = EdgeLedger::open_local_candidate(ledger_path, &policy)
+        .map_err(|_| DaemonError::AdapterOpenFailed)?;
+    let sink = EdgeEventBatchSink::new(
+        adapter_ledger,
+        vec![evidence_object_schema_registration()],
+        policy,
+    )
+    .map_err(|_| DaemonError::AdapterOpenFailed)?;
+    let writer_fence = sink.clone();
+    let service = GrpcAppendEvents::for_target(
+        Arc::new(AppendEvents::new(sink)),
+        config.scope,
+        AppendPersistTarget::Edge,
+    )
+    .into_server();
+    let ingress_fence = service.ingress_fence();
+    let (shutdown, receiver) = oneshot::channel();
+    let server = Box::pin(async move {
+        Server::builder()
+            .add_service(service)
+            .serve_with_incoming_shutdown(TcpListenerStream::new(listener), async {
+                let _ = receiver.await;
+            })
+            .await
+            .map_err(|_| DaemonError::AdapterServerFailed)
+    });
+    Ok(AdapterIngressRuntime {
+        bind,
+        shutdown: Some(shutdown),
+        server,
+        ingress_fence,
+        writer_fence,
+    })
+}
+
+async fn drain_adapter_ingress(
+    runtime: Option<&mut AdapterIngressRuntime>,
+    already_finished: bool,
+) -> Result<(), DaemonError> {
+    let Some(runtime) = runtime else {
+        return Ok(());
+    };
+    let writer_fence = runtime.writer_fence.clone();
+    let ingress_fence = runtime.ingress_fence.clone();
+    let drain = async {
+        if !already_finished {
+            runtime.server.as_mut().await?;
+        }
+        ingress_fence
+            .wait_idle()
+            .await
+            .map_err(|_| DaemonError::AdapterServerFailed)?;
+        writer_fence
+            .wait_idle()
+            .await
+            .map_err(|_| DaemonError::AdapterServerFailed)
+    };
+    match timeout(ADAPTER_DRAIN_TIMEOUT, drain).await {
+        Ok(result) => result,
+        Err(_) => Err(DaemonError::AdapterDrainTimedOut),
+    }
 }
 
 async fn drain_sync_task(task: Option<tokio::task::JoinHandle<()>>) -> Result<(), DaemonError> {
@@ -835,12 +1097,28 @@ fn ensure_checkpoint_complete(
     }
 }
 
-fn write_startup_receipt(health_bind: SocketAddr, json: bool) -> Result<(), DaemonError> {
+fn write_startup_receipt(
+    health_bind: SocketAddr,
+    adapter_bind: Option<SocketAddr>,
+    json: bool,
+) -> Result<(), DaemonError> {
     let mut stdout = io::stdout().lock();
-    if json {
+    if let (true, Some(adapter_bind)) = (json, adapter_bind) {
+        writeln!(
+            stdout,
+            "{{\"schema_version\":{RECEIPT_SCHEMA_VERSION},\"event\":\"engramd_started\",\"state\":\"OFFLINE_READY\",\"hub\":\"DISCONNECTED\",\"ledger\":\"READY\",\"health_bind\":\"{health_bind}\",\"adapter_grpc_bind\":\"{adapter_bind}\",\"adapter_admission\":\"LOCAL_DEVELOPMENT_ONLY\"}}"
+        )
+        .map_err(|_| DaemonError::OutputFailed)?;
+    } else if json {
         writeln!(
             stdout,
             "{{\"schema_version\":{RECEIPT_SCHEMA_VERSION},\"event\":\"engramd_started\",\"state\":\"OFFLINE_READY\",\"hub\":\"DISCONNECTED\",\"ledger\":\"READY\",\"health_bind\":\"{health_bind}\"}}"
+        )
+        .map_err(|_| DaemonError::OutputFailed)?;
+    } else if let Some(adapter_bind) = adapter_bind {
+        writeln!(
+            stdout,
+            "event=engramd_started state=OFFLINE_READY hub=DISCONNECTED ledger=READY health_bind={health_bind} adapter_grpc_bind={adapter_bind} adapter_admission=LOCAL_DEVELOPMENT_ONLY"
         )
         .map_err(|_| DaemonError::OutputFailed)?;
     } else {
@@ -1195,6 +1473,50 @@ mod tests {
         let incomplete = &complete[..complete.len() - 2];
         assert_eq!(
             Config::parse(args(incomplete)).err(),
+            Some(DaemonError::InvalidConfig)
+        );
+    }
+
+    #[test]
+    fn local_adapter_ingress_requires_an_explicit_complete_loopback_scope() {
+        let complete = [
+            "--ledger-path",
+            "/var/lib/engram/edge.sqlite3",
+            "--health-bind",
+            "127.0.0.1:8080",
+            "--adapter-grpc-bind",
+            "127.0.0.1:50052",
+            "--adapter-tenant-id",
+            "01989abc-0000-7000-8000-000000000002",
+            "--adapter-site-id",
+            "01989abc-0000-7000-8000-000000000003",
+            "--adapter-principal-id",
+            "01989abc-0000-7000-8000-000000000004",
+            "--adapter-robot-id",
+            "01989abc-0000-7000-8000-000000000005",
+            "--adapter-purpose",
+            "robot-observation",
+            "--adapter-local-candidate",
+        ];
+        assert!(Config::parse(args(&complete)).is_ok());
+
+        let incomplete = &complete[..complete.len() - 2];
+        assert_eq!(
+            Config::parse(args(incomplete)).err(),
+            Some(DaemonError::InvalidConfig)
+        );
+
+        let mut non_loopback = complete;
+        non_loopback[5] = "192.0.2.1:50052";
+        assert_eq!(
+            Config::parse(args(&non_loopback)).err(),
+            Some(DaemonError::InvalidConfig)
+        );
+
+        let mut non_v7_scope = complete;
+        non_v7_scope[7] = "00000000-0000-4000-8000-000000000002";
+        assert_eq!(
+            Config::parse(args(&non_v7_scope)).err(),
             Some(DaemonError::InvalidConfig)
         );
     }
