@@ -230,7 +230,7 @@ typed update seam.
 
 ### 6. Legacy taxonomy disposition
 
-Upon acceptance, Product Specification section 15 is updated to the five
+With this acceptance, Product Specification section 15 is updated to the five
 canonical names and links this RFC. The former names are not emitted as aliases.
 Their intended distinctions survive as follows:
 
@@ -324,7 +324,7 @@ database side channel.
 
 ### Keep the Product Specification's six names
 
-Rejected in this proposal because the names lack a complete order, trigger
+Rejected because the names lack a complete order, trigger
 matrix, recovery contract, and direct match to M3-010. It would also discard
 the already-running `OFFLINE_READY` spelling.
 

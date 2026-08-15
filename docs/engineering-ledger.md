@@ -9631,7 +9631,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 
 ## 2026-08-15 — EMP-RFC 0002 Edge degraded-mode taxonomy accepted
 
-- **Decision:** Non-conflicted maintainer Rohan Parmar accepted the five-mode
+- **Decision:** Non-conflicted maintainer Rohan Parmar accepted
+  [EMP-RFC 0002](rfcs/0002-edge-degraded-mode-taxonomy.md) in ready publication
+  PR [#94](https://github.com/rohanparmar/engram/pull/94). He accepted the five-mode
   Edge taxonomy `NORMAL`, `OFFLINE_READY`, `VERIFY_ONLY`,
   `ABSTAIN_PROTECTED`, and `SAFE_STOP_MEMORY` and supplied the required explicit
   human approval for the locked safety semantics.
@@ -9649,6 +9651,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   in the first implementation.
 - **Completion boundary:** This decision resolves the taxonomy blocker but does
   not mark `M3-010` or its dependencies `DONE`, authorize a release or real-site
-  deployment, or provide implementation evidence. Reducer, runtime wiring,
-  fault/property/process tests, operations guidance, and a task report remain
-  the next implementation PR.
+  deployment, or provide runtime evidence. The
+  [operations contract](operations/degraded-modes.md) and
+  [implementation-pending task report](task-reports/M3-010.md) land with the
+  decision; reducer, runtime wiring, fault/property/process tests, and final
+  report evidence remain the next implementation PR. Fixed-point review
+  evidence is recorded on PR #94 before merge.

@@ -47,6 +47,8 @@ nav:
       - Glossary: glossary.md
   - Architecture: architecture.md
   - Observability: observability.md
+  - Operations:
+      - Edge degraded modes: operations/degraded-modes.md
   - Database: database.md
   - Security:
       - Threat model and supply chain: security/threat-model.md

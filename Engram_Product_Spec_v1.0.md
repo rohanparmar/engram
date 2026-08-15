@@ -5421,7 +5421,8 @@ most restrictive:
 
 These modes are restrictions, never permission. Exact reason codes and the
 operational envelope carry distinctions that must not be inferred from a mode
-name alone.
+name alone. `SAFE_STOP_MEMORY` is a memory posture, not a certified robot
+emergency stop or motion command.
 
 ### 16. Shift and calibration monitoring
 
