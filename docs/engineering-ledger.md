@@ -10159,3 +10159,22 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   lost-ACK/replay case 1/1. Repository-aware links, generated reference
   self-test, hostile broken-link/anchor self-test, strict MkDocs, Rust format,
   and diff whitespace checks passed.
+
+## 2026-08-15 — M3-004B PR #103 merge receipt
+
+- **Publication:** The two DCO-signed candidate commits through exact reviewed
+  head `7839070291805db0abd6f1179440ad98f3385b80` were published in ready PR
+  [#103](https://github.com/rohanparmar/engram/pull/103). Immediately before
+  merge, GitHub reported `MERGEABLE` / `CLEAN`, zero reviews, zero review
+  threads, and zero check runs. All eight repository workflows remained
+  `disabled_manually`; the platform-managed Dependabot updater remained active.
+- **Review and merge:** Independent Standards, Spec/runtime, and adversarial
+  reviewers reported no P0-P2 findings at the exact candidate head. PR #103
+  merged at `2026-08-15T18:53:29Z` as
+  `24ca26dab0e0ef1634c2767e36c3aa1b4939c8a5`; refreshed `origin/main` resolved
+  to that exact merge and retained the reviewed head as an ancestor.
+- **Completion boundary:** The merge completes only the bounded M3-004B
+  comparison-hint slice. Formal M3-004 remains `TODO`; no idle push, package
+  delivery, persistence, signature acceptance, staging, activation, production
+  Authority, deployment, or physical state is claimed. The next feature-first
+  slice is M3-004C semantic backpressure.
