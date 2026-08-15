@@ -740,7 +740,23 @@ struct Inner {
 pub struct DegradedModes {
     inner: Arc<Mutex<Inner>>,
     memory_operation_fence: Arc<RwLock<()>>,
-    memory_reads_allowed: watch::Sender<bool>,
+    memory_read_signal: watch::Sender<MemoryReadSignal>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct MemoryReadSignal {
+    allowed: bool,
+    stop_generation: u64,
+}
+
+impl MemoryReadSignal {
+    pub(crate) const fn allowed(self) -> bool {
+        self.allowed
+    }
+
+    pub(crate) const fn stop_generation(self) -> u64 {
+        self.stop_generation
+    }
 }
 
 impl DegradedModes {
@@ -757,11 +773,14 @@ impl DegradedModes {
         };
         let reads_allowed =
             snapshot(&inner).envelope.memory_reads == MemoryReadPosture::NoAdditionalRestriction;
-        let (memory_reads_allowed, _) = watch::channel(reads_allowed);
+        let (memory_read_signal, _) = watch::channel(MemoryReadSignal {
+            allowed: reads_allowed,
+            stop_generation: 0,
+        });
         Ok(Self {
             inner: Arc::new(Mutex::new(inner)),
             memory_operation_fence: Arc::new(RwLock::new(())),
-            memory_reads_allowed,
+            memory_read_signal,
         })
     }
 
@@ -813,17 +832,29 @@ impl DegradedModes {
         admitted.then(operation)
     }
 
-    pub(crate) fn subscribe_memory_reads_allowed(&self) -> watch::Receiver<bool> {
-        self.memory_reads_allowed.subscribe()
+    pub(crate) fn subscribe_memory_read_signal(&self) -> watch::Receiver<MemoryReadSignal> {
+        self.memory_read_signal.subscribe()
     }
 
     fn apply_update_and_publish(&self, inner: &mut Inner, update: HealthUpdate) -> Transition {
         let transition = apply_update(inner, update);
         let allowed =
             transition.current.envelope.memory_reads == MemoryReadPosture::NoAdditionalRestriction;
-        self.memory_reads_allowed.send_if_modified(|current| {
-            let changed = *current != allowed;
-            *current = allowed;
+        let newly_stopped = transition.previous.envelope.memory_reads
+            == MemoryReadPosture::NoAdditionalRestriction
+            && transition.current.envelope.memory_reads == MemoryReadPosture::RefuseMemoryDependent;
+        self.memory_read_signal.send_if_modified(|current| {
+            let stop_generation = if newly_stopped {
+                current.stop_generation.saturating_add(1)
+            } else {
+                current.stop_generation
+            };
+            let next = MemoryReadSignal {
+                allowed,
+                stop_generation,
+            };
+            let changed = *current != next;
+            *current = next;
             changed
         });
         transition

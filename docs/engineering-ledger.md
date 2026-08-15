@@ -9699,14 +9699,16 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   durability-capable evidence; restart reacquires the fact from unknown.
 - **Enforcement decision:** `SAFE_STOP_MEMORY` is not observability-only. New
   adapter admissions fail before reaching storage and the reconnecting sync
-  loop cancels its active async session. One memory-operation fence linearizes
-  canonical persistence and every daemon sync-store open/read/write with updates
-  that newly restrict either operation: in-flight synchronous work finishes
-  before the restriction is published, and after publication no later full
-  append or sync-store operation enters. Hub, policy, Authority, and other
-  health updates that do not alter those admission postures remain immediate.
-  The full-event adapter rejects constrained metadata-only posture until a real
-  metadata-only capture interface exists.
+  loop cancels its active async session. A monotonic stop generation prevents a
+  rapid explicit recovery from coalescing away cancellation owed by the
+  pre-stop session. One memory-operation fence linearizes canonical persistence
+  and every daemon sync-store open/read/write with updates that newly restrict
+  either operation: in-flight synchronous work finishes before the restriction
+  is published, and after publication no later full append or sync-store
+  operation enters. Hub, policy, Authority, and other health updates that do
+  not alter those admission postures remain immediate. The full-event adapter
+  rejects constrained metadata-only posture until a real metadata-only capture
+  interface exists.
 - **Telemetry decision:** `/health` schema 2, `/ready` compatibility schema 1,
   startup/readiness receipts, and Prometheus output share the reducer snapshot.
   Metrics have exactly five mode and 13 reason series. Queue and storage
@@ -9719,8 +9721,8 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   five modes, stable reason metadata, source-isolated recovery, replay and
   contradiction handling, concurrent cloned handles, integrity-aware metrics,
   safe-stop adapter admission, immediate unrelated health updates, fully gated
-  sync-store operations, active-session cancellation, process surfaces, fixed
-  cardinality, and remote versus local sync error ownership.
+  sync-store operations, transient-stop active-session cancellation, process
+  surfaces, fixed cardinality, and remote versus local sync error ownership.
 - **Edge cases and future guidance:** Only a validated active mTLS session may
   select `NORMAL`; close returns to disconnected and plaintext loopback never
   claims authenticated reachability. Transition generation and integrity

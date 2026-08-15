@@ -209,13 +209,16 @@ async fn run_while_memory_reads_allowed<T>(
     degraded_modes: &DegradedModes,
     operation: impl Future<Output = Result<T, LocalSyncError>>,
 ) -> Result<T, LocalSyncError> {
-    let mut allowed = degraded_modes.subscribe_memory_reads_allowed();
-    if !*allowed.borrow() {
+    let mut signal = degraded_modes.subscribe_memory_read_signal();
+    let initial = *signal.borrow();
+    if !initial.allowed() {
         return Err(LocalSyncError::MemoryStopped);
     }
     tokio::select! {
         result = operation => result,
-        changed = allowed.wait_for(|current| !*current) => {
+        changed = signal.wait_for(|current| {
+            !current.allowed() || current.stop_generation() != initial.stop_generation()
+        }) => {
             let _ = changed;
             Err(LocalSyncError::MemoryStopped)
         }
@@ -622,7 +625,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn memory_stop_cancels_an_active_async_sync_session() {
+    async fn transient_memory_stop_cancels_an_active_async_sync_session() {
         let modes = healthy_capture_modes();
         let session_modes = modes.clone();
         let session = tokio::spawn(async move {
@@ -638,6 +641,11 @@ mod tests {
             state: DurableMemoryHealth::Critical,
         }));
         assert_eq!(transition.current.mode, DegradedMode::SafeStopMemory);
+        let recovered = modes.update(HealthUpdate::DurableMemory(HealthFact {
+            revision: NonZeroU64::new(3).expect("non-zero revision"),
+            state: DurableMemoryHealth::Healthy,
+        }));
+        assert_eq!(recovered.current.mode, DegradedMode::OfflineReady);
         assert_eq!(
             timeout(Duration::from_millis(250), session)
                 .await

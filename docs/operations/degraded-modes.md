@@ -36,7 +36,9 @@ robot emergency stop.
   and every daemon sync-store open, read, and write uses the same admission
   boundary as canonical append persistence. Updates that newly restrict either
   operation drain in-flight synchronous work before publication; no later full
-  append or sync-store operation enters after the restriction is visible.
+  append or sync-store operation enters after the restriction is visible. A
+  monotonic stop generation ensures immediate recovery cannot erase the
+  cancellation owed by a pre-stop session.
   Hub, policy, Authority, and other updates that leave durable-capture posture
   unchanged do not wait for persistence. The current full-event adapter rejects
   constrained metadata-only posture rather than pretending it can down-convert
