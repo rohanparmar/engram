@@ -4474,7 +4474,8 @@ mod tests {
         CoordinateFrameDefinition, NetworkCapability, RobotManifest, SafetyProfile, SkillCapability,
     };
     use engram_core::robot_manifest::ValidatedRobotManifest;
-    use engram_hub::robots::ActiveManifestToken;
+    use engram_hub::append::TrustedEventScope;
+    use engram_hub::robots::{ActiveManifestToken, RobotRegistry};
     use prost_types::{Struct, Timestamp};
     use serde_json::{json, Value};
     use tower::ServiceExt as _;
@@ -4487,6 +4488,55 @@ mod tests {
     const ALICE_ID: &str = "01950000-0000-7000-8000-000000000602";
     const BOB_ID: &str = "01950000-0000-7000-8000-000000000603";
     const EVENT_ID: &str = "0195abcd-0000-7000-8000-abcdef000604";
+
+    fn validated_robot_fixture(robot_id: Uuid, version: &str) -> ValidatedRobotManifest {
+        ValidatedRobotManifest::try_from_proto(RobotManifest {
+            robot_id: robot_id.as_bytes().to_vec(),
+            manifest_version: version.to_owned(),
+            embodiment_family: "mobile-base".to_owned(),
+            software_versions: vec![],
+            sensor_capabilities: vec![],
+            effector_capabilities: vec![],
+            skills: vec![SkillCapability {
+                skill_name: "navigate".to_owned(),
+                versions: vec!["1".to_owned()],
+                procedure_ids: vec![],
+                adapter_id: "nav-adapter".to_owned(),
+                certificate_id: vec![],
+                status: CapabilityStatus::Available as i32,
+            }],
+            coordinate_frames: vec![CoordinateFrameDefinition {
+                frame_id: "base".to_owned(),
+                parent_frame_id: String::new(),
+                transform_from_parent: None,
+                transform_evidence_id: vec![],
+            }],
+            payload_and_reach_limits: Some(Struct::default()),
+            supported_privacy_classes: vec![PrivacyClass::SiteInternal as i32],
+            local_model_capabilities: vec!["obstacle-detection".to_owned()],
+            network_capabilities: Some(NetworkCapability {
+                public_cloud_available: false,
+                site_network_available: true,
+                estimated_upstream_bytes_per_second: u64::MAX,
+                estimated_downstream_bytes_per_second: u64::MAX,
+                supported_transports: vec!["grpc".to_owned()],
+            }),
+            safety_profile: Some(SafetyProfile {
+                profile_id: "fixture-safe".to_owned(),
+                version: "1".to_owned(),
+                protected_effect_classes: vec![],
+                hard_stop_conditions: vec!["estop".to_owned()],
+                content_hash: vec![2; 32],
+            }),
+            issued_at: Some(Timestamp {
+                seconds: 1_700_000_000,
+                nanos: 0,
+            }),
+            signature: None,
+            content_hash: vec![3; 32],
+        })
+        .unwrap()
+    }
 
     #[derive(Clone)]
     struct FixtureRerunOpener {
@@ -5062,52 +5112,7 @@ mod tests {
     #[test]
     fn robot_projection_preserves_capabilities_and_exact_uint64_values() {
         let robot_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000005").unwrap();
-        let manifest = ValidatedRobotManifest::try_from_proto(RobotManifest {
-            robot_id: robot_id.as_bytes().to_vec(),
-            manifest_version: "2".to_owned(),
-            embodiment_family: "mobile-base".to_owned(),
-            software_versions: vec![],
-            sensor_capabilities: vec![],
-            effector_capabilities: vec![],
-            skills: vec![SkillCapability {
-                skill_name: "navigate".to_owned(),
-                versions: vec!["1".to_owned()],
-                procedure_ids: vec![],
-                adapter_id: "nav-adapter".to_owned(),
-                certificate_id: vec![],
-                status: CapabilityStatus::Available as i32,
-            }],
-            coordinate_frames: vec![CoordinateFrameDefinition {
-                frame_id: "base".to_owned(),
-                parent_frame_id: String::new(),
-                transform_from_parent: None,
-                transform_evidence_id: vec![],
-            }],
-            payload_and_reach_limits: Some(Struct::default()),
-            supported_privacy_classes: vec![PrivacyClass::SiteInternal as i32],
-            local_model_capabilities: vec!["obstacle-detection".to_owned()],
-            network_capabilities: Some(NetworkCapability {
-                public_cloud_available: false,
-                site_network_available: true,
-                estimated_upstream_bytes_per_second: u64::MAX,
-                estimated_downstream_bytes_per_second: u64::MAX,
-                supported_transports: vec!["grpc".to_owned()],
-            }),
-            safety_profile: Some(SafetyProfile {
-                profile_id: "fixture-safe".to_owned(),
-                version: "1".to_owned(),
-                protected_effect_classes: vec![],
-                hard_stop_conditions: vec!["estop".to_owned()],
-                content_hash: vec![2; 32],
-            }),
-            issued_at: Some(Timestamp {
-                seconds: 1_700_000_000,
-                nanos: 0,
-            }),
-            signature: None,
-            content_hash: vec![3; 32],
-        })
-        .unwrap();
+        let manifest = validated_robot_fixture(robot_id, "2");
         let storage_digest = *manifest.identity().storage_digest();
         let entry = robot_index_entry(&ActiveRobotManifest {
             token: ActiveManifestToken {
@@ -5130,6 +5135,54 @@ mod tests {
             u64::MAX.to_string()
         );
         assert_eq!(value["offline_capabilities_defined"], false);
+    }
+
+    #[tokio::test]
+    #[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+    async fn postgres_registered_robot_is_visible_through_route() {
+        let database_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+        let tenant_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000002").unwrap();
+        let site_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000003").unwrap();
+        let actor_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000004").unwrap();
+        let robot_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000005").unwrap();
+        let scope =
+            TrustedEventScope::new(tenant_id, site_id, actor_id, robot_id, "fixture").unwrap();
+        RobotRegistry::open_local_candidate(&database_url, scope)
+            .unwrap()
+            .register_manifest(&validated_robot_fixture(robot_id, "1"))
+            .await
+            .unwrap();
+        let ownership = Arc::new(OwnershipStore::test_candidate(
+            &database_url,
+            tenant_id,
+            site_id,
+            actor_id,
+            "fixture",
+        ));
+        let app = router(
+            InspectorHttpState::enabled(
+                CAPABILITY,
+                Arc::new(PostgresInspectorData::new(ownership)),
+            )
+            .unwrap(),
+        );
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/robots")
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = json_body(response).await;
+
+        assert_eq!(body["robots"][0]["robot_id"], robot_id.to_string());
+        assert_eq!(body["robots"][0]["active_manifest_version"], "1");
+        assert_eq!(body["robots"][0]["activation_generation"], "1");
+        assert_eq!(body["robots"][0]["skills"][0]["skill_name"], "navigate");
     }
 
     #[tokio::test]

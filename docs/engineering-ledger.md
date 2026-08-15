@@ -8952,9 +8952,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   SHA-256 of current known-field Prost bytes protects local storage idempotency;
   it is not a portable canonical hash or signature preimage.
 - **Observed focused evidence:** Core schema/compatibility **6/6**, UI registry
-  contract **5/5**, Inspector projection/authorization/cache tests **3/3**, static
-  migration contract **PASS**, focused strict Rust Clippy **PASS**, and the real
-  disposable-PostgreSQL registration/cache-token case **1/1** passed. The
+  contract **5/5**, Inspector database-to-route/projection/authorization/cache
+  tests **4/4**, static migration contract **PASS**, focused strict Rust Clippy
+  **PASS**, and the real disposable-PostgreSQL registration/cache-token case
+  **1/1** plus registration-through-Inspector route **1/1** passed. The
   database repro initially found a Rust-string/PostgreSQL-numeric parameter
   mismatch on generation update; changing the binding to the established
   `$n::text::numeric` form fixed the original repro, and all temporary debug

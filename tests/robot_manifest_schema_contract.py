@@ -71,6 +71,11 @@ def main() -> None:
     require(inspector, '.route("/v1/robots", get(list_robots))', "Inspector route")
     require(inspector, 'integrity_profile: "UNVERIFIED_DRAFT"', "Inspector integrity label")
     require(inspector, "activation_generation.to_string()", "exact generation JSON")
+    require(
+        inspector,
+        "postgres_registered_robot_is_visible_through_route",
+        "database-to-route acceptance case",
+    )
 
     robot_page = (ROOT / "ui/inspector/app/robots/index.html").read_text(encoding="utf-8")
     require(robot_page, "robot-registry-form", "robot registry form")
