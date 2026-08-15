@@ -25,11 +25,17 @@ from google.protobuf.message import DecodeError, Message
 from google.protobuf.struct_pb2 import ListValue, Struct, Value
 from google.protobuf.timestamp_pb2 import Timestamp
 
-from engram.v1 import event_pb2
+from engram.v1 import authorization_pb2, event_pb2, robot_pb2
 
 
 INTEGRITY_PROFILE: Final = "engram.event-integrity/draft-m1-002-v1"
 SIGNATURE_ALGORITHM: Final = "Ed25519"
+ROBOT_OBSERVATION_EVENT_TYPE: Final = "engram.robot.observation.recorded"
+ROBOT_OBSERVATION_TYPE_URL: Final = "type.googleapis.com/engram.v1.RobotObservation"
+ROBOT_OBSERVATION_SCHEMA_VERSION: Final = "draft-0001"
+ACTION_OUTCOME_EVENT_TYPE: Final = "engram.action.outcome.recorded"
+ACTION_OUTCOME_TYPE_URL: Final = "type.googleapis.com/engram.v1.ActionOutcome"
+ACTION_OUTCOME_SCHEMA_VERSION: Final = "draft-0001"
 _HASH_DOMAIN: Final = b"ENGRAM\x00GOLDEN_EVENT_HASH\x00V1\x00"
 _SIGNATURE_DOMAIN: Final = b"ENGRAM\x00GOLDEN_EVENT_SIGNATURE\x00V1\x00"
 _MAX_WIRE_BYTES: Final = 1024 * 1024
@@ -37,6 +43,14 @@ _MAX_CAUSAL_PARENT_IDS: Final = 256
 _MAX_EVIDENCE_REFERENCES: Final = 256
 _MAX_METADATA_NODES: Final = 4096
 _MAX_NESTING_DEPTH: Final = 32
+_MAX_OBSERVATION_TYPE_BYTES: Final = 128
+_MAX_OBSERVATION_ENCODING_BYTES: Final = 128
+_MAX_OBSERVATION_VALUE_BYTES: Final = 64 * 1024
+_MAX_OUTCOME_EFFECTS: Final = 256
+_MAX_OUTCOME_EVIDENCE: Final = 256
+_MAX_OUTCOME_FAILURE_CODES: Final = 256
+_MAX_OUTCOME_TEXT_BYTES: Final = 256
+_MAX_HUMAN_CORRECTION_BYTES: Final = 4096
 _PROFILE_MANIFEST: Final = (
     Path(__file__).resolve().parents[2] / "config/event-integrity/draft-m1-002-profile.json"
 ).read_bytes()
@@ -517,20 +531,39 @@ def _validate_bundled_schema(event: event_pb2.EventEnvelope) -> None:
         raise IntegrityError("INVALID_SCHEMA_KEY")
     if not event.HasField("payload") or not _required_text(event.payload.type_url):
         raise IntegrityError("MISSING_PAYLOAD")
-    if (
-        event.event_type != "engram.evidence.image.observed"
-        or event.schema_version != "draft-0001"
-        or event.payload.type_url != "type.googleapis.com/engram.v1.EvidenceObject"
+    schema = (event.event_type, event.payload.type_url, event.schema_version)
+    if schema == (
+        "engram.evidence.image.observed",
+        "type.googleapis.com/engram.v1.EvidenceObject",
+        "draft-0001",
     ):
+        _validate_evidence_object_payload(event.payload.value)
+    elif schema == (
+        ROBOT_OBSERVATION_EVENT_TYPE,
+        ROBOT_OBSERVATION_TYPE_URL,
+        ROBOT_OBSERVATION_SCHEMA_VERSION,
+    ):
+        _validate_robot_observation_payload(event.payload.value)
+    elif schema == (
+        ACTION_OUTCOME_EVENT_TYPE,
+        ACTION_OUTCOME_TYPE_URL,
+        ACTION_OUTCOME_SCHEMA_VERSION,
+    ):
+        _validate_action_outcome_payload(event.payload.value)
+    else:
         raise IntegrityError("UNREGISTERED_SCHEMA")
+    _validate_outer_event_fields(event)
+
+
+def _validate_evidence_object_payload(wire: bytes) -> None:
     try:
-        _preflight_bundled_payload_wire(event.payload.value)
+        _preflight_bundled_payload_wire(wire)
     except IntegrityError as error:
         if error.code == "DECODE_ERROR":
             raise IntegrityError("INVALID_PAYLOAD") from error
         raise
     try:
-        payload = event_pb2.EvidenceObject.FromString(event.payload.value)
+        payload = event_pb2.EvidenceObject.FromString(wire)
     except DecodeError as error:
         raise IntegrityError("INVALID_PAYLOAD") from error
     if not all(
@@ -542,6 +575,111 @@ def _validate_bundled_schema(event: event_pb2.EventEnvelope) -> None:
         raise IntegrityError("INVALID_PAYLOAD_REQUIRED_FIELDS")
     if payload.HasField("metadata"):
         _validate_metadata_budget(payload.metadata, 1, [0])
+
+
+def _validate_robot_observation_payload(wire: bytes) -> None:
+    try:
+        _preflight_payload_struct_fields(wire, frozenset((5,)))
+        payload = robot_pb2.RobotObservation.FromString(wire)
+    except (DecodeError, IntegrityError) as error:
+        if isinstance(error, IntegrityError) and error.code != "DECODE_ERROR":
+            raise
+        raise IntegrityError("INVALID_PAYLOAD") from error
+    if not _valid_observation_text(payload.observation_type, _MAX_OBSERVATION_TYPE_BYTES):
+        raise IntegrityError("INVALID_ROBOT_OBSERVATION")
+    if not _valid_observation_text(payload.encoding, _MAX_OBSERVATION_ENCODING_BYTES):
+        raise IntegrityError("INVALID_ROBOT_OBSERVATION")
+    if not payload.value or len(payload.value) > _MAX_OBSERVATION_VALUE_BYTES:
+        raise IntegrityError("INVALID_ROBOT_OBSERVATION")
+    if len(payload.value_sha256) != 32 or not hmac.compare_digest(
+        payload.value_sha256, hashlib.sha256(payload.value).digest()
+    ):
+        raise IntegrityError("INVALID_ROBOT_OBSERVATION")
+
+
+def _valid_observation_text(value: str, maximum: int) -> bool:
+    try:
+        encoded = value.encode("ascii")
+    except UnicodeEncodeError:
+        return False
+    return (
+        0 < len(encoded) <= maximum
+        and all(0x20 <= byte <= 0x7E for byte in encoded)
+        and not value.startswith(" ")
+        and not value.endswith(" ")
+    )
+
+
+def _validate_action_outcome_payload(wire: bytes) -> None:
+    try:
+        _preflight_action_outcome_payload(wire)
+        payload = authorization_pb2.ActionOutcome.FromString(wire)
+    except (DecodeError, IntegrityError) as error:
+        if isinstance(error, IntegrityError) and error.code != "DECODE_ERROR":
+            raise
+        raise IntegrityError("INVALID_PAYLOAD") from error
+    if not all(
+        _is_uuid_v7(value)
+        for value in (
+            payload.action_outcome_id,
+            payload.action_proposal_id,
+            payload.authorization_decision_id,
+        )
+    ):
+        raise IntegrityError("INVALID_ACTION_OUTCOME")
+    if not payload.HasField("started_at"):
+        raise IntegrityError("INVALID_ACTION_OUTCOME")
+    _validate_timestamp(payload.started_at)
+    if payload.status not in range(1, 6):
+        raise IntegrityError("INVALID_ACTION_OUTCOME")
+    if payload.status == authorization_pb2.ACTION_OUTCOME_STATUS_STARTED:
+        if payload.HasField("ended_at"):
+            raise IntegrityError("INVALID_ACTION_OUTCOME")
+    elif not payload.HasField("ended_at"):
+        raise IntegrityError("INVALID_ACTION_OUTCOME")
+    else:
+        _validate_timestamp(payload.ended_at)
+        if _timestamp_key(payload.started_at) > _timestamp_key(payload.ended_at):
+            raise IntegrityError("INVALID_ACTION_OUTCOME")
+    if (
+        len(payload.observed_effects) > _MAX_OUTCOME_EFFECTS
+        or len(payload.postcondition_evidence) > _MAX_OUTCOME_EVIDENCE
+        or len(payload.failure_codes) > _MAX_OUTCOME_FAILURE_CODES
+    ):
+        raise IntegrityError("OUTCOME_COLLECTION_LIMIT")
+    for effect in payload.observed_effects:
+        if (
+            not _valid_ascii_token(effect.effect_type, _MAX_OUTCOME_TEXT_BYTES)
+            or not _is_uuid_v7(effect.resource_id)
+            or not effect.HasField("observed_value")
+            or effect.observed_value.WhichOneof("value") is None
+            or effect.risk_group not in range(1, 5)
+        ):
+            raise IntegrityError("INVALID_ACTION_OUTCOME")
+    node_budget = [0]
+    for reference in payload.postcondition_evidence:
+        _validate_evidence_reference(reference, node_budget)
+    if payload.HasField("robot_telemetry_ref"):
+        _validate_evidence_reference(payload.robot_telemetry_ref, node_budget)
+    if (
+        any(
+            not _valid_ascii_token(value, _MAX_OUTCOME_TEXT_BYTES)
+            for value in payload.failure_codes
+        )
+        or len(payload.human_correction.encode()) > _MAX_HUMAN_CORRECTION_BYTES
+    ):
+        raise IntegrityError("INVALID_ACTION_OUTCOME")
+
+
+def _valid_ascii_token(value: str, maximum: int) -> bool:
+    try:
+        encoded = value.encode("ascii")
+    except UnicodeEncodeError:
+        return False
+    return 0 < len(encoded) <= maximum and all(0x21 <= byte <= 0x7E for byte in encoded)
+
+
+def _validate_outer_event_fields(event: event_pb2.EventEnvelope) -> None:
     if (
         len(event.causal_parent_ids) > 256
         or list(event.causal_parent_ids) != sorted(event.causal_parent_ids)
@@ -642,11 +780,15 @@ def _preflight_envelope_wire(wire: bytes) -> None:
 
 
 def _preflight_bundled_payload_wire(wire: bytes) -> None:
+    _preflight_payload_struct_fields(wire, frozenset((14,)))
+
+
+def _preflight_payload_struct_fields(wire: bytes, struct_fields: frozenset[int]) -> None:
     cursor = _WireCursor(wire)
     budget = _WireBudget()
     while not cursor.is_empty():
         field, wire_type = cursor.read_key()
-        if field == 14 and wire_type == 2:
+        if field in struct_fields and wire_type == 2:
             _scan_struct(
                 cursor.take_length_delimited(),
                 1,
@@ -655,6 +797,65 @@ def _preflight_bundled_payload_wire(wire: bytes) -> None:
             )
         else:
             cursor.skip_field(field, wire_type, 0, group_limit_code="METADATA_DEPTH_LIMIT")
+
+
+def _preflight_action_outcome_payload(wire: bytes) -> None:
+    cursor = _WireCursor(wire)
+    budget = _WireBudget()
+    observed_effects = 0
+    evidence_references = 0
+    failure_codes = 0
+    while not cursor.is_empty():
+        field, wire_type = cursor.read_key()
+        if field == 7 and wire_type == 2:
+            observed_effects += 1
+            if observed_effects > _MAX_OUTCOME_EFFECTS:
+                raise IntegrityError("OUTCOME_COLLECTION_LIMIT")
+            _scan_observed_effect(cursor.take_length_delimited(), budget)
+        elif field in (8, 11) and wire_type == 2:
+            evidence_references += 1
+            if evidence_references > _MAX_OUTCOME_EVIDENCE + 1:
+                raise IntegrityError("OUTCOME_COLLECTION_LIMIT")
+            _scan_evidence_reference(cursor.take_length_delimited(), budget)
+        elif field == 9 and wire_type == 2:
+            failure_codes += 1
+            if failure_codes > _MAX_OUTCOME_FAILURE_CODES:
+                raise IntegrityError("OUTCOME_COLLECTION_LIMIT")
+            cursor.take_length_delimited()
+        else:
+            cursor.skip_field(field, wire_type, 0, group_limit_code="METADATA_DEPTH_LIMIT")
+
+
+def _scan_observed_effect(wire: memoryview, budget: _WireBudget) -> None:
+    cursor = _WireCursor(wire)
+    while not cursor.is_empty():
+        field, wire_type = cursor.read_key()
+        if field == 3 and wire_type == 2:
+            _scan_outcome_scalar(cursor.take_length_delimited(), budget)
+        elif field == 5 and wire_type == 2:
+            _scan_struct(
+                cursor.take_length_delimited(),
+                2,
+                budget,
+                group_limit_code="METADATA_DEPTH_LIMIT",
+            )
+        else:
+            cursor.skip_field(field, wire_type, 1, group_limit_code="METADATA_DEPTH_LIMIT")
+
+
+def _scan_outcome_scalar(wire: memoryview, budget: _WireBudget) -> None:
+    cursor = _WireCursor(wire)
+    while not cursor.is_empty():
+        field, wire_type = cursor.read_key()
+        if field == 9 and wire_type == 2:
+            _scan_struct(
+                cursor.take_length_delimited(),
+                3,
+                budget,
+                group_limit_code="METADATA_DEPTH_LIMIT",
+            )
+        else:
+            cursor.skip_field(field, wire_type, 2, group_limit_code="METADATA_DEPTH_LIMIT")
 
 
 def _scan_evidence_reference(wire: memoryview, budget: _WireBudget) -> None:

@@ -153,6 +153,18 @@ mcap-fixtures-check:
     ./scripts/mise.sh exec -- python3 adapters/mcap/fixtures/generate_synthetic_fixture.py --check
     ./scripts/mise.sh exec -- python3 tests/mcap_fixture_contracts.py
 
+# Prove generic robot records become canonical signed Event wires.
+generic-grpc-adapter-test:
+    PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=adapters/generic-grpc:python:gen/python ./scripts/mise.sh exec -- uv run --frozen --group adapters python -m unittest discover -s adapters/generic-grpc/tests -v
+
+# Prove LeRobotDataset v3 import ordering and byte-exact metadata round-trip.
+lerobot-adapter-test:
+    PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=adapters/lerobot/src:python:gen/python ./scripts/mise.sh exec -- uv run --frozen --group adapters python -m unittest discover -s adapters/lerobot/tests -v
+
+# Run the complete M3-009 adapter conformance surface.
+adapter-conformance-test: generic-grpc-adapter-test lerobot-adapter-test
+    ./scripts/mise.sh exec -- cargo test --locked -p engram-core --test adapter_event_schemas --test adapter_source_policy
+
 # Run the functionality-first event ledger and Inspector demo on loopback.
 demo-event-ledger:
     ./scripts/demo-event-ledger.sh

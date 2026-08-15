@@ -10,8 +10,8 @@ use sha2::{Digest, Sha256};
 use crate::claim::MAX_VISIBILITY_GROUPS;
 use crate::entity::MAX_SCOPE_VALUE_BYTES;
 use crate::proto::{
-    scalar_value, CorrectMemoryRequest, EventEnvelope, EvidenceObject, EvidenceReference,
-    PrivacyClass, RetentionClass,
+    scalar_value, ActionOutcome, ActionOutcomeStatus, CorrectMemoryRequest, EventEnvelope,
+    EvidenceObject, EvidenceReference, PrivacyClass, RetentionClass, RobotObservation,
 };
 
 /// Maximum encoded size of one decompressed `EventEnvelope`, in octets.
@@ -42,6 +42,14 @@ const CORRECTION_VALIDATOR_MANIFEST: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../config/schema-registry/memory-correction-draft-0001-validator.json"
 ));
+const ACTION_OUTCOME_VALIDATOR_MANIFEST: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../config/schema-registry/action-outcome-draft-0001-validator.json"
+));
+const ROBOT_OBSERVATION_VALIDATOR_MANIFEST: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../config/schema-registry/robot-observation-draft-0001-validator.json"
+));
 
 /// Exact event type used by the frozen M0-005 evidence fixture.
 pub const EVIDENCE_OBJECT_EVENT_TYPE: &str = "engram.evidence.image.observed";
@@ -68,7 +76,36 @@ pub const CORRECTION_SCHEMA_VERSION: &str = "draft-0001";
 /// set as the evidence payload.
 pub const CORRECTION_DESCRIPTOR_SHA256: [u8; 32] = EVIDENCE_OBJECT_DESCRIPTOR_SHA256;
 
+/// Exact event type used for canonical robot action outcomes.
+pub const ACTION_OUTCOME_EVENT_TYPE: &str = "engram.action.outcome.recorded";
+/// Exact payload type URL used for canonical robot action outcomes.
+pub const ACTION_OUTCOME_TYPE_URL: &str = "type.googleapis.com/engram.v1.ActionOutcome";
+/// Internal candidate schema version; it is not a released EMP version.
+pub const ACTION_OUTCOME_SCHEMA_VERSION: &str = "draft-0001";
+/// `ActionOutcome` is declared by the frozen Draft EMP descriptor set.
+pub const ACTION_OUTCOME_DESCRIPTOR_SHA256: [u8; 32] = EVIDENCE_OBJECT_DESCRIPTOR_SHA256;
+
+/// Exact event type used for canonical robot observations.
+pub const ROBOT_OBSERVATION_EVENT_TYPE: &str = "engram.robot.observation.recorded";
+/// Exact payload type URL used for canonical robot observations.
+pub const ROBOT_OBSERVATION_TYPE_URL: &str = "type.googleapis.com/engram.v1.RobotObservation";
+/// Internal candidate schema version; it is not a released EMP version.
+pub const ROBOT_OBSERVATION_SCHEMA_VERSION: &str = "draft-0001";
+/// SHA-256 of the exact Draft descriptor set containing `RobotObservation`.
+pub const ROBOT_OBSERVATION_DESCRIPTOR_SHA256: [u8; 32] = [
+    0x29, 0xe9, 0x69, 0xea, 0x1b, 0x8c, 0x7c, 0xc7, 0x84, 0xb3, 0xb6, 0x65, 0xd6, 0x51, 0x56, 0xbb,
+    0x1c, 0x54, 0x20, 0x42, 0xcb, 0xe8, 0xa2, 0x02, 0x73, 0x73, 0xfb, 0xe9, 0xc5, 0x58, 0x04, 0xbd,
+];
+
 const MAX_CORRECTION_REASON_BYTES: usize = 4096;
+const MAX_OUTCOME_EFFECTS: usize = 256;
+const MAX_OUTCOME_EVIDENCE: usize = 256;
+const MAX_OUTCOME_FAILURE_CODES: usize = 256;
+const MAX_OUTCOME_TEXT_BYTES: usize = 256;
+const MAX_HUMAN_CORRECTION_BYTES: usize = 4096;
+const MAX_OBSERVATION_TYPE_BYTES: usize = 128;
+const MAX_OBSERVATION_ENCODING_BYTES: usize = 128;
+const MAX_OBSERVATION_VALUE_BYTES: usize = 64 * 1024;
 
 const MIN_TIMESTAMP_SECONDS: i64 = -62_135_596_800;
 const MAX_TIMESTAMP_SECONDS: i64 = 253_402_300_799;
@@ -875,6 +912,295 @@ pub fn correction_schema_registration() -> EventSchemaRegistration<'static> {
         validator_manifest_sha256: sha256(CORRECTION_VALIDATOR_MANIFEST),
         validator: validate_correction_payload,
     }
+}
+
+/// Returns the bounded internal Draft registration for canonical action outcomes.
+#[must_use]
+pub fn action_outcome_schema_registration() -> EventSchemaRegistration<'static> {
+    EventSchemaRegistration {
+        event_type: ACTION_OUTCOME_EVENT_TYPE,
+        payload_type_url: ACTION_OUTCOME_TYPE_URL,
+        schema_version: ACTION_OUTCOME_SCHEMA_VERSION,
+        descriptor_sha256: ACTION_OUTCOME_DESCRIPTOR_SHA256,
+        validator_manifest_sha256: sha256(ACTION_OUTCOME_VALIDATOR_MANIFEST),
+        validator: validate_action_outcome_payload,
+    }
+}
+
+/// Returns the bounded internal Draft registration for canonical robot observations.
+#[must_use]
+pub fn robot_observation_schema_registration() -> EventSchemaRegistration<'static> {
+    EventSchemaRegistration {
+        event_type: ROBOT_OBSERVATION_EVENT_TYPE,
+        payload_type_url: ROBOT_OBSERVATION_TYPE_URL,
+        schema_version: ROBOT_OBSERVATION_SCHEMA_VERSION,
+        descriptor_sha256: ROBOT_OBSERVATION_DESCRIPTOR_SHA256,
+        validator_manifest_sha256: sha256(ROBOT_OBSERVATION_VALIDATOR_MANIFEST),
+        validator: validate_robot_observation_payload,
+    }
+}
+
+/// Validates the bounded canonical `RobotObservation` event profile.
+///
+/// # Errors
+///
+/// Returns a stable schema violation for malformed payloads, invalid text,
+/// empty or oversized values, digest mismatch, or unbounded metadata.
+pub fn validate_robot_observation_payload(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    preflight_payload_struct_fields(wire, &[5], limits)?;
+    let payload = RobotObservation::decode(wire).map_err(|_| PayloadValidationError::Malformed)?;
+    if !valid_observation_text(&payload.observation_type, MAX_OBSERVATION_TYPE_BYTES) {
+        return Err(PayloadValidationError::SchemaViolation(
+            "invalid_observation_type",
+        ));
+    }
+    if !valid_observation_text(&payload.encoding, MAX_OBSERVATION_ENCODING_BYTES) {
+        return Err(PayloadValidationError::SchemaViolation(
+            "invalid_observation_encoding",
+        ));
+    }
+    if payload.value.is_empty() || payload.value.len() > MAX_OBSERVATION_VALUE_BYTES {
+        return Err(PayloadValidationError::SchemaViolation(
+            "invalid_observation_value",
+        ));
+    }
+    if payload.value_sha256.len() != 32
+        || Sha256::digest(&payload.value).as_slice() != payload.value_sha256
+    {
+        return Err(PayloadValidationError::SchemaViolation(
+            "observation_value_sha256_mismatch",
+        ));
+    }
+    Ok(())
+}
+
+fn valid_observation_text(value: &str, maximum: usize) -> bool {
+    !value.is_empty()
+        && value.len() <= maximum
+        && value
+            .as_bytes()
+            .iter()
+            .all(|byte| (0x20..=0x7e).contains(byte))
+        && !value.starts_with(' ')
+        && !value.ends_with(' ')
+}
+
+/// Validates the bounded first canonical `ActionOutcome` event profile.
+///
+/// # Errors
+///
+/// Returns a stable schema violation for malformed payloads, missing lineage,
+/// invalid terminal timing/status, unbounded collections, or malformed nested
+/// evidence and observed effects.
+pub fn validate_action_outcome_payload(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    preflight_action_outcome_payload(wire, limits)?;
+    let payload = ActionOutcome::decode(wire).map_err(|_| PayloadValidationError::Malformed)?;
+    if !is_uuid_v7(&payload.action_outcome_id)
+        || !is_uuid_v7(&payload.action_proposal_id)
+        || !is_uuid_v7(&payload.authorization_decision_id)
+    {
+        return Err(PayloadValidationError::SchemaViolation(
+            "required_uuid_v7_lineage",
+        ));
+    }
+    let started_at = payload
+        .started_at
+        .as_ref()
+        .filter(|value| valid_payload_timestamp(value))
+        .ok_or(PayloadValidationError::SchemaViolation(
+            "started_at_required",
+        ))?;
+    let status = ActionOutcomeStatus::try_from(payload.status)
+        .map_err(|_| PayloadValidationError::SchemaViolation("known_outcome_status_required"))?;
+    if status == ActionOutcomeStatus::Unspecified {
+        return Err(PayloadValidationError::SchemaViolation(
+            "known_outcome_status_required",
+        ));
+    }
+    match (status, payload.ended_at.as_ref()) {
+        (ActionOutcomeStatus::Started, None) => {}
+        (ActionOutcomeStatus::Started, Some(_)) => {
+            return Err(PayloadValidationError::SchemaViolation(
+                "started_outcome_must_not_end",
+            ));
+        }
+        (_, Some(ended_at))
+            if valid_payload_timestamp(ended_at)
+                && timestamp_key(started_at) <= timestamp_key(ended_at) => {}
+        _ => {
+            return Err(PayloadValidationError::SchemaViolation(
+                "terminal_outcome_end_required",
+            ));
+        }
+    }
+    if payload.observed_effects.len() > MAX_OUTCOME_EFFECTS
+        || payload.postcondition_evidence.len() > MAX_OUTCOME_EVIDENCE
+        || payload.failure_codes.len() > MAX_OUTCOME_FAILURE_CODES
+    {
+        return Err(PayloadValidationError::SchemaViolation(
+            "outcome_collection_limit",
+        ));
+    }
+    for effect in &payload.observed_effects {
+        if !valid_correction_token(&effect.effect_type, MAX_OUTCOME_TEXT_BYTES)
+            || !is_uuid_v7(&effect.resource_id)
+            || effect
+                .observed_value
+                .as_ref()
+                .and_then(|value| value.value.as_ref())
+                .is_none()
+            || !(1..=4).contains(&effect.risk_group)
+        {
+            return Err(PayloadValidationError::SchemaViolation(
+                "invalid_observed_effect",
+            ));
+        }
+    }
+    for (index, evidence) in payload.postcondition_evidence.iter().enumerate() {
+        validate_evidence_reference(index, evidence).map_err(|_| {
+            PayloadValidationError::SchemaViolation("invalid_postcondition_evidence")
+        })?;
+    }
+    if let Some(telemetry) = payload.robot_telemetry_ref.as_ref() {
+        validate_evidence_reference(0, telemetry).map_err(|_| {
+            PayloadValidationError::SchemaViolation("invalid_robot_telemetry_reference")
+        })?;
+    }
+    if payload
+        .failure_codes
+        .iter()
+        .any(|value| !valid_correction_token(value, MAX_OUTCOME_TEXT_BYTES))
+        || payload.human_correction.len() > MAX_HUMAN_CORRECTION_BYTES
+    {
+        return Err(PayloadValidationError::SchemaViolation(
+            "invalid_outcome_text",
+        ));
+    }
+    Ok(())
+}
+
+fn preflight_action_outcome_payload(
+    wire: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    let mut cursor = WireCursor::new(wire);
+    let mut budget = WireBudget::new(limits.max_collection_items, limits.max_nesting_depth);
+    let mut observed_effects = 0_usize;
+    let mut evidence_references = 0_usize;
+    let mut failure_codes = 0_usize;
+    while !cursor.is_empty() {
+        let (tag, wire_type) = cursor.read_key().map_err(payload_preflight_error)?;
+        match (tag, wire_type) {
+            (7, 2) => {
+                observed_effects += 1;
+                if observed_effects > MAX_OUTCOME_EFFECTS {
+                    return Err(PayloadValidationError::ResourceLimit {
+                        resource: PayloadResource::CollectionItems,
+                        actual: observed_effects,
+                        maximum: MAX_OUTCOME_EFFECTS,
+                    });
+                }
+                scan_observed_effect(
+                    cursor
+                        .take_length_delimited()
+                        .map_err(payload_preflight_error)?,
+                    &mut budget,
+                )?;
+            }
+            (8 | 11, 2) => {
+                evidence_references += 1;
+                if evidence_references > MAX_OUTCOME_EVIDENCE + 1 {
+                    return Err(PayloadValidationError::ResourceLimit {
+                        resource: PayloadResource::CollectionItems,
+                        actual: evidence_references,
+                        maximum: MAX_OUTCOME_EVIDENCE + 1,
+                    });
+                }
+                scan_evidence_reference(
+                    cursor
+                        .take_length_delimited()
+                        .map_err(payload_preflight_error)?,
+                    &mut budget,
+                )
+                .map_err(payload_preflight_error)?;
+            }
+            (9, 2) => {
+                failure_codes += 1;
+                if failure_codes > MAX_OUTCOME_FAILURE_CODES {
+                    return Err(PayloadValidationError::ResourceLimit {
+                        resource: PayloadResource::CollectionItems,
+                        actual: failure_codes,
+                        maximum: MAX_OUTCOME_FAILURE_CODES,
+                    });
+                }
+                cursor
+                    .take_length_delimited()
+                    .map_err(payload_preflight_error)?;
+            }
+            _ => cursor
+                .skip_field(tag, wire_type, 0, limits.max_nesting_depth)
+                .map_err(payload_preflight_error)?,
+        }
+    }
+    Ok(())
+}
+
+fn scan_observed_effect(
+    wire: &[u8],
+    budget: &mut WireBudget,
+) -> Result<(), PayloadValidationError> {
+    let mut cursor = WireCursor::new(wire);
+    while !cursor.is_empty() {
+        let (tag, wire_type) = cursor.read_key().map_err(payload_preflight_error)?;
+        match (tag, wire_type) {
+            (3, 2) => scan_outcome_scalar(
+                cursor
+                    .take_length_delimited()
+                    .map_err(payload_preflight_error)?,
+                budget,
+            )?,
+            (5, 2) => scan_struct(
+                cursor
+                    .take_length_delimited()
+                    .map_err(payload_preflight_error)?,
+                2,
+                budget,
+            )
+            .map_err(payload_preflight_error)?,
+            _ => cursor
+                .skip_field(tag, wire_type, 1, budget.max_metadata_nesting_depth)
+                .map_err(payload_preflight_error)?,
+        }
+    }
+    Ok(())
+}
+
+fn scan_outcome_scalar(wire: &[u8], budget: &mut WireBudget) -> Result<(), PayloadValidationError> {
+    let mut cursor = WireCursor::new(wire);
+    while !cursor.is_empty() {
+        let (tag, wire_type) = cursor.read_key().map_err(payload_preflight_error)?;
+        if tag == 9 && wire_type == 2 {
+            scan_struct(
+                cursor
+                    .take_length_delimited()
+                    .map_err(payload_preflight_error)?,
+                3,
+                budget,
+            )
+            .map_err(payload_preflight_error)?;
+        } else {
+            cursor
+                .skip_field(tag, wire_type, 2, budget.max_metadata_nesting_depth)
+                .map_err(payload_preflight_error)?;
+        }
+    }
+    Ok(())
 }
 
 /// Validates the bounded first correction profile.

@@ -9550,3 +9550,63 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - Formal M1-009 remains `TODO`; incomplete dependencies, trace links,
   Rerun/media acceptance, million-event proof, canonical UI, production
   Authority, and attended end-to-end composition remain future work.
+
+## 2026-08-15 — M3-009 generic gRPC and LeRobot adapter candidate, focused green
+
+- **Completion boundary:** A bounded feature-first M3-009 candidate now supports
+  non-ROS robot observation/Outcome recording and exact LeRobotDataset v3
+  source round trips. Formal M3-009 remains `TODO` because M3-002 and M3-007 are
+  still formally incomplete and production restart recovery, deployment,
+  Evidence binding, and selected training export are outside this slice.
+- **Interface decision:** Three seams were compared. Caller-authored Events were
+  rejected because they leak canonical identity, integrity, and schema policy.
+  Separate public RPCs per robot/data format were rejected because they turn
+  integrations into Engram contracts. The selected deep module exposes one
+  unary `Record` RPC for `RobotObservation | ActionOutcome`; Engram owns the
+  Event envelope, admission, HLC, content hash, signature, exact-wire retry, and
+  append-receipt validation. LeRobot remains a format-owned importer/exporter
+  behind the same canonical observation payload.
+- **LeRobot decision:** The importer pins LeRobot v0.6.1 commit `7e241bd` and
+  dataset format v3.0 with PyArrow 25.0.0. It validates core relational facts,
+  retains every exact source artifact and digest, encodes each frame row as
+  deterministic Arrow IPC, and exports the retained tree byte for byte. This
+  preserves unknown metadata and media without claiming that arbitrary Engram
+  episodes can already be synthesized as training datasets.
+- **Time/evidence semantics:** LeRobot time stays relative row data rather than
+  becoming EMP `observed_at`. Unresolved EMP frame selectors remain unset.
+  Adapter-local artifact digest/path/row provenance is explicit, but durable
+  Evidence IDs must come from the existing Evidence catalog lifecycle. The
+  generic RPC accepts already provisioned Evidence references and does not
+  create a competing evidence store.
+- **Canonical/runtime composition:** Draft registrations now admit
+  `RobotObservation` and existing `ActionOutcome` consistently in Rust and
+  Python. The local Edge and Hub append paths use an additive source profile
+  that retains Evidence and permits those two exact event types for the public
+  fixture identity. Generated Rust/Python/C++/TypeScript bindings and
+  compatibility baseline sequence 5 carry the protocol addition.
+- **Observed evidence:** Generic conformance passed 4/4, including independent
+  Event hash/signature verification, exact accepted/retry wire reuse, and
+  changed-content rejection, plus low-cardinality adapter span/count/duration
+  telemetry with no record identity. LeRobot passed 6/6 for canonical bridging,
+  relational ordering, byte-exact round trip, malformed data, oversize rows,
+  and retained-artifact mutation. Rust schema and source-policy suites passed
+  4/4 and 1/1; Python crypto admission passed 18/18. Affected Edge/Hub
+  all-target tests passed with disposable-PostgreSQL cases explicitly routed
+  outside that command. Publication also requires the exact fixed-point review,
+  protocol, formatting, strict Clippy, docs, licenses, lockfile, and diff gates
+  recorded in the task report and merge receipt.
+- **Dependency provenance:** `pyarrow 25.0.0` is resolved from the Python
+  Package Index and upstream Apache Arrow release, licensed Apache-2.0. Wheels
+  are installed from the checksum-locked dependency graph and are not vendored
+  or redistributed by this repository; downstream binary redistribution must
+  retain Apache Arrow's applicable license and notices. The repository license
+  inventory passed with this exact package resolved.
+- **Edge cases and future guidance:** Import is deliberately bounded and keeps
+  exact artifact bytes in memory; do not advertise it for multi-gigabyte or
+  hostile Parquet inputs. Generic identity retention is bounded and
+  process-local; add a durable exact-wire spool before M3-012. Both gRPC hops are
+  plaintext numeric loopback and the policy uses only the RFC 8032 test key;
+  production needs workload identity, key rotation, authenticated transport,
+  packaging, health, and telemetry. M14-001 owns consent/deletion-aware,
+  memory-annotated selected export. Do not broaden the public Record RPC or
+  fabricate timestamp/frame semantics to shortcut those later contracts.

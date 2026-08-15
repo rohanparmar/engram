@@ -38,6 +38,8 @@
     "hello.nats.consume"
   ],
   "metrics": {
+    "adapter_counter": "engram.adapter.records",
+    "adapter_duration": "engram.adapter.duration",
     "hello_counter": "engram.hello.requests",
     "hello_duration": "engram.hello.duration",
     "low_cardinality_attributes": [

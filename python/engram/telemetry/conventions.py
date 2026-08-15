@@ -5,6 +5,8 @@ from __future__ import annotations
 SERVICE_NAMESPACE = "engram"
 HELLO_REQUESTS = "engram.hello.requests"
 HELLO_DURATION = "engram.hello.duration"
+ADAPTER_RECORDS = "engram.adapter.records"
+ADAPTER_DURATION = "engram.adapter.duration"
 
 SPAN_NAMES = frozenset(
     {

@@ -31,7 +31,10 @@ use axum::routing::get;
 use axum::{Json, Router};
 use engram_append::grpc::{AppendIngressFence, AppendPersistTarget, GrpcAppendEvents};
 use engram_append::{AppendEvents, EdgeEventBatchSink, TrustedEventScope};
-use engram_core::event::evidence_object_schema_registration;
+use engram_core::event::{
+    action_outcome_schema_registration, evidence_object_schema_registration,
+    robot_observation_schema_registration,
+};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_ledger::{EdgeLedger, WalCheckpointStatus};
 use engram_version::BuildInfo;
@@ -68,7 +71,7 @@ engram_edge_queues_ready 1\n\
 engram_edge_hub_connected 0\n";
 const LOCAL_CANDIDATE_POLICY: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../config/event-source-admission/draft-m1-002-source-profile.json"
+    "/../../config/event-source-admission/draft-m3-009-adapter-source-profile.json"
 ));
 
 /// One bounded upload selection from the robot-local scheduler.
@@ -806,7 +809,11 @@ async fn prepare_adapter_ingress(
         .map_err(|_| DaemonError::AdapterOpenFailed)?;
     let sink = EdgeEventBatchSink::new(
         adapter_ledger,
-        vec![evidence_object_schema_registration()],
+        vec![
+            evidence_object_schema_registration(),
+            action_outcome_schema_registration(),
+            robot_observation_schema_registration(),
+        ],
         policy,
     )
     .map_err(|_| DaemonError::AdapterOpenFailed)?;

@@ -16,6 +16,11 @@ dependencies = [
 ]
 
 [dependency-groups]
+adapters = [
+  "cryptography==50.0.0",
+  "pyarrow==25.0.0",
+  "protobuf==7.35.1",
+]
 ci = [
   "clang-format==20.1.8",
   "coverage==7.10.4",

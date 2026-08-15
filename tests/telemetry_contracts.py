@@ -30,6 +30,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 
 from engram.telemetry.conventions import (  # noqa: E402 - bootstrap repository package path
+    ADAPTER_DURATION,
+    ADAPTER_RECORDS,
     ALLOWED_ATTRIBUTE_KEYS,
     FORBIDDEN_KEY_FRAGMENTS,
     HELLO_DURATION,
@@ -90,6 +92,10 @@ def validate_policy(policy: dict[str, Any]) -> list[str]:
         failures.append("hello counter name differs between policy and SDK")
     if metrics.get("hello_duration") != HELLO_DURATION:
         failures.append("hello duration name differs between policy and SDK")
+    if metrics.get("adapter_counter") != ADAPTER_RECORDS:
+        failures.append("adapter counter name differs between policy and SDK")
+    if metrics.get("adapter_duration") != ADAPTER_DURATION:
+        failures.append("adapter duration name differs between policy and SDK")
     if set(metrics.get("low_cardinality_attributes", [])) != set(LOW_CARDINALITY_METRIC_KEYS):
         failures.append("metric attribute allowlist differs between policy and SDK")
 

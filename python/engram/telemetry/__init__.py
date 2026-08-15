@@ -1,6 +1,8 @@
 """Tenant-safe OpenTelemetry foundations for Engram services."""
 
 from .conventions import (
+    ADAPTER_DURATION,
+    ADAPTER_RECORDS,
     HELLO_DURATION,
     HELLO_REQUESTS,
     SERVICE_NAMESPACE,
@@ -26,6 +28,8 @@ from .redaction import LogEvent, LogLevel, Redactor, SafeJsonLog, SafeLogError
 from .runtime import OtlpHttpRuntime, RuntimeConfigurationError, RuntimeShutdownError
 
 __all__ = [
+    "ADAPTER_DURATION",
+    "ADAPTER_RECORDS",
     "HELLO_DURATION",
     "HELLO_REQUESTS",
     "SERVICE_NAMESPACE",
