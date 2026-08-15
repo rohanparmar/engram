@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <span>
@@ -29,16 +30,19 @@ struct IntakeLimits {
   std::size_t max_items;
   std::size_t max_bytes;
   std::size_t max_message_bytes;
-  std::uint32_t clock_uncertainty_ms;
 };
 
-struct IntakeMetadata {
+struct IntakeSourceMetadata {
   std::string topic_name;
   std::string topic_type;
   std::string source_id;
+};
+
+struct IntakeMetadata {
+  std::shared_ptr<const IntakeSourceMetadata> source;
   std::int64_t source_timestamp_ns{0};
   std::int64_t received_timestamp_ns{0};
-  std::uint32_t clock_uncertainty_ms{0};
+  std::uint32_t configured_clock_uncertainty_ms{0};
   std::uint64_t publication_sequence_number{RMW_MESSAGE_INFO_SEQUENCE_NUMBER_UNSUPPORTED};
   bool publication_sequence_number_supported{false};
   std::uint64_t reception_sequence_number{RMW_MESSAGE_INFO_SEQUENCE_NUMBER_UNSUPPORTED};

@@ -768,11 +768,14 @@ async fn serve(
     let adapter_drain = drain_adapter_ingress(adapter.as_mut(), adapter_finished).await;
     drop(adapter);
     drop(queues);
+    // A timed-out adapter server may still own a blocking append. Never emit a
+    // checkpoint or clean-shutdown receipt until every admitted adapter write
+    // has been fenced by graceful server termination.
+    adapter_drain?;
     let checkpoint = ledger
         .checkpoint_passive()
         .map_err(|_| DaemonError::CheckpointFailed)
         .and_then(ensure_checkpoint_complete)?;
-    adapter_drain?;
     sync_drain?;
     write_shutdown_receipt(checkpoint, drain?, json)
 }

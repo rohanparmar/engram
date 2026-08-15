@@ -40,10 +40,9 @@ class EngramRosLifecycleNode final : public rclcpp_lifecycle::LifecycleNode {
 
  private:
   struct SourceConfiguration {
-    std::string topic_name;
-    std::string topic_type;
-    std::string source_id;
+    std::shared_ptr<const IntakeSourceMetadata> source;
     IntakeLimits limits;
+    std::uint32_t configured_clock_uncertainty_ms;
   };
 
   static constexpr std::size_t kIntakeResultCount =

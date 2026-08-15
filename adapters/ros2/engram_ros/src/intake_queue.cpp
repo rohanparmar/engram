@@ -6,9 +6,6 @@
 namespace engram_ros {
 
 IntakeResult validate_intake_limits(const IntakeLimits& limits) noexcept {
-  if (limits.clock_uncertainty_ms == 0) {
-    return IntakeResult::kInvalidClockUncertainty;
-  }
   if (limits.max_items == 0 || limits.max_bytes == 0 || limits.max_message_bytes == 0 ||
       limits.max_message_bytes > limits.max_bytes) {
     return IntakeResult::kInvalidQueueConfiguration;
@@ -66,8 +63,8 @@ IntakeResult BoundedIntakeQueue::try_push(
   if (validation != IntakeResult::kAccepted) {
     return validation;
   }
-  if (metadata.clock_uncertainty_ms != limits_.clock_uncertainty_ms) {
-    return IntakeResult::kInvalidClockUncertainty;
+  if (metadata.source == nullptr) {
+    return IntakeResult::kInvalidSourceConfiguration;
   }
   if (serialized_bytes.size() > limits_.max_message_bytes) {
     return IntakeResult::kOversize;

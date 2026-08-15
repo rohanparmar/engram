@@ -46,6 +46,7 @@ install(
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
+  find_package(lifecycle_msgs REQUIRED)
   find_package(std_msgs REQUIRED)
 
   ament_add_gtest(test_intake_queue test/test_intake_queue.cpp)
@@ -55,10 +56,11 @@ if(BUILD_TESTING)
   target_link_libraries(
     test_lifecycle_node
     engram_ros_intake
+    lifecycle_msgs::lifecycle_msgs__rosidl_typesupport_cpp
     std_msgs::std_msgs__rosidl_typesupport_cpp
   )
 endif()
 
 ament_export_targets(export_engram_ros_intake HAS_LIBRARY_TARGET)
-ament_export_dependencies(rclcpp rclcpp_lifecycle rmw)
+ament_export_dependencies(rclcpp rclcpp_lifecycle rcpputils rmw)
 ament_package()

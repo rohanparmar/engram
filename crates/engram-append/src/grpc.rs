@@ -22,6 +22,7 @@ use http_body_util::{BodyExt as _, Full, LengthLimitError, Limited};
 use opentelemetry::trace::{SpanKind, Status as SpanStatus, TraceContextExt as _, Tracer as _};
 use opentelemetry::{global, Context as OtelContext, KeyValue};
 use prost_types::Timestamp;
+use tokio::sync::Semaphore;
 use tonic::codegen::{http, Body as HttpBody, BoxFuture, Service, StdError};
 use tonic::metadata::{MetadataMap, MetadataValue};
 use tonic::{Code, Request, Response, Status};
@@ -42,6 +43,9 @@ const MAX_EVENT_COUNT: usize = 64;
 const MAX_EVENT_WIRE_BYTES: usize = 1024 * 1024;
 const MAX_BATCH_WIRE_BYTES: usize = 4 * 1024 * 1024;
 const MAX_PROTOBUF_GROUP_DEPTH: usize = 100;
+/// Maximum number of `AppendEvents` bodies and writer calls retained concurrently
+/// by one server service and all of its generated-service clones.
+pub const MAX_CONCURRENT_APPEND_CALLS: usize = 8;
 
 /// Allocation-free failures found before Prost decodes `AppendEventsRequest`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -305,6 +309,7 @@ pub struct GrpcAppendEvents<B> {
 pub struct AppendEventsGrpcServer<T> {
     inner: EngramMemoryServiceServer<T>,
     persist_target: AppendPersistTarget,
+    admission: Arc<Semaphore>,
 }
 
 impl<T> Clone for AppendEventsGrpcServer<T> {
@@ -312,6 +317,7 @@ impl<T> Clone for AppendEventsGrpcServer<T> {
         Self {
             inner: self.inner.clone(),
             persist_target: self.persist_target,
+            admission: Arc::clone(&self.admission),
         }
     }
 }
@@ -352,6 +358,7 @@ impl<B: EventBatchSink> GrpcAppendEvents<B> {
                 .max_decoding_message_size(MAX_GRPC_MESSAGE_BYTES)
                 .max_encoding_message_size(1024 * 1024),
             persist_target,
+            admission: Arc::new(Semaphore::new(MAX_CONCURRENT_APPEND_CALLS)),
         }
     }
 }
@@ -378,6 +385,7 @@ where
 
         let mut inner = self.inner.clone();
         let persist_target = self.persist_target;
+        let admission = Arc::clone(&self.admission);
         Box::pin(async move {
             let (mut parts, body) = request.into_parts();
             let Ok(trace) = extract_append_trace(&parts.headers) else {
@@ -390,6 +398,15 @@ where
                 .into_http());
             };
             let span = start_append_span(&trace.parent, persist_target);
+            let Ok(_permit) = admission.try_acquire_owned() else {
+                return Ok(finish_boundary_failure(
+                    &span,
+                    Code::ResourceExhausted,
+                    EventAppendReasonCode::StorageUnavailable,
+                    "AppendEvents concurrency limit reached",
+                    &trace,
+                ));
+            };
 
             let collected = match Limited::new(body, MAX_GRPC_FRAME_BYTES).collect().await {
                 Ok(collected) => collected,

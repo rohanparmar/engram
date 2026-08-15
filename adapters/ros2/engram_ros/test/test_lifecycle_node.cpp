@@ -67,8 +67,8 @@ class LifecycleNodeTest : public ::testing::Test {
   static void TearDownTestSuite() { rclcpp::shutdown(); }
 };
 
-TEST_F(LifecycleNodeTest, ConfigureFailsClosedForZeroClockUncertainty) {
-  auto adapter = std::make_shared<EngramRosLifecycleNode>(options_for("/engram/invalid_clock", 0));
+TEST_F(LifecycleNodeTest, ConfigureRequiresClockAssertionAndRetainsExplicitZero) {
+  auto adapter = std::make_shared<EngramRosLifecycleNode>(options_for("/engram/missing_clock", -1));
   CallbackReturn result = CallbackReturn::SUCCESS;
 
   const auto& state = adapter->configure(result);
@@ -78,6 +78,13 @@ TEST_F(LifecycleNodeTest, ConfigureFailsClosedForZeroClockUncertainty) {
   EXPECT_EQ(adapter->configuration_result(), IntakeResult::kInvalidClockUncertainty);
   EXPECT_EQ(adapter->queued_item_count(), 0U);
   EXPECT_EQ(adapter->shutdown().id(), lifecycle_msgs::msg::State::PRIMARY_STATE_FINALIZED);
+
+  auto explicit_zero =
+      std::make_shared<EngramRosLifecycleNode>(options_for("/engram/explicit_zero", 0));
+  EXPECT_EQ(explicit_zero->configure(result).id(),
+            lifecycle_msgs::msg::State::PRIMARY_STATE_INACTIVE);
+  EXPECT_EQ(result, CallbackReturn::SUCCESS);
+  EXPECT_EQ(explicit_zero->shutdown().id(), lifecycle_msgs::msg::State::PRIMARY_STATE_FINALIZED);
 }
 
 TEST_F(LifecycleNodeTest, ConfigurePreloadsTheExactGenericType) {
@@ -129,10 +136,10 @@ TEST_F(LifecycleNodeTest, LifecycleAdmitsOnlyActiveExactTopicBytesAndMetadata) {
   auto item = adapter->try_take();
   ASSERT_TRUE(item.has_value());
   EXPECT_EQ(item->serialized_bytes, serialize(active_message));
-  EXPECT_EQ(item->metadata.topic_name, topic);
-  EXPECT_EQ(item->metadata.topic_type, "std_msgs/msg/String");
-  EXPECT_EQ(item->metadata.source_id, "front-camera");
-  EXPECT_EQ(item->metadata.clock_uncertainty_ms, 7U);
+  EXPECT_EQ(item->metadata.source->topic_name, topic);
+  EXPECT_EQ(item->metadata.source->topic_type, "std_msgs/msg/String");
+  EXPECT_EQ(item->metadata.source->source_id, "front-camera");
+  EXPECT_EQ(item->metadata.configured_clock_uncertainty_ms, 7U);
   EXPECT_EQ(adapter->result_count(IntakeResult::kAccepted), 1U);
 
   ASSERT_EQ(adapter->deactivate(result).id(), lifecycle_msgs::msg::State::PRIMARY_STATE_INACTIVE);

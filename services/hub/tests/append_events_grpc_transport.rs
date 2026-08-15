@@ -1,4 +1,6 @@
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::time::Duration;
 
 use engram_core::proto::engram_memory_service_client::EngramMemoryServiceClient;
 use engram_core::proto::{
@@ -11,12 +13,14 @@ use engram_hub::append::{
 };
 use engram_hub::grpc::events::{
     AppendPersistTarget, GrpcAppendEvents, APPEND_REASON_METADATA_KEY, APPEND_TRACE_METADATA_KEY,
+    MAX_CONCURRENT_APPEND_CALLS,
 };
 use http_body_util::{BodyExt as _, Full};
 use opentelemetry::trace::Status as SpanStatus;
 use opentelemetry::{global, Value};
 use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
-use tokio::sync::oneshot;
+use tokio::sync::{oneshot, watch, Mutex};
+use tokio::time::timeout;
 use tokio_stream::wrappers::TcpListenerStream;
 use tonic::codegen::{http, Bytes};
 use tonic::transport::{Channel, Endpoint, Server};
@@ -36,6 +40,7 @@ const PRINCIPAL_ID: &str = "01989abc-0000-7000-8000-000000000004";
 const ROBOT_ID: &str = "01989abc-0000-7000-8000-000000000005";
 const ROBOT_BOOT_ID: &str = "01989abc-0000-7000-8000-000000000006";
 const PURPOSE: &str = "fixture";
+static TELEMETRY_TEST_LOCK: Mutex<()> = Mutex::const_new(());
 
 #[tokio::test]
 #[allow(
@@ -43,6 +48,7 @@ const PURPOSE: &str = "fixture";
     reason = "one ordered raw transport, trace, and telemetry contract scenario"
 )]
 async fn append_events_preflights_raw_frames_and_correlates_failures() {
+    let _telemetry_guard = TELEMETRY_TEST_LOCK.lock().await;
     let exporter = InMemorySpanExporter::default();
     let provider = SdkTracerProvider::builder()
         .with_simple_exporter(exporter.clone())
@@ -258,6 +264,80 @@ async fn append_events_preflights_raw_frames_and_correlates_failures() {
     );
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn append_events_rejects_work_beyond_the_service_wide_admission_bound() {
+    let _telemetry_guard = TELEMETRY_TEST_LOCK.lock().await;
+    let entered = Arc::new(AtomicUsize::new(0));
+    let (release, receiver) = watch::channel(false);
+    let grpc = GrpcAppendEvents::for_target(
+        Arc::new(AppendEvents::new(HoldingSink {
+            entered: Arc::clone(&entered),
+            release: receiver,
+        })),
+        trusted_scope(),
+        AppendPersistTarget::Edge,
+    );
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .unwrap();
+    let address = listener.local_addr().unwrap();
+    let (stop_tx, stop_rx) = oneshot::channel();
+    let server = tokio::spawn(async move {
+        Server::builder()
+            .add_service(grpc.into_server())
+            .serve_with_incoming_shutdown(TcpListenerStream::new(listener), async {
+                let _ = stop_rx.await;
+            })
+            .await
+            .unwrap();
+    });
+    let channel = Endpoint::from_shared(format!("http://{address}"))
+        .unwrap()
+        .connect()
+        .await
+        .unwrap();
+
+    let mut admitted = Vec::with_capacity(MAX_CONCURRENT_APPEND_CALLS);
+    for _ in 0..MAX_CONCURRENT_APPEND_CALLS {
+        let mut client = EngramMemoryServiceClient::new(channel.clone());
+        admitted.push(tokio::spawn(async move {
+            client
+                .append_events(traced_request(valid_request()))
+                .await
+                .unwrap();
+        }));
+    }
+    timeout(Duration::from_secs(2), async {
+        while entered.load(Ordering::Acquire) != MAX_CONCURRENT_APPEND_CALLS {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .expect("the bounded calls reach the sink");
+
+    let mut overflow = EngramMemoryServiceClient::new(channel);
+    let status = timeout(
+        Duration::from_secs(1),
+        overflow.append_events(traced_request(valid_request())),
+    )
+    .await
+    .expect("overflow is rejected without waiting")
+    .unwrap_err();
+    assert_correlated_status(
+        &status,
+        Code::ResourceExhausted,
+        EventAppendReasonCode::StorageUnavailable,
+    );
+    assert_eq!(entered.load(Ordering::Acquire), MAX_CONCURRENT_APPEND_CALLS);
+
+    release.send(true).unwrap();
+    for task in admitted {
+        task.await.unwrap();
+    }
+    stop_tx.send(()).unwrap();
+    server.await.unwrap();
+}
+
 #[derive(Clone, Copy)]
 struct RejectingSink;
 
@@ -288,6 +368,47 @@ impl EventBatchSink for RejectingSink {
                     })
                     .into_iter()
                     .collect(),
+                server_time: None,
+            })
+        })
+    }
+}
+
+#[derive(Clone)]
+struct HoldingSink {
+    entered: Arc<AtomicUsize>,
+    release: watch::Receiver<bool>,
+}
+
+impl EventBatchSink for HoldingSink {
+    fn append<'a>(
+        &'a self,
+        _scope: &'a TrustedEventScope,
+        _robot_boot_id: Uuid,
+        event_wires: Vec<Vec<u8>>,
+    ) -> AppendFuture<'a> {
+        let entered = Arc::clone(&self.entered);
+        let mut release = self.release.clone();
+        Box::pin(async move {
+            entered.fetch_add(1, Ordering::Release);
+            while !*release.borrow() {
+                release
+                    .changed()
+                    .await
+                    .map_err(|_| engram_hub::append::AppendError::SinkUnavailable)?;
+            }
+            Ok(AppendReply {
+                results: event_wires
+                    .into_iter()
+                    .map(|_| AppendEventResult {
+                        event_id: None,
+                        status: AppendStatus::Rejected,
+                        reason: Some(AppendReason::InvalidEnvelope),
+                        admission_scope: AppendAdmissionScope::LocalDevelopmentOnly,
+                    })
+                    .collect(),
+                highest_durable_source_sequence: None,
+                update_hints: Vec::new(),
                 server_time: None,
             })
         })
