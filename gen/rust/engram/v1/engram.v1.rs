@@ -1722,884 +1722,24 @@ impl EvidenceKind {
         }
     }
 }
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ValidatorManifest {
-    #[prost(bytes="vec", tag="1")]
-    pub validator_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="2")]
-    pub version: ::prost::alloc::string::String,
-    #[prost(enumeration="ValidatorImplementationType", tag="3")]
-    pub implementation_type: i32,
-    #[prost(string, repeated, tag="4")]
-    pub supported_predicates: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, repeated, tag="5")]
-    pub supported_modalities: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, repeated, tag="6")]
-    pub required_inputs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(uint64, tag="7")]
-    pub estimated_latency_ms: u64,
-    #[prost(double, tag="8")]
-    pub estimated_cost: f64,
-    #[prost(string, repeated, tag="9")]
-    pub hardware_requirements: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(enumeration="PrivacyClass", repeated, tag="10")]
-    pub allowed_privacy_classes: ::prost::alloc::vec::Vec<i32>,
-    #[prost(string, tag="11")]
-    pub calibration_domain: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag="12")]
-    pub failure_modes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, tag="13")]
-    pub license: ::prost::alloc::string::String,
-    #[prost(bytes="vec", tag="14")]
-    pub manifest_hash: ::prost::alloc::vec::Vec<u8>,
-    #[prost(message, optional, tag="15")]
-    pub signature: ::core::option::Option<Signature>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ValidationRun {
-    #[prost(bytes="vec", tag="1")]
-    pub run_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="2")]
-    pub validator_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="3")]
-    pub validator_version: ::prost::alloc::string::String,
-    #[prost(bytes="vec", tag="4")]
-    pub claim_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(message, optional, tag="5")]
-    pub started_at: ::core::option::Option<::prost_types::Timestamp>,
-    #[prost(message, optional, tag="6")]
-    pub completed_at: ::core::option::Option<::prost_types::Timestamp>,
-    #[prost(bytes="vec", tag="7")]
-    pub input_hash: ::prost::alloc::vec::Vec<u8>,
-    #[prost(enumeration="ValidationRunStatus", tag="8")]
-    pub status: i32,
-    #[prost(bytes="vec", tag="9")]
-    pub trace_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(message, optional, tag="10")]
-    pub resource_usage: ::core::option::Option<ResourceUsage>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ValidatorVerdict {
-    #[prost(enumeration="ValidatorVerdictKind", tag="1")]
-    pub verdict: i32,
-    #[prost(double, tag="2")]
-    pub support_probability: f64,
-    #[prost(double, tag="3")]
-    pub contradict_probability: f64,
-    #[prost(double, tag="4")]
-    pub unknown_probability: f64,
-    #[prost(string, repeated, tag="5")]
-    pub reason_codes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(message, repeated, tag="6")]
-    pub evidence_refs: ::prost::alloc::vec::Vec<EvidenceReference>,
-    #[prost(bytes="vec", repeated, tag="7")]
-    pub dependency_refs: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
-    #[prost(string, tag="8")]
-    pub recommended_verification: ::prost::alloc::string::String,
-    #[prost(message, optional, tag="9")]
-    pub calibration_profile: ::core::option::Option<ArtifactVersion>,
-    #[prost(message, optional, tag="10")]
-    pub signature: ::core::option::Option<Signature>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ProposedClaim {
-    #[prost(message, optional, tag="1")]
-    pub claim: ::core::option::Option<Claim>,
-    #[prost(message, repeated, tag="2")]
-    pub evidence_refs: ::prost::alloc::vec::Vec<EvidenceReference>,
-    #[prost(bytes="vec", tag="3")]
-    pub input_hash: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="4")]
-    pub prompt_hash: ::prost::alloc::vec::Vec<u8>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ProposeClaimsRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(message, repeated, tag="2")]
-    pub evidence_refs: ::prost::alloc::vec::Vec<EvidenceReference>,
-    #[prost(string, repeated, tag="3")]
-    pub predicates: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(message, optional, tag="4")]
-    pub scope: ::core::option::Option<Scope>,
-    #[prost(uint64, tag="5")]
-    pub latency_budget_ms: u64,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ProposeClaimsResponse {
-    #[prost(message, repeated, tag="1")]
-    pub proposed_claims: ::prost::alloc::vec::Vec<ProposedClaim>,
-    #[prost(message, optional, tag="2")]
-    pub proposer_version: ::core::option::Option<ArtifactVersion>,
-    #[prost(string, repeated, tag="3")]
-    pub warnings: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ValidateClaimRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(message, optional, tag="2")]
-    pub claim: ::core::option::Option<Claim>,
-    #[prost(message, repeated, tag="3")]
-    pub evidence_refs: ::prost::alloc::vec::Vec<EvidenceReference>,
-    #[prost(bytes="vec", repeated, tag="4")]
-    pub preferred_validator_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
-    #[prost(uint64, tag="5")]
-    pub latency_budget_ms: u64,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ValidateClaimResponse {
-    #[prost(message, optional, tag="1")]
-    pub run: ::core::option::Option<ValidationRun>,
-    #[prost(message, optional, tag="2")]
-    pub verdict: ::core::option::Option<ValidatorVerdict>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct StartDeepValidationRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(bytes="vec", tag="2")]
-    pub claim_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, repeated, tag="3")]
-    pub required_verification_modes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(uint64, tag="4")]
-    pub deadline_ms: u64,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct GetValidationWorkflowRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(bytes="vec", tag="2")]
-    pub workflow_id: ::prost::alloc::vec::Vec<u8>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ValidationWorkflow {
-    #[prost(bytes="vec", tag="1")]
-    pub workflow_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="2")]
-    pub claim_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(enumeration="ValidationWorkflowStatus", tag="3")]
-    pub status: i32,
-    #[prost(message, repeated, tag="4")]
-    pub runs: ::prost::alloc::vec::Vec<ValidationRun>,
-    #[prost(string, repeated, tag="5")]
-    pub pending_requirements: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(message, optional, tag="6")]
-    pub created_at: ::core::option::Option<::prost_types::Timestamp>,
-    #[prost(message, optional, tag="7")]
-    pub updated_at: ::core::option::Option<::prost_types::Timestamp>,
-    #[prost(message, optional, tag="8")]
-    pub error: ::core::option::Option<ErrorDetail>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct GetValidatorManifestRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ValidatorRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(message, optional, tag="2")]
-    pub claim: ::core::option::Option<Claim>,
-    #[prost(message, repeated, tag="3")]
-    pub evidence_refs: ::prost::alloc::vec::Vec<EvidenceReference>,
-    #[prost(message, optional, tag="4")]
-    pub allowed_memory_context: ::core::option::Option<::prost_types::Struct>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ValidatorResult {
-    #[prost(message, optional, tag="1")]
-    pub run: ::core::option::Option<ValidationRun>,
-    #[prost(message, optional, tag="2")]
-    pub verdict: ::core::option::Option<ValidatorVerdict>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct VerificationPlanningRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(message, optional, tag="2")]
-    pub claim: ::core::option::Option<Claim>,
-    #[prost(message, optional, tag="3")]
-    pub current_verdict: ::core::option::Option<ValidatorVerdict>,
-    #[prost(string, repeated, tag="4")]
-    pub available_sensors: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, repeated, tag="5")]
-    pub available_skills: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct VerificationPlanningResponse {
-    /// Provisional bootstrap plan surface. M5 owns the typed verification DAG.
-    #[prost(string, repeated, tag="1")]
-    pub recommended_steps: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, repeated, tag="2")]
-    pub required_modalities: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(uint64, tag="3")]
-    pub estimated_latency_ms: u64,
-    #[prost(double, tag="4")]
-    pub estimated_cost: f64,
-}
 // Bootstrap draft reconstructed from the prose specification; not released v1.
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum ValidatorImplementationType {
-    Unspecified = 0,
-    Native = 1,
-    Wasm = 2,
-    Container = 3,
-    RemoteService = 4,
-    HumanWorkflow = 5,
-}
-impl ValidatorImplementationType {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "VALIDATOR_IMPLEMENTATION_TYPE_UNSPECIFIED",
-            Self::Native => "VALIDATOR_IMPLEMENTATION_TYPE_NATIVE",
-            Self::Wasm => "VALIDATOR_IMPLEMENTATION_TYPE_WASM",
-            Self::Container => "VALIDATOR_IMPLEMENTATION_TYPE_CONTAINER",
-            Self::RemoteService => "VALIDATOR_IMPLEMENTATION_TYPE_REMOTE_SERVICE",
-            Self::HumanWorkflow => "VALIDATOR_IMPLEMENTATION_TYPE_HUMAN_WORKFLOW",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "VALIDATOR_IMPLEMENTATION_TYPE_UNSPECIFIED" => Some(Self::Unspecified),
-            "VALIDATOR_IMPLEMENTATION_TYPE_NATIVE" => Some(Self::Native),
-            "VALIDATOR_IMPLEMENTATION_TYPE_WASM" => Some(Self::Wasm),
-            "VALIDATOR_IMPLEMENTATION_TYPE_CONTAINER" => Some(Self::Container),
-            "VALIDATOR_IMPLEMENTATION_TYPE_REMOTE_SERVICE" => Some(Self::RemoteService),
-            "VALIDATOR_IMPLEMENTATION_TYPE_HUMAN_WORKFLOW" => Some(Self::HumanWorkflow),
-            _ => None,
-        }
-    }
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum ValidationRunStatus {
-    Unspecified = 0,
-    Pending = 1,
-    Running = 2,
-    Completed = 3,
-    Failed = 4,
-    Cancelled = 5,
-    TimedOut = 6,
-}
-impl ValidationRunStatus {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "VALIDATION_RUN_STATUS_UNSPECIFIED",
-            Self::Pending => "VALIDATION_RUN_STATUS_PENDING",
-            Self::Running => "VALIDATION_RUN_STATUS_RUNNING",
-            Self::Completed => "VALIDATION_RUN_STATUS_COMPLETED",
-            Self::Failed => "VALIDATION_RUN_STATUS_FAILED",
-            Self::Cancelled => "VALIDATION_RUN_STATUS_CANCELLED",
-            Self::TimedOut => "VALIDATION_RUN_STATUS_TIMED_OUT",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "VALIDATION_RUN_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
-            "VALIDATION_RUN_STATUS_PENDING" => Some(Self::Pending),
-            "VALIDATION_RUN_STATUS_RUNNING" => Some(Self::Running),
-            "VALIDATION_RUN_STATUS_COMPLETED" => Some(Self::Completed),
-            "VALIDATION_RUN_STATUS_FAILED" => Some(Self::Failed),
-            "VALIDATION_RUN_STATUS_CANCELLED" => Some(Self::Cancelled),
-            "VALIDATION_RUN_STATUS_TIMED_OUT" => Some(Self::TimedOut),
-            _ => None,
-        }
-    }
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum ValidatorVerdictKind {
-    Unspecified = 0,
-    Support = 1,
-    Contradict = 2,
-    Unknown = 3,
-    Error = 4,
-}
-impl ValidatorVerdictKind {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "VALIDATOR_VERDICT_KIND_UNSPECIFIED",
-            Self::Support => "VALIDATOR_VERDICT_KIND_SUPPORT",
-            Self::Contradict => "VALIDATOR_VERDICT_KIND_CONTRADICT",
-            Self::Unknown => "VALIDATOR_VERDICT_KIND_UNKNOWN",
-            Self::Error => "VALIDATOR_VERDICT_KIND_ERROR",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "VALIDATOR_VERDICT_KIND_UNSPECIFIED" => Some(Self::Unspecified),
-            "VALIDATOR_VERDICT_KIND_SUPPORT" => Some(Self::Support),
-            "VALIDATOR_VERDICT_KIND_CONTRADICT" => Some(Self::Contradict),
-            "VALIDATOR_VERDICT_KIND_UNKNOWN" => Some(Self::Unknown),
-            "VALIDATOR_VERDICT_KIND_ERROR" => Some(Self::Error),
-            _ => None,
-        }
-    }
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum ValidationWorkflowStatus {
-    Unspecified = 0,
-    Queued = 1,
-    Running = 2,
-    WaitingForEvidence = 3,
-    WaitingForHuman = 4,
-    Completed = 5,
-    Failed = 6,
-    Cancelled = 7,
-}
-impl ValidationWorkflowStatus {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "VALIDATION_WORKFLOW_STATUS_UNSPECIFIED",
-            Self::Queued => "VALIDATION_WORKFLOW_STATUS_QUEUED",
-            Self::Running => "VALIDATION_WORKFLOW_STATUS_RUNNING",
-            Self::WaitingForEvidence => "VALIDATION_WORKFLOW_STATUS_WAITING_FOR_EVIDENCE",
-            Self::WaitingForHuman => "VALIDATION_WORKFLOW_STATUS_WAITING_FOR_HUMAN",
-            Self::Completed => "VALIDATION_WORKFLOW_STATUS_COMPLETED",
-            Self::Failed => "VALIDATION_WORKFLOW_STATUS_FAILED",
-            Self::Cancelled => "VALIDATION_WORKFLOW_STATUS_CANCELLED",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "VALIDATION_WORKFLOW_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
-            "VALIDATION_WORKFLOW_STATUS_QUEUED" => Some(Self::Queued),
-            "VALIDATION_WORKFLOW_STATUS_RUNNING" => Some(Self::Running),
-            "VALIDATION_WORKFLOW_STATUS_WAITING_FOR_EVIDENCE" => Some(Self::WaitingForEvidence),
-            "VALIDATION_WORKFLOW_STATUS_WAITING_FOR_HUMAN" => Some(Self::WaitingForHuman),
-            "VALIDATION_WORKFLOW_STATUS_COMPLETED" => Some(Self::Completed),
-            "VALIDATION_WORKFLOW_STATUS_FAILED" => Some(Self::Failed),
-            "VALIDATION_WORKFLOW_STATUS_CANCELLED" => Some(Self::Cancelled),
-            _ => None,
-        }
-    }
-}
-/// RequestedEffect describes intended change without conflating it with an
-/// authorization decision or an observed outcome.
+/// Canonical low-bandwidth robot observation payload. Durable event, robot,
+/// boot, source-sequence, episode/frame, time, and evidence identity remain in
+/// EventEnvelope and EvidenceReference rather than creating a second identity
+/// or ordering system here.
 #[derive(Clone, PartialEq, ::prost::Message)]
-pub struct RequestedEffect {
-    #[prost(bytes="vec", tag="1")]
-    pub resource_entity_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="2")]
-    pub predicate: ::prost::alloc::string::String,
-    #[prost(message, optional, tag="3")]
-    pub desired_value: ::core::option::Option<ScalarValue>,
-}
-/// Commitment records social and operational intent, not merely a task row.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct Commitment {
-    #[prost(bytes="vec", tag="1")]
-    pub commitment_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="2")]
-    pub requested_by_actor_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="3")]
-    pub assigned_to_actor_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="4")]
-    pub beneficiary_entity_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="5")]
-    pub purpose: ::prost::alloc::string::String,
-    #[prost(message, optional, tag="6")]
-    pub requested_effect: ::core::option::Option<RequestedEffect>,
-    #[prost(message, optional, tag="7")]
-    pub deadline: ::core::option::Option<::prost_types::Timestamp>,
-    #[prost(uint32, tag="8")]
-    pub priority: u32,
-    #[prost(enumeration="CommitmentStatus", tag="9")]
-    pub status: i32,
-    #[prost(bytes="vec", tag="10")]
-    pub created_event_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="11")]
-    pub completion_event_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="12")]
-    pub cancel_event_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(message, optional, tag="13")]
-    pub scope: ::core::option::Option<Scope>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct Belief {
-    #[prost(bytes="vec", tag="1")]
-    pub belief_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="2")]
-    pub site_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="3")]
-    pub subject_entity_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="4")]
-    pub predicate: ::prost::alloc::string::String,
-    #[prost(message, optional, tag="5")]
-    pub selected_value: ::core::option::Option<ScalarValue>,
-    #[prost(message, repeated, tag="6")]
-    pub alternative_values: ::prost::alloc::vec::Vec<ScalarValue>,
-    #[prost(double, tag="7")]
-    pub probability: f64,
-    #[prost(enumeration="BeliefStatus", tag="8")]
-    pub status: i32,
-    #[prost(message, optional, tag="9")]
-    pub valid_time: ::core::option::Option<TimeInterval>,
-    #[prost(message, optional, tag="10")]
-    pub computed_at: ::core::option::Option<::prost_types::Timestamp>,
-    #[prost(message, optional, tag="11")]
-    pub projection_version: ::core::option::Option<ArtifactVersion>,
-    #[prost(message, optional, tag="12")]
-    pub adjudicator_version: ::core::option::Option<ArtifactVersion>,
-    #[prost(bytes="vec", repeated, tag="13")]
-    pub supporting_claim_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
-    #[prost(bytes="vec", repeated, tag="14")]
-    pub contradicting_claim_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
-    #[prost(uint32, tag="15")]
-    pub independent_evidence_count: u32,
-    #[prost(bytes="vec", repeated, tag="16")]
-    pub dominant_evidence_roots: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
-    #[prost(message, optional, tag="17")]
-    pub scope: ::core::option::Option<Scope>,
-    #[prost(enumeration="PrivacyClass", tag="18")]
-    pub privacy_class: i32,
-    #[prost(message, optional, tag="19")]
-    pub actionability_summary: ::core::option::Option<::prost_types::Struct>,
-}
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct TimeScope {
-    #[prost(message, optional, tag="1")]
-    pub world_valid_time: ::core::option::Option<TimeInterval>,
-    #[prost(message, optional, tag="2")]
-    pub recorded_as_of: ::core::option::Option<::prost_types::Timestamp>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct SpatialScope {
-    #[prost(bytes="vec", repeated, tag="1")]
-    pub place_entity_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
-    #[prost(message, optional, tag="2")]
-    pub region: ::core::option::Option<Region3D>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct QueryMemoryRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(string, tag="2")]
-    pub task_description: ::prost::alloc::string::String,
-    #[prost(bytes="vec", tag="3")]
-    pub task_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", repeated, tag="4")]
-    pub entity_hints: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
-    #[prost(message, optional, tag="5")]
-    pub time_scope: ::core::option::Option<TimeScope>,
-    #[prost(message, optional, tag="6")]
-    pub spatial_scope: ::core::option::Option<SpatialScope>,
-    #[prost(message, optional, tag="7")]
-    pub risk_profile: ::core::option::Option<ArtifactVersion>,
-    #[prost(enumeration="MemoryOutputFormat", repeated, tag="8")]
-    pub output_formats: ::prost::alloc::vec::Vec<i32>,
-    #[prost(uint64, tag="9")]
-    pub latency_budget_ms: u64,
-    #[prost(uint32, tag="10")]
-    pub max_evidence_count: u32,
-    #[prost(uint32, tag="11")]
-    pub max_token_budget: u32,
-    #[prost(bool, tag="12")]
-    pub include_disputed_claims: bool,
-    #[prost(bool, tag="13")]
-    pub include_historical_state: bool,
-    #[prost(message, optional, tag="14")]
-    pub privacy_context: ::core::option::Option<PrivacyContext>,
-    #[prost(bool, tag="15")]
-    pub include_claims: bool,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct MemoryConflict {
-    #[prost(bytes="vec", tag="1")]
-    pub conflict_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", repeated, tag="2")]
-    pub claim_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
-    #[prost(string, tag="3")]
-    pub summary: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag="4")]
-    pub safe_resolution_options: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct MemoryUnknown {
+pub struct RobotObservation {
     #[prost(string, tag="1")]
-    pub subject: ::prost::alloc::string::String,
+    pub observation_type: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
-    pub predicate: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub reason: ::prost::alloc::string::String,
-    #[prost(string, tag="4")]
-    pub recommended_verification: ::prost::alloc::string::String,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ScopeDecision {
-    #[prost(bytes="vec", tag="1")]
-    pub object_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bool, tag="2")]
-    pub included: bool,
-    #[prost(string, tag="3")]
-    pub safe_reason: ::prost::alloc::string::String,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct CompiledView {
-    #[prost(enumeration="MemoryOutputFormat", tag="1")]
-    pub format: i32,
-    #[prost(bytes="vec", tag="2")]
-    pub content: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="3")]
-    pub mime_type: ::prost::alloc::string::String,
+    pub encoding: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="3")]
+    pub value: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes="vec", tag="4")]
-    pub content_hash: ::prost::alloc::vec::Vec<u8>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct MemoryBundle {
-    #[prost(bytes="vec", tag="1")]
-    pub query_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(message, repeated, tag="2")]
-    pub relevant_entities: ::prost::alloc::vec::Vec<Entity>,
-    #[prost(message, repeated, tag="3")]
-    pub beliefs: ::prost::alloc::vec::Vec<Belief>,
-    #[prost(message, repeated, tag="4")]
-    pub claims: ::prost::alloc::vec::Vec<Claim>,
-    #[prost(message, repeated, tag="5")]
-    pub evidence_citations: ::prost::alloc::vec::Vec<EvidenceReference>,
-    #[prost(message, repeated, tag="6")]
-    pub conflicts: ::prost::alloc::vec::Vec<MemoryConflict>,
-    #[prost(message, repeated, tag="7")]
-    pub unknowns: ::prost::alloc::vec::Vec<MemoryUnknown>,
-    #[prost(message, repeated, tag="8")]
-    pub scope_decisions: ::prost::alloc::vec::Vec<ScopeDecision>,
-    #[prost(message, repeated, tag="9")]
-    pub compiled_views: ::prost::alloc::vec::Vec<CompiledView>,
-    #[prost(message, optional, tag="10")]
-    pub recommended_verification: ::core::option::Option<VerificationPlanningResponse>,
-    #[prost(message, optional, tag="11")]
-    pub expires_at: ::core::option::Option<::prost_types::Timestamp>,
-    #[prost(message, optional, tag="12")]
-    pub projection_version: ::core::option::Option<ArtifactVersion>,
-    #[prost(message, repeated, tag="13")]
-    pub model_versions: ::prost::alloc::vec::Vec<ArtifactVersion>,
-    #[prost(bytes="vec", tag="14")]
-    pub snapshot_version: ::prost::alloc::vec::Vec<u8>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct CorrectionAssertion {
-    #[prost(bytes="vec", tag="1")]
-    pub subject_entity_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="2")]
-    pub predicate: ::prost::alloc::string::String,
-    #[prost(message, optional, tag="3")]
-    pub corrected_value: ::core::option::Option<ScalarValue>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct CorrectMemoryRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(bytes="vec", repeated, tag="2")]
-    pub target_claim_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
-    #[prost(bytes="vec", repeated, tag="3")]
-    pub target_belief_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
-    #[prost(message, optional, tag="4")]
-    pub correction: ::core::option::Option<CorrectionAssertion>,
+    pub value_sha256: ::prost::alloc::vec::Vec<u8>,
     #[prost(message, optional, tag="5")]
-    pub scope: ::core::option::Option<Scope>,
-    #[prost(message, optional, tag="6")]
-    pub valid_time: ::core::option::Option<TimeInterval>,
-    #[prost(message, repeated, tag="7")]
-    pub evidence_refs: ::prost::alloc::vec::Vec<EvidenceReference>,
-    #[prost(string, tag="8")]
-    pub reason: ::prost::alloc::string::String,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct CorrectMemoryResponse {
-    #[prost(bytes="vec", tag="1")]
-    pub correction_event_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", repeated, tag="2")]
-    pub new_claim_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
-    #[prost(bytes="vec", repeated, tag="3")]
-    pub superseded_claim_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
-    #[prost(message, optional, tag="4")]
-    pub validation_workflow: ::core::option::Option<ValidationWorkflow>,
-    #[prost(string, tag="5")]
-    pub estimated_propagation_status: ::prost::alloc::string::String,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ForgetRequest {
-    #[prost(message, optional, tag="1")]
-    pub context: ::core::option::Option<RequestContext>,
-    #[prost(string, tag="2")]
-    pub target_type: ::prost::alloc::string::String,
-    #[prost(bytes="vec", repeated, tag="3")]
-    pub target_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
-    #[prost(message, optional, tag="4")]
-    pub scope: ::core::option::Option<Scope>,
-    #[prost(string, tag="5")]
-    pub reason: ::prost::alloc::string::String,
-    #[prost(enumeration="DeletionMode", tag="6")]
-    pub deletion_mode: i32,
-    #[prost(bool, tag="7")]
-    pub legal_hold_acknowledgement: bool,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct BlockedDeletionItem {
-    #[prost(bytes="vec", tag="1")]
-    pub target_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag="2")]
-    pub safe_reason: ::prost::alloc::string::String,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ForgetResponse {
-    #[prost(bytes="vec", tag="1")]
-    pub deletion_request_id: ::prost::alloc::vec::Vec<u8>,
-    #[prost(message, optional, tag="2")]
-    pub accepted_scope: ::core::option::Option<Scope>,
-    #[prost(message, repeated, tag="3")]
-    pub blocked_items: ::prost::alloc::vec::Vec<BlockedDeletionItem>,
-    #[prost(enumeration="DeletionWorkflowState", tag="4")]
-    pub workflow_state: i32,
-    #[prost(string, tag="5")]
-    pub completion_estimate: ::prost::alloc::string::String,
-}
-// Bootstrap draft reconstructed from the prose specification; not released v1.
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum BeliefStatus {
-    Unspecified = 0,
-    Unknown = 1,
-    Provisional = 2,
-    Corroborated = 3,
-    Disputed = 4,
-    Stale = 5,
-    Superseded = 6,
-    Redacted = 7,
-}
-impl BeliefStatus {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "BELIEF_STATUS_UNSPECIFIED",
-            Self::Unknown => "BELIEF_STATUS_UNKNOWN",
-            Self::Provisional => "BELIEF_STATUS_PROVISIONAL",
-            Self::Corroborated => "BELIEF_STATUS_CORROBORATED",
-            Self::Disputed => "BELIEF_STATUS_DISPUTED",
-            Self::Stale => "BELIEF_STATUS_STALE",
-            Self::Superseded => "BELIEF_STATUS_SUPERSEDED",
-            Self::Redacted => "BELIEF_STATUS_REDACTED",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "BELIEF_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
-            "BELIEF_STATUS_UNKNOWN" => Some(Self::Unknown),
-            "BELIEF_STATUS_PROVISIONAL" => Some(Self::Provisional),
-            "BELIEF_STATUS_CORROBORATED" => Some(Self::Corroborated),
-            "BELIEF_STATUS_DISPUTED" => Some(Self::Disputed),
-            "BELIEF_STATUS_STALE" => Some(Self::Stale),
-            "BELIEF_STATUS_SUPERSEDED" => Some(Self::Superseded),
-            "BELIEF_STATUS_REDACTED" => Some(Self::Redacted),
-            _ => None,
-        }
-    }
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum MemoryOutputFormat {
-    Unspecified = 0,
-    Structured = 1,
-    Text = 2,
-    BehaviorTreeBlackboard = 3,
-    PddlFacts = 4,
-    SpatialSubgraph = 5,
-    SkillBindings = 6,
-    VlaTokens = 7,
-    HumanExplanation = 8,
-}
-impl MemoryOutputFormat {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "MEMORY_OUTPUT_FORMAT_UNSPECIFIED",
-            Self::Structured => "MEMORY_OUTPUT_FORMAT_STRUCTURED",
-            Self::Text => "MEMORY_OUTPUT_FORMAT_TEXT",
-            Self::BehaviorTreeBlackboard => "MEMORY_OUTPUT_FORMAT_BEHAVIOR_TREE_BLACKBOARD",
-            Self::PddlFacts => "MEMORY_OUTPUT_FORMAT_PDDL_FACTS",
-            Self::SpatialSubgraph => "MEMORY_OUTPUT_FORMAT_SPATIAL_SUBGRAPH",
-            Self::SkillBindings => "MEMORY_OUTPUT_FORMAT_SKILL_BINDINGS",
-            Self::VlaTokens => "MEMORY_OUTPUT_FORMAT_VLA_TOKENS",
-            Self::HumanExplanation => "MEMORY_OUTPUT_FORMAT_HUMAN_EXPLANATION",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "MEMORY_OUTPUT_FORMAT_UNSPECIFIED" => Some(Self::Unspecified),
-            "MEMORY_OUTPUT_FORMAT_STRUCTURED" => Some(Self::Structured),
-            "MEMORY_OUTPUT_FORMAT_TEXT" => Some(Self::Text),
-            "MEMORY_OUTPUT_FORMAT_BEHAVIOR_TREE_BLACKBOARD" => Some(Self::BehaviorTreeBlackboard),
-            "MEMORY_OUTPUT_FORMAT_PDDL_FACTS" => Some(Self::PddlFacts),
-            "MEMORY_OUTPUT_FORMAT_SPATIAL_SUBGRAPH" => Some(Self::SpatialSubgraph),
-            "MEMORY_OUTPUT_FORMAT_SKILL_BINDINGS" => Some(Self::SkillBindings),
-            "MEMORY_OUTPUT_FORMAT_VLA_TOKENS" => Some(Self::VlaTokens),
-            "MEMORY_OUTPUT_FORMAT_HUMAN_EXPLANATION" => Some(Self::HumanExplanation),
-            _ => None,
-        }
-    }
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum DeletionMode {
-    Unspecified = 0,
-    DeletePayload = 1,
-    CryptoShred = 2,
-    RedactFields = 3,
-    RevokeAccess = 4,
-    DeleteDerivatives = 5,
-    FullAllowedScope = 6,
-}
-impl DeletionMode {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "DELETION_MODE_UNSPECIFIED",
-            Self::DeletePayload => "DELETION_MODE_DELETE_PAYLOAD",
-            Self::CryptoShred => "DELETION_MODE_CRYPTO_SHRED",
-            Self::RedactFields => "DELETION_MODE_REDACT_FIELDS",
-            Self::RevokeAccess => "DELETION_MODE_REVOKE_ACCESS",
-            Self::DeleteDerivatives => "DELETION_MODE_DELETE_DERIVATIVES",
-            Self::FullAllowedScope => "DELETION_MODE_FULL_ALLOWED_SCOPE",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "DELETION_MODE_UNSPECIFIED" => Some(Self::Unspecified),
-            "DELETION_MODE_DELETE_PAYLOAD" => Some(Self::DeletePayload),
-            "DELETION_MODE_CRYPTO_SHRED" => Some(Self::CryptoShred),
-            "DELETION_MODE_REDACT_FIELDS" => Some(Self::RedactFields),
-            "DELETION_MODE_REVOKE_ACCESS" => Some(Self::RevokeAccess),
-            "DELETION_MODE_DELETE_DERIVATIVES" => Some(Self::DeleteDerivatives),
-            "DELETION_MODE_FULL_ALLOWED_SCOPE" => Some(Self::FullAllowedScope),
-            _ => None,
-        }
-    }
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum DeletionWorkflowState {
-    Unspecified = 0,
-    Accepted = 1,
-    Blocked = 2,
-    InProgress = 3,
-    WaitingForReplica = 4,
-    Completed = 5,
-    PartiallyCompleted = 6,
-    Failed = 7,
-}
-impl DeletionWorkflowState {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "DELETION_WORKFLOW_STATE_UNSPECIFIED",
-            Self::Accepted => "DELETION_WORKFLOW_STATE_ACCEPTED",
-            Self::Blocked => "DELETION_WORKFLOW_STATE_BLOCKED",
-            Self::InProgress => "DELETION_WORKFLOW_STATE_IN_PROGRESS",
-            Self::WaitingForReplica => "DELETION_WORKFLOW_STATE_WAITING_FOR_REPLICA",
-            Self::Completed => "DELETION_WORKFLOW_STATE_COMPLETED",
-            Self::PartiallyCompleted => "DELETION_WORKFLOW_STATE_PARTIALLY_COMPLETED",
-            Self::Failed => "DELETION_WORKFLOW_STATE_FAILED",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "DELETION_WORKFLOW_STATE_UNSPECIFIED" => Some(Self::Unspecified),
-            "DELETION_WORKFLOW_STATE_ACCEPTED" => Some(Self::Accepted),
-            "DELETION_WORKFLOW_STATE_BLOCKED" => Some(Self::Blocked),
-            "DELETION_WORKFLOW_STATE_IN_PROGRESS" => Some(Self::InProgress),
-            "DELETION_WORKFLOW_STATE_WAITING_FOR_REPLICA" => Some(Self::WaitingForReplica),
-            "DELETION_WORKFLOW_STATE_COMPLETED" => Some(Self::Completed),
-            "DELETION_WORKFLOW_STATE_PARTIALLY_COMPLETED" => Some(Self::PartiallyCompleted),
-            "DELETION_WORKFLOW_STATE_FAILED" => Some(Self::Failed),
-            _ => None,
-        }
-    }
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum CommitmentStatus {
-    Unspecified = 0,
-    Open = 1,
-    InProgress = 2,
-    Blocked = 3,
-    Completed = 4,
-    Cancelled = 5,
-    Expired = 6,
-    Transferred = 7,
-}
-impl CommitmentStatus {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "COMMITMENT_STATUS_UNSPECIFIED",
-            Self::Open => "COMMITMENT_STATUS_OPEN",
-            Self::InProgress => "COMMITMENT_STATUS_IN_PROGRESS",
-            Self::Blocked => "COMMITMENT_STATUS_BLOCKED",
-            Self::Completed => "COMMITMENT_STATUS_COMPLETED",
-            Self::Cancelled => "COMMITMENT_STATUS_CANCELLED",
-            Self::Expired => "COMMITMENT_STATUS_EXPIRED",
-            Self::Transferred => "COMMITMENT_STATUS_TRANSFERRED",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "COMMITMENT_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
-            "COMMITMENT_STATUS_OPEN" => Some(Self::Open),
-            "COMMITMENT_STATUS_IN_PROGRESS" => Some(Self::InProgress),
-            "COMMITMENT_STATUS_BLOCKED" => Some(Self::Blocked),
-            "COMMITMENT_STATUS_COMPLETED" => Some(Self::Completed),
-            "COMMITMENT_STATUS_CANCELLED" => Some(Self::Cancelled),
-            "COMMITMENT_STATUS_EXPIRED" => Some(Self::Expired),
-            "COMMITMENT_STATUS_TRANSFERRED" => Some(Self::Transferred),
-            _ => None,
-        }
-    }
+    pub metadata: ::core::option::Option<::prost_types::Struct>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SensorCapability {
@@ -3749,6 +2889,938 @@ impl SyncDirectiveStatus {
             "SYNC_DIRECTIVE_STATUS_REJECTED" => Some(Self::Rejected),
             "SYNC_DIRECTIVE_STATUS_SUPERSEDED" => Some(Self::Superseded),
             "SYNC_DIRECTIVE_STATUS_EXPIRED" => Some(Self::Expired),
+            _ => None,
+        }
+    }
+}
+// Bootstrap draft reconstructed from the prose specification; not released v1.
+
+/// One robot-authored observation or outcome for the generic adapter. The
+/// adapter, not its caller, constructs and signs the canonical EventEnvelope.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GenericRobotAdapterServiceRecordRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(bytes="vec", tag="2")]
+    pub robot_boot_id: ::prost::alloc::vec::Vec<u8>,
+    /// Zero is a valid first sequence, so presence is required and explicit.
+    #[prost(uint64, optional, tag="3")]
+    pub source_sequence: ::core::option::Option<u64>,
+    #[prost(message, optional, tag="4")]
+    pub observed_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(uint32, tag="5")]
+    pub clock_uncertainty_ms: u32,
+    #[prost(bytes="vec", repeated, tag="6")]
+    pub causal_parent_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(message, repeated, tag="7")]
+    pub evidence_refs: ::prost::alloc::vec::Vec<EvidenceReference>,
+    #[prost(enumeration="PrivacyClass", tag="8")]
+    pub privacy_class: i32,
+    #[prost(enumeration="RetentionClass", tag="9")]
+    pub retention_class: i32,
+    #[prost(oneof="generic_robot_adapter_service_record_request::Record", tags="10, 11")]
+    pub record: ::core::option::Option<generic_robot_adapter_service_record_request::Record>,
+}
+/// Nested message and enum types in `GenericRobotAdapterServiceRecordRequest`.
+pub mod generic_robot_adapter_service_record_request {
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Record {
+        #[prost(message, tag="10")]
+        Observation(super::RobotObservation),
+        #[prost(message, tag="11")]
+        Outcome(super::ActionOutcome),
+    }
+}
+/// RecordResponse binds engramd's append disposition to the signed Event that
+/// the adapter authored. It is not a Hub durability receipt.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GenericRobotAdapterServiceRecordResponse {
+    #[prost(bytes="vec", tag="1")]
+    pub event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub content_hash: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration="EventAppendStatus", tag="3")]
+    pub status: i32,
+    #[prost(enumeration="EventAppendReasonCode", tag="4")]
+    pub reason_code: i32,
+    #[prost(enumeration="EventAdmissionScope", tag="5")]
+    pub admission_scope: i32,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ValidatorManifest {
+    #[prost(bytes="vec", tag="1")]
+    pub validator_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="2")]
+    pub version: ::prost::alloc::string::String,
+    #[prost(enumeration="ValidatorImplementationType", tag="3")]
+    pub implementation_type: i32,
+    #[prost(string, repeated, tag="4")]
+    pub supported_predicates: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, repeated, tag="5")]
+    pub supported_modalities: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, repeated, tag="6")]
+    pub required_inputs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(uint64, tag="7")]
+    pub estimated_latency_ms: u64,
+    #[prost(double, tag="8")]
+    pub estimated_cost: f64,
+    #[prost(string, repeated, tag="9")]
+    pub hardware_requirements: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(enumeration="PrivacyClass", repeated, tag="10")]
+    pub allowed_privacy_classes: ::prost::alloc::vec::Vec<i32>,
+    #[prost(string, tag="11")]
+    pub calibration_domain: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag="12")]
+    pub failure_modes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, tag="13")]
+    pub license: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="14")]
+    pub manifest_hash: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="15")]
+    pub signature: ::core::option::Option<Signature>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ValidationRun {
+    #[prost(bytes="vec", tag="1")]
+    pub run_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub validator_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="3")]
+    pub validator_version: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="4")]
+    pub claim_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="5")]
+    pub started_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(message, optional, tag="6")]
+    pub completed_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(bytes="vec", tag="7")]
+    pub input_hash: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration="ValidationRunStatus", tag="8")]
+    pub status: i32,
+    #[prost(bytes="vec", tag="9")]
+    pub trace_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="10")]
+    pub resource_usage: ::core::option::Option<ResourceUsage>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ValidatorVerdict {
+    #[prost(enumeration="ValidatorVerdictKind", tag="1")]
+    pub verdict: i32,
+    #[prost(double, tag="2")]
+    pub support_probability: f64,
+    #[prost(double, tag="3")]
+    pub contradict_probability: f64,
+    #[prost(double, tag="4")]
+    pub unknown_probability: f64,
+    #[prost(string, repeated, tag="5")]
+    pub reason_codes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, repeated, tag="6")]
+    pub evidence_refs: ::prost::alloc::vec::Vec<EvidenceReference>,
+    #[prost(bytes="vec", repeated, tag="7")]
+    pub dependency_refs: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(string, tag="8")]
+    pub recommended_verification: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="9")]
+    pub calibration_profile: ::core::option::Option<ArtifactVersion>,
+    #[prost(message, optional, tag="10")]
+    pub signature: ::core::option::Option<Signature>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ProposedClaim {
+    #[prost(message, optional, tag="1")]
+    pub claim: ::core::option::Option<Claim>,
+    #[prost(message, repeated, tag="2")]
+    pub evidence_refs: ::prost::alloc::vec::Vec<EvidenceReference>,
+    #[prost(bytes="vec", tag="3")]
+    pub input_hash: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub prompt_hash: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ProposeClaimsRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(message, repeated, tag="2")]
+    pub evidence_refs: ::prost::alloc::vec::Vec<EvidenceReference>,
+    #[prost(string, repeated, tag="3")]
+    pub predicates: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, optional, tag="4")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(uint64, tag="5")]
+    pub latency_budget_ms: u64,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ProposeClaimsResponse {
+    #[prost(message, repeated, tag="1")]
+    pub proposed_claims: ::prost::alloc::vec::Vec<ProposedClaim>,
+    #[prost(message, optional, tag="2")]
+    pub proposer_version: ::core::option::Option<ArtifactVersion>,
+    #[prost(string, repeated, tag="3")]
+    pub warnings: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ValidateClaimRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(message, optional, tag="2")]
+    pub claim: ::core::option::Option<Claim>,
+    #[prost(message, repeated, tag="3")]
+    pub evidence_refs: ::prost::alloc::vec::Vec<EvidenceReference>,
+    #[prost(bytes="vec", repeated, tag="4")]
+    pub preferred_validator_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(uint64, tag="5")]
+    pub latency_budget_ms: u64,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ValidateClaimResponse {
+    #[prost(message, optional, tag="1")]
+    pub run: ::core::option::Option<ValidationRun>,
+    #[prost(message, optional, tag="2")]
+    pub verdict: ::core::option::Option<ValidatorVerdict>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct StartDeepValidationRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(bytes="vec", tag="2")]
+    pub claim_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, repeated, tag="3")]
+    pub required_verification_modes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(uint64, tag="4")]
+    pub deadline_ms: u64,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetValidationWorkflowRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(bytes="vec", tag="2")]
+    pub workflow_id: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ValidationWorkflow {
+    #[prost(bytes="vec", tag="1")]
+    pub workflow_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub claim_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration="ValidationWorkflowStatus", tag="3")]
+    pub status: i32,
+    #[prost(message, repeated, tag="4")]
+    pub runs: ::prost::alloc::vec::Vec<ValidationRun>,
+    #[prost(string, repeated, tag="5")]
+    pub pending_requirements: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, optional, tag="6")]
+    pub created_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(message, optional, tag="7")]
+    pub updated_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(message, optional, tag="8")]
+    pub error: ::core::option::Option<ErrorDetail>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetValidatorManifestRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ValidatorRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(message, optional, tag="2")]
+    pub claim: ::core::option::Option<Claim>,
+    #[prost(message, repeated, tag="3")]
+    pub evidence_refs: ::prost::alloc::vec::Vec<EvidenceReference>,
+    #[prost(message, optional, tag="4")]
+    pub allowed_memory_context: ::core::option::Option<::prost_types::Struct>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ValidatorResult {
+    #[prost(message, optional, tag="1")]
+    pub run: ::core::option::Option<ValidationRun>,
+    #[prost(message, optional, tag="2")]
+    pub verdict: ::core::option::Option<ValidatorVerdict>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct VerificationPlanningRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(message, optional, tag="2")]
+    pub claim: ::core::option::Option<Claim>,
+    #[prost(message, optional, tag="3")]
+    pub current_verdict: ::core::option::Option<ValidatorVerdict>,
+    #[prost(string, repeated, tag="4")]
+    pub available_sensors: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, repeated, tag="5")]
+    pub available_skills: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct VerificationPlanningResponse {
+    /// Provisional bootstrap plan surface. M5 owns the typed verification DAG.
+    #[prost(string, repeated, tag="1")]
+    pub recommended_steps: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, repeated, tag="2")]
+    pub required_modalities: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(uint64, tag="3")]
+    pub estimated_latency_ms: u64,
+    #[prost(double, tag="4")]
+    pub estimated_cost: f64,
+}
+// Bootstrap draft reconstructed from the prose specification; not released v1.
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ValidatorImplementationType {
+    Unspecified = 0,
+    Native = 1,
+    Wasm = 2,
+    Container = 3,
+    RemoteService = 4,
+    HumanWorkflow = 5,
+}
+impl ValidatorImplementationType {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "VALIDATOR_IMPLEMENTATION_TYPE_UNSPECIFIED",
+            Self::Native => "VALIDATOR_IMPLEMENTATION_TYPE_NATIVE",
+            Self::Wasm => "VALIDATOR_IMPLEMENTATION_TYPE_WASM",
+            Self::Container => "VALIDATOR_IMPLEMENTATION_TYPE_CONTAINER",
+            Self::RemoteService => "VALIDATOR_IMPLEMENTATION_TYPE_REMOTE_SERVICE",
+            Self::HumanWorkflow => "VALIDATOR_IMPLEMENTATION_TYPE_HUMAN_WORKFLOW",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "VALIDATOR_IMPLEMENTATION_TYPE_UNSPECIFIED" => Some(Self::Unspecified),
+            "VALIDATOR_IMPLEMENTATION_TYPE_NATIVE" => Some(Self::Native),
+            "VALIDATOR_IMPLEMENTATION_TYPE_WASM" => Some(Self::Wasm),
+            "VALIDATOR_IMPLEMENTATION_TYPE_CONTAINER" => Some(Self::Container),
+            "VALIDATOR_IMPLEMENTATION_TYPE_REMOTE_SERVICE" => Some(Self::RemoteService),
+            "VALIDATOR_IMPLEMENTATION_TYPE_HUMAN_WORKFLOW" => Some(Self::HumanWorkflow),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ValidationRunStatus {
+    Unspecified = 0,
+    Pending = 1,
+    Running = 2,
+    Completed = 3,
+    Failed = 4,
+    Cancelled = 5,
+    TimedOut = 6,
+}
+impl ValidationRunStatus {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "VALIDATION_RUN_STATUS_UNSPECIFIED",
+            Self::Pending => "VALIDATION_RUN_STATUS_PENDING",
+            Self::Running => "VALIDATION_RUN_STATUS_RUNNING",
+            Self::Completed => "VALIDATION_RUN_STATUS_COMPLETED",
+            Self::Failed => "VALIDATION_RUN_STATUS_FAILED",
+            Self::Cancelled => "VALIDATION_RUN_STATUS_CANCELLED",
+            Self::TimedOut => "VALIDATION_RUN_STATUS_TIMED_OUT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "VALIDATION_RUN_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
+            "VALIDATION_RUN_STATUS_PENDING" => Some(Self::Pending),
+            "VALIDATION_RUN_STATUS_RUNNING" => Some(Self::Running),
+            "VALIDATION_RUN_STATUS_COMPLETED" => Some(Self::Completed),
+            "VALIDATION_RUN_STATUS_FAILED" => Some(Self::Failed),
+            "VALIDATION_RUN_STATUS_CANCELLED" => Some(Self::Cancelled),
+            "VALIDATION_RUN_STATUS_TIMED_OUT" => Some(Self::TimedOut),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ValidatorVerdictKind {
+    Unspecified = 0,
+    Support = 1,
+    Contradict = 2,
+    Unknown = 3,
+    Error = 4,
+}
+impl ValidatorVerdictKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "VALIDATOR_VERDICT_KIND_UNSPECIFIED",
+            Self::Support => "VALIDATOR_VERDICT_KIND_SUPPORT",
+            Self::Contradict => "VALIDATOR_VERDICT_KIND_CONTRADICT",
+            Self::Unknown => "VALIDATOR_VERDICT_KIND_UNKNOWN",
+            Self::Error => "VALIDATOR_VERDICT_KIND_ERROR",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "VALIDATOR_VERDICT_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "VALIDATOR_VERDICT_KIND_SUPPORT" => Some(Self::Support),
+            "VALIDATOR_VERDICT_KIND_CONTRADICT" => Some(Self::Contradict),
+            "VALIDATOR_VERDICT_KIND_UNKNOWN" => Some(Self::Unknown),
+            "VALIDATOR_VERDICT_KIND_ERROR" => Some(Self::Error),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ValidationWorkflowStatus {
+    Unspecified = 0,
+    Queued = 1,
+    Running = 2,
+    WaitingForEvidence = 3,
+    WaitingForHuman = 4,
+    Completed = 5,
+    Failed = 6,
+    Cancelled = 7,
+}
+impl ValidationWorkflowStatus {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "VALIDATION_WORKFLOW_STATUS_UNSPECIFIED",
+            Self::Queued => "VALIDATION_WORKFLOW_STATUS_QUEUED",
+            Self::Running => "VALIDATION_WORKFLOW_STATUS_RUNNING",
+            Self::WaitingForEvidence => "VALIDATION_WORKFLOW_STATUS_WAITING_FOR_EVIDENCE",
+            Self::WaitingForHuman => "VALIDATION_WORKFLOW_STATUS_WAITING_FOR_HUMAN",
+            Self::Completed => "VALIDATION_WORKFLOW_STATUS_COMPLETED",
+            Self::Failed => "VALIDATION_WORKFLOW_STATUS_FAILED",
+            Self::Cancelled => "VALIDATION_WORKFLOW_STATUS_CANCELLED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "VALIDATION_WORKFLOW_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
+            "VALIDATION_WORKFLOW_STATUS_QUEUED" => Some(Self::Queued),
+            "VALIDATION_WORKFLOW_STATUS_RUNNING" => Some(Self::Running),
+            "VALIDATION_WORKFLOW_STATUS_WAITING_FOR_EVIDENCE" => Some(Self::WaitingForEvidence),
+            "VALIDATION_WORKFLOW_STATUS_WAITING_FOR_HUMAN" => Some(Self::WaitingForHuman),
+            "VALIDATION_WORKFLOW_STATUS_COMPLETED" => Some(Self::Completed),
+            "VALIDATION_WORKFLOW_STATUS_FAILED" => Some(Self::Failed),
+            "VALIDATION_WORKFLOW_STATUS_CANCELLED" => Some(Self::Cancelled),
+            _ => None,
+        }
+    }
+}
+/// RequestedEffect describes intended change without conflating it with an
+/// authorization decision or an observed outcome.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct RequestedEffect {
+    #[prost(bytes="vec", tag="1")]
+    pub resource_entity_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="2")]
+    pub predicate: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="3")]
+    pub desired_value: ::core::option::Option<ScalarValue>,
+}
+/// Commitment records social and operational intent, not merely a task row.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Commitment {
+    #[prost(bytes="vec", tag="1")]
+    pub commitment_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub requested_by_actor_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="3")]
+    pub assigned_to_actor_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub beneficiary_entity_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="5")]
+    pub purpose: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="6")]
+    pub requested_effect: ::core::option::Option<RequestedEffect>,
+    #[prost(message, optional, tag="7")]
+    pub deadline: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(uint32, tag="8")]
+    pub priority: u32,
+    #[prost(enumeration="CommitmentStatus", tag="9")]
+    pub status: i32,
+    #[prost(bytes="vec", tag="10")]
+    pub created_event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="11")]
+    pub completion_event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="12")]
+    pub cancel_event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="13")]
+    pub scope: ::core::option::Option<Scope>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Belief {
+    #[prost(bytes="vec", tag="1")]
+    pub belief_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub site_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="3")]
+    pub subject_entity_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="4")]
+    pub predicate: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="5")]
+    pub selected_value: ::core::option::Option<ScalarValue>,
+    #[prost(message, repeated, tag="6")]
+    pub alternative_values: ::prost::alloc::vec::Vec<ScalarValue>,
+    #[prost(double, tag="7")]
+    pub probability: f64,
+    #[prost(enumeration="BeliefStatus", tag="8")]
+    pub status: i32,
+    #[prost(message, optional, tag="9")]
+    pub valid_time: ::core::option::Option<TimeInterval>,
+    #[prost(message, optional, tag="10")]
+    pub computed_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(message, optional, tag="11")]
+    pub projection_version: ::core::option::Option<ArtifactVersion>,
+    #[prost(message, optional, tag="12")]
+    pub adjudicator_version: ::core::option::Option<ArtifactVersion>,
+    #[prost(bytes="vec", repeated, tag="13")]
+    pub supporting_claim_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(bytes="vec", repeated, tag="14")]
+    pub contradicting_claim_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(uint32, tag="15")]
+    pub independent_evidence_count: u32,
+    #[prost(bytes="vec", repeated, tag="16")]
+    pub dominant_evidence_roots: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(message, optional, tag="17")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(enumeration="PrivacyClass", tag="18")]
+    pub privacy_class: i32,
+    #[prost(message, optional, tag="19")]
+    pub actionability_summary: ::core::option::Option<::prost_types::Struct>,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct TimeScope {
+    #[prost(message, optional, tag="1")]
+    pub world_valid_time: ::core::option::Option<TimeInterval>,
+    #[prost(message, optional, tag="2")]
+    pub recorded_as_of: ::core::option::Option<::prost_types::Timestamp>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SpatialScope {
+    #[prost(bytes="vec", repeated, tag="1")]
+    pub place_entity_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(message, optional, tag="2")]
+    pub region: ::core::option::Option<Region3D>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct QueryMemoryRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(string, tag="2")]
+    pub task_description: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="3")]
+    pub task_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", repeated, tag="4")]
+    pub entity_hints: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(message, optional, tag="5")]
+    pub time_scope: ::core::option::Option<TimeScope>,
+    #[prost(message, optional, tag="6")]
+    pub spatial_scope: ::core::option::Option<SpatialScope>,
+    #[prost(message, optional, tag="7")]
+    pub risk_profile: ::core::option::Option<ArtifactVersion>,
+    #[prost(enumeration="MemoryOutputFormat", repeated, tag="8")]
+    pub output_formats: ::prost::alloc::vec::Vec<i32>,
+    #[prost(uint64, tag="9")]
+    pub latency_budget_ms: u64,
+    #[prost(uint32, tag="10")]
+    pub max_evidence_count: u32,
+    #[prost(uint32, tag="11")]
+    pub max_token_budget: u32,
+    #[prost(bool, tag="12")]
+    pub include_disputed_claims: bool,
+    #[prost(bool, tag="13")]
+    pub include_historical_state: bool,
+    #[prost(message, optional, tag="14")]
+    pub privacy_context: ::core::option::Option<PrivacyContext>,
+    #[prost(bool, tag="15")]
+    pub include_claims: bool,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MemoryConflict {
+    #[prost(bytes="vec", tag="1")]
+    pub conflict_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", repeated, tag="2")]
+    pub claim_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(string, tag="3")]
+    pub summary: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag="4")]
+    pub safe_resolution_options: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MemoryUnknown {
+    #[prost(string, tag="1")]
+    pub subject: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub predicate: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub reason: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub recommended_verification: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ScopeDecision {
+    #[prost(bytes="vec", tag="1")]
+    pub object_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bool, tag="2")]
+    pub included: bool,
+    #[prost(string, tag="3")]
+    pub safe_reason: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CompiledView {
+    #[prost(enumeration="MemoryOutputFormat", tag="1")]
+    pub format: i32,
+    #[prost(bytes="vec", tag="2")]
+    pub content: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="3")]
+    pub mime_type: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="4")]
+    pub content_hash: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MemoryBundle {
+    #[prost(bytes="vec", tag="1")]
+    pub query_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, repeated, tag="2")]
+    pub relevant_entities: ::prost::alloc::vec::Vec<Entity>,
+    #[prost(message, repeated, tag="3")]
+    pub beliefs: ::prost::alloc::vec::Vec<Belief>,
+    #[prost(message, repeated, tag="4")]
+    pub claims: ::prost::alloc::vec::Vec<Claim>,
+    #[prost(message, repeated, tag="5")]
+    pub evidence_citations: ::prost::alloc::vec::Vec<EvidenceReference>,
+    #[prost(message, repeated, tag="6")]
+    pub conflicts: ::prost::alloc::vec::Vec<MemoryConflict>,
+    #[prost(message, repeated, tag="7")]
+    pub unknowns: ::prost::alloc::vec::Vec<MemoryUnknown>,
+    #[prost(message, repeated, tag="8")]
+    pub scope_decisions: ::prost::alloc::vec::Vec<ScopeDecision>,
+    #[prost(message, repeated, tag="9")]
+    pub compiled_views: ::prost::alloc::vec::Vec<CompiledView>,
+    #[prost(message, optional, tag="10")]
+    pub recommended_verification: ::core::option::Option<VerificationPlanningResponse>,
+    #[prost(message, optional, tag="11")]
+    pub expires_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(message, optional, tag="12")]
+    pub projection_version: ::core::option::Option<ArtifactVersion>,
+    #[prost(message, repeated, tag="13")]
+    pub model_versions: ::prost::alloc::vec::Vec<ArtifactVersion>,
+    #[prost(bytes="vec", tag="14")]
+    pub snapshot_version: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CorrectionAssertion {
+    #[prost(bytes="vec", tag="1")]
+    pub subject_entity_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="2")]
+    pub predicate: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="3")]
+    pub corrected_value: ::core::option::Option<ScalarValue>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CorrectMemoryRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(bytes="vec", repeated, tag="2")]
+    pub target_claim_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(bytes="vec", repeated, tag="3")]
+    pub target_belief_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(message, optional, tag="4")]
+    pub correction: ::core::option::Option<CorrectionAssertion>,
+    #[prost(message, optional, tag="5")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(message, optional, tag="6")]
+    pub valid_time: ::core::option::Option<TimeInterval>,
+    #[prost(message, repeated, tag="7")]
+    pub evidence_refs: ::prost::alloc::vec::Vec<EvidenceReference>,
+    #[prost(string, tag="8")]
+    pub reason: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CorrectMemoryResponse {
+    #[prost(bytes="vec", tag="1")]
+    pub correction_event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", repeated, tag="2")]
+    pub new_claim_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(bytes="vec", repeated, tag="3")]
+    pub superseded_claim_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(message, optional, tag="4")]
+    pub validation_workflow: ::core::option::Option<ValidationWorkflow>,
+    #[prost(string, tag="5")]
+    pub estimated_propagation_status: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ForgetRequest {
+    #[prost(message, optional, tag="1")]
+    pub context: ::core::option::Option<RequestContext>,
+    #[prost(string, tag="2")]
+    pub target_type: ::prost::alloc::string::String,
+    #[prost(bytes="vec", repeated, tag="3")]
+    pub target_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(message, optional, tag="4")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(string, tag="5")]
+    pub reason: ::prost::alloc::string::String,
+    #[prost(enumeration="DeletionMode", tag="6")]
+    pub deletion_mode: i32,
+    #[prost(bool, tag="7")]
+    pub legal_hold_acknowledgement: bool,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BlockedDeletionItem {
+    #[prost(bytes="vec", tag="1")]
+    pub target_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="2")]
+    pub safe_reason: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ForgetResponse {
+    #[prost(bytes="vec", tag="1")]
+    pub deletion_request_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="2")]
+    pub accepted_scope: ::core::option::Option<Scope>,
+    #[prost(message, repeated, tag="3")]
+    pub blocked_items: ::prost::alloc::vec::Vec<BlockedDeletionItem>,
+    #[prost(enumeration="DeletionWorkflowState", tag="4")]
+    pub workflow_state: i32,
+    #[prost(string, tag="5")]
+    pub completion_estimate: ::prost::alloc::string::String,
+}
+// Bootstrap draft reconstructed from the prose specification; not released v1.
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum BeliefStatus {
+    Unspecified = 0,
+    Unknown = 1,
+    Provisional = 2,
+    Corroborated = 3,
+    Disputed = 4,
+    Stale = 5,
+    Superseded = 6,
+    Redacted = 7,
+}
+impl BeliefStatus {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "BELIEF_STATUS_UNSPECIFIED",
+            Self::Unknown => "BELIEF_STATUS_UNKNOWN",
+            Self::Provisional => "BELIEF_STATUS_PROVISIONAL",
+            Self::Corroborated => "BELIEF_STATUS_CORROBORATED",
+            Self::Disputed => "BELIEF_STATUS_DISPUTED",
+            Self::Stale => "BELIEF_STATUS_STALE",
+            Self::Superseded => "BELIEF_STATUS_SUPERSEDED",
+            Self::Redacted => "BELIEF_STATUS_REDACTED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "BELIEF_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
+            "BELIEF_STATUS_UNKNOWN" => Some(Self::Unknown),
+            "BELIEF_STATUS_PROVISIONAL" => Some(Self::Provisional),
+            "BELIEF_STATUS_CORROBORATED" => Some(Self::Corroborated),
+            "BELIEF_STATUS_DISPUTED" => Some(Self::Disputed),
+            "BELIEF_STATUS_STALE" => Some(Self::Stale),
+            "BELIEF_STATUS_SUPERSEDED" => Some(Self::Superseded),
+            "BELIEF_STATUS_REDACTED" => Some(Self::Redacted),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum MemoryOutputFormat {
+    Unspecified = 0,
+    Structured = 1,
+    Text = 2,
+    BehaviorTreeBlackboard = 3,
+    PddlFacts = 4,
+    SpatialSubgraph = 5,
+    SkillBindings = 6,
+    VlaTokens = 7,
+    HumanExplanation = 8,
+}
+impl MemoryOutputFormat {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "MEMORY_OUTPUT_FORMAT_UNSPECIFIED",
+            Self::Structured => "MEMORY_OUTPUT_FORMAT_STRUCTURED",
+            Self::Text => "MEMORY_OUTPUT_FORMAT_TEXT",
+            Self::BehaviorTreeBlackboard => "MEMORY_OUTPUT_FORMAT_BEHAVIOR_TREE_BLACKBOARD",
+            Self::PddlFacts => "MEMORY_OUTPUT_FORMAT_PDDL_FACTS",
+            Self::SpatialSubgraph => "MEMORY_OUTPUT_FORMAT_SPATIAL_SUBGRAPH",
+            Self::SkillBindings => "MEMORY_OUTPUT_FORMAT_SKILL_BINDINGS",
+            Self::VlaTokens => "MEMORY_OUTPUT_FORMAT_VLA_TOKENS",
+            Self::HumanExplanation => "MEMORY_OUTPUT_FORMAT_HUMAN_EXPLANATION",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "MEMORY_OUTPUT_FORMAT_UNSPECIFIED" => Some(Self::Unspecified),
+            "MEMORY_OUTPUT_FORMAT_STRUCTURED" => Some(Self::Structured),
+            "MEMORY_OUTPUT_FORMAT_TEXT" => Some(Self::Text),
+            "MEMORY_OUTPUT_FORMAT_BEHAVIOR_TREE_BLACKBOARD" => Some(Self::BehaviorTreeBlackboard),
+            "MEMORY_OUTPUT_FORMAT_PDDL_FACTS" => Some(Self::PddlFacts),
+            "MEMORY_OUTPUT_FORMAT_SPATIAL_SUBGRAPH" => Some(Self::SpatialSubgraph),
+            "MEMORY_OUTPUT_FORMAT_SKILL_BINDINGS" => Some(Self::SkillBindings),
+            "MEMORY_OUTPUT_FORMAT_VLA_TOKENS" => Some(Self::VlaTokens),
+            "MEMORY_OUTPUT_FORMAT_HUMAN_EXPLANATION" => Some(Self::HumanExplanation),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum DeletionMode {
+    Unspecified = 0,
+    DeletePayload = 1,
+    CryptoShred = 2,
+    RedactFields = 3,
+    RevokeAccess = 4,
+    DeleteDerivatives = 5,
+    FullAllowedScope = 6,
+}
+impl DeletionMode {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "DELETION_MODE_UNSPECIFIED",
+            Self::DeletePayload => "DELETION_MODE_DELETE_PAYLOAD",
+            Self::CryptoShred => "DELETION_MODE_CRYPTO_SHRED",
+            Self::RedactFields => "DELETION_MODE_REDACT_FIELDS",
+            Self::RevokeAccess => "DELETION_MODE_REVOKE_ACCESS",
+            Self::DeleteDerivatives => "DELETION_MODE_DELETE_DERIVATIVES",
+            Self::FullAllowedScope => "DELETION_MODE_FULL_ALLOWED_SCOPE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "DELETION_MODE_UNSPECIFIED" => Some(Self::Unspecified),
+            "DELETION_MODE_DELETE_PAYLOAD" => Some(Self::DeletePayload),
+            "DELETION_MODE_CRYPTO_SHRED" => Some(Self::CryptoShred),
+            "DELETION_MODE_REDACT_FIELDS" => Some(Self::RedactFields),
+            "DELETION_MODE_REVOKE_ACCESS" => Some(Self::RevokeAccess),
+            "DELETION_MODE_DELETE_DERIVATIVES" => Some(Self::DeleteDerivatives),
+            "DELETION_MODE_FULL_ALLOWED_SCOPE" => Some(Self::FullAllowedScope),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum DeletionWorkflowState {
+    Unspecified = 0,
+    Accepted = 1,
+    Blocked = 2,
+    InProgress = 3,
+    WaitingForReplica = 4,
+    Completed = 5,
+    PartiallyCompleted = 6,
+    Failed = 7,
+}
+impl DeletionWorkflowState {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "DELETION_WORKFLOW_STATE_UNSPECIFIED",
+            Self::Accepted => "DELETION_WORKFLOW_STATE_ACCEPTED",
+            Self::Blocked => "DELETION_WORKFLOW_STATE_BLOCKED",
+            Self::InProgress => "DELETION_WORKFLOW_STATE_IN_PROGRESS",
+            Self::WaitingForReplica => "DELETION_WORKFLOW_STATE_WAITING_FOR_REPLICA",
+            Self::Completed => "DELETION_WORKFLOW_STATE_COMPLETED",
+            Self::PartiallyCompleted => "DELETION_WORKFLOW_STATE_PARTIALLY_COMPLETED",
+            Self::Failed => "DELETION_WORKFLOW_STATE_FAILED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "DELETION_WORKFLOW_STATE_UNSPECIFIED" => Some(Self::Unspecified),
+            "DELETION_WORKFLOW_STATE_ACCEPTED" => Some(Self::Accepted),
+            "DELETION_WORKFLOW_STATE_BLOCKED" => Some(Self::Blocked),
+            "DELETION_WORKFLOW_STATE_IN_PROGRESS" => Some(Self::InProgress),
+            "DELETION_WORKFLOW_STATE_WAITING_FOR_REPLICA" => Some(Self::WaitingForReplica),
+            "DELETION_WORKFLOW_STATE_COMPLETED" => Some(Self::Completed),
+            "DELETION_WORKFLOW_STATE_PARTIALLY_COMPLETED" => Some(Self::PartiallyCompleted),
+            "DELETION_WORKFLOW_STATE_FAILED" => Some(Self::Failed),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CommitmentStatus {
+    Unspecified = 0,
+    Open = 1,
+    InProgress = 2,
+    Blocked = 3,
+    Completed = 4,
+    Cancelled = 5,
+    Expired = 6,
+    Transferred = 7,
+}
+impl CommitmentStatus {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "COMMITMENT_STATUS_UNSPECIFIED",
+            Self::Open => "COMMITMENT_STATUS_OPEN",
+            Self::InProgress => "COMMITMENT_STATUS_IN_PROGRESS",
+            Self::Blocked => "COMMITMENT_STATUS_BLOCKED",
+            Self::Completed => "COMMITMENT_STATUS_COMPLETED",
+            Self::Cancelled => "COMMITMENT_STATUS_CANCELLED",
+            Self::Expired => "COMMITMENT_STATUS_EXPIRED",
+            Self::Transferred => "COMMITMENT_STATUS_TRANSFERRED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "COMMITMENT_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
+            "COMMITMENT_STATUS_OPEN" => Some(Self::Open),
+            "COMMITMENT_STATUS_IN_PROGRESS" => Some(Self::InProgress),
+            "COMMITMENT_STATUS_BLOCKED" => Some(Self::Blocked),
+            "COMMITMENT_STATUS_COMPLETED" => Some(Self::Completed),
+            "COMMITMENT_STATUS_CANCELLED" => Some(Self::Cancelled),
+            "COMMITMENT_STATUS_EXPIRED" => Some(Self::Expired),
+            "COMMITMENT_STATUS_TRANSFERRED" => Some(Self::Transferred),
             _ => None,
         }
     }

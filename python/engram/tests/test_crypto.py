@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 import struct
 import unittest
@@ -23,7 +24,7 @@ from engram.crypto import (
     sign,
     verify,
 )
-from engram.v1 import event_pb2
+from engram.v1 import authorization_pb2, event_pb2, robot_pb2
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -49,6 +50,89 @@ def unsigned_golden() -> event_pb2.EventEnvelope:
 
 
 class EventIntegrityTest(unittest.TestCase):
+    def test_python_authoring_admits_a_canonical_robot_observation(self) -> None:
+        event = unsigned_golden()
+        value = b'{"joint_positions":[0.1,0.2]}'
+        observation = robot_pb2.RobotObservation(
+            observation_type="joint_state",
+            encoding="application/json",
+            value=value,
+            value_sha256=hashlib.sha256(value).digest(),
+        )
+        event.event_type = "engram.robot.observation.recorded"
+        event.schema_version = "draft-0001"
+        event.payload.type_url = "type.googleapis.com/engram.v1.RobotObservation"
+        event.payload.value = observation.SerializeToString(deterministic=True)
+
+        admitted = admit_event_wire(event.SerializeToString(deterministic=True))
+
+        self.assertEqual(admitted.event.event_type, "engram.robot.observation.recorded")
+
+    def test_python_authoring_admits_a_canonical_action_outcome(self) -> None:
+        event = unsigned_golden()
+        outcome = authorization_pb2.ActionOutcome(
+            action_outcome_id=_uuid(0x21),
+            action_proposal_id=_uuid(0x22),
+            authorization_decision_id=_uuid(0x23),
+            status=authorization_pb2.ACTION_OUTCOME_STATUS_SUCCEEDED,
+        )
+        outcome.started_at.seconds = 1_800_000_000
+        outcome.started_at.nanos = 100
+        outcome.ended_at.seconds = 1_800_000_001
+        outcome.ended_at.nanos = 200
+        event.event_type = "engram.action.outcome.recorded"
+        event.schema_version = "draft-0001"
+        event.payload.type_url = "type.googleapis.com/engram.v1.ActionOutcome"
+        event.payload.value = outcome.SerializeToString(deterministic=True)
+
+        admitted = admit_event_wire(event.SerializeToString(deterministic=True))
+
+        self.assertEqual(admitted.event.event_type, "engram.action.outcome.recorded")
+
+    def test_python_authoring_rejects_an_unbound_robot_observation(self) -> None:
+        event = unsigned_golden()
+        observation = robot_pb2.RobotObservation(
+            observation_type="joint_state",
+            encoding="application/json",
+            value=b"{}",
+            value_sha256=b"\x00" * 32,
+        )
+        event.event_type = "engram.robot.observation.recorded"
+        event.schema_version = "draft-0001"
+        event.payload.type_url = "type.googleapis.com/engram.v1.RobotObservation"
+        event.payload.value = observation.SerializeToString(deterministic=True)
+
+        with self.assertRaises(IntegrityError) as failure:
+            admit_event_wire(event.SerializeToString(deterministic=True))
+
+        self.assertEqual(failure.exception.code, "INVALID_ROBOT_OBSERVATION")
+
+    def test_python_authoring_rejects_an_outcome_effect_without_a_scalar_value(self) -> None:
+        event = unsigned_golden()
+        outcome = authorization_pb2.ActionOutcome(
+            action_outcome_id=_uuid(0x21),
+            action_proposal_id=_uuid(0x22),
+            authorization_decision_id=_uuid(0x23),
+            status=authorization_pb2.ACTION_OUTCOME_STATUS_SUCCEEDED,
+        )
+        outcome.started_at.seconds = 1_800_000_000
+        outcome.ended_at.seconds = 1_800_000_001
+        effect = outcome.observed_effects.add(
+            effect_type="joint_position",
+            resource_id=_uuid(0x24),
+            risk_group=authorization_pb2.RISK_GROUP_LOW,
+        )
+        effect.observed_value.SetInParent()
+        event.event_type = "engram.action.outcome.recorded"
+        event.schema_version = "draft-0001"
+        event.payload.type_url = "type.googleapis.com/engram.v1.ActionOutcome"
+        event.payload.value = outcome.SerializeToString(deterministic=True)
+
+        with self.assertRaises(IntegrityError) as failure:
+            admit_event_wire(event.SerializeToString(deterministic=True))
+
+        self.assertEqual(failure.exception.code, "INVALID_ACTION_OUTCOME")
+
     def test_independent_golden_vector_matches_rust_receipt(self) -> None:
         signed = admit_event_wire(GOLDEN_WIRE)
         self.assertEqual(canonical_content_bytes(signed), GOLDEN_CONTENT)
@@ -415,6 +499,12 @@ def next_random(state: int) -> tuple[int, int]:
     state ^= state << 17 & mask
     state &= mask
     return state, state
+
+
+def _uuid(discriminator: int) -> bytes:
+    value = bytearray.fromhex("01989abc000070008000000000000000")
+    value[-1] = discriminator
+    return bytes(value)
 
 
 def _varint(value: int) -> bytes:

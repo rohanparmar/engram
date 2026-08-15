@@ -24,6 +24,7 @@ INITIAL_PROTO_FILES = {
     "entity.proto",
     "event.proto",
     "memory.proto",
+    "robot.proto",
     "robot_manifest.proto",
     "services.proto",
     "skill_ir.proto",
@@ -195,6 +196,14 @@ EXPECTED_SERVICES = {
         "GetModelHealth": (
             ".engram.v1.GetModelHealthRequest",
             ".engram.v1.ModelHealth",
+            False,
+            False,
+        ),
+    },
+    "engram.v1.GenericRobotAdapterService": {
+        "Record": (
+            ".engram.v1.GenericRobotAdapterServiceRecordRequest",
+            ".engram.v1.GenericRobotAdapterServiceRecordResponse",
             False,
             False,
         ),

@@ -1,0 +1,22 @@
+{
+  "validator_bundle": "engram.v1.ActionOutcome/draft-0001-v1",
+  "payload_type_url": "type.googleapis.com/engram.v1.ActionOutcome",
+  "schema_version": "draft-0001",
+  "ordered_validators": [
+    "bounded-protobuf-decode-v1",
+    "required-uuidv7-lineage-v1",
+    "ordered-outcome-time-v1",
+    "known-outcome-status-v1",
+    "bounded-observed-effects-and-evidence-v1"
+  ],
+  "limits": {
+    "observed_effects": 256,
+    "postcondition_evidence": 256,
+    "failure_codes": 256,
+    "effect_type_bytes": 256,
+    "failure_code_bytes": 256,
+    "human_correction_bytes": 4096,
+    "metadata_nodes": 4096,
+    "metadata_depth": 32
+  }
+}

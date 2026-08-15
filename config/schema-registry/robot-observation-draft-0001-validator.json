@@ -1,0 +1,19 @@
+{
+  "validator_bundle": "engram.v1.RobotObservation/draft-0001-v1",
+  "payload_type_url": "type.googleapis.com/engram.v1.RobotObservation",
+  "schema_version": "draft-0001",
+  "ordered_validators": [
+    "bounded-protobuf-decode-v1",
+    "bounded-struct-metadata-v1",
+    "required-bounded-ascii-observation-type-and-encoding-v1",
+    "required-bounded-value-v1",
+    "matching-value-sha256-v1"
+  ],
+  "limits": {
+    "observation_type_bytes": 128,
+    "encoding_bytes": 128,
+    "value_bytes": 65536,
+    "metadata_nodes": 4096,
+    "metadata_depth": 32
+  }
+}

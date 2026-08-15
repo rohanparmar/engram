@@ -13,6 +13,11 @@
   the public RFC 8032 fixture key and no private key. Snapshot issuance,
   signing, distribution, activation, and rollback require a later accepted
   governance and operational path.
+- `event-source-admission/draft-m3-009-adapter-source-profile.json` is the
+  additive local-development source snapshot used by the generic and LeRobot
+  adapter candidate. It preserves the frozen Evidence event and additionally
+  permits the registered observation and outcome event types for the same
+  public fixture identity/key. It is not a production source-policy grant.
 
 ## CI configuration
 

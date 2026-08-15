@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+package engram.v1;
+
+import "engram/v1/authorization.proto";
+import "engram/v1/common.proto";
+import "engram/v1/robot.proto";
+import "engram/v1/sync.proto";
+import "google/protobuf/timestamp.proto";
+
+// Bootstrap draft reconstructed from the prose specification; not released v1.
+
+// One robot-authored observation or outcome for the generic adapter. The
+// adapter, not its caller, constructs and signs the canonical EventEnvelope.
+message GenericRobotAdapterServiceRecordRequest {
+  RequestContext context = 1;
+  bytes robot_boot_id = 2;
+  // Zero is a valid first sequence, so presence is required and explicit.
+  optional uint64 source_sequence = 3;
+  google.protobuf.Timestamp observed_at = 4;
+  uint32 clock_uncertainty_ms = 5;
+  repeated bytes causal_parent_ids = 6;
+  repeated EvidenceReference evidence_refs = 7;
+  PrivacyClass privacy_class = 8;
+  RetentionClass retention_class = 9;
+
+  oneof record {
+    RobotObservation observation = 10;
+    ActionOutcome outcome = 11;
+  }
+}
+
+// RecordResponse binds engramd's append disposition to the signed Event that
+// the adapter authored. It is not a Hub durability receipt.
+message GenericRobotAdapterServiceRecordResponse {
+  bytes event_id = 1;
+  bytes content_hash = 2;
+  EventAppendStatus status = 3;
+  EventAppendReasonCode reason_code = 4;
+  EventAdmissionScope admission_scope = 5;
+}
+
+// GenericRobotAdapterService is the minimal non-ROS robot ingestion surface.
+service GenericRobotAdapterService {
+  rpc Record(GenericRobotAdapterServiceRecordRequest)
+      returns (GenericRobotAdapterServiceRecordResponse);
+}

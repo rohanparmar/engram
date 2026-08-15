@@ -13,7 +13,10 @@ use std::str::FromStr;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use engram_core::event::evidence_object_schema_registration;
+use engram_core::event::{
+    action_outcome_schema_registration, evidence_object_schema_registration,
+    robot_observation_schema_registration, EventSchemaRegistration,
+};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_hub::append::{AppendEvents, TrustedEventScope};
 use engram_hub::evidence::{
@@ -76,7 +79,7 @@ static CREDENTIAL_READ_PERMITS: Semaphore =
     Semaphore::const_new(MAXIMUM_OUTSTANDING_CREDENTIAL_READS);
 const POLICY: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../config/event-source-admission/draft-m1-002-source-profile.json"
+    "/../../config/event-source-admission/draft-m3-009-adapter-source-profile.json"
 ));
 
 struct Config {
@@ -282,7 +285,7 @@ async fn main() {
 async fn run() -> Result<(), String> {
     let config = Config::from_environment()?;
     let policy = local_source_admission_policy()?;
-    let registrations = Box::leak(Box::new([evidence_object_schema_registration()]));
+    let registrations = adapter_schema_registrations();
     let sink = SiteEventBatchSink::open_local_candidate(
         &config.database_url,
         config.scope.clone(),
@@ -379,6 +382,14 @@ async fn run() -> Result<(), String> {
         },
     )?;
     Ok(())
+}
+
+fn adapter_schema_registrations() -> &'static [EventSchemaRegistration<'static>] {
+    Box::leak(Box::new([
+        evidence_object_schema_registration(),
+        action_outcome_schema_registration(),
+        robot_observation_schema_registration(),
+    ]))
 }
 
 fn local_source_admission_policy() -> Result<SourceAdmissionPolicySnapshot, String> {

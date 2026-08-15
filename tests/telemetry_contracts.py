@@ -30,6 +30,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 
 from engram.telemetry.conventions import (  # noqa: E402 - bootstrap repository package path
+    ADAPTER_DURATION,
+    ADAPTER_RECORDS,
     ALLOWED_ATTRIBUTE_KEYS,
     FORBIDDEN_KEY_FRAGMENTS,
     HELLO_DURATION,
@@ -90,6 +92,10 @@ def validate_policy(policy: dict[str, Any]) -> list[str]:
         failures.append("hello counter name differs between policy and SDK")
     if metrics.get("hello_duration") != HELLO_DURATION:
         failures.append("hello duration name differs between policy and SDK")
+    if metrics.get("adapter_counter") != ADAPTER_RECORDS:
+        failures.append("adapter counter name differs between policy and SDK")
+    if metrics.get("adapter_duration") != ADAPTER_DURATION:
+        failures.append("adapter duration name differs between policy and SDK")
     if set(metrics.get("low_cardinality_attributes", [])) != set(LOW_CARDINALITY_METRIC_KEYS):
         failures.append("metric attribute allowlist differs between policy and SDK")
 
@@ -272,7 +278,8 @@ def validate_sources(policy: dict[str, Any], sources: dict[str, str]) -> list[st
     if re.search(prometheus_scope_pattern, collector) is None:
         failures.append("collector Prometheus exporter must suppress OTLP scope metadata")
     collector_boundary_fragments = (
-        'metric.name != "engram.hello.requests"',
+        r"engram\\.adapter\\.(records|duration)",
+        r"engram\\.hello\\.(requests|duration)",
         "Len(span.links) > 0",
         "not IsMatch(span.name,",
         "keep_keys(resource.attributes, [])",
@@ -322,10 +329,12 @@ def validate_sources(policy: dict[str, Any], sources: dict[str, str]) -> list[st
         "unlinked_span.events.add(",
         'body=any_value({"password": sentinel, "nested": {"token": [sentinel]}})',
         'filtered_attributes=[key_value(f"video.{sentinel}", sentinel)]',
-        'name="engram.hello.requests"',
+        '"engram.hello.requests"',
+        '"engram.adapter.records"',
+        '"engram.adapter.duration"',
         "name=sentinel",
         "spans=[linked_span, unlinked_span, unknown_span]",
-        "metrics=[allowed, unknown]",
+        "metrics=[*allowed, unknown]",
         "validate_hostile_requests(sentinel, *requests)",
         "validate_otlp_response(response.read(), response_type, rejected_field, path)",
     )
@@ -336,9 +345,10 @@ def validate_sources(policy: dict[str, Any], sources: dict[str, str]) -> list[st
         'collector_sentinel="HOSTILE-OTLP-$run_id"',
         "[[ \"$collector_logs\" == *'Traces'*",
         "*'\"spans\": 1'*",
-        '*\'"metrics": 1, "data points": 1\'*',
+        '*\'"metrics": 4, "data points": 4\'*',
         '"$collector_logs" != *"$collector_sentinel"*',
         'engram_hello_requests_total{engram_result=""}',
+        'engram_adapter_records_total{engram_result=""}',
         '"$prometheus_query" != *"$collector_sentinel"*',
         "assert_project_namespace_empty",
     )
@@ -782,9 +792,10 @@ def run_collector_fixture_shape_controls() -> None:
 
     def only_allowed_metric(_traces: Any, _logs: Any, metrics: Any) -> None:
         scope = metrics.resource_metrics[0].scope_metrics[0]
-        allowed = copy.deepcopy(scope.metrics[0])
+        allowed = [copy.deepcopy(metric) for metric in scope.metrics[:4]]
         scope.ClearField("metrics")
-        scope.metrics.add().CopyFrom(allowed)
+        for metric in allowed:
+            scope.metrics.add().CopyFrom(metric)
 
     def overlapping_link_rejection(traces: Any, _logs: Any, _metrics: Any) -> None:
         traces.resource_spans[0].scope_spans[0].spans[0].name = sentinel
@@ -803,7 +814,11 @@ def run_collector_fixture_shape_controls() -> None:
 
     cases: list[tuple[str, Callable[[Any, Any, Any], None], str]] = [
         ("no rejected spans", only_surviving_span, "exactly three spans"),
-        ("no rejected metric", only_allowed_metric, "exactly two metrics"),
+        (
+            "no rejected metric",
+            only_allowed_metric,
+            "four allowed and one unknown metric",
+        ),
         ("overlapping link rejection", overlapping_link_rejection, "isolate link and name"),
         ("missing linked-span control", missing_link, "exactly one linked span"),
         ("repeated hostile span identity", repeated_span_id, "span IDs drifted"),

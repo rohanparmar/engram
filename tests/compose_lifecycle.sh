@@ -394,7 +394,7 @@ for parent, child in zip(spans[:-1], spans[1:], strict=True):
 }
 
 assert_telemetry_path() {
-  local collector_logs datasource_receipt grafana_query hello_output prometheus_query
+  local adapter_query collector_logs datasource_receipt grafana_query hello_output prometheus_query
   local collector_sentinel telemetry_key telemetry_sentinel
   telemetry_key="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
   telemetry_sentinel="site-HOSTILE-OTLP-$run_id"
@@ -442,7 +442,7 @@ assert_telemetry_path() {
   for _ in {1..50}; do
     collector_logs="$(compose logs --no-color otel-collector)"
     if [[ "$collector_logs" == *'"spans": 1'* \
-        && "$collector_logs" == *'"metrics": 1, "data points": 1'* \
+        && "$collector_logs" == *'"metrics": 4, "data points": 4'* \
         && "$collector_logs" == *'"log records": 1'* ]]; then
       break
     fi
@@ -472,6 +472,29 @@ assert_telemetry_path() {
       && "$prometheus_query" != *"$telemetry_key"* ]] \
     || fail "Prometheus exposed hostile scope/content data or the runtime key"
 
+  adapter_query=""
+  for _ in {1..30}; do
+    adapter_query="$(
+      compose exec --no-TTY prometheus \
+        /bin/promtool query instant \
+        http://127.0.0.1:9090 \
+        'engram_adapter_records_total{engram_result=""}'
+    )" || true
+    if [[ "$adapter_query" == *'engram_operation='* \
+        && "$adapter_query" == *'=> '* ]]; then
+      break
+    fi
+    sleep 1
+  done
+  [[ "$adapter_query" == *'engram_operation='* \
+      && "$adapter_query" == *'=> '* ]] \
+    || fail "Prometheus never scraped the reviewed adapter counter"
+  [[ "$adapter_query" != *"$telemetry_sentinel"* \
+      && "$adapter_query" != *"$collector_sentinel"* \
+      && "$adapter_query" != *'otel_scope_'* \
+      && "$adapter_query" != *"$telemetry_key"* ]] \
+    || fail "adapter metric exposed hostile scope/content data or the runtime key"
+
   datasource_receipt="$(
     python3 -c \
       'import sys, urllib.request; print(urllib.request.urlopen(sys.argv[1], timeout=10).read().decode())' \
@@ -498,7 +521,7 @@ assert_telemetry_path() {
   [[ "$collector_logs" == *'Traces'* \
       && "$collector_logs" == *'Logs'* \
       && "$collector_logs" == *'Metrics'* \
-      && "$collector_logs" == *'"metrics": 1, "data points": 1'* \
+      && "$collector_logs" == *'"metrics": 4, "data points": 4'* \
       && "$collector_logs" == *'"log records": 1'* \
       && "$collector_logs" == *'"spans": 1'* ]] \
     || fail "collector debug exporter lacked the isolated hostile signal receipts"

@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package engram.v1;
+
+import "google/protobuf/struct.proto";
+
+// Bootstrap draft reconstructed from the prose specification; not released v1.
+
+// Canonical low-bandwidth robot observation payload. Durable event, robot,
+// boot, source-sequence, episode/frame, time, and evidence identity remain in
+// EventEnvelope and EvidenceReference rather than creating a second identity
+// or ordering system here.
+message RobotObservation {
+  string observation_type = 1;
+  string encoding = 2;
+  bytes value = 3;
+  bytes value_sha256 = 4;
+  google.protobuf.Struct metadata = 5;
+}
