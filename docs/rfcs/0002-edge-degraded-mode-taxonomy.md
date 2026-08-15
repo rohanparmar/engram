@@ -5,7 +5,7 @@
 - **Authors:** Rohan Parmar, Engram contributors
 - **Created:** 2026-08-15
 - **Accepted:** 2026-08-15
-- **Discussion:** Publication pull request pending
+- **Discussion:** [rohanparmar/engram#94](https://github.com/rohanparmar/engram/pull/94)
 - **Supersedes:** None
 - **Superseded by:** None
 - **Normative force:** Accepted degraded-mode taxonomy and recovery contract
