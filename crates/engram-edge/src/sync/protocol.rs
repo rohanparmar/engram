@@ -14,12 +14,13 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use axum::http::Uri;
 use engram_core::artifact::canonicalize_artifact_versions;
 use engram_core::proto::{
-    sync_message, ArtifactVersion, Compression, EngramErrorCode, ErrorDetail,
-    EventAppendReasonCode, EventAppendStatus, EventEnvelope, EvidenceDurabilityAck, EvidenceKind,
-    EvidenceManifest, EvidenceManifestEntry, EvidenceManifestStatus, EvidenceUploadComplete,
-    HubDurabilityAuthority, HubDurabilityReceipt, PrivacyClass, ProtocolVersion, RetentionClass,
-    RobotManifest, SyncCursor, SyncEventAck, SyncEventBatch, SyncGoodbye, SyncHeartbeat, SyncHello,
-    SyncMessage,
+    sync_message, ArtifactVersion, BackpressureDirective, Compression, EngramErrorCode,
+    ErrorDetail, EventAppendReasonCode, EventAppendStatus, EventEnvelope, EvidenceDurabilityAck,
+    EvidenceKind, EvidenceManifest, EvidenceManifestEntry, EvidenceManifestStatus,
+    EvidenceUploadComplete, HubDurabilityAuthority, HubDurabilityReceipt, PrivacyClass,
+    ProtocolVersion, RetentionClass, RobotManifest, SyncBackpressure, SyncBackpressureAck,
+    SyncCursor, SyncDirectiveStatus, SyncEventAck, SyncEventBatch, SyncGoodbye, SyncHeartbeat,
+    SyncHello, SyncLane, SyncMessage,
 };
 use engram_core::sync::{
     operation_digest, ordered_event_batch_hash, MAX_EVENT_BATCH_BYTES, MAX_EVENT_BATCH_COUNT,
@@ -37,11 +38,13 @@ const EVENT_ACK_FIELD: u32 = 6;
 const EVIDENCE_MANIFEST_FIELD: u32 = 7;
 const EVIDENCE_UPLOAD_TICKET_FIELD: u32 = 8;
 const HEARTBEAT_FIELD: u32 = 16;
+const BACKPRESSURE_FIELD: u32 = 17;
 const ERROR_FIELD: u32 = 18;
 const GOODBYE_FIELD: u32 = 19;
 const EVIDENCE_MANIFEST_ACK_FIELD: u32 = 20;
 const EVIDENCE_UPLOAD_COMPLETE_FIELD: u32 = 21;
 const EVIDENCE_DURABILITY_ACK_FIELD: u32 = 22;
+const BACKPRESSURE_ACK_FIELD: u32 = 24;
 const MAX_EVIDENCE_UPLOAD_BYTES: u64 = 64 * 1_024 * 1_024;
 const EVIDENCE_UPLOAD_CAPABILITY_HEADER: &str = "x-engram-evidence-upload-capability";
 const MAX_PROTOCOL_VERSIONS: usize = 32;
@@ -50,6 +53,8 @@ const MAX_BATCH_ID_BYTES: usize = 64;
 const MAX_SAFE_TEXT_BYTES: usize = 1_024;
 const MAX_RELATED_OBJECT_IDS: usize = 64;
 const MAX_RELATED_OBJECT_ID_BYTES: usize = 64;
+const MAX_LOCAL_BACKPRESSURE_LIFETIME: std::time::Duration = std::time::Duration::from_mins(10);
+const MAX_CACHED_BACKPRESSURE_OUTCOMES: usize = 64;
 
 /// Exact local tenant/site/robot/boot Scope asserted during the Draft handshake.
 #[allow(
@@ -134,6 +139,7 @@ pub enum ProtocolError {
     InvalidOperationDigest,
     InvalidAcknowledgement,
     InvalidEvidence,
+    InvalidBackpressure,
     UnsupportedLocalEffect,
     RemoteRetryable,
     RemoteTerminal,
@@ -151,11 +157,402 @@ impl ProtocolError {
             Self::InvalidOperationDigest => "INVALID_OPERATION_DIGEST",
             Self::InvalidAcknowledgement => "INVALID_ACKNOWLEDGEMENT",
             Self::InvalidEvidence => "INVALID_EVIDENCE",
+            Self::InvalidBackpressure => "INVALID_BACKPRESSURE",
             Self::UnsupportedLocalEffect => "UNSUPPORTED_LOCAL_EFFECT",
             Self::RemoteRetryable => "REMOTE_RETRYABLE",
             Self::RemoteTerminal => "REMOTE_TERMINAL",
         }
     }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum LocalBackpressureEffect {
+    EventBatchSize(u32),
+    PauseEvidence,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct ActiveBackpressure {
+    expires_at: SystemTime,
+    effect: LocalBackpressureEffect,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct BackpressureHead {
+    directive_id: [u8; 16],
+    revision: u64,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct BackpressureOutcome {
+    directive_id: [u8; 16],
+    directive_message_id: [u8; 16],
+    directive_trace_id: [u8; 16],
+    acknowledgement_message_id: [u8; 16],
+    revision: u64,
+    operation_digest: [u8; 32],
+    status: SyncDirectiveStatus,
+}
+
+/// In-memory, session-bound controller for the authenticated local-development
+/// subset of the Draft backpressure protocol.
+///
+/// One controller owns at most one active directive. Reconnect constructs a
+/// fresh controller from the new negotiation and therefore restores defaults.
+/// Every admitted outcome remains cached for exact replay; a session fails
+/// closed at the fixed cache bound rather than evicting replay identity.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BackpressureController {
+    session_id: [u8; 16],
+    negotiated_event_batch_size: u32,
+    authenticated_hub: bool,
+    evidence_available: bool,
+    active: Option<ActiveBackpressure>,
+    head: Option<BackpressureHead>,
+    outcomes: Vec<BackpressureOutcome>,
+    applied_directives: u64,
+}
+
+impl BackpressureController {
+    /// Starts one session at its negotiated defaults.
+    #[must_use]
+    pub const fn new(
+        session: &ValidatedHelloAck,
+        authenticated_hub: bool,
+        evidence_configured: bool,
+    ) -> Self {
+        Self {
+            session_id: session.session_id,
+            negotiated_event_batch_size: session.maximum_event_batch_size,
+            authenticated_hub,
+            evidence_available: session.maximum_evidence_batch_bytes > 0 && evidence_configured,
+            active: None,
+            head: None,
+            outcomes: Vec::new(),
+            applied_directives: 0,
+        }
+    }
+
+    /// Applies one independently initiated Hub directive and constructs the
+    /// exact session-bound acknowledgement.
+    ///
+    /// # Errors
+    ///
+    /// Rejects unauthenticated issuers, malformed envelopes or bodies, invalid
+    /// revision/supersession, unsafe limits, and lifetimes beyond ten minutes.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one ordered backpressure revision and acknowledgement state machine"
+    )]
+    pub fn apply(
+        &mut self,
+        response: &SyncMessage,
+        now: SystemTime,
+        acknowledgement_message_id: [u8; 16],
+    ) -> Result<SyncMessage, ProtocolError> {
+        if !self.authenticated_hub {
+            return Err(ProtocolError::UnsupportedLocalEffect);
+        }
+        if !is_uuid_v7(acknowledgement_message_id) {
+            return Err(ProtocolError::InvalidEnvelope);
+        }
+        let Some(sync_message::Body::Backpressure(body)) = response.body.as_ref() else {
+            return Err(ProtocolError::InvalidBackpressure);
+        };
+        let envelope = validate_independent_backpressure_envelope(response, self.session_id, body)?;
+        let directive_id =
+            fixed_uuid_v7(&body.directive_id).ok_or(ProtocolError::InvalidBackpressure)?;
+        if body.revision == 0
+            || body.retry_after_ms != 0
+            || !bounded_text(&body.safe_reason)
+            || SyncLane::try_from(body.lane).map_or(true, |lane| lane == SyncLane::Unspecified)
+        {
+            return Err(ProtocolError::InvalidBackpressure);
+        }
+        if !body.supersedes_directive_id.is_empty()
+            && fixed_uuid_v7(&body.supersedes_directive_id).is_none()
+        {
+            return Err(ProtocolError::InvalidBackpressure);
+        }
+        if let Some(outcome) = self
+            .outcomes
+            .iter()
+            .find(|outcome| {
+                outcome.directive_id == directive_id
+                    || outcome.directive_message_id == envelope.message_id
+                    || outcome.revision == body.revision
+            })
+            .copied()
+        {
+            if outcome.directive_id != directive_id
+                || outcome.directive_message_id != envelope.message_id
+                || outcome.directive_trace_id.as_slice() != response.trace_id
+                || outcome.revision != body.revision
+                || outcome.operation_digest != envelope.operation_digest
+            {
+                return Err(ProtocolError::InvalidBackpressure);
+            }
+            return Ok(backpressure_ack(
+                response,
+                directive_id,
+                body.revision,
+                outcome.status,
+                outcome.acknowledgement_message_id,
+            ));
+        }
+        if self.outcomes.len() >= MAX_CACHED_BACKPRESSURE_OUTCOMES {
+            return Err(ProtocolError::InvalidBackpressure);
+        }
+
+        let expires_at = body
+            .expires_at
+            .as_ref()
+            .and_then(timestamp_to_system_time)
+            .ok_or(ProtocolError::InvalidBackpressure)?;
+        let effect = validated_local_backpressure_effect(
+            body,
+            self.negotiated_event_batch_size,
+            self.evidence_available,
+        )?;
+        if expires_at > now
+            && expires_at
+                .duration_since(now)
+                .map_err(|_| ProtocolError::InvalidBackpressure)?
+                > MAX_LOCAL_BACKPRESSURE_LIFETIME
+        {
+            return Err(ProtocolError::InvalidBackpressure);
+        }
+
+        if let Some(head) = self.head {
+            if body.revision < head.revision {
+                return self.cache_backpressure_ack(
+                    response,
+                    &envelope,
+                    directive_id,
+                    body.revision,
+                    SyncDirectiveStatus::Superseded,
+                    acknowledgement_message_id,
+                );
+            }
+            if body.revision == head.revision {
+                return Err(ProtocolError::InvalidBackpressure);
+            }
+            if body.supersedes_directive_id.as_slice() != head.directive_id {
+                return self.cache_backpressure_ack(
+                    response,
+                    &envelope,
+                    directive_id,
+                    body.revision,
+                    SyncDirectiveStatus::Rejected,
+                    acknowledgement_message_id,
+                );
+            }
+        } else if !body.supersedes_directive_id.is_empty() {
+            return self.cache_backpressure_ack(
+                response,
+                &envelope,
+                directive_id,
+                body.revision,
+                SyncDirectiveStatus::Rejected,
+                acknowledgement_message_id,
+            );
+        }
+
+        let status = match effect {
+            None => SyncDirectiveStatus::Rejected,
+            Some(effect) => {
+                if expires_at <= now {
+                    self.active = None;
+                    SyncDirectiveStatus::Expired
+                } else {
+                    self.active = Some(ActiveBackpressure { expires_at, effect });
+                    self.applied_directives = self.applied_directives.saturating_add(1);
+                    SyncDirectiveStatus::Applied
+                }
+            }
+        };
+        self.head = Some(BackpressureHead {
+            directive_id,
+            revision: body.revision,
+        });
+        self.cache_backpressure_ack(
+            response,
+            &envelope,
+            directive_id,
+            body.revision,
+            status,
+            acknowledgement_message_id,
+        )
+    }
+
+    fn cache_backpressure_ack(
+        &mut self,
+        response: &SyncMessage,
+        envelope: &ValidatedEnvelope,
+        directive_id: [u8; 16],
+        revision: u64,
+        status: SyncDirectiveStatus,
+        acknowledgement_message_id: [u8; 16],
+    ) -> Result<SyncMessage, ProtocolError> {
+        if self.outcomes.len() >= MAX_CACHED_BACKPRESSURE_OUTCOMES {
+            return Err(ProtocolError::InvalidBackpressure);
+        }
+        self.outcomes.push(BackpressureOutcome {
+            directive_id,
+            directive_message_id: envelope.message_id,
+            directive_trace_id: fixed_bytes(&response.trace_id)
+                .ok_or(ProtocolError::InvalidEnvelope)?,
+            acknowledgement_message_id,
+            revision,
+            operation_digest: envelope.operation_digest,
+            status,
+        });
+        Ok(backpressure_ack(
+            response,
+            directive_id,
+            revision,
+            status,
+            acknowledgement_message_id,
+        ))
+    }
+
+    /// Effective Event count ceiling, restoring the negotiated default after
+    /// expiry. Evidence directives never alter this value.
+    #[must_use]
+    pub fn maximum_event_batch_size(&self, now: SystemTime) -> u32 {
+        self.active
+            .filter(|active| active.expires_at > now)
+            .and_then(|active| match active.effect {
+                LocalBackpressureEffect::EventBatchSize(value) => Some(value),
+                LocalBackpressureEffect::PauseEvidence => None,
+            })
+            .unwrap_or(self.negotiated_event_batch_size)
+    }
+
+    /// Whether selection of a new Evidence upload is paused. Event metadata is
+    /// deliberately outside this effect.
+    #[must_use]
+    pub fn evidence_upload_paused(&self, now: SystemTime) -> bool {
+        self.active.is_some_and(|active| {
+            active.expires_at > now && active.effect == LocalBackpressureEffect::PauseEvidence
+        })
+    }
+
+    /// Expiry of the active Evidence pause, if one remains in force.
+    #[must_use]
+    pub fn evidence_resume_at(&self, now: SystemTime) -> Option<SystemTime> {
+        self.active.and_then(|active| {
+            (active.expires_at > now && active.effect == LocalBackpressureEffect::PauseEvidence)
+                .then_some(active.expires_at)
+        })
+    }
+
+    /// Number of unique supported directives applied in this session.
+    #[must_use]
+    pub const fn applied_directives(&self) -> u64 {
+        self.applied_directives
+    }
+}
+
+fn validate_independent_backpressure_envelope(
+    response: &SyncMessage,
+    session_id: [u8; 16],
+    body: &SyncBackpressure,
+) -> Result<ValidatedEnvelope, ProtocolError> {
+    let message_id = fixed_uuid_v7(&response.message_id).ok_or(ProtocolError::InvalidEnvelope)?;
+    let observed_digest: [u8; 32] = response
+        .operation_digest
+        .as_slice()
+        .try_into()
+        .map_err(|_| ProtocolError::InvalidOperationDigest)?;
+    if response.trace_id.len() != 16
+        || response.session_id.as_slice() != session_id
+        || !response.in_reply_to_message_id.is_empty()
+    {
+        return Err(ProtocolError::InvalidEnvelope);
+    }
+    if observed_digest != operation_digest(BACKPRESSURE_FIELD, &body.encode_to_vec()) {
+        return Err(ProtocolError::InvalidOperationDigest);
+    }
+    Ok(ValidatedEnvelope {
+        message_id,
+        operation_digest: observed_digest,
+        session_id: Some(session_id),
+    })
+}
+
+fn validated_local_backpressure_effect(
+    body: &SyncBackpressure,
+    negotiated_event_batch_size: u32,
+    evidence_available: bool,
+) -> Result<Option<LocalBackpressureEffect>, ProtocolError> {
+    let directive = BackpressureDirective::try_from(body.directive)
+        .map_err(|_| ProtocolError::InvalidBackpressure)?;
+    let lane = SyncLane::try_from(body.lane).map_err(|_| ProtocolError::InvalidBackpressure)?;
+    if body.maximum_event_batch_bytes != 0 || body.maximum_evidence_upload_bytes != 0 {
+        return Err(ProtocolError::InvalidBackpressure);
+    }
+    match (directive, lane) {
+        (BackpressureDirective::ReduceBatchSize, SyncLane::Events)
+            if (1..negotiated_event_batch_size).contains(&body.recommended_batch_size) =>
+        {
+            Ok(Some(LocalBackpressureEffect::EventBatchSize(
+                body.recommended_batch_size,
+            )))
+        }
+        (BackpressureDirective::PauseEvidenceUpload, SyncLane::Evidence)
+            if body.recommended_batch_size == 0 && evidence_available =>
+        {
+            Ok(Some(LocalBackpressureEffect::PauseEvidence))
+        }
+        (BackpressureDirective::PauseEvidenceUpload, SyncLane::Evidence)
+            if body.recommended_batch_size == 0 =>
+        {
+            Ok(None)
+        }
+        (
+            BackpressureDirective::MetadataOnly
+            | BackpressureDirective::RetainSelectedLocally
+            | BackpressureDirective::DropPolicyPermittedPayloads,
+            _,
+        ) if body.recommended_batch_size == 0 => Ok(None),
+        _ => Err(ProtocolError::InvalidBackpressure),
+    }
+}
+
+fn backpressure_ack(
+    response: &SyncMessage,
+    directive_id: [u8; 16],
+    revision: u64,
+    status: SyncDirectiveStatus,
+    message_id: [u8; 16],
+) -> SyncMessage {
+    let error = (status == SyncDirectiveStatus::Rejected).then(|| ErrorDetail {
+        code: EngramErrorCode::SyncBackpressure as i32,
+        human_safe_message: "backpressure directive is outside the local candidate".to_owned(),
+        retryable: false,
+        trace_id: response.trace_id.clone(),
+        suggested_recovery: "issue REDUCE_BATCH_SIZE or PAUSE_EVIDENCE_UPLOAD".to_owned(),
+        ..ErrorDetail::default()
+    });
+    let body = SyncBackpressureAck {
+        directive_id: directive_id.to_vec(),
+        revision,
+        status: status as i32,
+        error,
+    };
+    let mut message = outbound_message(
+        BACKPRESSURE_ACK_FIELD,
+        &body,
+        sync_message::Body::BackpressureAck(body.clone()),
+        message_id,
+        fixed_bytes(&response.trace_id).unwrap_or([0; 16]),
+        Some(fixed_bytes(&response.session_id).unwrap_or([0; 16])),
+    );
+    message
+        .in_reply_to_message_id
+        .clone_from(&response.message_id);
+    message
 }
 
 impl Display for ProtocolError {

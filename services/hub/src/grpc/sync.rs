@@ -99,6 +99,7 @@ impl ExactSyncMessage {
 pub struct RawSyncStreamContext {
     metadata: MetadataMap,
     extensions: http::Extensions,
+    workload_authenticated: bool,
 }
 
 impl RawSyncStreamContext {
@@ -110,6 +111,16 @@ impl RawSyncStreamContext {
     #[must_use]
     pub const fn extensions(&self) -> &http::Extensions {
         &self.extensions
+    }
+
+    /// Whether the workload-identity wrapper authenticated this exact stream.
+    #[must_use]
+    pub const fn workload_authenticated(&self) -> bool {
+        self.workload_authenticated
+    }
+
+    pub(crate) fn mark_workload_authenticated(&mut self) {
+        self.workload_authenticated = true;
     }
 }
 
@@ -235,6 +246,7 @@ impl<H: RawSyncHandler> StreamingService<ExactSyncMessage> for RawSynchronizeMet
             let context = RawSyncStreamContext {
                 metadata,
                 extensions,
+                workload_authenticated: false,
             };
             let mut stream_handler = handler.open_stream(context);
             let (sender, receiver) = mpsc::channel(RESPONSE_CHANNEL_CAPACITY);

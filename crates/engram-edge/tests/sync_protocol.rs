@@ -1,10 +1,11 @@
 use engram_core::proto::{
-    sync_message, ArtifactVersion, Compression, EngramErrorCode, ErrorDetail,
-    EventAppendReasonCode, EventAppendStatus, EventEnvelope, EvidenceDurabilityAck, EvidenceKind,
-    EvidenceManifestAck, EvidenceManifestEntry, EvidenceManifestResult, EvidenceManifestStatus,
-    EvidenceUploadTicket, HubDurabilityAuthority, HubDurabilityReceipt, PrivacyClass,
-    ProtocolVersion, RetentionClass, SyncBackpressure, SyncCursor, SyncError, SyncEventAck,
-    SyncEventResult, SyncGoodbye, SyncHelloAck, SyncMessage, SyncSession,
+    sync_message, ArtifactVersion, BackpressureDirective, Compression, EngramErrorCode,
+    ErrorDetail, EventAppendReasonCode, EventAppendStatus, EventEnvelope, EvidenceDurabilityAck,
+    EvidenceKind, EvidenceManifestAck, EvidenceManifestEntry, EvidenceManifestResult,
+    EvidenceManifestStatus, EvidenceUploadTicket, HubDurabilityAuthority, HubDurabilityReceipt,
+    PrivacyClass, ProtocolVersion, RetentionClass, SyncBackpressure, SyncCursor,
+    SyncDirectiveStatus, SyncError, SyncEventAck, SyncEventResult, SyncGoodbye, SyncHelloAck,
+    SyncLane, SyncMessage, SyncSession,
 };
 use engram_core::sync::{operation_digest, ordered_event_batch_hash};
 use engram_edge::sync::protocol::{
@@ -12,8 +13,8 @@ use engram_edge::sync::protocol::{
     build_heartbeat, build_hello, build_hello_with_artifact_versions, validate_event_ack,
     validate_event_ack_with_durable_sequences, validate_evidence_durability_ack,
     validate_evidence_manifest_ack, validate_evidence_upload_ticket, validate_goodbye,
-    validate_hello_ack, LocalEventResultStatus, LocalEventWire, LocalEvidenceManifestDisposition,
-    LocalSyncScope, ProtocolError, ValidatedHelloAck,
+    validate_hello_ack, BackpressureController, LocalEventResultStatus, LocalEventWire,
+    LocalEvidenceManifestDisposition, LocalSyncScope, ProtocolError, ValidatedHelloAck,
 };
 use prost::Message;
 use prost_types::Timestamp;
@@ -120,6 +121,43 @@ fn negotiated(session_id: [u8; 16], cursor: &SyncCursor) -> ValidatedHelloAck {
         }),
     );
     validate_hello_ack(&scope, &offered, Some(cursor), false, &request, &response).unwrap()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn backpressure_message(
+    message_id: [u8; 16],
+    trace_id: [u8; 16],
+    session_id: [u8; 16],
+    directive_id: [u8; 16],
+    revision: u64,
+    directive: BackpressureDirective,
+    lane: SyncLane,
+    recommended_batch_size: u32,
+    expires_at_seconds: i64,
+    supersedes: Option<[u8; 16]>,
+) -> SyncMessage {
+    let mut message = hub_message(
+        message_id,
+        trace_id,
+        session_id,
+        v7(1),
+        sync_message::Body::Backpressure(SyncBackpressure {
+            directive: directive as i32,
+            recommended_batch_size,
+            safe_reason: "bounded local backpressure".to_owned(),
+            directive_id: directive_id.to_vec(),
+            revision,
+            lane: lane as i32,
+            expires_at: Some(Timestamp {
+                seconds: expires_at_seconds,
+                nanos: 0,
+            }),
+            supersedes_directive_id: supersedes.map_or_else(Vec::new, |value| value.to_vec()),
+            ..SyncBackpressure::default()
+        }),
+    );
+    message.in_reply_to_message_id.clear();
+    message
 }
 
 fn event(seed: u8) -> LocalEventWire {
@@ -951,6 +989,403 @@ fn remote_errors_and_unsupported_inbound_effects_fail_closed() {
         validate_event_ack(&scope, &request, &unsupported),
         Err(ProtocolError::UnsupportedLocalEffect)
     );
+}
+
+#[test]
+fn local_backpressure_applies_bounded_event_reduction_and_builds_exact_ack() {
+    let scope = scope();
+    let session_id = v7(90);
+    let negotiated = negotiated(session_id, &cursor(&scope, 91));
+    let now = UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    let directive_id = v7(96);
+    let mut response = hub_message(
+        v7(97),
+        v7(93),
+        session_id,
+        v7(92),
+        sync_message::Body::Backpressure(SyncBackpressure {
+            directive: BackpressureDirective::ReduceBatchSize as i32,
+            recommended_batch_size: 16,
+            retry_after_ms: 0,
+            safe_reason: "local Hub ingress saturation".to_owned(),
+            directive_id: directive_id.to_vec(),
+            revision: 1,
+            lane: SyncLane::Events as i32,
+            expires_at: Some(Timestamp {
+                seconds: 1_700_000_060,
+                nanos: 0,
+            }),
+            ..SyncBackpressure::default()
+        }),
+    );
+    response.in_reply_to_message_id.clear();
+    let mut controller = BackpressureController::new(&negotiated, true, true);
+    let ack = controller
+        .apply(&response, now, v7(98))
+        .expect("bounded local directive applies");
+
+    assert_eq!(controller.maximum_event_batch_size(now), 16);
+    assert!(!controller.evidence_upload_paused(now));
+    assert_eq!(ack.session_id, session_id);
+    assert_eq!(ack.trace_id, response.trace_id);
+    assert_eq!(ack.in_reply_to_message_id, response.message_id);
+    let Some(sync_message::Body::BackpressureAck(body)) = ack.body.as_ref() else {
+        panic!("BackpressureAck body")
+    };
+    assert_eq!(body.directive_id, directive_id);
+    assert_eq!(body.revision, 1);
+    assert_eq!(body.status, SyncDirectiveStatus::Applied as i32);
+    assert!(body.error.is_none());
+    assert_eq!(
+        ack.operation_digest,
+        operation_digest(24, &body.encode_to_vec())
+    );
+
+    let mut plaintext = BackpressureController::new(&negotiated, false, true);
+    assert_eq!(
+        plaintext.apply(&response, now, v7(100)),
+        Err(ProtocolError::UnsupportedLocalEffect)
+    );
+
+    response.operation_digest[0] ^= 1;
+    assert_eq!(
+        controller.apply(&response, now, v7(99)),
+        Err(ProtocolError::InvalidOperationDigest)
+    );
+}
+
+#[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one ordered backpressure revision and expiry state-machine table"
+)]
+fn local_backpressure_pause_expiry_replay_supersession_and_unsafe_effects_fail_closed() {
+    let scope = scope();
+    let session_id = v7(101);
+    let negotiated = negotiated(session_id, &cursor(&scope, 102));
+    let now = UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    let pause_id = v7(107);
+    let pause = backpressure_message(
+        v7(108),
+        v7(109),
+        session_id,
+        pause_id,
+        4,
+        BackpressureDirective::PauseEvidenceUpload,
+        SyncLane::Evidence,
+        0,
+        1_700_000_002,
+        None,
+    );
+    let mut controller = BackpressureController::new(&negotiated, true, true);
+    let first = controller.apply(&pause, now, v7(110)).unwrap();
+    let replay = controller.apply(&pause, now, v7(111)).unwrap();
+    assert_eq!(replay.message_id, first.message_id);
+    let statuses = [&first, &replay].map(|message| {
+        let Some(sync_message::Body::BackpressureAck(body)) = message.body.as_ref() else {
+            panic!("BackpressureAck")
+        };
+        body.status
+    });
+    assert_eq!(statuses, [SyncDirectiveStatus::Applied as i32; 2]);
+    assert!(controller.evidence_upload_paused(now));
+    assert_eq!(controller.maximum_event_batch_size(now), 64);
+    assert!(!controller.evidence_upload_paused(now + Duration::from_secs(2)));
+    let expired_replay = controller
+        .apply(&pause, now + Duration::from_secs(2), v7(111))
+        .unwrap();
+    assert_eq!(expired_replay.message_id, first.message_id);
+    let Some(sync_message::Body::BackpressureAck(expired_replay)) = expired_replay.body else {
+        panic!("BackpressureAck")
+    };
+    assert_eq!(
+        expired_replay.status,
+        SyncDirectiveStatus::Applied as i32,
+        "exact replay returns the cached semantic Ack while getters restore defaults"
+    );
+    assert_eq!(controller.applied_directives(), 1);
+
+    let mut changed_envelope = pause.clone();
+    changed_envelope.message_id = v7(134).to_vec();
+    assert_eq!(
+        controller.apply(&changed_envelope, now, v7(135)),
+        Err(ProtocolError::InvalidBackpressure)
+    );
+    let mut changed_trace = pause.clone();
+    changed_trace.trace_id = v7(136).to_vec();
+    assert_eq!(
+        controller.apply(&changed_trace, now, v7(137)),
+        Err(ProtocolError::InvalidBackpressure)
+    );
+
+    let missing_predecessor = backpressure_message(
+        v7(112),
+        v7(113),
+        session_id,
+        v7(114),
+        5,
+        BackpressureDirective::ReduceBatchSize,
+        SyncLane::Events,
+        8,
+        1_700_000_060,
+        None,
+    );
+    let wrong_predecessor = controller
+        .apply(&missing_predecessor, now, v7(115))
+        .expect("wrong predecessor is acknowledged without changing state");
+    let wrong_predecessor_message_id = wrong_predecessor.message_id.clone();
+    let Some(sync_message::Body::BackpressureAck(wrong_predecessor_body)) = wrong_predecessor.body
+    else {
+        panic!("BackpressureAck")
+    };
+    assert_eq!(
+        wrong_predecessor_body.status,
+        SyncDirectiveStatus::Rejected as i32
+    );
+    assert!(controller.evidence_upload_paused(now));
+    assert_eq!(controller.applied_directives(), 1);
+
+    let metadata_id = v7(116);
+    let metadata = backpressure_message(
+        v7(117),
+        v7(118),
+        session_id,
+        metadata_id,
+        6,
+        BackpressureDirective::MetadataOnly,
+        SyncLane::Evidence,
+        0,
+        1_699_999_999,
+        Some(pause_id),
+    );
+    let rejected = controller.apply(&metadata, now, v7(119)).unwrap();
+    let Some(sync_message::Body::BackpressureAck(rejected)) = rejected.body else {
+        panic!("BackpressureAck")
+    };
+    assert_eq!(rejected.status, SyncDirectiveStatus::Rejected as i32);
+    assert!(rejected.error.is_some());
+
+    let stale = backpressure_message(
+        v7(120),
+        v7(121),
+        session_id,
+        v7(122),
+        3,
+        BackpressureDirective::ReduceBatchSize,
+        SyncLane::Events,
+        8,
+        1_700_000_060,
+        Some(metadata_id),
+    );
+    let stale_ack = controller.apply(&stale, now, v7(123)).unwrap();
+    let stale_message_id = stale_ack.message_id.clone();
+    let Some(sync_message::Body::BackpressureAck(stale_body)) = stale_ack.body else {
+        panic!("BackpressureAck")
+    };
+    assert_eq!(stale_body.status, SyncDirectiveStatus::Superseded as i32);
+
+    let stale_replay = controller.apply(&stale, now, v7(138)).unwrap();
+    assert_eq!(stale_replay.message_id, stale_message_id);
+    let Some(sync_message::Body::BackpressureAck(stale_replay_body)) = stale_replay.body else {
+        panic!("BackpressureAck")
+    };
+    assert_eq!(
+        stale_replay_body.status,
+        SyncDirectiveStatus::Superseded as i32
+    );
+
+    let wrong_predecessor_replay = controller
+        .apply(&missing_predecessor, now, v7(139))
+        .unwrap();
+    assert_eq!(
+        wrong_predecessor_replay.message_id,
+        wrong_predecessor_message_id
+    );
+    let Some(sync_message::Body::BackpressureAck(wrong_predecessor_replay_body)) =
+        wrong_predecessor_replay.body
+    else {
+        panic!("BackpressureAck")
+    };
+    assert_eq!(
+        wrong_predecessor_replay_body.status,
+        SyncDirectiveStatus::Rejected as i32
+    );
+
+    let earlier_applied_replay = controller
+        .apply(&pause, now + Duration::from_secs(2), v7(140))
+        .unwrap();
+    assert_eq!(earlier_applied_replay.message_id, first.message_id);
+    let Some(sync_message::Body::BackpressureAck(earlier_applied_replay_body)) =
+        earlier_applied_replay.body
+    else {
+        panic!("BackpressureAck")
+    };
+    assert_eq!(
+        earlier_applied_replay_body.status,
+        SyncDirectiveStatus::Applied as i32
+    );
+    assert_eq!(controller.applied_directives(), 1);
+
+    let expired_id = v7(143);
+    let expired = backpressure_message(
+        v7(141),
+        v7(142),
+        session_id,
+        expired_id,
+        7,
+        BackpressureDirective::ReduceBatchSize,
+        SyncLane::Events,
+        8,
+        1_699_999_999,
+        Some(metadata_id),
+    );
+    let expired_ack = controller.apply(&expired, now, v7(144)).unwrap();
+    let expired_ack_message_id = expired_ack.message_id.clone();
+    let Some(sync_message::Body::BackpressureAck(expired_body)) = expired_ack.body else {
+        panic!("BackpressureAck")
+    };
+    assert_eq!(expired_body.status, SyncDirectiveStatus::Expired as i32);
+
+    let later_id = v7(147);
+    let later = backpressure_message(
+        v7(145),
+        v7(146),
+        session_id,
+        later_id,
+        8,
+        BackpressureDirective::ReduceBatchSize,
+        SyncLane::Events,
+        4,
+        1_700_000_060,
+        Some(expired_id),
+    );
+    let later_ack = controller.apply(&later, now, v7(148)).unwrap();
+    let Some(sync_message::Body::BackpressureAck(later_body)) = later_ack.body else {
+        panic!("BackpressureAck")
+    };
+    assert_eq!(later_body.status, SyncDirectiveStatus::Applied as i32);
+
+    let expired_replay = controller.apply(&expired, now, v7(149)).unwrap();
+    assert_eq!(expired_replay.message_id, expired_ack_message_id);
+    let Some(sync_message::Body::BackpressureAck(expired_replay_body)) = expired_replay.body else {
+        panic!("BackpressureAck")
+    };
+    assert_eq!(
+        expired_replay_body.status,
+        SyncDirectiveStatus::Expired as i32
+    );
+    assert_eq!(controller.applied_directives(), 2);
+
+    let mut unbounded = backpressure_message(
+        v7(124),
+        v7(125),
+        session_id,
+        v7(126),
+        9,
+        BackpressureDirective::ReduceBatchSize,
+        SyncLane::Events,
+        8,
+        1_700_000_601,
+        Some(metadata_id),
+    );
+    assert_eq!(
+        controller.apply(&unbounded, now, v7(127)),
+        Err(ProtocolError::InvalidBackpressure)
+    );
+    let Some(sync_message::Body::Backpressure(body)) = unbounded.body.as_mut() else {
+        panic!("Backpressure")
+    };
+    body.retry_after_ms = 1;
+    unbounded.operation_digest = operation_digest(17, &body.encode_to_vec()).to_vec();
+    assert_eq!(
+        controller.apply(&unbounded, now, v7(128)),
+        Err(ProtocolError::InvalidBackpressure)
+    );
+
+    let not_reducing = backpressure_message(
+        v7(129),
+        v7(130),
+        session_id,
+        v7(131),
+        1,
+        BackpressureDirective::ReduceBatchSize,
+        SyncLane::Events,
+        64,
+        1_700_000_060,
+        None,
+    );
+    let mut fresh = BackpressureController::new(&negotiated, true, true);
+    assert_eq!(
+        fresh.apply(&not_reducing, now, v7(132)),
+        Err(ProtocolError::InvalidBackpressure)
+    );
+
+    let mut no_evidence = BackpressureController::new(&negotiated, true, false);
+    let unavailable = no_evidence.apply(&pause, now, v7(133)).unwrap();
+    let Some(sync_message::Body::BackpressureAck(unavailable)) = unavailable.body else {
+        panic!("BackpressureAck")
+    };
+    assert_eq!(unavailable.status, SyncDirectiveStatus::Rejected as i32);
+    assert!(!no_evidence.evidence_upload_paused(now));
+}
+
+#[test]
+fn local_backpressure_outcome_cache_fails_closed_before_exact_replay_can_be_evicted() {
+    let scope = scope();
+    let session_id = Uuid::now_v7().into_bytes();
+    let negotiated = negotiated(session_id, &cursor(&scope, 141));
+    let now = UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    let mut controller = BackpressureController::new(&negotiated, true, true);
+    let mut predecessor = None;
+    let mut first = None;
+
+    for revision in 1..=64 {
+        let directive_id = Uuid::now_v7().into_bytes();
+        let directive = backpressure_message(
+            Uuid::now_v7().into_bytes(),
+            Uuid::now_v7().into_bytes(),
+            session_id,
+            directive_id,
+            revision,
+            BackpressureDirective::ReduceBatchSize,
+            SyncLane::Events,
+            1,
+            1_700_000_060,
+            predecessor,
+        );
+        let acknowledgement = controller
+            .apply(&directive, now, Uuid::now_v7().into_bytes())
+            .unwrap();
+        if revision == 1 {
+            first = Some((directive.clone(), acknowledgement.message_id));
+        }
+        predecessor = Some(directive_id);
+    }
+
+    let (first_directive, first_acknowledgement_id) = first.unwrap();
+    let replay = controller
+        .apply(&first_directive, now, Uuid::now_v7().into_bytes())
+        .unwrap();
+    assert_eq!(replay.message_id, first_acknowledgement_id);
+    assert_eq!(controller.applied_directives(), 64);
+
+    let overflow = backpressure_message(
+        Uuid::now_v7().into_bytes(),
+        Uuid::now_v7().into_bytes(),
+        session_id,
+        Uuid::now_v7().into_bytes(),
+        65,
+        BackpressureDirective::ReduceBatchSize,
+        SyncLane::Events,
+        1,
+        1_700_000_060,
+        predecessor,
+    );
+    assert_eq!(
+        controller.apply(&overflow, now, Uuid::now_v7().into_bytes()),
+        Err(ProtocolError::InvalidBackpressure)
+    );
+    assert_eq!(controller.applied_directives(), 64);
 }
 
 #[test]

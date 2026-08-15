@@ -33,7 +33,9 @@ use engram_hub::grpc::sync::{
 };
 use engram_hub::http::evidence_upload::router as evidence_upload_router;
 use engram_hub::sync::postgres::LocalSyncScope as HubLocalSyncScope;
-use engram_hub::sync::service::{LocalEvidenceSyncProfile, LocalSyncHandler};
+use engram_hub::sync::service::{
+    LocalBackpressureProfile, LocalEvidenceSyncProfile, LocalSyncHandler,
+};
 use engram_hub::sync::state::TrustedSyncScope;
 use engram_hub::sync::workload_identity::AuthenticatedSyncHandler;
 use engram_identity::{
@@ -157,6 +159,12 @@ async fn workload_certificate_rotation_preserves_edge_and_hub_sync_state() {
     let temporary = TempDir::new();
     let ledger_path = temporary.path().join("edge.sqlite3");
     seed_edge_ledger(&ledger_path, &signed_contiguous_golden_event());
+    for source_sequence in 1..=65 {
+        seed_edge_ledger(
+            &ledger_path,
+            &signed_contiguous_event(source_sequence, Uuid::now_v7()),
+        );
+    }
 
     let pki = WorkloadTestPki::new();
     let certificate_path = temporary.path().join("robot-svid.pem");
@@ -166,7 +174,14 @@ async fn workload_certificate_rotation_preserves_edge_and_hub_sync_state() {
     write_identity(&certificate_path, &private_key_path, &pki.client);
 
     let registrations = Box::leak(Box::new([evidence_object_schema_registration()]));
-    let handler = LocalSyncHandler::new(database_url.clone(), hub_scope(), registrations, POLICY);
+    let backpressure = LocalBackpressureProfile::try_reduce_event_batch(
+        1,
+        chrono::Duration::seconds(5),
+        "workload-authenticated test ingress pressure",
+    )
+    .expect("local backpressure profile is bounded");
+    let handler = LocalSyncHandler::new(database_url.clone(), hub_scope(), registrations, POLICY)
+        .with_local_backpressure(backpressure.clone());
     let (endpoint, stop, server) = start_mtls_server(handler, &pki.server, &pki.ca_pem).await;
     let first = synchronize_local_events_until_idle(
         &ledger_path,
@@ -174,8 +189,9 @@ async fn workload_certificate_rotation_preserves_edge_and_hub_sync_state() {
     )
     .await
     .expect("first workload-authenticated sync completes");
-    assert_eq!(first.batches_applied, 1);
-    assert_eq!(first.events_resolved, 1);
+    assert_eq!(first.batches_applied, 3);
+    assert_eq!(first.events_resolved, 66);
+    assert_eq!(first.backpressure_directives_applied, 1);
     let durable_before_rotation = edge_sync_facts(&ledger_path);
     stop.send(()).unwrap();
     server.await.unwrap();
@@ -185,7 +201,8 @@ async fn workload_certificate_rotation_preserves_edge_and_hub_sync_state() {
     assert_ne!(rotated_client.cert_pem, pki.client.cert_pem);
     assert_ne!(rotated_server.cert_pem, pki.server.cert_pem);
     write_identity(&certificate_path, &private_key_path, &rotated_client);
-    let handler = LocalSyncHandler::new(database_url, hub_scope(), registrations, POLICY);
+    let handler = LocalSyncHandler::new(database_url, hub_scope(), registrations, POLICY)
+        .with_local_backpressure(backpressure);
     let (endpoint, stop, server) = start_mtls_server(handler, &rotated_server, &pki.ca_pem).await;
     let after_rotation = synchronize_local_events_until_idle(
         &ledger_path,
@@ -195,8 +212,9 @@ async fn workload_certificate_rotation_preserves_edge_and_hub_sync_state() {
     .expect("rotated workload credentials reconnect from durable state");
     assert_eq!(after_rotation.batches_applied, 0);
     assert_eq!(after_rotation.events_resolved, 0);
+    assert_eq!(after_rotation.backpressure_directives_applied, 0);
     assert_eq!(edge_sync_facts(&ledger_path), durable_before_rotation);
-    assert_eq!(hub_rotation_counts(&admin_url).await, (1, 1, 1, 2));
+    assert_eq!(hub_rotation_counts(&admin_url).await, (66, 3, 66, 2));
 
     stop.send(()).unwrap();
     server.await.unwrap();
@@ -219,7 +237,14 @@ async fn edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effe
     seed_edge_ledger(&ledger_path, &event_wire);
 
     let registrations = Box::leak(Box::new([evidence_object_schema_registration()]));
+    let plaintext_backpressure = LocalBackpressureProfile::try_reduce_event_batch(
+        1,
+        chrono::Duration::seconds(5),
+        "configured but forbidden on plaintext",
+    )
+    .expect("bounded local backpressure profile");
     let handler = LocalSyncHandler::new(database_url, hub_scope(), registrations, POLICY)
+        .with_local_backpressure(plaintext_backpressure)
         .try_with_site_artifact_versions(site_artifacts())
         .expect("site artifact snapshot is valid");
     let (endpoint, stop, server) = start_server(handler).await;
@@ -252,6 +277,7 @@ async fn edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effe
     .expect("pending Event operation replays after the lost Ack");
     assert_eq!(replay.batches_applied, 1);
     assert_eq!(replay.events_resolved, 1);
+    assert_eq!(replay.backpressure_directives_applied, 0);
     assert_eq!(replay.artifact_update_hints, site_artifacts());
     let first = edge_sync_facts(&ledger_path);
     assert_eq!(first.operation_count, 1);
@@ -301,6 +327,7 @@ async fn edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effe
     .expect("reconnect resumes from the persisted cursor and closes idle");
     assert_eq!(idle.batches_applied, 0);
     assert_eq!(idle.events_resolved, 0);
+    assert_eq!(idle.backpressure_directives_applied, 0);
     assert_eq!(idle.artifact_update_hints, site_artifacts());
     let second = edge_sync_facts(&ledger_path);
     assert_eq!(
@@ -341,6 +368,10 @@ async fn edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effe
 
 #[tokio::test]
 #[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one ordered mTLS Evidence pause, transfer, and reconnect acceptance scenario"
+)]
 async fn edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effect() {
     let database_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL")
         .expect("site-ledger test URL supplied by harness");
@@ -361,6 +392,13 @@ async fn edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effec
     .expect("exact Edge MCAP fixture is written at the server-owned locator");
     seed_edge_mcap_evidence(&ledger_path);
 
+    let pki = WorkloadTestPki::new();
+    let certificate_path = temporary.path().join("robot-svid.pem");
+    let private_key_path = temporary.path().join("robot-svid-key.pem");
+    let ca_path = temporary.path().join("bundle.pem");
+    fs::write(&ca_path, &pki.ca_pem).expect("test trust bundle is written");
+    write_identity(&certificate_path, &private_key_path, &pki.client);
+
     let upload_router = evidence_upload_router(
         database_url.clone(),
         hub_scope(),
@@ -369,14 +407,21 @@ async fn edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effec
     )
     .expect("local Evidence upload router is valid");
     let (upload_origin, stop_http, http_server) = start_http_server(upload_router).await;
-    let profile = LocalEvidenceSyncProfile::try_new(&upload_origin, EVIDENCE_UPLOAD_CAPABILITY)
-        .expect("local Evidence sync profile is valid");
+    let evidence_profile =
+        LocalEvidenceSyncProfile::try_new(&upload_origin, EVIDENCE_UPLOAD_CAPABILITY)
+            .expect("local Evidence sync profile is valid");
+    let backpressure = LocalBackpressureProfile::try_pause_evidence(
+        chrono::Duration::milliseconds(200),
+        "workload-authenticated Evidence ingress pressure",
+    )
+    .expect("local Evidence pause is bounded");
     let registrations = Box::leak(Box::new([evidence_object_schema_registration()]));
     let handler = LocalSyncHandler::new(database_url, hub_scope(), registrations, POLICY)
-        .with_local_evidence(profile);
-    let (endpoint, stop_grpc, grpc_server) = start_server(handler).await;
-    let config = LocalSyncConfig::try_new(endpoint, uuid(PEER_ID).into_bytes(), edge_scope())
-        .expect("local sync configuration is valid")
+        .with_local_evidence(evidence_profile)
+        .with_local_backpressure(backpressure);
+    let (endpoint, stop_grpc, grpc_server) =
+        start_mtls_server(handler, &pki.server, &pki.ca_pem).await;
+    let config = mtls_edge_config(endpoint, &certificate_path, &private_key_path, &ca_path)
         .with_evidence_upload(
             EvidenceUploadConfig::try_new(
                 edge_evidence_root,
@@ -386,6 +431,7 @@ async fn edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effec
             .expect("local Edge Evidence upload configuration is valid"),
         );
 
+    let started = Instant::now();
     let first = timeout(
         Duration::from_secs(15),
         synchronize_local_events_until_idle(&ledger_path, config.clone()),
@@ -397,6 +443,11 @@ async fn edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effec
     assert_eq!(first.events_resolved, 1);
     assert_eq!(first.evidence_uploaded, 1);
     assert_eq!(first.evidence_durable, 1);
+    assert_eq!(first.backpressure_directives_applied, 1);
+    assert!(
+        started.elapsed() >= Duration::from_millis(150),
+        "new Evidence selection waits for the authenticated pause to expire"
+    );
     assert_eq!(
         fs::read(hub_evidence_root.join(format!("{}.mcap", uuid(EVIDENCE_ID))))
             .expect("Hub Evidence object is durable"),
@@ -596,8 +647,13 @@ async fn next_sync_message(inbound: &mut tonic::Streaming<SyncMessage>) -> SyncM
 }
 
 fn signed_contiguous_golden_event() -> Vec<u8> {
+    signed_contiguous_event(0, uuid(EVENT_ID))
+}
+
+fn signed_contiguous_event(source_sequence: u64, event_id: Uuid) -> Vec<u8> {
     let mut event = EventEnvelope::decode(GOLDEN_WIRE).expect("golden Event decodes");
-    event.source_sequence = Some(0);
+    event.event_id = event_id.as_bytes().to_vec();
+    event.source_sequence = Some(source_sequence);
     event.content_hash.clear();
     event.signature = None;
     let validated = decode_and_validate(

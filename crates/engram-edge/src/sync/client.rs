@@ -39,9 +39,9 @@ use super::protocol::{
     build_hello_with_artifact_versions, replay_evidence_upload_complete,
     restore_evidence_upload_ticket, validate_event_ack_with_durable_sequences,
     validate_evidence_durability_ack, validate_evidence_manifest_ack,
-    validate_evidence_upload_ticket, validate_goodbye, validate_hello_ack, LocalEventResultStatus,
-    LocalEvidenceManifestDisposition, ProtocolError, ValidatedEvidenceUploadTicket,
-    ValidatedHelloAck, ValidatedLocalEventResult,
+    validate_evidence_upload_ticket, validate_goodbye, validate_hello_ack, BackpressureController,
+    LocalEventResultStatus, LocalEvidenceManifestDisposition, ProtocolError,
+    ValidatedEvidenceUploadTicket, ValidatedHelloAck, ValidatedLocalEventResult,
 };
 use super::store::{BatchIdentity, EdgeSyncStore, LocalSyncPeerId, PendingEventBatch};
 use super::{ArtifactHintState, EvidenceUploadConfig, LocalSyncConfig};
@@ -117,6 +117,9 @@ pub struct LocalSyncRunSummary {
     pub evidence_uploaded: u64,
     /// Exact Evidence items acknowledged durable by the local Hub candidate.
     pub evidence_durable: u64,
+    /// Authenticated local-development backpressure directives applied and
+    /// acknowledged during this connection.
+    pub backpressure_directives_applied: u64,
     /// Complete validated Hub site artifact snapshot, for comparison only.
     pub artifact_update_hints: Vec<engram_core::proto::ArtifactVersion>,
 }
@@ -406,9 +409,8 @@ async fn synchronize_store_until_idle(
         outbound,
         mut inbound,
         session,
+        mut backpressure,
     } = establish_local_sync(store, config, &mut health, artifact_hints).await?;
-    let maximum_events = usize::try_from(session.maximum_event_batch_size())
-        .map_err(|_| LocalSyncError::Protocol)?;
     let mut evidence_queue = config
         .evidence_upload()
         .map(|_| guarded_store_operation(health.as_deref(), || EvidenceQueue::open(ledger_path)))
@@ -418,6 +420,9 @@ async fn synchronize_store_until_idle(
         ..LocalSyncRunSummary::default()
     };
     loop {
+        let maximum_events =
+            usize::try_from(backpressure.maximum_event_batch_size(SystemTime::now()))
+                .map_err(|_| LocalSyncError::Protocol)?;
         let identity = BatchIdentity::try_new(new_id(), new_id(), new_id())
             .map_err(|_| LocalSyncError::LocalInvariant)?;
         let pending = guarded_store_operation(health.as_deref(), || {
@@ -428,6 +433,14 @@ async fn synchronize_store_until_idle(
                 close_cleanly(&outbound, &mut inbound, session.session_id()).await?;
                 return Ok(summary);
             };
+            if let Some(resume_at) = backpressure.evidence_resume_at(SystemTime::now()) {
+                let delay = resume_at
+                    .duration_since(SystemTime::now())
+                    .unwrap_or_default()
+                    .min(Duration::from_millis(100));
+                sleep(delay).await;
+                continue;
+            }
             let candidate = guarded_store_operation(health.as_deref(), || {
                 queue.next_eligible(session.maximum_evidence_batch_bytes())
             })?;
@@ -455,6 +468,7 @@ async fn synchronize_store_until_idle(
                 candidate,
                 &outbound,
                 &mut inbound,
+                &mut backpressure,
                 health.as_deref(),
                 &mut summary,
             )
@@ -468,6 +482,7 @@ async fn synchronize_store_until_idle(
             store,
             &outbound,
             &mut inbound,
+            &mut backpressure,
             health.as_deref(),
             &mut summary,
         )
@@ -483,6 +498,7 @@ struct EstablishedLocalSync {
     outbound: mpsc::Sender<SyncMessage>,
     inbound: tonic::Streaming<SyncMessage>,
     session: ValidatedHelloAck,
+    backpressure: BackpressureController,
 }
 
 async fn establish_local_sync(
@@ -532,6 +548,11 @@ async fn establish_local_sync(
         &hello_response,
     )
     .map_err(|_| LocalSyncError::Protocol)?;
+    let backpressure = BackpressureController::new(
+        &session,
+        config.tls().is_some(),
+        config.evidence_upload().is_some(),
+    );
     if config.tls().is_some() {
         if let Some(health) = health.as_deref_mut() {
             health.report_connected();
@@ -549,6 +570,7 @@ async fn establish_local_sync(
         outbound,
         inbound,
         session,
+        backpressure,
     })
 }
 
@@ -560,12 +582,19 @@ async fn synchronize_one_local_event(
     store: &mut EdgeSyncStore,
     outbound: &mpsc::Sender<SyncMessage>,
     inbound: &mut tonic::Streaming<SyncMessage>,
+    backpressure: &mut BackpressureController,
     health: Option<&SyncHealthReporter>,
     summary: &mut LocalSyncRunSummary,
 ) -> Result<bool, LocalSyncError> {
     let request = pending_message(&pending, session_id);
     within_transport_deadline(PROTOCOL_RESPONSE_TIMEOUT, outbound.send(request.clone())).await?;
-    let response = next_message(inbound).await?;
+    let response = await_expected(
+        outbound,
+        inbound,
+        backpressure,
+        &mut summary.backpressure_directives_applied,
+    )
+    .await?;
     let previously_durable = guarded_store_operation(health, || {
         store.durable_source_sequences_after_cursor(scope)
     })?;
@@ -600,6 +629,7 @@ async fn synchronize_one_local_evidence(
     candidate: UploadCandidate,
     outbound: &mpsc::Sender<SyncMessage>,
     inbound: &mut tonic::Streaming<SyncMessage>,
+    backpressure: &mut BackpressureController,
     health: Option<&SyncHealthReporter>,
     summary: &mut LocalSyncRunSummary,
 ) -> Result<(), LocalSyncError> {
@@ -700,7 +730,13 @@ async fn synchronize_one_local_evidence(
                 outbound.send(manifest.message.clone()),
             )
             .await?;
-            let manifest_response = next_message(inbound).await?;
+            let manifest_response = await_expected(
+                outbound,
+                inbound,
+                backpressure,
+                &mut summary.backpressure_directives_applied,
+            )
+            .await?;
             match validate_evidence_manifest_ack(&manifest.message, &manifest_response)
                 .map_err(map_evidence_protocol_error)?
             {
@@ -718,7 +754,13 @@ async fn synchronize_one_local_evidence(
                 }
                 LocalEvidenceManifestDisposition::UploadRequired => {}
             }
-            let ticket_response = next_message(inbound).await?;
+            let ticket_response = await_expected(
+                outbound,
+                inbound,
+                backpressure,
+                &mut summary.backpressure_directives_applied,
+            )
+            .await?;
             let ticket = validate_evidence_upload_ticket(
                 &manifest.message,
                 &ticket_response,
@@ -775,7 +817,13 @@ async fn synchronize_one_local_evidence(
         complete
     };
     within_transport_deadline(PROTOCOL_RESPONSE_TIMEOUT, outbound.send(complete.clone())).await?;
-    let durability_response = next_message(inbound).await?;
+    let durability_response = await_expected(
+        outbound,
+        inbound,
+        backpressure,
+        &mut summary.backpressure_directives_applied,
+    )
+    .await?;
     let receipt = validate_evidence_durability_ack(&complete, &durability_response)
         .map_err(map_evidence_protocol_error)?;
     guarded_store_operation(health, || {
@@ -1104,6 +1152,30 @@ async fn next_message(
     within_transport_deadline(PROTOCOL_RESPONSE_TIMEOUT, inbound.message())
         .await?
         .ok_or(LocalSyncError::Transport)
+}
+
+async fn await_expected(
+    outbound: &mpsc::Sender<SyncMessage>,
+    inbound: &mut tonic::Streaming<SyncMessage>,
+    backpressure: &mut BackpressureController,
+    applied_directives: &mut u64,
+) -> Result<SyncMessage, LocalSyncError> {
+    loop {
+        let response = next_message(inbound).await?;
+        if matches!(response.body, Some(sync_message::Body::Backpressure(_))) {
+            let acknowledgement = backpressure
+                .apply(&response, SystemTime::now(), new_id())
+                .map_err(|_| LocalSyncError::Protocol)?;
+            let Some(sync_message::Body::BackpressureAck(_)) = acknowledgement.body.as_ref() else {
+                return Err(LocalSyncError::LocalInvariant);
+            };
+            *applied_directives = backpressure.applied_directives();
+            within_transport_deadline(PROTOCOL_RESPONSE_TIMEOUT, outbound.send(acknowledgement))
+                .await?;
+            continue;
+        }
+        return Ok(response);
+    }
 }
 
 async fn within_transport_deadline<T, E>(
