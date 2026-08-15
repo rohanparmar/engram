@@ -3,3 +3,9 @@
 !adapters/ros2/
 !adapters/ros2/engram_ros/
 !adapters/ros2/engram_ros/**
+!gen/
+!gen/cpp/
+!gen/cpp/**
+!tests/
+!tests/fixtures/
+!tests/fixtures/golden_event.pb

@@ -9136,3 +9136,60 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `7d936ad3c718ebff60e2f28666e6d8ad7818083b` on 2026-08-15. Formal M3-008
   remains `TODO`; this receipt does not expand the bounded M3-008B completion
   claim.
+
+## 2026-08-15 — M3-008C ExactEventWire relay scope decision
+
+- **Authorization boundary:** The user authorized one bounded implementation
+  objective. Formal M3-008 and its dependencies remain `TODO`, and the full ROS
+  adapter RFC remains Draft.
+- **Interface decision:** The ROS application envelope carries an exact,
+  already-authored Event wire. The relay never mutates, re-encodes, constructs,
+  signs, or infers that Event.
+- **Admission boundary:** The bytes remain a candidate until engramd returns
+  `ACCEPTED` or `DUPLICATE`. Possession of an exact wire grants no authority or
+  source trust, and the configured request scope remains independently checked.
+- **Equality boundary:** Live/MCAP equality for this slice means byte identity
+  of the extracted inner wire and its ordered batch hash. It is not
+  conventional ROS semantic mapping or independent Event construction.
+- **Durability boundary:** Retries retain identical bytes. This slice adds no
+  adapter-local database, and unresolved shutdown must not be represented as
+  acknowledgement.
+- **Completed implementation:** The optional lifecycle profile now accepts only
+  `engram_ros/msg/ExactEventWire`, unwraps the bounded XCDRv1 `PLAIN_CDR`
+  carrier, structurally preflights the exact inner Event wire without decoding
+  and re-encoding it, computes the one-event Draft batch hash, and submits the
+  unchanged bytes through a generated local gRPC client on a dedicated worker.
+  Capture-only behavior remains the default.
+- **Retry and acknowledgement decision:** One candidate may be pending.
+  `UNAVAILABLE`, `DEADLINE_EXCEEDED`, and the one explicitly bounded local
+  storage-unavailable response retry with exponential backoff and identical
+  bytes. Only one matching `ACCEPTED` or `DUPLICATE` result with
+  `LOCAL_DEVELOPMENT_ONLY` resolves durably. Rejection/quarantine is terminal;
+  malformed or scope-mismatched receipts latch fatal. Deactivation, cleanup,
+  error handling, and shutdown refuse to represent an unresolved candidate as
+  acknowledgement.
+- **Edge cases and resource limits:** The carrier supports only big- and
+  little-endian XCDRv1 `PLAIN_CDR`, verifies declared zero terminal padding, and
+  bounds the inner wire at 1 MiB. Structural scanning bounds causal parents at
+  256, evidence references at 256, metadata nodes at 4096, metadata depth at
+  32, and unknown-group depth; duplicate Event identity fields fail closed.
+  Duplicate unknown fields remain byte-identical through retry.
+- **Fixed-point review corrections:** Spec review required the exact
+  `highest_durable_source_sequence` on single-event `ACCEPTED`/`DUPLICATE`
+  replies before retained bytes may be released. Security review moved UUIDv7
+  and non-zero trace identity failures ahead of append. Standards review made
+  the relay non-movable, made the installed intake library explicitly shared so
+  private transport link details stay encapsulated, and added a destructor-owned
+  bounded drain/report path for ordinary process teardown. Regression tests
+  cover every correction, including zero as a valid exact source sequence and
+  destruction while a retry is pending.
+- **Validation evidence:** The final pinned ROS image
+  `engram-ros-canonical:m3-008c-final-green` built and returned **59/59** package
+  result records green: 53 focused GTest cases across queue, capture, direct
+  MCAP, lifecycle, exact relay, and real in-process gRPC behavior plus six
+  successful ament/CTest wrappers. Targeted pinned C++ formatting and diff
+  hygiene passed. Publication receipts are recorded separately when complete.
+- **Future guidance:** Do not generalize `ExactEventWire` into a conventional
+  ROS mapping. Formal M3-008 still requires accepted canonical mapping,
+  tf2/clock semantics, service/action invocation, full adapter restart/spool,
+  production authentication, and bounded untrusted DDS/MCAP allocation.

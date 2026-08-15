@@ -56,6 +56,23 @@ authorized artifact digest, validate channel/schema/QoS/hash facts, enforce
 resource bounds before upstream allocations, and quarantine partial reads
 until verified EOF.
 
+### Non-normative implementation note — M3-008C
+
+On 2026-08-15 the user authorized one bounded implementation objective: an
+`ExactEventWire` relay whose ROS application envelope carries one
+already-authored exact `EventEnvelope` wire. The relay may bound and unwrap
+that wire, compute `AppendEvents` framing metadata, and resend the identical
+bytes. It must not construct, normalize, re-encode, sign, or infer Event
+fields. This authorization does not accept `CanonicalRosInputV1`,
+`ros-semantic-v1`, conventional ROS mappings, clock/tf2/invocation semantics,
+or this RFC.
+
+`ExactEventWire` is a local byte-preserving implementation type. Its contents
+remain candidate input: byte preservation alone is not evidence of canonical
+meaning, source policy, integrity, authority, or durability. Only engramd may
+return the bounded local admission result, and only `ACCEPTED` or `DUPLICATE`
+resolves that candidate durably for this development profile.
+
 ## Motivation
 
 The task requires `rclcpp` lifecycle nodes, configured topic/service/action
