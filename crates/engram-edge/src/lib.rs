@@ -61,7 +61,7 @@ use crate::degraded::{
     StateMachineHealth,
 };
 use crate::sync::protocol::LocalSyncScope;
-use crate::sync::{LocalSyncConfig, WorkloadTlsClientConfig};
+use crate::sync::{EvidenceUploadConfig, LocalSyncConfig, WorkloadTlsClientConfig};
 
 const RECEIPT_SCHEMA_VERSION: u8 = 1;
 const HEALTH_SCHEMA_VERSION: u8 = 2;
@@ -287,6 +287,9 @@ impl Config {
         let mut sync_private_key = None;
         let mut sync_ca_certificate = None;
         let mut sync_server_name = None;
+        let mut sync_evidence_root = None;
+        let mut sync_evidence_upload_capability = None;
+        let mut sync_evidence_upload_origin = None;
         let mut adapter_grpc_bind = None;
         let mut adapter_tenant_id = None;
         let mut adapter_site_id = None;
@@ -339,6 +342,15 @@ impl Config {
                     parse_unique_utf8(&mut arguments, sync_ca_certificate.as_ref())?;
             } else if argument == "--sync-server-name" {
                 sync_server_name = parse_unique_utf8(&mut arguments, sync_server_name.as_ref())?;
+            } else if argument == "--sync-evidence-root" {
+                sync_evidence_root =
+                    parse_unique_utf8(&mut arguments, sync_evidence_root.as_ref())?;
+            } else if argument == "--sync-evidence-upload-capability" {
+                sync_evidence_upload_capability =
+                    parse_unique_utf8(&mut arguments, sync_evidence_upload_capability.as_ref())?;
+            } else if argument == "--sync-evidence-upload-origin" {
+                sync_evidence_upload_origin =
+                    parse_unique_utf8(&mut arguments, sync_evidence_upload_origin.as_ref())?;
             } else if argument == "--adapter-grpc-bind" {
                 if adapter_grpc_bind.is_some() {
                     return Err(DaemonError::InvalidConfig);
@@ -393,6 +405,9 @@ impl Config {
             private_key: sync_private_key,
             ca_certificate: sync_ca_certificate,
             server_name: sync_server_name,
+            evidence_root: sync_evidence_root,
+            evidence_upload_capability: sync_evidence_upload_capability,
+            evidence_upload_origin: sync_evidence_upload_origin,
         })?
         .map(Box::new);
         let adapter = parse_adapter_ingress_config(AdapterArguments {
@@ -519,6 +534,9 @@ struct SyncArguments {
     private_key: Option<String>,
     ca_certificate: Option<String>,
     server_name: Option<String>,
+    evidence_root: Option<String>,
+    evidence_upload_capability: Option<String>,
+    evidence_upload_origin: Option<String>,
 }
 
 fn parse_local_sync_config(
@@ -535,6 +553,9 @@ fn parse_local_sync_config(
         private_key,
         ca_certificate,
         server_name,
+        evidence_root,
+        evidence_upload_capability,
+        evidence_upload_origin,
     } = arguments;
     let (endpoint, peer_id, tenant_id, site_id, robot_id, robot_boot_id) = match (
         endpoint,
@@ -545,9 +566,17 @@ fn parse_local_sync_config(
         robot_boot_id,
     ) {
         (None, None, None, None, None, None) => {
-            if [certificate, private_key, ca_certificate, server_name]
-                .into_iter()
-                .any(|value| value.is_some())
+            if [
+                certificate,
+                private_key,
+                ca_certificate,
+                server_name,
+                evidence_root,
+                evidence_upload_capability,
+                evidence_upload_origin,
+            ]
+            .into_iter()
+            .any(|value| value.is_some())
             {
                 return Err(DaemonError::InvalidConfig);
             }
@@ -583,12 +612,27 @@ fn parse_local_sync_config(
         ),
         _ => return Err(DaemonError::InvalidConfig),
     };
-    match tls {
+    let evidence_upload = match (
+        evidence_root,
+        evidence_upload_capability,
+        evidence_upload_origin,
+    ) {
+        (None, None, None) => None,
+        (Some(root), Some(capability), Some(upload_origin)) => Some(
+            EvidenceUploadConfig::try_new(PathBuf::from(root), capability, &upload_origin)
+                .map_err(|_| DaemonError::InvalidConfig)?,
+        ),
+        _ => return Err(DaemonError::InvalidConfig),
+    };
+    let config = match tls {
         Some(tls) => LocalSyncConfig::try_new_mtls(endpoint, parse_uuid(&peer_id)?, scope, tls),
         None => LocalSyncConfig::try_new(endpoint, parse_uuid(&peer_id)?, scope),
     }
-    .map(Some)
-    .map_err(|_| DaemonError::InvalidConfig)
+    .map_err(|_| DaemonError::InvalidConfig)?;
+    Ok(Some(match evidence_upload {
+        Some(evidence_upload) => config.with_evidence_upload(evidence_upload),
+        None => config,
+    }))
 }
 
 fn parse_uuid(value: &str) -> Result<[u8; 16], DaemonError> {
@@ -1547,15 +1591,30 @@ mod tests {
         connection
             .execute(
                 "INSERT INTO edge_evidence_queue_items_v1 (
-                     evidence_id, site_id, kind, local_locator, sha256, byte_size,
-                     privacy_class, retention_class, scope
+                     evidence_id, site_id, kind, local_locator, mime_type, sha256,
+                     byte_size, created_at_seconds, created_at_nanos, encrypted,
+                     key_reference, privacy_class, retention_class,
+                     source_actor_id, scope
                  ) VALUES (
-                     ?1, ?2, 1, 'captures/race.mcap', ?3,
-                     '00000000000000000016', 1, 2, 'LOCAL_DEVELOPMENT_ONLY'
+                     ?1, ?2, 1, 'captures/race.mcap', 'application/mcap', ?3,
+                     '00000000000000000016', 1700000000, 123456789, 0, X'',
+                     1, 2, ?4, 'LOCAL_DEVELOPMENT_ONLY'
                  )",
-                params![[0x61_u8; 16], [0x62_u8; 16], [0x63_u8; 32]],
+                params![
+                    scheduler_uuid_v7(0x61),
+                    scheduler_uuid_v7(0x62),
+                    [0x63_u8; 32],
+                    scheduler_uuid_v7(0x64),
+                ],
             )
             .expect("valid local-development Evidence fixture inserts");
+    }
+
+    fn scheduler_uuid_v7(seed: u8) -> [u8; 16] {
+        let mut value = [seed; 16];
+        value[6] = 0x70 | (seed & 0x0f);
+        value[8] = 0x80 | (seed & 0x3f);
+        value
     }
 
     fn insert_scheduler_event(connection: &Connection) -> rusqlite::Result<usize> {
@@ -1706,6 +1765,61 @@ mod tests {
         non_v7_scope[7] = "00000000-0000-4000-8000-000000000001";
         assert_eq!(
             Config::parse(args(&non_v7_scope)).err(),
+            Some(DaemonError::InvalidConfig)
+        );
+    }
+
+    #[test]
+    fn optional_evidence_upload_configuration_is_all_or_none() {
+        let complete = [
+            "--ledger-path",
+            "/var/lib/engram/edge.sqlite3",
+            "--health-bind",
+            "127.0.0.1:8080",
+            "--hub-endpoint",
+            "http://127.0.0.1:50051",
+            "--sync-peer-id",
+            "01989abc-0000-7000-8000-000000000001",
+            "--sync-tenant-id",
+            "01989abc-0000-7000-8000-000000000002",
+            "--sync-site-id",
+            "01989abc-0000-7000-8000-000000000003",
+            "--sync-robot-id",
+            "01989abc-0000-7000-8000-000000000004",
+            "--sync-robot-boot-id",
+            "01989abc-0000-7000-8000-000000000005",
+            "--sync-evidence-root",
+            "/var/lib/engram/evidence",
+            "--sync-evidence-upload-capability",
+            "0123456789abcdef0123456789abcdef",
+            "--sync-evidence-upload-origin",
+            "http://127.0.0.1:50052",
+        ];
+        assert!(Config::parse(args(&complete)).is_ok());
+
+        assert_eq!(
+            Config::parse(args(&complete[..complete.len() - 2])).err(),
+            Some(DaemonError::InvalidConfig)
+        );
+        assert_eq!(
+            Config::parse(args(&complete[..complete.len() - 4])).err(),
+            Some(DaemonError::InvalidConfig)
+        );
+        assert!(Config::parse(args(&complete[..complete.len() - 6])).is_ok());
+        assert_eq!(
+            Config::parse(args(&[
+                "--ledger-path",
+                "/var/lib/engram/edge.sqlite3",
+                "--health-bind",
+                "127.0.0.1:8080",
+                "--sync-evidence-root",
+                "/var/lib/engram/evidence",
+                "--sync-evidence-upload-capability",
+                "0123456789abcdef0123456789abcdef",
+                "--sync-evidence-upload-origin",
+                "http://127.0.0.1:50052",
+            ]))
+            .err(),
             Some(DaemonError::InvalidConfig)
         );
     }

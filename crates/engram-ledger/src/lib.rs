@@ -38,9 +38,19 @@ const MIGRATION_V3: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../db/edge/0003_sync_durability.sql"
 ));
+const MIGRATION_V4: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../db/edge/0004_evidence_sync_descriptor.sql"
+));
+const MIGRATION_V5: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../db/edge/0005_evidence_upload_attempts.sql"
+));
 const MIGRATION_V1_ID: &str = "engram.edge-event-ledger/0001-local-candidate";
 const MIGRATION_V2_ID: &str = "engram.edge-offline-queues/0002-local-candidate";
 const MIGRATION_V3_ID: &str = "engram.edge-sync-durability/0003-local-candidate";
+const MIGRATION_V4_ID: &str = "engram.edge-evidence-sync-descriptor/0004-local-candidate";
+const MIGRATION_V5_ID: &str = "engram.edge-evidence-upload-attempts/0005-local-candidate";
 const LOCAL_SCOPE: &str = "local-development-only";
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 /// Maximum number of events returned by one bounded replay.
@@ -357,7 +367,7 @@ impl From<rusqlite::Error> for LedgerError {
     }
 }
 
-/// Validates an existing version-3 edge ledger without creating or migrating it.
+/// Validates an existing version-5 edge ledger without creating or migrating it.
 ///
 /// Queue consumers use this owner-provided check so the exact tables, indexes,
 /// triggers, constraints, migration markers, and foreign keys are validated by
@@ -366,7 +376,7 @@ impl From<rusqlite::Error> for LedgerError {
 ///
 /// # Errors
 ///
-/// Returns [`LedgerError::SchemaVersionMismatch`] when the exact version-3
+/// Returns [`LedgerError::SchemaVersionMismatch`] when the exact version-5
 /// schema is absent or incompatible, or a stable storage error when validation
 /// cannot safely complete.
 pub fn validate_existing_offline_queue_schema(path: impl AsRef<Path>) -> Result<(), LedgerError> {
@@ -389,11 +399,13 @@ pub fn validate_existing_offline_queue_schema(path: impl AsRef<Path>) -> Result<
             (1, MIGRATION_V1_ID.to_owned()),
             (2, MIGRATION_V2_ID.to_owned()),
             (3, MIGRATION_V3_ID.to_owned()),
+            (4, MIGRATION_V4_ID.to_owned()),
+            (5, MIGRATION_V5_ID.to_owned()),
         ]
     {
         return Err(LedgerError::SchemaVersionMismatch);
     }
-    validate_schema(&transaction, 3)?;
+    validate_schema(&transaction, 5)?;
     validate_foreign_keys(&transaction)?;
     let quick_check: String =
         transaction.query_row("PRAGMA quick_check(1)", [], |row| row.get(0))?;
@@ -1029,17 +1041,41 @@ fn initialize_schema(connection: &mut Connection) -> Result<(), LedgerError> {
             validate_v1_migration_bound(&transaction)?;
             transaction.execute_batch(MIGRATION_V2)?;
             transaction.execute_batch(MIGRATION_V3)?;
+            migrate_v4_evidence_descriptor(&transaction)?;
+            migrate_v5_upload_attempts(&transaction)?;
         }
         [(1, migration_v1), (2, migration_v2)]
             if migration_v1 == MIGRATION_V1_ID && migration_v2 == MIGRATION_V2_ID =>
         {
             validate_schema(&transaction, 2)?;
             transaction.execute_batch(MIGRATION_V3)?;
+            migrate_v4_evidence_descriptor(&transaction)?;
+            migrate_v5_upload_attempts(&transaction)?;
         }
         [(1, migration_v1), (2, migration_v2), (3, migration_v3)]
             if migration_v1 == MIGRATION_V1_ID
                 && migration_v2 == MIGRATION_V2_ID
-                && migration_v3 == MIGRATION_V3_ID => {}
+                && migration_v3 == MIGRATION_V3_ID =>
+        {
+            validate_schema(&transaction, 3)?;
+            migrate_v4_evidence_descriptor(&transaction)?;
+            migrate_v5_upload_attempts(&transaction)?;
+        }
+        [(1, migration_v1), (2, migration_v2), (3, migration_v3), (4, migration_v4)]
+            if migration_v1 == MIGRATION_V1_ID
+                && migration_v2 == MIGRATION_V2_ID
+                && migration_v3 == MIGRATION_V3_ID
+                && migration_v4 == MIGRATION_V4_ID =>
+        {
+            validate_schema(&transaction, 4)?;
+            migrate_v5_upload_attempts(&transaction)?;
+        }
+        [(1, migration_v1), (2, migration_v2), (3, migration_v3), (4, migration_v4), (5, migration_v5)]
+            if migration_v1 == MIGRATION_V1_ID
+                && migration_v2 == MIGRATION_V2_ID
+                && migration_v3 == MIGRATION_V3_ID
+                && migration_v4 == MIGRATION_V4_ID
+                && migration_v5 == MIGRATION_V5_ID => {}
         _ => return Err(LedgerError::SchemaVersionMismatch),
     }
     if migration_markers(&transaction)?
@@ -1047,11 +1083,13 @@ fn initialize_schema(connection: &mut Connection) -> Result<(), LedgerError> {
             (1, MIGRATION_V1_ID.to_owned()),
             (2, MIGRATION_V2_ID.to_owned()),
             (3, MIGRATION_V3_ID.to_owned()),
+            (4, MIGRATION_V4_ID.to_owned()),
+            (5, MIGRATION_V5_ID.to_owned()),
         ]
     {
         return Err(LedgerError::SchemaVersionMismatch);
     }
-    validate_schema(&transaction, 3)?;
+    validate_schema(&transaction, 5)?;
     transaction.commit()?;
     Ok(())
 }
@@ -1080,6 +1118,41 @@ fn validate_v1_migration_bound(connection: &Connection) -> Result<(), LedgerErro
     Ok(())
 }
 
+fn migrate_v4_evidence_descriptor(connection: &Connection) -> Result<(), LedgerError> {
+    let has_legacy_evidence_state: bool = connection.query_row(
+        "SELECT
+            EXISTS (SELECT 1 FROM edge_evidence_queue_items_v1)
+            OR EXISTS (SELECT 1 FROM edge_evidence_retention_decisions_v1)",
+        [],
+        |row| row.get(0),
+    )?;
+    if has_legacy_evidence_state {
+        return Err(LedgerError::SchemaVersionMismatch);
+    }
+    connection.execute_batch(MIGRATION_V4)?;
+    Ok(())
+}
+
+fn migrate_v5_upload_attempts(connection: &Connection) -> Result<(), LedgerError> {
+    let has_unmigratable_upload_state: bool = connection.query_row(
+        "SELECT EXISTS (
+             SELECT 1
+             FROM edge_evidence_queue_items_v1
+             WHERE upload_receipt_id IS NOT NULL
+                OR upload_ticket_id IS NOT NULL
+                OR completion_message_id IS NOT NULL
+                OR completion_trace_id IS NOT NULL
+         )",
+        [],
+        |row| row.get(0),
+    )?;
+    if has_unmigratable_upload_state {
+        return Err(LedgerError::SchemaVersionMismatch);
+    }
+    connection.execute_batch(MIGRATION_V5)?;
+    Ok(())
+}
+
 fn migration_markers(connection: &Connection) -> Result<Vec<(i64, String)>, LedgerError> {
     let mut statement = connection
         .prepare("SELECT version, migration_id FROM edge_schema_migrations ORDER BY version")
@@ -1105,6 +1178,19 @@ fn validate_schema(connection: &Connection, version: u8) -> Result<(), LedgerErr
         reference
             .execute_batch(MIGRATION_V2)
             .and_then(|()| reference.execute_batch(MIGRATION_V3))
+            .map_err(|_| LedgerError::StorageFailure)?;
+    } else if version == 4 {
+        reference
+            .execute_batch(MIGRATION_V2)
+            .and_then(|()| reference.execute_batch(MIGRATION_V3))
+            .and_then(|()| reference.execute_batch(MIGRATION_V4))
+            .map_err(|_| LedgerError::StorageFailure)?;
+    } else if version == 5 {
+        reference
+            .execute_batch(MIGRATION_V2)
+            .and_then(|()| reference.execute_batch(MIGRATION_V3))
+            .and_then(|()| reference.execute_batch(MIGRATION_V4))
+            .and_then(|()| reference.execute_batch(MIGRATION_V5))
             .map_err(|_| LedgerError::StorageFailure)?;
     }
     if schema_snapshot(connection)? != schema_snapshot(&reference)? {

@@ -9815,3 +9815,103 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   update every fixture that seeds durable policy authority in the same change.
   Keep the exact-byte mismatch rejection; do not weaken startup validation or
   use `ON CONFLICT` to silently rotate an existing policy.
+
+## 2026-08-15 — M3-005B local Evidence transfer candidate
+
+- **Status:** Working local-development candidate; formal M3-005 remains
+  `TODO`. Publication and merge receipts are not claimed before observation.
+- **Completion:** Added a complete Edge Evidence descriptor/milestone journal,
+  Event-first one-at-a-time MCAP sync, ordered manifest Ack/ticket responses,
+  a capability-gated loopback PUT, exact Hub parent enforcement, durable ticket
+  and upload observation, and a separate unsigned local durability receipt.
+- **Decision:** Persist every canonical manifest field at capture/enqueue time.
+  Edge v4 refuses non-empty legacy queue state because deriving missing source,
+  time, classification, MIME, encryption, or actor facts would fabricate
+  provenance. Existing Event-only sync remains backward compatible; Evidence
+  configuration is optional but all-or-none.
+- **Decision:** Additive Edge v5 records an immutable upload attempt before PUT:
+  peer, Scope, domain-separated capability digest, expected numeric-loopback
+  origin, canonical ticket URI, expiry, and exact completion message/trace IDs.
+  Peer, credential, origin, or ticket-path drift fails closed before network
+  replay. Same-ticket HTTP retries are at-least-once and
+  converge on one Hub observation; completed-upload and durability milestones
+  remain separate v4 facts. Expired ambiguous attempts are preserved and may
+  be superseded by a new append-only attempt.
+- **Decision:** Transfer cannot create an `evidence_objects` parent. The Hub
+  requires an exact existing row before ticket issuance, stores only a
+  domain-separated capability digest, selects the local placement itself, and
+  keeps upload observation separate from sync durability acknowledgment.
+- **Decision:** Events remain strictly higher priority. The client uses its
+  peer-aware transactional Event staging seam before reading Evidence because
+  the generic outbox intentionally keeps local-only Event acknowledgments
+  eligible for later production delivery. This local candidate assumes one
+  client; it does not claim a complete multi-client fairness policy.
+- **Runtime evidence:** The full Edge suite passed 85 tests, full Ledger suite
+  passed 38, and complete Hub all-target suite passed, including 81 Hub library
+  tests. A disposable PostgreSQL 18 case transferred the exact 857-byte
+  repository MCAP, verified one Hub file plus one ticket/observation/receipt,
+  then proved idle replay and re-manifest recovery perform no duplicate upload
+  or durable effect; the scripted Edge seam separately proves exact completion
+  and same-ticket ambiguous-PUT recovery. The full migration integration gate
+  passed schema-22 apply/no-op, snapshot/catalog equality, exact security
+  inventories, adversarial history, serialization, and failure atomicity.
+- **Fixed-head review corrections:** Five review rounds across Standards,
+  specification, and adversarial axes found five P1 and eight P2 issues. Edge
+  v5 now durably stages the exact attempt before PUT, retries the same unexpired
+  ticket after an ambiguous response, and replays completion after local upload
+  confirmation. The attempt also binds peer, capability digest, exact origin,
+  and canonical ticket path so configuration drift cannot transmit bytes or a
+  current bearer secret to an earlier endpoint. Expired unconfirmed attempts
+  remain immutable but may obtain a fresh current-binding ticket, so legitimate
+  reconfiguration does not wedge the item; its regression directly seeds the
+  expired fact and has no wall-clock race. Hub ticket,
+  observation, and receipt facts are robot/boot-bound at query and FK levels;
+  exact existing files re-fsync their root; simultaneous identical observations
+  converge through conflict-free insert plus exact reload; and a committed exact
+  manifest may replay its durable ticket after expiry while first-seen expired
+  input remains rejected. Deterministic Edge cuts, four focused PostgreSQL
+  cases, and the root migration/e2e gates cover these corrections.
+- **Integrated concurrency correction:** A fresh combined PostgreSQL run showed
+  that targeting only the observation primary key in `ON CONFLICT` could still
+  surface the longer FK-supporting exact unique constraint. The final insert
+  suppresses any unique collision, then reloads by the scoped primary key and
+  accepts only byte-identical facts; concurrent and cross-robot cases pass.
+- **Observed corrections:** The first runtime attempt exposed an unnecessary
+  `FOR SHARE` read on an immutable ticket table; PostgreSQL correctly denied it
+  because `engram_app` has no update grant. Removing the lock preserved the
+  append-only authority boundary. The second attempt exposed a receipt-envelope
+  mismatch; local wire receipts now omit authenticated persistence time and bind
+  the current manifest/ticket operation while the internal row retains original
+  ticket/session/time facts. The root database gate then caught stale schema-21
+  build metadata and an unadvanced exact privilege inventory. Metadata, both
+  independent runtime expectations, and the security inventory now explicitly
+  cover migration 22 and its three reviewed tables without changing grants.
+- **Root-gate boundary:** Fresh `just fmt` completed Rust/Python formatting and
+  then stopped on unavailable `clang-format`. Fresh `just lint` passed every
+  static, workspace Rust, fuzz, DCO, docs, protocol, database, Compose, and
+  telemetry stage it reached, then stopped because `pnpm` is unavailable to
+  the conformance lint. A fresh `just test` passed its repository, DCO, license
+  smoke, metadata, and reached Python suites, then its CI fixture self-test
+  failed because `scripts/ci_security.sh` could not invoke missing `pnpm`, so
+  the expected denied-license diagnostic was absent. Affected full suites and
+  disposable PostgreSQL acceptance remain the explicit evidence. These
+  unavailable aggregate gates are not claimed green.
+- **Security and operations:** Numeric-loopback HTTP, explicit capability,
+  absolute pre-existing roots, directory-descriptor-relative placement, exact
+  SHA/size/MCAP verification, bounded 64 MiB bodies, immutable rows, RLS, and
+  value-free errors keep the candidate local and fail closed. Receipts remain
+  unsigned local evidence and never authorize reclaim or deletion.
+- **Edge cases:** Runtime projection from an admitted EvidenceObject to the Hub
+  parent and Edge queue is still absent. Bodies are buffered rather than
+  streamed; an ambiguous PUT recovered only after ticket expiry may add a new
+  ticket/observation while preserving one exact object; crash-left temporary
+  files have no scavenger; per-ticket auth,
+  object storage, quotas, bandwidth/pause/fairness, remote TLS, packages,
+  production signatures, retention/reclaim, and 72-hour chaos evidence remain
+  future work.
+- **Future guidance:** Next connect the capture/Event projection to this exact
+  transfer seam, then add production ticket/storage authority and fairness
+  without weakening Event priority. Do not relabel upload completion as Hub
+  durability, local durability as production authority, or either as reclaim.
+  Every migration-adding feature must advance canonical schema metadata and
+  exact privilege inventories in the same candidate.

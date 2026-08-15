@@ -6,12 +6,18 @@ use std::future::Future;
 use std::num::NonZeroU64;
 use std::path::Path;
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
+use axum::body::Body;
+use axum::http::{header, HeaderValue, Method, Request, StatusCode};
 use engram_core::proto::engram_memory_service_client::EngramMemoryServiceClient;
 use engram_core::proto::{sync_message, SyncMessage};
 use engram_identity::read_bounded_pem_file;
+use engram_mcap_adapter::{read_indexed_file, AdapterByteSha256, IndexLimits, IndexedMcapFile};
 use engram_version::BuildInfo;
+use http_body_util::BodyExt as _;
+use hyper_util::client::legacy::Client as HttpClient;
+use hyper_util::rt::TokioExecutor;
 use tokio::sync::{mpsc, watch, Semaphore};
 use tokio::time::{sleep, timeout};
 use tokio_stream::wrappers::ReceiverStream;
@@ -22,13 +28,22 @@ use crate::degraded::{
     DegradedMode, DegradedModes, DurableMemoryHealth, HealthFact, HealthUpdate, HubSyncHealth,
     StateMachineHealth,
 };
+use crate::evidence_queue::{
+    EvidenceIdentity, EvidenceQueue, HubDurableEvidenceReceipt, UploadAttempt, UploadCandidate,
+    UploadReceipt,
+};
 
+use super::protocol::LocalSyncScope;
 use super::protocol::{
-    build_goodbye, build_hello, validate_event_ack_with_durable_sequences, validate_goodbye,
-    validate_hello_ack, LocalEventResultStatus, ValidatedLocalEventResult,
+    build_evidence_manifest, build_evidence_upload_complete, build_goodbye, build_hello,
+    replay_evidence_upload_complete, restore_evidence_upload_ticket,
+    validate_event_ack_with_durable_sequences, validate_evidence_durability_ack,
+    validate_evidence_manifest_ack, validate_evidence_upload_ticket, validate_goodbye,
+    validate_hello_ack, LocalEventResultStatus, LocalEvidenceManifestDisposition, ProtocolError,
+    ValidatedEvidenceUploadTicket, ValidatedHelloAck, ValidatedLocalEventResult,
 };
 use super::store::{BatchIdentity, EdgeSyncStore, LocalSyncPeerId, PendingEventBatch};
-use super::LocalSyncConfig;
+use super::{EvidenceUploadConfig, LocalSyncConfig};
 
 const OUTBOUND_CAPACITY: usize = 1;
 const CLEAN_CLOSE_TIMEOUT: Duration = Duration::from_secs(1);
@@ -36,11 +51,19 @@ const CONNECTION_ATTEMPT_TIMEOUT: Duration = Duration::from_secs(10);
 const CREDENTIAL_READ_TIMEOUT: Duration = Duration::from_secs(2);
 const MAXIMUM_OUTSTANDING_CREDENTIAL_READS: usize = 3;
 const PROTOCOL_RESPONSE_TIMEOUT: Duration = Duration::from_secs(10);
+const EVIDENCE_UPLOAD_TIMEOUT: Duration = Duration::from_secs(30);
+const MAXIMUM_EVIDENCE_UPLOAD_BYTES: u64 = 64 * 1_024 * 1_024;
+const EVIDENCE_UPLOAD_CAPABILITY_HEADER: &str = "x-engram-evidence-upload-capability";
+const EVIDENCE_OBJECT_VERSION_HEADER: &str = "x-engram-evidence-object-version";
 const IDLE_RECONNECT_DELAY: Duration = Duration::from_secs(5);
 const INITIAL_FAILURE_BACKOFF: Duration = Duration::from_millis(250);
 const MAXIMUM_FAILURE_BACKOFF: Duration = Duration::from_secs(5);
 static CREDENTIAL_READ_PERMITS: Semaphore =
     Semaphore::const_new(MAXIMUM_OUTSTANDING_CREDENTIAL_READS);
+#[cfg(test)]
+static CUT_AFTER_PUT_BEFORE_UPLOAD_RECEIPT: std::sync::LazyLock<
+    std::sync::Mutex<std::collections::HashSet<[u8; 16]>>,
+> = std::sync::LazyLock::new(|| std::sync::Mutex::new(std::collections::HashSet::new()));
 
 /// Stable, value-free failure classes for the local sync candidate.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -89,6 +112,10 @@ pub struct LocalSyncRunSummary {
     pub batches_applied: u64,
     /// Ordered Event results transactionally recorded during this connection.
     pub events_resolved: u64,
+    /// MCAP payloads successfully written through a validated loopback ticket.
+    pub evidence_uploaded: u64,
+    /// Exact Evidence items acknowledged durable by the local Hub candidate.
+    pub evidence_durable: u64,
 }
 
 /// Opens one stream, uploads all currently eligible local Events, and closes.
@@ -107,8 +134,9 @@ pub async fn synchronize_local_events_until_idle(
     ledger_path: impl AsRef<Path>,
     config: LocalSyncConfig,
 ) -> Result<LocalSyncRunSummary, LocalSyncError> {
-    let mut store = open_sync_store(ledger_path.as_ref(), &config, None)?;
-    synchronize_store_until_idle(&mut store, &config, None).await
+    let ledger_path = ledger_path.as_ref();
+    let mut store = open_sync_store(ledger_path, &config, None)?;
+    synchronize_store_until_idle(ledger_path, &mut store, &config, None).await
 }
 
 /// Reconnects the bounded local Event session until daemon shutdown.
@@ -147,7 +175,12 @@ pub(crate) async fn run_reconnecting_local_event_sync(
                 continue;
             }
         };
-        let has_work = match local_work_requires_connection(&mut store, &config, Some(&health)) {
+        let has_work = match local_work_requires_connection(
+            &ledger_path,
+            &mut store,
+            &config,
+            Some(&health),
+        ) {
             Ok(has_work) => has_work,
             Err(LocalSyncError::MemoryStopped) => false,
             Err(error) => {
@@ -169,7 +202,12 @@ pub(crate) async fn run_reconnecting_local_event_sync(
             }
             result = run_while_memory_reads_allowed(
                 &session_modes,
-                synchronize_store_until_idle(&mut store, &config, Some(&mut health)),
+                synchronize_store_until_idle(
+                    &ledger_path,
+                    &mut store,
+                    &config,
+                    Some(&mut health),
+                ),
             ) => result,
         };
         health.report_disconnected();
@@ -326,6 +364,7 @@ fn guarded_store_operation<T, E>(
 }
 
 fn local_work_requires_connection(
+    ledger_path: &Path,
     store: &mut EdgeSyncStore,
     config: &LocalSyncConfig,
     health: Option<&SyncHealthReporter>,
@@ -337,14 +376,111 @@ fn local_work_requires_connection(
     if resume.pending().is_some() {
         return Ok(true);
     }
-    guarded_store_operation(health, || store.has_eligible_event(&scope))
+    if guarded_store_operation(health, || store.has_eligible_event(&scope))? {
+        return Ok(true);
+    }
+    if config.evidence_upload().is_none() {
+        return Ok(false);
+    }
+    let queue = guarded_store_operation(health, || EvidenceQueue::open(ledger_path))?;
+    guarded_store_operation(health, || {
+        queue.next_eligible(MAXIMUM_EVIDENCE_UPLOAD_BYTES)
+    })
+    .map(|candidate| candidate.is_some())
 }
 
 async fn synchronize_store_until_idle(
+    ledger_path: &Path,
     store: &mut EdgeSyncStore,
     config: &LocalSyncConfig,
     mut health: Option<&mut SyncHealthReporter>,
 ) -> Result<LocalSyncRunSummary, LocalSyncError> {
+    let scope = config.scope();
+    let EstablishedLocalSync {
+        outbound,
+        mut inbound,
+        session,
+    } = establish_local_sync(store, config, &mut health).await?;
+    let maximum_events = usize::try_from(session.maximum_event_batch_size())
+        .map_err(|_| LocalSyncError::Protocol)?;
+    let mut evidence_queue = config
+        .evidence_upload()
+        .map(|_| guarded_store_operation(health.as_deref(), || EvidenceQueue::open(ledger_path)))
+        .transpose()?;
+    let mut summary = LocalSyncRunSummary::default();
+    loop {
+        let identity = BatchIdentity::try_new(new_id(), new_id(), new_id())
+            .map_err(|_| LocalSyncError::LocalInvariant)?;
+        let pending = guarded_store_operation(health.as_deref(), || {
+            store.stage_next_event_batch(&scope, identity, maximum_events)
+        })?;
+        let Some(pending) = pending else {
+            let (Some(_), Some(queue)) = (config.evidence_upload(), evidence_queue.as_mut()) else {
+                close_cleanly(&outbound, &mut inbound, session.session_id()).await?;
+                return Ok(summary);
+            };
+            let candidate = guarded_store_operation(health.as_deref(), || {
+                queue.next_eligible(session.maximum_evidence_batch_bytes())
+            })?;
+            let Some(candidate) = candidate else {
+                if session.maximum_evidence_batch_bytes() == 0
+                    && guarded_store_operation(health.as_deref(), || {
+                        queue.next_eligible(MAXIMUM_EVIDENCE_UPLOAD_BYTES)
+                    })?
+                    .is_some()
+                {
+                    return Err(LocalSyncError::Protocol);
+                }
+                close_cleanly(&outbound, &mut inbound, session.session_id()).await?;
+                return Ok(summary);
+            };
+
+            // `stage_next_event_batch` completes a BEGIN IMMEDIATE transaction
+            // before the lower-priority read. M3-005 has one local sync client;
+            // a later Event is observed at the top of the next iteration.
+            synchronize_one_local_evidence(
+                &scope,
+                &session,
+                config,
+                queue,
+                candidate,
+                &outbound,
+                &mut inbound,
+                health.as_deref(),
+                &mut summary,
+            )
+            .await?;
+            continue;
+        };
+        let retryable = synchronize_one_local_event(
+            &scope,
+            session.session_id(),
+            pending,
+            store,
+            &outbound,
+            &mut inbound,
+            health.as_deref(),
+            &mut summary,
+        )
+        .await?;
+        if retryable {
+            close_cleanly(&outbound, &mut inbound, session.session_id()).await?;
+            return Err(LocalSyncError::RemoteRetryable);
+        }
+    }
+}
+
+struct EstablishedLocalSync {
+    outbound: mpsc::Sender<SyncMessage>,
+    inbound: tonic::Streaming<SyncMessage>,
+    session: ValidatedHelloAck,
+}
+
+async fn establish_local_sync(
+    store: &mut EdgeSyncStore,
+    config: &LocalSyncConfig,
+    health: &mut Option<&mut SyncHealthReporter>,
+) -> Result<EstablishedLocalSync, LocalSyncError> {
     let scope = config.scope();
     let offered_versions = BuildInfo::current()
         .emp_supported_versions
@@ -395,51 +531,495 @@ async fn synchronize_store_until_idle(
             store.install_initial_cursor(&scope, &session)
         })?;
     }
+    Ok(EstablishedLocalSync {
+        outbound,
+        inbound,
+        session,
+    })
+}
 
-    let maximum_events = usize::try_from(session.maximum_event_batch_size())
-        .map_err(|_| LocalSyncError::Protocol)?;
-    let mut summary = LocalSyncRunSummary::default();
-    loop {
-        let identity = BatchIdentity::try_new(new_id(), new_id(), new_id())
-            .map_err(|_| LocalSyncError::LocalInvariant)?;
-        let Some(pending) = guarded_store_operation(health.as_deref(), || {
-            store.stage_next_event_batch(&scope, identity, maximum_events)
-        })?
-        else {
-            close_cleanly(&outbound, &mut inbound, session.session_id()).await?;
-            return Ok(summary);
-        };
-        let request = pending_message(&pending, session.session_id());
-        within_transport_deadline(PROTOCOL_RESPONSE_TIMEOUT, outbound.send(request.clone()))
-            .await?;
-        let response = next_message(&mut inbound).await?;
-        let previously_durable = guarded_store_operation(health.as_deref(), || {
-            store.durable_source_sequences_after_cursor(&scope)
-        })?;
-        let acknowledgement = validate_event_ack_with_durable_sequences(
-            &scope,
-            &request,
-            &response,
-            &previously_durable,
-        )
-        .map_err(|_| LocalSyncError::Protocol)?;
-        let result_count = u64::try_from(acknowledgement.results.len())
-            .map_err(|_| LocalSyncError::LocalInvariant)?;
-        guarded_store_operation(health.as_deref(), || {
-            store.apply_local_event_ack(&scope, &acknowledgement)
-        })?;
-        summary.batches_applied = summary
-            .batches_applied
-            .checked_add(1)
+#[allow(clippy::too_many_arguments)]
+async fn synchronize_one_local_event(
+    scope: &LocalSyncScope,
+    session_id: [u8; 16],
+    pending: PendingEventBatch,
+    store: &mut EdgeSyncStore,
+    outbound: &mpsc::Sender<SyncMessage>,
+    inbound: &mut tonic::Streaming<SyncMessage>,
+    health: Option<&SyncHealthReporter>,
+    summary: &mut LocalSyncRunSummary,
+) -> Result<bool, LocalSyncError> {
+    let request = pending_message(&pending, session_id);
+    within_transport_deadline(PROTOCOL_RESPONSE_TIMEOUT, outbound.send(request.clone())).await?;
+    let response = next_message(inbound).await?;
+    let previously_durable = guarded_store_operation(health, || {
+        store.durable_source_sequences_after_cursor(scope)
+    })?;
+    let acknowledgement =
+        validate_event_ack_with_durable_sequences(scope, &request, &response, &previously_durable)
+            .map_err(|_| LocalSyncError::Protocol)?;
+    let result_count =
+        u64::try_from(acknowledgement.results.len()).map_err(|_| LocalSyncError::LocalInvariant)?;
+    guarded_store_operation(health, || {
+        store.apply_local_event_ack(scope, &acknowledgement)
+    })?;
+    summary.batches_applied = checked_increment(summary.batches_applied)?;
+    summary.events_resolved = summary
+        .events_resolved
+        .checked_add(result_count)
+        .ok_or(LocalSyncError::LocalInvariant)?;
+    Ok(retryable_results_require_reconnect(
+        &acknowledgement.results,
+    ))
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    clippy::too_many_lines,
+    reason = "the bounded Evidence state machine keeps its ordered durable and network transitions together"
+)]
+async fn synchronize_one_local_evidence(
+    scope: &LocalSyncScope,
+    session: &ValidatedHelloAck,
+    config: &LocalSyncConfig,
+    queue: &mut EvidenceQueue,
+    candidate: UploadCandidate,
+    outbound: &mpsc::Sender<SyncMessage>,
+    inbound: &mut tonic::Streaming<SyncMessage>,
+    health: Option<&SyncHealthReporter>,
+    summary: &mut LocalSyncRunSummary,
+) -> Result<(), LocalSyncError> {
+    let upload_config = config
+        .evidence_upload()
+        .ok_or(LocalSyncError::LocalInvariant)?;
+    let identity = candidate.identity();
+    let entry = candidate.descriptor().manifest_entry();
+    let complete = if candidate.uploaded() {
+        let pending = candidate
+            .pending_completion()
             .ok_or(LocalSyncError::LocalInvariant)?;
-        summary.events_resolved = summary
-            .events_resolved
-            .checked_add(result_count)
+        let attempt = candidate
+            .pending_attempt()
             .ok_or(LocalSyncError::LocalInvariant)?;
-        if retryable_results_require_reconnect(&acknowledgement.results) {
-            close_cleanly(&outbound, &mut inbound, session.session_id()).await?;
-            return Err(LocalSyncError::RemoteRetryable);
+        if !attempt.matches_binding(
+            scope.tenant_id(),
+            scope.site_id(),
+            scope.robot_id(),
+            scope.robot_boot_id(),
+            config.peer_id(),
+            upload_config.capability_sha256(),
+            upload_config.upload_origin(),
+        ) {
+            return Err(LocalSyncError::LocalInvariant);
         }
+        replay_evidence_upload_complete(
+            session,
+            &entry,
+            pending.ticket_id(),
+            pending.message_id(),
+            pending.trace_id(),
+        )
+        .map_err(map_evidence_protocol_error)?
+    } else {
+        let opened = read_exact_local_mcap(
+            upload_config,
+            candidate.descriptor().local_locator(),
+            identity,
+        )
+        .await?;
+        let (attempt, ticket) = if let Some(pending) = candidate
+            .pending_attempt()
+            .filter(|attempt| !attempt.expired_at(SystemTime::now()))
+        {
+            if !pending.matches_binding(
+                scope.tenant_id(),
+                scope.site_id(),
+                scope.robot_id(),
+                scope.robot_boot_id(),
+                config.peer_id(),
+                upload_config.capability_sha256(),
+                upload_config.upload_origin(),
+            ) {
+                return Err(LocalSyncError::LocalInvariant);
+            }
+            let ticket = restore_evidence_upload_ticket(
+                &entry,
+                pending.ticket_id(),
+                pending.upload_uri(),
+                upload_config.upload_origin(),
+                pending.expires_at_seconds(),
+                pending.expires_at_nanos(),
+                SystemTime::now(),
+            )
+            .map_err(map_evidence_protocol_error)?;
+            (
+                UploadAttempt::new(
+                    identity,
+                    scope.tenant_id(),
+                    scope.site_id(),
+                    scope.robot_id(),
+                    scope.robot_boot_id(),
+                    config.peer_id(),
+                    upload_config.capability_sha256(),
+                    upload_config.upload_origin().to_owned(),
+                    pending.ticket_id(),
+                    pending.upload_uri().to_owned(),
+                    pending.expires_at_seconds(),
+                    pending.expires_at_nanos(),
+                    pending.message_id(),
+                    pending.trace_id(),
+                ),
+                ticket,
+            )
+        } else {
+            let manifest = build_evidence_manifest(
+                scope,
+                session,
+                entry.clone(),
+                new_id(),
+                new_id(),
+                new_id(),
+            )
+            .map_err(map_evidence_protocol_error)?;
+            within_transport_deadline(
+                PROTOCOL_RESPONSE_TIMEOUT,
+                outbound.send(manifest.message.clone()),
+            )
+            .await?;
+            let manifest_response = next_message(inbound).await?;
+            match validate_evidence_manifest_ack(&manifest.message, &manifest_response)
+                .map_err(map_evidence_protocol_error)?
+            {
+                LocalEvidenceManifestDisposition::AlreadyDurable(receipt) => {
+                    guarded_store_operation(health, || {
+                        queue.record_local_development_hub_durability(
+                            HubDurableEvidenceReceipt::local_development_only(
+                                receipt.receipt_id(),
+                                identity,
+                            ),
+                        )
+                    })?;
+                    summary.evidence_durable = checked_increment(summary.evidence_durable)?;
+                    return Ok(());
+                }
+                LocalEvidenceManifestDisposition::UploadRequired => {}
+            }
+            let ticket_response = next_message(inbound).await?;
+            let ticket = validate_evidence_upload_ticket(
+                &manifest.message,
+                &ticket_response,
+                manifest.entry(),
+                upload_config.upload_origin(),
+                SystemTime::now(),
+            )
+            .map_err(map_evidence_protocol_error)?;
+            let attempt = UploadAttempt::new(
+                identity,
+                scope.tenant_id(),
+                scope.site_id(),
+                scope.robot_id(),
+                scope.robot_boot_id(),
+                config.peer_id(),
+                upload_config.capability_sha256(),
+                upload_config.upload_origin().to_owned(),
+                ticket.ticket_id(),
+                ticket.upload_uri().to_string(),
+                ticket.expires_at_seconds(),
+                ticket.expires_at_nanos(),
+                new_id(),
+                new_id(),
+            );
+            guarded_store_operation(health, || {
+                queue.record_local_development_upload_attempt(attempt.clone())
+            })?;
+            (attempt, ticket)
+        };
+        let object_version =
+            upload_exact_local_mcap(upload_config, identity, &ticket, opened).await?;
+        #[cfg(test)]
+        {
+            let mut cut = CUT_AFTER_PUT_BEFORE_UPLOAD_RECEIPT.lock().unwrap();
+            if cut.remove(&identity.evidence_id()) {
+                return Err(LocalSyncError::Transport);
+            }
+        }
+        let complete = build_evidence_upload_complete(
+            session,
+            &ticket,
+            &object_version,
+            attempt.pending().message_id(),
+            attempt.pending().trace_id(),
+        )
+        .map_err(map_evidence_protocol_error)?;
+        guarded_store_operation(health, || {
+            queue.record_local_development_upload_completion(UploadReceipt::from_attempt(
+                identity.evidence_id(),
+                &attempt,
+            ))
+        })?;
+        summary.evidence_uploaded = checked_increment(summary.evidence_uploaded)?;
+        complete
+    };
+    within_transport_deadline(PROTOCOL_RESPONSE_TIMEOUT, outbound.send(complete.clone())).await?;
+    let durability_response = next_message(inbound).await?;
+    let receipt = validate_evidence_durability_ack(&complete, &durability_response)
+        .map_err(map_evidence_protocol_error)?;
+    guarded_store_operation(health, || {
+        queue.record_local_development_hub_durability(
+            HubDurableEvidenceReceipt::local_development_only(receipt.receipt_id(), identity),
+        )
+    })?;
+    summary.evidence_durable = checked_increment(summary.evidence_durable)?;
+    Ok(())
+}
+
+async fn upload_exact_local_mcap(
+    config: &EvidenceUploadConfig,
+    identity: EvidenceIdentity,
+    ticket: &ValidatedEvidenceUploadTicket,
+    opened: IndexedMcapFile,
+) -> Result<String, LocalSyncError> {
+    if ticket.evidence_id() != identity.evidence_id()
+        || ticket.evidence_sha256() != identity.sha256()
+        || ticket.evidence_byte_size() != identity.byte_size()
+    {
+        return Err(LocalSyncError::Protocol);
+    }
+    let object_version = upload_mcap_bytes(config, ticket, opened).await?;
+    if object_version != lowercase_hex(identity.sha256()) {
+        return Err(LocalSyncError::Protocol);
+    }
+    Ok(object_version)
+}
+
+async fn read_exact_local_mcap(
+    config: &EvidenceUploadConfig,
+    local_locator: &str,
+    identity: EvidenceIdentity,
+) -> Result<IndexedMcapFile, LocalSyncError> {
+    let root = config.evidence_root().to_path_buf();
+    let relative_path = PathBuf::from(local_locator);
+    let digest = AdapterByteSha256::from_bytes(identity.sha256());
+    let limits = evidence_index_limits(identity.byte_size());
+    let opened = tokio::task::spawn_blocking(move || {
+        read_indexed_file(&root, &relative_path, Some(digest), &limits)
+    })
+    .await
+    .map_err(|_| LocalSyncError::LocalInvariant)?
+    .map_err(|_| LocalSyncError::LocalInvariant)?;
+    if opened.index().file_bytes != identity.byte_size() {
+        return Err(LocalSyncError::LocalInvariant);
+    }
+    Ok(opened)
+}
+
+async fn upload_mcap_bytes(
+    config: &EvidenceUploadConfig,
+    ticket: &ValidatedEvidenceUploadTicket,
+    opened: IndexedMcapFile,
+) -> Result<String, LocalSyncError> {
+    put_evidence_bytes(
+        config.capability(),
+        ticket.upload_uri().clone(),
+        ticket.evidence_byte_size(),
+        opened.bytes().to_vec(),
+    )
+    .await
+}
+
+async fn put_evidence_bytes(
+    capability: &str,
+    upload_uri: axum::http::Uri,
+    expected_bytes: u64,
+    bytes: Vec<u8>,
+) -> Result<String, LocalSyncError> {
+    if u64::try_from(bytes.len()).ok() != Some(expected_bytes) {
+        return Err(LocalSyncError::LocalInvariant);
+    }
+    let capability =
+        HeaderValue::try_from(capability).map_err(|_| LocalSyncError::LocalInvariant)?;
+    let request = Request::builder()
+        .method(Method::PUT)
+        .uri(upload_uri)
+        .header(header::CONTENT_LENGTH, expected_bytes)
+        .header(EVIDENCE_UPLOAD_CAPABILITY_HEADER, capability)
+        .body(Body::from(bytes))
+        .map_err(|_| LocalSyncError::LocalInvariant)?;
+    let client = HttpClient::builder(TokioExecutor::new()).build_http();
+    timeout(EVIDENCE_UPLOAD_TIMEOUT, async move {
+        let response = client
+            .request(request)
+            .await
+            .map_err(|_| LocalSyncError::Transport)?;
+        if response.status() != StatusCode::OK && response.status() != StatusCode::CREATED {
+            return Err(LocalSyncError::Protocol);
+        }
+        let mut object_versions = response
+            .headers()
+            .get_all(EVIDENCE_OBJECT_VERSION_HEADER)
+            .iter();
+        let object_version = object_versions
+            .next()
+            .and_then(|value| value.to_str().ok())
+            .ok_or(LocalSyncError::Protocol)?
+            .to_owned();
+        if object_versions.next().is_some() {
+            return Err(LocalSyncError::Protocol);
+        }
+        let mut body = response.into_body();
+        while let Some(frame) = body.frame().await {
+            let frame = frame.map_err(|_| LocalSyncError::Transport)?;
+            if frame.data_ref().is_some_and(|data| !data.is_empty())
+                || frame.trailers_ref().is_some()
+            {
+                return Err(LocalSyncError::Protocol);
+            }
+        }
+        Ok(object_version)
+    })
+    .await
+    .map_err(|_| LocalSyncError::Transport)?
+}
+
+const fn evidence_index_limits(maximum_file_bytes: u64) -> IndexLimits {
+    IndexLimits {
+        max_file_bytes: maximum_file_bytes,
+        max_record_bytes: 16 * 1_024 * 1_024,
+        max_chunks: 1_024,
+        max_decoded_chunk_bytes: 64 * 1_024 * 1_024,
+        max_total_decoded_chunk_bytes: 256 * 1_024 * 1_024,
+        max_schema_records: 4_096,
+        max_schema_bytes: 32 * 1_024 * 1_024,
+        max_channel_records: 4_096,
+        max_message_records: 1_000_000,
+        max_message_bytes: 256 * 1_024 * 1_024,
+        max_metadata_records: 4_096,
+        max_metadata_bytes: 32 * 1_024 * 1_024,
+        max_string_bytes: 64 * 1_024,
+        max_attachment_records: 1_024,
+    }
+}
+
+fn checked_increment(value: u64) -> Result<u64, LocalSyncError> {
+    value.checked_add(1).ok_or(LocalSyncError::LocalInvariant)
+}
+
+fn lowercase_hex(value: [u8; 32]) -> String {
+    use std::fmt::Write as _;
+
+    let mut output = String::with_capacity(64);
+    for byte in value {
+        write!(&mut output, "{byte:02x}").expect("writing to a String cannot fail");
+    }
+    output
+}
+
+const fn map_evidence_protocol_error(error: ProtocolError) -> LocalSyncError {
+    if matches!(error, ProtocolError::RemoteRetryable) {
+        LocalSyncError::RemoteRetryable
+    } else {
+        LocalSyncError::Protocol
+    }
+}
+
+#[cfg(test)]
+mod evidence_upload_tests {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::Arc;
+
+    use axum::extract::State;
+    use axum::http::HeaderMap;
+    use axum::response::IntoResponse;
+    use axum::routing::put;
+    use axum::Router;
+
+    use super::*;
+
+    const TEST_CAPABILITY: &str = "local-test-upload-capability-0001";
+    const TEST_VERSION: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+    #[tokio::test]
+    async fn evidence_put_is_exact_and_never_follows_redirects() {
+        let accepted = Arc::new(AtomicU64::new(0));
+        let application = Router::new()
+            .route("/upload", put(accept_upload))
+            .route("/redirect", put(redirect_upload))
+            .route("/non-empty", put(non_empty_upload))
+            .with_state(accepted.clone());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("loopback listener binds");
+        let address = listener.local_addr().expect("listener has address");
+        let server = tokio::spawn(async move { axum::serve(listener, application).await });
+
+        let version = put_evidence_bytes(
+            TEST_CAPABILITY,
+            format!("http://{address}/upload").parse().unwrap(),
+            3,
+            vec![1, 2, 3],
+        )
+        .await
+        .expect("exact empty-body upload succeeds");
+        assert_eq!(version, TEST_VERSION);
+        assert_eq!(accepted.load(Ordering::SeqCst), 1);
+
+        assert_eq!(
+            put_evidence_bytes(
+                TEST_CAPABILITY,
+                format!("http://{address}/redirect").parse().unwrap(),
+                3,
+                vec![1, 2, 3],
+            )
+            .await,
+            Err(LocalSyncError::Protocol),
+        );
+        assert_eq!(accepted.load(Ordering::SeqCst), 1);
+
+        assert_eq!(
+            put_evidence_bytes(
+                TEST_CAPABILITY,
+                format!("http://{address}/non-empty").parse().unwrap(),
+                3,
+                vec![1, 2, 3],
+            )
+            .await,
+            Err(LocalSyncError::Protocol),
+        );
+        server.abort();
+    }
+
+    async fn accept_upload(
+        State(accepted): State<Arc<AtomicU64>>,
+        headers: HeaderMap,
+        body: axum::body::Bytes,
+    ) -> impl IntoResponse {
+        assert_eq!(
+            headers
+                .get(EVIDENCE_UPLOAD_CAPABILITY_HEADER)
+                .and_then(|value| value.to_str().ok()),
+            Some(TEST_CAPABILITY),
+        );
+        assert_eq!(body.as_ref(), [1, 2, 3]);
+        accepted.fetch_add(1, Ordering::SeqCst);
+        (
+            StatusCode::CREATED,
+            [(EVIDENCE_OBJECT_VERSION_HEADER, TEST_VERSION)],
+        )
+    }
+
+    async fn redirect_upload() -> impl IntoResponse {
+        (
+            StatusCode::TEMPORARY_REDIRECT,
+            [(header::LOCATION, "/upload")],
+        )
+    }
+
+    async fn non_empty_upload() -> impl IntoResponse {
+        (
+            StatusCode::OK,
+            [(EVIDENCE_OBJECT_VERSION_HEADER, TEST_VERSION)],
+            "unexpected",
+        )
     }
 }
 
@@ -709,5 +1289,1015 @@ mod tests {
         assert_eq!(connection_modes.snapshot().mode, DegradedMode::Normal);
         connection.report_disconnected();
         assert_eq!(connection_modes.snapshot().mode, DegradedMode::OfflineReady);
+    }
+}
+
+#[cfg(test)]
+mod lifecycle_tests {
+    use std::collections::HashSet;
+    use std::fs;
+    use std::pin::Pin;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::{Arc, Mutex};
+
+    use axum::extract::State;
+    use axum::http::{HeaderMap, HeaderValue};
+    use axum::response::IntoResponse;
+    use axum::routing::put;
+    use axum::Router;
+    use engram_core::proto::engram_memory_service_server::{
+        EngramMemoryService, EngramMemoryServiceServer,
+    };
+    use engram_core::proto::{
+        sync_message, EventAppendReasonCode, EventAppendStatus, EventEnvelope,
+        EvidenceDurabilityAck, EvidenceKind, EvidenceManifestEntry, EvidenceManifestResult,
+        EvidenceManifestStatus, EvidenceUploadTicket, HubDurabilityAuthority, HubDurabilityReceipt,
+        PrivacyClass, RetentionClass, SyncCursor, SyncEventAck, SyncEventResult, SyncGoodbye,
+        SyncHelloAck, SyncMessage, SyncSession,
+    };
+    use engram_core::sync::{operation_digest, ordered_event_batch_hash};
+    use engram_ledger::EdgeLedger;
+    use prost::Message as _;
+    use prost_types::Timestamp;
+    use rusqlite::{params, Connection};
+    use sha2::{Digest as _, Sha256};
+    use tokio::sync::{mpsc, oneshot};
+    use tokio_stream::wrappers::{ReceiverStream, TcpListenerStream};
+    use tonic::transport::Server;
+    use tonic::{Request as TonicRequest, Response, Status};
+
+    use super::*;
+    use crate::evidence_queue::{EvidenceDescriptor, EvidenceIdentity};
+
+    const MCAP: &[u8] =
+        include_bytes!("../../../../adapters/mcap/fixtures/synthetic-two-channel.mcap");
+    const TEST_CAPABILITY: &str = "local-evidence-upload-capability-0001";
+
+    #[tokio::test]
+    async fn event_precedes_evidence_and_lost_ack_replays_completion_without_another_put() {
+        let temporary = TestDirectory::new();
+        let ledger_path = temporary.path().join("edge.sqlite3");
+        let evidence_root = temporary.path().join("evidence");
+        fs::create_dir(&evidence_root).unwrap();
+        drop(EdgeLedger::open(&ledger_path).unwrap());
+        let scope = local_scope();
+        insert_event(&ledger_path, scope);
+        let first = enqueue_evidence(&ledger_path, &evidence_root, scope, 40);
+
+        let upload_count = Arc::new(AtomicU64::new(0));
+        let (upload_origin, upload_stop, upload_server) =
+            start_upload_server(upload_count.clone()).await;
+        let scripted = Arc::new(Mutex::new(ScriptState::new(scope, upload_origin.clone())));
+        let (endpoint, sync_stop, sync_server) = start_sync_server(scripted.clone()).await;
+        let config = LocalSyncConfig::try_new(endpoint, uuid_v7(9), scope)
+            .unwrap()
+            .with_evidence_upload(
+                EvidenceUploadConfig::try_new(
+                    evidence_root.clone(),
+                    TEST_CAPABILITY.to_owned(),
+                    &upload_origin,
+                )
+                .unwrap(),
+            );
+
+        let summary = synchronize_local_events_until_idle(&ledger_path, config.clone())
+            .await
+            .unwrap();
+        assert_eq!(summary.batches_applied, 1);
+        assert_eq!(summary.events_resolved, 1);
+        assert_eq!(summary.evidence_uploaded, 1);
+        assert_eq!(summary.evidence_durable, 1);
+        assert_eq!(upload_count.load(Ordering::SeqCst), 1);
+        assert!(EvidenceQueue::open(&ledger_path)
+            .unwrap()
+            .state(first)
+            .unwrap()
+            .acknowledged());
+
+        let second = enqueue_evidence(&ledger_path, &evidence_root, scope, 50);
+        scripted.lock().unwrap().drop_next_durability_ack = true;
+        assert_eq!(
+            synchronize_local_events_until_idle(&ledger_path, config.clone()).await,
+            Err(LocalSyncError::Transport),
+        );
+        let after_loss = EvidenceQueue::open(&ledger_path)
+            .unwrap()
+            .state(second)
+            .unwrap();
+        assert!(after_loss.uploaded());
+        assert!(!after_loss.acknowledged());
+        assert_eq!(upload_count.load(Ordering::SeqCst), 2);
+
+        let recovered = synchronize_local_events_until_idle(&ledger_path, config)
+            .await
+            .unwrap();
+        assert_eq!(recovered.evidence_uploaded, 0);
+        assert_eq!(recovered.evidence_durable, 1);
+        assert_eq!(upload_count.load(Ordering::SeqCst), 2);
+        assert!(EvidenceQueue::open(&ledger_path)
+            .unwrap()
+            .state(second)
+            .unwrap()
+            .acknowledged());
+        assert_eq!(
+            scripted.lock().unwrap().order,
+            [
+                "hello", "event", "manifest", "complete", "goodbye", "hello", "manifest",
+                "complete", "hello", "complete", "goodbye",
+            ]
+        );
+
+        sync_stop.send(()).unwrap();
+        upload_stop.send(()).unwrap();
+        sync_server.await.unwrap();
+        upload_server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn cut_after_upload_receipt_replays_exact_completion_without_another_put() {
+        let temporary = TestDirectory::new();
+        let ledger_path = temporary.path().join("edge.sqlite3");
+        let evidence_root = temporary.path().join("evidence");
+        fs::create_dir(&evidence_root).unwrap();
+        drop(EdgeLedger::open(&ledger_path).unwrap());
+        let scope = local_scope();
+        let evidence = enqueue_evidence(&ledger_path, &evidence_root, scope, 60);
+
+        let upload_count = Arc::new(AtomicU64::new(0));
+        let (upload_origin, upload_stop, upload_server) =
+            start_upload_server(upload_count.clone()).await;
+        let scripted = Arc::new(Mutex::new(ScriptState::new(scope, upload_origin.clone())));
+        scripted.lock().unwrap().drop_next_completion_before_durable = true;
+        let (endpoint, sync_stop, sync_server) = start_sync_server(scripted.clone()).await;
+        let config = LocalSyncConfig::try_new(endpoint.clone(), uuid_v7(9), scope)
+            .unwrap()
+            .with_evidence_upload(
+                EvidenceUploadConfig::try_new(
+                    evidence_root.clone(),
+                    TEST_CAPABILITY.to_owned(),
+                    &upload_origin,
+                )
+                .unwrap(),
+            );
+
+        assert_eq!(
+            synchronize_local_events_until_idle(&ledger_path, config.clone()).await,
+            Err(LocalSyncError::Transport),
+        );
+        let after_cut = EvidenceQueue::open(&ledger_path)
+            .unwrap()
+            .state(evidence)
+            .unwrap();
+        assert!(after_cut.uploaded());
+        assert!(!after_cut.acknowledged());
+        assert_eq!(upload_count.load(Ordering::SeqCst), 1);
+        assert_eq!(scripted.lock().unwrap().ticket_count, 1);
+
+        let recovered = synchronize_local_events_until_idle(&ledger_path, config)
+            .await
+            .unwrap();
+        assert_eq!(recovered.evidence_uploaded, 0);
+        assert_eq!(recovered.evidence_durable, 1);
+        assert_eq!(upload_count.load(Ordering::SeqCst), 1);
+        {
+            let state = scripted.lock().unwrap();
+            assert_eq!(state.ticket_count, 1);
+            assert!(state.replayed_exact_completion);
+            assert_eq!(
+                state.order,
+                ["hello", "manifest", "complete", "hello", "complete", "goodbye"]
+            );
+        }
+
+        assert!(EvidenceQueue::open(&ledger_path)
+            .unwrap()
+            .state(evidence)
+            .unwrap()
+            .acknowledged());
+        sync_stop.send(()).unwrap();
+        upload_stop.send(()).unwrap();
+        sync_server.await.unwrap();
+        upload_server.await.unwrap();
+    }
+
+    #[tokio::test]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one crash recovery regression keeps all peer, credential, and origin fail-closed assertions visible"
+    )]
+    async fn cut_after_put_retries_same_durable_ticket_without_another_manifest() {
+        let temporary = TestDirectory::new();
+        let ledger_path = temporary.path().join("edge.sqlite3");
+        let evidence_root = temporary.path().join("evidence");
+        fs::create_dir(&evidence_root).unwrap();
+        drop(EdgeLedger::open(&ledger_path).unwrap());
+        let scope = local_scope();
+        let evidence = enqueue_evidence(&ledger_path, &evidence_root, scope, 70);
+
+        let upload_count = Arc::new(AtomicU64::new(0));
+        let (upload_origin, upload_stop, upload_server) =
+            start_upload_server(upload_count.clone()).await;
+        let scripted = Arc::new(Mutex::new(ScriptState::new(scope, upload_origin.clone())));
+        let (endpoint, sync_stop, sync_server) = start_sync_server(scripted.clone()).await;
+        let config = LocalSyncConfig::try_new(endpoint.clone(), uuid_v7(9), scope)
+            .unwrap()
+            .with_evidence_upload(
+                EvidenceUploadConfig::try_new(
+                    evidence_root.clone(),
+                    TEST_CAPABILITY.to_owned(),
+                    &upload_origin,
+                )
+                .unwrap(),
+            );
+
+        CUT_AFTER_PUT_BEFORE_UPLOAD_RECEIPT
+            .lock()
+            .unwrap()
+            .insert(evidence.evidence_id());
+        assert_eq!(
+            synchronize_local_events_until_idle(&ledger_path, config.clone()).await,
+            Err(LocalSyncError::Transport),
+        );
+        assert_eq!(upload_count.load(Ordering::SeqCst), 1);
+        {
+            let state = scripted.lock().unwrap();
+            assert_eq!(state.ticket_count, 1);
+            assert_eq!(state.order, ["hello", "manifest"]);
+        }
+        let queue = EvidenceQueue::open(&ledger_path).unwrap();
+        let after_cut = queue.state(evidence).unwrap();
+        assert!(!after_cut.uploaded());
+        assert!(!after_cut.acknowledged());
+        let candidate = queue.next_eligible(MCAP.len() as u64).unwrap().unwrap();
+        assert!(candidate.pending_attempt().is_some());
+        assert!(candidate.pending_completion().is_none());
+        let mismatched_bindings = [
+            LocalSyncConfig::try_new(endpoint.clone(), uuid_v7(10), scope)
+                .unwrap()
+                .with_evidence_upload(
+                    EvidenceUploadConfig::try_new(
+                        evidence_root.clone(),
+                        TEST_CAPABILITY.to_owned(),
+                        &upload_origin,
+                    )
+                    .unwrap(),
+                ),
+            config.clone().with_evidence_upload(
+                EvidenceUploadConfig::try_new(
+                    evidence_root.clone(),
+                    "rotated-local-evidence-capability-0002".to_owned(),
+                    &upload_origin,
+                )
+                .unwrap(),
+            ),
+            config.clone().with_evidence_upload(
+                EvidenceUploadConfig::try_new(
+                    evidence_root,
+                    TEST_CAPABILITY.to_owned(),
+                    "http://127.0.0.1:9",
+                )
+                .unwrap(),
+            ),
+        ];
+        for mismatched in mismatched_bindings {
+            assert_eq!(
+                synchronize_local_events_until_idle(&ledger_path, mismatched).await,
+                Err(LocalSyncError::LocalInvariant),
+            );
+            assert_eq!(upload_count.load(Ordering::SeqCst), 1);
+            assert_eq!(scripted.lock().unwrap().ticket_count, 1);
+        }
+        let (attempt_ticket, attempt_message, attempt_trace): (Vec<u8>, Vec<u8>, Vec<u8>) =
+            Connection::open(&ledger_path)
+                .unwrap()
+                .query_row(
+                    "SELECT ticket_id, completion_message_id, completion_trace_id
+                     FROM edge_evidence_upload_attempts_v1
+                     WHERE evidence_id = ?1",
+                    [evidence.evidence_id()],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                )
+                .unwrap();
+
+        let recovered = synchronize_local_events_until_idle(&ledger_path, config)
+            .await
+            .unwrap();
+        assert_eq!(recovered.evidence_uploaded, 1);
+        assert_eq!(recovered.evidence_durable, 1);
+        assert_eq!(upload_count.load(Ordering::SeqCst), 2);
+        {
+            let state = scripted.lock().unwrap();
+            assert_eq!(state.ticket_count, 1);
+            assert_eq!(
+                state.order,
+                ["hello", "manifest", "hello", "hello", "hello", "hello", "complete", "goodbye",]
+            );
+        }
+        let (receipt_ticket, receipt_message, receipt_trace): (Vec<u8>, Vec<u8>, Vec<u8>) =
+            Connection::open(&ledger_path)
+                .unwrap()
+                .query_row(
+                    "SELECT upload_ticket_id, completion_message_id, completion_trace_id
+                     FROM edge_evidence_queue_items_v1
+                     WHERE evidence_id = ?1",
+                    [evidence.evidence_id()],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                )
+                .unwrap();
+        assert_eq!(receipt_ticket, attempt_ticket);
+        assert_eq!(receipt_message, attempt_message);
+        assert_eq!(receipt_trace, attempt_trace);
+        assert!(EvidenceQueue::open(&ledger_path)
+            .unwrap()
+            .state(evidence)
+            .unwrap()
+            .acknowledged());
+
+        sync_stop.send(()).unwrap();
+        upload_stop.send(()).unwrap();
+        sync_server.await.unwrap();
+        upload_server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn expired_unconfirmed_attempt_is_superseded_under_the_current_peer_binding() {
+        let temporary = TestDirectory::new();
+        let ledger_path = temporary.path().join("edge.sqlite3");
+        let evidence_root = temporary.path().join("evidence");
+        fs::create_dir(&evidence_root).unwrap();
+        drop(EdgeLedger::open(&ledger_path).unwrap());
+        let scope = local_scope();
+        let evidence = enqueue_evidence(&ledger_path, &evidence_root, scope, 80);
+
+        let upload_count = Arc::new(AtomicU64::new(0));
+        let (upload_origin, upload_stop, upload_server) =
+            start_upload_server(upload_count.clone()).await;
+        let scripted = Arc::new(Mutex::new(ScriptState::new(scope, upload_origin.clone())));
+        let (endpoint, sync_stop, sync_server) = start_sync_server(scripted.clone()).await;
+        let previous_upload = EvidenceUploadConfig::try_new(
+            evidence_root.clone(),
+            TEST_CAPABILITY.to_owned(),
+            &upload_origin,
+        )
+        .unwrap();
+        let expired_ticket = uuid_v7(90);
+        Connection::open(&ledger_path)
+            .unwrap()
+            .execute(
+                "INSERT INTO edge_evidence_upload_attempts_v1 (
+                    evidence_id, tenant_id, site_id, robot_id, robot_boot_id,
+                    peer_id, capability_sha256, upload_origin, ticket_id,
+                    upload_uri, expires_at_seconds, expires_at_nanos,
+                    completion_message_id, completion_trace_id, scope
+                 ) VALUES (
+                    ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 1, 0,
+                    ?11, ?12, 'LOCAL_DEVELOPMENT_ONLY'
+                 )",
+                params![
+                    evidence.evidence_id(),
+                    scope.tenant_id(),
+                    scope.site_id(),
+                    scope.robot_id(),
+                    scope.robot_boot_id(),
+                    uuid_v7(9),
+                    previous_upload.capability_sha256(),
+                    &upload_origin,
+                    expired_ticket,
+                    format!(
+                        "{upload_origin}/v1/sync/evidence-uploads/{}",
+                        Uuid::from_bytes(expired_ticket)
+                    ),
+                    uuid_v7(91),
+                    uuid_v7(92),
+                ],
+            )
+            .unwrap();
+
+        let current = LocalSyncConfig::try_new(endpoint, uuid_v7(10), scope)
+            .unwrap()
+            .with_evidence_upload(
+                EvidenceUploadConfig::try_new(
+                    evidence_root,
+                    TEST_CAPABILITY.to_owned(),
+                    &upload_origin,
+                )
+                .unwrap(),
+            );
+        let recovered = synchronize_local_events_until_idle(&ledger_path, current)
+            .await
+            .unwrap();
+        assert_eq!(recovered.evidence_uploaded, 1);
+        assert_eq!(recovered.evidence_durable, 1);
+        assert_eq!(upload_count.load(Ordering::SeqCst), 1);
+        {
+            let state = scripted.lock().unwrap();
+            assert_eq!(state.ticket_count, 1);
+            assert_eq!(state.order, ["hello", "manifest", "complete", "goodbye"]);
+        }
+        assert_eq!(
+            Connection::open(&ledger_path)
+                .unwrap()
+                .query_row(
+                    "SELECT count(*) FROM edge_evidence_upload_attempts_v1
+                     WHERE evidence_id = ?1",
+                    [evidence.evidence_id()],
+                    |row| row.get::<_, i64>(0),
+                )
+                .unwrap(),
+            2,
+        );
+        assert!(EvidenceQueue::open(&ledger_path)
+            .unwrap()
+            .state(evidence)
+            .unwrap()
+            .acknowledged());
+
+        sync_stop.send(()).unwrap();
+        upload_stop.send(()).unwrap();
+        sync_server.await.unwrap();
+        upload_server.await.unwrap();
+    }
+
+    struct TestDirectory(PathBuf);
+
+    impl TestDirectory {
+        fn new() -> Self {
+            let path =
+                std::env::temp_dir().join(format!("engram-evidence-sync-{}", Uuid::now_v7()));
+            fs::create_dir(&path).unwrap();
+            Self(path)
+        }
+
+        fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for TestDirectory {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn local_scope() -> LocalSyncScope {
+        LocalSyncScope::try_new(uuid_v7(1), uuid_v7(2), uuid_v7(3), uuid_v7(4)).unwrap()
+    }
+
+    fn uuid_v7(seed: u8) -> [u8; 16] {
+        let mut value = [seed; 16];
+        value[6] = 0x70 | (seed & 0x0f);
+        value[8] = 0x80 | (seed & 0x3f);
+        value
+    }
+
+    fn insert_event(path: &Path, scope: LocalSyncScope) {
+        let event_id = uuid_v7(20);
+        let wire = EventEnvelope {
+            event_id: event_id.to_vec(),
+            tenant_id: scope.tenant_id().to_vec(),
+            site_id: scope.site_id().to_vec(),
+            robot_id: scope.robot_id().to_vec(),
+            robot_boot_id: scope.robot_boot_id().to_vec(),
+            source_sequence: Some(0),
+            ..EventEnvelope::default()
+        }
+        .encode_to_vec();
+        Connection::open(path)
+            .unwrap()
+            .execute(
+                "INSERT INTO edge_events_v1 (
+                    event_id, tenant_id, site_id, source_actor_id, robot_id,
+                    robot_boot_id, source_sequence, observed_at_seconds,
+                    observed_at_nanos, recorded_at_seconds, recorded_at_nanos,
+                    clock_uncertainty_ms, hlc_physical_time_ms,
+                    hlc_logical_counter, hlc_node_id,
+                    hlc_source_clock_uncertainty_ms, event_type, schema_version,
+                    payload_type_url, trace_id, content_hash, privacy_class,
+                    retention_class, protobuf, schema_receipt, integrity_profile,
+                    integrity_receipt, source_policy_profile, source_policy_receipt,
+                    admission_scope, policy_snapshot_sha256, policy_epoch
+                 ) VALUES (
+                    ?1, ?2, ?3, ?4, ?5, ?6, '00000000000000000000', 1, 0,
+                    2, 0, 0, 1, 0, X'01', 0, 'engram.test.v1', '1',
+                    'type.googleapis.com/engram.test.v1', ?7, ?8, 1, 1, ?9,
+                    ?10, 'test-integrity', ?11, 'test-source-policy', ?12,
+                    'local-development-only', ?13, '00000000000000000001'
+                 )",
+                params![
+                    event_id,
+                    scope.tenant_id(),
+                    scope.site_id(),
+                    uuid_v7(21),
+                    scope.robot_id(),
+                    scope.robot_boot_id(),
+                    uuid_v7(22),
+                    [23_u8; 32],
+                    wire,
+                    [24_u8; 161],
+                    [25_u8; 125],
+                    [26_u8; 42],
+                    [27_u8; 32],
+                ],
+            )
+            .unwrap();
+    }
+
+    fn enqueue_evidence(
+        ledger_path: &Path,
+        evidence_root: &Path,
+        scope: LocalSyncScope,
+        seed: u8,
+    ) -> EvidenceIdentity {
+        let relative = format!("capture-{seed}.mcap");
+        fs::write(evidence_root.join(&relative), MCAP).unwrap();
+        let sha256: [u8; 32] = Sha256::digest(MCAP).into();
+        let entry = EvidenceManifestEntry {
+            evidence_id: uuid_v7(seed).to_vec(),
+            site_id: scope.site_id().to_vec(),
+            kind: EvidenceKind::Mcap as i32,
+            mime_type: "application/mcap".to_owned(),
+            byte_size: MCAP.len() as u64,
+            sha256: sha256.to_vec(),
+            created_at: Some(Timestamp {
+                seconds: 1_700_000_000,
+                nanos: 123,
+            }),
+            encrypted: false,
+            key_reference: Vec::new(),
+            retention_class: RetentionClass::AuditRequired as i32,
+            privacy_class: PrivacyClass::SensitivePersonal as i32,
+            source_actor_id: uuid_v7(seed.wrapping_add(1)).to_vec(),
+        };
+        let descriptor = EvidenceDescriptor::try_from_local_manifest(entry, relative).unwrap();
+        let identity = descriptor.identity();
+        EvidenceQueue::open(ledger_path)
+            .unwrap()
+            .enqueue_local_candidate(descriptor)
+            .unwrap();
+        identity
+    }
+
+    async fn start_upload_server(
+        upload_count: Arc<AtomicU64>,
+    ) -> (String, oneshot::Sender<()>, tokio::task::JoinHandle<()>) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let application = Router::new()
+            .route(
+                "/v1/sync/evidence-uploads/{ticket_id}",
+                put(accept_evidence),
+            )
+            .with_state(upload_count);
+        let (stop_send, stop_receive) = oneshot::channel();
+        let server = tokio::spawn(async move {
+            axum::serve(listener, application)
+                .with_graceful_shutdown(async {
+                    let _ = stop_receive.await;
+                })
+                .await
+                .unwrap();
+        });
+        (format!("http://{address}"), stop_send, server)
+    }
+
+    async fn accept_evidence(
+        State(upload_count): State<Arc<AtomicU64>>,
+        headers: HeaderMap,
+        body: axum::body::Bytes,
+    ) -> impl IntoResponse {
+        assert_eq!(
+            headers
+                .get(EVIDENCE_UPLOAD_CAPABILITY_HEADER)
+                .and_then(|value| value.to_str().ok()),
+            Some(TEST_CAPABILITY)
+        );
+        assert_eq!(body.as_ref(), MCAP);
+        upload_count.fetch_add(1, Ordering::SeqCst);
+        let digest: [u8; 32] = Sha256::digest(&body).into();
+        let mut response = StatusCode::CREATED.into_response();
+        response.headers_mut().insert(
+            EVIDENCE_OBJECT_VERSION_HEADER,
+            HeaderValue::from_str(&lowercase_hex(digest)).unwrap(),
+        );
+        response
+    }
+
+    #[derive(Clone)]
+    struct ScriptedSyncService {
+        state: Arc<Mutex<ScriptState>>,
+    }
+
+    struct ScriptState {
+        scope: LocalSyncScope,
+        upload_origin: String,
+        order: Vec<&'static str>,
+        durable: HashSet<[u8; 16]>,
+        drop_next_durability_ack: bool,
+        drop_next_completion_before_durable: bool,
+        dropped_completion: Option<SyncMessage>,
+        replayed_exact_completion: bool,
+        ticket_count: u64,
+        next_session: u8,
+        next_response: u8,
+    }
+
+    impl ScriptState {
+        fn new(scope: LocalSyncScope, upload_origin: String) -> Self {
+            Self {
+                scope,
+                upload_origin,
+                order: Vec::new(),
+                durable: HashSet::new(),
+                drop_next_durability_ack: false,
+                drop_next_completion_before_durable: false,
+                dropped_completion: None,
+                replayed_exact_completion: false,
+                ticket_count: 0,
+                next_session: 100,
+                next_response: 150,
+            }
+        }
+    }
+
+    async fn start_sync_server(
+        state: Arc<Mutex<ScriptState>>,
+    ) -> (String, oneshot::Sender<()>, tokio::task::JoinHandle<()>) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let (stop_send, stop_receive) = oneshot::channel();
+        let server = tokio::spawn(async move {
+            Server::builder()
+                .add_service(EngramMemoryServiceServer::new(ScriptedSyncService {
+                    state,
+                }))
+                .serve_with_incoming_shutdown(TcpListenerStream::new(listener), async {
+                    let _ = stop_receive.await;
+                })
+                .await
+                .unwrap();
+        });
+        (format!("http://{address}"), stop_send, server)
+    }
+
+    #[tonic::async_trait]
+    impl EngramMemoryService for ScriptedSyncService {
+        async fn register_robot(
+            &self,
+            _: TonicRequest<engram_core::proto::RegisterRobotRequest>,
+        ) -> Result<Response<engram_core::proto::RegisterRobotResponse>, Status> {
+            Err(Status::unimplemented("test"))
+        }
+
+        async fn append_events(
+            &self,
+            _: TonicRequest<engram_core::proto::AppendEventsRequest>,
+        ) -> Result<Response<engram_core::proto::AppendEventsResponse>, Status> {
+            Err(Status::unimplemented("test"))
+        }
+
+        type SynchronizeStream =
+            Pin<Box<dyn tokio_stream::Stream<Item = Result<SyncMessage, Status>> + Send>>;
+
+        async fn synchronize(
+            &self,
+            request: TonicRequest<tonic::Streaming<SyncMessage>>,
+        ) -> Result<Response<Self::SynchronizeStream>, Status> {
+            let mut inbound = request.into_inner();
+            let state = self.state.clone();
+            let (outbound, receiver) = mpsc::channel(4);
+            tokio::spawn(async move {
+                let mut session_id = None;
+                while let Ok(Some(request)) = inbound.message().await {
+                    let (responses, close) = scripted_responses(&state, &request, &mut session_id);
+                    for response in responses {
+                        if outbound.send(Ok(response)).await.is_err() {
+                            return;
+                        }
+                    }
+                    if close {
+                        return;
+                    }
+                }
+            });
+            Ok(Response::new(Box::pin(ReceiverStream::new(receiver))))
+        }
+
+        async fn query_memory(
+            &self,
+            _: TonicRequest<engram_core::proto::QueryMemoryRequest>,
+        ) -> Result<Response<engram_core::proto::MemoryBundle>, Status> {
+            Err(Status::unimplemented("test"))
+        }
+
+        async fn authorize_action(
+            &self,
+            _: TonicRequest<engram_core::proto::AuthorizeActionRequest>,
+        ) -> Result<Response<engram_core::proto::AuthorizationDecision>, Status> {
+            Err(Status::unimplemented("test"))
+        }
+
+        async fn commit_outcome(
+            &self,
+            _: TonicRequest<engram_core::proto::CommitOutcomeRequest>,
+        ) -> Result<Response<engram_core::proto::CommitOutcomeResponse>, Status> {
+            Err(Status::unimplemented("test"))
+        }
+
+        async fn correct_memory(
+            &self,
+            _: TonicRequest<engram_core::proto::CorrectMemoryRequest>,
+        ) -> Result<Response<engram_core::proto::CorrectMemoryResponse>, Status> {
+            Err(Status::unimplemented("test"))
+        }
+
+        async fn forget(
+            &self,
+            _: TonicRequest<engram_core::proto::ForgetRequest>,
+        ) -> Result<Response<engram_core::proto::ForgetResponse>, Status> {
+            Err(Status::unimplemented("test"))
+        }
+    }
+
+    #[allow(clippy::too_many_lines)]
+    fn scripted_responses(
+        shared: &Arc<Mutex<ScriptState>>,
+        request: &SyncMessage,
+        session_id: &mut Option<[u8; 16]>,
+    ) -> (Vec<SyncMessage>, bool) {
+        let mut state = shared.lock().unwrap();
+        match request.body.as_ref().unwrap() {
+            sync_message::Body::Hello(hello) => {
+                state.order.push("hello");
+                let current_session = uuid_v7(state.next_session);
+                state.next_session = state.next_session.wrapping_add(1);
+                *session_id = Some(current_session);
+                let cursor = hello
+                    .resume_cursor
+                    .clone()
+                    .unwrap_or_else(|| initial_cursor(state.scope));
+                let selected_version = hello.protocol_versions.first().cloned().unwrap();
+                let body = SyncHelloAck {
+                    selected_version: Some(selected_version),
+                    session: Some(SyncSession {
+                        session_id: current_session.to_vec(),
+                        session_epoch: u64::from(state.next_session),
+                        tenant_id: state.scope.tenant_id().to_vec(),
+                        site_id: state.scope.site_id().to_vec(),
+                        robot_id: state.scope.robot_id().to_vec(),
+                        robot_boot_id: state.scope.robot_boot_id().to_vec(),
+                    }),
+                    resume_cursor: Some(cursor),
+                    maximum_event_batch_size: 64,
+                    maximum_evidence_batch_bytes: MAXIMUM_EVIDENCE_UPLOAD_BYTES,
+                    ..SyncHelloAck::default()
+                };
+                (
+                    vec![reply(
+                        &mut state,
+                        request,
+                        current_session,
+                        sync_message::Body::HelloAck(body),
+                    )],
+                    false,
+                )
+            }
+            sync_message::Body::EventBatch(batch) => {
+                state.order.push("event");
+                let current_session = session_id.unwrap();
+                let wire = batch.event_wires.first().unwrap();
+                let event = EventEnvelope::decode(wire.as_slice()).unwrap();
+                let wire_sha256: [u8; 32] = Sha256::digest(wire).into();
+                let mut cursor = batch.prior_cursor.clone().unwrap();
+                cursor.opaque_token = vec![31; 32];
+                cursor.checkpoint_receipt_id = uuid_v7(32).to_vec();
+                cursor.durably_resolved_through_source_sequence = event.source_sequence;
+                let result = SyncEventResult {
+                    input_index: 0,
+                    event_id: event.event_id.clone(),
+                    event_wire_sha256: wire_sha256.to_vec(),
+                    status: EventAppendStatus::Accepted as i32,
+                    reason_code: EventAppendReasonCode::Unspecified as i32,
+                    durability_receipt: Some(local_receipt(
+                        uuid_v7(33),
+                        batch.batch_id.clone(),
+                        wire_sha256,
+                        event.event_id.clone(),
+                        current_session,
+                    )),
+                    ..SyncEventResult::default()
+                };
+                let body = SyncEventAck {
+                    batch_id: batch.batch_id.clone(),
+                    committed_cursor: Some(cursor),
+                    batch_hash: ordered_event_batch_hash(&[wire.as_slice()]).to_vec(),
+                    sync_results: vec![result],
+                    ..SyncEventAck::default()
+                };
+                (
+                    vec![reply(
+                        &mut state,
+                        request,
+                        current_session,
+                        sync_message::Body::EventAck(body),
+                    )],
+                    false,
+                )
+            }
+            sync_message::Body::EvidenceManifest(manifest) => {
+                state.order.push("manifest");
+                let current_session = session_id.unwrap();
+                let entry = manifest.descriptors.first().unwrap();
+                let evidence_id: [u8; 16] = entry.evidence_id.as_slice().try_into().unwrap();
+                let sha256: [u8; 32] = entry.sha256.as_slice().try_into().unwrap();
+                let already_durable = state.durable.contains(&evidence_id);
+                let result = EvidenceManifestResult {
+                    evidence_id: entry.evidence_id.clone(),
+                    evidence_sha256: entry.sha256.clone(),
+                    status: if already_durable {
+                        EvidenceManifestStatus::AlreadyDurable as i32
+                    } else {
+                        EvidenceManifestStatus::UploadRequired as i32
+                    },
+                    durability_receipt: already_durable.then(|| {
+                        local_receipt(
+                            uuid_v7(34),
+                            manifest.manifest_id.clone(),
+                            sha256,
+                            entry.evidence_id.clone(),
+                            current_session,
+                        )
+                    }),
+                    ..EvidenceManifestResult::default()
+                };
+                let ack = engram_core::proto::EvidenceManifestAck {
+                    manifest_id: manifest.manifest_id.clone(),
+                    manifest_hash: manifest.manifest_hash.clone(),
+                    results: vec![result],
+                };
+                let mut responses = vec![reply(
+                    &mut state,
+                    request,
+                    current_session,
+                    sync_message::Body::EvidenceManifestAck(ack),
+                )];
+                if !already_durable {
+                    state.ticket_count += 1;
+                    let ticket_id = uuid_v7(35);
+                    let now = SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .unwrap()
+                        .as_secs();
+                    let ticket = EvidenceUploadTicket {
+                        evidence_id: entry.evidence_id.clone(),
+                        upload_uri: format!(
+                            "{}/v1/sync/evidence-uploads/{}",
+                            state.upload_origin,
+                            Uuid::from_bytes(ticket_id)
+                        ),
+                        expires_at: Some(Timestamp {
+                            seconds: i64::try_from(now + 60).unwrap(),
+                            nanos: 0,
+                        }),
+                        maximum_bytes: entry.byte_size,
+                        required_headers: vec![EVIDENCE_UPLOAD_CAPABILITY_HEADER.to_owned()],
+                        ticket_id: ticket_id.to_vec(),
+                        evidence_sha256: entry.sha256.clone(),
+                        evidence_byte_size: entry.byte_size,
+                        method: "PUT".to_owned(),
+                        issued_at: Some(Timestamp {
+                            seconds: i64::try_from(now.saturating_sub(1)).unwrap(),
+                            nanos: 0,
+                        }),
+                    };
+                    responses.push(reply(
+                        &mut state,
+                        request,
+                        current_session,
+                        sync_message::Body::EvidenceUploadTicket(ticket),
+                    ));
+                }
+                (responses, false)
+            }
+            sync_message::Body::EvidenceUploadComplete(complete) => {
+                state.order.push("complete");
+                let current_session = session_id.unwrap();
+                let evidence_id: [u8; 16] = complete.evidence_id.as_slice().try_into().unwrap();
+                if state.drop_next_completion_before_durable {
+                    state.drop_next_completion_before_durable = false;
+                    state.dropped_completion = Some(request.clone());
+                    return (Vec::new(), true);
+                }
+                if let Some(dropped) = state.dropped_completion.take() {
+                    assert_eq!(request.message_id, dropped.message_id);
+                    assert_eq!(request.trace_id, dropped.trace_id);
+                    assert_eq!(request.operation_digest, dropped.operation_digest);
+                    assert_eq!(request.body, dropped.body);
+                    assert_ne!(request.session_id, dropped.session_id);
+                    state.replayed_exact_completion = true;
+                }
+                state.durable.insert(evidence_id);
+                if state.drop_next_durability_ack {
+                    state.drop_next_durability_ack = false;
+                    return (Vec::new(), true);
+                }
+                let sha256: [u8; 32] = complete.evidence_sha256.as_slice().try_into().unwrap();
+                let body = EvidenceDurabilityAck {
+                    ticket_id: complete.ticket_id.clone(),
+                    evidence_id: complete.evidence_id.clone(),
+                    evidence_sha256: complete.evidence_sha256.clone(),
+                    durable_bytes: complete.uploaded_bytes,
+                    durability_receipt: Some(local_receipt(
+                        uuid_v7(36),
+                        complete.ticket_id.clone(),
+                        sha256,
+                        complete.evidence_id.clone(),
+                        current_session,
+                    )),
+                };
+                (
+                    vec![reply(
+                        &mut state,
+                        request,
+                        current_session,
+                        sync_message::Body::EvidenceDurabilityAck(body),
+                    )],
+                    false,
+                )
+            }
+            sync_message::Body::Goodbye(_) => {
+                state.order.push("goodbye");
+                let body = SyncGoodbye {
+                    safe_reason: "test complete".to_owned(),
+                    clean_shutdown: true,
+                };
+                (
+                    vec![reply(
+                        &mut state,
+                        request,
+                        session_id.unwrap(),
+                        sync_message::Body::Goodbye(body),
+                    )],
+                    true,
+                )
+            }
+            _ => panic!("unexpected local sync request"),
+        }
+    }
+
+    fn initial_cursor(scope: LocalSyncScope) -> SyncCursor {
+        SyncCursor {
+            opaque_token: vec![30; 32],
+            durably_resolved_through_source_sequence: None,
+            tenant_id: scope.tenant_id().to_vec(),
+            site_id: scope.site_id().to_vec(),
+            robot_id: scope.robot_id().to_vec(),
+            robot_boot_id: scope.robot_boot_id().to_vec(),
+            checkpoint_receipt_id: uuid_v7(30).to_vec(),
+        }
+    }
+
+    fn local_receipt(
+        receipt_id: [u8; 16],
+        operation_id: Vec<u8>,
+        digest: [u8; 32],
+        object_id: Vec<u8>,
+        session_id: [u8; 16],
+    ) -> HubDurabilityReceipt {
+        HubDurabilityReceipt {
+            receipt_id: receipt_id.to_vec(),
+            operation_id,
+            object_digest: digest.to_vec(),
+            durable_object_ids: vec![object_id],
+            session_id: session_id.to_vec(),
+            authority: HubDurabilityAuthority::LocalDevelopmentOnly as i32,
+            ..HubDurabilityReceipt::default()
+        }
+    }
+
+    fn reply(
+        state: &mut ScriptState,
+        request: &SyncMessage,
+        session_id: [u8; 16],
+        body: sync_message::Body,
+    ) -> SyncMessage {
+        let (field, body_wire) = match &body {
+            sync_message::Body::HelloAck(value) => (4, value.encode_to_vec()),
+            sync_message::Body::EventAck(value) => (6, value.encode_to_vec()),
+            sync_message::Body::EvidenceUploadTicket(value) => (8, value.encode_to_vec()),
+            sync_message::Body::Goodbye(value) => (19, value.encode_to_vec()),
+            sync_message::Body::EvidenceManifestAck(value) => (20, value.encode_to_vec()),
+            sync_message::Body::EvidenceDurabilityAck(value) => (22, value.encode_to_vec()),
+            _ => unreachable!(),
+        };
+        let message_id = uuid_v7(state.next_response);
+        state.next_response = state.next_response.wrapping_add(1);
+        SyncMessage {
+            message_id: message_id.to_vec(),
+            trace_id: request.trace_id.clone(),
+            session_id: session_id.to_vec(),
+            in_reply_to_message_id: request.message_id.clone(),
+            operation_digest: operation_digest(field, &body_wire).to_vec(),
+            body: Some(body),
+        }
     }
 }

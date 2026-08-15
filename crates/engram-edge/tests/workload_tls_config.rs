@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use engram_edge::sync::protocol::LocalSyncScope;
-use engram_edge::sync::{LocalSyncConfig, WorkloadTlsClientConfig};
+use engram_edge::sync::{EvidenceUploadConfig, LocalSyncConfig, WorkloadTlsClientConfig};
 use uuid::Uuid;
 
 const UUIDS: [&str; 5] = [
@@ -55,6 +55,45 @@ fn plaintext_candidate_remains_explicit_loopback_only() {
         "http://hub.engram.internal:50051".to_owned(),
         id(UUIDS[4]),
         scope(),
+    )
+    .is_err());
+}
+
+#[test]
+fn evidence_upload_configuration_requires_an_absolute_root_and_redacts_the_capability() {
+    let capability = "upload-secret-that-must-never-appear".to_owned();
+    let config = EvidenceUploadConfig::try_new(
+        PathBuf::from("/var/lib/engram/evidence"),
+        capability.clone(),
+        "http://127.0.0.1:8081",
+    )
+    .expect("an absolute private root and bounded visible capability are valid");
+    let diagnostic = format!("{config:?}");
+    assert!(!diagnostic.contains("/var/lib/engram/evidence"));
+    assert!(!diagnostic.contains(&capability));
+
+    assert!(EvidenceUploadConfig::try_new(
+        PathBuf::from("relative/evidence"),
+        "x".repeat(32),
+        "http://127.0.0.1:8081",
+    )
+    .is_err());
+    assert!(EvidenceUploadConfig::try_new(
+        PathBuf::from("/var/lib/engram/evidence"),
+        "too-short".to_owned(),
+        "http://127.0.0.1:8081",
+    )
+    .is_err());
+    assert!(EvidenceUploadConfig::try_new(
+        PathBuf::from("/var/lib/engram/evidence"),
+        format!("{}\n", "x".repeat(31)),
+        "http://127.0.0.1:8081",
+    )
+    .is_err());
+    assert!(EvidenceUploadConfig::try_new(
+        PathBuf::from("/var/lib/engram/evidence"),
+        "x".repeat(32),
+        "http://127.0.0.1:8081/unexpected",
     )
     .is_err());
 }

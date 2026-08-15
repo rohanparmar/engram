@@ -30,6 +30,12 @@ test_target_for() {
       |postgres_sync_failure_rolls_back_event_receipt_and_cursor)
       printf 'sync_postgres\n'
       ;;
+    evidence_ticket_requires_exact_parent_and_replays_exact_issue \
+      |evidence_upload_observation_and_durability_are_distinct_and_idempotent \
+      |concurrent_exact_upload_observations_converge_on_one_row \
+      |evidence_transfer_facts_are_bound_to_one_robot_boot_scope)
+      printf 'sync_evidence_postgres\n'
+      ;;
     registration_is_idempotent_and_versions_activate_monotonically)
       printf 'robot_manifest_postgres\n'
       ;;
@@ -44,7 +50,8 @@ test_target_for() {
     generated_sync_client_replays_exact_batch_and_closes_cleanly)
       printf 'sync_local_service\n'
       ;;
-    edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effect)
+    edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effect \
+      |edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effect)
       printf 'edge_sync_local_service\n'
       ;;
     workload_certificate_rotation_preserves_edge_and_hub_sync_state)
@@ -180,6 +187,10 @@ default_tests=(
   postgres_sync_replays_exact_operation_and_conflicts_on_digest
   postgres_sync_supersedes_concurrent_streams_before_effects
   postgres_sync_failure_rolls_back_event_receipt_and_cursor
+  evidence_ticket_requires_exact_parent_and_replays_exact_issue
+  evidence_upload_observation_and_durability_are_distinct_and_idempotent
+  concurrent_exact_upload_observations_converge_on_one_row
+  evidence_transfer_facts_are_bound_to_one_robot_boot_scope
   registration_is_idempotent_and_versions_activate_monotonically
   durable_local_evidence_reopens_after_service_reconnect_and_rejects_changed_bytes
   running_local_hub_reopens_exact_evidence_after_restart_and_rejects_changed_bytes
@@ -187,6 +198,7 @@ default_tests=(
   postgres_registered_robot_is_visible_through_route
   generated_sync_client_replays_exact_batch_and_closes_cleanly
   edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effect
+  edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effect
   workload_certificate_rotation_preserves_edge_and_hub_sync_state
 )
 if (( $# > 0 )); then

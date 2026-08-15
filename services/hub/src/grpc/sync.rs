@@ -26,6 +26,7 @@ pub const SYNCHRONIZE_PATH: &str = "/engram.v1.EngramMemoryService/Synchronize";
 /// Maximum exact bytes in one uncompressed inbound or outbound `SyncMessage`.
 pub const MAX_SYNC_MESSAGE_BYTES: usize = 5 * 1024 * 1024;
 const RESPONSE_CHANNEL_CAPACITY: usize = 1;
+const MAX_RESPONSES_PER_INBOUND_MESSAGE: usize = 2;
 const MAX_PROTOBUF_GROUP_DEPTH: usize = 100;
 
 /// One decoded `SyncMessage` retaining its exact pre-Prost wire representation.
@@ -116,6 +117,10 @@ impl RawSyncStreamContext {
 pub enum RawSyncOutcome {
     Continue(Option<SyncMessage>),
     Close(Option<SyncMessage>),
+    /// Continue after emitting an ordered bounded response sequence.
+    ContinueMany(Vec<SyncMessage>),
+    /// Close after emitting an ordered bounded response sequence.
+    CloseMany(Vec<SyncMessage>),
 }
 
 /// Future returned by [`RawSyncStreamHandler::handle`].
@@ -243,15 +248,29 @@ impl<H: RawSyncHandler> StreamingService<ExactSyncMessage> for RawSynchronizeMet
                             return;
                         }
                     };
-                    let (response, close) = match stream_handler.handle(message).await {
-                        Ok(RawSyncOutcome::Continue(response)) => (response, false),
-                        Ok(RawSyncOutcome::Close(response)) => (response, true),
+                    let (responses, close) = match stream_handler.handle(message).await {
+                        Ok(RawSyncOutcome::Continue(response)) => {
+                            (response.into_iter().collect::<Vec<_>>(), false)
+                        }
+                        Ok(RawSyncOutcome::Close(response)) => {
+                            (response.into_iter().collect::<Vec<_>>(), true)
+                        }
+                        Ok(RawSyncOutcome::ContinueMany(responses)) => (responses, false),
+                        Ok(RawSyncOutcome::CloseMany(responses)) => (responses, true),
                         Err(status) => {
                             let _ = sender.send(Err(status)).await;
                             return;
                         }
                     };
-                    if let Some(response) = response {
+                    if responses.len() > MAX_RESPONSES_PER_INBOUND_MESSAGE {
+                        let _ = sender
+                            .send(Err(Status::internal(
+                                "sync handler emitted too many responses",
+                            )))
+                            .await;
+                        return;
+                    }
+                    for response in responses {
                         if sender.send(Ok(response)).await.is_err() {
                             return;
                         }

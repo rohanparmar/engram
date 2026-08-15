@@ -760,11 +760,14 @@ impl HubSyncState {
             return Err(SyncStateError::AuthorityStale);
         }
         match raw.kind {
-            BodyKind::EventBatch | BodyKind::Heartbeat | BodyKind::Goodbye | BodyKind::Error => {}
-            BodyKind::Hello => return Err(SyncStateError::UnexpectedMessage),
-            BodyKind::EvidenceManifest
+            BodyKind::EventBatch
+            | BodyKind::EvidenceManifest
             | BodyKind::EvidenceUploadComplete
-            | BodyKind::SnapshotRequest
+            | BodyKind::Heartbeat
+            | BodyKind::Goodbye
+            | BodyKind::Error => {}
+            BodyKind::Hello => return Err(SyncStateError::UnexpectedMessage),
+            BodyKind::SnapshotRequest
             | BodyKind::ArtifactPackageAck
             | BodyKind::BackpressureAck => return Err(SyncStateError::UnsupportedEffect),
             _ => return Err(SyncStateError::WrongDirection),
@@ -805,7 +808,10 @@ impl HubSyncState {
             }
         };
         match raw.kind {
-            BodyKind::EventBatch | BodyKind::Heartbeat => {}
+            BodyKind::EventBatch
+            | BodyKind::EvidenceManifest
+            | BodyKind::EvidenceUploadComplete
+            | BodyKind::Heartbeat => {}
             BodyKind::Goodbye => self.phase = StreamPhase::Draining,
             BodyKind::Error => {
                 let Some(sync_message::Body::Error(error)) = raw.message.body.as_ref() else {

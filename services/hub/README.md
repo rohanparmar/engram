@@ -95,14 +95,38 @@ closed. Neither the stable locator nor the presigned bearer crosses this
 interface. The static HTTP capability is only a localhost development gate,
 not authenticated production Authority or privacy routing.
 
+The independent M3-005B sync upload lane is enabled on Hub by a separate
+complete pair; it does not require or reuse the catalog-read configuration.
+Edge additionally requires the exact numeric-loopback Hub upload origin so a
+durable attempt cannot replay to another listener after reconfiguration:
+
+```text
+ENGRAM_HUB_LOCAL_EVIDENCE_UPLOAD_ROOT=/absolute/existing/path/uploads
+ENGRAM_HUB_LOCAL_EVIDENCE_UPLOAD_CAPABILITY=the-same-32-to-256-visible-ascii-secret-as-edge
+```
+
+The Hub advertises Evidence capacity only when this pair is present. It issues
+numeric-loopback, PUT-only tickets for exact one-entry MCAP manifests whose
+authoritative `evidence_objects` parent already exists. The capability is
+stored only as a domain-separated digest. Successful PUT verifies exact size,
+SHA-256, and bounded MCAP structure, durably places the bytes, and records an
+upload observation; only a later sync completion returns an unsigned
+`LOCAL_DEVELOPMENT_ONLY` durability receipt. The path never creates Evidence
+provenance and never authorizes Edge reclaim. Edge may repeat an ambiguous PUT
+with the same unexpired ticket; exact replay reuses the one observation. A new
+ticket after expiry may add another observation for the same immutable object,
+so production recovery still needs a typed upload-status reconciliation path.
+
 The same binary now composes the bounded M3-004A `Synchronize` Event lane. In
 addition to the existing Scope values it requires
 `ENGRAM_HUB_LOCAL_ROBOT_BOOT_ID`. A generated client can negotiate the exact
 Draft version, receive a durable local session/cursor, append exact Event wires,
 replay an uncertain operation, and close cleanly. Every resulting receipt and
 cursor is explicitly `LOCAL_DEVELOPMENT_ONLY`; configured Scope is not peer
-authentication, and Evidence, package updates, production backpressure, mTLS,
-and authenticated Hub authority remain unavailable.
+authentication. The optional local MCAP transfer above is available, while
+runtime Evidence-parent projection/enqueue, package updates, production
+backpressure, remote object storage, mTLS, and authenticated Hub authority
+remain unavailable.
 
 Focused local checks are:
 
@@ -120,7 +144,10 @@ cargo test --locked -p engram-hub --test sync_state \
   postgres_sync_replays_exact_operation_and_conflicts_on_digest \
   postgres_sync_supersedes_concurrent_streams_before_effects \
   postgres_sync_failure_rolls_back_event_receipt_and_cursor \
-  generated_sync_client_replays_exact_batch_and_closes_cleanly
+  generated_sync_client_replays_exact_batch_and_closes_cleanly \
+  evidence_ticket_requires_exact_parent_and_replays_exact_issue \
+  evidence_upload_observation_and_durability_are_distinct_and_idempotent \
+  edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effect
 ```
 
 The PostgreSQL command uses a disposable Docker database and performs cleanup;

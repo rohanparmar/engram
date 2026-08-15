@@ -29,6 +29,7 @@ prost-types = "=0.14.1"
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.151"
 rustls = { version = "=0.23.43", default-features = false, features = ["ring", "std", "tls12"] }
+rustix = { version = "=1.1.4", features = ["fs"] }
 sha2 = "=0.10.9"
 tokio = { version = "=1.53.1", features = ["fs", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
 tokio-postgres = { version = "=0.7.18", features = ["with-chrono-0_4", "with-serde_json-1", "with-uuid-1"] }

@@ -1,25 +1,40 @@
 //! Local-only composition of the raw sync transport, state, and durable store.
 
+use std::error::Error;
+use std::fmt::{Display, Formatter};
+use std::net::IpAddr;
+
+use axum::http::Uri;
+use chrono::{DateTime, Duration, Utc};
 use engram_core::event::EventSchemaRegistration;
 use engram_core::proto::{
     sync_message, EngramErrorCode, ErrorDetail, EventAppendReasonCode, EventAppendStatus,
-    HubDurabilityAuthority, HubDurabilityReceipt, SyncError, SyncEventAck, SyncEventResult,
-    SyncGoodbye, SyncHelloAck, SyncMessage,
+    EvidenceDurabilityAck, EvidenceKind, EvidenceManifestAck, EvidenceManifestResult,
+    EvidenceManifestStatus, EvidenceUploadTicket, HubDurabilityAuthority, HubDurabilityReceipt,
+    PrivacyClass, RetentionClass, SyncError, SyncEventAck, SyncEventResult, SyncGoodbye,
+    SyncHelloAck, SyncMessage,
 };
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
+use engram_evidence::LocalLocator;
 use engram_version::BuildInfo;
 use prost::Message;
+use sha2::{Digest, Sha256};
 use tonic::Status;
-use uuid::Uuid;
+use uuid::{Uuid, Variant};
 
 use crate::events::EventAppendReason;
 use crate::grpc::sync::{
     ExactSyncMessage, RawSyncHandler, RawSyncHandlerFuture, RawSyncOutcome, RawSyncStreamContext,
     RawSyncStreamHandler,
 };
+use crate::sync::evidence::{
+    local_upload_capability_sha256, EvidenceObjectVersion, EvidenceTicketIssue,
+    EvidenceUploadCompletion, EvidenceUploadStoreError, ExactEvidenceDescriptor,
+    LocalEvidenceDurabilityReceipt, PostgresEvidenceUploadStore, StoredEvidenceUploadTicket,
+};
 use crate::sync::postgres::{
-    LocalEventStatus, LocalSyncScope, PostgresSyncError, PostgresSyncStore, StoredEventBatch,
-    StoredEventResult, ValidatedEventBatch,
+    LocalEventStatus, LocalSyncScope, OperationApplication, PostgresSyncError, PostgresSyncStore,
+    StoredEventBatch, StoredEventResult, ValidatedEventBatch,
 };
 use crate::sync::state::{
     operation_digest, BodyKind, Direction, HubSyncState, RawSyncMessage, SessionLease, StreamPhase,
@@ -28,6 +43,75 @@ use crate::sync::state::{
 
 const LOCAL_AUTHORITY: &str = "local-development-only";
 const MAXIMUM_EVENT_BATCH_SIZE: u32 = 64;
+const MAXIMUM_EVIDENCE_BATCH_BYTES: u64 = 64 * 1024 * 1024;
+const EVIDENCE_UPLOAD_HEADER: &str = "x-engram-evidence-upload-capability";
+const EVIDENCE_UPLOAD_ROOT_ID: &str = "hub-evidence";
+const EVIDENCE_TICKET_LIFETIME: Duration = Duration::minutes(10);
+
+/// Explicit local-only Evidence transfer configuration for the sync service.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LocalEvidenceSyncProfile {
+    upload_origin: String,
+    capability_sha256: [u8; 32],
+}
+
+/// Stable, value-free local Evidence transfer configuration failures.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LocalEvidenceSyncConfigurationError {
+    /// The upload origin is not explicit numeric loopback HTTP.
+    InvalidUploadOrigin,
+    /// The shared local upload capability violates its bounded profile.
+    InvalidCapability,
+}
+
+impl Display for LocalEvidenceSyncConfigurationError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(match self {
+            Self::InvalidUploadOrigin => "local Evidence upload origin is invalid",
+            Self::InvalidCapability => "local Evidence upload capability is invalid",
+        })
+    }
+}
+
+impl Error for LocalEvidenceSyncConfigurationError {}
+
+impl LocalEvidenceSyncProfile {
+    /// Constructs the explicitly local profile advertised through sync tickets.
+    ///
+    /// # Errors
+    ///
+    /// Rejects non-loopback, non-HTTP, path-bearing, or unbounded inputs.
+    pub fn try_new(
+        upload_origin: &str,
+        capability: &str,
+    ) -> Result<Self, LocalEvidenceSyncConfigurationError> {
+        let uri = upload_origin
+            .parse::<Uri>()
+            .map_err(|_| LocalEvidenceSyncConfigurationError::InvalidUploadOrigin)?;
+        let authority = uri
+            .authority()
+            .ok_or(LocalEvidenceSyncConfigurationError::InvalidUploadOrigin)?;
+        let address = authority
+            .host()
+            .parse::<IpAddr>()
+            .map_err(|_| LocalEvidenceSyncConfigurationError::InvalidUploadOrigin)?;
+        if uri.scheme_str() != Some("http")
+            || !address.is_loopback()
+            || authority.port_u16().is_none()
+            || uri
+                .path_and_query()
+                .is_some_and(|value| value.as_str() != "/")
+        {
+            return Err(LocalEvidenceSyncConfigurationError::InvalidUploadOrigin);
+        }
+        let capability_sha256 = local_upload_capability_sha256(capability)
+            .map_err(|_| LocalEvidenceSyncConfigurationError::InvalidCapability)?;
+        Ok(Self {
+            upload_origin: format!("http://{authority}"),
+            capability_sha256,
+        })
+    }
+}
 
 /// Factory for isolated local-development sync streams.
 #[derive(Clone)]
@@ -38,6 +122,7 @@ pub struct LocalSyncHandler {
     policy_bytes: &'static [u8],
     supported_versions: Vec<String>,
     compatible_major: u64,
+    evidence: Option<LocalEvidenceSyncProfile>,
 }
 
 impl LocalSyncHandler {
@@ -61,7 +146,15 @@ impl LocalSyncHandler {
                 .map(str::to_owned)
                 .collect(),
             compatible_major: build.emp_compatible_major,
+            evidence: None,
         }
+    }
+
+    /// Enables the explicitly local Evidence transfer lane.
+    #[must_use]
+    pub fn with_local_evidence(mut self, profile: LocalEvidenceSyncProfile) -> Self {
+        self.evidence = Some(profile);
+        self
     }
 }
 
@@ -79,7 +172,9 @@ impl RawSyncHandler for LocalSyncHandler {
             scope: self.scope.clone(),
             registry: self.registry,
             policy_bytes: self.policy_bytes,
+            evidence: self.evidence.clone(),
             store: None,
+            evidence_store: None,
             lease: None,
             terminal: false,
         }
@@ -93,7 +188,9 @@ pub struct LocalSyncStream {
     scope: LocalSyncScope,
     registry: &'static [EventSchemaRegistration<'static>],
     policy_bytes: &'static [u8],
+    evidence: Option<LocalEvidenceSyncProfile>,
     store: Option<PostgresSyncStore<'static>>,
+    evidence_store: Option<PostgresEvidenceUploadStore>,
     lease: Option<SessionLease>,
     terminal: bool,
 }
@@ -101,21 +198,26 @@ pub struct LocalSyncStream {
 impl RawSyncStreamHandler for LocalSyncStream {
     fn handle(&mut self, exact: ExactSyncMessage) -> RawSyncHandlerFuture<'_> {
         Box::pin(async move {
-            let response = self.handle_exact(exact).await?;
+            let mut responses = self.handle_exact(exact).await?;
             if self.terminal {
-                Ok(RawSyncOutcome::Close(response))
+                Ok(match responses.len() {
+                    0 => RawSyncOutcome::Close(None),
+                    1 => RawSyncOutcome::Close(responses.pop()),
+                    _ => RawSyncOutcome::CloseMany(responses),
+                })
             } else {
-                Ok(RawSyncOutcome::Continue(response))
+                Ok(match responses.len() {
+                    0 => RawSyncOutcome::Continue(None),
+                    1 => RawSyncOutcome::Continue(responses.pop()),
+                    _ => RawSyncOutcome::ContinueMany(responses),
+                })
             }
         })
     }
 }
 
 impl LocalSyncStream {
-    async fn handle_exact(
-        &mut self,
-        exact: ExactSyncMessage,
-    ) -> Result<Option<SyncMessage>, Status> {
+    async fn handle_exact(&mut self, exact: ExactSyncMessage) -> Result<Vec<SyncMessage>, Status> {
         if self.terminal {
             return Err(Status::failed_precondition("sync stream is terminal"));
         }
@@ -123,15 +225,27 @@ impl LocalSyncStream {
         let raw =
             match RawSyncMessage::parse_exact(exact.exact_message_wire(), Direction::EdgeToHub) {
                 Ok(raw) => raw,
-                Err(error) => return Ok(Some(self.state_error(&request, error))),
+                Err(error) => return Ok(vec![self.state_error(&request, error)]),
             };
         match raw.body_kind() {
-            BodyKind::Hello => self.handle_hello(&request, &raw).await.map(Some),
-            BodyKind::EventBatch => self.handle_event_batch(&request, &raw).await.map(Some),
-            BodyKind::Heartbeat => self.handle_heartbeat(&request, &raw).await,
-            BodyKind::Goodbye => self.handle_goodbye(&request, &raw).await.map(Some),
-            BodyKind::Error => self.handle_edge_error(&request, &raw).await,
-            _ => self.handle_unsupported(&request, &raw).await.map(Some),
+            BodyKind::Hello => Ok(vec![self.handle_hello(&request, &raw).await?]),
+            BodyKind::EventBatch => Ok(vec![self.handle_event_batch(&request, &raw).await?]),
+            BodyKind::EvidenceManifest => self.handle_evidence_manifest(&request, &raw).await,
+            BodyKind::EvidenceUploadComplete => Ok(vec![
+                self.handle_evidence_upload_complete(&request, &raw).await?,
+            ]),
+            BodyKind::Heartbeat => Ok(self
+                .handle_heartbeat(&request, &raw)
+                .await?
+                .into_iter()
+                .collect()),
+            BodyKind::Goodbye => Ok(vec![self.handle_goodbye(&request, &raw).await?]),
+            BodyKind::Error => Ok(self
+                .handle_edge_error(&request, &raw)
+                .await?
+                .into_iter()
+                .collect()),
+            _ => Ok(vec![self.handle_unsupported(&request, &raw).await?]),
         }
     }
 
@@ -162,15 +276,32 @@ impl LocalSyncStream {
             Ok(durable) => durable,
             Err(error) => return Ok(self.postgres_error(request, error)),
         };
+        let evidence_store = if self.evidence.is_some() {
+            match PostgresEvidenceUploadStore::open_local_candidate(
+                &self.database_url,
+                self.scope.clone(),
+            )
+            .await
+            {
+                Ok(store) => Some(store),
+                Err(error) => return Ok(self.evidence_error(request, error)),
+            }
+        } else {
+            None
+        };
         let negotiated = match self.state.activate(hello, durable.lease) {
             Ok(negotiated) => negotiated,
             Err(error) => return Ok(self.state_error(request, error)),
         };
         self.lease = Some(durable.lease);
         self.store = Some(store);
+        self.evidence_store = evidence_store;
         let body = SyncHelloAck {
             maximum_event_batch_size: MAXIMUM_EVENT_BATCH_SIZE,
-            maximum_evidence_batch_bytes: 0,
+            maximum_evidence_batch_bytes: self
+                .evidence
+                .as_ref()
+                .map_or(0, |_| MAXIMUM_EVIDENCE_BATCH_BYTES),
             selected_version: Some(engram_core::proto::ProtocolVersion {
                 canonical_semver: negotiated.selected_version,
             }),
@@ -220,6 +351,161 @@ impl LocalSyncStream {
             Ok(reply) => Ok(reply),
             Err(error) => Ok(self.postgres_error(request, error)),
         }
+    }
+
+    #[allow(
+        clippy::too_many_lines,
+        reason = "the ordered manifest replay and first-application paths stay visible together"
+    )]
+    async fn handle_evidence_manifest(
+        &mut self,
+        request: &SyncMessage,
+        raw: &RawSyncMessage,
+    ) -> Result<Vec<SyncMessage>, Status> {
+        let Some(profile) = self.evidence.clone() else {
+            return self
+                .handle_unsupported(request, raw)
+                .await
+                .map(|reply| vec![reply]);
+        };
+        let manifest = match validated_evidence_manifest(raw, &self.scope) {
+            Ok(manifest) => manifest,
+            Err(error) => return Ok(vec![self.evidence_error(request, error)]),
+        };
+        let authoritative = match self.authoritative_lease(request).await {
+            Ok(lease) => lease,
+            Err(reply) => return Ok(vec![reply]),
+        };
+        if let Err(error) = self.state.accept(raw, &authoritative) {
+            return Ok(vec![self.state_error(request, error)]);
+        }
+        let Some(lease) = self.lease else {
+            return Ok(vec![
+                self.state_error(request, SyncStateError::AuthorityStale)
+            ]);
+        };
+        let Some(store) = self.evidence_store.as_mut() else {
+            return Ok(vec![
+                self.state_error(request, SyncStateError::UnexpectedMessage)
+            ]);
+        };
+        let issue = EvidenceTicketIssue {
+            message_id: request.message_id.clone(),
+            operation_digest: raw
+                .operation_digest()
+                .try_into()
+                .map_err(|_| Status::internal("validated operation digest changed"))?,
+            descriptor: manifest.descriptor.clone(),
+            token_sha256: profile.capability_sha256,
+            placement: LocalLocator::new(
+                EVIDENCE_UPLOAD_ROOT_ID,
+                &format!("{}.mcap", manifest.evidence_id),
+            )
+            .map_err(|_| Status::internal("local Evidence placement is invalid"))?,
+            expires_at: manifest.ticket_expires_at,
+        };
+        let ticket = if manifest.ticket_expires_at <= Utc::now() {
+            match require_expired_manifest_replay(store.issue_ticket(lease, &issue).await) {
+                Ok(ticket) => ticket,
+                Err(error) => return Ok(vec![self.evidence_error(request, error)]),
+            }
+        } else {
+            match store.already_durable(&manifest.descriptor).await {
+                Ok(Some(receipt)) => {
+                    let ack = evidence_manifest_ack(
+                        request,
+                        lease,
+                        &manifest,
+                        EvidenceManifestStatus::AlreadyDurable,
+                        Some(local_evidence_receipt(&receipt, manifest.manifest_id)),
+                        None,
+                    );
+                    return Ok(vec![ack]);
+                }
+                Ok(None) => {}
+                Err(error) => return Ok(vec![self.evidence_error(request, error)]),
+            }
+            match store.issue_ticket(lease, &issue).await {
+                Ok(ticket) => ticket,
+                Err(error) => return Ok(vec![self.evidence_error(request, error)]),
+            }
+        };
+        let ack = evidence_manifest_ack(
+            request,
+            lease,
+            &manifest,
+            EvidenceManifestStatus::UploadRequired,
+            None,
+            None,
+        );
+        let ticket_body = EvidenceUploadTicket {
+            evidence_id: ticket.evidence_id.as_bytes().to_vec(),
+            upload_uri: format!(
+                "{}/v1/sync/evidence-uploads/{}",
+                profile.upload_origin, ticket.ticket_id
+            ),
+            expires_at: Some(timestamp(ticket.expires_at)),
+            maximum_bytes: ticket.maximum_bytes,
+            required_headers: vec![EVIDENCE_UPLOAD_HEADER.to_owned()],
+            ticket_id: ticket.ticket_id.as_bytes().to_vec(),
+            evidence_sha256: ticket.evidence_sha256.to_vec(),
+            evidence_byte_size: ticket.maximum_bytes,
+            method: "PUT".to_owned(),
+            issued_at: Some(timestamp(ticket.issued_at)),
+        };
+        let ticket_reply = reply(
+            request,
+            lease,
+            BodyKind::EvidenceUploadTicket,
+            ticket_body,
+            sync_message::Body::EvidenceUploadTicket,
+        );
+        Ok(vec![ack, ticket_reply])
+    }
+
+    async fn handle_evidence_upload_complete(
+        &mut self,
+        request: &SyncMessage,
+        raw: &RawSyncMessage,
+    ) -> Result<SyncMessage, Status> {
+        if self.evidence.is_none() {
+            return self.handle_unsupported(request, raw).await;
+        }
+        let completion = match validated_evidence_completion(raw) {
+            Ok(completion) => completion,
+            Err(error) => return Ok(self.evidence_error(request, error)),
+        };
+        let authoritative = match self.authoritative_lease(request).await {
+            Ok(lease) => lease,
+            Err(reply) => return Ok(reply),
+        };
+        if let Err(error) = self.state.accept(raw, &authoritative) {
+            return Ok(self.state_error(request, error));
+        }
+        let Some(lease) = self.lease else {
+            return Ok(self.state_error(request, SyncStateError::AuthorityStale));
+        };
+        let Some(store) = self.evidence_store.as_mut() else {
+            return Ok(self.state_error(request, SyncStateError::UnexpectedMessage));
+        };
+        let receipt = match store.acknowledge_durable(lease, &completion).await {
+            Ok(receipt) => receipt,
+            Err(error) => return Ok(self.evidence_error(request, error)),
+        };
+        let body = EvidenceDurabilityAck {
+            ticket_id: receipt.ticket_id.as_bytes().to_vec(),
+            evidence_id: receipt.evidence_id.as_bytes().to_vec(),
+            evidence_sha256: receipt.object_digest.to_vec(),
+            durable_bytes: receipt.durable_bytes,
+            durability_receipt: Some(local_evidence_receipt(&receipt, receipt.ticket_id)),
+        };
+        Ok(reply(
+            request,
+            lease,
+            BodyKind::EvidenceDurabilityAck,
+            body,
+            sync_message::Body::EvidenceDurabilityAck,
+        ))
     }
 
     async fn handle_heartbeat(
@@ -360,6 +646,249 @@ impl LocalSyncStream {
             terminal,
         )
     }
+
+    fn evidence_error(
+        &mut self,
+        request: &SyncMessage,
+        error: EvidenceUploadStoreError,
+    ) -> SyncMessage {
+        let (code, retryable, terminal) = match error {
+            EvidenceUploadStoreError::ParentUnavailable => {
+                (EngramErrorCode::EvidenceMissing, false, true)
+            }
+            EvidenceUploadStoreError::Database => (EngramErrorCode::Retryable, true, false),
+            EvidenceUploadStoreError::SessionNotCurrent
+            | EvidenceUploadStoreError::SessionSuperseded => {
+                (EngramErrorCode::AuthorityStale, false, true)
+            }
+            EvidenceUploadStoreError::IdempotencyConflict => {
+                (EngramErrorCode::HashMismatch, false, true)
+            }
+            EvidenceUploadStoreError::TicketExpired
+            | EvidenceUploadStoreError::InvalidRequest
+            | EvidenceUploadStoreError::TicketUnavailable
+            | EvidenceUploadStoreError::UploadNotVerified => {
+                (EngramErrorCode::InvalidArgument, false, true)
+            }
+            EvidenceUploadStoreError::InvalidStoredState => {
+                (EngramErrorCode::Internal, false, true)
+            }
+        };
+        if terminal {
+            self.terminal = true;
+        }
+        error_reply(
+            request,
+            self.lease,
+            code,
+            error.to_string(),
+            retryable,
+            terminal,
+        )
+    }
+}
+
+struct ValidatedEvidenceManifest {
+    manifest_id: Uuid,
+    manifest_hash: [u8; 32],
+    evidence_id: Uuid,
+    evidence_sha256: [u8; 32],
+    descriptor: ExactEvidenceDescriptor,
+    ticket_expires_at: DateTime<Utc>,
+}
+
+fn validated_evidence_manifest(
+    raw: &RawSyncMessage,
+    scope: &LocalSyncScope,
+) -> Result<ValidatedEvidenceManifest, EvidenceUploadStoreError> {
+    let Some(sync_message::Body::EvidenceManifest(manifest)) = raw.message().body.as_ref() else {
+        return Err(EvidenceUploadStoreError::InvalidRequest);
+    };
+    #[allow(
+        deprecated,
+        reason = "the local profile requires the allocated typed field to remain empty"
+    )]
+    if !manifest.evidence.is_empty() || manifest.descriptors.len() != 1 {
+        return Err(EvidenceUploadStoreError::InvalidRequest);
+    }
+    let manifest_id = uuid_v7(&manifest.manifest_id)?;
+    let message_id = uuid_v7(&raw.message().message_id)?;
+    let manifest_hash: [u8; 32] = manifest
+        .manifest_hash
+        .as_slice()
+        .try_into()
+        .map_err(|_| EvidenceUploadStoreError::InvalidRequest)?;
+    let entry = &manifest.descriptors[0];
+    let expected_manifest_hash: [u8; 32] = Sha256::digest(entry.encode_to_vec()).into();
+    if manifest_hash != expected_manifest_hash {
+        return Err(EvidenceUploadStoreError::InvalidRequest);
+    }
+    let evidence_id = uuid_v7(&entry.evidence_id)?;
+    let site_id = uuid_v7(&entry.site_id)?;
+    if site_id != scope.trusted().site_id()
+        || entry.kind != EvidenceKind::Mcap as i32
+        || entry.mime_type != "application/mcap"
+        || entry.byte_size > MAXIMUM_EVIDENCE_BATCH_BYTES
+        || entry.encrypted
+        || !entry.key_reference.is_empty()
+    {
+        return Err(EvidenceUploadStoreError::InvalidRequest);
+    }
+    let evidence_sha256 = entry
+        .sha256
+        .as_slice()
+        .try_into()
+        .map_err(|_| EvidenceUploadStoreError::InvalidRequest)?;
+    let created_at = entry
+        .created_at
+        .as_ref()
+        .and_then(|value| {
+            u32::try_from(value.nanos)
+                .ok()
+                .and_then(|nanos| DateTime::from_timestamp(value.seconds, nanos))
+        })
+        .ok_or(EvidenceUploadStoreError::InvalidRequest)?;
+    let kind =
+        EvidenceKind::try_from(entry.kind).map_err(|_| EvidenceUploadStoreError::InvalidRequest)?;
+    let retention_class = RetentionClass::try_from(entry.retention_class)
+        .map_err(|_| EvidenceUploadStoreError::InvalidRequest)?;
+    let privacy_class = PrivacyClass::try_from(entry.privacy_class)
+        .map_err(|_| EvidenceUploadStoreError::InvalidRequest)?;
+    let source_actor_id = uuid_v7(&entry.source_actor_id)?;
+    let descriptor = ExactEvidenceDescriptor::try_new(
+        evidence_id,
+        site_id,
+        kind,
+        &entry.mime_type,
+        entry.byte_size,
+        evidence_sha256,
+        created_at,
+        entry.encrypted,
+        None,
+        retention_class,
+        privacy_class,
+        source_actor_id,
+    )?;
+    let ticket_expires_at = uuid_v7_datetime(message_id)? + EVIDENCE_TICKET_LIFETIME;
+    Ok(ValidatedEvidenceManifest {
+        manifest_id,
+        manifest_hash,
+        evidence_id,
+        evidence_sha256,
+        descriptor,
+        ticket_expires_at,
+    })
+}
+
+fn require_expired_manifest_replay(
+    ticket: Result<StoredEvidenceUploadTicket, EvidenceUploadStoreError>,
+) -> Result<StoredEvidenceUploadTicket, EvidenceUploadStoreError> {
+    match ticket {
+        Ok(ticket) if ticket.application == OperationApplication::Replayed => Ok(ticket),
+        Ok(_)
+        | Err(
+            EvidenceUploadStoreError::InvalidRequest | EvidenceUploadStoreError::ParentUnavailable,
+        ) => Err(EvidenceUploadStoreError::TicketExpired),
+        Err(error) => Err(error),
+    }
+}
+
+fn validated_evidence_completion(
+    raw: &RawSyncMessage,
+) -> Result<EvidenceUploadCompletion, EvidenceUploadStoreError> {
+    let Some(sync_message::Body::EvidenceUploadComplete(completion)) = raw.message().body.as_ref()
+    else {
+        return Err(EvidenceUploadStoreError::InvalidRequest);
+    };
+    let operation_digest = raw
+        .operation_digest()
+        .try_into()
+        .map_err(|_| EvidenceUploadStoreError::InvalidRequest)?;
+    let evidence_sha256 = completion
+        .evidence_sha256
+        .as_slice()
+        .try_into()
+        .map_err(|_| EvidenceUploadStoreError::InvalidRequest)?;
+    Ok(EvidenceUploadCompletion {
+        message_id: raw.message().message_id.clone(),
+        operation_digest,
+        ticket_id: uuid_v7(&completion.ticket_id)?,
+        evidence_id: uuid_v7(&completion.evidence_id)?,
+        evidence_sha256,
+        uploaded_bytes: completion.uploaded_bytes,
+        object_version: EvidenceObjectVersion::try_new(&completion.object_version)?,
+    })
+}
+
+fn evidence_manifest_ack(
+    request: &SyncMessage,
+    lease: SessionLease,
+    manifest: &ValidatedEvidenceManifest,
+    status: EvidenceManifestStatus,
+    durability_receipt: Option<HubDurabilityReceipt>,
+    error: Option<ErrorDetail>,
+) -> SyncMessage {
+    let result = EvidenceManifestResult {
+        evidence_id: manifest.evidence_id.as_bytes().to_vec(),
+        evidence_sha256: manifest.evidence_sha256.to_vec(),
+        status: status as i32,
+        error,
+        durability_receipt,
+    };
+    let body = EvidenceManifestAck {
+        manifest_id: manifest.manifest_id.as_bytes().to_vec(),
+        manifest_hash: manifest.manifest_hash.to_vec(),
+        results: vec![result],
+    };
+    reply(
+        request,
+        lease,
+        BodyKind::EvidenceManifestAck,
+        body,
+        sync_message::Body::EvidenceManifestAck,
+    )
+}
+
+fn local_evidence_receipt(
+    receipt: &LocalEvidenceDurabilityReceipt,
+    operation_id: Uuid,
+) -> HubDurabilityReceipt {
+    HubDurabilityReceipt {
+        receipt_id: receipt.receipt_id.as_bytes().to_vec(),
+        operation_id: operation_id.as_bytes().to_vec(),
+        object_digest: receipt.object_digest.to_vec(),
+        durable_object_ids: vec![receipt.evidence_id.as_bytes().to_vec()],
+        session_id: receipt.session_id.as_bytes().to_vec(),
+        persisted_at: None,
+        authority: HubDurabilityAuthority::LocalDevelopmentOnly as i32,
+        signature: None,
+    }
+}
+
+fn timestamp(value: DateTime<Utc>) -> prost_types::Timestamp {
+    prost_types::Timestamp {
+        seconds: value.timestamp(),
+        nanos: i32::try_from(value.timestamp_subsec_nanos()).expect("nanoseconds fit i32"),
+    }
+}
+
+fn uuid_v7(bytes: &[u8]) -> Result<Uuid, EvidenceUploadStoreError> {
+    let value = Uuid::from_slice(bytes).map_err(|_| EvidenceUploadStoreError::InvalidRequest)?;
+    if value.get_version_num() == 7 && value.get_variant() == Variant::RFC4122 {
+        Ok(value)
+    } else {
+        Err(EvidenceUploadStoreError::InvalidRequest)
+    }
+}
+
+fn uuid_v7_datetime(value: Uuid) -> Result<DateTime<Utc>, EvidenceUploadStoreError> {
+    let bytes = value.as_bytes();
+    let milliseconds = u64::from_be_bytes([
+        0, 0, bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5],
+    ]);
+    let milliseconds =
+        i64::try_from(milliseconds).map_err(|_| EvidenceUploadStoreError::InvalidRequest)?;
+    DateTime::from_timestamp_millis(milliseconds).ok_or(EvidenceUploadStoreError::InvalidRequest)
 }
 
 const fn stream_phase_closes_transport(phase: StreamPhase) -> bool {
@@ -622,7 +1151,10 @@ fn response_trace_id(request: &SyncMessage) -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
-    use engram_core::proto::{sync_message, SyncCursor, SyncEventBatch, SyncMessage};
+    use engram_core::proto::{
+        sync_message, EvidenceManifest, EvidenceManifestEntry, SyncCursor, SyncEventBatch,
+        SyncMessage,
+    };
 
     use super::*;
     use crate::sync::state::StreamPhase;
@@ -642,6 +1174,86 @@ mod tests {
         assert!(!stream_phase_closes_transport(StreamPhase::Negotiated));
         assert!(stream_phase_closes_transport(StreamPhase::TerminalError));
         assert!(stream_phase_closes_transport(StreamPhase::Closed));
+    }
+
+    #[test]
+    fn expired_evidence_manifest_reaches_durable_ticket_replay() {
+        let scope = LocalSyncScope::try_new(trusted_sync_scope(), Uuid::now_v7(), "fixture")
+            .expect("test local Scope is valid");
+        let entry = EvidenceManifestEntry {
+            evidence_id: Uuid::now_v7().as_bytes().to_vec(),
+            site_id: scope.trusted().site_id().as_bytes().to_vec(),
+            kind: EvidenceKind::Mcap as i32,
+            mime_type: "application/mcap".to_owned(),
+            byte_size: 857,
+            sha256: vec![7; 32],
+            created_at: Some(prost_types::Timestamp {
+                seconds: 1_700_000_000,
+                nanos: 0,
+            }),
+            encrypted: false,
+            key_reference: Vec::new(),
+            retention_class: RetentionClass::AuditRequired as i32,
+            privacy_class: PrivacyClass::SiteInternal as i32,
+            source_actor_id: Uuid::now_v7().as_bytes().to_vec(),
+        };
+        let body = EvidenceManifest {
+            manifest_hash: Sha256::digest(entry.encode_to_vec()).to_vec(),
+            manifest_id: Uuid::now_v7().as_bytes().to_vec(),
+            descriptors: vec![entry],
+            ..EvidenceManifest::default()
+        };
+        let body_wire = body.encode_to_vec();
+        let message = SyncMessage {
+            message_id: uuid_v7_at_unix_millis(1_700_000_000_000)
+                .as_bytes()
+                .to_vec(),
+            trace_id: Uuid::now_v7().as_bytes().to_vec(),
+            operation_digest: operation_digest(BodyKind::EvidenceManifest, &body_wire).to_vec(),
+            body: Some(sync_message::Body::EvidenceManifest(body)),
+            ..SyncMessage::default()
+        };
+        let raw = RawSyncMessage::parse_exact(&message.encode_to_vec(), Direction::EdgeToHub)
+            .expect("expired manifest remains an exact valid message");
+
+        let manifest = validated_evidence_manifest(&raw, &scope)
+            .expect("expired exact message reaches the durable replay lookup");
+        assert!(manifest.ticket_expires_at < Utc::now());
+
+        let replayed = StoredEvidenceUploadTicket {
+            application: OperationApplication::Replayed,
+            ticket_id: Uuid::now_v7(),
+            evidence_id: manifest.evidence_id,
+            evidence_sha256: manifest.evidence_sha256,
+            maximum_bytes: 857,
+            placement: LocalLocator::new("hub-evidence", "fixture.mcap")
+                .expect("fixture placement is valid"),
+            issued_at: manifest.ticket_expires_at - Duration::minutes(10),
+            expires_at: manifest.ticket_expires_at,
+        };
+        assert_eq!(
+            require_expired_manifest_replay(Ok(replayed.clone())),
+            Ok(replayed.clone())
+        );
+        let mut first_seen = replayed;
+        first_seen.application = OperationApplication::Applied;
+        assert_eq!(
+            require_expired_manifest_replay(Ok(first_seen)),
+            Err(EvidenceUploadStoreError::TicketExpired)
+        );
+        assert_eq!(
+            require_expired_manifest_replay(Err(EvidenceUploadStoreError::InvalidRequest)),
+            Err(EvidenceUploadStoreError::TicketExpired)
+        );
+    }
+
+    fn uuid_v7_at_unix_millis(milliseconds: u64) -> Uuid {
+        let encoded = milliseconds.to_be_bytes();
+        let mut bytes = [0_u8; 16];
+        bytes[..6].copy_from_slice(&encoded[2..]);
+        bytes[6] = 0x70;
+        bytes[8] = 0x80;
+        Uuid::from_bytes(bytes)
     }
 
     #[test]

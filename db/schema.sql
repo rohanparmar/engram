@@ -2912,6 +2912,42 @@ $$;
 ALTER FUNCTION engram.require_entity_split_members() OWNER TO engram_owner;
 
 --
+-- Name: require_exact_evidence_upload_parent(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.require_exact_evidence_upload_parent() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM engram.evidence_objects AS object
+        WHERE object.tenant_id = NEW.tenant_id
+          AND object.site_id = NEW.site_id
+          AND object.evidence_id = NEW.evidence_id
+          AND object.kind = NEW.evidence_kind
+          AND object.mime_type = NEW.mime_type
+          AND object.byte_size = NEW.evidence_byte_size
+          AND object.sha256 = NEW.evidence_sha256
+          AND object.created_at = NEW.source_created_at
+          AND object.encrypted = NEW.encrypted
+          AND object.key_reference IS NOT DISTINCT FROM NEW.key_reference
+          AND object.retention_class = NEW.retention_class
+          AND object.privacy_class = NEW.privacy_class
+          AND object.source_actor_id = NEW.source_actor_id
+    ) THEN
+        RAISE EXCEPTION 'Evidence upload ticket requires its exact existing parent'
+            USING ERRCODE = '23503';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.require_exact_evidence_upload_parent() OWNER TO engram_owner;
+
+--
 -- Name: require_identity_hypothesis_candidates(); Type: FUNCTION; Schema: engram; Owner: engram_owner
 --
 
@@ -5361,6 +5397,135 @@ ALTER TABLE ONLY engram.evidence_segments FORCE ROW LEVEL SECURITY;
 ALTER TABLE engram.evidence_segments OWNER TO engram_owner;
 
 --
+-- Name: hub_evidence_durability_receipts; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.hub_evidence_durability_receipts (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    robot_id uuid NOT NULL,
+    robot_boot_id uuid NOT NULL,
+    completion_message_id bytea NOT NULL,
+    completion_operation_digest bytea CONSTRAINT hub_evidence_durability_rec_completion_operation_diges_not_null NOT NULL,
+    ticket_id uuid NOT NULL,
+    receipt_id uuid DEFAULT uuidv7() NOT NULL,
+    evidence_id uuid NOT NULL,
+    object_digest bytea NOT NULL,
+    durable_bytes numeric(20,0) NOT NULL,
+    verified_object_version text CONSTRAINT hub_evidence_durability_receip_verified_object_version_not_null NOT NULL,
+    applied_session_id uuid NOT NULL,
+    applied_session_epoch numeric(20,0) NOT NULL,
+    receipt_authority text DEFAULT 'local-development-only'::text NOT NULL,
+    signature bytea DEFAULT '\x'::bytea NOT NULL,
+    purpose_scope text[] NOT NULL,
+    persisted_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT hub_evidence_durability_recei_completion_operation_digest_check CHECK ((octet_length(completion_operation_digest) = 32)),
+    CONSTRAINT hub_evidence_durability_receipts_applied_session_epoch_check CHECK (((applied_session_epoch >= (1)::numeric) AND (applied_session_epoch <= '18446744073709551615'::numeric))),
+    CONSTRAINT hub_evidence_durability_receipts_completion_message_id_check CHECK (((octet_length(completion_message_id) >= 1) AND (octet_length(completion_message_id) <= 64))),
+    CONSTRAINT hub_evidence_durability_receipts_durable_bytes_check CHECK (((durable_bytes >= (0)::numeric) AND (durable_bytes <= '18446744073709551615'::numeric))),
+    CONSTRAINT hub_evidence_durability_receipts_evidence_id_check CHECK ((NOT (uuid_extract_version(evidence_id) IS DISTINCT FROM 7))),
+    CONSTRAINT hub_evidence_durability_receipts_object_digest_check CHECK ((octet_length(object_digest) = 32)),
+    CONSTRAINT hub_evidence_durability_receipts_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT hub_evidence_durability_receipts_receipt_authority_check CHECK ((receipt_authority = 'local-development-only'::text)),
+    CONSTRAINT hub_evidence_durability_receipts_receipt_id_check CHECK ((NOT (uuid_extract_version(receipt_id) IS DISTINCT FROM 7))),
+    CONSTRAINT hub_evidence_durability_receipts_signature_check CHECK ((octet_length(signature) = 0)),
+    CONSTRAINT hub_evidence_durability_receipts_verified_object_version_check CHECK ((verified_object_version ~ '^[0-9a-f]{64}$'::text))
+);
+
+ALTER TABLE ONLY engram.hub_evidence_durability_receipts FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.hub_evidence_durability_receipts OWNER TO engram_owner;
+
+--
+-- Name: hub_evidence_upload_observations; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.hub_evidence_upload_observations (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    robot_id uuid NOT NULL,
+    robot_boot_id uuid NOT NULL,
+    ticket_id uuid NOT NULL,
+    evidence_id uuid NOT NULL,
+    evidence_sha256 bytea NOT NULL,
+    uploaded_bytes numeric(20,0) NOT NULL,
+    object_version text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    verified_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT hub_evidence_upload_observations_check CHECK ((decode(object_version, 'hex'::text) = evidence_sha256)),
+    CONSTRAINT hub_evidence_upload_observations_evidence_sha256_check CHECK ((octet_length(evidence_sha256) = 32)),
+    CONSTRAINT hub_evidence_upload_observations_object_version_check CHECK ((object_version ~ '^[0-9a-f]{64}$'::text)),
+    CONSTRAINT hub_evidence_upload_observations_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT hub_evidence_upload_observations_uploaded_bytes_check CHECK (((uploaded_bytes >= (0)::numeric) AND (uploaded_bytes <= '18446744073709551615'::numeric)))
+);
+
+ALTER TABLE ONLY engram.hub_evidence_upload_observations FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.hub_evidence_upload_observations OWNER TO engram_owner;
+
+--
+-- Name: hub_evidence_upload_tickets; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.hub_evidence_upload_tickets (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    robot_id uuid NOT NULL,
+    robot_boot_id uuid NOT NULL,
+    manifest_message_id bytea NOT NULL,
+    manifest_operation_digest bytea NOT NULL,
+    ticket_id uuid DEFAULT uuidv7() NOT NULL,
+    evidence_id uuid NOT NULL,
+    evidence_kind engram.evidence_kind NOT NULL,
+    mime_type text NOT NULL,
+    evidence_byte_size numeric(20,0) NOT NULL,
+    evidence_sha256 bytea NOT NULL,
+    source_created_at timestamp with time zone NOT NULL,
+    encrypted boolean NOT NULL,
+    key_reference bytea,
+    retention_class engram.retention_class NOT NULL,
+    privacy_class engram.privacy_class NOT NULL,
+    source_actor_id uuid NOT NULL,
+    ticket_token_sha256 bytea NOT NULL,
+    local_root_id text NOT NULL,
+    relative_path text NOT NULL,
+    method text DEFAULT 'PUT'::text NOT NULL,
+    issued_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    applied_session_id uuid NOT NULL,
+    applied_session_epoch numeric(20,0) NOT NULL,
+    admission_scope text DEFAULT 'local-development-only'::text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT hub_evidence_upload_tickets_admission_scope_check CHECK ((admission_scope = 'local-development-only'::text)),
+    CONSTRAINT hub_evidence_upload_tickets_applied_session_epoch_check CHECK (((applied_session_epoch >= (1)::numeric) AND (applied_session_epoch <= '18446744073709551615'::numeric))),
+    CONSTRAINT hub_evidence_upload_tickets_check CHECK ((((NOT encrypted) AND (key_reference IS NULL)) OR (encrypted AND (key_reference IS NOT NULL) AND (octet_length(key_reference) > 0)))),
+    CONSTRAINT hub_evidence_upload_tickets_check1 CHECK (((expires_at > issued_at) AND (expires_at <= (issued_at + '00:15:00'::interval)))),
+    CONSTRAINT hub_evidence_upload_tickets_evidence_byte_size_check CHECK (((evidence_byte_size >= (0)::numeric) AND (evidence_byte_size <= '18446744073709551615'::numeric))),
+    CONSTRAINT hub_evidence_upload_tickets_evidence_id_check CHECK ((NOT (uuid_extract_version(evidence_id) IS DISTINCT FROM 7))),
+    CONSTRAINT hub_evidence_upload_tickets_evidence_sha256_check CHECK ((octet_length(evidence_sha256) = 32)),
+    CONSTRAINT hub_evidence_upload_tickets_local_root_id_check CHECK (((octet_length(local_root_id) >= 1) AND (octet_length(local_root_id) <= 128))),
+    CONSTRAINT hub_evidence_upload_tickets_local_root_id_check1 CHECK ((local_root_id ~ '^[A-Za-z0-9][A-Za-z0-9._-]*$'::text)),
+    CONSTRAINT hub_evidence_upload_tickets_manifest_message_id_check CHECK (((octet_length(manifest_message_id) >= 1) AND (octet_length(manifest_message_id) <= 64))),
+    CONSTRAINT hub_evidence_upload_tickets_manifest_operation_digest_check CHECK ((octet_length(manifest_operation_digest) = 32)),
+    CONSTRAINT hub_evidence_upload_tickets_method_check CHECK ((method = 'PUT'::text)),
+    CONSTRAINT hub_evidence_upload_tickets_mime_type_check CHECK (((octet_length(mime_type) >= 1) AND (octet_length(mime_type) <= 256))),
+    CONSTRAINT hub_evidence_upload_tickets_mime_type_check1 CHECK (((mime_type = btrim(mime_type)) AND (mime_type !~ '[^\x20-\x7e]'::text))),
+    CONSTRAINT hub_evidence_upload_tickets_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT hub_evidence_upload_tickets_relative_path_check CHECK (((octet_length(relative_path) >= 1) AND (octet_length(relative_path) <= 4096))),
+    CONSTRAINT hub_evidence_upload_tickets_relative_path_check1 CHECK ((relative_path !~ '(^/|\\|://|(^|/)\.{1,2}(/|$)|//)'::text)),
+    CONSTRAINT hub_evidence_upload_tickets_source_actor_id_check CHECK ((NOT (uuid_extract_version(source_actor_id) IS DISTINCT FROM 7))),
+    CONSTRAINT hub_evidence_upload_tickets_ticket_id_check CHECK ((NOT (uuid_extract_version(ticket_id) IS DISTINCT FROM 7))),
+    CONSTRAINT hub_evidence_upload_tickets_ticket_token_sha256_check CHECK ((octet_length(ticket_token_sha256) = 32))
+);
+
+ALTER TABLE ONLY engram.hub_evidence_upload_tickets FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.hub_evidence_upload_tickets OWNER TO engram_owner;
+
+--
 -- Name: hub_sync_checkpoints; Type: TABLE; Schema: engram; Owner: engram_owner
 --
 
@@ -6830,6 +6995,78 @@ ALTER TABLE ONLY engram.evidence_segments
 
 
 --
+-- Name: hub_evidence_durability_receipts hub_evidence_durability_recei_tenant_id_site_id_robot_id_r_key1; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_evidence_durability_receipts
+    ADD CONSTRAINT hub_evidence_durability_recei_tenant_id_site_id_robot_id_r_key1 UNIQUE (tenant_id, site_id, robot_id, robot_boot_id, evidence_id, object_digest);
+
+
+--
+-- Name: hub_evidence_durability_receipts hub_evidence_durability_recei_tenant_id_site_id_robot_id_ro_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_evidence_durability_receipts
+    ADD CONSTRAINT hub_evidence_durability_recei_tenant_id_site_id_robot_id_ro_key UNIQUE (tenant_id, site_id, robot_id, robot_boot_id, ticket_id);
+
+
+--
+-- Name: hub_evidence_durability_receipts hub_evidence_durability_receipts_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_evidence_durability_receipts
+    ADD CONSTRAINT hub_evidence_durability_receipts_pkey PRIMARY KEY (tenant_id, site_id, robot_id, robot_boot_id, completion_message_id);
+
+
+--
+-- Name: hub_evidence_durability_receipts hub_evidence_durability_receipts_receipt_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_evidence_durability_receipts
+    ADD CONSTRAINT hub_evidence_durability_receipts_receipt_id_key UNIQUE (receipt_id);
+
+
+--
+-- Name: hub_evidence_upload_observations hub_evidence_upload_observati_tenant_id_site_id_robot_id_ro_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_evidence_upload_observations
+    ADD CONSTRAINT hub_evidence_upload_observati_tenant_id_site_id_robot_id_ro_key UNIQUE (tenant_id, site_id, robot_id, robot_boot_id, ticket_id, evidence_id, evidence_sha256, uploaded_bytes, object_version);
+
+
+--
+-- Name: hub_evidence_upload_observations hub_evidence_upload_observations_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_evidence_upload_observations
+    ADD CONSTRAINT hub_evidence_upload_observations_pkey PRIMARY KEY (tenant_id, site_id, robot_id, robot_boot_id, ticket_id);
+
+
+--
+-- Name: hub_evidence_upload_tickets hub_evidence_upload_tickets_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_evidence_upload_tickets
+    ADD CONSTRAINT hub_evidence_upload_tickets_pkey PRIMARY KEY (tenant_id, site_id, robot_id, robot_boot_id, manifest_message_id);
+
+
+--
+-- Name: hub_evidence_upload_tickets hub_evidence_upload_tickets_tenant_id_site_id_robot_id_robo_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_evidence_upload_tickets
+    ADD CONSTRAINT hub_evidence_upload_tickets_tenant_id_site_id_robot_id_robo_key UNIQUE (tenant_id, site_id, robot_id, robot_boot_id, ticket_id, evidence_id, evidence_sha256, evidence_byte_size);
+
+
+--
+-- Name: hub_evidence_upload_tickets hub_evidence_upload_tickets_tenant_id_site_id_ticket_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_evidence_upload_tickets
+    ADD CONSTRAINT hub_evidence_upload_tickets_tenant_id_site_id_ticket_id_key UNIQUE (tenant_id, site_id, ticket_id);
+
+
+--
 -- Name: hub_sync_checkpoints hub_sync_checkpoints_cursor_receipt_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -8207,6 +8444,27 @@ CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON 
 
 
 --
+-- Name: hub_evidence_durability_receipts reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.hub_evidence_durability_receipts FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: hub_evidence_upload_observations reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.hub_evidence_upload_observations FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: hub_evidence_upload_tickets reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.hub_evidence_upload_tickets FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
 -- Name: hub_sync_checkpoints reject_immutable_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
@@ -8512,6 +8770,13 @@ CREATE CONSTRAINT TRIGGER require_entity_merge_members AFTER INSERT ON engram.en
 --
 
 CREATE CONSTRAINT TRIGGER require_entity_split_members AFTER INSERT ON engram.entity_splits DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION engram.require_entity_split_members();
+
+
+--
+-- Name: hub_evidence_upload_tickets require_exact_evidence_upload_parent; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER require_exact_evidence_upload_parent BEFORE INSERT ON engram.hub_evidence_upload_tickets FOR EACH ROW EXECUTE FUNCTION engram.require_exact_evidence_upload_parent();
 
 
 --
@@ -9466,6 +9731,46 @@ ALTER TABLE ONLY engram.evidence_segments
 
 
 --
+-- Name: hub_evidence_durability_receipts hub_evidence_durability_rece_tenant_id_site_id_robot_id_r_fkey1; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_evidence_durability_receipts
+    ADD CONSTRAINT hub_evidence_durability_rece_tenant_id_site_id_robot_id_r_fkey1 FOREIGN KEY (tenant_id, site_id, robot_id, robot_boot_id, ticket_id, evidence_id, object_digest, durable_bytes, verified_object_version) REFERENCES engram.hub_evidence_upload_observations(tenant_id, site_id, robot_id, robot_boot_id, ticket_id, evidence_id, evidence_sha256, uploaded_bytes, object_version);
+
+
+--
+-- Name: hub_evidence_durability_receipts hub_evidence_durability_recei_tenant_id_site_id_robot_id_r_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_evidence_durability_receipts
+    ADD CONSTRAINT hub_evidence_durability_recei_tenant_id_site_id_robot_id_r_fkey FOREIGN KEY (tenant_id, site_id, robot_id, robot_boot_id, applied_session_epoch, applied_session_id) REFERENCES engram.hub_sync_sessions(tenant_id, site_id, robot_id, robot_boot_id, session_epoch, session_id);
+
+
+--
+-- Name: hub_evidence_upload_observations hub_evidence_upload_observati_tenant_id_site_id_robot_id_r_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_evidence_upload_observations
+    ADD CONSTRAINT hub_evidence_upload_observati_tenant_id_site_id_robot_id_r_fkey FOREIGN KEY (tenant_id, site_id, robot_id, robot_boot_id, ticket_id, evidence_id, evidence_sha256, uploaded_bytes) REFERENCES engram.hub_evidence_upload_tickets(tenant_id, site_id, robot_id, robot_boot_id, ticket_id, evidence_id, evidence_sha256, evidence_byte_size);
+
+
+--
+-- Name: hub_evidence_upload_tickets hub_evidence_upload_tickets_tenant_id_site_id_evidence_id__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_evidence_upload_tickets
+    ADD CONSTRAINT hub_evidence_upload_tickets_tenant_id_site_id_evidence_id__fkey FOREIGN KEY (tenant_id, site_id, evidence_id, evidence_kind, evidence_byte_size, evidence_sha256) REFERENCES engram.evidence_objects(tenant_id, site_id, evidence_id, kind, byte_size, sha256);
+
+
+--
+-- Name: hub_evidence_upload_tickets hub_evidence_upload_tickets_tenant_id_site_id_robot_id_rob_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_evidence_upload_tickets
+    ADD CONSTRAINT hub_evidence_upload_tickets_tenant_id_site_id_robot_id_rob_fkey FOREIGN KEY (tenant_id, site_id, robot_id, robot_boot_id, applied_session_epoch, applied_session_id) REFERENCES engram.hub_sync_sessions(tenant_id, site_id, robot_id, robot_boot_id, session_epoch, session_id);
+
+
+--
 -- Name: hub_sync_checkpoints hub_sync_checkpoints_tenant_id_site_id_robot_id_robot_boo_fkey1; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -10367,6 +10672,27 @@ CREATE POLICY engram_app_operation ON engram.evidence_segments TO engram_app USI
 
 
 --
+-- Name: hub_evidence_durability_receipts engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.hub_evidence_durability_receipts TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: hub_evidence_upload_observations engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.hub_evidence_upload_observations TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: hub_evidence_upload_tickets engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.hub_evidence_upload_tickets TO engram_app USING (true) WITH CHECK (true);
+
+
+--
 -- Name: hub_sync_checkpoints engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -10861,6 +11187,27 @@ CREATE POLICY engram_context_guard ON engram.evidence_objects AS RESTRICTIVE TO 
 --
 
 CREATE POLICY engram_context_guard ON engram.evidence_segments AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: hub_evidence_durability_receipts engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.hub_evidence_durability_receipts AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: hub_evidence_upload_observations engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.hub_evidence_upload_observations AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: hub_evidence_upload_tickets engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.hub_evidence_upload_tickets AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
 
 
 --
@@ -11382,6 +11729,27 @@ CREATE POLICY engram_readonly_operation ON engram.evidence_segments FOR SELECT T
 
 
 --
+-- Name: hub_evidence_durability_receipts engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.hub_evidence_durability_receipts FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: hub_evidence_upload_observations engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.hub_evidence_upload_observations FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: hub_evidence_upload_tickets engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.hub_evidence_upload_tickets FOR SELECT TO engram_readonly USING (true);
+
+
+--
 -- Name: hub_sync_checkpoints engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -11690,6 +12058,24 @@ ALTER TABLE engram.evidence_objects ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE engram.evidence_segments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: hub_evidence_durability_receipts; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.hub_evidence_durability_receipts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: hub_evidence_upload_observations; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.hub_evidence_upload_observations ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: hub_evidence_upload_tickets; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.hub_evidence_upload_tickets ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: hub_sync_checkpoints; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
@@ -12177,6 +12563,13 @@ REVOKE ALL ON FUNCTION engram.require_entity_merge_members_v2() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION engram.require_entity_split_members() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION require_exact_evidence_upload_parent(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.require_exact_evidence_upload_parent() FROM PUBLIC;
 
 
 --
@@ -13047,6 +13440,30 @@ GRANT SELECT ON TABLE engram.evidence_objects TO engram_readonly;
 
 GRANT SELECT,INSERT ON TABLE engram.evidence_segments TO engram_app;
 GRANT SELECT ON TABLE engram.evidence_segments TO engram_readonly;
+
+
+--
+-- Name: TABLE hub_evidence_durability_receipts; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.hub_evidence_durability_receipts TO engram_app;
+GRANT SELECT ON TABLE engram.hub_evidence_durability_receipts TO engram_readonly;
+
+
+--
+-- Name: TABLE hub_evidence_upload_observations; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.hub_evidence_upload_observations TO engram_app;
+GRANT SELECT ON TABLE engram.hub_evidence_upload_observations TO engram_readonly;
+
+
+--
+-- Name: TABLE hub_evidence_upload_tickets; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.hub_evidence_upload_tickets TO engram_app;
+GRANT SELECT ON TABLE engram.hub_evidence_upload_tickets TO engram_readonly;
 
 
 --

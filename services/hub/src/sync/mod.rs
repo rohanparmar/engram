@@ -4,6 +4,7 @@
 //! gRPC transport, and certificate-backed workload authorization in separate
 //! modules. Production Hub receipt authority remains unavailable.
 
+pub mod evidence;
 pub mod postgres;
 pub mod service;
 pub mod state;
