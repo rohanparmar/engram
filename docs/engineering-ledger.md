@@ -8983,3 +8983,8 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   a point-in-time check followed by use is not an authorization guard. Broad
   `just fmt`, `just lint`, and `just test` remain explicitly deferred under the
   accepted feature-first sequencing and are not claimed as green.
+- **Publication receipt:** Ready PR
+  [#74](https://github.com/rohanparmar/engram/pull/74) merged reviewed head
+  `6ef237b48df8351ebbe25ededa35ef0e2cea7ef6` to `main` as
+  `dfc57325221852955f7b97e46657f2bad9a71629` with zero unresolved review
+  threads. GitHub Actions remained disabled under the temporary monthly pause.
