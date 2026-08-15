@@ -2,19 +2,23 @@
 
 mod local_manifest;
 mod postgres;
+mod presigned_manifest;
 mod remote;
 mod site;
 
 pub use local_manifest::{
     load_local_site_mcap_catalog, LocalEvidenceManifestError, LocalManifestEvidencePolicy,
+    ManifestEvidencePolicy,
 };
 pub use postgres::PostgresMcapCatalogStore;
+pub use presigned_manifest::{load_presigned_site_mcap_catalog, PresignedEvidenceManifestError};
 pub use remote::PresignedGetSource;
-pub use site::LocalSiteMcapCatalog;
+pub use site::{LocalSiteMcapCatalog, SiteMcapCatalog};
 
 use std::collections::HashMap;
 use std::error::Error;
 use std::fmt::{self, Debug, Display, Formatter};
+use std::future::Future;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -685,10 +689,6 @@ impl Debug for ExpectedMcapObject {
 }
 
 /// Narrow source port hidden behind [`EvidenceCatalog`].
-#[allow(
-    async_fn_in_trait,
-    reason = "the generic source is never used as a trait object"
-)]
 pub trait McapIndexSource {
     /// Reads, verifies, and indexes one locator through the supplied capability.
     ///
@@ -696,12 +696,12 @@ pub trait McapIndexSource {
     ///
     /// Returns only stable catalog failures; adapters must not leak locators,
     /// bearer queries, object keys, or parser-controlled values.
-    async fn index(
+    fn index(
         &self,
         locator: &StableLocator,
         capability: &ReadCapability,
         expected: ExpectedMcapObject,
-    ) -> Result<RawMcapIndex, EvidenceCatalogError>;
+    ) -> impl Future<Output = Result<RawMcapIndex, EvidenceCatalogError>> + Send;
 }
 
 /// Descriptor-safe local filesystem source beneath one configured root.

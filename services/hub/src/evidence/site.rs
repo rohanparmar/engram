@@ -1,4 +1,4 @@
-//! Durable local-site composition for the MCAP evidence catalog.
+//! Durable site composition for the MCAP evidence catalog.
 
 use std::path::PathBuf;
 
@@ -15,18 +15,47 @@ use super::postgres::install_context;
 
 use super::{
     EvidenceAccessContext, EvidenceAccessPolicy, EvidenceCatalog, EvidenceCatalogError, IndexMcap,
-    IndexReceipt, LocalMcapSource, PostgresMcapCatalogStore, ReadCapability,
+    IndexReceipt, LocalMcapSource, McapIndexSource, PostgresMcapCatalogStore, ReadCapability,
 };
 
-/// Local-only service composition backed by the durable `PostgreSQL` MCAP catalog.
-pub struct LocalSiteMcapCatalog<Policy> {
+/// Source-independent site composition backed by the durable `PostgreSQL` MCAP catalog.
+pub struct SiteMcapCatalog<Source, Policy> {
     database: Config,
     context: EvidenceAccessContext,
-    source: LocalMcapSource,
+    source: Source,
+    read_capability: ReadCapability,
     policy: Policy,
 }
 
-impl<Policy> LocalSiteMcapCatalog<Policy>
+/// Local-filesystem specialization retained for existing callers.
+pub type LocalSiteMcapCatalog<Policy> = SiteMcapCatalog<LocalMcapSource, Policy>;
+
+impl<Source, Policy> SiteMcapCatalog<Source, Policy> {
+    /// Builds a site catalog from one source adapter and private read capability.
+    ///
+    /// # Errors
+    ///
+    /// Rejects an invalid or non-local database endpoint.
+    pub fn with_source(
+        database_url: &str,
+        context: EvidenceAccessContext,
+        source: Source,
+        read_capability: ReadCapability,
+        policy: Policy,
+    ) -> Result<Self, EvidenceCatalogError> {
+        let database = local_database_config(database_url)
+            .map_err(|_| EvidenceCatalogError::StorageUnavailable)?;
+        Ok(Self {
+            database,
+            context,
+            source,
+            read_capability,
+            policy,
+        })
+    }
+}
+
+impl<Policy> SiteMcapCatalog<LocalMcapSource, Policy>
 where
     Policy: EvidenceAccessPolicy + Clone,
 {
@@ -44,18 +73,23 @@ where
         limits: IndexLimits,
         policy: Policy,
     ) -> Result<Self, EvidenceCatalogError> {
-        let database = local_database_config(database_url)
-            .map_err(|_| EvidenceCatalogError::StorageUnavailable)?;
         let source = LocalMcapSource::new(root_id, root, limits)?;
-        Ok(Self {
-            database,
+        Self::with_source(
+            database_url,
             context,
             source,
+            ReadCapability::CatalogLocator,
             policy,
-        })
+        )
     }
+}
 
-    /// Indexes one existing local MCAP object into the durable site catalog.
+impl<Source, Policy> SiteMcapCatalog<Source, Policy>
+where
+    Source: McapIndexSource + Clone,
+    Policy: EvidenceAccessPolicy + Clone,
+{
+    /// Indexes one existing MCAP object into the durable site catalog.
     ///
     /// # Errors
     ///
@@ -69,7 +103,7 @@ where
         let mut catalog =
             EvidenceCatalog::with_policy_and_store(self.source.clone(), self.policy.clone(), store);
         catalog
-            .index_mcap(&self.context, request, &ReadCapability::CatalogLocator)
+            .index_mcap(&self.context, request, &self.read_capability)
             .await
     }
 
@@ -100,7 +134,7 @@ where
                 &exact_event_wire,
                 &event,
                 reference_ordinal,
-                &ReadCapability::CatalogLocator,
+                &self.read_capability,
             )
             .await
     }

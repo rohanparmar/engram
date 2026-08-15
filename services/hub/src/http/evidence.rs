@@ -14,7 +14,9 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-use crate::evidence::{EvidenceAccessPolicy, EvidenceCatalogError, LocalSiteMcapCatalog};
+use crate::evidence::{
+    EvidenceAccessPolicy, EvidenceCatalogError, McapIndexSource, SiteMcapCatalog,
+};
 
 const CAPABILITY_HASH_CONTEXT: &[u8] = b"engram.local-hub-evidence.read-capability.v1\0";
 const MINIMUM_CAPABILITY_BYTES: usize = 32;
@@ -37,12 +39,12 @@ impl Display for EvidenceHttpConfigurationError {
 
 impl Error for EvidenceHttpConfigurationError {}
 
-struct EvidenceHttpState<Policy> {
-    catalog: Arc<LocalSiteMcapCatalog<Policy>>,
+struct EvidenceHttpState<Source, Policy> {
+    catalog: Arc<SiteMcapCatalog<Source, Policy>>,
     capability_hash: [u8; 32],
 }
 
-impl<Policy> Clone for EvidenceHttpState<Policy> {
+impl<Source, Policy> Clone for EvidenceHttpState<Source, Policy> {
     fn clone(&self) -> Self {
         Self {
             catalog: Arc::clone(&self.catalog),
@@ -59,18 +61,19 @@ impl<Policy> Clone for EvidenceHttpState<Policy> {
 /// # Errors
 ///
 /// Rejects invalid capability material before the Router can be served.
-pub fn router<Policy>(
-    catalog: Arc<LocalSiteMcapCatalog<Policy>>,
+pub fn router<Source, Policy>(
+    catalog: Arc<SiteMcapCatalog<Source, Policy>>,
     capability: &str,
 ) -> Result<Router, EvidenceHttpConfigurationError>
 where
+    Source: McapIndexSource + Clone + Send + Sync + 'static,
     Policy: EvidenceAccessPolicy + Clone + Send + Sync + 'static,
 {
     let capability_hash = capability_hash(capability)?;
     Ok(Router::new()
         .route(
             "/v1/events/{event_id}/evidence/{ordinal}",
-            get(open_event_reference::<Policy>),
+            get(open_event_reference::<Source, Policy>),
         )
         .with_state(EvidenceHttpState {
             catalog,
@@ -78,12 +81,13 @@ where
         }))
 }
 
-async fn open_event_reference<Policy>(
-    State(state): State<EvidenceHttpState<Policy>>,
+async fn open_event_reference<Source, Policy>(
+    State(state): State<EvidenceHttpState<Source, Policy>>,
     headers: HeaderMap,
     OriginalUri(uri): OriginalUri,
 ) -> Result<Response, EvidenceHttpError>
 where
+    Source: McapIndexSource + Clone + Send + Sync + 'static,
     Policy: EvidenceAccessPolicy + Clone + Send + Sync + 'static,
 {
     if !state.authorizes(&headers) {
@@ -105,7 +109,7 @@ where
     Ok(response)
 }
 
-impl<Policy> EvidenceHttpState<Policy> {
+impl<Source, Policy> EvidenceHttpState<Source, Policy> {
     fn authorizes(&self, headers: &HeaderMap) -> bool {
         let mut values = headers.get_all(EVIDENCE_CAPABILITY_HEADER).iter();
         let Some(capability) = values
@@ -422,15 +426,32 @@ mod tests {
         CatalogedMcap, ChannelId, ContentSha256, EvidenceId, LocalLocator, McapChannel,
         McapMessage, McapSelection, StableLocator,
     };
-    use engram_mcap_adapter::IndexLimits;
+    use engram_mcap_adapter::{IndexLimits, RawMcapIndex};
     use serde_json::Value;
     use tower::ServiceExt as _;
 
-    use crate::evidence::{DenyAllEvidencePolicy, EvidenceAccessContext, LocalSiteMcapCatalog};
+    use crate::evidence::{
+        DenyAllEvidencePolicy, EvidenceAccessContext, ExpectedMcapObject, LocalSiteMcapCatalog,
+        PresignedReadCapability, ReadCapability,
+    };
 
     use super::*;
 
     const CAPABILITY: &str = "local-hub-evidence-capability-0123456789";
+
+    #[derive(Clone, Copy)]
+    struct FixtureSource;
+
+    impl McapIndexSource for FixtureSource {
+        async fn index(
+            &self,
+            _locator: &StableLocator,
+            _capability: &ReadCapability,
+            _expected: ExpectedMcapObject,
+        ) -> Result<RawMcapIndex, EvidenceCatalogError> {
+            Err(EvidenceCatalogError::StorageUnavailable)
+        }
+    }
 
     #[test]
     fn router_rejects_invalid_startup_capability() {
@@ -451,6 +472,28 @@ mod tests {
             router(test_catalog(), "short"),
             Err(EvidenceHttpConfigurationError::InvalidCapability)
         ));
+    }
+
+    #[test]
+    fn router_accepts_an_injected_source_and_private_read_capability() {
+        let context = EvidenceAccessContext::new([1; 16], [2; 16], [3; 16], "testing")
+            .expect("valid context");
+        let catalog = SiteMcapCatalog::with_source(
+            "postgresql://engram@127.0.0.1:1/engram",
+            context,
+            FixtureSource,
+            ReadCapability::Presigned(
+                PresignedReadCapability::new(
+                    "https://evidence.example.invalid/bucket/object.mcap?signature=private",
+                    u64::MAX,
+                )
+                .expect("valid private read capability"),
+            ),
+            DenyAllEvidencePolicy,
+        )
+        .expect("valid injected-source catalog");
+
+        assert!(router(Arc::new(catalog), CAPABILITY).is_ok());
     }
 
     #[tokio::test]
