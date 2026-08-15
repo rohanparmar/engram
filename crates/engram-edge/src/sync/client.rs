@@ -35,10 +35,11 @@ use crate::evidence_queue::{
 use super::protocol::LocalSyncScope;
 use super::protocol::{
     build_evidence_manifest, build_evidence_upload_complete, build_goodbye, build_hello,
-    validate_event_ack_with_durable_sequences, validate_evidence_durability_ack,
-    validate_evidence_manifest_ack, validate_evidence_upload_ticket, validate_goodbye,
-    validate_hello_ack, LocalEventResultStatus, LocalEvidenceManifestDisposition, ProtocolError,
-    ValidatedEvidenceUploadTicket, ValidatedHelloAck, ValidatedLocalEventResult,
+    replay_evidence_upload_complete, validate_event_ack_with_durable_sequences,
+    validate_evidence_durability_ack, validate_evidence_manifest_ack,
+    validate_evidence_upload_ticket, validate_goodbye, validate_hello_ack, LocalEventResultStatus,
+    LocalEvidenceManifestDisposition, ProtocolError, ValidatedEvidenceUploadTicket,
+    ValidatedHelloAck, ValidatedLocalEventResult,
 };
 use super::store::{BatchIdentity, EdgeSyncStore, LocalSyncPeerId, PendingEventBatch};
 use super::{EvidenceUploadConfig, LocalSyncConfig};
@@ -582,68 +583,84 @@ async fn synchronize_one_local_evidence(
     summary: &mut LocalSyncRunSummary,
 ) -> Result<(), LocalSyncError> {
     let identity = candidate.identity();
-    let manifest = build_evidence_manifest(
-        scope,
-        session,
-        candidate.descriptor().manifest_entry(),
-        new_id(),
-        new_id(),
-        new_id(),
-    )
-    .map_err(map_evidence_protocol_error)?;
-    within_transport_deadline(
-        PROTOCOL_RESPONSE_TIMEOUT,
-        outbound.send(manifest.message.clone()),
-    )
-    .await?;
-    let manifest_response = next_message(inbound).await?;
-    match validate_evidence_manifest_ack(&manifest.message, &manifest_response)
+    let complete = if let Some(pending) = candidate.pending_completion() {
+        replay_evidence_upload_complete(
+            session,
+            &candidate.descriptor().manifest_entry(),
+            pending.ticket_id(),
+            pending.message_id(),
+            pending.trace_id(),
+        )
         .map_err(map_evidence_protocol_error)?
-    {
-        LocalEvidenceManifestDisposition::AlreadyDurable(receipt) => {
-            guarded_store_operation(health, || {
-                queue.record_local_development_hub_durability(
-                    HubDurableEvidenceReceipt::local_development_only(
-                        receipt.receipt_id(),
-                        identity,
-                    ),
-                )
-            })?;
-            summary.evidence_durable = checked_increment(summary.evidence_durable)?;
-            return Ok(());
+    } else {
+        let manifest = build_evidence_manifest(
+            scope,
+            session,
+            candidate.descriptor().manifest_entry(),
+            new_id(),
+            new_id(),
+            new_id(),
+        )
+        .map_err(map_evidence_protocol_error)?;
+        within_transport_deadline(
+            PROTOCOL_RESPONSE_TIMEOUT,
+            outbound.send(manifest.message.clone()),
+        )
+        .await?;
+        let manifest_response = next_message(inbound).await?;
+        match validate_evidence_manifest_ack(&manifest.message, &manifest_response)
+            .map_err(map_evidence_protocol_error)?
+        {
+            LocalEvidenceManifestDisposition::AlreadyDurable(receipt) => {
+                guarded_store_operation(health, || {
+                    queue.record_local_development_hub_durability(
+                        HubDurableEvidenceReceipt::local_development_only(
+                            receipt.receipt_id(),
+                            identity,
+                        ),
+                    )
+                })?;
+                summary.evidence_durable = checked_increment(summary.evidence_durable)?;
+                return Ok(());
+            }
+            LocalEvidenceManifestDisposition::UploadRequired => {}
         }
-        LocalEvidenceManifestDisposition::UploadRequired => {}
-    }
 
-    let ticket_response = next_message(inbound).await?;
-    let ticket = validate_evidence_upload_ticket(
-        &manifest.message,
-        &ticket_response,
-        manifest.entry(),
-        SystemTime::now(),
-    )
-    .map_err(map_evidence_protocol_error)?;
-    let object_version = upload_exact_local_mcap(
-        upload_config,
-        candidate.descriptor().local_locator(),
-        identity,
-        &ticket,
-    )
-    .await?;
-    guarded_store_operation(health, || {
-        queue.record_local_development_upload_completion(UploadReceipt::new(
-            identity.evidence_id(),
+        let ticket_response = next_message(inbound).await?;
+        let ticket = validate_evidence_upload_ticket(
+            &manifest.message,
+            &ticket_response,
+            manifest.entry(),
+            SystemTime::now(),
+        )
+        .map_err(map_evidence_protocol_error)?;
+        let object_version = upload_exact_local_mcap(
+            upload_config,
+            candidate.descriptor().local_locator(),
             identity,
-        ))
-    })?;
-    summary.evidence_uploaded = checked_increment(summary.evidence_uploaded)?;
-
-    let complete =
-        build_evidence_upload_complete(session, &ticket, &object_version, new_id(), new_id())
-            .map_err(map_evidence_protocol_error)?;
+            &ticket,
+        )
+        .await?;
+        let message_id = new_id();
+        let trace_id = new_id();
+        let complete =
+            build_evidence_upload_complete(session, &ticket, &object_version, message_id, trace_id)
+                .map_err(map_evidence_protocol_error)?;
+        guarded_store_operation(health, || {
+            queue.record_local_development_upload_completion(UploadReceipt::new(
+                identity.evidence_id(),
+                identity,
+                ticket.ticket_id(),
+                message_id,
+                trace_id,
+            ))
+        })?;
+        summary.evidence_uploaded = checked_increment(summary.evidence_uploaded)?;
+        complete
+    };
     within_transport_deadline(PROTOCOL_RESPONSE_TIMEOUT, outbound.send(complete.clone())).await?;
     let durability_response = next_message(inbound).await?;
-    let receipt = validate_evidence_durability_ack(&complete, &durability_response, &ticket)
+    let receipt = validate_evidence_durability_ack(&complete, &durability_response)
         .map_err(map_evidence_protocol_error)?;
     guarded_store_operation(health, || {
         queue.record_local_development_hub_durability(
@@ -1207,7 +1224,7 @@ mod lifecycle_tests {
     const TEST_CAPABILITY: &str = "local-evidence-upload-capability-0001";
 
     #[tokio::test]
-    async fn event_precedes_evidence_and_lost_ack_re_manifests_without_another_put() {
+    async fn event_precedes_evidence_and_lost_ack_replays_completion_without_another_put() {
         let temporary = TestDirectory::new();
         let ledger_path = temporary.path().join("edge.sqlite3");
         let evidence_root = temporary.path().join("evidence");
@@ -1272,10 +1289,72 @@ mod lifecycle_tests {
             scripted.lock().unwrap().order,
             [
                 "hello", "event", "manifest", "complete", "goodbye", "hello", "manifest",
-                "complete", "hello", "manifest", "goodbye",
+                "complete", "hello", "complete", "goodbye",
             ]
         );
 
+        sync_stop.send(()).unwrap();
+        upload_stop.send(()).unwrap();
+        sync_server.await.unwrap();
+        upload_server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn cut_after_put_replays_exact_completion_without_manifest_ticket_or_put() {
+        let temporary = TestDirectory::new();
+        let ledger_path = temporary.path().join("edge.sqlite3");
+        let evidence_root = temporary.path().join("evidence");
+        fs::create_dir(&evidence_root).unwrap();
+        drop(EdgeLedger::open(&ledger_path).unwrap());
+        let scope = local_scope();
+        let evidence = enqueue_evidence(&ledger_path, &evidence_root, scope, 60);
+
+        let upload_count = Arc::new(AtomicU64::new(0));
+        let (upload_uri, upload_stop, upload_server) =
+            start_upload_server(upload_count.clone()).await;
+        let scripted = Arc::new(Mutex::new(ScriptState::new(scope, upload_uri)));
+        scripted.lock().unwrap().drop_next_completion_before_durable = true;
+        let (endpoint, sync_stop, sync_server) = start_sync_server(scripted.clone()).await;
+        let config = LocalSyncConfig::try_new(endpoint, uuid_v7(9), scope)
+            .unwrap()
+            .with_evidence_upload(
+                EvidenceUploadConfig::try_new(evidence_root, TEST_CAPABILITY.to_owned()).unwrap(),
+            );
+
+        assert_eq!(
+            synchronize_local_events_until_idle(&ledger_path, config.clone()).await,
+            Err(LocalSyncError::Transport),
+        );
+        let after_cut = EvidenceQueue::open(&ledger_path)
+            .unwrap()
+            .state(evidence)
+            .unwrap();
+        assert!(after_cut.uploaded());
+        assert!(!after_cut.acknowledged());
+        assert_eq!(upload_count.load(Ordering::SeqCst), 1);
+        assert_eq!(scripted.lock().unwrap().ticket_count, 1);
+
+        let recovered = synchronize_local_events_until_idle(&ledger_path, config)
+            .await
+            .unwrap();
+        assert_eq!(recovered.evidence_uploaded, 0);
+        assert_eq!(recovered.evidence_durable, 1);
+        assert_eq!(upload_count.load(Ordering::SeqCst), 1);
+        {
+            let state = scripted.lock().unwrap();
+            assert_eq!(state.ticket_count, 1);
+            assert!(state.replayed_exact_completion);
+            assert_eq!(
+                state.order,
+                ["hello", "manifest", "complete", "hello", "complete", "goodbye"]
+            );
+        }
+
+        assert!(EvidenceQueue::open(&ledger_path)
+            .unwrap()
+            .state(evidence)
+            .unwrap()
+            .acknowledged());
         sync_stop.send(()).unwrap();
         upload_stop.send(()).unwrap();
         sync_server.await.unwrap();
@@ -1454,6 +1533,10 @@ mod lifecycle_tests {
         order: Vec<&'static str>,
         durable: HashSet<[u8; 16]>,
         drop_next_durability_ack: bool,
+        drop_next_completion_before_durable: bool,
+        dropped_completion: Option<SyncMessage>,
+        replayed_exact_completion: bool,
+        ticket_count: u64,
         next_session: u8,
         next_response: u8,
     }
@@ -1466,6 +1549,10 @@ mod lifecycle_tests {
                 order: Vec::new(),
                 durable: HashSet::new(),
                 drop_next_durability_ack: false,
+                drop_next_completion_before_durable: false,
+                dropped_completion: None,
+                replayed_exact_completion: false,
+                ticket_count: 0,
                 next_session: 100,
                 next_response: 150,
             }
@@ -1694,6 +1781,7 @@ mod lifecycle_tests {
                     sync_message::Body::EvidenceManifestAck(ack),
                 )];
                 if !already_durable {
+                    state.ticket_count += 1;
                     let now = SystemTime::now()
                         .duration_since(std::time::UNIX_EPOCH)
                         .unwrap()
@@ -1729,6 +1817,19 @@ mod lifecycle_tests {
                 state.order.push("complete");
                 let current_session = session_id.unwrap();
                 let evidence_id: [u8; 16] = complete.evidence_id.as_slice().try_into().unwrap();
+                if state.drop_next_completion_before_durable {
+                    state.drop_next_completion_before_durable = false;
+                    state.dropped_completion = Some(request.clone());
+                    return (Vec::new(), true);
+                }
+                if let Some(dropped) = state.dropped_completion.take() {
+                    assert_eq!(request.message_id, dropped.message_id);
+                    assert_eq!(request.trace_id, dropped.trace_id);
+                    assert_eq!(request.operation_digest, dropped.operation_digest);
+                    assert_eq!(request.body, dropped.body);
+                    assert_ne!(request.session_id, dropped.session_id);
+                    state.replayed_exact_completion = true;
+                }
                 state.durable.insert(evidence_id);
                 if state.drop_next_durability_ack {
                     state.drop_next_durability_ack = false;

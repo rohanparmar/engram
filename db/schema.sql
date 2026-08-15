@@ -5444,6 +5444,8 @@ ALTER TABLE engram.hub_evidence_durability_receipts OWNER TO engram_owner;
 CREATE TABLE engram.hub_evidence_upload_observations (
     tenant_id uuid NOT NULL,
     site_id uuid NOT NULL,
+    robot_id uuid NOT NULL,
+    robot_boot_id uuid NOT NULL,
     ticket_id uuid NOT NULL,
     evidence_id uuid NOT NULL,
     evidence_sha256 bytea NOT NULL,
@@ -6993,19 +6995,19 @@ ALTER TABLE ONLY engram.evidence_segments
 
 
 --
--- Name: hub_evidence_durability_receipts hub_evidence_durability_recei_tenant_id_site_id_evidence_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+-- Name: hub_evidence_durability_receipts hub_evidence_durability_recei_tenant_id_site_id_robot_id_r_key1; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
 ALTER TABLE ONLY engram.hub_evidence_durability_receipts
-    ADD CONSTRAINT hub_evidence_durability_recei_tenant_id_site_id_evidence_id_key UNIQUE (tenant_id, site_id, evidence_id, object_digest);
+    ADD CONSTRAINT hub_evidence_durability_recei_tenant_id_site_id_robot_id_r_key1 UNIQUE (tenant_id, site_id, robot_id, robot_boot_id, evidence_id, object_digest);
 
 
 --
--- Name: hub_evidence_durability_receipts hub_evidence_durability_receipt_tenant_id_site_id_ticket_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+-- Name: hub_evidence_durability_receipts hub_evidence_durability_recei_tenant_id_site_id_robot_id_ro_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
 ALTER TABLE ONLY engram.hub_evidence_durability_receipts
-    ADD CONSTRAINT hub_evidence_durability_receipt_tenant_id_site_id_ticket_id_key UNIQUE (tenant_id, site_id, ticket_id);
+    ADD CONSTRAINT hub_evidence_durability_recei_tenant_id_site_id_robot_id_ro_key UNIQUE (tenant_id, site_id, robot_id, robot_boot_id, ticket_id);
 
 
 --
@@ -7025,11 +7027,11 @@ ALTER TABLE ONLY engram.hub_evidence_durability_receipts
 
 
 --
--- Name: hub_evidence_upload_observations hub_evidence_upload_observati_tenant_id_site_id_ticket_id_e_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+-- Name: hub_evidence_upload_observations hub_evidence_upload_observati_tenant_id_site_id_robot_id_ro_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
 ALTER TABLE ONLY engram.hub_evidence_upload_observations
-    ADD CONSTRAINT hub_evidence_upload_observati_tenant_id_site_id_ticket_id_e_key UNIQUE (tenant_id, site_id, ticket_id, evidence_id, evidence_sha256, uploaded_bytes, object_version);
+    ADD CONSTRAINT hub_evidence_upload_observati_tenant_id_site_id_robot_id_ro_key UNIQUE (tenant_id, site_id, robot_id, robot_boot_id, ticket_id, evidence_id, evidence_sha256, uploaded_bytes, object_version);
 
 
 --
@@ -7037,7 +7039,7 @@ ALTER TABLE ONLY engram.hub_evidence_upload_observations
 --
 
 ALTER TABLE ONLY engram.hub_evidence_upload_observations
-    ADD CONSTRAINT hub_evidence_upload_observations_pkey PRIMARY KEY (tenant_id, site_id, ticket_id);
+    ADD CONSTRAINT hub_evidence_upload_observations_pkey PRIMARY KEY (tenant_id, site_id, robot_id, robot_boot_id, ticket_id);
 
 
 --
@@ -7049,11 +7051,11 @@ ALTER TABLE ONLY engram.hub_evidence_upload_tickets
 
 
 --
--- Name: hub_evidence_upload_tickets hub_evidence_upload_tickets_tenant_id_site_id_ticket_id_evi_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+-- Name: hub_evidence_upload_tickets hub_evidence_upload_tickets_tenant_id_site_id_robot_id_robo_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
 ALTER TABLE ONLY engram.hub_evidence_upload_tickets
-    ADD CONSTRAINT hub_evidence_upload_tickets_tenant_id_site_id_ticket_id_evi_key UNIQUE (tenant_id, site_id, ticket_id, evidence_id, evidence_sha256, evidence_byte_size);
+    ADD CONSTRAINT hub_evidence_upload_tickets_tenant_id_site_id_robot_id_robo_key UNIQUE (tenant_id, site_id, robot_id, robot_boot_id, ticket_id, evidence_id, evidence_sha256, evidence_byte_size);
 
 
 --
@@ -9729,6 +9731,14 @@ ALTER TABLE ONLY engram.evidence_segments
 
 
 --
+-- Name: hub_evidence_durability_receipts hub_evidence_durability_rece_tenant_id_site_id_robot_id_r_fkey1; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.hub_evidence_durability_receipts
+    ADD CONSTRAINT hub_evidence_durability_rece_tenant_id_site_id_robot_id_r_fkey1 FOREIGN KEY (tenant_id, site_id, robot_id, robot_boot_id, ticket_id, evidence_id, object_digest, durable_bytes, verified_object_version) REFERENCES engram.hub_evidence_upload_observations(tenant_id, site_id, robot_id, robot_boot_id, ticket_id, evidence_id, evidence_sha256, uploaded_bytes, object_version);
+
+
+--
 -- Name: hub_evidence_durability_receipts hub_evidence_durability_recei_tenant_id_site_id_robot_id_r_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -9737,19 +9747,11 @@ ALTER TABLE ONLY engram.hub_evidence_durability_receipts
 
 
 --
--- Name: hub_evidence_durability_receipts hub_evidence_durability_recei_tenant_id_site_id_ticket_id__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
---
-
-ALTER TABLE ONLY engram.hub_evidence_durability_receipts
-    ADD CONSTRAINT hub_evidence_durability_recei_tenant_id_site_id_ticket_id__fkey FOREIGN KEY (tenant_id, site_id, ticket_id, evidence_id, object_digest, durable_bytes, verified_object_version) REFERENCES engram.hub_evidence_upload_observations(tenant_id, site_id, ticket_id, evidence_id, evidence_sha256, uploaded_bytes, object_version);
-
-
---
--- Name: hub_evidence_upload_observations hub_evidence_upload_observati_tenant_id_site_id_ticket_id__fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+-- Name: hub_evidence_upload_observations hub_evidence_upload_observati_tenant_id_site_id_robot_id_r_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
 ALTER TABLE ONLY engram.hub_evidence_upload_observations
-    ADD CONSTRAINT hub_evidence_upload_observati_tenant_id_site_id_ticket_id__fkey FOREIGN KEY (tenant_id, site_id, ticket_id, evidence_id, evidence_sha256, uploaded_bytes) REFERENCES engram.hub_evidence_upload_tickets(tenant_id, site_id, ticket_id, evidence_id, evidence_sha256, evidence_byte_size);
+    ADD CONSTRAINT hub_evidence_upload_observati_tenant_id_site_id_robot_id_r_fkey FOREIGN KEY (tenant_id, site_id, robot_id, robot_boot_id, ticket_id, evidence_id, evidence_sha256, uploaded_bytes) REFERENCES engram.hub_evidence_upload_tickets(tenant_id, site_id, robot_id, robot_boot_id, ticket_id, evidence_id, evidence_sha256, evidence_byte_size);
 
 
 --

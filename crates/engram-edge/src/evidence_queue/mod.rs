@@ -167,7 +167,13 @@ mod tests {
     }
 
     fn upload_receipt(id: u8, evidence: EvidenceIdentity) -> UploadReceipt {
-        UploadReceipt::new([id; 16], evidence)
+        UploadReceipt::new(
+            [id; 16],
+            evidence,
+            uuid_v7(id.wrapping_add(1)),
+            uuid_v7(id.wrapping_add(2)),
+            uuid_v7(id.wrapping_add(3)),
+        )
     }
 
     fn hub_receipt(id: u8, evidence: EvidenceIdentity) -> HubDurableEvidenceReceipt {
@@ -821,15 +827,27 @@ impl Debug for EvidenceDescriptor {
 pub(crate) struct UploadReceipt {
     receipt_id: [u8; 16],
     identity: EvidenceIdentity,
+    pending_completion: PendingUploadCompletion,
 }
 
 impl UploadReceipt {
     /// Binds an uploader-owned completion receipt to exact immutable Evidence.
     #[must_use]
-    pub(crate) const fn new(receipt_id: [u8; 16], identity: EvidenceIdentity) -> Self {
+    pub(crate) const fn new(
+        receipt_id: [u8; 16],
+        identity: EvidenceIdentity,
+        ticket_id: [u8; 16],
+        message_id: [u8; 16],
+        trace_id: [u8; 16],
+    ) -> Self {
         Self {
             receipt_id,
             identity,
+            pending_completion: PendingUploadCompletion {
+                ticket_id,
+                message_id,
+                trace_id,
+            },
         }
     }
 }
@@ -840,6 +858,44 @@ impl Debug for UploadReceipt {
             .debug_struct("UploadReceipt")
             .field("receipt_id", &"<redacted>")
             .field("identity", &self.identity)
+            .field("pending_completion", &self.pending_completion)
+            .finish()
+    }
+}
+
+/// Minimal identity needed to replay the exact post-upload completion.
+#[allow(
+    clippy::struct_field_names,
+    reason = "the persisted protocol identities use their canonical names"
+)]
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(crate) struct PendingUploadCompletion {
+    ticket_id: [u8; 16],
+    message_id: [u8; 16],
+    trace_id: [u8; 16],
+}
+
+impl PendingUploadCompletion {
+    pub(crate) const fn ticket_id(self) -> [u8; 16] {
+        self.ticket_id
+    }
+
+    pub(crate) const fn message_id(self) -> [u8; 16] {
+        self.message_id
+    }
+
+    pub(crate) const fn trace_id(self) -> [u8; 16] {
+        self.trace_id
+    }
+}
+
+impl Debug for PendingUploadCompletion {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("PendingUploadCompletion")
+            .field("ticket_id", &"<redacted>")
+            .field("message_id", &"<redacted>")
+            .field("trace_id", &"<redacted>")
             .finish()
     }
 }
@@ -939,6 +995,7 @@ impl Debug for RetentionDecision {
 pub struct EvidenceState {
     descriptor: EvidenceDescriptor,
     upload_receipt_id: Option<[u8; 16]>,
+    pending_completion: Option<PendingUploadCompletion>,
     acknowledgement_receipt_id: Option<[u8; 16]>,
     acknowledgement_scope: Option<MilestoneScope>,
     retention_decision: Option<RetentionDecision>,
@@ -1044,6 +1101,7 @@ impl TransitionOutcome {
 pub struct UploadCandidate {
     descriptor: EvidenceDescriptor,
     scope: MilestoneScope,
+    pending_completion: Option<Box<PendingUploadCompletion>>,
 }
 
 impl UploadCandidate {
@@ -1063,6 +1121,12 @@ impl UploadCandidate {
     #[must_use]
     pub const fn descriptor(&self) -> &EvidenceDescriptor {
         &self.descriptor
+    }
+
+    /// Exact completion to replay before requesting another upload ticket.
+    #[must_use]
+    pub(crate) fn pending_completion(&self) -> Option<PendingUploadCompletion> {
+        self.pending_completion.as_deref().copied()
     }
 }
 
@@ -1317,6 +1381,7 @@ impl EvidenceQueue {
         Ok(EnqueueOutcome::Durable(EvidenceState {
             descriptor,
             upload_receipt_id: None,
+            pending_completion: None,
             acknowledgement_receipt_id: None,
             acknowledgement_scope: None,
             retention_decision: None,
@@ -1352,7 +1417,9 @@ impl EvidenceQueue {
         let mut state = exact_state(&transaction, receipt.identity)?;
         if let Some(existing) = state.upload_receipt_id {
             transaction.commit().map_err(map_storage_error)?;
-            return if existing == receipt.receipt_id {
+            return if existing == receipt.receipt_id
+                && state.pending_completion == Some(receipt.pending_completion)
+            {
                 Ok(TransitionOutcome::AlreadyApplied(state))
             } else {
                 Err(EvidenceQueueError::ReceiptConflict)
@@ -1361,13 +1428,21 @@ impl EvidenceQueue {
         transaction
             .execute(
                 "UPDATE edge_evidence_queue_items_v1
-                 SET upload_receipt_id = ?1
-                 WHERE evidence_id = ?2 AND upload_receipt_id IS NULL",
-                params![receipt.receipt_id, receipt.identity.evidence_id],
+                 SET upload_receipt_id = ?1, upload_ticket_id = ?2,
+                     completion_message_id = ?3, completion_trace_id = ?4
+                 WHERE evidence_id = ?5 AND upload_receipt_id IS NULL",
+                params![
+                    receipt.receipt_id,
+                    receipt.pending_completion.ticket_id,
+                    receipt.pending_completion.message_id,
+                    receipt.pending_completion.trace_id,
+                    receipt.identity.evidence_id
+                ],
             )
             .map_err(map_storage_error)?;
         transaction.commit().map_err(map_storage_error)?;
         state.upload_receipt_id = Some(receipt.receipt_id);
+        state.pending_completion = Some(receipt.pending_completion);
         Ok(TransitionOutcome::Applied(state))
     }
 
@@ -1509,7 +1584,9 @@ impl EvidenceQueue {
                 "SELECT evidence_id, site_id, kind, local_locator, mime_type,
                         sha256, byte_size, created_at_seconds, created_at_nanos,
                         encrypted, key_reference, privacy_class,
-                        retention_class, source_actor_id, scope
+                        retention_class, source_actor_id, scope,
+                        upload_ticket_id, completion_message_id,
+                        completion_trace_id
                  FROM edge_evidence_queue_items_v1
                  WHERE ack_receipt_id IS NULL
                    AND byte_size <= ?1
@@ -1521,7 +1598,12 @@ impl EvidenceQueue {
         statement
             .query_row(params![encode_u64(maximum_bytes), LOCAL_SCOPE], |row| {
                 let (descriptor, scope) = descriptor_from_row(row, 0)?;
-                Ok(UploadCandidate { descriptor, scope })
+                let pending_completion = pending_completion_from_columns(row, 15)?.map(Box::new);
+                Ok(UploadCandidate {
+                    descriptor,
+                    scope,
+                    pending_completion,
+                })
             })
             .optional()
             .map_err(map_storage_error)
@@ -1696,7 +1778,8 @@ fn validate_schema(connection: &Connection) -> Result<(), EvidenceQueueError> {
                     mime_type, sha256, byte_size, created_at_seconds,
                     created_at_nanos, encrypted, key_reference, privacy_class,
                     retention_class, source_actor_id, scope, upload_receipt_id,
-                    ack_receipt_id, ack_scope
+                    upload_ticket_id, completion_message_id,
+                    completion_trace_id, ack_receipt_id, ack_scope
              FROM edge_evidence_queue_items_v1 WHERE 0",
         )
         .map_err(|_| EvidenceQueueError::SchemaIncompatible)?;
@@ -1720,7 +1803,9 @@ fn load_state_by_id(
                     q.mime_type, q.sha256, q.byte_size, q.created_at_seconds,
                     q.created_at_nanos, q.encrypted, q.key_reference,
                     q.privacy_class, q.retention_class, q.source_actor_id,
-                    q.scope, q.upload_receipt_id, q.ack_receipt_id, q.ack_scope,
+                    q.scope, q.upload_receipt_id, q.upload_ticket_id,
+                    q.completion_message_id, q.completion_trace_id,
+                    q.ack_receipt_id, q.ack_scope,
                     r.decision_id, r.policy_sha256, r.policy_epoch,
                     r.disposition, r.scope
              FROM edge_evidence_queue_items_v1 q
@@ -1740,35 +1825,40 @@ fn load_state_by_id(
                     return Err(stored_state_error(14));
                 }
                 let upload_receipt_id = optional_fixed_blob(row.get(15)?, 15)?;
-                let acknowledgement_receipt_id = optional_fixed_blob(row.get(16)?, 16)?;
-                let acknowledgement_scope_text: Option<String> = row.get(17)?;
+                let pending_completion = pending_completion_from_columns(row, 16)?;
+                if upload_receipt_id.is_some() != pending_completion.is_some() {
+                    return Err(stored_state_error(16));
+                }
+                let acknowledgement_receipt_id = optional_fixed_blob(row.get(19)?, 19)?;
+                let acknowledgement_scope_text: Option<String> = row.get(20)?;
                 let acknowledgement_scope = acknowledgement_scope_text
                     .as_deref()
-                    .map(|value| parse_scope(value, 17))
+                    .map(|value| parse_scope(value, 20))
                     .transpose()?;
                 if acknowledgement_receipt_id.is_some() != acknowledgement_scope.is_some() {
-                    return Err(stored_state_error(17));
+                    return Err(stored_state_error(20));
                 }
-                let decision_id: Option<Vec<u8>> = row.get(18)?;
+                let decision_id: Option<Vec<u8>> = row.get(21)?;
                 let retention_decision = decision_id
                     .map(|decision_id| {
-                        let policy_sha256 = row.get(19)?;
-                        let policy_epoch: String = row.get(20)?;
-                        let disposition: String = row.get(21)?;
-                        let scope: String = row.get(22)?;
+                        let policy_sha256 = row.get(22)?;
+                        let policy_epoch: String = row.get(23)?;
+                        let disposition: String = row.get(24)?;
+                        let scope: String = row.get(25)?;
                         retention_from_values(
                             decision_id,
                             policy_sha256,
                             &policy_epoch,
                             &disposition,
                             &scope,
-                            18,
+                            21,
                         )
                     })
                     .transpose()?;
                 Ok(EvidenceState {
                     descriptor,
                     upload_receipt_id,
+                    pending_completion,
                     acknowledgement_receipt_id,
                     acknowledgement_scope,
                     retention_decision,
@@ -1777,6 +1867,24 @@ fn load_state_by_id(
         )
         .optional()
         .map_err(map_storage_error)
+}
+
+fn pending_completion_from_columns(
+    row: &rusqlite::Row<'_>,
+    start: usize,
+) -> rusqlite::Result<Option<PendingUploadCompletion>> {
+    let ticket_id = optional_fixed_blob(row.get(start)?, start)?;
+    let message_id = optional_fixed_blob(row.get(start + 1)?, start + 1)?;
+    let trace_id = optional_fixed_blob(row.get(start + 2)?, start + 2)?;
+    match (ticket_id, message_id, trace_id) {
+        (None, None, None) => Ok(None),
+        (Some(ticket_id), Some(message_id), Some(trace_id)) => Ok(Some(PendingUploadCompletion {
+            ticket_id,
+            message_id,
+            trace_id,
+        })),
+        _ => Err(stored_state_error(start)),
+    }
 }
 
 fn exact_state(

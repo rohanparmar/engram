@@ -379,7 +379,7 @@ fn one_local_mcap_manifest_ticket_completion_and_durability_ack_are_exactly_boun
             }),
         }),
     );
-    let receipt = validate_evidence_durability_ack(&upload_complete, &durability, &ticket)
+    let receipt = validate_evidence_durability_ack(&upload_complete, &durability)
         .expect("local-only exact Evidence receipt validates");
     assert_eq!(receipt.receipt_id(), v7(72));
     assert_eq!(receipt.original_session_id(), session_id);

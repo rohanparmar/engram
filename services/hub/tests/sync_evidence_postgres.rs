@@ -21,6 +21,8 @@ const SITE_ID: &str = "01989abc-0000-7000-8000-000000000003";
 const SOURCE_ACTOR_ID: &str = "01989abc-0000-7000-8000-000000000004";
 const ROBOT_ID: &str = "01989abc-0000-7000-8000-000000000005";
 const ROBOT_BOOT_ID: &str = "01989abc-0000-7000-8000-000000000006";
+const OTHER_ROBOT_ID: &str = "01989abc-0000-7000-8000-000000000008";
+const OTHER_ROBOT_BOOT_ID: &str = "01989abc-0000-7000-8000-000000000009";
 const EVIDENCE_ID: &str = "01989abc-0000-7000-8000-000000000007";
 const PURPOSE: &str = "fixture";
 const VERSION: &str = "1.0.0-draft.1";
@@ -41,18 +43,191 @@ fn database_urls() -> (String, String) {
 }
 
 fn scope() -> LocalSyncScope {
+    scope_for(uuid(ROBOT_ID), uuid(ROBOT_BOOT_ID))
+}
+
+fn scope_for(robot_id: Uuid, robot_boot_id: Uuid) -> LocalSyncScope {
     LocalSyncScope::try_new(
-        TrustedSyncScope::try_new(
-            uuid(TENANT_ID),
-            uuid(SITE_ID),
-            uuid(ROBOT_ID),
-            uuid(ROBOT_BOOT_ID),
-        )
-        .expect("trusted sync Scope fixture is valid"),
+        TrustedSyncScope::try_new(uuid(TENANT_ID), uuid(SITE_ID), robot_id, robot_boot_id)
+            .expect("trusted sync Scope fixture is valid"),
         uuid(SOURCE_ACTOR_ID),
         PURPOSE,
     )
     .expect("local sync Scope fixture is valid")
+}
+
+#[tokio::test]
+#[ignore = "run against disposable PostgreSQL with the site-ledger harness"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one cross-robot/boot rejection scenario covers every Evidence transfer fact"
+)]
+async fn evidence_transfer_facts_are_bound_to_one_robot_boot_scope() {
+    let (database_url, admin_url) = database_urls();
+    let admin = connect(&admin_url).await;
+    seed_parent(&admin).await;
+    seed_other_robot(&admin).await;
+    let other_scope = scope_for(uuid(OTHER_ROBOT_ID), uuid(OTHER_ROBOT_BOOT_ID));
+
+    let registry = [evidence_object_schema_registration()];
+    let mut first_sync =
+        PostgresSyncStore::open_local_candidate(&database_url, scope(), &registry, policy())
+            .await
+            .expect("first local sync store opens");
+    let first_session = first_sync
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000041"), VERSION, None)
+        .await
+        .expect("first sync session commits");
+    drop(first_sync);
+    let mut other_sync = PostgresSyncStore::open_local_candidate(
+        &database_url,
+        other_scope.clone(),
+        &registry,
+        policy(),
+    )
+    .await
+    .expect("other local sync store opens");
+    let other_session = other_sync
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000042"), VERSION, None)
+        .await
+        .expect("other sync session commits");
+    drop(other_sync);
+
+    let issue = EvidenceTicketIssue {
+        message_id: b"scope-bound-manifest".to_vec(),
+        operation_digest: [0x41; 32],
+        descriptor: descriptor(),
+        token_sha256: [0x42; 32],
+        placement: LocalLocator::new("hub-evidence", "scope-bound.mcap").unwrap(),
+        expires_at: Utc::now() + Duration::minutes(10),
+    };
+    let mut first_store = PostgresEvidenceUploadStore::open_local_candidate(&database_url, scope())
+        .await
+        .expect("first Evidence store opens");
+    let ticket = first_store
+        .issue_ticket(first_session.lease, &issue)
+        .await
+        .expect("first Scope receives its ticket");
+    let mut other_store =
+        PostgresEvidenceUploadStore::open_local_candidate(&database_url, other_scope)
+            .await
+            .expect("other Evidence store opens");
+
+    assert_eq!(
+        other_store
+            .authorize_upload(ticket.ticket_id, issue.token_sha256)
+            .await
+            .expect_err("another robot/boot cannot authorize this ticket"),
+        EvidenceUploadStoreError::TicketUnavailable
+    );
+
+    let object_version = EvidenceObjectVersion::try_new(&"5a".repeat(32)).unwrap();
+    let upload = VerifiedEvidenceUpload {
+        ticket_id: ticket.ticket_id,
+        token_sha256: issue.token_sha256,
+        evidence_id: uuid(EVIDENCE_ID),
+        evidence_sha256: EVIDENCE_SHA256,
+        uploaded_bytes: EVIDENCE_BYTES,
+        object_version: object_version.clone(),
+    };
+    first_store
+        .record_verified_upload(&upload)
+        .await
+        .expect("ticket-owning Scope records the upload");
+    assert_eq!(
+        other_store
+            .record_verified_upload(&upload)
+            .await
+            .expect_err("another robot/boot cannot replay this upload"),
+        EvidenceUploadStoreError::TicketUnavailable
+    );
+
+    let wrong_observation = admin
+        .execute(
+            "INSERT INTO engram.hub_evidence_upload_observations (
+                tenant_id, site_id, robot_id, robot_boot_id, ticket_id,
+                evidence_id, evidence_sha256, uploaded_bytes, object_version,
+                purpose_scope
+             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text::numeric,
+                       $9, ARRAY[$10::text]::text[])",
+            &[
+                &uuid(TENANT_ID),
+                &uuid(SITE_ID),
+                &uuid(OTHER_ROBOT_ID),
+                &uuid(OTHER_ROBOT_BOOT_ID),
+                &ticket.ticket_id,
+                &uuid(EVIDENCE_ID),
+                &EVIDENCE_SHA256.as_slice(),
+                &EVIDENCE_BYTES.to_string(),
+                &object_version.as_str(),
+                &PURPOSE,
+            ],
+        )
+        .await
+        .expect_err("database rejects an observation under another robot/boot");
+    assert_eq!(
+        wrong_observation
+            .code()
+            .expect("SQLSTATE is present")
+            .code(),
+        "23503"
+    );
+
+    let wrong_receipt = admin
+        .execute(
+            "INSERT INTO engram.hub_evidence_durability_receipts (
+                tenant_id, site_id, robot_id, robot_boot_id,
+                completion_message_id, completion_operation_digest, ticket_id,
+                evidence_id, object_digest, durable_bytes,
+                verified_object_version, applied_session_id,
+                applied_session_epoch, purpose_scope
+             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+                       $10::text::numeric, $11, $12, $13::text::numeric,
+                       ARRAY[$14::text]::text[])",
+            &[
+                &uuid(TENANT_ID),
+                &uuid(SITE_ID),
+                &uuid(OTHER_ROBOT_ID),
+                &uuid(OTHER_ROBOT_BOOT_ID),
+                &b"wrong-scope-completion".as_slice(),
+                &[0x43_u8; 32].as_slice(),
+                &ticket.ticket_id,
+                &uuid(EVIDENCE_ID),
+                &EVIDENCE_SHA256.as_slice(),
+                &EVIDENCE_BYTES.to_string(),
+                &object_version.as_str(),
+                &other_session.lease.session_id,
+                &other_session.lease.session_epoch.to_string(),
+                &PURPOSE,
+            ],
+        )
+        .await
+        .expect_err("database rejects a receipt under another robot/boot");
+    assert_eq!(
+        wrong_receipt.code().expect("SQLSTATE is present").code(),
+        "23503"
+    );
+
+    let completion = EvidenceUploadCompletion {
+        message_id: b"scope-bound-completion".to_vec(),
+        operation_digest: [0x44; 32],
+        ticket_id: ticket.ticket_id,
+        evidence_id: uuid(EVIDENCE_ID),
+        evidence_sha256: EVIDENCE_SHA256,
+        uploaded_bytes: EVIDENCE_BYTES,
+        object_version,
+    };
+    first_store
+        .acknowledge_durable(first_session.lease, &completion)
+        .await
+        .expect("ticket-owning Scope records durability");
+    assert_eq!(
+        other_store
+            .already_durable(&issue.descriptor)
+            .await
+            .unwrap(),
+        None
+    );
 }
 
 fn policy() -> SourceAdmissionPolicySnapshot {
@@ -117,6 +292,23 @@ async fn seed_parent(admin: &Client) {
         )
         .await
         .expect("authoritative Evidence parent is seeded");
+}
+
+async fn seed_other_robot(admin: &Client) {
+    admin
+        .execute(
+            "INSERT INTO engram.actors (
+                actor_id, tenant_id, site_id, actor_type, display_name, purpose_scope
+             ) VALUES ($1, $2, $3, 'ROBOT', 'Other fixture robot', ARRAY[$4::text]::text[])",
+            &[
+                &uuid(OTHER_ROBOT_ID),
+                &uuid(TENANT_ID),
+                &uuid(SITE_ID),
+                &PURPOSE,
+            ],
+        )
+        .await
+        .expect("other robot actor is seeded");
 }
 
 #[test]
@@ -438,4 +630,95 @@ async fn evidence_upload_observation_and_durability_are_distinct_and_idempotent(
             .code(),
         "55000"
     );
+}
+
+#[tokio::test]
+#[ignore = "run against disposable PostgreSQL with the site-ledger harness"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one concurrent exact upload-observation replay scenario"
+)]
+async fn concurrent_exact_upload_observations_converge_on_one_row() {
+    let (database_url, admin_url) = database_urls();
+    let admin = connect(&admin_url).await;
+    seed_parent(&admin).await;
+
+    let registry = [evidence_object_schema_registration()];
+    let mut sync =
+        PostgresSyncStore::open_local_candidate(&database_url, scope(), &registry, policy())
+            .await
+            .expect("local sync store opens");
+    let session = sync
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000051"), VERSION, None)
+        .await
+        .expect("sync session commits");
+    drop(sync);
+
+    let issue = EvidenceTicketIssue {
+        message_id: b"concurrent-manifest".to_vec(),
+        operation_digest: [0x51; 32],
+        descriptor: descriptor(),
+        token_sha256: [0x52; 32],
+        placement: LocalLocator::new("hub-evidence", "concurrent.mcap").unwrap(),
+        expires_at: Utc::now() + Duration::minutes(10),
+    };
+    let mut issuing_store =
+        PostgresEvidenceUploadStore::open_local_candidate(&database_url, scope())
+            .await
+            .expect("issuing Evidence store opens");
+    let ticket = issuing_store
+        .issue_ticket(session.lease, &issue)
+        .await
+        .expect("ticket is issued");
+    drop(issuing_store);
+
+    admin
+        .batch_execute(
+            "CREATE FUNCTION engram.delay_test_evidence_observation_insert()
+             RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog
+             AS 'BEGIN PERFORM pg_sleep(0.2); RETURN NEW; END';
+             CREATE TRIGGER delay_test_evidence_observation_insert
+             BEFORE INSERT ON engram.hub_evidence_upload_observations
+             FOR EACH ROW EXECUTE FUNCTION engram.delay_test_evidence_observation_insert();",
+        )
+        .await
+        .expect("test-only trigger makes both requests race after their pre-read");
+
+    let object_version = EvidenceObjectVersion::try_new(&"5a".repeat(32)).unwrap();
+    let upload = VerifiedEvidenceUpload {
+        ticket_id: ticket.ticket_id,
+        token_sha256: issue.token_sha256,
+        evidence_id: uuid(EVIDENCE_ID),
+        evidence_sha256: EVIDENCE_SHA256,
+        uploaded_bytes: EVIDENCE_BYTES,
+        object_version,
+    };
+    let mut first_store = PostgresEvidenceUploadStore::open_local_candidate(&database_url, scope())
+        .await
+        .expect("first concurrent store opens");
+    let mut second_store =
+        PostgresEvidenceUploadStore::open_local_candidate(&database_url, scope())
+            .await
+            .expect("second concurrent store opens");
+
+    let (first, second) = tokio::join!(
+        first_store.record_verified_upload(&upload),
+        second_store.record_verified_upload(&upload)
+    );
+    let first = first.expect("first exact request succeeds");
+    let second = second.expect("second exact request succeeds");
+    assert_ne!(first.application, second.application);
+    assert!([first.application, second.application].contains(&OperationApplication::Applied));
+    assert!([first.application, second.application].contains(&OperationApplication::Replayed));
+    assert_eq!(first.verified_at, second.verified_at);
+
+    let count = admin
+        .query_one(
+            "SELECT count(*) FROM engram.hub_evidence_upload_observations",
+            &[],
+        )
+        .await
+        .expect("observation count is readable")
+        .get::<_, i64>(0);
+    assert_eq!(count, 1);
 }

@@ -223,8 +223,20 @@ fn persist_exact(
     bytes: &[u8],
     expected_sha256: [u8; 32],
 ) -> Result<(), std::io::Error> {
+    persist_exact_with_root_sync(root, final_name, bytes, expected_sha256, |root| {
+        fsync(root).map_err(Into::into)
+    })
+}
+
+fn persist_exact_with_root_sync(
+    root: &rustix::fd::OwnedFd,
+    final_name: &str,
+    bytes: &[u8],
+    expected_sha256: [u8; 32],
+    sync_root: impl FnOnce(&rustix::fd::OwnedFd) -> Result<(), std::io::Error>,
+) -> Result<(), std::io::Error> {
     if existing_file_matches(root, final_name, bytes.len(), expected_sha256)? {
-        return Ok(());
+        return sync_root(root);
     }
     let temporary_name = format!(".{}.{}.upload", final_name, Uuid::now_v7());
     let descriptor = openat(
@@ -237,8 +249,7 @@ fn persist_exact(
     file.write_all(bytes)?;
     file.sync_all()?;
     renameat(root, &temporary_name, root, final_name)?;
-    fsync(root)?;
-    Ok(())
+    sync_root(root)
 }
 
 fn existing_file_matches(
@@ -394,5 +405,56 @@ impl IntoResponse for EvidenceUploadHttpError {
             HeaderValue::from_static("no-store"),
         );
         response
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    use super::*;
+
+    static NEXT_DIRECTORY: AtomicU64 = AtomicU64::new(0);
+
+    struct TempDirectory(std::path::PathBuf);
+
+    impl TempDirectory {
+        fn new() -> Self {
+            let path = std::env::temp_dir().join(format!(
+                "engram-evidence-upload-http-{}-{}",
+                std::process::id(),
+                NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed)
+            ));
+            std::fs::create_dir(&path).expect("unique temporary directory is created");
+            Self(path)
+        }
+    }
+
+    impl Drop for TempDirectory {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn exact_existing_file_must_reestablish_root_durability() {
+        let directory = TempDirectory::new();
+        let bytes = b"already persisted Evidence";
+        std::fs::write(directory.0.join("evidence.mcap"), bytes).expect("fixture file is written");
+        let root = open(
+            &directory.0,
+            OFlags::RDONLY | OFlags::CLOEXEC | OFlags::DIRECTORY | OFlags::NOFOLLOW,
+            Mode::empty(),
+        )
+        .expect("fixture root opens");
+        let expected_sha256: [u8; 32] = Sha256::digest(bytes).into();
+
+        let error =
+            persist_exact_with_root_sync(&root, "evidence.mcap", bytes, expected_sha256, |_| {
+                Err(std::io::Error::other("injected root fsync failure"))
+            })
+            .expect_err("an exact existing file cannot bypass root fsync");
+
+        assert_eq!(error.kind(), std::io::ErrorKind::Other);
     }
 }

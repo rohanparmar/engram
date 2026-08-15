@@ -9838,14 +9838,28 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   the generic outbox intentionally keeps local-only Event acknowledgments
   eligible for later production delivery. This local candidate assumes one
   client; it does not claim a complete multi-client fairness policy.
-- **Runtime evidence:** The full Edge suite passed 81 tests, full Ledger suite
-  passed 35, and complete Hub all-target suite passed, including 79 Hub library
+- **Runtime evidence:** The full Edge suite passed 82 tests, full Ledger suite
+  passed 35, and complete Hub all-target suite passed, including 81 Hub library
   tests. A disposable PostgreSQL 18 case transferred the exact 857-byte
   repository MCAP, verified one Hub file plus one ticket/observation/receipt,
-  then proved idle replay and Ack-missing re-manifest recovery perform no
+  then proved idle replay and Ack-missing exact completion recovery perform no
   duplicate upload or durable effect. The full migration integration gate
   passed schema-22 apply/no-op, snapshot/catalog equality, exact security
   inventories, adversarial history, serialization, and failure atomicity.
+- **Fixed-head review corrections:** Standards, specification, and adversarial
+  reviews found two P1 and three P2 issues. Edge now durably replays the exact
+  completion after PUT before any new manifest/ticket/PUT. Hub ticket,
+  observation, and receipt facts are robot/boot-bound at query and FK levels;
+  exact existing files re-fsync their root; simultaneous identical observations
+  converge through conflict-free insert plus exact reload; and a committed exact
+  manifest may replay its durable ticket after expiry while first-seen expired
+  input remains rejected. Deterministic Edge cuts, four focused PostgreSQL
+  cases, and the root migration/e2e gates cover these corrections.
+- **Integrated concurrency correction:** A fresh combined PostgreSQL run showed
+  that targeting only the observation primary key in `ON CONFLICT` could still
+  surface the longer FK-supporting exact unique constraint. The final insert
+  suppresses any unique collision, then reloads by the scoped primary key and
+  accepts only byte-identical facts; concurrent and cross-robot cases pass.
 - **Observed corrections:** The first runtime attempt exposed an unnecessary
   `FOR SHARE` read on an immutable ticket table; PostgreSQL correctly denied it
   because `engram_app` has no update grant. Removing the lock preserved the
@@ -9856,6 +9870,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   build metadata and an unadvanced exact privilege inventory. Metadata, both
   independent runtime expectations, and the security inventory now explicitly
   cover migration 22 and its three reviewed tables without changing grants.
+- **Root-gate boundary:** Fresh `just fmt` completed Rust/Python formatting and
+  then stopped on unavailable `clang-format`. Fresh `just lint` passed every
+  static, workspace Rust, fuzz, DCO, docs, protocol, database, Compose, and
+  telemetry stage it reached, then stopped because `pnpm` is unavailable to
+  the conformance lint. The aggregate `just test` gate was not rerun under the
+  feature-first direction because that prerequisite prevents a complete root
+  receipt; affected full suites and disposable PostgreSQL acceptance remain the
+  explicit evidence. These unavailable/skipped gates are not claimed green.
 - **Security and operations:** Numeric-loopback HTTP, explicit capability,
   absolute pre-existing roots, directory-descriptor-relative placement, exact
   SHA/size/MCAP verification, bounded 64 MiB bodies, immutable rows, RLS, and

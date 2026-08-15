@@ -583,6 +583,7 @@ dependencies = [
  "opentelemetry",
  "prost",
  "prost-types",
+ "rustix",
  "rustls",
  "serde",
  "serde_json",

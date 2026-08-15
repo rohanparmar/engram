@@ -51,13 +51,27 @@ CREATE TABLE edge_evidence_queue_items_v1 (
     upload_receipt_id BLOB CHECK (
         upload_receipt_id IS NULL OR length(upload_receipt_id) = 16
     ),
+    upload_ticket_id BLOB CHECK (
+        upload_ticket_id IS NULL OR length(upload_ticket_id) = 16
+    ),
+    completion_message_id BLOB CHECK (
+        completion_message_id IS NULL OR length(completion_message_id) = 16
+    ),
+    completion_trace_id BLOB CHECK (
+        completion_trace_id IS NULL OR length(completion_trace_id) = 16
+    ),
     ack_receipt_id BLOB CHECK (
         ack_receipt_id IS NULL OR length(ack_receipt_id) = 16
     ),
     ack_scope TEXT CHECK (
         ack_scope IS NULL OR ack_scope = 'LOCAL_DEVELOPMENT_ONLY'
     ),
-    CHECK ((ack_receipt_id IS NULL) = (ack_scope IS NULL))
+    CHECK ((ack_receipt_id IS NULL) = (ack_scope IS NULL)),
+    CHECK (
+        (upload_receipt_id IS NULL) = (upload_ticket_id IS NULL)
+        AND (upload_receipt_id IS NULL) = (completion_message_id IS NULL)
+        AND (upload_receipt_id IS NULL) = (completion_trace_id IS NULL)
+    )
 ) STRICT;
 
 CREATE INDEX edge_evidence_queue_unresolved_fifo_v1
@@ -101,6 +115,9 @@ WHEN
         AND (
             NEW.upload_receipt_id IS NULL
             OR NEW.upload_receipt_id <> OLD.upload_receipt_id
+            OR NEW.upload_ticket_id <> OLD.upload_ticket_id
+            OR NEW.completion_message_id <> OLD.completion_message_id
+            OR NEW.completion_trace_id <> OLD.completion_trace_id
         )
     )
     OR (

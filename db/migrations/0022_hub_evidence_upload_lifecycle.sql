@@ -44,6 +44,8 @@ CREATE TABLE engram.hub_evidence_upload_tickets (
     UNIQUE (
         tenant_id,
         site_id,
+        robot_id,
+        robot_boot_id,
         ticket_id,
         evidence_id,
         evidence_sha256,
@@ -144,6 +146,8 @@ CREATE TRIGGER require_exact_evidence_upload_parent
 CREATE TABLE engram.hub_evidence_upload_observations (
     tenant_id uuid NOT NULL,
     site_id uuid NOT NULL,
+    robot_id uuid NOT NULL,
+    robot_boot_id uuid NOT NULL,
     ticket_id uuid NOT NULL,
     evidence_id uuid NOT NULL,
     evidence_sha256 bytea NOT NULL,
@@ -151,10 +155,12 @@ CREATE TABLE engram.hub_evidence_upload_observations (
     object_version text NOT NULL,
     purpose_scope text[] NOT NULL,
     verified_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-    PRIMARY KEY (tenant_id, site_id, ticket_id),
+    PRIMARY KEY (tenant_id, site_id, robot_id, robot_boot_id, ticket_id),
     UNIQUE (
         tenant_id,
         site_id,
+        robot_id,
+        robot_boot_id,
         ticket_id,
         evidence_id,
         evidence_sha256,
@@ -164,6 +170,8 @@ CREATE TABLE engram.hub_evidence_upload_observations (
     FOREIGN KEY (
         tenant_id,
         site_id,
+        robot_id,
+        robot_boot_id,
         ticket_id,
         evidence_id,
         evidence_sha256,
@@ -171,6 +179,8 @@ CREATE TABLE engram.hub_evidence_upload_observations (
     ) REFERENCES engram.hub_evidence_upload_tickets (
         tenant_id,
         site_id,
+        robot_id,
+        robot_boot_id,
         ticket_id,
         evidence_id,
         evidence_sha256,
@@ -212,8 +222,15 @@ CREATE TABLE engram.hub_evidence_durability_receipts (
         completion_message_id
     ),
     UNIQUE (receipt_id),
-    UNIQUE (tenant_id, site_id, ticket_id),
-    UNIQUE (tenant_id, site_id, evidence_id, object_digest),
+    UNIQUE (tenant_id, site_id, robot_id, robot_boot_id, ticket_id),
+    UNIQUE (
+        tenant_id,
+        site_id,
+        robot_id,
+        robot_boot_id,
+        evidence_id,
+        object_digest
+    ),
     FOREIGN KEY (
         tenant_id,
         site_id,
@@ -232,6 +249,8 @@ CREATE TABLE engram.hub_evidence_durability_receipts (
     FOREIGN KEY (
         tenant_id,
         site_id,
+        robot_id,
+        robot_boot_id,
         ticket_id,
         evidence_id,
         object_digest,
@@ -240,6 +259,8 @@ CREATE TABLE engram.hub_evidence_durability_receipts (
     ) REFERENCES engram.hub_evidence_upload_observations (
         tenant_id,
         site_id,
+        robot_id,
+        robot_boot_id,
         ticket_id,
         evidence_id,
         evidence_sha256,

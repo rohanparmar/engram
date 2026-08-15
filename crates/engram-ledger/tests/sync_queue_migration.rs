@@ -262,6 +262,9 @@ fn fresh_open_installs_the_exact_versioned_offline_queue_schema() {
         "encrypted",
         "key_reference",
         "source_actor_id",
+        "upload_ticket_id",
+        "completion_message_id",
+        "completion_trace_id",
     ] {
         assert!(
             evidence_columns.iter().any(|column| column == expected),
@@ -913,22 +916,30 @@ fn evidence_upload_and_acknowledgement_are_independent_monotonic_facts() {
     connection
         .execute(
             "UPDATE edge_evidence_queue_items_v1
-             SET upload_receipt_id = ?1 WHERE evidence_id = ?2",
-            params![[52_u8; 16], [50_u8; 16]],
+             SET upload_receipt_id = ?1, upload_ticket_id = ?2,
+                 completion_message_id = ?3, completion_trace_id = ?4
+             WHERE evidence_id = ?5",
+            params![
+                [52_u8; 16],
+                [53_u8; 16],
+                [54_u8; 16],
+                [55_u8; 16],
+                [50_u8; 16]
+            ],
         )
         .expect("upload is an independent milestone");
     assert!(connection
         .execute(
             "UPDATE edge_evidence_queue_items_v1
              SET upload_receipt_id = ?1 WHERE evidence_id = ?2",
-            params![[53_u8; 16], [50_u8; 16]],
+            params![[56_u8; 16], [50_u8; 16]],
         )
         .is_err());
     assert!(connection
         .execute(
             "UPDATE edge_evidence_queue_items_v1
              SET ack_receipt_id = ?1 WHERE evidence_id = ?2",
-            params![[54_u8; 16], [50_u8; 16]],
+            params![[57_u8; 16], [50_u8; 16]],
         )
         .is_err());
     assert!(connection

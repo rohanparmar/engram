@@ -474,10 +474,13 @@ impl PostgresEvidenceUploadStore {
                         privacy_class::text, source_actor_id, site_id
                  FROM engram.hub_evidence_upload_tickets
                  WHERE tenant_id = $1 AND site_id = $2
-                   AND ticket_id = $3 AND ticket_token_sha256 = $4",
+                   AND robot_id = $3 AND robot_boot_id = $4
+                   AND ticket_id = $5 AND ticket_token_sha256 = $6",
                 &[
                     &self.scope.trusted().tenant_id(),
                     &self.scope.trusted().site_id(),
+                    &self.scope.trusted().robot_id(),
+                    &self.scope.trusted().robot_boot_id(),
                     &ticket_id,
                     &token_sha256.as_slice(),
                 ],
@@ -539,17 +542,21 @@ impl PostgresEvidenceUploadStore {
         }
 
         let row = transaction
-            .query_one(
+            .query_opt(
                 "INSERT INTO engram.hub_evidence_upload_observations (
-                    tenant_id, site_id, ticket_id, evidence_id, evidence_sha256,
+                    tenant_id, site_id, robot_id, robot_boot_id,
+                    ticket_id, evidence_id, evidence_sha256,
                     uploaded_bytes, object_version, purpose_scope
-                 ) VALUES ($1, $2, $3, $4, $5, $6::text::numeric, $7,
-                           ARRAY[$8::text]::text[])
+                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text::numeric, $9,
+                           ARRAY[$10::text]::text[])
+                 ON CONFLICT DO NOTHING
                  RETURNING ticket_id, evidence_id, evidence_sha256,
                            uploaded_bytes::text, object_version, verified_at",
                 &[
                     &self.scope.trusted().tenant_id(),
                     &self.scope.trusted().site_id(),
+                    &self.scope.trusted().robot_id(),
+                    &self.scope.trusted().robot_boot_id(),
                     &upload.ticket_id,
                     &upload.evidence_id,
                     &upload.evidence_sha256.as_slice(),
@@ -560,7 +567,17 @@ impl PostgresEvidenceUploadStore {
             )
             .await
             .map_err(map_db_error)?;
-        let stored = observation_from_row(&row, OperationApplication::Applied)?;
+        let stored = if let Some(row) = row {
+            observation_from_row(&row, OperationApplication::Applied)?
+        } else {
+            let row = load_upload_observation(&transaction, &self.scope, upload.ticket_id)
+                .await?
+                .ok_or(EvidenceUploadStoreError::InvalidStoredState)?;
+            if !observation_matches_upload(&row, upload)? {
+                return Err(EvidenceUploadStoreError::IdempotencyConflict);
+            }
+            observation_from_row(&row, OperationApplication::Replayed)?
+        };
         transaction.commit().await.map_err(map_db_error)?;
         Ok(stored)
     }
@@ -671,21 +688,26 @@ impl PostgresEvidenceUploadStore {
                  JOIN engram.hub_evidence_upload_tickets AS ticket
                    ON ticket.tenant_id = receipt.tenant_id
                   AND ticket.site_id = receipt.site_id
+                  AND ticket.robot_id = receipt.robot_id
+                  AND ticket.robot_boot_id = receipt.robot_boot_id
                   AND ticket.ticket_id = receipt.ticket_id
                  WHERE receipt.tenant_id = $1 AND receipt.site_id = $2
-                   AND receipt.evidence_id = $3 AND receipt.object_digest = $4
-                   AND receipt.durable_bytes = $5::text::numeric
-                   AND ticket.evidence_kind = $6::text::engram.evidence_kind
-                   AND ticket.mime_type = $7
-                   AND ticket.source_created_at = $8
-                   AND ticket.encrypted = $9
-                   AND ticket.key_reference IS NOT DISTINCT FROM $10
-                   AND ticket.retention_class = $11::text::engram.retention_class
-                   AND ticket.privacy_class = $12::text::engram.privacy_class
-                   AND ticket.source_actor_id = $13",
+                   AND receipt.robot_id = $3 AND receipt.robot_boot_id = $4
+                   AND receipt.evidence_id = $5 AND receipt.object_digest = $6
+                   AND receipt.durable_bytes = $7::text::numeric
+                   AND ticket.evidence_kind = $8::text::engram.evidence_kind
+                   AND ticket.mime_type = $9
+                   AND ticket.source_created_at = $10
+                   AND ticket.encrypted = $11
+                   AND ticket.key_reference IS NOT DISTINCT FROM $12
+                   AND ticket.retention_class = $13::text::engram.retention_class
+                   AND ticket.privacy_class = $14::text::engram.privacy_class
+                   AND ticket.source_actor_id = $15",
                 &[
                     &self.scope.trusted().tenant_id(),
                     &self.scope.trusted().site_id(),
+                    &self.scope.trusted().robot_id(),
+                    &self.scope.trusted().robot_boot_id(),
                     &descriptor.evidence_id,
                     &descriptor.sha256.as_slice(),
                     &descriptor.byte_size.to_string(),
@@ -866,10 +888,13 @@ async fn load_ticket_by_capability(
                     expires_at, expires_at > clock_timestamp()
              FROM engram.hub_evidence_upload_tickets
              WHERE tenant_id = $1 AND site_id = $2
-               AND ticket_id = $3 AND ticket_token_sha256 = $4",
+               AND robot_id = $3 AND robot_boot_id = $4
+               AND ticket_id = $5 AND ticket_token_sha256 = $6",
             &[
                 &scope.trusted().tenant_id(),
                 &scope.trusted().site_id(),
+                &scope.trusted().robot_id(),
+                &scope.trusted().robot_boot_id(),
                 &ticket_id,
                 &token_sha256.as_slice(),
             ],
@@ -888,10 +913,13 @@ async fn load_upload_observation(
             "SELECT ticket_id, evidence_id, evidence_sha256,
                     uploaded_bytes::text, object_version, verified_at
              FROM engram.hub_evidence_upload_observations
-             WHERE tenant_id = $1 AND site_id = $2 AND ticket_id = $3",
+             WHERE tenant_id = $1 AND site_id = $2
+               AND robot_id = $3 AND robot_boot_id = $4 AND ticket_id = $5",
             &[
                 &scope.trusted().tenant_id(),
                 &scope.trusted().site_id(),
+                &scope.trusted().robot_id(),
+                &scope.trusted().robot_boot_id(),
                 &ticket_id,
             ],
         )

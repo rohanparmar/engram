@@ -852,21 +852,65 @@ pub fn build_evidence_upload_complete(
     {
         return Err(ProtocolError::InvalidEvidence);
     }
+    Ok(evidence_upload_complete_message(
+        session,
+        ticket.ticket_id,
+        ticket.evidence_id,
+        ticket.evidence_sha256,
+        ticket.evidence_byte_size,
+        message_id,
+        trace_id,
+    ))
+}
+
+/// Rebuilds the exact completion operation persisted after a successful PUT.
+pub(crate) fn replay_evidence_upload_complete(
+    session: &ValidatedHelloAck,
+    entry: &EvidenceManifestEntry,
+    ticket_id: [u8; 16],
+    message_id: [u8; 16],
+    trace_id: [u8; 16],
+) -> Result<SyncMessage, ProtocolError> {
+    let evidence_id = fixed_uuid_v7(&entry.evidence_id).ok_or(ProtocolError::InvalidEvidence)?;
+    let evidence_sha256 = fixed_bytes(&entry.sha256).ok_or(ProtocolError::InvalidEvidence)?;
+    if !is_uuid_v7(ticket_id) || !is_uuid_v7(message_id) || !is_uuid_v7(trace_id) {
+        return Err(ProtocolError::InvalidEvidence);
+    }
+    Ok(evidence_upload_complete_message(
+        session,
+        ticket_id,
+        evidence_id,
+        evidence_sha256,
+        entry.byte_size,
+        message_id,
+        trace_id,
+    ))
+}
+
+fn evidence_upload_complete_message(
+    session: &ValidatedHelloAck,
+    ticket_id: [u8; 16],
+    evidence_id: [u8; 16],
+    evidence_sha256: [u8; 32],
+    evidence_byte_size: u64,
+    message_id: [u8; 16],
+    trace_id: [u8; 16],
+) -> SyncMessage {
     let body = EvidenceUploadComplete {
-        ticket_id: ticket.ticket_id.to_vec(),
-        evidence_id: ticket.evidence_id.to_vec(),
-        evidence_sha256: ticket.evidence_sha256.to_vec(),
-        uploaded_bytes: ticket.evidence_byte_size,
-        object_version: object_version.to_owned(),
+        ticket_id: ticket_id.to_vec(),
+        evidence_id: evidence_id.to_vec(),
+        evidence_sha256: evidence_sha256.to_vec(),
+        uploaded_bytes: evidence_byte_size,
+        object_version: lowercase_hex(&evidence_sha256),
     };
-    Ok(outbound_message(
+    outbound_message(
         EVIDENCE_UPLOAD_COMPLETE_FIELD,
         &body,
         sync_message::Body::EvidenceUploadComplete(body.clone()),
         message_id,
         trace_id,
         Some(session.session_id),
-    ))
+    )
 }
 
 /// Validates an exact local-only Hub durability receipt after upload complete.
@@ -877,11 +921,20 @@ pub fn build_evidence_upload_complete(
 pub fn validate_evidence_durability_ack(
     request: &SyncMessage,
     response: &SyncMessage,
-    ticket: &ValidatedEvidenceUploadTicket,
 ) -> Result<ValidatedLocalReceipt, ProtocolError> {
     let Some(sync_message::Body::EvidenceUploadComplete(complete)) = request.body.as_ref() else {
         return Err(ProtocolError::InvalidEvidence);
     };
+    let ticket_id = fixed_uuid_v7(&complete.ticket_id).ok_or(ProtocolError::InvalidEvidence)?;
+    let evidence_id = fixed_uuid_v7(&complete.evidence_id).ok_or(ProtocolError::InvalidEvidence)?;
+    let evidence_sha256 =
+        fixed_bytes(&complete.evidence_sha256).ok_or(ProtocolError::InvalidEvidence)?;
+    if complete.uploaded_bytes == 0
+        || complete.uploaded_bytes > MAX_EVIDENCE_UPLOAD_BYTES
+        || complete.object_version != lowercase_hex(&evidence_sha256)
+    {
+        return Err(ProtocolError::InvalidEvidence);
+    }
     validate_outbound_digest(
         request,
         EVIDENCE_UPLOAD_COMPLETE_FIELD,
@@ -908,19 +961,14 @@ pub fn validate_evidence_durability_ack(
         &ack.encode_to_vec(),
         SessionExpectation::Exact(request_session(request)?),
     )?;
-    if !durability_ack_matches(ack, complete, ticket) {
+    if !durability_ack_matches(ack, complete) {
         return Err(ProtocolError::InvalidEvidence);
     }
     ack.durability_receipt
         .as_ref()
         .ok_or(ProtocolError::InvalidEvidence)
         .and_then(|receipt| {
-            validated_local_receipt(
-                receipt,
-                &ticket.ticket_id,
-                ticket.evidence_id,
-                ticket.evidence_sha256,
-            )
+            validated_local_receipt(receipt, &ticket_id, evidence_id, evidence_sha256)
         })
 }
 
@@ -1329,16 +1377,8 @@ fn lowercase_hex(value: &[u8; 32]) -> String {
     output
 }
 
-fn durability_ack_matches(
-    ack: &EvidenceDurabilityAck,
-    complete: &EvidenceUploadComplete,
-    ticket: &ValidatedEvidenceUploadTicket,
-) -> bool {
-    complete.ticket_id.as_slice() == ticket.ticket_id
-        && complete.evidence_id.as_slice() == ticket.evidence_id
-        && complete.evidence_sha256.as_slice() == ticket.evidence_sha256
-        && complete.uploaded_bytes == ticket.evidence_byte_size
-        && ack.ticket_id == complete.ticket_id
+fn durability_ack_matches(ack: &EvidenceDurabilityAck, complete: &EvidenceUploadComplete) -> bool {
+    ack.ticket_id == complete.ticket_id
         && ack.evidence_id == complete.evidence_id
         && ack.evidence_sha256 == complete.evidence_sha256
         && ack.durable_bytes == complete.uploaded_bytes
