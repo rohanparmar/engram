@@ -9454,3 +9454,17 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   privacy/off-site Authority, production caller authentication, decoded
   Rerun/media, and attended browser evidence remain open. M1-001 and the
   proposed selector/Authority decisions still gate formal M1-005 completion.
+
+## 2026-08-15 — M1-005 running presigned Hub composition merge receipt
+
+- Ready implementation PR [#88](https://github.com/rohanparmar/engram/pull/88)
+  merged reviewed head `c1eb6b0758a3af97e19d41cd4a159b650d9ac9e9`
+  to `main` as `ef44b19a0a541ed2d0f0f029a6c7245bad7b243b`.
+- Pre-merge live state was non-draft, `MERGEABLE`/`CLEAN`, with zero review
+  threads, submitted reviews, or hosted checks. Repository Actions remained
+  disabled through 2026-08-31. Fixed-point Standards, Spec, and
+  Security/Privacy reviews passed after compatibility disclosure remediation.
+- Post-merge live state showed PR #88 `MERGED`, `origin/main` at the merge SHA,
+  and zero open PRs. Formal M1-005 remains `TODO`; direct authenticated S3,
+  production issuer/Authority/trust lifecycle, and Inspector/Rerun browser
+  composition remain future slices.
