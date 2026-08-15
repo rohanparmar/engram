@@ -733,9 +733,9 @@ The prototype did not select these alternatives:
   canonical trace-validation context and would create divergent semantics.
 - **Rewrite the original receipt or Outcome when evidence arrives.** This
   destroys provenance and replayability.
-- **Treat the draft `EventEnvelope` as an accepted generic history substrate.**
-  Its admission RFC remains Draft, so this proposal cannot depend on it as an
-  accepted contract.
+- **Treat accepted `EventEnvelope` admission as a generic procedure-outcome
+  contract.** EMP-RFC 0003 does not register this proposal's procedure payloads
+  or accept its conclusion semantics.
 - **Implement evidence attachment and compensation immediately.** Their
   admission, authorization, storage, policy, and physical-proof decisions are
   unresolved; pretending otherwise would create unsafe product semantics.

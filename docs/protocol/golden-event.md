@@ -1,8 +1,8 @@
 # Draft golden EventEnvelope profile
 
-The proposed production admission and immutable-content field contract is
-described in the [event envelope proposal](events.md) and its linked Draft RFC.
-Those semantics are not governance-accepted. This page remains the frozen
+The accepted production admission and immutable-content field contract is
+described in the [event envelope contract](events.md) and linked EMP-RFC 0003.
+That acceptance does not release EMP v1 or broaden this page beyond the frozen
 M0-005 compatibility profile and test vector.
 
 `engram-golden-event-v1` is the frozen interoperability profile created

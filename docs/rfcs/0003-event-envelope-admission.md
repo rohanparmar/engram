@@ -1,15 +1,17 @@
-# EMP-RFC 0000: EventEnvelope admission and immutable-content semantics
+# EMP-RFC 0003: EventEnvelope admission and immutable-content semantics
 
-- **Status:** Draft
-- **Authors:** Rohan Parmar (proposal owner)
+- **Status:** Accepted
+- **Authors:** Rohan Parmar, Engram contributors
 - **Created:** 2026-08-05
+- **Accepted:** 2026-08-15
 - **Discussion:** [rohanparmar/engram#7](https://github.com/rohanparmar/engram/pull/7)
 - **Supersedes:** None
 - **Superseded by:** None
+- **Normative force:** Accepted unreleased EventEnvelope admission semantics
 
 ## Summary
 
-This RFC proposes production admission semantics for the current unreleased
+This RFC accepts production admission semantics for the current unreleased
 `engram.v1.EventEnvelope` draft. It standardizes:
 
 - an inclusive 1,048,576-octet limit on each decompressed serialized envelope,
@@ -32,7 +34,7 @@ This RFC proposes production admission semantics for the current unreleased
   fields 18 `content_hash` and 19 `signature` are cleared to avoid
   self-reference.
 
-The proposal adds the backward-compatible field
+The accepted design adds the backward-compatible field
 `SchemaRegistryEntry.event_type = 10` so the semantic binding is explicit. It
 does **not** change any existing field number, wire type, enum number, package,
 service, or frozen M0-005 fixture byte. It does not publish EMP v1, choose the
@@ -40,9 +42,9 @@ production canonical byte representation, select hashing or signature suites,
 approve keys, deploy a schema registry, or implement a durable event ledger.
 Those remain in their owning tasks.
 
-This document is a proposal only. Until the RFC process is completed and a
-non-conflicted maintainer records acceptance, the accompanying M1-001 code and
-protocol text are implementation-review material, not accepted EMP semantics.
+This RFC fixes these admission semantics for the unreleased EMP draft. It does
+not by itself prove M1-001 implementation completion, publish EMP v1, authorize
+a release, or authorize a physical effect.
 
 ## Motivation
 
@@ -58,9 +60,9 @@ projection, but explicitly limited its rules to one map-free, known-only test
 profile. In particular, M0-005 deferred production time ownership, general
 event validation, canonical content semantics, and unknown-field behavior.
 
-M1-001 must resolve those gaps before M1-002 can implement portable integrity
-and before M1-003/M1-004 can durably accept events. The candidate implementation
-made public semantic choices while filling the gaps:
+This RFC resolves those gaps before M1-002 can finalize portable integrity and
+before M1-003/M1-004 can durably accept events. The candidate implementation
+made public semantic choices while filling them:
 
 1. it selected 1 MiB despite the numeric source gap;
 2. it selected 256 causal parents, 256 evidence references, 4,096 metadata
@@ -148,8 +150,8 @@ The same pre-decode boundary rejects more than 256 causal parents, more than
 256 evidence references, more than 4,096 aggregate map-entry/list-value nodes
 across `evidence_refs[].metadata`, or more than 32 recursively nested
 `Struct`/`ListValue` containers. Validation of an already constructed typed
-message applies the same limits. These exact values are proposals requiring RFC
-approval, not values recovered from the product specification.
+message applies the same limits. This RFC accepts these exact values; they were
+not recovered from the product specification.
 
 For a caller-constructed typed message, recursive collection limits are checked
 before any recursive encoded-size traversal. The size calculation is therefore
@@ -225,7 +227,7 @@ equal.
 
 `event_type` and `schema_version` are required exact non-empty strings without
 surrounding ASCII whitespace. `payload` and its `Any.type_url` are required.
-For this Draft, surrounding whitespace is exactly ASCII HT (`U+0009`), LF
+For this accepted profile, surrounding whitespace is exactly ASCII HT (`U+0009`), LF
 (`U+000A`), VT (`U+000B`), FF (`U+000C`), CR (`U+000D`), or space (`U+0020`) at
 either edge. Non-ASCII code points, including NBSP and EM SPACE, are ordinary
 content and are never trimmed or normalized. Signature algorithm and coordinate
@@ -237,7 +239,7 @@ Canonical ledger acceptance requires an exact registry match on:
 (event_type, payload.type_url, schema_version)
 ```
 
-The proposal adds `SchemaRegistryEntry.event_type = 10`; a registry never
+The accepted design adds `SchemaRegistryEntry.event_type = 10`; a registry never
 infers this binding by comparing `event_type` with the message name in
 `Any.type_url`. Aliases, version fallback, inference from payload bytes, and
 guessing are forbidden.
@@ -309,9 +311,9 @@ successful value then traverses the same wire preflight, decode, and validation
 profile as inbound bytes. Receipt format 1 therefore never identifies a
 validator path that a successful event skipped.
 
-This is schema-stage provenance, not a durable admission receipt. M1-002 owns a
-separate integrity result and integrity-profile identity. M1-003/M1-004 own a
-reviewed serialization and atomic persistence of the schema and integrity
+This is schema-stage provenance, not a durable admission receipt. M1-002 owns
+separate integrity and source-policy results plus their profile identities.
+M1-003/M1-004 own reviewed serialization and atomic persistence of all three
 receipts with exact event wire. This RFC adds no receipt field to
 `EventEnvelope`, no database migration, and no claim that a caller-supplied
 registration is honest; schema registration remains a privileged versioned
@@ -425,7 +427,7 @@ integrity metadata cannot be reused.
 
 ### Wire and generated clients
 
-The proposal appends `SchemaRegistryEntry.event_type = 10` and changes
+The accepted design appends `SchemaRegistryEntry.event_type = 10` and changes
 `EventEnvelope.source_sequence = 7` from implicit proto3 scalar presence to
 explicit `optional` presence without changing its field number or wire type.
 The candidate sequence-2 descriptor SHA-256 is:
@@ -440,19 +442,20 @@ All pinned language bindings regenerate for the additive registry field,
 explicit scalar presence, or comments. The source-sequence generated API changes
 to a presence-aware surface, but its varint wire encoding is unchanged. Older
 readers ignore field 10 and existing registry messages remain decodable, but an
-empty event-type binding is invalid under this proposal and requires migration
-before acceptance. The frozen 901-byte event and 757-byte content fixture
+empty event-type binding is invalid under this profile and requires migration
+before adoption. The frozen 901-byte event and 757-byte content fixture
 already encode nonzero source sequence and remain byte-compatible.
 
 The repository's immutable-base Buf FILE policy classified the original
-implicit-to-explicit scalar-presence proposal as a cardinality break against
+implicit-to-explicit scalar-presence change as a cardinality break against
 pre-change base `678c99495c47923d3388eebcf3b800cba4485043`, even though the wire
 type is unchanged. Those candidate bytes are now present in closeout base
 `e6a399d79089734d4f76bda2f2e9912a32f59a85`, so the current receipt-only
 closeout passes `proto-breaking` and changes no generated file. A later green
-comparison against a base that already contains the interface change does not
-retroactively authorize the original compatibility choice. Accepting or
-revising it remains an explicit RFC decision, not a gate to bypass.
+comparison against a base that already contains the interface change did not
+retroactively authorize the original compatibility choice. This RFC and its
+explicit human approval authorize that unreleased generated-interface change;
+they do not weaken future compatibility gates.
 
 The schema-stage receipt adds no Protobuf field or generated binding. It changes
 the unreleased Rust admission interface: registration now supplies descriptor
@@ -466,7 +469,7 @@ shape while receiving the richer wrapper.
 The admission behavior is stricter. Existing writers may be rejected if they:
 
 - emit more than 1 MiB per decompressed envelope;
-- exceed the proposed causal/evidence/metadata count or nesting limits;
+- exceed the accepted causal/evidence/metadata count or nesting limits;
 - use non-UUIDv7 durable IDs;
 - send only one member of the robot identity tuple;
 - omit required typed message fields or classifications;
@@ -480,13 +483,13 @@ The admission behavior is stricter. Existing writers may be rejected if they:
   content hash.
 
 Because EMP is `DRAFT_NOT_RELEASED`, this does not break a published stable
-version. It is still a public semantic change and must not merge merely because
-Buf reports wire compatibility.
+version. This accepted public semantic change still requires implementation and
+compatibility evidence; Buf wire compatibility alone is insufficient.
 
 ### Version negotiation and failure behavior
 
 M12-001 owns the first released EMP version-negotiation contract. Until then,
-the draft admission profile must be explicit in configuration and diagnostics.
+the EMP-RFC 0003 admission profile must be explicit in configuration and diagnostics.
 Unsupported semantics fail closed with typed errors; callers must not retry a
 deterministic invalid event indefinitely.
 
@@ -544,22 +547,22 @@ legal hold, and quarantine lifecycle must enforce the event's tenant/site and
 accepted policy. Telemetry must never log payload bytes, personal identifiers,
 signatures, or unrestricted URIs.
 
-This proposal does not change authorization order, deny dominance, authority
+This RFC does not change authorization order, deny dominance, authority
 epochs, policy evaluation, or physical-action permission. An admitted event is
 history, not truth or authorization. Models cannot use quarantine or accepted
 events to bypass validation/adjudication. No physical effect is authorized by
 this RFC.
 
-Required review domains are at least protocol/domain, compatibility, security,
-privacy/retention, and edge/Hub ledger operations. The maintainer must identify
-the actual reviewers in the RFC discussion. No reviewer or human approval is
-claimed in this draft.
+Required review domains are protocol/domain, compatibility, security, safety,
+privacy/retention, and edge/Hub ledger operations. Rohan Parmar reviewed and
+accepted those domains as Engram's sole current maintainer and supplied the
+explicit human approval for the unreleased generated-interface change.
 
 ## Validation and observability
 
-RFC acceptance requires review evidence that every normative choice and source
-gap is resolved or explicitly deferred without contradiction. Implementation
-acceptance remains separate and requires:
+The RFC decision resolves every normative choice and explicitly assigns the
+remaining boundaries without contradiction. Implementation acceptance remains
+separate and requires:
 
 - positive admission of the frozen golden wire;
 - byte-exact original-wire retention;
@@ -597,8 +600,9 @@ Root lint remains red on five inherited findings outside this closeout's
 modified hunks: one ledger-test `&PathBuf`, one CLI pass-by-value, and three
 `engram-state` documentation/length/pass-by-value findings. Focused strict
 Clippy for changed core code passes; the repository-wide gate is not claimed
-green. These results must be refreshed on the final reviewed commit. Even
-complete implementation evidence cannot substitute for RFC acceptance.
+green. These results must be refreshed on the final reviewed commit. That
+implementation evidence did not substitute for the maintainer decision recorded
+in this RFC.
 
 Operational implementations should emit tenant-safe metrics by stable error
 code for accepted, rejected, quarantined, oversized, malformed,
@@ -620,26 +624,34 @@ silently invented in M1-001.
 
 ## Migration
 
-### Governance and merge order
+### Governance and implementation order
 
-1. Continue public review in
-   [pull request #7](https://github.com/rohanparmar/engram/pull/7).
-2. Have a maintainer assign the next permanent EMP-RFC number and required
-   reviewers.
-3. Resolve all blocking questions and record an explicit maintainer decision.
-4. Only after acceptance, update M1-001 implementation/docs to reference the
-   accepted RFC and satisfy its final obligations.
-5. Run all local and CI acceptance gates on the exact implementation head.
-6. Merge the accepted RFC and implementation in the reviewed order; do not mark
-   M1-001 `DONE` before both governance and implementation evidence exist.
+The initial publication steps occurred before acceptance. Ready
+RFC PR [#7](https://github.com/rohanparmar/engram/pull/7) merged as
+`adba56511be6f246f45cdab0fd161d5d50d97078`; ready implementation PR
+[#22](https://github.com/rohanparmar/engram/pull/22) then merged as
+`002b2d4ba674e559152f6a5b39011ae56aae8de2`. Neither has a submitted GitHub
+review. Their merge history is public implementation evidence, not the
+maintainer decision. Rohan Parmar supplied that decision and explicit human
+approval on 2026-08-15.
 
-The RFC may be reviewed with the implementation candidate to test feasibility,
-but code does not make the RFC accepted and a Draft RFC does not make code
-mergeable as final EMP semantics.
+The remaining implementation closeout order is:
+
+1. retain PR #7 as discussion history and publish this permanent-number/status
+   correction without rewriting the historical Draft merge;
+2. append a new immutable Draft compatibility baseline that records the
+   accepted generated-interface change;
+3. run current local acceptance gates on the exact closeout head and run hosted
+   gates after the deliberate GitHub Actions pause ends; and
+4. update M1-001 to `DONE` only when governance, implementation, and every
+   required test receipt are present.
+
+RFC acceptance fixes semantics but does not itself prove implementation or
+authorize a release.
 
 ### Runtime rollout
 
-After RFC acceptance:
+For implementation rollout:
 
 1. provision exact schema-registry entries and producer-side validation;
 2. run bounded shadow validation on non-production/public-test fixtures and
@@ -659,10 +671,7 @@ new valid events rather than rewriting accepted events.
 
 ### Rollback
 
-Before RFC acceptance or merge, revert the M1-001 candidate and temporary draft
-receipt together. No external state has been created.
-
-After acceptance, implementation rollback may return services to the last
+Implementation rollback may return services to the last
 compatible version during an incident, but it cannot rewrite accepted events
 or silently adopt semantics contrary to the accepted RFC. A permanent semantic
 change or supersession requires another RFC. Quarantined bytes remain isolated
@@ -678,11 +687,10 @@ give cross-language event semantics or protect batch decomposition.
 
 ### Choose 256 KiB or 4 MiB
 
-Both are credible. 256 KiB further constrains edge memory but may push moderate
+Both were credible. 256 KiB further constrains edge memory but may push moderate
 typed metadata out of line. 4 MiB aligns with a common gRPC default but leaves
-less headroom for batching and encourages evidence in payloads. The current
-1 MiB proposal is a conservative midpoint, not benchmark-derived evidence; the
-maintainer must approve or revise it.
+less headroom for batching and encourages evidence in payloads. The accepted
+1 MiB limit is a conservative midpoint, not benchmark-derived evidence.
 
 ### Make the limit site-configurable
 
@@ -695,18 +703,18 @@ the canonical per-envelope maximum would require protocol-version semantics.
 
 Rejected in the proposal because a bounded byte string can still encode many
 small repeated messages or deeply nested containers, amplifying allocations
-and recursion before semantic rejection. The proposed counts are conservative
-design values, not benchmark-derived proof; reviewers may revise them while
-preserving an explicit pre-decode policy.
+and recursion before semantic rejection. The accepted counts are conservative
+design values, not benchmark-derived proof; changing them requires a
+superseding RFC.
 
 ### Register only payload type URL and schema version
 
 Rejected because two semantic event types can intentionally share one payload
 message while requiring different authorization, validation, projection, or
 retention treatment. Inferring semantic equality from the Protobuf message name
-would collapse that distinction. A separate many-to-many binding message is a
-credible wire alternative to the proposed singular field and remains an RFC
-review choice.
+would collapse that distinction. A separate many-to-many binding message was a
+credible wire alternative to the accepted singular field and would require a
+superseding RFC.
 
 ### Accept ULIDs or any UUID version
 
@@ -716,11 +724,10 @@ consistency. Trace and HLC node identifiers remain explicitly separate.
 
 ### Preserve causal-parent insertion order
 
-Credible and unresolved. It preserves author intent and avoids rejecting
+Rejected for this profile. It preserves author intent and avoids rejecting
 existing writers, but semantically equivalent parent sets can receive different
-content hashes. The current proposal selects sorted unique UUID bytes. An
-alternative accepted RFC could instead declare order semantic or canonicalize
-only inside M1-002; reviewers must decide before acceptance.
+content hashes. This RFC accepts sorted unique UUID bytes. A superseding RFC
+could instead declare order semantic or canonicalize only inside M1-002.
 
 ### Sort causal parents during admission
 
@@ -752,16 +759,15 @@ is useful operational data but belongs outside immutable content.
 
 Rejected in the proposal because it collapses absent with explicit zero and
 permits a non-robot event to carry an indistinguishable sequence value. The
-unreleased Draft instead uses proto3 `optional`, couples presence to the robot
+accepted unreleased profile uses proto3 `optional`, couples presence to the robot
 tuple, and retains zero as a valid first sequence. The frozen fixture already
 encodes a nonzero sequence, so its bytes do not change.
 
-## Unresolved questions
+## Resolved questions
 
-The implementation candidate recommends the following coherent resolution set.
-These are not accepted until the maintainer records the decision below.
+The maintainer accepted the following coherent resolution set.
 
-| Question | Candidate resolution |
+| Question | Accepted resolution |
 |---:|---|
 | 1 | Accept the inclusive global 1 MiB envelope limit. Transport and evidence limits remain separate. |
 | 2 | Accept 256 causal parents, 256 evidence references, 4,096 aggregate metadata nodes, and depth 32. Require a superseding RFC to change the profile. |
@@ -769,14 +775,16 @@ These are not accepted until the maintainer records the decision below.
 | 4 | Canonical acceptance always rejects unknown schemas. M1-004 owns isolated quarantine storage/promotion/retention; quarantine never advances durable source acknowledgement. |
 | 5 | Accept the exact three-part registry key, singular additive `event_type = 10`, unique configuration, and redacted diagnostics. |
 | 6 | Accept first-durable-recorder ownership of immutable `recorded_at`; later receipts are outside the envelope. |
-| 7 | Accept proto3 optional sequence presence coupled to the complete robot tuple, including explicit zero. Authorize the unreleased generated-interface break and advance the Draft baseline after acceptance. |
+| 7 | Accept proto3 optional sequence presence coupled to the complete robot tuple, including explicit zero. Authorize the unreleased generated-interface break and append the next Draft baseline. |
 | 8 | M1-001 validates signature shape only. M1-002 must define signed/unsigned source profiles, keys, rotation, revocation, and ledger eligibility. |
 | 9 | Assign maps, `Struct`, floats, duplicate fields, unknown fields, and canonical bytes entirely to M1-002; this RFC fixes field membership only. |
 | 10 | Keep the outer evidence frame optional and require byte-exact equality with a present nested Region3D frame. |
-| 11 | Require protocol/domain, compatibility, security, privacy/retention, and edge/Hub ledger review. The sole maintainer must record the actual reviewer decision and any additional human approval. |
-| 12 | Assign permanent number `EMP-RFC 0001` and retain pull request #7 as the public discussion history. |
+| 11 | Require protocol/domain, compatibility, security, safety, privacy/retention, and edge/Hub ledger review. Rohan Parmar reviewed and accepted each domain as sole maintainer and supplied the explicit human approval. |
+| 12 | Assign the next available permanent number, `EMP-RFC 0003`, and retain pull request #7 as the public discussion history. The proposed `0001` was unavailable because RFCs 0001 and 0002 had already been assigned. |
 | 13 | Accept fixed receipt format 1; M1-002 adds integrity and source-admission provenance and M1-003/M1-004 persist all three receipts atomically with exact wire. |
 | 14 | Accept the fixed six-code-point ASCII boundary and opaque non-ASCII content. |
+
+The original review questions, now resolved by the table above, were:
 
 1. Does the maintainer accept the global 1 MiB inclusive maximum, or require a
    different evidence-backed value?
@@ -817,12 +825,22 @@ These are not accepted until the maintainer records the decision below.
 
 ## Decision
 
-**Pending.** Public discussion exists in pull request #7, but no maintainer
-decision, permanent RFC number, required-reviewer set, review approval, or
-locked-decision human approval has been recorded. This Draft must not be
-described as accepted, implemented policy, task acceptance, or release
-authority.
+Accepted on 2026-08-15 by non-conflicted maintainer Rohan Parmar, who also
+supplied the specification-required explicit human approval for the unreleased
+`source_sequence` generated-interface change. The accepted decision is the
+complete 14-question resolution set above. No material conflict was disclosed.
 
-A non-conflicted maintainer must complete this section with status, date,
-reviewers, required human approval, rationale, resolved/deferred questions, and
-follow-up obligations after the public RFC process.
+Required review domains were protocol/domain, compatibility, security, safety,
+privacy/retention, and edge/Hub ledger operations. Rohan Parmar is the
+maintainer reviewer and human approver for each domain. The permanent number is
+EMP-RFC 0003 because EMP-RFC 0001 and 0002 were already assigned before this
+Draft's closeout; PR #7 remains the canonical public discussion history.
+
+The rationale is to make the implemented, bounded admission profile explicit
+before dependent work relies on it, while preserving exact wire, compatibility
+history, fail-closed schema handling, and separation between event history and
+authorization. This acceptance does not mark M1-001 `DONE`, publish EMP v1,
+authorize a release or deployment, or authorize a physical effect. M1-001 still
+requires its exact-head implementation receipts, including the hosted gates
+deferred during the deliberate GitHub Actions pause. M1-002, M1-003, and M1-004
+retain the follow-up obligations assigned above.

@@ -236,8 +236,8 @@ Production append remains blocked on all of the following:
 - an authenticated executable schema-registry package with compatibility,
   activation/rollback, validator, descriptor, and projection-handler
   provenance;
-- acceptance of the EventEnvelope admission RFC and receipt serialization as a
-  released cross-node contract;
+- completion of M1-001 against accepted EMP-RFC 0003 and release of receipt
+  serialization as a cross-node contract;
 - quarantine retention/promotion governance and ordered relational
   causal/evidence references;
 - production Hub authentication and database role provisioning; and
