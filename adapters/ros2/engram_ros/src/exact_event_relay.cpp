@@ -45,6 +45,17 @@ struct EventIdentity {
   std::uint8_t fields_seen{0};
 };
 
+bool valid_uuid_v7(const std::array<std::uint8_t, 16>& value) noexcept {
+  return (value[6] & 0xf0U) == 0x70U && (value[8] & 0xc0U) == 0x80U;
+}
+
+bool valid_event_identity(const EventIdentity& identity) noexcept {
+  return valid_uuid_v7(identity.event_id) && valid_uuid_v7(identity.tenant_id) &&
+         valid_uuid_v7(identity.site_id) && valid_uuid_v7(identity.source_actor_id) &&
+         valid_uuid_v7(identity.robot_id) && valid_uuid_v7(identity.robot_boot_id) &&
+         std::ranges::any_of(identity.trace_id, [](const std::uint8_t byte) { return byte != 0; });
+}
+
 class WireCursor final {
  public:
   explicit WireCursor(const std::span<const std::uint8_t> wire) noexcept : remaining_(wire) {}
@@ -403,8 +414,9 @@ EventPreflightResult preflight_event_wire(const std::span<const std::uint8_t> wi
       return cursor.result();
     }
   }
-  return identity.fields_seen == kAllIdentityFieldsSeen ? EventPreflightResult::kAccepted
-                                                        : EventPreflightResult::kInvalidIdentity;
+  return identity.fields_seen == kAllIdentityFieldsSeen && valid_event_identity(identity)
+             ? EventPreflightResult::kAccepted
+             : EventPreflightResult::kInvalidIdentity;
 }
 
 std::variant<std::span<const std::uint8_t>, PrepareError> preflight_carrier(

@@ -20,6 +20,7 @@
 #include <variant>
 #include <vector>
 
+#include "engram/v1/event.pb.h"
 #include "engram/v1/services.grpc.pb.h"
 #include "engram_ros/captured_input.hpp"
 #include "engram_ros/exact_event_appender.hpp"
@@ -74,7 +75,7 @@ std::vector<std::uint8_t> serialize_carrier(const std::vector<std::uint8_t>& wir
   return {raw.buffer, raw.buffer + raw.buffer_length};
 }
 
-PendingEventWire pending_golden_event() {
+PendingEventWire pending_event(std::vector<std::uint8_t> event_wire) {
   auto binding = freeze_ros_binding({
       .resolved_topic = "/engram/events",
       .interface_type = "engram_ros/msg/ExactEventWire",
@@ -83,20 +84,21 @@ PendingEventWire pending_golden_event() {
       .source_binding_id = "canonical-events",
   });
   EXPECT_TRUE(std::holds_alternative<RosBindingHandle>(binding));
-  auto captured =
-      capture_ros_input(std::get<RosBindingHandle>(std::move(binding)),
-                        LiveDdsProvenance{.source_timestamp_ns = 0,
-                                          .received_timestamp_ns = 99,
-                                          .configured_clock_uncertainty_ms = 7,
-                                          .publication_sequence = std::nullopt,
-                                          .reception_sequence = std::nullopt,
-                                          .publisher_gid = {}},
-                        serialize_carrier(golden_event()), kMaximumExactEventCarrierBytes);
+  auto captured = capture_ros_input(std::get<RosBindingHandle>(std::move(binding)),
+                                    LiveDdsProvenance{.source_timestamp_ns = 0,
+                                                      .received_timestamp_ns = 99,
+                                                      .configured_clock_uncertainty_ms = 7,
+                                                      .publication_sequence = std::nullopt,
+                                                      .reception_sequence = std::nullopt,
+                                                      .publisher_gid = {}},
+                                    serialize_carrier(event_wire), kMaximumExactEventCarrierBytes);
   EXPECT_TRUE(std::holds_alternative<CapturedRosInput>(captured));
   auto prepared = prepare_exact_event(std::get<CapturedRosInput>(std::move(captured)));
   EXPECT_TRUE(std::holds_alternative<PendingEventWire>(prepared));
   return std::get<PendingEventWire>(std::move(prepared));
 }
+
+PendingEventWire pending_golden_event() { return pending_event(golden_event()); }
 
 class FakeAppendService final : public engram::v1::EngramMemoryService::Service {
  public:
@@ -239,6 +241,10 @@ engram::v1::AppendEventsResponse append_response(
   result->set_status(status);
   result->set_reason_code(reason);
   result->set_admission_scope(scope);
+  if (status == engram::v1::EVENT_APPEND_STATUS_ACCEPTED ||
+      status == engram::v1::EVENT_APPEND_STATUS_DUPLICATE) {
+    response.set_highest_durable_source_sequence(event.source_sequence());
+  }
   return response;
 }
 
@@ -421,6 +427,11 @@ TEST_F(GrpcLocalEventAppenderTest, TreatsMalformedOrUnknownResponsesAsFatal) {
   service_.script_response(std::move(mismatched_id));
   EXPECT_EQ(appender->append(event).disposition, AppendDisposition::kFatal);
 
+  auto mismatched_sequence = append_response(event, engram::v1::EVENT_APPEND_STATUS_ACCEPTED);
+  mismatched_sequence.set_highest_durable_source_sequence(event.source_sequence() + 1);
+  service_.script_response(std::move(mismatched_sequence));
+  EXPECT_EQ(appender->append(event).disposition, AppendDisposition::kFatal);
+
   service_.script_response(append_response(event, engram::v1::EVENT_APPEND_STATUS_ACCEPTED,
                                            engram::v1::EVENT_APPEND_REASON_CODE_UNSPECIFIED,
                                            engram::v1::EVENT_ADMISSION_SCOPE_UNSPECIFIED));
@@ -457,6 +468,24 @@ TEST_F(GrpcLocalEventAppenderTest, TreatsMalformedOrUnknownResponsesAsFatal) {
     service_.script_response(append_response(event, test_case.status, test_case.reason));
     EXPECT_EQ(appender->append(event).disposition, AppendDisposition::kFatal);
   }
+}
+
+TEST_F(GrpcLocalEventAppenderTest, AcceptsZeroAsAnExactDurableSourceSequence) {
+  engram::v1::EventEnvelope envelope;
+  const auto golden = golden_event();
+  ASSERT_TRUE(envelope.ParseFromArray(golden.data(), static_cast<int>(golden.size())));
+  envelope.set_source_sequence(0);
+  const auto serialized = envelope.SerializeAsString();
+  const auto* first = reinterpret_cast<const std::uint8_t*>(serialized.data());
+  const auto event = pending_event(std::vector<std::uint8_t>(first, first + serialized.size()));
+  auto appender = make_appender(config_for(event));
+  ASSERT_NE(appender, nullptr);
+  service_.script_response(append_response(event, engram::v1::EVENT_APPEND_STATUS_ACCEPTED));
+
+  const auto attempt = appender->append(event);
+
+  EXPECT_EQ(event.source_sequence(), 0U);
+  EXPECT_EQ(attempt.disposition, AppendDisposition::kDurableAccepted);
 }
 
 TEST_F(GrpcLocalEventAppenderTest, RejectsEventScopeMismatchWithoutCallingEngramd) {

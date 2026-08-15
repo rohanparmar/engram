@@ -10,10 +10,12 @@
 #include <rclcpp/serialized_message.hpp>
 #include <span>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
 
+#include "engram/v1/event.pb.h"
 #include "engram_ros/captured_input.hpp"
 #include "engram_ros/exact_event_relay.hpp"
 #include "engram_ros/msg/exact_event_wire.hpp"
@@ -196,6 +198,11 @@ class ScriptedAppender final : public EventAppendPort {
   std::vector<std::vector<std::uint8_t>> attempts_;
 };
 
+static_assert(!std::is_copy_constructible_v<ExactEventRelay>);
+static_assert(!std::is_copy_assignable_v<ExactEventRelay>);
+static_assert(!std::is_move_constructible_v<ExactEventRelay>);
+static_assert(!std::is_move_assignable_v<ExactEventRelay>);
+
 TEST(ExactEventRelay, PreparesTheExactCanonicalWireAndKnownBatchHash) {
   const auto wire = golden_event();
 
@@ -250,6 +257,36 @@ TEST(ExactEventRelay, RejectsWrongCarrierTypeAndMalformedEventBeforeAppend) {
   auto malformed = prepare_exact_event(capture(serialize_carrier({0x0a, 0x10, 0x01})));
   ASSERT_TRUE(std::holds_alternative<PrepareError>(malformed));
   EXPECT_EQ(std::get<PrepareError>(malformed), PrepareError::kMalformedEvent);
+}
+
+TEST(ExactEventRelay, RejectsInvalidUuidAndZeroTraceIdentitiesBeforeAppend) {
+  const auto golden = golden_event();
+  engram::v1::EventEnvelope envelope;
+  ASSERT_TRUE(envelope.ParseFromArray(golden.data(), static_cast<int>(golden.size())));
+  const auto expect_invalid = [](const engram::v1::EventEnvelope& candidate) {
+    const auto serialized = candidate.SerializeAsString();
+    const auto* first = reinterpret_cast<const std::uint8_t*>(serialized.data());
+    auto prepared = prepare_exact_event(
+        capture(serialize_carrier(std::vector<std::uint8_t>(first, first + serialized.size()))));
+    ASSERT_TRUE(std::holds_alternative<PrepareError>(prepared));
+    EXPECT_EQ(std::get<PrepareError>(prepared), PrepareError::kInvalidEventIdentity);
+  };
+
+  auto invalid_event_id = envelope;
+  invalid_event_id.set_event_id(std::string(16, '\0'));
+  expect_invalid(invalid_event_id);
+
+  auto invalid_actor_id = envelope;
+  invalid_actor_id.set_source_actor_id(std::string(16, '\0'));
+  expect_invalid(invalid_actor_id);
+
+  auto invalid_boot_id = envelope;
+  invalid_boot_id.set_robot_boot_id(std::string(16, '\0'));
+  expect_invalid(invalid_boot_id);
+
+  auto invalid_trace_id = envelope;
+  invalid_trace_id.set_trace_id(std::string(16, '\0'));
+  expect_invalid(invalid_trace_id);
 }
 
 TEST(ExactEventRelay, RejectsEmptyTruncatedAndTrailingCarriers) {

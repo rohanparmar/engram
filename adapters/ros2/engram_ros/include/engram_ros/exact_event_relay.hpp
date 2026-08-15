@@ -119,6 +119,11 @@ class ExactEventRelay final {
  public:
   explicit ExactEventRelay(EventAppendPort& appender) noexcept;
 
+  ExactEventRelay(const ExactEventRelay&) = delete;
+  ExactEventRelay& operator=(const ExactEventRelay&) = delete;
+  ExactEventRelay(ExactEventRelay&&) = delete;
+  ExactEventRelay& operator=(ExactEventRelay&&) = delete;
+
   [[nodiscard]] RelayStepResult step(std::optional<CapturedRosInput> input) noexcept;
   [[nodiscard]] bool has_pending() const noexcept;
   [[nodiscard]] bool fatal() const noexcept;

@@ -124,6 +124,7 @@ class LifecycleAppendService final : public engram::v1::EngramMemoryService::Ser
     result->set_admission_scope(mode_ == Mode::kWrongScope
                                     ? engram::v1::EVENT_ADMISSION_SCOPE_UNSPECIFIED
                                     : engram::v1::EVENT_ADMISSION_SCOPE_LOCAL_DEVELOPMENT_ONLY);
+    response->set_highest_durable_source_sequence(9'007'199'254'740'993ULL);
     return grpc::Status::OK;
   }
 
@@ -418,6 +419,38 @@ TEST_F(LifecycleNodeTest, WorkerRetriesTheSameQueuedEventThenRecordsDurableAccep
   EXPECT_EQ(result, CallbackReturn::SUCCESS);
   ASSERT_EQ(adapter->cleanup(result).id(), lifecycle_msgs::msg::State::PRIMARY_STATE_UNCONFIGURED);
   EXPECT_EQ(adapter->shutdown().id(), lifecycle_msgs::msg::State::PRIMARY_STATE_FINALIZED);
+}
+
+TEST_F(LifecycleNodeTest, DestructorDrainsARetryingEventBeforeReleasingState) {
+  RunningLifecycleAppendServer server(LifecycleAppendService::Mode::kRetryThenAccept);
+  const std::string topic = "/engram/exact_relay_destructor_drain";
+  auto adapter = std::make_shared<EngramRosLifecycleNode>(relay_options(topic, server.endpoint()));
+  auto publisher_node = std::make_shared<rclcpp::Node>("engram_destructor_drain_publisher");
+  auto publisher =
+      publisher_node->create_publisher<msg::ExactEventWire>(topic, rclcpp::SystemDefaultsQoS());
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(adapter->get_node_base_interface());
+  executor.add_node(publisher_node);
+
+  CallbackReturn result = CallbackReturn::FAILURE;
+  ASSERT_EQ(adapter->configure(result).id(), lifecycle_msgs::msg::State::PRIMARY_STATE_INACTIVE);
+  ASSERT_EQ(adapter->activate(result).id(), lifecycle_msgs::msg::State::PRIMARY_STATE_ACTIVE);
+  ASSERT_TRUE(
+      spin_until(executor, [&publisher]() { return publisher->get_subscription_count() == 1U; }));
+
+  msg::ExactEventWire message;
+  const auto wire = golden_event();
+  message.event_wire.assign(wire.begin(), wire.end());
+  publisher->publish(message);
+  ASSERT_TRUE(spin_until(executor, [&adapter]() {
+    return adapter->relay_result_count(RelayStepCode::kRetryPending) == 1U;
+  }));
+  ASSERT_TRUE(adapter->relay_has_pending());
+
+  executor.remove_node(adapter->get_node_base_interface());
+  adapter.reset();
+
+  EXPECT_GE(server.calls(), 2U);
 }
 
 TEST_F(LifecycleNodeTest, MalformedDurabilityReceiptLeavesPendingEventAndFailsDeactivate) {

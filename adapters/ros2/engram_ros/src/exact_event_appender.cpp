@@ -223,12 +223,14 @@ AppendAttempt map_response(const engram::v1::AppendEventsResponse& response,
 
   switch (result.status()) {
     case engram::v1::EVENT_APPEND_STATUS_ACCEPTED:
-      if (result.reason_code() != engram::v1::EVENT_APPEND_REASON_CODE_UNSPECIFIED) {
+      if (result.reason_code() != engram::v1::EVENT_APPEND_REASON_CODE_UNSPECIFIED ||
+          response.highest_durable_source_sequence() != event.source_sequence()) {
         return fatal(reason);
       }
       return {.disposition = AppendDisposition::kDurableAccepted, .reason = reason};
     case engram::v1::EVENT_APPEND_STATUS_DUPLICATE:
-      if (result.reason_code() != engram::v1::EVENT_APPEND_REASON_CODE_UNSPECIFIED) {
+      if (result.reason_code() != engram::v1::EVENT_APPEND_REASON_CODE_UNSPECIFIED ||
+          response.highest_durable_source_sequence() != event.source_sequence()) {
         return fatal(reason);
       }
       return {.disposition = AppendDisposition::kDurableDuplicate, .reason = reason};

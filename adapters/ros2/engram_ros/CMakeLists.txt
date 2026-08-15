@@ -55,7 +55,7 @@ foreach(proto_name IN LISTS ENGRAM_EMP_PROTO_NAMES)
     "${ENGRAM_GENERATED_CPP_ROOT}/engram/v1/${proto_name}.pb.cc")
 endforeach()
 
-add_library(engram_ros_intake
+add_library(engram_ros_intake SHARED
   ${ENGRAM_EMP_PROTO_OUTPUTS}
   "${ENGRAM_GENERATED_CPP_ROOT}/engram/v1/services.grpc.pb.cc"
   src/captured_input.cpp
@@ -150,10 +150,12 @@ if(BUILD_TESTING)
   ament_add_gtest(test_exact_event_relay test/test_exact_event_relay.cpp)
   target_compile_definitions(test_exact_event_relay PRIVATE
     ENGRAM_GOLDEN_EVENT_PATH="${ENGRAM_GENERATED_CPP_ROOT}/../../tests/fixtures/golden_event.pb")
+  target_include_directories(test_exact_event_relay PRIVATE "${ENGRAM_GENERATED_CPP_ROOT}")
   target_link_libraries(
     test_exact_event_relay
     engram_ros_intake
     OpenSSL::Crypto
+    protobuf::libprotobuf
   )
 
   ament_add_gtest(test_exact_event_appender test/test_exact_event_appender.cpp)

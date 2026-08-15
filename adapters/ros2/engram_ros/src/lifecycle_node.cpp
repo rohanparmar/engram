@@ -111,6 +111,16 @@ EngramRosLifecycleNode::EngramRosLifecycleNode(const rclcpp::NodeOptions& option
   declare_parameter<std::string>("relay.span_id", "");
 }
 
+EngramRosLifecycleNode::~EngramRosLifecycleNode() {
+  stop_subscription();
+  if (!drain_relay_worker()) {
+    RCLCPP_ERROR(get_logger(),
+                 "node destruction left unresolved exact-event candidate input after bounded "
+                 "drain");
+  }
+  clear_configuration();
+}
+
 IntakeResult EngramRosLifecycleNode::configuration_result() const noexcept {
   return configuration_result_.load(std::memory_order_relaxed);
 }

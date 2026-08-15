@@ -9174,13 +9174,21 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   256, evidence references at 256, metadata nodes at 4096, metadata depth at
   32, and unknown-group depth; duplicate Event identity fields fail closed.
   Duplicate unknown fields remain byte-identical through retry.
+- **Fixed-point review corrections:** Spec review required the exact
+  `highest_durable_source_sequence` on single-event `ACCEPTED`/`DUPLICATE`
+  replies before retained bytes may be released. Security review moved UUIDv7
+  and non-zero trace identity failures ahead of append. Standards review made
+  the relay non-movable, made the installed intake library explicitly shared so
+  private transport link details stay encapsulated, and added a destructor-owned
+  bounded drain/report path for ordinary process teardown. Regression tests
+  cover every correction, including zero as a valid exact source sequence and
+  destruction while a retry is pending.
 - **Validation evidence:** The final pinned ROS image
-  `engram-ros-canonical:m3-008c-final-green` built and returned **56/56** package
-  result records green: 50 focused GTest cases across queue, capture, direct
+  `engram-ros-canonical:m3-008c-final-green` built and returned **59/59** package
+  result records green: 53 focused GTest cases across queue, capture, direct
   MCAP, lifecycle, exact relay, and real in-process gRPC behavior plus six
   successful ament/CTest wrappers. Targeted pinned C++ formatting and diff
-  hygiene passed. Review and publication receipts are recorded separately when
-  complete.
+  hygiene passed. Publication receipts are recorded separately when complete.
 - **Future guidance:** Do not generalize `ExactEventWire` into a conventional
   ROS mapping. Formal M3-008 still requires accepted canonical mapping,
   tf2/clock semantics, service/action invocation, full adapter restart/spool,

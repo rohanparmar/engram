@@ -28,6 +28,7 @@ namespace engram_ros {
 class EngramRosLifecycleNode final : public rclcpp_lifecycle::LifecycleNode {
  public:
   explicit EngramRosLifecycleNode(const rclcpp::NodeOptions& options = rclcpp::NodeOptions());
+  ~EngramRosLifecycleNode() override;
 
   [[nodiscard]] IntakeResult configuration_result() const noexcept;
   [[nodiscard]] std::uint64_t result_count(IntakeResult result) const noexcept;
