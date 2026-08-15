@@ -9534,3 +9534,19 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   future acceptance; current real-process proofs are split at the Hub HTTP
   boundary. No migration, Protobuf/OpenAPI, generated binding, or durable secret
   change occurred, so rollback is a code/DTO/UI revert only.
+
+## 2026-08-15 — M1-009 Hub-backed exact Evidence merge receipt
+
+- Ready implementation PR [#90](https://github.com/rohanparmar/engram/pull/90)
+  merged reviewed head `6b64dccf35358618c8a213731272827bddd28398` to
+  `main` as `b733ffc20153d4be00a32228ab8e6d4abfa42958`.
+- Exact-head Standards, Spec, and Security/Privacy reviews returned zero
+  actionable findings. The only note was a nonblocking later extraction of the
+  Hub HTTP client from the local Evidence module.
+- Pre-merge GitHub state was ready, `MERGEABLE`/`CLEAN`, and had zero submitted
+  reviews, review threads, or hosted checks. Actions remained disabled through
+  2026-08-31. Post-merge state showed PR #90 `MERGED`, the reviewed head in
+  `origin/main`, and zero open PRs.
+- Formal M1-009 remains `TODO`; incomplete dependencies, trace links,
+  Rerun/media acceptance, million-event proof, canonical UI, production
+  Authority, and attended end-to-end composition remain future work.
