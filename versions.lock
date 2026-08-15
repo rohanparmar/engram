@@ -154,6 +154,14 @@ index_digest = "678c6550cc43645e08669028bc177f50be4e7c5b8cca677067b1914d4afc7a03
 linux_amd64 = "7b202b0e2e0028c6250f5fcf41d04df492d145a1654c6995a6553f0c1f6f1960"
 linux_arm64 = "3fe5b610f5c41eeeb56c2995bd4afb4990ac5b80dc980e33f9251eaaa8013615"
 
+[containers.ros_lyrical_base]
+reference = "docker.io/library/ros:lyrical-ros-base-resolute@sha256:122a787d0eb7e1b2c18370e35ef394332db5c11d242bea6f05f2b2911e26b04d"
+index_digest = "122a787d0eb7e1b2c18370e35ef394332db5c11d242bea6f05f2b2911e26b04d"
+
+[containers.ros_lyrical_base.platform_digests]
+linux_amd64 = "62bffdcbb9e5e2c74927376fa8233af14a0b1eb4c99c9e7f76e8221ce7c12a53"
+linux_arm64 = "682edf3ddaaa7b22e249a8e0577e48b534adc81ba5f3582b3beefea586961bea"
+
 [containers.mise_bootstrap]
 reference = "docker.io/jdxcode/mise:2026.8.1@sha256:b2297770273f71e685b8056e3b07bfda4ffc35f0fb62e0339b3cdc1e5766e2fe"
 index_digest = "b2297770273f71e685b8056e3b07bfda4ffc35f0fb62e0339b3cdc1e5766e2fe"
@@ -381,6 +389,7 @@ cmake_ubuntu_compatibility = "https://packages.ubuntu.com/resolute/cmake"
 just = "https://github.com/casey/just/releases/tag/1.58.0"
 shellcheck = "https://github.com/koalaman/shellcheck/releases/tag/v0.11.0"
 ros = "https://docs.ros.org/en/lyrical/Installation/Alternatives/Ubuntu-Install-Binary.html"
+ros_image = "https://github.com/docker-library/official-images/blob/e83c203b179aac93098f528abb9a2feeba966b78/library/ros"
 ubuntu = "https://hub.docker.com/_/ubuntu"
 postgres = "https://github.com/docker-library/postgres/tree/d71f5241e97ebf5c6e6e37e3043ab542132550f2/18/trixie"
 postgresql = "https://git.postgresql.org/gitweb/?p=postgresql.git;a=tag;h=refs/tags/REL_18_4"

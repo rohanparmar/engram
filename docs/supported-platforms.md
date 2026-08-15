@@ -47,6 +47,13 @@ validation, benchmark, and SDK workspace uses the isolated mise/uv Python
 3.12.13 runtime. Never merge those site-packages or install ROS Python packages
 into `.venv`; adapter tasks must exercise the boundary explicitly.
 
+The M3-008 build boundary uses the Docker Official Image
+`ros:lyrical-ros-base-resolute`, also locked by OCI index plus amd64 and arm64
+manifest digests in `versions.lock`. The mutable tag is provenance only; builds
+must use the digest-qualified reference. On 2026-08-15 the locked arm64 image
+started locally and reported `ROS_DISTRO=lyrical`; this proves the image/runtime
+selection only, not adapter behavior, hardware support, or amd64 execution.
+
 The current devcontainer does not claim ROS readiness. The ROS adapter and
 deployment tasks must consume the locked Ubuntu base, install OS packages from
 an immutable snapshot or a published image digest, and record native or clearly

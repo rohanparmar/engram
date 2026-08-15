@@ -605,6 +605,7 @@ name = "engram-edge"
 version = "0.1.0-dev.0"
 dependencies = [
  "axum",
+ "engram-append",
  "engram-core",
  "engram-identity",
  "engram-ledger",
