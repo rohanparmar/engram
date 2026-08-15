@@ -169,6 +169,35 @@ TEST_F(LifecycleNodeTest, LifecycleAdmitsOnlyActiveExactTopicBytesAndBindingMeta
   EXPECT_EQ(adapter->shutdown().id(), lifecycle_msgs::msg::State::PRIMARY_STATE_FINALIZED);
 }
 
+TEST_F(LifecycleNodeTest, CapturedBindingUsesTheResolvedNamespacedTopic) {
+  auto options = options_for("camera/frames");
+  options.arguments({"--ros-args", "-r", "__ns:=/robot_a"});
+  auto adapter = std::make_shared<EngramRosLifecycleNode>(options);
+  auto publisher_node = std::make_shared<rclcpp::Node>("engram_ros_namespaced_publisher");
+  auto publisher = publisher_node->create_publisher<std_msgs::msg::String>(
+      "/robot_a/camera/frames", rclcpp::SystemDefaultsQoS());
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(adapter->get_node_base_interface());
+  executor.add_node(publisher_node);
+
+  CallbackReturn result = CallbackReturn::FAILURE;
+  ASSERT_EQ(adapter->configure(result).id(), lifecycle_msgs::msg::State::PRIMARY_STATE_INACTIVE);
+  ASSERT_EQ(adapter->activate(result).id(), lifecycle_msgs::msg::State::PRIMARY_STATE_ACTIVE);
+  ASSERT_TRUE(
+      spin_until(executor, [&publisher]() { return publisher->get_subscription_count() == 1U; }));
+
+  std_msgs::msg::String message;
+  message.data = "resolved";
+  publisher->publish(message);
+  ASSERT_TRUE(spin_until(executor, [&adapter]() { return adapter->queued_item_count() == 1U; }));
+  auto item = adapter->try_take();
+  ASSERT_TRUE(item.has_value());
+  EXPECT_EQ(item->binding().resolved_topic(), "/robot_a/camera/frames");
+
+  ASSERT_EQ(adapter->deactivate(result).id(), lifecycle_msgs::msg::State::PRIMARY_STATE_INACTIVE);
+  EXPECT_EQ(adapter->shutdown().id(), lifecycle_msgs::msg::State::PRIMARY_STATE_FINALIZED);
+}
+
 TEST_F(LifecycleNodeTest, ActiveNodeReportsOversizeAndQueueFullWithoutBlocking) {
   const std::string topic = "/engram/bounds";
   auto oversize_adapter = std::make_shared<EngramRosLifecycleNode>(options_for(topic, 7, 1, 64, 4));

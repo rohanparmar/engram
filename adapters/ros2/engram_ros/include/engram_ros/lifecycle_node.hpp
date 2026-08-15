@@ -40,6 +40,7 @@ class EngramRosLifecycleNode final : public rclcpp_lifecycle::LifecycleNode {
 
  private:
   struct SourceConfiguration {
+    std::string subscription_topic;
     RosBindingHandle binding;
     IntakeLimits limits;
     std::uint32_t configured_clock_uncertainty_ms;

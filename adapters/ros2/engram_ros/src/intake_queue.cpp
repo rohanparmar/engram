@@ -1,6 +1,7 @@
 #include "engram_ros/intake_queue.hpp"
 
 #include <new>
+#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -92,6 +93,8 @@ IntakeResult BoundedIntakeQueue::try_push(
     }
     items_.push_back(std::get<CapturedRosInput>(std::move(captured)));
   } catch (const std::bad_alloc&) {
+    return IntakeResult::kQueueFull;
+  } catch (const std::length_error&) {
     return IntakeResult::kQueueFull;
   }
   byte_count_ += serialized_bytes.size();

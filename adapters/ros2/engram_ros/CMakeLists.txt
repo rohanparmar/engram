@@ -82,4 +82,5 @@ endif()
 
 ament_export_targets(export_engram_ros_intake HAS_LIBRARY_TARGET)
 ament_export_dependencies(rclcpp rclcpp_lifecycle rcpputils rmw)
+ament_export_dependencies(rosbag2_cpp rosbag2_storage)
 ament_package()

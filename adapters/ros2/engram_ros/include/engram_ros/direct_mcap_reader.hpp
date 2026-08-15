@@ -14,7 +14,9 @@ namespace engram_ros {
 enum class DirectMcapStatus : std::uint8_t {
   kReady,
   kInput,
-  kEnd,
+  // The public rosbag2 reader cannot distinguish verified EOF from a logged
+  // storage problem. This status is deliberately not a clean-artifact receipt.
+  kStorageExhaustedUnverified,
   kNotOpen,
   kInvalidConfiguration,
   kOpenFailed,

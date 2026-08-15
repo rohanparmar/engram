@@ -80,8 +80,8 @@ class CapturedRosInput final {
  public:
   CapturedRosInput(const CapturedRosInput&) = delete;
   CapturedRosInput& operator=(const CapturedRosInput&) = delete;
-  CapturedRosInput(CapturedRosInput&&) noexcept = default;
-  CapturedRosInput& operator=(CapturedRosInput&&) noexcept = default;
+  CapturedRosInput(CapturedRosInput&& other) noexcept;
+  CapturedRosInput& operator=(CapturedRosInput&& other) noexcept;
 
   [[nodiscard]] const FrozenRosBinding& binding() const noexcept;
   [[nodiscard]] std::span<const std::uint8_t> exact_bytes() const noexcept;

@@ -46,8 +46,10 @@ clock, transform, artifact, or Event-equality question in this Draft.
 The pinned Lyrical rosbag2 public reader exposes stored bytes and topic metadata
 but drops physical MCAP record coordinates and commonly surfaces sequence zero.
 It also permits an absent type-description hash. The candidate therefore uses
-only a filtered-reader index, treats sequence as optional, and preserves an
+only a matched-record index, treats sequence as optional, and preserves an
 empty hash without claiming it satisfies the proposed non-empty-hash rule. A
+rosbag2 exhaustion is explicitly unverified rather than represented as clean
+EOF, and every detected failure is terminal until reopen. A
 production direct-artifact adapter remains future work: it must use the pinned
 low-level MCAP API or an equivalent reviewed interface, bind coordinates to an
 authorized artifact digest, validate channel/schema/QoS/hash facts, enforce

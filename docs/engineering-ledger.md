@@ -9082,19 +9082,30 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   behind `DirectMcapReader`; no storage type becomes an EMP contract.
 - **MCAP behavior:** The reader opens MCAP without DDS playback, independently
   validates exact stored topic/type/format/hash metadata, applies an exact topic
-  filter, streams one record at a time, owns its returned bytes, and fails with
-  typed missing/ambiguous/mismatch/oversize/allocation/open/read/EOF results.
+  match, streams one record at a time, owns its returned bytes, and fails with
+  typed missing/ambiguous/mismatch/oversize/allocation/open/read or unverified-
+  exhaustion results.
   A real two-topic MCAP fixture proved exact target bytes and equal shared
-  captured content. The pinned image passed **21/21** package tests: queue
-  **7/7**, capture **3/3**, direct MCAP **3/3**, and lifecycle **4/4**.
+  captured content. The pinned image passed **24/24** package tests: queue
+  **7/7**, capture **4/4**, direct MCAP **4/4**, and lifecycle **5/5**.
 - **Observed upstream gap:** The public Lyrical rosbag2 MCAP reader drops a
   physical record coordinate and per-message channel association. The runtime
   returned sequence zero for a fixture written with sequence seven. This code
-  stores a filtered-reader record index and an optional sequence without
+  stores a matched-record index and an optional sequence without
   inventing missing provenance; the rosbag storage topic ID is not publisher
   identity. Type hashes are optional upstream, so an empty hash stays explicit
   and matches only an equally empty configured value. Offered QoS remains a
   source gap.
+- **Review corrections:** Relative/remapped live topics are resolved once
+  through the node's fixed ROS naming rules before their binding is frozen,
+  while subscription creation retains the original configured spelling under
+  those same rules. Move operations preserve a non-null binding on both
+  `CapturedRosInput` objects. rosbag dependencies are exported for installed
+  consumers, private reader construction can throw into the typed open result,
+  size exceptions are translated, and process-unique MCAP fixtures clean up by
+  RAII. The reader now avoids rosbag2's category-sensitive filters, latches every
+  detected terminal result, and names storage exhaustion unverified because
+  upstream cannot expose every logged corruption.
 - **Security and resource edge cases:** This is a bounded feature seam for
   trusted focused fixtures, not an untrusted artifact parser. rosbag2/MCAP can
   allocate from declared file, record, metadata, and uncompressed-chunk sizes,

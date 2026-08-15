@@ -103,5 +103,20 @@ TEST(CapturedInput, SharedContentComparisonIncludesFrozenBindingFactsAndExactByt
       same_captured_content(std::get<CapturedRosInput>(first), std::get<CapturedRosInput>(third)));
 }
 
+TEST(CapturedInput, MovePreservesTheNonNullBindingInvariantForBothObjects) {
+  auto frozen = freeze_ros_binding(binding());
+  ASSERT_TRUE(std::holds_alternative<RosBindingHandle>(frozen));
+  const std::array<std::uint8_t, 1> bytes{1};
+  auto captured = capture_ros_input(std::get<RosBindingHandle>(std::move(frozen)),
+                                    LiveDdsProvenance{}, bytes, 1);
+  ASSERT_TRUE(std::holds_alternative<CapturedRosInput>(captured));
+
+  auto source = std::get<CapturedRosInput>(std::move(captured));
+  auto destination = std::move(source);
+
+  EXPECT_EQ(destination.binding().resolved_topic(), "/camera/frames");
+  EXPECT_EQ(source.binding().resolved_topic(), "/camera/frames");
+}
+
 }  // namespace
 }  // namespace engram_ros

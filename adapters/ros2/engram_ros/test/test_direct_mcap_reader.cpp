@@ -1,8 +1,11 @@
 #include <gtest/gtest.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <rclcpp/serialization.hpp>
 #include <rclcpp/serialized_message.hpp>
@@ -10,6 +13,7 @@
 #include <rosbag2_storage/storage_options.hpp>
 #include <std_msgs/msg/string.hpp>
 #include <string>
+#include <system_error>
 #include <variant>
 #include <vector>
 
@@ -20,7 +24,11 @@ namespace {
 
 std::string unique_bag_uri() {
   static std::atomic<std::uint64_t> sequence{0};
-  return "/tmp/engram-ros-direct-mcap-" + std::to_string(sequence.fetch_add(1));
+  static const auto process_nonce = std::chrono::steady_clock::now().time_since_epoch().count();
+  return (std::filesystem::temp_directory_path() /
+          ("engram-ros-direct-mcap-" + std::to_string(getpid()) + "-" +
+           std::to_string(process_nonce) + "-" + std::to_string(sequence.fetch_add(1))))
+      .string();
 }
 
 std::vector<std::uint8_t> serialize(const std::string& value) {
@@ -46,16 +54,34 @@ void write_message(rosbag2_cpp::Writer& writer, const std::string& topic, const 
 }
 
 struct BagFixture {
+  BagFixture(std::string configured_uri, std::vector<std::uint8_t> configured_expected_bytes)
+      : uri(std::move(configured_uri)), expected_bytes(std::move(configured_expected_bytes)) {}
+
+  BagFixture(const BagFixture&) = delete;
+  BagFixture& operator=(const BagFixture&) = delete;
+  BagFixture(BagFixture&& other) noexcept
+      : uri(std::move(other.uri)), expected_bytes(std::move(other.expected_bytes)) {
+    other.uri.clear();
+  }
+  BagFixture& operator=(BagFixture&&) = delete;
+
+  ~BagFixture() {
+    if (!uri.empty()) {
+      std::error_code ignored;
+      std::filesystem::remove_all(uri, ignored);
+    }
+  }
+
   std::string uri;
   std::vector<std::uint8_t> expected_bytes;
 };
 
-BagFixture write_fixture() {
-  BagFixture fixture{.uri = unique_bag_uri(), .expected_bytes = serialize("target")};
+BagFixture write_fixture(const std::string& target_topic = "/camera/frames") {
+  BagFixture fixture(unique_bag_uri(), serialize("target"));
   rosbag2_cpp::Writer writer;
   writer.open({.uri = fixture.uri, .storage_id = "mcap"});
   write_message(writer, "/ignored", "ignored", 100, 90, 1);
-  write_message(writer, "/camera/frames", "target", 456, 123, 7);
+  write_message(writer, target_topic, "target", 456, 123, 7);
   writer.close();
   return fixture;
 }
@@ -98,8 +124,9 @@ TEST(DirectMcapReader, StreamsOnlyTheExactConfiguredTopicIntoTheSharedCaptureSea
   EXPECT_TRUE(same_captured_content(std::get<CapturedRosInput>(live), *read.input));
 
   const auto end = reader.read_next();
-  EXPECT_EQ(end.status, DirectMcapStatus::kEnd);
+  EXPECT_EQ(end.status, DirectMcapStatus::kStorageExhaustedUnverified);
   EXPECT_FALSE(end.input.has_value());
+  EXPECT_EQ(reader.read_next().status, DirectMcapStatus::kStorageExhaustedUnverified);
 }
 
 TEST(DirectMcapReader, FailsClosedOnMissingOrMismatchedTopicMetadata) {
@@ -133,6 +160,19 @@ TEST(DirectMcapReader, EnforcesTheCaptureBoundBeforeReturningBytes) {
   EXPECT_EQ(read.status, DirectMcapStatus::kOversize);
   EXPECT_FALSE(read.input.has_value());
   EXPECT_STREQ(direct_mcap_status_name(read.status), "oversize");
+  EXPECT_EQ(reader.read_next().status, DirectMcapStatus::kOversize);
+}
+
+TEST(DirectMcapReader, ReadsAnExactServiceEventShapedTopicWithoutCategoryFiltering) {
+  const std::string topic = "/camera/_service_event";
+  const auto fixture = write_fixture(topic);
+  DirectMcapReader reader;
+  ASSERT_EQ(reader.open(fixture.uri, binding(topic), 4096), DirectMcapStatus::kReady);
+
+  const auto read = reader.read_next();
+  ASSERT_EQ(read.status, DirectMcapStatus::kInput);
+  ASSERT_TRUE(read.input.has_value());
+  EXPECT_TRUE(std::ranges::equal(read.input->exact_bytes(), fixture.expected_bytes));
 }
 
 }  // namespace

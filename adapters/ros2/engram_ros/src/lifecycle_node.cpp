@@ -90,9 +90,20 @@ EngramRosLifecycleNode::CallbackReturn EngramRosLifecycleNode::on_configure(
   clear_configuration();
 
   auto configuration = std::make_shared<SourceConfiguration>();
+  const auto configured_topic = get_parameter("input.topic").as_string();
+  std::string resolved_topic;
+  try {
+    resolved_topic =
+        get_node_base_interface()->resolve_topic_or_service_name(configured_topic, false);
+  } catch (const std::exception& error) {
+    RCLCPP_ERROR(get_logger(), "configured ROS topic cannot be resolved: %s", error.what());
+    configuration_result_.store(IntakeResult::kInvalidSourceConfiguration,
+                                std::memory_order_relaxed);
+    return CallbackReturn::FAILURE;
+  }
   const auto* serialization_format = rmw_get_serialization_format();
   ConfiguredRosBinding source_binding{
-      .resolved_topic = get_parameter("input.topic").as_string(),
+      .resolved_topic = std::move(resolved_topic),
       .interface_type = get_parameter("input.type").as_string(),
       .serialization_format = serialization_format == nullptr ? "" : serialization_format,
       .type_description_hash = "",
@@ -128,6 +139,7 @@ EngramRosLifecycleNode::CallbackReturn EngramRosLifecycleNode::on_configure(
       .max_bytes = max_bytes,
       .max_message_bytes = max_message_bytes,
   };
+  configuration->subscription_topic = configured_topic;
   configuration->configured_clock_uncertainty_ms = static_cast<std::uint32_t>(clock_uncertainty_ms);
   const auto validation = validate_intake_limits(configuration->limits);
   if (validation != IntakeResult::kAccepted) {
@@ -190,7 +202,7 @@ EngramRosLifecycleNode::CallbackReturn EngramRosLifecycleNode::on_activate(
 
   try {
     auto subscription = rclcpp::create_generic_subscription(
-        get_node_topics_interface(), configuration->binding->resolved_topic(),
+        get_node_topics_interface(), configuration->subscription_topic,
         configuration->binding->interface_type(), rclcpp::SystemDefaultsQoS(),
         [this, queue, configuration](std::shared_ptr<rclcpp::SerializedMessage> message,
                                      const rclcpp::MessageInfo& message_info) {

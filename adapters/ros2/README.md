@@ -46,12 +46,19 @@ docker build --progress=plain -f adapters/ros2/Dockerfile .
 The rosbag2 public reader surfaces stored bytes, topic metadata, and timestamps,
 but not a physical MCAP record coordinate or per-message channel association;
 in the pinned runtime it also surfaced sequence zero for a fixture written with
-sequence seven. `DirectMcapReader` therefore records a filtered-reader index
+sequence seven. `DirectMcapReader` therefore records a matched-record index
 and an optional sequence without inventing missing provenance. Topic filtering
-is only an optimization: open independently validates exact topic metadata and
-fails closed on missing, ambiguous, or mismatched topic/type/format/hash facts.
+is not delegated to rosbag2: the adapter scans storage order and matches exact
+topic names itself after independently validating stored metadata. It fails
+closed on missing, ambiguous, or mismatched topic/type/format/hash facts.
 An empty type hash remains explicit and matches only an equally empty configured
 hash; it is not claimed to satisfy the Draft RFC's proposed non-empty-hash rule.
+
+Because the rosbag2 public reader can log a storage problem without exposing it
+as an exception, exhaustion is reported as `storage_exhausted_unverified`, not
+clean EOF. Every detected read, size, allocation, or configuration failure is
+terminal and stable until the reader is reopened. Callers must not make earlier
+outputs durable based on this unverified exhaustion result.
 
 This slice intentionally stops before EMP conversion, hashing, durable append,
 engramd/gRPC delivery, canonical ROS/MCAP Event equality, artifact identity and

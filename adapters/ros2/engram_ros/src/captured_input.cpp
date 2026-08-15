@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <new>
+#include <stdexcept>
 #include <utility>
 
 namespace engram_ros {
@@ -52,6 +53,8 @@ FreezeBindingResult freeze_ros_binding(ConfiguredRosBinding configuration) noexc
     return RosBindingHandle(new FrozenRosBinding(std::move(configuration)));
   } catch (const std::bad_alloc&) {
     return CaptureError::kAllocationFailure;
+  } catch (const std::length_error&) {
+    return CaptureError::kOversize;
   }
 }
 
@@ -60,6 +63,20 @@ CapturedRosInput::CapturedRosInput(RosBindingHandle binding, std::vector<std::ui
     : binding_(std::move(binding)),
       exact_bytes_(std::move(exact_bytes)),
       provenance_(std::move(provenance)) {}
+
+CapturedRosInput::CapturedRosInput(CapturedRosInput&& other) noexcept
+    : binding_(other.binding_),
+      exact_bytes_(std::move(other.exact_bytes_)),
+      provenance_(std::move(other.provenance_)) {}
+
+CapturedRosInput& CapturedRosInput::operator=(CapturedRosInput&& other) noexcept {
+  if (this != &other) {
+    binding_ = other.binding_;
+    exact_bytes_ = std::move(other.exact_bytes_);
+    provenance_ = std::move(other.provenance_);
+  }
+  return *this;
+}
 
 const FrozenRosBinding& CapturedRosInput::binding() const noexcept { return *binding_; }
 
