@@ -28,7 +28,7 @@ class EngramRosLifecycleNode final : public rclcpp_lifecycle::LifecycleNode {
   [[nodiscard]] std::uint64_t result_count(IntakeResult result) const noexcept;
   [[nodiscard]] std::size_t queued_item_count() const noexcept;
   [[nodiscard]] std::size_t queued_byte_count() const noexcept;
-  [[nodiscard]] std::optional<IntakeItem> try_take() noexcept;
+  [[nodiscard]] std::optional<CapturedRosInput> try_take() noexcept;
 
  protected:
   CallbackReturn on_configure(const rclcpp_lifecycle::State& previous_state) override;
@@ -40,7 +40,8 @@ class EngramRosLifecycleNode final : public rclcpp_lifecycle::LifecycleNode {
 
  private:
   struct SourceConfiguration {
-    std::shared_ptr<const IntakeSourceBindingMetadata> source_binding;
+    std::string subscription_topic;
+    RosBindingHandle binding;
     IntakeLimits limits;
     std::uint32_t configured_clock_uncertainty_ms;
   };

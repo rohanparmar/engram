@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <functional>
@@ -13,6 +14,7 @@
 #include <string>
 #include <thread>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "engram_ros/lifecycle_node.hpp"
@@ -135,11 +137,14 @@ TEST_F(LifecycleNodeTest, LifecycleAdmitsOnlyActiveExactTopicBytesAndBindingMeta
 
   auto item = adapter->try_take();
   ASSERT_TRUE(item.has_value());
-  EXPECT_EQ(item->serialized_bytes, serialize(active_message));
-  EXPECT_EQ(item->metadata.source_binding->topic_name, topic);
-  EXPECT_EQ(item->metadata.source_binding->topic_type, "std_msgs/msg/String");
-  EXPECT_EQ(item->metadata.source_binding->source_binding_id, "front-camera-binding");
-  EXPECT_EQ(item->metadata.configured_clock_uncertainty_ms, 7U);
+  EXPECT_TRUE(std::ranges::equal(item->exact_bytes(), serialize(active_message)));
+  EXPECT_EQ(item->binding().resolved_topic(), topic);
+  EXPECT_EQ(item->binding().interface_type(), "std_msgs/msg/String");
+  EXPECT_EQ(item->binding().serialization_format(), "cdr");
+  EXPECT_EQ(item->binding().source_binding_id(), "front-camera-binding");
+  const auto* live = std::get_if<LiveDdsProvenance>(&item->provenance());
+  ASSERT_NE(live, nullptr);
+  EXPECT_EQ(live->configured_clock_uncertainty_ms, 7U);
   EXPECT_EQ(adapter->result_count(IntakeResult::kAccepted), 1U);
 
   ASSERT_EQ(adapter->deactivate(result).id(), lifecycle_msgs::msg::State::PRIMARY_STATE_INACTIVE);
@@ -161,6 +166,35 @@ TEST_F(LifecycleNodeTest, LifecycleAdmitsOnlyActiveExactTopicBytesAndBindingMeta
   ASSERT_EQ(adapter->cleanup(result).id(), lifecycle_msgs::msg::State::PRIMARY_STATE_UNCONFIGURED);
   ASSERT_EQ(result, CallbackReturn::SUCCESS);
   EXPECT_EQ(adapter->queued_item_count(), 0U);
+  EXPECT_EQ(adapter->shutdown().id(), lifecycle_msgs::msg::State::PRIMARY_STATE_FINALIZED);
+}
+
+TEST_F(LifecycleNodeTest, CapturedBindingUsesTheResolvedNamespacedTopic) {
+  auto options = options_for("camera/frames");
+  options.arguments({"--ros-args", "-r", "__ns:=/robot_a"});
+  auto adapter = std::make_shared<EngramRosLifecycleNode>(options);
+  auto publisher_node = std::make_shared<rclcpp::Node>("engram_ros_namespaced_publisher");
+  auto publisher = publisher_node->create_publisher<std_msgs::msg::String>(
+      "/robot_a/camera/frames", rclcpp::SystemDefaultsQoS());
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(adapter->get_node_base_interface());
+  executor.add_node(publisher_node);
+
+  CallbackReturn result = CallbackReturn::FAILURE;
+  ASSERT_EQ(adapter->configure(result).id(), lifecycle_msgs::msg::State::PRIMARY_STATE_INACTIVE);
+  ASSERT_EQ(adapter->activate(result).id(), lifecycle_msgs::msg::State::PRIMARY_STATE_ACTIVE);
+  ASSERT_TRUE(
+      spin_until(executor, [&publisher]() { return publisher->get_subscription_count() == 1U; }));
+
+  std_msgs::msg::String message;
+  message.data = "resolved";
+  publisher->publish(message);
+  ASSERT_TRUE(spin_until(executor, [&adapter]() { return adapter->queued_item_count() == 1U; }));
+  auto item = adapter->try_take();
+  ASSERT_TRUE(item.has_value());
+  EXPECT_EQ(item->binding().resolved_topic(), "/robot_a/camera/frames");
+
+  ASSERT_EQ(adapter->deactivate(result).id(), lifecycle_msgs::msg::State::PRIMARY_STATE_INACTIVE);
   EXPECT_EQ(adapter->shutdown().id(), lifecycle_msgs::msg::State::PRIMARY_STATE_FINALIZED);
 }
 

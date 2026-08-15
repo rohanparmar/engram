@@ -34,6 +34,28 @@ no protocol, generated binding, runtime, task status, or locked decision. The
 dependencies `M3-002`, `M3-007`, and `M1-005` also remain `TODO` in the task
 graph.
 
+### Non-normative implementation note — M3-008B
+
+The bounded M3-008B candidate implements a smaller pre-mapping seam named
+`CapturedRosInput`, not the proposed `CanonicalRosInputV1`. Live DDS and a
+rosbag2-backed direct MCAP reader populate the same frozen binding plus exact
+serialized bytes while retaining separate transport provenance. This proves a
+real shared byte-content path but does not decide any OPEN identity, mapping,
+clock, transform, artifact, or Event-equality question in this Draft.
+
+The pinned Lyrical rosbag2 public reader exposes stored bytes and topic metadata
+but drops physical MCAP record coordinates and commonly surfaces sequence zero.
+It also permits an absent type-description hash. The candidate therefore uses
+only a matched-record index, treats sequence as optional, and preserves an
+empty hash without claiming it satisfies the proposed non-empty-hash rule. A
+rosbag2 exhaustion is explicitly unverified rather than represented as clean
+EOF, and every detected failure is terminal until reopen. A
+production direct-artifact adapter remains future work: it must use the pinned
+low-level MCAP API or an equivalent reviewed interface, bind coordinates to an
+authorized artifact digest, validate channel/schema/QoS/hash facts, enforce
+resource bounds before upstream allocations, and quarantine partial reads
+until verified EOF.
+
 ## Motivation
 
 The task requires `rclcpp` lifecycle nodes, configured topic/service/action
@@ -532,7 +554,8 @@ official primary sources:
 | `rclcpp`, lifecycle, and action | Lyrical commit `76dd3604043681ad204bffe6e2611218591b3d6f` | exact generic and lifecycle APIs | Apache-2.0 |
 | `rmw` | Lyrical commit `6ee021878d4fd2f62098e10cda1bfc2d8304e02c` | metadata guarantees and gaps | Apache-2.0 |
 | `geometry2` / `tf2_ros` | Lyrical commit `ee32a86f7808d6326893253ab83cec70c338a4b3` | transform QoS, wait, and failure behavior | BSD terms declared for `tf2_ros` |
-| `rosbag2` / MCAP plugin | Lyrical commit `9dbf706e65dc2bffda19bc67cdc33371982a5339` | direct storage and recorder semantics | Apache-2.0 repository license |
+| `rosbag2` / MCAP plugin | release `0.33.3`, commit `3d239b4198b34fbcf4eb966feef2f94a6c03ec63`; later Lyrical review at `9dbf706e65dc2bffda19bc67cdc33371982a5339` | direct storage and recorder semantics | Apache-2.0 repository license |
+| MCAP C++ | `v2.1.3`, commit `1420296ffcfdcde4b6894c0c1aba0ad083f93dde` | low-level messages, channels, schemas, and record coordinates | MIT |
 
 The official
 [Lyrical release page](https://github.com/ros2/ros2_documentation/blob/a2e2c279b5ef9305e9379bc00636ea00f91857b1/source/Releases/Release-Lyrical-Luth.rst)
@@ -541,6 +564,13 @@ and
 identify Ubuntu 26.04 Resolute on amd64 and arm64 as the Tier-1 baseline. Exact
 package and image digests are dated dependency facts, not semantic decisions;
 they belong in the repository lock authority when implementation begins.
+
+The pinned arm64 runtime contained rosbag2 and MCAP vendor packages at `0.33.3`.
+Its public rosbag2 MCAP path returned exact fixture bytes but did not surface a
+writer-supplied nonzero sequence. MCAP C++ `v2.1.3` also has an apparent
+file-order versus indexed-reader `RecordOffset` field-order inconsistency for
+chunked records; any future coordinate must be version-tagged and verified by
+an exact-image fixture rather than exposed as an unqualified physical offset.
 
 Confidence is high for the cited API behavior. Source gaps remain high-impact:
 ROS does not define Engram clock authority, stable live/MCAP identity, canonical

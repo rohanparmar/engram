@@ -11,8 +11,12 @@ find_package(rclcpp REQUIRED)
 find_package(rclcpp_lifecycle REQUIRED)
 find_package(rcpputils REQUIRED)
 find_package(rmw REQUIRED)
+find_package(rosbag2_cpp REQUIRED)
+find_package(rosbag2_storage REQUIRED)
 
 add_library(engram_ros_intake
+  src/captured_input.cpp
+  src/direct_mcap_reader.cpp
   src/intake_queue.cpp
   src/lifecycle_node.cpp
 )
@@ -27,6 +31,9 @@ target_link_libraries(engram_ros_intake
     rclcpp_lifecycle::rclcpp_lifecycle
     rcpputils::rcpputils
     rmw::rmw
+  PRIVATE
+    rosbag2_cpp::rosbag2_cpp
+    rosbag2_storage::rosbag2_storage
 )
 
 add_executable(engram_ros_adapter src/main.cpp)
@@ -52,6 +59,18 @@ if(BUILD_TESTING)
   ament_add_gtest(test_intake_queue test/test_intake_queue.cpp)
   target_link_libraries(test_intake_queue engram_ros_intake)
 
+  ament_add_gtest(test_captured_input test/test_captured_input.cpp)
+  target_link_libraries(test_captured_input engram_ros_intake)
+
+  ament_add_gtest(test_direct_mcap_reader test/test_direct_mcap_reader.cpp)
+  target_link_libraries(
+    test_direct_mcap_reader
+    engram_ros_intake
+    rosbag2_cpp::rosbag2_cpp
+    rosbag2_storage::rosbag2_storage
+    std_msgs::std_msgs__rosidl_typesupport_cpp
+  )
+
   ament_add_gtest(test_lifecycle_node test/test_lifecycle_node.cpp)
   target_link_libraries(
     test_lifecycle_node
@@ -63,4 +82,5 @@ endif()
 
 ament_export_targets(export_engram_ros_intake HAS_LIBRARY_TARGET)
 ament_export_dependencies(rclcpp rclcpp_lifecycle rcpputils rmw)
+ament_export_dependencies(rosbag2_cpp rosbag2_storage)
 ament_package()

@@ -9066,3 +9066,64 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `42517b120f9bcc16d1638421ce3e9630dc5cb882` with zero review threads. The
   check rollup was empty because GitHub Actions remained disabled under the
   temporary August 2026 pause.
+
+## 2026-08-15 — M3-008B shared live/MCAP capture candidate
+
+- **Completion boundary:** Live DDS callbacks and rosbag2-backed direct MCAP
+  reads now converge on one move-only `CapturedRosInput` containing a frozen
+  exact binding, owned serialized bytes, and separately tagged provenance.
+  `same_captured_content` proves only binding-plus-byte equality; it is not the
+  Draft `CanonicalRosInputV1`, `ros-semantic-v1`, or EventEnvelope equality.
+  Formal M3-008 and dependencies M3-002/M3-007/M1-005 remain `TODO`.
+- **Interface decision:** `ConfiguredRosBinding` freezes resolved topic,
+  interface type, serialization format, optional type-description hash, and a
+  non-authoritative source-binding label once. The live lifecycle queue and
+  direct reader share that immutable handle. Upstream rosbag2 types are hidden
+  behind `DirectMcapReader`; no storage type becomes an EMP contract.
+- **MCAP behavior:** The reader opens MCAP without DDS playback, independently
+  validates exact stored topic/type/format/hash metadata, applies an exact topic
+  match, streams one record at a time, owns its returned bytes, and fails with
+  typed missing/ambiguous/mismatch/oversize/allocation/open/read or unverified-
+  exhaustion results.
+  A real two-topic MCAP fixture proved exact target bytes and equal shared
+  captured content. The pinned image passed **24/24** package tests: queue
+  **7/7**, capture **4/4**, direct MCAP **4/4**, and lifecycle **5/5**.
+- **Observed upstream gap:** The public Lyrical rosbag2 MCAP reader drops a
+  physical record coordinate and per-message channel association. The runtime
+  returned sequence zero for a fixture written with sequence seven. This code
+  stores a matched-record index and an optional sequence without
+  inventing missing provenance; the rosbag storage topic ID is not publisher
+  identity. Type hashes are optional upstream, so an empty hash stays explicit
+  and matches only an equally empty configured value. Offered QoS remains a
+  source gap.
+- **Review corrections:** Relative/remapped live topics are resolved once
+  through the node's fixed ROS naming rules before their binding is frozen,
+  while subscription creation retains the original configured spelling under
+  those same rules. Move operations preserve a non-null binding on both
+  `CapturedRosInput` objects. rosbag dependencies are exported for installed
+  consumers, private reader construction can throw into the typed open result,
+  size exceptions are translated, and process-unique MCAP fixtures clean up by
+  RAII. The reader now avoids rosbag2's category-sensitive filters, latches every
+  detected terminal result, and names storage exhaustion unverified because
+  upstream cannot expose every logged corruption.
+- **Security and resource edge cases:** This is a bounded feature seam for
+  trusted focused fixtures, not an untrusted artifact parser. rosbag2/MCAP can
+  allocate from declared file, record, metadata, and uncompressed-chunk sizes,
+  and a terminal corruption may appear after earlier messages. Do not make any
+  yielded Event durable until a production adapter validates one already-open
+  authorized immutable artifact through EOF or stages work transactionally.
+  Never infer clock domain/uncertainty, application identity, publisher
+  identity, type correctness, integrity, or physical offset from bag metadata.
+- **Future guidance:** Deepen the storage adapter with pinned
+  `mcap_vendor::mcap`, same-handle artifact digest and anti-TOCTOU checks,
+  pre-allocation limits, complete channel/schema/QoS/hash validation, terminal
+  problem handling, and exact-image version-tagged coordinate fixtures. Then
+  implement the accepted mapper, tf2 and historical clock inputs, durable local
+  gRPC retry/acknowledgement, restart behavior, and service/action invocation.
+  Keep `ros2 bag play` as a distinct discovery/QoS integration test. Targeted
+  C++ formatting, docs, repository structure, container pins, Cargo formatting,
+  and diff hygiene passed. Aggregate `scripts/ci_format.py` stopped at an
+  unchanged baseline Ruff failure in
+  `tests/robot_manifest_schema_contract.py`; broad `just lint` and `just test`
+  remain explicitly deferred under the accepted feature-first policy. None is
+  represented as green.
