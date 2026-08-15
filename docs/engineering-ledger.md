@@ -9127,3 +9127,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `tests/robot_manifest_schema_contract.py`; broad `just lint` and `just test`
   remain explicitly deferred under the accepted feature-first policy. None is
   represented as green.
+- **Publication receipt:** Independent Spec, Standards, and ROS/MCAP security
+  reviews returned PASS with no P0-P2 findings at exact head
+  `0b348c12c1fc3036fc82b5bf07cfccd382f4bfe4`. Ready PR
+  [#78](https://github.com/rohanparmar/engram/pull/78) was non-draft, `CLEAN`,
+  and `MERGEABLE`, with zero review threads, submitted reviews, or check
+  rollups while Actions remained disabled. It merged to `main` as
+  `7d936ad3c718ebff60e2f28666e6d8ad7818083b` on 2026-08-15. Formal M3-008
+  remains `TODO`; this receipt does not expand the bounded M3-008B completion
+  claim.
