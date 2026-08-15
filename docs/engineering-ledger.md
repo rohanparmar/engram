@@ -10333,3 +10333,71 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   queue/disk/degraded/artifact observers, Event reason drill-down, bounded
   pagination/history, and separately authorized append-only audited Retry/Pause
   controls remain future tasks; none is implied complete by this receipt.
+
+## 2026-08-16 — M3-007B bounded retained manifest history candidate
+
+- **Completion boundary:** Added the product-first read-only history and
+  adjacent-classification slice over the existing M3-007A registry. Formal
+  M3-007, M2-001, M3-004, and FR-ROB-001 remain incomplete. No migration,
+  Protobuf, generated binding, registration/activation writer, approval
+  control, external mutation, deployment, or physical effect was added.
+- **Decision D-007B-1 — one deep bounded read:** The Hub owns count/byte
+  preflight, exact retained-wire decoding, row/digest/declared-hash/integrity
+  validation, activation-chain validation, active-head agreement, deterministic
+  ordering, and Core adjacent diffing behind one scoped-transaction function.
+  Limits are 256 retained versions and 16 MiB; overflow fails closed rather
+  than truncating.
+- **Decision D-007B-2 — retain never-activated truth:** Activated versions are
+  ordered only by server-owned numeric generation. Retained versions without
+  an activation remain visible afterward with null activation and no adjacent
+  activation classification. Version strings and timestamps never determine
+  activation order.
+- **Decision D-007B-3 — recomputation is not historical Authority:** Inspector
+  emits `RECOMPUTED_WITH_CURRENT_DRAFT_CLASSIFIER`,
+  `diff_recorded_at_activation=false`, and `classification_only=true`.
+  Authority, activation approval, runtime capability, connectivity, and
+  integrity remain false/unavailable. The active marker is explicitly a fact
+  at read time.
+- **Decision D-007B-4 — safe summary, not export:** Inspector reuses one safe
+  manifest projection and exposes no raw wire, actor/purpose Scope, capability
+  secret, signature/certificate/evidence bytes, detailed transform values,
+  procedure IDs, or structured payload/reach values. The envelope and UI name
+  projection omissions because changed domains may refer to intentionally
+  hidden details.
+- **Operator workflow:** The active fleet view lazily loads one selected
+  robot's retained history into one shared panel. Native disclosure controls
+  show immutable snapshots and adjacent aggregate classifications. There is no
+  activate, rollback, approve, or other mutation handler. Capability-bearing
+  reads stay header-only and literal-loopback-only; scope changes, reloads, and
+  newer robot selections cancel and invalidate older responses.
+- **Edge cases:** Missing and RLS-hidden robots share `404`; malformed UUIDs or
+  queries are interpreted only after capability admission. A nested robot route
+  now inherits private `no-store`/memory-capability `Vary` handling. Long valid
+  declaration tokens wrap on narrow layouts. Never-activated rows are not
+  mislabeled first activations. Unexpected JSON fields fail closed in the
+  browser.
+- **Observed evidence:** Full affected Hub and Inspector API all-target tests
+  pass with no failures; strict affected Clippy and Rust formatting pass.
+  Focused browser contract passes 10/10 and the full Inspector browser suite
+  passes 115/115. The extended accessibility contract, static
+  RobotManifest/OpenAPI source checks, strict docs, targeted Prettier, YAML
+  parsing, and whitespace checks pass. Real disposable PostgreSQL passes both
+  registry/history lifecycle and the registration-to-history HTTP route 1/1
+  after final cross-Scope and never-activated-row changes. Real Chrome desktop
+  and Pixel 7 screenshots show the static workflow without clipping. Required
+  root gates were attempted: `just fmt` stopped at unavailable
+  `clang-format`; `just lint` stopped at unavailable `pnpm` after its preceding
+  checks passed; `just test` stopped when that same missing `pnpm` masked the
+  expected license-policy negative-control diagnostic. These environment
+  stops are not represented as green. Fixed-head review and publication
+  receipts remain to be recorded after the candidate is committed.
+- **Future guidance:** If operators need arbitrary non-adjacent or reverse
+  comparison, add a separate direct server-side comparison of the full
+  validated retained manifests with explicit structural change facts. Never
+  compose adjacent classifications or diff the partial browser DTO. Accepted
+  canonical hashing/signatures, offline semantics, authenticated onboarding,
+  compiler/planner token consumption, and approval-governed activation remain
+  formal M3-007 work.
+- **Rollback:** Removing the history reader, route, OpenAPI entry, and lazy UI
+  panel restores M3-007A behavior. Do not delete or rewrite retained versions,
+  activation history, or migration 0020.

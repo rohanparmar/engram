@@ -16,6 +16,7 @@ use engram_core::entity::Entity;
 use engram_core::proto::{
     CapabilityStatus, EventEnvelope, EvidenceReference, PrivacyClass, RetentionClass,
 };
+use engram_core::robot_manifest::{CompatibilityKind, ManifestDomain, ValidatedRobotManifest};
 use engram_core::signature::INTEGRITY_PROFILE;
 use engram_core::source_admission::SOURCE_ADMISSION_PROFILE;
 use engram_hub::claims::{
@@ -24,7 +25,8 @@ use engram_hub::claims::{
 };
 use engram_hub::entities::{list_entities_in_scoped_transaction, EntityRegistryError};
 use engram_hub::robots::{
-    list_active_manifests_in_scoped_transaction, ActiveRobotManifest, RobotRegistryError,
+    list_active_manifests_in_scoped_transaction, list_manifest_history_in_scoped_transaction,
+    ActiveRobotManifest, RobotManifestHistory, RobotManifestHistoryVersion, RobotRegistryError,
 };
 use engram_hub::sync::inspector::{
     list_sync_inspector_snapshots_in_scoped_transaction, RobotSyncSnapshot, SyncInspectorReadError,
@@ -43,6 +45,7 @@ pub(crate) const MEMORY_CAPABILITY_HEADER: &str = "x-engram-memory-capability";
 const CONTRACT_VERSION: &str = "engram.inspector-lineage/draft-v1";
 const ENTITY_INDEX_CONTRACT_VERSION: &str = "engram.inspector-entity-index/draft-v1";
 const ROBOT_INDEX_CONTRACT_VERSION: &str = "engram.inspector-robot-index/draft-v1";
+const ROBOT_HISTORY_CONTRACT_VERSION: &str = "engram.inspector-robot-manifest-history/draft-v1";
 const SYNC_INDEX_CONTRACT_VERSION: &str = "engram.inspector-sync-index/draft-v1";
 const EVENT_DETAIL_CONTRACT_VERSION: &str = "engram.inspector-event-detail/draft-v1";
 const RERUN_OPEN_CONTRACT_VERSION: &str = "engram.inspector-rerun-open/draft-v1";
@@ -79,6 +82,9 @@ type EntityListFuture<'a> =
     Pin<Box<dyn Future<Output = Result<Vec<EntityIndexEntry>, InspectorReadError>> + Send + 'a>>;
 type RobotListFuture<'a> =
     Pin<Box<dyn Future<Output = Result<Vec<RobotIndexEntry>, InspectorReadError>> + Send + 'a>>;
+type RobotHistoryFuture<'a> = Pin<
+    Box<dyn Future<Output = Result<Option<RobotManifestHistory>, InspectorReadError>> + Send + 'a>,
+>;
 type SyncListFuture<'a> =
     Pin<Box<dyn Future<Output = Result<Vec<SyncRobotIndexEntry>, InspectorReadError>> + Send + 'a>>;
 pub(crate) type RerunOpenFuture<'a> =
@@ -115,6 +121,7 @@ pub(crate) trait InspectorData: Send + Sync {
     fn read_event(&self, event_id: Uuid) -> EventReadFuture<'_>;
     fn list_entities(&self) -> EntityListFuture<'_>;
     fn list_robots(&self) -> RobotListFuture<'_>;
+    fn get_robot_manifest_history(&self, robot_id: Uuid) -> RobotHistoryFuture<'_>;
     fn list_sync(&self) -> SyncListFuture<'_>;
 }
 
@@ -239,6 +246,36 @@ impl PostgresInspectorData {
         robots.iter().map(robot_index_entry).collect()
     }
 
+    async fn get_robot_manifest_history_inner(
+        &self,
+        robot_id: Uuid,
+    ) -> Result<Option<RobotManifestHistory>, InspectorReadError> {
+        let mut client = self
+            .ownership
+            .connect()
+            .await
+            .map_err(map_ownership_error)?;
+        let transaction = client
+            .build_transaction()
+            .isolation_level(IsolationLevel::RepeatableRead)
+            .read_only(true)
+            .start()
+            .await
+            .map_err(|_| InspectorReadError::Database)?;
+        self.ownership
+            .scope_transaction(&transaction)
+            .await
+            .map_err(map_ownership_error)?;
+        let history = list_manifest_history_in_scoped_transaction(&transaction, robot_id)
+            .await
+            .map_err(map_robot_registry_error)?;
+        transaction
+            .commit()
+            .await
+            .map_err(|_| InspectorReadError::Database)?;
+        Ok(history)
+    }
+
     async fn list_sync_inner(&self) -> Result<Vec<SyncRobotIndexEntry>, InspectorReadError> {
         let mut client = self
             .ownership
@@ -282,6 +319,10 @@ impl InspectorData for PostgresInspectorData {
 
     fn list_robots(&self) -> RobotListFuture<'_> {
         Box::pin(async move { self.list_robots_inner().await })
+    }
+
+    fn get_robot_manifest_history(&self, robot_id: Uuid) -> RobotHistoryFuture<'_> {
+        Box::pin(async move { self.get_robot_manifest_history_inner(robot_id).await })
     }
 
     fn list_sync(&self) -> SyncListFuture<'_> {
@@ -357,6 +398,10 @@ pub(crate) fn router(state: InspectorHttpState) -> Router {
     Router::new()
         .route("/v1/sync", get(list_sync))
         .route("/v1/robots", get(list_robots))
+        .route(
+            "/v1/robots/{robot_id}/manifest-history",
+            get(get_robot_manifest_history),
+        )
         .route("/v1/entities", get(list_entities))
         .route("/v1/entities/{id}", get(get_entity))
         .route("/v1/claims/{id}", get(get_claim))
@@ -415,10 +460,39 @@ async fn list_robots(
     Ok(Json(RobotIndexEnvelope {
         contract_version: ROBOT_INDEX_CONTRACT_VERSION,
         authority_evaluated: false,
+        runtime_capability_evaluated: false,
+        connectivity_status_available: false,
         access_profile: ACCESS_PROFILE,
+        declaration_profile: "RETAINED_MANIFEST_DECLARATIONS",
+        projection_profile: "BOUNDED_SAFE_MANIFEST_PROJECTION",
+        projection_omissions: manifest_projection_omissions(),
         integrity_profile: "UNVERIFIED_DRAFT",
         robots,
     }))
+}
+
+async fn get_robot_manifest_history(
+    State(state): State<InspectorHttpState>,
+    headers: HeaderMap,
+    OriginalUri(uri): OriginalUri,
+) -> Result<Json<RobotManifestHistoryEnvelope>, InspectorHttpError> {
+    let capability = one_capability(&headers)?;
+    if !state.authorize(capability) {
+        return Err(InspectorHttpError::access_denied());
+    }
+    let data = state.data.ok_or_else(InspectorHttpError::not_configured)?;
+    if uri.query().is_some() {
+        return Err(InspectorHttpError::invalid());
+    }
+    let robot_id = parse_robot_manifest_history_path(uri.path())?;
+    let history = data
+        .get_robot_manifest_history(robot_id)
+        .await
+        .map_err(InspectorHttpError::from_read)?
+        .ok_or_else(InspectorHttpError::not_found)?;
+    Ok(Json(
+        robot_manifest_history_envelope(&history).map_err(InspectorHttpError::from_read)?,
+    ))
 }
 
 pub(crate) async fn open_event_in_rerun_response(
@@ -666,6 +740,15 @@ fn parse_exact_uuid_path(path: &str, prefix: &str) -> Result<Uuid, InspectorHttp
     Ok(id)
 }
 
+fn parse_robot_manifest_history_path(path: &str) -> Result<Uuid, InspectorHttpError> {
+    let robot_id = path
+        .strip_prefix("/v1/robots/")
+        .and_then(|value| value.strip_suffix("/manifest-history"))
+        .filter(|value| !value.is_empty() && !value.contains('/'))
+        .ok_or_else(InspectorHttpError::invalid)?;
+    parse_exact_uuid_path(format!("/v1/robots/{robot_id}").as_str(), "/v1/robots/")
+}
+
 fn parse_rerun_open_path(path: &str) -> Result<(Uuid, u8), InspectorHttpError> {
     let target = path
         .strip_prefix("/v1/events/")
@@ -844,9 +927,67 @@ pub(crate) struct EntityIndexEntry {
 pub(crate) struct RobotIndexEnvelope {
     contract_version: &'static str,
     authority_evaluated: bool,
+    runtime_capability_evaluated: bool,
+    connectivity_status_available: bool,
     access_profile: &'static str,
+    declaration_profile: &'static str,
+    projection_profile: &'static str,
+    projection_omissions: Vec<&'static str>,
     integrity_profile: &'static str,
     robots: Vec<RobotIndexEntry>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "the response makes each unavailable authority and evidence source explicit"
+)]
+pub(crate) struct RobotManifestHistoryEnvelope {
+    contract_version: &'static str,
+    authority_evaluated: bool,
+    activation_approval_evaluated: bool,
+    runtime_capability_evaluated: bool,
+    connectivity_status_available: bool,
+    access_profile: &'static str,
+    declaration_profile: &'static str,
+    projection_profile: &'static str,
+    projection_omissions: Vec<&'static str>,
+    integrity_profile: &'static str,
+    scope_interpretation: &'static str,
+    diff_basis: &'static str,
+    diff_recorded_at_activation: bool,
+    robot_id: Uuid,
+    active_manifest_version_at_read: String,
+    active_activation_generation_at_read: String,
+    versions: Vec<RobotManifestHistoryDto>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub(crate) struct RobotManifestHistoryDto {
+    manifest_version: String,
+    activation_generation: Option<String>,
+    active_at_read: bool,
+    registered_at: ExactTime,
+    activated_at: Option<ExactTime>,
+    change_from_previous_activation: Option<RobotCompatibilityDiffDto>,
+    #[serde(flatten)]
+    manifest: RobotManifestProjectionDto,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "the Core compatibility contract exposes independent handling signals"
+)]
+struct RobotCompatibilityDiffDto {
+    previous_manifest_version: String,
+    compatibility_kind: &'static str,
+    changed_domains: Vec<&'static str>,
+    invalidates_bindings: bool,
+    invalidates_compiled_memory: bool,
+    requires_immediate_activation: bool,
+    may_require_operator_approval: bool,
+    classification_only: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -935,13 +1076,19 @@ pub(crate) struct RobotIndexEntry {
     robot_id: Uuid,
     active_manifest_version: String,
     activation_generation: String,
+    registered_at: ExactTime,
+    #[serde(flatten)]
+    manifest: RobotManifestProjectionDto,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct RobotManifestProjectionDto {
     manifest_storage_sha256: String,
     declared_content_hash: String,
     integrity_verified: bool,
     signature_present: bool,
     embodiment_family: String,
     issued_at: ExactTime,
-    registered_at: ExactTime,
     sensors: Vec<RobotSensorDto>,
     effectors: Vec<RobotEffectorDto>,
     skills: Vec<RobotSkillDto>,
@@ -2054,7 +2201,20 @@ fn entity_index_entry(entity: &Entity) -> Result<EntityIndexEntry, InspectorRead
 }
 
 fn robot_index_entry(robot: &ActiveRobotManifest) -> Result<RobotIndexEntry, InspectorReadError> {
-    let manifest = robot.manifest.as_proto();
+    Ok(RobotIndexEntry {
+        robot_id: robot.token.robot_id,
+        active_manifest_version: robot.token.manifest_version.clone(),
+        activation_generation: robot.token.activation_generation.to_string(),
+        registered_at: ExactTime::from_database(robot.registered_at)?,
+        manifest: robot_manifest_projection(&robot.manifest, robot.integrity_verified)?,
+    })
+}
+
+fn robot_manifest_projection(
+    validated: &ValidatedRobotManifest,
+    integrity_verified: bool,
+) -> Result<RobotManifestProjectionDto, InspectorReadError> {
+    let manifest = validated.as_proto();
     let issued_at = manifest
         .issued_at
         .as_ref()
@@ -2067,17 +2227,13 @@ fn robot_index_entry(robot: &ActiveRobotManifest) -> Result<RobotIndexEntry, Ins
         .safety_profile
         .as_ref()
         .ok_or(InspectorReadError::InvalidStoredState)?;
-    Ok(RobotIndexEntry {
-        robot_id: robot.token.robot_id,
-        active_manifest_version: robot.token.manifest_version.clone(),
-        activation_generation: robot.token.activation_generation.to_string(),
-        manifest_storage_sha256: lower_hex(&robot.token.manifest_storage_sha256),
-        declared_content_hash: lower_hex(robot.manifest.identity().declared_content_hash()),
-        integrity_verified: robot.integrity_verified,
+    Ok(RobotManifestProjectionDto {
+        manifest_storage_sha256: lower_hex(validated.identity().storage_digest()),
+        declared_content_hash: lower_hex(validated.identity().declared_content_hash()),
+        integrity_verified,
         signature_present: manifest.signature.is_some(),
         embodiment_family: manifest.embodiment_family.clone(),
         issued_at: ExactTime::from_parts(issued_at.seconds, issued_at.nanos)?,
-        registered_at: ExactTime::from_database(robot.registered_at)?,
         sensors: manifest
             .sensor_capabilities
             .iter()
@@ -2154,6 +2310,142 @@ fn robot_index_entry(robot: &ActiveRobotManifest) -> Result<RobotIndexEntry, Ins
             declared_content_hash: lower_hex(&safety.content_hash),
         },
     })
+}
+
+fn robot_manifest_history_envelope(
+    history: &RobotManifestHistory,
+) -> Result<RobotManifestHistoryEnvelope, InspectorReadError> {
+    let versions = history
+        .versions
+        .iter()
+        .map(|version| robot_manifest_history_entry(history, version))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(RobotManifestHistoryEnvelope {
+        contract_version: ROBOT_HISTORY_CONTRACT_VERSION,
+        authority_evaluated: false,
+        activation_approval_evaluated: false,
+        runtime_capability_evaluated: false,
+        connectivity_status_available: false,
+        access_profile: ACCESS_PROFILE,
+        declaration_profile: "RETAINED_MANIFEST_DECLARATIONS",
+        projection_profile: "BOUNDED_SAFE_MANIFEST_PROJECTION",
+        projection_omissions: manifest_projection_omissions(),
+        integrity_profile: "UNVERIFIED_DRAFT",
+        scope_interpretation: "ABSENCE_MEANS_NOT_VISIBLE_IN_CURRENT_SCOPE",
+        diff_basis: "RECOMPUTED_WITH_CURRENT_DRAFT_CLASSIFIER",
+        diff_recorded_at_activation: false,
+        robot_id: history.robot_id,
+        active_manifest_version_at_read: history.active_manifest_version.clone(),
+        active_activation_generation_at_read: history.active_activation_generation.to_string(),
+        versions,
+    })
+}
+
+fn manifest_projection_omissions() -> Vec<&'static str> {
+    vec![
+        "SOFTWARE_VERSIONS",
+        "PAYLOAD_AND_REACH_LIMITS",
+        "SKILL_PROCEDURE_IDS",
+        "FRAME_TRANSFORM_VALUES",
+        "SIGNATURE_CERTIFICATE_AND_EVIDENCE_BYTES",
+    ]
+}
+
+fn robot_manifest_history_entry(
+    history: &RobotManifestHistory,
+    version: &RobotManifestHistoryVersion,
+) -> Result<RobotManifestHistoryDto, InspectorReadError> {
+    let activation_generation = version
+        .activation
+        .as_ref()
+        .map(|activation| activation.generation.to_string());
+    let active_at_read = version.activation.as_ref().is_some_and(|activation| {
+        activation.generation == history.active_activation_generation
+            && version.manifest.identity().manifest_version() == history.active_manifest_version
+    });
+    let activated_at = version
+        .activation
+        .as_ref()
+        .map(|activation| ExactTime::from_database(activation.activated_at))
+        .transpose()?;
+    let change_from_previous_activation = version
+        .compatibility_from_previous
+        .as_ref()
+        .map(|diff| {
+            let generation = version
+                .activation
+                .as_ref()
+                .ok_or(InspectorReadError::InvalidStoredState)?
+                .generation;
+            let previous_generation = generation
+                .checked_sub(1)
+                .ok_or(InspectorReadError::InvalidStoredState)?;
+            let previous_manifest_version = history
+                .versions
+                .iter()
+                .find(|candidate| {
+                    candidate
+                        .activation
+                        .as_ref()
+                        .is_some_and(|activation| activation.generation == previous_generation)
+                })
+                .ok_or(InspectorReadError::InvalidStoredState)?
+                .manifest
+                .identity()
+                .manifest_version()
+                .to_owned();
+            Ok(RobotCompatibilityDiffDto {
+                previous_manifest_version,
+                compatibility_kind: compatibility_kind_name(diff.kind()),
+                changed_domains: diff
+                    .changed_domains()
+                    .iter()
+                    .copied()
+                    .map(manifest_domain_name)
+                    .collect(),
+                invalidates_bindings: diff.invalidates_bindings(),
+                invalidates_compiled_memory: diff.invalidates_compiled_memory(),
+                requires_immediate_activation: diff.requires_immediate_activation(),
+                may_require_operator_approval: diff.may_require_operator_approval(),
+                classification_only: true,
+            })
+        })
+        .transpose()?;
+    Ok(RobotManifestHistoryDto {
+        manifest_version: version.manifest.identity().manifest_version().to_owned(),
+        activation_generation,
+        active_at_read,
+        registered_at: ExactTime::from_database(version.registered_at)?,
+        activated_at,
+        change_from_previous_activation,
+        manifest: robot_manifest_projection(&version.manifest, version.integrity_verified)?,
+    })
+}
+
+const fn compatibility_kind_name(kind: CompatibilityKind) -> &'static str {
+    match kind {
+        CompatibilityKind::Compatible => "COMPATIBLE",
+        CompatibilityKind::Additive => "ADDITIVE",
+        CompatibilityKind::Restrictive => "RESTRICTIVE",
+        CompatibilityKind::Mixed => "MIXED",
+        CompatibilityKind::Indeterminate => "INDETERMINATE",
+    }
+}
+
+const fn manifest_domain_name(domain: ManifestDomain) -> &'static str {
+    match domain {
+        ManifestDomain::Embodiment => "EMBODIMENT",
+        ManifestDomain::Software => "SOFTWARE",
+        ManifestDomain::Sensors => "SENSORS",
+        ManifestDomain::Effectors => "EFFECTORS",
+        ManifestDomain::Skills => "SKILLS",
+        ManifestDomain::Frames => "FRAMES",
+        ManifestDomain::PayloadAndReach => "PAYLOAD_AND_REACH",
+        ManifestDomain::Privacy => "PRIVACY",
+        ManifestDomain::LocalModels => "LOCAL_MODELS",
+        ManifestDomain::Network => "NETWORK",
+        ManifestDomain::Safety => "SAFETY",
+    }
 }
 
 fn sync_index_entry(robot: &RobotSyncSnapshot) -> Result<SyncRobotIndexEntry, InspectorReadError> {
@@ -4387,6 +4679,7 @@ pub(crate) enum InspectorReadError {
 struct FixtureInspectorData {
     envelope: InspectorEnvelope,
     event: Option<(Uuid, EventJson)>,
+    robot_history: Option<RobotManifestHistory>,
 }
 
 #[cfg(test)]
@@ -4429,6 +4722,14 @@ impl InspectorData for FixtureInspectorData {
 
     fn list_robots(&self) -> RobotListFuture<'_> {
         Box::pin(async { Ok(Vec::new()) })
+    }
+
+    fn get_robot_manifest_history(&self, robot_id: Uuid) -> RobotHistoryFuture<'_> {
+        let history = self
+            .robot_history
+            .clone()
+            .filter(|history| history.robot_id == robot_id);
+        Box::pin(async move { Ok(history) })
     }
 
     fn list_sync(&self) -> SyncListFuture<'_> {
@@ -4621,6 +4922,7 @@ fn test_router(capability: &str, envelope: InspectorEnvelope) -> Router {
             Arc::new(FixtureInspectorData {
                 envelope,
                 event: None,
+                robot_history: None,
             }),
         )
         .unwrap(),
@@ -4640,6 +4942,7 @@ fn test_router_with_event(
             Arc::new(FixtureInspectorData {
                 envelope,
                 event: Some((event_id, event)),
+                robot_history: None,
             }),
         )
         .unwrap(),
@@ -4672,6 +4975,7 @@ fn test_rerun_router(
         Arc::new(FixtureInspectorData {
             envelope,
             event: Some((event_id, event)),
+            robot_history: None,
         }),
     )
     .unwrap();
@@ -4708,6 +5012,7 @@ fn test_rerun_router_without_authorizer(
         Arc::new(FixtureInspectorData {
             envelope,
             event: Some((event_id, event)),
+            robot_history: None,
         }),
     )
     .unwrap();
@@ -4730,7 +5035,7 @@ mod tests {
     };
     use engram_core::robot_manifest::ValidatedRobotManifest;
     use engram_hub::append::TrustedEventScope;
-    use engram_hub::robots::{ActiveManifestToken, RobotRegistry};
+    use engram_hub::robots::{ActiveManifestToken, RobotManifestActivation, RobotRegistry};
     use engram_hub::sync::inspector::{
         RobotBootSyncSnapshot, SyncEventResultCounts, SyncEvidenceCounts,
     };
@@ -5448,6 +5753,124 @@ mod tests {
         assert_eq!(value["offline_capabilities_defined"], false);
     }
 
+    #[tokio::test]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one route test proves capability ordering and the complete response boundary"
+    )]
+    async fn robot_manifest_history_is_capability_first_and_truthfully_recomputed() {
+        let robot_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000005").unwrap();
+        let first = validated_robot_fixture(robot_id, "1");
+        let second = validated_robot_fixture(robot_id, "2");
+        let compatibility = first.diff(&second).unwrap();
+        let actor_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000004").unwrap();
+        let first_time = DateTime::<Utc>::from_timestamp(1_700_000_001, 0).unwrap();
+        let second_time = DateTime::<Utc>::from_timestamp(1_700_000_002, 0).unwrap();
+        let history = RobotManifestHistory {
+            robot_id,
+            active_manifest_version: "2".to_owned(),
+            active_activation_generation: 2,
+            versions: vec![
+                RobotManifestHistoryVersion {
+                    manifest: first,
+                    registered_by_actor_id: actor_id,
+                    registered_at: first_time,
+                    activation: Some(RobotManifestActivation {
+                        generation: 1,
+                        activated_by_actor_id: actor_id,
+                        activated_at: first_time,
+                    }),
+                    integrity_verified: false,
+                    compatibility_from_previous: None,
+                },
+                RobotManifestHistoryVersion {
+                    manifest: second,
+                    registered_by_actor_id: actor_id,
+                    registered_at: second_time,
+                    activation: Some(RobotManifestActivation {
+                        generation: 2,
+                        activated_by_actor_id: actor_id,
+                        activated_at: second_time,
+                    }),
+                    integrity_verified: false,
+                    compatibility_from_previous: Some(compatibility),
+                },
+            ],
+        };
+        let app = router(
+            InspectorHttpState::enabled(
+                CAPABILITY,
+                Arc::new(FixtureInspectorData {
+                    envelope: fixture(),
+                    event: None,
+                    robot_history: Some(history),
+                }),
+            )
+            .unwrap(),
+        );
+
+        let denied = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/robots/not-a-uuid/manifest-history?unexpected=1")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(denied.status(), StatusCode::FORBIDDEN);
+
+        for path in [
+            "/v1/robots/not-a-uuid/manifest-history",
+            "/v1/robots/01989abc-0000-7000-8000-000000000005/manifest-history?unexpected=1",
+        ] {
+            let invalid = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .uri(path)
+                        .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(invalid.status(), StatusCode::BAD_REQUEST);
+        }
+
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri(format!("/v1/robots/{robot_id}/manifest-history"))
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = json_body(response).await;
+        assert_eq!(
+            body["contract_version"],
+            "engram.inspector-robot-manifest-history/draft-v1"
+        );
+        assert_eq!(body["authority_evaluated"], false);
+        assert_eq!(body["activation_approval_evaluated"], false);
+        assert_eq!(body["diff_recorded_at_activation"], false);
+        assert_eq!(body["active_activation_generation_at_read"], "2");
+        assert_eq!(body["versions"][0]["active_at_read"], false);
+        assert_eq!(body["versions"][1]["active_at_read"], true);
+        assert_eq!(
+            body["versions"][1]["change_from_previous_activation"]["compatibility_kind"],
+            "INDETERMINATE"
+        );
+        assert_eq!(
+            body["versions"][1]["change_from_previous_activation"]["classification_only"],
+            true
+        );
+    }
+
     #[test]
     fn sync_projection_preserves_exact_values_and_truthful_source_gaps() {
         let robot_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000005").unwrap();
@@ -5508,6 +5931,10 @@ mod tests {
 
     #[tokio::test]
     #[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one disposable transaction proves registration through all public robot reads"
+    )]
     async fn postgres_registered_robot_is_visible_through_route() {
         let database_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
         let tenant_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000002").unwrap();
@@ -5516,9 +5943,13 @@ mod tests {
         let robot_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000005").unwrap();
         let scope =
             TrustedEventScope::new(tenant_id, site_id, actor_id, robot_id, "fixture").unwrap();
-        RobotRegistry::open_local_candidate(&database_url, scope)
-            .unwrap()
+        let registry = RobotRegistry::open_local_candidate(&database_url, scope).unwrap();
+        registry
             .register_manifest(&validated_robot_fixture(robot_id, "1"))
+            .await
+            .unwrap();
+        registry
+            .register_manifest(&validated_robot_fixture(robot_id, "2"))
             .await
             .unwrap();
         let ownership = Arc::new(OwnershipStore::test_candidate(
@@ -5536,6 +5967,7 @@ mod tests {
             .unwrap(),
         );
         let response = app
+            .clone()
             .oneshot(
                 Request::builder()
                     .uri("/v1/robots")
@@ -5549,9 +5981,31 @@ mod tests {
         let body = json_body(response).await;
 
         assert_eq!(body["robots"][0]["robot_id"], robot_id.to_string());
-        assert_eq!(body["robots"][0]["active_manifest_version"], "1");
-        assert_eq!(body["robots"][0]["activation_generation"], "1");
+        assert_eq!(body["robots"][0]["active_manifest_version"], "2");
+        assert_eq!(body["robots"][0]["activation_generation"], "2");
         assert_eq!(body["robots"][0]["skills"][0]["skill_name"], "navigate");
+
+        let history_response = app
+            .oneshot(
+                Request::builder()
+                    .uri(format!("/v1/robots/{robot_id}/manifest-history"))
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(history_response.status(), StatusCode::OK);
+        let history_body = json_body(history_response).await;
+        assert_eq!(history_body["active_manifest_version_at_read"], "2");
+        assert_eq!(history_body["active_activation_generation_at_read"], "2");
+        assert_eq!(history_body["versions"][0]["manifest_version"], "1");
+        assert_eq!(history_body["versions"][1]["manifest_version"], "2");
+        assert_eq!(
+            history_body["versions"][1]["change_from_previous_activation"]["compatibility_kind"],
+            "INDETERMINATE"
+        );
+        assert_eq!(history_body["diff_recorded_at_activation"], false);
 
         let sync_response = router(
             InspectorHttpState::enabled(
@@ -5583,7 +6037,7 @@ mod tests {
         assert_eq!(sync_body["robots"][0]["robot_id"], robot_id.to_string());
         assert_eq!(
             sync_body["robots"][0]["active_manifest"]["active_manifest_version"],
-            "1"
+            "2"
         );
         assert_eq!(sync_body["robots"][0]["connectivity_status"], "UNKNOWN");
         assert_eq!(sync_body["robots"][0]["boots"], json!([]));

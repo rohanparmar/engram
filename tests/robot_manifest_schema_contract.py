@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static M3-007A registry, invalidation, and Inspector contract checks."""
+"""Static M3-007A/B registry, history, invalidation, and Inspector checks."""
 
 from __future__ import annotations
 
@@ -64,12 +64,36 @@ def main() -> None:
         "MAX_ACTIVE_MANIFEST_BYTES",
         "sum(octet_length(version.manifest_wire))",
         "FOR UPDATE OF active",
+        "pub async fn list_manifest_history_in_scoped_transaction",
+        "MAX_MANIFEST_HISTORY_VERSIONS",
+        "MAX_MANIFEST_HISTORY_BYTES",
+        "compatibility_from_previous",
     ):
         require(registry, fragment, "Hub registry seam")
 
     inspector = (ROOT / "services/inspector-api/src/inspector.rs").read_text(encoding="utf-8")
     require(inspector, '.route("/v1/robots", get(list_robots))', "Inspector route")
+    require(
+        inspector,
+        '"/v1/robots/{robot_id}/manifest-history"',
+        "Inspector history route",
+    )
     require(inspector, 'integrity_profile: "UNVERIFIED_DRAFT"', "Inspector integrity label")
+    require(
+        inspector,
+        'scope_interpretation: "ABSENCE_MEANS_NOT_VISIBLE_IN_CURRENT_SCOPE"',
+        "Scope-filtered absence label",
+    )
+    require(
+        inspector,
+        'diff_basis: "RECOMPUTED_WITH_CURRENT_DRAFT_CLASSIFIER"',
+        "current Draft recomputation label",
+    )
+    require(
+        inspector,
+        "diff_recorded_at_activation: false",
+        "historical diff nonclaim",
+    )
     require(inspector, "activation_generation.to_string()", "exact generation JSON")
     require(
         inspector,
@@ -83,6 +107,22 @@ def main() -> None:
     robot_app = (ROOT / "ui/inspector/app/robots/app.js").read_text(encoding="utf-8")
     require(robot_app, "LOOPBACK_HOSTNAMES", "loopback-only capability transport")
     require(robot_app, "loadLatestRobotRegistry", "latest-request gate")
+    require(robot_app, "loadLatestRobotManifestHistory", "history latest-request gate")
+    require(robot_app, "renderRobotManifestHistory", "history renderer")
+
+    main = (ROOT / "services/inspector-api/src/main.rs").read_text(encoding="utf-8")
+    require(main, '"/v1/robots/"', "nested robot private-cache classification")
+    openapi = (ROOT / "api/openapi.yaml").read_text(encoding="utf-8")
+    require(
+        openapi,
+        "/v1/robots/{robot_id}/manifest-history:",
+        "manifest history OpenAPI route",
+    )
+    require(
+        openapi,
+        "RobotManifestHistoryEnvelope:",
+        "manifest history OpenAPI schema",
+    )
     print("RobotManifest static contract checks passed.")
 
 

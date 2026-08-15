@@ -6,6 +6,85 @@ info:
     Local-development candidate for the HTTP projection of EMP AppendEvents.
     It is not a released EMP v1 contract.
 paths:
+  /v1/robots/{robot_id}/manifest-history:
+    get:
+      operationId: getRobotManifestHistory
+      summary: Read bounded retained RobotManifest history and adjacent classifications
+      description: >-
+        Local-development Inspector read. The capability is authorized before
+        path/query interpretation. Results are Scope-filtered retained
+        declarations, not runtime capability, connectivity, integrity,
+        activation approval, Authority, or proof of physical behavior. Adjacent
+        compatibility is recomputed with the current Draft classifier and was
+        not recorded at activation. Query parameters are rejected.
+      parameters:
+        - name: robot_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        - name: X-Engram-Memory-Capability
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 32
+            maxLength: 256
+            pattern: "^[!-~]+$"
+      responses:
+        "200":
+          description: At most 256 retained versions totaling at most 16 MiB of retained wire.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Vary:
+              schema:
+                type: string
+                const: X-Engram-Memory-Capability
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RobotManifestHistoryEnvelope"
+        "400":
+          description: Malformed/noncanonical UUIDv7 or any query string.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "403":
+          description: Missing, duplicate, or invalid memory capability.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "404":
+          description: No matching history is visible in the current Scope.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "413":
+          description: The bounded version-count or retained-wire ceiling was exceeded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "500":
+          description: Retained manifest or activation state failed closed validation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "503":
+          description: Scoped PostgreSQL storage is unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
   /v1/events:append:
     post:
       operationId: appendEvents
@@ -35,7 +114,7 @@ paths:
             type: string
             minLength: 51
             maxLength: 51
-            pattern: '^sha256:[A-Za-z0-9+/]{43}=$'
+            pattern: "^sha256:[A-Za-z0-9+/]{43}=$"
             examples:
               - sha256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       requestBody:
@@ -46,46 +125,46 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AppendEventsRequest'
+              $ref: "#/components/schemas/AppendEventsRequest"
       responses:
-        '200':
+        "200":
           description: Ordered committed append outcomes, including duplicates and policy quarantine.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AppendEventsResponse'
-        '400':
+                $ref: "#/components/schemas/AppendEventsResponse"
+        "400":
           description: Malformed JSON, base64, request shape, batch hash, or unsupported compression; nothing was admitted.
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/AppendEventsProblem'
-        '403':
+                $ref: "#/components/schemas/AppendEventsProblem"
+        "403":
           description: A caller Scope assertion does not match the server's trusted Scope.
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/AppendEventsProblem'
-        '409':
+                $ref: "#/components/schemas/AppendEventsProblem"
+        "409":
           description: The Idempotency-Key is not exactly sha256:<batchHash> for the submitted body.
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/AppendEventsProblem'
-        '413':
+                $ref: "#/components/schemas/AppendEventsProblem"
+        "413":
           description: The request or an event wire exceeds the configured local limit.
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/AppendEventsProblem'
-        '503':
+                $ref: "#/components/schemas/AppendEventsProblem"
+        "503":
           description: >-
             Durability could not be confirmed. The caller must retry the exact
             body with the same Idempotency-Key to reconcile the outcome.
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/AppendEventsProblem'
+                $ref: "#/components/schemas/AppendEventsProblem"
 components:
   schemas:
     Base64Bytes:
@@ -99,7 +178,7 @@ components:
       contentMediaType: application/octet-stream
       minLength: 44
       maxLength: 44
-      pattern: '^[A-Za-z0-9+/]{43}=$'
+      pattern: "^[A-Za-z0-9+/]{43}=$"
       description: Standard padded base64 encoding of exactly 32 SHA-256 digest bytes.
     RequestContextAssertion:
       type: object
@@ -116,21 +195,21 @@ components:
         - purpose
       properties:
         requestId:
-          $ref: '#/components/schemas/Base64Bytes'
+          $ref: "#/components/schemas/Base64Bytes"
         traceId:
-          $ref: '#/components/schemas/Base64Bytes'
+          $ref: "#/components/schemas/Base64Bytes"
         spanId:
-          $ref: '#/components/schemas/Base64Bytes'
+          $ref: "#/components/schemas/Base64Bytes"
         principalId:
-          $ref: '#/components/schemas/Base64Bytes'
+          $ref: "#/components/schemas/Base64Bytes"
         onBehalfOfId:
-          $ref: '#/components/schemas/Base64Bytes'
+          $ref: "#/components/schemas/Base64Bytes"
         tenantId:
-          $ref: '#/components/schemas/Base64Bytes'
+          $ref: "#/components/schemas/Base64Bytes"
         siteId:
-          $ref: '#/components/schemas/Base64Bytes'
+          $ref: "#/components/schemas/Base64Bytes"
         robotId:
-          $ref: '#/components/schemas/Base64Bytes'
+          $ref: "#/components/schemas/Base64Bytes"
         purpose:
           type: string
           minLength: 1
@@ -145,9 +224,9 @@ components:
         - batchHash
       properties:
         context:
-          $ref: '#/components/schemas/RequestContextAssertion'
+          $ref: "#/components/schemas/RequestContextAssertion"
         robotBootId:
-          $ref: '#/components/schemas/Base64Bytes'
+          $ref: "#/components/schemas/Base64Bytes"
         eventWires:
           type: array
           minItems: 1
@@ -159,7 +238,7 @@ components:
             reconstruct them from typed JSON.
           items:
             allOf:
-              - $ref: '#/components/schemas/Base64Bytes'
+              - $ref: "#/components/schemas/Base64Bytes"
             maxLength: 1398104
         compression:
           type: string
@@ -167,7 +246,7 @@ components:
           description: This local candidate accepts only uncompressed eventWires.
         batchHash:
           allOf:
-            - $ref: '#/components/schemas/Sha256Base64'
+            - $ref: "#/components/schemas/Sha256Base64"
           description: >-
             SHA-256 over the ASCII domain
             engram.append-events.batch-hash/draft-v1 followed by one NUL byte,
@@ -209,13 +288,13 @@ components:
         - retryable
       properties:
         reasonCode:
-          $ref: '#/components/schemas/EventAppendReasonCode'
+          $ref: "#/components/schemas/EventAppendReasonCode"
         humanSafeMessage:
           type: string
         retryable:
           type: boolean
         traceId:
-          $ref: '#/components/schemas/Base64Bytes'
+          $ref: "#/components/schemas/Base64Bytes"
         suggestedRecovery:
           type: string
       description: >-
@@ -231,12 +310,12 @@ components:
       properties:
         eventId:
           allOf:
-            - $ref: '#/components/schemas/Base64Bytes'
+            - $ref: "#/components/schemas/Base64Bytes"
           description: Omitted when a malformed wire did not expose a trustworthy event ID.
         status:
-          $ref: '#/components/schemas/EventAppendStatus'
+          $ref: "#/components/schemas/EventAppendStatus"
         reasonCode:
-          $ref: '#/components/schemas/EventAppendReasonCode'
+          $ref: "#/components/schemas/EventAppendReasonCode"
         admissionScope:
           type: string
           const: EVENT_ADMISSION_SCOPE_LOCAL_DEVELOPMENT_ONLY
@@ -256,7 +335,7 @@ components:
           type: string
           minLength: 1
         contentHash:
-          $ref: '#/components/schemas/Base64Bytes'
+          $ref: "#/components/schemas/Base64Bytes"
     AppendEventsResponse:
       type: object
       additionalProperties: false
@@ -271,11 +350,11 @@ components:
           x-ordered: true
           description: One result per eventWire, in the same order and with the same length.
           items:
-            $ref: '#/components/schemas/EventAppendResult'
+            $ref: "#/components/schemas/EventAppendResult"
         highestDurableSourceSequence:
           type: string
           maxLength: 20
-          pattern: '^(?:0|[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]|1844674407370955161[0-4]|18446744073709551615)$'
+          pattern: "^(?:0|[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]|1844674407370955161[0-4]|18446744073709551615)$"
           description: >-
             Optional decimal uint64 string containing the greatest source
             sequence durably accepted or identified as a duplicate in this
@@ -283,8 +362,391 @@ components:
         updateHints:
           type: array
           items:
-            $ref: '#/components/schemas/ArtifactVersionHint'
+            $ref: "#/components/schemas/ArtifactVersionHint"
         serverTime:
           type: string
           format: date-time
           description: RFC 3339 UTC timestamp produced after the append transaction completes.
+    InspectorProblemEnvelope:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required:
+            - code
+            - message
+            - retryable
+            - trace_id
+            - related_object_ids
+            - reason_code
+            - suggested_recovery
+          properties:
+            code: { type: string }
+            message: { type: string }
+            retryable: { type: boolean }
+            trace_id: { type: [string, "null"] }
+            related_object_ids:
+              type: array
+              items: { type: string }
+            reason_code: { type: [string, "null"] }
+            suggested_recovery: { type: string }
+    ExactInspectorTime:
+      type: object
+      additionalProperties: false
+      required: [seconds, nanos, rfc3339]
+      properties:
+        seconds:
+          type: string
+          pattern: "^-?[0-9]+$"
+        nanos:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        rfc3339:
+          type: string
+          format: date-time
+    UInt64Decimal:
+      type: string
+      minLength: 1
+      maxLength: 20
+      pattern: "^(?:0|[1-9][0-9]*)$"
+      description: Canonical decimal uint64; implementations additionally enforce the exact uint64 maximum.
+    LowerSha256:
+      type: string
+      minLength: 64
+      maxLength: 64
+      pattern: "^[0-9a-f]{64}$"
+    RobotSensorProjection:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          capability_id,
+          modality,
+          coordinate_frames,
+          status,
+          maximum_privacy_class,
+        ]
+      properties:
+        capability_id: { type: string, minLength: 1, maxLength: 256 }
+        modality: { type: string, minLength: 1, maxLength: 256 }
+        coordinate_frames:
+          type: array
+          maxItems: 256
+          items: { type: string, minLength: 1, maxLength: 256 }
+        status:
+          type: string
+          enum: [AVAILABLE, DEGRADED, UNAVAILABLE, REVOKED]
+        maximum_privacy_class:
+          type: string
+          enum:
+            [
+              PUBLIC,
+              SITE_INTERNAL,
+              PERSONAL,
+              SENSITIVE_PERSONAL,
+              RESTRICTED_OPERATIONAL,
+              SAFETY_CRITICAL,
+            ]
+    RobotEffectorProjection:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          capability_id,
+          effector_type,
+          coordinate_frames,
+          protected_effect_classes,
+          status,
+        ]
+      properties:
+        capability_id: { type: string, minLength: 1, maxLength: 256 }
+        effector_type: { type: string, minLength: 1, maxLength: 256 }
+        coordinate_frames:
+          type: array
+          maxItems: 256
+          items: { type: string, minLength: 1, maxLength: 256 }
+        protected_effect_classes:
+          type: array
+          maxItems: 256
+          items: { type: string, minLength: 1, maxLength: 256 }
+        status:
+          type: string
+          enum: [AVAILABLE, DEGRADED, UNAVAILABLE, REVOKED]
+    RobotSkillProjection:
+      type: object
+      additionalProperties: false
+      required: [skill_name, versions, adapter_id, certificate_present, status]
+      properties:
+        skill_name: { type: string, minLength: 1, maxLength: 256 }
+        versions:
+          type: array
+          maxItems: 256
+          items: { type: string, minLength: 1, maxLength: 256 }
+        adapter_id: { type: [string, "null"], maxLength: 256 }
+        certificate_present: { type: boolean }
+        status:
+          type: string
+          enum: [AVAILABLE, DEGRADED, UNAVAILABLE, REVOKED]
+    RobotFrameProjection:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          frame_id,
+          parent_frame_id,
+          transform_present,
+          transform_evidence_present,
+        ]
+      properties:
+        frame_id: { type: string, minLength: 1, maxLength: 256 }
+        parent_frame_id: { type: [string, "null"], maxLength: 256 }
+        transform_present: { type: boolean }
+        transform_evidence_present: { type: boolean }
+    RobotNetworkProjection:
+      type: object
+      additionalProperties: false
+      required:
+        - public_cloud_available
+        - site_network_available
+        - estimated_upstream_bytes_per_second
+        - estimated_downstream_bytes_per_second
+        - supported_transports
+      properties:
+        public_cloud_available: { type: boolean }
+        site_network_available: { type: boolean }
+        estimated_upstream_bytes_per_second:
+          $ref: "#/components/schemas/UInt64Decimal"
+        estimated_downstream_bytes_per_second:
+          $ref: "#/components/schemas/UInt64Decimal"
+        supported_transports:
+          type: array
+          maxItems: 256
+          items: { type: string, minLength: 1, maxLength: 256 }
+    RobotSafetyProjection:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          profile_id,
+          version,
+          protected_effect_classes,
+          hard_stop_conditions,
+          declared_content_hash,
+        ]
+      properties:
+        profile_id: { type: string, minLength: 1, maxLength: 256 }
+        version: { type: string, minLength: 1, maxLength: 256 }
+        protected_effect_classes:
+          type: array
+          maxItems: 256
+          items: { type: string, minLength: 1, maxLength: 256 }
+        hard_stop_conditions:
+          type: array
+          maxItems: 256
+          items: { type: string, minLength: 1, maxLength: 256 }
+        declared_content_hash:
+          $ref: "#/components/schemas/LowerSha256"
+    RobotManifestProjection:
+      type: object
+      additionalProperties: false
+      required:
+        - manifest_storage_sha256
+        - declared_content_hash
+        - integrity_verified
+        - signature_present
+        - embodiment_family
+        - issued_at
+        - sensors
+        - effectors
+        - skills
+        - frames
+        - privacy_classes
+        - local_model_capabilities
+        - network
+        - offline_capabilities_defined
+        - safety_profile
+      properties:
+        manifest_storage_sha256: { $ref: "#/components/schemas/LowerSha256" }
+        declared_content_hash: { $ref: "#/components/schemas/LowerSha256" }
+        integrity_verified: { type: boolean, const: false }
+        signature_present: { type: boolean }
+        embodiment_family: { type: string, minLength: 1, maxLength: 256 }
+        issued_at: { $ref: "#/components/schemas/ExactInspectorTime" }
+        sensors:
+          type: array
+          maxItems: 256
+          items: { $ref: "#/components/schemas/RobotSensorProjection" }
+        effectors:
+          type: array
+          maxItems: 256
+          items: { $ref: "#/components/schemas/RobotEffectorProjection" }
+        skills:
+          type: array
+          maxItems: 256
+          items: { $ref: "#/components/schemas/RobotSkillProjection" }
+        frames:
+          type: array
+          maxItems: 256
+          items: { $ref: "#/components/schemas/RobotFrameProjection" }
+        privacy_classes:
+          type: array
+          maxItems: 256
+          items:
+            type: string
+            enum:
+              [
+                PUBLIC,
+                SITE_INTERNAL,
+                PERSONAL,
+                SENSITIVE_PERSONAL,
+                RESTRICTED_OPERATIONAL,
+                SAFETY_CRITICAL,
+              ]
+        local_model_capabilities:
+          type: array
+          maxItems: 256
+          items: { type: string, minLength: 1, maxLength: 256 }
+        network: { $ref: "#/components/schemas/RobotNetworkProjection" }
+        offline_capabilities_defined: { type: boolean, const: false }
+        safety_profile: { $ref: "#/components/schemas/RobotSafetyProjection" }
+    RobotCompatibilityDiff:
+      type: object
+      additionalProperties: false
+      required:
+        - previous_manifest_version
+        - compatibility_kind
+        - changed_domains
+        - invalidates_bindings
+        - invalidates_compiled_memory
+        - requires_immediate_activation
+        - may_require_operator_approval
+        - classification_only
+      properties:
+        previous_manifest_version:
+          { type: string, minLength: 1, maxLength: 256 }
+        compatibility_kind:
+          type: string
+          enum: [COMPATIBLE, ADDITIVE, RESTRICTIVE, MIXED, INDETERMINATE]
+        changed_domains:
+          type: array
+          uniqueItems: true
+          maxItems: 11
+          items:
+            type: string
+            enum:
+              [
+                EMBODIMENT,
+                SOFTWARE,
+                SENSORS,
+                EFFECTORS,
+                SKILLS,
+                FRAMES,
+                PAYLOAD_AND_REACH,
+                PRIVACY,
+                LOCAL_MODELS,
+                NETWORK,
+                SAFETY,
+              ]
+        invalidates_bindings: { type: boolean }
+        invalidates_compiled_memory: { type: boolean }
+        requires_immediate_activation: { type: boolean }
+        may_require_operator_approval: { type: boolean }
+        classification_only: { type: boolean, const: true }
+    RobotManifestHistoryVersion:
+      allOf:
+        - $ref: "#/components/schemas/RobotManifestProjection"
+        - type: object
+          required:
+            - manifest_version
+            - activation_generation
+            - active_at_read
+            - registered_at
+            - activated_at
+            - change_from_previous_activation
+          properties:
+            manifest_version: { type: string, minLength: 1, maxLength: 256 }
+            activation_generation:
+              oneOf:
+                - $ref: "#/components/schemas/UInt64Decimal"
+                - type: "null"
+            active_at_read: { type: boolean }
+            registered_at: { $ref: "#/components/schemas/ExactInspectorTime" }
+            activated_at:
+              oneOf:
+                - $ref: "#/components/schemas/ExactInspectorTime"
+                - type: "null"
+            change_from_previous_activation:
+              oneOf:
+                - $ref: "#/components/schemas/RobotCompatibilityDiff"
+                - type: "null"
+      unevaluatedProperties: false
+    RobotManifestHistoryEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - contract_version
+        - authority_evaluated
+        - activation_approval_evaluated
+        - runtime_capability_evaluated
+        - connectivity_status_available
+        - access_profile
+        - declaration_profile
+        - projection_profile
+        - projection_omissions
+        - integrity_profile
+        - scope_interpretation
+        - diff_basis
+        - diff_recorded_at_activation
+        - robot_id
+        - active_manifest_version_at_read
+        - active_activation_generation_at_read
+        - versions
+      properties:
+        contract_version:
+          {
+            type: string,
+            const: engram.inspector-robot-manifest-history/draft-v1,
+          }
+        authority_evaluated: { type: boolean, const: false }
+        activation_approval_evaluated: { type: boolean, const: false }
+        runtime_capability_evaluated: { type: boolean, const: false }
+        connectivity_status_available: { type: boolean, const: false }
+        access_profile:
+          { type: string, const: engram.local-memory-inspector-capability/v1 }
+        declaration_profile:
+          { type: string, const: RETAINED_MANIFEST_DECLARATIONS }
+        projection_profile:
+          { type: string, const: BOUNDED_SAFE_MANIFEST_PROJECTION }
+        projection_omissions:
+          type: array
+          prefixItems:
+            - { type: string, const: SOFTWARE_VERSIONS }
+            - { type: string, const: PAYLOAD_AND_REACH_LIMITS }
+            - { type: string, const: SKILL_PROCEDURE_IDS }
+            - { type: string, const: FRAME_TRANSFORM_VALUES }
+            - { type: string, const: SIGNATURE_CERTIFICATE_AND_EVIDENCE_BYTES }
+          minItems: 5
+          maxItems: 5
+        integrity_profile: { type: string, const: UNVERIFIED_DRAFT }
+        scope_interpretation:
+          { type: string, const: ABSENCE_MEANS_NOT_VISIBLE_IN_CURRENT_SCOPE }
+        diff_basis:
+          { type: string, const: RECOMPUTED_WITH_CURRENT_DRAFT_CLASSIFIER }
+        diff_recorded_at_activation: { type: boolean, const: false }
+        robot_id:
+          type: string
+          format: uuid
+          pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        active_manifest_version_at_read:
+          { type: string, minLength: 1, maxLength: 256 }
+        active_activation_generation_at_read:
+          { $ref: "#/components/schemas/UInt64Decimal" }
+        versions:
+          type: array
+          minItems: 1
+          maxItems: 256
+          items: { $ref: "#/components/schemas/RobotManifestHistoryVersion" }

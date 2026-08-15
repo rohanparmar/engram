@@ -16,6 +16,8 @@ use crate::events::{scope_transaction, SiteEventContext};
 
 const MAX_ACTIVE_MANIFESTS: u64 = 256;
 const MAX_ACTIVE_MANIFEST_BYTES: u64 = 16 * 1024 * 1024;
+const MAX_MANIFEST_HISTORY_VERSIONS: u64 = 256;
+const MAX_MANIFEST_HISTORY_BYTES: u64 = 16 * 1024 * 1024;
 
 /// Stable failures for the concrete `PostgreSQL` registry.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -115,6 +117,47 @@ pub struct ActiveRobotManifest {
     pub registered_at: DateTime<Utc>,
     /// Integrity remains unverified until the protocol defines a canonical preimage.
     pub integrity_verified: bool,
+}
+
+/// One immutable manifest version in its original activation order.
+#[derive(Clone, PartialEq)]
+pub struct RobotManifestHistoryVersion {
+    /// Validated immutable manifest bytes projected into the core domain.
+    pub manifest: ValidatedRobotManifest,
+    /// Server-owned actor that registered this immutable version.
+    pub registered_by_actor_id: Uuid,
+    /// Durable version registration time.
+    pub registered_at: DateTime<Utc>,
+    /// Activation provenance, or `None` for a retained version never activated.
+    pub activation: Option<RobotManifestActivation>,
+    /// Integrity remains unverified until the protocol defines a canonical preimage.
+    pub integrity_verified: bool,
+    /// Conservative comparison from the immediately preceding activation.
+    pub compatibility_from_previous: Option<CompatibilityDiff>,
+}
+
+/// Server-owned provenance for one immutable manifest activation.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RobotManifestActivation {
+    /// Exact monotonic activation generation.
+    pub generation: u64,
+    /// Actor recorded by the activation trigger.
+    pub activated_by_actor_id: Uuid,
+    /// Durable server-owned activation time.
+    pub activated_at: DateTime<Utc>,
+}
+
+/// Bounded immutable activation history for one Scope-visible robot.
+#[derive(Clone, PartialEq)]
+pub struct RobotManifestHistory {
+    /// Robot identity requested by the caller.
+    pub robot_id: Uuid,
+    /// Exact currently active immutable version.
+    pub active_manifest_version: String,
+    /// Current cache-invalidation generation.
+    pub active_activation_generation: u64,
+    /// Oldest-to-newest immutable activation history.
+    pub versions: Vec<RobotManifestHistoryVersion>,
 }
 
 /// Concrete local-development `PostgreSQL` registry.
@@ -297,6 +340,182 @@ pub async fn list_active_manifests_in_scoped_transaction(
         )
         .await?;
     rows.iter().map(active_from_row).collect()
+}
+
+/// Reads one robot's bounded immutable activation history inside an already-scoped transaction.
+///
+/// Absence means no matching robot history is visible in the caller's current
+/// tenant, site, and purpose Scope. It is not a global non-existence claim.
+///
+/// # Errors
+///
+/// Returns [`RobotRegistryError`] for database, resource, or stored-state failures.
+pub async fn list_manifest_history_in_scoped_transaction(
+    transaction: &Transaction<'_>,
+    robot_id: Uuid,
+) -> Result<Option<RobotManifestHistory>, RobotRegistryError> {
+    let bounds = transaction
+        .query_one(
+            "SELECT count(*)::text,
+                    COALESCE(sum(octet_length(version.manifest_wire)), 0)::text
+             FROM engram.robot_manifest_versions AS version
+             WHERE version.robot_id = $1",
+            &[&robot_id],
+        )
+        .await?;
+    let version_count = exact_u64(bounds.get::<_, String>(0).as_str())?;
+    let manifest_bytes = exact_u64(bounds.get::<_, String>(1).as_str())?;
+    if version_count > MAX_MANIFEST_HISTORY_VERSIONS || manifest_bytes > MAX_MANIFEST_HISTORY_BYTES
+    {
+        return Err(RobotRegistryError::ResourceLimit);
+    }
+    if version_count == 0 {
+        return Ok(None);
+    }
+
+    let rows = transaction
+        .query(
+            "SELECT active.active_manifest_version,
+                    active.activation_generation::text,
+                    version.robot_id,
+                    version.manifest_version,
+                    version.manifest_wire,
+                    version.manifest_storage_sha256,
+                    version.declared_content_hash,
+                    version.registered_by_actor_id,
+                    version.registered_at,
+                    version.integrity_verified,
+                    history.activation_generation::text,
+                    history.activated_by_actor_id,
+                    history.activated_at
+             FROM engram.robot_manifest_versions AS version
+             JOIN engram.robot_manifest_active AS active
+               ON active.tenant_id = version.tenant_id
+              AND active.site_id = version.site_id
+              AND active.robot_id = version.robot_id
+             LEFT JOIN engram.robot_manifest_activations AS history
+               ON history.tenant_id = version.tenant_id
+              AND history.site_id = version.site_id
+              AND history.robot_id = version.robot_id
+              AND history.manifest_version = version.manifest_version
+             WHERE version.robot_id = $1
+             ORDER BY history.activation_generation NULLS LAST,
+                      version.registered_at,
+                      version.manifest_version",
+            &[&robot_id],
+        )
+        .await?;
+    if u64::try_from(rows.len()).map_err(|_| RobotRegistryError::InvalidStoredState)?
+        != version_count
+    {
+        return Err(RobotRegistryError::InvalidStoredState);
+    }
+
+    history_from_rows(robot_id, &rows).map(Some)
+}
+
+fn history_from_rows(
+    requested_robot_id: Uuid,
+    rows: &[Row],
+) -> Result<RobotManifestHistory, RobotRegistryError> {
+    let first = rows.first().ok_or(RobotRegistryError::InvalidStoredState)?;
+    let active_manifest_version: String = first.get(0);
+    let active_activation_generation = exact_u64(first.get::<_, String>(1).as_str())?;
+    let mut versions = Vec::with_capacity(rows.len());
+    let mut previous_activated_manifest: Option<ValidatedRobotManifest> = None;
+    let mut expected_activation_generation = 1_u64;
+    for row in rows {
+        if row.get::<_, String>(0) != active_manifest_version
+            || exact_u64(row.get::<_, String>(1).as_str())? != active_activation_generation
+        {
+            return Err(RobotRegistryError::InvalidStoredState);
+        }
+        let stored_robot_id: Uuid = row.get(2);
+        let manifest_version: String = row.get(3);
+        let wire: Vec<u8> = row.get(4);
+        let stored_digest = exact_digest(row.get(5))?;
+        let declared_content_hash = exact_digest(row.get(6))?;
+        let manifest = ValidatedRobotManifest::decode_exact(&wire)?;
+        let integrity_verified: bool = row.get(9);
+        if stored_robot_id != requested_robot_id
+            || manifest.identity().robot_id().as_bytes() != requested_robot_id.as_bytes()
+            || manifest.identity().manifest_version() != manifest_version
+            || manifest.identity().storage_digest() != &stored_digest
+            || manifest.identity().declared_content_hash() != &declared_content_hash
+            || integrity_verified
+        {
+            return Err(RobotRegistryError::InvalidStoredState);
+        }
+        let activation_generation_text: Option<String> = row.get(10);
+        let activated_by_actor_id: Option<Uuid> = row.get(11);
+        let activated_at: Option<DateTime<Utc>> = row.get(12);
+        let activation = match (
+            activation_generation_text,
+            activated_by_actor_id,
+            activated_at,
+        ) {
+            (Some(generation), Some(activated_by_actor_id), Some(activated_at)) => {
+                let generation = exact_u64(&generation)?;
+                if generation != expected_activation_generation {
+                    return Err(RobotRegistryError::InvalidStoredState);
+                }
+                expected_activation_generation = expected_activation_generation
+                    .checked_add(1)
+                    .ok_or(RobotRegistryError::InvalidStoredState)?;
+                Some(RobotManifestActivation {
+                    generation,
+                    activated_by_actor_id,
+                    activated_at,
+                })
+            }
+            (None, None, None) => None,
+            _ => return Err(RobotRegistryError::InvalidStoredState),
+        };
+        let compatibility_from_previous = if activation.is_some() {
+            previous_activated_manifest
+                .as_ref()
+                .map(|previous| previous.diff(&manifest))
+                .transpose()?
+        } else {
+            None
+        };
+        if activation.is_some() {
+            previous_activated_manifest = Some(manifest.clone());
+        }
+        versions.push(RobotManifestHistoryVersion {
+            manifest,
+            registered_by_actor_id: row.get(7),
+            registered_at: row.get(8),
+            integrity_verified,
+            activation,
+            compatibility_from_previous,
+        });
+    }
+    let active = versions
+        .iter()
+        .find(|version| {
+            version.activation.as_ref().is_some_and(|activation| {
+                activation.generation == active_activation_generation
+                    && version.manifest.identity().manifest_version() == active_manifest_version
+            })
+        })
+        .ok_or(RobotRegistryError::InvalidStoredState)?;
+    if active.manifest.identity().manifest_version() != active_manifest_version
+        || versions
+            .iter()
+            .filter(|version| version.activation.is_some())
+            .count()
+            != usize::try_from(active_activation_generation)
+                .map_err(|_| RobotRegistryError::InvalidStoredState)?
+    {
+        return Err(RobotRegistryError::InvalidStoredState);
+    }
+    Ok(RobotManifestHistory {
+        robot_id: requested_robot_id,
+        active_manifest_version,
+        active_activation_generation,
+        versions,
+    })
 }
 
 async fn lock_robot(

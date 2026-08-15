@@ -249,6 +249,32 @@ The route labels `integrity_profile: UNVERIFIED_DRAFT` and
 bytes as a portable canonical signature preimage, invent offline operating
 bounds, grant Authority, or expose an onboarding write surface.
 
+### `GET /v1/robots/{robot_id}/manifest-history`
+
+Present the same memory capability only in `X-Engram-Memory-Capability`.
+Authorization precedes UUID/query interpretation; the robot ID must be one
+canonical lowercase UUIDv7, every query string is rejected, and a missing or
+RLS-hidden robot returns the same `404`. Nested robot responses are
+`Cache-Control: no-store` with `Vary: X-Engram-Memory-Capability`.
+
+The route reads one repeatable-read, Scope-filtered snapshot of at most 256
+retained immutable versions and 16 MiB of retained wire, failing closed rather
+than truncating. Activated versions are ordered only by exact activation
+generation; never-activated retained versions follow deterministically and
+carry null activation facts. The active token is labelled `*_at_read`.
+Adjacent activated versions are compared by the Core classifier in the
+previous-to-current direction.
+
+`diff_basis: RECOMPUTED_WITH_CURRENT_DRAFT_CLASSIFIER` and
+`diff_recorded_at_activation: false` make the evidence boundary explicit. The
+classification is not a persisted historical decision, activation approval,
+Authority, runtime availability, connectivity, verified integrity, or proof a
+physical capability works. The response is a bounded safe summary: software
+versions, detailed payload/reach limits, procedure IDs, transform values and
+evidence, and signature/certificate/evidence bytes are deliberately omitted.
+Raw retained wire, purpose Scope, actor IDs, and capability material are never
+returned.
+
 ### `GET /v1/sync`
 
 Present the same exact local memory capability in

@@ -27,9 +27,9 @@
           <p class="product-mark">ENGRAM / ROBOT REGISTRY</p>
           <h1>What can this robot safely claim?</h1>
           <p class="lede">
-            Inspect the active immutable manifest version, its cache generation,
-            and the capabilities exposed to future compiler and verification
-            consumers.
+            Inspect active and retained immutable manifest declarations, cache
+            generations, and current Draft compatibility classifications.
+            Runtime capability and connectivity are not evaluated here.
           </p>
         </div>
         <span class="environment">LOCALHOST ALPHA</span>
@@ -101,6 +101,26 @@
               >Active versions, generations, capabilities, and source gaps will
               appear here.</span
             >
+          </div>
+        </div>
+      </section>
+      <section class="results-panel" aria-labelledby="history-title">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">03 / RETAINED HISTORY</p>
+            <h2 id="history-title">Version history &amp; compatibility</h2>
+          </div>
+          <p>One robot at a time; no activation or approval controls.</p>
+        </div>
+        <div
+          id="robot-history-results"
+          aria-live="polite"
+          aria-busy="false"
+          tabindex="-1"
+        >
+          <div class="state-card">
+            <strong>No history loaded</strong>
+            <span>Select “Load retained history” on a scoped robot.</span>
           </div>
         </div>
       </section>

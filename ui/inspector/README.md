@@ -126,10 +126,22 @@ lookup. It renders each active immutable manifest version and activation
 generation, sensor/effector/skill/frame/privacy/model/network/safety facts, and
 the explicit absence of defined offline-capability and canonical-signature
 semantics. It never upgrades declared hashes or a present signature assertion
-to verified integrity. Capability transport is restricted to literal loopback
-hosts; changing scope cancels and clears the prior read, and older overlapping
-responses cannot replace the latest result. Protobuf `uint64` values remain
-exact decimal strings in the browser contract.
+to verified integrity. Every capability and network value is labelled as a
+retained declaration rather than runtime availability or connectivity.
+
+Each active card can lazily load one robot's bounded retained version history
+into a single shared panel. Activated versions are ordered by generation,
+never-activated versions remain visibly distinct, and the active marker is
+explicitly `ACTIVE AT READ`. Adjacent compatibility classifications are
+recomputed by the server's current Draft classifier; the UI labels them as
+classification-only and not activation approval, a recorded historical
+decision, Authority, or physical proof. The panel is a bounded safe summary
+and explicitly names omitted software, detailed limits, procedure, transform,
+and secret byte fields. It has no activation or approval controls. Capability
+transport is restricted to literal loopback hosts; changing scope cancels and
+clears both reads, and older overlapping registry or history responses cannot
+replace the latest result. Protobuf `uint64` values remain exact decimal
+strings in the browser contract.
 
 The Sync Inspector is a query-free fleet read over `GET /v1/sync`. It renders
 bounded persisted Hub heads, exact session/cursor facts, durable Event-result
