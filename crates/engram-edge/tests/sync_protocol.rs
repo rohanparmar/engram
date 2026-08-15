@@ -9,11 +9,11 @@ use engram_core::proto::{
 use engram_core::sync::{operation_digest, ordered_event_batch_hash};
 use engram_edge::sync::protocol::{
     build_event_batch, build_evidence_manifest, build_evidence_upload_complete, build_goodbye,
-    build_heartbeat, build_hello, validate_event_ack, validate_event_ack_with_durable_sequences,
-    validate_evidence_durability_ack, validate_evidence_manifest_ack,
-    validate_evidence_upload_ticket, validate_goodbye, validate_hello_ack, LocalEventResultStatus,
-    LocalEventWire, LocalEvidenceManifestDisposition, LocalSyncScope, ProtocolError,
-    ValidatedHelloAck,
+    build_heartbeat, build_hello, build_hello_with_artifact_versions, validate_event_ack,
+    validate_event_ack_with_durable_sequences, validate_evidence_durability_ack,
+    validate_evidence_manifest_ack, validate_evidence_upload_ticket, validate_goodbye,
+    validate_hello_ack, LocalEventResultStatus, LocalEventWire, LocalEvidenceManifestDisposition,
+    LocalSyncScope, ProtocolError, ValidatedHelloAck,
 };
 use prost::Message;
 use prost_types::Timestamp;
@@ -95,15 +95,7 @@ fn evidence_entry(seed: u8) -> EvidenceManifestEntry {
 fn negotiated(session_id: [u8; 16], cursor: &SyncCursor) -> ValidatedHelloAck {
     let scope = scope();
     let offered = vec!["1.0.0-draft.1".to_owned()];
-    let request = build_hello(
-        &scope,
-        &offered,
-        &[],
-        Some(cursor.clone()),
-        v7(240),
-        v7(241),
-    )
-    .unwrap();
+    let request = build_hello(&scope, &offered, Some(cursor.clone()), v7(240), v7(241)).unwrap();
     let response = hub_message(
         v7(242),
         v7(241),
@@ -169,7 +161,7 @@ fn hello_negotiates_one_exact_local_scope_and_presence_aware_cursor() {
         content_hash: vec![0x41; 32],
     }];
     let resume = cursor(&scope, 12);
-    let hello = build_hello(
+    let hello = build_hello_with_artifact_versions(
         &scope,
         &offered,
         &local_artifacts,
@@ -248,15 +240,7 @@ fn hello_canonicalizes_an_unordered_site_artifact_snapshot() {
     let trace_id = v7(16);
     let session_id = v7(17);
     let resume = cursor(&scope, 18);
-    let hello = build_hello(
-        &scope,
-        &offered,
-        &[],
-        Some(resume.clone()),
-        message_id,
-        trace_id,
-    )
-    .unwrap();
+    let hello = build_hello(&scope, &offered, Some(resume.clone()), message_id, trace_id).unwrap();
     let response = hub_message(
         v7(19),
         trace_id,
@@ -305,12 +289,55 @@ fn hello_canonicalizes_an_unordered_site_artifact_snapshot() {
 }
 
 #[test]
+fn hello_ack_rejects_malformed_site_artifact_mapping() {
+    let scope = scope();
+    let offered = vec!["1.0.0-draft.1".to_owned()];
+    let message_id = v7(65);
+    let trace_id = v7(66);
+    let session_id = v7(67);
+    let resume = cursor(&scope, 68);
+    let hello = build_hello(&scope, &offered, Some(resume.clone()), message_id, trace_id).unwrap();
+    let response = hub_message(
+        v7(69),
+        trace_id,
+        session_id,
+        message_id,
+        sync_message::Body::HelloAck(SyncHelloAck {
+            site_artifact_versions: vec![ArtifactVersion {
+                name: "model/alpha".to_owned(),
+                version: "1".to_owned(),
+                content_hash: vec![0x51; 33],
+            }],
+            maximum_event_batch_size: 32,
+            selected_version: Some(ProtocolVersion {
+                canonical_semver: "1.0.0-draft.1".to_owned(),
+            }),
+            resume_cursor: Some(resume.clone()),
+            session: Some(SyncSession {
+                session_id: session_id.to_vec(),
+                session_epoch: 1,
+                tenant_id: scope.tenant_id().to_vec(),
+                site_id: scope.site_id().to_vec(),
+                robot_id: scope.robot_id().to_vec(),
+                robot_boot_id: scope.robot_boot_id().to_vec(),
+            }),
+            ..SyncHelloAck::default()
+        }),
+    );
+
+    assert_eq!(
+        validate_hello_ack(&scope, &offered, Some(&resume), false, &hello, &response),
+        Err(ProtocolError::InvalidAcknowledgement)
+    );
+}
+
+#[test]
 fn hello_rejects_cross_scope_cursor_and_oversized_evidence_capacity() {
     let scope = scope();
     let message_id = v7(20);
     let trace_id = v7(21);
     let offered = vec!["1.0.0-draft.1".to_owned()];
-    let hello = build_hello(&scope, &offered, &[], None, message_id, trace_id).unwrap();
+    let hello = build_hello(&scope, &offered, None, message_id, trace_id).unwrap();
     let session_id = v7(22);
     let mut wrong_cursor = cursor(&scope, 23);
     wrong_cursor.site_id = v7(24).to_vec();
@@ -350,7 +377,7 @@ fn pending_replay_accepts_a_newer_hub_cursor_without_advancing_local_state() {
     let scope = scope();
     let offered = vec!["1.0.0-draft.1".to_owned()];
     let prior = cursor(&scope, 26);
-    let hello = build_hello(&scope, &offered, &[], Some(prior.clone()), v7(27), v7(28)).unwrap();
+    let hello = build_hello(&scope, &offered, Some(prior.clone()), v7(27), v7(28)).unwrap();
     let session_id = v7(29);
     let mut current = cursor(&scope, 30);
     current.durably_resolved_through_source_sequence = Some(0);

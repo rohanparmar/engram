@@ -10,8 +10,8 @@ use ed25519_dalek::SigningKey;
 use engram_core::event::{decode_and_validate, evidence_object_schema_registration};
 use engram_core::proto::engram_memory_service_client::EngramMemoryServiceClient;
 use engram_core::proto::{
-    sync_message, ArtifactVersion, EventEnvelope, EvidenceKind, HubDurabilityReceipt, SyncCursor,
-    SyncMessage,
+    sync_message, ArtifactVersion, EventEnvelope, EvidenceKind, HubDurabilityReceipt,
+    ProtocolVersion, SyncCursor, SyncHelloAck, SyncMessage, SyncSession,
 };
 use engram_core::signature::{sign, KeyValidity, SigningKeyRecord};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
@@ -119,6 +119,32 @@ async fn stalled_hello_ack_is_bounded_and_preserves_edge_sync_state() {
     stop.send(())
         .expect("stalled server stop receiver remains open");
     server.await.expect("stalled server task joins");
+}
+
+#[tokio::test]
+async fn malformed_hello_ack_does_not_install_an_edge_cursor() {
+    let temporary = TempDir::new();
+    let ledger_path = temporary.path().join("edge.sqlite3");
+    seed_edge_ledger(&ledger_path, &signed_contiguous_golden_event());
+    assert_eq!(edge_sync_row_counts(&ledger_path), [0; 5]);
+
+    let (endpoint, stop, server) = start_server(MalformedHelloAckHandler).await;
+    let config = LocalSyncConfig::try_new(endpoint, uuid(PEER_ID).into_bytes(), edge_scope())
+        .expect("loopback malformed-peer configuration is valid");
+
+    assert_eq!(
+        synchronize_local_events_until_idle(&ledger_path, config).await,
+        Err(LocalSyncError::Protocol)
+    );
+    assert_eq!(
+        edge_sync_row_counts(&ledger_path),
+        [0; 5],
+        "a malformed HELLO_ACK cannot install even the initial cursor"
+    );
+
+    stop.send(())
+        .expect("malformed peer stop receiver remains open");
+    server.await.expect("malformed peer server task joins");
 }
 
 #[tokio::test]
@@ -451,7 +477,6 @@ async fn commit_hub_event_and_drop_ack(
     let hello = build_hello(
         &scope,
         &offered_versions,
-        &[],
         None,
         Uuid::now_v7().into_bytes(),
         Uuid::now_v7().into_bytes(),
@@ -1078,6 +1103,73 @@ impl RawSyncStreamHandler for StalledStreamHandler {
     fn handle(&mut self, _message: ExactSyncMessage) -> RawSyncHandlerFuture<'_> {
         self.handled.fetch_add(1, Ordering::SeqCst);
         Box::pin(std::future::ready(Ok(RawSyncOutcome::Continue(None))))
+    }
+}
+
+#[derive(Clone, Copy)]
+struct MalformedHelloAckHandler;
+
+struct MalformedHelloAckStreamHandler;
+
+impl RawSyncHandler for MalformedHelloAckHandler {
+    type StreamHandler = MalformedHelloAckStreamHandler;
+
+    fn open_stream(&self, _context: RawSyncStreamContext) -> Self::StreamHandler {
+        MalformedHelloAckStreamHandler
+    }
+}
+
+impl RawSyncStreamHandler for MalformedHelloAckStreamHandler {
+    fn handle(&mut self, message: ExactSyncMessage) -> RawSyncHandlerFuture<'_> {
+        let request = message.message();
+        let Some(sync_message::Body::Hello(hello)) = request.body.as_ref() else {
+            return Box::pin(std::future::ready(Ok(RawSyncOutcome::Close(None))));
+        };
+        let session_id = Uuid::now_v7().into_bytes();
+        let scope = edge_scope();
+        let body = SyncHelloAck {
+            selected_version: Some(hello.protocol_versions.first().cloned().unwrap_or(
+                ProtocolVersion {
+                    canonical_semver: "1.0.0-draft.1".to_owned(),
+                },
+            )),
+            session: Some(SyncSession {
+                session_id: session_id.to_vec(),
+                session_epoch: 1,
+                tenant_id: scope.tenant_id().to_vec(),
+                site_id: scope.site_id().to_vec(),
+                robot_id: scope.robot_id().to_vec(),
+                robot_boot_id: scope.robot_boot_id().to_vec(),
+            }),
+            resume_cursor: Some(SyncCursor {
+                opaque_token: vec![0x41; 32],
+                durably_resolved_through_source_sequence: None,
+                tenant_id: scope.tenant_id().to_vec(),
+                site_id: scope.site_id().to_vec(),
+                robot_id: scope.robot_id().to_vec(),
+                robot_boot_id: scope.robot_boot_id().to_vec(),
+                checkpoint_receipt_id: Uuid::now_v7().as_bytes().to_vec(),
+            }),
+            maximum_event_batch_size: 64,
+            site_artifact_versions: vec![ArtifactVersion {
+                name: "model/alpha".to_owned(),
+                version: "1".to_owned(),
+                content_hash: vec![0x51; 33],
+            }],
+            ..SyncHelloAck::default()
+        };
+        let body_wire = body.encode_to_vec();
+        let response = SyncMessage {
+            message_id: Uuid::now_v7().as_bytes().to_vec(),
+            trace_id: request.trace_id.clone(),
+            session_id: session_id.to_vec(),
+            in_reply_to_message_id: request.message_id.clone(),
+            operation_digest: engram_core::sync::operation_digest(4, &body_wire).to_vec(),
+            body: Some(sync_message::Body::HelloAck(body)),
+        };
+        Box::pin(std::future::ready(Ok(RawSyncOutcome::Close(Some(
+            response,
+        )))))
     }
 }
 

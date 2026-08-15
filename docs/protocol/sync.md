@@ -87,6 +87,46 @@ build-metadata-bearing offers fail terminally with
 `ENGRAM_ERROR_CODE_INVALID_ARGUMENT`. The Hub never selects a value outside the
 exact mutual set.
 
+## Artifact-version handshake profile
+
+`SyncHello.local_artifact_versions` and
+`SyncHelloAck.site_artifact_versions` use a bounded comparison profile. A
+collection contains at most 256 entries. Each `name` and `version` is 1–256
+bytes of visible ASCII (`0x21`–`0x7e`), each `content_hash` is exactly 32 bytes,
+and names are unique within the collection. Input order is not authoritative;
+validated in-process values are canonicalized by ascending artifact name. An
+empty collection is valid.
+
+The Edge inventory is an unauthenticated assertion only. It cannot select or
+suppress a Hub result. Every successful `HELLO_ACK` contains the Hub's complete
+configured current site snapshot, including entries that match the Edge
+assertion; it is not a server-computed diff. The Edge treats the validated
+snapshot as comparison-only update hints. Neither field proves installed
+state, authorizes package download or signature acceptance, or permits staging
+or activation of a policy, model, risk profile, or schema.
+
+Hints are opportunistic handshake output only. The candidate sends no idle
+push or artifact poll, and the daemon retains its existing no-local-work gate:
+it does not open a stream solely to refresh hints. A site snapshot change after
+the latest successful handshake becomes visible only on a later handshake
+triggered by unrelated Event/Evidence work or reconnect. The daemon retains
+the latest validated snapshot only in process; `/health` publishes only its
+observed flag, generation, and entry count, never artifact names, versions, or
+hashes. This observation is not readiness, degraded-mode, persistence, or
+activation authority.
+
+This sync profile is intentionally separate from the Draft
+`RobotManifest.software_versions` validator. Their current token rules are not
+interchangeable, and converging them requires an explicit accepted contract
+rather than validator reuse by implication.
+
+Rust compatibility within this unreleased Draft is explicit:
+`build_hello` retains its pre-M3-004 five-argument wrapper, while
+`build_hello_with_artifact_versions` is the assertion-aware builder.
+`LocalSyncRunSummary` now contains a `Vec<ArtifactVersion>` and therefore no
+longer implements `Copy`; this is a source compatibility break for exhaustive
+struct literals/patterns and `Copy` bounds. No released EMP API is changed.
+
 ## Event lane
 
 ### Exact-wire batch

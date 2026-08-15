@@ -7,6 +7,7 @@
 use std::fmt::{Debug, Display, Formatter};
 use std::net::IpAddr;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use axum::http::Uri;
 use engram_core::artifact::canonicalize_artifact_versions;
@@ -22,6 +23,56 @@ pub(crate) use client::run_reconnecting_local_event_sync;
 pub use client::{synchronize_local_events_until_idle, LocalSyncError, LocalSyncRunSummary};
 
 use protocol::LocalSyncScope;
+
+/// In-process observation of the latest validated Hub artifact snapshot.
+///
+/// This state is comparison-only: it is neither durable installed state nor
+/// authority to download, stage, or activate an artifact.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct ArtifactHintState {
+    inner: Arc<Mutex<ArtifactHintStateInner>>,
+}
+
+#[derive(Debug, Default)]
+struct ArtifactHintStateInner {
+    generation: u64,
+    snapshot: Option<Arc<[ArtifactVersion]>>,
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub(crate) struct ArtifactHintObservation {
+    pub(crate) observed: bool,
+    pub(crate) generation: u64,
+    pub(crate) count: usize,
+}
+
+impl ArtifactHintState {
+    pub(crate) fn observe(&self, snapshot: &[ArtifactVersion]) {
+        let mut inner = self.lock();
+        inner.generation = inner.generation.saturating_add(1);
+        inner.snapshot = Some(Arc::from(snapshot));
+    }
+
+    pub(crate) fn observation(&self) -> ArtifactHintObservation {
+        let inner = self.lock();
+        ArtifactHintObservation {
+            observed: inner.snapshot.is_some(),
+            generation: inner.generation,
+            count: inner.snapshot.as_ref().map_or(0, |snapshot| snapshot.len()),
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn latest(&self) -> Option<Arc<[ArtifactVersion]>> {
+        Some(Arc::clone(self.lock().snapshot.as_ref()?))
+    }
+
+    fn lock(&self) -> MutexGuard<'_, ArtifactHintStateInner> {
+        self.inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+}
 
 /// Explicit peer, Scope, and optional workload-mTLS transport configuration.
 #[derive(Clone)]

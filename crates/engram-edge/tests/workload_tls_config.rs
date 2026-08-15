@@ -2,8 +2,11 @@
 
 use std::path::PathBuf;
 
+use engram_core::proto::ArtifactVersion;
 use engram_edge::sync::protocol::LocalSyncScope;
-use engram_edge::sync::{EvidenceUploadConfig, LocalSyncConfig, WorkloadTlsClientConfig};
+use engram_edge::sync::{
+    EvidenceUploadConfig, LocalSyncConfig, LocalSyncConfigError, WorkloadTlsClientConfig,
+};
 use uuid::Uuid;
 
 const UUIDS: [&str; 5] = [
@@ -57,6 +60,23 @@ fn plaintext_candidate_remains_explicit_loopback_only() {
         scope(),
     )
     .is_err());
+}
+
+#[test]
+fn malformed_local_artifact_configuration_fails_at_mapping_boundary() {
+    let config =
+        LocalSyncConfig::try_new("http://127.0.0.1:50051".to_owned(), id(UUIDS[4]), scope())
+            .expect("base local sync configuration is valid");
+    let result = config.try_with_local_artifact_versions(vec![ArtifactVersion {
+        name: "model/alpha".to_owned(),
+        version: "1".to_owned(),
+        content_hash: vec![0x51; 33],
+    }]);
+
+    assert_eq!(
+        result.unwrap_err(),
+        LocalSyncConfigError::InvalidArtifactVersions
+    );
 }
 
 #[test]

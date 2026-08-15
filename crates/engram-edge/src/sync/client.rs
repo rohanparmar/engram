@@ -35,15 +35,16 @@ use crate::evidence_queue::{
 
 use super::protocol::LocalSyncScope;
 use super::protocol::{
-    build_evidence_manifest, build_evidence_upload_complete, build_goodbye, build_hello,
-    replay_evidence_upload_complete, restore_evidence_upload_ticket,
-    validate_event_ack_with_durable_sequences, validate_evidence_durability_ack,
-    validate_evidence_manifest_ack, validate_evidence_upload_ticket, validate_goodbye,
-    validate_hello_ack, LocalEventResultStatus, LocalEvidenceManifestDisposition, ProtocolError,
-    ValidatedEvidenceUploadTicket, ValidatedHelloAck, ValidatedLocalEventResult,
+    build_evidence_manifest, build_evidence_upload_complete, build_goodbye,
+    build_hello_with_artifact_versions, replay_evidence_upload_complete,
+    restore_evidence_upload_ticket, validate_event_ack_with_durable_sequences,
+    validate_evidence_durability_ack, validate_evidence_manifest_ack,
+    validate_evidence_upload_ticket, validate_goodbye, validate_hello_ack, LocalEventResultStatus,
+    LocalEvidenceManifestDisposition, ProtocolError, ValidatedEvidenceUploadTicket,
+    ValidatedHelloAck, ValidatedLocalEventResult,
 };
 use super::store::{BatchIdentity, EdgeSyncStore, LocalSyncPeerId, PendingEventBatch};
-use super::{EvidenceUploadConfig, LocalSyncConfig};
+use super::{ArtifactHintState, EvidenceUploadConfig, LocalSyncConfig};
 
 const OUTBOUND_CAPACITY: usize = 1;
 const CLEAN_CLOSE_TIMEOUT: Duration = Duration::from_secs(1);
@@ -138,7 +139,7 @@ pub async fn synchronize_local_events_until_idle(
 ) -> Result<LocalSyncRunSummary, LocalSyncError> {
     let ledger_path = ledger_path.as_ref();
     let mut store = open_sync_store(ledger_path, &config, None)?;
-    synchronize_store_until_idle(ledger_path, &mut store, &config, None).await
+    synchronize_store_until_idle(ledger_path, &mut store, &config, None, None).await
 }
 
 /// Reconnects the bounded local Event session until daemon shutdown.
@@ -147,6 +148,7 @@ pub(crate) async fn run_reconnecting_local_event_sync(
     config: LocalSyncConfig,
     mut shutdown: watch::Receiver<bool>,
     degraded_modes: DegradedModes,
+    artifact_hints: ArtifactHintState,
 ) {
     let mut failure_backoff = INITIAL_FAILURE_BACKOFF;
     let mut health = SyncHealthReporter::new(degraded_modes);
@@ -209,6 +211,7 @@ pub(crate) async fn run_reconnecting_local_event_sync(
                     &mut store,
                     &config,
                     Some(&mut health),
+                    Some(&artifact_hints),
                 ),
             ) => result,
         };
@@ -396,13 +399,14 @@ async fn synchronize_store_until_idle(
     store: &mut EdgeSyncStore,
     config: &LocalSyncConfig,
     mut health: Option<&mut SyncHealthReporter>,
+    artifact_hints: Option<&ArtifactHintState>,
 ) -> Result<LocalSyncRunSummary, LocalSyncError> {
     let scope = config.scope();
     let EstablishedLocalSync {
         outbound,
         mut inbound,
         session,
-    } = establish_local_sync(store, config, &mut health).await?;
+    } = establish_local_sync(store, config, &mut health, artifact_hints).await?;
     let maximum_events = usize::try_from(session.maximum_event_batch_size())
         .map_err(|_| LocalSyncError::Protocol)?;
     let mut evidence_queue = config
@@ -485,6 +489,7 @@ async fn establish_local_sync(
     store: &mut EdgeSyncStore,
     config: &LocalSyncConfig,
     health: &mut Option<&mut SyncHealthReporter>,
+    artifact_hints: Option<&ArtifactHintState>,
 ) -> Result<EstablishedLocalSync, LocalSyncError> {
     let scope = config.scope();
     let offered_versions = BuildInfo::current()
@@ -496,7 +501,7 @@ async fn establish_local_sync(
     let resume_cursor = resume_state
         .as_ref()
         .map(|state| state.cursor().proto().clone());
-    let hello = build_hello(
+    let hello = build_hello_with_artifact_versions(
         &scope,
         &offered_versions,
         config.local_artifact_versions(),
@@ -536,6 +541,9 @@ async fn establish_local_sync(
         guarded_store_operation(health.as_deref(), || {
             store.install_initial_cursor(&scope, &session)
         })?;
+    }
+    if let Some(artifact_hints) = artifact_hints {
+        artifact_hints.observe(session.artifact_update_hints());
     }
     Ok(EstablishedLocalSync {
         outbound,
@@ -1199,6 +1207,7 @@ mod tests {
             config,
             shutdown_receive,
             modes.clone(),
+            ArtifactHintState::default(),
         ));
         sleep(Duration::from_millis(25)).await;
         shutdown_send.send(true).expect("signal shutdown");
@@ -1315,7 +1324,7 @@ mod lifecycle_tests {
         EngramMemoryService, EngramMemoryServiceServer,
     };
     use engram_core::proto::{
-        sync_message, EventAppendReasonCode, EventAppendStatus, EventEnvelope,
+        sync_message, ArtifactVersion, EventAppendReasonCode, EventAppendStatus, EventEnvelope,
         EvidenceDurabilityAck, EvidenceKind, EvidenceManifestEntry, EvidenceManifestResult,
         EvidenceManifestStatus, EvidenceUploadTicket, HubDurabilityAuthority, HubDurabilityReceipt,
         PrivacyClass, RetentionClass, SyncCursor, SyncEventAck, SyncEventResult, SyncGoodbye,
@@ -1366,13 +1375,42 @@ mod lifecycle_tests {
                 .unwrap(),
             );
 
-        let summary = synchronize_local_events_until_idle(&ledger_path, config.clone())
-            .await
-            .unwrap();
+        let artifact_hints = ArtifactHintState::default();
+        let mut store = open_sync_store(&ledger_path, &config, None).unwrap();
+        let summary = synchronize_store_until_idle(
+            &ledger_path,
+            &mut store,
+            &config,
+            None,
+            Some(&artifact_hints),
+        )
+        .await
+        .unwrap();
         assert_eq!(summary.batches_applied, 1);
         assert_eq!(summary.events_resolved, 1);
         assert_eq!(summary.evidence_uploaded, 1);
         assert_eq!(summary.evidence_durable, 1);
+        let expected_hint = ArtifactVersion {
+            name: "model/alpha".to_owned(),
+            version: "1".to_owned(),
+            content_hash: vec![0x51; 32],
+        };
+        assert_eq!(
+            summary.artifact_update_hints.as_slice(),
+            std::slice::from_ref(&expected_hint)
+        );
+        assert_eq!(
+            artifact_hints.latest().as_deref(),
+            Some(&[expected_hint][..])
+        );
+        assert_eq!(
+            artifact_hints.observation(),
+            super::super::ArtifactHintObservation {
+                observed: true,
+                generation: 1,
+                count: 1,
+            }
+        );
         assert_eq!(upload_count.load(Ordering::SeqCst), 1);
         assert!(EvidenceQueue::open(&ledger_path)
             .unwrap()
@@ -2055,6 +2093,11 @@ mod lifecycle_tests {
                     resume_cursor: Some(cursor),
                     maximum_event_batch_size: 64,
                     maximum_evidence_batch_bytes: MAXIMUM_EVIDENCE_UPLOAD_BYTES,
+                    site_artifact_versions: vec![ArtifactVersion {
+                        name: "model/alpha".to_owned(),
+                        version: "1".to_owned(),
+                        content_hash: vec![0x51; 32],
+                    }],
                     ..SyncHelloAck::default()
                 };
                 (

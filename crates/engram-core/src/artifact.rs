@@ -118,6 +118,58 @@ mod tests {
     }
 
     #[test]
+    fn maximum_collection_and_token_bounds_are_inclusive() {
+        let maximum = (0..MAX_ARTIFACT_VERSIONS)
+            .map(|index| artifact(&format!("model/{index:03}"), 1))
+            .collect::<Vec<_>>();
+        assert_eq!(validate_artifact_versions(&maximum), Ok(()));
+
+        let maximum_token = "a".repeat(MAX_TOKEN_BYTES);
+        let mut maximum_version = artifact(&maximum_token, 1);
+        maximum_version.version = maximum_token;
+        assert_eq!(validate_artifact_versions(&[maximum_version]), Ok(()));
+    }
+
+    #[test]
+    fn token_boundaries_fail_closed() {
+        for (name, version) in [
+            (String::new(), "1".to_owned()),
+            ("model/alpha".to_owned(), String::new()),
+            ("a".repeat(MAX_TOKEN_BYTES + 1), "1".to_owned()),
+            ("model/alpha".to_owned(), "v".repeat(MAX_TOKEN_BYTES + 1)),
+            ("model/alpha".to_owned(), "1.0.0 draft".to_owned()),
+            ("model/alpha".to_owned(), "1.0.0-é".to_owned()),
+        ] {
+            let mut invalid = artifact(&name, 1);
+            invalid.version = version;
+            assert_eq!(
+                validate_artifact_versions(&[invalid]),
+                Err(ArtifactVersionError::InvalidToken)
+            );
+        }
+    }
+
+    #[test]
+    fn exclusive_collection_and_digest_bounds_fail_closed() {
+        let too_many = (0..=MAX_ARTIFACT_VERSIONS)
+            .map(|index| artifact(&format!("model/{index:03}"), 1))
+            .collect::<Vec<_>>();
+        assert_eq!(
+            validate_artifact_versions(&too_many),
+            Err(ArtifactVersionError::TooManyItems)
+        );
+
+        for digest_length in [31, 33] {
+            let mut invalid = artifact("model/alpha", 1);
+            invalid.content_hash = vec![1; digest_length];
+            assert_eq!(
+                validate_artifact_versions(&[invalid]),
+                Err(ArtifactVersionError::InvalidDigest)
+            );
+        }
+    }
+
+    #[test]
     fn malformed_or_duplicate_assertions_fail_closed() {
         let duplicate = artifact("model/alpha", 2);
         assert_eq!(
@@ -125,20 +177,9 @@ mod tests {
             Err(ArtifactVersionError::DuplicateName)
         );
 
-        let mut bad_digest = artifact("model/alpha", 1);
-        bad_digest.content_hash.pop();
-        assert_eq!(
-            validate_artifact_versions(&[bad_digest]),
-            Err(ArtifactVersionError::InvalidDigest)
-        );
-
         assert_eq!(
             validate_artifact_versions(&[artifact("model alpha", 1)]),
             Err(ArtifactVersionError::InvalidToken)
-        );
-        assert_eq!(
-            validate_artifact_versions(&vec![artifact("model/alpha", 1); 257]),
-            Err(ArtifactVersionError::TooManyItems)
         );
     }
 }

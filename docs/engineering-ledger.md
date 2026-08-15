@@ -10110,3 +10110,52 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `pnpm`. These aggregate tool boundaries are unavailable, not product-code
   failures or passing claims. Hosted Actions remain disabled through
   2026-08-31.
+
+## 2026-08-15 — M3-004B fixed-head review remediation
+
+- **Completion:** Closed the bounded artifact-hint review findings without a
+  workflow, Protobuf, generated-binding, migration, persistence, package, or
+  activation change. Formal M3-004 remains `TODO`.
+- **Runtime observation decision:** The reconnecting Edge daemon now retains
+  the latest validated complete Hub snapshot in a crate-private
+  `Arc<Mutex<...>>` state after any required initial cursor install succeeds.
+  Each successful observation advances an in-process generation and retains an
+  exact `Arc<[ArtifactVersion]>`. `/health` emits only observed/generation/count
+  metadata and does not change readiness or degraded-mode reduction. The
+  additive JSON shape advances the explicitly incompatible-reader health schema
+  from 2 to 3; `/ready` remains compatibility schema 1.
+- **Scheduling edge case:** The no-local-work connection gate is unchanged.
+  Hints arrive opportunistically in `HELLO_ACK`; there is no idle push or poll,
+  so a site change after the last handshake waits for unrelated Event/Evidence
+  work or reconnect. The retained list is comparison input for a later
+  scheduler, never persistence, installed state, or download/stage/activation
+  authority.
+- **Contract and compatibility:** `docs/protocol/sync.md` now records the exact
+  256-entry, 1–256-byte visible-ASCII token, unique-name, 32-byte digest, and
+  canonical full-snapshot semantics. The old five-argument `build_hello`
+  remains a wrapper around the new intent-named artifact builder. The
+  unreleased `LocalSyncRunSummary` intentionally loses `Copy` and adds an owned
+  vector; exhaustive literals/patterns and `Copy` bounds are source breaks.
+  The shared validator is explicitly the sync artifact profile and is not
+  silently substituted for the distinct Robot Manifest validator.
+- **Negative and boundary evidence:** Core tests cover accepted 256-item and
+  256-byte boundaries plus empty, 257-byte, non-ASCII/space-bearing, 257-item,
+  31-byte, and 33-byte failures. Edge mapping tests reject malformed local
+  configuration and malformed `HELLO_ACK`; the real Edge client proves the
+  latter installs no cursor or journal rows. The generated Hub client sends a
+  malformed `HELLO` and the disposable PostgreSQL admin seam proves zero
+  `hub_sync_sessions` rows before the valid replay scenario proceeds.
+- **Future guidance:** Production composition still needs an authoritative
+  atomic site snapshot source and a separately owned scheduler/package path.
+  If independent hint freshness becomes a requirement, define an accepted
+  refresh trigger without weakening the Event/Evidence no-work gate. Do not
+  converge validator profiles or promote observation metadata to health or
+  activation authority without an explicit reviewed contract.
+- **Observed validation:** Core/Edge/Hub all-target tests passed with every
+  non-ignored target green; strict Clippy passed with warnings denied. The
+  focused runtime observer lifecycle case and malformed-ACK real Edge case each
+  passed 1/1. Disposable PostgreSQL passed the generated Hub case 1/1,
+  including the zero-session malformed-HELLO assertion, and the real Edge
+  lost-ACK/replay case 1/1. Repository-aware links, generated reference
+  self-test, hostile broken-link/anchor self-test, strict MkDocs, Rust format,
+  and diff whitespace checks passed.

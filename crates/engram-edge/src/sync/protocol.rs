@@ -462,13 +462,38 @@ impl ValidatedEvidenceUploadTicket {
     }
 }
 
-/// Builds the first `HELLO` for a new local stream.
+/// Builds the first `HELLO` for a new local stream without artifact assertions.
+///
+/// This compatibility wrapper preserves the pre-M3-004 Rust call shape.
+/// Call [`build_hello_with_artifact_versions`] to make a bounded assertion.
+///
+/// # Errors
+///
+/// Rejects malformed version offers or a cursor outside `scope`.
+pub fn build_hello(
+    scope: &LocalSyncScope,
+    offered_versions: &[String],
+    resume_cursor: Option<SyncCursor>,
+    message_id: [u8; 16],
+    trace_id: [u8; 16],
+) -> Result<SyncMessage, ProtocolError> {
+    build_hello_with_artifact_versions(
+        scope,
+        offered_versions,
+        &[],
+        resume_cursor,
+        message_id,
+        trace_id,
+    )
+}
+
+/// Builds the first `HELLO` for a new local stream with artifact assertions.
 ///
 /// # Errors
 ///
 /// Rejects malformed version offers or artifact assertions, or a cursor outside
 /// `scope`.
-pub fn build_hello(
+pub fn build_hello_with_artifact_versions(
     scope: &LocalSyncScope,
     offered_versions: &[String],
     local_artifact_versions: &[ArtifactVersion],
