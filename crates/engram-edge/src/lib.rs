@@ -2014,6 +2014,69 @@ mod tests {
     }
 
     #[test]
+    fn memory_read_fence_linearizes_safe_stop_before_publication() {
+        let degraded_modes = capture_only_degraded_modes().expect("valid capture-only reducer");
+        let constrained = degraded_modes.update(HealthUpdate::DurableMemory(HealthFact {
+            revision: NonZeroU64::new(2).expect("non-zero revision"),
+            state: DurableMemoryHealth::Constrained,
+        }));
+        assert_eq!(constrained.current.mode, DegradedMode::VerifyOnly);
+
+        let (entered_send, entered_receive) = mpsc::channel();
+        let (release_send, release_receive) = mpsc::channel();
+        let read_modes = degraded_modes.clone();
+        let reader = thread::spawn(move || {
+            read_modes.with_memory_read_admission(move || {
+                entered_send.send(()).expect("test observes read admission");
+                release_receive.recv().expect("test releases memory read");
+            })
+        });
+        entered_receive
+            .recv()
+            .expect("memory read holds the shared fence");
+
+        let update_modes = degraded_modes.clone();
+        let (update_started_send, update_started_receive) = mpsc::channel();
+        let (transition_send, transition_receive) = mpsc::channel();
+        let updater = thread::spawn(move || {
+            update_started_send
+                .send(())
+                .expect("test observes update attempt");
+            transition_send
+                .send(update_modes.update(HealthUpdate::StateMachine(HealthFact {
+                    revision: NonZeroU64::new(2).expect("non-zero revision"),
+                    state: StateMachineHealth::InvariantViolation,
+                })))
+                .expect("test observes published transition");
+        });
+        update_started_receive
+            .recv()
+            .expect("safe-stop update reached the fence");
+        assert!(transition_receive
+            .recv_timeout(Duration::from_millis(25))
+            .is_err());
+        assert_eq!(degraded_modes.snapshot().mode, DegradedMode::VerifyOnly);
+        release_send.send(()).expect("admitted read may finish");
+        assert_eq!(
+            reader.join().expect("reader thread does not panic"),
+            Some(())
+        );
+        updater.join().expect("transition thread does not panic");
+        assert_eq!(
+            transition_receive
+                .recv()
+                .expect("safe-stop publishes after the reader exits")
+                .current
+                .mode,
+            DegradedMode::SafeStopMemory
+        );
+        assert_eq!(
+            degraded_modes.with_memory_read_admission(|| panic!("rejected read must not run")),
+            None
+        );
+    }
+
+    #[test]
     fn integrity_latches_clear_positive_component_metrics() {
         let modes = capture_only_degraded_modes().expect("valid capture-only reducer");
         let _ = modes.update(HealthUpdate::HubSync(HealthFact {

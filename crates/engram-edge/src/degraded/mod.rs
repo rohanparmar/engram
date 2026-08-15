@@ -737,7 +737,7 @@ struct Inner {
 #[derive(Clone, Debug)]
 pub struct DegradedModes {
     inner: Arc<Mutex<Inner>>,
-    canonical_write_fence: Arc<RwLock<()>>,
+    memory_operation_fence: Arc<RwLock<()>>,
 }
 
 impl DegradedModes {
@@ -753,7 +753,7 @@ impl DegradedModes {
                 config,
                 ..Inner::default()
             })),
-            canonical_write_fence: Arc::new(RwLock::new(())),
+            memory_operation_fence: Arc::new(RwLock::new(())),
         })
     }
 
@@ -763,17 +763,13 @@ impl DegradedModes {
         let mut inner = self.lock();
         let mut projected = inner.clone();
         let preview = apply_update(&mut projected, update);
-        let restricts_canonical_writes = preview.previous.envelope.durable_capture
-            == DurableCapturePosture::NoAdditionalRestriction
-            && preview.current.envelope.durable_capture
-                != DurableCapturePosture::NoAdditionalRestriction;
-        if !restricts_canonical_writes {
+        if !newly_restricts_memory_operations(&preview.previous, &preview.current) {
             return apply_update(&mut inner, update);
         }
         drop(inner);
 
         let _transition_guard = self
-            .canonical_write_fence
+            .memory_operation_fence
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut inner = self.lock();
@@ -791,11 +787,21 @@ impl DegradedModes {
         operation: impl FnOnce() -> T,
     ) -> Option<T> {
         let _admission_guard = self
-            .canonical_write_fence
+            .memory_operation_fence
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let admitted = self.snapshot().envelope.durable_capture
             == DurableCapturePosture::NoAdditionalRestriction;
+        admitted.then(operation)
+    }
+
+    pub(crate) fn with_memory_read_admission<T>(&self, operation: impl FnOnce() -> T) -> Option<T> {
+        let _admission_guard = self
+            .memory_operation_fence
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let admitted =
+            self.snapshot().envelope.memory_reads == MemoryReadPosture::NoAdditionalRestriction;
         admitted.then(operation)
     }
 
@@ -804,6 +810,28 @@ impl DegradedModes {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
+}
+
+fn newly_restricts_memory_operations(
+    previous: &DegradedSnapshot,
+    current: &DegradedSnapshot,
+) -> bool {
+    let durable_capture = matches!(
+        (
+            previous.envelope.durable_capture,
+            current.envelope.durable_capture,
+        ),
+        (
+            DurableCapturePosture::NoAdditionalRestriction,
+            DurableCapturePosture::MetadataOnly | DurableCapturePosture::RefuseNewCanonicalWrites,
+        ) | (
+            DurableCapturePosture::MetadataOnly,
+            DurableCapturePosture::RefuseNewCanonicalWrites,
+        )
+    );
+    let memory_reads = previous.envelope.memory_reads == MemoryReadPosture::NoAdditionalRestriction
+        && current.envelope.memory_reads == MemoryReadPosture::RefuseMemoryDependent;
+    durable_capture || memory_reads
 }
 
 fn apply_update(inner: &mut Inner, update: HealthUpdate) -> Transition {

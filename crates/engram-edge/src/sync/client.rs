@@ -146,7 +146,20 @@ pub(crate) async fn run_reconnecting_local_event_sync(
             }
             continue;
         }
-        let has_work = match local_work_requires_connection(&ledger_path, &config) {
+        let Some(probe) = health
+            .degraded_modes
+            .with_memory_read_admission(|| local_work_requires_connection(&ledger_path, &config))
+        else {
+            tokio::select! {
+                changed = shutdown.changed() => {
+                    let _ = changed;
+                    return;
+                }
+                () = sleep(IDLE_RECONNECT_DELAY) => {}
+            }
+            continue;
+        };
+        let has_work = match probe {
             Ok(has_work) => has_work,
             Err(error) => {
                 health.report_failure(error);
