@@ -344,6 +344,7 @@ async fn edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effec
             EvidenceUploadConfig::try_new(
                 edge_evidence_root,
                 EVIDENCE_UPLOAD_CAPABILITY.to_owned(),
+                &upload_origin,
             )
             .expect("local Edge Evidence upload configuration is valid"),
         );

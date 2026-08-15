@@ -9,6 +9,7 @@ use std::net::IpAddr;
 use std::path::PathBuf;
 
 use axum::http::Uri;
+use sha2::{Digest, Sha256};
 use uuid::{Uuid, Variant};
 
 mod client;
@@ -35,7 +36,11 @@ pub struct LocalSyncConfig {
 pub struct EvidenceUploadConfig {
     evidence_root: PathBuf,
     capability: String,
+    upload_origin: String,
 }
+
+const EVIDENCE_UPLOAD_CAPABILITY_BINDING_DOMAIN: &[u8] =
+    b"engram.edge.evidence-upload-capability-binding.v1\0";
 
 /// Reloadable PEM files for one Edge workload mTLS identity.
 #[derive(Clone)]
@@ -55,7 +60,7 @@ pub enum LocalSyncConfigError {
     InvalidPeerId,
     /// Workload certificate paths or the expected Hub DNS identity are invalid.
     InvalidTlsConfig,
-    /// The Evidence root or out-of-band upload capability is invalid.
+    /// The Evidence root, upload capability, or expected upload origin is invalid.
     InvalidEvidenceUploadConfig,
 }
 
@@ -98,20 +103,25 @@ impl Debug for EvidenceUploadConfig {
             .debug_struct("EvidenceUploadConfig")
             .field("evidence_root", &"<redacted>")
             .field("capability", &"<redacted>")
+            .field("upload_origin", &"<redacted>")
             .finish()
     }
 }
 
 impl EvidenceUploadConfig {
-    /// Validates one absolute private root and one bounded visible-ASCII secret.
+    /// Validates one absolute private root, bounded visible-ASCII secret, and
+    /// numeric-loopback HTTP upload origin.
     ///
     /// # Errors
     ///
-    /// Rejects relative/root-only paths and capabilities outside 32–256 bytes.
+    /// Rejects relative/root-only paths, capabilities outside 32–256 bytes, or
+    /// a non-root/non-loopback upload origin.
     pub fn try_new(
         evidence_root: PathBuf,
         capability: String,
+        upload_origin: &str,
     ) -> Result<Self, LocalSyncConfigError> {
+        let upload_origin = canonical_local_upload_origin(upload_origin)?;
         if !evidence_root.is_absolute()
             || evidence_root.file_name().is_none()
             || !(32..=256).contains(&capability.len())
@@ -122,6 +132,7 @@ impl EvidenceUploadConfig {
         Ok(Self {
             evidence_root,
             capability,
+            upload_origin,
         })
     }
 
@@ -131,6 +142,17 @@ impl EvidenceUploadConfig {
 
     pub(crate) fn capability(&self) -> &str {
         &self.capability
+    }
+
+    pub(crate) fn capability_sha256(&self) -> [u8; 32] {
+        let mut digest = Sha256::new();
+        digest.update(EVIDENCE_UPLOAD_CAPABILITY_BINDING_DOMAIN);
+        digest.update(self.capability.as_bytes());
+        digest.finalize().into()
+    }
+
+    pub(crate) fn upload_origin(&self) -> &str {
+        &self.upload_origin
     }
 }
 
@@ -300,6 +322,30 @@ impl LocalSyncConfig {
 fn is_uuid_v7(bytes: [u8; 16]) -> bool {
     let uuid = Uuid::from_bytes(bytes);
     uuid.get_version_num() == 7 && uuid.get_variant() == Variant::RFC4122
+}
+
+fn canonical_local_upload_origin(value: &str) -> Result<String, LocalSyncConfigError> {
+    let uri = value
+        .parse::<Uri>()
+        .map_err(|_| LocalSyncConfigError::InvalidEvidenceUploadConfig)?;
+    let authority = uri
+        .authority()
+        .ok_or(LocalSyncConfigError::InvalidEvidenceUploadConfig)?;
+    let host = authority
+        .host()
+        .parse::<IpAddr>()
+        .map_err(|_| LocalSyncConfigError::InvalidEvidenceUploadConfig)?;
+    let root_path = uri
+        .path_and_query()
+        .is_none_or(|path| matches!(path.as_str(), "" | "/"));
+    if uri.scheme_str() != Some("http")
+        || authority.port_u16().is_none()
+        || !host.is_loopback()
+        || !root_path
+    {
+        return Err(LocalSyncConfigError::InvalidEvidenceUploadConfig);
+    }
+    Ok(format!("http://{authority}"))
 }
 
 fn valid_dns_name(value: &str) -> bool {

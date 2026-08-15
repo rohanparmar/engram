@@ -777,11 +777,13 @@ pub fn validate_evidence_manifest_ack(
 /// # Errors
 ///
 /// Rejects any envelope/identity mismatch, expired or future-issued ticket,
-/// non-loopback URI, non-PUT method, header mismatch, or byte-cap mismatch.
+/// non-loopback/origin/path URI, non-PUT method, header mismatch, or byte-cap
+/// mismatch.
 pub fn validate_evidence_upload_ticket(
     manifest_request: &SyncMessage,
     response: &SyncMessage,
     entry: &EvidenceManifestEntry,
+    expected_upload_origin: &str,
     now: SystemTime,
 ) -> Result<ValidatedEvidenceUploadTicket, ProtocolError> {
     let (_, request_entry) = validate_manifest_request(manifest_request)?;
@@ -812,7 +814,7 @@ pub fn validate_evidence_upload_ticket(
     let ticket_id = fixed_uuid_v7(&ticket.ticket_id).ok_or(ProtocolError::InvalidEvidence)?;
     let evidence_id = fixed_uuid_v7(&entry.evidence_id).ok_or(ProtocolError::InvalidEvidence)?;
     let evidence_sha256 = fixed_bytes(&entry.sha256).ok_or(ProtocolError::InvalidEvidence)?;
-    let upload_uri = valid_loopback_upload_uri(&ticket.upload_uri)?;
+    let upload_uri = valid_upload_uri(&ticket.upload_uri, expected_upload_origin, ticket_id)?;
     let issued_at = ticket
         .issued_at
         .as_ref()
@@ -856,6 +858,7 @@ pub(crate) fn restore_evidence_upload_ticket(
     entry: &EvidenceManifestEntry,
     ticket_id: [u8; 16],
     upload_uri: &str,
+    expected_upload_origin: &str,
     expires_at_seconds: i64,
     expires_at_nanos: u32,
     now: SystemTime,
@@ -866,7 +869,7 @@ pub(crate) fn restore_evidence_upload_ticket(
     }
     let evidence_id = fixed_uuid_v7(&entry.evidence_id).ok_or(ProtocolError::InvalidEvidence)?;
     let evidence_sha256 = fixed_bytes(&entry.sha256).ok_or(ProtocolError::InvalidEvidence)?;
-    let upload_uri = valid_loopback_upload_uri(upload_uri)?;
+    let upload_uri = valid_upload_uri(upload_uri, expected_upload_origin, ticket_id)?;
     let expires_at = prost_types::Timestamp {
         seconds: expires_at_seconds,
         nanos: i32::try_from(expires_at_nanos).map_err(|_| ProtocolError::InvalidEvidence)?,
@@ -1383,29 +1386,45 @@ fn request_session(request: &SyncMessage) -> Result<[u8; 16], ProtocolError> {
     fixed_uuid_v7(&request.session_id).ok_or(ProtocolError::InvalidEnvelope)
 }
 
-fn valid_loopback_upload_uri(value: &str) -> Result<Uri, ProtocolError> {
-    if value.len() > 2_048 || value.bytes().any(|byte| byte.is_ascii_control()) {
+fn valid_upload_uri(
+    value: &str,
+    expected_origin: &str,
+    ticket_id: [u8; 16],
+) -> Result<Uri, ProtocolError> {
+    if value.len() > 2_048
+        || expected_origin.len() > 256
+        || value
+            .bytes()
+            .chain(expected_origin.bytes())
+            .any(|byte| byte.is_ascii_control())
+    {
         return Err(ProtocolError::InvalidEvidence);
     }
+    let origin = expected_origin
+        .parse::<Uri>()
+        .map_err(|_| ProtocolError::InvalidEvidence)?;
     let uri = value
         .parse::<Uri>()
         .map_err(|_| ProtocolError::InvalidEvidence)?;
+    let origin_authority = origin.authority().ok_or(ProtocolError::InvalidEvidence)?;
     let authority = uri.authority().ok_or(ProtocolError::InvalidEvidence)?;
-    let host = authority
+    let host = origin_authority
         .host()
         .parse::<IpAddr>()
         .map_err(|_| ProtocolError::InvalidEvidence)?;
-    let path = uri
+    let origin_is_root = origin
         .path_and_query()
-        .map_or("", axum::http::uri::PathAndQuery::path);
-    if uri.scheme_str() != Some("http")
-        || authority.port_u16().is_none()
+        .is_none_or(|path| matches!(path.as_str(), "" | "/"));
+    let expected_path = format!("/v1/sync/evidence-uploads/{}", Uuid::from_bytes(ticket_id));
+    if origin.scheme_str() != Some("http")
+        || origin_authority.port_u16().is_none()
         || !host.is_loopback()
-        || path.is_empty()
-        || path == "/"
+        || !origin_is_root
+        || uri.scheme_str() != origin.scheme_str()
+        || authority != origin_authority
         || uri
             .path_and_query()
-            .is_some_and(|path_and_query| path_and_query.query().is_some())
+            .is_none_or(|path| path.query().is_some() || path.path() != expected_path)
     {
         return Err(ProtocolError::InvalidEvidence);
     }

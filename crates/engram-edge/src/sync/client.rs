@@ -414,9 +414,7 @@ async fn synchronize_store_until_idle(
             store.stage_next_event_batch(&scope, identity, maximum_events)
         })?;
         let Some(pending) = pending else {
-            let (Some(upload_config), Some(queue)) =
-                (config.evidence_upload(), evidence_queue.as_mut())
-            else {
+            let (Some(_), Some(queue)) = (config.evidence_upload(), evidence_queue.as_mut()) else {
                 close_cleanly(&outbound, &mut inbound, session.session_id()).await?;
                 return Ok(summary);
             };
@@ -442,7 +440,7 @@ async fn synchronize_store_until_idle(
             synchronize_one_local_evidence(
                 &scope,
                 &session,
-                upload_config,
+                config,
                 queue,
                 candidate,
                 &outbound,
@@ -582,7 +580,7 @@ async fn synchronize_one_local_event(
 async fn synchronize_one_local_evidence(
     scope: &LocalSyncScope,
     session: &ValidatedHelloAck,
-    upload_config: &EvidenceUploadConfig,
+    config: &LocalSyncConfig,
     queue: &mut EvidenceQueue,
     candidate: UploadCandidate,
     outbound: &mpsc::Sender<SyncMessage>,
@@ -590,14 +588,20 @@ async fn synchronize_one_local_evidence(
     health: Option<&SyncHealthReporter>,
     summary: &mut LocalSyncRunSummary,
 ) -> Result<(), LocalSyncError> {
+    let upload_config = config
+        .evidence_upload()
+        .ok_or(LocalSyncError::LocalInvariant)?;
     let identity = candidate.identity();
     let entry = candidate.descriptor().manifest_entry();
     if candidate.pending_attempt().is_some_and(|attempt| {
-        !attempt.matches_scope(
+        !attempt.matches_binding(
             scope.tenant_id(),
             scope.site_id(),
             scope.robot_id(),
             scope.robot_boot_id(),
+            config.peer_id(),
+            upload_config.capability_sha256(),
+            upload_config.upload_origin(),
         )
     }) {
         return Err(LocalSyncError::LocalInvariant);
@@ -609,11 +613,14 @@ async fn synchronize_one_local_evidence(
         let attempt = candidate
             .pending_attempt()
             .ok_or(LocalSyncError::LocalInvariant)?;
-        if !attempt.matches_scope(
+        if !attempt.matches_binding(
             scope.tenant_id(),
             scope.site_id(),
             scope.robot_id(),
             scope.robot_boot_id(),
+            config.peer_id(),
+            upload_config.capability_sha256(),
+            upload_config.upload_origin(),
         ) {
             return Err(LocalSyncError::LocalInvariant);
         }
@@ -636,11 +643,14 @@ async fn synchronize_one_local_evidence(
             .pending_attempt()
             .filter(|attempt| !attempt.expired_at(SystemTime::now()))
         {
-            if !pending.matches_scope(
+            if !pending.matches_binding(
                 scope.tenant_id(),
                 scope.site_id(),
                 scope.robot_id(),
                 scope.robot_boot_id(),
+                config.peer_id(),
+                upload_config.capability_sha256(),
+                upload_config.upload_origin(),
             ) {
                 return Err(LocalSyncError::LocalInvariant);
             }
@@ -648,6 +658,7 @@ async fn synchronize_one_local_evidence(
                 &entry,
                 pending.ticket_id(),
                 pending.upload_uri(),
+                upload_config.upload_origin(),
                 pending.expires_at_seconds(),
                 pending.expires_at_nanos(),
                 SystemTime::now(),
@@ -660,6 +671,9 @@ async fn synchronize_one_local_evidence(
                     scope.site_id(),
                     scope.robot_id(),
                     scope.robot_boot_id(),
+                    config.peer_id(),
+                    upload_config.capability_sha256(),
+                    upload_config.upload_origin().to_owned(),
                     pending.ticket_id(),
                     pending.upload_uri().to_owned(),
                     pending.expires_at_seconds(),
@@ -707,6 +721,7 @@ async fn synchronize_one_local_evidence(
                 &manifest.message,
                 &ticket_response,
                 manifest.entry(),
+                upload_config.upload_origin(),
                 SystemTime::now(),
             )
             .map_err(map_evidence_protocol_error)?;
@@ -716,6 +731,9 @@ async fn synchronize_one_local_evidence(
                 scope.site_id(),
                 scope.robot_id(),
                 scope.robot_boot_id(),
+                config.peer_id(),
+                upload_config.capability_sha256(),
+                upload_config.upload_origin().to_owned(),
                 ticket.ticket_id(),
                 ticket.upload_uri().to_string(),
                 ticket.expires_at_seconds(),
@@ -1340,15 +1358,19 @@ mod lifecycle_tests {
         let first = enqueue_evidence(&ledger_path, &evidence_root, scope, 40);
 
         let upload_count = Arc::new(AtomicU64::new(0));
-        let (upload_uri, upload_stop, upload_server) =
+        let (upload_origin, upload_stop, upload_server) =
             start_upload_server(upload_count.clone()).await;
-        let scripted = Arc::new(Mutex::new(ScriptState::new(scope, upload_uri)));
+        let scripted = Arc::new(Mutex::new(ScriptState::new(scope, upload_origin.clone())));
         let (endpoint, sync_stop, sync_server) = start_sync_server(scripted.clone()).await;
         let config = LocalSyncConfig::try_new(endpoint, uuid_v7(9), scope)
             .unwrap()
             .with_evidence_upload(
-                EvidenceUploadConfig::try_new(evidence_root.clone(), TEST_CAPABILITY.to_owned())
-                    .unwrap(),
+                EvidenceUploadConfig::try_new(
+                    evidence_root.clone(),
+                    TEST_CAPABILITY.to_owned(),
+                    &upload_origin,
+                )
+                .unwrap(),
             );
 
         let summary = synchronize_local_events_until_idle(&ledger_path, config.clone())
@@ -1415,15 +1437,20 @@ mod lifecycle_tests {
         let evidence = enqueue_evidence(&ledger_path, &evidence_root, scope, 60);
 
         let upload_count = Arc::new(AtomicU64::new(0));
-        let (upload_uri, upload_stop, upload_server) =
+        let (upload_origin, upload_stop, upload_server) =
             start_upload_server(upload_count.clone()).await;
-        let scripted = Arc::new(Mutex::new(ScriptState::new(scope, upload_uri)));
+        let scripted = Arc::new(Mutex::new(ScriptState::new(scope, upload_origin.clone())));
         scripted.lock().unwrap().drop_next_completion_before_durable = true;
         let (endpoint, sync_stop, sync_server) = start_sync_server(scripted.clone()).await;
-        let config = LocalSyncConfig::try_new(endpoint, uuid_v7(9), scope)
+        let config = LocalSyncConfig::try_new(endpoint.clone(), uuid_v7(9), scope)
             .unwrap()
             .with_evidence_upload(
-                EvidenceUploadConfig::try_new(evidence_root, TEST_CAPABILITY.to_owned()).unwrap(),
+                EvidenceUploadConfig::try_new(
+                    evidence_root.clone(),
+                    TEST_CAPABILITY.to_owned(),
+                    &upload_origin,
+                )
+                .unwrap(),
             );
 
         assert_eq!(
@@ -1467,6 +1494,10 @@ mod lifecycle_tests {
     }
 
     #[tokio::test]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one crash recovery regression keeps all peer, credential, and origin fail-closed assertions visible"
+    )]
     async fn cut_after_put_retries_same_durable_ticket_without_another_manifest() {
         let temporary = TestDirectory::new();
         let ledger_path = temporary.path().join("edge.sqlite3");
@@ -1477,14 +1508,19 @@ mod lifecycle_tests {
         let evidence = enqueue_evidence(&ledger_path, &evidence_root, scope, 70);
 
         let upload_count = Arc::new(AtomicU64::new(0));
-        let (upload_uri, upload_stop, upload_server) =
+        let (upload_origin, upload_stop, upload_server) =
             start_upload_server(upload_count.clone()).await;
-        let scripted = Arc::new(Mutex::new(ScriptState::new(scope, upload_uri)));
+        let scripted = Arc::new(Mutex::new(ScriptState::new(scope, upload_origin.clone())));
         let (endpoint, sync_stop, sync_server) = start_sync_server(scripted.clone()).await;
-        let config = LocalSyncConfig::try_new(endpoint, uuid_v7(9), scope)
+        let config = LocalSyncConfig::try_new(endpoint.clone(), uuid_v7(9), scope)
             .unwrap()
             .with_evidence_upload(
-                EvidenceUploadConfig::try_new(evidence_root, TEST_CAPABILITY.to_owned()).unwrap(),
+                EvidenceUploadConfig::try_new(
+                    evidence_root.clone(),
+                    TEST_CAPABILITY.to_owned(),
+                    &upload_origin,
+                )
+                .unwrap(),
             );
 
         *CUT_AFTER_PUT_BEFORE_UPLOAD_RECEIPT.lock().unwrap() = Some(evidence.evidence_id());
@@ -1505,6 +1541,42 @@ mod lifecycle_tests {
         let candidate = queue.next_eligible(MCAP.len() as u64).unwrap().unwrap();
         assert!(candidate.pending_attempt().is_some());
         assert!(candidate.pending_completion().is_none());
+        let mismatched_bindings = [
+            LocalSyncConfig::try_new(endpoint.clone(), uuid_v7(10), scope)
+                .unwrap()
+                .with_evidence_upload(
+                    EvidenceUploadConfig::try_new(
+                        evidence_root.clone(),
+                        TEST_CAPABILITY.to_owned(),
+                        &upload_origin,
+                    )
+                    .unwrap(),
+                ),
+            config.clone().with_evidence_upload(
+                EvidenceUploadConfig::try_new(
+                    evidence_root.clone(),
+                    "rotated-local-evidence-capability-0002".to_owned(),
+                    &upload_origin,
+                )
+                .unwrap(),
+            ),
+            config.clone().with_evidence_upload(
+                EvidenceUploadConfig::try_new(
+                    evidence_root,
+                    TEST_CAPABILITY.to_owned(),
+                    "http://127.0.0.1:9",
+                )
+                .unwrap(),
+            ),
+        ];
+        for mismatched in mismatched_bindings {
+            assert_eq!(
+                synchronize_local_events_until_idle(&ledger_path, mismatched).await,
+                Err(LocalSyncError::LocalInvariant),
+            );
+            assert_eq!(upload_count.load(Ordering::SeqCst), 1);
+            assert_eq!(scripted.lock().unwrap().ticket_count, 1);
+        }
         let (attempt_ticket, attempt_message, attempt_trace): (Vec<u8>, Vec<u8>, Vec<u8>) =
             Connection::open(&ledger_path)
                 .unwrap()
@@ -1528,7 +1600,7 @@ mod lifecycle_tests {
             assert_eq!(state.ticket_count, 1);
             assert_eq!(
                 state.order,
-                ["hello", "manifest", "hello", "complete", "goodbye"]
+                ["hello", "manifest", "hello", "hello", "hello", "hello", "complete", "goodbye",]
             );
         }
         let (receipt_ticket, receipt_message, receipt_trace): (Vec<u8>, Vec<u8>, Vec<u8>) =
@@ -1682,7 +1754,10 @@ mod lifecycle_tests {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let application = Router::new()
-            .route("/evidence", put(accept_evidence))
+            .route(
+                "/v1/sync/evidence-uploads/{ticket_id}",
+                put(accept_evidence),
+            )
             .with_state(upload_count);
         let (stop_send, stop_receive) = oneshot::channel();
         let server = tokio::spawn(async move {
@@ -1693,7 +1768,7 @@ mod lifecycle_tests {
                 .await
                 .unwrap();
         });
-        (format!("http://{address}/evidence"), stop_send, server)
+        (format!("http://{address}"), stop_send, server)
     }
 
     async fn accept_evidence(
@@ -1725,7 +1800,7 @@ mod lifecycle_tests {
 
     struct ScriptState {
         scope: LocalSyncScope,
-        upload_uri: String,
+        upload_origin: String,
         order: Vec<&'static str>,
         durable: HashSet<[u8; 16]>,
         drop_next_durability_ack: bool,
@@ -1738,10 +1813,10 @@ mod lifecycle_tests {
     }
 
     impl ScriptState {
-        fn new(scope: LocalSyncScope, upload_uri: String) -> Self {
+        fn new(scope: LocalSyncScope, upload_origin: String) -> Self {
             Self {
                 scope,
-                upload_uri,
+                upload_origin,
                 order: Vec::new(),
                 durable: HashSet::new(),
                 drop_next_durability_ack: false,
@@ -1984,7 +2059,11 @@ mod lifecycle_tests {
                         .as_secs();
                     let ticket = EvidenceUploadTicket {
                         evidence_id: entry.evidence_id.clone(),
-                        upload_uri: state.upload_uri.clone(),
+                        upload_uri: format!(
+                            "{}/v1/sync/evidence-uploads/{}",
+                            state.upload_origin,
+                            Uuid::from_bytes(uuid_v7(35))
+                        ),
                         expires_at: Some(Timestamp {
                             seconds: i64::try_from(now + 60).unwrap(),
                             nanos: 0,

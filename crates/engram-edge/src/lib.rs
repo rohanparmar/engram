@@ -289,6 +289,7 @@ impl Config {
         let mut sync_server_name = None;
         let mut sync_evidence_root = None;
         let mut sync_evidence_upload_capability = None;
+        let mut sync_evidence_upload_origin = None;
         let mut adapter_grpc_bind = None;
         let mut adapter_tenant_id = None;
         let mut adapter_site_id = None;
@@ -347,6 +348,9 @@ impl Config {
             } else if argument == "--sync-evidence-upload-capability" {
                 sync_evidence_upload_capability =
                     parse_unique_utf8(&mut arguments, sync_evidence_upload_capability.as_ref())?;
+            } else if argument == "--sync-evidence-upload-origin" {
+                sync_evidence_upload_origin =
+                    parse_unique_utf8(&mut arguments, sync_evidence_upload_origin.as_ref())?;
             } else if argument == "--adapter-grpc-bind" {
                 if adapter_grpc_bind.is_some() {
                     return Err(DaemonError::InvalidConfig);
@@ -403,6 +407,7 @@ impl Config {
             server_name: sync_server_name,
             evidence_root: sync_evidence_root,
             evidence_upload_capability: sync_evidence_upload_capability,
+            evidence_upload_origin: sync_evidence_upload_origin,
         })?
         .map(Box::new);
         let adapter = parse_adapter_ingress_config(AdapterArguments {
@@ -531,6 +536,7 @@ struct SyncArguments {
     server_name: Option<String>,
     evidence_root: Option<String>,
     evidence_upload_capability: Option<String>,
+    evidence_upload_origin: Option<String>,
 }
 
 fn parse_local_sync_config(
@@ -549,6 +555,7 @@ fn parse_local_sync_config(
         server_name,
         evidence_root,
         evidence_upload_capability,
+        evidence_upload_origin,
     } = arguments;
     let (endpoint, peer_id, tenant_id, site_id, robot_id, robot_boot_id) = match (
         endpoint,
@@ -566,6 +573,7 @@ fn parse_local_sync_config(
                 server_name,
                 evidence_root,
                 evidence_upload_capability,
+                evidence_upload_origin,
             ]
             .into_iter()
             .any(|value| value.is_some())
@@ -604,10 +612,14 @@ fn parse_local_sync_config(
         ),
         _ => return Err(DaemonError::InvalidConfig),
     };
-    let evidence_upload = match (evidence_root, evidence_upload_capability) {
-        (None, None) => None,
-        (Some(root), Some(capability)) => Some(
-            EvidenceUploadConfig::try_new(PathBuf::from(root), capability)
+    let evidence_upload = match (
+        evidence_root,
+        evidence_upload_capability,
+        evidence_upload_origin,
+    ) {
+        (None, None, None) => None,
+        (Some(root), Some(capability), Some(upload_origin)) => Some(
+            EvidenceUploadConfig::try_new(PathBuf::from(root), capability, &upload_origin)
                 .map_err(|_| DaemonError::InvalidConfig)?,
         ),
         _ => return Err(DaemonError::InvalidConfig),
@@ -1780,6 +1792,8 @@ mod tests {
             "/var/lib/engram/evidence",
             "--sync-evidence-upload-capability",
             "0123456789abcdef0123456789abcdef",
+            "--sync-evidence-upload-origin",
+            "http://127.0.0.1:50052",
         ];
         assert!(Config::parse(args(&complete)).is_ok());
 
@@ -1787,7 +1801,11 @@ mod tests {
             Config::parse(args(&complete[..complete.len() - 2])).err(),
             Some(DaemonError::InvalidConfig)
         );
-        assert!(Config::parse(args(&complete[..complete.len() - 4])).is_ok());
+        assert_eq!(
+            Config::parse(args(&complete[..complete.len() - 4])).err(),
+            Some(DaemonError::InvalidConfig)
+        );
+        assert!(Config::parse(args(&complete[..complete.len() - 6])).is_ok());
         assert_eq!(
             Config::parse(args(&[
                 "--ledger-path",
@@ -1798,6 +1816,8 @@ mod tests {
                 "/var/lib/engram/evidence",
                 "--sync-evidence-upload-capability",
                 "0123456789abcdef0123456789abcdef",
+                "--sync-evidence-upload-origin",
+                "http://127.0.0.1:50052",
             ]))
             .err(),
             Some(DaemonError::InvalidConfig)

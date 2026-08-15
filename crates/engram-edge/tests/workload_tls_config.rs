@@ -65,23 +65,35 @@ fn evidence_upload_configuration_requires_an_absolute_root_and_redacts_the_capab
     let config = EvidenceUploadConfig::try_new(
         PathBuf::from("/var/lib/engram/evidence"),
         capability.clone(),
+        "http://127.0.0.1:8081",
     )
     .expect("an absolute private root and bounded visible capability are valid");
     let diagnostic = format!("{config:?}");
     assert!(!diagnostic.contains("/var/lib/engram/evidence"));
     assert!(!diagnostic.contains(&capability));
 
-    assert!(
-        EvidenceUploadConfig::try_new(PathBuf::from("relative/evidence"), "x".repeat(32),).is_err()
-    );
+    assert!(EvidenceUploadConfig::try_new(
+        PathBuf::from("relative/evidence"),
+        "x".repeat(32),
+        "http://127.0.0.1:8081",
+    )
+    .is_err());
     assert!(EvidenceUploadConfig::try_new(
         PathBuf::from("/var/lib/engram/evidence"),
         "too-short".to_owned(),
+        "http://127.0.0.1:8081",
     )
     .is_err());
     assert!(EvidenceUploadConfig::try_new(
         PathBuf::from("/var/lib/engram/evidence"),
         format!("{}\n", "x".repeat(31)),
+        "http://127.0.0.1:8081",
+    )
+    .is_err());
+    assert!(EvidenceUploadConfig::try_new(
+        PathBuf::from("/var/lib/engram/evidence"),
+        "x".repeat(32),
+        "http://127.0.0.1:8081/unexpected",
     )
     .is_err());
 }

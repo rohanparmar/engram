@@ -95,8 +95,10 @@ closed. Neither the stable locator nor the presigned bearer crosses this
 interface. The static HTTP capability is only a localhost development gate,
 not authenticated production Authority or privacy routing.
 
-The independent M3-005B sync upload lane is enabled by a separate complete
-pair; it does not require or reuse the catalog-read configuration:
+The independent M3-005B sync upload lane is enabled on Hub by a separate
+complete pair; it does not require or reuse the catalog-read configuration.
+Edge additionally requires the exact numeric-loopback Hub upload origin so a
+durable attempt cannot replay to another listener after reconfiguration:
 
 ```text
 ENGRAM_HUB_LOCAL_EVIDENCE_UPLOAD_ROOT=/absolute/existing/path/uploads

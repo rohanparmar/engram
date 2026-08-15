@@ -19,6 +19,7 @@ use prost::Message;
 use prost_types::Timestamp;
 use sha2::{Digest as _, Sha256};
 use std::time::{Duration, UNIX_EPOCH};
+use uuid::Uuid;
 
 fn v7(seed: u8) -> [u8; 16] {
     let mut value = [seed; 16];
@@ -291,6 +292,10 @@ fn pending_replay_accepts_a_newer_hub_cursor_without_advancing_local_state() {
 }
 
 #[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one protocol lifecycle case keeps its origin and ticket-path adversaries beside the accepted message"
+)]
 fn one_local_mcap_manifest_ticket_completion_and_durability_ack_are_exactly_bound() {
     let scope = scope();
     let session_id = v7(60);
@@ -334,7 +339,10 @@ fn one_local_mcap_manifest_ticket_completion_and_durability_ack_are_exactly_boun
         v7(63),
         sync_message::Body::EvidenceUploadTicket(EvidenceUploadTicket {
             evidence_id: entry.evidence_id.clone(),
-            upload_uri: "http://127.0.0.1:8081/v1/sync/evidence/ticket".to_owned(),
+            upload_uri: format!(
+                "http://127.0.0.1:8081/v1/sync/evidence-uploads/{}",
+                Uuid::from_bytes(v7(68))
+            ),
             expires_at: Some(Timestamp {
                 seconds: 1_700_000_200,
                 nanos: 0,
@@ -351,10 +359,46 @@ fn one_local_mcap_manifest_ticket_completion_and_durability_ack_are_exactly_boun
             }),
         }),
     );
-    let ticket =
-        validate_evidence_upload_ticket(&prepared.message, &ticket_message, prepared.entry(), now)
-            .expect("numeric-loopback PUT ticket is valid");
+    let ticket = validate_evidence_upload_ticket(
+        &prepared.message,
+        &ticket_message,
+        prepared.entry(),
+        "http://127.0.0.1:8081",
+        now,
+    )
+    .expect("origin-bound numeric-loopback PUT ticket is valid");
     assert_eq!(ticket.ticket_id(), v7(68));
+    let valid_ticket_body = match ticket_message.body.as_ref().unwrap() {
+        sync_message::Body::EvidenceUploadTicket(ticket) => ticket.clone(),
+        _ => unreachable!("fixture contains an upload ticket"),
+    };
+    for invalid_uri in [
+        format!(
+            "http://127.0.0.1:8082/v1/sync/evidence-uploads/{}",
+            Uuid::from_bytes(v7(68))
+        ),
+        "http://127.0.0.1:8081/v1/sync/evidence-uploads/wrong-ticket".to_owned(),
+    ] {
+        let mut invalid_ticket = valid_ticket_body.clone();
+        invalid_ticket.upload_uri = invalid_uri;
+        let invalid_message = hub_message(
+            v7(67),
+            v7(64),
+            session_id,
+            v7(63),
+            sync_message::Body::EvidenceUploadTicket(invalid_ticket),
+        );
+        assert_eq!(
+            validate_evidence_upload_ticket(
+                &prepared.message,
+                &invalid_message,
+                prepared.entry(),
+                "http://127.0.0.1:8081",
+                now,
+            ),
+            Err(ProtocolError::InvalidEvidence),
+        );
+    }
     let upload_complete =
         build_evidence_upload_complete(&session, &ticket, &hex(&entry.sha256), v7(69), v7(70))
             .expect("bounded lowercase digest object version is valid");

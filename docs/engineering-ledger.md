@@ -9829,9 +9829,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   time, classification, MIME, encryption, or actor facts would fabricate
   provenance. Existing Event-only sync remains backward compatible; Evidence
   configuration is optional but all-or-none.
-- **Decision:** Additive Edge v5 records an immutable, Scope-bound upload
-  attempt before PUT: ticket, private numeric-loopback URI, expiry, and exact
-  completion message/trace IDs. Same-ticket HTTP retries are at-least-once and
+- **Decision:** Additive Edge v5 records an immutable upload attempt before PUT:
+  peer, Scope, domain-separated capability digest, expected numeric-loopback
+  origin, canonical ticket URI, expiry, and exact completion message/trace IDs.
+  Peer, credential, origin, or ticket-path drift fails closed before network
+  replay. Same-ticket HTTP retries are at-least-once and
   converge on one Hub observation; completed-upload and durability milestones
   remain separate v4 facts. Expired ambiguous attempts are preserved and may
   be superseded by a new append-only attempt.
@@ -9853,11 +9855,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   and same-ticket ambiguous-PUT recovery. The full migration integration gate
   passed schema-22 apply/no-op, snapshot/catalog equality, exact security
   inventories, adversarial history, serialization, and failure atomicity.
-- **Fixed-head review corrections:** Two review rounds across Standards,
-  specification, and adversarial axes found three P1 and four P2 issues. Edge
+- **Fixed-head review corrections:** Three review rounds across Standards,
+  specification, and adversarial axes found four P1 and seven P2 issues. Edge
   v5 now durably stages the exact attempt before PUT, retries the same unexpired
   ticket after an ambiguous response, and replays completion after local upload
-  confirmation. Hub ticket,
+  confirmation. The attempt also binds peer, capability digest, exact origin,
+  and canonical ticket path so configuration drift cannot transmit bytes or a
+  current bearer secret to an earlier endpoint. Hub ticket,
   observation, and receipt facts are robot/boot-bound at query and FK levels;
   exact existing files re-fsync their root; simultaneous identical observations
   converge through conflict-free insert plus exact reload; and a committed exact
@@ -9883,10 +9887,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   then stopped on unavailable `clang-format`. Fresh `just lint` passed every
   static, workspace Rust, fuzz, DCO, docs, protocol, database, Compose, and
   telemetry stage it reached, then stopped because `pnpm` is unavailable to
-  the conformance lint. The aggregate `just test` gate was not rerun under the
-  feature-first direction because that prerequisite prevents a complete root
-  receipt; affected full suites and disposable PostgreSQL acceptance remain the
-  explicit evidence. These unavailable/skipped gates are not claimed green.
+  the conformance lint. A fresh `just test` passed its repository, DCO, license
+  smoke, metadata, and reached Python suites, then its CI fixture self-test
+  failed because `scripts/ci_security.sh` could not invoke missing `pnpm`, so
+  the expected denied-license diagnostic was absent. Affected full suites and
+  disposable PostgreSQL acceptance remain the explicit evidence. These
+  unavailable aggregate gates are not claimed green.
 - **Security and operations:** Numeric-loopback HTTP, explicit capability,
   absolute pre-existing roots, directory-descriptor-relative placement, exact
   SHA/size/MCAP verification, bounded 64 MiB bodies, immutable rows, RLS, and

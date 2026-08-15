@@ -6,6 +6,12 @@ CREATE TABLE edge_evidence_upload_attempts_v1 (
     site_id BLOB NOT NULL CHECK (length(site_id) = 16),
     robot_id BLOB NOT NULL CHECK (length(robot_id) = 16),
     robot_boot_id BLOB NOT NULL CHECK (length(robot_boot_id) = 16),
+    peer_id BLOB NOT NULL CHECK (length(peer_id) = 16),
+    capability_sha256 BLOB NOT NULL CHECK (length(capability_sha256) = 32),
+    upload_origin TEXT NOT NULL CHECK (
+        length(CAST(upload_origin AS BLOB)) BETWEEN 1 AND 256
+        AND instr(upload_origin, char(0)) = 0
+    ),
     ticket_id BLOB NOT NULL CHECK (length(ticket_id) = 16),
     upload_uri TEXT NOT NULL CHECK (
         length(CAST(upload_uri AS BLOB)) BETWEEN 1 AND 2048

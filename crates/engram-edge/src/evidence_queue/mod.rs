@@ -168,14 +168,22 @@ mod tests {
 
     fn upload_attempt(id: u8, evidence: EvidenceIdentity) -> UploadAttempt {
         let descriptor_id = evidence.evidence_id()[0];
+        let ticket_id = uuid_v7(id.wrapping_add(1));
+        let upload_origin = "http://127.0.0.1:4000";
         UploadAttempt::new(
             evidence,
             uuid_v7(0xA1),
             uuid_v7(descriptor_id.wrapping_add(64)),
             uuid_v7(0xA2),
             uuid_v7(0xA3),
-            uuid_v7(id.wrapping_add(1)),
-            "http://127.0.0.1:4000/v1/sync/evidence-uploads/test".to_owned(),
+            uuid_v7(0xA4),
+            [0xA5; 32],
+            upload_origin.to_owned(),
+            ticket_id,
+            format!(
+                "{upload_origin}/v1/sync/evidence-uploads/{}",
+                Uuid::from_bytes(ticket_id)
+            ),
             2_000_000_000,
             0,
             uuid_v7(id.wrapping_add(2)),
@@ -434,10 +442,11 @@ mod tests {
             .execute(
                 "INSERT INTO edge_evidence_upload_attempts_v1 (
                     evidence_id, tenant_id, site_id, robot_id, robot_boot_id,
+                    peer_id, capability_sha256, upload_origin,
                     ticket_id, upload_uri, expires_at_seconds, expires_at_nanos,
                     completion_message_id, completion_trace_id, scope
                  ) VALUES (
-                    ?1, ?2, ?3, ?4, ?5, ?6, ?7, 1, 0, ?8, ?9,
+                    ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 1, 0, ?11, ?12,
                     'LOCAL_DEVELOPMENT_ONLY'
                  )",
                 params![
@@ -446,6 +455,9 @@ mod tests {
                     expired.pending.site_id,
                     expired.pending.robot_id,
                     expired.pending.robot_boot_id,
+                    expired.pending.peer_id,
+                    expired.pending.capability_sha256,
+                    &expired.pending.upload_origin,
                     expired.pending.ticket_id,
                     &expired.pending.upload_uri,
                     expired.pending.message_id,
@@ -902,6 +914,9 @@ impl UploadAttempt {
         site_id: [u8; 16],
         robot_id: [u8; 16],
         robot_boot_id: [u8; 16],
+        peer_id: [u8; 16],
+        capability_sha256: [u8; 32],
+        upload_origin: String,
         ticket_id: [u8; 16],
         upload_uri: String,
         expires_at_seconds: i64,
@@ -916,6 +931,9 @@ impl UploadAttempt {
                 site_id,
                 robot_id,
                 robot_boot_id,
+                peer_id,
+                capability_sha256,
+                upload_origin,
                 ticket_id,
                 upload_uri,
                 expires_at_seconds,
@@ -1016,6 +1034,9 @@ pub(crate) struct PendingUploadAttempt {
     site_id: [u8; 16],
     robot_id: [u8; 16],
     robot_boot_id: [u8; 16],
+    peer_id: [u8; 16],
+    capability_sha256: [u8; 32],
+    upload_origin: String,
     ticket_id: [u8; 16],
     upload_uri: String,
     expires_at_seconds: i64,
@@ -1025,17 +1046,27 @@ pub(crate) struct PendingUploadAttempt {
 }
 
 impl PendingUploadAttempt {
-    pub(crate) fn matches_scope(
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the fail-closed replay check keeps every security binding explicit"
+    )]
+    pub(crate) fn matches_binding(
         &self,
         tenant_id: [u8; 16],
         site_id: [u8; 16],
         robot_id: [u8; 16],
         robot_boot_id: [u8; 16],
+        peer_id: [u8; 16],
+        capability_sha256: [u8; 32],
+        upload_origin: &str,
     ) -> bool {
         self.tenant_id == tenant_id
             && self.site_id == site_id
             && self.robot_id == robot_id
             && self.robot_boot_id == robot_boot_id
+            && self.peer_id == peer_id
+            && self.capability_sha256 == capability_sha256
+            && self.upload_origin == upload_origin
     }
 
     pub(crate) const fn ticket_id(&self) -> [u8; 16] {
@@ -1086,6 +1117,9 @@ impl Debug for PendingUploadAttempt {
         formatter
             .debug_struct("PendingUploadAttempt")
             .field("scope", &"<redacted>")
+            .field("peer_id", &"<redacted>")
+            .field("capability_sha256", &"<redacted>")
+            .field("upload_origin", &"<redacted>")
             .field("ticket_id", &"<redacted>")
             .field("upload_uri", &"<redacted>")
             .field("expires_at_seconds", &self.expires_at_seconds)
@@ -1642,10 +1676,12 @@ impl EvidenceQueue {
             .execute(
                 "INSERT INTO edge_evidence_upload_attempts_v1 (
                     evidence_id, tenant_id, site_id, robot_id, robot_boot_id,
+                    peer_id, capability_sha256, upload_origin,
                     ticket_id, upload_uri, expires_at_seconds, expires_at_nanos,
                     completion_message_id, completion_trace_id, scope
                  ) VALUES (
-                    ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12
+                    ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12,
+                    ?13, ?14, ?15
                  )",
                 params![
                     attempt.identity.evidence_id,
@@ -1653,6 +1689,9 @@ impl EvidenceQueue {
                     attempt.pending.site_id,
                     attempt.pending.robot_id,
                     attempt.pending.robot_boot_id,
+                    attempt.pending.peer_id,
+                    attempt.pending.capability_sha256,
+                    &attempt.pending.upload_origin,
                     attempt.pending.ticket_id,
                     &attempt.pending.upload_uri,
                     attempt.pending.expires_at_seconds,
@@ -1867,7 +1906,8 @@ impl EvidenceQueue {
                         q.source_actor_id, q.scope, q.upload_receipt_id,
                         q.upload_ticket_id, q.completion_message_id,
                         q.completion_trace_id, a.tenant_id, a.site_id,
-                        a.robot_id, a.robot_boot_id, a.ticket_id, a.upload_uri,
+                        a.robot_id, a.robot_boot_id, a.peer_id,
+                        a.capability_sha256, a.upload_origin, a.ticket_id, a.upload_uri,
                         a.expires_at_seconds, a.expires_at_nanos,
                         a.completion_message_id, a.completion_trace_id, a.scope
                  FROM edge_evidence_queue_items_v1 AS q
@@ -2104,7 +2144,8 @@ fn validate_schema(connection: &Connection) -> Result<(), EvidenceQueueError> {
     connection
         .prepare(
             "SELECT attempt_order, evidence_id, tenant_id, site_id, robot_id,
-                    robot_boot_id, ticket_id, upload_uri, expires_at_seconds,
+                    robot_boot_id, peer_id, capability_sha256, upload_origin,
+                    ticket_id, upload_uri, expires_at_seconds,
                     expires_at_nanos, completion_message_id,
                     completion_trace_id, scope
              FROM edge_evidence_upload_attempts_v1 WHERE 0",
@@ -2136,6 +2177,7 @@ fn load_state_by_id(
                     r.decision_id, r.policy_sha256, r.policy_epoch,
                     r.disposition, r.scope,
                     a.tenant_id, a.site_id, a.robot_id, a.robot_boot_id,
+                    a.peer_id, a.capability_sha256, a.upload_origin,
                     a.ticket_id, a.upload_uri, a.expires_at_seconds,
                     a.expires_at_nanos, a.completion_message_id,
                     a.completion_trace_id, a.scope
@@ -2247,18 +2289,24 @@ fn pending_attempt_from_columns(
     let site_id = optional_fixed_blob(row.get(start + 1)?, start + 1)?;
     let robot_id = optional_fixed_blob(row.get(start + 2)?, start + 2)?;
     let robot_boot_id = optional_fixed_blob(row.get(start + 3)?, start + 3)?;
-    let ticket_id = optional_fixed_blob(row.get(start + 4)?, start + 4)?;
-    let upload_uri: Option<String> = row.get(start + 5)?;
-    let expires_at_seconds: Option<i64> = row.get(start + 6)?;
-    let expires_at_nanos: Option<i64> = row.get(start + 7)?;
-    let message_id = optional_fixed_blob(row.get(start + 8)?, start + 8)?;
-    let trace_id = optional_fixed_blob(row.get(start + 9)?, start + 9)?;
-    let scope: Option<String> = row.get(start + 10)?;
+    let peer_id = optional_fixed_blob(row.get(start + 4)?, start + 4)?;
+    let capability_sha256 = optional_fixed_blob(row.get(start + 5)?, start + 5)?;
+    let upload_origin: Option<String> = row.get(start + 6)?;
+    let ticket_id = optional_fixed_blob(row.get(start + 7)?, start + 7)?;
+    let upload_uri: Option<String> = row.get(start + 8)?;
+    let expires_at_seconds: Option<i64> = row.get(start + 9)?;
+    let expires_at_nanos: Option<i64> = row.get(start + 10)?;
+    let message_id = optional_fixed_blob(row.get(start + 11)?, start + 11)?;
+    let trace_id = optional_fixed_blob(row.get(start + 12)?, start + 12)?;
+    let scope: Option<String> = row.get(start + 13)?;
     match (
         tenant_id,
         site_id,
         robot_id,
         robot_boot_id,
+        peer_id,
+        capability_sha256,
+        upload_origin,
         ticket_id,
         upload_uri,
         expires_at_seconds,
@@ -2267,12 +2315,17 @@ fn pending_attempt_from_columns(
         trace_id,
         scope,
     ) {
-        (None, None, None, None, None, None, None, None, None, None, None) => Ok(None),
+        (None, None, None, None, None, None, None, None, None, None, None, None, None, None) => {
+            Ok(None)
+        }
         (
             Some(tenant_id),
             Some(site_id),
             Some(robot_id),
             Some(robot_boot_id),
+            Some(peer_id),
+            Some(capability_sha256),
+            Some(upload_origin),
             Some(ticket_id),
             Some(upload_uri),
             Some(expires_at_seconds),
@@ -2281,19 +2334,22 @@ fn pending_attempt_from_columns(
             Some(trace_id),
             Some(scope),
         ) => {
-            if parse_scope(&scope, start + 10)? != MilestoneScope::LocalDevelopmentOnly {
-                return Err(stored_state_error(start + 10));
+            if parse_scope(&scope, start + 13)? != MilestoneScope::LocalDevelopmentOnly {
+                return Err(stored_state_error(start + 13));
             }
             Ok(Some(PendingUploadAttempt {
                 tenant_id,
                 site_id,
                 robot_id,
                 robot_boot_id,
+                peer_id,
+                capability_sha256,
+                upload_origin,
                 ticket_id,
                 upload_uri,
                 expires_at_seconds,
                 expires_at_nanos: u32::try_from(expires_at_nanos)
-                    .map_err(|_| stored_state_error(start + 7))?,
+                    .map_err(|_| stored_state_error(start + 10))?,
                 message_id,
                 trace_id,
             }))
@@ -2476,43 +2532,59 @@ fn validate_stored_upload_attempt(
         || !valid_uuid_v7(attempt.site_id)
         || !valid_uuid_v7(attempt.robot_id)
         || !valid_uuid_v7(attempt.robot_boot_id)
+        || !valid_uuid_v7(attempt.peer_id)
         || !valid_uuid_v7(attempt.ticket_id)
         || !valid_uuid_v7(attempt.message_id)
         || !valid_uuid_v7(attempt.trace_id)
         || attempt.expires_at_seconds < 0
         || attempt.expires_at_seconds > TIMESTAMP_MAX_SECONDS
         || attempt.expires_at_nanos > 999_999_999
-        || !valid_loopback_upload_uri(&attempt.upload_uri)
+        || !valid_upload_binding(
+            &attempt.upload_origin,
+            &attempt.upload_uri,
+            attempt.ticket_id,
+        )
     {
         return Err(stored_state_error(column));
     }
     Ok(())
 }
 
-fn valid_loopback_upload_uri(value: &str) -> bool {
-    if value.len() > 2_048 || value.bytes().any(|byte| byte.is_ascii_control()) {
+fn valid_upload_binding(upload_origin: &str, upload_uri: &str, ticket_id: [u8; 16]) -> bool {
+    if upload_origin.len() > 256
+        || upload_uri.len() > 2_048
+        || upload_origin
+            .bytes()
+            .chain(upload_uri.bytes())
+            .any(|byte| byte.is_ascii_control())
+    {
         return false;
     }
-    let Ok(uri) = value.parse::<Uri>() else {
+    let Ok(origin) = upload_origin.parse::<Uri>() else {
         return false;
     };
-    let Some(authority) = uri.authority() else {
+    let Ok(uri) = upload_uri.parse::<Uri>() else {
         return false;
     };
-    let Ok(host) = authority.host().parse::<IpAddr>() else {
+    let (Some(origin_authority), Some(authority)) = (origin.authority(), uri.authority()) else {
         return false;
     };
-    let path = uri
+    let Ok(host) = origin_authority.host().parse::<IpAddr>() else {
+        return false;
+    };
+    let origin_is_root = origin
         .path_and_query()
-        .map_or("", axum::http::uri::PathAndQuery::path);
-    uri.scheme_str() == Some("http")
-        && authority.port_u16().is_some()
+        .is_none_or(|path| matches!(path.as_str(), "" | "/"));
+    let expected_path = format!("/v1/sync/evidence-uploads/{}", Uuid::from_bytes(ticket_id));
+    origin.scheme_str() == Some("http")
+        && origin_authority.port_u16().is_some()
         && host.is_loopback()
-        && !path.is_empty()
-        && path != "/"
+        && origin_is_root
+        && uri.scheme_str() == origin.scheme_str()
+        && authority == origin_authority
         && uri
             .path_and_query()
-            .is_none_or(|path_and_query| path_and_query.query().is_none())
+            .is_some_and(|path| path.query().is_none() && path.path() == expected_path)
 }
 
 fn valid_uuid_v7(value: [u8; 16]) -> bool {

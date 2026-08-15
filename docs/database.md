@@ -242,9 +242,11 @@ removes an item from sync eligibility. Neither milestone is production
 admission, retention authority, or reclaim permission.
 
 Edge migration `db/edge/0005_evidence_upload_attempts.sql` adds an append-only,
-Scope-bound ticket-attempt journal. It stores the validated numeric-loopback
+Scope-bound ticket-attempt journal. It stores the peer ID, domain-separated
+capability digest, expected numeric-loopback upload origin, canonical ticket-ID
 URI, expiry, ticket ID, and allocated completion message/trace IDs before the
-first HTTP PUT; the URI is private retry routing, not Evidence identity. A
+first HTTP PUT; the URI is private retry routing, not Evidence identity. Peer,
+credential, origin, or ticket-path drift fails closed before replay. A
 reconnect within ticket lifetime retries the same ticket and may issue another
 HTTP request, while Hub observation remains idempotent for that ticket. Only
 after a successful exact PUT does a trigger permit the matching v4 upload

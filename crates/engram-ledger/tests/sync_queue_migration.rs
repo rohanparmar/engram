@@ -1094,10 +1094,12 @@ fn evidence_upload_and_acknowledgement_are_independent_monotonic_facts() {
         .execute(
             "INSERT INTO edge_evidence_upload_attempts_v1 (
                 evidence_id, tenant_id, site_id, robot_id, robot_boot_id,
+                peer_id, capability_sha256, upload_origin,
                 ticket_id, upload_uri, expires_at_seconds, expires_at_nanos,
                 completion_message_id, completion_trace_id, scope
              ) VALUES (
-                ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11,
+                ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13,
+                ?14,
                 'LOCAL_DEVELOPMENT_ONLY'
              )",
             params![
@@ -1106,8 +1108,11 @@ fn evidence_upload_and_acknowledgement_are_independent_monotonic_facts() {
                 [61_u8; 16],
                 [62_u8; 16],
                 [63_u8; 16],
+                [64_u8; 16],
+                [65_u8; 32],
+                "http://127.0.0.1:4000",
                 [53_u8; 16],
-                "http://127.0.0.1:4000/v1/sync/evidence-uploads/test",
+                "http://127.0.0.1:4000/v1/sync/evidence-uploads/35353535-3535-3535-3535-353535353535",
                 2_000_000_000_i64,
                 0_i64,
                 [54_u8; 16],

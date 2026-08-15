@@ -33,6 +33,7 @@ loopback HTTP and all six flags are required together:
   --sync-robot-boot-id 01989abc-0000-7000-8000-000000000005 \
   --sync-evidence-root /var/lib/engram/evidence \
   --sync-evidence-upload-capability replace-with-32-visible-ascii-bytes \
+  --sync-evidence-upload-origin http://127.0.0.1:50052 \
   --json
 ```
 
@@ -42,13 +43,16 @@ assertions, not authenticated identities. The HTTP endpoint has no TLS or
 server authentication, so this mode must not be exposed beyond loopback or
 used for production. M3-006 owns mTLS and workload/server identity.
 
-The Evidence root/capability pair is optional, but both values are required to
-enable the M3-005B lane. The root must be absolute. The capability is a local
-bearer secret supplied out of band to the Hub and must not be logged or checked
-into configuration. Events are always staged first; the client then transfers
-one exact unacknowledged, unencrypted `application/mcap` object at a time. Edge
-v5 durably records the Scope, ticket, private loopback URI, expiry, and
-completion IDs before PUT. A reconnect may repeat the same-ticket HTTP request,
+The Evidence root/capability/upload-origin triplet is optional, but all three
+values are required to enable the M3-005B lane. The root must be absolute. The
+numeric-loopback HTTP origin must be the exact Hub upload listener, without a
+path. The capability is a local bearer secret supplied out of band to the Hub
+and must not be logged or checked into configuration. Events are always staged
+first; the client then transfers one exact unacknowledged, unencrypted
+`application/mcap` object at a time. Edge v5 durably records the peer, Scope,
+capability digest, expected upload origin, canonical ticket URI, expiry, and
+completion IDs before PUT. Peer, credential, origin, or ticket-path drift fails
+closed before replay. A reconnect may repeat the same-ticket HTTP request,
 but does not request another ticket while that attempt remains unexpired; the
 Hub observation is idempotent for that ticket.
 
