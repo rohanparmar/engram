@@ -706,10 +706,7 @@ async fn serve(
         let (shutdown, receiver) = watch::channel(false);
         let path = ledger_path.clone();
         let sync_health = degraded_modes.clone();
-        let task = tokio::spawn(async move {
-            crate::sync::run_reconnecting_local_event_sync(path, *sync, receiver, sync_health)
-                .await;
-        });
+        let task = spawn_local_sync(path, *sync, receiver, sync_health);
         (Some(shutdown), Some(task))
     } else {
         (None, None)
@@ -931,6 +928,20 @@ async fn drain_adapter_ingress(
 
 async fn drain_sync_task(task: Option<tokio::task::JoinHandle<()>>) -> Result<(), DaemonError> {
     drain_sync_task_with_timeouts(task, SYNC_DRAIN_TIMEOUT, SYNC_ABORT_JOIN_TIMEOUT).await
+}
+
+fn spawn_local_sync(
+    path: PathBuf,
+    config: LocalSyncConfig,
+    shutdown: watch::Receiver<bool>,
+    degraded_modes: DegradedModes,
+) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(Box::pin(crate::sync::run_reconnecting_local_event_sync(
+        path,
+        config,
+        shutdown,
+        degraded_modes,
+    )))
 }
 
 async fn drain_sync_task_with_timeouts(

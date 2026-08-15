@@ -55,6 +55,8 @@ pub enum LocalSyncError {
     LocalInvariant,
     /// The Hub durably requested a later attempt for at least one Event.
     RemoteRetryable,
+    /// Degraded mode stopped memory-dependent synchronization.
+    MemoryStopped,
 }
 
 impl LocalSyncError {
@@ -67,6 +69,7 @@ impl LocalSyncError {
             Self::Protocol => "SYNC_PROTOCOL_REJECTED",
             Self::LocalInvariant => "SYNC_LOCAL_INVARIANT_VIOLATION",
             Self::RemoteRetryable => "SYNC_REMOTE_RETRYABLE",
+            Self::MemoryStopped => "SYNC_MEMORY_STOPPED",
         }
     }
 }
@@ -104,23 +107,8 @@ pub async fn synchronize_local_events_until_idle(
     ledger_path: impl AsRef<Path>,
     config: LocalSyncConfig,
 ) -> Result<LocalSyncRunSummary, LocalSyncError> {
-    let peer_id =
-        LocalSyncPeerId::try_new(config.peer_id()).map_err(|_| LocalSyncError::LocalInvariant)?;
-    let mut store =
-        EdgeSyncStore::open(ledger_path, peer_id).map_err(|_| LocalSyncError::Storage)?;
+    let mut store = open_sync_store(ledger_path.as_ref(), &config, None)?;
     synchronize_store_until_idle(&mut store, &config, None).await
-}
-
-async fn synchronize_local_events_until_idle_with_health(
-    ledger_path: &Path,
-    config: &LocalSyncConfig,
-    health: &mut SyncHealthReporter,
-) -> Result<LocalSyncRunSummary, LocalSyncError> {
-    let peer_id =
-        LocalSyncPeerId::try_new(config.peer_id()).map_err(|_| LocalSyncError::LocalInvariant)?;
-    let mut store =
-        EdgeSyncStore::open(ledger_path, peer_id).map_err(|_| LocalSyncError::Storage)?;
-    synchronize_store_until_idle(&mut store, config, Some(health)).await
 }
 
 /// Reconnects the bounded local Event session until daemon shutdown.
@@ -137,54 +125,51 @@ pub(crate) async fn run_reconnecting_local_event_sync(
             return;
         }
         if health.memory_stopped() {
-            tokio::select! {
-                changed = shutdown.changed() => {
-                    let _ = changed;
-                    return;
-                }
-                () = sleep(IDLE_RECONNECT_DELAY) => {}
+            if wait_for_shutdown_or_delay(&mut shutdown, IDLE_RECONNECT_DELAY).await {
+                return;
             }
             continue;
         }
-        let Some(probe) = health
-            .degraded_modes
-            .with_memory_read_admission(|| local_work_requires_connection(&ledger_path, &config))
-        else {
-            tokio::select! {
-                changed = shutdown.changed() => {
-                    let _ = changed;
+
+        let mut store = match open_sync_store(&ledger_path, &config, Some(&health)) {
+            Ok(store) => store,
+            Err(LocalSyncError::MemoryStopped) => {
+                if wait_for_shutdown_or_delay(&mut shutdown, IDLE_RECONNECT_DELAY).await {
                     return;
                 }
-                () = sleep(IDLE_RECONNECT_DELAY) => {}
+                continue;
             }
-            continue;
+            Err(error) => {
+                health.report_failure(error);
+                if wait_for_shutdown_or_delay(&mut shutdown, IDLE_RECONNECT_DELAY).await {
+                    return;
+                }
+                continue;
+            }
         };
-        let has_work = match probe {
+        let has_work = match local_work_requires_connection(&mut store, &config, Some(&health)) {
             Ok(has_work) => has_work,
+            Err(LocalSyncError::MemoryStopped) => false,
             Err(error) => {
                 health.report_failure(error);
                 false
             }
         };
         if health.memory_stopped() || !has_work {
-            tokio::select! {
-                changed = shutdown.changed() => {
-                    let _ = changed;
-                    return;
-                }
-                () = sleep(IDLE_RECONNECT_DELAY) => {}
+            if wait_for_shutdown_or_delay(&mut shutdown, IDLE_RECONNECT_DELAY).await {
+                return;
             }
             continue;
         }
+        let session_modes = health.degraded_modes.clone();
         let result = tokio::select! {
             changed = shutdown.changed() => {
                 let _ = changed;
                 return;
             }
-            result = synchronize_local_events_until_idle_with_health(
-                &ledger_path,
-                &config,
-                &mut health,
+            result = run_while_memory_reads_allowed(
+                &session_modes,
+                synchronize_store_until_idle(&mut store, &config, Some(&mut health)),
             ) => result,
         };
         health.report_disconnected();
@@ -193,6 +178,7 @@ pub(crate) async fn run_reconnecting_local_event_sync(
                 failure_backoff = INITIAL_FAILURE_BACKOFF;
                 IDLE_RECONNECT_DELAY
             }
+            Err(LocalSyncError::MemoryStopped) => IDLE_RECONNECT_DELAY,
             Err(error) => {
                 health.report_failure(error);
                 let current = failure_backoff;
@@ -203,12 +189,35 @@ pub(crate) async fn run_reconnecting_local_event_sync(
                 current
             }
         };
-        tokio::select! {
-            changed = shutdown.changed() => {
-                let _ = changed;
-                return;
-            }
-            () = sleep(delay) => {}
+        if wait_for_shutdown_or_delay(&mut shutdown, delay).await {
+            return;
+        }
+    }
+}
+
+async fn wait_for_shutdown_or_delay(shutdown: &mut watch::Receiver<bool>, delay: Duration) -> bool {
+    tokio::select! {
+        changed = shutdown.changed() => {
+            let _ = changed;
+            true
+        }
+        () = sleep(delay) => false,
+    }
+}
+
+async fn run_while_memory_reads_allowed<T>(
+    degraded_modes: &DegradedModes,
+    operation: impl Future<Output = Result<T, LocalSyncError>>,
+) -> Result<T, LocalSyncError> {
+    let mut allowed = degraded_modes.subscribe_memory_reads_allowed();
+    if !*allowed.borrow() {
+        return Err(LocalSyncError::MemoryStopped);
+    }
+    tokio::select! {
+        result = operation => result,
+        changed = allowed.wait_for(|current| !*current) => {
+            let _ = changed;
+            Err(LocalSyncError::MemoryStopped)
         }
     }
 }
@@ -236,7 +245,8 @@ impl SyncHealthReporter {
         let update = match error {
             LocalSyncError::Transport
             | LocalSyncError::Protocol
-            | LocalSyncError::RemoteRetryable => {
+            | LocalSyncError::RemoteRetryable
+            | LocalSyncError::MemoryStopped => {
                 self.report_disconnected();
                 return;
             }
@@ -288,33 +298,49 @@ fn next_revision(revision: &mut u64) -> NonZeroU64 {
     NonZeroU64::new(*revision).expect("health revision starts non-zero")
 }
 
-fn local_work_requires_connection(
+fn open_sync_store(
     ledger_path: &Path,
     config: &LocalSyncConfig,
-) -> Result<bool, LocalSyncError> {
+    health: Option<&SyncHealthReporter>,
+) -> Result<EdgeSyncStore, LocalSyncError> {
     let peer_id =
         LocalSyncPeerId::try_new(config.peer_id()).map_err(|_| LocalSyncError::LocalInvariant)?;
-    let mut store =
-        EdgeSyncStore::open(ledger_path, peer_id).map_err(|_| LocalSyncError::Storage)?;
+    guarded_store_operation(health, || EdgeSyncStore::open(ledger_path, peer_id))
+}
+
+fn guarded_store_operation<T, E>(
+    health: Option<&SyncHealthReporter>,
+    operation: impl FnOnce() -> Result<T, E>,
+) -> Result<T, LocalSyncError> {
+    let result = match health {
+        Some(health) => health
+            .degraded_modes
+            .with_memory_read_admission(operation)
+            .ok_or(LocalSyncError::MemoryStopped)?,
+        None => operation(),
+    };
+    result.map_err(|_| LocalSyncError::Storage)
+}
+
+fn local_work_requires_connection(
+    store: &mut EdgeSyncStore,
+    config: &LocalSyncConfig,
+    health: Option<&SyncHealthReporter>,
+) -> Result<bool, LocalSyncError> {
     let scope = config.scope();
-    let Some(resume) = store
-        .resume_state(&scope)
-        .map_err(|_| LocalSyncError::Storage)?
-    else {
+    let Some(resume) = guarded_store_operation(health, || store.resume_state(&scope))? else {
         return Ok(true);
     };
     if resume.pending().is_some() {
         return Ok(true);
     }
-    store
-        .has_eligible_event(&scope)
-        .map_err(|_| LocalSyncError::Storage)
+    guarded_store_operation(health, || store.has_eligible_event(&scope))
 }
 
 async fn synchronize_store_until_idle(
     store: &mut EdgeSyncStore,
     config: &LocalSyncConfig,
-    health: Option<&mut SyncHealthReporter>,
+    mut health: Option<&mut SyncHealthReporter>,
 ) -> Result<LocalSyncRunSummary, LocalSyncError> {
     let scope = config.scope();
     let offered_versions = BuildInfo::current()
@@ -322,9 +348,7 @@ async fn synchronize_store_until_idle(
         .into_iter()
         .map(str::to_owned)
         .collect::<Vec<_>>();
-    let resume_state = store
-        .resume_state(&scope)
-        .map_err(|_| LocalSyncError::Storage)?;
+    let resume_state = guarded_store_operation(health.as_deref(), || store.resume_state(&scope))?;
     let resume_cursor = resume_state
         .as_ref()
         .map(|state| state.cursor().proto().clone());
@@ -359,14 +383,14 @@ async fn synchronize_store_until_idle(
     )
     .map_err(|_| LocalSyncError::Protocol)?;
     if config.tls().is_some() {
-        if let Some(health) = health {
+        if let Some(health) = health.as_deref_mut() {
             health.report_connected();
         }
     }
     if resume_state.is_none() {
-        store
-            .install_initial_cursor(&scope, &session)
-            .map_err(|_| LocalSyncError::Storage)?;
+        guarded_store_operation(health.as_deref(), || {
+            store.install_initial_cursor(&scope, &session)
+        })?;
     }
 
     let maximum_events = usize::try_from(session.maximum_event_batch_size())
@@ -375,9 +399,9 @@ async fn synchronize_store_until_idle(
     loop {
         let identity = BatchIdentity::try_new(new_id(), new_id(), new_id())
             .map_err(|_| LocalSyncError::LocalInvariant)?;
-        let Some(pending) = store
-            .stage_next_event_batch(&scope, identity, maximum_events)
-            .map_err(|_| LocalSyncError::Storage)?
+        let Some(pending) = guarded_store_operation(health.as_deref(), || {
+            store.stage_next_event_batch(&scope, identity, maximum_events)
+        })?
         else {
             close_cleanly(&outbound, &mut inbound, session.session_id()).await?;
             return Ok(summary);
@@ -386,9 +410,9 @@ async fn synchronize_store_until_idle(
         within_transport_deadline(PROTOCOL_RESPONSE_TIMEOUT, outbound.send(request.clone()))
             .await?;
         let response = next_message(&mut inbound).await?;
-        let previously_durable = store
-            .durable_source_sequences_after_cursor(&scope)
-            .map_err(|_| LocalSyncError::Storage)?;
+        let previously_durable = guarded_store_operation(health.as_deref(), || {
+            store.durable_source_sequences_after_cursor(&scope)
+        })?;
         let acknowledgement = validate_event_ack_with_durable_sequences(
             &scope,
             &request,
@@ -398,9 +422,9 @@ async fn synchronize_store_until_idle(
         .map_err(|_| LocalSyncError::Protocol)?;
         let result_count = u64::try_from(acknowledgement.results.len())
             .map_err(|_| LocalSyncError::LocalInvariant)?;
-        store
-            .apply_local_event_ack(&scope, &acknowledgement)
-            .map_err(|_| LocalSyncError::Storage)?;
+        guarded_store_operation(health.as_deref(), || {
+            store.apply_local_event_ack(&scope, &acknowledgement)
+        })?;
         summary.batches_applied = summary
             .batches_applied
             .checked_add(1)
@@ -595,6 +619,32 @@ mod tests {
             .expect("sync task does not panic");
         assert_eq!(modes.snapshot(), before);
         assert!(!absent_parent.exists());
+    }
+
+    #[tokio::test]
+    async fn memory_stop_cancels_an_active_async_sync_session() {
+        let modes = healthy_capture_modes();
+        let session_modes = modes.clone();
+        let session = tokio::spawn(async move {
+            run_while_memory_reads_allowed(
+                &session_modes,
+                std::future::pending::<Result<(), LocalSyncError>>(),
+            )
+            .await
+        });
+        tokio::task::yield_now().await;
+        let transition = modes.update(HealthUpdate::DurableMemory(HealthFact {
+            revision: NonZeroU64::new(2).expect("non-zero revision"),
+            state: DurableMemoryHealth::Critical,
+        }));
+        assert_eq!(transition.current.mode, DegradedMode::SafeStopMemory);
+        assert_eq!(
+            timeout(Duration::from_millis(250), session)
+                .await
+                .expect("safe-stop cancels the active session promptly")
+                .expect("session task does not panic"),
+            Err(LocalSyncError::MemoryStopped)
+        );
     }
 
     #[test]

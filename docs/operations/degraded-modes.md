@@ -32,11 +32,11 @@ robot emergency stop.
   those facts. The reducer supports constrained/critical inputs, but the daemon
   does not manufacture them from queue availability.
 - `SAFE_STOP_MEMORY` rejects new adapter sink admissions and prevents further
-  synchronization work, including store-open/read probes. Canonical append
-  persistence, admitted sync-store probes, and updates that newly restrict
-  either operation share a linearized fence: in-flight work finishes before
-  the restriction is published, and no later full append or probe enters after
-  it is visible.
+  memory-dependent synchronization work. It cancels the active async session,
+  and every daemon sync-store open, read, and write uses the same admission
+  boundary as canonical append persistence. Updates that newly restrict either
+  operation drain in-flight synchronous work before publication; no later full
+  append or sync-store operation enters after the restriction is visible.
   Hub, policy, Authority, and other updates that leave durable-capture posture
   unchanged do not wait for persistence. The current full-event adapter rejects
   constrained metadata-only posture rather than pretending it can down-convert

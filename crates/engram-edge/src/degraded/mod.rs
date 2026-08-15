@@ -3,6 +3,8 @@
 use std::num::NonZeroU64;
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 
+use tokio::sync::watch;
+
 /// Canonical Edge degraded modes, ordered from least to most restrictive.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub enum DegradedMode {
@@ -738,6 +740,7 @@ struct Inner {
 pub struct DegradedModes {
     inner: Arc<Mutex<Inner>>,
     memory_operation_fence: Arc<RwLock<()>>,
+    memory_reads_allowed: watch::Sender<bool>,
 }
 
 impl DegradedModes {
@@ -748,12 +751,17 @@ impl DegradedModes {
     /// Returns a configuration error when capability requirements are invalid.
     pub fn start(config: DegradedConfig) -> Result<Self, DegradedConfigError> {
         validate_config(&config)?;
+        let inner = Inner {
+            config,
+            ..Inner::default()
+        };
+        let reads_allowed =
+            snapshot(&inner).envelope.memory_reads == MemoryReadPosture::NoAdditionalRestriction;
+        let (memory_reads_allowed, _) = watch::channel(reads_allowed);
         Ok(Self {
-            inner: Arc::new(Mutex::new(Inner {
-                config,
-                ..Inner::default()
-            })),
+            inner: Arc::new(Mutex::new(inner)),
             memory_operation_fence: Arc::new(RwLock::new(())),
+            memory_reads_allowed,
         })
     }
 
@@ -764,7 +772,7 @@ impl DegradedModes {
         let mut projected = inner.clone();
         let preview = apply_update(&mut projected, update);
         if !newly_restricts_memory_operations(&preview.previous, &preview.current) {
-            return apply_update(&mut inner, update);
+            return self.apply_update_and_publish(&mut inner, update);
         }
         drop(inner);
 
@@ -773,7 +781,7 @@ impl DegradedModes {
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut inner = self.lock();
-        apply_update(&mut inner, update)
+        self.apply_update_and_publish(&mut inner, update)
     }
 
     /// Returns one immutable projection without performing I/O.
@@ -803,6 +811,22 @@ impl DegradedModes {
         let admitted =
             self.snapshot().envelope.memory_reads == MemoryReadPosture::NoAdditionalRestriction;
         admitted.then(operation)
+    }
+
+    pub(crate) fn subscribe_memory_reads_allowed(&self) -> watch::Receiver<bool> {
+        self.memory_reads_allowed.subscribe()
+    }
+
+    fn apply_update_and_publish(&self, inner: &mut Inner, update: HealthUpdate) -> Transition {
+        let transition = apply_update(inner, update);
+        let allowed =
+            transition.current.envelope.memory_reads == MemoryReadPosture::NoAdditionalRestriction;
+        self.memory_reads_allowed.send_if_modified(|current| {
+            let changed = *current != allowed;
+            *current = allowed;
+            changed
+        });
+        transition
     }
 
     fn lock(&self) -> MutexGuard<'_, Inner> {
