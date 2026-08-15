@@ -9378,8 +9378,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   blocking parse retains the permit until it actually exits.
   The existing catalog passed 15/15, the canonical-path unit passed 1/1,
   formatting and strict Hub all-target Clippy passed, the Hub-fuzz lock was
-  regenerated and verified, and `git diff --check` passed. Fixed-point Spec
-  review reported no P0-P2 findings.
+  regenerated and verified, and `git diff --check` passed. Fixed-point Spec,
+  Standards, and Security reviews reported no P0-P2 findings after the
+  admission, failure-matrix, and evidence-wording remediations.
 - **Edge cases and future guidance:** The v0 adapter intentionally supports
   only URI-query-authenticated path-style GETs. It does not claim
   virtual-hosted addressing or capabilities that require signed headers.
@@ -9389,3 +9390,17 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   publication but cannot kill an already-running blocking parser, so retain
   bounded file limits and replace the fixed one-read slot only with a reviewed
   aggregate budget when operational concurrency is introduced.
+
+## 2026-08-15 — M1-005 real presigned HTTPS transport merge receipt
+
+- Ready implementation PR [#86](https://github.com/rohanparmar/engram/pull/86)
+  merged reviewed head `3f1bc3103c3a18f647356dd83a08843bb97a701d`
+  to `main` as `d02e204c59567cd4b2d081963958108696f4773f`.
+- Pre-merge live state was non-draft and `MERGEABLE`/`CLEAN`, with zero review
+  threads, zero submitted reviews, and zero hosted check runs while repository
+  Actions remained disabled through 2026-08-31. Fixed-point Spec, Standards,
+  and Security reviews all passed after their actionable findings were closed.
+- Post-merge live state showed PR #86 `MERGED`, `origin/main` at the merge SHA,
+  and zero open PRs. Formal M1-005 remains `TODO`; direct authenticated S3,
+  production Authority/trust configuration, and remote Hub/viewer composition
+  remain future slices.
