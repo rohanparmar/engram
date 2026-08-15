@@ -393,6 +393,8 @@ pub struct ValidatedEvidenceUploadTicket {
     evidence_sha256: [u8; 32],
     evidence_byte_size: u64,
     upload_uri: Uri,
+    expires_at_seconds: i64,
+    expires_at_nanos: u32,
 }
 
 impl Debug for ValidatedEvidenceUploadTicket {
@@ -404,6 +406,8 @@ impl Debug for ValidatedEvidenceUploadTicket {
             .field("evidence_sha256", &"<redacted>")
             .field("evidence_byte_size", &self.evidence_byte_size)
             .field("upload_uri", &"<redacted>")
+            .field("expires_at_seconds", &self.expires_at_seconds)
+            .field("expires_at_nanos", &self.expires_at_nanos)
             .finish()
     }
 }
@@ -435,6 +439,14 @@ impl ValidatedEvidenceUploadTicket {
 
     pub(crate) const fn upload_uri(&self) -> &Uri {
         &self.upload_uri
+    }
+
+    pub(crate) const fn expires_at_seconds(&self) -> i64 {
+        self.expires_at_seconds
+    }
+
+    pub(crate) const fn expires_at_nanos(&self) -> u32 {
+        self.expires_at_nanos
     }
 }
 
@@ -806,11 +818,14 @@ pub fn validate_evidence_upload_ticket(
         .as_ref()
         .and_then(timestamp_to_system_time)
         .ok_or(ProtocolError::InvalidEvidence)?;
-    let expires_at = ticket
+    let expires_at_timestamp = ticket
         .expires_at
         .as_ref()
-        .and_then(timestamp_to_system_time)
         .ok_or(ProtocolError::InvalidEvidence)?;
+    let expires_at =
+        timestamp_to_system_time(expires_at_timestamp).ok_or(ProtocolError::InvalidEvidence)?;
+    let expires_at_nanos =
+        u32::try_from(expires_at_timestamp.nanos).map_err(|_| ProtocolError::InvalidEvidence)?;
     if ticket.evidence_id != entry.evidence_id
         || ticket.evidence_sha256 != entry.sha256
         || ticket.evidence_byte_size != entry.byte_size
@@ -830,6 +845,44 @@ pub fn validate_evidence_upload_ticket(
         evidence_sha256,
         evidence_byte_size: entry.byte_size,
         upload_uri,
+        expires_at_seconds: expires_at_timestamp.seconds,
+        expires_at_nanos,
+    })
+}
+
+/// Restores one previously validated local ticket from the durable Edge
+/// attempt journal. The private URI is revalidated before every retry.
+pub(crate) fn restore_evidence_upload_ticket(
+    entry: &EvidenceManifestEntry,
+    ticket_id: [u8; 16],
+    upload_uri: &str,
+    expires_at_seconds: i64,
+    expires_at_nanos: u32,
+    now: SystemTime,
+) -> Result<ValidatedEvidenceUploadTicket, ProtocolError> {
+    if !is_uuid_v7(ticket_id) || entry.byte_size == 0 || entry.byte_size > MAX_EVIDENCE_UPLOAD_BYTES
+    {
+        return Err(ProtocolError::InvalidEvidence);
+    }
+    let evidence_id = fixed_uuid_v7(&entry.evidence_id).ok_or(ProtocolError::InvalidEvidence)?;
+    let evidence_sha256 = fixed_bytes(&entry.sha256).ok_or(ProtocolError::InvalidEvidence)?;
+    let upload_uri = valid_loopback_upload_uri(upload_uri)?;
+    let expires_at = prost_types::Timestamp {
+        seconds: expires_at_seconds,
+        nanos: i32::try_from(expires_at_nanos).map_err(|_| ProtocolError::InvalidEvidence)?,
+    };
+    let expires_at = timestamp_to_system_time(&expires_at).ok_or(ProtocolError::InvalidEvidence)?;
+    if now >= expires_at {
+        return Err(ProtocolError::InvalidEvidence);
+    }
+    Ok(ValidatedEvidenceUploadTicket {
+        ticket_id,
+        evidence_id,
+        evidence_sha256,
+        evidence_byte_size: entry.byte_size,
+        upload_uri,
+        expires_at_seconds,
+        expires_at_nanos,
     })
 }
 

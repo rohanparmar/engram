@@ -46,7 +46,11 @@ The Evidence root/capability pair is optional, but both values are required to
 enable the M3-005B lane. The root must be absolute. The capability is a local
 bearer secret supplied out of band to the Hub and must not be logged or checked
 into configuration. Events are always staged first; the client then transfers
-one exact unacknowledged, unencrypted `application/mcap` object at a time.
+one exact unacknowledged, unencrypted `application/mcap` object at a time. Edge
+v5 durably records the Scope, ticket, private loopback URI, expiry, and
+completion IDs before PUT. A reconnect may repeat the same-ticket HTTP request,
+but does not request another ticket while that attempt remains unexpired; the
+Hub observation is idempotent for that ticket.
 
 Omitting every sync flag preserves the existing Hub-disconnected daemon. A
 partial group, DNS name such as `localhost`, non-loopback address, `https`

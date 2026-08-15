@@ -110,7 +110,10 @@ stored only as a domain-separated digest. Successful PUT verifies exact size,
 SHA-256, and bounded MCAP structure, durably places the bytes, and records an
 upload observation; only a later sync completion returns an unsigned
 `LOCAL_DEVELOPMENT_ONLY` durability receipt. The path never creates Evidence
-provenance and never authorizes Edge reclaim.
+provenance and never authorizes Edge reclaim. Edge may repeat an ambiguous PUT
+with the same unexpired ticket; exact replay reuses the one observation. A new
+ticket after expiry may add another observation for the same immutable object,
+so production recovery still needs a typed upload-status reconciliation path.
 
 The same binary now composes the bounded M3-004A `Synchronize` Event lane. In
 addition to the existing Scope values it requires

@@ -25,6 +25,8 @@ const V2_MIGRATION_ID: &str = "engram.edge-offline-queues/0002-local-candidate";
 const V3_MIGRATION_ID: &str = "engram.edge-sync-durability/0003-local-candidate";
 #[cfg(test)]
 const V4_MIGRATION_ID: &str = "engram.edge-evidence-sync-descriptor/0004-local-candidate";
+#[cfg(test)]
+const V5_MIGRATION_ID: &str = "engram.edge-evidence-upload-attempts/0005-local-candidate";
 const OUTBOX_TABLE: &str = "edge_event_outbox_v1";
 const REQUIRED_TRIGGERS: [&str; 4] = [
     "edge_event_outbox_enqueue_v1",
@@ -877,7 +879,8 @@ mod tests {
                 (1, V1_MIGRATION_ID.to_owned()),
                 (2, V2_MIGRATION_ID.to_owned()),
                 (3, V3_MIGRATION_ID.to_owned()),
-                (4, V4_MIGRATION_ID.to_owned())
+                (4, V4_MIGRATION_ID.to_owned()),
+                (5, V5_MIGRATION_ID.to_owned())
             ]
         );
     }

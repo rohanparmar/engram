@@ -9829,6 +9829,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   time, classification, MIME, encryption, or actor facts would fabricate
   provenance. Existing Event-only sync remains backward compatible; Evidence
   configuration is optional but all-or-none.
+- **Decision:** Additive Edge v5 records an immutable, Scope-bound upload
+  attempt before PUT: ticket, private numeric-loopback URI, expiry, and exact
+  completion message/trace IDs. Same-ticket HTTP retries are at-least-once and
+  converge on one Hub observation; completed-upload and durability milestones
+  remain separate v4 facts. Expired ambiguous attempts are preserved and may
+  be superseded by a new append-only attempt.
 - **Decision:** Transfer cannot create an `evidence_objects` parent. The Hub
   requires an exact existing row before ticket issuance, stores only a
   domain-separated capability digest, selects the local placement itself, and
@@ -9838,17 +9844,20 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   the generic outbox intentionally keeps local-only Event acknowledgments
   eligible for later production delivery. This local candidate assumes one
   client; it does not claim a complete multi-client fairness policy.
-- **Runtime evidence:** The full Edge suite passed 82 tests, full Ledger suite
-  passed 35, and complete Hub all-target suite passed, including 81 Hub library
+- **Runtime evidence:** The full Edge suite passed 84 tests, full Ledger suite
+  passed 38, and complete Hub all-target suite passed, including 81 Hub library
   tests. A disposable PostgreSQL 18 case transferred the exact 857-byte
   repository MCAP, verified one Hub file plus one ticket/observation/receipt,
-  then proved idle replay and Ack-missing exact completion recovery perform no
-  duplicate upload or durable effect. The full migration integration gate
+  then proved idle replay and re-manifest recovery perform no duplicate upload
+  or durable effect; the scripted Edge seam separately proves exact completion
+  and same-ticket ambiguous-PUT recovery. The full migration integration gate
   passed schema-22 apply/no-op, snapshot/catalog equality, exact security
   inventories, adversarial history, serialization, and failure atomicity.
-- **Fixed-head review corrections:** Standards, specification, and adversarial
-  reviews found two P1 and three P2 issues. Edge now durably replays the exact
-  completion after PUT before any new manifest/ticket/PUT. Hub ticket,
+- **Fixed-head review corrections:** Two review rounds across Standards,
+  specification, and adversarial axes found three P1 and four P2 issues. Edge
+  v5 now durably stages the exact attempt before PUT, retries the same unexpired
+  ticket after an ambiguous response, and replays completion after local upload
+  confirmation. Hub ticket,
   observation, and receipt facts are robot/boot-bound at query and FK levels;
   exact existing files re-fsync their root; simultaneous identical observations
   converge through conflict-free insert plus exact reload; and a committed exact
@@ -9885,7 +9894,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   unsigned local evidence and never authorize reclaim or deletion.
 - **Edge cases:** Runtime projection from an admitted EvidenceObject to the Hub
   parent and Edge queue is still absent. Bodies are buffered rather than
-  streamed; crash-left temporary files have no scavenger; per-ticket auth,
+  streamed; an ambiguous PUT recovered only after ticket expiry may add a new
+  ticket/observation while preserving one exact object; crash-left temporary
+  files have no scavenger; per-ticket auth,
   object storage, quotas, bandwidth/pause/fairness, remote TLS, packages,
   production signatures, retention/reclaim, and 72-hour chaos evidence remain
   future work.

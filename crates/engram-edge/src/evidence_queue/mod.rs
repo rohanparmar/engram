@@ -166,14 +166,33 @@ mod tests {
         assert_eq!(candidate.descriptor().local_locator(), "capture/rear.mcap");
     }
 
-    fn upload_receipt(id: u8, evidence: EvidenceIdentity) -> UploadReceipt {
-        UploadReceipt::new(
-            [id; 16],
+    fn upload_attempt(id: u8, evidence: EvidenceIdentity) -> UploadAttempt {
+        let descriptor_id = evidence.evidence_id()[0];
+        UploadAttempt::new(
             evidence,
+            uuid_v7(0xA1),
+            uuid_v7(descriptor_id.wrapping_add(64)),
+            uuid_v7(0xA2),
+            uuid_v7(0xA3),
             uuid_v7(id.wrapping_add(1)),
+            "http://127.0.0.1:4000/v1/sync/evidence-uploads/test".to_owned(),
+            2_000_000_000,
+            0,
             uuid_v7(id.wrapping_add(2)),
             uuid_v7(id.wrapping_add(3)),
         )
+    }
+
+    fn record_upload(
+        queue: &mut EvidenceQueue,
+        id: u8,
+        evidence: EvidenceIdentity,
+    ) -> Result<TransitionOutcome, EvidenceQueueError> {
+        let attempt = upload_attempt(id, evidence);
+        queue.record_local_development_upload_attempt(attempt.clone())?;
+        queue.record_local_development_upload_completion(UploadReceipt::from_attempt(
+            [id; 16], &attempt,
+        ))
     }
 
     fn hub_receipt(id: u8, evidence: EvidenceIdentity) -> HubDurableEvidenceReceipt {
@@ -213,9 +232,8 @@ mod tests {
             .expect("evidence becomes durable");
         assert!(matches!(queued, EnqueueOutcome::Durable(_)));
 
-        let upload_outcome = queue
-            .record_local_development_upload_completion(upload_receipt(2, evidence))
-            .expect("upload receipt is recorded");
+        let upload_outcome =
+            record_upload(&mut queue, 2, evidence).expect("upload receipt is recorded");
         let uploaded = upload_outcome.state();
         assert!(uploaded.durable());
         assert!(uploaded.uploaded());
@@ -297,20 +315,16 @@ mod tests {
             Err(EvidenceQueueError::ReceiptConflict)
         );
         assert_eq!(
-            queue.record_local_development_upload_completion(upload_receipt(7, identity(5, 513))),
+            record_upload(&mut queue, 7, identity(5, 513)),
             Err(EvidenceQueueError::IdentityConflict)
         );
-        queue
-            .record_local_development_upload_completion(upload_receipt(7, evidence))
-            .unwrap();
+        record_upload(&mut queue, 7, evidence).unwrap();
         assert!(matches!(
-            queue
-                .record_local_development_upload_completion(upload_receipt(7, evidence))
-                .unwrap(),
+            record_upload(&mut queue, 7, evidence).unwrap(),
             TransitionOutcome::AlreadyApplied(_)
         ));
         assert_eq!(
-            queue.record_local_development_upload_completion(upload_receipt(8, evidence)),
+            record_upload(&mut queue, 8, evidence),
             Err(EvidenceQueueError::ReceiptConflict)
         );
         assert_eq!(
@@ -325,9 +339,7 @@ mod tests {
         let proof = LocalDevelopmentProof::for_tests();
         let evidence = identity(9, 8_192);
         queue.enqueue_local_candidate(descriptor(9, 8_192)).unwrap();
-        queue
-            .record_local_development_upload_completion(upload_receipt(10, evidence))
-            .unwrap();
+        record_upload(&mut queue, 10, evidence).unwrap();
         queue
             .record_local_development_hub_durability(hub_receipt(11, evidence))
             .unwrap();
@@ -396,9 +408,7 @@ mod tests {
             queue.next_eligible(500).unwrap().unwrap().identity(),
             first_small
         );
-        queue
-            .record_local_development_upload_completion(upload_receipt(17, first_small))
-            .unwrap();
+        record_upload(&mut queue, 17, first_small).unwrap();
         assert_eq!(
             queue.next_eligible(500).unwrap().unwrap().identity(),
             first_small
@@ -411,6 +421,57 @@ mod tests {
             second_small
         );
         assert_eq!(queue.next_eligible(0).unwrap(), None);
+    }
+
+    #[test]
+    fn expired_upload_attempt_is_superseded_by_one_append_only_ticket() {
+        let (_directory, _path, mut queue) = open_shared_queue();
+        let evidence = identity(25, 512);
+        queue.enqueue_local_candidate(descriptor(25, 512)).unwrap();
+        let expired = upload_attempt(26, evidence);
+        queue
+            .connection
+            .execute(
+                "INSERT INTO edge_evidence_upload_attempts_v1 (
+                    evidence_id, tenant_id, site_id, robot_id, robot_boot_id,
+                    ticket_id, upload_uri, expires_at_seconds, expires_at_nanos,
+                    completion_message_id, completion_trace_id, scope
+                 ) VALUES (
+                    ?1, ?2, ?3, ?4, ?5, ?6, ?7, 1, 0, ?8, ?9,
+                    'LOCAL_DEVELOPMENT_ONLY'
+                 )",
+                params![
+                    evidence.evidence_id(),
+                    expired.pending.tenant_id,
+                    expired.pending.site_id,
+                    expired.pending.robot_id,
+                    expired.pending.robot_boot_id,
+                    expired.pending.ticket_id,
+                    &expired.pending.upload_uri,
+                    expired.pending.message_id,
+                    expired.pending.trace_id,
+                ],
+            )
+            .unwrap();
+
+        let replacement = upload_attempt(30, evidence);
+        queue
+            .record_local_development_upload_attempt(replacement.clone())
+            .unwrap();
+        let candidate = queue.next_eligible(512).unwrap().unwrap();
+        assert_eq!(candidate.pending_attempt(), Some(replacement.pending()));
+        assert_eq!(
+            queue
+                .connection
+                .query_row(
+                    "SELECT count(*) FROM edge_evidence_upload_attempts_v1
+                     WHERE evidence_id = ?1",
+                    [evidence.evidence_id()],
+                    |row| row.get::<_, i64>(0),
+                )
+                .unwrap(),
+            2
+        );
     }
 
     #[test]
@@ -434,9 +495,7 @@ mod tests {
                 action: CaptureDegradation::MetadataOnly,
             }
         );
-        queue
-            .record_local_development_upload_completion(upload_receipt(19, evidence))
-            .unwrap();
+        record_upload(&mut queue, 19, evidence).unwrap();
         queue
             .record_local_development_hub_durability(hub_receipt(20, evidence))
             .unwrap();
@@ -566,9 +625,7 @@ mod tests {
         let (_directory, _path, mut queue) = open_shared_queue();
         let evidence = identity(24, 256);
         queue.enqueue_local_candidate(descriptor(24, 256)).unwrap();
-        queue
-            .record_local_development_upload_completion(upload_receipt(0xDE, evidence))
-            .unwrap();
+        record_upload(&mut queue, 0xDE, evidence).unwrap();
         queue
             .record_local_development_hub_durability(hub_receipt(0xAD, evidence))
             .unwrap();
@@ -589,15 +646,18 @@ mod tests {
 
 use std::error::Error;
 use std::fmt::{Debug, Display, Formatter};
+use std::net::IpAddr;
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use axum::http::Uri;
 use rusqlite::{params, Connection, ErrorCode, OpenFlags, OptionalExtension};
 use uuid::{Uuid, Variant};
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 const LOCAL_SCOPE: &str = "LOCAL_DEVELOPMENT_ONLY";
-const MIGRATION_ID: &str = "engram.edge-evidence-sync-descriptor/0004-local-candidate";
+const MIGRATION_V4_ID: &str = "engram.edge-evidence-sync-descriptor/0004-local-candidate";
+const MIGRATION_V5_ID: &str = "engram.edge-evidence-upload-attempts/0005-local-candidate";
 const MAX_LOCAL_LOCATOR_BYTES: usize = 1_024;
 const MAX_MIME_TYPE_BYTES: usize = 255;
 const TIMESTAMP_MIN_SECONDS: i64 = -62_135_596_800;
@@ -822,6 +882,65 @@ impl Debug for EvidenceDescriptor {
     }
 }
 
+/// Durable intent to use one exact Hub ticket and completion identity.
+#[derive(Clone, Eq, PartialEq)]
+pub(crate) struct UploadAttempt {
+    identity: EvidenceIdentity,
+    pending: PendingUploadAttempt,
+}
+
+impl UploadAttempt {
+    /// Binds a private loopback upload capability to one immutable Evidence item.
+    #[must_use]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the attempt snapshot keeps every already-validated Scope and ticket field explicit"
+    )]
+    pub(crate) fn new(
+        identity: EvidenceIdentity,
+        tenant_id: [u8; 16],
+        site_id: [u8; 16],
+        robot_id: [u8; 16],
+        robot_boot_id: [u8; 16],
+        ticket_id: [u8; 16],
+        upload_uri: String,
+        expires_at_seconds: i64,
+        expires_at_nanos: u32,
+        message_id: [u8; 16],
+        trace_id: [u8; 16],
+    ) -> Self {
+        Self {
+            identity,
+            pending: PendingUploadAttempt {
+                tenant_id,
+                site_id,
+                robot_id,
+                robot_boot_id,
+                ticket_id,
+                upload_uri,
+                expires_at_seconds,
+                expires_at_nanos,
+                message_id,
+                trace_id,
+            },
+        }
+    }
+
+    pub(crate) const fn pending(&self) -> &PendingUploadAttempt {
+        &self.pending
+    }
+}
+
+impl Debug for UploadAttempt {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("UploadAttempt")
+            .field("identity", &self.identity)
+            .field("pending", &self.pending)
+            .finish()
+    }
+}
+
 /// Exact completion receipt for payload upload only.
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub(crate) struct UploadReceipt {
@@ -833,21 +952,11 @@ pub(crate) struct UploadReceipt {
 impl UploadReceipt {
     /// Binds an uploader-owned completion receipt to exact immutable Evidence.
     #[must_use]
-    pub(crate) const fn new(
-        receipt_id: [u8; 16],
-        identity: EvidenceIdentity,
-        ticket_id: [u8; 16],
-        message_id: [u8; 16],
-        trace_id: [u8; 16],
-    ) -> Self {
+    pub(crate) fn from_attempt(receipt_id: [u8; 16], attempt: &UploadAttempt) -> Self {
         Self {
             receipt_id,
-            identity,
-            pending_completion: PendingUploadCompletion {
-                ticket_id,
-                message_id,
-                trace_id,
-            },
+            identity: attempt.identity,
+            pending_completion: attempt.pending.completion(),
         }
     }
 }
@@ -896,7 +1005,94 @@ impl Debug for PendingUploadCompletion {
             .field("ticket_id", &"<redacted>")
             .field("message_id", &"<redacted>")
             .field("trace_id", &"<redacted>")
-            .finish()
+            .finish_non_exhaustive()
+    }
+}
+
+/// Exact private ticket metadata required to retry one ambiguous HTTP PUT.
+#[derive(Clone, Eq, PartialEq)]
+pub(crate) struct PendingUploadAttempt {
+    tenant_id: [u8; 16],
+    site_id: [u8; 16],
+    robot_id: [u8; 16],
+    robot_boot_id: [u8; 16],
+    ticket_id: [u8; 16],
+    upload_uri: String,
+    expires_at_seconds: i64,
+    expires_at_nanos: u32,
+    message_id: [u8; 16],
+    trace_id: [u8; 16],
+}
+
+impl PendingUploadAttempt {
+    pub(crate) fn matches_scope(
+        &self,
+        tenant_id: [u8; 16],
+        site_id: [u8; 16],
+        robot_id: [u8; 16],
+        robot_boot_id: [u8; 16],
+    ) -> bool {
+        self.tenant_id == tenant_id
+            && self.site_id == site_id
+            && self.robot_id == robot_id
+            && self.robot_boot_id == robot_boot_id
+    }
+
+    pub(crate) const fn ticket_id(&self) -> [u8; 16] {
+        self.ticket_id
+    }
+
+    pub(crate) fn upload_uri(&self) -> &str {
+        &self.upload_uri
+    }
+
+    pub(crate) const fn expires_at_seconds(&self) -> i64 {
+        self.expires_at_seconds
+    }
+
+    pub(crate) const fn expires_at_nanos(&self) -> u32 {
+        self.expires_at_nanos
+    }
+
+    pub(crate) const fn message_id(&self) -> [u8; 16] {
+        self.message_id
+    }
+
+    pub(crate) const fn trace_id(&self) -> [u8; 16] {
+        self.trace_id
+    }
+
+    pub(crate) const fn completion(&self) -> PendingUploadCompletion {
+        PendingUploadCompletion {
+            ticket_id: self.ticket_id,
+            message_id: self.message_id,
+            trace_id: self.trace_id,
+        }
+    }
+
+    pub(crate) fn expired_at(&self, now: SystemTime) -> bool {
+        let Ok(now) = now.duration_since(UNIX_EPOCH) else {
+            return true;
+        };
+        let Ok(seconds) = u64::try_from(self.expires_at_seconds) else {
+            return true;
+        };
+        (now.as_secs(), now.subsec_nanos()) >= (seconds, self.expires_at_nanos)
+    }
+}
+
+impl Debug for PendingUploadAttempt {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("PendingUploadAttempt")
+            .field("scope", &"<redacted>")
+            .field("ticket_id", &"<redacted>")
+            .field("upload_uri", &"<redacted>")
+            .field("expires_at_seconds", &self.expires_at_seconds)
+            .field("expires_at_nanos", &self.expires_at_nanos)
+            .field("message_id", &"<redacted>")
+            .field("trace_id", &"<redacted>")
+            .finish_non_exhaustive()
     }
 }
 
@@ -996,6 +1192,7 @@ pub struct EvidenceState {
     descriptor: EvidenceDescriptor,
     upload_receipt_id: Option<[u8; 16]>,
     pending_completion: Option<PendingUploadCompletion>,
+    pending_attempt: Option<PendingUploadAttempt>,
     acknowledgement_receipt_id: Option<[u8; 16]>,
     acknowledgement_scope: Option<MilestoneScope>,
     retention_decision: Option<RetentionDecision>,
@@ -1007,6 +1204,7 @@ impl Debug for EvidenceState {
             .debug_struct("EvidenceState")
             .field("descriptor", &self.descriptor)
             .field("uploaded", &self.uploaded())
+            .field("upload_attempted", &self.pending_attempt.is_some())
             .field("acknowledged", &self.acknowledged())
             .field("acknowledgement_scope", &self.acknowledgement_scope)
             .field("retention_decision", &self.retention_decision)
@@ -1102,6 +1300,8 @@ pub struct UploadCandidate {
     descriptor: EvidenceDescriptor,
     scope: MilestoneScope,
     pending_completion: Option<Box<PendingUploadCompletion>>,
+    pending_attempt: Option<Box<PendingUploadAttempt>>,
+    uploaded: bool,
 }
 
 impl UploadCandidate {
@@ -1125,8 +1325,20 @@ impl UploadCandidate {
 
     /// Exact completion to replay before requesting another upload ticket.
     #[must_use]
-    pub(crate) fn pending_completion(&self) -> Option<PendingUploadCompletion> {
-        self.pending_completion.as_deref().copied()
+    pub(crate) fn pending_completion(&self) -> Option<&PendingUploadCompletion> {
+        self.pending_completion.as_deref()
+    }
+
+    /// Latest immutable ticket attempt, including private retry routing.
+    #[must_use]
+    pub(crate) fn pending_attempt(&self) -> Option<&PendingUploadAttempt> {
+        self.pending_attempt.as_deref()
+    }
+
+    /// Whether the exact payload-upload response was durably journaled locally.
+    #[must_use]
+    pub const fn uploaded(&self) -> bool {
+        self.uploaded
     }
 }
 
@@ -1288,7 +1500,7 @@ pub struct EvidenceQueue {
 impl EvidenceQueue {
     /// Opens the shared `EdgeLedger` database and validates the queue migration.
     ///
-    /// This method creates no schema. `engram-ledger` migration v4 must already
+    /// This method creates no schema. `engram-ledger` migration v5 must already
     /// have committed atomically.
     ///
     /// # Errors
@@ -1382,6 +1594,7 @@ impl EvidenceQueue {
             descriptor,
             upload_receipt_id: None,
             pending_completion: None,
+            pending_attempt: None,
             acknowledgement_receipt_id: None,
             acknowledgement_scope: None,
             retention_decision: None,
@@ -1400,12 +1613,67 @@ impl EvidenceQueue {
         Ok(state)
     }
 
+    /// Durably records the exact ticket and completion identity before the
+    /// first HTTP PUT attempt. This closes the remote-commit/local-journal
+    /// crash window while keeping retries bound to one Hub ticket.
+    pub(crate) fn record_local_development_upload_attempt(
+        &mut self,
+        attempt: UploadAttempt,
+    ) -> Result<TransitionOutcome, EvidenceQueueError> {
+        let transaction = self
+            .connection
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(map_storage_error)?;
+        let mut state = exact_state(&transaction, attempt.identity)?;
+        validate_upload_attempt(&state.descriptor, &attempt.pending, SystemTime::now())?;
+        if let Some(existing) = state.pending_attempt.as_ref() {
+            if existing == &attempt.pending {
+                transaction.commit().map_err(map_storage_error)?;
+                return Ok(TransitionOutcome::AlreadyApplied(state));
+            }
+            if !existing.expired_at(SystemTime::now()) {
+                return Err(EvidenceQueueError::ReceiptConflict);
+            }
+        }
+        if state.upload_receipt_id.is_some() {
+            return Err(EvidenceQueueError::ReceiptConflict);
+        }
+        transaction
+            .execute(
+                "INSERT INTO edge_evidence_upload_attempts_v1 (
+                    evidence_id, tenant_id, site_id, robot_id, robot_boot_id,
+                    ticket_id, upload_uri, expires_at_seconds, expires_at_nanos,
+                    completion_message_id, completion_trace_id, scope
+                 ) VALUES (
+                    ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12
+                 )",
+                params![
+                    attempt.identity.evidence_id,
+                    attempt.pending.tenant_id,
+                    attempt.pending.site_id,
+                    attempt.pending.robot_id,
+                    attempt.pending.robot_boot_id,
+                    attempt.pending.ticket_id,
+                    &attempt.pending.upload_uri,
+                    attempt.pending.expires_at_seconds,
+                    i64::from(attempt.pending.expires_at_nanos),
+                    attempt.pending.message_id,
+                    attempt.pending.trace_id,
+                    LOCAL_SCOPE,
+                ],
+            )
+            .map_err(map_storage_error)?;
+        transaction.commit().map_err(map_storage_error)?;
+        state.pending_attempt = Some(attempt.pending);
+        Ok(TransitionOutcome::Applied(state))
+    }
+
     /// Durably records exact payload-upload completion without claiming Hub
     /// durability.
     ///
     /// # Errors
     ///
-    /// Returns a conflict when the identity or an existing receipt differs.
+    /// Returns a conflict when the identity, staged attempt, or receipt differs.
     pub(crate) fn record_local_development_upload_completion(
         &mut self,
         receipt: UploadReceipt,
@@ -1425,7 +1693,15 @@ impl EvidenceQueue {
                 Err(EvidenceQueueError::ReceiptConflict)
             };
         }
-        transaction
+        if state
+            .pending_attempt
+            .as_ref()
+            .map(PendingUploadAttempt::completion)
+            != Some(receipt.pending_completion)
+        {
+            return Err(EvidenceQueueError::ReceiptConflict);
+        }
+        let changed = transaction
             .execute(
                 "UPDATE edge_evidence_queue_items_v1
                  SET upload_receipt_id = ?1, upload_ticket_id = ?2,
@@ -1440,6 +1716,9 @@ impl EvidenceQueue {
                 ],
             )
             .map_err(map_storage_error)?;
+        if changed != 1 {
+            return Err(EvidenceQueueError::ReceiptConflict);
+        }
         transaction.commit().map_err(map_storage_error)?;
         state.upload_receipt_id = Some(receipt.receipt_id);
         state.pending_completion = Some(receipt.pending_completion);
@@ -1581,28 +1860,56 @@ impl EvidenceQueue {
         let mut statement = self
             .connection
             .prepare(
-                "SELECT evidence_id, site_id, kind, local_locator, mime_type,
-                        sha256, byte_size, created_at_seconds, created_at_nanos,
-                        encrypted, key_reference, privacy_class,
-                        retention_class, source_actor_id, scope,
-                        upload_ticket_id, completion_message_id,
-                        completion_trace_id
-                 FROM edge_evidence_queue_items_v1
-                 WHERE ack_receipt_id IS NULL
-                   AND byte_size <= ?1
-                   AND scope = ?2
-                 ORDER BY queue_order
+                "SELECT q.evidence_id, q.site_id, q.kind, q.local_locator,
+                        q.mime_type, q.sha256, q.byte_size,
+                        q.created_at_seconds, q.created_at_nanos, q.encrypted,
+                        q.key_reference, q.privacy_class, q.retention_class,
+                        q.source_actor_id, q.scope, q.upload_receipt_id,
+                        q.upload_ticket_id, q.completion_message_id,
+                        q.completion_trace_id, a.tenant_id, a.site_id,
+                        a.robot_id, a.robot_boot_id, a.ticket_id, a.upload_uri,
+                        a.expires_at_seconds, a.expires_at_nanos,
+                        a.completion_message_id, a.completion_trace_id, a.scope
+                 FROM edge_evidence_queue_items_v1 AS q
+                 LEFT JOIN edge_evidence_upload_attempts_v1 AS a
+                   ON a.attempt_order = (
+                       SELECT aa.attempt_order
+                       FROM edge_evidence_upload_attempts_v1 AS aa
+                       WHERE aa.evidence_id = q.evidence_id
+                       ORDER BY aa.attempt_order DESC
+                       LIMIT 1
+                   )
+                 WHERE q.ack_receipt_id IS NULL
+                   AND q.byte_size <= ?1
+                   AND q.scope = ?2
+                 ORDER BY q.queue_order
                  LIMIT 1",
             )
             .map_err(map_storage_error)?;
         statement
             .query_row(params![encode_u64(maximum_bytes), LOCAL_SCOPE], |row| {
                 let (descriptor, scope) = descriptor_from_row(row, 0)?;
-                let pending_completion = pending_completion_from_columns(row, 15)?.map(Box::new);
+                let upload_receipt_id: Option<[u8; 16]> = optional_fixed_blob(row.get(15)?, 15)?;
+                let pending_completion = pending_completion_from_columns(row, 16)?.map(Box::new);
+                let pending_attempt = pending_attempt_from_columns(row, 19)?.map(Box::new);
+                if let Some(attempt) = pending_attempt.as_deref() {
+                    validate_stored_upload_attempt(&descriptor, attempt, 19)?;
+                }
+                if upload_receipt_id.is_some()
+                    && pending_attempt
+                        .as_deref()
+                        .map(PendingUploadAttempt::completion)
+                        .as_ref()
+                        != pending_completion.as_deref()
+                {
+                    return Err(stored_state_error(19));
+                }
                 Ok(UploadCandidate {
                     descriptor,
                     scope,
                     pending_completion,
+                    pending_attempt,
+                    uploaded: upload_receipt_id.is_some(),
                 })
             })
             .optional()
@@ -1705,26 +2012,29 @@ impl EvidenceQueue {
 }
 
 fn validate_migration(connection: &Connection) -> Result<(), EvidenceQueueError> {
-    let migration: Option<String> = connection
-        .query_row(
-            "SELECT migration_id FROM edge_schema_migrations WHERE version = 4",
-            [],
-            |row| row.get(0),
-        )
-        .optional()
-        .map_err(|error| match error {
-            rusqlite::Error::SqliteFailure(ref failure, _)
-                if failure.code == ErrorCode::Unknown =>
-            {
-                EvidenceQueueError::MigrationUnavailable
-            }
-            other => map_storage_error(other),
-        })?;
-    match migration.as_deref() {
-        Some(MIGRATION_ID) => Ok(()),
-        Some(_) => Err(EvidenceQueueError::SchemaIncompatible),
-        None => Err(EvidenceQueueError::MigrationUnavailable),
+    for (version, expected) in [(4, MIGRATION_V4_ID), (5, MIGRATION_V5_ID)] {
+        let migration: Option<String> = connection
+            .query_row(
+                "SELECT migration_id FROM edge_schema_migrations WHERE version = ?1",
+                [version],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|error| match error {
+                rusqlite::Error::SqliteFailure(ref failure, _)
+                    if failure.code == ErrorCode::Unknown =>
+                {
+                    EvidenceQueueError::MigrationUnavailable
+                }
+                other => map_storage_error(other),
+            })?;
+        match migration.as_deref() {
+            Some(actual) if actual == expected => {}
+            Some(_) => return Err(EvidenceQueueError::SchemaIncompatible),
+            None => return Err(EvidenceQueueError::MigrationUnavailable),
+        }
     }
+    Ok(())
 }
 
 fn map_ledger_validation_error(error: &engram_ledger::LedgerError) -> EvidenceQueueError {
@@ -1752,11 +2062,19 @@ fn validate_schema(connection: &Connection) -> Result<(), EvidenceQueueError> {
     for (name, kind) in [
         ("edge_evidence_queue_items_v1", "table"),
         ("edge_evidence_retention_decisions_v1", "table"),
+        ("edge_evidence_upload_attempts_v1", "table"),
+        ("edge_evidence_upload_attempt_latest_v1", "index"),
         ("edge_evidence_queue_no_delete_v1", "trigger"),
         ("edge_evidence_queue_descriptor_immutable_v1", "trigger"),
         ("edge_evidence_queue_milestones_monotonic_v1", "trigger"),
         ("edge_evidence_retention_no_update_v1", "trigger"),
         ("edge_evidence_retention_no_delete_v1", "trigger"),
+        ("edge_evidence_upload_attempts_no_update_v1", "trigger"),
+        ("edge_evidence_upload_attempts_no_delete_v1", "trigger"),
+        (
+            "edge_evidence_upload_completion_requires_attempt_v1",
+            "trigger",
+        ),
     ] {
         let present: bool = connection
             .query_row(
@@ -1785,6 +2103,15 @@ fn validate_schema(connection: &Connection) -> Result<(), EvidenceQueueError> {
         .map_err(|_| EvidenceQueueError::SchemaIncompatible)?;
     connection
         .prepare(
+            "SELECT attempt_order, evidence_id, tenant_id, site_id, robot_id,
+                    robot_boot_id, ticket_id, upload_uri, expires_at_seconds,
+                    expires_at_nanos, completion_message_id,
+                    completion_trace_id, scope
+             FROM edge_evidence_upload_attempts_v1 WHERE 0",
+        )
+        .map_err(|_| EvidenceQueueError::SchemaIncompatible)?;
+    connection
+        .prepare(
             "SELECT decision_order, decision_id, evidence_id, policy_sha256,
                     policy_epoch, disposition, scope
              FROM edge_evidence_retention_decisions_v1 WHERE 0",
@@ -1807,7 +2134,11 @@ fn load_state_by_id(
                     q.completion_message_id, q.completion_trace_id,
                     q.ack_receipt_id, q.ack_scope,
                     r.decision_id, r.policy_sha256, r.policy_epoch,
-                    r.disposition, r.scope
+                    r.disposition, r.scope,
+                    a.tenant_id, a.site_id, a.robot_id, a.robot_boot_id,
+                    a.ticket_id, a.upload_uri, a.expires_at_seconds,
+                    a.expires_at_nanos, a.completion_message_id,
+                    a.completion_trace_id, a.scope
              FROM edge_evidence_queue_items_v1 q
              LEFT JOIN edge_evidence_retention_decisions_v1 r
                ON r.decision_order = (
@@ -1815,6 +2146,14 @@ fn load_state_by_id(
                    FROM edge_evidence_retention_decisions_v1 rr
                    WHERE rr.evidence_id = q.evidence_id
                    ORDER BY rr.policy_epoch DESC, rr.decision_order DESC
+                   LIMIT 1
+               )
+             LEFT JOIN edge_evidence_upload_attempts_v1 a
+               ON a.attempt_order = (
+                   SELECT aa.attempt_order
+                   FROM edge_evidence_upload_attempts_v1 aa
+                   WHERE aa.evidence_id = q.evidence_id
+                   ORDER BY aa.attempt_order DESC
                    LIMIT 1
                )
              WHERE q.evidence_id = ?1",
@@ -1826,7 +2165,7 @@ fn load_state_by_id(
                 }
                 let upload_receipt_id = optional_fixed_blob(row.get(15)?, 15)?;
                 let pending_completion = pending_completion_from_columns(row, 16)?;
-                if upload_receipt_id.is_some() != pending_completion.is_some() {
+                if upload_receipt_id.is_some() && pending_completion.is_none() {
                     return Err(stored_state_error(16));
                 }
                 let acknowledgement_receipt_id = optional_fixed_blob(row.get(19)?, 19)?;
@@ -1855,10 +2194,23 @@ fn load_state_by_id(
                         )
                     })
                     .transpose()?;
+                let pending_attempt = pending_attempt_from_columns(row, 26)?;
+                if let Some(attempt) = pending_attempt.as_ref() {
+                    validate_stored_upload_attempt(&descriptor, attempt, 26)?;
+                }
+                if upload_receipt_id.is_some()
+                    && pending_attempt
+                        .as_ref()
+                        .map(PendingUploadAttempt::completion)
+                        != pending_completion
+                {
+                    return Err(stored_state_error(26));
+                }
                 Ok(EvidenceState {
                     descriptor,
                     upload_receipt_id,
                     pending_completion,
+                    pending_attempt,
                     acknowledgement_receipt_id,
                     acknowledgement_scope,
                     retention_decision,
@@ -1883,6 +2235,69 @@ fn pending_completion_from_columns(
             message_id,
             trace_id,
         })),
+        _ => Err(stored_state_error(start)),
+    }
+}
+
+fn pending_attempt_from_columns(
+    row: &rusqlite::Row<'_>,
+    start: usize,
+) -> rusqlite::Result<Option<PendingUploadAttempt>> {
+    let tenant_id = optional_fixed_blob(row.get(start)?, start)?;
+    let site_id = optional_fixed_blob(row.get(start + 1)?, start + 1)?;
+    let robot_id = optional_fixed_blob(row.get(start + 2)?, start + 2)?;
+    let robot_boot_id = optional_fixed_blob(row.get(start + 3)?, start + 3)?;
+    let ticket_id = optional_fixed_blob(row.get(start + 4)?, start + 4)?;
+    let upload_uri: Option<String> = row.get(start + 5)?;
+    let expires_at_seconds: Option<i64> = row.get(start + 6)?;
+    let expires_at_nanos: Option<i64> = row.get(start + 7)?;
+    let message_id = optional_fixed_blob(row.get(start + 8)?, start + 8)?;
+    let trace_id = optional_fixed_blob(row.get(start + 9)?, start + 9)?;
+    let scope: Option<String> = row.get(start + 10)?;
+    match (
+        tenant_id,
+        site_id,
+        robot_id,
+        robot_boot_id,
+        ticket_id,
+        upload_uri,
+        expires_at_seconds,
+        expires_at_nanos,
+        message_id,
+        trace_id,
+        scope,
+    ) {
+        (None, None, None, None, None, None, None, None, None, None, None) => Ok(None),
+        (
+            Some(tenant_id),
+            Some(site_id),
+            Some(robot_id),
+            Some(robot_boot_id),
+            Some(ticket_id),
+            Some(upload_uri),
+            Some(expires_at_seconds),
+            Some(expires_at_nanos),
+            Some(message_id),
+            Some(trace_id),
+            Some(scope),
+        ) => {
+            if parse_scope(&scope, start + 10)? != MilestoneScope::LocalDevelopmentOnly {
+                return Err(stored_state_error(start + 10));
+            }
+            Ok(Some(PendingUploadAttempt {
+                tenant_id,
+                site_id,
+                robot_id,
+                robot_boot_id,
+                ticket_id,
+                upload_uri,
+                expires_at_seconds,
+                expires_at_nanos: u32::try_from(expires_at_nanos)
+                    .map_err(|_| stored_state_error(start + 7))?,
+                message_id,
+                trace_id,
+            }))
+        }
         _ => Err(stored_state_error(start)),
     }
 }
@@ -2036,6 +2451,68 @@ fn valid_local_locator(value: &str) -> bool {
         && value
             .split('/')
             .all(|segment| !segment.is_empty() && segment != "." && segment != "..")
+}
+
+fn validate_upload_attempt(
+    descriptor: &EvidenceDescriptor,
+    attempt: &PendingUploadAttempt,
+    now: SystemTime,
+) -> Result<(), EvidenceQueueError> {
+    validate_stored_upload_attempt(descriptor, attempt, 0)
+        .map_err(|_| EvidenceQueueError::ReceiptConflict)?;
+    if attempt.expired_at(now) {
+        return Err(EvidenceQueueError::ReceiptConflict);
+    }
+    Ok(())
+}
+
+fn validate_stored_upload_attempt(
+    descriptor: &EvidenceDescriptor,
+    attempt: &PendingUploadAttempt,
+    column: usize,
+) -> rusqlite::Result<()> {
+    if attempt.site_id != descriptor.site_id
+        || !valid_uuid_v7(attempt.tenant_id)
+        || !valid_uuid_v7(attempt.site_id)
+        || !valid_uuid_v7(attempt.robot_id)
+        || !valid_uuid_v7(attempt.robot_boot_id)
+        || !valid_uuid_v7(attempt.ticket_id)
+        || !valid_uuid_v7(attempt.message_id)
+        || !valid_uuid_v7(attempt.trace_id)
+        || attempt.expires_at_seconds < 0
+        || attempt.expires_at_seconds > TIMESTAMP_MAX_SECONDS
+        || attempt.expires_at_nanos > 999_999_999
+        || !valid_loopback_upload_uri(&attempt.upload_uri)
+    {
+        return Err(stored_state_error(column));
+    }
+    Ok(())
+}
+
+fn valid_loopback_upload_uri(value: &str) -> bool {
+    if value.len() > 2_048 || value.bytes().any(|byte| byte.is_ascii_control()) {
+        return false;
+    }
+    let Ok(uri) = value.parse::<Uri>() else {
+        return false;
+    };
+    let Some(authority) = uri.authority() else {
+        return false;
+    };
+    let Ok(host) = authority.host().parse::<IpAddr>() else {
+        return false;
+    };
+    let path = uri
+        .path_and_query()
+        .map_or("", axum::http::uri::PathAndQuery::path);
+    uri.scheme_str() == Some("http")
+        && authority.port_u16().is_some()
+        && host.is_loopback()
+        && !path.is_empty()
+        && path != "/"
+        && uri
+            .path_and_query()
+            .is_none_or(|path_and_query| path_and_query.query().is_none())
 }
 
 fn valid_uuid_v7(value: [u8; 16]) -> bool {

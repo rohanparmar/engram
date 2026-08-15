@@ -29,17 +29,18 @@ use crate::degraded::{
     StateMachineHealth,
 };
 use crate::evidence_queue::{
-    EvidenceIdentity, EvidenceQueue, HubDurableEvidenceReceipt, UploadCandidate, UploadReceipt,
+    EvidenceIdentity, EvidenceQueue, HubDurableEvidenceReceipt, UploadAttempt, UploadCandidate,
+    UploadReceipt,
 };
 
 use super::protocol::LocalSyncScope;
 use super::protocol::{
     build_evidence_manifest, build_evidence_upload_complete, build_goodbye, build_hello,
-    replay_evidence_upload_complete, validate_event_ack_with_durable_sequences,
-    validate_evidence_durability_ack, validate_evidence_manifest_ack,
-    validate_evidence_upload_ticket, validate_goodbye, validate_hello_ack, LocalEventResultStatus,
-    LocalEvidenceManifestDisposition, ProtocolError, ValidatedEvidenceUploadTicket,
-    ValidatedHelloAck, ValidatedLocalEventResult,
+    replay_evidence_upload_complete, restore_evidence_upload_ticket,
+    validate_event_ack_with_durable_sequences, validate_evidence_durability_ack,
+    validate_evidence_manifest_ack, validate_evidence_upload_ticket, validate_goodbye,
+    validate_hello_ack, LocalEventResultStatus, LocalEvidenceManifestDisposition, ProtocolError,
+    ValidatedEvidenceUploadTicket, ValidatedHelloAck, ValidatedLocalEventResult,
 };
 use super::store::{BatchIdentity, EdgeSyncStore, LocalSyncPeerId, PendingEventBatch};
 use super::{EvidenceUploadConfig, LocalSyncConfig};
@@ -59,6 +60,9 @@ const INITIAL_FAILURE_BACKOFF: Duration = Duration::from_millis(250);
 const MAXIMUM_FAILURE_BACKOFF: Duration = Duration::from_secs(5);
 static CREDENTIAL_READ_PERMITS: Semaphore =
     Semaphore::const_new(MAXIMUM_OUTSTANDING_CREDENTIAL_READS);
+#[cfg(test)]
+static CUT_AFTER_PUT_BEFORE_UPLOAD_RECEIPT: std::sync::Mutex<Option<[u8; 16]>> =
+    std::sync::Mutex::new(None);
 
 /// Stable, value-free failure classes for the local sync candidate.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -570,7 +574,11 @@ async fn synchronize_one_local_event(
     ))
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    clippy::too_many_lines,
+    reason = "the bounded Evidence state machine keeps its ordered durable and network transitions together"
+)]
 async fn synchronize_one_local_evidence(
     scope: &LocalSyncScope,
     session: &ValidatedHelloAck,
@@ -583,76 +591,165 @@ async fn synchronize_one_local_evidence(
     summary: &mut LocalSyncRunSummary,
 ) -> Result<(), LocalSyncError> {
     let identity = candidate.identity();
-    let complete = if let Some(pending) = candidate.pending_completion() {
+    let entry = candidate.descriptor().manifest_entry();
+    if candidate.pending_attempt().is_some_and(|attempt| {
+        !attempt.matches_scope(
+            scope.tenant_id(),
+            scope.site_id(),
+            scope.robot_id(),
+            scope.robot_boot_id(),
+        )
+    }) {
+        return Err(LocalSyncError::LocalInvariant);
+    }
+    let complete = if candidate.uploaded() {
+        let pending = candidate
+            .pending_completion()
+            .ok_or(LocalSyncError::LocalInvariant)?;
+        let attempt = candidate
+            .pending_attempt()
+            .ok_or(LocalSyncError::LocalInvariant)?;
+        if !attempt.matches_scope(
+            scope.tenant_id(),
+            scope.site_id(),
+            scope.robot_id(),
+            scope.robot_boot_id(),
+        ) {
+            return Err(LocalSyncError::LocalInvariant);
+        }
         replay_evidence_upload_complete(
             session,
-            &candidate.descriptor().manifest_entry(),
+            &entry,
             pending.ticket_id(),
             pending.message_id(),
             pending.trace_id(),
         )
         .map_err(map_evidence_protocol_error)?
     } else {
-        let manifest = build_evidence_manifest(
-            scope,
-            session,
-            candidate.descriptor().manifest_entry(),
-            new_id(),
-            new_id(),
-            new_id(),
-        )
-        .map_err(map_evidence_protocol_error)?;
-        within_transport_deadline(
-            PROTOCOL_RESPONSE_TIMEOUT,
-            outbound.send(manifest.message.clone()),
-        )
-        .await?;
-        let manifest_response = next_message(inbound).await?;
-        match validate_evidence_manifest_ack(&manifest.message, &manifest_response)
-            .map_err(map_evidence_protocol_error)?
-        {
-            LocalEvidenceManifestDisposition::AlreadyDurable(receipt) => {
-                guarded_store_operation(health, || {
-                    queue.record_local_development_hub_durability(
-                        HubDurableEvidenceReceipt::local_development_only(
-                            receipt.receipt_id(),
-                            identity,
-                        ),
-                    )
-                })?;
-                summary.evidence_durable = checked_increment(summary.evidence_durable)?;
-                return Ok(());
-            }
-            LocalEvidenceManifestDisposition::UploadRequired => {}
-        }
-
-        let ticket_response = next_message(inbound).await?;
-        let ticket = validate_evidence_upload_ticket(
-            &manifest.message,
-            &ticket_response,
-            manifest.entry(),
-            SystemTime::now(),
-        )
-        .map_err(map_evidence_protocol_error)?;
-        let object_version = upload_exact_local_mcap(
+        let opened = read_exact_local_mcap(
             upload_config,
             candidate.descriptor().local_locator(),
             identity,
-            &ticket,
         )
         .await?;
-        let message_id = new_id();
-        let trace_id = new_id();
-        let complete =
-            build_evidence_upload_complete(session, &ticket, &object_version, message_id, trace_id)
-                .map_err(map_evidence_protocol_error)?;
-        guarded_store_operation(health, || {
-            queue.record_local_development_upload_completion(UploadReceipt::new(
-                identity.evidence_id(),
+        let (attempt, ticket) = if let Some(pending) = candidate
+            .pending_attempt()
+            .filter(|attempt| !attempt.expired_at(SystemTime::now()))
+        {
+            if !pending.matches_scope(
+                scope.tenant_id(),
+                scope.site_id(),
+                scope.robot_id(),
+                scope.robot_boot_id(),
+            ) {
+                return Err(LocalSyncError::LocalInvariant);
+            }
+            let ticket = restore_evidence_upload_ticket(
+                &entry,
+                pending.ticket_id(),
+                pending.upload_uri(),
+                pending.expires_at_seconds(),
+                pending.expires_at_nanos(),
+                SystemTime::now(),
+            )
+            .map_err(map_evidence_protocol_error)?;
+            (
+                UploadAttempt::new(
+                    identity,
+                    scope.tenant_id(),
+                    scope.site_id(),
+                    scope.robot_id(),
+                    scope.robot_boot_id(),
+                    pending.ticket_id(),
+                    pending.upload_uri().to_owned(),
+                    pending.expires_at_seconds(),
+                    pending.expires_at_nanos(),
+                    pending.message_id(),
+                    pending.trace_id(),
+                ),
+                ticket,
+            )
+        } else {
+            let manifest = build_evidence_manifest(
+                scope,
+                session,
+                entry.clone(),
+                new_id(),
+                new_id(),
+                new_id(),
+            )
+            .map_err(map_evidence_protocol_error)?;
+            within_transport_deadline(
+                PROTOCOL_RESPONSE_TIMEOUT,
+                outbound.send(manifest.message.clone()),
+            )
+            .await?;
+            let manifest_response = next_message(inbound).await?;
+            match validate_evidence_manifest_ack(&manifest.message, &manifest_response)
+                .map_err(map_evidence_protocol_error)?
+            {
+                LocalEvidenceManifestDisposition::AlreadyDurable(receipt) => {
+                    guarded_store_operation(health, || {
+                        queue.record_local_development_hub_durability(
+                            HubDurableEvidenceReceipt::local_development_only(
+                                receipt.receipt_id(),
+                                identity,
+                            ),
+                        )
+                    })?;
+                    summary.evidence_durable = checked_increment(summary.evidence_durable)?;
+                    return Ok(());
+                }
+                LocalEvidenceManifestDisposition::UploadRequired => {}
+            }
+            let ticket_response = next_message(inbound).await?;
+            let ticket = validate_evidence_upload_ticket(
+                &manifest.message,
+                &ticket_response,
+                manifest.entry(),
+                SystemTime::now(),
+            )
+            .map_err(map_evidence_protocol_error)?;
+            let attempt = UploadAttempt::new(
                 identity,
+                scope.tenant_id(),
+                scope.site_id(),
+                scope.robot_id(),
+                scope.robot_boot_id(),
                 ticket.ticket_id(),
-                message_id,
-                trace_id,
+                ticket.upload_uri().to_string(),
+                ticket.expires_at_seconds(),
+                ticket.expires_at_nanos(),
+                new_id(),
+                new_id(),
+            );
+            guarded_store_operation(health, || {
+                queue.record_local_development_upload_attempt(attempt.clone())
+            })?;
+            (attempt, ticket)
+        };
+        let object_version =
+            upload_exact_local_mcap(upload_config, identity, &ticket, opened).await?;
+        #[cfg(test)]
+        {
+            let mut cut = CUT_AFTER_PUT_BEFORE_UPLOAD_RECEIPT.lock().unwrap();
+            if cut.as_ref() == Some(&identity.evidence_id()) {
+                *cut = None;
+                return Err(LocalSyncError::Transport);
+            }
+        }
+        let complete = build_evidence_upload_complete(
+            session,
+            &ticket,
+            &object_version,
+            attempt.pending().message_id(),
+            attempt.pending().trace_id(),
+        )
+        .map_err(map_evidence_protocol_error)?;
+        guarded_store_operation(health, || {
+            queue.record_local_development_upload_completion(UploadReceipt::from_attempt(
+                identity.evidence_id(),
+                &attempt,
             ))
         })?;
         summary.evidence_uploaded = checked_increment(summary.evidence_uploaded)?;
@@ -673,9 +770,9 @@ async fn synchronize_one_local_evidence(
 
 async fn upload_exact_local_mcap(
     config: &EvidenceUploadConfig,
-    local_locator: &str,
     identity: EvidenceIdentity,
     ticket: &ValidatedEvidenceUploadTicket,
+    opened: IndexedMcapFile,
 ) -> Result<String, LocalSyncError> {
     if ticket.evidence_id() != identity.evidence_id()
         || ticket.evidence_sha256() != identity.sha256()
@@ -683,6 +780,18 @@ async fn upload_exact_local_mcap(
     {
         return Err(LocalSyncError::Protocol);
     }
+    let object_version = upload_mcap_bytes(config, ticket, opened).await?;
+    if object_version != lowercase_hex(identity.sha256()) {
+        return Err(LocalSyncError::Protocol);
+    }
+    Ok(object_version)
+}
+
+async fn read_exact_local_mcap(
+    config: &EvidenceUploadConfig,
+    local_locator: &str,
+    identity: EvidenceIdentity,
+) -> Result<IndexedMcapFile, LocalSyncError> {
     let root = config.evidence_root().to_path_buf();
     let relative_path = PathBuf::from(local_locator);
     let digest = AdapterByteSha256::from_bytes(identity.sha256());
@@ -696,11 +805,7 @@ async fn upload_exact_local_mcap(
     if opened.index().file_bytes != identity.byte_size() {
         return Err(LocalSyncError::LocalInvariant);
     }
-    let object_version = upload_mcap_bytes(config, ticket, opened).await?;
-    if object_version != lowercase_hex(identity.sha256()) {
-        return Err(LocalSyncError::Protocol);
-    }
-    Ok(object_version)
+    Ok(opened)
 }
 
 async fn upload_mcap_bytes(
@@ -1300,7 +1405,7 @@ mod lifecycle_tests {
     }
 
     #[tokio::test]
-    async fn cut_after_put_replays_exact_completion_without_manifest_ticket_or_put() {
+    async fn cut_after_upload_receipt_replays_exact_completion_without_another_put() {
         let temporary = TestDirectory::new();
         let ledger_path = temporary.path().join("edge.sqlite3");
         let evidence_root = temporary.path().join("evidence");
@@ -1355,6 +1460,97 @@ mod lifecycle_tests {
             .state(evidence)
             .unwrap()
             .acknowledged());
+        sync_stop.send(()).unwrap();
+        upload_stop.send(()).unwrap();
+        sync_server.await.unwrap();
+        upload_server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn cut_after_put_retries_same_durable_ticket_without_another_manifest() {
+        let temporary = TestDirectory::new();
+        let ledger_path = temporary.path().join("edge.sqlite3");
+        let evidence_root = temporary.path().join("evidence");
+        fs::create_dir(&evidence_root).unwrap();
+        drop(EdgeLedger::open(&ledger_path).unwrap());
+        let scope = local_scope();
+        let evidence = enqueue_evidence(&ledger_path, &evidence_root, scope, 70);
+
+        let upload_count = Arc::new(AtomicU64::new(0));
+        let (upload_uri, upload_stop, upload_server) =
+            start_upload_server(upload_count.clone()).await;
+        let scripted = Arc::new(Mutex::new(ScriptState::new(scope, upload_uri)));
+        let (endpoint, sync_stop, sync_server) = start_sync_server(scripted.clone()).await;
+        let config = LocalSyncConfig::try_new(endpoint, uuid_v7(9), scope)
+            .unwrap()
+            .with_evidence_upload(
+                EvidenceUploadConfig::try_new(evidence_root, TEST_CAPABILITY.to_owned()).unwrap(),
+            );
+
+        *CUT_AFTER_PUT_BEFORE_UPLOAD_RECEIPT.lock().unwrap() = Some(evidence.evidence_id());
+        assert_eq!(
+            synchronize_local_events_until_idle(&ledger_path, config.clone()).await,
+            Err(LocalSyncError::Transport),
+        );
+        assert_eq!(upload_count.load(Ordering::SeqCst), 1);
+        {
+            let state = scripted.lock().unwrap();
+            assert_eq!(state.ticket_count, 1);
+            assert_eq!(state.order, ["hello", "manifest"]);
+        }
+        let queue = EvidenceQueue::open(&ledger_path).unwrap();
+        let after_cut = queue.state(evidence).unwrap();
+        assert!(!after_cut.uploaded());
+        assert!(!after_cut.acknowledged());
+        let candidate = queue.next_eligible(MCAP.len() as u64).unwrap().unwrap();
+        assert!(candidate.pending_attempt().is_some());
+        assert!(candidate.pending_completion().is_none());
+        let (attempt_ticket, attempt_message, attempt_trace): (Vec<u8>, Vec<u8>, Vec<u8>) =
+            Connection::open(&ledger_path)
+                .unwrap()
+                .query_row(
+                    "SELECT ticket_id, completion_message_id, completion_trace_id
+                     FROM edge_evidence_upload_attempts_v1
+                     WHERE evidence_id = ?1",
+                    [evidence.evidence_id()],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                )
+                .unwrap();
+
+        let recovered = synchronize_local_events_until_idle(&ledger_path, config)
+            .await
+            .unwrap();
+        assert_eq!(recovered.evidence_uploaded, 1);
+        assert_eq!(recovered.evidence_durable, 1);
+        assert_eq!(upload_count.load(Ordering::SeqCst), 2);
+        {
+            let state = scripted.lock().unwrap();
+            assert_eq!(state.ticket_count, 1);
+            assert_eq!(
+                state.order,
+                ["hello", "manifest", "hello", "complete", "goodbye"]
+            );
+        }
+        let (receipt_ticket, receipt_message, receipt_trace): (Vec<u8>, Vec<u8>, Vec<u8>) =
+            Connection::open(&ledger_path)
+                .unwrap()
+                .query_row(
+                    "SELECT upload_ticket_id, completion_message_id, completion_trace_id
+                     FROM edge_evidence_queue_items_v1
+                     WHERE evidence_id = ?1",
+                    [evidence.evidence_id()],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                )
+                .unwrap();
+        assert_eq!(receipt_ticket, attempt_ticket);
+        assert_eq!(receipt_message, attempt_message);
+        assert_eq!(receipt_trace, attempt_trace);
+        assert!(EvidenceQueue::open(&ledger_path)
+            .unwrap()
+            .state(evidence)
+            .unwrap()
+            .acknowledged());
+
         sync_stop.send(()).unwrap();
         upload_stop.send(()).unwrap();
         sync_server.await.unwrap();

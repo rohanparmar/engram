@@ -11,6 +11,8 @@ use rusqlite::{params, Connection, TransactionBehavior};
 const MIGRATION_V1: &str = include_str!("../../../db/edge/0001_event_ledger.sql");
 const MIGRATION_V2: &str = include_str!("../../../db/edge/0002_sync_queue.sql");
 const MIGRATION_V3: &str = include_str!("../../../db/edge/0003_sync_durability.sql");
+const MIGRATION_V4: &str = include_str!("../../../db/edge/0004_evidence_sync_descriptor.sql");
+const MIGRATION_V5: &str = include_str!("../../../db/edge/0005_evidence_upload_attempts.sql");
 
 static NEXT_TEMPORARY_DIRECTORY: AtomicU64 = AtomicU64::new(0);
 
@@ -245,6 +247,10 @@ fn fresh_open_installs_the_exact_versioned_offline_queue_schema() {
                 4,
                 "engram.edge-evidence-sync-descriptor/0004-local-candidate".to_owned()
             ),
+            (
+                5,
+                "engram.edge-evidence-upload-attempts/0005-local-candidate".to_owned()
+            ),
         ]
     );
 
@@ -277,6 +283,7 @@ fn fresh_open_installs_the_exact_versioned_offline_queue_schema() {
         "edge_event_outbox_v1",
         "edge_evidence_queue_items_v1",
         "edge_evidence_retention_decisions_v1",
+        "edge_evidence_upload_attempts_v1",
         "edge_sync_heads_v1",
         "edge_sync_event_operations_v1",
         "edge_sync_operation_events_v1",
@@ -297,7 +304,7 @@ fn validate_only_queue_schema_check_rejects_same_name_no_op_triggers() {
     let directory = TempDir::new().unwrap();
     let path = directory.path().join("edge.sqlite3");
     drop(EdgeLedger::open(&path).expect("fresh ledger opens"));
-    validate_existing_offline_queue_schema(&path).expect("exact v4 validates");
+    validate_existing_offline_queue_schema(&path).expect("exact v5 validates");
 
     let connection = Connection::open(&path).unwrap();
     connection
@@ -347,7 +354,7 @@ fn exact_v1_is_migrated_once_with_a_deterministic_existing_event_backfill() {
     drop(connection);
 
     drop(EdgeLedger::open(&path).expect("exact v1 migrates"));
-    drop(EdgeLedger::open(&path).expect("migrated v4 reopens"));
+    drop(EdgeLedger::open(&path).expect("migrated v5 reopens"));
 
     let connection = Connection::open(path).unwrap();
     insert_v1_event(&connection, 3, 3, 30).unwrap();
@@ -383,7 +390,7 @@ fn exact_v2_is_migrated_once_without_rewriting_existing_queue_facts() {
     drop(connection);
 
     drop(EdgeLedger::open(&path).expect("exact v2 migrates"));
-    drop(EdgeLedger::open(&path).expect("migrated v4 reopens"));
+    drop(EdgeLedger::open(&path).expect("migrated v5 reopens"));
 
     let connection = Connection::open(path).unwrap();
     let queue_fact: (i64, Vec<u8>, Vec<u8>, String) = connection
@@ -428,6 +435,10 @@ fn exact_v2_is_migrated_once_without_rewriting_existing_queue_facts() {
             (
                 4,
                 "engram.edge-evidence-sync-descriptor/0004-local-candidate".to_owned()
+            ),
+            (
+                5,
+                "engram.edge-evidence-upload-attempts/0005-local-candidate".to_owned()
             ),
         ]
     );
@@ -483,6 +494,168 @@ fn v4_migration_rejects_legacy_evidence_without_inventing_descriptor_facts() {
         .collect::<Result<Vec<_>, _>>()
         .unwrap();
     assert!(!columns.iter().any(|column| column == "mime_type"));
+}
+
+#[test]
+fn exact_v4_is_migrated_to_v5_without_rewriting_descriptor_ack_or_retention_facts() {
+    let directory = TempDir::new().unwrap();
+    let path = directory.path().join("edge.sqlite3");
+    let connection = Connection::open(&path).unwrap();
+    connection.execute_batch(MIGRATION_V1).unwrap();
+    connection.execute_batch(MIGRATION_V2).unwrap();
+    connection.execute_batch(MIGRATION_V3).unwrap();
+    connection.execute_batch(MIGRATION_V4).unwrap();
+    insert_evidence(
+        &connection,
+        71,
+        "camera/v4.mcap",
+        "00000000000000001024",
+        1,
+        4,
+        3,
+    )
+    .unwrap();
+    connection
+        .execute(
+            "UPDATE edge_evidence_queue_items_v1
+             SET ack_receipt_id = ?1, ack_scope = 'LOCAL_DEVELOPMENT_ONLY'
+             WHERE evidence_id = ?2",
+            params![[72_u8; 16], [71_u8; 16]],
+        )
+        .unwrap();
+    connection
+        .execute(
+            "INSERT INTO edge_evidence_retention_decisions_v1 (
+                decision_id, evidence_id, policy_sha256, policy_epoch,
+                disposition, scope
+             ) VALUES (
+                ?1, ?2, ?3, '00000000000000000001', 'RETAIN',
+                'LOCAL_DEVELOPMENT_ONLY'
+             )",
+            params![[73_u8; 16], [71_u8; 16], [74_u8; 32]],
+        )
+        .unwrap();
+    drop(connection);
+
+    drop(EdgeLedger::open(&path).expect("exact v4 upgrades to v5"));
+    let connection = Connection::open(path).unwrap();
+    assert_eq!(
+        connection
+            .query_row(
+                "SELECT migration_id FROM edge_schema_migrations WHERE version = 5",
+                [],
+                |row| row.get::<_, String>(0),
+            )
+            .unwrap(),
+        "engram.edge-evidence-upload-attempts/0005-local-candidate"
+    );
+    let preserved: (Vec<u8>, String, Vec<u8>, i64) = connection
+        .query_row(
+            "SELECT q.ack_receipt_id, q.ack_scope, r.decision_id,
+                    (SELECT count(*) FROM edge_evidence_upload_attempts_v1)
+             FROM edge_evidence_queue_items_v1 AS q
+             JOIN edge_evidence_retention_decisions_v1 AS r
+               ON r.evidence_id = q.evidence_id
+             WHERE q.evidence_id = ?1",
+            [[71_u8; 16]],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        preserved,
+        (
+            vec![72_u8; 16],
+            "LOCAL_DEVELOPMENT_ONLY".to_owned(),
+            vec![73_u8; 16],
+            0,
+        )
+    );
+}
+
+#[test]
+fn v5_migration_fails_closed_on_v4_upload_state_it_cannot_reconstruct() {
+    let directory = TempDir::new().unwrap();
+    let path = directory.path().join("edge.sqlite3");
+    let connection = Connection::open(&path).unwrap();
+    connection.execute_batch(MIGRATION_V1).unwrap();
+    connection.execute_batch(MIGRATION_V2).unwrap();
+    connection.execute_batch(MIGRATION_V3).unwrap();
+    connection.execute_batch(MIGRATION_V4).unwrap();
+    insert_evidence(
+        &connection,
+        75,
+        "camera/confirmed-v4.mcap",
+        "00000000000000001024",
+        1,
+        4,
+        3,
+    )
+    .unwrap();
+    connection
+        .execute(
+            "UPDATE edge_evidence_queue_items_v1
+             SET upload_receipt_id = ?1, upload_ticket_id = ?2,
+                 completion_message_id = ?3, completion_trace_id = ?4
+             WHERE evidence_id = ?5",
+            params![
+                [76_u8; 16],
+                [77_u8; 16],
+                [78_u8; 16],
+                [79_u8; 16],
+                [75_u8; 16],
+            ],
+        )
+        .unwrap();
+    drop(connection);
+
+    assert!(matches!(
+        EdgeLedger::open(&path),
+        Err(LedgerError::SchemaVersionMismatch)
+    ));
+    let connection = Connection::open(path).unwrap();
+    assert!(!names(&connection, "table")
+        .iter()
+        .any(|name| name == "edge_evidence_upload_attempts_v1"));
+    assert_eq!(
+        connection
+            .query_row(
+                "SELECT max(version) FROM edge_schema_migrations",
+                [],
+                |row| { row.get::<_, i64>(0) }
+            )
+            .unwrap(),
+        4
+    );
+}
+
+#[test]
+fn interrupted_v5_transaction_rolls_back_marker_and_attempt_objects() {
+    let directory = TempDir::new().unwrap();
+    let path = directory.path().join("edge.sqlite3");
+    let mut connection = Connection::open(path).unwrap();
+    connection.execute_batch(MIGRATION_V1).unwrap();
+    connection.execute_batch(MIGRATION_V2).unwrap();
+    connection.execute_batch(MIGRATION_V3).unwrap();
+    connection.execute_batch(MIGRATION_V4).unwrap();
+    let transaction = connection
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .unwrap();
+    transaction.execute_batch(MIGRATION_V5).unwrap();
+    transaction.rollback().unwrap();
+
+    assert!(!names(&connection, "table")
+        .iter()
+        .any(|name| name == "edge_evidence_upload_attempts_v1"));
+    assert_eq!(
+        connection
+            .query_row(
+                "SELECT max(version) FROM edge_schema_migrations",
+                [],
+                |row| { row.get::<_, i64>(0) }
+            )
+            .unwrap(),
+        4
+    );
 }
 
 #[test]
@@ -592,7 +765,7 @@ fn open_rejects_unknown_markers_and_malformed_versioned_objects() {
     connection
         .execute(
             "INSERT INTO edge_schema_migrations (version, migration_id)
-             VALUES (5, 'engram.edge-unknown/0005')",
+             VALUES (6, 'engram.edge-unknown/0006')",
             [],
         )
         .unwrap();
@@ -886,6 +1059,10 @@ fn evidence_descriptor_constraints_reject_nonportable_or_unknown_values() {
 }
 
 #[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one lifecycle test keeps the attempt, upload, acknowledgement, and immutability assertions together"
+)]
 fn evidence_upload_and_acknowledgement_are_independent_monotonic_facts() {
     let directory = TempDir::new().unwrap();
     let path = directory.path().join("edge.sqlite3");
@@ -915,6 +1092,31 @@ fn evidence_upload_and_acknowledgement_are_independent_monotonic_facts() {
         .expect("Hub acknowledgement may precede upload after deduplication");
     connection
         .execute(
+            "INSERT INTO edge_evidence_upload_attempts_v1 (
+                evidence_id, tenant_id, site_id, robot_id, robot_boot_id,
+                ticket_id, upload_uri, expires_at_seconds, expires_at_nanos,
+                completion_message_id, completion_trace_id, scope
+             ) VALUES (
+                ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11,
+                'LOCAL_DEVELOPMENT_ONLY'
+             )",
+            params![
+                [50_u8; 16],
+                [60_u8; 16],
+                [61_u8; 16],
+                [62_u8; 16],
+                [63_u8; 16],
+                [53_u8; 16],
+                "http://127.0.0.1:4000/v1/sync/evidence-uploads/test",
+                2_000_000_000_i64,
+                0_i64,
+                [54_u8; 16],
+                [55_u8; 16],
+            ],
+        )
+        .expect("upload attempt is an independent durable fact");
+    connection
+        .execute(
             "UPDATE edge_evidence_queue_items_v1
              SET upload_receipt_id = ?1, upload_ticket_id = ?2,
                  completion_message_id = ?3, completion_trace_id = ?4
@@ -928,6 +1130,20 @@ fn evidence_upload_and_acknowledgement_are_independent_monotonic_facts() {
             ],
         )
         .expect("upload is an independent milestone");
+    assert!(connection
+        .execute(
+            "UPDATE edge_evidence_upload_attempts_v1
+             SET upload_uri = 'http://127.0.0.1:4001/changed'
+             WHERE evidence_id = ?1",
+            [[50_u8; 16]],
+        )
+        .is_err());
+    assert!(connection
+        .execute(
+            "DELETE FROM edge_evidence_upload_attempts_v1 WHERE evidence_id = ?1",
+            [[50_u8; 16]],
+        )
+        .is_err());
     assert!(connection
         .execute(
             "UPDATE edge_evidence_queue_items_v1

@@ -241,6 +241,20 @@ and Hub durability are distinct monotonic milestones, and only the latter
 removes an item from sync eligibility. Neither milestone is production
 admission, retention authority, or reclaim permission.
 
+Edge migration `db/edge/0005_evidence_upload_attempts.sql` adds an append-only,
+Scope-bound ticket-attempt journal. It stores the validated numeric-loopback
+URI, expiry, ticket ID, and allocated completion message/trace IDs before the
+first HTTP PUT; the URI is private retry routing, not Evidence identity. A
+reconnect within ticket lifetime retries the same ticket and may issue another
+HTTP request, while Hub observation remains idempotent for that ticket. Only
+after a successful exact PUT does a trigger permit the matching v4 upload
+completion milestone. Expired, unconfirmed attempts remain immutable and a new
+attempt may be appended; this can add a ticket/observation after an ambiguous
+long outage but never changes the exact object bytes. A v4 database containing
+pre-v5 upload milestones fails closed because URI, expiry, and Scope cannot be
+reconstructed without inventing facts; descriptor/Ack/retention-only v4 state
+upgrades in place.
+
 Hub migration `0022_hub_evidence_upload_lifecycle.sql` adds append-only local
 ticket, verified-upload observation, and unsigned durability-receipt tables.
 Every ticket requires an existing exact `evidence_objects` parent; manifest
