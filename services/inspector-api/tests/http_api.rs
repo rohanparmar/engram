@@ -4,7 +4,9 @@ use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 use std::thread;
+use std::thread::JoinHandle;
 use std::time::Duration;
 
 use ed25519_dalek::SigningKey;
@@ -24,6 +26,7 @@ const GOLDEN_WIRE: &[u8] = include_bytes!(concat!(
 const MATCH_TIME: u64 = 1_700_000_000_000_000_101;
 const SOURCE_SEQUENCE: u64 = 9_007_199_254_740_993;
 const EVIDENCE_CAPABILITY: &str = "local-inspector-evidence-capability-0123456789";
+const HUB_EVIDENCE_CAPABILITY: &str = "server-owned-hub-evidence-capability-0123456789";
 const TIMELINE_CAPABILITY: &str = "local-inspector-timeline-capability-0123456789";
 const TIMELINE_CURSOR_SECRET: &str = "local-inspector-timeline-cursor-secret-0123456789";
 const TIMELINE_BASE: &str = "/v1/events?robot_id=01989abc-0000-7000-8000-000000000005&boot_id=01989abc-0000-7000-8000-000000000006";
@@ -64,6 +67,127 @@ fn localhost_http_tracer_accepts_deduplicates_lists_and_resolves_exact_evidence(
     assert_event_evidence(&server);
     assert_timeline_requires_causal_closure(&server);
     assert_timeline_resource_bound_invalidates_continuation(&server);
+}
+
+#[test]
+fn localhost_inspector_proxies_exact_hub_evidence_without_disclosing_hub_capability() {
+    let database = TestDatabase::new();
+    let hub = FakeHub::start();
+    let server = Server::start_hub_proxy(database.path(), hub.address);
+    let path = "/v1/events/01989abc-0000-7000-8000-000000000001/evidence/0";
+    assert_eq!(server.request("GET", "/healthz", &[]).status, 200);
+    assert_eq!(server.request("GET", path, &[]).status, 403);
+    assert_eq!(
+        server
+            .request_with_headers(
+                "GET",
+                path,
+                &[],
+                &[(
+                    "X-Engram-Evidence-Capability",
+                    "wrong-local-evidence-capability-0123456789",
+                )],
+            )
+            .status,
+        403
+    );
+    assert_eq!(
+        server
+            .request_with_headers(
+                "GET",
+                path,
+                &[],
+                &[
+                    ("X-Engram-Evidence-Capability", EVIDENCE_CAPABILITY),
+                    ("X-Engram-Evidence-Capability", EVIDENCE_CAPABILITY),
+                ],
+            )
+            .status,
+        403
+    );
+    assert_eq!(
+        server
+            .request_with_evidence_capability("GET", &format!("{path}?locator=forbidden"), &[])
+            .status,
+        400
+    );
+    let evidence = server.request_with_evidence_capability("GET", path, &[]);
+    assert_eq!(evidence.status, 200);
+    assert_eq!(
+        evidence.json["event_id"],
+        "01989abc-0000-7000-8000-000000000001"
+    );
+    assert_eq!(evidence.json["reference_ordinal"], "0");
+    assert_eq!(
+        evidence.json["evidence_id"],
+        "01989abc-0000-7000-8000-000000000009"
+    );
+    assert_eq!(
+        evidence.json["selection"]["start_time_ns"],
+        MATCH_TIME.to_string()
+    );
+    assert!(evidence.json["selection"]["end_time_exclusive_ns"].is_null());
+    assert!(evidence.headers.contains("cache-control: no-store"));
+    assert!(evidence
+        .headers
+        .contains("vary: x-engram-evidence-capability"));
+    let browser_json = evidence.json.to_string();
+    assert!(!browser_json.contains(HUB_EVIDENCE_CAPABILITY));
+    assert!(!browser_json.contains("locator"));
+    assert!(!browser_json.contains("presigned"));
+
+    let upstream_request = hub.finish();
+    assert!(upstream_request.starts_with(&format!("GET {path} HTTP/1.1\r\n")));
+    assert!(upstream_request.to_ascii_lowercase().contains(&format!(
+        "x-engram-evidence-capability: {HUB_EVIDENCE_CAPABILITY}"
+    )));
+    assert!(!upstream_request.contains(EVIDENCE_CAPABILITY));
+}
+
+#[test]
+fn localhost_inspector_maps_changed_hub_evidence_without_relaying_upstream_body() {
+    let database = TestDatabase::new();
+    let hub = FakeHub::changed();
+    let server = Server::start_hub_proxy(database.path(), hub.address);
+    let response = server.request_with_evidence_capability(
+        "GET",
+        "/v1/events/01989abc-0000-7000-8000-000000000001/evidence/0",
+        &[],
+    );
+    assert_eq!(response.status, 409);
+    assert_eq!(response.json["error"]["code"], "ENGRAM_EVIDENCE_CHANGED");
+    assert!(response.headers.contains("cache-control: no-store"));
+    let browser_json = response.json.to_string();
+    assert!(!browser_json.contains("sentinel-private-upstream-error"));
+    assert!(!browser_json.contains(HUB_EVIDENCE_CAPABILITY));
+    assert!(!browser_json.contains("locator"));
+    let upstream_request = hub.finish();
+    assert!(upstream_request.contains(HUB_EVIDENCE_CAPABILITY));
+}
+
+#[test]
+fn localhost_inspector_rejects_untrusted_hub_success_shapes_without_relaying_them() {
+    for hub in [
+        FakeHub::wrong_content_type(),
+        FakeHub::unknown_success_field(),
+    ] {
+        let database = TestDatabase::new();
+        let server = Server::start_hub_proxy(database.path(), hub.address);
+        let response = server.request_with_evidence_capability(
+            "GET",
+            "/v1/events/01989abc-0000-7000-8000-000000000001/evidence/0",
+            &[],
+        );
+        assert_eq!(response.status, 500);
+        assert_eq!(response.json["error"]["code"], "ENGRAM_INTERNAL");
+        assert!(response.headers.contains("cache-control: no-store"));
+        let browser_json = response.json.to_string();
+        assert!(!browser_json.contains("sentinel-private-locator"));
+        assert!(!browser_json.contains(HUB_EVIDENCE_CAPABILITY));
+        assert!(!browser_json.contains("locator"));
+        let upstream_request = hub.finish();
+        assert!(upstream_request.contains(HUB_EVIDENCE_CAPABILITY));
+    }
 }
 
 fn assert_health_append_and_deduplication(server: &Server, event_wire: &[u8]) {
@@ -641,6 +765,60 @@ impl Server {
         panic!("engram-http did not listen on {address}");
     }
 
+    fn start_hub_proxy(database: &Path, hub_address: SocketAddr) -> Self {
+        let reservation = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let address = reservation.local_addr().unwrap();
+        drop(reservation);
+
+        let child = Command::new(env!("CARGO_BIN_EXE_engram-http"))
+            .args(["--listen", &address.to_string(), "--database"])
+            .arg(database)
+            .env("ENGRAM_LOCAL_EVIDENCE_CAPABILITY", EVIDENCE_CAPABILITY)
+            .env(
+                "ENGRAM_LOCAL_HUB_EVIDENCE_ORIGIN",
+                format!("http://{hub_address}"),
+            )
+            .env(
+                "ENGRAM_LOCAL_HUB_EVIDENCE_CAPABILITY",
+                HUB_EVIDENCE_CAPABILITY,
+            )
+            .env(
+                "ENGRAM_LOCAL_HUB_EVIDENCE_REQUEST_TIMEOUT_MILLISECONDS",
+                "2000",
+            )
+            .env("ENGRAM_LOCAL_TIMELINE_CAPABILITY", TIMELINE_CAPABILITY)
+            .env(
+                "ENGRAM_LOCAL_TIMELINE_CURSOR_SECRET",
+                TIMELINE_CURSOR_SECRET,
+            )
+            .env(
+                "ENGRAM_LOCAL_TIMELINE_TENANT_ID",
+                "01989abc-0000-7000-8000-000000000002",
+            )
+            .env(
+                "ENGRAM_LOCAL_TIMELINE_SITE_ID",
+                "01989abc-0000-7000-8000-000000000003",
+            )
+            .env(
+                "ENGRAM_LOCAL_TIMELINE_PRINCIPAL_ID",
+                "01989abc-0000-7000-8000-000000000004",
+            )
+            .env("ENGRAM_LOCAL_TIMELINE_PURPOSE", "local-inspection")
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let server = Self { child, address };
+
+        for _ in 0..100 {
+            if TcpStream::connect(address).is_ok() {
+                return server;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        panic!("engram-http did not listen on {address}");
+    }
+
     fn request(&self, method: &str, path: &str, body: &[u8]) -> HttpResponse {
         self.request_with_headers(method, path, body, &[])
     }
@@ -725,6 +903,116 @@ impl Server {
             headers,
             json,
         }
+    }
+}
+
+struct FakeHub {
+    address: SocketAddr,
+    request: Arc<Mutex<Option<String>>>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl FakeHub {
+    fn start() -> Self {
+        Self::start_response("200 OK", "application/json", Self::success_body())
+    }
+
+    fn success_body() -> Vec<u8> {
+        serde_json::to_vec(&serde_json::json!({
+            "event_id": "01989abc-0000-7000-8000-000000000001",
+            "reference_ordinal": "0",
+            "evidence_id": "01989abc-0000-7000-8000-000000000009",
+            "selector_profile": "mcap-log-time-channel-order-half-open-v0",
+            "content_sha256": "24ca1e65a06164e3af1b49f86bf2ad851888915882a134b3fa3c140d397e9187",
+            "file_bytes": "857",
+            "privacy_class": "SENSITIVE_PERSONAL",
+            "topic": "/camera/front/raw",
+            "selection": {
+                "start_time_ns": MATCH_TIME.to_string(),
+                "end_time_exclusive_ns": null,
+                "frame_start": null,
+                "frame_end_exclusive": null
+            },
+            "messages": [{
+                "message_ordinal": "0",
+                "channel_message_ordinal": "0",
+                "channel_id": "1",
+                "log_time_ns": "1700000000000000101",
+                "publish_time_ns": "1700000000000000100"
+            }, {
+                "message_ordinal": "2",
+                "channel_message_ordinal": "1",
+                "channel_id": "1",
+                "log_time_ns": "1700000000000000101",
+                "publish_time_ns": "1700000000000000102"
+            }]
+        }))
+        .unwrap()
+    }
+
+    fn changed() -> Self {
+        Self::start_response(
+            "409 Conflict",
+            "application/json",
+            serde_json::to_vec(&serde_json::json!({
+                "upstream_private_error": "sentinel-private-upstream-error"
+            }))
+            .unwrap(),
+        )
+    }
+
+    fn wrong_content_type() -> Self {
+        Self::start_response("200 OK", "text/plain", Self::success_body())
+    }
+
+    fn unknown_success_field() -> Self {
+        let mut body: serde_json::Value = serde_json::from_slice(&Self::success_body()).unwrap();
+        body["locator"] = serde_json::json!("sentinel-private-locator");
+        Self::start_response(
+            "200 OK",
+            "application/json",
+            serde_json::to_vec(&body).unwrap(),
+        )
+    }
+
+    fn start_response(status: &'static str, content_type: &'static str, body: Vec<u8>) -> Self {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let address = listener.local_addr().unwrap();
+        let request = Arc::new(Mutex::new(None));
+        let captured = Arc::clone(&request);
+        let thread = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            stream
+                .set_read_timeout(Some(Duration::from_secs(2)))
+                .unwrap();
+            let mut wire = Vec::new();
+            let mut chunk = [0_u8; 4096];
+            while !wire.windows(4).any(|part| part == b"\r\n\r\n") {
+                let read = stream.read(&mut chunk).unwrap();
+                if read == 0 {
+                    break;
+                }
+                wire.extend_from_slice(&chunk[..read]);
+            }
+            *captured.lock().unwrap() = Some(String::from_utf8(wire).unwrap());
+            write!(
+                stream,
+                "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nCache-Control: no-store\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            )
+            .unwrap();
+            stream.write_all(&body).unwrap();
+        });
+        Self {
+            address,
+            request,
+            thread: Some(thread),
+        }
+    }
+
+    fn finish(mut self) -> String {
+        self.thread.take().unwrap().join().unwrap();
+        self.request.lock().unwrap().take().unwrap()
     }
 }
 

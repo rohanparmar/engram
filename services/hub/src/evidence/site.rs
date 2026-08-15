@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use engram_core::proto::EventEnvelope;
+use engram_core::proto::{EventEnvelope, EvidenceReference};
 use engram_evidence::ResolvedEvidence;
 use engram_mcap_adapter::IndexLimits;
 use prost::Message;
@@ -117,6 +117,16 @@ where
         event_id: Uuid,
         reference_ordinal: usize,
     ) -> Result<ResolvedEvidence, EvidenceCatalogError> {
+        self.open_event_reference_with_signed_reference(event_id, reference_ordinal)
+            .await
+            .map(|(resolved, _)| resolved)
+    }
+
+    pub(crate) async fn open_event_reference_with_signed_reference(
+        &self,
+        event_id: Uuid,
+        reference_ordinal: usize,
+    ) -> Result<(ResolvedEvidence, EvidenceReference), EvidenceCatalogError> {
         let mut client = self.connect().await?;
         let exact_event_wire = self.load_exact_event_wire(&mut client, event_id).await?;
         let event = EventEnvelope::decode(exact_event_wire.as_slice())
@@ -124,11 +134,16 @@ where
         if event.event_id.as_slice() != event_id.as_bytes() {
             return Err(EvidenceCatalogError::Corrupt);
         }
+        let signed_reference = event
+            .evidence_refs
+            .get(reference_ordinal)
+            .cloned()
+            .ok_or(EvidenceCatalogError::InvalidReference)?;
 
         let store = PostgresMcapCatalogStore::new(client);
         let mut catalog =
             EvidenceCatalog::with_policy_and_store(self.source.clone(), self.policy.clone(), store);
-        catalog
+        let resolved = catalog
             .open_event_reference(
                 &self.context,
                 &exact_event_wire,
@@ -136,7 +151,8 @@ where
                 reference_ordinal,
                 &self.read_capability,
             )
-            .await
+            .await?;
+        Ok((resolved, signed_reference))
     }
 
     async fn connect(&self) -> Result<Client, EvidenceCatalogError> {

@@ -362,6 +362,13 @@ fn assert_opened(response: &HttpResponse, phase: &str) {
     assert_eq!(response.json["reference_ordinal"], "0");
     assert_eq!(response.json["evidence_id"], EVIDENCE_ID);
     assert_eq!(response.json["topic"], "/camera/front/raw");
+    assert_eq!(
+        response.json["selection"]["start_time_ns"],
+        MATCH_TIME.to_string()
+    );
+    assert!(response.json["selection"]["end_time_exclusive_ns"].is_null());
+    assert!(response.json["selection"]["frame_start"].is_null());
+    assert!(response.json["selection"]["frame_end_exclusive"].is_null());
     assert_eq!(response.json["messages"].as_array().unwrap().len(), 2);
     assert_eq!(response.json["messages"][0]["message_ordinal"], "0");
     assert_eq!(response.json["messages"][1]["message_ordinal"], "2");

@@ -318,11 +318,30 @@ candidate.
 
 ### `GET /v1/events/{event_id}/evidence/{reference_ordinal}`
 
-`event_id` identifies one exact event already admitted to the local ledger.
+The route selects exactly one of two startup backends. Existing local mode uses
+the absolute `--evidence-catalog`, `--evidence-root`, and
+`ENGRAM_LOCAL_EVIDENCE_CAPABILITY`. Hub-backed mode omits both local Evidence
+arguments and requires this complete server-only profile:
+
+```text
+ENGRAM_LOCAL_EVIDENCE_CAPABILITY=browser-to-inspector-capability-at-least-32-bytes
+ENGRAM_LOCAL_HUB_EVIDENCE_ORIGIN=http://127.0.0.1:8082
+ENGRAM_LOCAL_HUB_EVIDENCE_CAPABILITY=distinct-inspector-to-hub-capability-at-least-32-bytes
+ENGRAM_LOCAL_HUB_EVIDENCE_REQUEST_TIMEOUT_MILLISECONDS=2000
+```
+
+The Hub origin must be literal loopback HTTP with an explicit nonzero port and
+no userinfo, path, query, or DNS hostname. Timeout is a canonical integer from
+1 through 300000. Local and Hub modes are mutually exclusive, partial profiles
+stop startup, and the two capabilities must differ. There is no failure
+fallback from Hub to the local catalog.
+
+`event_id` identifies one exact admitted event in the selected backend.
 `reference_ordinal` is a canonical unsigned 8-bit decimal string (`0` through
-`255`, with no leading zero). The server loads the event's persisted Protobuf
-bytes and resolves that signed evidence-reference ordinal through the
-server-owned catalog:
+`255`, with no leading zero). Local mode loads the Event's persisted SQLite
+Protobuf bytes. Hub mode forwards only the canonical Event ID and ordinal to
+the loopback Hub, which loads the exact PostgreSQL admission wire and resolves
+the signed reference through its durable catalog:
 
 ```bash
 curl --fail-with-body \
@@ -330,11 +349,15 @@ curl --fail-with-body \
   'http://127.0.0.1:8081/v1/events/01930000-0000-7000-8000-000000000301/evidence/0'
 ```
 
-The request accepts no filename, topic, timestamp, frame range, object-store
-URI, or presigned URL. The earlier caller-supplied `file`/`log_time_ns` route
-has been removed. Topic/time/frame selection comes from the immutable event
-reference, while stable local identity and expected content hash come from the
-startup manifest.
+The browser request accepts no filename, topic, timestamp, frame range,
+object-store URI, Hub origin/capability, or presigned URL. The Inspector
+authenticates that request before parsing or contacting Hub, constructs the
+canonical upstream path, injects only the distinct server-owned Hub
+capability, and bounds the whole request plus response body. It follows no
+redirect and relays no upstream headers or error body. Topic/time/frame
+selection comes from the immutable Event reference. Hub returns the original
+signed selection, not a normalized reconstruction, and Inspector validates and
+reconstructs the strict locator-free response before returning it.
 
 The response returns the event and evidence identities, reference ordinal,
 selector profile, verified `content_sha256`, decimal-string `file_bytes`,
@@ -344,14 +367,16 @@ decimal-string physical and channel ordinals, channel ID, log time, and publish
 time. It returns neither raw MCAP payloads nor reconstructed payload sequence or
 message-data hashes.
 
-Missing or incorrect capabilities return uniform HTTP 403
+Missing, duplicate, or incorrect browser capabilities return uniform HTTP 403
 `ENGRAM_EVIDENCE_ACCESS_DENIED` before event lookup. A missing event, missing
 reference, hidden/cross-scope entry, or policy denial collapses to the same HTTP
 404 `ENGRAM_EVIDENCE_MISSING`; an unconfigured manifest returns HTTP 503
 `ENGRAM_NOT_CONFIGURED`; and changed or conflicting catalog content returns
 HTTP 409 `ENGRAM_EVIDENCE_CHANGED`. Storage availability and local resource
-limits remain separately reported. This route proves the bounded local
-exact-coordinate path only; decoded media remains separate work.
+limits remain separately reported. Hub 401/403 or malformed success data is a
+server-configuration failure; the browser is never instructed to supply the
+Hub credential. This route proves bounded Hub-verified evidence metadata only;
+decoded media remains separate work.
 
 ### `POST /v1/events/{event_id}/evidence/{reference_ordinal}:open-rerun`
 
@@ -392,6 +417,13 @@ Unix directory with exact mode `0700`; the adapter creates and later removes an
 owned opaque `0700` launch directory beneath it. Partial configuration stops
 startup. The separately entered Evidence capability remains the only HTTP
 authorization for this action.
+
+Hub-backed evidence metadata does not configure this opener because the native
+adapter requires local raw bytes. Exact Event responses include
+`rerun_available`; the browser shows “Open exact selection in Rerun” only when
+the local opener actually exists. The current browser treats a missing field
+from an earlier Draft server as `false`; because an older browser cannot
+understand the new Hub-only state, deploy this private UI/API pair together.
 
 The server securely reopens the cataloged source below its allowlisted root,
 rechecks the source SHA-256, maps the catalog's signed physical message

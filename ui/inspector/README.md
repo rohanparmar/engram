@@ -48,14 +48,16 @@ server-verified content SHA-256, file size, topic, and exact message coordinates
 without inventing payload sequence or message-data hashes. A newer timeline or
 evidence request cannot be overwritten by a slower earlier response.
 
-The event-linked route is available only when `engram-http` starts with an
-optional absolute `--evidence-catalog` manifest path and the required absolute
-`--evidence-root`; configuring the manifest also requires the documented
-`ENGRAM_LOCAL_EVIDENCE_CAPABILITY`. The strict server-owned manifest uses profile
-`engram.local-evidence-catalog/v0`; it binds validated relative MCAP paths and
-declared SHA-256 values to evidence IDs under one tenant/site/actor/purpose
-scope. See the [Inspector API README](../../services/inspector-api/README.md)
-for its exact JSON format and startup limits.
+The event-linked route has mutually exclusive local-catalog and Hub-backed
+modes. Local mode uses the absolute `--evidence-catalog`, required absolute
+`--evidence-root`, and `ENGRAM_LOCAL_EVIDENCE_CAPABILITY`. Hub-backed mode keeps
+that browser capability, requires neither local Evidence argument, and adds a
+distinct server-only loopback Hub origin, Hub capability, and bounded timeout.
+The Evidence request URL/header contract is unchanged: the browser calls
+Inspector only and never receives the Hub capability, object locator,
+bucket/key, presigned URL, or raw payload. See the
+[Inspector API README](../../services/inspector-api/README.md) for exact
+configuration and startup limits.
 
 The timeline route is available only when all six
 `ENGRAM_LOCAL_TIMELINE_*` values documented by the API are configured. Its
@@ -79,18 +81,27 @@ a matching normalized central MCAP projection. The API request itself is
 `GET /v1/events/{event_id}` with no query string; browser-only target parameters
 are never forwarded to it.
 
-An exact reference with a matching normalized projection also offers “Open
-exact selection in Rerun.” The browser sends only Event ID and signed ordinal,
-using `X-Engram-Evidence-Capability`; the memory capability cannot authorize
-raw Evidence. The server passes the opener an exact admitted Event wire and
-ordinal, never browser-supplied selectors or paths, and returns no locator.
-Rerun is native-loopback and ephemeral; persistence is disabled by omitting
-`--persist-state`. The generic profile is a raw exact MCAP view and does not
-claim decoded video, depth, point-cloud, or 3D semantics.
+An exact reference with a matching normalized projection offers “Open exact
+selection in Rerun” only when the exact Event response says the local opener is
+available. The browser sends only Event ID and signed ordinal, using
+`X-Engram-Evidence-Capability`; the memory capability cannot authorize raw
+Evidence. Hub-backed metadata mode leaves this action hidden because it has no
+accepted Hub-to-local raw-artifact contract. In local mode the server passes
+the opener an exact admitted Event wire and ordinal, never browser-supplied
+selectors or paths, and returns no locator. Rerun is native-loopback and
+ephemeral; persistence is disabled by omitting `--persist-state`. The generic
+profile is a raw exact MCAP view and does not claim decoded video, depth,
+point-cloud, or 3D semantics.
 
-This is a local-only, in-memory catalog and policy candidate. It does not prove
-production authentication/authorization, durable service composition, remote
-S3-compatible or presigned reading, decoded media, or semantic Rerun playback.
+The current exact Event Draft envelope adds `rerun_available`. A current browser
+connected to an earlier Draft server treats the missing field as unavailable;
+deploy an older browser and current Hub-mode API together only if accepting that
+the older UI may still render a known-failing local Rerun action.
+
+This remains a localhost/Draft capability profile. Hub-backed mode now proves a
+bounded server-side path to the durable Hub catalog, including its configured
+local or presigned reader, but not production authentication/authorization,
+privacy/retention Authority, decoded media, or semantic Rerun playback.
 
 The linked memory-lineage views are available at:
 
@@ -176,10 +187,12 @@ cross-browser, performance, live PostgreSQL, Authority, or release proof.
 Decoded/semantic Rerun media, browser embedding/deep links, long-history
 virtualization, and the accepted public API remain future work.
 
-The exact Event mode has Node/static DOM contract coverage, but it is not
-included in the three-page M2-009 Python accessibility contract or the earlier
-live Chrome inspection. No current test composes its browser request, central
-PostgreSQL Event read, and separate SQLite/catalog Evidence resolution.
+The exact Event mode has Node/static DOM contract coverage, including hiding
+Rerun when the backend exposes metadata only, but it is not included in the
+three-page M2-009 Python accessibility contract or the earlier live Chrome
+inspection. The current Inspector process acceptance uses a strict loopback
+Hub-shaped server; a single attended browser plus real Inspector, real Hub,
+fresh PostgreSQL, and presigned object-store run remains future evidence.
 
 The Entity route is currently an `owned_by` / `OWNED_BY_V1` explanation, not a
 general current/historical properties or location view. Entity-level privacy

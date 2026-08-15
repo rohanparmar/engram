@@ -110,6 +110,7 @@ test("Inspector opens one exact Event with only the memory capability and target
     contract_version: "engram.inspector-event-detail/draft-v1",
     authority_evaluated: false,
     access_profile: "engram.local-memory-inspector-capability/v1",
+    rerun_available: true,
     event,
   };
   const calls = [];
@@ -162,6 +163,19 @@ test("Inspector opens one exact Event with only the memory capability and target
   assert.match(rendered, /Open exact selection in Rerun/);
   assert.match(rendered, new RegExp(firstEvidenceId));
   assert.equal((rendered.match(/<button/g) || []).length, 2);
+  const hubBacked = renderExactEvent(
+    { ...envelope, rerun_available: false },
+    eventId,
+    "1",
+  );
+  assert.match(hubBacked, /data-evidence-id=/);
+  assert.doesNotMatch(hubBacked, /class="rerun-ref"/);
+  assert.doesNotMatch(hubBacked, /Open exact selection in Rerun/);
+  const priorServerEnvelope = { ...envelope };
+  delete priorServerEnvelope.rerun_available;
+  const priorServer = renderExactEvent(priorServerEnvelope, eventId, "1");
+  assert.match(priorServer, /data-evidence-id=/);
+  assert.doesNotMatch(priorServer, /class="rerun-ref"/);
   assert.doesNotMatch(renderExactEvent(envelope, eventId), /data-exact-target/);
   assert.doesNotThrow(() =>
     renderExactEvent(
@@ -178,6 +192,7 @@ test("Inspector opens one exact Event with only the memory capability and target
     },
     { ...envelope, access_profile: "engram.other-capability/v1" },
     { ...envelope, authority_evaluated: true },
+    { ...envelope, rerun_available: "yes" },
     {
       ...envelope,
       event: {
@@ -1106,8 +1121,11 @@ test("Inspector exposes only observed/record filters and stable timeline states"
     /querySelector\(\s*'\[data-exact-target="true"\]'\s*,?\s*\)/,
   );
   assert.equal(
-    (script.match(/const requestSequence = evidenceSelectionRequests\.next\(\);/g) || [])
-      .length,
+    (
+      script.match(
+        /const requestSequence = evidenceSelectionRequests\.next\(\);/g,
+      ) || []
+    ).length,
     2,
     "Evidence resolution and Rerun opening must supersede each other through one gate",
   );

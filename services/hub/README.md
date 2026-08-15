@@ -85,12 +85,15 @@ refresh mechanism, trust-root rotation, maximum TTL, or direct S3 credentials.
 
 `GET /v1/events/{event_id}/evidence/{reference_ordinal}` requires
 `X-Engram-Evidence-Capability` and returns verified catalog/message coordinates
-only. The request cannot supply a locator, topic, or selector, and the response
-does not contain raw payload or filesystem locator data. Responses are marked
-`Cache-Control: no-store`; changed local or remote bytes fail closed. Neither
-the stable locator nor the presigned bearer crosses this interface. The static
-HTTP capability is only a localhost development gate, not authenticated
-production Authority or privacy routing.
+only. The response now includes the original signed Event reference's optional
+start/end and frame bounds alongside the resolved messages; point selectors
+preserve an absent signed end rather than returning a normalized synthetic
+bound. The request cannot supply a locator, topic, or selector, and the
+response does not contain raw payload or filesystem locator data. Responses
+are marked `Cache-Control: no-store`; changed local or remote bytes fail
+closed. Neither the stable locator nor the presigned bearer crosses this
+interface. The static HTTP capability is only a localhost development gate,
+not authenticated production Authority or privacy routing.
 
 The same binary now composes the bounded M3-004A `Synchronize` Event lane. In
 addition to the existing Scope values it requires

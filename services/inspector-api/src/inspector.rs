@@ -398,16 +398,19 @@ async fn get_event(
     if !state.authorize(capability) {
         return Err(InspectorHttpError::access_denied());
     }
+    let rerun_available = state.rerun_opener.is_some();
     let data = state.data.ok_or_else(InspectorHttpError::not_configured)?;
     if uri.query().is_some() {
         return Err(InspectorHttpError::invalid());
     }
     let event_id = parse_exact_uuid_path(uri.path(), "/v1/events/")?;
-    data.read_event(event_id)
+    let mut event = data
+        .read_event(event_id)
         .await
         .map_err(InspectorHttpError::from_read)?
-        .map(Json)
-        .ok_or_else(InspectorHttpError::not_found)
+        .ok_or_else(InspectorHttpError::not_found)?;
+    event.rerun_available = rerun_available;
+    Ok(Json(event))
 }
 
 #[cfg(test)]
@@ -734,6 +737,7 @@ pub(crate) struct EventDetailEnvelope {
     contract_version: &'static str,
     authority_evaluated: bool,
     access_profile: &'static str,
+    rerun_available: bool,
     event: EventJson,
     #[serde(skip)]
     exact_event_wire: Arc<[u8]>,
@@ -1200,6 +1204,7 @@ async fn read_event_scoped(
         contract_version: EVENT_DETAIL_CONTRACT_VERSION,
         authority_evaluated: false,
         access_profile: ACCESS_PROFILE,
+        rerun_available: false,
         event: event_json,
         exact_event_wire: exact_wire.into(),
     }))
@@ -4155,6 +4160,7 @@ impl InspectorData for FixtureInspectorData {
                 contract_version: EVENT_DETAIL_CONTRACT_VERSION,
                 authority_evaluated: false,
                 access_profile: ACCESS_PROFILE,
+                rerun_available: false,
                 event,
                 exact_event_wire: fixture_event_wire(event_id),
             });

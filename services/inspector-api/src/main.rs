@@ -18,6 +18,7 @@ use std::fmt::Write as _;
 use std::net::SocketAddr;
 use std::path::{Path as FsPath, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use axum::body::Bytes;
 use axum::extract::rejection::{JsonRejection, QueryRejection};
@@ -52,7 +53,9 @@ use crate::actions::{
     CommitObservedEffectInput, EvaluateActionInput, EvaluateActionResponse, ExecuteProcedureInput,
     ExecuteProcedureResponse, ProcedureSessionResponse, ReconnectProcedureInput,
 };
-use crate::event_evidence::{valid_local_capability, EventEvidence, EventEvidenceResponse};
+use crate::event_evidence::{
+    valid_local_capability, EventEvidence, EventEvidenceResponse, HubEventEvidence,
+};
 use crate::event_timeline::{
     EventTimeline, TimelineAmbiguity, TimelineCausalTimeConflict, TimelineError, TimelineQuery,
     MAX_RAW_QUERY_BYTES,
@@ -81,6 +84,10 @@ const DEFAULT_LISTEN: &str = "127.0.0.1:8081";
 const ASSESSMENT_CAPABILITY_HEADER: &str = "x-engram-assessment-capability";
 const EVIDENCE_CAPABILITY_HEADER: &str = "x-engram-evidence-capability";
 const EVIDENCE_CAPABILITY_ENV: &str = "ENGRAM_LOCAL_EVIDENCE_CAPABILITY";
+const HUB_EVIDENCE_ORIGIN_ENV: &str = "ENGRAM_LOCAL_HUB_EVIDENCE_ORIGIN";
+const HUB_EVIDENCE_CAPABILITY_ENV: &str = "ENGRAM_LOCAL_HUB_EVIDENCE_CAPABILITY";
+const HUB_EVIDENCE_TIMEOUT_ENV: &str = "ENGRAM_LOCAL_HUB_EVIDENCE_REQUEST_TIMEOUT_MILLISECONDS";
+const MAX_HUB_EVIDENCE_TIMEOUT_MILLISECONDS: u64 = 300_000;
 const TIMELINE_CAPABILITY_HEADER: &str = "x-engram-timeline-capability";
 const TIMELINE_CAPABILITY_ENV: &str = "ENGRAM_LOCAL_TIMELINE_CAPABILITY";
 const TIMELINE_CURSOR_SECRET_ENV: &str = "ENGRAM_LOCAL_TIMELINE_CURSOR_SECRET";
@@ -92,7 +99,7 @@ const TIMELINE_AUTHORIZATION_PROFILE: &str = "engram.local-event-timeline-capabi
 const MEMORY_CAPABILITY_ENV: &str = "ENGRAM_LOCAL_MEMORY_CAPABILITY";
 const RERUN_EXECUTABLE_ENV: &str = "ENGRAM_RERUN_BIN";
 const RERUN_ARTIFACT_ROOT_ENV: &str = "ENGRAM_RERUN_ARTIFACT_ROOT";
-const USAGE: &str = "usage: engram-http [--listen 127.0.0.1:8081] --database <sqlite-path> --evidence-root <absolute-directory> [--evidence-catalog <manifest.json>]";
+const USAGE: &str = "usage: engram-http [--listen 127.0.0.1:8081] --database <sqlite-path> [--evidence-root <absolute-directory>] [--evidence-catalog <manifest.json>]";
 const SOURCE_POLICY: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../config/event-source-admission/draft-m1-002-source-profile.json"
@@ -102,7 +109,7 @@ const SOURCE_POLICY: &[u8] = include_bytes!(concat!(
 struct AppState {
     ledger: Arc<Mutex<EdgeLedger>>,
     source_policy: Arc<SourceAdmissionPolicySnapshot>,
-    event_evidence: Option<Arc<EventEvidence>>,
+    event_evidence: Option<EventEvidenceBackend>,
     event_timeline: Option<Arc<EventTimeline>>,
     inspector: InspectorHttpState,
     ownership: Option<Arc<OwnershipStore>>,
@@ -110,6 +117,21 @@ struct AppState {
     procedure_runtime: Arc<ProcedureRuntime>,
     assessment_journal: AssessmentJournal,
     assessment_workspace: Arc<AssessmentWorkspace>,
+}
+
+#[derive(Clone)]
+enum EventEvidenceBackend {
+    Local(Arc<EventEvidence>),
+    Hub(Arc<HubEventEvidence>),
+}
+
+impl EventEvidenceBackend {
+    fn authorize_capability(&self, capability: &str) -> bool {
+        match self {
+            Self::Local(catalog) => catalog.authorize_capability(capability),
+            Self::Hub(client) => client.authorize_capability(capability),
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -122,7 +144,7 @@ enum AssessmentJournal {
 struct Config {
     listen: SocketAddr,
     database: PathBuf,
-    evidence_root: PathBuf,
+    evidence_root: Option<PathBuf>,
     evidence_catalog: Option<PathBuf>,
 }
 
@@ -244,8 +266,10 @@ impl Config {
         }
         validate_listen(listen)?;
         let database = database.ok_or_else(|| USAGE.to_owned())?;
-        let evidence_root = evidence_root.ok_or_else(|| USAGE.to_owned())?;
-        if !evidence_root.is_absolute() {
+        if evidence_root
+            .as_ref()
+            .is_some_and(|root| !root.is_absolute())
+        {
             return Err("--evidence-root must be absolute".to_owned());
         }
         if evidence_catalog
@@ -253,6 +277,9 @@ impl Config {
             .is_some_and(|manifest| !manifest.is_absolute())
         {
             return Err("--evidence-catalog must be absolute".to_owned());
+        }
+        if evidence_catalog.is_some() && evidence_root.is_none() {
+            return Err("--evidence-catalog requires --evidence-root".to_owned());
         }
         Ok(Self {
             listen,
@@ -343,23 +370,6 @@ fn assessment_workspace_from_environment(
         .map_err(|_| "assessment capability configuration is invalid".to_owned())
 }
 
-fn local_evidence_capability(catalog_configured: bool) -> Result<Option<String>, String> {
-    let capability = std::env::var(EVIDENCE_CAPABILITY_ENV).ok();
-    match (catalog_configured, capability) {
-        (false, None) => Ok(None),
-        (false, Some(_)) => Err(format!(
-            "{EVIDENCE_CAPABILITY_ENV} requires --evidence-catalog"
-        )),
-        (true, None) => Err(format!(
-            "--evidence-catalog requires {EVIDENCE_CAPABILITY_ENV}"
-        )),
-        (true, Some(capability)) if valid_local_capability(&capability) => Ok(Some(capability)),
-        (true, Some(_)) => Err(format!(
-            "{EVIDENCE_CAPABILITY_ENV} must be 32 to 256 printable ASCII bytes without spaces"
-        )),
-    }
-}
-
 fn local_memory_inspector(
     ownership: Option<Arc<OwnershipStore>>,
 ) -> Result<InspectorHttpState, String> {
@@ -414,25 +424,82 @@ fn local_rerun_inspector(
 async fn local_event_evidence_and_rerun(
     config: &Config,
     inspector: InspectorHttpState,
-) -> Result<(Option<Arc<EventEvidence>>, InspectorHttpState), String> {
-    let evidence_capability = local_evidence_capability(config.evidence_catalog.is_some())?;
-    let event_evidence = match (
+) -> Result<(Option<EventEvidenceBackend>, InspectorHttpState), String> {
+    let local_backend = match (
         config.evidence_catalog.as_deref(),
-        evidence_capability.as_deref(),
+        config.evidence_root.as_deref(),
     ) {
-        (Some(manifest), Some(capability)) => Some(
-            EventEvidence::load(
-                manifest,
-                &config.evidence_root,
-                prototype_evidence_limits(),
-                capability,
-            )
-            .await?,
-        ),
-        (None, None) => None,
-        _ => unreachable!("evidence capability configuration is complete or absent"),
+        (Some(manifest), Some(root)) => Some((manifest, root)),
+        (Some(_), None) => return Err("--evidence-catalog requires --evidence-root".to_owned()),
+        (None, _) => None,
     };
-    let inspector = event_evidence
+    let browser_capability = std::env::var(EVIDENCE_CAPABILITY_ENV).ok();
+    let hub_origin = std::env::var(HUB_EVIDENCE_ORIGIN_ENV).ok();
+    let hub_capability = std::env::var(HUB_EVIDENCE_CAPABILITY_ENV).ok();
+    let hub_timeout = std::env::var(HUB_EVIDENCE_TIMEOUT_ENV).ok();
+    if ![
+        hub_origin.is_some(),
+        hub_capability.is_some(),
+        hub_timeout.is_some(),
+    ]
+    .into_iter()
+    .all(|present| present == hub_origin.is_some())
+    {
+        return Err(format!(
+            "{HUB_EVIDENCE_ORIGIN_ENV}, {HUB_EVIDENCE_CAPABILITY_ENV}, and {HUB_EVIDENCE_TIMEOUT_ENV} must be configured together"
+        ));
+    }
+    if local_backend.is_some() && hub_origin.is_some() {
+        return Err("local and Hub evidence backends are mutually exclusive".to_owned());
+    }
+    let backend_configured = local_backend.is_some() || hub_origin.is_some();
+    if !backend_configured && browser_capability.is_some() {
+        return Err(format!(
+            "{EVIDENCE_CAPABILITY_ENV} requires one configured evidence backend"
+        ));
+    }
+    if backend_configured && browser_capability.is_none() {
+        return Err(format!(
+            "the configured evidence backend requires {EVIDENCE_CAPABILITY_ENV}"
+        ));
+    }
+    if browser_capability
+        .as_deref()
+        .is_some_and(|capability| !valid_local_capability(capability))
+    {
+        return Err(format!(
+            "{EVIDENCE_CAPABILITY_ENV} must be 32 to 256 printable ASCII bytes without spaces"
+        ));
+    }
+    let (event_evidence, local_catalog) = match (
+        local_backend,
+        browser_capability.as_deref(),
+        hub_origin.as_deref(),
+        hub_capability.as_deref(),
+        hub_timeout.as_deref(),
+    ) {
+        (Some((manifest, root)), Some(capability), None, None, None) => {
+            let catalog =
+                EventEvidence::load(manifest, root, prototype_evidence_limits(), capability)
+                    .await?;
+            (
+                Some(EventEvidenceBackend::Local(Arc::clone(&catalog))),
+                Some(catalog),
+            )
+        }
+        (None, Some(browser_capability), Some(origin), Some(hub_capability), Some(timeout)) => (
+            Some(EventEvidenceBackend::Hub(HubEventEvidence::new(
+                origin,
+                browser_capability,
+                hub_capability,
+                hub_evidence_timeout(timeout)?,
+            )?)),
+            None,
+        ),
+        (None, None, None, None, None) => (None, None),
+        _ => unreachable!("evidence configuration is complete, exclusive, or absent"),
+    };
+    let inspector = local_catalog
         .as_ref()
         .map_or(inspector.clone(), |evidence| {
             let evidence = Arc::clone(evidence);
@@ -440,8 +507,22 @@ async fn local_event_evidence_and_rerun(
                 evidence.authorize_capability(capability)
             }))
         });
-    let inspector = local_rerun_inspector(inspector, event_evidence.clone())?;
+    let inspector = local_rerun_inspector(inspector, local_catalog)?;
     Ok((event_evidence, inspector))
+}
+
+fn hub_evidence_timeout(value: &str) -> Result<Duration, String> {
+    let milliseconds = value
+        .parse::<u64>()
+        .ok()
+        .filter(|milliseconds| milliseconds.to_string() == value)
+        .filter(|milliseconds| (1..=MAX_HUB_EVIDENCE_TIMEOUT_MILLISECONDS).contains(milliseconds))
+        .ok_or_else(|| {
+            format!(
+                "{HUB_EVIDENCE_TIMEOUT_ENV} must be a canonical integer from 1 to {MAX_HUB_EVIDENCE_TIMEOUT_MILLISECONDS}"
+            )
+        })?;
+    Ok(Duration::from_millis(milliseconds))
 }
 
 fn local_identity_workflow(
@@ -681,15 +762,21 @@ async fn list_events(
 async fn open_event_evidence(
     State(state): State<AppState>,
     headers: HeaderMap,
+    OriginalUri(uri): OriginalUri,
     AxumPath((event_id, reference_ordinal)): AxumPath<(String, String)>,
 ) -> Result<Json<EventEvidenceResponse>, ApiError> {
-    let catalog = state
+    let backend = state
         .event_evidence
-        .as_deref()
+        .as_ref()
         .ok_or_else(ApiError::evidence_not_configured)?;
     let capability = evidence_capability(&headers)?;
-    if !catalog.authorize_capability(capability) {
+    if !backend.authorize_capability(capability) {
         return Err(ApiError::evidence_access_denied());
+    }
+    if uri.query().is_some() {
+        return Err(ApiError::invalid(
+            "exact event evidence requests must not contain a query",
+        ));
     }
     let event_id = parse_uuid(&event_id)?;
     if reference_ordinal.is_empty()
@@ -702,27 +789,35 @@ async fn open_event_evidence(
     let reference_ordinal = reference_ordinal.parse::<u8>().map_err(|_| {
         ApiError::invalid("reference ordinal must be a canonical uint8 decimal string")
     })?;
-    let stored = {
-        let ledger = state
-            .ledger
-            .lock()
-            .map_err(|_| ApiError::internal("ledger lock failed"))?;
-        ledger
-            .read_event(&event_id)
-            .map_err(|_| ApiError::internal("ledger read failed"))?
-    }
-    .ok_or_else(ApiError::evidence_unavailable)?;
-    let event = EventEnvelope::decode(stored.protobuf.as_slice())
-        .map_err(|_| ApiError::internal("stored event Protobuf is corrupt"))?;
-    catalog
-        .open(
-            stored.protobuf.as_slice(),
-            &event,
-            usize::from(reference_ordinal),
-        )
-        .await
-        .map(Json)
-        .map_err(event_evidence_error)
+    let response = match backend {
+        EventEvidenceBackend::Local(catalog) => {
+            let stored = {
+                let ledger = state
+                    .ledger
+                    .lock()
+                    .map_err(|_| ApiError::internal("ledger lock failed"))?;
+                ledger
+                    .read_event(&event_id)
+                    .map_err(|_| ApiError::internal("ledger read failed"))?
+            }
+            .ok_or_else(ApiError::evidence_unavailable)?;
+            let event = EventEnvelope::decode(stored.protobuf.as_slice())
+                .map_err(|_| ApiError::internal("stored event Protobuf is corrupt"))?;
+            catalog
+                .open(
+                    stored.protobuf.as_slice(),
+                    &event,
+                    usize::from(reference_ordinal),
+                )
+                .await
+        }
+        EventEvidenceBackend::Hub(client) => {
+            client
+                .open(Uuid::from_bytes(event_id), reference_ordinal)
+                .await
+        }
+    };
+    response.map(Json).map_err(event_evidence_error)
 }
 
 async fn open_event_in_rerun(
@@ -1294,11 +1389,16 @@ fn assessment_capability(headers: &HeaderMap) -> Result<&str, ApiError> {
 }
 
 fn evidence_capability(headers: &HeaderMap) -> Result<&str, ApiError> {
-    headers
-        .get(EVIDENCE_CAPABILITY_HEADER)
+    let mut values = headers.get_all(EVIDENCE_CAPABILITY_HEADER).iter();
+    let capability = values
+        .next()
         .and_then(|value| value.to_str().ok())
         .filter(|value| !value.is_empty() && !value.contains('\0'))
-        .ok_or_else(ApiError::evidence_access_denied)
+        .ok_or_else(ApiError::evidence_access_denied)?;
+    if values.next().is_some() {
+        return Err(ApiError::evidence_access_denied());
+    }
+    Ok(capability)
 }
 
 fn timeline_capability(headers: &HeaderMap) -> Result<&str, ApiError> {
@@ -2825,6 +2925,18 @@ mod tests {
                 validate_listen(address.parse().unwrap()).unwrap_err(),
                 "--listen must use a literal loopback address"
             );
+        }
+    }
+
+    #[test]
+    fn hub_evidence_timeout_is_canonical_and_bounded() {
+        assert_eq!(hub_evidence_timeout("1").unwrap(), Duration::from_millis(1));
+        assert_eq!(
+            hub_evidence_timeout("300000").unwrap(),
+            Duration::from_mins(5)
+        );
+        for invalid in ["", "0", "01", "+1", "300001", "2000ms"] {
+            assert!(hub_evidence_timeout(invalid).is_err(), "{invalid:?}");
         }
     }
 }
