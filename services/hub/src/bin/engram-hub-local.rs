@@ -11,9 +11,11 @@ use std::time::{Duration, SystemTime};
 use engram_core::event::evidence_object_schema_registration;
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_hub::append::{AppendEvents, TrustedEventScope};
+use engram_hub::evidence::load_local_site_mcap_catalog;
 use engram_hub::grpc::events::GrpcAppendEvents;
 use engram_hub::grpc::sync::CompositeEngramMemoryService;
 use engram_hub::http::events::router as http_router;
+use engram_hub::http::evidence::router as evidence_http_router;
 use engram_hub::site_append::SiteEventBatchSink;
 use engram_hub::sync::postgres::LocalSyncScope;
 use engram_hub::sync::service::LocalSyncHandler;
@@ -23,6 +25,7 @@ use engram_identity::{
     read_bounded_pem_file, validate_certificate_pem_lifetime, CertificateWorkloadAuthorizer,
     RobotWorkloadScope, WorkloadRegistration, WorkloadRevocations,
 };
+use engram_mcap_adapter::IndexLimits;
 use tokio::net::TcpListener;
 use tokio::sync::{broadcast, Semaphore};
 use tokio_postgres::config::Host;
@@ -34,6 +37,9 @@ use uuid::Uuid;
 const DATABASE_URL: &str = "ENGRAM_HUB_LOCAL_DATABASE_URL";
 const GRPC_BIND: &str = "ENGRAM_HUB_LOCAL_GRPC_BIND";
 const HTTP_BIND: &str = "ENGRAM_HUB_LOCAL_HTTP_BIND";
+const EVIDENCE_MANIFEST: &str = "ENGRAM_HUB_LOCAL_EVIDENCE_MANIFEST";
+const EVIDENCE_ROOT: &str = "ENGRAM_HUB_LOCAL_EVIDENCE_ROOT";
+const EVIDENCE_CAPABILITY: &str = "ENGRAM_HUB_LOCAL_EVIDENCE_CAPABILITY";
 const TENANT_ID: &str = "ENGRAM_HUB_LOCAL_TENANT_ID";
 const SITE_ID: &str = "ENGRAM_HUB_LOCAL_SITE_ID";
 const PRINCIPAL_ID: &str = "ENGRAM_HUB_LOCAL_PRINCIPAL_ID";
@@ -62,6 +68,13 @@ struct Config {
     scope: TrustedEventScope,
     sync_scope: LocalSyncScope,
     workload_tls: Option<HubWorkloadTlsConfig>,
+    local_evidence: Option<LocalEvidenceConfig>,
+}
+
+struct LocalEvidenceConfig {
+    manifest_path: PathBuf,
+    evidence_root: PathBuf,
+    capability: String,
 }
 
 struct HubWorkloadTlsConfig {
@@ -101,6 +114,7 @@ impl Config {
         )
         .map_err(|_| "trusted local sync Scope requires UUIDv7 identities".to_owned())?;
         let workload_tls = workload_tls_config(&mut read)?;
+        let local_evidence = local_evidence_config(&mut read)?;
         Ok(Self {
             database_url,
             grpc_bind,
@@ -108,6 +122,7 @@ impl Config {
             scope,
             sync_scope,
             workload_tls,
+            local_evidence,
         })
     }
 
@@ -115,6 +130,37 @@ impl Config {
     fn from_values(values: &std::collections::HashMap<&str, &str>) -> Result<Self, String> {
         Self::from_reader(|name| values.get(name).map(|value| (*value).to_owned()))
     }
+}
+
+fn local_evidence_config(
+    read: &mut impl FnMut(&str) -> Option<String>,
+) -> Result<Option<LocalEvidenceConfig>, String> {
+    let manifest = read(EVIDENCE_MANIFEST);
+    let root = read(EVIDENCE_ROOT);
+    let capability = read(EVIDENCE_CAPABILITY);
+    let (manifest, root, capability) = match (manifest, root, capability) {
+        (None, None, None) => return Ok(None),
+        (Some(manifest), Some(root), Some(capability)) => (manifest, root, capability),
+        _ => return Err("local evidence configuration must be complete".to_owned()),
+    };
+    let manifest_path = PathBuf::from(manifest);
+    let evidence_root = PathBuf::from(root);
+    if !manifest_path.is_absolute()
+        || manifest_path.file_name().is_none()
+        || !evidence_root.is_absolute()
+    {
+        return Err("local evidence paths must be absolute".to_owned());
+    }
+    if !(32..=256).contains(&capability.len())
+        || !capability.bytes().all(|byte| (0x21..=0x7e).contains(&byte))
+    {
+        return Err("local evidence capability is invalid".to_owned());
+    }
+    Ok(Some(LocalEvidenceConfig {
+        manifest_path,
+        evidence_root,
+        capability,
+    }))
 }
 
 #[tokio::main]
@@ -127,8 +173,7 @@ async fn main() {
 
 async fn run() -> Result<(), String> {
     let config = Config::from_environment()?;
-    let policy = SourceAdmissionPolicySnapshot::compile(POLICY.into())
-        .map_err(|_| "bundled Draft source-admission policy is invalid".to_owned())?;
+    let policy = local_source_admission_policy()?;
     let registrations = Box::leak(Box::new([evidence_object_schema_registration()]));
     let sink = SiteEventBatchSink::open_local_candidate(
         &config.database_url,
@@ -138,14 +183,17 @@ async fn run() -> Result<(), String> {
     )
     .await
     .map_err(|_| "local-development Site Event sink could not open".to_owned())?;
+    let local_evidence_http = build_local_evidence_http(&config).await?;
     let (grpc_listener, http_listener) = bind_listeners(&config).await?;
     let grpc_address = listener_address(&grpc_listener, "gRPC")?;
     let http_address = listener_address(&http_listener, "HTTP")?;
     let append = Arc::new(AppendEvents::new(sink));
-    let http = http_router(Arc::clone(&append), config.scope.clone());
+    let mut http = http_router(Arc::clone(&append), config.scope.clone());
+    if let Some(evidence) = local_evidence_http {
+        http = http.merge(evidence);
+    }
     let (shutdown_tx, _) = broadcast::channel(1);
-    let grpc_shutdown = shutdown_tx.subscribe();
-    let http_shutdown = shutdown_tx.subscribe();
+    let (grpc_shutdown, http_shutdown) = (shutdown_tx.subscribe(), shutdown_tx.subscribe());
     let grpc_task = if let Some(tls) = config.workload_tls {
         let scope = workload_scope(&config.sync_scope)?;
         let (server_tls, authorizer) = load_workload_tls(&tls, scope).await?;
@@ -223,6 +271,29 @@ async fn run() -> Result<(), String> {
         },
     )?;
     Ok(())
+}
+
+fn local_source_admission_policy() -> Result<SourceAdmissionPolicySnapshot, String> {
+    SourceAdmissionPolicySnapshot::compile(POLICY.into())
+        .map_err(|_| "bundled Draft source-admission policy is invalid".to_owned())
+}
+
+async fn build_local_evidence_http(config: &Config) -> Result<Option<axum::Router>, String> {
+    let Some(local_evidence) = config.local_evidence.as_ref() else {
+        return Ok(None);
+    };
+    let catalog = load_local_site_mcap_catalog(
+        &config.database_url,
+        &config.scope,
+        &local_evidence.manifest_path,
+        &local_evidence.evidence_root,
+        prototype_evidence_limits(),
+    )
+    .await
+    .map_err(|_| "local evidence catalog could not open".to_owned())?;
+    evidence_http_router(Arc::new(catalog), &local_evidence.capability)
+        .map(Some)
+        .map_err(|_| "local evidence HTTP configuration is invalid".to_owned())
 }
 
 async fn bind_listeners(config: &Config) -> Result<(TcpListener, TcpListener), String> {
@@ -442,6 +513,26 @@ fn validate_local_database_url(value: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn prototype_evidence_limits() -> IndexLimits {
+    // Local-development-only values until M1 owns an accepted resource policy.
+    IndexLimits {
+        max_file_bytes: 64 * 1_024 * 1_024,
+        max_record_bytes: 16 * 1_024 * 1_024,
+        max_chunks: 1_024,
+        max_decoded_chunk_bytes: 64 * 1_024 * 1_024,
+        max_total_decoded_chunk_bytes: 256 * 1_024 * 1_024,
+        max_schema_records: 4_096,
+        max_schema_bytes: 32 * 1_024 * 1_024,
+        max_channel_records: 4_096,
+        max_message_records: 1_000_000,
+        max_message_bytes: 256 * 1_024 * 1_024,
+        max_metadata_records: 4_096,
+        max_metadata_bytes: 32 * 1_024 * 1_024,
+        max_string_bytes: 64 * 1_024,
+        max_attachment_records: 1_024,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::HashMap;
@@ -501,6 +592,71 @@ mod tests {
         assert_eq!(
             config.sync_scope.trusted().robot_boot_id().to_string(),
             UUID7[4]
+        );
+        assert!(config.local_evidence.is_none());
+    }
+
+    #[test]
+    fn complete_local_evidence_configuration_is_accepted() {
+        let mut values = valid_values();
+        values.extend([
+            (
+                EVIDENCE_MANIFEST,
+                "/run/engram/evidence/catalog-manifest.json",
+            ),
+            (EVIDENCE_ROOT, "/var/lib/engram/evidence"),
+            (
+                EVIDENCE_CAPABILITY,
+                "fixture-capability-that-is-at-least-thirty-two-bytes",
+            ),
+        ]);
+
+        let config = Config::from_values(&values).expect("complete local evidence config is valid");
+        let evidence = config
+            .local_evidence
+            .expect("local evidence configuration is present");
+        assert_eq!(
+            evidence.manifest_path,
+            PathBuf::from("/run/engram/evidence/catalog-manifest.json")
+        );
+        assert_eq!(
+            evidence.evidence_root,
+            PathBuf::from("/var/lib/engram/evidence")
+        );
+    }
+
+    #[test]
+    fn local_evidence_configuration_fails_closed_when_partial_or_invalid() {
+        let mut partial = valid_values();
+        partial.insert(EVIDENCE_MANIFEST, "/run/engram/evidence/catalog.json");
+        assert_eq!(
+            Config::from_values(&partial).err().as_deref(),
+            Some("local evidence configuration must be complete")
+        );
+
+        let mut relative_root = valid_values();
+        relative_root.extend([
+            (EVIDENCE_MANIFEST, "/run/engram/evidence/catalog.json"),
+            (EVIDENCE_ROOT, "relative/evidence"),
+            (
+                EVIDENCE_CAPABILITY,
+                "fixture-capability-that-is-at-least-thirty-two-bytes",
+            ),
+        ]);
+        assert_eq!(
+            Config::from_values(&relative_root).err().as_deref(),
+            Some("local evidence paths must be absolute")
+        );
+
+        let mut short_capability = valid_values();
+        short_capability.extend([
+            (EVIDENCE_MANIFEST, "/run/engram/evidence/catalog.json"),
+            (EVIDENCE_ROOT, "/var/lib/engram/evidence"),
+            (EVIDENCE_CAPABILITY, "too-short"),
+        ]);
+        assert_eq!(
+            Config::from_values(&short_capability).err().as_deref(),
+            Some("local evidence capability is invalid")
         );
     }
 

@@ -9257,3 +9257,60 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   and zero open PRs. Formal M1-005 remains `TODO`; concrete remote transport,
   production Authority/privacy routing, long-running Hub composition, and
   broader database fault coverage remain future work.
+
+## 2026-08-15 — M1-005 running local Hub evidence slice, focused green
+
+- **Completion boundary:** This additive slice starts from
+  `origin/main@045526442cf89d9e1d1aceba444df6bb21004907` and closes the prior
+  long-running Hub composition gap only for the explicit local-development
+  path. Formal M1-005 remains `TODO`; accepted selector semantics,
+  S3-compatible transport, production caller Authority, privacy/off-site
+  routing, retention/deletion, decoded media/Rerun, and browser acceptance
+  remain open.
+- **Decision:** Two interfaces were compared. A public `POST` indexing endpoint
+  was smaller to call dynamically but would expand the HTTP attack surface and
+  let request traffic initiate local filesystem indexing. The implemented
+  design instead accepts one bounded server-owned startup manifest, indexes all
+  entries before either listener is announced, and exposes only
+  `GET /v1/events/{event_id}/evidence/{reference_ordinal}`. Startup is
+  intentionally fail-fast and sequential; large-manifest readiness performance
+  remains future work.
+- **Configuration and authority boundary:**
+  `ENGRAM_HUB_LOCAL_EVIDENCE_MANIFEST`,
+  `ENGRAM_HUB_LOCAL_EVIDENCE_ROOT`, and
+  `ENGRAM_HUB_LOCAL_EVIDENCE_CAPABILITY` are optional as a complete set and
+  fail startup when partial or invalid. The strict camelCase manifest fixes the
+  root, trusted tenant/site/principal/purpose Scope, and exact
+  evidence-ID/path/digest/privacy allowlist. PostgreSQL parent facts remain
+  authoritative. The 32–256 byte visible-ASCII capability is hashed and
+  constant-time compared before catalog lookup, but remains localhost
+  operational gating rather than production authentication.
+- **HTTP and data-minimization behavior:** Requests carry only canonical UUIDv7
+  Event identity and an exact reference ordinal. Successful non-cacheable JSON
+  contains verified evidence identity, digest, byte count, privacy, selector
+  profile, topic, and bounded message coordinates; it omits the raw MCAP bytes
+  and stable filesystem locator. Missing/denied data remains non-cacheable;
+  changed bytes return HTTP 409 `ENGRAM_EVIDENCE_CHANGED`; temporary database
+  failure is the only retryable mapping.
+- **Runtime evidence:** The new ignored acceptance case starts the real
+  `engram-hub-local` binary against a freshly migrated disposable PostgreSQL
+  database and copied 857-byte MCAP, receives exact physical message ordinals
+  `0` and `2`, terminates the process, restarts a new process against the same
+  database/manifest, and receives the same result. A same-length one-byte
+  mutation while the restarted Hub is running then returns non-cacheable HTTP
+  409 with no message payload. The first wrapper attempt exposed only child
+  stderr interleaving in Cargo's result line; after separating child process
+  output from Cargo's receipt and parsing the binary's actual port-zero HTTP
+  address, the wrapper certified exactly one passing named case.
+- **Focused validation:** Real-process PostgreSQL **1/1**, original in-process
+  PostgreSQL durability **1/1**, existing evidence catalog **15/15**, manifest
+  loader **2/2**, local binary **7/7**, and evidence HTTP **5/5** passed. Rust
+  format, strict Hub all-target Clippy, shell syntax, and diff hygiene passed.
+  Broad `just fmt`, `just lint`, `just test`, hosted Actions, and production
+  security gates remain explicitly deferred under the feature-first direction;
+  repository Actions remain disabled through 2026-08-31.
+- **Future guidance:** Do not add caller-selected locator/topic/selector fields,
+  expose raw payloads, persist capabilities, or relabel the manifest policy as
+  production Authority. Next M1-005 work should implement the accepted remote
+  transport/Authority path and decoded viewer behavior; M1-001 plus the selector
+  RFC still gate formal task-graph completion.

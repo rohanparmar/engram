@@ -44,6 +44,32 @@ Scope fields through `ENGRAM_HUB_LOCAL_*` environment variables. It has no
 authentication or TLS and refuses non-loopback listeners, so it is not a
 production deployment entrypoint.
 
+The binary can optionally expose the durable local MCAP catalog through the
+same loopback HTTP listener. The following three settings are all-or-nothing:
+
+```text
+ENGRAM_HUB_LOCAL_EVIDENCE_MANIFEST=/absolute/path/catalog.json
+ENGRAM_HUB_LOCAL_EVIDENCE_ROOT=/absolute/path/evidence
+ENGRAM_HUB_LOCAL_EVIDENCE_CAPABILITY=at-least-32-visible-ascii-bytes
+```
+
+The bounded, server-owned manifest uses profile
+`engram.local-evidence-catalog/v0`. It fixes `rootId`, `tenantId`, `siteId`,
+`principalId`, `purpose`, and a nonempty `entries` array whose members contain
+`evidenceId`, `relativePath`, `contentSha256`, and `privacyClass`. Manifest Scope
+must exactly match the configured Hub Scope. Every entry is indexed against
+the authoritative PostgreSQL evidence parent before either listener is
+announced; a restart replays the same sealed catalog rather than reconstructing
+selectors from request data.
+
+`GET /v1/events/{event_id}/evidence/{reference_ordinal}` requires
+`X-Engram-Evidence-Capability` and returns verified catalog/message coordinates
+only. The request cannot supply a locator, topic, or selector, and the response
+does not contain raw payload or filesystem locator data. Responses are marked
+`Cache-Control: no-store`; changed local bytes fail closed. The static
+capability is only a localhost development gate, not authenticated production
+Authority, privacy routing, or remote evidence transport.
+
 The same binary now composes the bounded M3-004A `Synchronize` Event lane. In
 addition to the existing Scope values it requires
 `ENGRAM_HUB_LOCAL_ROBOT_BOOT_ID`. A generated client can negotiate the exact
