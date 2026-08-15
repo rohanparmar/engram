@@ -9779,7 +9779,8 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   a fast, deterministic failure. Add the existing RobotManifest privileges to
   the exact security inventory without changing any grant or policy.
 - **Compatibility and safety:** This restores truthful build/health metadata
-  for an already-merged schema. It adds no migration, API or EMP change,
+  for an already-merged schema. It adds one predicate-equivalent forward
+  normalization migration, with no API, EMP, or domain-semantic change,
   dependency, credential, policy/model activation, external mutation, or
   physical effect. The PostgreSQL 18 harness passed fresh/no-op migration,
   schema-21 health, snapshot/restore byte equality, catalog equality, exact
@@ -9788,3 +9789,23 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   database schema version and runtime expectations in the same PR. Avoid
   `BETWEEN` in stored check expressions unless the same change proves snapshot
   restore idempotence.
+
+## 2026-08-15 — M3-009 local Hub evidence integration repair
+
+- **Observed failure:** The root test gate reached the live Hub evidence
+  acceptance case and the spawned Hub failed closed before HTTP readiness with
+  `local-development Site Event sink could not open`. The exact case reproduced
+  against a fresh disposable PostgreSQL database.
+- **Root cause:** M3-009 moved the local Hub runtime to the additive
+  `draft-m3-009-adapter-source-profile.json`, while the running-Hub evidence
+  fixture still seeded the older M1-002 policy. The stored policy bytes and
+  digest therefore correctly failed the append-once authority match.
+- **Decision and completion:** Align the integration fixture with the same
+  bundled M3-009 policy used by the process it starts. The exact previously red
+  acceptance case then passed against a fresh database. This changes only test
+  authority data; production admission behavior remains fail-closed and no
+  runtime policy, grant, schema, API, dependency, or external state changes.
+- **Edge case and future guidance:** Any runtime source-profile replacement must
+  update every fixture that seeds durable policy authority in the same change.
+  Keep the exact-byte mismatch rejection; do not weaken startup validation or
+  use `ON CONFLICT` to silently rotate an existing policy.

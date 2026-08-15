@@ -51,8 +51,9 @@ const ROOT_ID: &str = "fixture-root";
 const FIXTURE_NAME: &str = "synthetic-two-channel.mcap";
 const MATCH_TIME: u64 = 1_700_000_000_000_000_101;
 const EVIDENCE_CAPABILITY: &str = "local-hub-evidence-capability-0123456789";
-const LOCAL_POLICY: &[u8] =
-    include_bytes!("../../../config/event-source-admission/draft-m1-002-source-profile.json");
+const LOCAL_POLICY: &[u8] = include_bytes!(
+    "../../../config/event-source-admission/draft-m3-009-adapter-source-profile.json"
+);
 
 #[derive(Clone)]
 struct FixturePolicy;
