@@ -9314,3 +9314,17 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   production Authority. Next M1-005 work should implement the accepted remote
   transport/Authority path and decoded viewer behavior; M1-001 plus the selector
   RFC still gate formal task-graph completion.
+
+## 2026-08-15 — M1-005 running local Hub evidence merge receipt
+
+- Ready implementation PR [#84](https://github.com/rohanparmar/engram/pull/84)
+  merged reviewed head `7b4e94aa39a237deda7ff9cafa8346f40d84a957`
+  to `main` as `c1ee62d7644b2b29eb75bcf83b4b00ee206613ba`.
+- Pre-merge live state was non-draft, `MERGEABLE`/`CLEAN`, with zero review
+  threads, zero submitted reviews, and zero hosted check runs while repository
+  Actions remained disabled as directed. Fixed-point Spec, Standards, and
+  Security reviews passed; both Standards P2 test-harness findings were fixed
+  before the reviewed head was signed and pushed.
+- Post-merge live state showed PR #84 `MERGED`, `origin/main` at the merge SHA,
+  and zero open PRs. Formal M1-005 remains `TODO`; this receipt proves only the
+  bounded running local Hub path described above.
