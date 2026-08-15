@@ -10,7 +10,7 @@ use engram_hub::append::{
     AppendReason, AppendReply, AppendStatus, EventBatchSink, TrustedEventScope,
 };
 use engram_hub::grpc::events::{
-    GrpcAppendEvents, APPEND_REASON_METADATA_KEY, APPEND_TRACE_METADATA_KEY,
+    AppendPersistTarget, GrpcAppendEvents, APPEND_REASON_METADATA_KEY, APPEND_TRACE_METADATA_KEY,
 };
 use http_body_util::{BodyExt as _, Full};
 use opentelemetry::trace::Status as SpanStatus;
@@ -49,7 +49,11 @@ async fn append_events_preflights_raw_frames_and_correlates_failures() {
         .build();
     global::set_tracer_provider(provider.clone());
 
-    let grpc = GrpcAppendEvents::new(Arc::new(AppendEvents::new(RejectingSink)), trusted_scope());
+    let grpc = GrpcAppendEvents::for_target(
+        Arc::new(AppendEvents::new(RejectingSink)),
+        trusted_scope(),
+        AppendPersistTarget::Hub,
+    );
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
         .await
         .unwrap();
@@ -213,6 +217,45 @@ async fn append_events_preflights_raw_frames_and_correlates_failures() {
 
     stop_tx.send(()).unwrap();
     server.await.unwrap();
+
+    let edge_grpc = GrpcAppendEvents::for_target(
+        Arc::new(AppendEvents::new(RejectingSink)),
+        trusted_scope(),
+        AppendPersistTarget::Edge,
+    );
+    let edge_listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .unwrap();
+    let edge_address = edge_listener.local_addr().unwrap();
+    let (edge_stop_tx, edge_stop_rx) = oneshot::channel();
+    let edge_server = tokio::spawn(async move {
+        Server::builder()
+            .add_service(edge_grpc.into_server())
+            .serve_with_incoming_shutdown(TcpListenerStream::new(edge_listener), async {
+                let _ = edge_stop_rx.await;
+            })
+            .await
+            .unwrap();
+    });
+    let mut edge_client = EngramMemoryServiceClient::connect(format!("http://{edge_address}"))
+        .await
+        .unwrap();
+    edge_client
+        .append_events(traced_request(valid_request()))
+        .await
+        .unwrap();
+    edge_stop_tx.send(()).unwrap();
+    edge_server.await.unwrap();
+
+    provider.force_flush().unwrap();
+    let spans = exporter.get_finished_spans().unwrap();
+    assert_eq!(
+        spans
+            .iter()
+            .filter(|span| span.name == "edge.append")
+            .count(),
+        1,
+    );
 }
 
 #[derive(Clone, Copy)]

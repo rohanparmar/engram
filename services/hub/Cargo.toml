@@ -10,6 +10,7 @@ publish = false
 axum = "=0.8.9"
 base64 = "=0.22.1"
 chrono = "=0.4.45"
+engram-append = { path = "../../crates/engram-append", version = "=0.1.0-dev.0" }
 engram-core = { path = "../../crates/engram-core", version = "=0.1.0-dev.0" }
 engram-evidence = { path = "../../crates/engram-evidence", version = "=0.1.0-dev.0" }
 engram-identity = { path = "../../crates/engram-identity", version = "=0.1.0-dev.0" }
