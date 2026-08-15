@@ -8,14 +8,18 @@ use std::str::FromStr;
 use chrono::{DateTime, Utc};
 use engram_core::event::{
     EventSchemaRegistration, EventValidationError, SchemaAdmission, SchemaAdmissionReceipt,
+    EVIDENCE_OBJECT_EVENT_TYPE, EVIDENCE_OBJECT_SCHEMA_VERSION, EVIDENCE_OBJECT_TYPE_URL,
 };
-use engram_core::proto::{EventEnvelope, PrivacyClass, RetentionClass};
+use engram_core::proto::{
+    EventEnvelope, EvidenceKind, EvidenceObject, PrivacyClass, RetentionClass,
+};
 use engram_core::signature::IntegrityReceipt;
 use engram_core::source_admission::{
     KeyLifecycle, SourceAdmissionPolicySnapshot, SourcePolicyMatchReceipt,
     SourcePolicyMatchedEventEnvelope,
 };
 use prost::Message;
+use prost_types::{Any, Timestamp};
 use sha2::{Digest, Sha256};
 use tokio_postgres::config::Host;
 use tokio_postgres::{Client, Config, NoTls, Transaction};
@@ -410,6 +414,23 @@ struct PreparedEvent {
     source_policy_receipt: Vec<u8>,
     policy_snapshot_sha256: [u8; 32],
     policy_epoch: u64,
+    evidence_object: Option<PreparedEvidenceObject>,
+}
+
+struct PreparedEvidenceObject {
+    evidence_id: Uuid,
+    site_id: Uuid,
+    kind: &'static str,
+    uri: String,
+    mime_type: String,
+    byte_size: u64,
+    sha256: [u8; 32],
+    created_at: DateTime<Utc>,
+    encrypted: bool,
+    key_reference: Option<Vec<u8>>,
+    retention_class: &'static str,
+    privacy_class: &'static str,
+    source_actor_id: Uuid,
 }
 
 struct StoredLocalPolicy {
@@ -539,6 +560,9 @@ async fn append_prepared_event(
         ));
     }
     if let Some(disposition) = classify_existing(transaction, context, event).await? {
+        if matches!(disposition, EventAppendDisposition::Duplicate(_)) {
+            ensure_evidence_object_parent(transaction, context, event).await?;
+        }
         return Ok(event_result(event, disposition));
     }
 
@@ -548,13 +572,94 @@ async fn append_prepared_event(
             .unwrap_or(EventAppendDisposition::Rejected(
                 EventAppendReason::IdentityConflict,
             ));
+        if matches!(disposition, EventAppendDisposition::Duplicate(_)) {
+            ensure_evidence_object_parent(transaction, context, event).await?;
+        }
         return Ok(event_result(event, disposition));
     }
     insert_admission(transaction, context, event).await?;
+    ensure_evidence_object_parent(transaction, context, event).await?;
     Ok(event_result(
         event,
         EventAppendDisposition::Accepted(durable_event(event)),
     ))
+}
+
+async fn ensure_evidence_object_parent(
+    transaction: &Transaction<'_>,
+    context: &SiteEventContext,
+    event: &PreparedEvent,
+) -> Result<(), SiteEventLedgerError> {
+    let Some(evidence) = event.evidence_object.as_ref() else {
+        return Ok(());
+    };
+    let byte_size = evidence.byte_size.to_string();
+    transaction
+        .execute(
+            "INSERT INTO engram.evidence_objects (
+                evidence_id, tenant_id, site_id, kind, uri, mime_type,
+                byte_size, sha256, created_at, encrypted, key_reference,
+                retention_class, privacy_class, source_actor_id, purpose_scope
+             ) VALUES (
+                $1, $2, $3, $4::text::engram.evidence_kind, $5, $6,
+                $7::text::numeric, $8, $9, $10, $11,
+                $12::text::engram.retention_class,
+                $13::text::engram.privacy_class,
+                $14, ARRAY[$15::text]::text[]
+             )
+             ON CONFLICT DO NOTHING",
+            &[
+                &evidence.evidence_id,
+                &event.tenant_id,
+                &evidence.site_id,
+                &evidence.kind,
+                &evidence.uri,
+                &evidence.mime_type,
+                &byte_size,
+                &evidence.sha256.as_slice(),
+                &evidence.created_at,
+                &evidence.encrypted,
+                &evidence.key_reference,
+                &evidence.retention_class,
+                &evidence.privacy_class,
+                &evidence.source_actor_id,
+                &context.purpose,
+            ],
+        )
+        .await?;
+
+    let row = transaction
+        .query_opt(
+            "SELECT evidence_id, tenant_id, site_id, kind::text, uri, mime_type,
+                    byte_size::text, sha256, created_at, encrypted, key_reference,
+                    retention_class::text, privacy_class::text, source_actor_id,
+                    purpose_scope
+             FROM engram.evidence_objects
+             WHERE tenant_id = $1 AND site_id = $2 AND evidence_id = $3",
+            &[&event.tenant_id, &evidence.site_id, &evidence.evidence_id],
+        )
+        .await?
+        .ok_or(SiteEventLedgerError::InvalidStoredState)?;
+    let exact = row.get::<_, Uuid>(0) == evidence.evidence_id
+        && row.get::<_, Uuid>(1) == event.tenant_id
+        && row.get::<_, Uuid>(2) == evidence.site_id
+        && row.get::<_, String>(3) == evidence.kind
+        && row.get::<_, String>(4).as_str() == evidence.uri
+        && row.get::<_, String>(5).as_str() == evidence.mime_type
+        && row.get::<_, String>(6) == byte_size
+        && row.get::<_, Vec<u8>>(7).as_slice() == evidence.sha256.as_slice()
+        && row.get::<_, DateTime<Utc>>(8) == evidence.created_at
+        && row.get::<_, bool>(9) == evidence.encrypted
+        && row.get::<_, Option<Vec<u8>>>(10).as_deref() == evidence.key_reference.as_deref()
+        && row.get::<_, String>(11) == evidence.retention_class
+        && row.get::<_, String>(12) == evidence.privacy_class
+        && row.get::<_, Uuid>(13) == evidence.source_actor_id
+        && row.get::<_, Vec<String>>(14) == [context.purpose.clone()];
+    if exact {
+        Ok(())
+    } else {
+        Err(SiteEventLedgerError::InvalidStoredState)
+    }
 }
 
 async fn insert_event(
@@ -949,11 +1054,25 @@ fn prepare_event(
         .as_ref()
         .ok_or(SiteEventLedgerError::InvalidStoredState)?;
     let policy_receipt = matched.source_policy_match_receipt();
+    let event_id = required_uuid(&event.event_id)?;
+    let tenant_id = required_uuid(&event.tenant_id)?;
+    let site_id = required_uuid(&event.site_id)?;
+    let source_actor_id = required_uuid(&event.source_actor_id)?;
+    let event_privacy_class = privacy_class(event.privacy_class)?;
+    let event_retention_class = retention_class(event.retention_class)?;
+    let evidence_object = prepare_evidence_object(
+        event,
+        payload,
+        site_id,
+        source_actor_id,
+        event_retention_class,
+        event_privacy_class,
+    )?;
     let prepared = PreparedEvent {
-        event_id: required_uuid(&event.event_id)?,
-        tenant_id: required_uuid(&event.tenant_id)?,
-        site_id: required_uuid(&event.site_id)?,
-        source_actor_id: required_uuid(&event.source_actor_id)?,
+        event_id,
+        tenant_id,
+        site_id,
+        source_actor_id,
         robot_id: optional_uuid(&event.robot_id)?,
         robot_boot_id: optional_uuid(&event.robot_boot_id)?,
         source_sequence: event.source_sequence,
@@ -975,8 +1094,8 @@ fn prepare_event(
         trace_id: (!event.trace_id.is_empty()).then(|| event.trace_id.clone()),
         content_hash: event.content_hash.clone(),
         signature: signature.encode_to_vec(),
-        privacy_class: privacy_class(event.privacy_class)?,
-        retention_class: retention_class(event.retention_class)?,
+        privacy_class: event_privacy_class,
+        retention_class: event_retention_class,
         exact_wire: matched.original_wire().to_vec(),
         schema_receipt: encode_schema_receipt(matched.schema_receipt()),
         integrity_profile: matched.integrity_receipt().profile(),
@@ -985,9 +1104,73 @@ fn prepare_event(
         source_policy_receipt: encode_source_policy_receipt(policy_receipt),
         policy_snapshot_sha256: *policy_receipt.policy_snapshot_sha256(),
         policy_epoch: policy_receipt.policy_epoch(),
+        evidence_object,
     };
     drop(matched);
     Ok(prepared)
+}
+
+fn prepare_evidence_object(
+    event: &EventEnvelope,
+    payload: &Any,
+    event_site_id: Uuid,
+    event_source_actor_id: Uuid,
+    event_retention_class: &'static str,
+    event_privacy_class: &'static str,
+) -> Result<Option<PreparedEvidenceObject>, SiteEventLedgerError> {
+    if event.event_type != EVIDENCE_OBJECT_EVENT_TYPE
+        || event.schema_version != EVIDENCE_OBJECT_SCHEMA_VERSION
+        || payload.type_url != EVIDENCE_OBJECT_TYPE_URL
+    {
+        return Ok(None);
+    }
+
+    let evidence = EvidenceObject::decode(payload.value.as_slice())
+        .map_err(|_| SiteEventLedgerError::InvalidStoredState)?;
+    let evidence_id = required_uuid(&evidence.evidence_id)?;
+    let site_id = required_uuid(&evidence.site_id)?;
+    let source_actor_id = required_uuid(&evidence.source_actor_id)?;
+    let kind = evidence_kind(evidence.kind)?;
+    let sha256 = evidence
+        .sha256
+        .as_slice()
+        .try_into()
+        .map_err(|_| SiteEventLedgerError::InvalidStoredState)?;
+    let created_at = evidence
+        .created_at
+        .as_ref()
+        .ok_or(SiteEventLedgerError::InvalidStoredState)
+        .and_then(postgres_timestamp)?;
+    let key_reference = match (evidence.encrypted, evidence.key_reference.is_empty()) {
+        (false, true) => None,
+        (true, false) => Some(evidence.key_reference),
+        _ => return Err(SiteEventLedgerError::InvalidStoredState),
+    };
+    let evidence_retention_class = retention_class(evidence.retention_class)?;
+    let evidence_privacy_class = privacy_class(evidence.privacy_class)?;
+    if site_id != event_site_id
+        || source_actor_id != event_source_actor_id
+        || evidence_retention_class != event_retention_class
+        || evidence_privacy_class != event_privacy_class
+    {
+        return Err(SiteEventLedgerError::InvalidStoredState);
+    }
+
+    Ok(Some(PreparedEvidenceObject {
+        evidence_id,
+        site_id,
+        kind,
+        uri: evidence.uri,
+        mime_type: evidence.mime_type,
+        byte_size: evidence.byte_size,
+        sha256,
+        created_at,
+        encrypted: evidence.encrypted,
+        key_reference,
+        retention_class: evidence_retention_class,
+        privacy_class: evidence_privacy_class,
+        source_actor_id,
+    }))
 }
 
 pub(crate) async fn scope_transaction(
@@ -1040,6 +1223,32 @@ fn optional_uuid(value: &[u8]) -> Result<Option<Uuid>, SiteEventLedgerError> {
 fn timestamp(seconds: i64, nanos: i32) -> Result<DateTime<Utc>, SiteEventLedgerError> {
     let nanos = u32::try_from(nanos).map_err(|_| SiteEventLedgerError::InvalidStoredState)?;
     DateTime::from_timestamp(seconds, nanos).ok_or(SiteEventLedgerError::InvalidStoredState)
+}
+
+fn postgres_timestamp(value: &Timestamp) -> Result<DateTime<Utc>, SiteEventLedgerError> {
+    let nanos = u32::try_from(value.nanos).map_err(|_| SiteEventLedgerError::InvalidStoredState)?
+        / 1_000
+        * 1_000;
+    DateTime::from_timestamp(value.seconds, nanos).ok_or(SiteEventLedgerError::InvalidStoredState)
+}
+
+fn evidence_kind(value: i32) -> Result<&'static str, SiteEventLedgerError> {
+    Ok(
+        match EvidenceKind::try_from(value).map_err(|_| SiteEventLedgerError::InvalidStoredState)? {
+            EvidenceKind::Mcap => "MCAP",
+            EvidenceKind::Image => "IMAGE",
+            EvidenceKind::VideoClip => "VIDEO_CLIP",
+            EvidenceKind::AudioClip => "AUDIO_CLIP",
+            EvidenceKind::Transcript => "TRANSCRIPT",
+            EvidenceKind::PointCloud => "POINT_CLOUD",
+            EvidenceKind::Telemetry => "TELEMETRY",
+            EvidenceKind::Document => "DOCUMENT",
+            EvidenceKind::ExternalRecord => "EXTERNAL_RECORD",
+            EvidenceKind::ModelArtifact => "MODEL_ARTIFACT",
+            EvidenceKind::HumanAttestation => "HUMAN_ATTESTATION",
+            EvidenceKind::Unspecified => return Err(SiteEventLedgerError::InvalidStoredState),
+        },
+    )
 }
 
 fn privacy_class(value: i32) -> Result<&'static str, SiteEventLedgerError> {

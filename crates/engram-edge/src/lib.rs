@@ -35,15 +35,22 @@ use axum::{Json, Router};
 use engram_append::grpc::{AppendIngressFence, AppendPersistTarget, GrpcAppendEvents};
 use engram_append::{
     AppendError, AppendEvents, CanonicalWriteGate, CanonicalWriteOperation, EdgeEventBatchSink,
-    TrustedEventScope,
+    LocalEdgeEventAppender, TrustedEventScope,
 };
 use engram_core::event::{
     action_outcome_schema_registration, evidence_object_schema_registration,
-    robot_observation_schema_registration,
+    robot_observation_schema_registration, EVIDENCE_OBJECT_EVENT_TYPE,
+    EVIDENCE_OBJECT_SCHEMA_VERSION, EVIDENCE_OBJECT_TYPE_URL,
 };
+use engram_core::proto::{EvidenceKind, EvidenceObject};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
-use engram_ledger::{EdgeLedger, WalCheckpointStatus};
+use engram_core::source_admission::SourcePolicyMatchedEventEnvelope;
+use engram_ledger::{EdgeLedger, LedgerError, LocalCandidateAppendOutcome, WalCheckpointStatus};
+use engram_mcap_adapter::{
+    read_indexed_file, AdapterByteSha256, IndexError, IndexLimits, PathErrorKind,
+};
 use engram_version::BuildInfo;
+use prost::Message;
 use rusqlite::ffi::ErrorCode;
 use rusqlite::{Connection, OpenFlags, TransactionBehavior};
 use serde::{Deserialize, Serialize};
@@ -72,6 +79,7 @@ const SYNC_DRAIN_TIMEOUT: Duration = Duration::from_secs(2);
 const SYNC_ABORT_JOIN_TIMEOUT: Duration = Duration::from_millis(250);
 const READINESS_PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 const MAX_READINESS_RESPONSE_BYTES: usize = 8 * 1024;
+const MAX_LOCAL_MCAP_BYTES: u64 = 64 * 1_024 * 1_024;
 const LOCAL_CANDIDATE_POLICY: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../config/event-source-admission/draft-m3-009-adapter-source-profile.json"
@@ -420,6 +428,16 @@ impl Config {
             local_candidate: adapter_local_candidate,
         })?
         .map(Box::new);
+        if let (Some(sync), Some(adapter)) = (sync.as_ref(), adapter.as_ref()) {
+            let scope = sync.scope();
+            if sync.evidence_upload().is_some()
+                && (adapter.scope.tenant_id().as_bytes() != &scope.tenant_id()
+                    || adapter.scope.site_id().as_bytes() != &scope.site_id()
+                    || adapter.scope.robot_id().as_bytes() != &scope.robot_id())
+            {
+                return Err(DaemonError::InvalidConfig);
+            }
+        }
 
         Ok(Self {
             mode: Mode::Serve {
@@ -724,6 +742,10 @@ pub async fn run(config: Config) -> Result<(), DaemonError> {
     }
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "one lifecycle function keeps adapter and sync startup/drain ordering auditable"
+)]
 async fn serve(
     ledger_path: PathBuf,
     health_bind: SocketAddr,
@@ -740,9 +762,20 @@ async fn serve(
     let ledger = EdgeLedger::open(&ledger_path).map_err(|_| DaemonError::LedgerOpenFailed)?;
     let queues = EdgeUploadQueues::open(&ledger_path).map_err(|_| DaemonError::QueueOpenFailed)?;
     let degraded_modes = capture_only_degraded_modes()?;
+    let local_mcap_root = sync
+        .as_deref()
+        .and_then(LocalSyncConfig::evidence_upload)
+        .map(|config| config.evidence_root().to_path_buf());
+    let local_mcap_sync_scope = sync.as_deref().map(LocalSyncConfig::scope);
 
-    let mut adapter =
-        prepare_optional_adapter(&ledger_path, adapter_config, degraded_modes.clone()).await?;
+    let mut adapter = prepare_optional_adapter(
+        &ledger_path,
+        adapter_config,
+        degraded_modes.clone(),
+        local_mcap_root,
+        local_mcap_sync_scope,
+    )
+    .await?;
     let adapter_bind = adapter.as_ref().map(|runtime| runtime.bind);
     let mut adapter_shutdown = adapter.as_mut().and_then(|runtime| runtime.shutdown.take());
     let sync_configured = sync.is_some();
@@ -857,6 +890,113 @@ struct DegradedCanonicalWriteGate {
     degraded_modes: DegradedModes,
 }
 
+struct LocalMcapEventAppender {
+    evidence_root: Option<PathBuf>,
+    sync_scope: Option<LocalSyncScope>,
+}
+
+impl LocalEdgeEventAppender for LocalMcapEventAppender {
+    fn append(
+        &self,
+        ledger: &mut EdgeLedger,
+        matched: SourcePolicyMatchedEventEnvelope,
+    ) -> Result<LocalCandidateAppendOutcome, LedgerError> {
+        let event = matched.event();
+        let Some(payload) = event.payload.as_ref() else {
+            return Err(LedgerError::InvalidIndexedEvent);
+        };
+        if event.event_type != EVIDENCE_OBJECT_EVENT_TYPE
+            || event.schema_version != EVIDENCE_OBJECT_SCHEMA_VERSION
+            || payload.type_url != EVIDENCE_OBJECT_TYPE_URL
+        {
+            return ledger.append_local_candidate(matched);
+        }
+
+        let object = EvidenceObject::decode(payload.value.as_slice())
+            .map_err(|_| LedgerError::InvalidIndexedEvent)?;
+        if object.kind != EvidenceKind::Mcap as i32 {
+            return ledger.append_local_candidate(matched);
+        }
+        let sync_scope = self.sync_scope.ok_or(LedgerError::StorageFailure)?;
+        if event.tenant_id.as_slice() != sync_scope.tenant_id()
+            || event.site_id.as_slice() != sync_scope.site_id()
+            || event.robot_id.as_slice() != sync_scope.robot_id()
+            || event.robot_boot_id.as_slice() != sync_scope.robot_boot_id()
+        {
+            return Err(LedgerError::InvalidIndexedEvent);
+        }
+        let evidence_id =
+            Uuid::from_slice(&object.evidence_id).map_err(|_| LedgerError::InvalidIndexedEvent)?;
+        if object.mime_type != "application/mcap"
+            || object.byte_size == 0
+            || object.byte_size > MAX_LOCAL_MCAP_BYTES
+        {
+            return Err(LedgerError::InvalidIndexedEvent);
+        }
+        let sha256: [u8; 32] = object
+            .sha256
+            .as_slice()
+            .try_into()
+            .map_err(|_| LedgerError::InvalidIndexedEvent)?;
+        let evidence_root = self
+            .evidence_root
+            .as_ref()
+            .ok_or(LedgerError::StorageFailure)?;
+        let local_locator = format!("objects/{evidence_id}.mcap");
+        let opened = read_indexed_file(
+            evidence_root,
+            std::path::Path::new(&local_locator),
+            Some(AdapterByteSha256::from_bytes(sha256)),
+            &local_capture_index_limits(object.byte_size),
+        )
+        .map_err(|error| map_local_mcap_index_error(&error))?;
+        if opened.index().file_bytes != object.byte_size {
+            return Err(LedgerError::InvalidIndexedEvent);
+        }
+        drop(opened);
+        ledger.append_local_evidence_candidate(matched, &local_locator)
+    }
+}
+
+const fn map_local_mcap_index_error(error: &IndexError) -> LedgerError {
+    match error {
+        IndexError::Path(
+            PathErrorKind::Missing | PathErrorKind::PermissionDenied | PathErrorKind::Unavailable,
+        )
+        | IndexError::ReadFailed
+        | IndexError::SourceChanged
+        | IndexError::UnsupportedPlatform => LedgerError::StorageFailure,
+        IndexError::Path(
+            PathErrorKind::Invalid | PathErrorKind::UnsafeResolution | PathErrorKind::NotRegular,
+        )
+        | IndexError::HashMismatch
+        | IndexError::SizeMismatch
+        | IndexError::LimitExceeded(_)
+        | IndexError::Corrupt(_)
+        | IndexError::DuplicateDefinition(_)
+        | IndexError::UnsupportedCompression => LedgerError::InvalidIndexedEvent,
+    }
+}
+
+const fn local_capture_index_limits(maximum_file_bytes: u64) -> IndexLimits {
+    IndexLimits {
+        max_file_bytes: maximum_file_bytes,
+        max_record_bytes: 16 * 1_024 * 1_024,
+        max_chunks: 1_024,
+        max_decoded_chunk_bytes: 64 * 1_024 * 1_024,
+        max_total_decoded_chunk_bytes: 256 * 1_024 * 1_024,
+        max_schema_records: 4_096,
+        max_schema_bytes: 32 * 1_024 * 1_024,
+        max_channel_records: 4_096,
+        max_message_records: 1_000_000,
+        max_message_bytes: 256 * 1_024 * 1_024,
+        max_metadata_records: 4_096,
+        max_metadata_bytes: 32 * 1_024 * 1_024,
+        max_string_bytes: 64 * 1_024,
+        max_attachment_records: 1_024,
+    }
+}
+
 impl CanonicalWriteGate for DegradedCanonicalWriteGate {
     fn run(
         &self,
@@ -880,11 +1020,19 @@ async fn prepare_optional_adapter(
     ledger_path: &std::path::Path,
     config: Option<Box<AdapterIngressConfig>>,
     degraded_modes: DegradedModes,
+    local_mcap_root: Option<PathBuf>,
+    local_mcap_sync_scope: Option<LocalSyncScope>,
 ) -> Result<Option<AdapterIngressRuntime>, DaemonError> {
     match config {
-        Some(config) => prepare_adapter_ingress(ledger_path, *config, degraded_modes)
-            .await
-            .map(Some),
+        Some(config) => prepare_adapter_ingress(
+            ledger_path,
+            *config,
+            degraded_modes,
+            local_mcap_root,
+            local_mcap_sync_scope,
+        )
+        .await
+        .map(Some),
         None => Ok(None),
     }
 }
@@ -893,6 +1041,8 @@ async fn prepare_adapter_ingress(
     ledger_path: &std::path::Path,
     config: AdapterIngressConfig,
     degraded_modes: DegradedModes,
+    local_mcap_root: Option<PathBuf>,
+    local_mcap_sync_scope: Option<LocalSyncScope>,
 ) -> Result<AdapterIngressRuntime, DaemonError> {
     let listener = TcpListener::bind(config.bind)
         .await
@@ -904,7 +1054,7 @@ async fn prepare_adapter_ingress(
         .map_err(|_| DaemonError::AdapterOpenFailed)?;
     let adapter_ledger = EdgeLedger::open_local_candidate(ledger_path, &policy)
         .map_err(|_| DaemonError::AdapterOpenFailed)?;
-    let sink = EdgeEventBatchSink::new(
+    let mut sink = EdgeEventBatchSink::new(
         adapter_ledger,
         vec![
             evidence_object_schema_registration(),
@@ -913,8 +1063,15 @@ async fn prepare_adapter_ingress(
         ],
         policy,
     )
-    .map_err(|_| DaemonError::AdapterOpenFailed)?
-    .with_canonical_write_gate(Arc::new(DegradedCanonicalWriteGate { degraded_modes }));
+    .map_err(|_| DaemonError::AdapterOpenFailed)?;
+    sink = sink
+        .with_local_event_appender(Arc::new(LocalMcapEventAppender {
+            evidence_root: local_mcap_root,
+            sync_scope: local_mcap_sync_scope,
+        }))
+        .map_err(|_| DaemonError::AdapterOpenFailed)?;
+    let sink =
+        sink.with_canonical_write_gate(Arc::new(DegradedCanonicalWriteGate { degraded_modes }));
     let writer_fence = sink.clone();
     let service = GrpcAppendEvents::for_target(
         Arc::new(AppendEvents::new(sink)),

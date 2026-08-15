@@ -1,5 +1,6 @@
+use chrono::{DateTime, Utc};
 use engram_core::event::evidence_object_schema_registration;
-use engram_core::proto::{EventEnvelope, PrivacyClass, RetentionClass};
+use engram_core::proto::{EventEnvelope, EvidenceObject, PrivacyClass, RetentionClass};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_hub::events::{
     EventAppendDisposition, EventAppendReason, SiteEventContext, SiteEventLedger,
@@ -157,6 +158,132 @@ async fn visible_counts(
     counts
 }
 
+fn golden_evidence_object() -> EvidenceObject {
+    let event = EventEnvelope::decode(GOLDEN_WIRE).expect("golden Event decodes");
+    let payload = event.payload.expect("golden EvidenceObject payload exists");
+    EvidenceObject::decode(payload.value.as_slice()).expect("golden EvidenceObject payload decodes")
+}
+
+fn assert_exact_parent_row(parent: &Row, evidence: &EvidenceObject) {
+    let created_at = evidence
+        .created_at
+        .as_ref()
+        .expect("golden Evidence creation time exists");
+    let projected_created_at = DateTime::<Utc>::from_timestamp(
+        created_at.seconds,
+        u32::try_from(created_at.nanos).expect("golden nanoseconds are nonnegative") / 1_000
+            * 1_000,
+    )
+    .expect("golden Evidence creation time is representable");
+    assert_eq!(
+        parent.get::<_, Uuid>(0),
+        Uuid::from_slice(&evidence.evidence_id).expect("golden Evidence ID remains UUID")
+    );
+    assert_eq!(parent.get::<_, Uuid>(1), uuid(TENANT_ID));
+    assert_eq!(parent.get::<_, Uuid>(2), uuid(SITE_ID));
+    assert_eq!(parent.get::<_, String>(3), "IMAGE");
+    assert_eq!(parent.get::<_, String>(4), evidence.uri);
+    assert_eq!(parent.get::<_, String>(5), evidence.mime_type);
+    assert_eq!(parent.get::<_, String>(6), evidence.byte_size.to_string());
+    assert_eq!(parent.get::<_, Vec<u8>>(7), evidence.sha256);
+    assert_eq!(parent.get::<_, DateTime<Utc>>(8), projected_created_at);
+    assert!(parent.get::<_, bool>(9));
+    assert_eq!(
+        parent.get::<_, Option<Vec<u8>>>(10).as_deref(),
+        Some(evidence.key_reference.as_slice())
+    );
+    assert_eq!(parent.get::<_, String>(11), "TASK_WINDOW");
+    assert_eq!(parent.get::<_, String>(12), "SENSITIVE_PERSONAL");
+    assert_eq!(parent.get::<_, Uuid>(13), uuid(SOURCE_ACTOR_ID));
+    assert_eq!(parent.get::<_, Vec<String>>(14), vec![PURPOSE.to_owned()]);
+}
+
+async fn assert_exact_evidence_parent(admin: &Client, evidence: &EvidenceObject) {
+    let parent = admin
+        .query_one(
+            "SELECT evidence_id, tenant_id, site_id, kind::text, uri, mime_type,
+                    byte_size::text, sha256, created_at, encrypted, key_reference,
+                    retention_class::text, privacy_class::text, source_actor_id,
+                    purpose_scope
+             FROM engram.evidence_objects
+             WHERE tenant_id = $1 AND site_id = $2 AND evidence_id = $3",
+            &[
+                &uuid(TENANT_ID),
+                &uuid(SITE_ID),
+                &Uuid::from_slice(&evidence.evidence_id).expect("golden Evidence ID is UUID"),
+            ],
+        )
+        .await
+        .expect("accepted EvidenceObject Event projects its authoritative parent");
+    assert_exact_parent_row(&parent, evidence);
+    let parent_count = admin
+        .query_one("SELECT count(*) FROM engram.evidence_objects", &[])
+        .await
+        .expect("Evidence parent count is readable")
+        .get::<_, i64>(0);
+    assert_eq!(
+        parent_count, 1,
+        "exact Event replay creates no second parent"
+    );
+}
+
+async fn assert_conflicting_parent_fails_closed(
+    admin: &mut Client,
+    ledger: &mut SiteEventLedger<'_>,
+    evidence: &EvidenceObject,
+) {
+    let conflicting_sha256 = vec![0x5a; 32];
+    let corruption = admin
+        .transaction()
+        .await
+        .expect("acceptance probe opens a corruption-injection transaction");
+    corruption
+        .batch_execute("SET LOCAL session_replication_role = replica")
+        .await
+        .expect("disposable superuser probe bypasses append-only triggers");
+    corruption
+        .execute(
+            "UPDATE engram.evidence_objects
+             SET sha256 = $1
+             WHERE tenant_id = $2 AND site_id = $3 AND evidence_id = $4",
+            &[
+                &conflicting_sha256,
+                &uuid(TENANT_ID),
+                &uuid(SITE_ID),
+                &Uuid::from_slice(&evidence.evidence_id).expect("golden Evidence ID remains UUID"),
+            ],
+        )
+        .await
+        .expect("acceptance probe can inject a conflicting legacy parent");
+    corruption
+        .commit()
+        .await
+        .expect("conflicting legacy parent injection commits");
+    let conflict = ledger
+        .append_local_candidate_batch(&[GOLDEN_WIRE])
+        .await
+        .expect_err("exact Event replay fails closed on a conflicting parent");
+    assert!(matches!(conflict, SiteEventLedgerError::InvalidStoredState));
+    let stored_sha256 = admin
+        .query_one(
+            "SELECT sha256
+             FROM engram.evidence_objects
+             WHERE tenant_id = $1 AND site_id = $2 AND evidence_id = $3",
+            &[
+                &uuid(TENANT_ID),
+                &uuid(SITE_ID),
+                &Uuid::from_slice(&evidence.evidence_id).expect("golden Evidence ID remains UUID"),
+            ],
+        )
+        .await
+        .expect("conflicting parent remains readable")
+        .get::<_, Vec<u8>>(0);
+    assert_eq!(
+        stored_sha256, conflicting_sha256,
+        "duplicate admission never overwrites an existing parent"
+    );
+}
+
 #[tokio::test]
 #[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
 async fn local_candidate_batch_commits_event_and_outbox_once_and_replays_as_duplicate() {
@@ -198,7 +325,7 @@ async fn local_candidate_batch_commits_event_and_outbox_once_and_replays_as_dupl
         }
     );
 
-    let admin = connect(&admin_url).await;
+    let mut admin = connect(&admin_url).await;
     let admission = admin
         .query_one(
             "SELECT
@@ -228,6 +355,10 @@ async fn local_candidate_batch_commits_event_and_outbox_once_and_replays_as_dupl
     assert_eq!(admission.get::<_, i32>(7), 42);
     assert_eq!(admission.get::<_, String>(8), "local-development-only");
     assert_eq!(admission.get::<_, String>(9), "1");
+
+    let evidence = golden_evidence_object();
+    assert_exact_evidence_parent(&admin, &evidence).await;
+    assert_conflicting_parent_fails_closed(&mut admin, &mut ledger, &evidence).await;
 }
 
 #[tokio::test]

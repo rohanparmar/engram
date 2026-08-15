@@ -260,18 +260,32 @@ upgrades in place.
 Hub migration `0022_hub_evidence_upload_lifecycle.sql` adds append-only local
 ticket, verified-upload observation, and unsigned durability-receipt tables.
 Every ticket requires an existing exact `evidence_objects` parent; manifest
-transfer cannot author or change Evidence provenance. The shared loopback
+transfer cannot author or change Evidence provenance. The local Hub Event
+admission path now creates that exact parent atomically for the registered
+EvidenceObject Event triple, and exact duplicate replay can repair a missing
+parent. A conflicting stored parent fails closed without overwrite. The
+projection normalizes protobuf nanoseconds to PostgreSQL microseconds; the
+admitted Event wire remains the exact higher-precision source fact. The shared loopback
 capability is stored only as a domain-separated SHA-256 digest. The HTTP
 adapter writes a ticket-selected MCAP beneath an already-opened root only after
 exact size, digest, and bounded MCAP validation; the later sync completion is
 acknowledged only after that observation exists. Exact replays return the same
 ticket or receipt, while identity reuse with changed facts fails closed.
 
+The Edge local adapter now projects the matching unencrypted MCAP
+EvidenceObject Event into the Event row, trigger-created outbox row, and v4
+descriptor in one `BEGIN IMMEDIATE` transaction. The server owns the private
+locator convention `objects/<canonical-lowercase-evidence-uuid>.mcap` beneath
+the configured root; it never derives a path from `EvidenceObject.uri`. Exact
+sync Scope, size, digest, and bounded MCAP structure are verified before the
+transaction. Exact replay is idempotent and any Event/descriptor conflict or
+verification failure leaves the attempted durable state unchanged.
+
 This is explicitly `LOCAL_DEVELOPMENT_ONLY`: receipts are unsigned, the
 transient ticket URI is not durable Evidence identity, and no row authorizes
 physical deletion. Production object storage, authenticated ticket authority,
-bandwidth/fairness policy, and the runtime projection that admits an
-`EvidenceObject` parent and enqueues its Edge descriptor remain later work.
+bandwidth/fairness policy, capture-side file placement, authenticated
+projection receipts, and accepted locator authority remain later work.
 
 ## Security and operational boundary
 

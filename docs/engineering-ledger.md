@@ -9915,3 +9915,46 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   durability, local durability as production authority, or either as reclaim.
   Every migration-adding feature must advance canonical schema metadata and
   exact privilege inventories in the same candidate.
+
+## 2026-08-15 — M3-005C runtime MCAP Evidence admission candidate
+
+- **Status:** Working local-development candidate; formal M3-005 remains
+  `TODO`. Publication and merge receipts are not claimed before observation.
+- **Completion:** Connected the actual Edge adapter to the existing Evidence
+  queue and Hub parent. Edge verifies the local MCAP before one transaction
+  creates the Event, trigger-created outbox row, and complete descriptor. Hub
+  creates or exactly matches the Evidence parent in the signed-Event admission
+  transaction. Exact replays converge without duplicate durable effects.
+- **Decision:** `EvidenceObject.uri` is durable logical identity and never a
+  private path. The server-owned local locator is exactly
+  `objects/<canonical-lowercase-evidence-uuid>.mcap` beneath the configured
+  Evidence root. Capture must place immutable bytes there before Event append.
+- **Decision:** MCAP admission requires exact configured sync
+  tenant/site/robot/boot Scope, unencrypted `application/mcap`, the existing
+  64 MiB bound, declared size and SHA-256, and a valid bounded MCAP. Missing,
+  unreadable, or changing local storage is retryable; malformed, unsafe,
+  oversized, size-mismatched, or digest-mismatched input is rejected. Neither
+  class may leave an Event, outbox, or descriptor row behind.
+- **Decision:** Both Edge and Hub replays compare immutable facts exactly.
+  Exact duplicates may repair a missing derived parent/descriptor, while Event
+  or Evidence identity reuse with changed facts fails closed and never
+  overwrites prior state.
+- **Compatibility and precision:** No migration, protobuf, RFC, or ADR changed.
+  Existing non-MCAP Events keep the Event-only path. PostgreSQL normalizes
+  Evidence `created_at` to microseconds while the exact admitted Event wire
+  preserves protobuf nanoseconds.
+- **Observed evidence:** Edge generated-client happy and missing/corrupt paths
+  passed with exact durable counts. Ledger all-target tests passed 41 tests and
+  strict Clippy. Focused Hub projection and full Edge/Hub transfer cases passed
+  against disposable PostgreSQL without a manually seeded Evidence parent. The
+  combined affected-package all-target run passed and strict Clippy passed
+  across Append, Ledger, Edge, and Hub. Root `just fmt` stopped only at missing
+  `clang-format`; `just lint` and `just test` reached their documented tooling
+  boundaries and stopped because `pnpm` is unavailable. Those aggregate gates
+  are recorded as unavailable, not passing.
+- **Edge cases and future guidance:** The current registered Event name is still
+  image-oriented for MCAP payloads. There is no signed Event-to-Evidence
+  projection receipt or exact-nanosecond database sidecar. Production still
+  needs accepted locator/capture authority, mTLS/server identity, streaming
+  object storage, quotas, bandwidth/pause/fairness, package signatures,
+  retention/reclaim, and the formal chaos/72-hour evidence.

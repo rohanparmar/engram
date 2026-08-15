@@ -318,11 +318,15 @@ async fn edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effec
     let edge_evidence_root = temporary.path().join("edge-evidence");
     let hub_evidence_root = temporary.path().join("hub-evidence");
     fs::create_dir(&edge_evidence_root).expect("Edge Evidence root is created");
+    fs::create_dir(edge_evidence_root.join("objects"))
+        .expect("server-owned Edge object directory is created");
     fs::create_dir(&hub_evidence_root).expect("Hub Evidence root is created");
-    fs::write(edge_evidence_root.join("capture.mcap"), MCAP_FIXTURE)
-        .expect("exact Edge MCAP fixture is written");
-    seed_edge_evidence(&ledger_path);
-    seed_hub_evidence_parent(&admin_url).await;
+    fs::write(
+        edge_evidence_root.join(format!("objects/{}.mcap", uuid(EVIDENCE_ID))),
+        MCAP_FIXTURE,
+    )
+    .expect("exact Edge MCAP fixture is written at the server-owned locator");
+    seed_edge_mcap_evidence(&ledger_path);
 
     let upload_router = evidence_upload_router(
         database_url.clone(),
@@ -356,8 +360,8 @@ async fn edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effec
     .await
     .expect("Evidence transfer stays bounded")
     .expect("exact MCAP transfers and receives local durability");
-    assert_eq!(first.batches_applied, 0);
-    assert_eq!(first.events_resolved, 0);
+    assert_eq!(first.batches_applied, 1);
+    assert_eq!(first.events_resolved, 1);
     assert_eq!(first.evidence_uploaded, 1);
     assert_eq!(first.evidence_durable, 1);
     assert_eq!(
@@ -366,7 +370,7 @@ async fn edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effec
         MCAP_FIXTURE
     );
     assert_eq!(edge_evidence_milestones(&ledger_path), (true, true));
-    assert_eq!(hub_evidence_counts(&admin_url).await, (1, 1, 1));
+    assert_eq!(hub_evidence_counts(&admin_url).await, (1, 1, 1, 1));
 
     let lost_ack_ledger_path = temporary.path().join("edge-lost-ack.sqlite3");
     seed_edge_evidence(&lost_ack_ledger_path);
@@ -384,7 +388,7 @@ async fn edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effec
         edge_evidence_milestones(&lost_ack_ledger_path),
         (false, true)
     );
-    assert_eq!(hub_evidence_counts(&admin_url).await, (1, 1, 1));
+    assert_eq!(hub_evidence_counts(&admin_url).await, (1, 1, 1, 1));
 
     let replay = timeout(
         Duration::from_secs(10),
@@ -395,7 +399,7 @@ async fn edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effec
     .expect("durable Evidence reconnect closes cleanly");
     assert_eq!(replay.evidence_uploaded, 0);
     assert_eq!(replay.evidence_durable, 0);
-    assert_eq!(hub_evidence_counts(&admin_url).await, (1, 1, 1));
+    assert_eq!(hub_evidence_counts(&admin_url).await, (1, 1, 1, 1));
 
     stop_grpc.send(()).expect("gRPC stop receiver remains open");
     grpc_server.await.expect("gRPC server joins");
@@ -577,6 +581,57 @@ fn signed_contiguous_golden_event() -> Vec<u8> {
         .to_vec()
 }
 
+fn signed_local_mcap_evidence_event() -> Vec<u8> {
+    let mut event = EventEnvelope::decode(GOLDEN_WIRE).expect("golden Event decodes");
+    event.source_sequence = Some(0);
+    event.privacy_class = engram_core::proto::PrivacyClass::SiteInternal as i32;
+    event.retention_class = engram_core::proto::RetentionClass::AuditRequired as i32;
+    let mut evidence = engram_core::proto::EvidenceObject::decode(
+        event
+            .payload
+            .as_ref()
+            .expect("golden payload is present")
+            .value
+            .as_slice(),
+    )
+    .expect("golden EvidenceObject decodes");
+    evidence.evidence_id = uuid(EVIDENCE_ID).as_bytes().to_vec();
+    evidence.site_id.clone_from(&event.site_id);
+    evidence.kind = EvidenceKind::Mcap as i32;
+    "engram-fixture://edge/capture".clone_into(&mut evidence.uri);
+    "application/mcap".clone_into(&mut evidence.mime_type);
+    evidence.byte_size = u64::try_from(MCAP_FIXTURE.len()).expect("fixture size fits u64");
+    evidence.sha256 = Sha256::digest(MCAP_FIXTURE).to_vec();
+    evidence.created_at = Some(prost_types::Timestamp {
+        seconds: 1_700_000_000,
+        nanos: 0,
+    });
+    evidence.encrypted = false;
+    evidence.key_reference.clear();
+    evidence.retention_class = event.retention_class;
+    evidence.privacy_class = event.privacy_class;
+    evidence.source_actor_id.clone_from(&event.source_actor_id);
+    event
+        .payload
+        .as_mut()
+        .expect("golden payload remains present")
+        .value = evidence.encode_to_vec();
+    event.content_hash.clear();
+    event.signature = None;
+    let validated = decode_and_validate(
+        &event.encode_to_vec(),
+        &[evidence_object_schema_registration()],
+    )
+    .expect("local MCAP EvidenceObject validates before signing");
+    let signing_key = SigningKey::from_bytes(&TEST_SEED);
+    let validity = KeyValidity::new(1_700_000_000, 0, 1_900_000_000, 0)
+        .expect("public fixture signing validity is valid");
+    sign(&validated, &SigningKeyRecord::new(&signing_key, validity))
+        .expect("local MCAP EvidenceObject signs")
+        .wire()
+        .to_vec()
+}
+
 fn seed_edge_ledger(path: &Path, event_wire: &[u8]) {
     let policy = SourceAdmissionPolicySnapshot::compile(POLICY.into())
         .expect("checked-in local source policy compiles");
@@ -615,7 +670,7 @@ fn seed_edge_evidence(path: &Path) {
                 uuid(EVIDENCE_ID).as_bytes(),
                 uuid(SITE_ID).as_bytes(),
                 EvidenceKind::Mcap as i32,
-                "capture.mcap",
+                format!("objects/{}.mcap", uuid(EVIDENCE_ID)),
                 "application/mcap",
                 digest,
                 format!("{:020}", MCAP_FIXTURE.len()),
@@ -628,41 +683,26 @@ fn seed_edge_evidence(path: &Path) {
         .expect("complete local Evidence descriptor is seeded");
 }
 
-async fn seed_hub_evidence_parent(admin_url: &str) {
-    let (client, connection) = tokio_postgres::connect(admin_url, NoTls)
-        .await
-        .expect("PostgreSQL acceptance probe connects");
-    let connection_task = tokio::spawn(connection);
-    let digest: [u8; 32] = Sha256::digest(MCAP_FIXTURE).into();
-    client
-        .execute(
-            "INSERT INTO engram.evidence_objects (
-                evidence_id, tenant_id, site_id, kind, uri, mime_type,
-                byte_size, sha256, created_at, encrypted, key_reference,
-                retention_class, privacy_class, source_actor_id, purpose_scope
-             ) VALUES (
-                $1, $2, $3, 'MCAP', 'engram-fixture://edge/capture',
-                'application/mcap', $4::text::numeric, $5,
-                to_timestamp(1700000000), false, NULL,
-                'AUDIT_REQUIRED', 'SITE_INTERNAL', $6, ARRAY[$7::text]::text[]
-             )",
-            &[
-                &uuid(EVIDENCE_ID),
-                &uuid(TENANT_ID),
-                &uuid(SITE_ID),
-                &MCAP_FIXTURE.len().to_string(),
-                &digest.as_slice(),
-                &uuid(SOURCE_ACTOR_ID),
-                &PURPOSE,
-            ],
-        )
-        .await
-        .expect("exact authoritative Hub Evidence parent is seeded");
-    drop(client);
-    connection_task
-        .await
-        .expect("PostgreSQL seed connection task joins")
-        .expect("PostgreSQL seed connection closes cleanly");
+fn seed_edge_mcap_evidence(path: &Path) {
+    let policy = SourceAdmissionPolicySnapshot::compile(POLICY.into())
+        .expect("checked-in local source policy compiles");
+    let wire = signed_local_mcap_evidence_event();
+    let event = decode_and_validate(&wire, &[evidence_object_schema_registration()])
+        .expect("local MCAP EvidenceObject validates");
+    let matched = policy
+        .evaluate(event)
+        .expect("local MCAP EvidenceObject matches the local policy");
+    let mut ledger =
+        EdgeLedger::open_local_candidate(path, &policy).expect("migrated local Edge ledger opens");
+    assert!(matches!(
+        ledger
+            .append_local_evidence_candidate(
+                matched,
+                &format!("objects/{}.mcap", uuid(EVIDENCE_ID)),
+            )
+            .expect("Event, outbox, and Evidence descriptor commit atomically"),
+        LocalCandidateAppendOutcome::Accepted(_)
+    ));
 }
 
 fn edge_evidence_milestones(path: &Path) -> (bool, bool) {
@@ -717,7 +757,7 @@ fn copy_edge_sync_head(source: &Path, target: &Path) {
         .expect("lost-Ack fixture resumes from the exact durable cursor");
 }
 
-async fn hub_evidence_counts(admin_url: &str) -> (i64, i64, i64) {
+async fn hub_evidence_counts(admin_url: &str) -> (i64, i64, i64, i64) {
     let (client, connection) = tokio_postgres::connect(admin_url, NoTls)
         .await
         .expect("PostgreSQL acceptance probe connects");
@@ -725,6 +765,7 @@ async fn hub_evidence_counts(admin_url: &str) -> (i64, i64, i64) {
     let row = client
         .query_one(
             "SELECT
+                (SELECT count(*) FROM engram.evidence_objects),
                 (SELECT count(*) FROM engram.hub_evidence_upload_tickets),
                 (SELECT count(*) FROM engram.hub_evidence_upload_observations),
                 (SELECT count(*) FROM engram.hub_evidence_durability_receipts)",
@@ -732,7 +773,7 @@ async fn hub_evidence_counts(admin_url: &str) -> (i64, i64, i64) {
         )
         .await
         .expect("Hub Evidence lifecycle counts are queryable");
-    let counts = (row.get(0), row.get(1), row.get(2));
+    let counts = (row.get(0), row.get(1), row.get(2), row.get(3));
     drop(client);
     connection_task
         .await

@@ -59,10 +59,17 @@ Hub observation is idempotent for that ticket.
 Omitting every sync flag preserves the existing Hub-disconnected daemon. A
 partial group, DNS name such as `localhost`, non-loopback address, `https`
 endpoint, path/query, missing port, malformed UUID, or non-v7 UUID fails config
-validation. The candidate synchronizes exact Event wires and already-enqueued
-MCAP Evidence. It does not admit or enqueue captured Evidence at runtime; that
-projection must already have created the complete local descriptor and exact
-Hub parent. It also does not enable package download/activation, remote
+validation. The candidate synchronizes exact Event wires and MCAP Evidence
+admitted through the local-development adapter. For the registered Evidence
+Event triple, the daemon derives only
+`objects/<canonical-lowercase-evidence-uuid>.mcap` beneath the configured
+Evidence root; `EvidenceObject.uri` remains logical identity and is never
+interpreted as a private filesystem path. Before one transaction creates the
+Event, outbox row, and complete Evidence descriptor, the daemon requires exact
+sync tenant/site/robot/boot Scope and verifies the bounded file, declared byte
+size, SHA-256, and MCAP structure. A missing or temporarily unreadable file is
+retryable; malformed, oversized, size-mismatched, or digest-mismatched input is
+rejected. It also does not enable package download/activation, remote
 backpressure, bandwidth policy, pause, production receipts, or Event/Evidence
 reclaim. The checked-in YAML is documentation only and does not enable these
 CLI flags.
