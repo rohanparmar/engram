@@ -9193,3 +9193,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   ROS mapping. Formal M3-008 still requires accepted canonical mapping,
   tf2/clock semantics, service/action invocation, full adapter restart/spool,
   production authentication, and bounded untrusted DDS/MCAP allocation.
+- **Review and publication receipt:** Independent Spec, Standards, and Security
+  closure reviews returned PASS with no P0-P2 findings at exact head
+  `027245c8f0bdfce6815263dafb1d071a92a794b9`. Ready PR
+  [#80](https://github.com/rohanparmar/engram/pull/80) was non-draft, `CLEAN`,
+  and `MERGEABLE`, with zero review threads, submitted reviews, or check rollups
+  while Actions remained disabled. It merged sequentially to `main` as
+  `6da64daadd02d4877c47666fe60cf3330c8452d4` on 2026-08-15. Formal M3-008 and
+  its dependencies remain `TODO`; this receipt does not broaden M3-008C.
