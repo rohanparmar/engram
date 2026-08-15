@@ -15,7 +15,7 @@ processors:
   filter/engram_reject:
     error_mode: propagate
     metric_conditions:
-      - metric.name != "engram.hello.requests" and metric.name != "engram.hello.duration"
+      - not IsMatch(metric.name, "^(engram\\.hello\\.(requests|duration)|engram\\.adapter\\.(records|duration))$")
     trace_conditions:
       - Len(span.links) > 0
       - not IsMatch(span.name, "^(adapter\\.receive|edge\\.append|sync\\.upload|hub\\.persist|claim\\.propose|validator\\.run|belief\\.materialize|memory\\.query|memory\\.compile|policy\\.evaluate|memtrust\\.evaluate|action\\.execute|outcome\\.commit|hello\\.request|hello\\.grpc\\.client|hello\\.grpc\\.server|hello\\.nats\\.publish|hello\\.nats\\.consume)$")
@@ -81,7 +81,7 @@ processors:
           - set(scope.version, "")
       - context: metric
         statements:
-          - set(metric.name, "engram.redacted") where metric.name != "engram.hello.requests" and metric.name != "engram.hello.duration"
+          - set(metric.name, "engram.redacted") where not IsMatch(metric.name, "^(engram\\.hello\\.(requests|duration)|engram\\.adapter\\.(records|duration))$")
           - set(metric.description, "")
           - set(metric.unit, "")
           - keep_keys(metric.metadata, [])

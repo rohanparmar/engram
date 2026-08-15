@@ -61,17 +61,22 @@ RECORDED_NS = 1_785_853_802_223_456_789
 CONTENT_HASH_DOMAIN = b"ENGRAM\x00GOLDEN_EVENT_HASH\x00V1\x00"
 SIGNATURE_DOMAIN = b"ENGRAM\x00GOLDEN_EVENT_SIGNATURE\x00V1\x00"
 BATCH_HASH_DOMAIN = b"engram.append-events.batch-hash/draft-v1\x00"
+TRACEPARENT = f"00-{TRACE_ID.hex()}-{SPAN_ID.hex()}-01"
 
 
 class RecordingEngramd(services_pb2_grpc.EngramMemoryServiceServicer):
     def __init__(self, *, retry_first: bool = False) -> None:
         self.retry_first = retry_first
         self.requests: list[sync_pb2.AppendEventsRequest] = []
+        self.metadata: list[tuple[tuple[str, str | bytes], ...]] = []
 
     def AppendEvents(self, request, context):  # noqa: N802 - generated gRPC interface
         copied = sync_pb2.AppendEventsRequest()
         copied.CopyFrom(request)
         self.requests.append(copied)
+        self.metadata.append(
+            tuple((item.key, item.value) for item in context.invocation_metadata())
+        )
         event = event_pb2.EventEnvelope.FromString(request.event_wires[0])
         retry = self.retry_first and len(self.requests) == 1
         return sync_pb2.AppendEventsResponse(
@@ -207,6 +212,10 @@ def expected_batch_hash(wire: bytes) -> bytes:
     ).digest()
 
 
+def record(stub, request, *, metadata=(("traceparent", TRACEPARENT),)):
+    return stub.Record(request, timeout=2, metadata=metadata)
+
+
 class GenericRobotAdapterConformanceTest(unittest.TestCase):
     def assert_signed_event(
         self,
@@ -259,7 +268,7 @@ class GenericRobotAdapterConformanceTest(unittest.TestCase):
     def test_observation_and_outcome_become_signed_exact_wire_appends(self) -> None:
         servers = RunningServers()
         try:
-            observation = servers.stub.Record(observation_request(), timeout=2)
+            observation = record(servers.stub, observation_request())
             self.assertEqual(observation.status, sync_pb2.EVENT_APPEND_STATUS_ACCEPTED)
             self.assert_signed_event(
                 servers,
@@ -267,7 +276,7 @@ class GenericRobotAdapterConformanceTest(unittest.TestCase):
                 event_type="engram.robot.observation.recorded",
                 type_url="type.googleapis.com/engram.v1.RobotObservation",
             )
-            outcome = servers.stub.Record(outcome_request(), timeout=2)
+            outcome = record(servers.stub, outcome_request())
             self.assertEqual(outcome.status, sync_pb2.EVENT_APPEND_STATUS_ACCEPTED)
             self.assert_signed_event(
                 servers,
@@ -281,7 +290,7 @@ class GenericRobotAdapterConformanceTest(unittest.TestCase):
     def test_telemetry_is_low_cardinality_and_contains_no_record_identity(self) -> None:
         servers = RunningServers()
         try:
-            servers.stub.Record(observation_request(), timeout=2)
+            record(servers.stub, observation_request())
 
             metric_data = servers.metric_reader.get_metrics_data()
             metrics_by_name = {
@@ -307,6 +316,8 @@ class GenericRobotAdapterConformanceTest(unittest.TestCase):
 
             spans = servers.span_exporter.get_finished_spans()
             self.assertEqual([span.name for span in spans], ["adapter.receive"])
+            self.assertEqual(spans[0].context.trace_id, int.from_bytes(TRACE_ID, "big"))
+            self.assertEqual(spans[0].parent.span_id, int.from_bytes(SPAN_ID, "big"))
             self.assertEqual(
                 dict(spans[0].attributes),
                 {
@@ -318,14 +329,33 @@ class GenericRobotAdapterConformanceTest(unittest.TestCase):
             telemetry_text = repr((metric_data, spans))
             for identity in (TENANT_ID, SITE_ID, SOURCE_ACTOR_ID, ROBOT_ID, EVENT_ID):
                 self.assertNotIn(identity.hex(), telemetry_text)
+            forwarded = dict(servers.engramd.metadata[0])["traceparent"].split("-")
+            self.assertEqual(forwarded[1], TRACE_ID.hex())
+            self.assertEqual(forwarded[2], f"{spans[0].context.span_id:016x}")
+        finally:
+            servers.close()
+
+    def test_missing_forbidden_and_mismatched_trace_contexts_fail_closed(self) -> None:
+        servers = RunningServers()
+        try:
+            hostile_metadata = (
+                (),
+                (("traceparent", TRACEPARENT), ("tracestate", "private=value")),
+                (("traceparent", f"00-{TRACE_ID.hex()}-3031323334353637-01"),),
+            )
+            for metadata in hostile_metadata:
+                with self.assertRaises(grpc.RpcError) as rejected:
+                    record(servers.stub, observation_request(), metadata=metadata)
+                self.assertEqual(rejected.exception.code(), grpc.StatusCode.INVALID_ARGUMENT)
+            self.assertEqual(servers.engramd.requests, [])
         finally:
             servers.close()
 
     def test_accepted_identity_reuses_wire_and_rejects_changed_content(self) -> None:
         servers = RunningServers()
         try:
-            first = servers.stub.Record(observation_request(), timeout=2)
-            second = servers.stub.Record(observation_request(), timeout=2)
+            first = record(servers.stub, observation_request())
+            second = record(servers.stub, observation_request())
             self.assertEqual(first.status, sync_pb2.EVENT_APPEND_STATUS_ACCEPTED)
             self.assertEqual(second.status, sync_pb2.EVENT_APPEND_STATUS_ACCEPTED)
             self.assertEqual(
@@ -334,7 +364,7 @@ class GenericRobotAdapterConformanceTest(unittest.TestCase):
             )
 
             with self.assertRaises(grpc.RpcError) as changed:
-                servers.stub.Record(observation_request(value=b"closed"), timeout=2)
+                record(servers.stub, observation_request(value=b"closed"))
             self.assertEqual(changed.exception.code(), grpc.StatusCode.ALREADY_EXISTS)
             self.assertEqual(len(servers.engramd.requests), 2)
         finally:
@@ -343,15 +373,15 @@ class GenericRobotAdapterConformanceTest(unittest.TestCase):
     def test_retry_reuses_wire_and_changed_payload_for_pending_sequence_fails(self) -> None:
         servers = RunningServers(retry_first=True)
         try:
-            first = servers.stub.Record(observation_request(), timeout=2)
+            first = record(servers.stub, observation_request())
             self.assertEqual(first.status, sync_pb2.EVENT_APPEND_STATUS_RETRYABLE_ERROR)
 
             with self.assertRaises(grpc.RpcError) as changed:
-                servers.stub.Record(observation_request(value=b"closed"), timeout=2)
+                record(servers.stub, observation_request(value=b"closed"))
             self.assertEqual(changed.exception.code(), grpc.StatusCode.ALREADY_EXISTS)
             self.assertEqual(len(servers.engramd.requests), 1)
 
-            second = servers.stub.Record(observation_request(), timeout=2)
+            second = record(servers.stub, observation_request())
             self.assertEqual(second.status, sync_pb2.EVENT_APPEND_STATUS_ACCEPTED)
             self.assertEqual(
                 servers.engramd.requests[0].event_wires,

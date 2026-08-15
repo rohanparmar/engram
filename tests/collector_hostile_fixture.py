@@ -265,13 +265,21 @@ def metric_request(sentinel: str) -> ExportMetricsServiceRequest:
         ],
         exemplars=[exemplar],
     )
-    allowed = Metric(
-        name="engram.hello.requests",
-        description=sentinel,
-        unit=sentinel,
-        sum=Sum(data_points=[datapoint], aggregation_temporality=2, is_monotonic=True),
-        metadata=[key_value(f"secret.{sentinel}", sentinel)],
-    )
+    allowed = [
+        Metric(
+            name=name,
+            description=sentinel,
+            unit=sentinel,
+            sum=Sum(data_points=[datapoint], aggregation_temporality=2, is_monotonic=True),
+            metadata=[key_value(f"secret.{sentinel}", sentinel)],
+        )
+        for name in (
+            "engram.hello.requests",
+            "engram.hello.duration",
+            "engram.adapter.records",
+            "engram.adapter.duration",
+        )
+    ]
     unknown = Metric(
         name=sentinel,
         description=sentinel,
@@ -288,7 +296,7 @@ def metric_request(sentinel: str) -> ExportMetricsServiceRequest:
                     ScopeMetrics(
                         scope=hostile_scope(sentinel),
                         schema_url=f"https://invalid.example/{sentinel}",
-                        metrics=[allowed, unknown],
+                        metrics=[*allowed, unknown],
                     )
                 ],
             )
@@ -546,17 +554,26 @@ def validate_metric_request(request: ExportMetricsServiceRequest, sentinel: str)
     )
     validate_scope(scope.scope, sentinel, "metric")
     metrics = list(scope.metrics)
-    require(len(metrics) == 2, "metric request must carry exactly two metrics")
+    require(len(metrics) == 5, "metric request must carry four allowed and one unknown metric")
     require(
-        [metric.name for metric in metrics] == ["engram.hello.requests", sentinel],
+        [metric.name for metric in metrics]
+        == [
+            "engram.hello.requests",
+            "engram.hello.duration",
+            "engram.adapter.records",
+            "engram.adapter.duration",
+            sentinel,
+        ],
         "metric fixture names no longer isolate name rejection",
     )
     require(
-        metrics[0].WhichOneof("data") == "sum" and metrics[1].WhichOneof("data") == "gauge",
+        all(metric.WhichOneof("data") == "sum" for metric in metrics[:4])
+        and metrics[4].WhichOneof("data") == "gauge",
         "metric fixture types drifted",
     )
-    validate_metric_payload(metrics[0], sentinel, "allowed metric")
-    validate_metric_payload(metrics[1], sentinel, "unreviewed metric")
+    for metric in metrics[:4]:
+        validate_metric_payload(metric, sentinel, "allowed metric")
+    validate_metric_payload(metrics[4], sentinel, "unreviewed metric")
 
 
 def hostile_requests(

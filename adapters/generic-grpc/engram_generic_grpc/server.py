@@ -17,11 +17,17 @@ import grpc
 from google.protobuf import any_pb2
 from google.protobuf.timestamp_pb2 import Timestamp
 from opentelemetry import metrics, trace
+from opentelemetry.context import Context
 from opentelemetry.trace import Span, SpanKind, Tracer
 
 from engram import crypto as event_integrity
 from engram.crypto import KeyValidity, SigningKeyRecord
 from engram.telemetry import ADAPTER_DURATION, ADAPTER_RECORDS
+from engram.telemetry.propagation import (
+    PropagationError,
+    extract_grpc_metadata,
+    inject_grpc_metadata,
+)
 from engram.v1 import (
     event_pb2,
     generic_robot_adapter_pb2,
@@ -70,10 +76,14 @@ class GenericRobotAdapterSignals:
             description="Generic robot adapter record call duration",
         )
 
-    def receive_span(self):
+    def receive_span(self, parent: Context):
         """Start the reviewed adapter receive span without record identifiers."""
 
-        return self._tracer.start_as_current_span("adapter.receive", kind=SpanKind.SERVER)
+        return self._tracer.start_as_current_span(
+            "adapter.receive",
+            context=parent,
+            kind=SpanKind.SERVER,
+        )
 
     def record(self, *, result: str, started: float, span: Span) -> None:
         """Record one terminal result without identifiers or request content."""
@@ -171,9 +181,22 @@ class GenericRobotAdapter(generic_robot_adapter_pb2_grpc.GenericRobotAdapterServ
     def Record(self, request, context):  # noqa: N802 - generated gRPC interface
         """Author and append one observation or Outcome."""
 
+        metadata = tuple((item.key, item.value) for item in context.invocation_metadata())
+        try:
+            parent = extract_grpc_metadata(metadata)
+        except PropagationError:
+            return _abort(context, grpc.StatusCode.INVALID_ARGUMENT, "trace context is invalid")
+        parent_span = trace.get_current_span(parent).get_span_context()
+        if (
+            not request.HasField("context")
+            or request.context.trace_id != parent_span.trace_id.to_bytes(16, "big")
+            or request.context.span_id != parent_span.span_id.to_bytes(8, "big")
+        ):
+            return _abort(context, grpc.StatusCode.INVALID_ARGUMENT, "trace context does not match")
+
         started = perf_counter()
         result = "error"
-        with self._signals.receive_span() as span:
+        with self._signals.receive_span(parent) as span:
             try:
                 response = self._record(request, context)
                 result = _telemetry_result(response.status)
@@ -214,7 +237,7 @@ class GenericRobotAdapter(generic_robot_adapter_pb2_grpc.GenericRobotAdapterServ
             append_response = self._engramd.AppendEvents(
                 append_request,
                 timeout=self._config.append_timeout_seconds,
-                metadata=(("traceparent", _traceparent(request.context)),),
+                metadata=inject_grpc_metadata(),
             )
         except grpc.RpcError as error:
             if error.code() in (grpc.StatusCode.UNAVAILABLE, grpc.StatusCode.DEADLINE_EXCEEDED):
@@ -438,10 +461,6 @@ def _batch_hash(event_wire: bytes) -> bytes:
     return hashlib.sha256(
         _BATCH_HASH_DOMAIN + struct.pack(">Q", 1) + struct.pack(">Q", len(event_wire)) + event_wire
     ).digest()
-
-
-def _traceparent(context) -> str:
-    return f"00-{context.trace_id.hex()}-{context.span_id.hex()}-01"
 
 
 def _is_numeric_loopback_endpoint(endpoint: str) -> bool:

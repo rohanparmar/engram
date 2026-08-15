@@ -22,6 +22,10 @@ The service emits the reviewed `adapter.receive` span plus
 `engram.adapter.records` and `engram.adapter.duration` instruments. Their only
 attributes are the low-cardinality operation, result, and gRPC system; record,
 tenant, site, actor, robot, Event, payload, and evidence values are excluded.
+The caller must provide one valid `traceparent` matching the protobuf trace and
+span IDs. Missing, forbidden, malformed, or mismatched carriers fail closed;
+the adapter span becomes the parent of the fresh trace-only carrier sent to
+engramd. The local collector allowlists and redacts both adapter metrics.
 
 This is a library/service candidate, not a production daemon package. The
 identity cache is bounded and process-local, the engramd hop is plaintext

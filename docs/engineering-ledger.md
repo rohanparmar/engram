@@ -9584,10 +9584,14 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   that retains Evidence and permits those two exact event types for the public
   fixture identity. Generated Rust/Python/C++/TypeScript bindings and
   compatibility baseline sequence 5 carry the protocol addition.
-- **Observed evidence:** Generic conformance passed 4/4, including independent
+- **Observed evidence:** Generic conformance passed 5/5, including independent
   Event hash/signature verification, exact accepted/retry wire reuse, and
   changed-content rejection, plus low-cardinality adapter span/count/duration
-  telemetry with no record identity. LeRobot passed 6/6 for canonical bridging,
+  telemetry with no record identity. It also proves caller-to-adapter-to-Edge
+  trace parentage and fail-closed missing/forbidden/mismatched carriers. The
+  collector allowlists both adapter metrics; its hostile fixture and future
+  Compose runtime gate cover their redacted Prometheus path. LeRobot passed 6/6
+  for canonical bridging,
   relational ordering, byte-exact round trip, malformed data, oversize rows,
   and retained-artifact mutation. Rust schema and source-policy suites passed
   4/4 and 1/1; Python crypto admission passed 18/18. Affected Edge/Hub
