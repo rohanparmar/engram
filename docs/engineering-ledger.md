@@ -9657,3 +9657,17 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   decision; reducer, runtime wiring, fault/property/process tests, and final
   report evidence remain the next implementation PR. Fixed-point review
   evidence is recorded on PR #94 before merge.
+
+## 2026-08-15 — EMP-RFC 0002 acceptance merge receipt
+
+- Ready publication PR [#94](https://github.com/rohanparmar/engram/pull/94)
+  merged reviewed head `318cb5bdfcd26b41d861fbc5dcf77f6330c1486b`
+  to `main` as `1bda260f23b8606f53197742b48405859b6f4ebe`.
+- Pre-merge live state was non-draft and `MERGEABLE`/`CLEAN`, with zero review
+  threads, submitted reviews, or hosted checks while repository Actions
+  remained disabled through 2026-08-31. The public fixed-point review receipt
+  recorded zero remaining substantive P0-P2 Standards or Spec findings after
+  remediation.
+- Post-merge live state showed PR #94 `MERGED`, `origin/main` at the merge SHA,
+  and zero open PRs. EMP-RFC 0002 is now the accepted source of truth; formal
+  M3-010 remains `TODO` pending its dependencies and runtime evidence.
