@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <functional>
@@ -13,6 +14,7 @@
 #include <string>
 #include <thread>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "engram_ros/lifecycle_node.hpp"
@@ -135,11 +137,14 @@ TEST_F(LifecycleNodeTest, LifecycleAdmitsOnlyActiveExactTopicBytesAndBindingMeta
 
   auto item = adapter->try_take();
   ASSERT_TRUE(item.has_value());
-  EXPECT_EQ(item->serialized_bytes, serialize(active_message));
-  EXPECT_EQ(item->metadata.source_binding->topic_name, topic);
-  EXPECT_EQ(item->metadata.source_binding->topic_type, "std_msgs/msg/String");
-  EXPECT_EQ(item->metadata.source_binding->source_binding_id, "front-camera-binding");
-  EXPECT_EQ(item->metadata.configured_clock_uncertainty_ms, 7U);
+  EXPECT_TRUE(std::ranges::equal(item->exact_bytes(), serialize(active_message)));
+  EXPECT_EQ(item->binding().resolved_topic(), topic);
+  EXPECT_EQ(item->binding().interface_type(), "std_msgs/msg/String");
+  EXPECT_EQ(item->binding().serialization_format(), "cdr");
+  EXPECT_EQ(item->binding().source_binding_id(), "front-camera-binding");
+  const auto* live = std::get_if<LiveDdsProvenance>(&item->provenance());
+  ASSERT_NE(live, nullptr);
+  EXPECT_EQ(live->configured_clock_uncertainty_ms, 7U);
   EXPECT_EQ(adapter->result_count(IntakeResult::kAccepted), 1U);
 
   ASSERT_EQ(adapter->deactivate(result).id(), lifecycle_msgs::msg::State::PRIMARY_STATE_INACTIVE);

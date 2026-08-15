@@ -2,10 +2,18 @@
 
 `engram_ros` is the lifecycle-managed ROS 2 intake seam. It subscribes to one
 exact configured topic and type while active, retains a bounded owned copy of
-serialized bytes with RMW timestamps and shared immutable configured-binding
-metadata, and exposes them through `try_take()` for the canonical worker. The
+serialized bytes with RMW provenance and a frozen configured binding, and
+exposes them through `try_take()` for the future canonical worker. The
 subscription does no decoding, hashing, Protobuf construction, gRPC calls, or
 transform resolution.
+
+The same adapter-internal `CapturedRosInput` shape also receives exact stored
+bytes from `DirectMcapReader`, which opens MCAP through the pinned Lyrical
+rosbag2 storage stack without replaying through DDS. Both paths retain the
+configured topic, interface type, serialization format, optional type hash,
+source-binding label, and exact serialized bytes. `same_captured_content()`
+compares only those frozen facts. It is deliberately not `ros-semantic-v1` or
+EventEnvelope equality and it excludes live/recorded transport provenance.
 
 Configuration is fail-closed. `input.topic`, `input.type`,
 `input.source_binding_id`, and an explicit `clock.uncertainty_ms` in the
@@ -35,7 +43,22 @@ Lyrical Base image pinned in the Dockerfile:
 docker build --progress=plain -f adapters/ros2/Dockerfile .
 ```
 
+The rosbag2 public reader surfaces stored bytes, topic metadata, and timestamps,
+but not a physical MCAP record coordinate or per-message channel association;
+in the pinned runtime it also surfaced sequence zero for a fixture written with
+sequence seven. `DirectMcapReader` therefore records a filtered-reader index
+and an optional sequence without inventing missing provenance. Topic filtering
+is only an optimization: open independently validates exact topic metadata and
+fails closed on missing, ambiguous, or mismatched topic/type/format/hash facts.
+An empty type hash remains explicit and matches only an equally empty configured
+hash; it is not claimed to satisfy the Draft RFC's proposed non-empty-hash rule.
+
 This slice intentionally stops before EMP conversion, hashing, durable append,
-engramd/gRPC delivery, MCAP equivalence, tf2 lookup, or transform fallback. In
-particular it cannot fabricate an identity transform: no transform is produced
-at this boundary.
+engramd/gRPC delivery, canonical ROS/MCAP Event equality, artifact identity and
+preflight limits, tf2 lookup, clock authority, or transform fallback. A future
+production artifact reader must use the pinned low-level MCAP API (or an
+equivalent reviewed adapter) to retain version-tagged record coordinates,
+enforce file/chunk/metadata bounds before upstream allocation, verify one
+authorized immutable artifact through EOF, and quarantine partial reads. In
+particular this boundary cannot fabricate an identity transform, clock
+certainty, application identity, or durable acknowledgement.

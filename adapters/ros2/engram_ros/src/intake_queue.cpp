@@ -2,6 +2,7 @@
 
 #include <new>
 #include <utility>
+#include <variant>
 
 namespace engram_ros {
 
@@ -58,12 +59,13 @@ void BoundedIntakeQueue::clear() noexcept {
 }
 
 IntakeResult BoundedIntakeQueue::try_push(
-    IntakeMetadata metadata, const std::span<const std::uint8_t> serialized_bytes) noexcept {
+    RosBindingHandle binding, LiveDdsProvenance provenance,
+    const std::span<const std::uint8_t> serialized_bytes) noexcept {
   const auto validation = validate_intake_limits(limits_);
   if (validation != IntakeResult::kAccepted) {
     return validation;
   }
-  if (metadata.source_binding == nullptr) {
+  if (binding == nullptr) {
     return IntakeResult::kInvalidSourceConfiguration;
   }
   if (serialized_bytes.size() > limits_.max_message_bytes) {
@@ -83,8 +85,12 @@ IntakeResult BoundedIntakeQueue::try_push(
   }
 
   try {
-    items_.push_back({.metadata = std::move(metadata),
-                      .serialized_bytes = {serialized_bytes.begin(), serialized_bytes.end()}});
+    auto captured = capture_ros_input(std::move(binding), std::move(provenance), serialized_bytes,
+                                      limits_.max_message_bytes);
+    if (const auto* error = std::get_if<CaptureError>(&captured); error != nullptr) {
+      return *error == CaptureError::kOversize ? IntakeResult::kOversize : IntakeResult::kQueueFull;
+    }
+    items_.push_back(std::get<CapturedRosInput>(std::move(captured)));
   } catch (const std::bad_alloc&) {
     return IntakeResult::kQueueFull;
   }
@@ -92,7 +98,7 @@ IntakeResult BoundedIntakeQueue::try_push(
   return IntakeResult::kAccepted;
 }
 
-std::optional<IntakeItem> BoundedIntakeQueue::try_pop() noexcept {
+std::optional<CapturedRosInput> BoundedIntakeQueue::try_pop() noexcept {
   std::unique_lock lock(mutex_, std::try_to_lock);
   if (!lock.owns_lock() || items_.empty()) {
     return std::nullopt;
@@ -100,7 +106,7 @@ std::optional<IntakeItem> BoundedIntakeQueue::try_pop() noexcept {
 
   auto item = std::move(items_.front());
   items_.pop_front();
-  byte_count_ -= item.serialized_bytes.size();
+  byte_count_ -= item.byte_size();
   return item;
 }
 
