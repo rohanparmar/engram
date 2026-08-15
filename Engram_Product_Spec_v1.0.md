@@ -5409,12 +5409,19 @@ When disconnected from the Hub:
 
 #### Degraded modes
 
+The canonical summary and recovery contract is
+[EMP-RFC 0002](docs/rfcs/0002-edge-degraded-mode-taxonomy.md). From least to
+most restrictive:
+
 - `NORMAL`;
-- `LOCAL_ONLY`;
-- `CONSERVATIVE`;
-- `VERIFY_ALL_PROTECTED`;
-- `READ_ONLY_MEMORY`;
-- `STOP_PROTECTED_ACTIONS`.
+- `OFFLINE_READY`;
+- `VERIFY_ONLY`;
+- `ABSTAIN_PROTECTED`;
+- `SAFE_STOP_MEMORY`.
+
+These modes are restrictions, never permission. Exact reason codes and the
+operational envelope carry distinctions that must not be inferred from a mode
+name alone.
 
 ### 16. Shift and calibration monitoring
 

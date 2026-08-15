@@ -10,6 +10,7 @@ Implementations should not silently substitute weaker meanings.
 | Belief | Engram's current defeasible adjudication over claims, including probability, status, validity, lineage, and actionability. |
 | Claim | A proposed assertion about the world. It may be wrong, stale, disputed, or scoped. |
 | Decision | The recorded result governing use of memory, such as `USE`, `INSPECT`, `ASK`, `IGNORE`, `ABSTAIN`, or `DENY`. |
+| Degraded mode | The conservative Edge runtime summary `NORMAL`, `OFFLINE_READY`, `VERIFY_ONLY`, `ABSTAIN_PROTECTED`, or `SAFE_STOP_MEMORY`. It restricts memory behavior and never grants Authority or commands a robot emergency stop. |
 | Edge | The robot-local Engram runtime responsible for durable capture, bounded query/policy behavior, offline operation, and synchronization. |
 | EMP | Engram Memory Protocol, the versioned Protobuf/gRPC contract between implementations. |
 | Entity | A durable identity hypothesis for a person, object, place, robot, organization, or other world participant. |
