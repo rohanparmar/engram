@@ -10053,3 +10053,60 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   but accepted semantics and immutable history cannot be silently rewritten.
   A semantic change requires a superseding RFC; retained event wire and receipts
   must remain intact.
+
+## 2026-08-15 — M3-004B bounded site artifact comparison hints
+
+- **Status and completion boundary:** The feature branch implements the real
+  Draft `SyncHello.local_artifact_versions` to
+  `SyncHelloAck.site_artifact_versions` path on
+  `origin/main@76088e3bb36b1fba83af0bc8936d4086cf307d02`. Formal M3-004 remains
+  `TODO`; this slice does not change its task-graph state or claim completion of
+  authenticated production sync, package distribution, or package activation.
+- **Protocol decision:** Product Spec section 8 defines the Hub response as the
+  current site versions. The Hub therefore returns the complete configured
+  snapshot on every successful handshake. It does not compute a diff or omit a
+  matching entry based on the unauthenticated Edge inventory. Input order is
+  accepted and output is canonicalized by artifact name.
+- **Implemented path:** Shared validation permits at most 256 unique names,
+  requires name/version visible-ASCII tokens of at most 256 bytes and exact
+  32-byte hashes, and fails closed on malformed collections. Edge has a
+  fallible local-inventory configuration seam and sends it through the real
+  reconnecting client. Hub validates the assertion before any database session
+  effect and has a fallible complete-snapshot injection seam. Edge validates
+  the response and exposes comparison-only `artifact_update_hints` through the
+  negotiated session and public run summary.
+- **Observed tests:** The initial Edge test failed at the missing
+  `ValidatedHelloAck` hint accessor, and the first local-inventory test failed
+  at the old five-argument HELLO builder, establishing both TDD seams. Focused
+  Core artifact tests passed 2/2; Edge sync protocol tests passed 12/12; Hub
+  pure state tests passed 8/8. Disposable PostgreSQL passed the generated Hub
+  client case 1/1 and the full Edge-client lost-Ack/replay/idle case 1/1. The
+  latter proves a matching Edge assertion does not suppress the full canonical
+  Hub snapshot and proves the same hints survive replay and idle reconnect.
+- **Edge cases and decisions:** Empty snapshots are valid and remain the honest
+  local-binary default because no authoritative active-site artifact snapshot
+  is configured. Unordered valid input is sorted; duplicate names, oversized
+  collections, non-visible or oversized tokens, and wrong-length hashes are
+  rejected. Edge-only names are bounded assertions with no effect on Hub
+  output. A hint does not prove installation, compatibility, signature
+  validity, downloadability, staging, activation, rollback authority, or human
+  approval.
+- **Guidance and future tasks:** Production composition must atomically source
+  the full snapshot from authoritative active policy/model/schema heads.
+  M3-001 and the package-owning M4-005/M7-009/M8-011 work must define and prove
+  signed offer/download/stage/activate/rollback behavior and required approval
+  gates. Callers may compare or schedule future work from hints, but must not
+  apply them directly.
+- **Rollback and provenance:** No migration, generated binding, external
+  dependency, retained package state, physical action, or production data
+  mutation is introduced. Reverting this code stops hint exchange and leaves
+  existing Event/session history untouched; any future installed package must
+  use its owning rollback authority.
+- **Validation closeout:** Core/Edge/Hub all-target tests and strict Clippy pass;
+  both changed disposable-PostgreSQL generated-client cases pass 1/1. Rust
+  formatting and diff checks pass. Root `just fmt` stops after Rust/Python at
+  missing `clang-format`; `just lint` reaches conformance and `just test`
+  reaches the license-policy negative fixture before both stop at missing
+  `pnpm`. These aggregate tool boundaries are unavailable, not product-code
+  failures or passing claims. Hosted Actions remain disabled through
+  2026-08-31.

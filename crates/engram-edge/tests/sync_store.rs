@@ -88,6 +88,7 @@ fn validated_hello(scope: &LocalSyncScope, cursor: &SyncCursor) -> ValidatedHell
     let request = build_hello(
         scope,
         &offered,
+        &[],
         Some(cursor.clone()),
         uuid_v7(91),
         uuid_v7(92),

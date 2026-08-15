@@ -10,7 +10,8 @@ use ed25519_dalek::SigningKey;
 use engram_core::event::{decode_and_validate, evidence_object_schema_registration};
 use engram_core::proto::engram_memory_service_client::EngramMemoryServiceClient;
 use engram_core::proto::{
-    sync_message, EventEnvelope, EvidenceKind, HubDurabilityReceipt, SyncCursor, SyncMessage,
+    sync_message, ArtifactVersion, EventEnvelope, EvidenceKind, HubDurabilityReceipt, SyncCursor,
+    SyncMessage,
 };
 use engram_core::signature::{sign, KeyValidity, SigningKeyRecord};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
@@ -192,12 +193,16 @@ async fn edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effe
     seed_edge_ledger(&ledger_path, &event_wire);
 
     let registrations = Box::leak(Box::new([evidence_object_schema_registration()]));
-    let handler = LocalSyncHandler::new(database_url, hub_scope(), registrations, POLICY);
+    let handler = LocalSyncHandler::new(database_url, hub_scope(), registrations, POLICY)
+        .try_with_site_artifact_versions(site_artifacts())
+        .expect("site artifact snapshot is valid");
     let (endpoint, stop, server) = start_server(handler).await;
     let scope = edge_scope();
     let peer_id = uuid(PEER_ID).into_bytes();
     let config = LocalSyncConfig::try_new(endpoint.clone(), peer_id, scope)
-        .expect("loopback local sync configuration is valid");
+        .expect("loopback local sync configuration is valid")
+        .try_with_local_artifact_versions(vec![site_artifacts()[0].clone()])
+        .expect("local artifact assertion is valid");
 
     let lost = timeout(
         Duration::from_secs(10),
@@ -221,6 +226,7 @@ async fn edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effe
     .expect("pending Event operation replays after the lost Ack");
     assert_eq!(replay.batches_applied, 1);
     assert_eq!(replay.events_resolved, 1);
+    assert_eq!(replay.artifact_update_hints, site_artifacts());
     let first = edge_sync_facts(&ledger_path);
     assert_eq!(first.operation_count, 1);
     assert_eq!(first.ack_count, 1);
@@ -269,6 +275,7 @@ async fn edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effe
     .expect("reconnect resumes from the persisted cursor and closes idle");
     assert_eq!(idle.batches_applied, 0);
     assert_eq!(idle.events_resolved, 0);
+    assert_eq!(idle.artifact_update_hints, site_artifacts());
     let second = edge_sync_facts(&ledger_path);
     assert_eq!(
         second, first,
@@ -444,6 +451,7 @@ async fn commit_hub_event_and_drop_ack(
     let hello = build_hello(
         &scope,
         &offered_versions,
+        &[],
         None,
         Uuid::now_v7().into_bytes(),
         Uuid::now_v7().into_bytes(),
@@ -1306,6 +1314,21 @@ fn edge_scope() -> EdgeLocalSyncScope {
 
 fn uuid(value: &str) -> Uuid {
     Uuid::parse_str(value).expect("checked-in fixture UUID is valid")
+}
+
+fn site_artifacts() -> Vec<ArtifactVersion> {
+    vec![
+        ArtifactVersion {
+            name: "model/alpha".to_owned(),
+            version: "1".to_owned(),
+            content_hash: vec![0x51; 32],
+        },
+        ArtifactVersion {
+            name: "schema/zeta".to_owned(),
+            version: "2".to_owned(),
+            content_hash: vec![0x52; 32],
+        },
+    ]
 }
 
 #[derive(Clone, Copy)]

@@ -3,9 +3,9 @@ use std::sync::Arc;
 use engram_core::event::evidence_object_schema_registration;
 use engram_core::proto::engram_memory_service_client::EngramMemoryServiceClient;
 use engram_core::proto::{
-    sync_message, Compression, EventAppendReasonCode, EventAppendStatus, HubDurabilityAuthority,
-    ProtocolVersion, RobotManifest, SyncCursor, SyncEventBatch, SyncGoodbye, SyncHello,
-    SyncMessage,
+    sync_message, ArtifactVersion, Compression, EventAppendReasonCode, EventAppendStatus,
+    HubDurabilityAuthority, ProtocolVersion, RobotManifest, SyncCursor, SyncEventBatch,
+    SyncGoodbye, SyncHello, SyncMessage,
 };
 use engram_hub::append::{AppendEvents, AppendFuture, EventBatchSink, TrustedEventScope};
 use engram_hub::grpc::events::GrpcAppendEvents;
@@ -47,7 +47,20 @@ async fn generated_sync_client_replays_exact_batch_and_closes_cleanly() {
     let database_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL")
         .expect("site-ledger test URL supplied by harness");
     let registrations = Box::leak(Box::new([evidence_object_schema_registration()]));
-    let handler = LocalSyncHandler::new(database_url, local_scope(), registrations, POLICY);
+    let handler = LocalSyncHandler::new(database_url, local_scope(), registrations, POLICY)
+        .try_with_site_artifact_versions(vec![
+            ArtifactVersion {
+                name: "schema/zeta".to_owned(),
+                version: "2".to_owned(),
+                content_hash: vec![0x52; 32],
+            },
+            ArtifactVersion {
+                name: "model/alpha".to_owned(),
+                version: "1".to_owned(),
+                content_hash: vec![0x51; 32],
+            },
+        ])
+        .expect("site artifact snapshot is valid");
     let (channel, stop, server) = start_server(handler).await;
     let mut client = EngramMemoryServiceClient::new(channel);
 
@@ -106,6 +119,14 @@ async fn generated_sync_client_replays_exact_batch_and_closes_cleanly() {
             .as_ref()
             .map(|version| version.canonical_semver.as_str()),
         Some(VERSION)
+    );
+    assert_eq!(
+        hello_ack
+            .site_artifact_versions
+            .iter()
+            .map(|artifact| artifact.name.as_str())
+            .collect::<Vec<_>>(),
+        ["model/alpha", "schema/zeta"]
     );
     let session = hello_ack.session.expect("HelloAck carries a session");
     assert_eq!(session.session_id, session_id);
@@ -296,6 +317,11 @@ fn sync_hello(resume_cursor: Option<SyncCursor>) -> SyncHello {
         robot_boot_id: uuid(ROBOT_BOOT_ID).as_bytes().to_vec(),
         protocol_versions: vec![ProtocolVersion {
             canonical_semver: VERSION.to_owned(),
+        }],
+        local_artifact_versions: vec![ArtifactVersion {
+            name: "model/alpha".to_owned(),
+            version: "1".to_owned(),
+            content_hash: vec![0x51; 32],
         }],
         resume_cursor,
         ..SyncHello::default()

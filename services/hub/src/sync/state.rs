@@ -4,6 +4,7 @@ use std::collections::{HashMap, VecDeque};
 use std::error::Error;
 use std::fmt::{Display, Formatter};
 
+use engram_core::artifact::validate_artifact_versions;
 use engram_core::proto::{
     sync_message, EngramErrorCode, SyncCursor, SyncHello, SyncMessage, SyncSession,
 };
@@ -157,6 +158,7 @@ pub enum SyncStateError {
     InvalidOperationDigest,
     UnexpectedMessage,
     InvalidProtocolVersion,
+    InvalidArtifactVersions,
     ProtocolVersion,
     ScopeMismatch,
     AuthorityStale,
@@ -186,6 +188,7 @@ impl SyncStateError {
             | Self::WrongDirection
             | Self::InvalidEnvelope
             | Self::InvalidProtocolVersion
+            | Self::InvalidArtifactVersions
             | Self::UnexpectedMessage => EngramErrorCode::InvalidArgument,
         }
     }
@@ -204,6 +207,7 @@ impl Display for SyncStateError {
             Self::InvalidOperationDigest => "sync operation digest does not bind exact body bytes",
             Self::UnexpectedMessage => "sync message is invalid in the current stream state",
             Self::InvalidProtocolVersion => "sync protocol version offer is invalid",
+            Self::InvalidArtifactVersions => "sync artifact-version assertion is invalid",
             Self::ProtocolVersion => "no valid exact protocol version can be selected",
             Self::ScopeMismatch => "sync assertion does not match trusted scope",
             Self::AuthorityStale => "sync session lease is no longer authoritative",
@@ -670,7 +674,7 @@ impl HubSyncState {
     ///
     /// # Errors
     ///
-    /// Rejects ordering, scope, cursor cross-check, or version failures.
+    /// Rejects ordering, scope, cursor, artifact-assertion, or version failures.
     pub fn validate_hello(&self, raw: &RawSyncMessage) -> Result<ValidatedHello, SyncStateError> {
         if self.phase != StreamPhase::AwaitingHello
             || raw.kind != BodyKind::Hello
@@ -683,6 +687,8 @@ impl HubSyncState {
             return Err(SyncStateError::UnexpectedMessage);
         };
         validate_hello_scope(&self.scope, hello)?;
+        validate_artifact_versions(&hello.local_artifact_versions)
+            .map_err(|_| SyncStateError::InvalidArtifactVersions)?;
         let local = self
             .local_versions
             .iter()

@@ -106,7 +106,7 @@ impl Display for LocalSyncError {
 impl Error for LocalSyncError {}
 
 /// Bounded receipt for one clean local session.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct LocalSyncRunSummary {
     /// Event batches transactionally resolved during this connection.
     pub batches_applied: u64,
@@ -116,6 +116,8 @@ pub struct LocalSyncRunSummary {
     pub evidence_uploaded: u64,
     /// Exact Evidence items acknowledged durable by the local Hub candidate.
     pub evidence_durable: u64,
+    /// Complete validated Hub site artifact snapshot, for comparison only.
+    pub artifact_update_hints: Vec<engram_core::proto::ArtifactVersion>,
 }
 
 /// Opens one stream, uploads all currently eligible local Events, and closes.
@@ -407,7 +409,10 @@ async fn synchronize_store_until_idle(
         .evidence_upload()
         .map(|_| guarded_store_operation(health.as_deref(), || EvidenceQueue::open(ledger_path)))
         .transpose()?;
-    let mut summary = LocalSyncRunSummary::default();
+    let mut summary = LocalSyncRunSummary {
+        artifact_update_hints: session.artifact_update_hints().to_vec(),
+        ..LocalSyncRunSummary::default()
+    };
     loop {
         let identity = BatchIdentity::try_new(new_id(), new_id(), new_id())
             .map_err(|_| LocalSyncError::LocalInvariant)?;
@@ -494,6 +499,7 @@ async fn establish_local_sync(
     let hello = build_hello(
         &scope,
         &offered_versions,
+        config.local_artifact_versions(),
         resume_cursor.clone(),
         new_id(),
         new_id(),
