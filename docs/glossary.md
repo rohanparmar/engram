@@ -10,6 +10,7 @@ Implementations should not silently substitute weaker meanings.
 | Belief | Engram's current defeasible adjudication over claims, including probability, status, validity, lineage, and actionability. |
 | Claim | A proposed assertion about the world. It may be wrong, stale, disputed, or scoped. |
 | Decision | The recorded result governing use of memory, such as `USE`, `INSPECT`, `ASK`, `IGNORE`, `ABSTAIN`, or `DENY`. |
+| Degraded mode | The conservative Edge runtime summary `NORMAL`, `OFFLINE_READY`, `VERIFY_ONLY`, `ABSTAIN_PROTECTED`, or `SAFE_STOP_MEMORY`. It restricts memory behavior and never grants Authority or commands a robot emergency stop. |
 | Edge | The robot-local Engram runtime responsible for durable capture, bounded query/policy behavior, offline operation, and synchronization. |
 | EMP | Engram Memory Protocol, the versioned Protobuf/gRPC contract between implementations. |
 | Entity | A durable identity hypothesis for a person, object, place, robot, organization, or other world participant. |
@@ -20,6 +21,7 @@ Implementations should not silently substitute weaker meanings.
 | HLC | Hybrid logical clock: physical milliseconds, logical counter, node identifier, and source clock uncertainty used for distributed ordering. |
 | Hub | The site-level source of truth and projection runtime for synchronized events, evidence metadata, entities, claims, beliefs, and decisions. |
 | MemTrust | The risk-aware memory-validity gate evaluated after deterministic policy and current authority. It does not grant permission. |
+| Operational envelope | Restriction-only postures for durable capture, memory reads, verification, and protected actions. An operational envelope never confers permission. |
 | Outcome | The recorded observed result of an Execution, including achieved effects, failures, timing, evidence, and lineage to the governing Action proposal and Decision. Command completion alone does not prove a successful Outcome. |
 | Projection | Rebuildable state derived from append-only history. A projection is not the canonical source event. |
 | Recorded time | When Engram learned or durably stored a fact. It is distinct from world-valid time. |

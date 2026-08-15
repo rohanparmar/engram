@@ -9628,3 +9628,32 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   and zero open PRs. Formal M3-009 remains `TODO`; its incomplete dependencies,
   durable restart spool, catalog-owned Evidence IDs, selected annotated export,
   production workload identity, and M3-012 chaos gate remain future work.
+
+## 2026-08-15 — EMP-RFC 0002 Edge degraded-mode taxonomy accepted
+
+- **Decision:** Non-conflicted maintainer Rohan Parmar accepted
+  [EMP-RFC 0002](rfcs/0002-edge-degraded-mode-taxonomy.md) in ready publication
+  PR [#94](https://github.com/rohanparmar/engram/pull/94). He accepted the five-mode
+  Edge taxonomy `NORMAL`, `OFFLINE_READY`, `VERIFY_ONLY`,
+  `ABSTAIN_PROTECTED`, and `SAFE_STOP_MEMORY` and supplied the required explicit
+  human approval for the locked safety semantics.
+- **Conflict resolution:** Product Specification section 15 now matches task
+  `M3-010`. The six legacy names are removed rather than emitted as aliases;
+  reason codes and an operational envelope preserve their useful distinctions.
+- **Safety boundary:** Modes only restrict memory behavior. They never grant
+  Authority, override deterministic denial, extend expired permission, or
+  command a robot emergency stop. Missing or stale policy or Authority is at
+  least `ABSTAIN_PROTECTED`; critical storage or state-integrity failure is
+  `SAFE_STOP_MEMORY`.
+- **Recovery decision:** Every faulted source must explicitly report healthy.
+  Reconnect, timeout, restart, or a generic clear-all request cannot silently
+  recover another source's fault. No generic operator recovery token is added
+  in the first implementation.
+- **Completion boundary:** This decision resolves the taxonomy blocker but does
+  not mark `M3-010` or its dependencies `DONE`, authorize a release or real-site
+  deployment, or provide runtime evidence. The
+  [operations contract](operations/degraded-modes.md) and
+  [implementation-pending task report](task-reports/M3-010.md) land with the
+  decision; reducer, runtime wiring, fault/property/process tests, and final
+  report evidence remain the next implementation PR. Fixed-point review
+  evidence is recorded on PR #94 before merge.
