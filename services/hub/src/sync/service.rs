@@ -6,13 +6,14 @@ use std::net::IpAddr;
 
 use axum::http::Uri;
 use chrono::{DateTime, Duration, Utc};
+use engram_core::artifact::{canonicalize_artifact_versions, ArtifactVersionError};
 use engram_core::event::EventSchemaRegistration;
 use engram_core::proto::{
-    sync_message, EngramErrorCode, ErrorDetail, EventAppendReasonCode, EventAppendStatus,
-    EvidenceDurabilityAck, EvidenceKind, EvidenceManifestAck, EvidenceManifestResult,
-    EvidenceManifestStatus, EvidenceUploadTicket, HubDurabilityAuthority, HubDurabilityReceipt,
-    PrivacyClass, RetentionClass, SyncError, SyncEventAck, SyncEventResult, SyncGoodbye,
-    SyncHelloAck, SyncMessage,
+    sync_message, ArtifactVersion, EngramErrorCode, ErrorDetail, EventAppendReasonCode,
+    EventAppendStatus, EvidenceDurabilityAck, EvidenceKind, EvidenceManifestAck,
+    EvidenceManifestResult, EvidenceManifestStatus, EvidenceUploadTicket, HubDurabilityAuthority,
+    HubDurabilityReceipt, PrivacyClass, RetentionClass, SyncError, SyncEventAck, SyncEventResult,
+    SyncGoodbye, SyncHelloAck, SyncMessage,
 };
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_evidence::LocalLocator;
@@ -123,6 +124,7 @@ pub struct LocalSyncHandler {
     supported_versions: Vec<String>,
     compatible_major: u64,
     evidence: Option<LocalEvidenceSyncProfile>,
+    site_artifact_versions: Vec<ArtifactVersion>,
 }
 
 impl LocalSyncHandler {
@@ -147,6 +149,7 @@ impl LocalSyncHandler {
                 .collect(),
             compatible_major: build.emp_compatible_major,
             evidence: None,
+            site_artifact_versions: Vec::new(),
         }
     }
 
@@ -155,6 +158,22 @@ impl LocalSyncHandler {
     pub fn with_local_evidence(mut self, profile: LocalEvidenceSyncProfile) -> Self {
         self.evidence = Some(profile);
         self
+    }
+
+    /// Configures the complete current site artifact snapshot advertised in `HELLO_ACK`.
+    ///
+    /// This comparison snapshot conveys no download, signature, staging, or
+    /// activation authority.
+    ///
+    /// # Errors
+    ///
+    /// Rejects malformed, duplicate, or oversized artifact collections.
+    pub fn try_with_site_artifact_versions(
+        mut self,
+        versions: Vec<ArtifactVersion>,
+    ) -> Result<Self, ArtifactVersionError> {
+        self.site_artifact_versions = canonicalize_artifact_versions(versions)?;
+        Ok(self)
     }
 }
 
@@ -173,6 +192,7 @@ impl RawSyncHandler for LocalSyncHandler {
             registry: self.registry,
             policy_bytes: self.policy_bytes,
             evidence: self.evidence.clone(),
+            site_artifact_versions: self.site_artifact_versions.clone(),
             store: None,
             evidence_store: None,
             lease: None,
@@ -189,6 +209,7 @@ pub struct LocalSyncStream {
     registry: &'static [EventSchemaRegistration<'static>],
     policy_bytes: &'static [u8],
     evidence: Option<LocalEvidenceSyncProfile>,
+    site_artifact_versions: Vec<ArtifactVersion>,
     store: Option<PostgresSyncStore<'static>>,
     evidence_store: Option<PostgresEvidenceUploadStore>,
     lease: Option<SessionLease>,
@@ -297,6 +318,7 @@ impl LocalSyncStream {
         self.store = Some(store);
         self.evidence_store = evidence_store;
         let body = SyncHelloAck {
+            site_artifact_versions: self.site_artifact_versions.clone(),
             maximum_event_batch_size: MAXIMUM_EVENT_BATCH_SIZE,
             maximum_evidence_batch_bytes: self
                 .evidence

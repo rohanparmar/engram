@@ -1,19 +1,19 @@
 use engram_core::proto::{
-    sync_message, Compression, EngramErrorCode, ErrorDetail, EventAppendReasonCode,
-    EventAppendStatus, EventEnvelope, EvidenceDurabilityAck, EvidenceKind, EvidenceManifestAck,
-    EvidenceManifestEntry, EvidenceManifestResult, EvidenceManifestStatus, EvidenceUploadTicket,
-    HubDurabilityAuthority, HubDurabilityReceipt, PrivacyClass, ProtocolVersion, RetentionClass,
-    SyncBackpressure, SyncCursor, SyncError, SyncEventAck, SyncEventResult, SyncGoodbye,
-    SyncHelloAck, SyncMessage, SyncSession,
+    sync_message, ArtifactVersion, Compression, EngramErrorCode, ErrorDetail,
+    EventAppendReasonCode, EventAppendStatus, EventEnvelope, EvidenceDurabilityAck, EvidenceKind,
+    EvidenceManifestAck, EvidenceManifestEntry, EvidenceManifestResult, EvidenceManifestStatus,
+    EvidenceUploadTicket, HubDurabilityAuthority, HubDurabilityReceipt, PrivacyClass,
+    ProtocolVersion, RetentionClass, SyncBackpressure, SyncCursor, SyncError, SyncEventAck,
+    SyncEventResult, SyncGoodbye, SyncHelloAck, SyncMessage, SyncSession,
 };
 use engram_core::sync::{operation_digest, ordered_event_batch_hash};
 use engram_edge::sync::protocol::{
     build_event_batch, build_evidence_manifest, build_evidence_upload_complete, build_goodbye,
-    build_heartbeat, build_hello, validate_event_ack, validate_event_ack_with_durable_sequences,
-    validate_evidence_durability_ack, validate_evidence_manifest_ack,
-    validate_evidence_upload_ticket, validate_goodbye, validate_hello_ack, LocalEventResultStatus,
-    LocalEventWire, LocalEvidenceManifestDisposition, LocalSyncScope, ProtocolError,
-    ValidatedHelloAck,
+    build_heartbeat, build_hello, build_hello_with_artifact_versions, validate_event_ack,
+    validate_event_ack_with_durable_sequences, validate_evidence_durability_ack,
+    validate_evidence_manifest_ack, validate_evidence_upload_ticket, validate_goodbye,
+    validate_hello_ack, LocalEventResultStatus, LocalEventWire, LocalEvidenceManifestDisposition,
+    LocalSyncScope, ProtocolError, ValidatedHelloAck,
 };
 use prost::Message;
 use prost_types::Timestamp;
@@ -155,15 +155,28 @@ fn hello_negotiates_one_exact_local_scope_and_presence_aware_cursor() {
     let message_id = v7(10);
     let trace_id = v7(11);
     let offered = vec!["1.0.0-draft.1".to_owned()];
+    let local_artifacts = vec![ArtifactVersion {
+        name: "schema/event-envelope".to_owned(),
+        version: "1.0.0-draft.0".to_owned(),
+        content_hash: vec![0x41; 32],
+    }];
     let resume = cursor(&scope, 12);
-    let hello = build_hello(&scope, &offered, Some(resume.clone()), message_id, trace_id)
-        .expect("valid local Hello");
+    let hello = build_hello_with_artifact_versions(
+        &scope,
+        &offered,
+        &local_artifacts,
+        Some(resume.clone()),
+        message_id,
+        trace_id,
+    )
+    .expect("valid local Hello");
     let Some(sync_message::Body::Hello(body)) = hello.body.as_ref() else {
         panic!("Hello body")
     };
     assert_eq!(body.robot_manifest.as_ref().unwrap().robot_id, v7(3));
     assert_eq!(body.robot_boot_id, v7(4));
     assert_eq!(body.resume_cursor.as_ref(), Some(&resume));
+    assert_eq!(body.local_artifact_versions, local_artifacts);
     assert_eq!(
         body.protocol_versions,
         vec![ProtocolVersion {
@@ -173,6 +186,11 @@ fn hello_negotiates_one_exact_local_scope_and_presence_aware_cursor() {
 
     let session_id = v7(13);
     let ack = SyncHelloAck {
+        site_artifact_versions: vec![ArtifactVersion {
+            name: "schema/event-envelope".to_owned(),
+            version: "1.0.0-draft.1".to_owned(),
+            content_hash: vec![0x42; 32],
+        }],
         maximum_event_batch_size: 32,
         maximum_evidence_batch_bytes: 0,
         selected_version: Some(ProtocolVersion {
@@ -204,6 +222,113 @@ fn hello_negotiates_one_exact_local_scope_and_presence_aware_cursor() {
     assert_eq!(validated.selected_version(), "1.0.0-draft.1");
     assert_eq!(validated.cursor(), &resume);
     assert_eq!(validated.maximum_event_batch_size(), 32);
+    assert_eq!(
+        validated.artifact_update_hints(),
+        [ArtifactVersion {
+            name: "schema/event-envelope".to_owned(),
+            version: "1.0.0-draft.1".to_owned(),
+            content_hash: vec![0x42; 32],
+        }]
+    );
+}
+
+#[test]
+fn hello_canonicalizes_an_unordered_site_artifact_snapshot() {
+    let scope = scope();
+    let offered = vec!["1.0.0-draft.1".to_owned()];
+    let message_id = v7(15);
+    let trace_id = v7(16);
+    let session_id = v7(17);
+    let resume = cursor(&scope, 18);
+    let hello = build_hello(&scope, &offered, Some(resume.clone()), message_id, trace_id).unwrap();
+    let response = hub_message(
+        v7(19),
+        trace_id,
+        session_id,
+        message_id,
+        sync_message::Body::HelloAck(SyncHelloAck {
+            site_artifact_versions: vec![
+                ArtifactVersion {
+                    name: "schema/zeta".to_owned(),
+                    version: "1".to_owned(),
+                    content_hash: vec![0x17; 32],
+                },
+                ArtifactVersion {
+                    name: "model/alpha".to_owned(),
+                    version: "1".to_owned(),
+                    content_hash: vec![0x18; 32],
+                },
+            ],
+            maximum_event_batch_size: 32,
+            selected_version: Some(ProtocolVersion {
+                canonical_semver: "1.0.0-draft.1".to_owned(),
+            }),
+            resume_cursor: Some(resume.clone()),
+            session: Some(SyncSession {
+                session_id: session_id.to_vec(),
+                session_epoch: 1,
+                tenant_id: scope.tenant_id().to_vec(),
+                site_id: scope.site_id().to_vec(),
+                robot_id: scope.robot_id().to_vec(),
+                robot_boot_id: scope.robot_boot_id().to_vec(),
+            }),
+            ..SyncHelloAck::default()
+        }),
+    );
+
+    let validated =
+        validate_hello_ack(&scope, &offered, Some(&resume), false, &hello, &response).unwrap();
+    assert_eq!(
+        validated
+            .artifact_update_hints()
+            .iter()
+            .map(|artifact| artifact.name.as_str())
+            .collect::<Vec<_>>(),
+        ["model/alpha", "schema/zeta"]
+    );
+}
+
+#[test]
+fn hello_ack_rejects_malformed_site_artifact_mapping() {
+    let scope = scope();
+    let offered = vec!["1.0.0-draft.1".to_owned()];
+    let message_id = v7(65);
+    let trace_id = v7(66);
+    let session_id = v7(67);
+    let resume = cursor(&scope, 68);
+    let hello = build_hello(&scope, &offered, Some(resume.clone()), message_id, trace_id).unwrap();
+    let response = hub_message(
+        v7(69),
+        trace_id,
+        session_id,
+        message_id,
+        sync_message::Body::HelloAck(SyncHelloAck {
+            site_artifact_versions: vec![ArtifactVersion {
+                name: "model/alpha".to_owned(),
+                version: "1".to_owned(),
+                content_hash: vec![0x51; 33],
+            }],
+            maximum_event_batch_size: 32,
+            selected_version: Some(ProtocolVersion {
+                canonical_semver: "1.0.0-draft.1".to_owned(),
+            }),
+            resume_cursor: Some(resume.clone()),
+            session: Some(SyncSession {
+                session_id: session_id.to_vec(),
+                session_epoch: 1,
+                tenant_id: scope.tenant_id().to_vec(),
+                site_id: scope.site_id().to_vec(),
+                robot_id: scope.robot_id().to_vec(),
+                robot_boot_id: scope.robot_boot_id().to_vec(),
+            }),
+            ..SyncHelloAck::default()
+        }),
+    );
+
+    assert_eq!(
+        validate_hello_ack(&scope, &offered, Some(&resume), false, &hello, &response),
+        Err(ProtocolError::InvalidAcknowledgement)
+    );
 }
 
 #[test]

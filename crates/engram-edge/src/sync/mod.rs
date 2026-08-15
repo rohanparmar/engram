@@ -7,8 +7,11 @@
 use std::fmt::{Debug, Display, Formatter};
 use std::net::IpAddr;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use axum::http::Uri;
+use engram_core::artifact::canonicalize_artifact_versions;
+use engram_core::proto::ArtifactVersion;
 use sha2::{Digest, Sha256};
 use uuid::{Uuid, Variant};
 
@@ -21,6 +24,56 @@ pub use client::{synchronize_local_events_until_idle, LocalSyncError, LocalSyncR
 
 use protocol::LocalSyncScope;
 
+/// In-process observation of the latest validated Hub artifact snapshot.
+///
+/// This state is comparison-only: it is neither durable installed state nor
+/// authority to download, stage, or activate an artifact.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct ArtifactHintState {
+    inner: Arc<Mutex<ArtifactHintStateInner>>,
+}
+
+#[derive(Debug, Default)]
+struct ArtifactHintStateInner {
+    generation: u64,
+    snapshot: Option<Arc<[ArtifactVersion]>>,
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub(crate) struct ArtifactHintObservation {
+    pub(crate) observed: bool,
+    pub(crate) generation: u64,
+    pub(crate) count: usize,
+}
+
+impl ArtifactHintState {
+    pub(crate) fn observe(&self, snapshot: &[ArtifactVersion]) {
+        let mut inner = self.lock();
+        inner.generation = inner.generation.saturating_add(1);
+        inner.snapshot = Some(Arc::from(snapshot));
+    }
+
+    pub(crate) fn observation(&self) -> ArtifactHintObservation {
+        let inner = self.lock();
+        ArtifactHintObservation {
+            observed: inner.snapshot.is_some(),
+            generation: inner.generation,
+            count: inner.snapshot.as_ref().map_or(0, |snapshot| snapshot.len()),
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn latest(&self) -> Option<Arc<[ArtifactVersion]>> {
+        Some(Arc::clone(self.lock().snapshot.as_ref()?))
+    }
+
+    fn lock(&self) -> MutexGuard<'_, ArtifactHintStateInner> {
+        self.inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+}
+
 /// Explicit peer, Scope, and optional workload-mTLS transport configuration.
 #[derive(Clone)]
 pub struct LocalSyncConfig {
@@ -29,6 +82,7 @@ pub struct LocalSyncConfig {
     scope: LocalSyncScope,
     tls: Option<WorkloadTlsClientConfig>,
     evidence_upload: Option<EvidenceUploadConfig>,
+    local_artifact_versions: Vec<ArtifactVersion>,
 }
 
 /// Private local MCAP root plus out-of-band loopback upload capability.
@@ -62,6 +116,8 @@ pub enum LocalSyncConfigError {
     InvalidTlsConfig,
     /// The Evidence root, upload capability, or expected upload origin is invalid.
     InvalidEvidenceUploadConfig,
+    /// The local artifact inventory violates the bounded Draft profile.
+    InvalidArtifactVersions,
 }
 
 impl Display for LocalSyncConfigError {
@@ -71,6 +127,7 @@ impl Display for LocalSyncConfigError {
             Self::InvalidPeerId => "INVALID_PEER_ID",
             Self::InvalidTlsConfig => "INVALID_TLS_CONFIG",
             Self::InvalidEvidenceUploadConfig => "INVALID_EVIDENCE_UPLOAD_CONFIG",
+            Self::InvalidArtifactVersions => "INVALID_ARTIFACT_VERSIONS",
         })
     }
 }
@@ -93,6 +150,10 @@ impl Debug for LocalSyncConfig {
                 },
             )
             .field("evidence_upload", &self.evidence_upload.is_some())
+            .field(
+                "local_artifact_versions",
+                &self.local_artifact_versions.len(),
+            )
             .finish()
     }
 }
@@ -251,6 +312,7 @@ impl LocalSyncConfig {
             scope,
             tls: None,
             evidence_upload: None,
+            local_artifact_versions: Vec::new(),
         })
     }
 
@@ -288,6 +350,7 @@ impl LocalSyncConfig {
             scope,
             tls: Some(tls),
             evidence_upload: None,
+            local_artifact_versions: Vec::new(),
         })
     }
 
@@ -296,6 +359,23 @@ impl LocalSyncConfig {
     pub fn with_evidence_upload(mut self, evidence_upload: EvidenceUploadConfig) -> Self {
         self.evidence_upload = Some(evidence_upload);
         self
+    }
+
+    /// Declares the Edge's current bounded artifact inventory for the next HELLO.
+    ///
+    /// The declaration is assertion-only and cannot suppress the Hub's complete
+    /// site snapshot or authorize any artifact activation.
+    ///
+    /// # Errors
+    ///
+    /// Rejects malformed, duplicate, or oversized artifact collections.
+    pub fn try_with_local_artifact_versions(
+        mut self,
+        versions: Vec<ArtifactVersion>,
+    ) -> Result<Self, LocalSyncConfigError> {
+        self.local_artifact_versions = canonicalize_artifact_versions(versions)
+            .map_err(|_| LocalSyncConfigError::InvalidArtifactVersions)?;
+        Ok(self)
     }
 
     pub(crate) fn endpoint(&self) -> &str {
@@ -316,6 +396,10 @@ impl LocalSyncConfig {
 
     pub(crate) const fn evidence_upload(&self) -> Option<&EvidenceUploadConfig> {
         self.evidence_upload.as_ref()
+    }
+
+    pub(crate) fn local_artifact_versions(&self) -> &[ArtifactVersion] {
+        &self.local_artifact_versions
     }
 }
 

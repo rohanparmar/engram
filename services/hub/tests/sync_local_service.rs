@@ -3,9 +3,9 @@ use std::sync::Arc;
 use engram_core::event::evidence_object_schema_registration;
 use engram_core::proto::engram_memory_service_client::EngramMemoryServiceClient;
 use engram_core::proto::{
-    sync_message, Compression, EventAppendReasonCode, EventAppendStatus, HubDurabilityAuthority,
-    ProtocolVersion, RobotManifest, SyncCursor, SyncEventBatch, SyncGoodbye, SyncHello,
-    SyncMessage,
+    sync_message, ArtifactVersion, Compression, EventAppendReasonCode, EventAppendStatus,
+    HubDurabilityAuthority, ProtocolVersion, RobotManifest, SyncCursor, SyncEventBatch,
+    SyncGoodbye, SyncHello, SyncMessage,
 };
 use engram_hub::append::{AppendEvents, AppendFuture, EventBatchSink, TrustedEventScope};
 use engram_hub::grpc::events::GrpcAppendEvents;
@@ -18,6 +18,7 @@ use engram_hub::sync::state::{
 use prost::Message;
 use sha2::{Digest, Sha256};
 use tokio::sync::{mpsc, oneshot};
+use tokio_postgres::NoTls;
 use tokio_stream::wrappers::{ReceiverStream, TcpListenerStream};
 use tonic::transport::{Channel, Server};
 use uuid::Uuid;
@@ -46,10 +47,67 @@ const BATCH_HASH_DOMAIN: &[u8] = b"engram.append-events.batch-hash/draft-v1\0";
 async fn generated_sync_client_replays_exact_batch_and_closes_cleanly() {
     let database_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL")
         .expect("site-ledger test URL supplied by harness");
+    let admin_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL")
+        .expect("site-ledger admin URL supplied by harness");
     let registrations = Box::leak(Box::new([evidence_object_schema_registration()]));
-    let handler = LocalSyncHandler::new(database_url, local_scope(), registrations, POLICY);
+    let handler = LocalSyncHandler::new(database_url, local_scope(), registrations, POLICY)
+        .try_with_site_artifact_versions(vec![
+            ArtifactVersion {
+                name: "schema/zeta".to_owned(),
+                version: "2".to_owned(),
+                content_hash: vec![0x52; 32],
+            },
+            ArtifactVersion {
+                name: "model/alpha".to_owned(),
+                version: "1".to_owned(),
+                content_hash: vec![0x51; 32],
+            },
+        ])
+        .expect("site artifact snapshot is valid");
     let (channel, stop, server) = start_server(handler).await;
     let mut client = EngramMemoryServiceClient::new(channel);
+
+    let mut malformed_hello = sync_hello(None);
+    malformed_hello.local_artifact_versions[0]
+        .content_hash
+        .push(0x51);
+    let (malformed_sender, malformed_receiver) = mpsc::channel(1);
+    malformed_sender
+        .send(edge_message(
+            b"malformed-hello",
+            [0; 16],
+            &[],
+            BodyKind::Hello,
+            malformed_hello,
+            sync_message::Body::Hello,
+        ))
+        .await
+        .unwrap();
+    drop(malformed_sender);
+    let mut malformed_inbound = client
+        .synchronize(ReceiverStream::new(malformed_receiver))
+        .await
+        .unwrap()
+        .into_inner();
+    assert!(matches!(
+        malformed_inbound.message().await.unwrap().unwrap().body,
+        Some(sync_message::Body::Error(_))
+    ));
+    assert!(malformed_inbound.message().await.unwrap().is_none());
+
+    let (admin, admin_connection) = tokio_postgres::connect(&admin_url, NoTls).await.unwrap();
+    let admin_connection = tokio::spawn(admin_connection);
+    let session_count: i64 = admin
+        .query_one("SELECT count(*) FROM engram.hub_sync_sessions", &[])
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(
+        session_count, 0,
+        "malformed HELLO must fail before any durable session row"
+    );
+    drop(admin);
+    admin_connection.await.unwrap().unwrap();
 
     let (lost_sender, lost_receiver) = mpsc::channel(4);
     lost_sender
@@ -106,6 +164,14 @@ async fn generated_sync_client_replays_exact_batch_and_closes_cleanly() {
             .as_ref()
             .map(|version| version.canonical_semver.as_str()),
         Some(VERSION)
+    );
+    assert_eq!(
+        hello_ack
+            .site_artifact_versions
+            .iter()
+            .map(|artifact| artifact.name.as_str())
+            .collect::<Vec<_>>(),
+        ["model/alpha", "schema/zeta"]
     );
     let session = hello_ack.session.expect("HelloAck carries a session");
     assert_eq!(session.session_id, session_id);
@@ -296,6 +362,11 @@ fn sync_hello(resume_cursor: Option<SyncCursor>) -> SyncHello {
         robot_boot_id: uuid(ROBOT_BOOT_ID).as_bytes().to_vec(),
         protocol_versions: vec![ProtocolVersion {
             canonical_semver: VERSION.to_owned(),
+        }],
+        local_artifact_versions: vec![ArtifactVersion {
+            name: "model/alpha".to_owned(),
+            version: "1".to_owned(),
+            content_hash: vec![0x51; 32],
         }],
         resume_cursor,
         ..SyncHello::default()

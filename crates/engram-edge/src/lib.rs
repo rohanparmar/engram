@@ -71,7 +71,7 @@ use crate::sync::protocol::LocalSyncScope;
 use crate::sync::{EvidenceUploadConfig, LocalSyncConfig, WorkloadTlsClientConfig};
 
 const RECEIPT_SCHEMA_VERSION: u8 = 1;
-const HEALTH_SCHEMA_VERSION: u8 = 2;
+const HEALTH_SCHEMA_VERSION: u8 = 3;
 const SCHEDULER_BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 const HEALTH_DRAIN_TIMEOUT: Duration = Duration::from_millis(500);
 const ADAPTER_DRAIN_TIMEOUT: Duration = Duration::from_secs(2);
@@ -779,11 +779,12 @@ async fn serve(
     let adapter_bind = adapter.as_ref().map(|runtime| runtime.bind);
     let mut adapter_shutdown = adapter.as_mut().and_then(|runtime| runtime.shutdown.take());
     let sync_configured = sync.is_some();
+    let artifact_hints = crate::sync::ArtifactHintState::default();
     let (sync_shutdown, sync_task) = if let Some(sync) = sync {
         let (shutdown, receiver) = watch::channel(false);
         let path = ledger_path.clone();
         let sync_health = degraded_modes.clone();
-        let task = spawn_local_sync(path, *sync, receiver, sync_health);
+        let task = spawn_local_sync(path, *sync, receiver, sync_health, artifact_hints.clone());
         (Some(shutdown), Some(task))
     } else {
         (None, None)
@@ -794,6 +795,7 @@ async fn serve(
     let health_state = HealthState {
         degraded_modes: degraded_modes.clone(),
         sync_configured,
+        artifact_hints,
     };
     let server = axum::serve(listener, health_router(health_state))
         .with_graceful_shutdown(async {
@@ -1144,12 +1146,14 @@ fn spawn_local_sync(
     config: LocalSyncConfig,
     shutdown: watch::Receiver<bool>,
     degraded_modes: DegradedModes,
+    artifact_hints: crate::sync::ArtifactHintState,
 ) -> tokio::task::JoinHandle<()> {
     tokio::spawn(Box::pin(crate::sync::run_reconnecting_local_event_sync(
         path,
         config,
         shutdown,
         degraded_modes,
+        artifact_hints,
     )))
 }
 
@@ -1291,6 +1295,7 @@ pub fn write_failure_receipt(error: DaemonError, json: bool) {
 struct HealthState {
     degraded_modes: DegradedModes,
     sync_configured: bool,
+    artifact_hints: crate::sync::ArtifactHintState,
 }
 
 fn health_router(state: HealthState) -> Router {
@@ -1330,6 +1335,7 @@ async fn ready(State(state): State<HealthState>) -> (StatusCode, Json<ReadyRespo
 
 async fn health(State(state): State<HealthState>) -> Json<HealthResponse> {
     let snapshot = state.degraded_modes.snapshot();
+    let artifact_hints = state.artifact_hints.observation();
     Json(HealthResponse {
         schema_version: HEALTH_SCHEMA_VERSION,
         status: snapshot.mode.code(),
@@ -1368,6 +1374,11 @@ async fn health(State(state): State<HealthState>) -> Json<HealthResponse> {
             state_machine: snapshot.components.state_machine.code(),
             queue_pressure: "UNKNOWN",
             storage_pressure: "UNKNOWN",
+        },
+        artifact_update_hints: ArtifactHintHealthResponse {
+            observed: artifact_hints.observed,
+            generation: artifact_hints.generation,
+            count: artifact_hints.count,
         },
         version: version_value(),
     })
@@ -1647,7 +1658,15 @@ struct HealthResponse {
     reasons: Vec<ReasonResponse>,
     operational_envelope: OperationalEnvelopeResponse,
     components: ComponentStates,
+    artifact_update_hints: ArtifactHintHealthResponse,
     version: serde_json::Value,
+}
+
+#[derive(Serialize)]
+struct ArtifactHintHealthResponse {
+    observed: bool,
+    generation: u64,
+    count: usize,
 }
 
 #[derive(Serialize)]
@@ -2073,18 +2092,43 @@ mod tests {
     #[tokio::test]
     async fn configured_local_sync_is_visible_without_claiming_hub_connectivity() {
         let degraded_modes = capture_only_degraded_modes().expect("valid capture-only reducer");
+        let artifact_hints = crate::sync::ArtifactHintState::default();
         let Json(configured) = health(State(HealthState {
             degraded_modes: degraded_modes.clone(),
             sync_configured: true,
+            artifact_hints: artifact_hints.clone(),
         }))
         .await;
         assert_eq!(configured.status, "OFFLINE_READY");
         assert_eq!(configured.components.hub, "DISCONNECTED");
         assert_eq!(configured.components.sync_client, "CONFIGURED_LOCAL_ONLY");
+        assert!(!configured.artifact_update_hints.observed);
+        assert_eq!(configured.artifact_update_hints.generation, 0);
+        assert_eq!(configured.artifact_update_hints.count, 0);
+
+        artifact_hints.observe(&[engram_core::proto::ArtifactVersion {
+            name: "model/private-name".to_owned(),
+            version: "private-version".to_owned(),
+            content_hash: vec![0x51; 32],
+        }]);
+        let Json(observed) = health(State(HealthState {
+            degraded_modes: degraded_modes.clone(),
+            sync_configured: true,
+            artifact_hints: artifact_hints.clone(),
+        }))
+        .await;
+        assert!(observed.artifact_update_hints.observed);
+        assert_eq!(observed.artifact_update_hints.generation, 1);
+        assert_eq!(observed.artifact_update_hints.count, 1);
+        let wire = serde_json::to_string(&observed).expect("health response serializes");
+        assert!(!wire.contains("private-name"));
+        assert!(!wire.contains("private-version"));
+        assert!(!wire.contains("content_hash"));
 
         let Json(default) = health(State(HealthState {
             degraded_modes,
             sync_configured: false,
+            artifact_hints: crate::sync::ArtifactHintState::default(),
         }))
         .await;
         assert_eq!(default.components.sync_client, "UNAVAILABLE");
@@ -2134,6 +2178,7 @@ mod tests {
         let state = HealthState {
             degraded_modes: modes.clone(),
             sync_configured: true,
+            artifact_hints: crate::sync::ArtifactHintState::default(),
         };
 
         let Json(normal) = health(State(state.clone())).await;

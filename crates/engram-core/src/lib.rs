@@ -2,6 +2,7 @@
 
 //! Shared, deterministic Engram domain contracts.
 
+pub mod artifact;
 pub mod claim;
 pub mod claim_edge;
 pub mod entity;

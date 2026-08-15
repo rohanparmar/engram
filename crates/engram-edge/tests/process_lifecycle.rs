@@ -503,7 +503,7 @@ fn daemon_is_offline_ready_and_sigterm_checkpoints_before_successful_exit() {
     assert_eq!(ready["hub"], "DISCONNECTED");
 
     let health = get_json(&daemon.health_bind, "/health");
-    assert_eq!(health["schema_version"], 2);
+    assert_eq!(health["schema_version"], 3);
     assert_eq!(health["status"], "OFFLINE_READY");
     assert_eq!(health["degraded_mode"], "OFFLINE_READY");
     assert_eq!(health["transition_generation"], 3);
@@ -523,6 +523,9 @@ fn daemon_is_offline_ready_and_sigterm_checkpoints_before_successful_exit() {
     assert_eq!(health["components"]["ledger"], "READY");
     assert_eq!(health["components"]["event_outbox"], "READY");
     assert_eq!(health["components"]["evidence_queue"], "READY");
+    assert_eq!(health["artifact_update_hints"]["observed"], false);
+    assert_eq!(health["artifact_update_hints"]["generation"], 0);
+    assert_eq!(health["artifact_update_hints"]["count"], 0);
     assert_eq!(health["components"]["hub"], "DISCONNECTED");
     assert_eq!(health["components"]["sync_client"], "UNAVAILABLE");
     assert_eq!(health["components"]["query_cache"], "NOT_REQUIRED");

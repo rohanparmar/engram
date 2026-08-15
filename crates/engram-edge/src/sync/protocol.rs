@@ -12,12 +12,14 @@ use std::net::IpAddr;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::http::Uri;
+use engram_core::artifact::canonicalize_artifact_versions;
 use engram_core::proto::{
-    sync_message, Compression, EngramErrorCode, ErrorDetail, EventAppendReasonCode,
-    EventAppendStatus, EventEnvelope, EvidenceDurabilityAck, EvidenceKind, EvidenceManifest,
-    EvidenceManifestEntry, EvidenceManifestStatus, EvidenceUploadComplete, HubDurabilityAuthority,
-    HubDurabilityReceipt, PrivacyClass, ProtocolVersion, RetentionClass, RobotManifest, SyncCursor,
-    SyncEventAck, SyncEventBatch, SyncGoodbye, SyncHeartbeat, SyncHello, SyncMessage,
+    sync_message, ArtifactVersion, Compression, EngramErrorCode, ErrorDetail,
+    EventAppendReasonCode, EventAppendStatus, EventEnvelope, EvidenceDurabilityAck, EvidenceKind,
+    EvidenceManifest, EvidenceManifestEntry, EvidenceManifestStatus, EvidenceUploadComplete,
+    HubDurabilityAuthority, HubDurabilityReceipt, PrivacyClass, ProtocolVersion, RetentionClass,
+    RobotManifest, SyncCursor, SyncEventAck, SyncEventBatch, SyncGoodbye, SyncHeartbeat, SyncHello,
+    SyncMessage,
 };
 use engram_core::sync::{
     operation_digest, ordered_event_batch_hash, MAX_EVENT_BATCH_BYTES, MAX_EVENT_BATCH_COUNT,
@@ -173,6 +175,7 @@ pub struct ValidatedHelloAck {
     cursor: SyncCursor,
     maximum_event_batch_size: u32,
     maximum_evidence_batch_bytes: u64,
+    artifact_update_hints: Vec<ArtifactVersion>,
 }
 
 impl ValidatedHelloAck {
@@ -210,6 +213,15 @@ impl ValidatedHelloAck {
     #[must_use]
     pub const fn maximum_evidence_batch_bytes(&self) -> u64 {
         self.maximum_evidence_batch_bytes
+    }
+
+    /// Returns the Hub's complete validated site artifact snapshot.
+    ///
+    /// These are comparison hints only. They do not authorize package download,
+    /// signature acceptance, staging, or activation.
+    #[must_use]
+    pub fn artifact_update_hints(&self) -> &[ArtifactVersion] {
+        &self.artifact_update_hints
     }
 }
 
@@ -450,7 +462,10 @@ impl ValidatedEvidenceUploadTicket {
     }
 }
 
-/// Builds the first `HELLO` for a new local stream.
+/// Builds the first `HELLO` for a new local stream without artifact assertions.
+///
+/// This compatibility wrapper preserves the pre-M3-004 Rust call shape.
+/// Call [`build_hello_with_artifact_versions`] to make a bounded assertion.
 ///
 /// # Errors
 ///
@@ -462,7 +477,33 @@ pub fn build_hello(
     message_id: [u8; 16],
     trace_id: [u8; 16],
 ) -> Result<SyncMessage, ProtocolError> {
+    build_hello_with_artifact_versions(
+        scope,
+        offered_versions,
+        &[],
+        resume_cursor,
+        message_id,
+        trace_id,
+    )
+}
+
+/// Builds the first `HELLO` for a new local stream with artifact assertions.
+///
+/// # Errors
+///
+/// Rejects malformed version offers or artifact assertions, or a cursor outside
+/// `scope`.
+pub fn build_hello_with_artifact_versions(
+    scope: &LocalSyncScope,
+    offered_versions: &[String],
+    local_artifact_versions: &[ArtifactVersion],
+    resume_cursor: Option<SyncCursor>,
+    message_id: [u8; 16],
+    trace_id: [u8; 16],
+) -> Result<SyncMessage, ProtocolError> {
     validate_version_offer(offered_versions)?;
+    let local_artifact_versions = canonicalize_artifact_versions(local_artifact_versions.to_vec())
+        .map_err(|_| ProtocolError::InvalidEnvelope)?;
     if resume_cursor
         .as_ref()
         .is_some_and(|cursor| validate_sync_cursor(scope, cursor).is_err())
@@ -481,6 +522,7 @@ pub fn build_hello(
                 canonical_semver: version.clone(),
             })
             .collect(),
+        local_artifact_versions,
         resume_cursor,
         ..SyncHello::default()
     };
@@ -531,7 +573,6 @@ pub fn validate_hello_ack(
     #[allow(deprecated)]
     if !body.selected_protocol_version.is_empty()
         || body.next_required_source_sequence != 0
-        || !body.site_artifact_versions.is_empty()
         || !body.upload_priorities.is_empty()
         || body.maximum_evidence_batch_bytes > MAX_EVIDENCE_UPLOAD_BYTES
         || body.maximum_event_batch_size == 0
@@ -540,6 +581,9 @@ pub fn validate_hello_ack(
     {
         return Err(ProtocolError::UnsupportedLocalEffect);
     }
+    let site_artifact_versions =
+        canonicalize_artifact_versions(body.site_artifact_versions.clone())
+            .map_err(|_| ProtocolError::InvalidAcknowledgement)?;
     let selected_version = body
         .selected_version
         .as_ref()
@@ -580,6 +624,7 @@ pub fn validate_hello_ack(
         cursor,
         maximum_event_batch_size: body.maximum_event_batch_size,
         maximum_evidence_batch_bytes: body.maximum_evidence_batch_bytes,
+        artifact_update_hints: site_artifact_versions,
     })
 }
 

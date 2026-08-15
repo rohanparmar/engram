@@ -1,5 +1,6 @@
 use engram_core::proto::{
-    EngramErrorCode, ErrorDetail, ProtocolVersion, RobotManifest, SyncError, SyncHello,
+    ArtifactVersion, EngramErrorCode, ErrorDetail, ProtocolVersion, RobotManifest, SyncError,
+    SyncHello,
 };
 use engram_hub::sync::state::{
     operation_digest, BodyKind, Direction, HubSyncState, LeaseStatus, RawSyncMessage,
@@ -298,6 +299,59 @@ fn malformed_and_non_intersecting_version_offers_have_distinct_error_classes() {
             .validate_hello(&hello_wire(&scope, b"hello-mismatch", &["2.0.0"]))
             .expect_err("an exact but incompatible offer is a mismatch"),
         SyncStateError::ProtocolVersion
+    );
+}
+
+#[test]
+fn handshake_rejects_malformed_local_artifact_assertions_before_activation() {
+    let scope = trusted_scope();
+    let mut hello = SyncHello {
+        robot_manifest: Some(RobotManifest {
+            robot_id: scope.robot_id().as_bytes().to_vec(),
+            ..RobotManifest::default()
+        }),
+        robot_boot_id: scope.robot_boot_id().as_bytes().to_vec(),
+        protocol_versions: vec![ProtocolVersion {
+            canonical_semver: "1.0.0-draft.1".to_owned(),
+        }],
+        local_artifact_versions: vec![ArtifactVersion {
+            name: "schema/event-envelope".to_owned(),
+            version: "1".to_owned(),
+            content_hash: vec![0x41; 31],
+        }],
+        ..SyncHello::default()
+    };
+    let body = hello.encode_to_vec();
+    let raw = exact_message(
+        b"hello-invalid-artifact",
+        &[],
+        BodyKind::Hello,
+        &body,
+        Direction::EdgeToHub,
+    )
+    .unwrap();
+    let state = HubSyncState::new(scope, vec!["1.0.0-draft.1".to_owned()], 1);
+    assert_eq!(
+        state.validate_hello(&raw).unwrap_err(),
+        SyncStateError::InvalidArtifactVersions
+    );
+
+    hello.local_artifact_versions[0].content_hash.push(0x41);
+    hello
+        .local_artifact_versions
+        .push(hello.local_artifact_versions[0].clone());
+    let body = hello.encode_to_vec();
+    let raw = exact_message(
+        b"hello-duplicate-artifact",
+        &[],
+        BodyKind::Hello,
+        &body,
+        Direction::EdgeToHub,
+    )
+    .unwrap();
+    assert_eq!(
+        state.validate_hello(&raw).unwrap_err(),
+        SyncStateError::InvalidArtifactVersions
     );
 }
 

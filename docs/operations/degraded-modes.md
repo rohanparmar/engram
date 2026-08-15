@@ -111,9 +111,11 @@ The runtime derives every surface from one immutable reducer snapshot:
 - `/ready` uses compatibility schema 1, reports whether local memory can serve
   its declared capabilities, and includes the exact mode.
   `SAFE_STOP_MEMORY` returns HTTP 503; the other four coherent modes return 200.
-- `/health` uses schema 2 and reports the mode, transition
+- `/health` uses schema 3 and reports the mode, transition
   generation, stable reasons, recovery conditions, static guidance,
-  operational envelope, component health, and existing build metadata.
+  operational envelope, component health, bounded artifact-hint observation
+  metadata, and existing build metadata. Artifact-hint observation is not a
+  readiness or degraded-mode input.
 - `/metrics` exposes `engram_edge_ready`, `engram_edge_queues_ready`,
   `engram_edge_hub_connected`, `engram_edge_degraded_transitions_total`, five
   one-hot `engram_edge_degraded_mode` series, 13 finite
