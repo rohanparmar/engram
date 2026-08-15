@@ -62,13 +62,35 @@ the authoritative PostgreSQL evidence parent before either listener is
 announced; a restart replays the same sealed catalog rather than reconstructing
 selectors from request data.
 
+As a mutually exclusive Draft alternative, the local binary can read one
+server-owned S3-compatible object through a transient presigned HTTPS GET:
+
+```text
+ENGRAM_HUB_LOCAL_PRESIGNED_EVIDENCE_MANIFEST=/absolute/path/presigned-catalog.json
+ENGRAM_HUB_LOCAL_PRESIGNED_EVIDENCE_URL=https://object-origin/bucket/key?opaque-signature
+ENGRAM_HUB_LOCAL_PRESIGNED_EVIDENCE_EXPIRES_AT_UNIX_SECONDS=1900000000
+ENGRAM_HUB_LOCAL_PRESIGNED_EVIDENCE_CA_CERTIFICATE=/absolute/path/object-store-ca.pem
+ENGRAM_HUB_LOCAL_PRESIGNED_EVIDENCE_REQUEST_TIMEOUT_MILLISECONDS=2000
+ENGRAM_HUB_LOCAL_EVIDENCE_CAPABILITY=at-least-32-visible-ascii-bytes
+```
+
+The `engram.presigned-evidence-catalog/v0` manifest contains exactly one entry
+with `evidenceId`, stable `endpointOrigin`, `bucket`, `objectKey`,
+`contentSha256`, and `privacyClass`, plus the exact Hub Scope. It cannot contain
+the signed URL. Startup loads only the explicitly configured CA roots, indexes
+the object before listener readiness, and retains the parsed bearer only in
+process memory. Restart requires a fresh unexpired bearer. This profile is for
+bounded localhost development; it does not define a production presign issuer,
+refresh mechanism, trust-root rotation, maximum TTL, or direct S3 credentials.
+
 `GET /v1/events/{event_id}/evidence/{reference_ordinal}` requires
 `X-Engram-Evidence-Capability` and returns verified catalog/message coordinates
 only. The request cannot supply a locator, topic, or selector, and the response
 does not contain raw payload or filesystem locator data. Responses are marked
-`Cache-Control: no-store`; changed local bytes fail closed. The static
-capability is only a localhost development gate, not authenticated production
-Authority, privacy routing, or remote evidence transport.
+`Cache-Control: no-store`; changed local or remote bytes fail closed. Neither
+the stable locator nor the presigned bearer crosses this interface. The static
+HTTP capability is only a localhost development gate, not authenticated
+production Authority or privacy routing.
 
 The same binary now composes the bounded M3-004A `Synchronize` Event lane. In
 addition to the existing Scope values it requires

@@ -1,6 +1,11 @@
 #![forbid(unsafe_code)]
 
 //! Explicitly local-development-only M1-006 gRPC and HTTP listener.
+//!
+//! Evidence HTTP may use either the local manifest/root variables or the
+//! complete `ENGRAM_HUB_LOCAL_PRESIGNED_EVIDENCE_*` Draft variable set, never
+//! both. The shared evidence capability gates browser reads; the presigned URL
+//! remains an in-memory transport capability and is never logged.
 
 use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
@@ -11,7 +16,10 @@ use std::time::{Duration, SystemTime};
 use engram_core::event::evidence_object_schema_registration;
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_hub::append::{AppendEvents, TrustedEventScope};
-use engram_hub::evidence::load_local_site_mcap_catalog;
+use engram_hub::evidence::{
+    load_local_site_mcap_catalog, load_presigned_site_mcap_catalog, PresignedGetSource,
+    PresignedReadCapability,
+};
 use engram_hub::grpc::events::GrpcAppendEvents;
 use engram_hub::grpc::sync::CompositeEngramMemoryService;
 use engram_hub::http::events::router as http_router;
@@ -26,6 +34,8 @@ use engram_identity::{
     RobotWorkloadScope, WorkloadRegistration, WorkloadRevocations,
 };
 use engram_mcap_adapter::IndexLimits;
+use rustls::pki_types::{pem::PemObject, CertificateDer};
+use rustls::RootCertStore;
 use tokio::net::TcpListener;
 use tokio::sync::{broadcast, Semaphore};
 use tokio_postgres::config::Host;
@@ -40,6 +50,14 @@ const HTTP_BIND: &str = "ENGRAM_HUB_LOCAL_HTTP_BIND";
 const EVIDENCE_MANIFEST: &str = "ENGRAM_HUB_LOCAL_EVIDENCE_MANIFEST";
 const EVIDENCE_ROOT: &str = "ENGRAM_HUB_LOCAL_EVIDENCE_ROOT";
 const EVIDENCE_CAPABILITY: &str = "ENGRAM_HUB_LOCAL_EVIDENCE_CAPABILITY";
+const PRESIGNED_EVIDENCE_MANIFEST: &str = "ENGRAM_HUB_LOCAL_PRESIGNED_EVIDENCE_MANIFEST";
+const PRESIGNED_EVIDENCE_URL: &str = "ENGRAM_HUB_LOCAL_PRESIGNED_EVIDENCE_URL";
+const PRESIGNED_EVIDENCE_EXPIRES_AT_UNIX_SECONDS: &str =
+    "ENGRAM_HUB_LOCAL_PRESIGNED_EVIDENCE_EXPIRES_AT_UNIX_SECONDS";
+const PRESIGNED_EVIDENCE_CA_CERTIFICATE: &str =
+    "ENGRAM_HUB_LOCAL_PRESIGNED_EVIDENCE_CA_CERTIFICATE";
+const PRESIGNED_EVIDENCE_REQUEST_TIMEOUT_MILLISECONDS: &str =
+    "ENGRAM_HUB_LOCAL_PRESIGNED_EVIDENCE_REQUEST_TIMEOUT_MILLISECONDS";
 const TENANT_ID: &str = "ENGRAM_HUB_LOCAL_TENANT_ID";
 const SITE_ID: &str = "ENGRAM_HUB_LOCAL_SITE_ID";
 const PRINCIPAL_ID: &str = "ENGRAM_HUB_LOCAL_PRINCIPAL_ID";
@@ -68,12 +86,26 @@ struct Config {
     scope: TrustedEventScope,
     sync_scope: LocalSyncScope,
     workload_tls: Option<HubWorkloadTlsConfig>,
-    local_evidence: Option<LocalEvidenceConfig>,
+    evidence: Option<EvidenceConfig>,
+}
+
+/// One optional and mutually exclusive local-development evidence mode.
+enum EvidenceConfig {
+    Local(LocalEvidenceConfig),
+    DraftPresigned(DraftPresignedEvidenceConfig),
 }
 
 struct LocalEvidenceConfig {
     manifest_path: PathBuf,
     evidence_root: PathBuf,
+    capability: String,
+}
+
+struct DraftPresignedEvidenceConfig {
+    manifest_path: PathBuf,
+    read_capability: PresignedReadCapability,
+    ca_certificate_path: PathBuf,
+    request_timeout: Duration,
     capability: String,
 }
 
@@ -114,7 +146,7 @@ impl Config {
         )
         .map_err(|_| "trusted local sync Scope requires UUIDv7 identities".to_owned())?;
         let workload_tls = workload_tls_config(&mut read)?;
-        let local_evidence = local_evidence_config(&mut read)?;
+        let evidence = evidence_config(&mut read)?;
         Ok(Self {
             database_url,
             grpc_bind,
@@ -122,7 +154,7 @@ impl Config {
             scope,
             sync_scope,
             workload_tls,
-            local_evidence,
+            evidence,
         })
     }
 
@@ -132,12 +164,70 @@ impl Config {
     }
 }
 
-fn local_evidence_config(
+fn evidence_config(
     read: &mut impl FnMut(&str) -> Option<String>,
-) -> Result<Option<LocalEvidenceConfig>, String> {
+) -> Result<Option<EvidenceConfig>, String> {
     let manifest = read(EVIDENCE_MANIFEST);
     let root = read(EVIDENCE_ROOT);
     let capability = read(EVIDENCE_CAPABILITY);
+    let presigned_manifest = read(PRESIGNED_EVIDENCE_MANIFEST);
+    let presigned_url = read(PRESIGNED_EVIDENCE_URL);
+    let presigned_expiry = read(PRESIGNED_EVIDENCE_EXPIRES_AT_UNIX_SECONDS);
+    let presigned_ca = read(PRESIGNED_EVIDENCE_CA_CERTIFICATE);
+    let presigned_timeout = read(PRESIGNED_EVIDENCE_REQUEST_TIMEOUT_MILLISECONDS);
+    let has_local = manifest.is_some() || root.is_some();
+    let has_presigned = presigned_manifest.is_some()
+        || presigned_url.is_some()
+        || presigned_expiry.is_some()
+        || presigned_ca.is_some()
+        || presigned_timeout.is_some();
+    if has_local && has_presigned {
+        return Err(
+            "local and Draft presigned evidence configurations are mutually exclusive".to_owned(),
+        );
+    }
+    if has_presigned {
+        let (
+            Some(manifest),
+            Some(url),
+            Some(expiry),
+            Some(ca_certificate),
+            Some(timeout),
+            Some(capability),
+        ) = (
+            presigned_manifest,
+            presigned_url,
+            presigned_expiry,
+            presigned_ca,
+            presigned_timeout,
+            capability,
+        )
+        else {
+            return Err("Draft presigned evidence configuration must be complete".to_owned());
+        };
+        let manifest_path = absolute_file(&manifest).ok_or_else(|| {
+            "Draft presigned evidence manifest and CA certificate must be absolute files".to_owned()
+        })?;
+        let ca_certificate_path = absolute_file(&ca_certificate).ok_or_else(|| {
+            "Draft presigned evidence manifest and CA certificate must be absolute files".to_owned()
+        })?;
+        let expires_at_unix_seconds =
+            positive_u64(&expiry, PRESIGNED_EVIDENCE_EXPIRES_AT_UNIX_SECONDS)?;
+        let request_timeout_milliseconds =
+            positive_u64(&timeout, PRESIGNED_EVIDENCE_REQUEST_TIMEOUT_MILLISECONDS)?;
+        let read_capability = PresignedReadCapability::new(&url, expires_at_unix_seconds)
+            .map_err(|_| format!("{PRESIGNED_EVIDENCE_URL} is invalid"))?;
+        validate_evidence_http_capability(&capability)?;
+        return Ok(Some(EvidenceConfig::DraftPresigned(
+            DraftPresignedEvidenceConfig {
+                manifest_path,
+                read_capability,
+                ca_certificate_path,
+                request_timeout: Duration::from_millis(request_timeout_milliseconds),
+                capability,
+            },
+        )));
+    }
     let (manifest, root, capability) = match (manifest, root, capability) {
         (None, None, None) => return Ok(None),
         (Some(manifest), Some(root), Some(capability)) => (manifest, root, capability),
@@ -151,16 +241,34 @@ fn local_evidence_config(
     {
         return Err("local evidence paths must be absolute".to_owned());
     }
+    validate_evidence_http_capability(&capability)?;
+    Ok(Some(EvidenceConfig::Local(LocalEvidenceConfig {
+        manifest_path,
+        evidence_root,
+        capability,
+    })))
+}
+
+fn absolute_file(value: &str) -> Option<PathBuf> {
+    let path = PathBuf::from(value);
+    (path.is_absolute() && path.file_name().is_some()).then_some(path)
+}
+
+fn positive_u64(value: &str, name: &'static str) -> Result<u64, String> {
+    value
+        .parse::<u64>()
+        .ok()
+        .filter(|value| *value > 0)
+        .ok_or_else(|| format!("{name} must be a positive integer"))
+}
+
+fn validate_evidence_http_capability(capability: &str) -> Result<(), String> {
     if !(32..=256).contains(&capability.len())
         || !capability.bytes().all(|byte| (0x21..=0x7e).contains(&byte))
     {
         return Err("local evidence capability is invalid".to_owned());
     }
-    Ok(Some(LocalEvidenceConfig {
-        manifest_path,
-        evidence_root,
-        capability,
-    }))
+    Ok(())
 }
 
 #[tokio::main]
@@ -279,21 +387,46 @@ fn local_source_admission_policy() -> Result<SourceAdmissionPolicySnapshot, Stri
 }
 
 async fn build_local_evidence_http(config: &Config) -> Result<Option<axum::Router>, String> {
-    let Some(local_evidence) = config.local_evidence.as_ref() else {
+    let Some(evidence) = config.evidence.as_ref() else {
         return Ok(None);
     };
-    let catalog = load_local_site_mcap_catalog(
-        &config.database_url,
-        &config.scope,
-        &local_evidence.manifest_path,
-        &local_evidence.evidence_root,
-        prototype_evidence_limits(),
-    )
-    .await
-    .map_err(|_| "local evidence catalog could not open".to_owned())?;
-    evidence_http_router(Arc::new(catalog), &local_evidence.capability)
-        .map(Some)
-        .map_err(|_| "local evidence HTTP configuration is invalid".to_owned())
+    match evidence {
+        EvidenceConfig::Local(local_evidence) => {
+            let catalog = load_local_site_mcap_catalog(
+                &config.database_url,
+                &config.scope,
+                &local_evidence.manifest_path,
+                &local_evidence.evidence_root,
+                prototype_evidence_limits(),
+            )
+            .await
+            .map_err(|_| "local evidence catalog could not open".to_owned())?;
+            evidence_http_router(Arc::new(catalog), &local_evidence.capability)
+                .map(Some)
+                .map_err(|_| "local evidence HTTP configuration is invalid".to_owned())
+        }
+        EvidenceConfig::DraftPresigned(presigned) => {
+            let roots = load_draft_presigned_root_store(&presigned.ca_certificate_path).await?;
+            let source = PresignedGetSource::new(
+                roots,
+                prototype_evidence_limits(),
+                presigned.request_timeout,
+            )
+            .map_err(|_| "Draft presigned evidence source is invalid".to_owned())?;
+            let catalog = load_presigned_site_mcap_catalog(
+                &config.database_url,
+                &config.scope,
+                &presigned.manifest_path,
+                source,
+                presigned.read_capability.clone(),
+            )
+            .await
+            .map_err(|_| "Draft presigned evidence catalog could not open".to_owned())?;
+            evidence_http_router(Arc::new(catalog), &presigned.capability)
+                .map(Some)
+                .map_err(|_| "Draft presigned evidence HTTP configuration is invalid".to_owned())
+        }
+    }
 }
 
 async fn bind_listeners(config: &Config) -> Result<(TcpListener, TcpListener), String> {
@@ -455,6 +588,29 @@ async fn read_workload_pem_file(path: &Path) -> Result<Vec<u8>, String> {
         .map_err(|_| "workload TLS PEM file read timed out".to_owned())?
 }
 
+async fn load_draft_presigned_root_store(path: &Path) -> Result<RootCertStore, String> {
+    let pem = read_workload_pem_file(path)
+        .await
+        .map_err(|_| "Draft presigned evidence CA certificate was rejected".to_owned())?;
+    draft_presigned_root_store(&pem)
+}
+
+fn draft_presigned_root_store(pem: &[u8]) -> Result<RootCertStore, String> {
+    let certificates = CertificateDer::pem_slice_iter(pem)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|_| "Draft presigned evidence CA certificate was rejected".to_owned())?;
+    if certificates.is_empty() {
+        return Err("Draft presigned evidence CA certificate was rejected".to_owned());
+    }
+    let mut roots = RootCertStore::empty();
+    for certificate in certificates {
+        roots
+            .add(certificate)
+            .map_err(|_| "Draft presigned evidence CA certificate was rejected".to_owned())?;
+    }
+    Ok(roots)
+}
+
 fn validate_hub_server_certificate(
     certificate: &[u8],
     maximum_certificate_lifetime: Duration,
@@ -577,6 +733,22 @@ mod tests {
     }
 
     #[test]
+    fn draft_presigned_ca_pem_requires_at_least_one_valid_certificate() {
+        let certificate = CertificateParams::default()
+            .self_signed(&KeyPair::generate().unwrap())
+            .unwrap()
+            .pem();
+
+        assert_eq!(
+            draft_presigned_root_store(certificate.as_bytes())
+                .expect("valid CA PEM")
+                .len(),
+            1
+        );
+        assert!(draft_presigned_root_store(b"not PEM").is_err());
+    }
+
+    #[test]
     fn explicit_local_configuration_builds_trusted_scope() {
         let values = valid_values();
         let config = Config::from_values(&values).expect("valid explicit local config");
@@ -593,7 +765,7 @@ mod tests {
             config.sync_scope.trusted().robot_boot_id().to_string(),
             UUID7[4]
         );
-        assert!(config.local_evidence.is_none());
+        assert!(config.evidence.is_none());
     }
 
     #[test]
@@ -612,9 +784,12 @@ mod tests {
         ]);
 
         let config = Config::from_values(&values).expect("complete local evidence config is valid");
-        let evidence = config
-            .local_evidence
-            .expect("local evidence configuration is present");
+        let EvidenceConfig::Local(evidence) = config
+            .evidence
+            .expect("local evidence configuration is present")
+        else {
+            panic!("expected local evidence configuration");
+        };
         assert_eq!(
             evidence.manifest_path,
             PathBuf::from("/run/engram/evidence/catalog-manifest.json")
@@ -623,6 +798,111 @@ mod tests {
             evidence.evidence_root,
             PathBuf::from("/var/lib/engram/evidence")
         );
+    }
+
+    #[test]
+    fn complete_draft_presigned_evidence_configuration_is_accepted() {
+        let values = valid_presigned_values();
+
+        let config = Config::from_values(&values)
+            .expect("complete Draft presigned evidence config is valid");
+        let EvidenceConfig::DraftPresigned(evidence) =
+            config.evidence.expect("presigned evidence is configured")
+        else {
+            panic!("expected Draft presigned evidence configuration");
+        };
+        assert_eq!(
+            evidence.manifest_path,
+            PathBuf::from("/run/engram/evidence/presigned-catalog-manifest.json")
+        );
+        assert_eq!(
+            evidence.ca_certificate_path,
+            PathBuf::from("/run/engram/evidence/object-store-ca.pem")
+        );
+        assert_eq!(
+            evidence.read_capability.expires_at_unix_seconds(),
+            1_800_000_000
+        );
+        assert_eq!(evidence.request_timeout, Duration::from_millis(2_500));
+    }
+
+    #[test]
+    fn local_and_draft_presigned_evidence_modes_are_mutually_exclusive() {
+        let mut values = valid_presigned_values();
+        values.extend([
+            (EVIDENCE_MANIFEST, "/run/engram/evidence/catalog.json"),
+            (EVIDENCE_ROOT, "/var/lib/engram/evidence"),
+        ]);
+
+        assert_eq!(
+            Config::from_values(&values).err().as_deref(),
+            Some("local and Draft presigned evidence configurations are mutually exclusive")
+        );
+    }
+
+    #[test]
+    fn draft_presigned_evidence_configuration_fails_closed_when_partial_or_paths_are_relative() {
+        let mut partial = valid_values();
+        partial.extend([
+            (
+                PRESIGNED_EVIDENCE_MANIFEST,
+                "/run/engram/evidence/presigned-catalog-manifest.json",
+            ),
+            (
+                EVIDENCE_CAPABILITY,
+                "fixture-capability-that-is-at-least-thirty-two-bytes",
+            ),
+        ]);
+        assert_eq!(
+            Config::from_values(&partial).err().as_deref(),
+            Some("Draft presigned evidence configuration must be complete")
+        );
+
+        for (name, value) in [
+            (
+                PRESIGNED_EVIDENCE_MANIFEST,
+                "relative/presigned-catalog-manifest.json",
+            ),
+            (
+                PRESIGNED_EVIDENCE_CA_CERTIFICATE,
+                "relative/object-store-ca.pem",
+            ),
+        ] {
+            let mut relative = valid_presigned_values();
+            relative.insert(name, value);
+            assert_eq!(
+                Config::from_values(&relative).err().as_deref(),
+                Some("Draft presigned evidence manifest and CA certificate must be absolute files")
+            );
+        }
+    }
+
+    #[test]
+    fn draft_presigned_evidence_numeric_fields_must_be_positive() {
+        for name in [
+            PRESIGNED_EVIDENCE_EXPIRES_AT_UNIX_SECONDS,
+            PRESIGNED_EVIDENCE_REQUEST_TIMEOUT_MILLISECONDS,
+        ] {
+            let mut values = valid_presigned_values();
+            values.insert(name, "0");
+            assert_eq!(
+                Config::from_values(&values).err().as_deref(),
+                Some(format!("{name} must be a positive integer").as_str())
+            );
+        }
+    }
+
+    #[test]
+    fn invalid_draft_presigned_url_is_never_disclosed_by_configuration_errors() {
+        let raw_url = "http://object-store.local/site-evidence/session.mcap?signature=secret";
+        let mut values = valid_presigned_values();
+        values.insert(PRESIGNED_EVIDENCE_URL, raw_url);
+
+        let error = Config::from_values(&values)
+            .err()
+            .expect("HTTP bearer URL must be rejected");
+        assert_eq!(error, format!("{PRESIGNED_EVIDENCE_URL} is invalid"));
+        assert!(!error.contains(raw_url));
     }
 
     #[test]
@@ -747,5 +1027,30 @@ mod tests {
             (ROBOT_BOOT_ID, UUID7[4]),
             (PURPOSE, "fixture"),
         ])
+    }
+
+    fn valid_presigned_values() -> HashMap<&'static str, &'static str> {
+        let mut values = valid_values();
+        values.extend([
+            (
+                PRESIGNED_EVIDENCE_MANIFEST,
+                "/run/engram/evidence/presigned-catalog-manifest.json",
+            ),
+            (
+                PRESIGNED_EVIDENCE_URL,
+                "https://object-store.local/site-evidence/session.mcap?signature=secret",
+            ),
+            (PRESIGNED_EVIDENCE_EXPIRES_AT_UNIX_SECONDS, "1800000000"),
+            (
+                PRESIGNED_EVIDENCE_CA_CERTIFICATE,
+                "/run/engram/evidence/object-store-ca.pem",
+            ),
+            (PRESIGNED_EVIDENCE_REQUEST_TIMEOUT_MILLISECONDS, "2500"),
+            (
+                EVIDENCE_CAPABILITY,
+                "fixture-capability-that-is-at-least-thirty-two-bytes",
+            ),
+        ]);
+        values
     }
 }

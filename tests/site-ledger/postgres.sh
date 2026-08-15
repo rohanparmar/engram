@@ -34,7 +34,8 @@ test_target_for() {
       printf 'robot_manifest_postgres\n'
       ;;
     durable_local_evidence_reopens_after_service_reconnect_and_rejects_changed_bytes \
-      |running_local_hub_reopens_exact_evidence_after_restart_and_rejects_changed_bytes)
+      |running_local_hub_reopens_exact_evidence_after_restart_and_rejects_changed_bytes \
+      |running_local_hub_opens_presigned_evidence_without_disclosing_bearer)
       printf 'evidence_catalog_postgres\n'
       ;;
     postgres_registered_robot_is_visible_through_route)
@@ -182,6 +183,7 @@ default_tests=(
   registration_is_idempotent_and_versions_activate_monotonically
   durable_local_evidence_reopens_after_service_reconnect_and_rejects_changed_bytes
   running_local_hub_reopens_exact_evidence_after_restart_and_rejects_changed_bytes
+  running_local_hub_opens_presigned_evidence_without_disclosing_bearer
   postgres_registered_robot_is_visible_through_route
   generated_sync_client_replays_exact_batch_and_closes_cleanly
   edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effect

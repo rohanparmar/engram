@@ -3,9 +3,11 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use chrono::{DateTime, Utc};
 use engram_core::event::{
@@ -23,9 +25,20 @@ use engram_hub::evidence::{
 use engram_mcap_adapter::IndexLimits;
 use prost::Message;
 use prost_types::{Any, Timestamp};
+use rcgen::{
+    BasicConstraints, CertificateParams, CertifiedIssuer, ExtendedKeyUsagePurpose, IsCa, KeyPair,
+    KeyUsagePurpose,
+};
+use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
+use rustls::ServerConfig;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+use time::{Duration as TimeDuration, OffsetDateTime};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
+use tokio::task::JoinHandle;
 use tokio_postgres::{Client, NoTls, Transaction};
+use tokio_rustls::TlsAcceptor;
 use uuid::Uuid;
 
 const TENANT_ID: &str = "01989abc-0000-7000-8000-000000000002";
@@ -107,6 +120,14 @@ impl FixtureDirectory {
         self.0.join("catalog.json")
     }
 
+    fn presigned_manifest(&self) -> PathBuf {
+        self.0.join("presigned-catalog.json")
+    }
+
+    fn remote_ca(&self) -> PathBuf {
+        self.0.join("remote-ca.pem")
+    }
+
     fn write_manifest(&self) {
         fs::write(
             self.manifest(),
@@ -128,11 +149,37 @@ impl FixtureDirectory {
         )
         .expect("manifest fixture is written");
     }
+
+    fn write_presigned_manifest(&self, endpoint_origin: &str, ca_pem: &str) {
+        fs::write(
+            self.presigned_manifest(),
+            serde_json::to_vec_pretty(&serde_json::json!({
+                "profile": "engram.presigned-evidence-catalog/v0",
+                "tenantId": TENANT_ID,
+                "siteId": SITE_ID,
+                "principalId": ACTOR_ID,
+                "purpose": PURPOSE,
+                "entries": [{
+                    "evidenceId": EVIDENCE_ID,
+                    "endpointOrigin": endpoint_origin,
+                    "bucket": "robot-evidence",
+                    "objectKey": FIXTURE_NAME,
+                    "contentSha256": hex(fixture_digest().as_bytes()),
+                    "privacyClass": "SENSITIVE_PERSONAL"
+                }]
+            }))
+            .expect("presigned manifest serializes"),
+        )
+        .expect("presigned manifest fixture is written");
+        fs::write(self.remote_ca(), ca_pem).expect("remote CA fixture is written");
+    }
 }
 
 impl Drop for FixtureDirectory {
     fn drop(&mut self) {
         let _ = fs::remove_file(self.manifest());
+        let _ = fs::remove_file(self.presigned_manifest());
+        let _ = fs::remove_file(self.remote_ca());
         let _ = fs::remove_file(self.mcap());
         let _ = fs::remove_dir(&self.0);
     }
@@ -235,6 +282,79 @@ async fn running_local_hub_reopens_exact_evidence_after_restart_and_rejects_chan
     assert!(response.json.get("messages").is_none());
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn running_local_hub_opens_presigned_evidence_without_disclosing_bearer() {
+    const FIRST_SECRET: &str = "first-sentinel-secret";
+    const SECOND_SECRET: &str = "second-sentinel-secret";
+
+    let database_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL")
+        .expect("site-ledger test URL supplied by harness");
+    let admin_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL")
+        .expect("site-ledger admin URL supplied by harness");
+    let fixture = FixtureDirectory::copy_mcap();
+    let remote = MutableHttpsFixture::start(fs::read(fixture.mcap()).unwrap()).await;
+    fixture.write_presigned_manifest(&remote.endpoint, &remote.ca_pem);
+    seed_authoritative_parent_and_admitted_event(&admin_url, &fixture.mcap()).await;
+
+    let first_url = remote.presigned_url(FIRST_SECRET);
+    let mut first = HubServer::start_presigned(&database_url, &fixture, &first_url);
+    let first_response = first.get_evidence();
+    assert_opened(&first_response, "first presigned running Hub");
+    assert!(!first_response.json.to_string().contains(FIRST_SECRET));
+    assert_eq!(
+        remote.requests(),
+        2,
+        "startup index and exact open each read once"
+    );
+    let first_logs = first.shutdown();
+    assert!(!first_logs.contains(FIRST_SECRET));
+
+    let second_url = remote.presigned_url(SECOND_SECRET);
+    let mut restarted = HubServer::start_presigned(&database_url, &fixture, &second_url);
+    let restarted_response = restarted.get_evidence();
+    assert_opened(&restarted_response, "restarted presigned running Hub");
+    assert!(!restarted_response.json.to_string().contains(SECOND_SECRET));
+    assert_eq!(
+        remote.requests(),
+        4,
+        "restart uses the fresh in-memory bearer"
+    );
+
+    let mut changed = fs::read(fixture.mcap()).expect("MCAP fixture is readable");
+    changed[32] ^= 0x01;
+    remote.replace_body(changed);
+    let changed_response = restarted.get_evidence();
+    assert_eq!(changed_response.status, 409);
+    assert_eq!(
+        changed_response.json["error"]["code"],
+        "ENGRAM_EVIDENCE_CHANGED"
+    );
+    assert!(changed_response.json.get("messages").is_none());
+    assert!(!changed_response.json.to_string().contains(SECOND_SECRET));
+    let restarted_logs = restarted.shutdown();
+    assert!(!restarted_logs.contains(SECOND_SECRET));
+
+    let client = connect(&admin_url).await;
+    let row = client
+        .query_one(
+            "SELECT endpoint_origin, bucket, object_key
+             FROM engram.mcap_catalogs
+             WHERE evidence_id = $1",
+            &[&uuid(EVIDENCE_ID)],
+        )
+        .await
+        .expect("durable stable locator is readable");
+    let durable_locator = format!(
+        "{} {} {}",
+        row.get::<_, String>(0),
+        row.get::<_, String>(1),
+        row.get::<_, String>(2)
+    );
+    assert!(!durable_locator.contains(FIRST_SECRET));
+    assert!(!durable_locator.contains(SECOND_SECRET));
+}
+
 fn assert_opened(response: &HttpResponse, phase: &str) {
     assert_eq!(response.status, 200, "{phase}: {}", response.json);
     assert!(response.headers.contains("cache-control: no-store"));
@@ -258,11 +378,51 @@ struct HubServer {
     child: Child,
     http_address: SocketAddr,
     stdout_thread: Option<thread::JoinHandle<()>>,
+    stdout_capture: Arc<Mutex<String>>,
 }
 
 impl HubServer {
     fn start(database_url: &str, fixture: &FixtureDirectory) -> Self {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_engram-hub-local"))
+        let mut command = Self::command(database_url);
+        command
+            .env("ENGRAM_HUB_LOCAL_EVIDENCE_MANIFEST", fixture.manifest())
+            .env("ENGRAM_HUB_LOCAL_EVIDENCE_ROOT", fixture.root())
+            .env("ENGRAM_HUB_LOCAL_EVIDENCE_CAPABILITY", EVIDENCE_CAPABILITY);
+        Self::spawn(command)
+    }
+
+    fn start_presigned(database_url: &str, fixture: &FixtureDirectory, url: &str) -> Self {
+        let expires_at = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("fixture clock is after the Unix epoch")
+            .as_secs()
+            + 3_600;
+        let mut command = Self::command(database_url);
+        command
+            .env(
+                "ENGRAM_HUB_LOCAL_PRESIGNED_EVIDENCE_MANIFEST",
+                fixture.presigned_manifest(),
+            )
+            .env("ENGRAM_HUB_LOCAL_PRESIGNED_EVIDENCE_URL", url)
+            .env(
+                "ENGRAM_HUB_LOCAL_PRESIGNED_EVIDENCE_EXPIRES_AT_UNIX_SECONDS",
+                expires_at.to_string(),
+            )
+            .env(
+                "ENGRAM_HUB_LOCAL_PRESIGNED_EVIDENCE_CA_CERTIFICATE",
+                fixture.remote_ca(),
+            )
+            .env(
+                "ENGRAM_HUB_LOCAL_PRESIGNED_EVIDENCE_REQUEST_TIMEOUT_MILLISECONDS",
+                "2000",
+            )
+            .env("ENGRAM_HUB_LOCAL_EVIDENCE_CAPABILITY", EVIDENCE_CAPABILITY);
+        Self::spawn(command)
+    }
+
+    fn command(database_url: &str) -> Command {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_engram-hub-local"));
+        command
             .env("ENGRAM_HUB_LOCAL_DATABASE_URL", database_url)
             .env("ENGRAM_HUB_LOCAL_GRPC_BIND", "127.0.0.1:0")
             .env("ENGRAM_HUB_LOCAL_HTTP_BIND", "127.0.0.1:0")
@@ -278,17 +438,25 @@ impl HubServer {
                 "01989abc-0000-7000-8000-000000000006",
             )
             .env("ENGRAM_HUB_LOCAL_PURPOSE", PURPOSE)
-            .env("ENGRAM_HUB_LOCAL_EVIDENCE_MANIFEST", fixture.manifest())
-            .env("ENGRAM_HUB_LOCAL_EVIDENCE_ROOT", fixture.root())
-            .env("ENGRAM_HUB_LOCAL_EVIDENCE_CAPABILITY", EVIDENCE_CAPABILITY)
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .expect("local Hub process starts");
+            .stderr(Stdio::piped());
+        command
+    }
+
+    fn spawn(mut command: Command) -> Self {
+        let mut child = command.spawn().expect("local Hub process starts");
         let stdout = child.stdout.take().expect("Hub stdout is piped");
         let (line_tx, line_rx) = mpsc::channel();
+        let stdout_capture = Arc::new(Mutex::new(String::new()));
+        let thread_capture = Arc::clone(&stdout_capture);
         let stdout_thread = thread::spawn(move || {
             for line in BufReader::new(stdout).lines() {
+                if let Ok(value) = &line {
+                    if let Ok(mut capture) = thread_capture.lock() {
+                        capture.push_str(value);
+                        capture.push('\n');
+                    }
+                }
                 if line_tx.send(line).is_err() {
                     break;
                 }
@@ -305,6 +473,7 @@ impl HubServer {
                             child,
                             http_address,
                             stdout_thread: Some(stdout_thread),
+                            stdout_capture,
                         };
                     }
                 }
@@ -323,6 +492,21 @@ impl HubServer {
         let diagnostics = child_stderr(&mut child);
         let _ = stdout_thread.join();
         panic!("local Hub did not announce HTTP readiness: {diagnostics}");
+    }
+
+    fn shutdown(&mut self) -> String {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        if let Some(stdout_thread) = self.stdout_thread.take() {
+            let _ = stdout_thread.join();
+        }
+        let mut diagnostics = self
+            .stdout_capture
+            .lock()
+            .map(|capture| capture.clone())
+            .unwrap_or_default();
+        diagnostics.push_str(&child_stderr(&mut self.child));
+        diagnostics
     }
 
     fn get_evidence(&self) -> HttpResponse {
@@ -365,11 +549,7 @@ impl HubServer {
 
 impl Drop for HubServer {
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-        if let Some(stdout_thread) = self.stdout_thread.take() {
-            let _ = stdout_thread.join();
-        }
+        let _ = self.shutdown();
     }
 }
 
@@ -379,6 +559,132 @@ fn child_stderr(child: &mut Child) -> String {
         let _ = stderr.read_to_string(&mut diagnostics);
     }
     diagnostics
+}
+
+struct MutableHttpsFixture {
+    endpoint: String,
+    ca_pem: String,
+    body: Arc<Mutex<Vec<u8>>>,
+    requests: Arc<AtomicUsize>,
+    task: JoinHandle<()>,
+}
+
+impl MutableHttpsFixture {
+    async fn start(body: Vec<u8>) -> Self {
+        let (ca_pem, server_config) = remote_tls_material();
+        let listener = TcpListener::bind(("127.0.0.1", 0))
+            .await
+            .expect("remote HTTPS fixture binds");
+        let address = listener
+            .local_addr()
+            .expect("remote HTTPS fixture address is readable");
+        let body = Arc::new(Mutex::new(body));
+        let requests = Arc::new(AtomicUsize::new(0));
+        let served_body = Arc::clone(&body);
+        let served_requests = Arc::clone(&requests);
+        let task = tokio::spawn(async move {
+            let acceptor = TlsAcceptor::from(Arc::new(server_config));
+            while let Ok((stream, _)) = listener.accept().await {
+                let Ok(mut stream) = acceptor.accept(stream).await else {
+                    continue;
+                };
+                let mut request = Vec::new();
+                loop {
+                    let mut chunk = [0_u8; 1_024];
+                    let Ok(read) = stream.read(&mut chunk).await else {
+                        break;
+                    };
+                    if read == 0 {
+                        break;
+                    }
+                    request.extend_from_slice(&chunk[..read]);
+                    if request.windows(4).any(|window| window == b"\r\n\r\n") {
+                        break;
+                    }
+                    if request.len() > 16_384 {
+                        return;
+                    }
+                }
+                served_requests.fetch_add(1, Ordering::SeqCst);
+                let response_body = served_body
+                    .lock()
+                    .expect("remote fixture body lock is available")
+                    .clone();
+                let headers = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    response_body.len()
+                );
+                let _ = stream.write_all(headers.as_bytes()).await;
+                let _ = stream.write_all(&response_body).await;
+                let _ = stream.shutdown().await;
+            }
+        });
+        Self {
+            endpoint: format!("https://localhost:{}", address.port()),
+            ca_pem,
+            body,
+            requests,
+            task,
+        }
+    }
+
+    fn presigned_url(&self, secret: &str) -> String {
+        format!(
+            "{}/robot-evidence/{FIXTURE_NAME}?signature={secret}",
+            self.endpoint
+        )
+    }
+
+    fn replace_body(&self, body: Vec<u8>) {
+        *self
+            .body
+            .lock()
+            .expect("remote fixture body lock is available") = body;
+    }
+
+    fn requests(&self) -> usize {
+        self.requests.load(Ordering::SeqCst)
+    }
+}
+
+impl Drop for MutableHttpsFixture {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+fn remote_tls_material() -> (String, ServerConfig) {
+    let now = OffsetDateTime::now_utc();
+    let mut ca_params = CertificateParams::default();
+    ca_params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
+    ca_params.key_usages = vec![
+        KeyUsagePurpose::DigitalSignature,
+        KeyUsagePurpose::KeyCertSign,
+        KeyUsagePurpose::CrlSign,
+    ];
+    ca_params.not_before = now - TimeDuration::days(1);
+    ca_params.not_after = now + TimeDuration::days(1);
+    let ca = CertifiedIssuer::self_signed(ca_params, KeyPair::generate().unwrap()).unwrap();
+
+    let key = KeyPair::generate().unwrap();
+    let mut server_params = CertificateParams::new(vec!["localhost".to_owned()]).unwrap();
+    server_params.not_before = now - TimeDuration::minutes(1);
+    server_params.not_after = now + TimeDuration::minutes(30);
+    server_params.key_usages = vec![KeyUsagePurpose::DigitalSignature];
+    server_params.extended_key_usages = vec![ExtendedKeyUsagePurpose::ServerAuth];
+    let certificate = server_params.signed_by(&key, &ca).unwrap();
+
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let server_config = ServerConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(
+            vec![certificate.der().clone()],
+            PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.serialize_der())),
+        )
+        .unwrap();
+    (ca.pem(), server_config)
 }
 
 fn service(database_url: &str, root: &Path) -> LocalSiteMcapCatalog<FixturePolicy> {

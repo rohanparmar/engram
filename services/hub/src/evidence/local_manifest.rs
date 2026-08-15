@@ -62,10 +62,27 @@ pub struct LocalManifestEvidencePolicy {
     entries: HashMap<EvidenceId, AuthorizedEntry>,
 }
 
+/// Manifest-owned allowlist shared by local and presigned site composition.
+pub type ManifestEvidencePolicy = LocalManifestEvidencePolicy;
+
 #[derive(Clone, Eq, PartialEq)]
 struct AuthorizedEntry {
     locator: StableLocator,
     privacy: PrivacyClass,
+}
+
+impl LocalManifestEvidencePolicy {
+    pub(super) fn single(
+        context: EvidenceAccessContext,
+        evidence_id: EvidenceId,
+        locator: StableLocator,
+        privacy: PrivacyClass,
+    ) -> Self {
+        Self {
+            context,
+            entries: HashMap::from([(evidence_id, AuthorizedEntry { locator, privacy })]),
+        }
+    }
 }
 
 impl EvidenceAccessPolicy for LocalManifestEvidencePolicy {

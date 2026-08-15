@@ -9404,3 +9404,53 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   and zero open PRs. Formal M1-005 remains `TODO`; direct authenticated S3,
   production Authority/trust configuration, and remote Hub/viewer composition
   remain future slices.
+
+## 2026-08-15 — M1-005 running presigned Hub composition, focused green
+
+- **Completion boundary:** The real `engram-hub-local` process now composes the
+  previously merged presigned HTTPS reader through the durable PostgreSQL MCAP
+  catalog and unchanged Event-ID/reference-ordinal HTTP surface. This is a
+  localhost/Draft feature candidate, not formal M1-005 completion or a
+  production S3/Authority contract.
+- **Design decision:** Three architectures were compared in parallel. A generic
+  `SiteMcapCatalog<Source, Policy>` won over a closed local/remote enum and an
+  Inspector-owned registry because the source and transient read capability
+  are the only varying mechanics. Event wire lookup, policy checks, durable
+  catalog storage, selector resolution, HTTP authorization, and response DTOs
+  remain single implementations. `LocalSiteMcapCatalog` stays as a compatible
+  alias.
+- **Compatibility note:** The unpublished Hub crate's public
+  `McapIndexSource::index` source contract now requires its opaque future to be
+  `Send`, enabling the generic Axum handler. Both in-tree implementations and
+  all Hub targets pass. An external non-`Send` implementation would require an
+  async-boundary change; rollback restores the unconstrained trait method and
+  concrete HTTP source routing without any wire, schema, or data change.
+- **Configuration and secret boundary:** The strict
+  `engram.presigned-evidence-catalog/v0` manifest contains exactly one stable
+  HTTPS endpoint/bucket/key plus Scope, evidence ID, digest, and privacy. The
+  signed URL, explicit expiry, CA PEM, timeout, and independent browser
+  capability are a complete mutually exclusive environment profile. The
+  bearer becomes a redacting non-serializable value and is never accepted from
+  HTTP, serialized into the manifest, or written to SQL.
+- **Observed evidence:** The real-process TDD red failed at the expected missing
+  runtime composition. Green starts a real Rustls loopback server and real Hub
+  over fresh PostgreSQL, indexes before readiness, and opens exact MCAP message
+  ordinals `0` and `2`. A second process with a different bearer reopens the
+  same durable reference. A same-length byte mutation returns non-cacheable 409
+  `ENGRAM_EVIDENCE_CHANGED` without messages. Sentinel bearer values were
+  absent from responses, captured process output, and stable-locator columns.
+- **Validation:** Both the existing local-Hub and new presigned-Hub disposable
+  PostgreSQL cases passed exactly once. Hub all-target tests passed, including
+  79 library tests, 13 binary tests, 15 evidence-catalog tests, and 8 real
+  Rustls transport tests; ignored database cases were separately routed through
+  the harness. Strict all-target/all-feature Hub Clippy, Rustfmt, docs links and
+  build, shell syntax, and diff hygiene passed. Hosted Actions remained
+  disabled through 2026-08-31.
+- **Edge cases and future guidance:** v0 intentionally supports one object and
+  one fixed in-memory bearer. Expiry is checked per dispatch, but refresh
+  requires restart. Add a reviewed server-side issuer/provider before multiple
+  objects or long-running refresh; never persist bearer URLs. Direct
+  credential-backed S3, maximum-TTL/issuer policy, CA rotation,
+  privacy/off-site Authority, production caller authentication, decoded
+  Rerun/media, and attended browser evidence remain open. M1-001 and the
+  proposed selector/Authority decisions still gate formal M1-005 completion.
