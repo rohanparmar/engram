@@ -37,7 +37,7 @@ impl<H> AuthenticatedSyncHandler<H> {
 impl<H: RawSyncHandler> RawSyncHandler for AuthenticatedSyncHandler<H> {
     type StreamHandler = AuthenticatedSyncStream<H::StreamHandler>;
 
-    fn open_stream(&self, context: RawSyncStreamContext) -> Self::StreamHandler {
+    fn open_stream(&self, mut context: RawSyncStreamContext) -> Self::StreamHandler {
         let denial = authorize_context(
             &context,
             &self.authorizer,
@@ -45,6 +45,9 @@ impl<H: RawSyncHandler> RawSyncHandler for AuthenticatedSyncHandler<H> {
             SystemTime::now(),
         )
         .err();
+        if denial.is_none() {
+            context.mark_workload_authenticated();
+        }
         let inner = denial.is_none().then(|| self.inner.open_stream(context));
         AuthenticatedSyncStream { inner, denial }
     }

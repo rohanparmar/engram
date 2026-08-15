@@ -9,11 +9,12 @@ use chrono::{DateTime, Duration, Utc};
 use engram_core::artifact::{canonicalize_artifact_versions, ArtifactVersionError};
 use engram_core::event::EventSchemaRegistration;
 use engram_core::proto::{
-    sync_message, ArtifactVersion, EngramErrorCode, ErrorDetail, EventAppendReasonCode,
-    EventAppendStatus, EvidenceDurabilityAck, EvidenceKind, EvidenceManifestAck,
-    EvidenceManifestResult, EvidenceManifestStatus, EvidenceUploadTicket, HubDurabilityAuthority,
-    HubDurabilityReceipt, PrivacyClass, RetentionClass, SyncError, SyncEventAck, SyncEventResult,
-    SyncGoodbye, SyncHelloAck, SyncMessage,
+    sync_message, ArtifactVersion, BackpressureDirective, EngramErrorCode, ErrorDetail,
+    EventAppendReasonCode, EventAppendStatus, EvidenceDurabilityAck, EvidenceKind,
+    EvidenceManifestAck, EvidenceManifestResult, EvidenceManifestStatus, EvidenceUploadTicket,
+    HubDurabilityAuthority, HubDurabilityReceipt, PrivacyClass, RetentionClass, SyncBackpressure,
+    SyncDirectiveStatus, SyncError, SyncEventAck, SyncEventResult, SyncGoodbye, SyncHelloAck,
+    SyncLane, SyncMessage,
 };
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_evidence::LocalLocator;
@@ -48,6 +49,101 @@ const MAXIMUM_EVIDENCE_BATCH_BYTES: u64 = 64 * 1024 * 1024;
 const EVIDENCE_UPLOAD_HEADER: &str = "x-engram-evidence-upload-capability";
 const EVIDENCE_UPLOAD_ROOT_ID: &str = "hub-evidence";
 const EVIDENCE_TICKET_LIFETIME: Duration = Duration::minutes(10);
+const MAXIMUM_BACKPRESSURE_LIFETIME: Duration = Duration::minutes(10);
+
+/// One explicitly local, mTLS-only backpressure directive issued once per
+/// session on the first accepted Event batch or Heartbeat.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LocalBackpressureProfile {
+    effect: LocalBackpressureEffect,
+    lifetime: Duration,
+    safe_reason: String,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum LocalBackpressureEffect {
+    ReduceEventBatch(u32),
+    PauseEvidence,
+}
+
+/// Stable local backpressure configuration failures.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LocalBackpressureConfigurationError {
+    InvalidBatchSize,
+    InvalidLifetime,
+    InvalidSafeReason,
+}
+
+impl Display for LocalBackpressureConfigurationError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(match self {
+            Self::InvalidBatchSize => "local backpressure batch size is invalid",
+            Self::InvalidLifetime => "local backpressure lifetime is invalid",
+            Self::InvalidSafeReason => "local backpressure reason is invalid",
+        })
+    }
+}
+
+impl Error for LocalBackpressureConfigurationError {}
+
+impl LocalBackpressureProfile {
+    /// Configures an Event-count reduction below the negotiated ceiling.
+    ///
+    /// # Errors
+    ///
+    /// Rejects zero or non-reducing counts, unbounded lifetimes, and unsafe text.
+    pub fn try_reduce_event_batch(
+        maximum_events: u32,
+        lifetime: Duration,
+        safe_reason: &str,
+    ) -> Result<Self, LocalBackpressureConfigurationError> {
+        if maximum_events == 0 || maximum_events >= MAXIMUM_EVENT_BATCH_SIZE {
+            return Err(LocalBackpressureConfigurationError::InvalidBatchSize);
+        }
+        Self::try_new(
+            LocalBackpressureEffect::ReduceEventBatch(maximum_events),
+            lifetime,
+            safe_reason,
+        )
+    }
+
+    /// Configures a pause of new Evidence selection without pausing Events.
+    ///
+    /// # Errors
+    ///
+    /// Rejects unbounded lifetimes and unsafe text.
+    pub fn try_pause_evidence(
+        lifetime: Duration,
+        safe_reason: &str,
+    ) -> Result<Self, LocalBackpressureConfigurationError> {
+        Self::try_new(
+            LocalBackpressureEffect::PauseEvidence,
+            lifetime,
+            safe_reason,
+        )
+    }
+
+    fn try_new(
+        effect: LocalBackpressureEffect,
+        lifetime: Duration,
+        safe_reason: &str,
+    ) -> Result<Self, LocalBackpressureConfigurationError> {
+        if lifetime <= Duration::zero() || lifetime > MAXIMUM_BACKPRESSURE_LIFETIME {
+            return Err(LocalBackpressureConfigurationError::InvalidLifetime);
+        }
+        if safe_reason.is_empty()
+            || safe_reason.len() > 1_024
+            || safe_reason.contains(['\0', '\r', '\n'])
+        {
+            return Err(LocalBackpressureConfigurationError::InvalidSafeReason);
+        }
+        Ok(Self {
+            effect,
+            lifetime,
+            safe_reason: safe_reason.to_owned(),
+        })
+    }
+}
 
 /// Explicit local-only Evidence transfer configuration for the sync service.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -124,6 +220,7 @@ pub struct LocalSyncHandler {
     supported_versions: Vec<String>,
     compatible_major: u64,
     evidence: Option<LocalEvidenceSyncProfile>,
+    backpressure: Option<LocalBackpressureProfile>,
     site_artifact_versions: Vec<ArtifactVersion>,
 }
 
@@ -149,6 +246,7 @@ impl LocalSyncHandler {
                 .collect(),
             compatible_major: build.emp_compatible_major,
             evidence: None,
+            backpressure: None,
             site_artifact_versions: Vec::new(),
         }
     }
@@ -157,6 +255,13 @@ impl LocalSyncHandler {
     #[must_use]
     pub fn with_local_evidence(mut self, profile: LocalEvidenceSyncProfile) -> Self {
         self.evidence = Some(profile);
+        self
+    }
+
+    /// Enables one mTLS-only local-development backpressure directive.
+    #[must_use]
+    pub fn with_local_backpressure(mut self, profile: LocalBackpressureProfile) -> Self {
+        self.backpressure = Some(profile);
         self
     }
 
@@ -180,7 +285,7 @@ impl LocalSyncHandler {
 impl RawSyncHandler for LocalSyncHandler {
     type StreamHandler = LocalSyncStream;
 
-    fn open_stream(&self, _context: RawSyncStreamContext) -> Self::StreamHandler {
+    fn open_stream(&self, context: RawSyncStreamContext) -> Self::StreamHandler {
         LocalSyncStream {
             state: HubSyncState::new(
                 self.scope.trusted().clone(),
@@ -192,11 +297,21 @@ impl RawSyncHandler for LocalSyncHandler {
             registry: self.registry,
             policy_bytes: self.policy_bytes,
             evidence: self.evidence.clone(),
+            backpressure: context
+                .workload_authenticated()
+                .then(|| self.backpressure.clone())
+                .flatten()
+                .filter(|profile| {
+                    profile.effect != LocalBackpressureEffect::PauseEvidence
+                        || self.evidence.is_some()
+                }),
             site_artifact_versions: self.site_artifact_versions.clone(),
             store: None,
             evidence_store: None,
             lease: None,
             terminal: false,
+            issued_backpressure: None,
+            acknowledged_backpressure: None,
         }
     }
 }
@@ -209,11 +324,14 @@ pub struct LocalSyncStream {
     registry: &'static [EventSchemaRegistration<'static>],
     policy_bytes: &'static [u8],
     evidence: Option<LocalEvidenceSyncProfile>,
+    backpressure: Option<LocalBackpressureProfile>,
     site_artifact_versions: Vec<ArtifactVersion>,
     store: Option<PostgresSyncStore<'static>>,
     evidence_store: Option<PostgresEvidenceUploadStore>,
     lease: Option<SessionLease>,
     terminal: bool,
+    issued_backpressure: Option<SyncMessage>,
+    acknowledged_backpressure: Option<([u8; 16], [u8; 32], SyncDirectiveStatus)>,
 }
 
 impl RawSyncStreamHandler for LocalSyncStream {
@@ -250,16 +368,13 @@ impl LocalSyncStream {
             };
         match raw.body_kind() {
             BodyKind::Hello => Ok(vec![self.handle_hello(&request, &raw).await?]),
-            BodyKind::EventBatch => Ok(vec![self.handle_event_batch(&request, &raw).await?]),
+            BodyKind::EventBatch => self.handle_event_batch(&request, &raw).await,
             BodyKind::EvidenceManifest => self.handle_evidence_manifest(&request, &raw).await,
             BodyKind::EvidenceUploadComplete => Ok(vec![
                 self.handle_evidence_upload_complete(&request, &raw).await?,
             ]),
-            BodyKind::Heartbeat => Ok(self
-                .handle_heartbeat(&request, &raw)
-                .await?
-                .into_iter()
-                .collect()),
+            BodyKind::Heartbeat => self.handle_heartbeat(&request, &raw).await,
+            BodyKind::BackpressureAck => self.handle_backpressure_ack(&request, &raw).await,
             BodyKind::Goodbye => Ok(vec![self.handle_goodbye(&request, &raw).await?]),
             BodyKind::Error => Ok(self
                 .handle_edge_error(&request, &raw)
@@ -344,34 +459,45 @@ impl LocalSyncStream {
         &mut self,
         request: &SyncMessage,
         raw: &RawSyncMessage,
-    ) -> Result<SyncMessage, Status> {
+    ) -> Result<Vec<SyncMessage>, Status> {
         if let Err(error) = validate_event_cursor(raw, &self.scope) {
-            return Ok(self.postgres_error(request, error));
+            return Ok(vec![self.postgres_error(request, error)]);
         }
         let batch = match ValidatedEventBatch::from_raw(raw) {
             Ok(batch) => batch,
-            Err(error) => return Ok(self.postgres_error(request, error)),
+            Err(error) => return Ok(vec![self.postgres_error(request, error)]),
         };
         let Some(store) = self.store.as_mut() else {
-            return Ok(self.state_error(request, SyncStateError::UnexpectedMessage));
+            return Ok(vec![
+                self.state_error(request, SyncStateError::UnexpectedMessage)
+            ]);
         };
         let authoritative = match store.authoritative_lease().await {
             Ok(lease) => lease,
-            Err(error) => return Ok(self.postgres_error(request, error)),
+            Err(error) => return Ok(vec![self.postgres_error(request, error)]),
         };
         if let Err(error) = self.state.accept(raw, &authoritative) {
-            return Ok(self.state_error(request, error));
+            return Ok(vec![self.state_error(request, error)]);
         }
         let Some(lease) = self.lease else {
-            return Ok(self.state_error(request, SyncStateError::AuthorityStale));
+            return Ok(vec![
+                self.state_error(request, SyncStateError::AuthorityStale)
+            ]);
         };
         let stored = match store.append_event_batch(lease, batch).await {
             Ok(stored) => stored,
-            Err(error) => return Ok(self.postgres_error(request, error)),
+            Err(error) => return Ok(vec![self.postgres_error(request, error)]),
         };
         match event_ack(request, lease, &self.scope, stored) {
-            Ok(reply) => Ok(reply),
-            Err(error) => Ok(self.postgres_error(request, error)),
+            Ok(reply) => {
+                let mut responses: Vec<SyncMessage> = self
+                    .issue_backpressure(request, lease)
+                    .into_iter()
+                    .collect();
+                responses.push(reply);
+                Ok(responses)
+            }
+            Err(error) => Ok(vec![self.postgres_error(request, error)]),
         }
     }
 
@@ -534,20 +660,149 @@ impl LocalSyncStream {
         &mut self,
         request: &SyncMessage,
         raw: &RawSyncMessage,
-    ) -> Result<Option<SyncMessage>, Status> {
+    ) -> Result<Vec<SyncMessage>, Status> {
         let Some(store) = self.store.as_mut() else {
-            return Ok(Some(
-                self.state_error(request, SyncStateError::UnexpectedMessage),
-            ));
+            return Ok(vec![
+                self.state_error(request, SyncStateError::UnexpectedMessage)
+            ]);
         };
         let authoritative = match store.authoritative_lease().await {
             Ok(lease) => lease,
-            Err(error) => return Ok(Some(self.postgres_error(request, error))),
+            Err(error) => return Ok(vec![self.postgres_error(request, error)]),
         };
         match self.state.accept(raw, &authoritative) {
-            Ok(_) => Ok(None),
-            Err(error) => Ok(Some(self.state_error(request, error))),
+            Ok(_) => Ok(self
+                .lease
+                .and_then(|lease| self.issue_backpressure(request, lease))
+                .into_iter()
+                .collect()),
+            Err(error) => Ok(vec![self.state_error(request, error)]),
         }
+    }
+
+    async fn handle_backpressure_ack(
+        &mut self,
+        request: &SyncMessage,
+        raw: &RawSyncMessage,
+    ) -> Result<Vec<SyncMessage>, Status> {
+        let authoritative = match self.authoritative_lease(request).await {
+            Ok(lease) => lease,
+            Err(reply) => return Ok(vec![reply]),
+        };
+        let acknowledgement = match self.validate_backpressure_ack(request, raw) {
+            Ok(acknowledgement) => acknowledgement,
+            Err(error) => return Ok(vec![self.state_error(request, error)]),
+        };
+        if let Err(error) = self.state.accept(raw, &authoritative) {
+            return Ok(vec![self.state_error(request, error)]);
+        }
+        self.acknowledged_backpressure = Some(acknowledgement);
+        Ok(Vec::new())
+    }
+
+    fn issue_backpressure(
+        &mut self,
+        request: &SyncMessage,
+        lease: SessionLease,
+    ) -> Option<SyncMessage> {
+        if self.issued_backpressure.is_some() {
+            return None;
+        }
+        let profile = self.backpressure.as_ref()?;
+        let directive_id = Uuid::now_v7();
+        let (directive, recommended_batch_size, lane) = match profile.effect {
+            LocalBackpressureEffect::ReduceEventBatch(maximum_events) => (
+                BackpressureDirective::ReduceBatchSize,
+                maximum_events,
+                SyncLane::Events,
+            ),
+            LocalBackpressureEffect::PauseEvidence => (
+                BackpressureDirective::PauseEvidenceUpload,
+                0,
+                SyncLane::Evidence,
+            ),
+        };
+        let body = SyncBackpressure {
+            directive: directive as i32,
+            recommended_batch_size,
+            retry_after_ms: 0,
+            safe_reason: profile.safe_reason.clone(),
+            directive_id: directive_id.as_bytes().to_vec(),
+            revision: 1,
+            lane: lane as i32,
+            expires_at: Some(timestamp(Utc::now() + profile.lifetime)),
+            supersedes_directive_id: Vec::new(),
+            maximum_event_batch_bytes: 0,
+            maximum_evidence_upload_bytes: 0,
+        };
+        let message = independent_message(
+            request,
+            lease,
+            BodyKind::Backpressure,
+            body,
+            sync_message::Body::Backpressure,
+        );
+        self.issued_backpressure = Some(message.clone());
+        Some(message)
+    }
+
+    fn validate_backpressure_ack(
+        &self,
+        request: &SyncMessage,
+        raw: &RawSyncMessage,
+    ) -> Result<([u8; 16], [u8; 32], SyncDirectiveStatus), SyncStateError> {
+        let issued = self
+            .issued_backpressure
+            .as_ref()
+            .ok_or(SyncStateError::UnexpectedMessage)?;
+        let Some(sync_message::Body::Backpressure(directive)) = issued.body.as_ref() else {
+            return Err(SyncStateError::UnexpectedMessage);
+        };
+        let Some(sync_message::Body::BackpressureAck(ack)) = request.body.as_ref() else {
+            return Err(SyncStateError::UnexpectedMessage);
+        };
+        let status = SyncDirectiveStatus::try_from(ack.status)
+            .map_err(|_| SyncStateError::UnexpectedMessage)?;
+        let message_id = Uuid::from_slice(&request.message_id)
+            .ok()
+            .filter(|value| value.get_version_num() == 7 && value.get_variant() == Variant::RFC4122)
+            .map(Uuid::into_bytes)
+            .ok_or(SyncStateError::InvalidEnvelope)?;
+        let digest = raw
+            .operation_digest()
+            .try_into()
+            .map_err(|_| SyncStateError::InvalidOperationDigest)?;
+        let exact_replay =
+            if let Some((seen_id, seen_digest, seen_status)) = self.acknowledged_backpressure {
+                if seen_id != message_id || seen_digest != digest || seen_status != status {
+                    return Err(SyncStateError::IdempotencyConflict);
+                }
+                true
+            } else {
+                false
+            };
+        let expires_at = directive
+            .expires_at
+            .as_ref()
+            .and_then(timestamp_datetime)
+            .ok_or(SyncStateError::UnexpectedMessage)?;
+        let directive_expired = Utc::now() >= expires_at;
+        if request.in_reply_to_message_id != issued.message_id
+            || request.trace_id != issued.trace_id
+            || request.session_id != issued.session_id
+            || ack.directive_id != directive.directive_id
+            || ack.revision != directive.revision
+            || !valid_backpressure_ack_status(
+                status,
+                ack.error.as_ref(),
+                &issued.trace_id,
+                directive_expired,
+                exact_replay,
+            )
+        {
+            return Err(SyncStateError::UnexpectedMessage);
+        }
+        Ok((message_id, digest, status))
     }
 
     async fn handle_unsupported(
@@ -708,6 +963,44 @@ impl LocalSyncStream {
             terminal,
         )
     }
+}
+
+fn valid_backpressure_ack_status(
+    status: SyncDirectiveStatus,
+    error: Option<&ErrorDetail>,
+    trace_id: &[u8],
+    directive_expired: bool,
+    exact_replay: bool,
+) -> bool {
+    match (status, error) {
+        (SyncDirectiveStatus::Applied, None) => exact_replay || !directive_expired,
+        (SyncDirectiveStatus::Expired, None) => exact_replay || directive_expired,
+        (SyncDirectiveStatus::Rejected, Some(error)) => {
+            error.code == EngramErrorCode::SyncBackpressure as i32
+                && !error.retryable
+                && error.trace_id == trace_id
+                && bounded_safe_text(&error.human_safe_message)
+                && bounded_safe_text(&error.suggested_recovery)
+                && error.related_object_ids.is_empty()
+        }
+        // This bounded Hub issues only one revision per session. It cannot
+        // truthfully receive SUPERSEDED without an untracked newer directive.
+        _ => false,
+    }
+}
+
+fn timestamp_datetime(value: &prost_types::Timestamp) -> Option<DateTime<Utc>> {
+    let nanos = u32::try_from(value.nanos)
+        .ok()
+        .filter(|nanos| *nanos < 1_000_000_000)?;
+    DateTime::from_timestamp(value.seconds, nanos)
+}
+
+fn bounded_safe_text(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 1_024
+        && !value.contains('\0')
+        && !value.contains(['\r', '\n'])
 }
 
 struct ValidatedEvidenceManifest {
@@ -1137,6 +1430,27 @@ where
     reply_with_trace(request, lease, kind, body, wrap, trace_id)
 }
 
+fn independent_message<M>(
+    request: &SyncMessage,
+    lease: SessionLease,
+    kind: BodyKind,
+    body: M,
+    wrap: impl FnOnce(M) -> sync_message::Body,
+) -> SyncMessage
+where
+    M: Message,
+{
+    let body_wire = body.encode_to_vec();
+    SyncMessage {
+        message_id: Uuid::now_v7().as_bytes().to_vec(),
+        trace_id: response_trace_id(request),
+        session_id: lease.session_id.as_bytes().to_vec(),
+        in_reply_to_message_id: Vec::new(),
+        operation_digest: operation_digest(kind, &body_wire).to_vec(),
+        body: Some(wrap(body)),
+    }
+}
+
 fn reply_with_trace<M>(
     request: &SyncMessage,
     lease: SessionLease,
@@ -1196,6 +1510,151 @@ mod tests {
         assert!(!stream_phase_closes_transport(StreamPhase::Negotiated));
         assert!(stream_phase_closes_transport(StreamPhase::TerminalError));
         assert!(stream_phase_closes_transport(StreamPhase::Closed));
+    }
+
+    #[test]
+    fn bounded_hub_acknowledgement_statuses_are_explicit() {
+        let trace_id = Uuid::now_v7().as_bytes().to_vec();
+        assert!(valid_backpressure_ack_status(
+            SyncDirectiveStatus::Applied,
+            None,
+            &trace_id,
+            false,
+            false,
+        ));
+        assert!(valid_backpressure_ack_status(
+            SyncDirectiveStatus::Expired,
+            None,
+            &trace_id,
+            true,
+            false,
+        ));
+        assert!(!valid_backpressure_ack_status(
+            SyncDirectiveStatus::Applied,
+            None,
+            &trace_id,
+            true,
+            false,
+        ));
+        assert!(!valid_backpressure_ack_status(
+            SyncDirectiveStatus::Expired,
+            None,
+            &trace_id,
+            false,
+            false,
+        ));
+        assert!(valid_backpressure_ack_status(
+            SyncDirectiveStatus::Applied,
+            None,
+            &trace_id,
+            true,
+            true,
+        ));
+        let rejection = ErrorDetail {
+            code: EngramErrorCode::SyncBackpressure as i32,
+            human_safe_message: "directive unsupported".to_owned(),
+            retryable: false,
+            trace_id: trace_id.clone(),
+            suggested_recovery: "issue a supported directive".to_owned(),
+            ..ErrorDetail::default()
+        };
+        assert!(valid_backpressure_ack_status(
+            SyncDirectiveStatus::Rejected,
+            Some(&rejection),
+            &trace_id,
+            false,
+            false,
+        ));
+        assert!(!valid_backpressure_ack_status(
+            SyncDirectiveStatus::Superseded,
+            None,
+            &trace_id,
+            false,
+            false,
+        ));
+        assert!(!valid_backpressure_ack_status(
+            SyncDirectiveStatus::Unspecified,
+            None,
+            &trace_id,
+            false,
+            false,
+        ));
+    }
+
+    #[test]
+    fn malformed_backpressure_ack_preflight_has_no_stream_or_ack_ledger_effect() {
+        let trusted = trusted_sync_scope();
+        let scope = LocalSyncScope::try_new(trusted.clone(), Uuid::now_v7(), "fixture")
+            .expect("local Scope");
+        let lease = SessionLease {
+            session_id: Uuid::now_v7(),
+            session_epoch: 1,
+        };
+        let triggering_request = SyncMessage {
+            message_id: Uuid::now_v7().as_bytes().to_vec(),
+            trace_id: Uuid::now_v7().as_bytes().to_vec(),
+            session_id: lease.session_id.as_bytes().to_vec(),
+            ..SyncMessage::default()
+        };
+        let directive_id = Uuid::now_v7();
+        let directive = SyncBackpressure {
+            directive: BackpressureDirective::ReduceBatchSize as i32,
+            recommended_batch_size: 1,
+            safe_reason: "fixture".to_owned(),
+            directive_id: directive_id.as_bytes().to_vec(),
+            revision: 1,
+            lane: SyncLane::Events as i32,
+            expires_at: Some(timestamp(Utc::now() + Duration::seconds(1))),
+            ..SyncBackpressure::default()
+        };
+        let issued = independent_message(
+            &triggering_request,
+            lease,
+            BodyKind::Backpressure,
+            directive,
+            sync_message::Body::Backpressure,
+        );
+        let ack = engram_core::proto::SyncBackpressureAck {
+            directive_id: directive_id.as_bytes().to_vec(),
+            revision: 2,
+            status: SyncDirectiveStatus::Applied as i32,
+            error: None,
+        };
+        let ack_wire = ack.encode_to_vec();
+        let request = SyncMessage {
+            message_id: Uuid::now_v7().as_bytes().to_vec(),
+            trace_id: issued.trace_id.clone(),
+            session_id: issued.session_id.clone(),
+            in_reply_to_message_id: issued.message_id.clone(),
+            operation_digest: operation_digest(BodyKind::BackpressureAck, &ack_wire).to_vec(),
+            body: Some(sync_message::Body::BackpressureAck(ack)),
+        };
+        let raw = RawSyncMessage::parse_exact(&request.encode_to_vec(), Direction::EdgeToHub)
+            .expect("malformed semantics still have valid exact wire");
+        let stream = LocalSyncStream {
+            state: HubSyncState::new(trusted, vec!["1.0.0-draft.1".to_owned()], 1),
+            database_url: String::new(),
+            scope,
+            registry: &[],
+            policy_bytes: b"",
+            evidence: None,
+            backpressure: None,
+            site_artifact_versions: Vec::new(),
+            store: None,
+            evidence_store: None,
+            lease: Some(lease),
+            terminal: false,
+            issued_backpressure: Some(issued),
+            acknowledged_backpressure: None,
+        };
+
+        assert_eq!(stream.state.phase(), StreamPhase::AwaitingHello);
+        assert_eq!(
+            stream.validate_backpressure_ack(&request, &raw),
+            Err(SyncStateError::UnexpectedMessage)
+        );
+        assert_eq!(stream.state.phase(), StreamPhase::AwaitingHello);
+        assert!(stream.acknowledged_backpressure.is_none());
     }
 
     #[test]

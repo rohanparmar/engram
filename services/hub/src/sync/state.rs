@@ -769,13 +769,14 @@ impl HubSyncState {
             BodyKind::EventBatch
             | BodyKind::EvidenceManifest
             | BodyKind::EvidenceUploadComplete
+            | BodyKind::BackpressureAck
             | BodyKind::Heartbeat
             | BodyKind::Goodbye
             | BodyKind::Error => {}
             BodyKind::Hello => return Err(SyncStateError::UnexpectedMessage),
-            BodyKind::SnapshotRequest
-            | BodyKind::ArtifactPackageAck
-            | BodyKind::BackpressureAck => return Err(SyncStateError::UnsupportedEffect),
+            BodyKind::SnapshotRequest | BodyKind::ArtifactPackageAck => {
+                return Err(SyncStateError::UnsupportedEffect)
+            }
             _ => return Err(SyncStateError::WrongDirection),
         }
         let digest: [u8; 32] = raw
@@ -817,6 +818,7 @@ impl HubSyncState {
             BodyKind::EventBatch
             | BodyKind::EvidenceManifest
             | BodyKind::EvidenceUploadComplete
+            | BodyKind::BackpressureAck
             | BodyKind::Heartbeat => {}
             BodyKind::Goodbye => self.phase = StreamPhase::Draining,
             BodyKind::Error => {

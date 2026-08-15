@@ -329,6 +329,60 @@ validation remain unaccepted.
 No directive can silently drop Event metadata, weaken safety or authorization,
 or make an item reclaimable.
 
+### Local-development semantic candidate
+
+The M3-004C candidate is an opt-in, in-memory subset of this Draft surface. It
+is enabled only inside `AuthenticatedSyncHandler` after workload mTLS
+authorization succeeds. Configuring the same profile on the plaintext local
+transport issues no directive, and the Edge rejects a directive unless its
+client connection was configured for workload mTLS.
+
+The bounded Hub issues at most one revision in a session, on the first accepted
+Event batch or Heartbeat. It sends an independently initiated
+`SyncBackpressure` with an empty `in_reply_to_message_id` before the ordinary
+Event acknowledgement. It never waits for `SyncBackpressureAck` before sending
+that ordinary acknowledgement; this preserves progress with the transport's
+capacity-one response channel. The Edge routes and acknowledges intervening
+directives while continuing to wait for the exact ordinary response.
+
+This candidate supports only:
+
+- `REDUCE_BATCH_SIZE` on `EVENTS`, count only, within 1 and the negotiated
+  maximum. The current in-flight batch is unchanged; subsequent staging reads
+  the effective count again.
+- `PAUSE_EVIDENCE_UPLOAD` on `EVIDENCE`. It delays selection of a new Evidence
+  item only when the Evidence lane was negotiated and local upload was
+  configured, while the Event loop continues to poll and drain metadata. It
+  does not interrupt an in-flight HTTP upload or change a durability milestone.
+
+Directive IDs are UUIDv7, revision is nonzero and monotonic, the first
+supersedes field is empty, and a later revision must name the current ID. Safe
+reason is 1–1024 bytes without NUL or line breaks. `retry_after_ms` must be zero
+because retry scheduling is not implemented. A valid expiry may already have
+elapsed or be no more than ten minutes in the future; expiry restores negotiated
+defaults. Exact replay returns the cached Ack message identity and status, a
+lower revision is acknowledged `SUPERSEDED`, a higher revision naming the wrong
+predecessor is `REJECTED` without state change, and same-revision changed body or
+envelope identity fails closed. `METADATA_ONLY`, `RETAIN_SELECTED_LOCALLY`, and
+`DROP_POLICY_PERMITTED_PAYLOADS` are acknowledged `REJECTED` and have no local
+effect even when already expired. In particular, this candidate has no deletion
+or reclaim authority. The Hub accepts first-seen `APPLIED` only before the
+issued expiry and first-seen `EXPIRED` only at or after it; an exact cached Ack
+replay remains valid after time advances.
+
+The Hub validates acknowledgement session, operation digest, directive
+ID/revision, trace, and reply binding. `APPLIED` and `EXPIRED` carry no error;
+`REJECTED` requires a bounded non-retryable `SYNC_BACKPRESSURE` error. The
+single-revision Hub rejects `SUPERSEDED` because it cannot have issued the
+newer directive that would make that status truthful. A reconnect constructs a
+new controller at negotiated defaults; the Hub must reissue policy in the new
+session.
+
+This is not arbitrary idle push, persisted revision state, dynamic Event-byte
+control, directive composition, mid-upload cancellation, production policy, or
+an accepted RFC. Without an Event or Heartbeat, the current transport has no
+safe delivery opportunity for an Evidence-only pause.
+
 ## Errors and authority gaps
 
 Version mismatch, identity/Scope mismatch, forbidden direction, message or
