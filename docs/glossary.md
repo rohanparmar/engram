@@ -23,6 +23,9 @@ Implementations should not silently substitute weaker meanings.
 | Outcome | The recorded observed result of an Execution, including achieved effects, failures, timing, evidence, and lineage to the governing Action proposal and Decision. Command completion alone does not prove a successful Outcome. |
 | Projection | Rebuildable state derived from append-only history. A projection is not the canonical source event. |
 | Recorded time | When Engram learned or durably stored a fact. It is distinct from world-valid time. |
+| Robot Manifest | An immutable, versioned declaration of one robot's sensor, effector, skill, frame, privacy, model, network, and safety capabilities. It is an input to compatibility and verification, not proof that a physical capability currently works. |
+| Manifest Version | One immutable Robot Manifest identity. Reusing the version for different retained bytes is a conflict; activating another version advances the robot's cache generation. |
+| Compatibility Diff | A conservative comparison of two manifests for the same robot. Additive, restrictive, mixed, or opaque changes inform activation and invalidation but do not grant Authority. |
 | Scope | The tenant, site, user, robot, task, place, or other boundary within which data or authority applies. |
 | Source-policy match | A deterministic, snapshot-bound result that a schema-valid signed event matches one registered tenant/site/source/optional-robot binding, key lifecycle, validity interval, and event-type capability. It is not source admission or ledger eligibility until the append transaction confirms the receipt digest and epoch against current authenticated policy. It never grants truth or physical-action Authority. |
 | Skill IR | A portable procedure representation that separates semantic intent from embodiment-specific execution. |

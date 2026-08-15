@@ -1986,6 +1986,30 @@ $$;
 ALTER FUNCTION engram.guard_memory_correction_audit_parents() OWNER TO engram_owner;
 
 --
+-- Name: guard_robot_manifest_activation(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_robot_manifest_activation() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+BEGIN
+    IF NEW.active_manifest_version IS NOT DISTINCT FROM OLD.active_manifest_version THEN
+        RAISE EXCEPTION 'robot manifest activation must select a new immutable version'
+            USING ERRCODE = '23514';
+    END IF;
+    IF NEW.activation_generation IS DISTINCT FROM OLD.activation_generation + 1 THEN
+        RAISE EXCEPTION 'robot manifest activation generation must advance exactly once'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_robot_manifest_activation() OWNER TO engram_owner;
+
+--
 -- Name: prepare_claim_edge_record_time(); Type: FUNCTION; Schema: engram; Owner: engram_owner
 --
 
@@ -6012,6 +6036,64 @@ ALTER TABLE ONLY engram.procedures FORCE ROW LEVEL SECURITY;
 ALTER TABLE engram.procedures OWNER TO engram_owner;
 
 --
+-- Name: robot_manifest_active; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.robot_manifest_active (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    robot_id uuid NOT NULL,
+    active_manifest_version text NOT NULL,
+    activation_generation numeric(20,0) NOT NULL,
+    activated_by_actor_id uuid NOT NULL,
+    purpose_scope text[] NOT NULL,
+    activated_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    authority text DEFAULT 'local-development-only'::text NOT NULL,
+    CONSTRAINT robot_manifest_active_activation_generation_check CHECK (((activation_generation >= (1)::numeric) AND (activation_generation <= '18446744073709551615'::numeric))),
+    CONSTRAINT robot_manifest_active_authority_check CHECK ((authority = 'local-development-only'::text)),
+    CONSTRAINT robot_manifest_active_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT robot_manifest_active_robot_id_check CHECK ((NOT (uuid_extract_version(robot_id) IS DISTINCT FROM 7)))
+);
+
+ALTER TABLE ONLY engram.robot_manifest_active FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.robot_manifest_active OWNER TO engram_owner;
+
+--
+-- Name: robot_manifest_versions; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.robot_manifest_versions (
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    robot_id uuid NOT NULL,
+    manifest_version text NOT NULL,
+    manifest_wire bytea NOT NULL,
+    manifest_storage_sha256 bytea NOT NULL,
+    declared_content_hash bytea NOT NULL,
+    issued_at timestamp with time zone NOT NULL,
+    registered_by_actor_id uuid NOT NULL,
+    purpose_scope text[] NOT NULL,
+    registered_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    integrity_verified boolean DEFAULT false NOT NULL,
+    authority text DEFAULT 'local-development-only'::text NOT NULL,
+    CONSTRAINT robot_manifest_versions_authority_check CHECK ((authority = 'local-development-only'::text)),
+    CONSTRAINT robot_manifest_versions_declared_content_hash_check CHECK ((octet_length(declared_content_hash) = 32)),
+    CONSTRAINT robot_manifest_versions_integrity_verified_check CHECK ((integrity_verified = false)),
+    CONSTRAINT robot_manifest_versions_manifest_storage_sha256_check CHECK ((octet_length(manifest_storage_sha256) = 32)),
+    CONSTRAINT robot_manifest_versions_manifest_version_check CHECK ((((octet_length(manifest_version) >= 1) AND (octet_length(manifest_version) <= 256)) AND (manifest_version = btrim(manifest_version)) AND (manifest_version !~ '[^\x20-\x7e]'::text))),
+    CONSTRAINT robot_manifest_versions_manifest_wire_check CHECK (((octet_length(manifest_wire) >= 1) AND (octet_length(manifest_wire) <= 4194304))),
+    CONSTRAINT robot_manifest_versions_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT robot_manifest_versions_robot_id_check CHECK ((NOT (uuid_extract_version(robot_id) IS DISTINCT FROM 7)))
+);
+
+ALTER TABLE ONLY engram.robot_manifest_versions FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.robot_manifest_versions OWNER TO engram_owner;
+
+--
 -- Name: site_event_local_policy; Type: TABLE; Schema: engram; Owner: engram_owner
 --
 
@@ -7077,6 +7159,22 @@ ALTER TABLE ONLY engram.procedures
 
 
 --
+-- Name: robot_manifest_active robot_manifest_active_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.robot_manifest_active
+    ADD CONSTRAINT robot_manifest_active_pkey PRIMARY KEY (tenant_id, site_id, robot_id);
+
+
+--
+-- Name: robot_manifest_versions robot_manifest_versions_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.robot_manifest_versions
+    ADD CONSTRAINT robot_manifest_versions_pkey PRIMARY KEY (tenant_id, site_id, robot_id, manifest_version);
+
+
+--
 -- Name: site_event_local_policy site_event_local_policy_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -7665,6 +7763,13 @@ CREATE TRIGGER guard_memory_correction_audit_parents BEFORE INSERT ON engram.mem
 
 
 --
+-- Name: robot_manifest_active guard_robot_manifest_activation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_robot_manifest_activation BEFORE UPDATE OF active_manifest_version, activation_generation ON engram.robot_manifest_active FOR EACH ROW EXECUTE FUNCTION engram.guard_robot_manifest_activation();
+
+
+--
 -- Name: claim_edges lock_and_prevent_claim_edge_cycle; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
@@ -8173,6 +8278,27 @@ CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON 
 --
 
 CREATE TRIGGER reject_immutable_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.site_event_local_policy FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: robot_manifest_active reject_robot_manifest_active_delete; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_robot_manifest_active_delete BEFORE DELETE OR TRUNCATE ON engram.robot_manifest_active FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: robot_manifest_active reject_robot_manifest_active_identity_rewrite; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_robot_manifest_active_identity_rewrite BEFORE UPDATE ON engram.robot_manifest_active FOR EACH ROW EXECUTE FUNCTION engram.reject_immutable_column_rewrite('tenant_id', 'site_id', 'robot_id', 'purpose_scope', 'authority');
+
+
+--
+-- Name: robot_manifest_versions reject_robot_manifest_version_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_robot_manifest_version_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.robot_manifest_versions FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
 
 
 --
@@ -9630,6 +9756,46 @@ ALTER TABLE ONLY engram.procedures
 
 
 --
+-- Name: robot_manifest_active robot_manifest_active_tenant_id_site_id_activated_by_actor_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.robot_manifest_active
+    ADD CONSTRAINT robot_manifest_active_tenant_id_site_id_activated_by_actor_fkey FOREIGN KEY (tenant_id, site_id, activated_by_actor_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: robot_manifest_active robot_manifest_active_tenant_id_site_id_robot_id_active_ma_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.robot_manifest_active
+    ADD CONSTRAINT robot_manifest_active_tenant_id_site_id_robot_id_active_ma_fkey FOREIGN KEY (tenant_id, site_id, robot_id, active_manifest_version) REFERENCES engram.robot_manifest_versions(tenant_id, site_id, robot_id, manifest_version);
+
+
+--
+-- Name: robot_manifest_versions robot_manifest_versions_tenant_id_site_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.robot_manifest_versions
+    ADD CONSTRAINT robot_manifest_versions_tenant_id_site_id_fkey FOREIGN KEY (tenant_id, site_id) REFERENCES engram.sites(tenant_id, site_id);
+
+
+--
+-- Name: robot_manifest_versions robot_manifest_versions_tenant_id_site_id_registered_by_ac_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.robot_manifest_versions
+    ADD CONSTRAINT robot_manifest_versions_tenant_id_site_id_registered_by_ac_fkey FOREIGN KEY (tenant_id, site_id, registered_by_actor_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: robot_manifest_versions robot_manifest_versions_tenant_id_site_id_robot_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.robot_manifest_versions
+    ADD CONSTRAINT robot_manifest_versions_tenant_id_site_id_robot_id_fkey FOREIGN KEY (tenant_id, site_id, robot_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
 -- Name: site_event_local_policy site_event_local_policy_tenant_id_site_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -10252,6 +10418,20 @@ CREATE POLICY engram_app_operation ON engram.procedures TO engram_app USING (tru
 
 
 --
+-- Name: robot_manifest_active engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.robot_manifest_active TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: robot_manifest_versions engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.robot_manifest_versions TO engram_app USING (true) WITH CHECK (true);
+
+
+--
 -- Name: site_event_local_policy engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -10725,6 +10905,20 @@ CREATE POLICY engram_context_guard ON engram.procedure_source_outcomes AS RESTRI
 --
 
 CREATE POLICY engram_context_guard ON engram.procedures AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: robot_manifest_active engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.robot_manifest_active AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: robot_manifest_versions engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.robot_manifest_versions AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
 
 
 --
@@ -11218,6 +11412,20 @@ CREATE POLICY engram_readonly_operation ON engram.procedures FOR SELECT TO engra
 
 
 --
+-- Name: robot_manifest_active engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.robot_manifest_active FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: robot_manifest_versions engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.robot_manifest_versions FOR SELECT TO engram_readonly USING (true);
+
+
+--
 -- Name: site_event_local_policy engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -11484,6 +11692,18 @@ ALTER TABLE engram.procedure_source_outcomes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE engram.procedures ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: robot_manifest_active; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.robot_manifest_active ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: robot_manifest_versions; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.robot_manifest_versions ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: site_event_local_policy; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
 --
 
@@ -11713,6 +11933,13 @@ REVOKE ALL ON FUNCTION engram.guard_identity_resolution_outcome_insert() FROM PU
 --
 
 REVOKE ALL ON FUNCTION engram.guard_memory_correction_audit_parents() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_robot_manifest_activation(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_robot_manifest_activation() FROM PUBLIC;
 
 
 --
@@ -12991,6 +13218,50 @@ GRANT SELECT ON TABLE engram.procedures TO engram_readonly;
 
 
 --
+-- Name: TABLE robot_manifest_active; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.robot_manifest_active TO engram_app;
+GRANT SELECT ON TABLE engram.robot_manifest_active TO engram_readonly;
+
+
+--
+-- Name: COLUMN robot_manifest_active.active_manifest_version; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(active_manifest_version) ON TABLE engram.robot_manifest_active TO engram_app;
+
+
+--
+-- Name: COLUMN robot_manifest_active.activation_generation; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(activation_generation) ON TABLE engram.robot_manifest_active TO engram_app;
+
+
+--
+-- Name: COLUMN robot_manifest_active.activated_by_actor_id; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(activated_by_actor_id) ON TABLE engram.robot_manifest_active TO engram_app;
+
+
+--
+-- Name: COLUMN robot_manifest_active.activated_at; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT UPDATE(activated_at) ON TABLE engram.robot_manifest_active TO engram_app;
+
+
+--
+-- Name: TABLE robot_manifest_versions; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT,INSERT ON TABLE engram.robot_manifest_versions TO engram_app;
+GRANT SELECT ON TABLE engram.robot_manifest_versions TO engram_readonly;
+
+
+--
 -- Name: TABLE site_event_local_policy; Type: ACL; Schema: engram; Owner: engram_owner
 --
 
@@ -13010,4 +13281,3 @@ GRANT SELECT ON TABLE engram.sites TO engram_readonly;
 --
 
 \unrestrict 456cf34595a0c6d0102cd40c1c82953b2a1a6d00543afe59bce32313ceb121c8
-

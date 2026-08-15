@@ -8929,3 +8929,43 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   incompatibility reason. Preserve Node 24 runtime types, locked protocol and
   telemetry decisions, and historical evidence unless a dedicated current
   decision explicitly supersedes them.
+
+## 2026-08-15 — M3-007A RobotManifest registry candidate
+
+- **Completion boundary:** A bounded local-development candidate now validates
+  Draft RobotManifest values, stores immutable versions, atomically activates
+  one version, exposes a monotonic compiler/planner cache token, rejects stale
+  tokens, and renders active capabilities in the protected Inspector. Formal
+  M3-007, M2-001, and M3-004 remain `TODO`.
+- **Persistence and concurrency decisions:**
+  `robot_manifest_versions` is append-only; `robot_manifest_active` is the only
+  mutable pointer. Exact same-version/same-storage-digest replay is idempotent,
+  same-version/different-bytes conflicts permanently, historical versions are
+  never silently reactivated, and a new activation advances generation exactly
+  once under a scoped advisory lock and serializable transaction.
+- **Integrity decision:** The protocol-declared content hash and optional
+  signature are retained but never represented as verified. A separately named
+  SHA-256 of current known-field Prost bytes protects local storage idempotency;
+  it is not a portable canonical hash or signature preimage.
+- **Observed focused evidence:** Core schema/compatibility **6/6**, UI registry
+  contract **3/3**, Inspector authorization/cache tests **2/2**, static
+  migration contract **PASS**, focused strict Rust Clippy **PASS**, and the real
+  disposable-PostgreSQL registration/cache-token case **1/1** passed. The
+  database repro initially found a Rust-string/PostgreSQL-numeric parameter
+  mismatch on generation update; changing the binding to the established
+  `$n::text::numeric` form fixed the original repro, and all temporary debug
+  instrumentation was removed.
+- **Edge cases:** UUIDv7 robot identity, bounded tokens/collections/wire,
+  duplicate capability/frame/skill/artifact identity, enum closure, finite
+  Struct values, required network/safety/issued-time domains, known acyclic
+  frames, structural child transforms/evidence, and skill adapter/certificate
+  assertions fail closed. Cross-robot diffs fail. Any version/content change
+  invalidates exact bindings and compiled-memory snapshots.
+- **Deferred semantics and guidance:** The Draft cannot express offline
+  operation/storage/synchronization bounds and defines no canonical manifest
+  hash/signature preimage. Do not implement the generated onboarding RPC until
+  unary workload identity, site configuration, policy/risk/model references,
+  and initial cursor authority are real. Do not conflate the weaker
+  `engram-skill::RobotManifest` fixture with EMP. Accept the missing semantics,
+  then bind `ActiveManifestToken` directly into compiler and verification
+  planning rather than creating a parallel cache identity.

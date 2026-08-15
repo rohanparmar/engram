@@ -30,6 +30,9 @@ test_target_for() {
       |postgres_sync_failure_rolls_back_event_receipt_and_cursor)
       printf 'sync_postgres\n'
       ;;
+    registration_is_idempotent_and_versions_activate_monotonically)
+      printf 'robot_manifest_postgres\n'
+      ;;
     generated_sync_client_replays_exact_batch_and_closes_cleanly)
       printf 'sync_local_service\n'
       ;;
@@ -169,6 +172,7 @@ default_tests=(
   postgres_sync_replays_exact_operation_and_conflicts_on_digest
   postgres_sync_supersedes_concurrent_streams_before_effects
   postgres_sync_failure_rolls_back_event_receipt_and_cursor
+  registration_is_idempotent_and_versions_activate_monotonically
   generated_sync_client_replays_exact_batch_and_closes_cleanly
   edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effect
   workload_certificate_rotation_preserves_edge_and_hub_sync_state

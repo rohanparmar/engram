@@ -25,6 +25,7 @@ python3 tests/claim_schema_contract.py
 python3 tests/claim_lineage_schema_contract.py
 python3 tests/bitemporal_claim_query_contract.py
 python3 tests/belief_projection_schema_contract.py
+python3 tests/robot_manifest_schema_contract.py
 python3 tests/inspector_accessibility_contract.py
 ./scripts/hub-fuzz.sh lint
 ./scripts/check-container-digests.sh

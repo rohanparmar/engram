@@ -1,0 +1,91 @@
+@import url("../memory-inspector.css");
+
+.robot-query-form {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
+.robot-registry,
+.robot-card,
+.robot-domain,
+.robot-capability-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.robot-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px;
+  background: rgba(17, 20, 17, 0.96);
+}
+
+.robot-card > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.robot-card h2 {
+  overflow-wrap: anywhere;
+  font-size: clamp(1.1rem, 2vw, 1.55rem);
+}
+
+.integrity-warning,
+.source-gap {
+  border: 1px solid rgba(255, 189, 114, 0.48);
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: rgba(255, 189, 114, 0.07);
+}
+
+.integrity-warning {
+  display: grid;
+  gap: 5px;
+}
+
+.integrity-warning strong,
+.source-gap strong {
+  color: var(--memory);
+}
+
+.robot-domain {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.robot-domain h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.robot-capability-grid {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+
+.robot-capability-grid article {
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 13px;
+  background: #0c0f0c;
+}
+
+.robot-capability-grid span {
+  color: var(--memory);
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+}
+
+@media (max-width: 800px) {
+  .robot-query-form {
+    grid-template-columns: 1fr;
+  }
+
+  .robot-card > header {
+    display: grid;
+  }
+}

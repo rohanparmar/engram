@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Inspect active immutable Engram RobotManifest capabilities and cache generations."
+    />
+    <title>Robot manifests · Engram Inspector</title>
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell memory-shell">
+      <nav class="inspector-nav" aria-label="Inspector views">
+        <a href="../../">Overview</a>
+        <a href="../events/">Events</a>
+        <a href="./" aria-current="page">Robots</a>
+        <a href="../entities/">Entities</a>
+        <a href="../compiler/">Compiler</a>
+        <a href="../decisions/">Decisions</a>
+      </nav>
+      <header class="masthead">
+        <div>
+          <p class="product-mark">ENGRAM / ROBOT REGISTRY</p>
+          <h1>What can this robot safely claim?</h1>
+          <p class="lede">
+            Inspect the active immutable manifest version, its cache generation,
+            and the capabilities exposed to future compiler and verification
+            consumers.
+          </p>
+        </div>
+        <span class="environment">LOCALHOST ALPHA</span>
+      </header>
+      <section class="query-panel" aria-labelledby="query-title">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">01 / SCOPED REGISTRY</p>
+            <h2 id="query-title">Load active manifests</h2>
+          </div>
+          <p>Capabilities remain in page memory and never enter a URL.</p>
+        </div>
+        <form
+          id="robot-registry-form"
+          class="query-form robot-query-form"
+          aria-busy="false"
+        >
+          <label class="field">
+            <span>API base URL</span>
+            <input
+              id="api-base"
+              name="api_base"
+              type="url"
+              value="http://127.0.0.1:8081"
+              autocomplete="url"
+              spellcheck="false"
+              required
+            />
+          </label>
+          <label class="field">
+            <span>Memory capability</span>
+            <input
+              id="memory-capability"
+              name="memory_capability"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              required
+            />
+          </label>
+          <button class="primary-action" type="submit">Load robots</button>
+        </form>
+      </section>
+      <section class="results-panel" aria-labelledby="results-title">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">02 / ACTIVE CAPABILITIES</p>
+            <h2 id="results-title">Robot manifests</h2>
+          </div>
+          <p>Declared integrity remains visibly unverified.</p>
+        </div>
+        <p
+          id="robot-registry-status"
+          class="status"
+          role="status"
+          aria-live="polite"
+        >
+          Enter the local memory capability to load the registry.
+        </p>
+        <div
+          id="robot-registry-results"
+          aria-live="polite"
+          aria-busy="false"
+          tabindex="-1"
+        >
+          <div class="state-card">
+            <strong>No registry loaded</strong>
+            <span
+              >Active versions, generations, capabilities, and source gaps will
+              appear here.</span
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
