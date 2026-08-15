@@ -10311,3 +10311,25 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Rollback:** Removing the route and page is sufficient. This candidate adds
   no migration, writer, external state change, package activation, deployment,
   or physical effect.
+
+## 2026-08-16 — M3-011A merge receipt
+
+- **Completion:** Ready PR
+  [#107](https://github.com/rohanparmar/engram/pull/107) merged as
+  `e12cbcd1cfc1c30515a2a271bbc221cf696f14be`; fetched `origin/main` matched the
+  squash commit. The exact reviewed candidate head was
+  `3060c69f6b8ed918b19d8bf13d2f8e2733205e56` on base
+  `6495d9949e7170a4157f40274cb3e71ea14f6ef3`.
+- **Review/merge evidence:** Independent Standards, Spec/runtime, and
+  adversarial security/data/UI re-reviews returned zero actionable P0-P2.
+  GitHub reported `MERGEABLE` / `CLEAN`, non-Draft, zero review threads, no
+  status-check rollup, and zero other open PRs before the merge.
+- **Automation boundary:** GitHub Actions was disabled before publication and
+  remained disabled after merge. No workflow was triggered or re-enabled.
+  Locally, affected Rust, browser, accessibility, documentation, Clippy, DCO,
+  and both disposable-PostgreSQL acceptance cases passed. Root gates retain the
+  exact environment-only `clang-format` / `pnpm` blockers recorded above.
+- **Remaining work:** Formal M3-011 stays `TODO`. Authenticated liveness, Edge
+  queue/disk/degraded/artifact observers, Event reason drill-down, bounded
+  pagination/history, and separately authorized append-only audited Retry/Pause
+  controls remain future tasks; none is implied complete by this receipt.
