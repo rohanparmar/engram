@@ -9735,3 +9735,26 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   numerically define. Add those thresholds through an accepted configuration
   or policy contract and an owning producer; do not invent constants or infer
   pressure health merely because the queues opened.
+
+## 2026-08-15 — M3-010 runtime PR #96 publication and merge receipt
+
+- **Ready publication:** PR
+  [#96](https://github.com/rohanparmar/engram/pull/96) merged reviewed head
+  `dccca031dc597baf35f48b127c012d1c4c394172` to `main` as
+  `6a92493a2416ec65736e29ab22bc9ecc0900e24b`.
+- **Fixed-head evidence:** Three exact-head standards, specification, and
+  adversarial reviews reported zero actionable P0-P2 findings. All 75 affected
+  tests, strict Clippy, Rust formatting, documentation, and diff checks passed.
+- **Root and hosted boundary:** Root gates reached only the already-observed
+  missing `clang-format` tool and metadata schema 19 versus migration 20
+  mismatch after earlier checks and DCO validation passed. The PR had zero
+  hosted checks because Actions remain intentionally disabled through
+  2026-08-31.
+- **Post-merge state:** PR #96 was `MERGED`; `origin/main` matched the merge SHA,
+  the reviewed head was an ancestor, and no PRs remained open.
+- **Decision and edge-case carry-forward:** M3-010 remains formally `TODO`.
+  Complete M3-002, M3-005, and M3-006; define pressure thresholds through an
+  accepted contract and add source-owned producers; retain durability-capable
+  recovery and metadata-only adapter boundaries; then collect M3-012
+  production-shaped chaos evidence. Do not invent pressure constants merely to
+  close the task.
