@@ -10241,3 +10241,28 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Rollback:** Removing the opt-in profile stops issuance. All controller and
   outgoing-Ack state is in memory; rollback does not rewrite Event, Evidence,
   cursor, receipt, or durability history.
+
+## 2026-08-16 — M3-004C PR #105 merge receipt
+
+- **Publication:** The two DCO-signed candidate commits through exact reviewed
+  head `8d0a82521d20223c945a6f258d85bca7b854714f` were published in ready,
+  non-draft PR [#105](https://github.com/rohanparmar/engram/pull/105).
+  Immediately before merge, GitHub reported `MERGEABLE` / `CLEAN`, the base was
+  exact `1f7ed057c4c385b42a2c82435d030daf7967d57c`, and the PR had zero reviews,
+  zero review threads, and zero check runs. Repository Actions were confirmed
+  disabled; no hosted workflow was requested or run.
+- **Review and validation:** Standards, Spec, and two independent adversarial
+  fixed-head reviews reported no P0-P2 findings after remediation. Full
+  Edge/Hub all-target tests, strict Clippy, strict documentation, formatting,
+  whitespace, and DCO checks passed. Three disposable-PostgreSQL runtime cases
+  passed: authenticated Event reduction, authenticated Evidence pause/expiry,
+  and plaintext non-issuance with exact lost-Ack replay.
+- **Merge:** PR #105 merged at `2026-08-15T20:12:31Z` as
+  `997e0d80a2b6a24363f6ff97ab640f5c118f4896`; refreshed `origin/main`
+  resolved to that merge commit and retains the exact reviewed head as an
+  ancestor.
+- **Completion boundary:** This completes only the bounded M3-004C
+  local-development semantic-backpressure slice. Formal M3-004 remains `TODO`.
+  Arbitrary idle push, persisted revisions, directive composition, dynamic byte
+  limits, mid-upload interruption, accepted production semantics, deployment,
+  and physical behavior remain future work.
