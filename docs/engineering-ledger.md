@@ -9614,3 +9614,17 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   packaging, health, and telemetry. M14-001 owns consent/deletion-aware,
   memory-annotated selected export. Do not broaden the public Record RPC or
   fabricate timestamp/frame semantics to shortcut those later contracts.
+
+## 2026-08-15 — M3-009 generic gRPC and LeRobot adapter merge receipt
+
+- Ready implementation PR [#92](https://github.com/rohanparmar/engram/pull/92)
+  merged reviewed head `ff8a40220743e30ae9d3e9bb93c3ecfc51901a9b` to
+  `main` as `82422b47150a8f8dd20e3df762702224d4ee3c38`.
+- Pre-merge live state was non-draft and `MERGEABLE`/`CLEAN`, with zero review
+  threads, submitted reviews, or hosted checks while repository Actions
+  remained disabled through 2026-08-31. Exact-head Standards and Spec reviews
+  both returned zero actionable P0-P2 findings after telemetry remediation.
+- Post-merge live state showed PR #92 `MERGED`, `origin/main` at the merge SHA,
+  and zero open PRs. Formal M3-009 remains `TODO`; its incomplete dependencies,
+  durable restart spool, catalog-owned Evidence IDs, selected annotated export,
+  production workload identity, and M3-012 chaos gate remain future work.
