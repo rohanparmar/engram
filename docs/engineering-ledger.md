@@ -9244,3 +9244,16 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   site-local and default-deny; do not add an upload path, persist bearer URLs,
   accept caller-selected reconstruction fields, or claim remote/privacy
   completion from this local durability proof.
+
+## 2026-08-15 — M1-005 durable local site-catalog merge receipt
+
+- Ready PR [#82](https://github.com/rohanparmar/engram/pull/82) merged reviewed
+  head `ef1a6823b19e97f954995b77e6c6956bd9f715bf` to `main` as
+  `9869922a2651ce8304b1c336abe49495def542b8`.
+- Pre-merge live state was non-draft, `MERGEABLE`/`CLEAN`, with no review
+  threads and no hosted checks. Repository Actions remained disabled as
+  directed through 2026-08-31.
+- Post-merge live state showed PR #82 `MERGED`, `origin/main` at the merge SHA,
+  and zero open PRs. Formal M1-005 remains `TODO`; concrete remote transport,
+  production Authority/privacy routing, long-running Hub composition, and
+  broader database fault coverage remain future work.
