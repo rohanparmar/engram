@@ -241,6 +241,8 @@ parameters are rejected, and responses are `Cache-Control: no-store` with
 RobotManifest versions in robot-ID order with their activation generation,
 local storage SHA-256, unverified declared hash/signature state, and validated
 sensor, effector, skill, frame, privacy, model, network, and safety facts.
+Activation generation and network byte rates are exact unsigned decimal
+strings so the browser never truncates valid Protobuf `uint64` values.
 
 The route labels `integrity_profile: UNVERIFIED_DRAFT` and
 `offline_capabilities_defined: false`. It does not treat known-field Prost

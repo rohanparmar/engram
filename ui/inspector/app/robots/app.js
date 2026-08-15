@@ -1,8 +1,15 @@
+import { createLatestRequestGate } from "../events/app.js";
+
+export { createLatestRequestGate };
+
 const CONTRACT = "engram.inspector-robot-index/draft-v1";
 const ACCESS = "engram.local-memory-inspector-capability/v1";
 const UUID_V7 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
+const UNSIGNED_DECIMAL = /^(?:0|[1-9][0-9]*)$/;
+const UINT64_MAX = 18_446_744_073_709_551_615n;
+const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "[::1]", "localhost"]);
 const STATUS = new Set(["AVAILABLE", "DEGRADED", "UNAVAILABLE", "REVOKED"]);
 const PRIVACY = new Set([
   "PUBLIC",
@@ -53,15 +60,23 @@ function boundedArray(value, label) {
   return value;
 }
 
+function uint64(value, label) {
+  if (
+    typeof value !== "string" ||
+    !UNSIGNED_DECIMAL.test(value) ||
+    BigInt(value) > UINT64_MAX
+  ) {
+    throw new Error(`${label} must be an exact uint64 decimal string`);
+  }
+  return value;
+}
+
 function validateRobot(value, index) {
   object(value, `robots[${index}]`);
   if (!UUID_V7.test(value.robot_id)) throw new Error("robot_id must be UUIDv7");
   string(value.active_manifest_version, "active_manifest_version");
-  if (
-    !Number.isSafeInteger(value.activation_generation) ||
-    value.activation_generation < 1
-  ) {
-    throw new Error("activation_generation must be a positive safe integer");
+  if (uint64(value.activation_generation, "activation_generation") === "0") {
+    throw new Error("activation_generation must be positive");
   }
   if (
     !SHA256.test(value.manifest_storage_sha256) ||
@@ -137,12 +152,7 @@ function validateRobot(value, index) {
     "estimated_upstream_bytes_per_second",
     "estimated_downstream_bytes_per_second",
   ]) {
-    if (
-      !Number.isSafeInteger(value.network[field]) ||
-      value.network[field] < 0
-    ) {
-      throw new Error(`network.${field} must be a safe unsigned integer`);
-    }
+    uint64(value.network[field], `network.${field}`);
   }
   strings(value.network.supported_transports, "network.supported_transports");
   if (value.offline_capabilities_defined !== false) {
@@ -186,6 +196,11 @@ function apiBase(value) {
     throw new Error("API base must use HTTP or HTTPS");
   if (url.username || url.password)
     throw new Error("API base cannot contain credentials");
+  if (!LOOPBACK_HOSTNAMES.has(url.hostname.toLowerCase())) {
+    throw new Error(
+      "API base must use the literal loopback host localhost, 127.0.0.1, or [::1]",
+    );
+  }
   url.search = "";
   url.hash = "";
   url.pathname = url.pathname.replace(/\/+$/, "");
@@ -205,6 +220,7 @@ export async function loadRobotRegistry(
   base,
   memoryCapability,
   fetchImpl = fetch,
+  signal = null,
 ) {
   const response = await fetchImpl(`${apiBase(base)}/v1/robots`, {
     method: "GET",
@@ -212,12 +228,30 @@ export async function loadRobotRegistry(
       Accept: "application/json",
       "X-Engram-Memory-Capability": capability(memoryCapability),
     },
+    ...(signal ? { signal } : {}),
   });
   if (!response.ok)
     throw new Error(
       `Robot registry request failed with HTTP ${response.status}`,
     );
   return validateEnvelope(await response.json());
+}
+
+export async function loadLatestRobotRegistry(
+  requests,
+  sequence,
+  base,
+  memoryCapability,
+  fetchImpl = fetch,
+  signal = null,
+) {
+  const envelope = await loadRobotRegistry(
+    base,
+    memoryCapability,
+    fetchImpl,
+    signal,
+  );
+  return requests.isCurrent(sequence) ? envelope : null;
 }
 
 function escapeHtml(value) {
@@ -288,23 +322,56 @@ function boot() {
   if (!form) return;
   const status = document.querySelector("#robot-registry-status");
   const results = document.querySelector("#robot-registry-results");
+  const requests = createLatestRequestGate();
+  let abortController = null;
+
+  function invalidateScope() {
+    requests.next();
+    abortController?.abort();
+    abortController = null;
+    form.setAttribute("aria-busy", "false");
+    status.textContent =
+      "Robot registry scope changed. Load the bounded registry again.";
+    results.innerHTML =
+      '<div class="state-card"><strong>Registry cleared</strong><span>No robot from the previous API base or memory capability remains visible.</span></div>';
+  }
+
+  for (const control of [
+    form.elements.api_base,
+    form.elements.memory_capability,
+  ]) {
+    control.addEventListener("input", invalidateScope);
+  }
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    const sequence = requests.next();
+    abortController?.abort();
+    const controller = new AbortController();
+    abortController = controller;
     form.setAttribute("aria-busy", "true");
     status.textContent = "Loading the scoped active manifest registry…";
     try {
-      const envelope = await loadRobotRegistry(
+      const envelope = await loadLatestRobotRegistry(
+        requests,
+        sequence,
         form.elements.api_base.value,
         form.elements.memory_capability.value,
+        fetch,
+        controller.signal,
       );
+      if (envelope === null) return;
       results.innerHTML = renderRobotRegistry(envelope);
       status.textContent = `Loaded ${envelope.robots.length} active robot manifest${envelope.robots.length === 1 ? "" : "s"}.`;
       results.focus();
     } catch (error) {
+      if (!requests.isCurrent(sequence) || error?.name === "AbortError") return;
       results.innerHTML = `<div class="state-card error"><strong>Registry unavailable</strong><span>${escapeHtml(error instanceof Error ? error.message : "Unknown error")}</span></div>`;
       status.textContent = "The robot registry failed closed.";
     } finally {
-      form.setAttribute("aria-busy", "false");
+      if (requests.isCurrent(sequence)) {
+        form.setAttribute("aria-busy", "false");
+        abortController = null;
+      }
     }
   });
 }

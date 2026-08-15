@@ -371,21 +371,25 @@ impl CompatibilityDiff {
         self.changed_manifest
     }
 
-    /// Restrictive and mixed changes surface the Draft immediate-reduction rule.
+    /// Restrictive, mixed, and unorderable changes fail closed into immediate handling.
     #[must_use]
     pub const fn requires_immediate_activation(&self) -> bool {
         matches!(
             self.kind,
-            CompatibilityKind::Restrictive | CompatibilityKind::Mixed
+            CompatibilityKind::Restrictive
+                | CompatibilityKind::Mixed
+                | CompatibilityKind::Indeterminate
         )
     }
 
-    /// Additive or mixed capability must cross an external approval authority.
+    /// Additive, mixed, and unorderable changes fail closed into external approval.
     #[must_use]
     pub const fn may_require_operator_approval(&self) -> bool {
         matches!(
             self.kind,
-            CompatibilityKind::Additive | CompatibilityKind::Mixed
+            CompatibilityKind::Additive
+                | CompatibilityKind::Mixed
+                | CompatibilityKind::Indeterminate
         )
     }
 }

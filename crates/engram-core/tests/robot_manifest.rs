@@ -139,6 +139,9 @@ fn status_reduction_is_restrictive_but_opaque_limit_change_is_indeterminate() {
         current.diff(&opaque).unwrap().kind(),
         CompatibilityKind::Indeterminate
     );
+    let opaque = current.diff(&opaque).unwrap();
+    assert!(opaque.requires_immediate_activation());
+    assert!(opaque.may_require_operator_approval());
 }
 
 #[test]

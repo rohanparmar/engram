@@ -6,6 +6,7 @@ use engram_core::robot_manifest::ValidatedRobotManifest;
 use engram_hub::append::TrustedEventScope;
 use engram_hub::robots::{RegistrationApplication, RobotRegistry, RobotRegistryError};
 use prost_types::{Struct, Timestamp};
+use tokio_postgres::NoTls;
 use uuid::Uuid;
 
 const TENANT_ID: &str = "01989abc-0000-7000-8000-000000000002";
@@ -77,17 +78,60 @@ fn manifest(version: &str, hash_byte: u8) -> ValidatedRobotManifest {
     .unwrap()
 }
 
+async fn scoped_update_error(database_url: &str, statement: &str) -> String {
+    let (mut client, connection) = tokio_postgres::connect(database_url, NoTls).await.unwrap();
+    tokio::spawn(async move {
+        let _ = connection.await;
+    });
+    let transaction = client.transaction().await.unwrap();
+    transaction
+        .batch_execute("SET LOCAL ROLE engram_app")
+        .await
+        .unwrap();
+    transaction
+        .query_one(
+            "SELECT
+                set_config('engram.tenant_id', $1, true),
+                set_config('engram.site_id', $2, true),
+                set_config('engram.actor_id', $3, true),
+                set_config('engram.purpose', 'fixture', true)",
+            &[&TENANT_ID, &SITE_ID, &ACTOR_ID],
+        )
+        .await
+        .unwrap();
+    transaction
+        .execute(statement, &[&uuid(ROBOT_ID)])
+        .await
+        .unwrap_err()
+        .code()
+        .expect("PostgreSQL failure has SQLSTATE")
+        .code()
+        .to_owned()
+}
+
 #[tokio::test]
 #[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
 async fn registration_is_idempotent_and_versions_activate_monotonically() {
     let database_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
     let registry = RobotRegistry::open_local_candidate(&database_url, scope()).unwrap();
 
-    let first = registry.register_manifest(&manifest("1", 1)).await.unwrap();
+    let first_candidate = manifest("1", 1);
+    let replay_candidate = manifest("1", 1);
+    let (left, right) = tokio::join!(
+        registry.register_manifest(&first_candidate),
+        registry.register_manifest(&replay_candidate)
+    );
+    let receipts = [left.unwrap(), right.unwrap()];
+    let first = receipts
+        .iter()
+        .find(|receipt| receipt.application == RegistrationApplication::Inserted)
+        .expect("one concurrent caller inserts");
+    let replay = receipts
+        .iter()
+        .find(|receipt| receipt.application == RegistrationApplication::Idempotent)
+        .expect("the concurrent exact replay is idempotent");
     assert_eq!(first.application, RegistrationApplication::Inserted);
     assert_eq!(first.active.activation_generation, 1);
-
-    let replay = registry.register_manifest(&manifest("1", 1)).await.unwrap();
     assert_eq!(replay.application, RegistrationApplication::Idempotent);
     assert_eq!(replay.active, first.active);
 
@@ -104,12 +148,32 @@ async fn registration_is_idempotent_and_versions_activate_monotonically() {
     assert_eq!(second.previous_version.as_deref(), Some("1"));
     assert_eq!(second.active.activation_generation, 2);
     assert!(second.compatibility.is_some());
+    assert_ne!(second.active, first.active);
     assert_eq!(
-        registry.require_current(&first.active).await.unwrap_err(),
-        RobotRegistryError::StaleToken
+        registry
+            .register_manifest(&manifest("1", 1))
+            .await
+            .unwrap_err(),
+        RobotRegistryError::HistoricalVersion
     );
-    registry
-        .require_current(&second.active)
-        .await
-        .expect("new compiler/planner token is current");
+    assert_eq!(
+        scoped_update_error(
+            &database_url,
+            "UPDATE engram.robot_manifest_active
+             SET activated_at = activated_at + interval '1 second'
+             WHERE robot_id = $1",
+        )
+        .await,
+        "42501"
+    );
+    assert_eq!(
+        scoped_update_error(
+            &database_url,
+            "UPDATE engram.robot_manifest_active
+             SET active_manifest_version = '1', activation_generation = 3
+             WHERE robot_id = $1",
+        )
+        .await,
+        "23514"
+    );
 }

@@ -8,13 +8,14 @@ use std::str::FromStr as _;
 use chrono::{DateTime, Utc};
 use engram_core::robot_manifest::{CompatibilityDiff, ManifestError, ValidatedRobotManifest};
 use tokio_postgres::config::Host;
-use tokio_postgres::{Config, IsolationLevel, NoTls, Row, Transaction};
+use tokio_postgres::{Config, NoTls, Row, Transaction};
 use uuid::Uuid;
 
 use crate::append::TrustedEventScope;
 use crate::events::{scope_transaction, SiteEventContext};
 
-const MAX_ACTIVE_MANIFESTS: i64 = 256;
+const MAX_ACTIVE_MANIFESTS: u64 = 256;
+const MAX_ACTIVE_MANIFEST_BYTES: u64 = 16 * 1024 * 1024;
 
 /// Stable failures for the concrete `PostgreSQL` registry.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -29,8 +30,6 @@ pub enum RobotRegistryError {
     VersionConflict,
     /// An older inactive version was presented and will not be silently reactivated.
     HistoricalVersion,
-    /// A compiler/planner token no longer names the active manifest generation.
-    StaleToken,
     /// `PostgreSQL` failed the operation.
     Database,
     /// Durable rows could not be decoded back into their validated form.
@@ -49,7 +48,6 @@ impl Display for RobotRegistryError {
             Self::HistoricalVersion => {
                 "historical manifest versions are never silently reactivated"
             }
-            Self::StaleToken => "active robot manifest token is stale",
             Self::Database => "robot registry database operation failed",
             Self::InvalidStoredState => "robot registry stored state is invalid",
             Self::ResourceLimit => "robot registry read exceeded its bounded result limit",
@@ -175,11 +173,7 @@ impl RobotRegistry {
         tokio::spawn(async move {
             let _ = connection.await;
         });
-        let transaction = client
-            .build_transaction()
-            .isolation_level(IsolationLevel::Serializable)
-            .start()
-            .await?;
+        let transaction = client.transaction().await?;
         scope_transaction(&transaction, &self.context)
             .await
             .map_err(|_| RobotRegistryError::Database)?;
@@ -256,42 +250,6 @@ impl RobotRegistry {
             compatibility,
         })
     }
-
-    /// Requires an exact current compiler/planner cache token.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`RobotRegistryError::StaleToken`] after any activation changes
-    /// version, generation, or storage digest.
-    pub async fn require_current(
-        &self,
-        token: &ActiveManifestToken,
-    ) -> Result<(), RobotRegistryError> {
-        if token.robot_id != self.scope.robot_id() {
-            return Err(RobotRegistryError::RobotMismatch);
-        }
-        let (mut client, connection) = tokio_postgres::connect(&self.database_url, NoTls).await?;
-        tokio::spawn(async move {
-            let _ = connection.await;
-        });
-        let transaction = client
-            .build_transaction()
-            .isolation_level(IsolationLevel::RepeatableRead)
-            .start()
-            .await?;
-        scope_transaction(&transaction, &self.context)
-            .await
-            .map_err(|_| RobotRegistryError::Database)?;
-        let current = load_active_for_update(&transaction, &self.scope)
-            .await?
-            .ok_or(RobotRegistryError::StaleToken)?;
-        transaction.commit().await?;
-        if current.token == *token {
-            Ok(())
-        } else {
-            Err(RobotRegistryError::StaleToken)
-        }
-    }
 }
 
 /// Reads the bounded active manifest projection inside an already-scoped transaction.
@@ -302,6 +260,26 @@ impl RobotRegistry {
 pub async fn list_active_manifests_in_scoped_transaction(
     transaction: &Transaction<'_>,
 ) -> Result<Vec<ActiveRobotManifest>, RobotRegistryError> {
+    let bounds = transaction
+        .query_one(
+            "SELECT count(*)::text,
+                    COALESCE(sum(octet_length(version.manifest_wire)), 0)::text
+             FROM engram.robot_manifest_active AS active
+             JOIN engram.robot_manifest_versions AS version
+               ON version.tenant_id = active.tenant_id
+              AND version.site_id = active.site_id
+              AND version.robot_id = active.robot_id
+              AND version.manifest_version = active.active_manifest_version",
+            &[],
+        )
+        .await?;
+    let manifest_count_text: String = bounds.get(0);
+    let manifest_bytes_text: String = bounds.get(1);
+    let manifest_count = exact_u64(&manifest_count_text)?;
+    let manifest_bytes = exact_u64(&manifest_bytes_text)?;
+    if manifest_count > MAX_ACTIVE_MANIFESTS || manifest_bytes > MAX_ACTIVE_MANIFEST_BYTES {
+        return Err(RobotRegistryError::ResourceLimit);
+    }
     let rows = transaction
         .query(
             "SELECT active.robot_id, active.active_manifest_version,
@@ -314,16 +292,10 @@ pub async fn list_active_manifests_in_scoped_transaction(
               AND version.site_id = active.site_id
               AND version.robot_id = active.robot_id
               AND version.manifest_version = active.active_manifest_version
-             ORDER BY active.robot_id
-             LIMIT $1",
-            &[&(MAX_ACTIVE_MANIFESTS + 1)],
+             ORDER BY active.robot_id",
+            &[],
         )
         .await?;
-    if i64::try_from(rows.len()).map_err(|_| RobotRegistryError::ResourceLimit)?
-        > MAX_ACTIVE_MANIFESTS
-    {
-        return Err(RobotRegistryError::ResourceLimit);
-    }
     rows.iter().map(active_from_row).collect()
 }
 
@@ -467,14 +439,13 @@ async fn insert_active(
         .execute(
             "INSERT INTO engram.robot_manifest_active (
                 tenant_id, site_id, robot_id, active_manifest_version,
-                activation_generation, activated_by_actor_id, purpose_scope
-             ) VALUES ($1, $2, $3, $4, 1, $5, ARRAY[$6]::text[])",
+                activation_generation, purpose_scope
+             ) VALUES ($1, $2, $3, $4, 1, ARRAY[$5]::text[])",
             &[
                 &scope.tenant_id(),
                 &scope.site_id(),
                 &scope.robot_id(),
                 &manifest_version,
-                &scope.principal_id(),
                 &scope.purpose(),
             ],
         )
@@ -493,9 +464,7 @@ async fn update_active(
         .execute(
             "UPDATE engram.robot_manifest_active
              SET active_manifest_version = $4,
-                 activation_generation = $5::text::numeric,
-                 activated_by_actor_id = $6,
-                 activated_at = clock_timestamp()
+                 activation_generation = $5::text::numeric
              WHERE tenant_id = $1 AND site_id = $2 AND robot_id = $3",
             &[
                 &scope.tenant_id(),
@@ -503,7 +472,6 @@ async fn update_active(
                 &scope.robot_id(),
                 &manifest_version,
                 &generation,
-                &scope.principal_id(),
             ],
         )
         .await?;
@@ -517,10 +485,8 @@ async fn update_active(
 fn active_from_row(row: &Row) -> Result<ActiveRobotManifest, RobotRegistryError> {
     let robot_id: Uuid = row.get(0);
     let manifest_version: String = row.get(1);
-    let activation_generation = row
-        .get::<_, String>(2)
-        .parse::<u64>()
-        .map_err(|_| RobotRegistryError::InvalidStoredState)?;
+    let activation_generation_text: String = row.get(2);
+    let activation_generation = exact_u64(&activation_generation_text)?;
     let wire: Vec<u8> = row.get(3);
     let stored_digest = exact_digest(row.get(4))?;
     let manifest = ValidatedRobotManifest::decode_exact(&wire)?;
@@ -546,6 +512,12 @@ fn active_from_row(row: &Row) -> Result<ActiveRobotManifest, RobotRegistryError>
 fn exact_digest(value: Vec<u8>) -> Result<[u8; 32], RobotRegistryError> {
     value
         .try_into()
+        .map_err(|_| RobotRegistryError::InvalidStoredState)
+}
+
+fn exact_u64(value: &str) -> Result<u64, RobotRegistryError> {
+    value
+        .parse()
         .map_err(|_| RobotRegistryError::InvalidStoredState)
 }
 

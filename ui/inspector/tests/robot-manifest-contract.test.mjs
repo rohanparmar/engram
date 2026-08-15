@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { loadRobotRegistry, renderRobotRegistry } from "../app/robots/app.js";
+import {
+  createLatestRequestGate,
+  loadLatestRobotRegistry,
+  loadRobotRegistry,
+  renderRobotRegistry,
+} from "../app/robots/app.js";
 
 const ROBOT_ID = "01989abc-0000-7000-8000-000000000005";
 const CAPABILITY = "local-memory-inspector-capability-0123456789";
@@ -16,7 +21,7 @@ function fixture() {
       {
         robot_id: ROBOT_ID,
         active_manifest_version: "2",
-        activation_generation: 2,
+        activation_generation: "2",
         manifest_storage_sha256: "ab".repeat(32),
         declared_content_hash: "cd".repeat(32),
         integrity_verified: false,
@@ -64,8 +69,8 @@ function fixture() {
         network: {
           public_cloud_available: false,
           site_network_available: true,
-          estimated_upstream_bytes_per_second: 1000,
-          estimated_downstream_bytes_per_second: 2000,
+          estimated_upstream_bytes_per_second: "1000",
+          estimated_downstream_bytes_per_second: "2000",
           supported_transports: ["grpc"],
         },
         offline_capabilities_defined: false,
@@ -130,4 +135,69 @@ test("robot registry rejects fabricated integrity and malformed envelopes", () =
   const oversized = fixture();
   oversized.robots = Array.from({ length: 257 }, () => fixture().robots[0]);
   assert.throws(() => renderRobotRegistry(oversized), /bounded/i);
+});
+
+test("robot registry preserves exact uint64 strings and rejects remote capability targets", async () => {
+  const maximum = fixture();
+  maximum.robots[0].activation_generation = "18446744073709551615";
+  maximum.robots[0].network.estimated_upstream_bytes_per_second =
+    "18446744073709551615";
+  assert.match(renderRobotRegistry(maximum), /18446744073709551615/);
+
+  for (const base of [
+    "https://api.example.com",
+    "https://localhost.evil.example",
+    "http://operator@localhost:8081",
+  ]) {
+    await assert.rejects(
+      loadRobotRegistry(base, CAPABILITY, async () => {
+        throw new Error("remote fetch must not run");
+      }),
+      /loopback|credentials/i,
+    );
+  }
+});
+
+test("an older overlapping response cannot replace the latest registry", async () => {
+  let resolveFirst;
+  let resolveSecond;
+  const firstResponse = new Promise((resolve) => {
+    resolveFirst = resolve;
+  });
+  const secondResponse = new Promise((resolve) => {
+    resolveSecond = resolve;
+  });
+  const fetchImpl = (url) =>
+    url.includes(":8081") ? firstResponse : secondResponse;
+  const response = (body) => ({
+    ok: true,
+    status: 200,
+    async json() {
+      return body;
+    },
+  });
+  const requests = createLatestRequestGate();
+  const firstSequence = requests.next();
+  const first = loadLatestRobotRegistry(
+    requests,
+    firstSequence,
+    "http://127.0.0.1:8081",
+    CAPABILITY,
+    fetchImpl,
+  );
+  const secondSequence = requests.next();
+  const second = loadLatestRobotRegistry(
+    requests,
+    secondSequence,
+    "http://127.0.0.1:8082",
+    CAPABILITY,
+    fetchImpl,
+  );
+
+  const latest = fixture();
+  latest.robots[0].active_manifest_version = "latest";
+  resolveSecond(response(latest));
+  assert.equal((await second).robots[0].active_manifest_version, "latest");
+  resolveFirst(response(fixture()));
+  assert.equal(await first, null);
 });

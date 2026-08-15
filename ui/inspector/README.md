@@ -114,7 +114,10 @@ lookup. It renders each active immutable manifest version and activation
 generation, sensor/effector/skill/frame/privacy/model/network/safety facts, and
 the explicit absence of defined offline-capability and canonical-signature
 semantics. It never upgrades declared hashes or a present signature assertion
-to verified integrity.
+to verified integrity. Capability transport is restricted to literal loopback
+hosts; changing scope cancels and clears the prior read, and older overlapping
+responses cannot replace the latest result. Protobuf `uint64` values remain
+exact decimal strings in the browser contract.
 
 The pages share one validated rendering contract while keeping their focus
 distinct:

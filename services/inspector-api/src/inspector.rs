@@ -780,7 +780,7 @@ pub(crate) struct RobotIndexEnvelope {
 pub(crate) struct RobotIndexEntry {
     robot_id: Uuid,
     active_manifest_version: String,
-    activation_generation: u64,
+    activation_generation: String,
     manifest_storage_sha256: String,
     declared_content_hash: String,
     integrity_verified: bool,
@@ -838,8 +838,8 @@ struct RobotFrameDto {
 struct RobotNetworkDto {
     public_cloud_available: bool,
     site_network_available: bool,
-    estimated_upstream_bytes_per_second: u64,
-    estimated_downstream_bytes_per_second: u64,
+    estimated_upstream_bytes_per_second: String,
+    estimated_downstream_bytes_per_second: String,
     supported_transports: Vec<String>,
 }
 
@@ -1915,7 +1915,7 @@ fn robot_index_entry(robot: &ActiveRobotManifest) -> Result<RobotIndexEntry, Ins
     Ok(RobotIndexEntry {
         robot_id: robot.token.robot_id,
         active_manifest_version: robot.token.manifest_version.clone(),
-        activation_generation: robot.token.activation_generation,
+        activation_generation: robot.token.activation_generation.to_string(),
         manifest_storage_sha256: lower_hex(&robot.token.manifest_storage_sha256),
         declared_content_hash: lower_hex(robot.manifest.identity().declared_content_hash()),
         integrity_verified: robot.integrity_verified,
@@ -1982,8 +1982,12 @@ fn robot_index_entry(robot: &ActiveRobotManifest) -> Result<RobotIndexEntry, Ins
         network: RobotNetworkDto {
             public_cloud_available: network.public_cloud_available,
             site_network_available: network.site_network_available,
-            estimated_upstream_bytes_per_second: network.estimated_upstream_bytes_per_second,
-            estimated_downstream_bytes_per_second: network.estimated_downstream_bytes_per_second,
+            estimated_upstream_bytes_per_second: network
+                .estimated_upstream_bytes_per_second
+                .to_string(),
+            estimated_downstream_bytes_per_second: network
+                .estimated_downstream_bytes_per_second
+                .to_string(),
             supported_transports: network.supported_transports.clone(),
         },
         offline_capabilities_defined: false,
@@ -2027,7 +2031,6 @@ const fn map_robot_registry_error(error: RobotRegistryError) -> InspectorReadErr
         | RobotRegistryError::RobotActorRequired
         | RobotRegistryError::VersionConflict
         | RobotRegistryError::HistoricalVersion
-        | RobotRegistryError::StaleToken
         | RobotRegistryError::InvalidStoredState => InspectorReadError::InvalidStoredState,
     }
 }
@@ -4467,6 +4470,12 @@ mod tests {
 
     use axum::body::{to_bytes, Body};
     use axum::http::{Request, StatusCode};
+    use engram_core::proto::{
+        CoordinateFrameDefinition, NetworkCapability, RobotManifest, SafetyProfile, SkillCapability,
+    };
+    use engram_core::robot_manifest::ValidatedRobotManifest;
+    use engram_hub::robots::ActiveManifestToken;
+    use prost_types::{Struct, Timestamp};
     use serde_json::{json, Value};
     use tower::ServiceExt as _;
 
@@ -5048,6 +5057,79 @@ mod tests {
         assert_eq!(body["authority_evaluated"], false);
         assert_eq!(body["integrity_profile"], "UNVERIFIED_DRAFT");
         assert_eq!(body["robots"], json!([]));
+    }
+
+    #[test]
+    fn robot_projection_preserves_capabilities_and_exact_uint64_values() {
+        let robot_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000005").unwrap();
+        let manifest = ValidatedRobotManifest::try_from_proto(RobotManifest {
+            robot_id: robot_id.as_bytes().to_vec(),
+            manifest_version: "2".to_owned(),
+            embodiment_family: "mobile-base".to_owned(),
+            software_versions: vec![],
+            sensor_capabilities: vec![],
+            effector_capabilities: vec![],
+            skills: vec![SkillCapability {
+                skill_name: "navigate".to_owned(),
+                versions: vec!["1".to_owned()],
+                procedure_ids: vec![],
+                adapter_id: "nav-adapter".to_owned(),
+                certificate_id: vec![],
+                status: CapabilityStatus::Available as i32,
+            }],
+            coordinate_frames: vec![CoordinateFrameDefinition {
+                frame_id: "base".to_owned(),
+                parent_frame_id: String::new(),
+                transform_from_parent: None,
+                transform_evidence_id: vec![],
+            }],
+            payload_and_reach_limits: Some(Struct::default()),
+            supported_privacy_classes: vec![PrivacyClass::SiteInternal as i32],
+            local_model_capabilities: vec!["obstacle-detection".to_owned()],
+            network_capabilities: Some(NetworkCapability {
+                public_cloud_available: false,
+                site_network_available: true,
+                estimated_upstream_bytes_per_second: u64::MAX,
+                estimated_downstream_bytes_per_second: u64::MAX,
+                supported_transports: vec!["grpc".to_owned()],
+            }),
+            safety_profile: Some(SafetyProfile {
+                profile_id: "fixture-safe".to_owned(),
+                version: "1".to_owned(),
+                protected_effect_classes: vec![],
+                hard_stop_conditions: vec!["estop".to_owned()],
+                content_hash: vec![2; 32],
+            }),
+            issued_at: Some(Timestamp {
+                seconds: 1_700_000_000,
+                nanos: 0,
+            }),
+            signature: None,
+            content_hash: vec![3; 32],
+        })
+        .unwrap();
+        let storage_digest = *manifest.identity().storage_digest();
+        let entry = robot_index_entry(&ActiveRobotManifest {
+            token: ActiveManifestToken {
+                robot_id,
+                manifest_version: "2".to_owned(),
+                activation_generation: u64::MAX,
+                manifest_storage_sha256: storage_digest,
+            },
+            manifest,
+            registered_at: DateTime::<Utc>::from_timestamp(1_700_000_001, 0).unwrap(),
+            integrity_verified: false,
+        })
+        .unwrap();
+        let value = serde_json::to_value(entry).unwrap();
+
+        assert_eq!(value["activation_generation"], u64::MAX.to_string());
+        assert_eq!(value["skills"][0]["adapter_id"], "nav-adapter");
+        assert_eq!(
+            value["network"]["estimated_upstream_bytes_per_second"],
+            u64::MAX.to_string()
+        );
+        assert_eq!(value["offline_capabilities_defined"], false);
     }
 
     #[tokio::test]
