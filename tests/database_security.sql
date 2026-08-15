@@ -357,6 +357,9 @@ INSERT INTO expected_scoped_tables (table_name) VALUES
     ('hub_sync_checkpoints'),
     ('hub_sync_operations'),
     ('hub_sync_event_results'),
+    ('robot_manifest_versions'),
+    ('robot_manifest_active'),
+    ('robot_manifest_activations'),
     ('mcap_catalogs'),
     ('mcap_schemas'),
     ('mcap_channels'),
@@ -431,6 +434,8 @@ INSERT INTO expected_app_table_privileges (table_name, privilege_type) VALUES
     ('hub_sync_checkpoints', 'INSERT'),
     ('hub_sync_operations', 'INSERT'),
     ('hub_sync_event_results', 'INSERT'),
+    ('robot_manifest_versions', 'INSERT'),
+    ('robot_manifest_active', 'INSERT'),
     ('mcap_catalogs', 'INSERT'),
     ('mcap_schemas', 'INSERT'),
     ('mcap_channels', 'INSERT'),
@@ -645,7 +650,9 @@ INSERT INTO expected_app_column_privileges (table_name, column_name) VALUES
     ('hub_sync_heads', 'cursor_receipt_id'),
     ('hub_sync_heads', 'resolved_through_source_sequence'),
     ('hub_sync_heads', 'durable_watermark'),
-    ('hub_sync_heads', 'updated_at');
+    ('hub_sync_heads', 'updated_at'),
+    ('robot_manifest_active', 'active_manifest_version'),
+    ('robot_manifest_active', 'activation_generation');
 
 INSERT INTO expected_app_column_privileges (
     table_name,
