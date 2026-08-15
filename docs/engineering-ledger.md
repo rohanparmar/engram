@@ -9201,3 +9201,46 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   while Actions remained disabled. It merged sequentially to `main` as
   `6da64daadd02d4877c47666fe60cf3330c8452d4` on 2026-08-15. Formal M3-008 and
   its dependencies remain `TODO`; this receipt does not broaden M3-008C.
+
+## 2026-08-15 — M1-005 durable local site-catalog candidate, bounded evidence green
+
+- **Completion boundary:** This bounded slice starts from
+  `origin/main@e36483ad75f2f5c964031fdaf38386cef36b249e` and targets the missing
+  real-PostgreSQL composition proof for the existing event-first local MCAP
+  catalog. Formal M1-005 remains `TODO`: M1-001 and the selector RFC are open,
+  and concrete S3-compatible/presigned reads plus production Authority,
+  privacy/off-site routing, retention, and complete viewer acceptance remain
+  absent.
+- **Durable path under test:** One service object is expected to index the
+  bounded local fixture through `PostgresMcapCatalogStore`, bind evidence
+  reference ordinal `0` only from exact admitted Event wire, then release its
+  connection. A newly connected service object must reconstruct the catalog
+  from PostgreSQL and resolve exactly the two `/camera/front/raw` messages at
+  physical ordinals `0` and `2`; it may not depend on shared facade memory or a
+  caller-reconstructed locator/selector.
+- **Changed-object boundary:** After catalog persistence, changed local MCAP
+  bytes must cause another newly constructed service object to return
+  `ContentChanged` before releasing any resolved evidence. PostgreSQL stores
+  normalized catalog facts and the exact Event/reference link, not raw MCAP
+  payload bytes.
+- **Schema snapshot correction:** The 2026-08-11 M1-005 entry's statement that
+  `db/schema.sql` had not been regenerated was accurate for that checkpoint but
+  is stale for current main. The checked-in generated snapshot now contains the
+  migration-0009 MCAP catalog, child, and Event-reference tables; later database
+  work recorded migrated/snapshot parity. This slice neither changes nor
+  hand-edits `db/schema.sql`.
+- **Observed evidence:** The TDD red compile failed on the intentionally missing
+  `LocalSiteMcapCatalog` import. After implementation,
+  `./tests/site-ledger/postgres.sh
+  durable_local_evidence_reopens_after_service_reconnect_and_rejects_changed_bytes`
+  passed exactly one disposable-PostgreSQL case, the existing evidence suite
+  passed 15/15, Rust formatting passed, strict affected-package Clippy passed,
+  and shell/diff hygiene passed. Broad `just fmt`, `just lint`, and `just test`
+  remain explicitly deferred under the feature-first instruction. Final
+  fixed-point Spec and Standards reviews reported no P0-P2 findings after the
+  evidence-sequence and report-consistency remediations.
+- **Safety and follow-up:** Treat fixture policy and transaction-local RLS
+  context as test plumbing, not authentication or Authority. Keep evidence
+  site-local and default-deny; do not add an upload path, persist bearer URLs,
+  accept caller-selected reconstruction fields, or claim remote/privacy
+  completion from this local durability proof.

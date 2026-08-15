@@ -371,7 +371,7 @@ impl LocatorColumns {
     }
 }
 
-async fn install_context(
+pub(super) async fn install_context(
     transaction: &Transaction<'_>,
     context: &EvidenceAccessContext,
 ) -> Result<(), EvidenceCatalogError> {
