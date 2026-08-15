@@ -1,5 +1,11 @@
 use std::fs;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::thread;
+use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use engram_core::event::{
@@ -17,6 +23,7 @@ use engram_hub::evidence::{
 use engram_mcap_adapter::IndexLimits;
 use prost::Message;
 use prost_types::{Any, Timestamp};
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 use tokio_postgres::{Client, NoTls, Transaction};
 use uuid::Uuid;
@@ -30,6 +37,9 @@ const PURPOSE: &str = "fixture";
 const ROOT_ID: &str = "fixture-root";
 const FIXTURE_NAME: &str = "synthetic-two-channel.mcap";
 const MATCH_TIME: u64 = 1_700_000_000_000_000_101;
+const EVIDENCE_CAPABILITY: &str = "local-hub-evidence-capability-0123456789";
+const LOCAL_POLICY: &[u8] =
+    include_bytes!("../../../config/event-source-admission/draft-m1-002-source-profile.json");
 
 #[derive(Clone)]
 struct FixturePolicy;
@@ -92,10 +102,37 @@ impl FixtureDirectory {
     fn mcap(&self) -> PathBuf {
         self.0.join(FIXTURE_NAME)
     }
+
+    fn manifest(&self) -> PathBuf {
+        self.0.join("catalog.json")
+    }
+
+    fn write_manifest(&self) {
+        fs::write(
+            self.manifest(),
+            serde_json::to_vec_pretty(&serde_json::json!({
+                "profile": "engram.local-evidence-catalog/v0",
+                "rootId": ROOT_ID,
+                "tenantId": TENANT_ID,
+                "siteId": SITE_ID,
+                "principalId": ACTOR_ID,
+                "purpose": PURPOSE,
+                "entries": [{
+                    "evidenceId": EVIDENCE_ID,
+                    "relativePath": FIXTURE_NAME,
+                    "contentSha256": hex(fixture_digest().as_bytes()),
+                    "privacyClass": "SENSITIVE_PERSONAL"
+                }]
+            }))
+            .expect("manifest serializes"),
+        )
+        .expect("manifest fixture is written");
+    }
 }
 
 impl Drop for FixtureDirectory {
     fn drop(&mut self) {
+        let _ = fs::remove_file(self.manifest());
         let _ = fs::remove_file(self.mcap());
         let _ = fs::remove_dir(&self.0);
     }
@@ -162,6 +199,188 @@ async fn durable_local_evidence_reopens_after_service_reconnect_and_rejects_chan
     );
 }
 
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn running_local_hub_reopens_exact_evidence_after_restart_and_rejects_changed_bytes() {
+    let database_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL")
+        .expect("site-ledger test URL supplied by harness");
+    let admin_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL")
+        .expect("site-ledger admin URL supplied by harness");
+    let fixture = FixtureDirectory::copy_mcap();
+    fixture.write_manifest();
+    seed_authoritative_parent_and_admitted_event(&admin_url, &fixture.mcap()).await;
+
+    let first = HubServer::start(&database_url, &fixture);
+    assert_opened(&first.get_evidence(), "first running Hub");
+    drop(first);
+
+    let restarted = HubServer::start(&database_url, &fixture);
+    assert_opened(&restarted.get_evidence(), "restarted Hub");
+
+    let mut changed = fs::read(fixture.mcap()).expect("copied fixture is readable");
+    let original_len = changed.len();
+    changed[32] ^= 0x01;
+    fs::write(fixture.mcap(), &changed).expect("copied fixture bytes are changed in place");
+    assert_eq!(
+        fs::metadata(fixture.mcap())
+            .expect("changed fixture metadata is readable")
+            .len(),
+        u64::try_from(original_len).expect("fixture length fits u64")
+    );
+
+    let response = restarted.get_evidence();
+    assert_eq!(response.status, 409);
+    assert!(response.headers.contains("cache-control: no-store"));
+    assert_eq!(response.json["error"]["code"], "ENGRAM_EVIDENCE_CHANGED");
+    assert!(response.json.get("messages").is_none());
+}
+
+fn assert_opened(response: &HttpResponse, phase: &str) {
+    assert_eq!(response.status, 200, "{phase}: {}", response.json);
+    assert!(response.headers.contains("cache-control: no-store"));
+    assert_eq!(response.json["event_id"], EVENT_ID);
+    assert_eq!(response.json["reference_ordinal"], "0");
+    assert_eq!(response.json["evidence_id"], EVIDENCE_ID);
+    assert_eq!(response.json["topic"], "/camera/front/raw");
+    assert_eq!(response.json["messages"].as_array().unwrap().len(), 2);
+    assert_eq!(response.json["messages"][0]["message_ordinal"], "0");
+    assert_eq!(response.json["messages"][1]["message_ordinal"], "2");
+    assert!(response.json.get("locator").is_none());
+}
+
+struct HttpResponse {
+    status: u16,
+    headers: String,
+    json: Value,
+}
+
+struct HubServer {
+    child: Child,
+    http_address: SocketAddr,
+    stdout_thread: Option<thread::JoinHandle<()>>,
+}
+
+impl HubServer {
+    fn start(database_url: &str, fixture: &FixtureDirectory) -> Self {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_engram-hub-local"))
+            .env("ENGRAM_HUB_LOCAL_DATABASE_URL", database_url)
+            .env("ENGRAM_HUB_LOCAL_GRPC_BIND", "127.0.0.1:0")
+            .env("ENGRAM_HUB_LOCAL_HTTP_BIND", "127.0.0.1:0")
+            .env("ENGRAM_HUB_LOCAL_TENANT_ID", TENANT_ID)
+            .env("ENGRAM_HUB_LOCAL_SITE_ID", SITE_ID)
+            .env("ENGRAM_HUB_LOCAL_PRINCIPAL_ID", ACTOR_ID)
+            .env(
+                "ENGRAM_HUB_LOCAL_ROBOT_ID",
+                "01989abc-0000-7000-8000-000000000005",
+            )
+            .env(
+                "ENGRAM_HUB_LOCAL_ROBOT_BOOT_ID",
+                "01989abc-0000-7000-8000-000000000006",
+            )
+            .env("ENGRAM_HUB_LOCAL_PURPOSE", PURPOSE)
+            .env("ENGRAM_HUB_LOCAL_EVIDENCE_MANIFEST", fixture.manifest())
+            .env("ENGRAM_HUB_LOCAL_EVIDENCE_ROOT", fixture.root())
+            .env("ENGRAM_HUB_LOCAL_EVIDENCE_CAPABILITY", EVIDENCE_CAPABILITY)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("local Hub process starts");
+        let stdout = child.stdout.take().expect("Hub stdout is piped");
+        let (line_tx, line_rx) = mpsc::channel();
+        let stdout_thread = thread::spawn(move || {
+            for line in BufReader::new(stdout).lines() {
+                if line_tx.send(line).is_err() {
+                    break;
+                }
+            }
+        });
+        for _ in 0..250 {
+            match line_rx.recv_timeout(Duration::from_millis(20)) {
+                Ok(Ok(line)) => {
+                    if let Some(address) = line.strip_prefix("http=http://") {
+                        let http_address = address
+                            .parse::<SocketAddr>()
+                            .expect("Hub prints a literal HTTP address");
+                        return Self {
+                            child,
+                            http_address,
+                            stdout_thread: Some(stdout_thread),
+                        };
+                    }
+                }
+                Ok(Err(error)) => panic!("local Hub stdout failed: {error}"),
+                Err(RecvTimeoutError::Disconnected) => break,
+                Err(RecvTimeoutError::Timeout) => {}
+            }
+            if let Some(status) = child.try_wait().expect("Hub process state is readable") {
+                let diagnostics = child_stderr(&mut child);
+                let _ = stdout_thread.join();
+                panic!("local Hub exited before readiness: {status}: {diagnostics}");
+            }
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+        let diagnostics = child_stderr(&mut child);
+        let _ = stdout_thread.join();
+        panic!("local Hub did not announce HTTP readiness: {diagnostics}");
+    }
+
+    fn get_evidence(&self) -> HttpResponse {
+        let mut stream = TcpStream::connect(self.http_address).expect("Hub HTTP socket opens");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .expect("HTTP read timeout is configured");
+        write!(
+            stream,
+            "GET /v1/events/{EVENT_ID}/evidence/0 HTTP/1.1\r\nHost: {}\r\nX-Engram-Evidence-Capability: {EVIDENCE_CAPABILITY}\r\nConnection: close\r\n\r\n",
+            self.http_address
+        )
+        .expect("HTTP request headers are written");
+        stream.flush().expect("HTTP request is flushed");
+        let mut wire = Vec::new();
+        stream
+            .read_to_end(&mut wire)
+            .expect("HTTP response is read");
+        let split = wire
+            .windows(4)
+            .position(|part| part == b"\r\n\r\n")
+            .expect("HTTP response contains a header boundary");
+        let headers = String::from_utf8(wire[..split].to_vec())
+            .expect("HTTP headers are UTF-8")
+            .to_ascii_lowercase();
+        let status = headers
+            .lines()
+            .next()
+            .and_then(|line| line.split_whitespace().nth(1))
+            .and_then(|value| value.parse::<u16>().ok())
+            .expect("HTTP response has a numeric status");
+        let json = serde_json::from_slice(&wire[split + 4..]).expect("HTTP body is JSON");
+        HttpResponse {
+            status,
+            headers,
+            json,
+        }
+    }
+}
+
+impl Drop for HubServer {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        if let Some(stdout_thread) = self.stdout_thread.take() {
+            let _ = stdout_thread.join();
+        }
+    }
+}
+
+fn child_stderr(child: &mut Child) -> String {
+    let mut diagnostics = String::new();
+    if let Some(mut stderr) = child.stderr.take() {
+        let _ = stderr.read_to_string(&mut diagnostics);
+    }
+    diagnostics
+}
+
 fn service(database_url: &str, root: &Path) -> LocalSiteMcapCatalog<FixturePolicy> {
     LocalSiteMcapCatalog::new(
         database_url,
@@ -184,7 +403,7 @@ async fn seed_authoritative_parent_and_admitted_event(admin_url: &str, mcap_path
     let mut integrity_receipt = vec![0_u8; 125];
     integrity_receipt[0] = 1;
     integrity_receipt[33..65].copy_from_slice(&wire_sha256);
-    let exact_policy = b"fixture-policy";
+    let exact_policy = LOCAL_POLICY;
     let policy_sha256: [u8; 32] = Sha256::digest(exact_policy).into();
     let mut policy_receipt = vec![0_u8; 42];
     policy_receipt[0] = 1;
@@ -464,6 +683,15 @@ fn fixture_digest() -> ContentSha256 {
         0x85, 0x18, 0x88, 0x91, 0x58, 0x82, 0xa1, 0x34, 0xb3, 0xfa, 0x3c, 0x14, 0x0d, 0x39, 0x7e,
         0x91, 0x87,
     ])
+}
+
+fn hex(bytes: &[u8]) -> String {
+    let mut encoded = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        use std::fmt::Write as _;
+        write!(encoded, "{byte:02x}").expect("writing to String cannot fail");
+    }
+    encoded
 }
 
 fn fixture_limits() -> IndexLimits {

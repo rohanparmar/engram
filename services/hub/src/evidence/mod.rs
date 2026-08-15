@@ -1,8 +1,12 @@
 //! Event-first MCAP evidence catalog facade.
 
+mod local_manifest;
 mod postgres;
 mod site;
 
+pub use local_manifest::{
+    load_local_site_mcap_catalog, LocalEvidenceManifestError, LocalManifestEvidencePolicy,
+};
 pub use postgres::PostgresMcapCatalogStore;
 pub use site::LocalSiteMcapCatalog;
 
