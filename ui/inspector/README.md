@@ -106,6 +106,7 @@ privacy/retention Authority, decoded media, or semantic Rerun playback.
 The linked memory-lineage views are available at:
 
 - `http://127.0.0.1:4173/app/robots/`
+- `http://127.0.0.1:4173/app/sync/`
 - `http://127.0.0.1:4173/app/entities/`
 - `http://127.0.0.1:4173/app/claims/`
 - `http://127.0.0.1:4173/app/beliefs/`
@@ -129,6 +130,18 @@ to verified integrity. Capability transport is restricted to literal loopback
 hosts; changing scope cancels and clears the prior read, and older overlapping
 responses cannot replace the latest result. Protobuf `uint64` values remain
 exact decimal strings in the browser contract.
+
+The Sync Inspector is a query-free fleet read over `GET /v1/sync`. It renders
+bounded persisted Hub heads, exact session/cursor facts, durable Event-result
+counts, and the Evidence ticket/observation/durability lifecycle. It calls a
+head update exactly that—never online, last seen, or a heartbeat—and shows
+connectivity as `UNKNOWN`. Edge Event/Evidence backlog, disk, degraded mode,
+policy/model versions, and artifact hints remain `NOT REPORTED` because this
+Hub read model has no accepted durable source for them. Retry and Pause are
+visible but disabled; the page has no mutation handler and explains that an
+authorized, append-only audited control endpoint does not yet exist. Changing
+the API base or in-memory capability clears the prior result, and an older
+overlapping response cannot replace the latest scoped projection.
 
 The pages share one validated rendering contract while keeping their focus
 distinct:

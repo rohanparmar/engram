@@ -5,6 +5,7 @@
 //! modules. Production Hub receipt authority remains unavailable.
 
 pub mod evidence;
+pub mod inspector;
 pub mod postgres;
 pub mod service;
 pub mod state;

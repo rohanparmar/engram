@@ -603,10 +603,12 @@ async fn cors(request: Request, next: Next) -> Response {
     let private_timeline = request.uri().path() == "/v1/events";
     let private_evidence = request.uri().path().starts_with("/v1/events/")
         && request.uri().path().contains("/evidence/");
-    let private_memory = matches!(request.uri().path(), "/v1/entities" | "/v1/robots")
-        || ["/v1/entities/", "/v1/claims/", "/v1/beliefs/"]
-            .iter()
-            .any(|prefix| request.uri().path().starts_with(prefix))
+    let private_memory = matches!(
+        request.uri().path(),
+        "/v1/entities" | "/v1/robots" | "/v1/sync"
+    ) || ["/v1/entities/", "/v1/claims/", "/v1/beliefs/"]
+        .iter()
+        .any(|prefix| request.uri().path().starts_with(prefix))
         || is_exact_event_detail_path(request.uri().path());
     let private_identity = request.uri().path().starts_with("/v1/identity-hypotheses/")
         || request.uri().path().starts_with("/v1/entity-merges/");
@@ -2654,6 +2656,7 @@ mod tests {
         let app = Router::new()
             .route("/v1/entities", get(|| async { StatusCode::NO_CONTENT }))
             .route("/v1/robots", get(|| async { StatusCode::NO_CONTENT }))
+            .route("/v1/sync", get(|| async { StatusCode::NO_CONTENT }))
             .route(
                 "/v1/entities/{id}",
                 get(|| async { StatusCode::NO_CONTENT }),
@@ -2662,6 +2665,7 @@ mod tests {
         for path in [
             "/v1/entities",
             "/v1/robots",
+            "/v1/sync",
             "/v1/entities/01950000-0000-7000-8000-000000000601",
         ] {
             let response = app

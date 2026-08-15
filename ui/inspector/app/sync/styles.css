@@ -1,0 +1,127 @@
+@import url("../robots/styles.css");
+
+.sync-query-form {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
+.sync-fleet,
+.sync-robot,
+.sync-boot,
+.sync-domain,
+.control-gap {
+  display: grid;
+  gap: 16px;
+}
+
+.sync-robot,
+.sync-boot {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(17, 20, 17, 0.96);
+}
+
+.sync-robot {
+  padding: 24px;
+}
+
+.sync-boot {
+  padding: 18px;
+  background: #0c0f0c;
+}
+
+.sync-robot > header,
+.sync-boot > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.sync-robot h2,
+.sync-boot h3 {
+  overflow-wrap: anywhere;
+  font-size: clamp(1rem, 2vw, 1.35rem);
+}
+
+.sync-robot dd,
+.sync-boot dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.unknown-grid,
+.metric-grid,
+.control-row {
+  display: grid;
+  gap: 10px;
+}
+
+.unknown-grid,
+.metric-grid {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.unknown-grid span,
+.metric-grid > div {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 12px;
+}
+
+.unknown-grid span {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.metric-grid {
+  margin: 0;
+}
+
+.metric-grid dt {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.metric-grid dd {
+  margin: 5px 0 0;
+  color: var(--memory);
+}
+
+.sync-domain,
+.control-gap {
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+}
+
+.sync-domain h4,
+.control-gap h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.control-row {
+  grid-template-columns: repeat(2, minmax(0, 180px));
+}
+
+.control-row button:disabled {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--muted);
+  background: transparent;
+  cursor: not-allowed;
+}
+
+@media (max-width: 800px) {
+  .sync-query-form,
+  .control-row {
+    grid-template-columns: 1fr;
+  }
+
+  .sync-robot > header,
+  .sync-boot > header {
+    display: grid;
+  }
+}

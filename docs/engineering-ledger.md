@@ -10266,3 +10266,48 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   Arbitrary idle push, persisted revisions, directive composition, dynamic byte
   limits, mid-upload interruption, accepted production semantics, deployment,
   and physical behavior remain future work.
+
+## 2026-08-16 — M3-011A read-only Hub sync Inspector candidate
+
+- **Completion boundary:** Implemented the bounded feature-first read slice;
+  formal M3-011 and its TODO dependencies remain open. Safe Retry/Pause,
+  authorization, audit events, live connectivity, Edge backlog/disk/degraded
+  telemetry, and installed policy/model versions are not claimed.
+- **Decision D-011A-1 — persist facts, expose gaps:** The API unions active
+  manifests and sync heads in one scoped repeatable-read snapshot. It labels
+  local receipts as `LOCAL_DEVELOPMENT_ONLY`, connectivity as `UNKNOWN`, and
+  unavailable Edge runtime fields as `NOT_REPORTED`. Head/session timestamps
+  are never promoted to heartbeat, online, offline, or last-seen state.
+- **Decision D-011A-2 — no read/write authority collapse:** The existing local
+  memory capability protects query-free `GET /v1/sync`. Retry and Pause are
+  rendered disabled with no handlers because no separate authorized,
+  append-only audited command seam exists. A future control path must append
+  audit evidence before dispatch and return an immutable audit/outcome ID.
+- **Data/security notes:** Sessions, Event-batch operations/results, tickets,
+  observations, and durability receipts are independently preaggregated by
+  tenant/site/robot/boot before joining. Every `numeric(20,0)` is decoded as
+  bounded `u64` and serialized as a canonical decimal string. Cursor tokens,
+  upload tokens/hashes, local paths, key references, message/batch/Evidence
+  digests, capability material, and purpose arrays are excluded.
+- **Edge cases:** Manifest-only and sync-only robots remain visible. A durable
+  watermark beyond the contiguous prefix is diagnostic only. Ticket/receipt
+  gaps are Hub transfer lifecycle facts, not the complete Edge backlog. More
+  than 256 robots or 256 boot heads fails closed rather than truncating. Event
+  result reasons are explicitly `NOT_INCLUDED` pending a bounded drill-down.
+- **Evidence:** Hub unit tests pass 2/2; focused Inspector route proof passes
+  1/1; two disposable-PostgreSQL route cases pass 1/1 each; focused browser/home
+  contracts pass 9/9 and the full browser suite passes 110/110; the
+  accessibility contract passes; affected Hub/Inspector
+  strict Clippy, formatting, and whitespace checks pass. The nonzero PostgreSQL
+  case also proves exact non-multiplied Event/Evidence aggregates and excludes
+  a wrong-purpose boot. Required root gates were attempted: `just fmt` stopped
+  at missing `clang-format`, while `just lint` and `just test` stopped at
+  missing `pnpm` after their preceding checks passed. See
+  [the M3-011 report](task-reports/M3-011.md).
+- **Future guidance:** Add authenticated liveness, exact Edge queue/disk/mode
+  observers, and installed artifact state before filling the visible source
+  gaps. Design controls as a distinct Authority/audit task. Add pagination and
+  boot history before lifting the Draft bounds.
+- **Rollback:** Removing the route and page is sufficient. This candidate adds
+  no migration, writer, external state change, package activation, deployment,
+  or physical effect.

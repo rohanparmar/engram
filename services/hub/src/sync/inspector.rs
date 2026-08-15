@@ -1,0 +1,534 @@
+//! Bounded, redacted Hub synchronization facts for the local Inspector.
+//!
+//! This module reads durable local-development observations only. A sync head
+//! is not a heartbeat, so this projection intentionally does not infer robot
+//! connectivity, Edge backlog, disk pressure, degraded mode, or authority.
+
+use std::collections::BTreeMap;
+use std::error::Error;
+use std::fmt::{Display, Formatter};
+
+use chrono::{DateTime, Utc};
+use tokio_postgres::{Row, Transaction};
+use uuid::{Uuid, Variant};
+
+const MAX_FLEET_ROBOTS: u64 = 256;
+const MAX_SYNC_HEADS: u64 = 256;
+const MAX_RESULT_ROWS: usize = 512;
+
+/// Stable failures for the bounded synchronization Inspector read model.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SyncInspectorReadError {
+    /// `PostgreSQL` failed the read.
+    Database,
+    /// Durable rows violated the expected local schema invariants.
+    InvalidStoredState,
+    /// The scoped fleet exceeds the bounded Draft projection.
+    ResourceLimit,
+}
+
+impl Display for SyncInspectorReadError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(match self {
+            Self::Database => "synchronization Inspector database read failed",
+            Self::InvalidStoredState => "synchronization Inspector stored state is invalid",
+            Self::ResourceLimit => {
+                "synchronization Inspector read exceeded its bounded result limit"
+            }
+        })
+    }
+}
+
+impl Error for SyncInspectorReadError {}
+
+impl From<tokio_postgres::Error> for SyncInspectorReadError {
+    fn from(_: tokio_postgres::Error) -> Self {
+        Self::Database
+    }
+}
+
+/// Optional active manifest facts joined to one robot without decoding its wire.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SyncManifestSnapshot {
+    pub manifest_version: String,
+    pub activation_generation: u64,
+    pub registered_at: DateTime<Utc>,
+    pub integrity_verified: bool,
+}
+
+/// Durable Event result counts for one robot boot.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct SyncEventResultCounts {
+    pub accepted: u64,
+    pub duplicate: u64,
+    pub rejected: u64,
+    pub quarantined: u64,
+}
+
+/// Durable Hub-side Evidence transfer lifecycle counts for one robot boot.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct SyncEvidenceCounts {
+    pub tickets: u64,
+    pub upload_observations: u64,
+    pub durability_receipts: u64,
+    pub tickets_without_upload_observation: u64,
+    pub uploads_without_durability_receipt: u64,
+}
+
+/// One current Hub synchronization head and its bounded aggregate history.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RobotBootSyncSnapshot {
+    pub robot_boot_id: Uuid,
+    pub active_session_id: Uuid,
+    pub active_session_epoch: u64,
+    pub session_count: u64,
+    pub selected_protocol_version: String,
+    pub active_session_opened_at: DateTime<Utc>,
+    /// Exact head mutation time; never a heartbeat or last-seen claim.
+    pub head_updated_at: DateTime<Utc>,
+    pub cursor_receipt_id: Uuid,
+    pub resolved_through_source_sequence: Option<u64>,
+    pub durable_watermark: Option<u64>,
+    pub event_batch_operation_count: u64,
+    pub event_results: SyncEventResultCounts,
+    pub latest_result_persisted_at: Option<DateTime<Utc>>,
+    pub evidence: SyncEvidenceCounts,
+    pub latest_ticket_issued_at: Option<DateTime<Utc>>,
+    pub latest_upload_verified_at: Option<DateTime<Utc>>,
+    pub latest_durability_persisted_at: Option<DateTime<Utc>>,
+}
+
+impl RobotBootSyncSnapshot {
+    /// Whether the stored watermark is beyond the stored contiguous prefix.
+    #[must_use]
+    pub const fn durable_beyond_contiguous_prefix(&self) -> bool {
+        match (
+            self.resolved_through_source_sequence,
+            self.durable_watermark,
+        ) {
+            (_, None) => false,
+            (None, Some(_)) => true,
+            (Some(resolved), Some(watermark)) => watermark > resolved,
+        }
+    }
+}
+
+/// One scoped robot, including manifest-only and sync-only fleet members.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RobotSyncSnapshot {
+    pub robot_id: Uuid,
+    pub active_manifest: Option<SyncManifestSnapshot>,
+    pub boots: Vec<RobotBootSyncSnapshot>,
+}
+
+/// Lists a bounded, deterministic synchronization projection in one scoped transaction.
+///
+/// The caller owns transaction isolation, read-only mode, and RLS context setup.
+///
+/// # Errors
+///
+/// Returns [`SyncInspectorReadError`] for database, resource, or stored-state failures.
+pub async fn list_sync_inspector_snapshots_in_scoped_transaction(
+    transaction: &Transaction<'_>,
+) -> Result<Vec<RobotSyncSnapshot>, SyncInspectorReadError> {
+    let bounds = transaction
+        .query_one(
+            "WITH fleet AS (
+                 SELECT fleet_union.robot_id
+                   FROM (
+                       SELECT active.robot_id
+                         FROM engram.robot_manifest_active AS active
+                        WHERE active.tenant_id = engram.current_tenant_id()
+                          AND active.site_id = engram.current_site_id()
+                       UNION
+                       SELECT head.robot_id
+                         FROM engram.hub_sync_heads AS head
+                        WHERE head.tenant_id = engram.current_tenant_id()
+                          AND head.site_id = engram.current_site_id()
+                   ) AS fleet_union
+                  ORDER BY fleet_union.robot_id
+                  LIMIT 257
+             ), heads AS (
+                 SELECT 1
+                   FROM engram.hub_sync_heads AS head
+                  WHERE head.tenant_id = engram.current_tenant_id()
+                    AND head.site_id = engram.current_site_id()
+                  ORDER BY head.robot_id, head.robot_boot_id
+                  LIMIT 257
+             )
+             SELECT (SELECT count(*)::text FROM fleet),
+                    (SELECT count(*)::text FROM heads)",
+            &[],
+        )
+        .await?;
+    if exact_u64(bounds.get(0))? > MAX_FLEET_ROBOTS || exact_u64(bounds.get(1))? > MAX_SYNC_HEADS {
+        return Err(SyncInspectorReadError::ResourceLimit);
+    }
+
+    let rows = transaction.query(SYNC_INDEX_QUERY, &[]).await?;
+    if rows.len() > MAX_RESULT_ROWS {
+        return Err(SyncInspectorReadError::ResourceLimit);
+    }
+    snapshots_from_rows(&rows)
+}
+
+const SYNC_INDEX_QUERY: &str = "WITH manifests AS (
+         SELECT active.tenant_id, active.site_id, active.robot_id,
+                active.active_manifest_version,
+                active.activation_generation::text,
+                version.registered_at, version.integrity_verified
+           FROM engram.robot_manifest_active AS active
+           JOIN engram.robot_manifest_versions AS version
+             ON version.tenant_id = active.tenant_id
+            AND version.site_id = active.site_id
+            AND version.robot_id = active.robot_id
+            AND version.manifest_version = active.active_manifest_version
+          WHERE active.tenant_id = engram.current_tenant_id()
+            AND active.site_id = engram.current_site_id()
+     ), heads AS (
+         SELECT head.tenant_id, head.site_id, head.robot_id,
+                head.robot_boot_id, head.active_session_id,
+                head.active_session_epoch, head.cursor_receipt_id,
+                head.resolved_through_source_sequence,
+                head.durable_watermark, head.updated_at
+           FROM engram.hub_sync_heads AS head
+          WHERE head.tenant_id = engram.current_tenant_id()
+            AND head.site_id = engram.current_site_id()
+     ), session_counts AS (
+         SELECT session.tenant_id, session.site_id, session.robot_id,
+                session.robot_boot_id, count(*)::text AS session_count
+           FROM engram.hub_sync_sessions AS session
+          WHERE session.tenant_id = engram.current_tenant_id()
+            AND session.site_id = engram.current_site_id()
+          GROUP BY session.tenant_id, session.site_id,
+                   session.robot_id, session.robot_boot_id
+     ), event_batch_operation_counts AS (
+         SELECT operation.tenant_id, operation.site_id, operation.robot_id,
+                operation.robot_boot_id,
+                count(*)::text AS event_batch_operation_count
+           FROM engram.hub_sync_operations AS operation
+          WHERE operation.tenant_id = engram.current_tenant_id()
+            AND operation.site_id = engram.current_site_id()
+          GROUP BY operation.tenant_id, operation.site_id,
+                   operation.robot_id, operation.robot_boot_id
+     ), event_counts AS (
+         SELECT result.tenant_id, result.site_id, result.robot_id,
+                result.robot_boot_id,
+                count(*) FILTER (WHERE result.result_status = 'ACCEPTED')::text
+                    AS accepted_count,
+                count(*) FILTER (WHERE result.result_status = 'DUPLICATE')::text
+                    AS duplicate_count,
+                count(*) FILTER (WHERE result.result_status = 'REJECTED')::text
+                    AS rejected_count,
+                count(*) FILTER (WHERE result.result_status = 'QUARANTINED')::text
+                    AS quarantined_count,
+                max(result.persisted_at) AS latest_result_persisted_at
+           FROM engram.hub_sync_event_results AS result
+          WHERE result.tenant_id = engram.current_tenant_id()
+            AND result.site_id = engram.current_site_id()
+          GROUP BY result.tenant_id, result.site_id,
+                   result.robot_id, result.robot_boot_id
+     ), ticket_counts AS (
+         SELECT ticket.tenant_id, ticket.site_id, ticket.robot_id,
+                ticket.robot_boot_id, count(*)::text AS ticket_count,
+                count(*) FILTER (WHERE NOT EXISTS (
+                    SELECT 1
+                      FROM engram.hub_evidence_upload_observations AS observation
+                     WHERE observation.tenant_id = ticket.tenant_id
+                       AND observation.site_id = ticket.site_id
+                       AND observation.robot_id = ticket.robot_id
+                       AND observation.robot_boot_id = ticket.robot_boot_id
+                       AND observation.ticket_id = ticket.ticket_id
+                ))::text AS tickets_without_observation_count,
+                max(ticket.issued_at) AS latest_ticket_issued_at
+           FROM engram.hub_evidence_upload_tickets AS ticket
+          WHERE ticket.tenant_id = engram.current_tenant_id()
+            AND ticket.site_id = engram.current_site_id()
+          GROUP BY ticket.tenant_id, ticket.site_id,
+                   ticket.robot_id, ticket.robot_boot_id
+     ), observation_counts AS (
+         SELECT observation.tenant_id, observation.site_id, observation.robot_id,
+                observation.robot_boot_id,
+                count(*)::text AS observation_count,
+                count(*) FILTER (WHERE NOT EXISTS (
+                    SELECT 1
+                      FROM engram.hub_evidence_durability_receipts AS receipt
+                     WHERE receipt.tenant_id = observation.tenant_id
+                       AND receipt.site_id = observation.site_id
+                       AND receipt.robot_id = observation.robot_id
+                       AND receipt.robot_boot_id = observation.robot_boot_id
+                       AND receipt.ticket_id = observation.ticket_id
+                ))::text AS observations_without_receipt_count,
+                max(observation.verified_at) AS latest_upload_verified_at
+           FROM engram.hub_evidence_upload_observations AS observation
+          WHERE observation.tenant_id = engram.current_tenant_id()
+            AND observation.site_id = engram.current_site_id()
+          GROUP BY observation.tenant_id, observation.site_id,
+                   observation.robot_id, observation.robot_boot_id
+     ), receipt_counts AS (
+         SELECT receipt.tenant_id, receipt.site_id, receipt.robot_id,
+                receipt.robot_boot_id, count(*)::text AS receipt_count,
+                max(receipt.persisted_at) AS latest_durability_persisted_at
+           FROM engram.hub_evidence_durability_receipts AS receipt
+          WHERE receipt.tenant_id = engram.current_tenant_id()
+            AND receipt.site_id = engram.current_site_id()
+          GROUP BY receipt.tenant_id, receipt.site_id,
+                   receipt.robot_id, receipt.robot_boot_id
+     )
+     SELECT COALESCE(manifest.robot_id, head.robot_id) AS robot_id,
+            manifest.active_manifest_version,
+            manifest.activation_generation,
+            manifest.registered_at,
+            manifest.integrity_verified,
+            head.robot_boot_id,
+            head.active_session_id,
+            head.active_session_epoch::text,
+            session_counts.session_count,
+            active_session.selected_protocol_version,
+            active_session.opened_at AS active_session_opened_at,
+            head.updated_at AS head_updated_at,
+            head.cursor_receipt_id,
+            head.resolved_through_source_sequence::text,
+            head.durable_watermark::text,
+            COALESCE(event_batch_operation_counts.event_batch_operation_count, '0')
+                AS event_batch_operation_count,
+            COALESCE(event_counts.accepted_count, '0') AS accepted_count,
+            COALESCE(event_counts.duplicate_count, '0') AS duplicate_count,
+            COALESCE(event_counts.rejected_count, '0') AS rejected_count,
+            COALESCE(event_counts.quarantined_count, '0') AS quarantined_count,
+            event_counts.latest_result_persisted_at,
+            COALESCE(ticket_counts.ticket_count, '0') AS ticket_count,
+            COALESCE(observation_counts.observation_count, '0') AS observation_count,
+            COALESCE(receipt_counts.receipt_count, '0') AS receipt_count,
+            COALESCE(ticket_counts.tickets_without_observation_count, '0')
+                AS tickets_without_observation_count,
+            COALESCE(observation_counts.observations_without_receipt_count, '0')
+                AS observations_without_receipt_count,
+            ticket_counts.latest_ticket_issued_at,
+            observation_counts.latest_upload_verified_at,
+            receipt_counts.latest_durability_persisted_at
+       FROM manifests AS manifest
+       FULL OUTER JOIN heads AS head
+         ON head.tenant_id = manifest.tenant_id
+        AND head.site_id = manifest.site_id
+        AND head.robot_id = manifest.robot_id
+       LEFT JOIN engram.hub_sync_sessions AS active_session
+         ON active_session.tenant_id = head.tenant_id
+        AND active_session.site_id = head.site_id
+        AND active_session.tenant_id = engram.current_tenant_id()
+        AND active_session.site_id = engram.current_site_id()
+        AND active_session.robot_id = head.robot_id
+        AND active_session.robot_boot_id = head.robot_boot_id
+        AND active_session.session_id = head.active_session_id
+        AND active_session.session_epoch = head.active_session_epoch
+       LEFT JOIN session_counts
+         ON session_counts.tenant_id = head.tenant_id
+        AND session_counts.site_id = head.site_id
+        AND session_counts.robot_id = head.robot_id
+        AND session_counts.robot_boot_id = head.robot_boot_id
+       LEFT JOIN event_batch_operation_counts
+         ON event_batch_operation_counts.tenant_id = head.tenant_id
+        AND event_batch_operation_counts.site_id = head.site_id
+        AND event_batch_operation_counts.robot_id = head.robot_id
+        AND event_batch_operation_counts.robot_boot_id = head.robot_boot_id
+       LEFT JOIN event_counts
+         ON event_counts.tenant_id = head.tenant_id
+        AND event_counts.site_id = head.site_id
+        AND event_counts.robot_id = head.robot_id
+        AND event_counts.robot_boot_id = head.robot_boot_id
+       LEFT JOIN ticket_counts
+         ON ticket_counts.tenant_id = head.tenant_id
+        AND ticket_counts.site_id = head.site_id
+        AND ticket_counts.robot_id = head.robot_id
+        AND ticket_counts.robot_boot_id = head.robot_boot_id
+       LEFT JOIN observation_counts
+         ON observation_counts.tenant_id = head.tenant_id
+        AND observation_counts.site_id = head.site_id
+        AND observation_counts.robot_id = head.robot_id
+        AND observation_counts.robot_boot_id = head.robot_boot_id
+       LEFT JOIN receipt_counts
+         ON receipt_counts.tenant_id = head.tenant_id
+        AND receipt_counts.site_id = head.site_id
+        AND receipt_counts.robot_id = head.robot_id
+        AND receipt_counts.robot_boot_id = head.robot_boot_id
+      ORDER BY COALESCE(manifest.robot_id, head.robot_id),
+               head.robot_boot_id NULLS FIRST";
+
+fn snapshots_from_rows(rows: &[Row]) -> Result<Vec<RobotSyncSnapshot>, SyncInspectorReadError> {
+    let mut robots = BTreeMap::<Uuid, RobotSyncSnapshot>::new();
+    for row in rows {
+        let robot_id = checked_uuid(row.get("robot_id"))?;
+        let manifest = manifest_from_row(row)?;
+        let entry = robots.entry(robot_id).or_insert_with(|| RobotSyncSnapshot {
+            robot_id,
+            active_manifest: manifest.clone(),
+            boots: Vec::new(),
+        });
+        if entry.active_manifest != manifest {
+            return Err(SyncInspectorReadError::InvalidStoredState);
+        }
+        if row.get::<_, Option<Uuid>>("robot_boot_id").is_some() {
+            entry.boots.push(boot_from_row(row)?);
+        }
+    }
+    Ok(robots.into_values().collect())
+}
+
+fn manifest_from_row(row: &Row) -> Result<Option<SyncManifestSnapshot>, SyncInspectorReadError> {
+    let version: Option<String> = row.get("active_manifest_version");
+    let generation: Option<String> = row.get("activation_generation");
+    let registered_at: Option<DateTime<Utc>> = row.get("registered_at");
+    let integrity_verified: Option<bool> = row.get("integrity_verified");
+    match (version, generation, registered_at, integrity_verified) {
+        (None, None, None, None) => Ok(None),
+        (Some(version), Some(generation), Some(registered_at), Some(false)) => {
+            Ok(Some(SyncManifestSnapshot {
+                manifest_version: nonempty(version)?,
+                activation_generation: exact_u64(&generation)?,
+                registered_at,
+                integrity_verified: false,
+            }))
+        }
+        _ => Err(SyncInspectorReadError::InvalidStoredState),
+    }
+}
+
+fn boot_from_row(row: &Row) -> Result<RobotBootSyncSnapshot, SyncInspectorReadError> {
+    let robot_boot_id = required_uuid(row, "robot_boot_id")?;
+    let active_session_id = required_uuid(row, "active_session_id")?;
+    let cursor_receipt_id = required_uuid(row, "cursor_receipt_id")?;
+    let resolved_text: Option<String> = row.get("resolved_through_source_sequence");
+    let watermark_text: Option<String> = row.get("durable_watermark");
+    let resolved = optional_u64(resolved_text.as_deref())?;
+    let watermark = optional_u64(watermark_text.as_deref())?;
+    if resolved.is_some_and(|value| watermark.is_none_or(|durable| durable < value)) {
+        return Err(SyncInspectorReadError::InvalidStoredState);
+    }
+    Ok(RobotBootSyncSnapshot {
+        robot_boot_id,
+        active_session_id,
+        active_session_epoch: required_u64(row, "active_session_epoch")?,
+        session_count: required_u64(row, "session_count")?,
+        selected_protocol_version: nonempty(required(row, "selected_protocol_version")?)?,
+        active_session_opened_at: required(row, "active_session_opened_at")?,
+        head_updated_at: required(row, "head_updated_at")?,
+        cursor_receipt_id,
+        resolved_through_source_sequence: resolved,
+        durable_watermark: watermark,
+        event_batch_operation_count: required_u64(row, "event_batch_operation_count")?,
+        event_results: SyncEventResultCounts {
+            accepted: required_u64(row, "accepted_count")?,
+            duplicate: required_u64(row, "duplicate_count")?,
+            rejected: required_u64(row, "rejected_count")?,
+            quarantined: required_u64(row, "quarantined_count")?,
+        },
+        latest_result_persisted_at: row.get("latest_result_persisted_at"),
+        evidence: SyncEvidenceCounts {
+            tickets: required_u64(row, "ticket_count")?,
+            upload_observations: required_u64(row, "observation_count")?,
+            durability_receipts: required_u64(row, "receipt_count")?,
+            tickets_without_upload_observation: required_u64(
+                row,
+                "tickets_without_observation_count",
+            )?,
+            uploads_without_durability_receipt: required_u64(
+                row,
+                "observations_without_receipt_count",
+            )?,
+        },
+        latest_ticket_issued_at: row.get("latest_ticket_issued_at"),
+        latest_upload_verified_at: row.get("latest_upload_verified_at"),
+        latest_durability_persisted_at: row.get("latest_durability_persisted_at"),
+    })
+}
+
+fn required<T>(row: &Row, name: &str) -> Result<T, SyncInspectorReadError>
+where
+    T: tokio_postgres::types::FromSqlOwned,
+{
+    row.get::<_, Option<T>>(name)
+        .ok_or(SyncInspectorReadError::InvalidStoredState)
+}
+
+fn required_uuid(row: &Row, name: &str) -> Result<Uuid, SyncInspectorReadError> {
+    checked_uuid(required(row, name)?)
+}
+
+fn required_u64(row: &Row, name: &str) -> Result<u64, SyncInspectorReadError> {
+    exact_u64(&required::<String>(row, name)?)
+}
+
+fn optional_u64(value: Option<&str>) -> Result<Option<u64>, SyncInspectorReadError> {
+    value.map(exact_u64).transpose()
+}
+
+fn checked_uuid(value: Uuid) -> Result<Uuid, SyncInspectorReadError> {
+    if value.get_variant() == Variant::RFC4122 && value.get_version_num() == 7 {
+        Ok(value)
+    } else {
+        Err(SyncInspectorReadError::InvalidStoredState)
+    }
+}
+
+fn exact_u64(value: &str) -> Result<u64, SyncInspectorReadError> {
+    if value.is_empty() || (value.len() > 1 && value.starts_with('0')) {
+        return Err(SyncInspectorReadError::InvalidStoredState);
+    }
+    value
+        .parse()
+        .map_err(|_| SyncInspectorReadError::InvalidStoredState)
+}
+
+fn nonempty(value: String) -> Result<String, SyncInspectorReadError> {
+    if value.is_empty() || value.trim() != value {
+        Err(SyncInspectorReadError::InvalidStoredState)
+    } else {
+        Ok(value)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exact_u64_rejects_noncanonical_or_out_of_range_values() {
+        assert_eq!(exact_u64("0").unwrap(), 0);
+        assert_eq!(exact_u64("18446744073709551615").unwrap(), u64::MAX);
+        for invalid in ["", "00", "01", "-1", "18446744073709551616"] {
+            assert_eq!(
+                exact_u64(invalid),
+                Err(SyncInspectorReadError::InvalidStoredState)
+            );
+        }
+    }
+
+    #[test]
+    fn durable_gap_is_diagnostic_only() {
+        let base = RobotBootSyncSnapshot {
+            robot_boot_id: Uuid::now_v7(),
+            active_session_id: Uuid::now_v7(),
+            active_session_epoch: 1,
+            session_count: 1,
+            selected_protocol_version: "engram.sync.v1".to_owned(),
+            active_session_opened_at: Utc::now(),
+            head_updated_at: Utc::now(),
+            cursor_receipt_id: Uuid::now_v7(),
+            resolved_through_source_sequence: Some(4),
+            durable_watermark: Some(7),
+            event_batch_operation_count: 1,
+            event_results: SyncEventResultCounts::default(),
+            latest_result_persisted_at: None,
+            evidence: SyncEvidenceCounts::default(),
+            latest_ticket_issued_at: None,
+            latest_upload_verified_at: None,
+            latest_durability_persisted_at: None,
+        };
+        assert!(base.durable_beyond_contiguous_prefix());
+        let contiguous = RobotBootSyncSnapshot {
+            durable_watermark: Some(4),
+            ..base
+        };
+        assert!(!contiguous.durable_beyond_contiguous_prefix());
+    }
+}
