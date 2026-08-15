@@ -30,6 +30,12 @@ test_target_for() {
       |postgres_sync_failure_rolls_back_event_receipt_and_cursor)
       printf 'sync_postgres\n'
       ;;
+    registration_is_idempotent_and_versions_activate_monotonically)
+      printf 'robot_manifest_postgres\n'
+      ;;
+    postgres_registered_robot_is_visible_through_route)
+      printf 'inspector_api\n'
+      ;;
     generated_sync_client_replays_exact_batch_and_closes_cleanly)
       printf 'sync_local_service\n'
       ;;
@@ -169,6 +175,8 @@ default_tests=(
   postgres_sync_replays_exact_operation_and_conflicts_on_digest
   postgres_sync_supersedes_concurrent_streams_before_effects
   postgres_sync_failure_rolls_back_event_receipt_and_cursor
+  registration_is_idempotent_and_versions_activate_monotonically
+  postgres_registered_robot_is_visible_through_route
   generated_sync_client_replays_exact_batch_and_closes_cleanly
   edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effect
   workload_certificate_rotation_preserves_edge_and_hub_sync_state
@@ -190,15 +198,25 @@ for acceptance_test in "${acceptance_tests[@]}"; do
   export ENGRAM_SITE_LEDGER_TEST_URL="postgresql://engram_hub_test:engram-hub-test@127.0.0.1:${host_port}/${database_name}"
   export ENGRAM_SITE_LEDGER_TEST_ADMIN_URL="postgresql://postgres:postgres@127.0.0.1:${host_port}/${database_name}"
   printf 'Running site-ledger acceptance case: %s\n' "$acceptance_test"
-  if ! test_output="$(
-    ./scripts/mise.sh exec -- cargo test -p engram-hub --test "$test_target" \
-      "$acceptance_test" -- --exact --ignored --test-threads=1 2>&1
-  )"; then
+  expected_test_name="$acceptance_test"
+  if [[ "$test_target" == "inspector_api" ]]; then
+    expected_test_name="inspector::tests::$acceptance_test"
+    test_command=(
+      ./scripts/mise.sh exec -- cargo test -p engram-inspector-api
+      "$expected_test_name" -- --exact --ignored --test-threads=1
+    )
+  else
+    test_command=(
+      ./scripts/mise.sh exec -- cargo test -p engram-hub --test "$test_target"
+      "$acceptance_test" -- --exact --ignored --test-threads=1
+    )
+  fi
+  if ! test_output="$("${test_command[@]}" 2>&1)"; then
     printf '%s\n' "$test_output" >&2
     fail "acceptance case failed: $acceptance_test"
   fi
   printf '%s\n' "$test_output"
-  [[ "$test_output" == *"test ${acceptance_test} ... ok"* ]] \
+  [[ "$test_output" == *"test ${expected_test_name} ... ok"* ]] \
     || fail "Cargo did not execute the named acceptance case: $acceptance_test"
   [[ "$test_output" == *"test result: ok. 1 passed; 0 failed;"* ]] \
     || fail "Cargo did not report exactly one passing acceptance case: $acceptance_test"

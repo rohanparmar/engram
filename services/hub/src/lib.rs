@@ -13,5 +13,6 @@ pub mod http;
 pub mod identity;
 pub mod query;
 pub mod replay;
+pub mod robots;
 pub mod site_append;
 pub mod sync;

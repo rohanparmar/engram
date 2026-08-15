@@ -94,6 +94,7 @@ S3-compatible or presigned reading, decoded media, or semantic Rerun playback.
 
 The linked memory-lineage views are available at:
 
+- `http://127.0.0.1:4173/app/robots/`
 - `http://127.0.0.1:4173/app/entities/`
 - `http://127.0.0.1:4173/app/claims/`
 - `http://127.0.0.1:4173/app/beliefs/`
@@ -107,6 +108,16 @@ registry and open one exact Entity. Capabilities are password inputs, remain
 only in page memory, and are never placed in URLs or local storage. The optional
 evidence capability is separate and is used only when the operator opens a
 verified exact Evidence reference.
+
+The Robot registry is a query-free list view rather than a bitemporal Entity
+lookup. It renders each active immutable manifest version and activation
+generation, sensor/effector/skill/frame/privacy/model/network/safety facts, and
+the explicit absence of defined offline-capability and canonical-signature
+semantics. It never upgrades declared hashes or a present signature assertion
+to verified integrity. Capability transport is restricted to literal loopback
+hosts; changing scope cancels and clears the prior read, and older overlapping
+responses cannot replace the latest result. Protobuf `uint64` values remain
+exact decimal strings in the browser contract.
 
 The pages share one validated rendering contract while keeping their focus
 distinct:

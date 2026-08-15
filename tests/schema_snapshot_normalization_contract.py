@@ -51,10 +51,10 @@ class SchemaSnapshotNormalizationContract(unittest.TestCase):
     def test_manifest_pins_exact_migration_bytes(self) -> None:
         digest = hashlib.sha256(MIGRATION.read_bytes()).hexdigest()
         entries = MANIFEST.read_text(encoding="utf-8").splitlines()
-        self.assertEqual(
-            entries[-1],
-            f"{digest}  0018_schema_snapshot_normalization.sql",
-        )
+        expected = f"{digest}  0018_schema_snapshot_normalization.sql"
+        self.assertEqual(entries.count(expected), 1)
+        migration_names = [entry.split("  ", maxsplit=1)[1] for entry in entries]
+        self.assertEqual(migration_names, sorted(migration_names))
 
 
 if __name__ == "__main__":

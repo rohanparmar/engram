@@ -8929,3 +8929,57 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   incompatibility reason. Preserve Node 24 runtime types, locked protocol and
   telemetry decisions, and historical evidence unless a dedicated current
   decision explicitly supersedes them.
+
+## 2026-08-15 — M3-007A RobotManifest registry candidate
+
+- **Completion boundary:** A bounded local-development candidate now validates
+  Draft RobotManifest values, stores immutable versions, atomically activates
+  one version with append-only activation history, exposes a monotonic
+  compiler/planner cache token, and renders active capabilities in the
+  protected Inspector. Formal
+  M3-007, M2-001, and M3-004 remain `TODO`.
+- **Persistence and concurrency decisions:**
+  `robot_manifest_versions` and `robot_manifest_activations` are append-only;
+  `robot_manifest_active` is the only mutable pointer. Exact
+  same-version/same-storage-digest replay is idempotent,
+  same-version/different-bytes conflicts permanently, database history blocks
+  reactivation, and a new activation advances generation exactly once under a
+  scoped advisory lock and read-committed transaction. The trigger derives
+  actor/time from trusted context; clients cannot rewrite activation audit
+  fields independently.
+- **Integrity decision:** The protocol-declared content hash and optional
+  signature are retained but never represented as verified. A separately named
+  SHA-256 of current known-field Prost bytes protects local storage idempotency;
+  it is not a portable canonical hash or signature preimage.
+- **Observed focused evidence:** Core schema/compatibility **6/6**, UI registry
+  contract **5/5**, Inspector database-to-route/projection/authorization/cache
+  tests **4/4**, static migration contract **PASS**, focused strict Rust Clippy
+  **PASS**, and the real disposable-PostgreSQL registration/cache-token case
+  **1/1** plus registration-through-Inspector route **1/1** passed. The
+  database repro initially found a Rust-string/PostgreSQL-numeric parameter
+  mismatch on generation update; changing the binding to the established
+  `$n::text::numeric` form fixed the original repro, and all temporary debug
+  instrumentation was removed.
+- **Edge cases:** UUIDv7 robot identity, bounded tokens/collections/wire,
+  duplicate capability/frame/skill/artifact identity, enum closure, finite
+  Struct values, required network/safety/issued-time domains, known acyclic
+  frames, structural child transforms/evidence, and skill adapter/certificate
+  assertions fail closed. Cross-robot diffs fail. Any version/content change
+  changes the exact cache identity and invalidates bindings/compiled-memory
+  snapshots. Indeterminate capability changes require both immediate handling
+  and operator approval. The browser accepts exact `uint64` decimal strings,
+  sends bearer capability only to literal loopback hosts, and discards stale
+  overlapping responses. Inspector reads fail before loading more than 16 MiB
+  of aggregate manifest wire.
+- **Deferred semantics and guidance:** The Draft cannot express offline
+  operation/storage/synchronization bounds and defines no canonical manifest
+  hash/signature preimage. Do not implement the generated onboarding RPC until
+  unary workload identity, site configuration, policy/risk/model references,
+  and initial cursor authority are real. Do not conflate the weaker
+  `engram-skill::RobotManifest` fixture with EMP. Accept the missing semantics,
+  then bind `ActiveManifestToken` directly into compiler and verification
+  planning rather than creating a parallel cache identity. A future dependent
+  publication must compare/CAS that token in the same database transaction;
+  a point-in-time check followed by use is not an authorization guard. Broad
+  `just fmt`, `just lint`, and `just test` remain explicitly deferred under the
+  accepted feature-first sequencing and are not claimed as green.

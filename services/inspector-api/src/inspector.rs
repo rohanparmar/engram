@@ -13,7 +13,9 @@ use base64::Engine as _;
 use chrono::{DateTime, SecondsFormat, Utc};
 use engram_core::claim::{Claim, ExactTimestamp, ScalarValue, Sha256Digest};
 use engram_core::entity::Entity;
-use engram_core::proto::{EventEnvelope, EvidenceReference, PrivacyClass, RetentionClass};
+use engram_core::proto::{
+    CapabilityStatus, EventEnvelope, EvidenceReference, PrivacyClass, RetentionClass,
+};
 use engram_core::signature::INTEGRITY_PROFILE;
 use engram_core::source_admission::SOURCE_ADMISSION_PROFILE;
 use engram_hub::claims::{
@@ -21,6 +23,9 @@ use engram_hub::claims::{
     CANONICAL_CLAIM_SELECT_COLUMNS, CANONICAL_V1_LINEAGE_SELECT_COLUMNS,
 };
 use engram_hub::entities::{list_entities_in_scoped_transaction, EntityRegistryError};
+use engram_hub::robots::{
+    list_active_manifests_in_scoped_transaction, ActiveRobotManifest, RobotRegistryError,
+};
 use prost::Message as _;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -34,6 +39,7 @@ use crate::EventJson;
 pub(crate) const MEMORY_CAPABILITY_HEADER: &str = "x-engram-memory-capability";
 const CONTRACT_VERSION: &str = "engram.inspector-lineage/draft-v1";
 const ENTITY_INDEX_CONTRACT_VERSION: &str = "engram.inspector-entity-index/draft-v1";
+const ROBOT_INDEX_CONTRACT_VERSION: &str = "engram.inspector-robot-index/draft-v1";
 const EVENT_DETAIL_CONTRACT_VERSION: &str = "engram.inspector-event-detail/draft-v1";
 const RERUN_OPEN_CONTRACT_VERSION: &str = "engram.inspector-rerun-open/draft-v1";
 const ACCESS_PROFILE: &str = "engram.local-memory-inspector-capability/v1";
@@ -67,6 +73,8 @@ type EventReadFuture<'a> = Pin<
 >;
 type EntityListFuture<'a> =
     Pin<Box<dyn Future<Output = Result<Vec<EntityIndexEntry>, InspectorReadError>> + Send + 'a>>;
+type RobotListFuture<'a> =
+    Pin<Box<dyn Future<Output = Result<Vec<RobotIndexEntry>, InspectorReadError>> + Send + 'a>>;
 pub(crate) type RerunOpenFuture<'a> =
     Pin<Box<dyn Future<Output = Result<(), RerunOpenError>> + Send + 'a>>;
 type RerunCapabilityAuthorizer = Arc<dyn Fn(&str) -> bool + Send + Sync>;
@@ -100,6 +108,7 @@ pub(crate) trait InspectorData: Send + Sync {
     fn read(&self, request: InspectorRequest) -> ReadFuture<'_>;
     fn read_event(&self, event_id: Uuid) -> EventReadFuture<'_>;
     fn list_entities(&self) -> EntityListFuture<'_>;
+    fn list_robots(&self) -> RobotListFuture<'_>;
 }
 
 #[derive(Clone)]
@@ -195,6 +204,33 @@ impl PostgresInspectorData {
             .map_err(|_| InspectorReadError::Database)?;
         entities.iter().map(entity_index_entry).collect()
     }
+
+    async fn list_robots_inner(&self) -> Result<Vec<RobotIndexEntry>, InspectorReadError> {
+        let mut client = self
+            .ownership
+            .connect()
+            .await
+            .map_err(map_ownership_error)?;
+        let transaction = client
+            .build_transaction()
+            .isolation_level(IsolationLevel::RepeatableRead)
+            .read_only(true)
+            .start()
+            .await
+            .map_err(|_| InspectorReadError::Database)?;
+        self.ownership
+            .scope_transaction(&transaction)
+            .await
+            .map_err(map_ownership_error)?;
+        let robots = list_active_manifests_in_scoped_transaction(&transaction)
+            .await
+            .map_err(map_robot_registry_error)?;
+        transaction
+            .commit()
+            .await
+            .map_err(|_| InspectorReadError::Database)?;
+        robots.iter().map(robot_index_entry).collect()
+    }
 }
 
 impl InspectorData for PostgresInspectorData {
@@ -208,6 +244,10 @@ impl InspectorData for PostgresInspectorData {
 
     fn list_entities(&self) -> EntityListFuture<'_> {
         Box::pin(async move { self.list_entities_inner().await })
+    }
+
+    fn list_robots(&self) -> RobotListFuture<'_> {
+        Box::pin(async move { self.list_robots_inner().await })
     }
 }
 
@@ -277,12 +317,39 @@ impl InspectorHttpState {
 
 pub(crate) fn router(state: InspectorHttpState) -> Router {
     Router::new()
+        .route("/v1/robots", get(list_robots))
         .route("/v1/entities", get(list_entities))
         .route("/v1/entities/{id}", get(get_entity))
         .route("/v1/claims/{id}", get(get_claim))
         .route("/v1/beliefs/{id}", get(get_belief))
         .route("/v1/events/{event_id}", get(get_event))
         .with_state(state)
+}
+
+async fn list_robots(
+    State(state): State<InspectorHttpState>,
+    headers: HeaderMap,
+    OriginalUri(uri): OriginalUri,
+) -> Result<Json<RobotIndexEnvelope>, InspectorHttpError> {
+    let capability = one_capability(&headers)?;
+    if !state.authorize(capability) {
+        return Err(InspectorHttpError::access_denied());
+    }
+    let data = state.data.ok_or_else(InspectorHttpError::not_configured)?;
+    if uri.query().is_some() {
+        return Err(InspectorHttpError::invalid());
+    }
+    let robots = data
+        .list_robots()
+        .await
+        .map_err(InspectorHttpError::from_read)?;
+    Ok(Json(RobotIndexEnvelope {
+        contract_version: ROBOT_INDEX_CONTRACT_VERSION,
+        authority_evaluated: false,
+        access_profile: ACCESS_PROFILE,
+        integrity_profile: "UNVERIFIED_DRAFT",
+        robots,
+    }))
 }
 
 pub(crate) async fn open_event_in_rerun_response(
@@ -698,6 +765,91 @@ pub(crate) struct EntityIndexEntry {
     status: String,
     merge_target_entity_id: Option<Uuid>,
     privacy_scope: Vec<String>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub(crate) struct RobotIndexEnvelope {
+    contract_version: &'static str,
+    authority_evaluated: bool,
+    access_profile: &'static str,
+    integrity_profile: &'static str,
+    robots: Vec<RobotIndexEntry>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub(crate) struct RobotIndexEntry {
+    robot_id: Uuid,
+    active_manifest_version: String,
+    activation_generation: String,
+    manifest_storage_sha256: String,
+    declared_content_hash: String,
+    integrity_verified: bool,
+    signature_present: bool,
+    embodiment_family: String,
+    issued_at: ExactTime,
+    registered_at: ExactTime,
+    sensors: Vec<RobotSensorDto>,
+    effectors: Vec<RobotEffectorDto>,
+    skills: Vec<RobotSkillDto>,
+    frames: Vec<RobotFrameDto>,
+    privacy_classes: Vec<String>,
+    local_model_capabilities: Vec<String>,
+    network: RobotNetworkDto,
+    offline_capabilities_defined: bool,
+    safety_profile: RobotSafetyProfileDto,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct RobotSensorDto {
+    capability_id: String,
+    modality: String,
+    coordinate_frames: Vec<String>,
+    status: &'static str,
+    maximum_privacy_class: &'static str,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct RobotEffectorDto {
+    capability_id: String,
+    effector_type: String,
+    coordinate_frames: Vec<String>,
+    protected_effect_classes: Vec<String>,
+    status: &'static str,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct RobotSkillDto {
+    skill_name: String,
+    versions: Vec<String>,
+    adapter_id: Option<String>,
+    certificate_present: bool,
+    status: &'static str,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct RobotFrameDto {
+    frame_id: String,
+    parent_frame_id: Option<String>,
+    transform_present: bool,
+    transform_evidence_present: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct RobotNetworkDto {
+    public_cloud_available: bool,
+    site_network_available: bool,
+    estimated_upstream_bytes_per_second: String,
+    estimated_downstream_bytes_per_second: String,
+    supported_transports: Vec<String>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct RobotSafetyProfileDto {
+    profile_id: String,
+    version: String,
+    protected_effect_classes: Vec<String>,
+    hard_stop_conditions: Vec<String>,
+    declared_content_hash: String,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -1744,6 +1896,143 @@ fn entity_index_entry(entity: &Entity) -> Result<EntityIndexEntry, InspectorRead
             .map(|value| value.as_str().to_owned())
             .collect(),
     })
+}
+
+fn robot_index_entry(robot: &ActiveRobotManifest) -> Result<RobotIndexEntry, InspectorReadError> {
+    let manifest = robot.manifest.as_proto();
+    let issued_at = manifest
+        .issued_at
+        .as_ref()
+        .ok_or(InspectorReadError::InvalidStoredState)?;
+    let network = manifest
+        .network_capabilities
+        .as_ref()
+        .ok_or(InspectorReadError::InvalidStoredState)?;
+    let safety = manifest
+        .safety_profile
+        .as_ref()
+        .ok_or(InspectorReadError::InvalidStoredState)?;
+    Ok(RobotIndexEntry {
+        robot_id: robot.token.robot_id,
+        active_manifest_version: robot.token.manifest_version.clone(),
+        activation_generation: robot.token.activation_generation.to_string(),
+        manifest_storage_sha256: lower_hex(&robot.token.manifest_storage_sha256),
+        declared_content_hash: lower_hex(robot.manifest.identity().declared_content_hash()),
+        integrity_verified: robot.integrity_verified,
+        signature_present: manifest.signature.is_some(),
+        embodiment_family: manifest.embodiment_family.clone(),
+        issued_at: ExactTime::from_parts(issued_at.seconds, issued_at.nanos)?,
+        registered_at: ExactTime::from_database(robot.registered_at)?,
+        sensors: manifest
+            .sensor_capabilities
+            .iter()
+            .map(|sensor| {
+                Ok(RobotSensorDto {
+                    capability_id: sensor.capability_id.clone(),
+                    modality: sensor.modality.clone(),
+                    coordinate_frames: sensor.coordinate_frames.clone(),
+                    status: capability_status_name(sensor.status)?,
+                    maximum_privacy_class: privacy_class_name(sensor.maximum_privacy_class)?,
+                })
+            })
+            .collect::<Result<_, InspectorReadError>>()?,
+        effectors: manifest
+            .effector_capabilities
+            .iter()
+            .map(|effector| {
+                Ok(RobotEffectorDto {
+                    capability_id: effector.capability_id.clone(),
+                    effector_type: effector.effector_type.clone(),
+                    coordinate_frames: effector.coordinate_frames.clone(),
+                    protected_effect_classes: effector.protected_effect_classes.clone(),
+                    status: capability_status_name(effector.status)?,
+                })
+            })
+            .collect::<Result<_, InspectorReadError>>()?,
+        skills: manifest
+            .skills
+            .iter()
+            .map(|skill| {
+                Ok(RobotSkillDto {
+                    skill_name: skill.skill_name.clone(),
+                    versions: skill.versions.clone(),
+                    adapter_id: (!skill.adapter_id.is_empty()).then(|| skill.adapter_id.clone()),
+                    certificate_present: !skill.certificate_id.is_empty(),
+                    status: capability_status_name(skill.status)?,
+                })
+            })
+            .collect::<Result<_, InspectorReadError>>()?,
+        frames: manifest
+            .coordinate_frames
+            .iter()
+            .map(|frame| RobotFrameDto {
+                frame_id: frame.frame_id.clone(),
+                parent_frame_id: (!frame.parent_frame_id.is_empty())
+                    .then(|| frame.parent_frame_id.clone()),
+                transform_present: frame.transform_from_parent.is_some(),
+                transform_evidence_present: !frame.transform_evidence_id.is_empty(),
+            })
+            .collect(),
+        privacy_classes: manifest
+            .supported_privacy_classes
+            .iter()
+            .map(|value| privacy_class_name(*value).map(str::to_owned))
+            .collect::<Result<_, _>>()?,
+        local_model_capabilities: manifest.local_model_capabilities.clone(),
+        network: RobotNetworkDto {
+            public_cloud_available: network.public_cloud_available,
+            site_network_available: network.site_network_available,
+            estimated_upstream_bytes_per_second: network
+                .estimated_upstream_bytes_per_second
+                .to_string(),
+            estimated_downstream_bytes_per_second: network
+                .estimated_downstream_bytes_per_second
+                .to_string(),
+            supported_transports: network.supported_transports.clone(),
+        },
+        offline_capabilities_defined: false,
+        safety_profile: RobotSafetyProfileDto {
+            profile_id: safety.profile_id.clone(),
+            version: safety.version.clone(),
+            protected_effect_classes: safety.protected_effect_classes.clone(),
+            hard_stop_conditions: safety.hard_stop_conditions.clone(),
+            declared_content_hash: lower_hex(&safety.content_hash),
+        },
+    })
+}
+
+fn capability_status_name(value: i32) -> Result<&'static str, InspectorReadError> {
+    match CapabilityStatus::try_from(value).map_err(|_| InspectorReadError::InvalidStoredState)? {
+        CapabilityStatus::Available => Ok("AVAILABLE"),
+        CapabilityStatus::Degraded => Ok("DEGRADED"),
+        CapabilityStatus::Unavailable => Ok("UNAVAILABLE"),
+        CapabilityStatus::Revoked => Ok("REVOKED"),
+        CapabilityStatus::Unspecified => Err(InspectorReadError::InvalidStoredState),
+    }
+}
+
+fn lower_hex(value: &[u8]) -> String {
+    const DIGITS: &[u8; 16] = b"0123456789abcdef";
+    let mut encoded = String::with_capacity(value.len() * 2);
+    for byte in value {
+        encoded.push(char::from(DIGITS[usize::from(byte >> 4)]));
+        encoded.push(char::from(DIGITS[usize::from(byte & 0x0f)]));
+    }
+    encoded
+}
+
+const fn map_robot_registry_error(error: RobotRegistryError) -> InspectorReadError {
+    match error {
+        RobotRegistryError::ResourceLimit => InspectorReadError::ResourceLimit,
+        RobotRegistryError::Database | RobotRegistryError::LocalDatabaseRequired => {
+            InspectorReadError::Database
+        }
+        RobotRegistryError::RobotMismatch
+        | RobotRegistryError::RobotActorRequired
+        | RobotRegistryError::VersionConflict
+        | RobotRegistryError::HistoricalVersion
+        | RobotRegistryError::InvalidStoredState => InspectorReadError::InvalidStoredState,
+    }
 }
 
 const fn map_entity_registry_error(error: EntityRegistryError) -> InspectorReadError {
@@ -3886,6 +4175,10 @@ impl InspectorData for FixtureInspectorData {
         };
         Box::pin(async move { entry.map(|value| vec![value]) })
     }
+
+    fn list_robots(&self) -> RobotListFuture<'_> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
 }
 
 #[cfg(test)]
@@ -4177,6 +4470,13 @@ mod tests {
 
     use axum::body::{to_bytes, Body};
     use axum::http::{Request, StatusCode};
+    use engram_core::proto::{
+        CoordinateFrameDefinition, NetworkCapability, RobotManifest, SafetyProfile, SkillCapability,
+    };
+    use engram_core::robot_manifest::ValidatedRobotManifest;
+    use engram_hub::append::TrustedEventScope;
+    use engram_hub::robots::{ActiveManifestToken, RobotRegistry};
+    use prost_types::{Struct, Timestamp};
     use serde_json::{json, Value};
     use tower::ServiceExt as _;
 
@@ -4188,6 +4488,55 @@ mod tests {
     const ALICE_ID: &str = "01950000-0000-7000-8000-000000000602";
     const BOB_ID: &str = "01950000-0000-7000-8000-000000000603";
     const EVENT_ID: &str = "0195abcd-0000-7000-8000-abcdef000604";
+
+    fn validated_robot_fixture(robot_id: Uuid, version: &str) -> ValidatedRobotManifest {
+        ValidatedRobotManifest::try_from_proto(RobotManifest {
+            robot_id: robot_id.as_bytes().to_vec(),
+            manifest_version: version.to_owned(),
+            embodiment_family: "mobile-base".to_owned(),
+            software_versions: vec![],
+            sensor_capabilities: vec![],
+            effector_capabilities: vec![],
+            skills: vec![SkillCapability {
+                skill_name: "navigate".to_owned(),
+                versions: vec!["1".to_owned()],
+                procedure_ids: vec![],
+                adapter_id: "nav-adapter".to_owned(),
+                certificate_id: vec![],
+                status: CapabilityStatus::Available as i32,
+            }],
+            coordinate_frames: vec![CoordinateFrameDefinition {
+                frame_id: "base".to_owned(),
+                parent_frame_id: String::new(),
+                transform_from_parent: None,
+                transform_evidence_id: vec![],
+            }],
+            payload_and_reach_limits: Some(Struct::default()),
+            supported_privacy_classes: vec![PrivacyClass::SiteInternal as i32],
+            local_model_capabilities: vec!["obstacle-detection".to_owned()],
+            network_capabilities: Some(NetworkCapability {
+                public_cloud_available: false,
+                site_network_available: true,
+                estimated_upstream_bytes_per_second: u64::MAX,
+                estimated_downstream_bytes_per_second: u64::MAX,
+                supported_transports: vec!["grpc".to_owned()],
+            }),
+            safety_profile: Some(SafetyProfile {
+                profile_id: "fixture-safe".to_owned(),
+                version: "1".to_owned(),
+                protected_effect_classes: vec![],
+                hard_stop_conditions: vec!["estop".to_owned()],
+                content_hash: vec![2; 32],
+            }),
+            issued_at: Some(Timestamp {
+                seconds: 1_700_000_000,
+                nanos: 0,
+            }),
+            signature: None,
+            content_hash: vec![3; 32],
+        })
+        .unwrap()
+    }
 
     #[derive(Clone)]
     struct FixtureRerunOpener {
@@ -4709,6 +5058,131 @@ mod tests {
         assert_eq!(body["entities"][0]["status"], "ACTIVE");
         assert_eq!(body["entities"][0]["merge_target_entity_id"], Value::Null);
         assert_eq!(body["entities"][0]["privacy_scope"], json!(["HOUSEHOLD"]));
+    }
+
+    #[tokio::test]
+    async fn robot_index_authorizes_before_query_and_labels_draft_integrity() {
+        let app = test_router(CAPABILITY, fixture());
+        let unauthorized = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/robots?unexpected=1")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(unauthorized.status(), StatusCode::FORBIDDEN);
+
+        let unexpected_query = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/robots?unexpected=1")
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(unexpected_query.status(), StatusCode::BAD_REQUEST);
+
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/robots")
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = json_body(response).await;
+        assert_eq!(
+            body["contract_version"],
+            "engram.inspector-robot-index/draft-v1"
+        );
+        assert_eq!(body["authority_evaluated"], false);
+        assert_eq!(body["integrity_profile"], "UNVERIFIED_DRAFT");
+        assert_eq!(body["robots"], json!([]));
+    }
+
+    #[test]
+    fn robot_projection_preserves_capabilities_and_exact_uint64_values() {
+        let robot_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000005").unwrap();
+        let manifest = validated_robot_fixture(robot_id, "2");
+        let storage_digest = *manifest.identity().storage_digest();
+        let entry = robot_index_entry(&ActiveRobotManifest {
+            token: ActiveManifestToken {
+                robot_id,
+                manifest_version: "2".to_owned(),
+                activation_generation: u64::MAX,
+                manifest_storage_sha256: storage_digest,
+            },
+            manifest,
+            registered_at: DateTime::<Utc>::from_timestamp(1_700_000_001, 0).unwrap(),
+            integrity_verified: false,
+        })
+        .unwrap();
+        let value = serde_json::to_value(entry).unwrap();
+
+        assert_eq!(value["activation_generation"], u64::MAX.to_string());
+        assert_eq!(value["skills"][0]["adapter_id"], "nav-adapter");
+        assert_eq!(
+            value["network"]["estimated_upstream_bytes_per_second"],
+            u64::MAX.to_string()
+        );
+        assert_eq!(value["offline_capabilities_defined"], false);
+    }
+
+    #[tokio::test]
+    #[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+    async fn postgres_registered_robot_is_visible_through_route() {
+        let database_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL").unwrap();
+        let tenant_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000002").unwrap();
+        let site_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000003").unwrap();
+        let actor_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000004").unwrap();
+        let robot_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000005").unwrap();
+        let scope =
+            TrustedEventScope::new(tenant_id, site_id, actor_id, robot_id, "fixture").unwrap();
+        RobotRegistry::open_local_candidate(&database_url, scope)
+            .unwrap()
+            .register_manifest(&validated_robot_fixture(robot_id, "1"))
+            .await
+            .unwrap();
+        let ownership = Arc::new(OwnershipStore::test_candidate(
+            &database_url,
+            tenant_id,
+            site_id,
+            actor_id,
+            "fixture",
+        ));
+        let app = router(
+            InspectorHttpState::enabled(
+                CAPABILITY,
+                Arc::new(PostgresInspectorData::new(ownership)),
+            )
+            .unwrap(),
+        );
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/robots")
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = json_body(response).await;
+
+        assert_eq!(body["robots"][0]["robot_id"], robot_id.to_string());
+        assert_eq!(body["robots"][0]["active_manifest_version"], "1");
+        assert_eq!(body["robots"][0]["activation_generation"], "1");
+        assert_eq!(body["robots"][0]["skills"][0]["skill_name"], "navigate");
     }
 
     #[tokio::test]

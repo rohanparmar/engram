@@ -64,6 +64,25 @@ impl From<tokio_postgres::Error> for OwnershipStoreError {
 }
 
 impl OwnershipStore {
+    #[cfg(test)]
+    pub(crate) fn test_candidate(
+        database_url: &str,
+        tenant_id: Uuid,
+        site_id: Uuid,
+        actor_id: Uuid,
+        purpose: &str,
+    ) -> Self {
+        Self {
+            database_url: Arc::from(database_url),
+            context: DatabaseContext {
+                tenant_id,
+                site_id,
+                actor_id,
+                purpose: Arc::from(purpose),
+            },
+        }
+    }
+
     pub(crate) fn from_environment() -> Result<Option<Self>, String> {
         let database_url = std::env::var("ENGRAM_DATABASE_URL").ok();
         let tenant_id = std::env::var("ENGRAM_TENANT_ID").ok();

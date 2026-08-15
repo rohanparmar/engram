@@ -232,6 +232,23 @@ physical robot adapter.
 
 Returns `{"status":"ok"}`.
 
+### `GET /v1/robots`
+
+Present the exact local memory capability in
+`X-Engram-Memory-Capability`. Authorization precedes query decoding; query
+parameters are rejected, and responses are `Cache-Control: no-store` with
+`Vary: X-Engram-Memory-Capability`. The bounded response lists active
+RobotManifest versions in robot-ID order with their activation generation,
+local storage SHA-256, unverified declared hash/signature state, and validated
+sensor, effector, skill, frame, privacy, model, network, and safety facts.
+Activation generation and network byte rates are exact unsigned decimal
+strings so the browser never truncates valid Protobuf `uint64` values.
+
+The route labels `integrity_profile: UNVERIFIED_DRAFT` and
+`offline_capabilities_defined: false`. It does not treat known-field Prost
+bytes as a portable canonical signature preimage, invent offline operating
+bounds, grant Authority, or expose an onboarding write surface.
+
 ### `POST /v1/events:append`
 
 The body is one raw `EventEnvelope` Protobuf with content type
