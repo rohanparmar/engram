@@ -61,8 +61,9 @@ const MAXIMUM_FAILURE_BACKOFF: Duration = Duration::from_secs(5);
 static CREDENTIAL_READ_PERMITS: Semaphore =
     Semaphore::const_new(MAXIMUM_OUTSTANDING_CREDENTIAL_READS);
 #[cfg(test)]
-static CUT_AFTER_PUT_BEFORE_UPLOAD_RECEIPT: std::sync::Mutex<Option<[u8; 16]>> =
-    std::sync::Mutex::new(None);
+static CUT_AFTER_PUT_BEFORE_UPLOAD_RECEIPT: std::sync::LazyLock<
+    std::sync::Mutex<std::collections::HashSet<[u8; 16]>>,
+> = std::sync::LazyLock::new(|| std::sync::Mutex::new(std::collections::HashSet::new()));
 
 /// Stable, value-free failure classes for the local sync candidate.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -593,19 +594,6 @@ async fn synchronize_one_local_evidence(
         .ok_or(LocalSyncError::LocalInvariant)?;
     let identity = candidate.identity();
     let entry = candidate.descriptor().manifest_entry();
-    if candidate.pending_attempt().is_some_and(|attempt| {
-        !attempt.matches_binding(
-            scope.tenant_id(),
-            scope.site_id(),
-            scope.robot_id(),
-            scope.robot_boot_id(),
-            config.peer_id(),
-            upload_config.capability_sha256(),
-            upload_config.upload_origin(),
-        )
-    }) {
-        return Err(LocalSyncError::LocalInvariant);
-    }
     let complete = if candidate.uploaded() {
         let pending = candidate
             .pending_completion()
@@ -751,8 +739,7 @@ async fn synchronize_one_local_evidence(
         #[cfg(test)]
         {
             let mut cut = CUT_AFTER_PUT_BEFORE_UPLOAD_RECEIPT.lock().unwrap();
-            if cut.as_ref() == Some(&identity.evidence_id()) {
-                *cut = None;
+            if cut.remove(&identity.evidence_id()) {
                 return Err(LocalSyncError::Transport);
             }
         }
@@ -1523,7 +1510,10 @@ mod lifecycle_tests {
                 .unwrap(),
             );
 
-        *CUT_AFTER_PUT_BEFORE_UPLOAD_RECEIPT.lock().unwrap() = Some(evidence.evidence_id());
+        CUT_AFTER_PUT_BEFORE_UPLOAD_RECEIPT
+            .lock()
+            .unwrap()
+            .insert(evidence.evidence_id());
         assert_eq!(
             synchronize_local_events_until_idle(&ledger_path, config.clone()).await,
             Err(LocalSyncError::Transport),
@@ -1617,6 +1607,80 @@ mod lifecycle_tests {
         assert_eq!(receipt_ticket, attempt_ticket);
         assert_eq!(receipt_message, attempt_message);
         assert_eq!(receipt_trace, attempt_trace);
+        assert!(EvidenceQueue::open(&ledger_path)
+            .unwrap()
+            .state(evidence)
+            .unwrap()
+            .acknowledged());
+
+        sync_stop.send(()).unwrap();
+        upload_stop.send(()).unwrap();
+        sync_server.await.unwrap();
+        upload_server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn expired_unconfirmed_attempt_is_superseded_under_the_current_peer_binding() {
+        let temporary = TestDirectory::new();
+        let ledger_path = temporary.path().join("edge.sqlite3");
+        let evidence_root = temporary.path().join("evidence");
+        fs::create_dir(&evidence_root).unwrap();
+        drop(EdgeLedger::open(&ledger_path).unwrap());
+        let scope = local_scope();
+        let evidence = enqueue_evidence(&ledger_path, &evidence_root, scope, 80);
+
+        let upload_count = Arc::new(AtomicU64::new(0));
+        let (upload_origin, upload_stop, upload_server) =
+            start_upload_server(upload_count.clone()).await;
+        let scripted = Arc::new(Mutex::new(ScriptState::new(scope, upload_origin.clone())));
+        scripted.lock().unwrap().ticket_lifetime_seconds = 1;
+        let (endpoint, sync_stop, sync_server) = start_sync_server(scripted.clone()).await;
+        let original = LocalSyncConfig::try_new(endpoint.clone(), uuid_v7(9), scope)
+            .unwrap()
+            .with_evidence_upload(
+                EvidenceUploadConfig::try_new(
+                    evidence_root.clone(),
+                    TEST_CAPABILITY.to_owned(),
+                    &upload_origin,
+                )
+                .unwrap(),
+            );
+
+        CUT_AFTER_PUT_BEFORE_UPLOAD_RECEIPT
+            .lock()
+            .unwrap()
+            .insert(evidence.evidence_id());
+        assert_eq!(
+            synchronize_local_events_until_idle(&ledger_path, original).await,
+            Err(LocalSyncError::Transport),
+        );
+        assert_eq!(upload_count.load(Ordering::SeqCst), 1);
+        tokio::time::sleep(Duration::from_millis(1_100)).await;
+
+        let current = LocalSyncConfig::try_new(endpoint, uuid_v7(10), scope)
+            .unwrap()
+            .with_evidence_upload(
+                EvidenceUploadConfig::try_new(
+                    evidence_root,
+                    TEST_CAPABILITY.to_owned(),
+                    &upload_origin,
+                )
+                .unwrap(),
+            );
+        let recovered = synchronize_local_events_until_idle(&ledger_path, current)
+            .await
+            .unwrap();
+        assert_eq!(recovered.evidence_uploaded, 1);
+        assert_eq!(recovered.evidence_durable, 1);
+        assert_eq!(upload_count.load(Ordering::SeqCst), 2);
+        {
+            let state = scripted.lock().unwrap();
+            assert_eq!(state.ticket_count, 2);
+            assert_eq!(
+                state.order,
+                ["hello", "manifest", "hello", "manifest", "complete", "goodbye",]
+            );
+        }
         assert!(EvidenceQueue::open(&ledger_path)
             .unwrap()
             .state(evidence)
@@ -1808,6 +1872,7 @@ mod lifecycle_tests {
         dropped_completion: Option<SyncMessage>,
         replayed_exact_completion: bool,
         ticket_count: u64,
+        ticket_lifetime_seconds: u64,
         next_session: u8,
         next_response: u8,
     }
@@ -1824,6 +1889,7 @@ mod lifecycle_tests {
                 dropped_completion: None,
                 replayed_exact_completion: false,
                 ticket_count: 0,
+                ticket_lifetime_seconds: 60,
                 next_session: 100,
                 next_response: 150,
             }
@@ -2053,6 +2119,8 @@ mod lifecycle_tests {
                 )];
                 if !already_durable {
                     state.ticket_count += 1;
+                    let ticket_seed = u8::try_from(34 + state.ticket_count).unwrap();
+                    let ticket_id = uuid_v7(ticket_seed);
                     let now = SystemTime::now()
                         .duration_since(std::time::UNIX_EPOCH)
                         .unwrap()
@@ -2062,15 +2130,15 @@ mod lifecycle_tests {
                         upload_uri: format!(
                             "{}/v1/sync/evidence-uploads/{}",
                             state.upload_origin,
-                            Uuid::from_bytes(uuid_v7(35))
+                            Uuid::from_bytes(ticket_id)
                         ),
                         expires_at: Some(Timestamp {
-                            seconds: i64::try_from(now + 60).unwrap(),
+                            seconds: i64::try_from(now + state.ticket_lifetime_seconds).unwrap(),
                             nanos: 0,
                         }),
                         maximum_bytes: entry.byte_size,
                         required_headers: vec![EVIDENCE_UPLOAD_CAPABILITY_HEADER.to_owned()],
-                        ticket_id: uuid_v7(35).to_vec(),
+                        ticket_id: ticket_id.to_vec(),
                         evidence_sha256: entry.sha256.clone(),
                         evidence_byte_size: entry.byte_size,
                         method: "PUT".to_owned(),
