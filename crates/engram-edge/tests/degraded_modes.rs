@@ -1,4 +1,5 @@
 use std::num::NonZeroU64;
+use std::thread;
 
 use engram_edge::degraded::{
     AuthorityHealth, CalibrationHealth, ClockHealth, ComponentHealth, ConfigurableInput,
@@ -196,6 +197,49 @@ fn recovery_is_source_owned_and_replayed_or_contradictory_facts_fail_closed() {
 
     let recovered = modes.update(HealthUpdate::Authority(fact(5, AuthorityHealth::Current)));
     assert_eq!(recovered.current.mode, DegradedMode::Normal);
+}
+
+#[test]
+fn integrity_faulted_verification_input_is_not_counted_as_available() {
+    let config = DegradedConfig::protected_actions(
+        [ConfigurableInput::RequiredModels],
+        [ConfigurableInput::RequiredEvidence],
+    );
+    let modes = DegradedModes::start(config).expect("valid protected config");
+    healthy_protected_runtime(&modes);
+
+    let _ = modes.update(HealthUpdate::RequiredEvidence(fact(
+        1,
+        RequiredEvidenceHealth::Unavailable,
+    )));
+    let _ = modes.update(HealthUpdate::RequiredModels(fact(
+        2,
+        RequiredModelHealth::Unavailable,
+    )));
+    let snapshot = modes.snapshot();
+    assert_eq!(snapshot.mode, DegradedMode::SafeStopMemory);
+    let model_reason = snapshot
+        .reasons
+        .iter()
+        .find(|active| active.reason == DegradedReason::RequiredModelUnavailable)
+        .expect("model reason remains visible");
+    assert_eq!(model_reason.minimum_mode, DegradedMode::AbstainProtected);
+}
+
+#[test]
+fn cloned_handles_do_not_lose_concurrent_disjoint_updates() {
+    let modes = DegradedModes::start(comprehensive_config()).expect("valid protected config");
+    let updates = representative_updates(0, DurableMemoryHealth::Healthy);
+    let workers = updates.map(|update| {
+        let modes = modes.clone();
+        thread::spawn(move || modes.update(update))
+    });
+    for worker in workers {
+        worker.join().expect("health worker does not panic");
+    }
+    let snapshot = modes.snapshot();
+    assert_eq!(snapshot.mode, DegradedMode::Normal);
+    assert_eq!(snapshot.generation, 10);
 }
 
 #[test]
@@ -518,6 +562,10 @@ fn reason_codes_recovery_conditions_and_guidance_are_closed_and_value_free() {
         assert!(!guidance.contains("http"));
         assert!(!guidance.contains('@'));
     }
+    assert_eq!(
+        DegradedReason::EvidenceUnavailable.operator_guidance(),
+        "Restore the required Evidence path or abstain when verification is unavailable."
+    );
 }
 
 #[test]

@@ -9692,23 +9692,31 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   memory and the reducer state machine healthy and the Hub disconnected, so its
   truthful mode is `OFFLINE_READY`. Optional policy, Authority, model,
   calibration, Evidence, clock, and sensor slots are `NOT_REQUIRED`. Sync
-  transport/retryable failures own the Hub slot; storage and protocol failures
-  fail closed through durable-memory and state-machine slots.
+  transport/retryable/remote-protocol failures own the Hub slot; storage and
+  local-invariant failures fail closed through durable-memory and state-machine
+  slots. A later successful storage probe is the same owner's explicit healthy
+  recovery fact.
+- **Enforcement decision:** `SAFE_STOP_MEMORY` is not observability-only. New
+  adapter admissions fail before reaching storage and the reconnecting sync
+  loop performs no further synchronization work. Writes admitted before the
+  transition may finish under the existing bounded writer fence; callers must
+  treat admission, not later completion, as the transition boundary.
 - **Telemetry decision:** `/health` schema 2, `/ready` compatibility schema 1,
   startup/readiness receipts, and Prometheus output share the reducer snapshot.
   Metrics have exactly five mode and 13 reason series. Queue and storage
   pressure remain the value-free bounded label `UNKNOWN` until real observers
   exist; do not fabricate an available/constrained state from queue opening.
-- **Observed evidence:** Strict Clippy passed with warnings denied. All 65 Edge
+- **Observed evidence:** Strict Clippy passed with warnings denied. All 69 Edge
   targets passed. The property-style reducer test covers 1,536 representative
   fault vectors in both canonical and reverse order; focused tests cover all
   five modes, stable reason metadata, source-isolated recovery, replay and
-  contradiction handling, process surfaces, fixed cardinality, and sync error
-  ownership.
-- **Edge cases and future guidance:** A bounded sync session ending successfully
-  does not prove a persistent authenticated Hub connection, so it must not
-  transition the daemon to `NORMAL`. Transition generation and integrity latches
-  are process-local; restart reacquires required truth from unknown. There is no
-  production fault endpoint. Future protected-action capabilities must declare
-  and wire their exact required inputs before consuming this reducer rather
-  than treating capture-only `NOT_REQUIRED` slots as healthy.
+  contradiction handling, concurrent cloned handles, integrity-aware metrics,
+  safe-stop adapter admission, process surfaces, fixed cardinality, and remote
+  versus local sync error ownership.
+- **Edge cases and future guidance:** Only a validated active mTLS session may
+  select `NORMAL`; close returns to disconnected and plaintext loopback never
+  claims authenticated reachability. Transition generation and integrity
+  latches are process-local; restart reacquires required truth from unknown.
+  There is no production fault endpoint. Future protected-action capabilities
+  must declare and wire their exact required inputs before consuming this
+  reducer rather than treating capture-only `NOT_REQUIRED` slots as healthy.

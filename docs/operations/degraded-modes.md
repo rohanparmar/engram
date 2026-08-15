@@ -21,15 +21,24 @@ robot emergency stop.
 - Policy, Authority, models, calibration, required Evidence, clock, and sensors
   are `NOT_REQUIRED` for this capability. They are not reported unavailable or
   healthy without an owning producer.
-- The bounded local sync client maps transport/retryable failure to
-  `HUB_DISCONNECTED`, storage failure to `STORAGE_CRITICAL`, and protocol
-  failure to `STATE_INVARIANT_VIOLATION`. A completed bounded session does not
-  prove persistent Hub reachability, so it does not report `NORMAL`.
+- The bounded local sync client maps transport, retryable, or rejected remote
+  protocol traffic to `HUB_DISCONNECTED`, storage failure to
+  `STORAGE_CRITICAL`, and only a local protocol/state invariant to
+  `STATE_INVARIANT_VIOLATION`. A validated mTLS session reports the Hub
+  connected only while that session remains active and reports it disconnected
+  after close; plaintext local-development sync never claims authenticated Hub
+  reachability.
 - Queue and storage pressure remain `UNKNOWN` until real pressure observers own
   those facts. The reducer supports constrained/critical inputs, but the daemon
   does not manufacture them from queue availability.
+- `SAFE_STOP_MEMORY` rejects new adapter sink admissions and prevents further
+  synchronization work. An append already admitted before the transition may
+  finish under the existing bounded writer fence; no append admitted after the
+  transition reaches storage.
 - Recovery is available only through a newer healthy typed update from the
-  same source. No production fault endpoint or generic clear operation exists.
+  same source. The sync storage owner reports healthy only after a subsequent
+  bounded store probe succeeds. No production fault endpoint or generic clear
+  operation exists.
 
 ## Modes and operational envelope
 

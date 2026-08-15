@@ -33,7 +33,9 @@ use axum::response::IntoResponse;
 use axum::routing::get;
 use axum::{Json, Router};
 use engram_append::grpc::{AppendIngressFence, AppendPersistTarget, GrpcAppendEvents};
-use engram_append::{AppendEvents, EdgeEventBatchSink, TrustedEventScope};
+use engram_append::{
+    AppendError, AppendEvents, AppendFuture, EdgeEventBatchSink, EventBatchSink, TrustedEventScope,
+};
 use engram_core::event::{
     action_outcome_schema_registration, evidence_object_schema_registration,
     robot_observation_schema_registration,
@@ -54,8 +56,8 @@ use uuid::Uuid;
 
 use crate::degraded::{
     ActiveReason, ComponentHealth, DegradedConfig, DegradedMode, DegradedModes, DegradedReason,
-    DegradedSnapshot, DurableMemoryHealth, HealthFact, HealthUpdate, HubSyncHealth,
-    StateMachineHealth,
+    DegradedSnapshot, DurableCapturePosture, DurableMemoryHealth, HealthFact, HealthUpdate,
+    HubSyncHealth, StateMachineHealth,
 };
 use crate::sync::protocol::LocalSyncScope;
 use crate::sync::{LocalSyncConfig, WorkloadTlsClientConfig};
@@ -694,10 +696,8 @@ async fn serve(
     let queues = EdgeUploadQueues::open(&ledger_path).map_err(|_| DaemonError::QueueOpenFailed)?;
     let degraded_modes = capture_only_degraded_modes()?;
 
-    let mut adapter = match adapter_config {
-        Some(config) => Some(prepare_adapter_ingress(&ledger_path, *config).await?),
-        None => None,
-    };
+    let mut adapter =
+        prepare_optional_adapter(&ledger_path, adapter_config, degraded_modes.clone()).await?;
     let adapter_bind = adapter.as_ref().map(|runtime| runtime.bind);
     let mut adapter_shutdown = adapter.as_mut().and_then(|runtime| runtime.shutdown.take());
     let sync_configured = sync.is_some();
@@ -811,6 +811,28 @@ fn capture_only_degraded_modes() -> Result<DegradedModes, DaemonError> {
 
 type AdapterServer = Pin<Box<dyn Future<Output = Result<(), DaemonError>> + Send>>;
 
+struct DegradedEventBatchSink<B> {
+    inner: B,
+    degraded_modes: DegradedModes,
+}
+
+impl<B: EventBatchSink> EventBatchSink for DegradedEventBatchSink<B> {
+    fn append<'a>(
+        &'a self,
+        scope: &'a TrustedEventScope,
+        robot_boot_id: Uuid,
+        event_wires: Vec<Vec<u8>>,
+    ) -> AppendFuture<'a> {
+        if self.degraded_modes.snapshot().envelope.durable_capture
+            == DurableCapturePosture::RefuseNewCanonicalWrites
+        {
+            Box::pin(async { Err(AppendError::SinkUnavailable) })
+        } else {
+            self.inner.append(scope, robot_boot_id, event_wires)
+        }
+    }
+}
+
 struct AdapterIngressRuntime {
     bind: SocketAddr,
     shutdown: Option<oneshot::Sender<()>>,
@@ -819,9 +841,23 @@ struct AdapterIngressRuntime {
     writer_fence: EdgeEventBatchSink<'static>,
 }
 
+async fn prepare_optional_adapter(
+    ledger_path: &std::path::Path,
+    config: Option<Box<AdapterIngressConfig>>,
+    degraded_modes: DegradedModes,
+) -> Result<Option<AdapterIngressRuntime>, DaemonError> {
+    match config {
+        Some(config) => prepare_adapter_ingress(ledger_path, *config, degraded_modes)
+            .await
+            .map(Some),
+        None => Ok(None),
+    }
+}
+
 async fn prepare_adapter_ingress(
     ledger_path: &std::path::Path,
     config: AdapterIngressConfig,
+    degraded_modes: DegradedModes,
 ) -> Result<AdapterIngressRuntime, DaemonError> {
     let listener = TcpListener::bind(config.bind)
         .await
@@ -844,6 +880,10 @@ async fn prepare_adapter_ingress(
     )
     .map_err(|_| DaemonError::AdapterOpenFailed)?;
     let writer_fence = sink.clone();
+    let sink = DegradedEventBatchSink {
+        inner: sink,
+        degraded_modes,
+    };
     let service = GrpcAppendEvents::for_target(
         Arc::new(AppendEvents::new(sink)),
         config.scope,
@@ -1144,7 +1184,10 @@ fn metrics_body(snapshot: &DegradedSnapshot) -> String {
 engram_edge_ready {}",
         u8::from(snapshot.ready)
     );
-    let queues_ready = !has_reason(snapshot, DegradedReason::StorageCritical);
+    let queues_ready = matches!(
+        snapshot.components.durable_memory,
+        ComponentHealth::Healthy | ComponentHealth::Constrained
+    );
     let _ = writeln!(
         metrics,
         "# HELP engram_edge_queues_ready Whether the durable event and Evidence queues are available.\n\
@@ -1152,7 +1195,7 @@ engram_edge_ready {}",
 engram_edge_queues_ready {}",
         u8::from(queues_ready)
     );
-    let hub_connected = !has_reason(snapshot, DegradedReason::HubDisconnected);
+    let hub_connected = snapshot.components.hub_sync == ComponentHealth::Connected;
     let _ = writeln!(
         metrics,
         "# HELP engram_edge_hub_connected Whether the Edge has an authenticated Hub connection.\n\
@@ -1553,6 +1596,29 @@ mod tests {
         )
     }
 
+    #[derive(Clone)]
+    struct RecordingEventSink(Arc<AtomicU64>);
+
+    impl EventBatchSink for RecordingEventSink {
+        fn append<'a>(
+            &'a self,
+            _scope: &'a TrustedEventScope,
+            _robot_boot_id: Uuid,
+            _event_wires: Vec<Vec<u8>>,
+        ) -> AppendFuture<'a> {
+            let calls = Arc::clone(&self.0);
+            Box::pin(async move {
+                calls.fetch_add(1, Ordering::Relaxed);
+                Ok(engram_append::AppendReply {
+                    results: Vec::new(),
+                    highest_durable_source_sequence: None,
+                    update_hints: Vec::new(),
+                    server_time: None,
+                })
+            })
+        }
+    }
+
     fn args(values: &[&str]) -> Vec<OsString> {
         values.iter().map(OsString::from).collect()
     }
@@ -1872,6 +1938,71 @@ mod tests {
         let (status, Json(recovered)) = ready(State(state)).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(recovered.status, "NORMAL");
+    }
+
+    #[tokio::test]
+    async fn safe_stop_rejects_adapter_work_before_storage_admission() {
+        let degraded_modes = capture_only_degraded_modes().expect("valid capture-only reducer");
+        let calls = Arc::new(AtomicU64::new(0));
+        let sink = DegradedEventBatchSink {
+            inner: RecordingEventSink(Arc::clone(&calls)),
+            degraded_modes: degraded_modes.clone(),
+        };
+        let scope = TrustedEventScope::new(
+            Uuid::parse_str("01989abc-0000-7000-8000-000000000002").expect("valid tenant"),
+            Uuid::parse_str("01989abc-0000-7000-8000-000000000003").expect("valid site"),
+            Uuid::parse_str("01989abc-0000-7000-8000-000000000004").expect("valid principal"),
+            Uuid::parse_str("01989abc-0000-7000-8000-000000000005").expect("valid robot"),
+            "robot-observation",
+        )
+        .expect("valid trusted scope");
+        let robot_boot_id =
+            Uuid::parse_str("01989abc-0000-7000-8000-000000000006").expect("valid robot boot");
+        sink.append(&scope, robot_boot_id, vec![vec![1]])
+            .await
+            .expect("offline-ready capture is admitted");
+        assert_eq!(calls.load(Ordering::Relaxed), 1);
+
+        let _ = degraded_modes.update(HealthUpdate::DurableMemory(HealthFact {
+            revision: NonZeroU64::new(2).expect("non-zero revision"),
+            state: DurableMemoryHealth::Critical,
+        }));
+        let rejected = sink.append(&scope, robot_boot_id, vec![vec![2]]).await;
+        assert_eq!(
+            rejected.expect_err("safe stop rejects the append"),
+            AppendError::SinkUnavailable
+        );
+        assert_eq!(calls.load(Ordering::Relaxed), 1);
+    }
+
+    #[test]
+    fn integrity_latches_clear_positive_component_metrics() {
+        let modes = capture_only_degraded_modes().expect("valid capture-only reducer");
+        let _ = modes.update(HealthUpdate::HubSync(HealthFact {
+            revision: NonZeroU64::new(2).expect("non-zero revision"),
+            state: HubSyncHealth::AuthenticatedReachable,
+        }));
+        let _ = modes.update(HealthUpdate::HubSync(HealthFact {
+            revision: NonZeroU64::new(2).expect("non-zero revision"),
+            state: HubSyncHealth::Disconnected,
+        }));
+        let _ = modes.update(HealthUpdate::DurableMemory(HealthFact {
+            revision: NonZeroU64::MIN,
+            state: DurableMemoryHealth::Critical,
+        }));
+
+        let snapshot = modes.snapshot();
+        assert_eq!(
+            snapshot.components.hub_sync,
+            ComponentHealth::InvariantViolation
+        );
+        assert_eq!(
+            snapshot.components.durable_memory,
+            ComponentHealth::InvariantViolation
+        );
+        let metrics = metrics_body(&snapshot);
+        assert!(metrics.contains("engram_edge_hub_connected 0\n"));
+        assert!(metrics.contains("engram_edge_queues_ready 0\n"));
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

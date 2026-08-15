@@ -19,7 +19,8 @@ use tonic::transport::{Certificate, ClientTlsConfig, Endpoint, Identity};
 use uuid::Uuid;
 
 use crate::degraded::{
-    DegradedModes, DurableMemoryHealth, HealthFact, HealthUpdate, HubSyncHealth, StateMachineHealth,
+    DegradedMode, DegradedModes, DurableMemoryHealth, HealthFact, HealthUpdate, HubSyncHealth,
+    StateMachineHealth,
 };
 
 use super::protocol::{
@@ -48,8 +49,10 @@ pub enum LocalSyncError {
     Storage,
     /// The loopback Tonic stream could not connect, send, receive, or close.
     Transport,
-    /// A local or remote Draft message failed the strict protocol projection.
+    /// A remote Draft message failed the strict protocol projection.
     Protocol,
+    /// A local sync state-machine or arithmetic invariant failed.
+    LocalInvariant,
     /// The Hub durably requested a later attempt for at least one Event.
     RemoteRetryable,
 }
@@ -62,6 +65,7 @@ impl LocalSyncError {
             Self::Storage => "SYNC_STORAGE_UNAVAILABLE",
             Self::Transport => "SYNC_TRANSPORT_UNAVAILABLE",
             Self::Protocol => "SYNC_PROTOCOL_REJECTED",
+            Self::LocalInvariant => "SYNC_LOCAL_INVARIANT_VIOLATION",
             Self::RemoteRetryable => "SYNC_REMOTE_RETRYABLE",
         }
     }
@@ -101,10 +105,22 @@ pub async fn synchronize_local_events_until_idle(
     config: LocalSyncConfig,
 ) -> Result<LocalSyncRunSummary, LocalSyncError> {
     let peer_id =
-        LocalSyncPeerId::try_new(config.peer_id()).map_err(|_| LocalSyncError::Storage)?;
+        LocalSyncPeerId::try_new(config.peer_id()).map_err(|_| LocalSyncError::LocalInvariant)?;
     let mut store =
         EdgeSyncStore::open(ledger_path, peer_id).map_err(|_| LocalSyncError::Storage)?;
-    synchronize_store_until_idle(&mut store, &config).await
+    synchronize_store_until_idle(&mut store, &config, None).await
+}
+
+async fn synchronize_local_events_until_idle_with_health(
+    ledger_path: &Path,
+    config: &LocalSyncConfig,
+    health: &mut SyncHealthReporter,
+) -> Result<LocalSyncRunSummary, LocalSyncError> {
+    let peer_id =
+        LocalSyncPeerId::try_new(config.peer_id()).map_err(|_| LocalSyncError::LocalInvariant)?;
+    let mut store =
+        EdgeSyncStore::open(ledger_path, peer_id).map_err(|_| LocalSyncError::Storage)?;
+    synchronize_store_until_idle(&mut store, config, Some(health)).await
 }
 
 /// Reconnects the bounded local Event session until daemon shutdown.
@@ -120,11 +136,17 @@ pub(crate) async fn run_reconnecting_local_event_sync(
         if *shutdown.borrow() {
             return;
         }
-        let has_work = local_work_requires_connection(&ledger_path, &config);
-        if let Err(error) = has_work {
-            health.report_failure(error);
-        }
-        if matches!(has_work, Ok(false)) {
+        let has_work = match local_work_requires_connection(&ledger_path, &config) {
+            Ok(has_work) => {
+                health.report_storage_healthy();
+                has_work
+            }
+            Err(error) => {
+                health.report_failure(error);
+                false
+            }
+        };
+        if health.memory_stopped() || !has_work {
             tokio::select! {
                 changed = shutdown.changed() => {
                     let _ = changed;
@@ -139,10 +161,16 @@ pub(crate) async fn run_reconnecting_local_event_sync(
                 let _ = changed;
                 return;
             }
-            result = synchronize_local_events_until_idle(&ledger_path, config.clone()) => result,
+            result = synchronize_local_events_until_idle_with_health(
+                &ledger_path,
+                &config,
+                &mut health,
+            ) => result,
         };
+        health.report_disconnected();
         let delay = match result {
             Ok(_) => {
+                health.report_sync_success();
                 failure_backoff = INITIAL_FAILURE_BACKOFF;
                 IDLE_RECONNECT_DELAY
             }
@@ -171,6 +199,9 @@ struct SyncHealthReporter {
     hub_revision: u64,
     durable_memory_revision: u64,
     state_machine_revision: u64,
+    hub_connected: bool,
+    storage_healthy: bool,
+    state_machine_healthy: bool,
 }
 
 impl SyncHealthReporter {
@@ -180,27 +211,93 @@ impl SyncHealthReporter {
             hub_revision: 1,
             durable_memory_revision: 1,
             state_machine_revision: 1,
+            hub_connected: false,
+            storage_healthy: true,
+            state_machine_healthy: true,
         }
     }
 
     fn report_failure(&mut self, error: LocalSyncError) {
         let update = match error {
-            LocalSyncError::Transport | LocalSyncError::RemoteRetryable => {
-                HealthUpdate::HubSync(HealthFact {
-                    revision: next_revision(&mut self.hub_revision),
-                    state: HubSyncHealth::Disconnected,
+            LocalSyncError::Transport
+            | LocalSyncError::Protocol
+            | LocalSyncError::RemoteRetryable => {
+                self.report_disconnected();
+                return;
+            }
+            LocalSyncError::Storage => {
+                self.storage_healthy = false;
+                HealthUpdate::DurableMemory(HealthFact {
+                    revision: next_revision(&mut self.durable_memory_revision),
+                    state: DurableMemoryHealth::Critical,
                 })
             }
-            LocalSyncError::Storage => HealthUpdate::DurableMemory(HealthFact {
-                revision: next_revision(&mut self.durable_memory_revision),
-                state: DurableMemoryHealth::Critical,
-            }),
-            LocalSyncError::Protocol => HealthUpdate::StateMachine(HealthFact {
-                revision: next_revision(&mut self.state_machine_revision),
-                state: StateMachineHealth::InvariantViolation,
-            }),
+            LocalSyncError::LocalInvariant => {
+                self.state_machine_healthy = false;
+                HealthUpdate::StateMachine(HealthFact {
+                    revision: next_revision(&mut self.state_machine_revision),
+                    state: StateMachineHealth::InvariantViolation,
+                })
+            }
         };
         let _ = self.degraded_modes.update(update);
+    }
+
+    fn report_connected(&mut self) {
+        if self.hub_connected {
+            return;
+        }
+        self.hub_connected = true;
+        let _ = self
+            .degraded_modes
+            .update(HealthUpdate::HubSync(HealthFact {
+                revision: next_revision(&mut self.hub_revision),
+                state: HubSyncHealth::AuthenticatedReachable,
+            }));
+    }
+
+    fn report_disconnected(&mut self) {
+        if !self.hub_connected {
+            return;
+        }
+        self.hub_connected = false;
+        let _ = self
+            .degraded_modes
+            .update(HealthUpdate::HubSync(HealthFact {
+                revision: next_revision(&mut self.hub_revision),
+                state: HubSyncHealth::Disconnected,
+            }));
+    }
+
+    fn report_storage_healthy(&mut self) {
+        if self.storage_healthy {
+            return;
+        }
+        self.storage_healthy = true;
+        let _ = self
+            .degraded_modes
+            .update(HealthUpdate::DurableMemory(HealthFact {
+                revision: next_revision(&mut self.durable_memory_revision),
+                state: DurableMemoryHealth::Healthy,
+            }));
+    }
+
+    fn report_sync_success(&mut self) {
+        self.report_storage_healthy();
+        if self.state_machine_healthy {
+            return;
+        }
+        self.state_machine_healthy = true;
+        let _ = self
+            .degraded_modes
+            .update(HealthUpdate::StateMachine(HealthFact {
+                revision: next_revision(&mut self.state_machine_revision),
+                state: StateMachineHealth::Healthy,
+            }));
+    }
+
+    fn memory_stopped(&self) -> bool {
+        self.degraded_modes.snapshot().mode == DegradedMode::SafeStopMemory
     }
 }
 
@@ -214,7 +311,7 @@ fn local_work_requires_connection(
     config: &LocalSyncConfig,
 ) -> Result<bool, LocalSyncError> {
     let peer_id =
-        LocalSyncPeerId::try_new(config.peer_id()).map_err(|_| LocalSyncError::Storage)?;
+        LocalSyncPeerId::try_new(config.peer_id()).map_err(|_| LocalSyncError::LocalInvariant)?;
     let mut store =
         EdgeSyncStore::open(ledger_path, peer_id).map_err(|_| LocalSyncError::Storage)?;
     let scope = config.scope();
@@ -235,6 +332,7 @@ fn local_work_requires_connection(
 async fn synchronize_store_until_idle(
     store: &mut EdgeSyncStore,
     config: &LocalSyncConfig,
+    health: Option<&mut SyncHealthReporter>,
 ) -> Result<LocalSyncRunSummary, LocalSyncError> {
     let scope = config.scope();
     let offered_versions = BuildInfo::current()
@@ -255,7 +353,7 @@ async fn synchronize_store_until_idle(
         new_id(),
         new_id(),
     )
-    .map_err(|_| LocalSyncError::Protocol)?;
+    .map_err(|_| LocalSyncError::LocalInvariant)?;
 
     let mut client = connect_client(config).await?;
     let (outbound, receiver) = mpsc::channel(OUTBOUND_CAPACITY);
@@ -278,6 +376,11 @@ async fn synchronize_store_until_idle(
         &hello_response,
     )
     .map_err(|_| LocalSyncError::Protocol)?;
+    if config.tls().is_some() {
+        if let Some(health) = health {
+            health.report_connected();
+        }
+    }
     if resume_state.is_none() {
         store
             .install_initial_cursor(&scope, &session)
@@ -289,7 +392,7 @@ async fn synchronize_store_until_idle(
     let mut summary = LocalSyncRunSummary::default();
     loop {
         let identity = BatchIdentity::try_new(new_id(), new_id(), new_id())
-            .map_err(|_| LocalSyncError::Storage)?;
+            .map_err(|_| LocalSyncError::LocalInvariant)?;
         let Some(pending) = store
             .stage_next_event_batch(&scope, identity, maximum_events)
             .map_err(|_| LocalSyncError::Storage)?
@@ -311,19 +414,19 @@ async fn synchronize_store_until_idle(
             &previously_durable,
         )
         .map_err(|_| LocalSyncError::Protocol)?;
-        let result_count =
-            u64::try_from(acknowledgement.results.len()).map_err(|_| LocalSyncError::Protocol)?;
+        let result_count = u64::try_from(acknowledgement.results.len())
+            .map_err(|_| LocalSyncError::LocalInvariant)?;
         store
             .apply_local_event_ack(&scope, &acknowledgement)
             .map_err(|_| LocalSyncError::Storage)?;
         summary.batches_applied = summary
             .batches_applied
             .checked_add(1)
-            .ok_or(LocalSyncError::Protocol)?;
+            .ok_or(LocalSyncError::LocalInvariant)?;
         summary.events_resolved = summary
             .events_resolved
             .checked_add(result_count)
-            .ok_or(LocalSyncError::Protocol)?;
+            .ok_or(LocalSyncError::LocalInvariant)?;
         if retryable_results_require_reconnect(&acknowledgement.results) {
             close_cleanly(&outbound, &mut inbound, session.session_id()).await?;
             return Err(LocalSyncError::RemoteRetryable);
@@ -504,15 +607,32 @@ mod tests {
             .reasons
             .iter()
             .any(|reason| reason.reason == DegradedReason::StorageCritical));
+        storage.report_storage_healthy();
+        assert_eq!(storage_modes.snapshot().mode, DegradedMode::OfflineReady);
 
         let protocol_modes = healthy_capture_modes();
         let mut protocol = SyncHealthReporter::new(protocol_modes.clone());
         protocol.report_failure(LocalSyncError::Protocol);
         let snapshot = protocol_modes.snapshot();
+        assert_eq!(snapshot.mode, DegradedMode::OfflineReady);
+        assert_eq!(snapshot.reasons.len(), 1);
+        assert_eq!(snapshot.reasons[0].reason, DegradedReason::HubDisconnected);
+
+        let invariant_modes = healthy_capture_modes();
+        let mut invariant = SyncHealthReporter::new(invariant_modes.clone());
+        invariant.report_failure(LocalSyncError::LocalInvariant);
+        let snapshot = invariant_modes.snapshot();
         assert_eq!(snapshot.mode, DegradedMode::SafeStopMemory);
         assert!(snapshot
             .reasons
             .iter()
             .any(|reason| reason.reason == DegradedReason::StateInvariantViolation));
+
+        let connection_modes = healthy_capture_modes();
+        let mut connection = SyncHealthReporter::new(connection_modes.clone());
+        connection.report_connected();
+        assert_eq!(connection_modes.snapshot().mode, DegradedMode::Normal);
+        connection.report_disconnected();
+        assert_eq!(connection_modes.snapshot().mode, DegradedMode::OfflineReady);
     }
 }

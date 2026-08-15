@@ -404,7 +404,7 @@ impl DegradedReason {
             }
             Self::CalibrationStale => "Restore current validated calibration.",
             Self::EvidenceUnavailable => {
-                "Restore required Evidence or abstain when verification is unavailable."
+                "Restore the required Evidence path or abstain when verification is unavailable."
             }
             Self::ClockUncertain => {
                 "Restore trusted clock bounds and explicitly report them healthy."
@@ -1401,6 +1401,7 @@ fn configured(inner: &Inner, input: u8) -> bool {
 fn independent_verification_available(inner: &Inner) -> bool {
     let inputs = inner.config.independent_verification;
     inputs != 0
+        && inner.integrity_faults & (u16::from(inputs) << 2) == 0
         && (inputs & POLICY == 0
             || matches!(
                 inner.policy.map(|fact| fact.state),
