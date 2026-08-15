@@ -32,13 +32,16 @@ robot emergency stop.
   those facts. The reducer supports constrained/critical inputs, but the daemon
   does not manufacture them from queue availability.
 - `SAFE_STOP_MEMORY` rejects new adapter sink admissions and prevents further
-  synchronization work. An append already admitted before the transition may
-  finish under the existing bounded writer fence; no append admitted after the
-  transition reaches storage.
+  synchronization work. Canonical append persistence and restrictive updates
+  share a linearized fence: an in-flight append finishes before the transition
+  is published, and no full append enters persistence after the restrictive
+  transition is visible. The current full-event adapter rejects constrained
+  metadata-only posture rather than pretending it can down-convert an Event.
 - Recovery is available only through a newer healthy typed update from the
-  same source. The sync storage owner reports healthy only after a subsequent
-  bounded store probe succeeds. No production fault endpoint or generic clear
-  operation exists.
+  same source. A read-only store probe is not proof that durable writes have
+  recovered, so a sync-observed storage fault stays latched until a
+  durability-capable owner proves recovery or restart reacquires the fact. No
+  production fault endpoint or generic clear operation exists.
 
 ## Modes and operational envelope
 

@@ -137,10 +137,7 @@ pub(crate) async fn run_reconnecting_local_event_sync(
             return;
         }
         let has_work = match local_work_requires_connection(&ledger_path, &config) {
-            Ok(has_work) => {
-                health.report_storage_healthy();
-                has_work
-            }
+            Ok(has_work) => has_work,
             Err(error) => {
                 health.report_failure(error);
                 false
@@ -170,7 +167,6 @@ pub(crate) async fn run_reconnecting_local_event_sync(
         health.report_disconnected();
         let delay = match result {
             Ok(_) => {
-                health.report_sync_success();
                 failure_backoff = INITIAL_FAILURE_BACKOFF;
                 IDLE_RECONNECT_DELAY
             }
@@ -200,8 +196,6 @@ struct SyncHealthReporter {
     durable_memory_revision: u64,
     state_machine_revision: u64,
     hub_connected: bool,
-    storage_healthy: bool,
-    state_machine_healthy: bool,
 }
 
 impl SyncHealthReporter {
@@ -212,8 +206,6 @@ impl SyncHealthReporter {
             durable_memory_revision: 1,
             state_machine_revision: 1,
             hub_connected: false,
-            storage_healthy: true,
-            state_machine_healthy: true,
         }
     }
 
@@ -225,20 +217,14 @@ impl SyncHealthReporter {
                 self.report_disconnected();
                 return;
             }
-            LocalSyncError::Storage => {
-                self.storage_healthy = false;
-                HealthUpdate::DurableMemory(HealthFact {
-                    revision: next_revision(&mut self.durable_memory_revision),
-                    state: DurableMemoryHealth::Critical,
-                })
-            }
-            LocalSyncError::LocalInvariant => {
-                self.state_machine_healthy = false;
-                HealthUpdate::StateMachine(HealthFact {
-                    revision: next_revision(&mut self.state_machine_revision),
-                    state: StateMachineHealth::InvariantViolation,
-                })
-            }
+            LocalSyncError::Storage => HealthUpdate::DurableMemory(HealthFact {
+                revision: next_revision(&mut self.durable_memory_revision),
+                state: DurableMemoryHealth::Critical,
+            }),
+            LocalSyncError::LocalInvariant => HealthUpdate::StateMachine(HealthFact {
+                revision: next_revision(&mut self.state_machine_revision),
+                state: StateMachineHealth::InvariantViolation,
+            }),
         };
         let _ = self.degraded_modes.update(update);
     }
@@ -266,33 +252,6 @@ impl SyncHealthReporter {
             .update(HealthUpdate::HubSync(HealthFact {
                 revision: next_revision(&mut self.hub_revision),
                 state: HubSyncHealth::Disconnected,
-            }));
-    }
-
-    fn report_storage_healthy(&mut self) {
-        if self.storage_healthy {
-            return;
-        }
-        self.storage_healthy = true;
-        let _ = self
-            .degraded_modes
-            .update(HealthUpdate::DurableMemory(HealthFact {
-                revision: next_revision(&mut self.durable_memory_revision),
-                state: DurableMemoryHealth::Healthy,
-            }));
-    }
-
-    fn report_sync_success(&mut self) {
-        self.report_storage_healthy();
-        if self.state_machine_healthy {
-            return;
-        }
-        self.state_machine_healthy = true;
-        let _ = self
-            .degraded_modes
-            .update(HealthUpdate::StateMachine(HealthFact {
-                revision: next_revision(&mut self.state_machine_revision),
-                state: StateMachineHealth::Healthy,
             }));
     }
 
@@ -607,8 +566,6 @@ mod tests {
             .reasons
             .iter()
             .any(|reason| reason.reason == DegradedReason::StorageCritical));
-        storage.report_storage_healthy();
-        assert_eq!(storage_modes.snapshot().mode, DegradedMode::OfflineReady);
 
         let protocol_modes = healthy_capture_modes();
         let mut protocol = SyncHealthReporter::new(protocol_modes.clone());

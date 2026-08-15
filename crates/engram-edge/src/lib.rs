@@ -34,7 +34,8 @@ use axum::routing::get;
 use axum::{Json, Router};
 use engram_append::grpc::{AppendIngressFence, AppendPersistTarget, GrpcAppendEvents};
 use engram_append::{
-    AppendError, AppendEvents, AppendFuture, EdgeEventBatchSink, EventBatchSink, TrustedEventScope,
+    AppendError, AppendEvents, CanonicalWriteGate, CanonicalWriteOperation, EdgeEventBatchSink,
+    TrustedEventScope,
 };
 use engram_core::event::{
     action_outcome_schema_registration, evidence_object_schema_registration,
@@ -56,8 +57,8 @@ use uuid::Uuid;
 
 use crate::degraded::{
     ActiveReason, ComponentHealth, DegradedConfig, DegradedMode, DegradedModes, DegradedReason,
-    DegradedSnapshot, DurableCapturePosture, DurableMemoryHealth, HealthFact, HealthUpdate,
-    HubSyncHealth, StateMachineHealth,
+    DegradedSnapshot, DurableMemoryHealth, HealthFact, HealthUpdate, HubSyncHealth,
+    StateMachineHealth,
 };
 use crate::sync::protocol::LocalSyncScope;
 use crate::sync::{LocalSyncConfig, WorkloadTlsClientConfig};
@@ -811,25 +812,18 @@ fn capture_only_degraded_modes() -> Result<DegradedModes, DaemonError> {
 
 type AdapterServer = Pin<Box<dyn Future<Output = Result<(), DaemonError>> + Send>>;
 
-struct DegradedEventBatchSink<B> {
-    inner: B,
+struct DegradedCanonicalWriteGate {
     degraded_modes: DegradedModes,
 }
 
-impl<B: EventBatchSink> EventBatchSink for DegradedEventBatchSink<B> {
-    fn append<'a>(
-        &'a self,
-        scope: &'a TrustedEventScope,
-        robot_boot_id: Uuid,
-        event_wires: Vec<Vec<u8>>,
-    ) -> AppendFuture<'a> {
-        if self.degraded_modes.snapshot().envelope.durable_capture
-            == DurableCapturePosture::RefuseNewCanonicalWrites
-        {
-            Box::pin(async { Err(AppendError::SinkUnavailable) })
-        } else {
-            self.inner.append(scope, robot_boot_id, event_wires)
-        }
+impl CanonicalWriteGate for DegradedCanonicalWriteGate {
+    fn run(
+        &self,
+        operation: CanonicalWriteOperation,
+    ) -> Result<engram_append::AppendReply, AppendError> {
+        self.degraded_modes
+            .with_canonical_write_admission(operation)
+            .unwrap_or(Err(AppendError::SinkUnavailable))
     }
 }
 
@@ -878,12 +872,9 @@ async fn prepare_adapter_ingress(
         ],
         policy,
     )
-    .map_err(|_| DaemonError::AdapterOpenFailed)?;
+    .map_err(|_| DaemonError::AdapterOpenFailed)?
+    .with_canonical_write_gate(Arc::new(DegradedCanonicalWriteGate { degraded_modes }));
     let writer_fence = sink.clone();
-    let sink = DegradedEventBatchSink {
-        inner: sink,
-        degraded_modes,
-    };
     let service = GrpcAppendEvents::for_target(
         Arc::new(AppendEvents::new(sink)),
         config.scope,
@@ -1596,29 +1587,6 @@ mod tests {
         )
     }
 
-    #[derive(Clone)]
-    struct RecordingEventSink(Arc<AtomicU64>);
-
-    impl EventBatchSink for RecordingEventSink {
-        fn append<'a>(
-            &'a self,
-            _scope: &'a TrustedEventScope,
-            _robot_boot_id: Uuid,
-            _event_wires: Vec<Vec<u8>>,
-        ) -> AppendFuture<'a> {
-            let calls = Arc::clone(&self.0);
-            Box::pin(async move {
-                calls.fetch_add(1, Ordering::Relaxed);
-                Ok(engram_append::AppendReply {
-                    results: Vec::new(),
-                    highest_durable_source_sequence: None,
-                    update_hints: Vec::new(),
-                    server_time: None,
-                })
-            })
-        }
-    }
-
     fn args(values: &[&str]) -> Vec<OsString> {
         values.iter().map(OsString::from).collect()
     }
@@ -1940,39 +1908,91 @@ mod tests {
         assert_eq!(recovered.status, "NORMAL");
     }
 
-    #[tokio::test]
-    async fn safe_stop_rejects_adapter_work_before_storage_admission() {
+    #[test]
+    fn canonical_write_fence_linearizes_safe_stop_before_publication() {
         let degraded_modes = capture_only_degraded_modes().expect("valid capture-only reducer");
-        let calls = Arc::new(AtomicU64::new(0));
-        let sink = DegradedEventBatchSink {
-            inner: RecordingEventSink(Arc::clone(&calls)),
+        let gate = Arc::new(DegradedCanonicalWriteGate {
             degraded_modes: degraded_modes.clone(),
-        };
-        let scope = TrustedEventScope::new(
-            Uuid::parse_str("01989abc-0000-7000-8000-000000000002").expect("valid tenant"),
-            Uuid::parse_str("01989abc-0000-7000-8000-000000000003").expect("valid site"),
-            Uuid::parse_str("01989abc-0000-7000-8000-000000000004").expect("valid principal"),
-            Uuid::parse_str("01989abc-0000-7000-8000-000000000005").expect("valid robot"),
-            "robot-observation",
-        )
-        .expect("valid trusted scope");
-        let robot_boot_id =
-            Uuid::parse_str("01989abc-0000-7000-8000-000000000006").expect("valid robot boot");
-        sink.append(&scope, robot_boot_id, vec![vec![1]])
-            .await
-            .expect("offline-ready capture is admitted");
-        assert_eq!(calls.load(Ordering::Relaxed), 1);
+        });
+        let (entered_send, entered_receive) = mpsc::channel();
+        let (release_send, release_receive) = mpsc::channel();
+        let write_gate = Arc::clone(&gate);
+        let writer = thread::spawn(move || {
+            write_gate.run(Box::new(move || {
+                entered_send
+                    .send(())
+                    .expect("test observes write admission");
+                release_receive
+                    .recv()
+                    .expect("test releases admitted write");
+                Ok(engram_append::AppendReply {
+                    results: Vec::new(),
+                    highest_durable_source_sequence: None,
+                    update_hints: Vec::new(),
+                    server_time: None,
+                })
+            }))
+        });
+        entered_receive
+            .recv()
+            .expect("canonical operation holds the shared fence");
 
-        let _ = degraded_modes.update(HealthUpdate::DurableMemory(HealthFact {
-            revision: NonZeroU64::new(2).expect("non-zero revision"),
-            state: DurableMemoryHealth::Critical,
-        }));
-        let rejected = sink.append(&scope, robot_boot_id, vec![vec![2]]).await;
+        let update_modes = degraded_modes.clone();
+        let (update_started_send, update_started_receive) = mpsc::channel();
+        let (transition_send, transition_receive) = mpsc::channel();
+        let updater = thread::spawn(move || {
+            update_started_send
+                .send(())
+                .expect("test observes update attempt");
+            let transition = update_modes.update(HealthUpdate::DurableMemory(HealthFact {
+                revision: NonZeroU64::new(2).expect("non-zero revision"),
+                state: DurableMemoryHealth::Critical,
+            }));
+            transition_send
+                .send(transition)
+                .expect("test observes published transition");
+        });
+        update_started_receive
+            .recv()
+            .expect("restrictive update reached the fence");
+        assert!(transition_receive
+            .recv_timeout(Duration::from_millis(25))
+            .is_err());
+        assert_eq!(degraded_modes.snapshot().mode, DegradedMode::OfflineReady);
+        release_send.send(()).expect("admitted write may finish");
+        writer
+            .join()
+            .expect("writer thread does not panic")
+            .expect("pre-transition write completes");
+        updater.join().expect("transition thread does not panic");
+        let transition = transition_receive
+            .recv()
+            .expect("safe-stop publishes after the writer exits");
+        assert_eq!(transition.current.mode, DegradedMode::SafeStopMemory);
+
+        let rejected = gate.run(Box::new(|| panic!("rejected operation must not run")));
         assert_eq!(
             rejected.expect_err("safe stop rejects the append"),
             AppendError::SinkUnavailable
         );
-        assert_eq!(calls.load(Ordering::Relaxed), 1);
+    }
+
+    #[test]
+    fn full_event_adapter_rejects_metadata_only_capture_posture() {
+        let degraded_modes = capture_only_degraded_modes().expect("valid capture-only reducer");
+        let gate = DegradedCanonicalWriteGate {
+            degraded_modes: degraded_modes.clone(),
+        };
+        let transition = degraded_modes.update(HealthUpdate::DurableMemory(HealthFact {
+            revision: NonZeroU64::new(2).expect("non-zero revision"),
+            state: DurableMemoryHealth::Constrained,
+        }));
+        assert_eq!(transition.current.mode, DegradedMode::VerifyOnly);
+        assert_eq!(
+            gate.run(Box::new(|| panic!("full Event operation must not run")))
+                .expect_err("metadata-only posture rejects the full Event adapter"),
+            AppendError::SinkUnavailable
+        );
     }
 
     #[test]

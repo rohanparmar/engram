@@ -1,7 +1,7 @@
 //! Conservative in-process projection of typed Edge health facts.
 
 use std::num::NonZeroU64;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 
 /// Canonical Edge degraded modes, ordered from least to most restrictive.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -737,6 +737,7 @@ struct Inner {
 #[derive(Clone, Debug)]
 pub struct DegradedModes {
     inner: Arc<Mutex<Inner>>,
+    canonical_write_fence: Arc<RwLock<()>>,
 }
 
 impl DegradedModes {
@@ -752,12 +753,17 @@ impl DegradedModes {
                 config,
                 ..Inner::default()
             })),
+            canonical_write_fence: Arc::new(RwLock::new(())),
         })
     }
 
     /// Applies one typed health fact and returns immutable before/after views.
     #[must_use]
     pub fn update(&self, update: HealthUpdate) -> Transition {
+        let _transition_guard = self
+            .canonical_write_fence
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut inner = self.lock();
         let previous = snapshot(&inner);
         let faults_before = inner.integrity_faults;
@@ -780,6 +786,19 @@ impl DegradedModes {
     #[must_use]
     pub fn snapshot(&self) -> DegradedSnapshot {
         snapshot(&self.lock())
+    }
+
+    pub(crate) fn with_canonical_write_admission<T>(
+        &self,
+        operation: impl FnOnce() -> T,
+    ) -> Option<T> {
+        let _admission_guard = self
+            .canonical_write_fence
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let admitted = self.snapshot().envelope.durable_capture
+            == DurableCapturePosture::NoAdditionalRestriction;
+        admitted.then(operation)
     }
 
     fn lock(&self) -> MutexGuard<'_, Inner> {

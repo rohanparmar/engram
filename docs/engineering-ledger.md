@@ -9694,20 +9694,24 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   calibration, Evidence, clock, and sensor slots are `NOT_REQUIRED`. Sync
   transport/retryable/remote-protocol failures own the Hub slot; storage and
   local-invariant failures fail closed through durable-memory and state-machine
-  slots. A later successful storage probe is the same owner's explicit healthy
-  recovery fact.
+  slots. A read-only store probe cannot prove that durable writes recovered, so
+  the sync source does not clear a critical storage latch without
+  durability-capable evidence; restart reacquires the fact from unknown.
 - **Enforcement decision:** `SAFE_STOP_MEMORY` is not observability-only. New
   adapter admissions fail before reaching storage and the reconnecting sync
-  loop performs no further synchronization work. Writes admitted before the
-  transition may finish under the existing bounded writer fence; callers must
-  treat admission, not later completion, as the transition boundary.
+  loop performs no further synchronization work. The shared canonical-write
+  fence linearizes persistence with restrictive reducer updates: an in-flight
+  append finishes before the transition is published, and after publication no
+  full append enters persistence. The full-event adapter rejects constrained
+  metadata-only posture until a real metadata-only capture interface exists.
 - **Telemetry decision:** `/health` schema 2, `/ready` compatibility schema 1,
   startup/readiness receipts, and Prometheus output share the reducer snapshot.
   Metrics have exactly five mode and 13 reason series. Queue and storage
   pressure remain the value-free bounded label `UNKNOWN` until real observers
   exist; do not fabricate an available/constrained state from queue opening.
-- **Observed evidence:** Strict Clippy passed with warnings denied. All 69 Edge
-  targets passed. The property-style reducer test covers 1,536 representative
+- **Observed evidence:** Strict Clippy passed with warnings denied. All 72
+  affected-crate tests passed: two Append and 70 Edge. The property-style
+  reducer test covers 1,536 representative
   fault vectors in both canonical and reverse order; focused tests cover all
   five modes, stable reason metadata, source-isolated recovery, replay and
   contradiction handling, concurrent cloned handles, integrity-aware metrics,
@@ -9720,3 +9724,8 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   There is no production fault endpoint. Future protected-action capabilities
   must declare and wire their exact required inputs before consuming this
   reducer rather than treating capture-only `NOT_REQUIRED` slots as healthy.
+  Real queue/disk pressure remains an explicit source gap: existing pressure
+  evaluators require configured thresholds that the accepted RFC does not
+  numerically define. Add those thresholds through an accepted configuration
+  or policy contract and an owning producer; do not invent constants or infer
+  pressure health merely because the queues opened.
