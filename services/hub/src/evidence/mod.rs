@@ -1,8 +1,10 @@
 //! Event-first MCAP evidence catalog facade.
 
 mod postgres;
+mod site;
 
 pub use postgres::PostgresMcapCatalogStore;
+pub use site::LocalSiteMcapCatalog;
 
 use std::collections::HashMap;
 use std::error::Error;
@@ -697,6 +699,7 @@ pub trait McapIndexSource {
 }
 
 /// Descriptor-safe local filesystem source beneath one configured root.
+#[derive(Clone)]
 pub struct LocalMcapSource {
     root_id: String,
     root: PathBuf,

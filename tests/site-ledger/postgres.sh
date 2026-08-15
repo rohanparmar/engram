@@ -33,6 +33,9 @@ test_target_for() {
     registration_is_idempotent_and_versions_activate_monotonically)
       printf 'robot_manifest_postgres\n'
       ;;
+    durable_local_evidence_reopens_after_service_reconnect_and_rejects_changed_bytes)
+      printf 'evidence_catalog_postgres\n'
+      ;;
     postgres_registered_robot_is_visible_through_route)
       printf 'inspector_api\n'
       ;;
@@ -176,6 +179,7 @@ default_tests=(
   postgres_sync_supersedes_concurrent_streams_before_effects
   postgres_sync_failure_rolls_back_event_receipt_and_cursor
   registration_is_idempotent_and_versions_activate_monotonically
+  durable_local_evidence_reopens_after_service_reconnect_and_rejects_changed_bytes
   postgres_registered_robot_is_visible_through_route
   generated_sync_client_replays_exact_batch_and_closes_cleanly
   edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effect

@@ -896,7 +896,7 @@ fn prepare_unknown_schema_quarantine(
     }))
 }
 
-fn local_database_config(database_url: &str) -> Result<Config, SiteEventLedgerError> {
+pub(crate) fn local_database_config(database_url: &str) -> Result<Config, SiteEventLedgerError> {
     let config = Config::from_str(database_url).map_err(|_| SiteEventLedgerError::Database)?;
     let hosts_are_local = !config.get_hosts().is_empty()
         && config.get_hosts().iter().all(|host| match host {
