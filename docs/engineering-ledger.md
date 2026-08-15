@@ -8998,10 +8998,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   M3-002/M3-007/M1-005 remain `TODO`; no task-graph status changes are claimed.
 - **ROS intake decision:** The callback owns only one narrow responsibility:
   retain an owned copy of exact serialized bytes and RMW metadata in a bounded
-  queue while the lifecycle node is active. Immutable topic/type/source
+  queue while the lifecycle node is active. Immutable topic/type/source-binding
   metadata is shared across items. Item count, aggregate retained bytes,
   per-message retained bytes, explicit clock configuration, topic/type, and
-  application source ID fail closed. Contended/full intake returns a typed
+  configured source-binding ID fail closed. The binding ID is a
+  non-authoritative RobotManifest label, never the application source identity
+  decoded from reviewed message bytes. Contended/full intake returns a typed
   result without waiting. Decode, hash, tf2, Protobuf, signature, and gRPC work
   belong to a worker.
 - **Identity/time decision:** RMW GID and sequence values are retained as
@@ -9015,10 +9017,13 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   from `hub.persist`. engramd enables the listener only when every UUIDv7 scope
   value, purpose, numeric loopback bind, and `--adapter-local-candidate` marker
   is present. It uses the bundled Draft policy, admits at most eight append
-  calls across the service and its clones before request body collection,
-  drains all admitted calls before the
-  WAL checkpoint, and does not represent request assertions as authentication.
-  A drain timeout fails without a checkpoint or clean-shutdown receipt.
+  calls across the service and its clones before request body collection, and
+  transfers each permit to the handler so cancellation cannot escape the bound.
+  Blocking Edge writes have a separate eight-writer fence. Incomplete bodies
+  time out after one second; unsupported RPC routes fail before generated
+  decoding. Shutdown drains both fences before the WAL checkpoint and does not
+  represent request assertions as authentication. A drain timeout fails without
+  a checkpoint or clean-shutdown receipt.
 - **Platform decision:** Builds consume
   `ros:lyrical-ros-base-resolute@sha256:122a787d0eb7e1b2c18370e35ef394332db5c11d242bea6f05f2b2911e26b04d`.
   `versions.lock` also records amd64
@@ -9029,10 +9034,12 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   remain unclaimed.
 - **Observed focused evidence:** The pinned image built one package and passed
   **13/13** package tests, including queue **7/7** and real lifecycle behavior
-  **4/4**. Edge **54/54** focused all-target tests passed, including
-  golden Event `ACCEPTED`, exact retry `DUPLICATE`, graceful checkpoint, and
-  restart retry `DUPLICATE`. Shared append **1/1**, Hub **124/124** non-ignored,
-  and CLI **54/54** extraction-track tests passed. Strict focused Clippy,
+  **4/4**. Edge **55/55** focused all-target tests passed, including golden
+  Event `ACCEPTED`, exact retry `DUPLICATE`, graceful checkpoint, and restart
+  retry `DUPLICATE`. A real writer-lock/client-cancellation/SIGTERM case
+  fails as `ADAPTER_DRAIN_TIMED_OUT` with no clean receipt. Shared append
+  **2/2**, Hub **125/125** non-ignored, and CLI **54/54** extraction-track tests
+  passed. Strict focused Clippy,
   formatting, docs, container pins, and diff hygiene passed. Broad `just lint`
   and `just test` remain deliberately deferred under feature-first sequencing;
   the pre-existing root schema-version/migration mismatch is not relabelled.

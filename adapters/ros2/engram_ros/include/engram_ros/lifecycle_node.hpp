@@ -40,7 +40,7 @@ class EngramRosLifecycleNode final : public rclcpp_lifecycle::LifecycleNode {
 
  private:
   struct SourceConfiguration {
-    std::shared_ptr<const IntakeSourceMetadata> source;
+    std::shared_ptr<const IntakeSourceBindingMetadata> source_binding;
     IntakeLimits limits;
     std::uint32_t configured_clock_uncertainty_ms;
   };

@@ -1,5 +1,8 @@
+use std::convert::Infallible;
+use std::pin::Pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::task::{Context, Poll};
 use std::time::Duration;
 
 use engram_core::proto::engram_memory_service_client::EngramMemoryServiceClient;
@@ -15,6 +18,7 @@ use engram_hub::grpc::events::{
     AppendPersistTarget, GrpcAppendEvents, APPEND_REASON_METADATA_KEY, APPEND_TRACE_METADATA_KEY,
     MAX_CONCURRENT_APPEND_CALLS,
 };
+use http_body::Frame;
 use http_body_util::{BodyExt as _, Full};
 use opentelemetry::trace::Status as SpanStatus;
 use opentelemetry::{global, Value};
@@ -170,7 +174,7 @@ async fn append_events_preflights_raw_frames_and_correlates_failures() {
     );
 
     let oversized_message = vec![0; 5 * 1024 * 1024 + 1];
-    let oversized = raw_status(channel, grpc_frame(&oversized_message), TRACEPARENT).await;
+    let oversized = raw_status(channel.clone(), grpc_frame(&oversized_message), TRACEPARENT).await;
     assert_correlated_status(
         &oversized,
         Code::ResourceExhausted,
@@ -182,6 +186,14 @@ async fn append_events_preflights_raw_frames_and_correlates_failures() {
         .await
         .unwrap_err();
     assert_eq!(unimplemented.code(), Code::Unimplemented);
+    let raw_unimplemented = raw_status_at(
+        channel,
+        "/engram.v1.EngramMemoryService/RegisterRobot",
+        vec![0xff],
+        TRACEPARENT,
+    )
+    .await;
+    assert_eq!(raw_unimplemented.code(), Code::Unimplemented);
 
     provider.force_flush().unwrap();
     let spans = exporter.get_finished_spans().unwrap();
@@ -265,7 +277,7 @@ async fn append_events_preflights_raw_frames_and_correlates_failures() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn append_events_rejects_work_beyond_the_service_wide_admission_bound() {
+async fn append_events_rejects_work_beyond_the_service_wide_admission_bound_after_cancellation() {
     let _telemetry_guard = TELEMETRY_TEST_LOCK.lock().await;
     let entered = Arc::new(AtomicUsize::new(0));
     let (release, receiver) = watch::channel(false);
@@ -315,6 +327,12 @@ async fn append_events_rejects_work_beyond_the_service_wide_admission_bound() {
     .await
     .expect("the bounded calls reach the sink");
 
+    for task in admitted {
+        task.abort();
+        assert!(task.await.unwrap_err().is_cancelled());
+    }
+    tokio::time::sleep(Duration::from_millis(50)).await;
+
     let mut overflow = EngramMemoryServiceClient::new(channel);
     let status = timeout(
         Duration::from_secs(1),
@@ -331,11 +349,52 @@ async fn append_events_rejects_work_beyond_the_service_wide_admission_bound() {
     assert_eq!(entered.load(Ordering::Acquire), MAX_CONCURRENT_APPEND_CALLS);
 
     release.send(true).unwrap();
-    for task in admitted {
-        task.await.unwrap();
-    }
     stop_tx.send(()).unwrap();
     server.await.unwrap();
+}
+
+#[tokio::test]
+async fn append_events_times_out_an_incomplete_request_body() {
+    let _telemetry_guard = TELEMETRY_TEST_LOCK.lock().await;
+    let service = GrpcAppendEvents::for_target(
+        Arc::new(AppendEvents::new(RejectingSink)),
+        trusted_scope(),
+        AppendPersistTarget::Edge,
+    )
+    .into_server();
+    let request = http::Request::builder()
+        .method(http::Method::POST)
+        .uri("/engram.v1.EngramMemoryService/AppendEvents")
+        .header(http::header::CONTENT_TYPE, "application/grpc")
+        .header("te", "trailers")
+        .header("traceparent", TRACEPARENT)
+        .body(PendingBody)
+        .unwrap();
+
+    let response = timeout(Duration::from_secs(2), service.oneshot(request))
+        .await
+        .expect("the ingress deadline responds")
+        .unwrap();
+    let status = Status::from_header_map(response.headers()).expect("gRPC status is in headers");
+    assert_correlated_status(
+        &status,
+        Code::DeadlineExceeded,
+        EventAppendReasonCode::StorageUnavailable,
+    );
+}
+
+struct PendingBody;
+
+impl http_body::Body for PendingBody {
+    type Data = Bytes;
+    type Error = Infallible;
+
+    fn poll_frame(
+        self: Pin<&mut Self>,
+        _context: &mut Context<'_>,
+    ) -> Poll<Option<Result<Frame<Self::Data>, Self::Error>>> {
+        Poll::Pending
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -458,9 +517,19 @@ fn traced_request(message: AppendEventsRequest) -> Request<AppendEventsRequest> 
 }
 
 async fn raw_status(channel: Channel, frame: Vec<u8>, traceparent: &str) -> Status {
+    raw_status_at(
+        channel,
+        "/engram.v1.EngramMemoryService/AppendEvents",
+        frame,
+        traceparent,
+    )
+    .await
+}
+
+async fn raw_status_at(channel: Channel, path: &str, frame: Vec<u8>, traceparent: &str) -> Status {
     let request = http::Request::builder()
         .method(http::Method::POST)
-        .uri("/engram.v1.EngramMemoryService/AppendEvents")
+        .uri(path)
         .header(http::header::CONTENT_TYPE, "application/grpc")
         .header("te", "trailers")
         .header("traceparent", traceparent)

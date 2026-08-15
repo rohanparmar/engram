@@ -36,7 +36,7 @@ EngramRosLifecycleNode::EngramRosLifecycleNode(const rclcpp::NodeOptions& option
     : rclcpp_lifecycle::LifecycleNode("engram_ros_adapter", options) {
   declare_parameter<std::string>("input.topic", "");
   declare_parameter<std::string>("input.type", "");
-  declare_parameter<std::string>("input.source_id", "");
+  declare_parameter<std::string>("input.source_binding_id", "");
   declare_parameter<std::int64_t>("clock.uncertainty_ms", -1);
   declare_parameter<std::int64_t>("queue.max_items", 256);
   declare_parameter<std::int64_t>("queue.max_bytes", 16 * 1024 * 1024);
@@ -87,11 +87,12 @@ EngramRosLifecycleNode::CallbackReturn EngramRosLifecycleNode::on_configure(
   clear_configuration();
 
   auto configuration = std::make_shared<SourceConfiguration>();
-  auto source = std::make_shared<IntakeSourceMetadata>();
-  source->topic_name = get_parameter("input.topic").as_string();
-  source->topic_type = get_parameter("input.type").as_string();
-  source->source_id = get_parameter("input.source_id").as_string();
-  if (source->topic_name.empty() || source->topic_type.empty() || source->source_id.empty()) {
+  auto source_binding = std::make_shared<IntakeSourceBindingMetadata>();
+  source_binding->topic_name = get_parameter("input.topic").as_string();
+  source_binding->topic_type = get_parameter("input.type").as_string();
+  source_binding->source_binding_id = get_parameter("input.source_binding_id").as_string();
+  if (source_binding->topic_name.empty() || source_binding->topic_type.empty() ||
+      source_binding->source_binding_id.empty()) {
     configuration_result_.store(IntakeResult::kInvalidSourceConfiguration,
                                 std::memory_order_relaxed);
     return CallbackReturn::FAILURE;
@@ -120,7 +121,7 @@ EngramRosLifecycleNode::CallbackReturn EngramRosLifecycleNode::on_configure(
       .max_bytes = max_bytes,
       .max_message_bytes = max_message_bytes,
   };
-  configuration->source = std::move(source);
+  configuration->source_binding = std::move(source_binding);
   configuration->configured_clock_uncertainty_ms =
       static_cast<std::uint32_t>(clock_uncertainty_ms);
   const auto validation = validate_intake_limits(configuration->limits);
@@ -132,9 +133,11 @@ EngramRosLifecycleNode::CallbackReturn EngramRosLifecycleNode::on_configure(
   std::shared_ptr<rcpputils::SharedLibrary> type_support_library;
   try {
     type_support_library =
-        rclcpp::get_typesupport_library(configuration->source->topic_type, kTypeSupportIdentifier);
+        rclcpp::get_typesupport_library(configuration->source_binding->topic_type,
+                                       kTypeSupportIdentifier);
     static_cast<void>(rclcpp::get_message_typesupport_handle(
-        configuration->source->topic_type, kTypeSupportIdentifier, *type_support_library));
+        configuration->source_binding->topic_type, kTypeSupportIdentifier,
+        *type_support_library));
   } catch (const std::exception& error) {
     RCLCPP_ERROR(get_logger(), "configured ROS message type is unavailable: %s", error.what());
     configuration_result_.store(IntakeResult::kInvalidSourceConfiguration,
@@ -176,8 +179,8 @@ EngramRosLifecycleNode::CallbackReturn EngramRosLifecycleNode::on_activate(
 
   try {
     auto subscription = rclcpp::create_generic_subscription(
-        get_node_topics_interface(), configuration->source->topic_name,
-        configuration->source->topic_type,
+        get_node_topics_interface(), configuration->source_binding->topic_name,
+        configuration->source_binding->topic_type,
         rclcpp::SystemDefaultsQoS(),
         [this, queue, configuration](std::shared_ptr<rclcpp::SerializedMessage> message,
                                      const rclcpp::MessageInfo& message_info) {
@@ -233,7 +236,7 @@ void EngramRosLifecycleNode::receive(
   try {
     const auto& rmw_info = message_info.get_rmw_message_info();
     IntakeMetadata metadata;
-    metadata.source = configuration->source;
+    metadata.source_binding = configuration->source_binding;
     metadata.source_timestamp_ns = rmw_info.source_timestamp;
     metadata.received_timestamp_ns = rmw_info.received_timestamp;
     metadata.configured_clock_uncertainty_ms = configuration->configured_clock_uncertainty_ms;

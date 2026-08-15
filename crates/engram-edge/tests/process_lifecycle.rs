@@ -12,6 +12,7 @@ use engram_append::draft_batch_hash;
 use engram_core::proto::engram_memory_service_client::EngramMemoryServiceClient;
 use engram_core::proto::{AppendEventsRequest, Compression, EventAppendStatus, RequestContext};
 use engram_ledger::EdgeLedger;
+use rusqlite::Connection;
 use serde_json::Value;
 use tonic::Request;
 use uuid::Uuid;
@@ -132,14 +133,28 @@ impl RunningDaemon {
     }
 
     fn signal_and_wait(mut self, signal: &str) -> (ExitStatus, Value, String) {
+        self.send_signal(signal);
+        let shutdown = read_json_line(&mut self.stdout);
+        let (status, remaining_stdout, stderr) = self.finish_after_signal();
+        assert!(remaining_stdout.is_empty());
+        (status, shutdown, stderr)
+    }
+
+    fn send_signal(&mut self, signal: &str) {
         let signal_status = Command::new("kill")
             .arg(signal)
             .arg(self.child.id().to_string())
             .status()
             .expect("signal command runs");
         assert!(signal_status.success());
-        let shutdown = read_json_line(&mut self.stdout);
+    }
+
+    fn finish_after_signal(mut self) -> (ExitStatus, String, String) {
         let status = wait_for_exit(&mut self.child);
+        let mut remaining_stdout = String::new();
+        self.stdout
+            .read_to_string(&mut remaining_stdout)
+            .expect("remaining stdout can be read");
         let mut stderr = String::new();
         self.child
             .stderr
@@ -147,7 +162,7 @@ impl RunningDaemon {
             .expect("stderr is piped")
             .read_to_string(&mut stderr)
             .expect("stderr can be read");
-        (status, shutdown, stderr)
+        (status, remaining_stdout, stderr)
     }
 }
 
@@ -184,6 +199,38 @@ async fn local_adapter_append_is_idempotent_and_durable_across_restart() {
     );
     let (status, _, stderr) = restarted.signal_and_wait("-TERM");
     assert!(status.success(), "stderr: {stderr}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn canceled_adapter_write_is_fenced_before_sigterm_checkpoint() {
+    let directory = TempDir::new().expect("temporary directory");
+    let ledger_path = directory.path().join("edge.sqlite3");
+    let mut daemon = RunningDaemon::start_adapter(&ledger_path);
+    let adapter_bind = daemon
+        .adapter_bind
+        .as_deref()
+        .expect("adapter receipt includes bound address")
+        .to_owned();
+
+    let lock = Connection::open(&ledger_path).expect("test lock opens the Edge ledger");
+    lock.execute_batch("BEGIN IMMEDIATE")
+        .expect("test holds the SQLite writer lock");
+    let request = tokio::spawn(async move { append_golden(&adapter_bind).await });
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert!(!request.is_finished(), "the writer lock stalls the append");
+    request.abort();
+    assert!(request
+        .await
+        .expect_err("the request waiter is canceled")
+        .is_cancelled());
+
+    daemon.send_signal("-TERM");
+    let (status, stdout, stderr) = daemon.finish_after_signal();
+    assert!(!status.success());
+    assert!(stdout.is_empty(), "no clean shutdown receipt is emitted");
+    assert!(stderr.contains("\"code\":\"ADAPTER_DRAIN_TIMED_OUT\""));
+    lock.execute_batch("ROLLBACK")
+        .expect("test releases the SQLite writer lock");
 }
 
 #[allow(deprecated)]

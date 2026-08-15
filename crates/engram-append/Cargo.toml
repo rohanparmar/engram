@@ -13,7 +13,7 @@ engram-telemetry = { path = "../engram-telemetry", version = "=0.1.0-dev.0" }
 http-body-util = "=0.1.4"
 opentelemetry = { version = "=0.32.0", default-features = false, features = ["trace"] }
 prost-types = "=0.14.1"
-tokio = { version = "=1.53.1", features = ["rt", "sync"] }
+tokio = { version = "=1.53.1", features = ["rt", "sync", "time"] }
 tonic = "=0.14.1"
 uuid = { version = "=1.24.0", features = ["v7"] }
 

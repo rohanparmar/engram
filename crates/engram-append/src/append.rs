@@ -14,12 +14,15 @@ use engram_core::sync::{
     ordered_event_batch_hash, MAX_EVENT_BATCH_BYTES, MAX_EVENT_BATCH_COUNT, MAX_EVENT_WIRE_BYTES,
 };
 use engram_ledger::{EdgeLedger, LedgerError, LocalCandidateAppendOutcome};
+use tokio::sync::Semaphore;
 use uuid::{Uuid, Variant};
 
 /// Maximum number of exact Event wires admitted in one candidate batch.
 pub const MAX_BATCH_EVENTS: usize = MAX_EVENT_BATCH_COUNT;
 /// Maximum aggregate exact Event wire bytes admitted in one candidate batch.
 pub const MAX_BATCH_BYTES: usize = MAX_EVENT_BATCH_BYTES;
+/// Maximum concurrent blocking Edge writes, including canceled request work.
+pub const MAX_CONCURRENT_EDGE_WRITES: usize = 8;
 
 /// Server-owned Scope. Request fields are assertions checked against this value.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -339,8 +342,10 @@ fn validate_context(
 }
 
 /// `SQLite` Edge adapter for the explicit local-development candidate.
+#[derive(Clone)]
 pub struct EdgeEventBatchSink<'registry> {
     state: Arc<Mutex<EdgeEventBatchState<'registry>>>,
+    write_admission: Arc<Semaphore>,
 }
 
 struct EdgeEventBatchState<'registry> {
@@ -368,7 +373,26 @@ impl<'registry> EdgeEventBatchSink<'registry> {
                 registrations,
                 policy,
             })),
+            write_admission: Arc::new(Semaphore::new(MAX_CONCURRENT_EDGE_WRITES)),
         })
+    }
+
+    /// Waits until every admitted blocking write, including work detached by
+    /// request cancellation, has finished.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AppendError::SinkUnavailable`] only if the internal writer
+    /// admission fence was closed unexpectedly.
+    pub async fn wait_idle(&self) -> Result<(), AppendError> {
+        let permit_count =
+            u32::try_from(MAX_CONCURRENT_EDGE_WRITES).map_err(|_| AppendError::SinkUnavailable)?;
+        let permits = Arc::clone(&self.write_admission)
+            .acquire_many_owned(permit_count)
+            .await
+            .map_err(|_| AppendError::SinkUnavailable)?;
+        drop(permits);
+        Ok(())
     }
 
     fn append_now(
@@ -475,15 +499,33 @@ impl EventBatchSink for EdgeEventBatchSink<'static> {
         event_wires: Vec<Vec<u8>>,
     ) -> AppendFuture<'a> {
         let state = Arc::clone(&self.state);
+        let write_admission = Arc::clone(&self.write_admission);
         let scope = scope.clone();
-        Box::pin(async move {
-            tokio::task::spawn_blocking(move || {
-                Self::append_now(&state, &scope, robot_boot_id, event_wires)
-            })
-            .await
-            .map_err(|_| AppendError::SinkUnavailable)?
-        })
+        Box::pin(run_tracked_blocking_append(write_admission, move || {
+            Self::append_now(&state, &scope, robot_boot_id, event_wires)
+        }))
     }
+}
+
+async fn run_tracked_blocking_append<F>(
+    admission: Arc<Semaphore>,
+    operation: F,
+) -> Result<AppendReply, AppendError>
+where
+    F: FnOnce() -> Result<AppendReply, AppendError> + Send + 'static,
+{
+    let permit = admission
+        .acquire_owned()
+        .await
+        .map_err(|_| AppendError::SinkUnavailable)?;
+    tokio::task::spawn_blocking(move || {
+        // The blocking worker, rather than its cancelable waiter, owns this
+        // permit until SQLite work has actually stopped.
+        let _permit = permit;
+        operation()
+    })
+    .await
+    .map_err(|_| AppendError::SinkUnavailable)?
 }
 
 const fn valid_uuid_v7(value: Uuid) -> bool {
@@ -547,7 +589,14 @@ fn ledger_error_result(event_id: Option<Uuid>, error: &LedgerError) -> AppendEve
 
 #[cfg(test)]
 mod tests {
-    use super::{AppendAdmissionScope, AppendReason, AppendStatus};
+    use std::sync::{mpsc, Arc};
+    use std::time::Duration;
+
+    use tokio::sync::{oneshot, Semaphore};
+
+    use super::{
+        run_tracked_blocking_append, AppendAdmissionScope, AppendReason, AppendReply, AppendStatus,
+    };
 
     #[test]
     fn append_result_vocabulary_has_stable_uppercase_spellings() {
@@ -578,5 +627,50 @@ mod tests {
             AppendAdmissionScope::LocalDevelopmentOnly.as_str(),
             "LOCAL_DEVELOPMENT_ONLY"
         );
+    }
+
+    #[test]
+    fn canceled_waiter_keeps_blocking_work_inside_the_writer_fence() {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .expect("test runtime builds");
+        runtime.block_on(async {
+            let admission = Arc::new(Semaphore::new(1));
+            let (entered_sender, entered_receiver) = oneshot::channel();
+            let (release_sender, release_receiver) = mpsc::channel();
+            let task_admission = Arc::clone(&admission);
+            let waiter = tokio::spawn(async move {
+                run_tracked_blocking_append(task_admission, move || {
+                    entered_sender.send(()).expect("entry is observed");
+                    release_receiver.recv().expect("worker is released");
+                    Ok(AppendReply {
+                        results: Vec::new(),
+                        highest_durable_source_sequence: None,
+                        update_hints: Vec::new(),
+                        server_time: None,
+                    })
+                })
+                .await
+            });
+
+            tokio::time::timeout(Duration::from_secs(1), entered_receiver)
+                .await
+                .expect("blocking work starts before the deadline")
+                .expect("blocking work reports entry");
+            waiter.abort();
+            assert!(waiter.await.expect_err("waiter is canceled").is_cancelled());
+            assert_eq!(admission.available_permits(), 0);
+
+            release_sender.send(()).expect("blocking work is released");
+            let permit = tokio::time::timeout(
+                Duration::from_secs(1),
+                Arc::clone(&admission).acquire_owned(),
+            )
+            .await
+            .expect("writer fence becomes idle")
+            .expect("writer fence remains open");
+            drop(permit);
+        });
     }
 }

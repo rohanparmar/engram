@@ -32,14 +32,14 @@ struct IntakeLimits {
   std::size_t max_message_bytes;
 };
 
-struct IntakeSourceMetadata {
+struct IntakeSourceBindingMetadata {
   std::string topic_name;
   std::string topic_type;
-  std::string source_id;
+  std::string source_binding_id;
 };
 
 struct IntakeMetadata {
-  std::shared_ptr<const IntakeSourceMetadata> source;
+  std::shared_ptr<const IntakeSourceBindingMetadata> source_binding;
   std::int64_t source_timestamp_ns{0};
   std::int64_t received_timestamp_ns{0};
   std::uint32_t configured_clock_uncertainty_ms{0};

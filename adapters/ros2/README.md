@@ -2,15 +2,18 @@
 
 `engram_ros` is the lifecycle-managed ROS 2 intake seam. It subscribes to one
 exact configured topic and type while active, retains a bounded owned copy of
-serialized bytes with RMW timestamps and shared immutable source metadata, and
-exposes them through `try_take()` for the canonical worker. The subscription
-does no decoding, hashing, Protobuf construction, gRPC calls, or transform
-resolution.
+serialized bytes with RMW timestamps and shared immutable configured-binding
+metadata, and exposes them through `try_take()` for the canonical worker. The
+subscription does no decoding, hashing, Protobuf construction, gRPC calls, or
+transform resolution.
 
-Configuration is fail-closed. `input.topic`, `input.type`, `input.source_id`,
-and an explicit `clock.uncertainty_ms` in the unsigned 32-bit range are
-required; explicit zero is retained without interpreting it as certainty.
+Configuration is fail-closed. `input.topic`, `input.type`,
+`input.source_binding_id`, and an explicit `clock.uncertainty_ms` in the
+unsigned 32-bit range are required; explicit zero is retained without
+interpreting it as certainty.
 This value is a configuration assertion, not authenticated clock authority.
+The configured source-binding ID is a non-authoritative RobotManifest binding
+label; it is not the application source identity decoded by the future mapper.
 `queue.max_items`, `queue.max_bytes`, and `queue.max_message_bytes` bound the
 adapter's retained owned message copies. Admission returns typed `accepted`,
 `inactive`, `queue_full`, `oversize`, and invalid configuration results.

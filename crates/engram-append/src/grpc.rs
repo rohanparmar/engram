@@ -4,7 +4,7 @@ use std::convert::Infallible;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context as TaskContext, Poll};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use std::{fmt, str};
 
 use engram_core::proto::engram_memory_service_server::{
@@ -39,10 +39,12 @@ pub const APPEND_TRACE_METADATA_KEY: &str = "engram-trace-id";
 
 const MAX_GRPC_MESSAGE_BYTES: usize = 5 * 1024 * 1024;
 const MAX_GRPC_FRAME_BYTES: usize = MAX_GRPC_MESSAGE_BYTES + 5;
+const APPEND_EVENTS_PATH: &str = "/engram.v1.EngramMemoryService/AppendEvents";
 const MAX_EVENT_COUNT: usize = 64;
 const MAX_EVENT_WIRE_BYTES: usize = 1024 * 1024;
 const MAX_BATCH_WIRE_BYTES: usize = 4 * 1024 * 1024;
 const MAX_PROTOBUF_GROUP_DEPTH: usize = 100;
+const APPEND_BODY_READ_TIMEOUT: Duration = Duration::from_secs(1);
 /// Maximum number of `AppendEvents` bodies and writer calls retained concurrently
 /// by one server service and all of its generated-service clones.
 pub const MAX_CONCURRENT_APPEND_CALLS: usize = 8;
@@ -312,6 +314,33 @@ pub struct AppendEventsGrpcServer<T> {
     admission: Arc<Semaphore>,
 }
 
+/// Cloneable shutdown fence for all admitted `AppendEvents` work, including
+/// request work whose client-side waiter was canceled.
+#[derive(Clone)]
+pub struct AppendIngressFence {
+    admission: Arc<Semaphore>,
+}
+
+impl AppendIngressFence {
+    /// Waits until all request bodies and append handlers admitted by the
+    /// associated service have completed.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AppendError::SinkUnavailable`] only if the internal admission
+    /// semaphore was closed unexpectedly.
+    pub async fn wait_idle(&self) -> Result<(), AppendError> {
+        let permit_count =
+            u32::try_from(MAX_CONCURRENT_APPEND_CALLS).map_err(|_| AppendError::SinkUnavailable)?;
+        let permits = Arc::clone(&self.admission)
+            .acquire_many_owned(permit_count)
+            .await
+            .map_err(|_| AppendError::SinkUnavailable)?;
+        drop(permits);
+        Ok(())
+    }
+}
+
 impl<T> Clone for AppendEventsGrpcServer<T> {
     fn clone(&self) -> Self {
         Self {
@@ -324,6 +353,16 @@ impl<T> Clone for AppendEventsGrpcServer<T> {
 
 impl<T> tonic::server::NamedService for AppendEventsGrpcServer<T> {
     const NAME: &'static str = <EngramMemoryServiceServer<T> as tonic::server::NamedService>::NAME;
+}
+
+impl<T> AppendEventsGrpcServer<T> {
+    /// Returns a shutdown fence sharing this service's admission state.
+    #[must_use]
+    pub fn ingress_fence(&self) -> AppendIngressFence {
+        AppendIngressFence {
+            admission: Arc::clone(&self.admission),
+        }
+    }
 }
 
 impl<B: EventBatchSink> GrpcAppendEvents<B> {
@@ -378,9 +417,14 @@ where
         Poll::Ready(Ok(()))
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one ordered raw-body, admission, preflight, and handler fence"
+    )]
     fn call(&mut self, request: http::Request<B>) -> Self::Future {
-        if request.uri().path() != "/engram.v1.EngramMemoryService/AppendEvents" {
-            return self.inner.call(request);
+        if request.uri().path() != APPEND_EVENTS_PATH {
+            let message = unsupported_route_message(request.uri().path());
+            return Box::pin(async move { Ok(Status::unimplemented(message).into_http()) });
         }
 
         let mut inner = self.inner.clone();
@@ -398,7 +442,7 @@ where
                 .into_http());
             };
             let span = start_append_span(&trace.parent, persist_target);
-            let Ok(_permit) = admission.try_acquire_owned() else {
+            let Ok(permit) = admission.try_acquire_owned() else {
                 return Ok(finish_boundary_failure(
                     &span,
                     Code::ResourceExhausted,
@@ -408,9 +452,14 @@ where
                 ));
             };
 
-            let collected = match Limited::new(body, MAX_GRPC_FRAME_BYTES).collect().await {
-                Ok(collected) => collected,
-                Err(error) => {
+            let collected = match tokio::time::timeout(
+                APPEND_BODY_READ_TIMEOUT,
+                Limited::new(body, MAX_GRPC_FRAME_BYTES).collect(),
+            )
+            .await
+            {
+                Ok(Ok(collected)) => collected,
+                Ok(Err(error)) => {
                     let code = if error.downcast_ref::<LengthLimitError>().is_some() {
                         Code::ResourceExhausted
                     } else {
@@ -421,6 +470,15 @@ where
                         code,
                         EventAppendReasonCode::InvalidEnvelope,
                         "AppendEvents gRPC frame is malformed or oversized",
+                        &trace,
+                    ));
+                }
+                Err(_) => {
+                    return Ok(finish_boundary_failure(
+                        &span,
+                        Code::DeadlineExceeded,
+                        EventAppendReasonCode::StorageUnavailable,
+                        "AppendEvents gRPC body read deadline exceeded",
                         &trace,
                     ));
                 }
@@ -453,9 +511,53 @@ where
             parts.extensions.insert(trace.clone());
             let request =
                 http::Request::from_parts(parts, tonic::body::Body::new(Full::new(frame)));
-            let response = inner.call(request).await?;
-            Ok(observe_append_response(span, response, &trace))
+            let failure_trace = trace.clone();
+            let append = tokio::spawn(async move {
+                // The handler owns admission after body collection. Dropping a
+                // client waiter detaches this task but cannot release the
+                // permit or cancel an in-flight durable write.
+                let _permit = permit;
+                let response = inner.call(request).await?;
+                Ok(observe_append_response(span, response, &trace))
+            });
+            match append.await {
+                Ok(response) => response,
+                Err(_) => Ok(boundary_status(
+                    Code::Internal,
+                    EventAppendReasonCode::StorageUnavailable,
+                    "AppendEvents handler failed",
+                    Some(&failure_trace),
+                )
+                .into_http()),
+            }
         })
+    }
+}
+
+fn unsupported_route_message(path: &str) -> &'static str {
+    match path {
+        "/engram.v1.EngramMemoryService/RegisterRobot" => {
+            "RegisterRobot is not implemented by this service slice"
+        }
+        "/engram.v1.EngramMemoryService/Synchronize" => {
+            "Synchronize is not implemented by this service slice"
+        }
+        "/engram.v1.EngramMemoryService/QueryMemory" => {
+            "QueryMemory is not implemented by this service slice"
+        }
+        "/engram.v1.EngramMemoryService/AuthorizeAction" => {
+            "AuthorizeAction is not implemented by this service slice"
+        }
+        "/engram.v1.EngramMemoryService/CommitOutcome" => {
+            "CommitOutcome is not implemented by this service slice"
+        }
+        "/engram.v1.EngramMemoryService/CorrectMemory" => {
+            "CorrectMemory is not implemented by this service slice"
+        }
+        "/engram.v1.EngramMemoryService/Forget" => {
+            "Forget is not implemented by this service slice"
+        }
+        _ => "unknown EngramMemoryService method",
     }
 }
 

@@ -29,7 +29,7 @@ use axum::http::header;
 use axum::response::IntoResponse;
 use axum::routing::get;
 use axum::{Json, Router};
-use engram_append::grpc::{AppendPersistTarget, GrpcAppendEvents};
+use engram_append::grpc::{AppendIngressFence, AppendPersistTarget, GrpcAppendEvents};
 use engram_append::{AppendEvents, EdgeEventBatchSink, TrustedEventScope};
 use engram_core::event::evidence_object_schema_registration;
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
@@ -786,6 +786,8 @@ struct AdapterIngressRuntime {
     bind: SocketAddr,
     shutdown: Option<oneshot::Sender<()>>,
     server: AdapterServer,
+    ingress_fence: AppendIngressFence,
+    writer_fence: EdgeEventBatchSink<'static>,
 }
 
 async fn prepare_adapter_ingress(
@@ -808,12 +810,14 @@ async fn prepare_adapter_ingress(
         policy,
     )
     .map_err(|_| DaemonError::AdapterOpenFailed)?;
+    let writer_fence = sink.clone();
     let service = GrpcAppendEvents::for_target(
         Arc::new(AppendEvents::new(sink)),
         config.scope,
         AppendPersistTarget::Edge,
     )
     .into_server();
+    let ingress_fence = service.ingress_fence();
     let (shutdown, receiver) = oneshot::channel();
     let server = Box::pin(async move {
         Server::builder()
@@ -828,6 +832,8 @@ async fn prepare_adapter_ingress(
         bind,
         shutdown: Some(shutdown),
         server,
+        ingress_fence,
+        writer_fence,
     })
 }
 
@@ -835,13 +841,25 @@ async fn drain_adapter_ingress(
     runtime: Option<&mut AdapterIngressRuntime>,
     already_finished: bool,
 ) -> Result<(), DaemonError> {
-    if already_finished {
-        return Ok(());
-    }
     let Some(runtime) = runtime else {
         return Ok(());
     };
-    match timeout(ADAPTER_DRAIN_TIMEOUT, runtime.server.as_mut()).await {
+    let writer_fence = runtime.writer_fence.clone();
+    let ingress_fence = runtime.ingress_fence.clone();
+    let drain = async {
+        if !already_finished {
+            runtime.server.as_mut().await?;
+        }
+        ingress_fence
+            .wait_idle()
+            .await
+            .map_err(|_| DaemonError::AdapterServerFailed)?;
+        writer_fence
+            .wait_idle()
+            .await
+            .map_err(|_| DaemonError::AdapterServerFailed)
+    };
+    match timeout(ADAPTER_DRAIN_TIMEOUT, drain).await {
         Ok(result) => result,
         Err(_) => Err(DaemonError::AdapterDrainTimedOut),
     }

@@ -14,10 +14,10 @@ namespace {
 
 IntakeMetadata metadata() {
   IntakeMetadata value;
-  value.source = std::make_shared<const IntakeSourceMetadata>(
-      IntakeSourceMetadata{.topic_name = "/camera/frames",
-                           .topic_type = "std_msgs/msg/String",
-                           .source_id = "front-camera"});
+  value.source_binding = std::make_shared<const IntakeSourceBindingMetadata>(
+      IntakeSourceBindingMetadata{.topic_name = "/camera/frames",
+                                  .topic_type = "std_msgs/msg/String",
+                                  .source_binding_id = "front-camera-binding"});
   value.source_timestamp_ns = 123;
   value.received_timestamp_ns = 456;
   value.configured_clock_uncertainty_ms = 7;
@@ -29,7 +29,7 @@ IntakeMetadata metadata() {
   return value;
 }
 
-TEST(IntakeQueue, RejectsMissingSharedSourceMetadata) {
+TEST(IntakeQueue, RejectsMissingSharedSourceBindingMetadata) {
   BoundedIntakeQueue queue({.max_items = 2, .max_bytes = 16, .max_message_bytes = 8});
   IntakeMetadata missing_source;
   ASSERT_EQ(queue.activate(), IntakeResult::kAccepted);
@@ -47,11 +47,11 @@ TEST(IntakeQueue, RejectsWhileInactiveWithoutRetainingPayload) {
   EXPECT_EQ(queue.byte_count(), 0U);
 }
 
-TEST(IntakeQueue, OwnsAcceptedBytesAndSharesImmutableSourceMetadata) {
+TEST(IntakeQueue, OwnsAcceptedBytesAndSharesImmutableSourceBindingMetadata) {
   BoundedIntakeQueue queue({.max_items = 2, .max_bytes = 16, .max_message_bytes = 8});
   std::vector<std::uint8_t> bytes{1, 2, 3};
   auto source = metadata();
-  const auto expected_source = source.source;
+  const auto expected_source_binding = source.source_binding;
   ASSERT_EQ(queue.activate(), IntakeResult::kAccepted);
 
   ASSERT_EQ(queue.try_push(source, bytes), IntakeResult::kAccepted);
@@ -60,10 +60,10 @@ TEST(IntakeQueue, OwnsAcceptedBytesAndSharesImmutableSourceMetadata) {
   auto item = queue.try_pop();
   ASSERT_TRUE(item.has_value());
   EXPECT_EQ(item->serialized_bytes, (std::vector<std::uint8_t>{1, 2, 3}));
-  EXPECT_EQ(item->metadata.source, expected_source);
-  EXPECT_EQ(item->metadata.source->topic_name, "/camera/frames");
-  EXPECT_EQ(item->metadata.source->topic_type, "std_msgs/msg/String");
-  EXPECT_EQ(item->metadata.source->source_id, "front-camera");
+  EXPECT_EQ(item->metadata.source_binding, expected_source_binding);
+  EXPECT_EQ(item->metadata.source_binding->topic_name, "/camera/frames");
+  EXPECT_EQ(item->metadata.source_binding->topic_type, "std_msgs/msg/String");
+  EXPECT_EQ(item->metadata.source_binding->source_binding_id, "front-camera-binding");
   EXPECT_EQ(item->metadata.source_timestamp_ns, 123);
   EXPECT_EQ(item->metadata.received_timestamp_ns, 456);
   EXPECT_EQ(item->metadata.configured_clock_uncertainty_ms, 7U);

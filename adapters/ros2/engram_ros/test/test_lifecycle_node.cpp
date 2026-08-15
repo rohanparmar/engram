@@ -31,7 +31,7 @@ rclcpp::NodeOptions options_for(const std::string& topic,
                                 const std::string& topic_type = "std_msgs/msg/String") {
   return rclcpp::NodeOptions().parameter_overrides(
       {rclcpp::Parameter("input.topic", topic), rclcpp::Parameter("input.type", topic_type),
-       rclcpp::Parameter("input.source_id", "front-camera"),
+       rclcpp::Parameter("input.source_binding_id", "front-camera-binding"),
        rclcpp::Parameter("clock.uncertainty_ms", clock_uncertainty_ms),
        rclcpp::Parameter("queue.max_items", max_items),
        rclcpp::Parameter("queue.max_bytes", max_bytes),
@@ -100,7 +100,7 @@ TEST_F(LifecycleNodeTest, ConfigurePreloadsTheExactGenericType) {
   EXPECT_EQ(adapter->shutdown().id(), lifecycle_msgs::msg::State::PRIMARY_STATE_FINALIZED);
 }
 
-TEST_F(LifecycleNodeTest, LifecycleAdmitsOnlyActiveExactTopicBytesAndMetadata) {
+TEST_F(LifecycleNodeTest, LifecycleAdmitsOnlyActiveExactTopicBytesAndBindingMetadata) {
   const std::string topic = "/engram/lifecycle_exact";
   auto adapter = std::make_shared<EngramRosLifecycleNode>(options_for(topic));
   auto publisher_node = std::make_shared<rclcpp::Node>("engram_ros_test_publisher");
@@ -136,9 +136,9 @@ TEST_F(LifecycleNodeTest, LifecycleAdmitsOnlyActiveExactTopicBytesAndMetadata) {
   auto item = adapter->try_take();
   ASSERT_TRUE(item.has_value());
   EXPECT_EQ(item->serialized_bytes, serialize(active_message));
-  EXPECT_EQ(item->metadata.source->topic_name, topic);
-  EXPECT_EQ(item->metadata.source->topic_type, "std_msgs/msg/String");
-  EXPECT_EQ(item->metadata.source->source_id, "front-camera");
+  EXPECT_EQ(item->metadata.source_binding->topic_name, topic);
+  EXPECT_EQ(item->metadata.source_binding->topic_type, "std_msgs/msg/String");
+  EXPECT_EQ(item->metadata.source_binding->source_binding_id, "front-camera-binding");
   EXPECT_EQ(item->metadata.configured_clock_uncertainty_ms, 7U);
   EXPECT_EQ(adapter->result_count(IntakeResult::kAccepted), 1U);
 

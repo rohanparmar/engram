@@ -63,7 +63,7 @@ IntakeResult BoundedIntakeQueue::try_push(
   if (validation != IntakeResult::kAccepted) {
     return validation;
   }
-  if (metadata.source == nullptr) {
+  if (metadata.source_binding == nullptr) {
     return IntakeResult::kInvalidSourceConfiguration;
   }
   if (serialized_bytes.size() > limits_.max_message_bytes) {

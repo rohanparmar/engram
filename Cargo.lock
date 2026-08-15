@@ -673,6 +673,7 @@ dependencies = [
  "engram-replay",
  "engram-telemetry",
  "engram-version",
+ "http-body",
  "http-body-util",
  "opentelemetry",
  "opentelemetry_sdk",
