@@ -241,6 +241,209 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/InspectorProblemEnvelope"
+  /v1/sync/{robot_id}/boots/{robot_boot_id}:pause-evidence:
+    post:
+      operationId: pauseEvidenceUpload
+      summary: Admit an audited Evidence-lane Pause request
+      description: >-
+        Local-development admission-only control endpoint. The separate
+        X-Engram-Sync-Control-Capability is never interchangeable with the
+        memory-read capability. Idempotency-Key is a caller-minted UUIDv7
+        control request identity and must be replayed unchanged for an exact
+        retry. Query parameters are forbidden and the body must be exactly the
+        JSON object below. The server derives trusted tenant/site/robot/boot
+        Scope, actor, distributed trace, requested_at, and expires_at; clients
+        cannot supply or widen those values. HTTP 202 is only the committed
+        authorized audit+request. It does not mean delivery or application,
+        and does not mean dispatch or Edge receipt. A
+        PENDING_EDGE_CONTACT status records the absence of a delivery fact;
+        Events synchronization continues while an Evidence pause is pending or
+        applied. Retry is unavailable in this contract.
+      parameters:
+        - name: robot_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        - name: robot_boot_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        - name: X-Engram-Sync-Control-Capability
+          in: header
+          required: true
+          description: >-
+            High-entropy local-development control capability. This is a
+            distinct authorization input and is not a memory-read token.
+          schema:
+            type: string
+            minLength: 32
+            maxLength: 256
+            pattern: "^[!-~]+$"
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: >-
+            Caller-minted UUIDv7 control_request_id. An exact replay returns
+            the original audit/request identity and latest known outcome;
+            reusing this key with any different target or body is a conflict.
+          schema:
+            type: string
+            format: uuid
+            pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+      requestBody:
+        required: true
+        description: >-
+          Exactly JSON with reason and lifetime_milliseconds. Query parameters,
+          form bodies, and additional JSON properties are rejected. The reason
+          is 1 through 256 printable ASCII characters without leading or
+          trailing whitespace. lifetime_milliseconds is a JSON integer from 1
+          through 600000 inclusive; it is not a decimal string.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SyncPauseEvidenceRequest"
+      responses:
+        "202":
+          description: >-
+            The authorized audit fact and immutable request were committed.
+            This response is not delivery, dispatch, Edge receipt, or
+            application evidence.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Vary:
+              schema:
+                type: string
+                const: X-Engram-Sync-Control-Capability
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPauseEvidenceResponse"
+        "400":
+          description: >-
+            Malformed JSON, noncanonical UUIDv7, a query string, a non-JSON
+            body, a missing request field, or an additional property.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Vary:
+              schema:
+                type: string
+                const: X-Engram-Sync-Control-Capability
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "403":
+          description: >-
+            The separate sync-control capability is missing, duplicated, or
+            invalid; authorization is evaluated before target disclosure.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Vary:
+              schema:
+                type: string
+                const: X-Engram-Sync-Control-Capability
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "404":
+          description: >-
+            The exact boot is absent or hidden by the authorized current
+            Scope; the response does not disclose which condition applies.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Vary:
+              schema:
+                type: string
+                const: X-Engram-Sync-Control-Capability
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "409":
+          description: >-
+            The UUIDv7 Idempotency-Key was previously committed with a
+            different target or request body, or conflicts with an existing
+            immutable control request. CONFLICT is a replay diagnostic, not a
+            primary outcome status.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Vary:
+              schema:
+                type: string
+                const: X-Engram-Sync-Control-Capability
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "413":
+          description: The reason, JSON body, or configured request limit was exceeded.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Vary:
+              schema:
+                type: string
+                const: X-Engram-Sync-Control-Capability
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "500":
+          description: >-
+            Admission validation or persistence failed closed; no successful
+            committed admission is claimed.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Vary:
+              schema:
+                type: string
+                const: X-Engram-Sync-Control-Capability
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "503":
+          description: Scoped storage or the local-development control writer is unavailable.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Vary:
+              schema:
+                type: string
+                const: X-Engram-Sync-Control-Capability
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
   /v1/robots:
     get:
       operationId: listRobots
@@ -692,6 +895,108 @@ components:
               items: { type: string }
             reason_code: { type: [string, "null"] }
             suggested_recovery: { type: string }
+    SyncControlStatus:
+      type: string
+      description: >-
+        Latest known append-only control state. CONFLICT is intentionally not
+        a primary public status; conflicting replays return HTTP 409.
+      enum:
+        - PENDING_EDGE_CONTACT
+        - DISPATCHED
+        - APPLIED
+        - REJECTED
+        - SUPERSEDED
+        - EXPIRED
+        - UNSUPPORTED
+    SyncPauseEvidenceRequest:
+      type: object
+      additionalProperties: false
+      unevaluatedProperties: false
+      description: >-
+        Exact command input for the Evidence lane. The server supplies trusted
+        Scope, actor, trace, and timestamps; no caller JSON field can replace
+        those derived facts.
+      required: [reason, lifetime_milliseconds]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 256
+          pattern: "^[!-~](?:[ -~]*[!-~])?$"
+          description: Printable ASCII reason without leading or trailing whitespace.
+        lifetime_milliseconds:
+          type: integer
+          minimum: 1
+          maximum: 600000
+          description: Positive JSON integer pause lifetime, bounded to ten minutes.
+    SyncPauseEvidenceResponse:
+      type: object
+      additionalProperties: false
+      unevaluatedProperties: false
+      description: >-
+        Admission receipt only. A 202 response proves the authorized audit and
+        immutable request committed; it does not prove delivery, dispatch, an
+        Edge receipt, or application. requested_at and expires_at are derived
+        whole-millisecond UTC RFC3339 values and expires_at is strictly after
+        requested_at and no more than ten minutes later.
+      x-engram-invariants:
+        - id: admission-only
+          kind: prohibition
+          fields: [authority_evaluated, status]
+          rule: authority_evaluated is false and status does not imply delivery or application.
+        - id: event-lane-continues
+          kind: prohibition
+          fields: [status]
+          rule: Pause controls new Evidence selection only; Event synchronization continues.
+        - id: expiry-window
+          kind: cross-field-order
+          fields: [requested_at, expires_at]
+          rule: expires_at is strictly later and at most 600000 milliseconds after requested_at.
+      required:
+        - contract_version
+        - authority_evaluated
+        - access_profile
+        - receipt_authority
+        - control_request_id
+        - audit_event_id
+        - outcome_id
+        - status
+        - requested_at
+        - expires_at
+        - replayed
+      properties:
+        contract_version: { type: string, const: engram.sync-control/draft-v1 }
+        authority_evaluated: { type: boolean, const: false }
+        access_profile:
+          { type: string, const: engram.local-sync-control-capability/v1 }
+        receipt_authority: { type: string, const: LOCAL_DEVELOPMENT_ONLY }
+        control_request_id:
+          type: string
+          format: uuid
+          pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        audit_event_id:
+          type: string
+          format: uuid
+          pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        outcome_id:
+          oneOf:
+            - type: string
+              format: uuid
+              pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            - type: "null"
+          description: Latest persisted dispatch or terminal outcome, if any.
+        status: { $ref: "#/components/schemas/SyncControlStatus" }
+        requested_at:
+          type: string
+          format: date-time
+          description: Server-derived whole-millisecond UTC RFC3339 timestamp.
+        expires_at:
+          type: string
+          format: date-time
+          description: Server-derived whole-millisecond UTC RFC3339 expiry timestamp.
+        replayed:
+          type: boolean
+          description: True when this response reconciles an exact prior admission.
     ExactInspectorTime:
       type: object
       description: >-

@@ -155,6 +155,35 @@ actor, identity, or content conflicts. Responses are `no-store` and state
 This is local Interface admission, not authentication, production Authority,
 or an Event-construction/signing endpoint.
 
+The first synchronization-control admission path is independently disabled
+unless the server also has:
+
+```text
+ENGRAM_LOCAL_SYNC_CONTROL_CAPABILITY
+```
+
+It has the same 32 to 256 printable-ASCII bound and requires the complete
+PostgreSQL scope configuration. Present exactly one value only in
+`X-Engram-Sync-Control-Capability`; the memory capability never authorizes a
+control. Startup rejects configuration that reuses the same value for the
+memory and sync-control capabilities. The value is hashed in server memory.
+The server exposes one private Draft route:
+
+```text
+POST /v1/sync/{robot_id}/boots/{robot_boot_id}:pause-evidence
+```
+
+Supply exactly one canonical UUIDv7 `Idempotency-Key` and an
+`application/json` body containing only a printable, trimmed `reason` and an
+integer `lifetime_milliseconds` from 1 through 600000. The server derives
+Scope, actor, purpose, trace, and timestamps, then atomically commits the
+dedicated `AUTHORIZED` audit fact and immutable request. HTTP 202 and
+`PENDING_EDGE_CONTACT` mean durable admission only—not dispatch, delivery,
+Edge receipt, or application. Exact retries return the original identities;
+changed reuse conflicts; hidden targets remain non-disclosing. Responses are
+`no-store`. This route is local-development-only, the controlling RFC remains
+Draft, and Retry remains unavailable.
+
 The post-run assessment journal uses PostgreSQL by default. Its Adapter can be
 selected at startup with:
 
@@ -300,8 +329,10 @@ decimal string so valid `uint64` values survive JavaScript unchanged.
 `head_updated_at` is a lease/cursor mutation time, not a heartbeat or last-seen
 signal. The route therefore fixes connectivity to `UNKNOWN` and Edge backlog,
 disk, degraded mode, policy/model versions, and artifact hints to
-`NOT_REPORTED`. Retry and Pause are unavailable because no authorized,
-append-only audited sync-control endpoint exists. The route never returns
+`NOT_REPORTED`. Retry and the Pause UI remain unavailable. A separate
+local-development Pause admission route now records an authorized immutable
+request, but no Hub dispatcher or Edge outcome writer exists yet. The route
+never returns
 cursor tokens, upload ticket tokens, paths, message/batch digests, Evidence
 digests, key references, capability material, or purpose-scope arrays. Its
 `LOCAL_DEVELOPMENT_ONLY` receipts are observations, not production Hub
