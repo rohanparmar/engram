@@ -331,6 +331,11 @@ async fn generated_sync_client_replays_exact_batch_and_closes_cleanly() {
             SyncGoodbye {
                 safe_reason: "fixture complete".to_owned(),
                 clean_shutdown: true,
+                producer_revision: 2,
+                observed_at: Some(prost_types::Timestamp {
+                    seconds: 1_700_000_001,
+                    nanos: 0,
+                }),
             },
             sync_message::Body::Goodbye,
         ))

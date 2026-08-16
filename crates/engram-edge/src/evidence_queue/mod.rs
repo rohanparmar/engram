@@ -1526,6 +1526,15 @@ impl Display for EvidenceQueueError {
 
 impl Error for EvidenceQueueError {}
 
+/// Exact current unresolved Evidence usage from the append-only queue.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct EvidenceQueueUsage {
+    /// Number of unresolved local Evidence descriptors.
+    pub unresolved_evidence: u64,
+    /// Aggregate exact byte size of unresolved Evidence descriptors.
+    pub unresolved_bytes: u64,
+}
+
 /// SQLite-backed Evidence milestone store sharing the `EdgeLedger` file.
 pub struct EvidenceQueue {
     connection: Connection,
@@ -1560,6 +1569,42 @@ impl EvidenceQueue {
         engram_ledger::validate_existing_offline_queue_schema(path)
             .map_err(|error| map_ledger_validation_error(&error))?;
         Ok(Self { connection })
+    }
+
+    /// Counts unresolved Evidence descriptors without applying a pressure
+    /// policy or treating an absent queue as an empty queue.
+    ///
+    /// # Errors
+    ///
+    /// Returns the underlying storage error, or `StorageCorrupt` when a
+    /// persisted count or byte total cannot be represented safely.
+    pub fn usage(&self) -> Result<EvidenceQueueUsage, EvidenceQueueError> {
+        let mut statement = self
+            .connection
+            .prepare(
+                "SELECT byte_size
+                 FROM edge_evidence_queue_items_v1
+                 WHERE ack_receipt_id IS NULL AND scope = ?1
+                 ORDER BY queue_order",
+            )
+            .map_err(map_storage_error)?;
+        let mut rows = statement.query([LOCAL_SCOPE]).map_err(map_storage_error)?;
+        let mut unresolved_evidence = 0_u64;
+        let mut unresolved_bytes = 0_u64;
+        while let Some(row) = rows.next().map_err(map_storage_error)? {
+            let stored_byte_size = row.get::<_, String>(0).map_err(map_storage_error)?;
+            let byte_size = parse_u64_column(&stored_byte_size, 0).map_err(map_storage_error)?;
+            unresolved_evidence = unresolved_evidence
+                .checked_add(1)
+                .ok_or(EvidenceQueueError::StorageCorrupt)?;
+            unresolved_bytes = unresolved_bytes
+                .checked_add(byte_size)
+                .ok_or(EvidenceQueueError::StorageCorrupt)?;
+        }
+        Ok(EvidenceQueueUsage {
+            unresolved_evidence,
+            unresolved_bytes,
+        })
     }
 
     /// Production Evidence admission is unavailable until M1-005 defines its

@@ -145,15 +145,25 @@ strings in the browser contract.
 
 The Sync Inspector is a query-free fleet read over `GET /v1/sync`. It renders
 bounded persisted Hub heads, exact session/cursor facts, durable Event-result
-counts, and the Evidence ticket/observation/durability lifecycle. It calls a
-head update exactly that—never online, last seen, or a heartbeat—and shows
-connectivity as `UNKNOWN`. Edge Event/Evidence backlog, disk, degraded mode,
-policy/model versions, and artifact hints remain `NOT REPORTED` because this
-Hub read model has no accepted durable source for them. Retry and Pause are
-visible but disabled; the page has no mutation handler and explains that an
-authorized, append-only audited control endpoint does not yet exist. Changing
-the API base or in-memory capability clears the prior result, and an older
-overlapping response cannot replace the latest scoped projection.
+counts, and the Evidence ticket/observation/durability lifecycle. For the exact
+active session it can also render a persisted Edge heartbeat or explicit clean
+Goodbye with separate source-observed and Hub-recorded times, authenticated
+transport provenance, exact Event/Evidence backlog counts and bytes, available
+disk bytes, the complete Edge-owned degraded mode/reasons/envelope, and bounded
+artifact-version declarations labelled `DECLARED_ASSERTION`.
+
+`ONLINE` means only that the selected retained lifecycle fact is a heartbeat;
+`OFFLINE` means only that it is an explicit Goodbye. Missing observations,
+abrupt transport loss, and ambiguous multi-boot robot summaries remain
+`UNKNOWN`. A head update remains only a head update, never a heartbeat or
+last-seen signal, and elapsed time never changes these source facts. The current
+reconnect daemon does not open an idle stream solely to emit a heartbeat, so
+this is sync-session lifecycle evidence rather than continuous presence.
+Retry and Pause remain visible but disabled; the page has no mutation handler
+and explains that an authorized, append-only audited control endpoint does not
+yet exist. Changing the API base or in-memory capability clears the prior
+result, and an older overlapping response cannot replace the latest scoped
+projection.
 
 When one boot has rejected or quarantined Event results, the page can lazily
 read

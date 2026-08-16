@@ -38,13 +38,13 @@ function eventTime(seconds) {
 
 function fixture() {
   return {
-    contract_version: "engram.inspector-sync-index/draft-v1",
+    contract_version: "engram.inspector-sync-index/draft-v2",
     authority_evaluated: false,
     access_profile: "engram.local-memory-inspector-capability/v1",
-    observation_profile: "PERSISTED_HUB_FACTS_ONLY",
+    observation_profile: "PERSISTED_HUB_RUNTIME_OBSERVATIONS",
     receipt_authority: "LOCAL_DEVELOPMENT_ONLY",
-    connectivity_status_available: false,
-    edge_runtime_status_available: false,
+    connectivity_status_available: true,
+    edge_runtime_status_available: true,
     controls_available: false,
     robots: [
       {
@@ -58,6 +58,7 @@ function fixture() {
         model_version_status: "NOT_REPORTED",
         artifact_update_hint_status: "NOT_REPORTED",
         controls_available: false,
+        runtime_observation: null,
         active_manifest: {
           active_manifest_version: "2",
           activation_generation: "18446744073709551615",
@@ -101,6 +102,110 @@ function fixture() {
       },
     ],
   };
+}
+
+function runtimeHeartbeatFixture() {
+  const observationId = "01989abc-0000-7000-8000-000000000010";
+  const sessionId = "01989abc-0000-7000-8000-000000000007";
+  const observed = exactTime(1_700_000_010);
+  const recorded = exactTime(1_700_000_000);
+  const heartbeat = {
+    observation_id: observationId,
+    producer_revision: "9",
+    observed_at: observed,
+    recorded_at: recorded,
+    robot_boot_id: BOOT_ID,
+    session_id: sessionId,
+    session_epoch: String(2n ** 64n - 1n),
+    transport: {
+      profile: "WORKLOAD_MTLS",
+      authentication: "WORKLOAD_MTLS_AUTHENTICATED",
+    },
+    provenance: "EDGE_HEARTBEAT_RUNTIME_SNAPSHOT",
+    event_queue: { item_count: "0", byte_count: "0", status: "REPORTED" },
+    evidence_queue: { item_count: "2", byte_count: "4096", status: "REPORTED" },
+    disk: { free_bytes: "0", status: "REPORTED" },
+    degraded: {
+      mode: "VERIFY_ONLY",
+      generation: "4",
+      reasons: [
+        {
+          code: "POLICY_STALE",
+          minimum_mode: "NORMAL",
+          guidance: "refresh policy",
+          recovery_condition: "policy is current",
+        },
+        {
+          code: "AUTHORITY_MISSING",
+          minimum_mode: "VERIFY_ONLY",
+          guidance: "do not dispatch",
+          recovery_condition: "authority is present",
+        },
+      ],
+      envelope: {
+        durable_capture: "NO_ADDITIONAL_RESTRICTION",
+        memory_reads: "REFUSE_MEMORY_DEPENDENT",
+        verification: "REQUIRED",
+        protected_actions: "ABSTAIN_OR_DENY",
+      },
+    },
+    artifacts: [
+      {
+        artifact_name: "controller",
+        version: "1.2.3",
+        content_hash: "0".repeat(64),
+        status: "DECLARED_ASSERTION",
+        source: "DECLARED_ASSERTION",
+      },
+    ],
+  };
+  return {
+    ...fixture(),
+    robots: [
+      {
+        ...fixture().robots[0],
+        connectivity_status: "ONLINE",
+        edge_event_backlog_status: "REPORTED",
+        edge_evidence_backlog_status: "REPORTED",
+        edge_disk_status: "REPORTED",
+        degraded_mode_status: "VERIFY_ONLY",
+        runtime_observation: {
+          lifecycle: {
+            observation_id: observationId,
+            producer_revision: "9",
+            kind: "HEARTBEAT",
+            observed_at: observed,
+            recorded_at: recorded,
+            robot_boot_id: BOOT_ID,
+            session_id: sessionId,
+            session_epoch: String(2n ** 64n - 1n),
+            transport: {
+              profile: "WORKLOAD_MTLS",
+              authentication: "WORKLOAD_MTLS_AUTHENTICATED",
+            },
+            provenance: "PERSISTED_CANONICAL_HEARTBEAT",
+          },
+          heartbeat,
+        },
+      },
+    ],
+  };
+}
+
+function runtimeGoodbyeFixture() {
+  const value = runtimeHeartbeatFixture();
+  const runtime = value.robots[0].runtime_observation;
+  runtime.lifecycle = {
+    ...runtime.lifecycle,
+    observation_id: "01989abc-0000-7000-8000-000000000011",
+    producer_revision: "10",
+    kind: "GOODBYE",
+    observed_at: exactTime(1_700_000_020),
+    recorded_at: exactTime(1_700_000_005),
+    provenance: "PERSISTED_CANONICAL_GOODBYE",
+  };
+  value.robots[0].connectivity_status = "OFFLINE";
+  return value;
 }
 
 function errorFixture(overrides = {}) {
@@ -236,6 +341,65 @@ test("sync Inspector renders Hub facts and explicit source gaps without liveness
   assert.match(html, /Retry unavailable/);
   assert.match(html, /Pause unavailable/);
   assert.doesNotMatch(html, /robot online|last seen/i);
+});
+
+test("sync Inspector validates and renders a persisted heartbeat without losing zero facts", () => {
+  const value = runtimeHeartbeatFixture();
+  assert.doesNotThrow(() => validateSyncIndex(value));
+  const html = renderSyncIndex(value);
+  assert.match(html, /CONNECTIVITY ONLINE/);
+  assert.match(html, /Source observed 2023-11-14T22:13:30\.000000000Z/);
+  assert.match(html, /Hub recorded 2023-11-14T22:13:20\.000000000Z/);
+  assert.match(html, /WORKLOAD_MTLS · WORKLOAD_MTLS_AUTHENTICATED/);
+  assert.match(html, /Unresolved items.*0/s);
+  assert.match(html, /Free bytes.*0/s);
+  assert.match(html, /POLICY_STALE/);
+  assert.match(html, /controller · 1\.2\.3/);
+  assert.match(html, /SHA-256 0{64}/);
+  assert.match(html, /aria-labelledby="sync-robot-/);
+  assert.doesNotMatch(html, /Connectivity unknown/);
+});
+
+test("sync Inspector validates an explicit Goodbye and keeps prior heartbeat provenance distinct", () => {
+  const value = runtimeGoodbyeFixture();
+  assert.doesNotThrow(() => validateSyncIndex(value));
+  const runtime = value.robots[0].runtime_observation;
+  assert.notEqual(runtime.lifecycle.observation_id, runtime.heartbeat.observation_id);
+  const html = renderSyncIndex(value);
+  assert.match(html, /CONNECTIVITY OFFLINE/);
+  assert.match(html, /GOODBYE/);
+  assert.match(html, /Heartbeat runtime facts/);
+  assert.match(html, /PERSISTED_CANONICAL_GOODBYE/);
+});
+
+test("sync runtime validation rejects hostile, noncanonical, and contradictory source facts", () => {
+  const newline = runtimeHeartbeatFixture();
+  newline.robots[0].runtime_observation.heartbeat.degraded.reasons[0].guidance =
+    "safe\nunsafe";
+  assert.throws(() => validateSyncIndex(newline), /bounded ASCII runtime text/i);
+
+  const duplicateArtifact = runtimeHeartbeatFixture();
+  duplicateArtifact.robots[0].runtime_observation.heartbeat.artifacts.push({
+    ...duplicateArtifact.robots[0].runtime_observation.heartbeat.artifacts[0],
+    version: "1.2.4",
+  });
+  assert.throws(() => validateSyncIndex(duplicateArtifact), /unique artifact names/i);
+
+  const badTransport = runtimeHeartbeatFixture();
+  badTransport.robots[0].runtime_observation.heartbeat.transport.authentication =
+    "LOCAL_DEVELOPMENT_ONLY";
+  assert.throws(() => validateSyncIndex(badTransport), /transport and authentication/i);
+
+  const badNanos = runtimeGoodbyeFixture();
+  badNanos.robots[0].runtime_observation.heartbeat.recorded_at = {
+    seconds: "1700000005",
+    nanos: 9,
+    rfc3339: "2023-11-14T22:13:25.000000009Z",
+  };
+  assert.throws(
+    () => validateSyncIndex(badNanos),
+    /Goodbye lifecycle cannot precede|persisted heartbeat/i,
+  );
 });
 
 test("Event failure explanation is lazy, exact-boot named, and only offered for failures", () => {
@@ -526,10 +690,10 @@ test("sync Inspector rejects fabricated authority, liveness, controls, and malfo
       value.authority_evaluated = true;
     },
     (value) => {
-      value.connectivity_status_available = true;
+      value.connectivity_status_available = false;
     },
     (value) => {
-      value.robots[0].connectivity_status = "ONLINE";
+      value.robots[0].connectivity_status = "INVALID";
     },
     (value) => {
       value.robots[0].controls_available = true;
@@ -811,4 +975,19 @@ test("contract-valid long diagnostic versions wrap instead of clipping", async (
     "utf8",
   );
   assert.match(css, /\.sync-(?:robot|boot) dd[^}]*overflow-wrap:\s*anywhere/s);
+});
+
+test("page copy does not overwrite persisted runtime facts with a global unknown claim", async () => {
+  const [html, script] = await Promise.all([
+    readFile(new URL("../app/sync/index.html", import.meta.url), "utf8"),
+    readFile(new URL("../app/sync/app.js", import.meta.url), "utf8"),
+  ]);
+
+  assert.doesNotMatch(html, /without inventing robot liveness\s+or Edge runtime state/);
+  assert.doesNotMatch(
+    script,
+    /Connectivity and Edge runtime state remain unknown/,
+  );
+  assert.match(html, /retained Edge runtime\s+observations/);
+  assert.match(script, /not present-tense reachability/);
 });

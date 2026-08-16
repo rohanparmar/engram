@@ -66,6 +66,22 @@ enum BackpressureDirective : int;
 extern const uint32_t BackpressureDirective_internal_data_[];
 enum Compression : int;
 extern const uint32_t Compression_internal_data_[];
+enum EdgeRuntimeArtifactStatus : int;
+extern const uint32_t EdgeRuntimeArtifactStatus_internal_data_[];
+enum EdgeRuntimeDegradedMode : int;
+extern const uint32_t EdgeRuntimeDegradedMode_internal_data_[];
+enum EdgeRuntimeDegradedReasonCode : int;
+extern const uint32_t EdgeRuntimeDegradedReasonCode_internal_data_[];
+enum EdgeRuntimeDurableCapturePosture : int;
+extern const uint32_t EdgeRuntimeDurableCapturePosture_internal_data_[];
+enum EdgeRuntimeMemoryReadPosture : int;
+extern const uint32_t EdgeRuntimeMemoryReadPosture_internal_data_[];
+enum EdgeRuntimeObservationStatus : int;
+extern const uint32_t EdgeRuntimeObservationStatus_internal_data_[];
+enum EdgeRuntimeProtectedActionPosture : int;
+extern const uint32_t EdgeRuntimeProtectedActionPosture_internal_data_[];
+enum EdgeRuntimeVerificationPosture : int;
+extern const uint32_t EdgeRuntimeVerificationPosture_internal_data_[];
 enum EventAdmissionScope : int;
 extern const uint32_t EventAdmissionScope_internal_data_[];
 enum EventAppendReasonCode : int;
@@ -103,6 +119,62 @@ extern ArtifactPackageAckGlobalsTypeInternal ArtifactPackageAck_globals_;
 extern const ::google::protobuf::internal::ClassDataFull ArtifactPackageAck_class_data_;
 #else
 extern const ArtifactPackageAckGlobalsTypeInternal ArtifactPackageAck_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+class EdgeRuntimeBacklog;
+struct EdgeRuntimeBacklogGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern EdgeRuntimeBacklogGlobalsTypeInternal EdgeRuntimeBacklog_globals_;
+extern const ::google::protobuf::internal::ClassDataFull EdgeRuntimeBacklog_class_data_;
+#else
+extern const EdgeRuntimeBacklogGlobalsTypeInternal EdgeRuntimeBacklog_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+class EdgeRuntimeDeclaredArtifact;
+struct EdgeRuntimeDeclaredArtifactGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern EdgeRuntimeDeclaredArtifactGlobalsTypeInternal EdgeRuntimeDeclaredArtifact_globals_;
+extern const ::google::protobuf::internal::ClassDataFull EdgeRuntimeDeclaredArtifact_class_data_;
+#else
+extern const EdgeRuntimeDeclaredArtifactGlobalsTypeInternal EdgeRuntimeDeclaredArtifact_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+class EdgeRuntimeDegradedReason;
+struct EdgeRuntimeDegradedReasonGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern EdgeRuntimeDegradedReasonGlobalsTypeInternal EdgeRuntimeDegradedReason_globals_;
+extern const ::google::protobuf::internal::ClassDataFull EdgeRuntimeDegradedReason_class_data_;
+#else
+extern const EdgeRuntimeDegradedReasonGlobalsTypeInternal EdgeRuntimeDegradedReason_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+class EdgeRuntimeDegradedSnapshot;
+struct EdgeRuntimeDegradedSnapshotGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern EdgeRuntimeDegradedSnapshotGlobalsTypeInternal EdgeRuntimeDegradedSnapshot_globals_;
+extern const ::google::protobuf::internal::ClassDataFull EdgeRuntimeDegradedSnapshot_class_data_;
+#else
+extern const EdgeRuntimeDegradedSnapshotGlobalsTypeInternal EdgeRuntimeDegradedSnapshot_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+class EdgeRuntimeDisk;
+struct EdgeRuntimeDiskGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern EdgeRuntimeDiskGlobalsTypeInternal EdgeRuntimeDisk_globals_;
+extern const ::google::protobuf::internal::ClassDataFull EdgeRuntimeDisk_class_data_;
+#else
+extern const EdgeRuntimeDiskGlobalsTypeInternal EdgeRuntimeDisk_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+class EdgeRuntimeObservation;
+struct EdgeRuntimeObservationGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern EdgeRuntimeObservationGlobalsTypeInternal EdgeRuntimeObservation_globals_;
+extern const ::google::protobuf::internal::ClassDataFull EdgeRuntimeObservation_class_data_;
+#else
+extern const EdgeRuntimeObservationGlobalsTypeInternal EdgeRuntimeObservation_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+class EdgeRuntimeOperationalEnvelope;
+struct EdgeRuntimeOperationalEnvelopeGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern EdgeRuntimeOperationalEnvelopeGlobalsTypeInternal EdgeRuntimeOperationalEnvelope_globals_;
+extern const ::google::protobuf::internal::ClassDataFull EdgeRuntimeOperationalEnvelope_class_data_;
+#else
+extern const EdgeRuntimeOperationalEnvelopeGlobalsTypeInternal EdgeRuntimeOperationalEnvelope_globals_;
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 class EventAppendResult;
 struct EventAppendResultGlobalsTypeInternal;
@@ -357,6 +429,30 @@ internal::EnumTraitsT<::engram::v1::BackpressureDirective_internal_data_>
 template <>
 internal::EnumTraitsT<::engram::v1::Compression_internal_data_>
     internal::EnumTraitsImpl::value<::engram::v1::Compression>;
+template <>
+internal::EnumTraitsT<::engram::v1::EdgeRuntimeArtifactStatus_internal_data_>
+    internal::EnumTraitsImpl::value<::engram::v1::EdgeRuntimeArtifactStatus>;
+template <>
+internal::EnumTraitsT<::engram::v1::EdgeRuntimeDegradedMode_internal_data_>
+    internal::EnumTraitsImpl::value<::engram::v1::EdgeRuntimeDegradedMode>;
+template <>
+internal::EnumTraitsT<::engram::v1::EdgeRuntimeDegradedReasonCode_internal_data_>
+    internal::EnumTraitsImpl::value<::engram::v1::EdgeRuntimeDegradedReasonCode>;
+template <>
+internal::EnumTraitsT<::engram::v1::EdgeRuntimeDurableCapturePosture_internal_data_>
+    internal::EnumTraitsImpl::value<::engram::v1::EdgeRuntimeDurableCapturePosture>;
+template <>
+internal::EnumTraitsT<::engram::v1::EdgeRuntimeMemoryReadPosture_internal_data_>
+    internal::EnumTraitsImpl::value<::engram::v1::EdgeRuntimeMemoryReadPosture>;
+template <>
+internal::EnumTraitsT<::engram::v1::EdgeRuntimeObservationStatus_internal_data_>
+    internal::EnumTraitsImpl::value<::engram::v1::EdgeRuntimeObservationStatus>;
+template <>
+internal::EnumTraitsT<::engram::v1::EdgeRuntimeProtectedActionPosture_internal_data_>
+    internal::EnumTraitsImpl::value<::engram::v1::EdgeRuntimeProtectedActionPosture>;
+template <>
+internal::EnumTraitsT<::engram::v1::EdgeRuntimeVerificationPosture_internal_data_>
+    internal::EnumTraitsImpl::value<::engram::v1::EdgeRuntimeVerificationPosture>;
 template <>
 internal::EnumTraitsT<::engram::v1::EventAdmissionScope_internal_data_>
     internal::EnumTraitsImpl::value<::engram::v1::EventAdmissionScope>;
@@ -817,6 +913,356 @@ template <>
   return ::google::protobuf::internal::ParseNamedEnum<SyncDirectiveStatus>(SyncDirectiveStatus_descriptor(), name,
                                            value);
 }
+enum EdgeRuntimeObservationStatus : int {
+  EDGE_RUNTIME_OBSERVATION_STATUS_UNSPECIFIED = 0,
+  EDGE_RUNTIME_OBSERVATION_STATUS_REPORTED = 1,
+  EDGE_RUNTIME_OBSERVATION_STATUS_UNKNOWN = 2,
+  EDGE_RUNTIME_OBSERVATION_STATUS_NOT_REPORTED = 3,
+  EdgeRuntimeObservationStatus_INT_MIN_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::min(),
+  EdgeRuntimeObservationStatus_INT_MAX_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::max(),
+};
+
+extern const uint32_t EdgeRuntimeObservationStatus_internal_data_[];
+inline constexpr EdgeRuntimeObservationStatus EdgeRuntimeObservationStatus_MIN =
+    static_cast<EdgeRuntimeObservationStatus>(0);
+inline constexpr EdgeRuntimeObservationStatus EdgeRuntimeObservationStatus_MAX =
+    static_cast<EdgeRuntimeObservationStatus>(3);
+[[nodiscard]] inline bool EdgeRuntimeObservationStatus_IsValid(int value) {
+  return 0 <= value && value <= 3;
+}
+inline constexpr int EdgeRuntimeObservationStatus_ARRAYSIZE = 3 + 1;
+[[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
+EdgeRuntimeObservationStatus_descriptor();
+[[nodiscard]] inline auto ProtobufInternalGetEnumDescriptor(EdgeRuntimeObservationStatus) {
+  return EdgeRuntimeObservationStatus_descriptor();
+}
+template <typename T>
+[[nodiscard]] const ::std::string& EdgeRuntimeObservationStatus_Name(T value) {
+  static_assert(::std::is_same<T, EdgeRuntimeObservationStatus>::value ||
+                    ::std::is_integral<T>::value,
+                "Incorrect type passed to EdgeRuntimeObservationStatus_Name().");
+  return EdgeRuntimeObservationStatus_Name(static_cast<EdgeRuntimeObservationStatus>(value));
+}
+template <>
+[[nodiscard]] inline const ::std::string& EdgeRuntimeObservationStatus_Name(EdgeRuntimeObservationStatus value) {
+  return ::google::protobuf::internal::NameOfDenseEnum<EdgeRuntimeObservationStatus_descriptor, 0, 3>(
+      static_cast<int>(value));
+}
+[[nodiscard]] inline bool EdgeRuntimeObservationStatus_Parse(
+    ::absl::string_view name, EdgeRuntimeObservationStatus* PROTOBUF_NONNULL value) {
+  return ::google::protobuf::internal::ParseNamedEnum<EdgeRuntimeObservationStatus>(EdgeRuntimeObservationStatus_descriptor(), name,
+                                           value);
+}
+enum EdgeRuntimeDegradedMode : int {
+  EDGE_RUNTIME_DEGRADED_MODE_UNSPECIFIED = 0,
+  EDGE_RUNTIME_DEGRADED_MODE_NORMAL = 1,
+  EDGE_RUNTIME_DEGRADED_MODE_OFFLINE_READY = 2,
+  EDGE_RUNTIME_DEGRADED_MODE_VERIFY_ONLY = 3,
+  EDGE_RUNTIME_DEGRADED_MODE_ABSTAIN_PROTECTED = 4,
+  EDGE_RUNTIME_DEGRADED_MODE_SAFE_STOP_MEMORY = 5,
+  EdgeRuntimeDegradedMode_INT_MIN_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::min(),
+  EdgeRuntimeDegradedMode_INT_MAX_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::max(),
+};
+
+extern const uint32_t EdgeRuntimeDegradedMode_internal_data_[];
+inline constexpr EdgeRuntimeDegradedMode EdgeRuntimeDegradedMode_MIN =
+    static_cast<EdgeRuntimeDegradedMode>(0);
+inline constexpr EdgeRuntimeDegradedMode EdgeRuntimeDegradedMode_MAX =
+    static_cast<EdgeRuntimeDegradedMode>(5);
+[[nodiscard]] inline bool EdgeRuntimeDegradedMode_IsValid(int value) {
+  return 0 <= value && value <= 5;
+}
+inline constexpr int EdgeRuntimeDegradedMode_ARRAYSIZE = 5 + 1;
+[[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
+EdgeRuntimeDegradedMode_descriptor();
+[[nodiscard]] inline auto ProtobufInternalGetEnumDescriptor(EdgeRuntimeDegradedMode) {
+  return EdgeRuntimeDegradedMode_descriptor();
+}
+template <typename T>
+[[nodiscard]] const ::std::string& EdgeRuntimeDegradedMode_Name(T value) {
+  static_assert(::std::is_same<T, EdgeRuntimeDegradedMode>::value ||
+                    ::std::is_integral<T>::value,
+                "Incorrect type passed to EdgeRuntimeDegradedMode_Name().");
+  return EdgeRuntimeDegradedMode_Name(static_cast<EdgeRuntimeDegradedMode>(value));
+}
+template <>
+[[nodiscard]] inline const ::std::string& EdgeRuntimeDegradedMode_Name(EdgeRuntimeDegradedMode value) {
+  return ::google::protobuf::internal::NameOfDenseEnum<EdgeRuntimeDegradedMode_descriptor, 0, 5>(
+      static_cast<int>(value));
+}
+[[nodiscard]] inline bool EdgeRuntimeDegradedMode_Parse(
+    ::absl::string_view name, EdgeRuntimeDegradedMode* PROTOBUF_NONNULL value) {
+  return ::google::protobuf::internal::ParseNamedEnum<EdgeRuntimeDegradedMode>(EdgeRuntimeDegradedMode_descriptor(), name,
+                                           value);
+}
+enum EdgeRuntimeDegradedReasonCode : int {
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_UNSPECIFIED = 0,
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_HUB_DISCONNECTED = 1,
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_POLICY_MISSING = 2,
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_POLICY_STALE = 3,
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_AUTHORITY_MISSING = 4,
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_AUTHORITY_STALE = 5,
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_REQUIRED_MODEL_UNAVAILABLE = 6,
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_CALIBRATION_STALE = 7,
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_EVIDENCE_UNAVAILABLE = 8,
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_CLOCK_UNCERTAIN = 9,
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_STORAGE_CONSTRAINED = 10,
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_STORAGE_CRITICAL = 11,
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_SENSOR_UNAVAILABLE = 12,
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_STATE_INVARIANT_VIOLATION = 13,
+  EdgeRuntimeDegradedReasonCode_INT_MIN_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::min(),
+  EdgeRuntimeDegradedReasonCode_INT_MAX_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::max(),
+};
+
+extern const uint32_t EdgeRuntimeDegradedReasonCode_internal_data_[];
+inline constexpr EdgeRuntimeDegradedReasonCode EdgeRuntimeDegradedReasonCode_MIN =
+    static_cast<EdgeRuntimeDegradedReasonCode>(0);
+inline constexpr EdgeRuntimeDegradedReasonCode EdgeRuntimeDegradedReasonCode_MAX =
+    static_cast<EdgeRuntimeDegradedReasonCode>(13);
+[[nodiscard]] inline bool EdgeRuntimeDegradedReasonCode_IsValid(int value) {
+  return 0 <= value && value <= 13;
+}
+inline constexpr int EdgeRuntimeDegradedReasonCode_ARRAYSIZE = 13 + 1;
+[[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
+EdgeRuntimeDegradedReasonCode_descriptor();
+[[nodiscard]] inline auto ProtobufInternalGetEnumDescriptor(EdgeRuntimeDegradedReasonCode) {
+  return EdgeRuntimeDegradedReasonCode_descriptor();
+}
+template <typename T>
+[[nodiscard]] const ::std::string& EdgeRuntimeDegradedReasonCode_Name(T value) {
+  static_assert(::std::is_same<T, EdgeRuntimeDegradedReasonCode>::value ||
+                    ::std::is_integral<T>::value,
+                "Incorrect type passed to EdgeRuntimeDegradedReasonCode_Name().");
+  return EdgeRuntimeDegradedReasonCode_Name(static_cast<EdgeRuntimeDegradedReasonCode>(value));
+}
+template <>
+[[nodiscard]] inline const ::std::string& EdgeRuntimeDegradedReasonCode_Name(EdgeRuntimeDegradedReasonCode value) {
+  return ::google::protobuf::internal::NameOfDenseEnum<EdgeRuntimeDegradedReasonCode_descriptor, 0, 13>(
+      static_cast<int>(value));
+}
+[[nodiscard]] inline bool EdgeRuntimeDegradedReasonCode_Parse(
+    ::absl::string_view name, EdgeRuntimeDegradedReasonCode* PROTOBUF_NONNULL value) {
+  return ::google::protobuf::internal::ParseNamedEnum<EdgeRuntimeDegradedReasonCode>(EdgeRuntimeDegradedReasonCode_descriptor(), name,
+                                           value);
+}
+enum EdgeRuntimeDurableCapturePosture : int {
+  EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_UNSPECIFIED = 0,
+  EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_NO_ADDITIONAL_RESTRICTION = 1,
+  EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_METADATA_ONLY = 2,
+  EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_REFUSE_NEW_CANONICAL_WRITES = 3,
+  EdgeRuntimeDurableCapturePosture_INT_MIN_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::min(),
+  EdgeRuntimeDurableCapturePosture_INT_MAX_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::max(),
+};
+
+extern const uint32_t EdgeRuntimeDurableCapturePosture_internal_data_[];
+inline constexpr EdgeRuntimeDurableCapturePosture EdgeRuntimeDurableCapturePosture_MIN =
+    static_cast<EdgeRuntimeDurableCapturePosture>(0);
+inline constexpr EdgeRuntimeDurableCapturePosture EdgeRuntimeDurableCapturePosture_MAX =
+    static_cast<EdgeRuntimeDurableCapturePosture>(3);
+[[nodiscard]] inline bool EdgeRuntimeDurableCapturePosture_IsValid(int value) {
+  return 0 <= value && value <= 3;
+}
+inline constexpr int EdgeRuntimeDurableCapturePosture_ARRAYSIZE = 3 + 1;
+[[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
+EdgeRuntimeDurableCapturePosture_descriptor();
+[[nodiscard]] inline auto ProtobufInternalGetEnumDescriptor(EdgeRuntimeDurableCapturePosture) {
+  return EdgeRuntimeDurableCapturePosture_descriptor();
+}
+template <typename T>
+[[nodiscard]] const ::std::string& EdgeRuntimeDurableCapturePosture_Name(T value) {
+  static_assert(::std::is_same<T, EdgeRuntimeDurableCapturePosture>::value ||
+                    ::std::is_integral<T>::value,
+                "Incorrect type passed to EdgeRuntimeDurableCapturePosture_Name().");
+  return EdgeRuntimeDurableCapturePosture_Name(static_cast<EdgeRuntimeDurableCapturePosture>(value));
+}
+template <>
+[[nodiscard]] inline const ::std::string& EdgeRuntimeDurableCapturePosture_Name(EdgeRuntimeDurableCapturePosture value) {
+  return ::google::protobuf::internal::NameOfDenseEnum<EdgeRuntimeDurableCapturePosture_descriptor, 0, 3>(
+      static_cast<int>(value));
+}
+[[nodiscard]] inline bool EdgeRuntimeDurableCapturePosture_Parse(
+    ::absl::string_view name, EdgeRuntimeDurableCapturePosture* PROTOBUF_NONNULL value) {
+  return ::google::protobuf::internal::ParseNamedEnum<EdgeRuntimeDurableCapturePosture>(EdgeRuntimeDurableCapturePosture_descriptor(), name,
+                                           value);
+}
+enum EdgeRuntimeMemoryReadPosture : int {
+  EDGE_RUNTIME_MEMORY_READ_POSTURE_UNSPECIFIED = 0,
+  EDGE_RUNTIME_MEMORY_READ_POSTURE_NO_ADDITIONAL_RESTRICTION = 1,
+  EDGE_RUNTIME_MEMORY_READ_POSTURE_REFUSE_MEMORY_DEPENDENT = 2,
+  EdgeRuntimeMemoryReadPosture_INT_MIN_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::min(),
+  EdgeRuntimeMemoryReadPosture_INT_MAX_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::max(),
+};
+
+extern const uint32_t EdgeRuntimeMemoryReadPosture_internal_data_[];
+inline constexpr EdgeRuntimeMemoryReadPosture EdgeRuntimeMemoryReadPosture_MIN =
+    static_cast<EdgeRuntimeMemoryReadPosture>(0);
+inline constexpr EdgeRuntimeMemoryReadPosture EdgeRuntimeMemoryReadPosture_MAX =
+    static_cast<EdgeRuntimeMemoryReadPosture>(2);
+[[nodiscard]] inline bool EdgeRuntimeMemoryReadPosture_IsValid(int value) {
+  return 0 <= value && value <= 2;
+}
+inline constexpr int EdgeRuntimeMemoryReadPosture_ARRAYSIZE = 2 + 1;
+[[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
+EdgeRuntimeMemoryReadPosture_descriptor();
+[[nodiscard]] inline auto ProtobufInternalGetEnumDescriptor(EdgeRuntimeMemoryReadPosture) {
+  return EdgeRuntimeMemoryReadPosture_descriptor();
+}
+template <typename T>
+[[nodiscard]] const ::std::string& EdgeRuntimeMemoryReadPosture_Name(T value) {
+  static_assert(::std::is_same<T, EdgeRuntimeMemoryReadPosture>::value ||
+                    ::std::is_integral<T>::value,
+                "Incorrect type passed to EdgeRuntimeMemoryReadPosture_Name().");
+  return EdgeRuntimeMemoryReadPosture_Name(static_cast<EdgeRuntimeMemoryReadPosture>(value));
+}
+template <>
+[[nodiscard]] inline const ::std::string& EdgeRuntimeMemoryReadPosture_Name(EdgeRuntimeMemoryReadPosture value) {
+  return ::google::protobuf::internal::NameOfDenseEnum<EdgeRuntimeMemoryReadPosture_descriptor, 0, 2>(
+      static_cast<int>(value));
+}
+[[nodiscard]] inline bool EdgeRuntimeMemoryReadPosture_Parse(
+    ::absl::string_view name, EdgeRuntimeMemoryReadPosture* PROTOBUF_NONNULL value) {
+  return ::google::protobuf::internal::ParseNamedEnum<EdgeRuntimeMemoryReadPosture>(EdgeRuntimeMemoryReadPosture_descriptor(), name,
+                                           value);
+}
+enum EdgeRuntimeVerificationPosture : int {
+  EDGE_RUNTIME_VERIFICATION_POSTURE_UNSPECIFIED = 0,
+  EDGE_RUNTIME_VERIFICATION_POSTURE_NOT_CONFIGURED = 1,
+  EDGE_RUNTIME_VERIFICATION_POSTURE_NO_ADDITIONAL_RESTRICTION = 2,
+  EDGE_RUNTIME_VERIFICATION_POSTURE_REQUIRED = 3,
+  EDGE_RUNTIME_VERIFICATION_POSTURE_UNAVAILABLE = 4,
+  EDGE_RUNTIME_VERIFICATION_POSTURE_REFUSE_MEMORY_DEPENDENT = 5,
+  EdgeRuntimeVerificationPosture_INT_MIN_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::min(),
+  EdgeRuntimeVerificationPosture_INT_MAX_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::max(),
+};
+
+extern const uint32_t EdgeRuntimeVerificationPosture_internal_data_[];
+inline constexpr EdgeRuntimeVerificationPosture EdgeRuntimeVerificationPosture_MIN =
+    static_cast<EdgeRuntimeVerificationPosture>(0);
+inline constexpr EdgeRuntimeVerificationPosture EdgeRuntimeVerificationPosture_MAX =
+    static_cast<EdgeRuntimeVerificationPosture>(5);
+[[nodiscard]] inline bool EdgeRuntimeVerificationPosture_IsValid(int value) {
+  return 0 <= value && value <= 5;
+}
+inline constexpr int EdgeRuntimeVerificationPosture_ARRAYSIZE = 5 + 1;
+[[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
+EdgeRuntimeVerificationPosture_descriptor();
+[[nodiscard]] inline auto ProtobufInternalGetEnumDescriptor(EdgeRuntimeVerificationPosture) {
+  return EdgeRuntimeVerificationPosture_descriptor();
+}
+template <typename T>
+[[nodiscard]] const ::std::string& EdgeRuntimeVerificationPosture_Name(T value) {
+  static_assert(::std::is_same<T, EdgeRuntimeVerificationPosture>::value ||
+                    ::std::is_integral<T>::value,
+                "Incorrect type passed to EdgeRuntimeVerificationPosture_Name().");
+  return EdgeRuntimeVerificationPosture_Name(static_cast<EdgeRuntimeVerificationPosture>(value));
+}
+template <>
+[[nodiscard]] inline const ::std::string& EdgeRuntimeVerificationPosture_Name(EdgeRuntimeVerificationPosture value) {
+  return ::google::protobuf::internal::NameOfDenseEnum<EdgeRuntimeVerificationPosture_descriptor, 0, 5>(
+      static_cast<int>(value));
+}
+[[nodiscard]] inline bool EdgeRuntimeVerificationPosture_Parse(
+    ::absl::string_view name, EdgeRuntimeVerificationPosture* PROTOBUF_NONNULL value) {
+  return ::google::protobuf::internal::ParseNamedEnum<EdgeRuntimeVerificationPosture>(EdgeRuntimeVerificationPosture_descriptor(), name,
+                                           value);
+}
+enum EdgeRuntimeProtectedActionPosture : int {
+  EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_UNSPECIFIED = 0,
+  EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_NOT_CONFIGURED = 1,
+  EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_NO_ADDITIONAL_RESTRICTION = 2,
+  EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_OFFLINE_CAPABLE_ONLY = 3,
+  EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_INDEPENDENT_VERIFICATION_REQUIRED = 4,
+  EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_ABSTAIN_OR_DENY = 5,
+  EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_REFUSE_MEMORY_DEPENDENT = 6,
+  EdgeRuntimeProtectedActionPosture_INT_MIN_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::min(),
+  EdgeRuntimeProtectedActionPosture_INT_MAX_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::max(),
+};
+
+extern const uint32_t EdgeRuntimeProtectedActionPosture_internal_data_[];
+inline constexpr EdgeRuntimeProtectedActionPosture EdgeRuntimeProtectedActionPosture_MIN =
+    static_cast<EdgeRuntimeProtectedActionPosture>(0);
+inline constexpr EdgeRuntimeProtectedActionPosture EdgeRuntimeProtectedActionPosture_MAX =
+    static_cast<EdgeRuntimeProtectedActionPosture>(6);
+[[nodiscard]] inline bool EdgeRuntimeProtectedActionPosture_IsValid(int value) {
+  return 0 <= value && value <= 6;
+}
+inline constexpr int EdgeRuntimeProtectedActionPosture_ARRAYSIZE = 6 + 1;
+[[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
+EdgeRuntimeProtectedActionPosture_descriptor();
+[[nodiscard]] inline auto ProtobufInternalGetEnumDescriptor(EdgeRuntimeProtectedActionPosture) {
+  return EdgeRuntimeProtectedActionPosture_descriptor();
+}
+template <typename T>
+[[nodiscard]] const ::std::string& EdgeRuntimeProtectedActionPosture_Name(T value) {
+  static_assert(::std::is_same<T, EdgeRuntimeProtectedActionPosture>::value ||
+                    ::std::is_integral<T>::value,
+                "Incorrect type passed to EdgeRuntimeProtectedActionPosture_Name().");
+  return EdgeRuntimeProtectedActionPosture_Name(static_cast<EdgeRuntimeProtectedActionPosture>(value));
+}
+template <>
+[[nodiscard]] inline const ::std::string& EdgeRuntimeProtectedActionPosture_Name(EdgeRuntimeProtectedActionPosture value) {
+  return ::google::protobuf::internal::NameOfDenseEnum<EdgeRuntimeProtectedActionPosture_descriptor, 0, 6>(
+      static_cast<int>(value));
+}
+[[nodiscard]] inline bool EdgeRuntimeProtectedActionPosture_Parse(
+    ::absl::string_view name, EdgeRuntimeProtectedActionPosture* PROTOBUF_NONNULL value) {
+  return ::google::protobuf::internal::ParseNamedEnum<EdgeRuntimeProtectedActionPosture>(EdgeRuntimeProtectedActionPosture_descriptor(), name,
+                                           value);
+}
+enum EdgeRuntimeArtifactStatus : int {
+  EDGE_RUNTIME_ARTIFACT_STATUS_UNSPECIFIED = 0,
+  EDGE_RUNTIME_ARTIFACT_STATUS_DECLARED_ASSERTION = 1,
+  EdgeRuntimeArtifactStatus_INT_MIN_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::min(),
+  EdgeRuntimeArtifactStatus_INT_MAX_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::max(),
+};
+
+extern const uint32_t EdgeRuntimeArtifactStatus_internal_data_[];
+inline constexpr EdgeRuntimeArtifactStatus EdgeRuntimeArtifactStatus_MIN =
+    static_cast<EdgeRuntimeArtifactStatus>(0);
+inline constexpr EdgeRuntimeArtifactStatus EdgeRuntimeArtifactStatus_MAX =
+    static_cast<EdgeRuntimeArtifactStatus>(1);
+[[nodiscard]] inline bool EdgeRuntimeArtifactStatus_IsValid(int value) {
+  return 0 <= value && value <= 1;
+}
+inline constexpr int EdgeRuntimeArtifactStatus_ARRAYSIZE = 1 + 1;
+[[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
+EdgeRuntimeArtifactStatus_descriptor();
+[[nodiscard]] inline auto ProtobufInternalGetEnumDescriptor(EdgeRuntimeArtifactStatus) {
+  return EdgeRuntimeArtifactStatus_descriptor();
+}
+template <typename T>
+[[nodiscard]] const ::std::string& EdgeRuntimeArtifactStatus_Name(T value) {
+  static_assert(::std::is_same<T, EdgeRuntimeArtifactStatus>::value ||
+                    ::std::is_integral<T>::value,
+                "Incorrect type passed to EdgeRuntimeArtifactStatus_Name().");
+  return EdgeRuntimeArtifactStatus_Name(static_cast<EdgeRuntimeArtifactStatus>(value));
+}
+template <>
+[[nodiscard]] inline const ::std::string& EdgeRuntimeArtifactStatus_Name(EdgeRuntimeArtifactStatus value) {
+  return ::google::protobuf::internal::NameOfDenseEnum<EdgeRuntimeArtifactStatus_descriptor, 0, 1>(
+      static_cast<int>(value));
+}
+[[nodiscard]] inline bool EdgeRuntimeArtifactStatus_Parse(
+    ::absl::string_view name, EdgeRuntimeArtifactStatus* PROTOBUF_NONNULL value) {
+  return ::google::protobuf::internal::ParseNamedEnum<EdgeRuntimeArtifactStatus>(EdgeRuntimeArtifactStatus_descriptor(), name,
+                                           value);
+}
 using ::google::protobuf::internal::generated_enum::AbslParseFlag;
 using ::google::protobuf::internal::generated_enum::AbslUnparseFlag;
 
@@ -1104,224 +1550,6 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SyncSession final : public ::google
     ::google::protobuf::internal::ArenaStringPtr robot_id_;
     ::google::protobuf::internal::ArenaStringPtr robot_boot_id_;
     ::uint64_t session_epoch_;
-    PROTOBUF_TSAN_DECLARE_MEMBER
-  };
-  union { Impl_ _impl_; };
-  friend struct ::TableStruct_engram_2fv1_2fsync_2eproto;
-};
-// -------------------------------------------------------------------
-
-class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SyncGoodbye final : public ::google::protobuf::Message
-/* @@protoc_insertion_point(class_definition:engram.v1.SyncGoodbye) */ {
- public:
-  inline SyncGoodbye() : SyncGoodbye(nullptr) {}
-  ~SyncGoodbye() PROTOBUF_FINAL;
-
-#if defined(PROTOBUF_CUSTOM_VTABLE)
-  void operator delete(SyncGoodbye* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
-    SharedDtor(*msg);
-    ::google::protobuf::internal::SizedDelete(msg, sizeof(SyncGoodbye));
-  }
-#endif
-
-  template <typename = void>
-  explicit constexpr SyncGoodbye(::google::protobuf::internal::ConstantInitialized,
-                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
-                               class_data);
-
-  inline SyncGoodbye(const SyncGoodbye& from) : SyncGoodbye(nullptr, from) {}
-  inline SyncGoodbye(SyncGoodbye&& from) noexcept : SyncGoodbye(nullptr, ::std::move(from)) {}
-  inline SyncGoodbye& operator=(const SyncGoodbye& from) {
-    CopyFrom(from);
-    return *this;
-  }
-  inline SyncGoodbye& operator=(SyncGoodbye&& from) noexcept {
-    if (this == &from) return *this;
-    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
-      InternalSwap(&from);
-    } else {
-      CopyFrom(from);
-    }
-    return *this;
-  }
-
-  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
-      ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
-  }
-  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
-  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
-  }
-
-  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
-    return GetDescriptor();
-  }
-  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
-  GetDescriptor() {
-    return default_instance().GetMetadata().descriptor;
-  }
-  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
-    return default_instance().GetMetadata().reflection;
-  }
-  [[nodiscard]] static const SyncGoodbye& default_instance() {
-    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SyncGoodbye>(&SyncGoodbye_globals_);
-  }
-  static constexpr int kIndexInFileMessages = 31;
-  friend void swap(SyncGoodbye& a, SyncGoodbye& b) { a.Swap(&b); }
-  inline void Swap(SyncGoodbye* PROTOBUF_NONNULL other) {
-    if (other == this) return;
-    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
-      InternalSwap(other);
-    } else {
-      ::google::protobuf::internal::GenericSwap(this, other);
-    }
-  }
-  void UnsafeArenaSwap(SyncGoodbye* PROTOBUF_NONNULL other) {
-    if (other == this) return;
-    ABSL_DCHECK(GetArena() == other->GetArena());
-    InternalSwap(other);
-  }
-
-  // implements Message ----------------------------------------------
-
-  [[nodiscard]] SyncGoodbye* PROTOBUF_NONNULL
-  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
-    return ::google::protobuf::Message::DefaultConstruct<SyncGoodbye>(arena);
-  }
-  using ::google::protobuf::Message::CopyFrom;
-  void CopyFrom(const SyncGoodbye& from);
-  using ::google::protobuf::Message::MergeFrom;
-  void MergeFrom(const SyncGoodbye& from) { SyncGoodbye::MergeImpl(*this, from); }
-
-  private:
-  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
-                        const ::google::protobuf::MessageLite& from_msg);
-
-  public:
-  [[nodiscard]] bool IsInitialized() const {
-    return true;
-  }
-  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
-  #if defined(PROTOBUF_CUSTOM_VTABLE)
-  private:
-  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
-  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
-      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
-      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
-
-  public:
-  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
-  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
-      ::uint8_t* PROTOBUF_NONNULL target,
-      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
-    return _InternalSerialize(*this, target, stream);
-  }
-  #else   // PROTOBUF_CUSTOM_VTABLE
-  [[nodiscard]] ::size_t ByteSizeLong() const final;
-  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
-      ::uint8_t* PROTOBUF_NONNULL target,
-      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
-  #endif  // PROTOBUF_CUSTOM_VTABLE
-  [[nodiscard]] int GetCachedSize() const {
-    return _impl_._cached_size_.Get();
-  }
-
-  private:
-  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
-  static void SharedDtor(MessageLite& self);
-  void InternalSwap(SyncGoodbye* PROTOBUF_NONNULL other);
- private:
-  template <typename T>
-  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
-  static ::absl::string_view FullMessageName() { return "engram.v1.SyncGoodbye"; }
-
-  explicit SyncGoodbye(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
-  SyncGoodbye(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SyncGoodbye& from);
-  SyncGoodbye(
-      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, SyncGoodbye&& from) noexcept
-      : SyncGoodbye(arena) {
-    *this = ::std::move(from);
-  }
-  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
-  static void* PROTOBUF_NONNULL PlacementNew_(
-      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
-      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
-  static constexpr auto InternalNewImpl_();
-
- public:
-  static constexpr auto InternalGenerateClassData_(
-      const MessageLite& prototype,
-      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
-
-  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
-  // nested types ----------------------------------------------------
-
-  // accessors -------------------------------------------------------
-  enum : int {
-    kSafeReasonFieldNumber = 1,
-    kCleanShutdownFieldNumber = 2,
-  };
-  // string safe_reason = 1 [json_name = "safeReason"];
-  void clear_safe_reason() ;
-  [[nodiscard]] const ::std::string& safe_reason() const;
-  template <typename Arg_ = const ::std::string&, typename... Args_>
-  void set_safe_reason(Arg_&& arg, Args_... args);
-  ::std::string* PROTOBUF_NONNULL mutable_safe_reason();
-  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_safe_reason();
-  void set_allocated_safe_reason(::std::string* PROTOBUF_NULLABLE value);
-
-  private:
-  const ::std::string& _internal_safe_reason() const;
-  PROTOBUF_ALWAYS_INLINE void _internal_set_safe_reason(const ::std::string& value);
-  ::std::string* PROTOBUF_NONNULL _internal_mutable_safe_reason();
-
-  public:
-  // bool clean_shutdown = 2 [json_name = "cleanShutdown"];
-  void clear_clean_shutdown() ;
-  [[nodiscard]] bool clean_shutdown() const;
-  void set_clean_shutdown(bool value);
-
-  private:
-  bool _internal_clean_shutdown() const;
-  void _internal_set_clean_shutdown(bool value);
-
-  public:
-  // @@protoc_insertion_point(class_scope:engram.v1.SyncGoodbye)
- private:
-  class _Internal;
-  using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<1, 2,
-                          0, 41,
-                          2>;
-  static constexpr ParseTableT_ InternalGenerateParseTable_(
-      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
-  friend class ::google::protobuf::internal::TcParser;
-  #ifndef PROTOBUF_MESSAGE_GLOBALS
-  static const ParseTableT_ _table_;
-  #endif
-
-  friend class ::google::protobuf::MessageLite;
-  friend class ::google::protobuf::Arena;
-  friend ::google::protobuf::internal::PrivateAccess;
-  template <typename T>
-  friend class ::google::protobuf::Arena::InternalHelper;
-  using InternalArenaConstructable_ = void;
-  using DestructorSkippable_ = void;
-  struct Impl_ {
-    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
-                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
-    inline explicit Impl_(
-        ::google::protobuf::internal::InternalVisibility visibility,
-        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
-    inline explicit Impl_(
-        ::google::protobuf::internal::InternalVisibility visibility,
-        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
-        const SyncGoodbye& from_msg);
-    ::google::protobuf::internal::HasBits<1> _has_bits_;
-    ::google::protobuf::internal::CachedSize _cached_size_;
-    ::google::protobuf::internal::ArenaStringPtr safe_reason_;
-    bool clean_shutdown_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
@@ -2625,6 +2853,930 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED EvidenceUploadComplete final : publ
 };
 // -------------------------------------------------------------------
 
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED EdgeRuntimeOperationalEnvelope final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:engram.v1.EdgeRuntimeOperationalEnvelope) */ {
+ public:
+  inline EdgeRuntimeOperationalEnvelope() : EdgeRuntimeOperationalEnvelope(nullptr) {}
+  ~EdgeRuntimeOperationalEnvelope() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(EdgeRuntimeOperationalEnvelope* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(EdgeRuntimeOperationalEnvelope));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr EdgeRuntimeOperationalEnvelope(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline EdgeRuntimeOperationalEnvelope(const EdgeRuntimeOperationalEnvelope& from) : EdgeRuntimeOperationalEnvelope(nullptr, from) {}
+  inline EdgeRuntimeOperationalEnvelope(EdgeRuntimeOperationalEnvelope&& from) noexcept : EdgeRuntimeOperationalEnvelope(nullptr, ::std::move(from)) {}
+  inline EdgeRuntimeOperationalEnvelope& operator=(const EdgeRuntimeOperationalEnvelope& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline EdgeRuntimeOperationalEnvelope& operator=(EdgeRuntimeOperationalEnvelope&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const EdgeRuntimeOperationalEnvelope& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<EdgeRuntimeOperationalEnvelope>(&EdgeRuntimeOperationalEnvelope_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 30;
+  friend void swap(EdgeRuntimeOperationalEnvelope& a, EdgeRuntimeOperationalEnvelope& b) { a.Swap(&b); }
+  inline void Swap(EdgeRuntimeOperationalEnvelope* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(EdgeRuntimeOperationalEnvelope* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] EdgeRuntimeOperationalEnvelope* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<EdgeRuntimeOperationalEnvelope>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const EdgeRuntimeOperationalEnvelope& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const EdgeRuntimeOperationalEnvelope& from) { EdgeRuntimeOperationalEnvelope::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(EdgeRuntimeOperationalEnvelope* PROTOBUF_NONNULL other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "engram.v1.EdgeRuntimeOperationalEnvelope"; }
+
+  explicit EdgeRuntimeOperationalEnvelope(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  EdgeRuntimeOperationalEnvelope(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const EdgeRuntimeOperationalEnvelope& from);
+  EdgeRuntimeOperationalEnvelope(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, EdgeRuntimeOperationalEnvelope&& from) noexcept
+      : EdgeRuntimeOperationalEnvelope(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kDurableCaptureFieldNumber = 1,
+    kMemoryReadsFieldNumber = 2,
+    kVerificationFieldNumber = 3,
+    kProtectedActionsFieldNumber = 4,
+  };
+  // .engram.v1.EdgeRuntimeDurableCapturePosture durable_capture = 1 [json_name = "durableCapture"];
+  void clear_durable_capture() ;
+  [[nodiscard]] ::engram::v1::EdgeRuntimeDurableCapturePosture durable_capture() const;
+  void set_durable_capture(::engram::v1::EdgeRuntimeDurableCapturePosture value);
+
+  private:
+  ::engram::v1::EdgeRuntimeDurableCapturePosture _internal_durable_capture() const;
+  void _internal_set_durable_capture(::engram::v1::EdgeRuntimeDurableCapturePosture value);
+
+  public:
+  // .engram.v1.EdgeRuntimeMemoryReadPosture memory_reads = 2 [json_name = "memoryReads"];
+  void clear_memory_reads() ;
+  [[nodiscard]] ::engram::v1::EdgeRuntimeMemoryReadPosture memory_reads() const;
+  void set_memory_reads(::engram::v1::EdgeRuntimeMemoryReadPosture value);
+
+  private:
+  ::engram::v1::EdgeRuntimeMemoryReadPosture _internal_memory_reads() const;
+  void _internal_set_memory_reads(::engram::v1::EdgeRuntimeMemoryReadPosture value);
+
+  public:
+  // .engram.v1.EdgeRuntimeVerificationPosture verification = 3 [json_name = "verification"];
+  void clear_verification() ;
+  [[nodiscard]] ::engram::v1::EdgeRuntimeVerificationPosture verification() const;
+  void set_verification(::engram::v1::EdgeRuntimeVerificationPosture value);
+
+  private:
+  ::engram::v1::EdgeRuntimeVerificationPosture _internal_verification() const;
+  void _internal_set_verification(::engram::v1::EdgeRuntimeVerificationPosture value);
+
+  public:
+  // .engram.v1.EdgeRuntimeProtectedActionPosture protected_actions = 4 [json_name = "protectedActions"];
+  void clear_protected_actions() ;
+  [[nodiscard]] ::engram::v1::EdgeRuntimeProtectedActionPosture protected_actions() const;
+  void set_protected_actions(::engram::v1::EdgeRuntimeProtectedActionPosture value);
+
+  private:
+  ::engram::v1::EdgeRuntimeProtectedActionPosture _internal_protected_actions() const;
+  void _internal_set_protected_actions(::engram::v1::EdgeRuntimeProtectedActionPosture value);
+
+  public:
+  // @@protoc_insertion_point(class_scope:engram.v1.EdgeRuntimeOperationalEnvelope)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<2, 4,
+                          0, 0,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const EdgeRuntimeOperationalEnvelope& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    int durable_capture_;
+    int memory_reads_;
+    int verification_;
+    int protected_actions_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_engram_2fv1_2fsync_2eproto;
+};
+// -------------------------------------------------------------------
+
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED EdgeRuntimeDisk final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:engram.v1.EdgeRuntimeDisk) */ {
+ public:
+  inline EdgeRuntimeDisk() : EdgeRuntimeDisk(nullptr) {}
+  ~EdgeRuntimeDisk() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(EdgeRuntimeDisk* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(EdgeRuntimeDisk));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr EdgeRuntimeDisk(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline EdgeRuntimeDisk(const EdgeRuntimeDisk& from) : EdgeRuntimeDisk(nullptr, from) {}
+  inline EdgeRuntimeDisk(EdgeRuntimeDisk&& from) noexcept : EdgeRuntimeDisk(nullptr, ::std::move(from)) {}
+  inline EdgeRuntimeDisk& operator=(const EdgeRuntimeDisk& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline EdgeRuntimeDisk& operator=(EdgeRuntimeDisk&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const EdgeRuntimeDisk& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<EdgeRuntimeDisk>(&EdgeRuntimeDisk_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 28;
+  friend void swap(EdgeRuntimeDisk& a, EdgeRuntimeDisk& b) { a.Swap(&b); }
+  inline void Swap(EdgeRuntimeDisk* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(EdgeRuntimeDisk* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] EdgeRuntimeDisk* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<EdgeRuntimeDisk>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const EdgeRuntimeDisk& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const EdgeRuntimeDisk& from) { EdgeRuntimeDisk::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(EdgeRuntimeDisk* PROTOBUF_NONNULL other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "engram.v1.EdgeRuntimeDisk"; }
+
+  explicit EdgeRuntimeDisk(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  EdgeRuntimeDisk(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const EdgeRuntimeDisk& from);
+  EdgeRuntimeDisk(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, EdgeRuntimeDisk&& from) noexcept
+      : EdgeRuntimeDisk(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kAvailableDiskBytesFieldNumber = 2,
+    kStatusFieldNumber = 1,
+  };
+  // optional uint64 available_disk_bytes = 2 [json_name = "availableDiskBytes"];
+  [[nodiscard]] bool has_available_disk_bytes()
+      const;
+  void clear_available_disk_bytes() ;
+  [[nodiscard]] ::uint64_t available_disk_bytes() const;
+  void set_available_disk_bytes(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_available_disk_bytes() const;
+  void _internal_set_available_disk_bytes(::uint64_t value);
+
+  public:
+  // .engram.v1.EdgeRuntimeObservationStatus status = 1 [json_name = "status"];
+  void clear_status() ;
+  [[nodiscard]] ::engram::v1::EdgeRuntimeObservationStatus status() const;
+  void set_status(::engram::v1::EdgeRuntimeObservationStatus value);
+
+  private:
+  ::engram::v1::EdgeRuntimeObservationStatus _internal_status() const;
+  void _internal_set_status(::engram::v1::EdgeRuntimeObservationStatus value);
+
+  public:
+  // @@protoc_insertion_point(class_scope:engram.v1.EdgeRuntimeDisk)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<1, 2,
+                          0, 0,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const EdgeRuntimeDisk& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::uint64_t available_disk_bytes_;
+    int status_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_engram_2fv1_2fsync_2eproto;
+};
+// -------------------------------------------------------------------
+
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED EdgeRuntimeDegradedReason final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:engram.v1.EdgeRuntimeDegradedReason) */ {
+ public:
+  inline EdgeRuntimeDegradedReason() : EdgeRuntimeDegradedReason(nullptr) {}
+  ~EdgeRuntimeDegradedReason() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(EdgeRuntimeDegradedReason* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(EdgeRuntimeDegradedReason));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr EdgeRuntimeDegradedReason(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline EdgeRuntimeDegradedReason(const EdgeRuntimeDegradedReason& from) : EdgeRuntimeDegradedReason(nullptr, from) {}
+  inline EdgeRuntimeDegradedReason(EdgeRuntimeDegradedReason&& from) noexcept : EdgeRuntimeDegradedReason(nullptr, ::std::move(from)) {}
+  inline EdgeRuntimeDegradedReason& operator=(const EdgeRuntimeDegradedReason& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline EdgeRuntimeDegradedReason& operator=(EdgeRuntimeDegradedReason&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const EdgeRuntimeDegradedReason& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<EdgeRuntimeDegradedReason>(&EdgeRuntimeDegradedReason_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 29;
+  friend void swap(EdgeRuntimeDegradedReason& a, EdgeRuntimeDegradedReason& b) { a.Swap(&b); }
+  inline void Swap(EdgeRuntimeDegradedReason* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(EdgeRuntimeDegradedReason* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] EdgeRuntimeDegradedReason* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<EdgeRuntimeDegradedReason>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const EdgeRuntimeDegradedReason& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const EdgeRuntimeDegradedReason& from) { EdgeRuntimeDegradedReason::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(EdgeRuntimeDegradedReason* PROTOBUF_NONNULL other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "engram.v1.EdgeRuntimeDegradedReason"; }
+
+  explicit EdgeRuntimeDegradedReason(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  EdgeRuntimeDegradedReason(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const EdgeRuntimeDegradedReason& from);
+  EdgeRuntimeDegradedReason(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, EdgeRuntimeDegradedReason&& from) noexcept
+      : EdgeRuntimeDegradedReason(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kGuidanceFieldNumber = 3,
+    kRecoveryConditionFieldNumber = 4,
+    kCodeFieldNumber = 1,
+    kMinimumModeFieldNumber = 2,
+  };
+  // string guidance = 3 [json_name = "guidance"];
+  void clear_guidance() ;
+  [[nodiscard]] const ::std::string& guidance() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_guidance(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_guidance();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_guidance();
+  void set_allocated_guidance(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_guidance() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_guidance(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_guidance();
+
+  public:
+  // string recovery_condition = 4 [json_name = "recoveryCondition"];
+  void clear_recovery_condition() ;
+  [[nodiscard]] const ::std::string& recovery_condition() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_recovery_condition(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_recovery_condition();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_recovery_condition();
+  void set_allocated_recovery_condition(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_recovery_condition() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_recovery_condition(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_recovery_condition();
+
+  public:
+  // .engram.v1.EdgeRuntimeDegradedReasonCode code = 1 [json_name = "code"];
+  void clear_code() ;
+  [[nodiscard]] ::engram::v1::EdgeRuntimeDegradedReasonCode code() const;
+  void set_code(::engram::v1::EdgeRuntimeDegradedReasonCode value);
+
+  private:
+  ::engram::v1::EdgeRuntimeDegradedReasonCode _internal_code() const;
+  void _internal_set_code(::engram::v1::EdgeRuntimeDegradedReasonCode value);
+
+  public:
+  // .engram.v1.EdgeRuntimeDegradedMode minimum_mode = 2 [json_name = "minimumMode"];
+  void clear_minimum_mode() ;
+  [[nodiscard]] ::engram::v1::EdgeRuntimeDegradedMode minimum_mode() const;
+  void set_minimum_mode(::engram::v1::EdgeRuntimeDegradedMode value);
+
+  private:
+  ::engram::v1::EdgeRuntimeDegradedMode _internal_minimum_mode() const;
+  void _internal_set_minimum_mode(::engram::v1::EdgeRuntimeDegradedMode value);
+
+  public:
+  // @@protoc_insertion_point(class_scope:engram.v1.EdgeRuntimeDegradedReason)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<2, 4,
+                          0, 70,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const EdgeRuntimeDegradedReason& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::google::protobuf::internal::ArenaStringPtr guidance_;
+    ::google::protobuf::internal::ArenaStringPtr recovery_condition_;
+    int code_;
+    int minimum_mode_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_engram_2fv1_2fsync_2eproto;
+};
+// -------------------------------------------------------------------
+
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED EdgeRuntimeBacklog final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:engram.v1.EdgeRuntimeBacklog) */ {
+ public:
+  inline EdgeRuntimeBacklog() : EdgeRuntimeBacklog(nullptr) {}
+  ~EdgeRuntimeBacklog() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(EdgeRuntimeBacklog* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(EdgeRuntimeBacklog));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr EdgeRuntimeBacklog(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline EdgeRuntimeBacklog(const EdgeRuntimeBacklog& from) : EdgeRuntimeBacklog(nullptr, from) {}
+  inline EdgeRuntimeBacklog(EdgeRuntimeBacklog&& from) noexcept : EdgeRuntimeBacklog(nullptr, ::std::move(from)) {}
+  inline EdgeRuntimeBacklog& operator=(const EdgeRuntimeBacklog& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline EdgeRuntimeBacklog& operator=(EdgeRuntimeBacklog&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const EdgeRuntimeBacklog& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<EdgeRuntimeBacklog>(&EdgeRuntimeBacklog_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 27;
+  friend void swap(EdgeRuntimeBacklog& a, EdgeRuntimeBacklog& b) { a.Swap(&b); }
+  inline void Swap(EdgeRuntimeBacklog* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(EdgeRuntimeBacklog* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] EdgeRuntimeBacklog* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<EdgeRuntimeBacklog>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const EdgeRuntimeBacklog& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const EdgeRuntimeBacklog& from) { EdgeRuntimeBacklog::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(EdgeRuntimeBacklog* PROTOBUF_NONNULL other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "engram.v1.EdgeRuntimeBacklog"; }
+
+  explicit EdgeRuntimeBacklog(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  EdgeRuntimeBacklog(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const EdgeRuntimeBacklog& from);
+  EdgeRuntimeBacklog(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, EdgeRuntimeBacklog&& from) noexcept
+      : EdgeRuntimeBacklog(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kUnresolvedCountFieldNumber = 2,
+    kUnresolvedBytesFieldNumber = 3,
+    kStatusFieldNumber = 1,
+  };
+  // uint64 unresolved_count = 2 [json_name = "unresolvedCount"];
+  void clear_unresolved_count() ;
+  [[nodiscard]] ::uint64_t unresolved_count() const;
+  void set_unresolved_count(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_unresolved_count() const;
+  void _internal_set_unresolved_count(::uint64_t value);
+
+  public:
+  // uint64 unresolved_bytes = 3 [json_name = "unresolvedBytes"];
+  void clear_unresolved_bytes() ;
+  [[nodiscard]] ::uint64_t unresolved_bytes() const;
+  void set_unresolved_bytes(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_unresolved_bytes() const;
+  void _internal_set_unresolved_bytes(::uint64_t value);
+
+  public:
+  // .engram.v1.EdgeRuntimeObservationStatus status = 1 [json_name = "status"];
+  void clear_status() ;
+  [[nodiscard]] ::engram::v1::EdgeRuntimeObservationStatus status() const;
+  void set_status(::engram::v1::EdgeRuntimeObservationStatus value);
+
+  private:
+  ::engram::v1::EdgeRuntimeObservationStatus _internal_status() const;
+  void _internal_set_status(::engram::v1::EdgeRuntimeObservationStatus value);
+
+  public:
+  // @@protoc_insertion_point(class_scope:engram.v1.EdgeRuntimeBacklog)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<2, 3,
+                          0, 0,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const EdgeRuntimeBacklog& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::uint64_t unresolved_count_;
+    ::uint64_t unresolved_bytes_;
+    int status_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_engram_2fv1_2fsync_2eproto;
+};
+// -------------------------------------------------------------------
+
 class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SyncTombstone final : public ::google::protobuf::Message
 /* @@protoc_insertion_point(class_definition:engram.v1.SyncTombstone) */ {
  public:
@@ -3295,31 +4447,31 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SyncHelloAck final : public ::googl
 };
 // -------------------------------------------------------------------
 
-class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SyncHeartbeat final : public ::google::protobuf::Message
-/* @@protoc_insertion_point(class_definition:engram.v1.SyncHeartbeat) */ {
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SyncGoodbye final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:engram.v1.SyncGoodbye) */ {
  public:
-  inline SyncHeartbeat() : SyncHeartbeat(nullptr) {}
-  ~SyncHeartbeat() PROTOBUF_FINAL;
+  inline SyncGoodbye() : SyncGoodbye(nullptr) {}
+  ~SyncGoodbye() PROTOBUF_FINAL;
 
 #if defined(PROTOBUF_CUSTOM_VTABLE)
-  void operator delete(SyncHeartbeat* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+  void operator delete(SyncGoodbye* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
     SharedDtor(*msg);
-    ::google::protobuf::internal::SizedDelete(msg, sizeof(SyncHeartbeat));
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(SyncGoodbye));
   }
 #endif
 
   template <typename = void>
-  explicit constexpr SyncHeartbeat(::google::protobuf::internal::ConstantInitialized,
+  explicit constexpr SyncGoodbye(::google::protobuf::internal::ConstantInitialized,
                            const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
                                class_data);
 
-  inline SyncHeartbeat(const SyncHeartbeat& from) : SyncHeartbeat(nullptr, from) {}
-  inline SyncHeartbeat(SyncHeartbeat&& from) noexcept : SyncHeartbeat(nullptr, ::std::move(from)) {}
-  inline SyncHeartbeat& operator=(const SyncHeartbeat& from) {
+  inline SyncGoodbye(const SyncGoodbye& from) : SyncGoodbye(nullptr, from) {}
+  inline SyncGoodbye(SyncGoodbye&& from) noexcept : SyncGoodbye(nullptr, ::std::move(from)) {}
+  inline SyncGoodbye& operator=(const SyncGoodbye& from) {
     CopyFrom(from);
     return *this;
   }
-  inline SyncHeartbeat& operator=(SyncHeartbeat&& from) noexcept {
+  inline SyncGoodbye& operator=(SyncGoodbye&& from) noexcept {
     if (this == &from) return *this;
     if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
       InternalSwap(&from);
@@ -3348,12 +4500,12 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SyncHeartbeat final : public ::goog
   [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
     return default_instance().GetMetadata().reflection;
   }
-  [[nodiscard]] static const SyncHeartbeat& default_instance() {
-    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SyncHeartbeat>(&SyncHeartbeat_globals_);
+  [[nodiscard]] static const SyncGoodbye& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SyncGoodbye>(&SyncGoodbye_globals_);
   }
-  static constexpr int kIndexInFileMessages = 27;
-  friend void swap(SyncHeartbeat& a, SyncHeartbeat& b) { a.Swap(&b); }
-  inline void Swap(SyncHeartbeat* PROTOBUF_NONNULL other) {
+  static constexpr int kIndexInFileMessages = 38;
+  friend void swap(SyncGoodbye& a, SyncGoodbye& b) { a.Swap(&b); }
+  inline void Swap(SyncGoodbye* PROTOBUF_NONNULL other) {
     if (other == this) return;
     if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
       InternalSwap(other);
@@ -3361,7 +4513,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SyncHeartbeat final : public ::goog
       ::google::protobuf::internal::GenericSwap(this, other);
     }
   }
-  void UnsafeArenaSwap(SyncHeartbeat* PROTOBUF_NONNULL other) {
+  void UnsafeArenaSwap(SyncGoodbye* PROTOBUF_NONNULL other) {
     if (other == this) return;
     ABSL_DCHECK(GetArena() == other->GetArena());
     InternalSwap(other);
@@ -3369,14 +4521,14 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SyncHeartbeat final : public ::goog
 
   // implements Message ----------------------------------------------
 
-  [[nodiscard]] SyncHeartbeat* PROTOBUF_NONNULL
+  [[nodiscard]] SyncGoodbye* PROTOBUF_NONNULL
   New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
-    return ::google::protobuf::Message::DefaultConstruct<SyncHeartbeat>(arena);
+    return ::google::protobuf::Message::DefaultConstruct<SyncGoodbye>(arena);
   }
   using ::google::protobuf::Message::CopyFrom;
-  void CopyFrom(const SyncHeartbeat& from);
+  void CopyFrom(const SyncGoodbye& from);
   using ::google::protobuf::Message::MergeFrom;
-  void MergeFrom(const SyncHeartbeat& from) { SyncHeartbeat::MergeImpl(*this, from); }
+  void MergeFrom(const SyncGoodbye& from) { SyncGoodbye::MergeImpl(*this, from); }
 
   private:
   static void MergeImpl(::google::protobuf::MessageLite& to_msg,
@@ -3414,17 +4566,17 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SyncHeartbeat final : public ::goog
   private:
   void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
   static void SharedDtor(MessageLite& self);
-  void InternalSwap(SyncHeartbeat* PROTOBUF_NONNULL other);
+  void InternalSwap(SyncGoodbye* PROTOBUF_NONNULL other);
  private:
   template <typename T>
   friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
-  static ::absl::string_view FullMessageName() { return "engram.v1.SyncHeartbeat"; }
+  static ::absl::string_view FullMessageName() { return "engram.v1.SyncGoodbye"; }
 
-  explicit SyncHeartbeat(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
-  SyncHeartbeat(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SyncHeartbeat& from);
-  SyncHeartbeat(
-      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, SyncHeartbeat&& from) noexcept
-      : SyncHeartbeat(arena) {
+  explicit SyncGoodbye(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  SyncGoodbye(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SyncGoodbye& from);
+  SyncGoodbye(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, SyncGoodbye&& from) noexcept
+      : SyncGoodbye(arena) {
     *this = ::std::move(from);
   }
   const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
@@ -3443,86 +4595,68 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SyncHeartbeat final : public ::goog
 
   // accessors -------------------------------------------------------
   enum : int {
-    kSentAtFieldNumber = 1,
-    kClockFieldNumber = 2,
-    kCursorFieldNumber = 5,
-    kLastLocalSourceSequenceFieldNumber = 3,
-    kLastAcknowledgedSourceSequenceFieldNumber = 4,
+    kSafeReasonFieldNumber = 1,
+    kObservedAtFieldNumber = 4,
+    kProducerRevisionFieldNumber = 3,
+    kCleanShutdownFieldNumber = 2,
   };
-  // .google.protobuf.Timestamp sent_at = 1 [json_name = "sentAt"];
-  [[nodiscard]] bool has_sent_at()
+  // string safe_reason = 1 [json_name = "safeReason"];
+  void clear_safe_reason() ;
+  [[nodiscard]] const ::std::string& safe_reason() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_safe_reason(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_safe_reason();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_safe_reason();
+  void set_allocated_safe_reason(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_safe_reason() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_safe_reason(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_safe_reason();
+
+  public:
+  // .google.protobuf.Timestamp observed_at = 4 [json_name = "observedAt"];
+  [[nodiscard]] bool has_observed_at()
       const;
-  void clear_sent_at() ;
-  [[nodiscard]] const ::google::protobuf::Timestamp& sent_at() const;
-  [[nodiscard]] ::google::protobuf::Timestamp* PROTOBUF_NULLABLE release_sent_at();
-  ::google::protobuf::Timestamp* PROTOBUF_NONNULL mutable_sent_at();
-  void set_allocated_sent_at(::google::protobuf::Timestamp* PROTOBUF_NULLABLE value);
-  void unsafe_arena_set_allocated_sent_at(::google::protobuf::Timestamp* PROTOBUF_NULLABLE value);
-  ::google::protobuf::Timestamp* PROTOBUF_NULLABLE unsafe_arena_release_sent_at();
+  void clear_observed_at() ;
+  [[nodiscard]] const ::google::protobuf::Timestamp& observed_at() const;
+  [[nodiscard]] ::google::protobuf::Timestamp* PROTOBUF_NULLABLE release_observed_at();
+  ::google::protobuf::Timestamp* PROTOBUF_NONNULL mutable_observed_at();
+  void set_allocated_observed_at(::google::protobuf::Timestamp* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_observed_at(::google::protobuf::Timestamp* PROTOBUF_NULLABLE value);
+  ::google::protobuf::Timestamp* PROTOBUF_NULLABLE unsafe_arena_release_observed_at();
 
   private:
-  const ::google::protobuf::Timestamp& _internal_sent_at() const;
-  ::google::protobuf::Timestamp* PROTOBUF_NONNULL _internal_mutable_sent_at();
+  const ::google::protobuf::Timestamp& _internal_observed_at() const;
+  ::google::protobuf::Timestamp* PROTOBUF_NONNULL _internal_mutable_observed_at();
 
   public:
-  // .engram.v1.HybridLogicalClock clock = 2 [json_name = "clock"];
-  [[nodiscard]] bool has_clock()
-      const;
-  void clear_clock() ;
-  [[nodiscard]] const ::engram::v1::HybridLogicalClock& clock() const;
-  [[nodiscard]] ::engram::v1::HybridLogicalClock* PROTOBUF_NULLABLE release_clock();
-  ::engram::v1::HybridLogicalClock* PROTOBUF_NONNULL mutable_clock();
-  void set_allocated_clock(::engram::v1::HybridLogicalClock* PROTOBUF_NULLABLE value);
-  void unsafe_arena_set_allocated_clock(::engram::v1::HybridLogicalClock* PROTOBUF_NULLABLE value);
-  ::engram::v1::HybridLogicalClock* PROTOBUF_NULLABLE unsafe_arena_release_clock();
+  // uint64 producer_revision = 3 [json_name = "producerRevision"];
+  void clear_producer_revision() ;
+  [[nodiscard]] ::uint64_t producer_revision() const;
+  void set_producer_revision(::uint64_t value);
 
   private:
-  const ::engram::v1::HybridLogicalClock& _internal_clock() const;
-  ::engram::v1::HybridLogicalClock* PROTOBUF_NONNULL _internal_mutable_clock();
+  ::uint64_t _internal_producer_revision() const;
+  void _internal_set_producer_revision(::uint64_t value);
 
   public:
-  // .engram.v1.SyncCursor cursor = 5 [json_name = "cursor"];
-  [[nodiscard]] bool has_cursor()
-      const;
-  void clear_cursor() ;
-  [[nodiscard]] const ::engram::v1::SyncCursor& cursor() const;
-  [[nodiscard]] ::engram::v1::SyncCursor* PROTOBUF_NULLABLE release_cursor();
-  ::engram::v1::SyncCursor* PROTOBUF_NONNULL mutable_cursor();
-  void set_allocated_cursor(::engram::v1::SyncCursor* PROTOBUF_NULLABLE value);
-  void unsafe_arena_set_allocated_cursor(::engram::v1::SyncCursor* PROTOBUF_NULLABLE value);
-  ::engram::v1::SyncCursor* PROTOBUF_NULLABLE unsafe_arena_release_cursor();
+  // bool clean_shutdown = 2 [json_name = "cleanShutdown"];
+  void clear_clean_shutdown() ;
+  [[nodiscard]] bool clean_shutdown() const;
+  void set_clean_shutdown(bool value);
 
   private:
-  const ::engram::v1::SyncCursor& _internal_cursor() const;
-  ::engram::v1::SyncCursor* PROTOBUF_NONNULL _internal_mutable_cursor();
+  bool _internal_clean_shutdown() const;
+  void _internal_set_clean_shutdown(bool value);
 
   public:
-  // uint64 last_local_source_sequence = 3 [json_name = "lastLocalSourceSequence"];
-  void clear_last_local_source_sequence() ;
-  [[nodiscard]] ::uint64_t last_local_source_sequence() const;
-  void set_last_local_source_sequence(::uint64_t value);
-
-  private:
-  ::uint64_t _internal_last_local_source_sequence() const;
-  void _internal_set_last_local_source_sequence(::uint64_t value);
-
-  public:
-  // uint64 last_acknowledged_source_sequence = 4 [json_name = "lastAcknowledgedSourceSequence", deprecated = true];
-  [[deprecated]]  void clear_last_acknowledged_source_sequence() ;
-  [[nodiscard]] [[deprecated]] ::uint64_t last_acknowledged_source_sequence() const;
-  [[deprecated]] void set_last_acknowledged_source_sequence(::uint64_t value);
-
-  private:
-  ::uint64_t _internal_last_acknowledged_source_sequence() const;
-  void _internal_set_last_acknowledged_source_sequence(::uint64_t value);
-
-  public:
-  // @@protoc_insertion_point(class_scope:engram.v1.SyncHeartbeat)
+  // @@protoc_insertion_point(class_scope:engram.v1.SyncGoodbye)
  private:
   class _Internal;
   using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<3, 5,
-                          3, 0,
+      ::google::protobuf::internal::TcParseTable<2, 4,
+                          1, 41,
                           2>;
   static constexpr ParseTableT_ InternalGenerateParseTable_(
       const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
@@ -3547,14 +4681,13 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SyncHeartbeat final : public ::goog
     inline explicit Impl_(
         ::google::protobuf::internal::InternalVisibility visibility,
         ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
-        const SyncHeartbeat& from_msg);
+        const SyncGoodbye& from_msg);
     ::google::protobuf::internal::HasBits<1> _has_bits_;
     ::google::protobuf::internal::CachedSize _cached_size_;
-    ::google::protobuf::Timestamp* PROTOBUF_NULLABLE sent_at_;
-    ::engram::v1::HybridLogicalClock* PROTOBUF_NULLABLE clock_;
-    ::engram::v1::SyncCursor* PROTOBUF_NULLABLE cursor_;
-    ::uint64_t last_local_source_sequence_;
-    ::uint64_t last_acknowledged_source_sequence_;
+    ::google::protobuf::internal::ArenaStringPtr safe_reason_;
+    ::google::protobuf::Timestamp* PROTOBUF_NULLABLE observed_at_;
+    ::uint64_t producer_revision_;
+    bool clean_shutdown_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
@@ -3618,7 +4751,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SyncError final : public ::google::
   [[nodiscard]] static const SyncError& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SyncError>(&SyncError_globals_);
   }
-  static constexpr int kIndexInFileMessages = 30;
+  static constexpr int kIndexInFileMessages = 37;
   friend void swap(SyncError& a, SyncError& b) { a.Swap(&b); }
   inline void Swap(SyncError* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -3837,7 +4970,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SyncBackpressureAck final : public 
   [[nodiscard]] static const SyncBackpressureAck& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SyncBackpressureAck>(&SyncBackpressureAck_globals_);
   }
-  static constexpr int kIndexInFileMessages = 29;
+  static constexpr int kIndexInFileMessages = 36;
   friend void swap(SyncBackpressureAck& a, SyncBackpressureAck& b) { a.Swap(&b); }
   inline void Swap(SyncBackpressureAck* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -4085,7 +5218,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SyncBackpressure final : public ::g
   [[nodiscard]] static const SyncBackpressure& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SyncBackpressure>(&SyncBackpressure_globals_);
   }
-  static constexpr int kIndexInFileMessages = 28;
+  static constexpr int kIndexInFileMessages = 35;
   friend void swap(SyncBackpressure& a, SyncBackpressure& b) { a.Swap(&b); }
   inline void Swap(SyncBackpressure* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -5356,6 +6489,479 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED EventAppendResult final : public ::
     int status_;
     int reason_code_;
     int admission_scope_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_engram_2fv1_2fsync_2eproto;
+};
+// -------------------------------------------------------------------
+
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED EdgeRuntimeDegradedSnapshot final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:engram.v1.EdgeRuntimeDegradedSnapshot) */ {
+ public:
+  inline EdgeRuntimeDegradedSnapshot() : EdgeRuntimeDegradedSnapshot(nullptr) {}
+  ~EdgeRuntimeDegradedSnapshot() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(EdgeRuntimeDegradedSnapshot* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(EdgeRuntimeDegradedSnapshot));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr EdgeRuntimeDegradedSnapshot(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline EdgeRuntimeDegradedSnapshot(const EdgeRuntimeDegradedSnapshot& from) : EdgeRuntimeDegradedSnapshot(nullptr, from) {}
+  inline EdgeRuntimeDegradedSnapshot(EdgeRuntimeDegradedSnapshot&& from) noexcept : EdgeRuntimeDegradedSnapshot(nullptr, ::std::move(from)) {}
+  inline EdgeRuntimeDegradedSnapshot& operator=(const EdgeRuntimeDegradedSnapshot& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline EdgeRuntimeDegradedSnapshot& operator=(EdgeRuntimeDegradedSnapshot&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const EdgeRuntimeDegradedSnapshot& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<EdgeRuntimeDegradedSnapshot>(&EdgeRuntimeDegradedSnapshot_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 31;
+  friend void swap(EdgeRuntimeDegradedSnapshot& a, EdgeRuntimeDegradedSnapshot& b) { a.Swap(&b); }
+  inline void Swap(EdgeRuntimeDegradedSnapshot* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(EdgeRuntimeDegradedSnapshot* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] EdgeRuntimeDegradedSnapshot* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<EdgeRuntimeDegradedSnapshot>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const EdgeRuntimeDegradedSnapshot& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const EdgeRuntimeDegradedSnapshot& from) { EdgeRuntimeDegradedSnapshot::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(EdgeRuntimeDegradedSnapshot* PROTOBUF_NONNULL other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "engram.v1.EdgeRuntimeDegradedSnapshot"; }
+
+  explicit EdgeRuntimeDegradedSnapshot(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  EdgeRuntimeDegradedSnapshot(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const EdgeRuntimeDegradedSnapshot& from);
+  EdgeRuntimeDegradedSnapshot(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, EdgeRuntimeDegradedSnapshot&& from) noexcept
+      : EdgeRuntimeDegradedSnapshot(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kReasonsFieldNumber = 3,
+    kEnvelopeFieldNumber = 4,
+    kGenerationFieldNumber = 2,
+    kModeFieldNumber = 1,
+  };
+  // repeated .engram.v1.EdgeRuntimeDegradedReason reasons = 3 [json_name = "reasons"];
+  [[nodiscard]] int reasons_size()
+      const;
+  private:
+  int _internal_reasons_size() const;
+
+  public:
+  void clear_reasons() ;
+  [[nodiscard]] const ::engram::v1::EdgeRuntimeDegradedReason& reasons(int index) const;
+  [[nodiscard]] ::engram::v1::EdgeRuntimeDegradedReason* PROTOBUF_NONNULL mutable_reasons(int index);
+  ::engram::v1::EdgeRuntimeDegradedReason* PROTOBUF_NONNULL add_reasons();
+  [[nodiscard]] const ::google::protobuf::RepeatedPtrField<::engram::v1::EdgeRuntimeDegradedReason>&
+  reasons() const;
+  [[nodiscard]] ::google::protobuf::RepeatedPtrField<::engram::v1::EdgeRuntimeDegradedReason>* PROTOBUF_NONNULL
+  mutable_reasons();
+
+  private:
+  const ::google::protobuf::RepeatedPtrField<::engram::v1::EdgeRuntimeDegradedReason>& _internal_reasons() const;
+  ::google::protobuf::RepeatedPtrField<::engram::v1::EdgeRuntimeDegradedReason>* PROTOBUF_NONNULL _internal_mutable_reasons();
+
+  public:
+  // .engram.v1.EdgeRuntimeOperationalEnvelope envelope = 4 [json_name = "envelope"];
+  [[nodiscard]] bool has_envelope()
+      const;
+  void clear_envelope() ;
+  [[nodiscard]] const ::engram::v1::EdgeRuntimeOperationalEnvelope& envelope() const;
+  [[nodiscard]] ::engram::v1::EdgeRuntimeOperationalEnvelope* PROTOBUF_NULLABLE release_envelope();
+  ::engram::v1::EdgeRuntimeOperationalEnvelope* PROTOBUF_NONNULL mutable_envelope();
+  void set_allocated_envelope(::engram::v1::EdgeRuntimeOperationalEnvelope* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_envelope(::engram::v1::EdgeRuntimeOperationalEnvelope* PROTOBUF_NULLABLE value);
+  ::engram::v1::EdgeRuntimeOperationalEnvelope* PROTOBUF_NULLABLE unsafe_arena_release_envelope();
+
+  private:
+  const ::engram::v1::EdgeRuntimeOperationalEnvelope& _internal_envelope() const;
+  ::engram::v1::EdgeRuntimeOperationalEnvelope* PROTOBUF_NONNULL _internal_mutable_envelope();
+
+  public:
+  // uint64 generation = 2 [json_name = "generation"];
+  void clear_generation() ;
+  [[nodiscard]] ::uint64_t generation() const;
+  void set_generation(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_generation() const;
+  void _internal_set_generation(::uint64_t value);
+
+  public:
+  // .engram.v1.EdgeRuntimeDegradedMode mode = 1 [json_name = "mode"];
+  void clear_mode() ;
+  [[nodiscard]] ::engram::v1::EdgeRuntimeDegradedMode mode() const;
+  void set_mode(::engram::v1::EdgeRuntimeDegradedMode value);
+
+  private:
+  ::engram::v1::EdgeRuntimeDegradedMode _internal_mode() const;
+  void _internal_set_mode(::engram::v1::EdgeRuntimeDegradedMode value);
+
+  public:
+  // @@protoc_insertion_point(class_scope:engram.v1.EdgeRuntimeDegradedSnapshot)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<2, 4,
+                          2, 0,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const EdgeRuntimeDegradedSnapshot& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::google::protobuf::RepeatedPtrField< ::engram::v1::EdgeRuntimeDegradedReason > reasons_;
+    ::engram::v1::EdgeRuntimeOperationalEnvelope* PROTOBUF_NULLABLE envelope_;
+    ::uint64_t generation_;
+    int mode_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_engram_2fv1_2fsync_2eproto;
+};
+// -------------------------------------------------------------------
+
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED EdgeRuntimeDeclaredArtifact final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:engram.v1.EdgeRuntimeDeclaredArtifact) */ {
+ public:
+  inline EdgeRuntimeDeclaredArtifact() : EdgeRuntimeDeclaredArtifact(nullptr) {}
+  ~EdgeRuntimeDeclaredArtifact() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(EdgeRuntimeDeclaredArtifact* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(EdgeRuntimeDeclaredArtifact));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr EdgeRuntimeDeclaredArtifact(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline EdgeRuntimeDeclaredArtifact(const EdgeRuntimeDeclaredArtifact& from) : EdgeRuntimeDeclaredArtifact(nullptr, from) {}
+  inline EdgeRuntimeDeclaredArtifact(EdgeRuntimeDeclaredArtifact&& from) noexcept : EdgeRuntimeDeclaredArtifact(nullptr, ::std::move(from)) {}
+  inline EdgeRuntimeDeclaredArtifact& operator=(const EdgeRuntimeDeclaredArtifact& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline EdgeRuntimeDeclaredArtifact& operator=(EdgeRuntimeDeclaredArtifact&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const EdgeRuntimeDeclaredArtifact& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<EdgeRuntimeDeclaredArtifact>(&EdgeRuntimeDeclaredArtifact_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 32;
+  friend void swap(EdgeRuntimeDeclaredArtifact& a, EdgeRuntimeDeclaredArtifact& b) { a.Swap(&b); }
+  inline void Swap(EdgeRuntimeDeclaredArtifact* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(EdgeRuntimeDeclaredArtifact* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] EdgeRuntimeDeclaredArtifact* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<EdgeRuntimeDeclaredArtifact>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const EdgeRuntimeDeclaredArtifact& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const EdgeRuntimeDeclaredArtifact& from) { EdgeRuntimeDeclaredArtifact::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(EdgeRuntimeDeclaredArtifact* PROTOBUF_NONNULL other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "engram.v1.EdgeRuntimeDeclaredArtifact"; }
+
+  explicit EdgeRuntimeDeclaredArtifact(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  EdgeRuntimeDeclaredArtifact(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const EdgeRuntimeDeclaredArtifact& from);
+  EdgeRuntimeDeclaredArtifact(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, EdgeRuntimeDeclaredArtifact&& from) noexcept
+      : EdgeRuntimeDeclaredArtifact(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kArtifactFieldNumber = 1,
+    kStatusFieldNumber = 2,
+  };
+  // .engram.v1.ArtifactVersion artifact = 1 [json_name = "artifact"];
+  [[nodiscard]] bool has_artifact()
+      const;
+  void clear_artifact() ;
+  [[nodiscard]] const ::engram::v1::ArtifactVersion& artifact() const;
+  [[nodiscard]] ::engram::v1::ArtifactVersion* PROTOBUF_NULLABLE release_artifact();
+  ::engram::v1::ArtifactVersion* PROTOBUF_NONNULL mutable_artifact();
+  void set_allocated_artifact(::engram::v1::ArtifactVersion* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_artifact(::engram::v1::ArtifactVersion* PROTOBUF_NULLABLE value);
+  ::engram::v1::ArtifactVersion* PROTOBUF_NULLABLE unsafe_arena_release_artifact();
+
+  private:
+  const ::engram::v1::ArtifactVersion& _internal_artifact() const;
+  ::engram::v1::ArtifactVersion* PROTOBUF_NONNULL _internal_mutable_artifact();
+
+  public:
+  // .engram.v1.EdgeRuntimeArtifactStatus status = 2 [json_name = "status"];
+  void clear_status() ;
+  [[nodiscard]] ::engram::v1::EdgeRuntimeArtifactStatus status() const;
+  void set_status(::engram::v1::EdgeRuntimeArtifactStatus value);
+
+  private:
+  ::engram::v1::EdgeRuntimeArtifactStatus _internal_status() const;
+  void _internal_set_status(::engram::v1::EdgeRuntimeArtifactStatus value);
+
+  public:
+  // @@protoc_insertion_point(class_scope:engram.v1.EdgeRuntimeDeclaredArtifact)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<1, 2,
+                          1, 0,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const EdgeRuntimeDeclaredArtifact& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::engram::v1::ArtifactVersion* PROTOBUF_NULLABLE artifact_;
+    int status_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
@@ -7552,6 +9158,290 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED EvidenceManifest final : public ::g
 };
 // -------------------------------------------------------------------
 
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED EdgeRuntimeObservation final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:engram.v1.EdgeRuntimeObservation) */ {
+ public:
+  inline EdgeRuntimeObservation() : EdgeRuntimeObservation(nullptr) {}
+  ~EdgeRuntimeObservation() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(EdgeRuntimeObservation* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(EdgeRuntimeObservation));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr EdgeRuntimeObservation(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline EdgeRuntimeObservation(const EdgeRuntimeObservation& from) : EdgeRuntimeObservation(nullptr, from) {}
+  inline EdgeRuntimeObservation(EdgeRuntimeObservation&& from) noexcept : EdgeRuntimeObservation(nullptr, ::std::move(from)) {}
+  inline EdgeRuntimeObservation& operator=(const EdgeRuntimeObservation& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline EdgeRuntimeObservation& operator=(EdgeRuntimeObservation&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const EdgeRuntimeObservation& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<EdgeRuntimeObservation>(&EdgeRuntimeObservation_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 33;
+  friend void swap(EdgeRuntimeObservation& a, EdgeRuntimeObservation& b) { a.Swap(&b); }
+  inline void Swap(EdgeRuntimeObservation* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(EdgeRuntimeObservation* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] EdgeRuntimeObservation* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<EdgeRuntimeObservation>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const EdgeRuntimeObservation& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const EdgeRuntimeObservation& from) { EdgeRuntimeObservation::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(EdgeRuntimeObservation* PROTOBUF_NONNULL other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "engram.v1.EdgeRuntimeObservation"; }
+
+  explicit EdgeRuntimeObservation(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  EdgeRuntimeObservation(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const EdgeRuntimeObservation& from);
+  EdgeRuntimeObservation(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, EdgeRuntimeObservation&& from) noexcept
+      : EdgeRuntimeObservation(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kDeclaredArtifactsFieldNumber = 5,
+    kEventBacklogFieldNumber = 1,
+    kEvidenceBacklogFieldNumber = 2,
+    kDiskFieldNumber = 3,
+    kDegradedFieldNumber = 4,
+  };
+  // repeated .engram.v1.EdgeRuntimeDeclaredArtifact declared_artifacts = 5 [json_name = "declaredArtifacts"];
+  [[nodiscard]] int declared_artifacts_size()
+      const;
+  private:
+  int _internal_declared_artifacts_size() const;
+
+  public:
+  void clear_declared_artifacts() ;
+  [[nodiscard]] const ::engram::v1::EdgeRuntimeDeclaredArtifact& declared_artifacts(int index) const;
+  [[nodiscard]] ::engram::v1::EdgeRuntimeDeclaredArtifact* PROTOBUF_NONNULL mutable_declared_artifacts(int index);
+  ::engram::v1::EdgeRuntimeDeclaredArtifact* PROTOBUF_NONNULL add_declared_artifacts();
+  [[nodiscard]] const ::google::protobuf::RepeatedPtrField<::engram::v1::EdgeRuntimeDeclaredArtifact>&
+  declared_artifacts() const;
+  [[nodiscard]] ::google::protobuf::RepeatedPtrField<::engram::v1::EdgeRuntimeDeclaredArtifact>* PROTOBUF_NONNULL
+  mutable_declared_artifacts();
+
+  private:
+  const ::google::protobuf::RepeatedPtrField<::engram::v1::EdgeRuntimeDeclaredArtifact>& _internal_declared_artifacts() const;
+  ::google::protobuf::RepeatedPtrField<::engram::v1::EdgeRuntimeDeclaredArtifact>* PROTOBUF_NONNULL _internal_mutable_declared_artifacts();
+
+  public:
+  // .engram.v1.EdgeRuntimeBacklog event_backlog = 1 [json_name = "eventBacklog"];
+  [[nodiscard]] bool has_event_backlog()
+      const;
+  void clear_event_backlog() ;
+  [[nodiscard]] const ::engram::v1::EdgeRuntimeBacklog& event_backlog() const;
+  [[nodiscard]] ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NULLABLE release_event_backlog();
+  ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NONNULL mutable_event_backlog();
+  void set_allocated_event_backlog(::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_event_backlog(::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NULLABLE value);
+  ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NULLABLE unsafe_arena_release_event_backlog();
+
+  private:
+  const ::engram::v1::EdgeRuntimeBacklog& _internal_event_backlog() const;
+  ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NONNULL _internal_mutable_event_backlog();
+
+  public:
+  // .engram.v1.EdgeRuntimeBacklog evidence_backlog = 2 [json_name = "evidenceBacklog"];
+  [[nodiscard]] bool has_evidence_backlog()
+      const;
+  void clear_evidence_backlog() ;
+  [[nodiscard]] const ::engram::v1::EdgeRuntimeBacklog& evidence_backlog() const;
+  [[nodiscard]] ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NULLABLE release_evidence_backlog();
+  ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NONNULL mutable_evidence_backlog();
+  void set_allocated_evidence_backlog(::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_evidence_backlog(::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NULLABLE value);
+  ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NULLABLE unsafe_arena_release_evidence_backlog();
+
+  private:
+  const ::engram::v1::EdgeRuntimeBacklog& _internal_evidence_backlog() const;
+  ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NONNULL _internal_mutable_evidence_backlog();
+
+  public:
+  // .engram.v1.EdgeRuntimeDisk disk = 3 [json_name = "disk"];
+  [[nodiscard]] bool has_disk()
+      const;
+  void clear_disk() ;
+  [[nodiscard]] const ::engram::v1::EdgeRuntimeDisk& disk() const;
+  [[nodiscard]] ::engram::v1::EdgeRuntimeDisk* PROTOBUF_NULLABLE release_disk();
+  ::engram::v1::EdgeRuntimeDisk* PROTOBUF_NONNULL mutable_disk();
+  void set_allocated_disk(::engram::v1::EdgeRuntimeDisk* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_disk(::engram::v1::EdgeRuntimeDisk* PROTOBUF_NULLABLE value);
+  ::engram::v1::EdgeRuntimeDisk* PROTOBUF_NULLABLE unsafe_arena_release_disk();
+
+  private:
+  const ::engram::v1::EdgeRuntimeDisk& _internal_disk() const;
+  ::engram::v1::EdgeRuntimeDisk* PROTOBUF_NONNULL _internal_mutable_disk();
+
+  public:
+  // .engram.v1.EdgeRuntimeDegradedSnapshot degraded = 4 [json_name = "degraded"];
+  [[nodiscard]] bool has_degraded()
+      const;
+  void clear_degraded() ;
+  [[nodiscard]] const ::engram::v1::EdgeRuntimeDegradedSnapshot& degraded() const;
+  [[nodiscard]] ::engram::v1::EdgeRuntimeDegradedSnapshot* PROTOBUF_NULLABLE release_degraded();
+  ::engram::v1::EdgeRuntimeDegradedSnapshot* PROTOBUF_NONNULL mutable_degraded();
+  void set_allocated_degraded(::engram::v1::EdgeRuntimeDegradedSnapshot* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_degraded(::engram::v1::EdgeRuntimeDegradedSnapshot* PROTOBUF_NULLABLE value);
+  ::engram::v1::EdgeRuntimeDegradedSnapshot* PROTOBUF_NULLABLE unsafe_arena_release_degraded();
+
+  private:
+  const ::engram::v1::EdgeRuntimeDegradedSnapshot& _internal_degraded() const;
+  ::engram::v1::EdgeRuntimeDegradedSnapshot* PROTOBUF_NONNULL _internal_mutable_degraded();
+
+  public:
+  // @@protoc_insertion_point(class_scope:engram.v1.EdgeRuntimeObservation)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<3, 5,
+                          5, 0,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const EdgeRuntimeObservation& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::google::protobuf::RepeatedPtrField< ::engram::v1::EdgeRuntimeDeclaredArtifact > declared_artifacts_;
+    ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NULLABLE event_backlog_;
+    ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NULLABLE evidence_backlog_;
+    ::engram::v1::EdgeRuntimeDisk* PROTOBUF_NULLABLE disk_;
+    ::engram::v1::EdgeRuntimeDegradedSnapshot* PROTOBUF_NULLABLE degraded_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_engram_2fv1_2fsync_2eproto;
+};
+// -------------------------------------------------------------------
+
 class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED AppendEventsResponse final : public ::google::protobuf::Message
 /* @@protoc_insertion_point(class_definition:engram.v1.AppendEventsResponse) */ {
  public:
@@ -8186,6 +10076,303 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SyncHello final : public ::google::
     ::engram::v1::SyncCursor* PROTOBUF_NULLABLE resume_cursor_;
     ::uint64_t last_acknowledged_source_sequence_;
     ::uint64_t available_disk_bytes_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_engram_2fv1_2fsync_2eproto;
+};
+// -------------------------------------------------------------------
+
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SyncHeartbeat final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:engram.v1.SyncHeartbeat) */ {
+ public:
+  inline SyncHeartbeat() : SyncHeartbeat(nullptr) {}
+  ~SyncHeartbeat() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(SyncHeartbeat* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(SyncHeartbeat));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr SyncHeartbeat(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline SyncHeartbeat(const SyncHeartbeat& from) : SyncHeartbeat(nullptr, from) {}
+  inline SyncHeartbeat(SyncHeartbeat&& from) noexcept : SyncHeartbeat(nullptr, ::std::move(from)) {}
+  inline SyncHeartbeat& operator=(const SyncHeartbeat& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline SyncHeartbeat& operator=(SyncHeartbeat&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const SyncHeartbeat& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SyncHeartbeat>(&SyncHeartbeat_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 34;
+  friend void swap(SyncHeartbeat& a, SyncHeartbeat& b) { a.Swap(&b); }
+  inline void Swap(SyncHeartbeat* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(SyncHeartbeat* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] SyncHeartbeat* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<SyncHeartbeat>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const SyncHeartbeat& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const SyncHeartbeat& from) { SyncHeartbeat::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(SyncHeartbeat* PROTOBUF_NONNULL other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "engram.v1.SyncHeartbeat"; }
+
+  explicit SyncHeartbeat(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  SyncHeartbeat(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SyncHeartbeat& from);
+  SyncHeartbeat(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, SyncHeartbeat&& from) noexcept
+      : SyncHeartbeat(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kSentAtFieldNumber = 1,
+    kClockFieldNumber = 2,
+    kCursorFieldNumber = 5,
+    kRuntimeObservationFieldNumber = 7,
+    kLastLocalSourceSequenceFieldNumber = 3,
+    kLastAcknowledgedSourceSequenceFieldNumber = 4,
+    kProducerRevisionFieldNumber = 6,
+  };
+  // .google.protobuf.Timestamp sent_at = 1 [json_name = "sentAt"];
+  [[nodiscard]] bool has_sent_at()
+      const;
+  void clear_sent_at() ;
+  [[nodiscard]] const ::google::protobuf::Timestamp& sent_at() const;
+  [[nodiscard]] ::google::protobuf::Timestamp* PROTOBUF_NULLABLE release_sent_at();
+  ::google::protobuf::Timestamp* PROTOBUF_NONNULL mutable_sent_at();
+  void set_allocated_sent_at(::google::protobuf::Timestamp* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_sent_at(::google::protobuf::Timestamp* PROTOBUF_NULLABLE value);
+  ::google::protobuf::Timestamp* PROTOBUF_NULLABLE unsafe_arena_release_sent_at();
+
+  private:
+  const ::google::protobuf::Timestamp& _internal_sent_at() const;
+  ::google::protobuf::Timestamp* PROTOBUF_NONNULL _internal_mutable_sent_at();
+
+  public:
+  // .engram.v1.HybridLogicalClock clock = 2 [json_name = "clock"];
+  [[nodiscard]] bool has_clock()
+      const;
+  void clear_clock() ;
+  [[nodiscard]] const ::engram::v1::HybridLogicalClock& clock() const;
+  [[nodiscard]] ::engram::v1::HybridLogicalClock* PROTOBUF_NULLABLE release_clock();
+  ::engram::v1::HybridLogicalClock* PROTOBUF_NONNULL mutable_clock();
+  void set_allocated_clock(::engram::v1::HybridLogicalClock* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_clock(::engram::v1::HybridLogicalClock* PROTOBUF_NULLABLE value);
+  ::engram::v1::HybridLogicalClock* PROTOBUF_NULLABLE unsafe_arena_release_clock();
+
+  private:
+  const ::engram::v1::HybridLogicalClock& _internal_clock() const;
+  ::engram::v1::HybridLogicalClock* PROTOBUF_NONNULL _internal_mutable_clock();
+
+  public:
+  // .engram.v1.SyncCursor cursor = 5 [json_name = "cursor"];
+  [[nodiscard]] bool has_cursor()
+      const;
+  void clear_cursor() ;
+  [[nodiscard]] const ::engram::v1::SyncCursor& cursor() const;
+  [[nodiscard]] ::engram::v1::SyncCursor* PROTOBUF_NULLABLE release_cursor();
+  ::engram::v1::SyncCursor* PROTOBUF_NONNULL mutable_cursor();
+  void set_allocated_cursor(::engram::v1::SyncCursor* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_cursor(::engram::v1::SyncCursor* PROTOBUF_NULLABLE value);
+  ::engram::v1::SyncCursor* PROTOBUF_NULLABLE unsafe_arena_release_cursor();
+
+  private:
+  const ::engram::v1::SyncCursor& _internal_cursor() const;
+  ::engram::v1::SyncCursor* PROTOBUF_NONNULL _internal_mutable_cursor();
+
+  public:
+  // .engram.v1.EdgeRuntimeObservation runtime_observation = 7 [json_name = "runtimeObservation"];
+  [[nodiscard]] bool has_runtime_observation()
+      const;
+  void clear_runtime_observation() ;
+  [[nodiscard]] const ::engram::v1::EdgeRuntimeObservation& runtime_observation() const;
+  [[nodiscard]] ::engram::v1::EdgeRuntimeObservation* PROTOBUF_NULLABLE release_runtime_observation();
+  ::engram::v1::EdgeRuntimeObservation* PROTOBUF_NONNULL mutable_runtime_observation();
+  void set_allocated_runtime_observation(::engram::v1::EdgeRuntimeObservation* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_runtime_observation(::engram::v1::EdgeRuntimeObservation* PROTOBUF_NULLABLE value);
+  ::engram::v1::EdgeRuntimeObservation* PROTOBUF_NULLABLE unsafe_arena_release_runtime_observation();
+
+  private:
+  const ::engram::v1::EdgeRuntimeObservation& _internal_runtime_observation() const;
+  ::engram::v1::EdgeRuntimeObservation* PROTOBUF_NONNULL _internal_mutable_runtime_observation();
+
+  public:
+  // uint64 last_local_source_sequence = 3 [json_name = "lastLocalSourceSequence"];
+  void clear_last_local_source_sequence() ;
+  [[nodiscard]] ::uint64_t last_local_source_sequence() const;
+  void set_last_local_source_sequence(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_last_local_source_sequence() const;
+  void _internal_set_last_local_source_sequence(::uint64_t value);
+
+  public:
+  // uint64 last_acknowledged_source_sequence = 4 [json_name = "lastAcknowledgedSourceSequence", deprecated = true];
+  [[deprecated]]  void clear_last_acknowledged_source_sequence() ;
+  [[nodiscard]] [[deprecated]] ::uint64_t last_acknowledged_source_sequence() const;
+  [[deprecated]] void set_last_acknowledged_source_sequence(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_last_acknowledged_source_sequence() const;
+  void _internal_set_last_acknowledged_source_sequence(::uint64_t value);
+
+  public:
+  // uint64 producer_revision = 6 [json_name = "producerRevision"];
+  void clear_producer_revision() ;
+  [[nodiscard]] ::uint64_t producer_revision() const;
+  void set_producer_revision(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_producer_revision() const;
+  void _internal_set_producer_revision(::uint64_t value);
+
+  public:
+  // @@protoc_insertion_point(class_scope:engram.v1.SyncHeartbeat)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<3, 7,
+                          4, 0,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const SyncHeartbeat& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::google::protobuf::Timestamp* PROTOBUF_NULLABLE sent_at_;
+    ::engram::v1::HybridLogicalClock* PROTOBUF_NULLABLE clock_;
+    ::engram::v1::SyncCursor* PROTOBUF_NULLABLE cursor_;
+    ::engram::v1::EdgeRuntimeObservation* PROTOBUF_NULLABLE runtime_observation_;
+    ::uint64_t last_local_source_sequence_;
+    ::uint64_t last_acknowledged_source_sequence_;
+    ::uint64_t producer_revision_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
@@ -10277,7 +12464,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SyncMessage final : public ::google
     kBackpressureAck = 24,
     BODY_NOT_SET = 0,
   };
-  static constexpr int kIndexInFileMessages = 32;
+  static constexpr int kIndexInFileMessages = 39;
   friend void swap(SyncMessage& a, SyncMessage& b) { a.Swap(&b); }
   inline void Swap(SyncMessage* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -21653,6 +23840,1195 @@ inline void SyncTombstone::set_allocated_completion_state(::std::string* PROTOBU
 
 // -------------------------------------------------------------------
 
+// EdgeRuntimeBacklog
+
+// .engram.v1.EdgeRuntimeObservationStatus status = 1 [json_name = "status"];
+inline void EdgeRuntimeBacklog::clear_status() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.status_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+}
+inline ::engram::v1::EdgeRuntimeObservationStatus EdgeRuntimeBacklog::status() const {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeBacklog.status)
+  return _internal_status();
+}
+inline void EdgeRuntimeBacklog::set_status(::engram::v1::EdgeRuntimeObservationStatus value) {
+  _internal_set_status(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  // @@protoc_insertion_point(field_set:engram.v1.EdgeRuntimeBacklog.status)
+}
+inline ::engram::v1::EdgeRuntimeObservationStatus EdgeRuntimeBacklog::_internal_status() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return static_cast<::engram::v1::EdgeRuntimeObservationStatus>(_impl_.status_);
+}
+inline void EdgeRuntimeBacklog::_internal_set_status(::engram::v1::EdgeRuntimeObservationStatus value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.status_ = value;
+}
+
+// uint64 unresolved_count = 2 [json_name = "unresolvedCount"];
+inline void EdgeRuntimeBacklog::clear_unresolved_count() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.unresolved_count_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+}
+inline ::uint64_t EdgeRuntimeBacklog::unresolved_count() const {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeBacklog.unresolved_count)
+  return _internal_unresolved_count();
+}
+inline void EdgeRuntimeBacklog::set_unresolved_count(::uint64_t value) {
+  _internal_set_unresolved_count(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  // @@protoc_insertion_point(field_set:engram.v1.EdgeRuntimeBacklog.unresolved_count)
+}
+inline ::uint64_t EdgeRuntimeBacklog::_internal_unresolved_count() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.unresolved_count_;
+}
+inline void EdgeRuntimeBacklog::_internal_set_unresolved_count(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.unresolved_count_ = value;
+}
+
+// uint64 unresolved_bytes = 3 [json_name = "unresolvedBytes"];
+inline void EdgeRuntimeBacklog::clear_unresolved_bytes() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.unresolved_bytes_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline ::uint64_t EdgeRuntimeBacklog::unresolved_bytes() const {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeBacklog.unresolved_bytes)
+  return _internal_unresolved_bytes();
+}
+inline void EdgeRuntimeBacklog::set_unresolved_bytes(::uint64_t value) {
+  _internal_set_unresolved_bytes(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  // @@protoc_insertion_point(field_set:engram.v1.EdgeRuntimeBacklog.unresolved_bytes)
+}
+inline ::uint64_t EdgeRuntimeBacklog::_internal_unresolved_bytes() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.unresolved_bytes_;
+}
+inline void EdgeRuntimeBacklog::_internal_set_unresolved_bytes(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.unresolved_bytes_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// EdgeRuntimeDisk
+
+// .engram.v1.EdgeRuntimeObservationStatus status = 1 [json_name = "status"];
+inline void EdgeRuntimeDisk::clear_status() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.status_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline ::engram::v1::EdgeRuntimeObservationStatus EdgeRuntimeDisk::status() const {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeDisk.status)
+  return _internal_status();
+}
+inline void EdgeRuntimeDisk::set_status(::engram::v1::EdgeRuntimeObservationStatus value) {
+  _internal_set_status(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  // @@protoc_insertion_point(field_set:engram.v1.EdgeRuntimeDisk.status)
+}
+inline ::engram::v1::EdgeRuntimeObservationStatus EdgeRuntimeDisk::_internal_status() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return static_cast<::engram::v1::EdgeRuntimeObservationStatus>(_impl_.status_);
+}
+inline void EdgeRuntimeDisk::_internal_set_status(::engram::v1::EdgeRuntimeObservationStatus value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.status_ = value;
+}
+
+// optional uint64 available_disk_bytes = 2 [json_name = "availableDiskBytes"];
+inline bool EdgeRuntimeDisk::has_available_disk_bytes() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000001U);
+  return value;
+}
+inline void EdgeRuntimeDisk::clear_available_disk_bytes() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.available_disk_bytes_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+}
+inline ::uint64_t EdgeRuntimeDisk::available_disk_bytes() const {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeDisk.available_disk_bytes)
+  return _internal_available_disk_bytes();
+}
+inline void EdgeRuntimeDisk::set_available_disk_bytes(::uint64_t value) {
+  _internal_set_available_disk_bytes(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  // @@protoc_insertion_point(field_set:engram.v1.EdgeRuntimeDisk.available_disk_bytes)
+}
+inline ::uint64_t EdgeRuntimeDisk::_internal_available_disk_bytes() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.available_disk_bytes_;
+}
+inline void EdgeRuntimeDisk::_internal_set_available_disk_bytes(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.available_disk_bytes_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// EdgeRuntimeDegradedReason
+
+// .engram.v1.EdgeRuntimeDegradedReasonCode code = 1 [json_name = "code"];
+inline void EdgeRuntimeDegradedReason::clear_code() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.code_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+}
+inline ::engram::v1::EdgeRuntimeDegradedReasonCode EdgeRuntimeDegradedReason::code() const {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeDegradedReason.code)
+  return _internal_code();
+}
+inline void EdgeRuntimeDegradedReason::set_code(::engram::v1::EdgeRuntimeDegradedReasonCode value) {
+  _internal_set_code(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  // @@protoc_insertion_point(field_set:engram.v1.EdgeRuntimeDegradedReason.code)
+}
+inline ::engram::v1::EdgeRuntimeDegradedReasonCode EdgeRuntimeDegradedReason::_internal_code() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return static_cast<::engram::v1::EdgeRuntimeDegradedReasonCode>(_impl_.code_);
+}
+inline void EdgeRuntimeDegradedReason::_internal_set_code(::engram::v1::EdgeRuntimeDegradedReasonCode value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.code_ = value;
+}
+
+// .engram.v1.EdgeRuntimeDegradedMode minimum_mode = 2 [json_name = "minimumMode"];
+inline void EdgeRuntimeDegradedReason::clear_minimum_mode() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.minimum_mode_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+}
+inline ::engram::v1::EdgeRuntimeDegradedMode EdgeRuntimeDegradedReason::minimum_mode() const {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeDegradedReason.minimum_mode)
+  return _internal_minimum_mode();
+}
+inline void EdgeRuntimeDegradedReason::set_minimum_mode(::engram::v1::EdgeRuntimeDegradedMode value) {
+  _internal_set_minimum_mode(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  // @@protoc_insertion_point(field_set:engram.v1.EdgeRuntimeDegradedReason.minimum_mode)
+}
+inline ::engram::v1::EdgeRuntimeDegradedMode EdgeRuntimeDegradedReason::_internal_minimum_mode() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return static_cast<::engram::v1::EdgeRuntimeDegradedMode>(_impl_.minimum_mode_);
+}
+inline void EdgeRuntimeDegradedReason::_internal_set_minimum_mode(::engram::v1::EdgeRuntimeDegradedMode value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.minimum_mode_ = value;
+}
+
+// string guidance = 3 [json_name = "guidance"];
+inline void EdgeRuntimeDegradedReason::clear_guidance() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.guidance_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+}
+inline const ::std::string& EdgeRuntimeDegradedReason::guidance() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeDegradedReason.guidance)
+  return _internal_guidance();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void EdgeRuntimeDegradedReason::set_guidance(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  _impl_.guidance_.Set(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.v1.EdgeRuntimeDegradedReason.guidance)
+}
+inline ::std::string* PROTOBUF_NONNULL EdgeRuntimeDegradedReason::mutable_guidance()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  ::std::string* _s = _internal_mutable_guidance();
+  // @@protoc_insertion_point(field_mutable:engram.v1.EdgeRuntimeDegradedReason.guidance)
+  return _s;
+}
+inline const ::std::string& EdgeRuntimeDegradedReason::_internal_guidance() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.guidance_.Get();
+}
+inline void EdgeRuntimeDegradedReason::_internal_set_guidance(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.guidance_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL EdgeRuntimeDegradedReason::_internal_mutable_guidance() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.guidance_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE EdgeRuntimeDegradedReason::release_guidance() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.v1.EdgeRuntimeDegradedReason.guidance)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000001U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  auto* released = _impl_.guidance_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.guidance_.Set("", GetArena());
+  }
+  return released;
+}
+inline void EdgeRuntimeDegradedReason::set_allocated_guidance(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  }
+  _impl_.guidance_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.guidance_.IsDefault()) {
+    _impl_.guidance_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.v1.EdgeRuntimeDegradedReason.guidance)
+}
+
+// string recovery_condition = 4 [json_name = "recoveryCondition"];
+inline void EdgeRuntimeDegradedReason::clear_recovery_condition() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.recovery_condition_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline const ::std::string& EdgeRuntimeDegradedReason::recovery_condition() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeDegradedReason.recovery_condition)
+  return _internal_recovery_condition();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void EdgeRuntimeDegradedReason::set_recovery_condition(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  _impl_.recovery_condition_.Set(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.v1.EdgeRuntimeDegradedReason.recovery_condition)
+}
+inline ::std::string* PROTOBUF_NONNULL EdgeRuntimeDegradedReason::mutable_recovery_condition()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::std::string* _s = _internal_mutable_recovery_condition();
+  // @@protoc_insertion_point(field_mutable:engram.v1.EdgeRuntimeDegradedReason.recovery_condition)
+  return _s;
+}
+inline const ::std::string& EdgeRuntimeDegradedReason::_internal_recovery_condition() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.recovery_condition_.Get();
+}
+inline void EdgeRuntimeDegradedReason::_internal_set_recovery_condition(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.recovery_condition_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL EdgeRuntimeDegradedReason::_internal_mutable_recovery_condition() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.recovery_condition_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE EdgeRuntimeDegradedReason::release_recovery_condition() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.v1.EdgeRuntimeDegradedReason.recovery_condition)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000002U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  auto* released = _impl_.recovery_condition_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.recovery_condition_.Set("", GetArena());
+  }
+  return released;
+}
+inline void EdgeRuntimeDegradedReason::set_allocated_recovery_condition(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  }
+  _impl_.recovery_condition_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.recovery_condition_.IsDefault()) {
+    _impl_.recovery_condition_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.v1.EdgeRuntimeDegradedReason.recovery_condition)
+}
+
+// -------------------------------------------------------------------
+
+// EdgeRuntimeOperationalEnvelope
+
+// .engram.v1.EdgeRuntimeDurableCapturePosture durable_capture = 1 [json_name = "durableCapture"];
+inline void EdgeRuntimeOperationalEnvelope::clear_durable_capture() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.durable_capture_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+}
+inline ::engram::v1::EdgeRuntimeDurableCapturePosture EdgeRuntimeOperationalEnvelope::durable_capture() const {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeOperationalEnvelope.durable_capture)
+  return _internal_durable_capture();
+}
+inline void EdgeRuntimeOperationalEnvelope::set_durable_capture(::engram::v1::EdgeRuntimeDurableCapturePosture value) {
+  _internal_set_durable_capture(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  // @@protoc_insertion_point(field_set:engram.v1.EdgeRuntimeOperationalEnvelope.durable_capture)
+}
+inline ::engram::v1::EdgeRuntimeDurableCapturePosture EdgeRuntimeOperationalEnvelope::_internal_durable_capture() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return static_cast<::engram::v1::EdgeRuntimeDurableCapturePosture>(_impl_.durable_capture_);
+}
+inline void EdgeRuntimeOperationalEnvelope::_internal_set_durable_capture(::engram::v1::EdgeRuntimeDurableCapturePosture value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.durable_capture_ = value;
+}
+
+// .engram.v1.EdgeRuntimeMemoryReadPosture memory_reads = 2 [json_name = "memoryReads"];
+inline void EdgeRuntimeOperationalEnvelope::clear_memory_reads() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.memory_reads_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline ::engram::v1::EdgeRuntimeMemoryReadPosture EdgeRuntimeOperationalEnvelope::memory_reads() const {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeOperationalEnvelope.memory_reads)
+  return _internal_memory_reads();
+}
+inline void EdgeRuntimeOperationalEnvelope::set_memory_reads(::engram::v1::EdgeRuntimeMemoryReadPosture value) {
+  _internal_set_memory_reads(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  // @@protoc_insertion_point(field_set:engram.v1.EdgeRuntimeOperationalEnvelope.memory_reads)
+}
+inline ::engram::v1::EdgeRuntimeMemoryReadPosture EdgeRuntimeOperationalEnvelope::_internal_memory_reads() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return static_cast<::engram::v1::EdgeRuntimeMemoryReadPosture>(_impl_.memory_reads_);
+}
+inline void EdgeRuntimeOperationalEnvelope::_internal_set_memory_reads(::engram::v1::EdgeRuntimeMemoryReadPosture value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.memory_reads_ = value;
+}
+
+// .engram.v1.EdgeRuntimeVerificationPosture verification = 3 [json_name = "verification"];
+inline void EdgeRuntimeOperationalEnvelope::clear_verification() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.verification_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+}
+inline ::engram::v1::EdgeRuntimeVerificationPosture EdgeRuntimeOperationalEnvelope::verification() const {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeOperationalEnvelope.verification)
+  return _internal_verification();
+}
+inline void EdgeRuntimeOperationalEnvelope::set_verification(::engram::v1::EdgeRuntimeVerificationPosture value) {
+  _internal_set_verification(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  // @@protoc_insertion_point(field_set:engram.v1.EdgeRuntimeOperationalEnvelope.verification)
+}
+inline ::engram::v1::EdgeRuntimeVerificationPosture EdgeRuntimeOperationalEnvelope::_internal_verification() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return static_cast<::engram::v1::EdgeRuntimeVerificationPosture>(_impl_.verification_);
+}
+inline void EdgeRuntimeOperationalEnvelope::_internal_set_verification(::engram::v1::EdgeRuntimeVerificationPosture value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.verification_ = value;
+}
+
+// .engram.v1.EdgeRuntimeProtectedActionPosture protected_actions = 4 [json_name = "protectedActions"];
+inline void EdgeRuntimeOperationalEnvelope::clear_protected_actions() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.protected_actions_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+}
+inline ::engram::v1::EdgeRuntimeProtectedActionPosture EdgeRuntimeOperationalEnvelope::protected_actions() const {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeOperationalEnvelope.protected_actions)
+  return _internal_protected_actions();
+}
+inline void EdgeRuntimeOperationalEnvelope::set_protected_actions(::engram::v1::EdgeRuntimeProtectedActionPosture value) {
+  _internal_set_protected_actions(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  // @@protoc_insertion_point(field_set:engram.v1.EdgeRuntimeOperationalEnvelope.protected_actions)
+}
+inline ::engram::v1::EdgeRuntimeProtectedActionPosture EdgeRuntimeOperationalEnvelope::_internal_protected_actions() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return static_cast<::engram::v1::EdgeRuntimeProtectedActionPosture>(_impl_.protected_actions_);
+}
+inline void EdgeRuntimeOperationalEnvelope::_internal_set_protected_actions(::engram::v1::EdgeRuntimeProtectedActionPosture value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.protected_actions_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// EdgeRuntimeDegradedSnapshot
+
+// .engram.v1.EdgeRuntimeDegradedMode mode = 1 [json_name = "mode"];
+inline void EdgeRuntimeDegradedSnapshot::clear_mode() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.mode_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+}
+inline ::engram::v1::EdgeRuntimeDegradedMode EdgeRuntimeDegradedSnapshot::mode() const {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeDegradedSnapshot.mode)
+  return _internal_mode();
+}
+inline void EdgeRuntimeDegradedSnapshot::set_mode(::engram::v1::EdgeRuntimeDegradedMode value) {
+  _internal_set_mode(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  // @@protoc_insertion_point(field_set:engram.v1.EdgeRuntimeDegradedSnapshot.mode)
+}
+inline ::engram::v1::EdgeRuntimeDegradedMode EdgeRuntimeDegradedSnapshot::_internal_mode() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return static_cast<::engram::v1::EdgeRuntimeDegradedMode>(_impl_.mode_);
+}
+inline void EdgeRuntimeDegradedSnapshot::_internal_set_mode(::engram::v1::EdgeRuntimeDegradedMode value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.mode_ = value;
+}
+
+// uint64 generation = 2 [json_name = "generation"];
+inline void EdgeRuntimeDegradedSnapshot::clear_generation() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.generation_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+}
+inline ::uint64_t EdgeRuntimeDegradedSnapshot::generation() const {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeDegradedSnapshot.generation)
+  return _internal_generation();
+}
+inline void EdgeRuntimeDegradedSnapshot::set_generation(::uint64_t value) {
+  _internal_set_generation(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  // @@protoc_insertion_point(field_set:engram.v1.EdgeRuntimeDegradedSnapshot.generation)
+}
+inline ::uint64_t EdgeRuntimeDegradedSnapshot::_internal_generation() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.generation_;
+}
+inline void EdgeRuntimeDegradedSnapshot::_internal_set_generation(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.generation_ = value;
+}
+
+// repeated .engram.v1.EdgeRuntimeDegradedReason reasons = 3 [json_name = "reasons"];
+inline int EdgeRuntimeDegradedSnapshot::_internal_reasons_size() const {
+  return _internal_reasons().size();
+}
+inline int EdgeRuntimeDegradedSnapshot::reasons_size() const {
+  return _internal_reasons_size();
+}
+inline void EdgeRuntimeDegradedSnapshot::clear_reasons() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.reasons_.Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+}
+inline const ::engram::v1::EdgeRuntimeDegradedReason& EdgeRuntimeDegradedSnapshot::reasons(int index) const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeDegradedSnapshot.reasons)
+  return _internal_reasons().Get(index);
+}
+inline ::engram::v1::EdgeRuntimeDegradedReason* PROTOBUF_NONNULL EdgeRuntimeDegradedSnapshot::mutable_reasons(int index)
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_mutable:engram.v1.EdgeRuntimeDegradedSnapshot.reasons)
+  return _internal_mutable_reasons()->Mutable(index);
+}
+inline ::engram::v1::EdgeRuntimeDegradedReason* PROTOBUF_NONNULL EdgeRuntimeDegradedSnapshot::add_reasons()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::engram::v1::EdgeRuntimeDegradedReason* _add =
+      _internal_mutable_reasons()->InternalAddWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), GetArena());
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  // @@protoc_insertion_point(field_add:engram.v1.EdgeRuntimeDegradedSnapshot.reasons)
+  return _add;
+}
+inline const ::google::protobuf::RepeatedPtrField<::engram::v1::EdgeRuntimeDegradedReason>& EdgeRuntimeDegradedSnapshot::reasons() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_list:engram.v1.EdgeRuntimeDegradedSnapshot.reasons)
+  return _internal_reasons();
+}
+inline ::google::protobuf::RepeatedPtrField<::engram::v1::EdgeRuntimeDegradedReason>* PROTOBUF_NONNULL
+EdgeRuntimeDegradedSnapshot::mutable_reasons() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  // @@protoc_insertion_point(field_mutable_list:engram.v1.EdgeRuntimeDegradedSnapshot.reasons)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _internal_mutable_reasons();
+}
+inline const ::google::protobuf::RepeatedPtrField<::engram::v1::EdgeRuntimeDegradedReason>&
+EdgeRuntimeDegradedSnapshot::_internal_reasons() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.reasons_;
+}
+inline ::google::protobuf::RepeatedPtrField<::engram::v1::EdgeRuntimeDegradedReason>* PROTOBUF_NONNULL
+EdgeRuntimeDegradedSnapshot::_internal_mutable_reasons() {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return &_impl_.reasons_;
+}
+
+// .engram.v1.EdgeRuntimeOperationalEnvelope envelope = 4 [json_name = "envelope"];
+inline bool EdgeRuntimeDegradedSnapshot::has_envelope() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000002U);
+  PROTOBUF_ASSUME(!value || _impl_.envelope_ != nullptr);
+  return value;
+}
+inline void EdgeRuntimeDegradedSnapshot::clear_envelope() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.envelope_ != nullptr) _impl_.envelope_->Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline const ::engram::v1::EdgeRuntimeOperationalEnvelope& EdgeRuntimeDegradedSnapshot::_internal_envelope() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::v1::EdgeRuntimeOperationalEnvelope* p = _impl_.envelope_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::v1::EdgeRuntimeOperationalEnvelope>(&::engram::v1::EdgeRuntimeOperationalEnvelope_globals_);
+}
+inline const ::engram::v1::EdgeRuntimeOperationalEnvelope& EdgeRuntimeDegradedSnapshot::envelope() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeDegradedSnapshot.envelope)
+  return _internal_envelope();
+}
+inline void EdgeRuntimeDegradedSnapshot::unsafe_arena_set_allocated_envelope(
+    ::engram::v1::EdgeRuntimeOperationalEnvelope* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.envelope_);
+  }
+  _impl_.envelope_ = reinterpret_cast<::engram::v1::EdgeRuntimeOperationalEnvelope*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.v1.EdgeRuntimeDegradedSnapshot.envelope)
+}
+inline ::engram::v1::EdgeRuntimeOperationalEnvelope* PROTOBUF_NULLABLE EdgeRuntimeDegradedSnapshot::release_envelope() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::engram::v1::EdgeRuntimeOperationalEnvelope* released = _impl_.envelope_;
+  _impl_.envelope_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::v1::EdgeRuntimeOperationalEnvelope* PROTOBUF_NULLABLE EdgeRuntimeDegradedSnapshot::unsafe_arena_release_envelope() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.v1.EdgeRuntimeDegradedSnapshot.envelope)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::engram::v1::EdgeRuntimeOperationalEnvelope* temp = _impl_.envelope_;
+  _impl_.envelope_ = nullptr;
+  return temp;
+}
+inline ::engram::v1::EdgeRuntimeOperationalEnvelope* PROTOBUF_NONNULL EdgeRuntimeDegradedSnapshot::_internal_mutable_envelope() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.envelope_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::v1::EdgeRuntimeOperationalEnvelope>(GetArena());
+    _impl_.envelope_ = reinterpret_cast<::engram::v1::EdgeRuntimeOperationalEnvelope*>(p);
+  }
+  return _impl_.envelope_;
+}
+inline ::engram::v1::EdgeRuntimeOperationalEnvelope* PROTOBUF_NONNULL EdgeRuntimeDegradedSnapshot::mutable_envelope()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::engram::v1::EdgeRuntimeOperationalEnvelope* _msg = _internal_mutable_envelope();
+  // @@protoc_insertion_point(field_mutable:engram.v1.EdgeRuntimeDegradedSnapshot.envelope)
+  return _msg;
+}
+inline void EdgeRuntimeDegradedSnapshot::set_allocated_envelope(::engram::v1::EdgeRuntimeOperationalEnvelope* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.envelope_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = value->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  }
+
+  _impl_.envelope_ = reinterpret_cast<::engram::v1::EdgeRuntimeOperationalEnvelope*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.v1.EdgeRuntimeDegradedSnapshot.envelope)
+}
+
+// -------------------------------------------------------------------
+
+// EdgeRuntimeDeclaredArtifact
+
+// .engram.v1.ArtifactVersion artifact = 1 [json_name = "artifact"];
+inline bool EdgeRuntimeDeclaredArtifact::has_artifact() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000001U);
+  PROTOBUF_ASSUME(!value || _impl_.artifact_ != nullptr);
+  return value;
+}
+inline const ::engram::v1::ArtifactVersion& EdgeRuntimeDeclaredArtifact::_internal_artifact() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::v1::ArtifactVersion* p = _impl_.artifact_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::v1::ArtifactVersion>(&::engram::v1::ArtifactVersion_globals_);
+}
+inline const ::engram::v1::ArtifactVersion& EdgeRuntimeDeclaredArtifact::artifact() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeDeclaredArtifact.artifact)
+  return _internal_artifact();
+}
+inline void EdgeRuntimeDeclaredArtifact::unsafe_arena_set_allocated_artifact(
+    ::engram::v1::ArtifactVersion* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.artifact_);
+  }
+  _impl_.artifact_ = reinterpret_cast<::engram::v1::ArtifactVersion*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.v1.EdgeRuntimeDeclaredArtifact.artifact)
+}
+inline ::engram::v1::ArtifactVersion* PROTOBUF_NULLABLE EdgeRuntimeDeclaredArtifact::release_artifact() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  ::engram::v1::ArtifactVersion* released = _impl_.artifact_;
+  _impl_.artifact_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::v1::ArtifactVersion* PROTOBUF_NULLABLE EdgeRuntimeDeclaredArtifact::unsafe_arena_release_artifact() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.v1.EdgeRuntimeDeclaredArtifact.artifact)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  ::engram::v1::ArtifactVersion* temp = _impl_.artifact_;
+  _impl_.artifact_ = nullptr;
+  return temp;
+}
+inline ::engram::v1::ArtifactVersion* PROTOBUF_NONNULL EdgeRuntimeDeclaredArtifact::_internal_mutable_artifact() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.artifact_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::v1::ArtifactVersion>(GetArena());
+    _impl_.artifact_ = reinterpret_cast<::engram::v1::ArtifactVersion*>(p);
+  }
+  return _impl_.artifact_;
+}
+inline ::engram::v1::ArtifactVersion* PROTOBUF_NONNULL EdgeRuntimeDeclaredArtifact::mutable_artifact()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  ::engram::v1::ArtifactVersion* _msg = _internal_mutable_artifact();
+  // @@protoc_insertion_point(field_mutable:engram.v1.EdgeRuntimeDeclaredArtifact.artifact)
+  return _msg;
+}
+inline void EdgeRuntimeDeclaredArtifact::set_allocated_artifact(::engram::v1::ArtifactVersion* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.artifact_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = reinterpret_cast<::google::protobuf::Message*>(value)->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+  }
+
+  _impl_.artifact_ = reinterpret_cast<::engram::v1::ArtifactVersion*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.v1.EdgeRuntimeDeclaredArtifact.artifact)
+}
+
+// .engram.v1.EdgeRuntimeArtifactStatus status = 2 [json_name = "status"];
+inline void EdgeRuntimeDeclaredArtifact::clear_status() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.status_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline ::engram::v1::EdgeRuntimeArtifactStatus EdgeRuntimeDeclaredArtifact::status() const {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeDeclaredArtifact.status)
+  return _internal_status();
+}
+inline void EdgeRuntimeDeclaredArtifact::set_status(::engram::v1::EdgeRuntimeArtifactStatus value) {
+  _internal_set_status(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  // @@protoc_insertion_point(field_set:engram.v1.EdgeRuntimeDeclaredArtifact.status)
+}
+inline ::engram::v1::EdgeRuntimeArtifactStatus EdgeRuntimeDeclaredArtifact::_internal_status() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return static_cast<::engram::v1::EdgeRuntimeArtifactStatus>(_impl_.status_);
+}
+inline void EdgeRuntimeDeclaredArtifact::_internal_set_status(::engram::v1::EdgeRuntimeArtifactStatus value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.status_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// EdgeRuntimeObservation
+
+// .engram.v1.EdgeRuntimeBacklog event_backlog = 1 [json_name = "eventBacklog"];
+inline bool EdgeRuntimeObservation::has_event_backlog() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000002U);
+  PROTOBUF_ASSUME(!value || _impl_.event_backlog_ != nullptr);
+  return value;
+}
+inline void EdgeRuntimeObservation::clear_event_backlog() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.event_backlog_ != nullptr) _impl_.event_backlog_->Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline const ::engram::v1::EdgeRuntimeBacklog& EdgeRuntimeObservation::_internal_event_backlog() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::v1::EdgeRuntimeBacklog* p = _impl_.event_backlog_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::v1::EdgeRuntimeBacklog>(&::engram::v1::EdgeRuntimeBacklog_globals_);
+}
+inline const ::engram::v1::EdgeRuntimeBacklog& EdgeRuntimeObservation::event_backlog() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeObservation.event_backlog)
+  return _internal_event_backlog();
+}
+inline void EdgeRuntimeObservation::unsafe_arena_set_allocated_event_backlog(
+    ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.event_backlog_);
+  }
+  _impl_.event_backlog_ = reinterpret_cast<::engram::v1::EdgeRuntimeBacklog*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.v1.EdgeRuntimeObservation.event_backlog)
+}
+inline ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NULLABLE EdgeRuntimeObservation::release_event_backlog() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::engram::v1::EdgeRuntimeBacklog* released = _impl_.event_backlog_;
+  _impl_.event_backlog_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NULLABLE EdgeRuntimeObservation::unsafe_arena_release_event_backlog() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.v1.EdgeRuntimeObservation.event_backlog)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::engram::v1::EdgeRuntimeBacklog* temp = _impl_.event_backlog_;
+  _impl_.event_backlog_ = nullptr;
+  return temp;
+}
+inline ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NONNULL EdgeRuntimeObservation::_internal_mutable_event_backlog() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.event_backlog_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::v1::EdgeRuntimeBacklog>(GetArena());
+    _impl_.event_backlog_ = reinterpret_cast<::engram::v1::EdgeRuntimeBacklog*>(p);
+  }
+  return _impl_.event_backlog_;
+}
+inline ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NONNULL EdgeRuntimeObservation::mutable_event_backlog()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::engram::v1::EdgeRuntimeBacklog* _msg = _internal_mutable_event_backlog();
+  // @@protoc_insertion_point(field_mutable:engram.v1.EdgeRuntimeObservation.event_backlog)
+  return _msg;
+}
+inline void EdgeRuntimeObservation::set_allocated_event_backlog(::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.event_backlog_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = value->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  }
+
+  _impl_.event_backlog_ = reinterpret_cast<::engram::v1::EdgeRuntimeBacklog*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.v1.EdgeRuntimeObservation.event_backlog)
+}
+
+// .engram.v1.EdgeRuntimeBacklog evidence_backlog = 2 [json_name = "evidenceBacklog"];
+inline bool EdgeRuntimeObservation::has_evidence_backlog() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000004U);
+  PROTOBUF_ASSUME(!value || _impl_.evidence_backlog_ != nullptr);
+  return value;
+}
+inline void EdgeRuntimeObservation::clear_evidence_backlog() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.evidence_backlog_ != nullptr) _impl_.evidence_backlog_->Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+}
+inline const ::engram::v1::EdgeRuntimeBacklog& EdgeRuntimeObservation::_internal_evidence_backlog() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::v1::EdgeRuntimeBacklog* p = _impl_.evidence_backlog_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::v1::EdgeRuntimeBacklog>(&::engram::v1::EdgeRuntimeBacklog_globals_);
+}
+inline const ::engram::v1::EdgeRuntimeBacklog& EdgeRuntimeObservation::evidence_backlog() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeObservation.evidence_backlog)
+  return _internal_evidence_backlog();
+}
+inline void EdgeRuntimeObservation::unsafe_arena_set_allocated_evidence_backlog(
+    ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.evidence_backlog_);
+  }
+  _impl_.evidence_backlog_ = reinterpret_cast<::engram::v1::EdgeRuntimeBacklog*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.v1.EdgeRuntimeObservation.evidence_backlog)
+}
+inline ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NULLABLE EdgeRuntimeObservation::release_evidence_backlog() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  ::engram::v1::EdgeRuntimeBacklog* released = _impl_.evidence_backlog_;
+  _impl_.evidence_backlog_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NULLABLE EdgeRuntimeObservation::unsafe_arena_release_evidence_backlog() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.v1.EdgeRuntimeObservation.evidence_backlog)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  ::engram::v1::EdgeRuntimeBacklog* temp = _impl_.evidence_backlog_;
+  _impl_.evidence_backlog_ = nullptr;
+  return temp;
+}
+inline ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NONNULL EdgeRuntimeObservation::_internal_mutable_evidence_backlog() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.evidence_backlog_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::v1::EdgeRuntimeBacklog>(GetArena());
+    _impl_.evidence_backlog_ = reinterpret_cast<::engram::v1::EdgeRuntimeBacklog*>(p);
+  }
+  return _impl_.evidence_backlog_;
+}
+inline ::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NONNULL EdgeRuntimeObservation::mutable_evidence_backlog()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  ::engram::v1::EdgeRuntimeBacklog* _msg = _internal_mutable_evidence_backlog();
+  // @@protoc_insertion_point(field_mutable:engram.v1.EdgeRuntimeObservation.evidence_backlog)
+  return _msg;
+}
+inline void EdgeRuntimeObservation::set_allocated_evidence_backlog(::engram::v1::EdgeRuntimeBacklog* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.evidence_backlog_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = value->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  }
+
+  _impl_.evidence_backlog_ = reinterpret_cast<::engram::v1::EdgeRuntimeBacklog*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.v1.EdgeRuntimeObservation.evidence_backlog)
+}
+
+// .engram.v1.EdgeRuntimeDisk disk = 3 [json_name = "disk"];
+inline bool EdgeRuntimeObservation::has_disk() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000008U);
+  PROTOBUF_ASSUME(!value || _impl_.disk_ != nullptr);
+  return value;
+}
+inline void EdgeRuntimeObservation::clear_disk() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.disk_ != nullptr) _impl_.disk_->Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+}
+inline const ::engram::v1::EdgeRuntimeDisk& EdgeRuntimeObservation::_internal_disk() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::v1::EdgeRuntimeDisk* p = _impl_.disk_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::v1::EdgeRuntimeDisk>(&::engram::v1::EdgeRuntimeDisk_globals_);
+}
+inline const ::engram::v1::EdgeRuntimeDisk& EdgeRuntimeObservation::disk() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeObservation.disk)
+  return _internal_disk();
+}
+inline void EdgeRuntimeObservation::unsafe_arena_set_allocated_disk(
+    ::engram::v1::EdgeRuntimeDisk* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.disk_);
+  }
+  _impl_.disk_ = reinterpret_cast<::engram::v1::EdgeRuntimeDisk*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.v1.EdgeRuntimeObservation.disk)
+}
+inline ::engram::v1::EdgeRuntimeDisk* PROTOBUF_NULLABLE EdgeRuntimeObservation::release_disk() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ::engram::v1::EdgeRuntimeDisk* released = _impl_.disk_;
+  _impl_.disk_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::v1::EdgeRuntimeDisk* PROTOBUF_NULLABLE EdgeRuntimeObservation::unsafe_arena_release_disk() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.v1.EdgeRuntimeObservation.disk)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ::engram::v1::EdgeRuntimeDisk* temp = _impl_.disk_;
+  _impl_.disk_ = nullptr;
+  return temp;
+}
+inline ::engram::v1::EdgeRuntimeDisk* PROTOBUF_NONNULL EdgeRuntimeObservation::_internal_mutable_disk() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.disk_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::v1::EdgeRuntimeDisk>(GetArena());
+    _impl_.disk_ = reinterpret_cast<::engram::v1::EdgeRuntimeDisk*>(p);
+  }
+  return _impl_.disk_;
+}
+inline ::engram::v1::EdgeRuntimeDisk* PROTOBUF_NONNULL EdgeRuntimeObservation::mutable_disk()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ::engram::v1::EdgeRuntimeDisk* _msg = _internal_mutable_disk();
+  // @@protoc_insertion_point(field_mutable:engram.v1.EdgeRuntimeObservation.disk)
+  return _msg;
+}
+inline void EdgeRuntimeObservation::set_allocated_disk(::engram::v1::EdgeRuntimeDisk* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.disk_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = value->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  }
+
+  _impl_.disk_ = reinterpret_cast<::engram::v1::EdgeRuntimeDisk*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.v1.EdgeRuntimeObservation.disk)
+}
+
+// .engram.v1.EdgeRuntimeDegradedSnapshot degraded = 4 [json_name = "degraded"];
+inline bool EdgeRuntimeObservation::has_degraded() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000010U);
+  PROTOBUF_ASSUME(!value || _impl_.degraded_ != nullptr);
+  return value;
+}
+inline void EdgeRuntimeObservation::clear_degraded() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.degraded_ != nullptr) _impl_.degraded_->Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+}
+inline const ::engram::v1::EdgeRuntimeDegradedSnapshot& EdgeRuntimeObservation::_internal_degraded() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::v1::EdgeRuntimeDegradedSnapshot* p = _impl_.degraded_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::v1::EdgeRuntimeDegradedSnapshot>(&::engram::v1::EdgeRuntimeDegradedSnapshot_globals_);
+}
+inline const ::engram::v1::EdgeRuntimeDegradedSnapshot& EdgeRuntimeObservation::degraded() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeObservation.degraded)
+  return _internal_degraded();
+}
+inline void EdgeRuntimeObservation::unsafe_arena_set_allocated_degraded(
+    ::engram::v1::EdgeRuntimeDegradedSnapshot* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.degraded_);
+  }
+  _impl_.degraded_ = reinterpret_cast<::engram::v1::EdgeRuntimeDegradedSnapshot*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.v1.EdgeRuntimeObservation.degraded)
+}
+inline ::engram::v1::EdgeRuntimeDegradedSnapshot* PROTOBUF_NULLABLE EdgeRuntimeObservation::release_degraded() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ::engram::v1::EdgeRuntimeDegradedSnapshot* released = _impl_.degraded_;
+  _impl_.degraded_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::v1::EdgeRuntimeDegradedSnapshot* PROTOBUF_NULLABLE EdgeRuntimeObservation::unsafe_arena_release_degraded() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.v1.EdgeRuntimeObservation.degraded)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ::engram::v1::EdgeRuntimeDegradedSnapshot* temp = _impl_.degraded_;
+  _impl_.degraded_ = nullptr;
+  return temp;
+}
+inline ::engram::v1::EdgeRuntimeDegradedSnapshot* PROTOBUF_NONNULL EdgeRuntimeObservation::_internal_mutable_degraded() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.degraded_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::v1::EdgeRuntimeDegradedSnapshot>(GetArena());
+    _impl_.degraded_ = reinterpret_cast<::engram::v1::EdgeRuntimeDegradedSnapshot*>(p);
+  }
+  return _impl_.degraded_;
+}
+inline ::engram::v1::EdgeRuntimeDegradedSnapshot* PROTOBUF_NONNULL EdgeRuntimeObservation::mutable_degraded()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ::engram::v1::EdgeRuntimeDegradedSnapshot* _msg = _internal_mutable_degraded();
+  // @@protoc_insertion_point(field_mutable:engram.v1.EdgeRuntimeObservation.degraded)
+  return _msg;
+}
+inline void EdgeRuntimeObservation::set_allocated_degraded(::engram::v1::EdgeRuntimeDegradedSnapshot* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.degraded_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = value->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  }
+
+  _impl_.degraded_ = reinterpret_cast<::engram::v1::EdgeRuntimeDegradedSnapshot*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.v1.EdgeRuntimeObservation.degraded)
+}
+
+// repeated .engram.v1.EdgeRuntimeDeclaredArtifact declared_artifacts = 5 [json_name = "declaredArtifacts"];
+inline int EdgeRuntimeObservation::_internal_declared_artifacts_size() const {
+  return _internal_declared_artifacts().size();
+}
+inline int EdgeRuntimeObservation::declared_artifacts_size() const {
+  return _internal_declared_artifacts_size();
+}
+inline void EdgeRuntimeObservation::clear_declared_artifacts() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.declared_artifacts_.Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+}
+inline const ::engram::v1::EdgeRuntimeDeclaredArtifact& EdgeRuntimeObservation::declared_artifacts(int index) const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.v1.EdgeRuntimeObservation.declared_artifacts)
+  return _internal_declared_artifacts().Get(index);
+}
+inline ::engram::v1::EdgeRuntimeDeclaredArtifact* PROTOBUF_NONNULL EdgeRuntimeObservation::mutable_declared_artifacts(int index)
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_mutable:engram.v1.EdgeRuntimeObservation.declared_artifacts)
+  return _internal_mutable_declared_artifacts()->Mutable(index);
+}
+inline ::engram::v1::EdgeRuntimeDeclaredArtifact* PROTOBUF_NONNULL EdgeRuntimeObservation::add_declared_artifacts()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::engram::v1::EdgeRuntimeDeclaredArtifact* _add =
+      _internal_mutable_declared_artifacts()->InternalAddWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), GetArena());
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  // @@protoc_insertion_point(field_add:engram.v1.EdgeRuntimeObservation.declared_artifacts)
+  return _add;
+}
+inline const ::google::protobuf::RepeatedPtrField<::engram::v1::EdgeRuntimeDeclaredArtifact>& EdgeRuntimeObservation::declared_artifacts() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_list:engram.v1.EdgeRuntimeObservation.declared_artifacts)
+  return _internal_declared_artifacts();
+}
+inline ::google::protobuf::RepeatedPtrField<::engram::v1::EdgeRuntimeDeclaredArtifact>* PROTOBUF_NONNULL
+EdgeRuntimeObservation::mutable_declared_artifacts() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  // @@protoc_insertion_point(field_mutable_list:engram.v1.EdgeRuntimeObservation.declared_artifacts)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _internal_mutable_declared_artifacts();
+}
+inline const ::google::protobuf::RepeatedPtrField<::engram::v1::EdgeRuntimeDeclaredArtifact>&
+EdgeRuntimeObservation::_internal_declared_artifacts() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.declared_artifacts_;
+}
+inline ::google::protobuf::RepeatedPtrField<::engram::v1::EdgeRuntimeDeclaredArtifact>* PROTOBUF_NONNULL
+EdgeRuntimeObservation::_internal_mutable_declared_artifacts() {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return &_impl_.declared_artifacts_;
+}
+
+// -------------------------------------------------------------------
+
 // SyncHeartbeat
 
 // .google.protobuf.Timestamp sent_at = 1 [json_name = "sentAt"];
@@ -21845,7 +25221,7 @@ inline void SyncHeartbeat::set_allocated_clock(::engram::v1::HybridLogicalClock*
 inline void SyncHeartbeat::clear_last_local_source_sequence() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.last_local_source_sequence_ = ::uint64_t{0u};
-  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
 }
 inline ::uint64_t SyncHeartbeat::last_local_source_sequence() const {
   // @@protoc_insertion_point(field_get:engram.v1.SyncHeartbeat.last_local_source_sequence)
@@ -21853,7 +25229,7 @@ inline ::uint64_t SyncHeartbeat::last_local_source_sequence() const {
 }
 inline void SyncHeartbeat::set_last_local_source_sequence(::uint64_t value) {
   _internal_set_last_local_source_sequence(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
   // @@protoc_insertion_point(field_set:engram.v1.SyncHeartbeat.last_local_source_sequence)
 }
 inline ::uint64_t SyncHeartbeat::_internal_last_local_source_sequence() const {
@@ -21869,7 +25245,7 @@ inline void SyncHeartbeat::_internal_set_last_local_source_sequence(::uint64_t v
 inline void SyncHeartbeat::clear_last_acknowledged_source_sequence() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.last_acknowledged_source_sequence_ = ::uint64_t{0u};
-  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
 }
 inline ::uint64_t SyncHeartbeat::last_acknowledged_source_sequence() const {
   // @@protoc_insertion_point(field_get:engram.v1.SyncHeartbeat.last_acknowledged_source_sequence)
@@ -21877,7 +25253,7 @@ inline ::uint64_t SyncHeartbeat::last_acknowledged_source_sequence() const {
 }
 inline void SyncHeartbeat::set_last_acknowledged_source_sequence(::uint64_t value) {
   _internal_set_last_acknowledged_source_sequence(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000020U);
   // @@protoc_insertion_point(field_set:engram.v1.SyncHeartbeat.last_acknowledged_source_sequence)
 }
 inline ::uint64_t SyncHeartbeat::_internal_last_acknowledged_source_sequence() const {
@@ -21985,6 +25361,128 @@ inline void SyncHeartbeat::set_allocated_cursor(::engram::v1::SyncCursor* PROTOB
 
   _impl_.cursor_ = reinterpret_cast<::engram::v1::SyncCursor*>(value);
   // @@protoc_insertion_point(field_set_allocated:engram.v1.SyncHeartbeat.cursor)
+}
+
+// uint64 producer_revision = 6 [json_name = "producerRevision"];
+inline void SyncHeartbeat::clear_producer_revision() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.producer_revision_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+}
+inline ::uint64_t SyncHeartbeat::producer_revision() const {
+  // @@protoc_insertion_point(field_get:engram.v1.SyncHeartbeat.producer_revision)
+  return _internal_producer_revision();
+}
+inline void SyncHeartbeat::set_producer_revision(::uint64_t value) {
+  _internal_set_producer_revision(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000040U);
+  // @@protoc_insertion_point(field_set:engram.v1.SyncHeartbeat.producer_revision)
+}
+inline ::uint64_t SyncHeartbeat::_internal_producer_revision() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.producer_revision_;
+}
+inline void SyncHeartbeat::_internal_set_producer_revision(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.producer_revision_ = value;
+}
+
+// .engram.v1.EdgeRuntimeObservation runtime_observation = 7 [json_name = "runtimeObservation"];
+inline bool SyncHeartbeat::has_runtime_observation() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000008U);
+  PROTOBUF_ASSUME(!value || _impl_.runtime_observation_ != nullptr);
+  return value;
+}
+inline void SyncHeartbeat::clear_runtime_observation() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.runtime_observation_ != nullptr) _impl_.runtime_observation_->Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+}
+inline const ::engram::v1::EdgeRuntimeObservation& SyncHeartbeat::_internal_runtime_observation() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::engram::v1::EdgeRuntimeObservation* p = _impl_.runtime_observation_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::engram::v1::EdgeRuntimeObservation>(&::engram::v1::EdgeRuntimeObservation_globals_);
+}
+inline const ::engram::v1::EdgeRuntimeObservation& SyncHeartbeat::runtime_observation() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.v1.SyncHeartbeat.runtime_observation)
+  return _internal_runtime_observation();
+}
+inline void SyncHeartbeat::unsafe_arena_set_allocated_runtime_observation(
+    ::engram::v1::EdgeRuntimeObservation* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.runtime_observation_);
+  }
+  _impl_.runtime_observation_ = reinterpret_cast<::engram::v1::EdgeRuntimeObservation*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.v1.SyncHeartbeat.runtime_observation)
+}
+inline ::engram::v1::EdgeRuntimeObservation* PROTOBUF_NULLABLE SyncHeartbeat::release_runtime_observation() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ::engram::v1::EdgeRuntimeObservation* released = _impl_.runtime_observation_;
+  _impl_.runtime_observation_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::engram::v1::EdgeRuntimeObservation* PROTOBUF_NULLABLE SyncHeartbeat::unsafe_arena_release_runtime_observation() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.v1.SyncHeartbeat.runtime_observation)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ::engram::v1::EdgeRuntimeObservation* temp = _impl_.runtime_observation_;
+  _impl_.runtime_observation_ = nullptr;
+  return temp;
+}
+inline ::engram::v1::EdgeRuntimeObservation* PROTOBUF_NONNULL SyncHeartbeat::_internal_mutable_runtime_observation() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.runtime_observation_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::engram::v1::EdgeRuntimeObservation>(GetArena());
+    _impl_.runtime_observation_ = reinterpret_cast<::engram::v1::EdgeRuntimeObservation*>(p);
+  }
+  return _impl_.runtime_observation_;
+}
+inline ::engram::v1::EdgeRuntimeObservation* PROTOBUF_NONNULL SyncHeartbeat::mutable_runtime_observation()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ::engram::v1::EdgeRuntimeObservation* _msg = _internal_mutable_runtime_observation();
+  // @@protoc_insertion_point(field_mutable:engram.v1.SyncHeartbeat.runtime_observation)
+  return _msg;
+}
+inline void SyncHeartbeat::set_allocated_runtime_observation(::engram::v1::EdgeRuntimeObservation* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.runtime_observation_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = value->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  }
+
+  _impl_.runtime_observation_ = reinterpret_cast<::engram::v1::EdgeRuntimeObservation*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.v1.SyncHeartbeat.runtime_observation)
 }
 
 // -------------------------------------------------------------------
@@ -22846,7 +26344,7 @@ inline void SyncGoodbye::set_allocated_safe_reason(::std::string* PROTOBUF_NULLA
 inline void SyncGoodbye::clear_clean_shutdown() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.clean_shutdown_ = false;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
 }
 inline bool SyncGoodbye::clean_shutdown() const {
   // @@protoc_insertion_point(field_get:engram.v1.SyncGoodbye.clean_shutdown)
@@ -22854,7 +26352,7 @@ inline bool SyncGoodbye::clean_shutdown() const {
 }
 inline void SyncGoodbye::set_clean_shutdown(bool value) {
   _internal_set_clean_shutdown(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
   // @@protoc_insertion_point(field_set:engram.v1.SyncGoodbye.clean_shutdown)
 }
 inline bool SyncGoodbye::_internal_clean_shutdown() const {
@@ -22864,6 +26362,123 @@ inline bool SyncGoodbye::_internal_clean_shutdown() const {
 inline void SyncGoodbye::_internal_set_clean_shutdown(bool value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.clean_shutdown_ = value;
+}
+
+// uint64 producer_revision = 3 [json_name = "producerRevision"];
+inline void SyncGoodbye::clear_producer_revision() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.producer_revision_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+}
+inline ::uint64_t SyncGoodbye::producer_revision() const {
+  // @@protoc_insertion_point(field_get:engram.v1.SyncGoodbye.producer_revision)
+  return _internal_producer_revision();
+}
+inline void SyncGoodbye::set_producer_revision(::uint64_t value) {
+  _internal_set_producer_revision(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  // @@protoc_insertion_point(field_set:engram.v1.SyncGoodbye.producer_revision)
+}
+inline ::uint64_t SyncGoodbye::_internal_producer_revision() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.producer_revision_;
+}
+inline void SyncGoodbye::_internal_set_producer_revision(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.producer_revision_ = value;
+}
+
+// .google.protobuf.Timestamp observed_at = 4 [json_name = "observedAt"];
+inline bool SyncGoodbye::has_observed_at() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000002U);
+  PROTOBUF_ASSUME(!value || _impl_.observed_at_ != nullptr);
+  return value;
+}
+inline const ::google::protobuf::Timestamp& SyncGoodbye::_internal_observed_at() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::google::protobuf::Timestamp* p = _impl_.observed_at_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::google::protobuf::Timestamp>(&::google::protobuf::Timestamp_globals_);
+}
+inline const ::google::protobuf::Timestamp& SyncGoodbye::observed_at() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.v1.SyncGoodbye.observed_at)
+  return _internal_observed_at();
+}
+inline void SyncGoodbye::unsafe_arena_set_allocated_observed_at(
+    ::google::protobuf::Timestamp* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.observed_at_);
+  }
+  _impl_.observed_at_ = reinterpret_cast<::google::protobuf::Timestamp*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.v1.SyncGoodbye.observed_at)
+}
+inline ::google::protobuf::Timestamp* PROTOBUF_NULLABLE SyncGoodbye::release_observed_at() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::google::protobuf::Timestamp* released = _impl_.observed_at_;
+  _impl_.observed_at_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::google::protobuf::Timestamp* PROTOBUF_NULLABLE SyncGoodbye::unsafe_arena_release_observed_at() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.v1.SyncGoodbye.observed_at)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::google::protobuf::Timestamp* temp = _impl_.observed_at_;
+  _impl_.observed_at_ = nullptr;
+  return temp;
+}
+inline ::google::protobuf::Timestamp* PROTOBUF_NONNULL SyncGoodbye::_internal_mutable_observed_at() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.observed_at_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::google::protobuf::Timestamp>(GetArena());
+    _impl_.observed_at_ = reinterpret_cast<::google::protobuf::Timestamp*>(p);
+  }
+  return _impl_.observed_at_;
+}
+inline ::google::protobuf::Timestamp* PROTOBUF_NONNULL SyncGoodbye::mutable_observed_at()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::google::protobuf::Timestamp* _msg = _internal_mutable_observed_at();
+  // @@protoc_insertion_point(field_mutable:engram.v1.SyncGoodbye.observed_at)
+  return _msg;
+}
+inline void SyncGoodbye::set_allocated_observed_at(::google::protobuf::Timestamp* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.observed_at_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = reinterpret_cast<::google::protobuf::Message*>(value)->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  }
+
+  _impl_.observed_at_ = reinterpret_cast<::google::protobuf::Timestamp*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.v1.SyncGoodbye.observed_at)
 }
 
 // -------------------------------------------------------------------
@@ -25074,6 +28689,54 @@ struct is_proto_enum<::engram::v1::SyncDirectiveStatus> : std::true_type {};
 template <>
 inline const EnumDescriptor* PROTOBUF_NONNULL GetEnumDescriptor<::engram::v1::SyncDirectiveStatus>() {
   return ::engram::v1::SyncDirectiveStatus_descriptor();
+}
+template <>
+struct is_proto_enum<::engram::v1::EdgeRuntimeObservationStatus> : std::true_type {};
+template <>
+inline const EnumDescriptor* PROTOBUF_NONNULL GetEnumDescriptor<::engram::v1::EdgeRuntimeObservationStatus>() {
+  return ::engram::v1::EdgeRuntimeObservationStatus_descriptor();
+}
+template <>
+struct is_proto_enum<::engram::v1::EdgeRuntimeDegradedMode> : std::true_type {};
+template <>
+inline const EnumDescriptor* PROTOBUF_NONNULL GetEnumDescriptor<::engram::v1::EdgeRuntimeDegradedMode>() {
+  return ::engram::v1::EdgeRuntimeDegradedMode_descriptor();
+}
+template <>
+struct is_proto_enum<::engram::v1::EdgeRuntimeDegradedReasonCode> : std::true_type {};
+template <>
+inline const EnumDescriptor* PROTOBUF_NONNULL GetEnumDescriptor<::engram::v1::EdgeRuntimeDegradedReasonCode>() {
+  return ::engram::v1::EdgeRuntimeDegradedReasonCode_descriptor();
+}
+template <>
+struct is_proto_enum<::engram::v1::EdgeRuntimeDurableCapturePosture> : std::true_type {};
+template <>
+inline const EnumDescriptor* PROTOBUF_NONNULL GetEnumDescriptor<::engram::v1::EdgeRuntimeDurableCapturePosture>() {
+  return ::engram::v1::EdgeRuntimeDurableCapturePosture_descriptor();
+}
+template <>
+struct is_proto_enum<::engram::v1::EdgeRuntimeMemoryReadPosture> : std::true_type {};
+template <>
+inline const EnumDescriptor* PROTOBUF_NONNULL GetEnumDescriptor<::engram::v1::EdgeRuntimeMemoryReadPosture>() {
+  return ::engram::v1::EdgeRuntimeMemoryReadPosture_descriptor();
+}
+template <>
+struct is_proto_enum<::engram::v1::EdgeRuntimeVerificationPosture> : std::true_type {};
+template <>
+inline const EnumDescriptor* PROTOBUF_NONNULL GetEnumDescriptor<::engram::v1::EdgeRuntimeVerificationPosture>() {
+  return ::engram::v1::EdgeRuntimeVerificationPosture_descriptor();
+}
+template <>
+struct is_proto_enum<::engram::v1::EdgeRuntimeProtectedActionPosture> : std::true_type {};
+template <>
+inline const EnumDescriptor* PROTOBUF_NONNULL GetEnumDescriptor<::engram::v1::EdgeRuntimeProtectedActionPosture>() {
+  return ::engram::v1::EdgeRuntimeProtectedActionPosture_descriptor();
+}
+template <>
+struct is_proto_enum<::engram::v1::EdgeRuntimeArtifactStatus> : std::true_type {};
+template <>
+inline const EnumDescriptor* PROTOBUF_NONNULL GetEnumDescriptor<::engram::v1::EdgeRuntimeArtifactStatus>() {
+  return ::engram::v1::EdgeRuntimeArtifactStatus_descriptor();
 }
 
 }  // namespace protobuf

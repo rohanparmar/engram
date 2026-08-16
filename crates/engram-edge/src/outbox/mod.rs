@@ -238,6 +238,35 @@ impl EventOutbox {
         Ok(Self { connection })
     }
 
+    /// Counts exact unresolved Event envelopes without classifying pressure.
+    ///
+    /// Acknowledged rows are excluded from the backlog even when their
+    /// acknowledgement is explicitly local-development-only; authority is a
+    /// separate provenance fact from queue resolution.
+    ///
+    /// # Errors
+    ///
+    /// Returns the underlying storage error, or `StorageCorrupt` when a
+    /// persisted count or byte total cannot be represented safely.
+    pub fn usage(&self) -> Result<OutboxUsage, OutboxError> {
+        let (retained_events, retained_bytes): (i64, i64) = self.connection.query_row(
+            "SELECT count(*), coalesce(sum(length(event.protobuf)), 0)
+             FROM edge_event_outbox_v1 AS queued
+             JOIN edge_events_v1 AS event ON event.event_id = queued.event_id
+             WHERE queued.ack_receipt_id IS NULL",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?;
+        Ok(OutboxUsage {
+            retained_events: retained_events
+                .try_into()
+                .map_err(|_| OutboxError::StorageCorrupt)?,
+            retained_bytes: retained_bytes
+                .try_into()
+                .map_err(|_| OutboxError::StorageCorrupt)?,
+        })
+    }
+
     /// Repairs at most `max_events` pre-trigger or crash-gap ledger rows.
     ///
     /// Normal appends are enqueued atomically by the migration-owned trigger.
@@ -748,6 +777,14 @@ mod tests {
         let exact = LocalDevelopmentOnlyHubDurabilityProof::for_tests([3; 16], [0x53; 16]);
         let conflicting = LocalDevelopmentOnlyHubDurabilityProof::for_tests([3; 16], [0x54; 16]);
 
+        assert_eq!(
+            outbox.usage().expect("unresolved usage is readable"),
+            OutboxUsage {
+                retained_events: 1,
+                retained_bytes: 1,
+            }
+        );
+
         outbox
             .record_hub_durability_local_development_only(&exact)
             .expect("test-only exact acknowledgement commits");
@@ -764,6 +801,13 @@ mod tests {
                 locally_durable: true,
                 acknowledgement: EventAcknowledgement::LocalDevelopmentOnly,
                 reclaimable: false,
+            }
+        );
+        assert_eq!(
+            outbox.usage().expect("acknowledged usage is readable"),
+            OutboxUsage {
+                retained_events: 0,
+                retained_bytes: 0,
             }
         );
         assert_eq!(

@@ -1,5 +1,10 @@
 use engram_core::proto::{
-    sync_message, ArtifactVersion, BackpressureDirective, Compression, EngramErrorCode,
+    sync_message, ArtifactVersion, BackpressureDirective, Compression, EdgeRuntimeArtifactStatus,
+    EdgeRuntimeBacklog, EdgeRuntimeDeclaredArtifact, EdgeRuntimeDegradedMode,
+    EdgeRuntimeDegradedReason, EdgeRuntimeDegradedReasonCode, EdgeRuntimeDegradedSnapshot,
+    EdgeRuntimeDisk, EdgeRuntimeDurableCapturePosture, EdgeRuntimeMemoryReadPosture,
+    EdgeRuntimeObservation, EdgeRuntimeObservationStatus, EdgeRuntimeOperationalEnvelope,
+    EdgeRuntimeProtectedActionPosture, EdgeRuntimeVerificationPosture, EngramErrorCode,
     ErrorDetail, EventAppendReasonCode, EventAppendStatus, EventEnvelope, EvidenceDurabilityAck,
     EvidenceKind, EvidenceManifestAck, EvidenceManifestEntry, EvidenceManifestResult,
     EvidenceManifestStatus, EvidenceUploadTicket, HubDurabilityAuthority, HubDurabilityReceipt,
@@ -10,7 +15,8 @@ use engram_core::proto::{
 use engram_core::sync::{operation_digest, ordered_event_batch_hash};
 use engram_edge::sync::protocol::{
     build_event_batch, build_evidence_manifest, build_evidence_upload_complete, build_goodbye,
-    build_heartbeat, build_hello, build_hello_with_artifact_versions, validate_event_ack,
+    build_goodbye_with_observation, build_heartbeat, build_heartbeat_with_runtime_observation,
+    build_hello, build_hello_with_artifact_versions, validate_event_ack,
     validate_event_ack_with_durable_sequences, validate_evidence_durability_ack,
     validate_evidence_manifest_ack, validate_evidence_upload_ticket, validate_goodbye,
     validate_hello_ack, BackpressureController, LocalEventResultStatus, LocalEventWire,
@@ -170,6 +176,51 @@ fn event(seed: u8) -> LocalEventWire {
             ..EventEnvelope::default()
         }
         .encode_to_vec(),
+    }
+}
+
+fn runtime_observation() -> EdgeRuntimeObservation {
+    EdgeRuntimeObservation {
+        event_backlog: Some(EdgeRuntimeBacklog {
+            status: EdgeRuntimeObservationStatus::Reported as i32,
+            unresolved_count: 2,
+            unresolved_bytes: 17,
+        }),
+        evidence_backlog: Some(EdgeRuntimeBacklog {
+            status: EdgeRuntimeObservationStatus::Unknown as i32,
+            unresolved_count: 0,
+            unresolved_bytes: 0,
+        }),
+        disk: Some(EdgeRuntimeDisk {
+            status: EdgeRuntimeObservationStatus::NotReported as i32,
+            available_disk_bytes: None,
+        }),
+        degraded: Some(EdgeRuntimeDegradedSnapshot {
+            mode: EdgeRuntimeDegradedMode::OfflineReady as i32,
+            generation: 3,
+            reasons: vec![EdgeRuntimeDegradedReason {
+                code: EdgeRuntimeDegradedReasonCode::HubDisconnected as i32,
+                minimum_mode: EdgeRuntimeDegradedMode::OfflineReady as i32,
+                guidance:
+                    "Restore the authenticated Hub path; do not infer permission from reconnect."
+                        .to_owned(),
+                recovery_condition: "RESTORE_AUTHENTICATED_HUB".to_owned(),
+            }],
+            envelope: Some(EdgeRuntimeOperationalEnvelope {
+                durable_capture: EdgeRuntimeDurableCapturePosture::NoAdditionalRestriction as i32,
+                memory_reads: EdgeRuntimeMemoryReadPosture::NoAdditionalRestriction as i32,
+                verification: EdgeRuntimeVerificationPosture::NotConfigured as i32,
+                protected_actions: EdgeRuntimeProtectedActionPosture::NotConfigured as i32,
+            }),
+        }),
+        declared_artifacts: vec![EdgeRuntimeDeclaredArtifact {
+            artifact: Some(ArtifactVersion {
+                name: "model/alpha".to_owned(),
+                version: "1.0.0".to_owned(),
+                content_hash: vec![0x41; 32],
+            }),
+            status: EdgeRuntimeArtifactStatus::DeclaredAssertion as i32,
+        }],
     }
 }
 
@@ -1409,6 +1460,8 @@ fn heartbeat_and_goodbye_are_session_bound_and_goodbye_requires_clean_reply() {
         sync_message::Body::Goodbye(SyncGoodbye {
             safe_reason: "local sync stream closed".to_owned(),
             clean_shutdown: true,
+            producer_revision: 0,
+            observed_at: None,
         }),
     );
     validate_goodbye(&goodbye, &response).expect("clean Goodbye");
@@ -1421,6 +1474,8 @@ fn heartbeat_and_goodbye_are_session_bound_and_goodbye_requires_clean_reply() {
         sync_message::Body::Goodbye(SyncGoodbye {
             safe_reason: "unclean".to_owned(),
             clean_shutdown: false,
+            producer_revision: 0,
+            observed_at: None,
         }),
     );
     assert_eq!(
@@ -1428,4 +1483,163 @@ fn heartbeat_and_goodbye_are_session_bound_and_goodbye_requires_clean_reply() {
         Err(ProtocolError::InvalidAcknowledgement)
     );
     assert_eq!(Compression::None as i32, 1);
+}
+
+#[test]
+fn runtime_observation_heartbeat_carries_explicit_statuses_and_revision() {
+    let scope = scope();
+    let session_id = v7(180);
+    let observed_at = Timestamp {
+        seconds: 1_700_000_123,
+        nanos: 456,
+    };
+    let heartbeat = build_heartbeat_with_runtime_observation(
+        &scope,
+        session_id,
+        cursor(&scope, 181),
+        99,
+        7,
+        observed_at,
+        runtime_observation(),
+        v7(182),
+        v7(183),
+    )
+    .expect("runtime observation heartbeat");
+    let Some(sync_message::Body::Heartbeat(body)) = heartbeat.body else {
+        panic!("heartbeat body")
+    };
+    assert_eq!(body.producer_revision, 7);
+    assert_eq!(body.sent_at, Some(observed_at));
+    assert_eq!(
+        body.runtime_observation
+            .as_ref()
+            .unwrap()
+            .event_backlog
+            .as_ref()
+            .unwrap()
+            .status,
+        EdgeRuntimeObservationStatus::Reported as i32
+    );
+    assert_eq!(heartbeat.session_id, session_id);
+}
+
+#[test]
+fn runtime_observation_rejects_values_when_status_is_not_reported() {
+    let scope = scope();
+    let mut observation = runtime_observation();
+    observation
+        .evidence_backlog
+        .as_mut()
+        .unwrap()
+        .unresolved_bytes = 1;
+    assert_eq!(
+        build_heartbeat_with_runtime_observation(
+            &scope,
+            v7(184),
+            cursor(&scope, 185),
+            0,
+            1,
+            Timestamp {
+                seconds: 1_700_000_123,
+                nanos: 0,
+            },
+            observation,
+            v7(186),
+            v7(187),
+        ),
+        Err(ProtocolError::InvalidRuntimeObservation)
+    );
+
+    let mut unspecified = runtime_observation();
+    unspecified.event_backlog.as_mut().unwrap().status = 0;
+    assert_eq!(
+        build_heartbeat_with_runtime_observation(
+            &scope,
+            v7(184),
+            cursor(&scope, 185),
+            0,
+            1,
+            Timestamp {
+                seconds: 1_700_000_123,
+                nanos: 0,
+            },
+            unspecified,
+            v7(186),
+            v7(187),
+        ),
+        Err(ProtocolError::InvalidRuntimeObservation)
+    );
+}
+
+#[test]
+fn runtime_observation_requires_canonical_reason_order_and_declared_artifact_status() {
+    let scope = scope();
+    let mut observation = runtime_observation();
+    observation.degraded.as_mut().unwrap().reasons = vec![
+        EdgeRuntimeDegradedReason {
+            code: EdgeRuntimeDegradedReasonCode::StorageConstrained as i32,
+            minimum_mode: EdgeRuntimeDegradedMode::OfflineReady as i32,
+            guidance: "Relieve pressure.".to_owned(),
+            recovery_condition: "RELIEVE_STORAGE_PRESSURE".to_owned(),
+        },
+        EdgeRuntimeDegradedReason {
+            code: EdgeRuntimeDegradedReasonCode::HubDisconnected as i32,
+            minimum_mode: EdgeRuntimeDegradedMode::OfflineReady as i32,
+            guidance: "Restore Hub.".to_owned(),
+            recovery_condition: "RESTORE_AUTHENTICATED_HUB".to_owned(),
+        },
+    ];
+    assert_eq!(
+        build_heartbeat_with_runtime_observation(
+            &scope,
+            v7(188),
+            cursor(&scope, 189),
+            0,
+            1,
+            Timestamp {
+                seconds: 1_700_000_123,
+                nanos: 0,
+            },
+            observation,
+            v7(190),
+            v7(191),
+        ),
+        Err(ProtocolError::InvalidRuntimeObservation)
+    );
+
+    let mut invalid_artifact = runtime_observation();
+    invalid_artifact.declared_artifacts[0].status = 0;
+    assert_eq!(
+        build_heartbeat_with_runtime_observation(
+            &scope,
+            v7(195),
+            cursor(&scope, 196),
+            0,
+            1,
+            Timestamp {
+                seconds: 1_700_000_123,
+                nanos: 0,
+            },
+            invalid_artifact,
+            v7(197),
+            v7(198),
+        ),
+        Err(ProtocolError::InvalidRuntimeObservation)
+    );
+}
+
+#[test]
+fn goodbye_observation_carries_revision_and_observed_at_without_inferring_liveness() {
+    let observed_at = Timestamp {
+        seconds: 1_700_000_124,
+        nanos: 789,
+    };
+    let goodbye = build_goodbye_with_observation(v7(192), 8, observed_at, v7(193), v7(194))
+        .expect("observed Goodbye");
+    let Some(sync_message::Body::Goodbye(body)) = goodbye.body else {
+        panic!("Goodbye body")
+    };
+    assert_eq!(body.producer_revision, 8);
+    assert_eq!(body.observed_at, Some(observed_at));
+    assert!(body.clean_shutdown);
 }

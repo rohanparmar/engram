@@ -2,7 +2,8 @@ import { createLatestRequestGate } from "../events/app.js";
 
 export { createLatestRequestGate };
 
-const CONTRACT = "engram.inspector-sync-index/draft-v1";
+const CONTRACT = "engram.inspector-sync-index/draft-v2";
+const OBSERVATION_PROFILE = "PERSISTED_HUB_RUNTIME_OBSERVATIONS";
 const EVENT_ERRORS_CONTRACT = "engram.inspector-sync-event-errors/draft-v1";
 const ACCESS = "engram.local-memory-inspector-capability/v1";
 const EVENT_ERRORS_OBSERVATION = "PERSISTED_HUB_EVENT_RESULT_REASONS_ONLY";
@@ -29,6 +30,85 @@ const NOT_REPORTED_FIELDS = [
   "model_version_status",
   "artifact_update_hint_status",
 ];
+const OBSERVATION_STATUSES = new Set(["REPORTED", "UNKNOWN", "NOT_REPORTED"]);
+const DEGRADED_MODES = new Set([
+  "NORMAL",
+  "OFFLINE_READY",
+  "VERIFY_ONLY",
+  "ABSTAIN_PROTECTED",
+  "SAFE_STOP_MEMORY",
+]);
+const DEGRADED_MODE_RANK = new Map(
+  [
+    "NORMAL",
+    "OFFLINE_READY",
+    "VERIFY_ONLY",
+    "ABSTAIN_PROTECTED",
+    "SAFE_STOP_MEMORY",
+  ].map((mode, rank) => [mode, rank]),
+);
+const TRANSPORT_PROFILES = new Set(["LOCAL_DEVELOPMENT_ONLY", "WORKLOAD_MTLS"]);
+const TRANSPORT_AUTHENTICATIONS = new Set([
+  "LOCAL_DEVELOPMENT_ONLY",
+  "WORKLOAD_MTLS_AUTHENTICATED",
+]);
+const DEGRADED_REASON_CODES = new Set([
+  "HUB_DISCONNECTED",
+  "POLICY_MISSING",
+  "POLICY_STALE",
+  "AUTHORITY_MISSING",
+  "AUTHORITY_STALE",
+  "REQUIRED_MODEL_UNAVAILABLE",
+  "CALIBRATION_STALE",
+  "EVIDENCE_UNAVAILABLE",
+  "CLOCK_UNCERTAIN",
+  "STORAGE_CONSTRAINED",
+  "STORAGE_CRITICAL",
+  "SENSOR_UNAVAILABLE",
+  "STATE_INVARIANT_VIOLATION",
+]);
+const DEGRADED_REASON_ORDER = [
+  "HUB_DISCONNECTED",
+  "POLICY_MISSING",
+  "POLICY_STALE",
+  "AUTHORITY_MISSING",
+  "AUTHORITY_STALE",
+  "REQUIRED_MODEL_UNAVAILABLE",
+  "CALIBRATION_STALE",
+  "EVIDENCE_UNAVAILABLE",
+  "CLOCK_UNCERTAIN",
+  "STORAGE_CONSTRAINED",
+  "STORAGE_CRITICAL",
+  "SENSOR_UNAVAILABLE",
+  "STATE_INVARIANT_VIOLATION",
+];
+const DEGRADED_REASON_RANK = new Map(
+  DEGRADED_REASON_ORDER.map((code, rank) => [code, rank]),
+);
+const DURABLE_CAPTURE_POSTURES = new Set([
+  "NO_ADDITIONAL_RESTRICTION",
+  "METADATA_ONLY",
+  "REFUSE_NEW_CANONICAL_WRITES",
+]);
+const MEMORY_READ_POSTURES = new Set([
+  "NO_ADDITIONAL_RESTRICTION",
+  "REFUSE_MEMORY_DEPENDENT",
+]);
+const VERIFICATION_POSTURES = new Set([
+  "NOT_CONFIGURED",
+  "NO_ADDITIONAL_RESTRICTION",
+  "REQUIRED",
+  "UNAVAILABLE",
+  "REFUSE_MEMORY_DEPENDENT",
+]);
+const PROTECTED_ACTION_POSTURES = new Set([
+  "NOT_CONFIGURED",
+  "NO_ADDITIONAL_RESTRICTION",
+  "OFFLINE_CAPABLE_ONLY",
+  "INDEPENDENT_VERIFICATION_REQUIRED",
+  "ABSTAIN_OR_DENY",
+  "REFUSE_MEMORY_DEPENDENT",
+]);
 const EVENT_ERROR_STATUSES = ["REJECTED", "QUARANTINED"];
 const EVENT_ERROR_REASONS = [
   "INVALID_ENVELOPE",
@@ -65,6 +145,33 @@ function string(value, label) {
     value.trim() !== value
   ) {
     throw new Error(`${label} must be an exact nonempty string`);
+  }
+  return value;
+}
+
+function runtimeText(value, label) {
+  if (
+    typeof value !== "string" ||
+    value.length === 0 ||
+    value.length > 1024 ||
+    !/^[\x00-\x7f]*$/.test(value) ||
+    value.includes("\0") ||
+    value.includes("\r") ||
+    value.includes("\n")
+  ) {
+    throw new Error(`${label} must be bounded ASCII runtime text`);
+  }
+  return value;
+}
+
+function artifactToken(value, label) {
+  if (
+    typeof value !== "string" ||
+    value.length === 0 ||
+    value.length > 256 ||
+    !/^[!-~]+$/.test(value)
+  ) {
+    throw new Error(`${label} must be a visible ASCII artifact token`);
   }
   return value;
 }
@@ -437,6 +544,313 @@ function validateBoot(value, label) {
   validateEvidence(value.evidence, `${label}.evidence`);
 }
 
+function validateTransport(value, label) {
+  object(value, label);
+  exactKeys(value, ["profile", "authentication"], label);
+  string(value.profile, `${label}.profile`);
+  string(value.authentication, `${label}.authentication`);
+  if (!TRANSPORT_PROFILES.has(value.profile)) {
+    throw new Error(`${label}.profile is not a supported transport profile`);
+  }
+  if (!TRANSPORT_AUTHENTICATIONS.has(value.authentication)) {
+    throw new Error(
+      `${label}.authentication is not a supported authentication profile`,
+    );
+  }
+  if (
+    (value.profile === "LOCAL_DEVELOPMENT_ONLY" &&
+      value.authentication !== "LOCAL_DEVELOPMENT_ONLY") ||
+    (value.profile === "WORKLOAD_MTLS" &&
+      value.authentication !== "WORKLOAD_MTLS_AUTHENTICATED")
+  ) {
+    throw new Error(`${label} transport and authentication profiles disagree`);
+  }
+}
+
+function validateQueue(value, label) {
+  object(value, label);
+  exactKeys(value, ["item_count", "byte_count", "status"], label);
+  if (!OBSERVATION_STATUSES.has(value.status)) {
+    throw new Error(`${label}.status is not a supported observation status`);
+  }
+  nullableUint64(value.item_count, `${label}.item_count`);
+  nullableUint64(value.byte_count, `${label}.byte_count`);
+  const reported = value.status === "REPORTED";
+  if (reported !== (value.item_count !== null && value.byte_count !== null)) {
+    throw new Error(`${label} must distinguish reported zero from unavailable`);
+  }
+}
+
+function validateDisk(value, label) {
+  object(value, label);
+  exactKeys(value, ["free_bytes", "status"], label);
+  if (!OBSERVATION_STATUSES.has(value.status)) {
+    throw new Error(`${label}.status is not a supported observation status`);
+  }
+  nullableUint64(value.free_bytes, `${label}.free_bytes`);
+  const reported = value.status === "REPORTED";
+  if (reported !== (value.free_bytes !== null)) {
+    throw new Error(`${label} must distinguish reported zero from unavailable`);
+  }
+}
+
+function validateDegraded(value, label) {
+  object(value, label);
+  exactKeys(value, ["mode", "generation", "reasons", "envelope"], label);
+  if (!DEGRADED_MODES.has(value.mode)) {
+    throw new Error(`${label}.mode is not a supported degraded mode`);
+  }
+  uint64(value.generation, `${label}.generation`);
+  if (!Array.isArray(value.reasons) || value.reasons.length > 13) {
+    throw new Error(`${label}.reasons must be a bounded array`);
+  }
+  let previousReasonRank = null;
+  const codes = new Set();
+  for (const [index, reason] of value.reasons.entries()) {
+    const reasonLabel = `${label}.reasons[${index}]`;
+    object(reason, reasonLabel);
+    exactKeys(
+      reason,
+      ["code", "minimum_mode", "guidance", "recovery_condition"],
+      reasonLabel,
+    );
+    string(reason.code, `${reasonLabel}.code`);
+    if (!DEGRADED_REASON_CODES.has(reason.code)) {
+      throw new Error(`${reasonLabel}.code is not a source reason code`);
+    }
+    const reasonRank = DEGRADED_REASON_RANK.get(reason.code);
+    if (previousReasonRank !== null && reasonRank <= previousReasonRank) {
+      throw new Error(`${label}.reasons must be deterministically ordered`);
+    }
+    previousReasonRank = reasonRank;
+    if (codes.has(reason.code))
+      throw new Error(`${label}.reasons must be unique`);
+    codes.add(reason.code);
+    if (!DEGRADED_MODES.has(reason.minimum_mode)) {
+      throw new Error(`${reasonLabel}.minimum_mode is not a degraded mode`);
+    }
+    if (
+      DEGRADED_MODES.has(value.mode) &&
+      DEGRADED_MODE_RANK.get(reason.minimum_mode) >
+        DEGRADED_MODE_RANK.get(value.mode)
+    ) {
+      throw new Error(`${reasonLabel}.minimum_mode exceeds the snapshot mode`);
+    }
+    for (const field of ["guidance", "recovery_condition"]) {
+      runtimeText(reason[field], `${reasonLabel}.${field}`);
+    }
+  }
+  const envelopeLabel = `${label}.envelope`;
+  object(value.envelope, envelopeLabel);
+  exactKeys(
+    value.envelope,
+    ["durable_capture", "memory_reads", "verification", "protected_actions"],
+    envelopeLabel,
+  );
+  for (const [field, allowed] of [
+    ["durable_capture", DURABLE_CAPTURE_POSTURES],
+    ["memory_reads", MEMORY_READ_POSTURES],
+    ["verification", VERIFICATION_POSTURES],
+    ["protected_actions", PROTECTED_ACTION_POSTURES],
+  ]) {
+    string(value.envelope[field], `${envelopeLabel}.${field}`);
+    if (!allowed.has(value.envelope[field])) {
+      throw new Error(`${envelopeLabel}.${field} is not a supported posture`);
+    }
+  }
+}
+
+function validateArtifacts(value, label) {
+  boundedArray(value, label);
+  let previous = null;
+  const identities = new Set();
+  const names = new Set();
+  for (const [index, artifact] of value.entries()) {
+    const artifactLabel = `${label}[${index}]`;
+    object(artifact, artifactLabel);
+    exactKeys(
+      artifact,
+      ["artifact_name", "version", "content_hash", "status", "source"],
+      artifactLabel,
+    );
+    artifactToken(artifact.artifact_name, `${artifactLabel}.artifact_name`);
+    artifactToken(artifact.version, `${artifactLabel}.version`);
+    if (!/^[0-9a-f]{64}$/.test(artifact.content_hash)) {
+      throw new Error(
+        `${artifactLabel}.content_hash must be lowercase SHA-256 hex`,
+      );
+    }
+    if (
+      artifact.status !== "DECLARED_ASSERTION" ||
+      artifact.source !== "DECLARED_ASSERTION"
+    ) {
+      throw new Error(`${artifactLabel} must remain a declaration`);
+    }
+    if (names.has(artifact.artifact_name)) {
+      throw new Error(`${label} must contain unique artifact names`);
+    }
+    names.add(artifact.artifact_name);
+    const identity = `${artifact.artifact_name}\0${artifact.version}\0${artifact.content_hash}`;
+    if (previous !== null && artifact.artifact_name <= previous) {
+      throw new Error(`${label} must be deterministically ordered`);
+    }
+    previous = artifact.artifact_name;
+    if (identities.has(identity)) throw new Error(`${label} must be unique`);
+    identities.add(identity);
+  }
+}
+
+function sameTime(left, right) {
+  return (
+    left.seconds === right.seconds &&
+    left.nanos === right.nanos &&
+    left.rfc3339 === right.rfc3339
+  );
+}
+
+function timeAfter(left, right) {
+  const leftSeconds = BigInt(left.seconds);
+  const rightSeconds = BigInt(right.seconds);
+  return (
+    leftSeconds > rightSeconds ||
+    (leftSeconds === rightSeconds && left.nanos > right.nanos)
+  );
+}
+
+function validateRuntimeObservation(value, robot, label) {
+  if (value === null) return;
+  object(value, label);
+  exactKeys(value, ["lifecycle", "heartbeat"], label);
+  const lifecycleLabel = `${label}.lifecycle`;
+  object(value.lifecycle, lifecycleLabel);
+  exactKeys(
+    value.lifecycle,
+    [
+      "observation_id",
+      "producer_revision",
+      "kind",
+      "observed_at",
+      "recorded_at",
+      "robot_boot_id",
+      "session_id",
+      "session_epoch",
+      "transport",
+      "provenance",
+    ],
+    lifecycleLabel,
+  );
+  uuid(value.lifecycle.observation_id, `${lifecycleLabel}.observation_id`);
+  uint64(
+    value.lifecycle.producer_revision,
+    `${lifecycleLabel}.producer_revision`,
+  );
+  if (!["HEARTBEAT", "GOODBYE"].includes(value.lifecycle.kind)) {
+    throw new Error(`${lifecycleLabel}.kind is not a lifecycle fact`);
+  }
+  exactTime(value.lifecycle.observed_at, `${lifecycleLabel}.observed_at`);
+  exactTime(value.lifecycle.recorded_at, `${lifecycleLabel}.recorded_at`);
+  uuid(value.lifecycle.robot_boot_id, `${lifecycleLabel}.robot_boot_id`);
+  uuid(value.lifecycle.session_id, `${lifecycleLabel}.session_id`);
+  uint64(value.lifecycle.session_epoch, `${lifecycleLabel}.session_epoch`);
+  validateTransport(value.lifecycle.transport, `${lifecycleLabel}.transport`);
+  string(value.lifecycle.provenance, `${lifecycleLabel}.provenance`);
+
+  const boot = robot.boots.find(
+    (candidate) => candidate.robot_boot_id === value.lifecycle.robot_boot_id,
+  );
+  if (!boot)
+    throw new Error(`${label} references a boot outside this projection`);
+  if (
+    value.lifecycle.session_id !== boot.active_session_id ||
+    value.lifecycle.session_epoch !== boot.active_session_epoch
+  ) {
+    throw new Error(
+      `${label} lifecycle is not for the selected active session`,
+    );
+  }
+
+  if (value.heartbeat === null) {
+    if (value.lifecycle.kind !== "GOODBYE") {
+      throw new Error("HEARTBEAT lifecycle must include its runtime facts");
+    }
+    return;
+  }
+  const heartbeatLabel = `${label}.heartbeat`;
+  object(value.heartbeat, heartbeatLabel);
+  exactKeys(
+    value.heartbeat,
+    [
+      "observation_id",
+      "producer_revision",
+      "observed_at",
+      "recorded_at",
+      "robot_boot_id",
+      "session_id",
+      "session_epoch",
+      "transport",
+      "provenance",
+      "event_queue",
+      "evidence_queue",
+      "disk",
+      "degraded",
+      "artifacts",
+    ],
+    heartbeatLabel,
+  );
+  uuid(value.heartbeat.observation_id, `${heartbeatLabel}.observation_id`);
+  uint64(
+    value.heartbeat.producer_revision,
+    `${heartbeatLabel}.producer_revision`,
+  );
+  exactTime(value.heartbeat.observed_at, `${heartbeatLabel}.observed_at`);
+  exactTime(value.heartbeat.recorded_at, `${heartbeatLabel}.recorded_at`);
+  uuid(value.heartbeat.robot_boot_id, `${heartbeatLabel}.robot_boot_id`);
+  uuid(value.heartbeat.session_id, `${heartbeatLabel}.session_id`);
+  uint64(value.heartbeat.session_epoch, `${heartbeatLabel}.session_epoch`);
+  validateTransport(value.heartbeat.transport, `${heartbeatLabel}.transport`);
+  string(value.heartbeat.provenance, `${heartbeatLabel}.provenance`);
+  validateQueue(value.heartbeat.event_queue, `${heartbeatLabel}.event_queue`);
+  validateQueue(
+    value.heartbeat.evidence_queue,
+    `${heartbeatLabel}.evidence_queue`,
+  );
+  validateDisk(value.heartbeat.disk, `${heartbeatLabel}.disk`);
+  validateDegraded(value.heartbeat.degraded, `${heartbeatLabel}.degraded`);
+  validateArtifacts(value.heartbeat.artifacts, `${heartbeatLabel}.artifacts`);
+  if (
+    value.heartbeat.robot_boot_id !== value.lifecycle.robot_boot_id ||
+    value.heartbeat.session_id !== value.lifecycle.session_id ||
+    value.heartbeat.session_epoch !== value.lifecycle.session_epoch
+  ) {
+    throw new Error(`${label} heartbeat identity does not match its lifecycle`);
+  }
+  if (value.lifecycle.kind === "HEARTBEAT") {
+    if (
+      value.heartbeat.observation_id !== value.lifecycle.observation_id ||
+      value.heartbeat.producer_revision !== value.lifecycle.producer_revision ||
+      !sameTime(value.heartbeat.observed_at, value.lifecycle.observed_at) ||
+      !sameTime(value.heartbeat.recorded_at, value.lifecycle.recorded_at)
+    ) {
+      throw new Error(
+        "HEARTBEAT lifecycle must be the same source observation",
+      );
+    }
+  } else {
+    if (
+      value.heartbeat.observation_id === value.lifecycle.observation_id ||
+      BigInt(value.heartbeat.producer_revision) >=
+        BigInt(value.lifecycle.producer_revision)
+    ) {
+      throw new Error("Goodbye runtime facts must precede the lifecycle close");
+    }
+    if (timeAfter(value.heartbeat.recorded_at, value.lifecycle.recorded_at)) {
+      throw new Error(
+        "Goodbye lifecycle cannot precede its persisted heartbeat",
+      );
+    }
+  }
+}
+
 function validateRobot(value, index) {
   const label = `robots[${index}]`;
   object(value, label);
@@ -447,18 +861,36 @@ function validateRobot(value, index) {
       "connectivity_status",
       ...NOT_REPORTED_FIELDS,
       "controls_available",
+      "runtime_observation",
       "active_manifest",
       "boots",
     ],
     label,
   );
   uuid(value.robot_id, `${label}.robot_id`);
-  if (value.connectivity_status !== "UNKNOWN") {
-    throw new Error(
-      "connectivity must remain UNKNOWN without a heartbeat source",
-    );
+  if (!["ONLINE", "OFFLINE", "UNKNOWN"].includes(value.connectivity_status)) {
+    throw new Error("connectivity must be ONLINE, OFFLINE, or UNKNOWN");
   }
-  for (const field of NOT_REPORTED_FIELDS) {
+  for (const field of [
+    "edge_event_backlog_status",
+    "edge_evidence_backlog_status",
+    "edge_disk_status",
+  ]) {
+    if (!OBSERVATION_STATUSES.has(value[field])) {
+      throw new Error(`${field} must be an observation status`);
+    }
+  }
+  if (
+    value.degraded_mode_status !== "NOT_REPORTED" &&
+    !DEGRADED_MODES.has(value.degraded_mode_status)
+  ) {
+    throw new Error("degraded_mode_status must be a source degraded mode");
+  }
+  for (const field of [
+    "policy_version_status",
+    "model_version_status",
+    "artifact_update_hint_status",
+  ]) {
     if (value[field] !== "NOT_REPORTED") {
       throw new Error(`${field} must remain NOT_REPORTED`);
     }
@@ -469,9 +901,58 @@ function validateRobot(value, index) {
     );
   }
   validateManifest(value.active_manifest, `${label}.active_manifest`);
-  boundedArray(value.boots, `${label}.boots`).forEach((boot, bootIndex) =>
-    validateBoot(boot, `${label}.boots[${bootIndex}]`),
+  const boots = boundedArray(value.boots, `${label}.boots`);
+  let previousBootId = null;
+  boots.forEach((boot, bootIndex) => {
+    validateBoot(boot, `${label}.boots[${bootIndex}]`);
+    if (previousBootId !== null && boot.robot_boot_id <= previousBootId) {
+      throw new Error(
+        `${label}.boots must be deterministically ordered; duplicate boot`,
+      );
+    }
+    previousBootId = boot.robot_boot_id;
+  });
+  validateRuntimeObservation(
+    value.runtime_observation,
+    value,
+    `${label}.runtime_observation`,
   );
+  const heartbeat = value.runtime_observation?.heartbeat ?? null;
+  const expectedRuntimeStatuses = heartbeat
+    ? {
+        edge_event_backlog_status: heartbeat.event_queue.status,
+        edge_evidence_backlog_status: heartbeat.evidence_queue.status,
+        edge_disk_status: heartbeat.disk.status,
+        degraded_mode_status: heartbeat.degraded.mode,
+      }
+    : {
+        edge_event_backlog_status: "NOT_REPORTED",
+        edge_evidence_backlog_status: "NOT_REPORTED",
+        edge_disk_status: "NOT_REPORTED",
+        degraded_mode_status: "NOT_REPORTED",
+      };
+  for (const [field, expected] of Object.entries(expectedRuntimeStatuses)) {
+    if (value[field] !== expected) {
+      throw new Error(
+        `${label}.${field} must match its persisted runtime source`,
+      );
+    }
+  }
+  if (
+    value.runtime_observation === null &&
+    value.connectivity_status !== "UNKNOWN"
+  ) {
+    throw new Error("connectivity requires a persisted lifecycle observation");
+  }
+  if (
+    value.runtime_observation !== null &&
+    ((value.runtime_observation.lifecycle.kind === "HEARTBEAT" &&
+      value.connectivity_status !== "ONLINE") ||
+      (value.runtime_observation.lifecycle.kind === "GOODBYE" &&
+        value.connectivity_status !== "OFFLINE"))
+  ) {
+    throw new Error("connectivity must match the selected lifecycle fact");
+  }
 }
 
 export function validateSyncIndex(value) {
@@ -497,17 +978,21 @@ export function validateSyncIndex(value) {
     throw new Error("sync view must not claim authority");
   if (value.access_profile !== ACCESS)
     throw new Error("unexpected sync access profile");
-  if (value.observation_profile !== "PERSISTED_HUB_FACTS_ONLY") {
+  if (value.observation_profile !== OBSERVATION_PROFILE) {
     throw new Error("unexpected observation profile");
   }
   if (value.receipt_authority !== "LOCAL_DEVELOPMENT_ONLY") {
     throw new Error("unexpected receipt authority");
   }
-  if (value.connectivity_status_available !== false) {
-    throw new Error("connectivity is not available from persisted Hub facts");
+  if (value.connectivity_status_available !== true) {
+    throw new Error(
+      "connectivity must be available from persisted lifecycle facts",
+    );
   }
-  if (value.edge_runtime_status_available !== false) {
-    throw new Error("Edge runtime state is not available from this contract");
+  if (value.edge_runtime_status_available !== true) {
+    throw new Error(
+      "Edge runtime state must be available from persisted observations",
+    );
   }
   if (value.controls_available !== false) {
     throw new Error(
@@ -517,11 +1002,18 @@ export function validateSyncIndex(value) {
   let bootCount = 0;
   const robotIds = new Set();
   const bootTargets = new Set();
+  let previousRobotId = null;
   boundedArray(value.robots, "robots").forEach((robot, index) => {
     if (robotIds.has(robot.robot_id)) {
       throw new Error("sync Inspector robot IDs must be unique");
     }
     robotIds.add(robot.robot_id);
+    if (previousRobotId !== null && robot.robot_id <= previousRobotId) {
+      throw new Error(
+        "sync Inspector robots must be deterministically ordered",
+      );
+    }
+    previousRobotId = robot.robot_id;
     validateRobot(robot, index);
     for (const boot of robot.boots) {
       const target = `${robot.robot_id}\0${boot.robot_boot_id}`;
@@ -722,10 +1214,18 @@ function eventErrorAction(robotId, boot) {
   return `<div class="sync-error-drilldown"><button class="event-error-action" type="button" aria-controls="${target}" aria-expanded="false" aria-label="Explain Event failures for robot ${robotId} boot ${boot.robot_boot_id}" data-sync-event-errors-robot="${robotId}" data-sync-event-errors-boot="${boot.robot_boot_id}">Explain Event failures</button><div id="${target}" class="sync-error-results" role="region" aria-label="Event failure explanation for robot ${robotId} boot ${boot.robot_boot_id}" aria-live="polite" aria-busy="false" tabindex="-1" hidden></div></div>`;
 }
 
-function renderBoot(boot, robotId) {
+function renderBoot(boot, robotId, runtimeObservation = null) {
+  const lifecycle =
+    runtimeObservation?.lifecycle.robot_boot_id === boot.robot_boot_id
+      ? runtimeObservation.lifecycle
+      : null;
+  const bootSource = lifecycle
+    ? `<strong>${escapeHtml(lifecycle.kind)} lifecycle observed</strong><p>Source observed ${escapeHtml(lifecycle.observed_at.rfc3339)} · Hub recorded ${escapeHtml(lifecycle.recorded_at.rfc3339)}.</p>`
+    : "<strong>Connectivity unknown</strong><p>Head updated " +
+      `${escapeHtml(boot.head_updated_at.rfc3339)}. This is a persisted lease/cursor mutation, not a heartbeat or last-seen signal.</p>`;
   return `<article class="sync-boot">
     <header><div><p class="kicker">ROBOT BOOT</p><h3>${escapeHtml(boot.robot_boot_id)}</h3></div><span class="status-chip">SESSION EPOCH ${escapeHtml(boot.active_session_epoch)}</span></header>
-    <div class="source-gap"><strong>Connectivity unknown</strong><p>Head updated ${escapeHtml(boot.head_updated_at.rfc3339)}. This is a persisted lease/cursor mutation, not a heartbeat or last-seen signal.</p></div>
+    <div class="source-gap">${bootSource}</div>
     <dl class="detail-grid">
       <div><dt>Protocol</dt><dd>${escapeHtml(boot.selected_protocol_version)}</dd></div>
       <div><dt>Sessions retained</dt><dd>${escapeHtml(boot.session_count)}</dd></div>
@@ -752,6 +1252,80 @@ function renderBoot(boot, robotId) {
   </article>`;
 }
 
+function runtimeStatus(value) {
+  return `<span class="runtime-status runtime-status-${escapeHtml(value.toLowerCase())}">${escapeHtml(value)}</span>`;
+}
+
+function renderQueue(label, queue) {
+  return `<section class="sync-domain"><h4>${escapeHtml(label)}</h4><dl class="metric-grid">
+    <div><dt>Status</dt><dd>${runtimeStatus(queue.status)}</dd></div>
+    <div><dt>Unresolved items</dt><dd>${valueOrNone(queue.item_count)}</dd></div>
+    <div><dt>Unresolved bytes</dt><dd>${valueOrNone(queue.byte_count)}</dd></div>
+  </dl></section>`;
+}
+
+function renderDegraded(degraded) {
+  const reasons =
+    degraded.reasons.length === 0
+      ? '<p class="quiet">No source-declared degraded reasons.</p>'
+      : `<ul class="runtime-reasons">${degraded.reasons
+          .map(
+            (reason) =>
+              `<li><strong>${escapeHtml(reason.code)}</strong><span>Minimum mode ${escapeHtml(reason.minimum_mode)}</span><span>${escapeHtml(reason.guidance)} · ${escapeHtml(reason.recovery_condition)}</span></li>`,
+          )
+          .join("")}</ul>`;
+  return `<section class="sync-domain"><h4>Degraded mode and operational envelope</h4><dl class="detail-grid">
+    <div><dt>Mode</dt><dd>${runtimeStatus(degraded.mode)}</dd></div>
+    <div><dt>Generation</dt><dd>${escapeHtml(degraded.generation)}</dd></div>
+    <div><dt>Durable capture</dt><dd>${escapeHtml(degraded.envelope.durable_capture)}</dd></div>
+    <div><dt>Memory reads</dt><dd>${escapeHtml(degraded.envelope.memory_reads)}</dd></div>
+    <div><dt>Verification</dt><dd>${escapeHtml(degraded.envelope.verification)}</dd></div>
+    <div><dt>Protected actions</dt><dd>${escapeHtml(degraded.envelope.protected_actions)}</dd></div>
+  </dl>${reasons}</section>`;
+}
+
+function renderArtifacts(artifacts) {
+  if (artifacts.length === 0) {
+    return '<p class="quiet">No declared artifact assertions recorded.</p>';
+  }
+  return `<ul class="runtime-artifacts">${artifacts
+    .map(
+      (artifact) =>
+        `<li><strong>${escapeHtml(artifact.artifact_name)} · ${escapeHtml(artifact.version)}</strong><span>SHA-256 ${escapeHtml(artifact.content_hash)}</span><span>${escapeHtml(artifact.status)} · source ${escapeHtml(artifact.source)}</span></li>`,
+    )
+    .join("")}</ul>`;
+}
+
+function renderRuntimeObservation(runtimeObservation) {
+  if (runtimeObservation === null) {
+    return '<section class="sync-runtime source-gap" aria-label="Persisted runtime observation"><h3>Runtime observation unavailable</h3><p>No selected-session heartbeat or explicit Goodbye is persisted for this robot in the current scope. Connectivity remains UNKNOWN; elapsed time and sync-head timestamps are not used.</p></section>';
+  }
+  const lifecycle = runtimeObservation.lifecycle;
+  const heartbeat = runtimeObservation.heartbeat;
+  const heartbeatSection =
+    heartbeat === null
+      ? '<section class="sync-domain source-gap"><h4>Runtime facts</h4><p>This explicit Goodbye has no preceding heartbeat runtime payload in the selected session.</p></section>'
+      : `<section class="sync-domain"><h4>Heartbeat runtime facts</h4><dl class="detail-grid">
+        <div><dt>Heartbeat observation</dt><dd><code>${escapeHtml(heartbeat.observation_id)}</code></dd></div>
+        <div><dt>Producer revision</dt><dd>${escapeHtml(heartbeat.producer_revision)}</dd></div>
+        <div><dt>Source observed at</dt><dd>${escapeHtml(heartbeat.observed_at.rfc3339)}</dd></div>
+        <div><dt>Hub recorded at</dt><dd>${escapeHtml(heartbeat.recorded_at.rfc3339)}</dd></div>
+        <div><dt>Transport</dt><dd>${escapeHtml(heartbeat.transport.profile)} · ${escapeHtml(heartbeat.transport.authentication)}</dd></div>
+        <div><dt>Observation provenance</dt><dd>${escapeHtml(heartbeat.provenance)}</dd></div>
+      </dl>${renderQueue("Event backlog", heartbeat.event_queue)}${renderQueue("Evidence backlog", heartbeat.evidence_queue)}<section class="sync-domain"><h4>Disk</h4><dl class="metric-grid"><div><dt>Status</dt><dd>${runtimeStatus(heartbeat.disk.status)}</dd></div><div><dt>Free bytes</dt><dd>${valueOrNone(heartbeat.disk.free_bytes)}</dd></div></dl></section>${renderDegraded(heartbeat.degraded)}<section class="sync-domain"><h4>Declared artifact assertions</h4>${renderArtifacts(heartbeat.artifacts)}</section></section>`;
+  return `<section class="sync-runtime" aria-label="Persisted runtime observation"><header><div><p class="kicker">PERSISTED LIFECYCLE FACT</p><h3>${escapeHtml(lifecycle.kind)}</h3></div>${runtimeStatus(lifecycle.kind === "HEARTBEAT" ? "ONLINE" : "OFFLINE")}</header>
+    <dl class="detail-grid">
+      <div><dt>Lifecycle observation</dt><dd><code>${escapeHtml(lifecycle.observation_id)}</code></dd></div>
+      <div><dt>Producer revision</dt><dd>${escapeHtml(lifecycle.producer_revision)}</dd></div>
+      <div><dt>Source observed at</dt><dd>${escapeHtml(lifecycle.observed_at.rfc3339)}</dd></div>
+      <div><dt>Hub recorded at</dt><dd>${escapeHtml(lifecycle.recorded_at.rfc3339)}</dd></div>
+      <div><dt>Boot / session</dt><dd><code>${escapeHtml(lifecycle.robot_boot_id)}</code> / <code>${escapeHtml(lifecycle.session_id)}</code></dd></div>
+      <div><dt>Session epoch</dt><dd>${escapeHtml(lifecycle.session_epoch)}</dd></div>
+      <div><dt>Transport</dt><dd>${escapeHtml(lifecycle.transport.profile)} · ${escapeHtml(lifecycle.transport.authentication)}</dd></div>
+      <div><dt>Lifecycle provenance</dt><dd>${escapeHtml(lifecycle.provenance)}</dd></div>
+    </dl>${heartbeatSection}</section>`;
+}
+
 function renderRobot(robot) {
   const manifest =
     robot.active_manifest === null
@@ -760,12 +1334,16 @@ function renderRobot(robot) {
   const boots =
     robot.boots.length === 0
       ? '<div class="state-card"><strong>No Hub sync head visible in this scope</strong><span>The active manifest is visible, but this scoped read exposes no durable local sync boot.</span></div>'
-      : robot.boots.map((boot) => renderBoot(boot, robot.robot_id)).join("");
-  return `<article class="sync-robot"><header><div><p class="kicker">ROBOT</p><h2>${escapeHtml(robot.robot_id)}</h2></div><span class="status-chip">CONNECTIVITY UNKNOWN</span></header>
+      : robot.boots
+          .map((boot) =>
+            renderBoot(boot, robot.robot_id, robot.runtime_observation),
+          )
+          .join("");
+  return `<article class="sync-robot" aria-labelledby="sync-robot-${escapeHtml(robot.robot_id)}"><header><div><p class="kicker">ROBOT</p><h2 id="sync-robot-${escapeHtml(robot.robot_id)}">${escapeHtml(robot.robot_id)}</h2></div><span class="status-chip">CONNECTIVITY ${escapeHtml(robot.connectivity_status)}</span></header>
     ${manifest}
-    <div class="unknown-grid" aria-label="Unavailable Edge observations">
-      <span>Event backlog · NOT REPORTED</span><span>Evidence backlog · NOT REPORTED</span><span>Disk · NOT REPORTED</span><span>Degraded mode · NOT REPORTED</span><span>Policy/model versions · NOT REPORTED</span><span>Artifact hints · NOT REPORTED</span>
-    </div>${boots}
+    <div class="unknown-grid" aria-label="Persisted Edge runtime summary">
+      <span>Event backlog · ${escapeHtml(robot.edge_event_backlog_status)}</span><span>Evidence backlog · ${escapeHtml(robot.edge_evidence_backlog_status)}</span><span>Disk · ${escapeHtml(robot.edge_disk_status)}</span><span>Degraded mode · ${escapeHtml(robot.degraded_mode_status)}</span><span>Policy/model versions · NOT REPORTED</span><span>Artifact hints · NOT REPORTED</span>
+    </div>${renderRuntimeObservation(robot.runtime_observation)}${boots}
     <section class="control-gap" aria-labelledby="controls-${escapeHtml(robot.robot_id)}"><h3 id="controls-${escapeHtml(robot.robot_id)}">Controls unavailable</h3><p id="control-note-${escapeHtml(robot.robot_id)}">No authorized, append-only audited sync-control endpoint exists.</p><div class="control-row"><button type="button" disabled aria-describedby="control-note-${escapeHtml(robot.robot_id)}">Retry unavailable</button><button type="button" disabled aria-describedby="control-note-${escapeHtml(robot.robot_id)}">Pause unavailable</button></div></section>
   </article>`;
 }
@@ -915,7 +1493,7 @@ export function boot(documentRef = globalThis.document) {
       );
       if (envelope === null) return;
       results.innerHTML = renderSyncIndex(envelope);
-      status.textContent = `Loaded ${envelope.robots.length} scoped robot observation${envelope.robots.length === 1 ? "" : "s"}. Connectivity and Edge runtime state remain unknown.`;
+      status.textContent = `Loaded ${envelope.robots.length} scoped robot observation${envelope.robots.length === 1 ? "" : "s"}. Runtime labels are retained lifecycle facts, not present-tense reachability.`;
       results.focus();
     } catch (error) {
       if (!requests.isCurrent(sequence) || error?.name === "AbortError") return;

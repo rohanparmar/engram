@@ -292,6 +292,27 @@ sentinel for each of six history domains and returns the existing resource-
 limit error above 16,384 instead of scanning an unbounded history or publishing
 partial counts.
 
+Hub migration `0025_hub_sync_runtime_observations.sql` adds the append-only
+source ledger for accepted Edge heartbeats and explicit clean Goodbyes. Each
+row is bound to the exact tenant/site/robot/boot, active Hub session and epoch,
+producer revision, message identity and operation digest. The Hub stores the
+validated canonical body wire together with the Edge observation timestamp and
+a server-stamped `recorded_at`; it does not reconstruct the runtime snapshot
+from nullable projection columns. The server derives transport provenance as
+either `LOCAL_DEVELOPMENT_ONLY` or `WORKLOAD_MTLS` from the authenticated
+stream context. A client field cannot promote that provenance.
+
+Message replay with the same scoped identity and digest returns the retained
+row. Message/digest conflict, revision reuse, a non-increasing revision, a
+stale lease, or any append after a persisted Goodbye fails closed. The
+application role may select rows for replay and insert through the scoped
+writer, but forced RLS and singleton-purpose constraints keep every operation
+inside the installed transaction context. Mutation triggers reject update,
+delete, and truncate. Purpose/session/revision indexes support the bounded
+Inspector reader; they are access paths, not a mutable current-state table.
+Transport loss creates no row, and neither `recorded_at` nor an old heartbeat
+is an inferred present-tense liveness fact.
+
 Before applying migration `0024` to a database that may contain privileged or
 pre-candidate writes, run this read-only preflight with the same bounded
 superuser migration connection. Zero returned rows is the required result:
@@ -448,7 +469,7 @@ required.
 ## Snapshot and release evidence
 
 The deterministic `db/schema.sql` snapshot reflects migrations `0001` through
-`0024`. Migration `0018_schema_snapshot_normalization.sql` re-declares three
+`0025`. Migration `0018_schema_snapshot_normalization.sql` re-declares three
 semantically identical check constraints with PostgreSQL's stored expanded
 comparisons so a schema-only dump is byte-identical after restore. It changes no
 accepted bound or runtime permission. Migration `0019_hub_sync_sessions.sql`
@@ -464,7 +485,10 @@ partial covering index for the bounded rejected/quarantined Event-result reason
 projection and validates its canonical one-dimensional single-purpose writer
   invariant. Migration `0024_hub_sync_inspector_history_bounds.sql` extends that
   canonical writer invariant to the active manifest and fleet-history
-  relations and adds the purpose-aware access paths described above.
+  relations and adds the purpose-aware access paths described above. Migration
+  `0025_hub_sync_runtime_observations.sql` adds the immutable, scoped runtime
+  observation source and its bounded Inspector access paths without adding a
+  liveness-expiry policy or physical-action authority.
 
 The checked-in snapshot is regenerated from migrations and restored to a
 separate empty database within the same PostgreSQL cluster. Roles are

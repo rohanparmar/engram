@@ -10596,3 +10596,79 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Next:** Add accepted liveness and exact Edge queue/disk/degraded/artifact
   observers, then implement separately authorized append-only audited Retry and
   Pause controls. M3-012 remains the milestone gate.
+
+### 2026-08-16 — M3-011D authenticated runtime-observation candidate
+
+- **Status:** The bounded implementation started from exact merged
+  `origin/main@a0ed716` on `task/M3-011-runtime-observations` and is locally
+  validated. Candidate commit, fixed-head review, publication, and formal
+  M3-011 completion remain pending and are not claimed.
+- **Decision D-011D-1 — existing lifecycle transport, append-only Hub source:**
+  Three interfaces were compared: an additive heartbeat/Goodbye ledger, a
+  separate boot-wide hash-chained observation protocol with Edge delivery
+  journal, and a caller-first deep fleet projection. The selected design sends
+  a bounded runtime snapshot through the existing Draft heartbeat, persists
+  heartbeat and explicit Goodbye facts append-only after state/lease
+  validation, and hides their read composition behind the existing bounded
+  fleet projection. The extra protocol body, boot-wide chain, replay endpoint,
+  and mutable current-state row are deferred until a concrete replay/delivery
+  requirement justifies them.
+- **Decision D-011D-2 — observation is evidence, not present-tense liveness:** A
+  persisted heartbeat supports `ONLINE` only with an explicit observed-at
+  basis. Only persisted Edge Goodbye supports `OFFLINE`. Missing, stale, or
+  abruptly terminated traffic remains `UNKNOWN`; session/opened timestamps,
+  sync-head update time, and elapsed intervals are prohibited liveness inputs.
+- **Decision D-011D-3 — preserve fact ownership:** Exact queue counts/bytes and
+  available disk bytes come from Edge observers. Pressure classification is
+  not derived by the Hub. Degraded mode/reasons/envelope come from the M3-010
+  reducer. Artifact values are labeled assertions until an activation owner
+  supplies stronger provenance. Workload transport provenance is minted by the
+  Hub context; a client cannot self-assert mTLS.
+- **Decision D-011D-4 — controls remain a different Authority boundary:** This
+  read slice keeps `authority_evaluated=false` and
+  `controls_available=false`. Retry/Pause will use a separately authorized,
+  append-only, audited command path and will not be smuggled into heartbeat or
+  Inspector read semantics.
+- **Decision D-011D-5 — idle reachability remains a named source gap:** The
+  reconnect daemon intentionally does not open an idle sync stream, so this
+  candidate records authenticated sync-session lifecycle rather than a
+  periodic liveness lease or continuous presence. Any heartbeat cadence and
+  expiry semantics require a separate accepted contract; old observations
+  must never be reinterpreted as present-tense reachability.
+- **Edge cases:** Explicit zero differs from unknown/not-reported; same identity
+  plus same digest replays idempotently while digest/revision conflicts fail
+  closed; latest state selects by trusted session epoch and producer revision,
+  not source time; abrupt transport loss creates no synthetic row; high
+  observation history returns the existing complete-response resource limit.
+- **Future guidance:** An accepted liveness lease may add a separate stale or
+  expiry fact without rewriting source observations. An Edge observation
+  outbox/hash chain should be added only if exact offline retransmission or
+  historical replay becomes a demonstrated product requirement. Never use
+  the Event ledger, manifest declaration, artifact hint, or process build
+  metadata as a substitute for installed-artifact Authority.
+- **Compatibility and provenance:** Draft baseline `0007` is additive and
+  schema version 25 adds a forward-only append-only observation ledger. No
+  Event/Claim/Belief, retention, policy, Authority, physical-dispatch, package,
+  model, external-data, dependency, license, or redistribution contract
+  changed. Generated bindings and the schema snapshot came from canonical
+  sources; all code and fixtures are first-party repository work.
+- **Current evidence:** Edge passes 99/99 tests, Hub 103/103, Inspector 131
+  passed with two aggregate-run harness ignores, and the browser contract
+  135/135. PostgreSQL 18.4 applies all 25 migrations and passes RLS/ACL,
+  append-only, hostile-shape, replay/conflict, observation-bound, schema
+  restore, no-op rerun, and focused runtime/route acceptance. OpenAPI instance
+  validation, accessibility, strict affected Clippy, managed formatting, and
+  desktop/mobile Chromium inspection pass. The complete dirty-candidate root
+  `just test` gate passes through all site-ledger cases, workspace tests,
+  four-language conformance, and the 256-case property smoke. Direct
+  `just fmt` remains host-blocked by unavailable `clang-format`; root
+  `just lint` passes after a focused no-behavior-change extraction closed its
+  strict Edge function-size finding. DCO, fixed-head review, publication, and
+  tree receipt remain pending.
+- **Integration defects closed:** The complete gate proved that an idle
+  heartbeat can queue a one-shot authenticated backpressure directive before
+  Goodbye. Clean close now consumes, applies, and acknowledges queued
+  directives before validating the terminal reply. The mTLS MCAP reconnect and
+  certificate-rotation PostgreSQL cases pass, including the correct applied-
+  directive count of one after rotation, and the final complete root gate is
+  green.

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import copy
+from datetime import datetime, timezone
 from pathlib import Path
 
 from robot_manifest_schema_contract import (
@@ -49,6 +50,7 @@ for retained_domain in (
     "Evidence-ticket",
     "upload-observation",
     "durability-receipt",
+    "runtime-observation",
 ):
     require(
         retained_domain in index_path["description"],
@@ -247,23 +249,24 @@ require(
 
 
 def exact_time(seconds: str) -> dict:
+    instant = datetime.fromtimestamp(int(seconds), tz=timezone.utc)
     return {
         "seconds": seconds,
         "nanos": 0,
-        "rfc3339": "2023-11-14T22:13:20.000000000Z",
+        "rfc3339": instant.strftime("%Y-%m-%dT%H:%M:%S") + ".000000000Z",
     }
 
 
 robot_id = "01989abc-0000-7000-8000-000000000005"
 boot_id = "01989abc-0000-7000-8000-000000000006"
 sync_index = {
-    "contract_version": "engram.inspector-sync-index/draft-v1",
+    "contract_version": "engram.inspector-sync-index/draft-v2",
     "authority_evaluated": False,
     "access_profile": "engram.local-memory-inspector-capability/v1",
-    "observation_profile": "PERSISTED_HUB_FACTS_ONLY",
+    "observation_profile": "PERSISTED_HUB_RUNTIME_OBSERVATIONS",
     "receipt_authority": "LOCAL_DEVELOPMENT_ONLY",
-    "connectivity_status_available": False,
-    "edge_runtime_status_available": False,
+    "connectivity_status_available": True,
+    "edge_runtime_status_available": True,
     "controls_available": False,
     "robots": [
         {
@@ -277,6 +280,7 @@ sync_index = {
             "model_version_status": "NOT_REPORTED",
             "artifact_update_hint_status": "NOT_REPORTED",
             "controls_available": False,
+            "runtime_observation": None,
             "active_manifest": None,
             "boots": [
                 {
@@ -340,6 +344,149 @@ sync_errors = {
 }
 validate_schema(sync_index, schemas["SyncIndexEnvelope"], document)
 validate_schema(sync_errors, schemas["SyncEventErrorEnvelope"], document)
+
+
+def runtime_heartbeat_index() -> dict:
+    value = copy.deepcopy(sync_index)
+    robot = value["robots"][0]
+    session_id = "01989abc-0000-7000-8000-000000000007"
+    boot_id = robot["boots"][0]["robot_boot_id"]
+    observed = exact_time("1700000010")
+    recorded = exact_time("1700000000")
+    observation_id = "01989abc-0000-7000-8000-000000000010"
+    heartbeat = {
+        "observation_id": observation_id,
+        "producer_revision": "9",
+        "observed_at": observed,
+        "recorded_at": recorded,
+        "robot_boot_id": boot_id,
+        "session_id": session_id,
+        "session_epoch": "1",
+        "transport": {
+            "profile": "WORKLOAD_MTLS",
+            "authentication": "WORKLOAD_MTLS_AUTHENTICATED",
+        },
+        "provenance": "EDGE_HEARTBEAT_RUNTIME_SNAPSHOT",
+        "event_queue": {"item_count": "0", "byte_count": "0", "status": "REPORTED"},
+        "evidence_queue": {"item_count": "2", "byte_count": "4096", "status": "REPORTED"},
+        "disk": {"free_bytes": "0", "status": "REPORTED"},
+        "degraded": {
+            "mode": "VERIFY_ONLY",
+            "generation": "4",
+            "reasons": [
+                {
+                    "code": "POLICY_STALE",
+                    "minimum_mode": "NORMAL",
+                    "guidance": "refresh policy",
+                    "recovery_condition": "policy is current",
+                },
+                {
+                    "code": "AUTHORITY_MISSING",
+                    "minimum_mode": "VERIFY_ONLY",
+                    "guidance": "do not dispatch",
+                    "recovery_condition": "authority is present",
+                },
+            ],
+            "envelope": {
+                "durable_capture": "NO_ADDITIONAL_RESTRICTION",
+                "memory_reads": "REFUSE_MEMORY_DEPENDENT",
+                "verification": "REQUIRED",
+                "protected_actions": "ABSTAIN_OR_DENY",
+            },
+        },
+        "artifacts": [
+            {
+                "artifact_name": "controller",
+                "version": "1.2.3",
+                "content_hash": "0" * 64,
+                "status": "DECLARED_ASSERTION",
+                "source": "DECLARED_ASSERTION",
+            }
+        ],
+    }
+    robot.update(
+        {
+            "connectivity_status": "ONLINE",
+            "edge_event_backlog_status": "REPORTED",
+            "edge_evidence_backlog_status": "REPORTED",
+            "edge_disk_status": "REPORTED",
+            "degraded_mode_status": "VERIFY_ONLY",
+            "runtime_observation": {
+                "lifecycle": {
+                    "observation_id": observation_id,
+                    "producer_revision": "9",
+                    "kind": "HEARTBEAT",
+                    "observed_at": observed,
+                    "recorded_at": recorded,
+                    "robot_boot_id": boot_id,
+                    "session_id": session_id,
+                    "session_epoch": "1",
+                    "transport": {
+                        "profile": "WORKLOAD_MTLS",
+                        "authentication": "WORKLOAD_MTLS_AUTHENTICATED",
+                    },
+                    "provenance": "PERSISTED_CANONICAL_HEARTBEAT",
+                },
+                "heartbeat": heartbeat,
+            },
+        }
+    )
+    return value
+
+
+heartbeat_index = runtime_heartbeat_index()
+validate_schema(heartbeat_index, schemas["SyncIndexEnvelope"], document)
+goodbye_index = copy.deepcopy(heartbeat_index)
+goodbye_robot = goodbye_index["robots"][0]
+goodbye_robot["connectivity_status"] = "OFFLINE"
+goodbye_robot["runtime_observation"]["lifecycle"].update(
+    {
+        "observation_id": "01989abc-0000-7000-8000-000000000011",
+        "producer_revision": "10",
+        "kind": "GOODBYE",
+        "observed_at": exact_time("1700000020"),
+        "recorded_at": exact_time("1700000005"),
+        "provenance": "PERSISTED_CANONICAL_GOODBYE",
+    }
+)
+goodbye_robot["edge_event_backlog_status"] = "REPORTED"
+goodbye_robot["edge_evidence_backlog_status"] = "REPORTED"
+goodbye_robot["edge_disk_status"] = "REPORTED"
+goodbye_robot["degraded_mode_status"] = "VERIFY_ONLY"
+validate_schema(goodbye_index, schemas["SyncIndexEnvelope"], document)
+
+invalid_runtime = copy.deepcopy(heartbeat_index)
+invalid_runtime["robots"][0]["runtime_observation"]["heartbeat"] = None
+try:
+    validate_schema(invalid_runtime, schemas["SyncIndexEnvelope"], document)
+except SchemaValidationError:
+    pass
+else:
+    raise SystemExit("ONLINE heartbeat schema accepted a null heartbeat")
+
+invalid_queue = copy.deepcopy(heartbeat_index)
+invalid_queue["robots"][0]["runtime_observation"]["heartbeat"]["event_queue"] = {
+    "item_count": None,
+    "byte_count": None,
+    "status": "REPORTED",
+}
+try:
+    validate_schema(invalid_queue, schemas["SyncIndexEnvelope"], document)
+except SchemaValidationError:
+    pass
+else:
+    raise SystemExit("reported queue schema accepted unavailable counts")
+
+invalid_transport = copy.deepcopy(heartbeat_index)
+invalid_transport["robots"][0]["runtime_observation"]["heartbeat"]["transport"][
+    "authentication"
+] = "LOCAL_DEVELOPMENT_ONLY"
+try:
+    validate_schema(invalid_transport, schemas["SyncIndexEnvelope"], document)
+except SchemaValidationError:
+    pass
+else:
+    raise SystemExit("transport schema accepted a mismatched authentication profile")
 
 unknown = copy.deepcopy(sync_errors)
 unknown["causes"][0]["private_message"] = "must stay hidden"

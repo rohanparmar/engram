@@ -254,6 +254,44 @@ receipt, Scope, and lifecycle validation before production use.
 Ordering across multiple historical boot backlogs and the audited cursor-reset
 procedure remain unresolved human decisions.
 
+## Runtime observations and lifecycle
+
+The M3-011D Draft adds a bounded `EdgeRuntimeObservation` to an Edge-originated
+`SyncHeartbeat`. It reports exact source facts for the Event outbox, optional
+Evidence queue, available bytes on the filesystem containing the Edge ledger,
+the accepted M3-010 degraded-mode snapshot, and the canonical local artifact
+assertions already offered during `HELLO`. Queue counts and bytes and available
+disk bytes are observations only; the Hub does not apply a pressure threshold
+or manufacture a health classification. An unavailable observer is explicitly
+`UNKNOWN`, while a subsystem outside the local configuration is
+`NOT_REPORTED`. Both differ from a reported zero.
+
+The first heartbeat in a negotiated local sync session uses producer revision
+one. An explicit clean `SyncGoodbye` uses the next producer revision and carries
+its own source timestamp. The Hub rechecks the active session lease and appends
+each validated body before returning a response or closing the stream. Exact
+message/digest replay is idempotent. Reused revisions, decreasing revisions,
+changed content under an existing identity, observations after Goodbye, and a
+superseded lease fail closed. An abrupt connection loss appends no Goodbye.
+
+Lifecycle words in the Inspector have deliberately narrow evidence bases:
+
+- `ONLINE` means the exact active session has a persisted accepted heartbeat,
+  displayed with both its source observation time and Hub record time. It does
+  not claim the robot is reachable now.
+- `OFFLINE` means the exact active session has a persisted explicit clean
+  Goodbye. The preceding heartbeat may explain its last reported runtime
+  snapshot, but does not change the close fact.
+- `UNKNOWN` covers no active-session observation, abrupt loss, an ambiguous
+  multi-boot robot, and invalid or conflicting retained state. Elapsed time,
+  head-update time, and source timestamps never synthesize `OFFLINE`.
+
+`LOCAL_DEVELOPMENT_ONLY` plaintext and server-derived `WORKLOAD_MTLS`
+provenance describe the observation transport, not command Authority. Artifact
+entries remain `DECLARED_ASSERTION`; they do not prove installed, verified,
+staged, or activated state. Retry and Pause remain outside this read contract
+and require a separately authorized, append-only, audited command path.
+
 ## Evidence boundary
 
 `EvidenceManifest.descriptors` advertises descriptor-only metadata; the legacy

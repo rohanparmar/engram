@@ -1,11 +1,21 @@
 use engram_core::event::evidence_object_schema_registration;
-use engram_core::proto::SyncCursor;
+use engram_core::proto::{
+    sync_message, EdgeRuntimeBacklog, EdgeRuntimeDegradedMode, EdgeRuntimeDegradedSnapshot,
+    EdgeRuntimeDisk, EdgeRuntimeDurableCapturePosture, EdgeRuntimeMemoryReadPosture,
+    EdgeRuntimeObservation, EdgeRuntimeObservationStatus, EdgeRuntimeOperationalEnvelope,
+    EdgeRuntimeProtectedActionPosture, EdgeRuntimeVerificationPosture, SyncCursor, SyncGoodbye,
+    SyncHeartbeat, SyncMessage,
+};
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_hub::sync::postgres::{
     LocalEventStatus, LocalSyncCursor, LocalSyncScope, OperationApplication, PostgresSyncError,
-    PostgresSyncStore, ValidatedEventBatch,
+    PostgresSyncStore, RuntimeObservationKind, RuntimeTransportProfile, ValidatedEventBatch,
+    ValidatedRuntimeObservation,
 };
-use engram_hub::sync::state::TrustedSyncScope;
+use engram_hub::sync::state::{
+    operation_digest, BodyKind, Direction, RawSyncMessage, TrustedSyncScope,
+};
+use prost::Message as _;
 use sha2::{Digest, Sha256};
 use tokio_postgres::{Client, NoTls};
 use uuid::Uuid;
@@ -64,6 +74,47 @@ async fn connect(database_url: &str) -> Client {
     client
 }
 
+async fn visible_runtime_count(
+    client: &mut Client,
+    tenant_id: &str,
+    site_id: &str,
+    purpose: &str,
+) -> i64 {
+    let transaction = client
+        .transaction()
+        .await
+        .expect("runtime RLS probe transaction opens");
+    transaction
+        .batch_execute("SET LOCAL ROLE engram_app")
+        .await
+        .expect("runtime RLS probe assumes the application capability role");
+    transaction
+        .query_one(
+            "SELECT
+                set_config('engram.tenant_id', $1, true),
+                set_config('engram.site_id', $2, true),
+                set_config('engram.actor_id', $3, true),
+                set_config('engram.purpose', $4, true)",
+            &[&tenant_id, &site_id, &SOURCE_ACTOR_ID, &purpose],
+        )
+        .await
+        .expect("runtime RLS probe installs transaction-local context");
+    let count = transaction
+        .query_one(
+            "SELECT count(*)
+               FROM engram.hub_sync_runtime_observations",
+            &[],
+        )
+        .await
+        .expect("runtime RLS probe reads the visible rows")
+        .get(0);
+    transaction
+        .rollback()
+        .await
+        .expect("runtime RLS probe rolls back");
+    count
+}
+
 fn batch_hash(wires: &[&[u8]]) -> [u8; 32] {
     let mut hasher = Sha256::new();
     hasher.update(BATCH_HASH_DOMAIN);
@@ -107,6 +158,93 @@ fn event_batch<'wire>(
 
 fn cursor_proto(cursor: &LocalSyncCursor) -> SyncCursor {
     cursor.to_proto(scope().trusted())
+}
+
+fn runtime_snapshot() -> EdgeRuntimeObservation {
+    EdgeRuntimeObservation {
+        event_backlog: Some(EdgeRuntimeBacklog {
+            status: EdgeRuntimeObservationStatus::Reported as i32,
+            unresolved_count: 2,
+            unresolved_bytes: 64,
+        }),
+        evidence_backlog: Some(EdgeRuntimeBacklog {
+            status: EdgeRuntimeObservationStatus::Reported as i32,
+            unresolved_count: 1,
+            unresolved_bytes: 32,
+        }),
+        disk: Some(EdgeRuntimeDisk {
+            status: EdgeRuntimeObservationStatus::Reported as i32,
+            available_disk_bytes: Some(4096),
+        }),
+        degraded: Some(EdgeRuntimeDegradedSnapshot {
+            mode: EdgeRuntimeDegradedMode::Normal as i32,
+            generation: 1,
+            reasons: Vec::new(),
+            envelope: Some(EdgeRuntimeOperationalEnvelope {
+                durable_capture: EdgeRuntimeDurableCapturePosture::NoAdditionalRestriction as i32,
+                memory_reads: EdgeRuntimeMemoryReadPosture::NoAdditionalRestriction as i32,
+                verification: EdgeRuntimeVerificationPosture::NoAdditionalRestriction as i32,
+                protected_actions: EdgeRuntimeProtectedActionPosture::NoAdditionalRestriction
+                    as i32,
+            }),
+        }),
+        declared_artifacts: Vec::new(),
+    }
+}
+
+fn runtime_message(
+    message_id: &[u8],
+    session_id: Uuid,
+    producer_revision: u64,
+    kind: RuntimeObservationKind,
+) -> RawSyncMessage {
+    let (body_kind, body) = match kind {
+        RuntimeObservationKind::Heartbeat => {
+            let body = SyncHeartbeat {
+                sent_at: Some(prost_types::Timestamp {
+                    seconds: 1_700_000_000,
+                    nanos: 123,
+                }),
+                last_local_source_sequence: 7,
+                cursor: None,
+                producer_revision,
+                runtime_observation: Some(runtime_snapshot()),
+                ..SyncHeartbeat::default()
+            };
+            (BodyKind::Heartbeat, sync_message::Body::Heartbeat(body))
+        }
+        RuntimeObservationKind::Goodbye => {
+            let body = SyncGoodbye {
+                safe_reason: "fixture shutdown".to_owned(),
+                clean_shutdown: true,
+                producer_revision,
+                observed_at: Some(prost_types::Timestamp {
+                    seconds: 1_700_000_000,
+                    nanos: 123,
+                }),
+            };
+            (BodyKind::Goodbye, sync_message::Body::Goodbye(body))
+        }
+    };
+    let body_wire = match &body {
+        sync_message::Body::Heartbeat(value) => value.encode_to_vec(),
+        sync_message::Body::Goodbye(value) => value.encode_to_vec(),
+        _ => unreachable!("runtime fixture has one lifecycle body"),
+    };
+    let message = SyncMessage {
+        message_id: message_id.to_vec(),
+        trace_id: vec![0; 16],
+        session_id: session_id.as_bytes().to_vec(),
+        operation_digest: operation_digest(body_kind, &body_wire).to_vec(),
+        body: Some(body),
+        ..SyncMessage::default()
+    };
+    RawSyncMessage::parse_exact(&message.encode_to_vec(), Direction::EdgeToHub)
+        .expect("runtime fixture passes exact wire gate")
+}
+
+fn validated_runtime_observation(raw: &RawSyncMessage) -> ValidatedRuntimeObservation<'_> {
+    ValidatedRuntimeObservation::from_raw(raw).expect("runtime fixture passes typed validation")
 }
 
 #[test]
@@ -458,4 +596,239 @@ async fn postgres_sync_failure_rolls_back_event_receipt_and_cursor() {
     assert_eq!(counts.get::<_, i64>(3), 0);
     assert_eq!(counts.get::<_, i64>(4), 0);
     assert_eq!(counts.get::<_, i64>(5), 1, "initial cursor remains exact");
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one PostgreSQL lifecycle proves runtime observation replay/order/close rules"
+)]
+async fn postgres_runtime_observations_are_append_only_and_forward_ordered() {
+    let (database_url, admin_url) = database_urls();
+    let registry = [evidence_object_schema_registration()];
+    let mut store =
+        PostgresSyncStore::open_local_candidate(&database_url, scope(), &registry, policy())
+            .await
+            .expect("local sync store opens");
+    let session = store
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000051"), VERSION, None)
+        .await
+        .expect("runtime observation session commits");
+
+    let first_raw = runtime_message(
+        b"runtime-message-1",
+        session.lease.session_id,
+        1,
+        RuntimeObservationKind::Heartbeat,
+    );
+    let first = store
+        .append_runtime_observation(
+            session.lease,
+            RuntimeTransportProfile::LocalDevelopmentOnly,
+            validated_runtime_observation(&first_raw),
+        )
+        .await
+        .expect("first heartbeat commits");
+    assert_eq!(first.application, OperationApplication::Applied);
+    assert_eq!(first.kind, RuntimeObservationKind::Heartbeat);
+    assert_eq!(
+        first.transport_profile,
+        RuntimeTransportProfile::LocalDevelopmentOnly
+    );
+    let heartbeat_wire = first.canonical_observation_bytes.clone();
+    assert!(!heartbeat_wire.is_empty());
+    assert_ne!(first.server_observation_id, Uuid::nil());
+
+    let replay_raw = runtime_message(
+        b"runtime-message-1",
+        session.lease.session_id,
+        1,
+        RuntimeObservationKind::Heartbeat,
+    );
+    let replay = store
+        .append_runtime_observation(
+            session.lease,
+            RuntimeTransportProfile::LocalDevelopmentOnly,
+            validated_runtime_observation(&replay_raw),
+        )
+        .await
+        .expect("same scoped message and digest replay");
+    assert_eq!(replay.application, OperationApplication::Replayed);
+    assert_eq!(replay.server_observation_id, first.server_observation_id);
+    assert_eq!(
+        replay.transport_profile,
+        RuntimeTransportProfile::LocalDevelopmentOnly,
+        "replay returns the committed provenance rather than rewriting it"
+    );
+
+    let profile_conflict_raw = runtime_message(
+        b"runtime-message-1",
+        session.lease.session_id,
+        1,
+        RuntimeObservationKind::Heartbeat,
+    );
+    assert_eq!(
+        store
+            .append_runtime_observation(
+                session.lease,
+                RuntimeTransportProfile::WorkloadMtls,
+                validated_runtime_observation(&profile_conflict_raw),
+            )
+            .await
+            .expect_err("a replay under another server-derived profile conflicts"),
+        PostgresSyncError::IdempotencyConflict
+    );
+
+    let conflict_raw = runtime_message(
+        b"runtime-message-1",
+        session.lease.session_id,
+        2,
+        RuntimeObservationKind::Heartbeat,
+    );
+    assert_eq!(
+        store
+            .append_runtime_observation(
+                session.lease,
+                RuntimeTransportProfile::LocalDevelopmentOnly,
+                validated_runtime_observation(&conflict_raw),
+            )
+            .await
+            .expect_err("same message with another digest conflicts"),
+        PostgresSyncError::IdempotencyConflict
+    );
+
+    let later_raw = runtime_message(
+        b"runtime-message-3",
+        session.lease.session_id,
+        3,
+        RuntimeObservationKind::Heartbeat,
+    );
+    let later = store
+        .append_runtime_observation(
+            session.lease,
+            RuntimeTransportProfile::LocalDevelopmentOnly,
+            validated_runtime_observation(&later_raw),
+        )
+        .await
+        .expect("forward revision with a gap is accepted");
+    assert_eq!(later.application, OperationApplication::Applied);
+
+    let stale_raw = runtime_message(
+        b"runtime-message-2",
+        session.lease.session_id,
+        2,
+        RuntimeObservationKind::Heartbeat,
+    );
+    assert_eq!(
+        store
+            .append_runtime_observation(
+                session.lease,
+                RuntimeTransportProfile::LocalDevelopmentOnly,
+                validated_runtime_observation(&stale_raw),
+            )
+            .await
+            .expect_err("unused lower revision cannot perturb history"),
+        PostgresSyncError::IdempotencyConflict
+    );
+
+    let goodbye_raw = runtime_message(
+        b"runtime-message-4",
+        session.lease.session_id,
+        4,
+        RuntimeObservationKind::Goodbye,
+    );
+    let goodbye = store
+        .append_runtime_observation(
+            session.lease,
+            RuntimeTransportProfile::WorkloadMtls,
+            validated_runtime_observation(&goodbye_raw),
+        )
+        .await
+        .expect("explicit clean Goodbye commits");
+    assert_eq!(goodbye.kind, RuntimeObservationKind::Goodbye);
+    assert_eq!(
+        goodbye.transport_profile,
+        RuntimeTransportProfile::WorkloadMtls
+    );
+
+    let after_goodbye_raw = runtime_message(
+        b"runtime-message-5",
+        session.lease.session_id,
+        5,
+        RuntimeObservationKind::Heartbeat,
+    );
+    assert_eq!(
+        store
+            .append_runtime_observation(
+                session.lease,
+                RuntimeTransportProfile::LocalDevelopmentOnly,
+                validated_runtime_observation(&after_goodbye_raw),
+            )
+            .await
+            .expect_err("transport/application cannot append after explicit close"),
+        PostgresSyncError::IdempotencyConflict
+    );
+
+    let next_session = store
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000052"), VERSION, None)
+        .await
+        .expect("a new stream can supersede the closed observation session");
+    let cross_session_replay_raw = runtime_message(
+        b"runtime-message-1",
+        next_session.lease.session_id,
+        1,
+        RuntimeObservationKind::Heartbeat,
+    );
+    assert_eq!(
+        store
+            .append_runtime_observation(
+                next_session.lease,
+                RuntimeTransportProfile::LocalDevelopmentOnly,
+                validated_runtime_observation(&cross_session_replay_raw),
+            )
+            .await
+            .expect_err("a prior-session message cannot replay into a new lifecycle"),
+        PostgresSyncError::IdempotencyConflict
+    );
+
+    let mut app = connect(&database_url).await;
+    assert_eq!(
+        visible_runtime_count(&mut app, TENANT_ID, SITE_ID, PURPOSE).await,
+        3,
+        "application SELECT sees rows only in the trusted context"
+    );
+    assert_eq!(
+        visible_runtime_count(&mut app, TENANT_ID, SITE_ID, "wrong-purpose").await,
+        0,
+        "purpose escape is hidden by the restrictive RLS policy"
+    );
+
+    let admin = connect(&admin_url).await;
+    let row = admin
+        .query_one(
+            "SELECT count(*),
+                    min(producer_revision)::text,
+                    max(producer_revision)::text,
+                    bool_and(transport_profile IN ('LOCAL_DEVELOPMENT_ONLY', 'WORKLOAD_MTLS')),
+                    (SELECT canonical_observation_bytes
+                       FROM engram.hub_sync_runtime_observations
+                      WHERE message_id = $1),
+                    (SELECT observation_kind
+                       FROM engram.hub_sync_runtime_observations
+                      WHERE message_id = $2)
+               FROM engram.hub_sync_runtime_observations",
+            &[
+                &b"runtime-message-1".as_slice(),
+                &b"runtime-message-4".as_slice(),
+            ],
+        )
+        .await
+        .expect("runtime observation rows are readable by admin");
+    assert_eq!(row.get::<_, i64>(0), 3);
+    assert_eq!(row.get::<_, String>(1), "1");
+    assert_eq!(row.get::<_, String>(2), "4");
+    assert!(row.get::<_, bool>(3));
+    assert_eq!(row.get::<_, Vec<u8>>(4), heartbeat_wire);
+    assert_eq!(row.get::<_, String>(5), "GOODBYE");
 }

@@ -212,7 +212,7 @@ async fn workload_certificate_rotation_preserves_edge_and_hub_sync_state() {
     .expect("rotated workload credentials reconnect from durable state");
     assert_eq!(after_rotation.batches_applied, 0);
     assert_eq!(after_rotation.events_resolved, 0);
-    assert_eq!(after_rotation.backpressure_directives_applied, 0);
+    assert_eq!(after_rotation.backpressure_directives_applied, 1);
     assert_eq!(edge_sync_facts(&ledger_path), durable_before_rotation);
     assert_eq!(hub_rotation_counts(&admin_url).await, (66, 3, 66, 2));
 

@@ -14,13 +14,16 @@ paths:
         Local-development Inspector read. The memory capability is authorized
         before query interpretation or storage access. This query-free,
         body-free projection is filtered by the current tenant/site Scope and
-        reports persisted Hub facts only. Each retained session, Event-batch,
-        Event-result, Evidence-ticket, upload-observation, and
-        durability-receipt domain is limited to 16,384 rows in the exact read
-        snapshot;
+        reports one strict persisted Hub runtime projection. Each retained
+        session, Event-batch, Event-result, Evidence-ticket, upload-observation,
+        durability-receipt, and runtime-observation domain is limited to 16,384
+        rows in the exact read snapshot;
         exceeding any domain returns 413 instead of a partial count. The
-        projection does not infer liveness, Edge runtime state, Authority,
-        retry, pause, or control availability.
+        projection derives ONLINE only from a selected-session persisted
+        heartbeat and OFFLINE only from an explicit persisted Goodbye. It does
+        not infer liveness from elapsed time, head timestamps, session-opened
+        timestamps, or a missing heartbeat. Authority, retry, pause, and
+        control availability remain unavailable.
       parameters:
         - name: X-Engram-Memory-Capability
           in: header
@@ -61,7 +64,8 @@ paths:
         "413":
           description: >-
             The fleet/head limit or one 16,384-row retained-history domain
-            limit was exceeded before exact aggregation.
+            (including runtime observations) limit was exceeded before exact
+            aggregation.
           content:
             application/json:
               schema:
@@ -1058,6 +1062,10 @@ components:
           items: { $ref: "#/components/schemas/RobotManifestHistoryVersion" }
     SyncIndexEnvelope:
       type: object
+      description: >-
+        A repeatable-read, RLS-scoped fleet projection. Runtime facts are
+        persisted source assertions; this contract never treats a Hub head or
+        elapsed time as liveness evidence.
       additionalProperties: false
       required:
         - contract_version
@@ -1071,14 +1079,15 @@ components:
         - robots
       properties:
         contract_version:
-          { type: string, const: engram.inspector-sync-index/draft-v1 }
+          { type: string, const: engram.inspector-sync-index/draft-v2 }
         authority_evaluated: { type: boolean, const: false }
         access_profile:
           { type: string, const: engram.local-memory-inspector-capability/v1 }
-        observation_profile: { type: string, const: PERSISTED_HUB_FACTS_ONLY }
+        observation_profile:
+          { type: string, const: PERSISTED_HUB_RUNTIME_OBSERVATIONS }
         receipt_authority: { type: string, const: LOCAL_DEVELOPMENT_ONLY }
-        connectivity_status_available: { type: boolean, const: false }
-        edge_runtime_status_available: { type: boolean, const: false }
+        connectivity_status_available: { type: boolean, const: true }
+        edge_runtime_status_available: { type: boolean, const: true }
         controls_available: { type: boolean, const: false }
         robots:
           type: array
@@ -1086,7 +1095,49 @@ components:
           items: { $ref: "#/components/schemas/SyncIndexRobot" }
     SyncIndexRobot:
       type: object
+      x-engram-invariants:
+        - id: runtime-summary
+          kind: equality
+          fields:
+            [
+              "edge_event_backlog_status",
+              "runtime_observation.heartbeat.event_queue.status",
+              "edge_evidence_backlog_status",
+              "runtime_observation.heartbeat.evidence_queue.status",
+              "edge_disk_status",
+              "runtime_observation.heartbeat.disk.status",
+              "degraded_mode_status",
+              "runtime_observation.heartbeat.degraded.mode",
+            ]
+          rule: summary statuses equal the selected persisted heartbeat; absent heartbeat leaves all four NOT_REPORTED.
       additionalProperties: false
+      oneOf:
+        - type: object
+          properties:
+            connectivity_status: { const: ONLINE }
+            runtime_observation:
+              type: object
+              required: [lifecycle]
+              properties:
+                lifecycle:
+                  type: object
+                  required: [kind]
+                  properties: { kind: { const: HEARTBEAT } }
+        - type: object
+          properties:
+            connectivity_status: { const: OFFLINE }
+            runtime_observation:
+              type: object
+              required: [lifecycle]
+              properties:
+                lifecycle:
+                  type: object
+                  required: [kind]
+                  properties: { kind: { const: GOODBYE } }
+        - type: object
+          properties:
+            connectivity_status: { const: UNKNOWN }
+            runtime_observation: { type: "null" }
       required:
         - robot_id
         - connectivity_status
@@ -1098,6 +1149,7 @@ components:
         - model_version_status
         - artifact_update_hint_status
         - controls_available
+        - runtime_observation
         - active_manifest
         - boots
       properties:
@@ -1105,15 +1157,34 @@ components:
           type: string
           format: uuid
           pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-        connectivity_status: { type: string, const: UNKNOWN }
-        edge_event_backlog_status: { type: string, const: NOT_REPORTED }
-        edge_evidence_backlog_status: { type: string, const: NOT_REPORTED }
-        edge_disk_status: { type: string, const: NOT_REPORTED }
-        degraded_mode_status: { type: string, const: NOT_REPORTED }
+        connectivity_status: { type: string, enum: [ONLINE, OFFLINE, UNKNOWN] }
+        edge_event_backlog_status:
+          { type: string, enum: [REPORTED, UNKNOWN, NOT_REPORTED] }
+        edge_evidence_backlog_status:
+          { type: string, enum: [REPORTED, UNKNOWN, NOT_REPORTED] }
+        edge_disk_status:
+          { type: string, enum: [REPORTED, UNKNOWN, NOT_REPORTED] }
+        degraded_mode_status:
+          {
+            type: string,
+            enum:
+              [
+                NORMAL,
+                OFFLINE_READY,
+                VERIFY_ONLY,
+                ABSTAIN_PROTECTED,
+                SAFE_STOP_MEMORY,
+                NOT_REPORTED,
+              ],
+          }
         policy_version_status: { type: string, const: NOT_REPORTED }
         model_version_status: { type: string, const: NOT_REPORTED }
         artifact_update_hint_status: { type: string, const: NOT_REPORTED }
         controls_available: { type: boolean, const: false }
+        runtime_observation:
+          oneOf:
+            - $ref: "#/components/schemas/SyncRuntimeObservation"
+            - type: "null"
         active_manifest:
           oneOf:
             - $ref: "#/components/schemas/SyncIndexManifest"
@@ -1234,6 +1305,319 @@ components:
           oneOf:
             - $ref: "#/components/schemas/ExactInspectorTime"
             - type: "null"
+    SyncRuntimeObservation:
+      type: object
+      description: >-
+        The selected lifecycle fact for one visible active boot. A heartbeat
+        is ONLINE evidence; an explicit Goodbye is OFFLINE evidence. A
+        Goodbye may carry the immediately preceding heartbeat's runtime
+        values, but lifecycle and heartbeat IDs/times remain distinct.
+      x-engram-invariants:
+        - id: lifecycle-status
+          kind: implication
+          fields: [lifecycle.kind, connectivity_status]
+          rule: HEARTBEAT maps to ONLINE and GOODBYE maps to OFFLINE.
+        - id: source-time-domain
+          kind: prohibition
+          fields:
+            [
+              "lifecycle.observed_at",
+              "lifecycle.recorded_at",
+              "heartbeat.observed_at",
+              "heartbeat.recorded_at",
+            ]
+          rule: source observed time is not compared with Hub recorded time.
+      additionalProperties: false
+      oneOf:
+        - type: object
+          properties:
+            lifecycle:
+              type: object
+              required: [kind]
+              properties: { kind: { const: HEARTBEAT } }
+            heartbeat: { type: object }
+        - type: object
+          properties:
+            lifecycle:
+              type: object
+              required: [kind]
+              properties: { kind: { const: GOODBYE } }
+            heartbeat:
+              oneOf:
+                - type: object
+                - type: "null"
+      required: [lifecycle, heartbeat]
+      properties:
+        lifecycle: { $ref: "#/components/schemas/SyncRuntimeLifecycle" }
+        heartbeat:
+          oneOf:
+            - $ref: "#/components/schemas/SyncRuntimeHeartbeat"
+            - type: "null"
+    SyncRuntimeLifecycle:
+      type: object
+      additionalProperties: false
+      required:
+        - observation_id
+        - producer_revision
+        - kind
+        - observed_at
+        - recorded_at
+        - robot_boot_id
+        - session_id
+        - session_epoch
+        - transport
+        - provenance
+      properties:
+        observation_id:
+          type: string
+          format: uuid
+          pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        producer_revision: { $ref: "#/components/schemas/UInt64Decimal" }
+        kind: { type: string, enum: [HEARTBEAT, GOODBYE] }
+        observed_at:
+          $ref: "#/components/schemas/ExactInspectorTime"
+        recorded_at: { $ref: "#/components/schemas/ExactInspectorTime" }
+        robot_boot_id:
+          type: string
+          format: uuid
+          pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        session_id:
+          type: string
+          format: uuid
+          pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        session_epoch: { $ref: "#/components/schemas/UInt64Decimal" }
+        transport: { $ref: "#/components/schemas/SyncRuntimeTransport" }
+        provenance: { type: string, minLength: 1, maxLength: 256 }
+    SyncRuntimeHeartbeat:
+      type: object
+      additionalProperties: false
+      required:
+        - observation_id
+        - producer_revision
+        - observed_at
+        - recorded_at
+        - robot_boot_id
+        - session_id
+        - session_epoch
+        - transport
+        - provenance
+        - event_queue
+        - evidence_queue
+        - disk
+        - degraded
+        - artifacts
+      properties:
+        observation_id:
+          type: string
+          format: uuid
+          pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        producer_revision: { $ref: "#/components/schemas/UInt64Decimal" }
+        observed_at: { $ref: "#/components/schemas/ExactInspectorTime" }
+        recorded_at: { $ref: "#/components/schemas/ExactInspectorTime" }
+        robot_boot_id:
+          type: string
+          format: uuid
+          pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        session_id:
+          type: string
+          format: uuid
+          pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        session_epoch: { $ref: "#/components/schemas/UInt64Decimal" }
+        transport: { $ref: "#/components/schemas/SyncRuntimeTransport" }
+        provenance: { type: string, minLength: 1, maxLength: 256 }
+        event_queue: { $ref: "#/components/schemas/SyncRuntimeQueue" }
+        evidence_queue: { $ref: "#/components/schemas/SyncRuntimeQueue" }
+        disk: { $ref: "#/components/schemas/SyncRuntimeDisk" }
+        degraded: { $ref: "#/components/schemas/SyncRuntimeDegraded" }
+        artifacts:
+          type: array
+          maxItems: 256
+          items: { $ref: "#/components/schemas/SyncRuntimeArtifact" }
+    SyncRuntimeTransport:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [profile, authentication]
+          properties:
+            profile: { type: string, const: LOCAL_DEVELOPMENT_ONLY }
+            authentication: { type: string, const: LOCAL_DEVELOPMENT_ONLY }
+        - type: object
+          additionalProperties: false
+          required: [profile, authentication]
+          properties:
+            profile: { type: string, const: WORKLOAD_MTLS }
+            authentication: { type: string, const: WORKLOAD_MTLS_AUTHENTICATED }
+    SyncRuntimeObservationStatus:
+      type: string
+      enum: [REPORTED, UNKNOWN, NOT_REPORTED]
+    SyncRuntimeQueue:
+      oneOf:
+        - $ref: "#/components/schemas/SyncRuntimeQueueReported"
+        - $ref: "#/components/schemas/SyncRuntimeQueueUnavailable"
+    SyncRuntimeQueueReported:
+      type: object
+      additionalProperties: false
+      required: [item_count, byte_count, status]
+      properties:
+        item_count: { $ref: "#/components/schemas/UInt64Decimal" }
+        byte_count: { $ref: "#/components/schemas/UInt64Decimal" }
+        status: { type: string, const: REPORTED }
+    SyncRuntimeQueueUnavailable:
+      type: object
+      additionalProperties: false
+      required: [item_count, byte_count, status]
+      properties:
+        item_count: { type: "null" }
+        byte_count: { type: "null" }
+        status: { type: string, enum: [UNKNOWN, NOT_REPORTED] }
+    SyncRuntimeDisk:
+      oneOf:
+        - $ref: "#/components/schemas/SyncRuntimeDiskReported"
+        - $ref: "#/components/schemas/SyncRuntimeDiskUnavailable"
+    SyncRuntimeDiskReported:
+      type: object
+      additionalProperties: false
+      required: [free_bytes, status]
+      properties:
+        free_bytes: { $ref: "#/components/schemas/UInt64Decimal" }
+        status: { type: string, const: REPORTED }
+    SyncRuntimeDiskUnavailable:
+      type: object
+      additionalProperties: false
+      required: [free_bytes, status]
+      properties:
+        free_bytes: { type: "null" }
+        status: { type: string, enum: [UNKNOWN, NOT_REPORTED] }
+    SyncRuntimeDegraded:
+      type: object
+      additionalProperties: false
+      required: [mode, generation, reasons, envelope]
+      properties:
+        mode:
+          {
+            type: string,
+            enum:
+              [
+                NORMAL,
+                OFFLINE_READY,
+                VERIFY_ONLY,
+                ABSTAIN_PROTECTED,
+                SAFE_STOP_MEMORY,
+              ],
+          }
+        generation: { $ref: "#/components/schemas/UInt64Decimal" }
+        reasons:
+          type: array
+          maxItems: 13
+          items: { $ref: "#/components/schemas/SyncRuntimeDegradedReason" }
+        envelope: { $ref: "#/components/schemas/SyncRuntimeEnvelope" }
+    SyncRuntimeDegradedReason:
+      type: object
+      additionalProperties: false
+      required: [code, minimum_mode, guidance, recovery_condition]
+      properties:
+        code:
+          type: string
+          enum:
+            [
+              HUB_DISCONNECTED,
+              POLICY_MISSING,
+              POLICY_STALE,
+              AUTHORITY_MISSING,
+              AUTHORITY_STALE,
+              REQUIRED_MODEL_UNAVAILABLE,
+              CALIBRATION_STALE,
+              EVIDENCE_UNAVAILABLE,
+              CLOCK_UNCERTAIN,
+              STORAGE_CONSTRAINED,
+              STORAGE_CRITICAL,
+              SENSOR_UNAVAILABLE,
+              STATE_INVARIANT_VIOLATION,
+            ]
+        minimum_mode:
+          {
+            type: string,
+            enum:
+              [
+                NORMAL,
+                OFFLINE_READY,
+                VERIFY_ONLY,
+                ABSTAIN_PROTECTED,
+                SAFE_STOP_MEMORY,
+              ],
+          }
+        guidance:
+          {
+            type: string,
+            minLength: 1,
+            maxLength: 1024,
+            pattern: "^[\\x20-\\x7e]*$",
+          }
+        recovery_condition:
+          {
+            type: string,
+            minLength: 1,
+            maxLength: 1024,
+            pattern: "^[\\x20-\\x7e]*$",
+          }
+    SyncRuntimeEnvelope:
+      type: object
+      additionalProperties: false
+      required: [durable_capture, memory_reads, verification, protected_actions]
+      properties:
+        durable_capture:
+          {
+            type: string,
+            enum:
+              [
+                NO_ADDITIONAL_RESTRICTION,
+                METADATA_ONLY,
+                REFUSE_NEW_CANONICAL_WRITES,
+              ],
+          }
+        memory_reads:
+          {
+            type: string,
+            enum: [NO_ADDITIONAL_RESTRICTION, REFUSE_MEMORY_DEPENDENT],
+          }
+        verification:
+          {
+            type: string,
+            enum:
+              [
+                NOT_CONFIGURED,
+                NO_ADDITIONAL_RESTRICTION,
+                REQUIRED,
+                UNAVAILABLE,
+                REFUSE_MEMORY_DEPENDENT,
+              ],
+          }
+        protected_actions:
+          {
+            type: string,
+            enum:
+              [
+                NOT_CONFIGURED,
+                NO_ADDITIONAL_RESTRICTION,
+                OFFLINE_CAPABLE_ONLY,
+                INDEPENDENT_VERIFICATION_REQUIRED,
+                ABSTAIN_OR_DENY,
+                REFUSE_MEMORY_DEPENDENT,
+              ],
+          }
+    SyncRuntimeArtifact:
+      type: object
+      additionalProperties: false
+      required: [artifact_name, version, content_hash, status, source]
+      properties:
+        artifact_name: { type: string, minLength: 1, maxLength: 256 }
+        version: { type: string, minLength: 1, maxLength: 256 }
+        content_hash:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+          description: Canonical lowercase SHA-256 hex; this is a declared assertion, not installation evidence.
+        status: { type: string, const: DECLARED_ASSERTION }
+        source: { type: string, const: DECLARED_ASSERTION }
     SyncEventErrorEnvelope:
       type: object
       description: >-

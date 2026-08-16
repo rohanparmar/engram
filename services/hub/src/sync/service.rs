@@ -36,7 +36,8 @@ use crate::sync::evidence::{
 };
 use crate::sync::postgres::{
     LocalEventStatus, LocalSyncScope, OperationApplication, PostgresSyncError, PostgresSyncStore,
-    StoredEventBatch, StoredEventResult, ValidatedEventBatch,
+    RuntimeTransportProfile, StoredEventBatch, StoredEventResult, ValidatedEventBatch,
+    ValidatedRuntimeObservation,
 };
 use crate::sync::state::{
     operation_digest, BodyKind, Direction, HubSyncState, RawSyncMessage, SessionLease, StreamPhase,
@@ -309,6 +310,9 @@ impl RawSyncHandler for LocalSyncHandler {
             store: None,
             evidence_store: None,
             lease: None,
+            transport_profile: RuntimeTransportProfile::from_workload_authenticated(
+                context.workload_authenticated(),
+            ),
             terminal: false,
             issued_backpressure: None,
             acknowledged_backpressure: None,
@@ -329,6 +333,7 @@ pub struct LocalSyncStream {
     store: Option<PostgresSyncStore<'static>>,
     evidence_store: Option<PostgresEvidenceUploadStore>,
     lease: Option<SessionLease>,
+    transport_profile: RuntimeTransportProfile,
     terminal: bool,
     issued_backpressure: Option<SyncMessage>,
     acknowledged_backpressure: Option<([u8; 16], [u8; 32], SyncDirectiveStatus)>,
@@ -670,13 +675,32 @@ impl LocalSyncStream {
             Ok(lease) => lease,
             Err(error) => return Ok(vec![self.postgres_error(request, error)]),
         };
-        match self.state.accept(raw, &authoritative) {
+        if let Err(error) = self.state.accept(raw, &authoritative) {
+            return Ok(vec![self.state_error(request, error)]);
+        }
+        let Some(lease) = self.lease else {
+            return Ok(vec![
+                self.state_error(request, SyncStateError::AuthorityStale)
+            ]);
+        };
+        let observation = match ValidatedRuntimeObservation::from_raw(raw) {
+            Ok(observation) => observation,
+            Err(error) => return Ok(vec![self.postgres_error(request, error)]),
+        };
+        let stored = match self.store.as_mut() {
+            Some(store) => {
+                store
+                    .append_runtime_observation(lease, self.transport_profile, observation)
+                    .await
+            }
+            None => Err(PostgresSyncError::InvalidStoredState),
+        };
+        match stored {
             Ok(_) => Ok(self
-                .lease
-                .and_then(|lease| self.issue_backpressure(request, lease))
+                .issue_backpressure(request, lease)
                 .into_iter()
                 .collect()),
-            Err(error) => Ok(vec![self.state_error(request, error)]),
+            Err(error) => Ok(vec![self.postgres_error(request, error)]),
         }
     }
 
@@ -822,6 +846,25 @@ impl LocalSyncStream {
         let Some(lease) = self.lease else {
             return Ok(self.state_error(request, SyncStateError::AuthorityStale));
         };
+        let observation = match ValidatedRuntimeObservation::from_raw(raw) {
+            Ok(observation) => observation,
+            Err(error) => {
+                self.terminal = true;
+                return Ok(self.postgres_error(request, error));
+            }
+        };
+        let persisted = match self.store.as_mut() {
+            Some(store) => {
+                store
+                    .append_runtime_observation(lease, self.transport_profile, observation)
+                    .await
+            }
+            None => Err(PostgresSyncError::InvalidStoredState),
+        };
+        if let Err(error) = persisted {
+            self.terminal = true;
+            return Ok(self.postgres_error(request, error));
+        }
         if let Err(error) = self.state.close_gracefully() {
             return Ok(self.state_error(request, error));
         }
@@ -829,6 +872,8 @@ impl LocalSyncStream {
         let body = SyncGoodbye {
             safe_reason: "local sync stream closed".to_owned(),
             clean_shutdown: true,
+            producer_revision: 0,
+            observed_at: None,
         };
         Ok(reply(
             request,
@@ -889,7 +934,10 @@ impl LocalSyncStream {
             PostgresSyncError::InvalidProtocolVersion
             | PostgresSyncError::InvalidSession
             | PostgresSyncError::InvalidCursor
-            | PostgresSyncError::InvalidBatch => (EngramErrorCode::InvalidArgument, false, true),
+            | PostgresSyncError::InvalidBatch
+            | PostgresSyncError::InvalidRuntimeObservation => {
+                (EngramErrorCode::InvalidArgument, false, true)
+            }
             PostgresSyncError::SessionNotCurrent | PostgresSyncError::SessionSuperseded => {
                 (EngramErrorCode::AuthorityStale, false, true)
             }
@@ -1589,6 +1637,7 @@ mod tests {
             store: None,
             evidence_store: None,
             lease: Some(lease),
+            transport_profile: RuntimeTransportProfile::LocalDevelopmentOnly,
             terminal: false,
             issued_backpressure: Some(issued),
             acknowledged_backpressure: None,
