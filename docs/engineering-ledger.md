@@ -10576,8 +10576,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   through `just test`. Hosted GitHub Actions remain deliberately disabled under
   the August 2026 repository policy. Fixed-head Standards, Spec, and adversarial
   review found no P0; the manifest-preflight P1 and the recovery, migration-
-  preflight, and six-domain SQL-coverage P2 findings are remediated, with final
-  immutable-head review pending.
+  preflight, and six-domain SQL-coverage P2 findings are remediated. All three
+  independent final audits of immutable head `8ccdacc` found no actionable
+  P0-P2 findings.
 - **Edge cases:** Exactly 16,384 rows remains readable; wildcard/exact purpose
   visibility is preserved; one over-limit domain fails the complete response;
   privileged noncanonical legacy purpose arrays must be repaired or rejected
