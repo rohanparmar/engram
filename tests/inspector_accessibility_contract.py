@@ -376,9 +376,7 @@ for position, (tag, attrs) in enumerate(robots.elements):
         for target in attrs.get(reference_attribute, "").split():
             require(target in robot_ids, f"robots: {element_id} references missing #{target}")
 
-robots_by_id = {
-    attrs["id"]: (tag, attrs) for tag, attrs in robots.elements if attrs.get("id")
-}
+robots_by_id = {attrs["id"]: (tag, attrs) for tag, attrs in robots.elements if attrs.get("id")}
 capability_tag, capability = robots_by_id["memory-capability"]
 require(
     capability_tag == "input" and capability.get("type") == "password",

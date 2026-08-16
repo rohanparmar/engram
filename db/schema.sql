@@ -5429,6 +5429,7 @@ CREATE TABLE engram.hub_evidence_durability_receipts (
     CONSTRAINT hub_evidence_durability_receipts_receipt_authority_check CHECK ((receipt_authority = 'local-development-only'::text)),
     CONSTRAINT hub_evidence_durability_receipts_receipt_id_check CHECK ((NOT (uuid_extract_version(receipt_id) IS DISTINCT FROM 7))),
     CONSTRAINT hub_evidence_durability_receipts_signature_check CHECK ((octet_length(signature) = 0)),
+    CONSTRAINT hub_evidence_durability_receipts_single_purpose_scope_check CHECK (((cardinality(purpose_scope) = 1) AND engram.bounded_unique_ascii_tokens(purpose_scope, 1, 256) AND (array_ndims(purpose_scope) = 1) AND (array_lower(purpose_scope, 1) = 1) AND (array_upper(purpose_scope, 1) = 1) AND (purpose_scope[1] IS NOT NULL))),
     CONSTRAINT hub_evidence_durability_receipts_verified_object_version_check CHECK ((verified_object_version ~ '^[0-9a-f]{64}$'::text))
 );
 
@@ -5457,6 +5458,7 @@ CREATE TABLE engram.hub_evidence_upload_observations (
     CONSTRAINT hub_evidence_upload_observations_evidence_sha256_check CHECK ((octet_length(evidence_sha256) = 32)),
     CONSTRAINT hub_evidence_upload_observations_object_version_check CHECK ((object_version ~ '^[0-9a-f]{64}$'::text)),
     CONSTRAINT hub_evidence_upload_observations_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
+    CONSTRAINT hub_evidence_upload_observations_single_purpose_scope_check CHECK (((cardinality(purpose_scope) = 1) AND engram.bounded_unique_ascii_tokens(purpose_scope, 1, 256) AND (array_ndims(purpose_scope) = 1) AND (array_lower(purpose_scope, 1) = 1) AND (array_upper(purpose_scope, 1) = 1) AND (purpose_scope[1] IS NOT NULL))),
     CONSTRAINT hub_evidence_upload_observations_uploaded_bytes_check CHECK (((uploaded_bytes >= (0)::numeric) AND (uploaded_bytes <= '18446744073709551615'::numeric)))
 );
 
@@ -5515,6 +5517,7 @@ CREATE TABLE engram.hub_evidence_upload_tickets (
     CONSTRAINT hub_evidence_upload_tickets_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
     CONSTRAINT hub_evidence_upload_tickets_relative_path_check CHECK (((octet_length(relative_path) >= 1) AND (octet_length(relative_path) <= 4096))),
     CONSTRAINT hub_evidence_upload_tickets_relative_path_check1 CHECK ((relative_path !~ '(^/|\\|://|(^|/)\.{1,2}(/|$)|//)'::text)),
+    CONSTRAINT hub_evidence_upload_tickets_single_purpose_scope_check CHECK (((cardinality(purpose_scope) = 1) AND engram.bounded_unique_ascii_tokens(purpose_scope, 1, 256) AND (array_ndims(purpose_scope) = 1) AND (array_lower(purpose_scope, 1) = 1) AND (array_upper(purpose_scope, 1) = 1) AND (purpose_scope[1] IS NOT NULL))),
     CONSTRAINT hub_evidence_upload_tickets_source_actor_id_check CHECK ((NOT (uuid_extract_version(source_actor_id) IS DISTINCT FROM 7))),
     CONSTRAINT hub_evidence_upload_tickets_ticket_id_check CHECK ((NOT (uuid_extract_version(ticket_id) IS DISTINCT FROM 7))),
     CONSTRAINT hub_evidence_upload_tickets_ticket_token_sha256_check CHECK ((octet_length(ticket_token_sha256) = 32))
@@ -5552,7 +5555,8 @@ CREATE TABLE engram.hub_sync_checkpoints (
     CONSTRAINT hub_sync_checkpoints_operation_message_id_check CHECK (((operation_message_id IS NULL) OR ((octet_length(operation_message_id) >= 1) AND (octet_length(operation_message_id) <= 64)))),
     CONSTRAINT hub_sync_checkpoints_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
     CONSTRAINT hub_sync_checkpoints_receipt_authority_check CHECK ((receipt_authority = 'local-development-only'::text)),
-    CONSTRAINT hub_sync_checkpoints_resolved_through_source_sequence_check CHECK (((resolved_through_source_sequence IS NULL) OR ((resolved_through_source_sequence >= (0)::numeric) AND (resolved_through_source_sequence <= '18446744073709551615'::numeric))))
+    CONSTRAINT hub_sync_checkpoints_resolved_through_source_sequence_check CHECK (((resolved_through_source_sequence IS NULL) OR ((resolved_through_source_sequence >= (0)::numeric) AND (resolved_through_source_sequence <= '18446744073709551615'::numeric)))),
+    CONSTRAINT hub_sync_checkpoints_single_purpose_scope_check CHECK (((cardinality(purpose_scope) = 1) AND engram.bounded_unique_ascii_tokens(purpose_scope, 1, 256) AND (array_ndims(purpose_scope) = 1) AND (array_lower(purpose_scope, 1) = 1) AND (array_upper(purpose_scope, 1) = 1) AND (purpose_scope[1] IS NOT NULL)))
 );
 
 ALTER TABLE ONLY engram.hub_sync_checkpoints FORCE ROW LEVEL SECURITY;
@@ -5624,7 +5628,8 @@ CREATE TABLE engram.hub_sync_heads (
     CONSTRAINT hub_sync_heads_durable_watermark_check CHECK (((durable_watermark IS NULL) OR ((durable_watermark >= (0)::numeric) AND (durable_watermark <= '18446744073709551615'::numeric)))),
     CONSTRAINT hub_sync_heads_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
     CONSTRAINT hub_sync_heads_resolved_through_source_sequence_check CHECK (((resolved_through_source_sequence IS NULL) OR ((resolved_through_source_sequence >= (0)::numeric) AND (resolved_through_source_sequence <= '18446744073709551615'::numeric)))),
-    CONSTRAINT hub_sync_heads_robot_boot_id_check CHECK ((NOT (uuid_extract_version(robot_boot_id) IS DISTINCT FROM 7)))
+    CONSTRAINT hub_sync_heads_robot_boot_id_check CHECK ((NOT (uuid_extract_version(robot_boot_id) IS DISTINCT FROM 7))),
+    CONSTRAINT hub_sync_heads_single_purpose_scope_check CHECK (((cardinality(purpose_scope) = 1) AND engram.bounded_unique_ascii_tokens(purpose_scope, 1, 256) AND (array_ndims(purpose_scope) = 1) AND (array_lower(purpose_scope, 1) = 1) AND (array_upper(purpose_scope, 1) = 1) AND (purpose_scope[1] IS NOT NULL)))
 );
 
 ALTER TABLE ONLY engram.hub_sync_heads FORCE ROW LEVEL SECURITY;
@@ -5663,7 +5668,8 @@ CREATE TABLE engram.hub_sync_operations (
     CONSTRAINT hub_sync_operations_message_id_check CHECK (((octet_length(message_id) >= 1) AND (octet_length(message_id) <= 64))),
     CONSTRAINT hub_sync_operations_operation_digest_check CHECK ((octet_length(operation_digest) = 32)),
     CONSTRAINT hub_sync_operations_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
-    CONSTRAINT hub_sync_operations_resolved_through_source_sequence_check CHECK (((resolved_through_source_sequence IS NULL) OR ((resolved_through_source_sequence >= (0)::numeric) AND (resolved_through_source_sequence <= '18446744073709551615'::numeric))))
+    CONSTRAINT hub_sync_operations_resolved_through_source_sequence_check CHECK (((resolved_through_source_sequence IS NULL) OR ((resolved_through_source_sequence >= (0)::numeric) AND (resolved_through_source_sequence <= '18446744073709551615'::numeric)))),
+    CONSTRAINT hub_sync_operations_single_purpose_scope_check CHECK (((cardinality(purpose_scope) = 1) AND engram.bounded_unique_ascii_tokens(purpose_scope, 1, 256) AND (array_ndims(purpose_scope) = 1) AND (array_lower(purpose_scope, 1) = 1) AND (array_upper(purpose_scope, 1) = 1) AND (purpose_scope[1] IS NOT NULL)))
 );
 
 ALTER TABLE ONLY engram.hub_sync_operations FORCE ROW LEVEL SECURITY;
@@ -5692,7 +5698,8 @@ CREATE TABLE engram.hub_sync_sessions (
     CONSTRAINT hub_sync_sessions_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
     CONSTRAINT hub_sync_sessions_selected_protocol_version_check CHECK (((octet_length(selected_protocol_version) >= 1) AND (octet_length(selected_protocol_version) <= 128) AND (selected_protocol_version = btrim(selected_protocol_version)) AND (selected_protocol_version !~ '[^\x20-\x7e]'::text) AND (selected_protocol_version !~ '\+'::text))),
     CONSTRAINT hub_sync_sessions_session_epoch_check CHECK (((session_epoch >= (1)::numeric) AND (session_epoch <= '18446744073709551615'::numeric))),
-    CONSTRAINT hub_sync_sessions_session_id_check CHECK ((NOT (uuid_extract_version(session_id) IS DISTINCT FROM 7)))
+    CONSTRAINT hub_sync_sessions_session_id_check CHECK ((NOT (uuid_extract_version(session_id) IS DISTINCT FROM 7))),
+    CONSTRAINT hub_sync_sessions_single_purpose_scope_check CHECK (((cardinality(purpose_scope) = 1) AND engram.bounded_unique_ascii_tokens(purpose_scope, 1, 256) AND (array_ndims(purpose_scope) = 1) AND (array_lower(purpose_scope, 1) = 1) AND (array_upper(purpose_scope, 1) = 1) AND (purpose_scope[1] IS NOT NULL)))
 );
 
 ALTER TABLE ONLY engram.hub_sync_sessions FORCE ROW LEVEL SECURITY;
@@ -6289,7 +6296,8 @@ CREATE TABLE engram.robot_manifest_active (
     CONSTRAINT robot_manifest_active_activation_generation_check CHECK (((activation_generation >= (1)::numeric) AND (activation_generation <= '18446744073709551615'::numeric))),
     CONSTRAINT robot_manifest_active_authority_check CHECK ((authority = 'local-development-only'::text)),
     CONSTRAINT robot_manifest_active_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
-    CONSTRAINT robot_manifest_active_robot_id_check CHECK ((NOT (uuid_extract_version(robot_id) IS DISTINCT FROM 7)))
+    CONSTRAINT robot_manifest_active_robot_id_check CHECK ((NOT (uuid_extract_version(robot_id) IS DISTINCT FROM 7))),
+    CONSTRAINT robot_manifest_active_single_purpose_scope_check CHECK (((cardinality(purpose_scope) = 1) AND engram.bounded_unique_ascii_tokens(purpose_scope, 1, 256) AND (array_ndims(purpose_scope) = 1) AND (array_lower(purpose_scope, 1) = 1) AND (array_upper(purpose_scope, 1) = 1) AND (purpose_scope[1] IS NOT NULL)))
 );
 
 ALTER TABLE ONLY engram.robot_manifest_active FORCE ROW LEVEL SECURITY;
@@ -7808,6 +7816,27 @@ CREATE INDEX evidence_segments_region_3d_idx ON engram.evidence_segments USING g
 
 
 --
+-- Name: hub_evidence_durability_receipts_inspector_scope_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX hub_evidence_durability_receipts_inspector_scope_idx ON engram.hub_evidence_durability_receipts USING btree (tenant_id, site_id, robot_id, robot_boot_id, (purpose_scope[1]));
+
+
+--
+-- Name: hub_evidence_upload_observations_inspector_scope_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX hub_evidence_upload_observations_inspector_scope_idx ON engram.hub_evidence_upload_observations USING btree (tenant_id, site_id, robot_id, robot_boot_id, (purpose_scope[1]));
+
+
+--
+-- Name: hub_evidence_upload_tickets_inspector_scope_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX hub_evidence_upload_tickets_inspector_scope_idx ON engram.hub_evidence_upload_tickets USING btree (tenant_id, site_id, robot_id, robot_boot_id, (purpose_scope[1]));
+
+
+--
 -- Name: hub_sync_event_results_durable_sequence_idx; Type: INDEX; Schema: engram; Owner: engram_owner
 --
 
@@ -7819,6 +7848,34 @@ CREATE INDEX hub_sync_event_results_durable_sequence_idx ON engram.hub_sync_even
 --
 
 CREATE INDEX hub_sync_event_results_error_inspector_idx ON engram.hub_sync_event_results USING btree (tenant_id, site_id, (purpose_scope[1]), robot_id, robot_boot_id, persisted_at DESC, message_id DESC, input_index DESC) INCLUDE (result_status, reason_code) WHERE (result_status = ANY (ARRAY['REJECTED'::text, 'QUARANTINED'::text]));
+
+
+--
+-- Name: hub_sync_event_results_fleet_inspector_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX hub_sync_event_results_fleet_inspector_idx ON engram.hub_sync_event_results USING btree (tenant_id, site_id, robot_id, robot_boot_id, (purpose_scope[1]));
+
+
+--
+-- Name: hub_sync_heads_inspector_scope_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX hub_sync_heads_inspector_scope_idx ON engram.hub_sync_heads USING btree (tenant_id, site_id, (purpose_scope[1]), robot_id, robot_boot_id);
+
+
+--
+-- Name: hub_sync_operations_inspector_scope_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX hub_sync_operations_inspector_scope_idx ON engram.hub_sync_operations USING btree (tenant_id, site_id, robot_id, robot_boot_id, (purpose_scope[1]));
+
+
+--
+-- Name: hub_sync_sessions_inspector_scope_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX hub_sync_sessions_inspector_scope_idx ON engram.hub_sync_sessions USING btree (tenant_id, site_id, robot_id, robot_boot_id, (purpose_scope[1]));
 
 
 --
@@ -7868,6 +7925,13 @@ CREATE INDEX memory_correction_audit_scope_time_idx ON engram.memory_correction_
 --
 
 CREATE INDEX procedure_assessment_access_receipts_execution_idx ON engram.procedure_assessment_access_receipts USING btree (tenant_id, site_id, execution_id, assessment_id);
+
+
+--
+-- Name: robot_manifest_active_inspector_scope_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX robot_manifest_active_inspector_scope_idx ON engram.robot_manifest_active USING btree (tenant_id, site_id, (purpose_scope[1]), robot_id);
 
 
 --

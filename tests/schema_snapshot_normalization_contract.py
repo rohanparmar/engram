@@ -10,9 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATION = ROOT / "db/migrations/0018_schema_snapshot_normalization.sql"
-ROBOT_MANIFEST_MIGRATION = (
-    ROOT / "db/migrations/0021_robot_manifest_snapshot_normalization.sql"
-)
+ROBOT_MANIFEST_MIGRATION = ROOT / "db/migrations/0021_robot_manifest_snapshot_normalization.sql"
 MANIFEST = ROOT / "db/migrations/manifest.sha256"
 
 

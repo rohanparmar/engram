@@ -10437,9 +10437,8 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 
 ## 2026-08-16 — M3-011B bounded Event failure explanation candidate
 
-- **Status:** In progress on a separate feature branch. This closes only the
-  M3-011A persisted Event-reason source gap; formal M3-011 and its dependencies
-  remain `TODO`.
+- **Status:** Merged through PR #111. This closes only the M3-011A persisted
+  Event-reason source gap; formal M3-011 and its dependencies remain `TODO`.
 - **Decision D-011B-1 — one exact-boot deep read:** Three designs were compared.
   The selected interface is one query-free capability-protected route over the
   existing in-process Hub seam. Filter/cursor and remote-port abstractions are
@@ -10532,12 +10531,63 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   changed. No dependency, package, external data, prompt, model, weight,
   third-party artifact, license, or redistribution term changed. The database
   snapshot is regenerated from canonical migrations; `gen/` is unchanged.
-- **Future guidance:** First bound the pre-existing `/v1/sync` fleet aggregates
-  by capped visible boot keys and per-domain sentinel reads or maintained exact
-  counters. Then add accepted liveness and exact Edge runtime observers, and
+- **Future guidance:** Add accepted liveness and exact Edge runtime observers, and
   design Retry/Pause as a distinct Authority-backed append-only audited command
   path. Complete M3-012 before claiming the M3 gate.
 - **Rollback:** Remove the read/API/UI projection. Once published, retain
   migration `0023`; its constraint records the existing canonical
   singleton-purpose Hub writer invariant and its index changes no retained
   result facts.
+
+### 2026-08-16 — M3-011C bounded fleet-history candidate
+
+- **Completion:** Reproduced and fixed the pre-existing bounded-output/
+  unbounded-work flaw in `GET /v1/sync`. The response remains exact and
+  unchanged; formal M3-011 remains `TODO`.
+- **Decision:** Cap each of six retained-history domains at 16,384 rows per
+  authorized repeatable-read snapshot. A 16,385th sentinel returns the existing
+  `413 ENGRAM_RESOURCE_LIMIT`; it never publishes partial counts. Maintained
+  counters are deferred until exact arbitrary-history reads are a demonstrated
+  product need.
+- **Implementation:** The preflight and aggregate queries start from capped
+  exact/wildcard manifest inputs and at most 256 visible boot keys, then apply
+  purpose-aware reads to sessions, Event-batch
+  operations, Event results, Evidence tickets, upload observations, and
+  durability receipts. Evidence lifecycle gaps are computed only from those
+  bounded relations. Migration `0024` validates canonical one-dimensional,
+  one-based singleton-purpose arrays for every current sync/Evidence writer
+  table plus the active manifest pointer and adds purpose-aware manifest and
+  robot/boot indexes; schema metadata advances to 24. A documented read-only
+  legacy-scope preflight requires zero violations; persisted multi-purpose rows
+  fail closed pending an accepted semantics-preserving migration and must never
+  be truncated to their first token.
+- **Red/green evidence:** A bulk PostgreSQL fixture added 16,448 valid visible
+  Event results. Before the fix `/v1/sync` returned `200`; after the fix it
+  returns `413`. The ordinary exact projection remains unchanged after 1,405
+  hidden Event results and 20 hidden operations on the same boot, and
+  `EXPLAIN ANALYZE` uses the new fleet Event-result index without filtering
+  those hostile history rows. Two focused disposable PostgreSQL acceptance
+  cases pass 2/2, including the purpose-aware manifest-index plan and complete
+  sync route. The schema-24 migration suite, OpenAPI and 11/11 version
+  contracts, Hub 91/91, Inspector 130/130 with two expected harness-only
+  ignores, root
+  formatting, lint, the 131/131 browser contract, all site-ledger PostgreSQL
+  acceptance, workspace tests, and four-language golden Event conformance pass
+  through `just test`. Hosted GitHub Actions remain deliberately disabled under
+  the August 2026 repository policy. Fixed-head Standards, Spec, and adversarial
+  review found no P0; the manifest-preflight P1 and the recovery, migration-
+  preflight, and six-domain SQL-coverage P2 findings are remediated. All three
+  independent final audits of immutable head `8ccdacc` found no actionable
+  P0-P2 findings.
+- **Edge cases:** Exactly 16,384 rows remains readable; wildcard/exact purpose
+  visibility is preserved; one over-limit domain fails the complete response;
+  privileged noncanonical legacy purpose arrays must be repaired or rejected
+  before migration rather than silently omitted.
+- **Compatibility and rollback:** HTTP/UI schemas and ordinary callers are
+  unchanged; the already-documented 413 boundary now also covers history
+  limits. No EMP, protobuf, retention, authority, or physical-state contract
+  changed. Roll back the reader if required, but retain migration `0024` after
+  publication because its constraints/indexes do not change retained facts.
+- **Next:** Add accepted liveness and exact Edge queue/disk/degraded/artifact
+  observers, then implement separately authorized append-only audited Retry and
+  Pause controls. M3-012 remains the milestone gate.

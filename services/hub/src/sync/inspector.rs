@@ -17,6 +17,8 @@ use crate::events::EventAppendReason;
 const MAX_FLEET_ROBOTS: u64 = 256;
 const MAX_SYNC_HEADS: u64 = 256;
 const MAX_RESULT_ROWS: usize = 512;
+const MAX_SYNC_HISTORY_ROWS_PER_DOMAIN: u64 = 16_384;
+const SYNC_HISTORY_ROW_FETCH_LIMIT: i64 = 16_385;
 const MAX_EVENT_ERROR_RESULTS: usize = 64;
 const EVENT_ERROR_RESULT_FETCH_LIMIT: usize = MAX_EVENT_ERROR_RESULTS + 1;
 
@@ -198,36 +200,20 @@ pub async fn list_sync_inspector_snapshots_in_scoped_transaction(
     transaction: &Transaction<'_>,
 ) -> Result<Vec<RobotSyncSnapshot>, SyncInspectorReadError> {
     let bounds = transaction
-        .query_one(
-            "WITH fleet AS (
-                 SELECT fleet_union.robot_id
-                   FROM (
-                       SELECT active.robot_id
-                         FROM engram.robot_manifest_active AS active
-                        WHERE active.tenant_id = engram.current_tenant_id()
-                          AND active.site_id = engram.current_site_id()
-                       UNION
-                       SELECT head.robot_id
-                         FROM engram.hub_sync_heads AS head
-                        WHERE head.tenant_id = engram.current_tenant_id()
-                          AND head.site_id = engram.current_site_id()
-                   ) AS fleet_union
-                  ORDER BY fleet_union.robot_id
-                  LIMIT 257
-             ), heads AS (
-                 SELECT 1
-                   FROM engram.hub_sync_heads AS head
-                  WHERE head.tenant_id = engram.current_tenant_id()
-                    AND head.site_id = engram.current_site_id()
-                  ORDER BY head.robot_id, head.robot_boot_id
-                  LIMIT 257
-             )
-             SELECT (SELECT count(*)::text FROM fleet),
-                    (SELECT count(*)::text FROM heads)",
-            &[],
-        )
+        .query_one(SYNC_INDEX_BOUNDS_QUERY, &[&SYNC_HISTORY_ROW_FETCH_LIMIT])
         .await?;
-    if exact_u64(bounds.get(0))? > MAX_FLEET_ROBOTS || exact_u64(bounds.get(1))? > MAX_SYNC_HEADS {
+    let history_counts = [
+        exact_u64(bounds.get(2))?,
+        exact_u64(bounds.get(3))?,
+        exact_u64(bounds.get(4))?,
+        exact_u64(bounds.get(5))?,
+        exact_u64(bounds.get(6))?,
+        exact_u64(bounds.get(7))?,
+    ];
+    if exact_u64(bounds.get(0))? > MAX_FLEET_ROBOTS
+        || exact_u64(bounds.get(1))? > MAX_SYNC_HEADS
+        || !sync_history_within_bounds(history_counts)
+    {
         return Err(SyncInspectorReadError::ResourceLimit);
     }
 
@@ -236,6 +222,12 @@ pub async fn list_sync_inspector_snapshots_in_scoped_transaction(
         return Err(SyncInspectorReadError::ResourceLimit);
     }
     snapshots_from_rows(&rows)
+}
+
+fn sync_history_within_bounds(history_counts: [u64; 6]) -> bool {
+    history_counts
+        .into_iter()
+        .all(|count| count <= MAX_SYNC_HISTORY_ROWS_PER_DOMAIN)
 }
 
 /// Reads the bounded rejected/quarantined Event-result reasons for one exact, visible boot.
@@ -338,45 +330,246 @@ pub const SYNC_EVENT_ERROR_QUERY: &str = "WITH purpose_rows AS (
        ORDER BY persisted_at DESC, message_id DESC, input_index DESC
        LIMIT 65";
 
-const SYNC_INDEX_QUERY: &str = "WITH manifests AS (
+pub const SYNC_INDEX_BOUNDS_QUERY: &str = "WITH heads AS MATERIALIZED (
+         SELECT scoped_head.tenant_id, scoped_head.site_id,
+                scoped_head.robot_id, scoped_head.robot_boot_id
+           FROM (
+               (SELECT head.tenant_id, head.site_id, head.robot_id,
+                       head.robot_boot_id
+                  FROM engram.hub_sync_heads AS head
+                 WHERE head.tenant_id = engram.current_tenant_id()
+                   AND head.site_id = engram.current_site_id()
+                   AND head.purpose_scope[1] = engram.current_purpose()
+                 LIMIT 257)
+               UNION ALL
+               (SELECT head.tenant_id, head.site_id, head.robot_id,
+                       head.robot_boot_id
+                  FROM engram.hub_sync_heads AS head
+                 WHERE head.tenant_id = engram.current_tenant_id()
+                   AND head.site_id = engram.current_site_id()
+                   AND engram.current_purpose() <> '*'
+                   AND head.purpose_scope[1] = '*'
+                 LIMIT 257)
+           ) AS scoped_head
+          ORDER BY scoped_head.robot_id, scoped_head.robot_boot_id
+          LIMIT 257
+     ), manifest_keys AS MATERIALIZED (
+         SELECT scoped_manifest.robot_id
+           FROM (
+               (SELECT active.robot_id
+                  FROM engram.robot_manifest_active AS active
+                 WHERE active.tenant_id = engram.current_tenant_id()
+                   AND active.site_id = engram.current_site_id()
+                   AND active.purpose_scope[1] = engram.current_purpose()
+                 ORDER BY active.robot_id
+                 LIMIT 257)
+               UNION ALL
+               (SELECT active.robot_id
+                  FROM engram.robot_manifest_active AS active
+                 WHERE active.tenant_id = engram.current_tenant_id()
+                   AND active.site_id = engram.current_site_id()
+                   AND engram.current_purpose() <> '*'
+                   AND active.purpose_scope[1] = '*'
+                 ORDER BY active.robot_id
+                 LIMIT 257)
+           ) AS scoped_manifest
+          ORDER BY scoped_manifest.robot_id
+          LIMIT 257
+     ), fleet AS (
+         SELECT fleet_union.robot_id
+           FROM (
+               SELECT manifest.robot_id FROM manifest_keys AS manifest
+               UNION
+               SELECT head.robot_id FROM heads AS head
+           ) AS fleet_union
+          ORDER BY fleet_union.robot_id
+          LIMIT 257
+     ), sessions AS MATERIALIZED (
+         SELECT 1
+           FROM heads AS head
+           JOIN engram.hub_sync_sessions AS session
+             ON session.tenant_id = head.tenant_id
+            AND session.site_id = head.site_id
+            AND session.robot_id = head.robot_id
+            AND session.robot_boot_id = head.robot_boot_id
+          WHERE session.purpose_scope[1] IN (engram.current_purpose(), '*')
+          LIMIT $1
+     ), operations AS MATERIALIZED (
+         SELECT 1
+           FROM heads AS head
+           JOIN engram.hub_sync_operations AS operation
+             ON operation.tenant_id = head.tenant_id
+            AND operation.site_id = head.site_id
+            AND operation.robot_id = head.robot_id
+            AND operation.robot_boot_id = head.robot_boot_id
+          WHERE operation.purpose_scope[1] IN (engram.current_purpose(), '*')
+          LIMIT $1
+     ), event_results AS MATERIALIZED (
+         SELECT 1
+           FROM heads AS head
+           JOIN engram.hub_sync_event_results AS result
+             ON result.tenant_id = head.tenant_id
+            AND result.site_id = head.site_id
+            AND result.robot_id = head.robot_id
+            AND result.robot_boot_id = head.robot_boot_id
+          WHERE result.purpose_scope[1] IN (engram.current_purpose(), '*')
+          LIMIT $1
+     ), tickets AS MATERIALIZED (
+         SELECT 1
+           FROM heads AS head
+           JOIN engram.hub_evidence_upload_tickets AS ticket
+             ON ticket.tenant_id = head.tenant_id
+            AND ticket.site_id = head.site_id
+            AND ticket.robot_id = head.robot_id
+            AND ticket.robot_boot_id = head.robot_boot_id
+          WHERE ticket.purpose_scope[1] IN (engram.current_purpose(), '*')
+          LIMIT $1
+     ), observations AS MATERIALIZED (
+         SELECT 1
+           FROM heads AS head
+           JOIN engram.hub_evidence_upload_observations AS observation
+             ON observation.tenant_id = head.tenant_id
+            AND observation.site_id = head.site_id
+            AND observation.robot_id = head.robot_id
+            AND observation.robot_boot_id = head.robot_boot_id
+          WHERE observation.purpose_scope[1] IN (engram.current_purpose(), '*')
+          LIMIT $1
+     ), receipts AS MATERIALIZED (
+         SELECT 1
+           FROM heads AS head
+           JOIN engram.hub_evidence_durability_receipts AS receipt
+             ON receipt.tenant_id = head.tenant_id
+            AND receipt.site_id = head.site_id
+            AND receipt.robot_id = head.robot_id
+            AND receipt.robot_boot_id = head.robot_boot_id
+          WHERE receipt.purpose_scope[1] IN (engram.current_purpose(), '*')
+          LIMIT $1
+     )
+     SELECT (SELECT count(*)::text FROM fleet),
+            (SELECT count(*)::text FROM heads),
+            (SELECT count(*)::text FROM sessions),
+            (SELECT count(*)::text FROM operations),
+            (SELECT count(*)::text FROM event_results),
+            (SELECT count(*)::text FROM tickets),
+            (SELECT count(*)::text FROM observations),
+            (SELECT count(*)::text FROM receipts)";
+
+const SYNC_INDEX_QUERY: &str = "WITH manifest_pointers AS MATERIALIZED (
+         SELECT scoped_manifest.tenant_id, scoped_manifest.site_id,
+                scoped_manifest.robot_id,
+                scoped_manifest.active_manifest_version,
+                scoped_manifest.activation_generation
+           FROM (
+               (SELECT active.tenant_id, active.site_id, active.robot_id,
+                       active.active_manifest_version,
+                       active.activation_generation
+                  FROM engram.robot_manifest_active AS active
+                 WHERE active.tenant_id = engram.current_tenant_id()
+                   AND active.site_id = engram.current_site_id()
+                   AND active.purpose_scope[1] = engram.current_purpose()
+                 ORDER BY active.robot_id
+                 LIMIT 257)
+               UNION ALL
+               (SELECT active.tenant_id, active.site_id, active.robot_id,
+                       active.active_manifest_version,
+                       active.activation_generation
+                  FROM engram.robot_manifest_active AS active
+                 WHERE active.tenant_id = engram.current_tenant_id()
+                   AND active.site_id = engram.current_site_id()
+                   AND engram.current_purpose() <> '*'
+                   AND active.purpose_scope[1] = '*'
+                 ORDER BY active.robot_id
+                 LIMIT 257)
+           ) AS scoped_manifest
+          ORDER BY scoped_manifest.robot_id
+          LIMIT 257
+     ), manifests AS (
          SELECT active.tenant_id, active.site_id, active.robot_id,
                 active.active_manifest_version,
                 active.activation_generation::text,
                 version.registered_at, version.integrity_verified
-           FROM engram.robot_manifest_active AS active
+           FROM manifest_pointers AS active
            JOIN engram.robot_manifest_versions AS version
              ON version.tenant_id = active.tenant_id
             AND version.site_id = active.site_id
             AND version.robot_id = active.robot_id
             AND version.manifest_version = active.active_manifest_version
-          WHERE active.tenant_id = engram.current_tenant_id()
-            AND active.site_id = engram.current_site_id()
-     ), heads AS (
-         SELECT head.tenant_id, head.site_id, head.robot_id,
-                head.robot_boot_id, head.active_session_id,
-                head.active_session_epoch, head.cursor_receipt_id,
-                head.resolved_through_source_sequence,
-                head.durable_watermark, head.updated_at
-           FROM engram.hub_sync_heads AS head
-          WHERE head.tenant_id = engram.current_tenant_id()
-            AND head.site_id = engram.current_site_id()
+     ), heads AS MATERIALIZED (
+         SELECT scoped_head.tenant_id, scoped_head.site_id,
+                scoped_head.robot_id, scoped_head.robot_boot_id,
+                scoped_head.active_session_id,
+                scoped_head.active_session_epoch,
+                scoped_head.cursor_receipt_id,
+                scoped_head.resolved_through_source_sequence,
+                scoped_head.durable_watermark, scoped_head.updated_at
+           FROM (
+               SELECT head.tenant_id, head.site_id, head.robot_id,
+                      head.robot_boot_id, head.active_session_id,
+                      head.active_session_epoch, head.cursor_receipt_id,
+                      head.resolved_through_source_sequence,
+                      head.durable_watermark, head.updated_at
+                 FROM engram.hub_sync_heads AS head
+                WHERE head.tenant_id = engram.current_tenant_id()
+                  AND head.site_id = engram.current_site_id()
+                  AND head.purpose_scope[1] = engram.current_purpose()
+               UNION ALL
+               SELECT head.tenant_id, head.site_id, head.robot_id,
+                      head.robot_boot_id, head.active_session_id,
+                      head.active_session_epoch, head.cursor_receipt_id,
+                      head.resolved_through_source_sequence,
+                      head.durable_watermark, head.updated_at
+                 FROM engram.hub_sync_heads AS head
+                WHERE head.tenant_id = engram.current_tenant_id()
+                  AND head.site_id = engram.current_site_id()
+                  AND engram.current_purpose() <> '*'
+                  AND head.purpose_scope[1] = '*'
+           ) AS scoped_head
+     ), sessions AS MATERIALIZED (
+         SELECT session.tenant_id, session.site_id, session.robot_id,
+                session.robot_boot_id, session.session_id,
+                session.session_epoch, session.selected_protocol_version,
+                session.opened_at
+           FROM heads AS head
+           JOIN engram.hub_sync_sessions AS session
+             ON session.tenant_id = head.tenant_id
+            AND session.site_id = head.site_id
+            AND session.robot_id = head.robot_id
+            AND session.robot_boot_id = head.robot_boot_id
+          WHERE session.purpose_scope[1] IN (engram.current_purpose(), '*')
      ), session_counts AS (
          SELECT session.tenant_id, session.site_id, session.robot_id,
                 session.robot_boot_id, count(*)::text AS session_count
-           FROM engram.hub_sync_sessions AS session
-          WHERE session.tenant_id = engram.current_tenant_id()
-            AND session.site_id = engram.current_site_id()
+           FROM sessions AS session
           GROUP BY session.tenant_id, session.site_id,
                    session.robot_id, session.robot_boot_id
+     ), operations AS MATERIALIZED (
+         SELECT operation.tenant_id, operation.site_id, operation.robot_id,
+                operation.robot_boot_id
+           FROM heads AS head
+           JOIN engram.hub_sync_operations AS operation
+             ON operation.tenant_id = head.tenant_id
+            AND operation.site_id = head.site_id
+            AND operation.robot_id = head.robot_id
+            AND operation.robot_boot_id = head.robot_boot_id
+          WHERE operation.purpose_scope[1] IN (engram.current_purpose(), '*')
      ), event_batch_operation_counts AS (
          SELECT operation.tenant_id, operation.site_id, operation.robot_id,
                 operation.robot_boot_id,
                 count(*)::text AS event_batch_operation_count
-           FROM engram.hub_sync_operations AS operation
-          WHERE operation.tenant_id = engram.current_tenant_id()
-            AND operation.site_id = engram.current_site_id()
+           FROM operations AS operation
           GROUP BY operation.tenant_id, operation.site_id,
                    operation.robot_id, operation.robot_boot_id
+     ), event_results AS MATERIALIZED (
+         SELECT result.tenant_id, result.site_id, result.robot_id,
+                result.robot_boot_id, result.result_status,
+                result.persisted_at
+           FROM heads AS head
+           JOIN engram.hub_sync_event_results AS result
+             ON result.tenant_id = head.tenant_id
+            AND result.site_id = head.site_id
+            AND result.robot_id = head.robot_id
+            AND result.robot_boot_id = head.robot_boot_id
+          WHERE result.purpose_scope[1] IN (engram.current_purpose(), '*')
      ), event_counts AS (
          SELECT result.tenant_id, result.site_id, result.robot_id,
                 result.robot_boot_id,
@@ -389,55 +582,76 @@ const SYNC_INDEX_QUERY: &str = "WITH manifests AS (
                 count(*) FILTER (WHERE result.result_status = 'QUARANTINED')::text
                     AS quarantined_count,
                 max(result.persisted_at) AS latest_result_persisted_at
-           FROM engram.hub_sync_event_results AS result
-          WHERE result.tenant_id = engram.current_tenant_id()
-            AND result.site_id = engram.current_site_id()
+           FROM event_results AS result
           GROUP BY result.tenant_id, result.site_id,
                    result.robot_id, result.robot_boot_id
+     ), tickets AS MATERIALIZED (
+         SELECT ticket.tenant_id, ticket.site_id, ticket.robot_id,
+                ticket.robot_boot_id, ticket.ticket_id, ticket.issued_at
+           FROM heads AS head
+           JOIN engram.hub_evidence_upload_tickets AS ticket
+             ON ticket.tenant_id = head.tenant_id
+            AND ticket.site_id = head.site_id
+            AND ticket.robot_id = head.robot_id
+            AND ticket.robot_boot_id = head.robot_boot_id
+          WHERE ticket.purpose_scope[1] IN (engram.current_purpose(), '*')
+     ), observations AS MATERIALIZED (
+         SELECT observation.tenant_id, observation.site_id, observation.robot_id,
+                observation.robot_boot_id, observation.ticket_id,
+                observation.verified_at
+           FROM heads AS head
+           JOIN engram.hub_evidence_upload_observations AS observation
+             ON observation.tenant_id = head.tenant_id
+            AND observation.site_id = head.site_id
+            AND observation.robot_id = head.robot_id
+            AND observation.robot_boot_id = head.robot_boot_id
+          WHERE observation.purpose_scope[1] IN (engram.current_purpose(), '*')
+     ), receipts AS MATERIALIZED (
+         SELECT receipt.tenant_id, receipt.site_id, receipt.robot_id,
+                receipt.robot_boot_id, receipt.ticket_id, receipt.persisted_at
+           FROM heads AS head
+           JOIN engram.hub_evidence_durability_receipts AS receipt
+             ON receipt.tenant_id = head.tenant_id
+            AND receipt.site_id = head.site_id
+            AND receipt.robot_id = head.robot_id
+            AND receipt.robot_boot_id = head.robot_boot_id
+          WHERE receipt.purpose_scope[1] IN (engram.current_purpose(), '*')
      ), ticket_counts AS (
          SELECT ticket.tenant_id, ticket.site_id, ticket.robot_id,
                 ticket.robot_boot_id, count(*)::text AS ticket_count,
-                count(*) FILTER (WHERE NOT EXISTS (
-                    SELECT 1
-                      FROM engram.hub_evidence_upload_observations AS observation
-                     WHERE observation.tenant_id = ticket.tenant_id
-                       AND observation.site_id = ticket.site_id
-                       AND observation.robot_id = ticket.robot_id
-                       AND observation.robot_boot_id = ticket.robot_boot_id
-                       AND observation.ticket_id = ticket.ticket_id
-                ))::text AS tickets_without_observation_count,
+                count(*) FILTER (WHERE observation.ticket_id IS NULL)::text
+                    AS tickets_without_observation_count,
                 max(ticket.issued_at) AS latest_ticket_issued_at
-           FROM engram.hub_evidence_upload_tickets AS ticket
-          WHERE ticket.tenant_id = engram.current_tenant_id()
-            AND ticket.site_id = engram.current_site_id()
+           FROM tickets AS ticket
+           LEFT JOIN observations AS observation
+             ON observation.tenant_id = ticket.tenant_id
+            AND observation.site_id = ticket.site_id
+            AND observation.robot_id = ticket.robot_id
+            AND observation.robot_boot_id = ticket.robot_boot_id
+            AND observation.ticket_id = ticket.ticket_id
           GROUP BY ticket.tenant_id, ticket.site_id,
                    ticket.robot_id, ticket.robot_boot_id
      ), observation_counts AS (
          SELECT observation.tenant_id, observation.site_id, observation.robot_id,
                 observation.robot_boot_id,
                 count(*)::text AS observation_count,
-                count(*) FILTER (WHERE NOT EXISTS (
-                    SELECT 1
-                      FROM engram.hub_evidence_durability_receipts AS receipt
-                     WHERE receipt.tenant_id = observation.tenant_id
-                       AND receipt.site_id = observation.site_id
-                       AND receipt.robot_id = observation.robot_id
-                       AND receipt.robot_boot_id = observation.robot_boot_id
-                       AND receipt.ticket_id = observation.ticket_id
-                ))::text AS observations_without_receipt_count,
+                count(*) FILTER (WHERE receipt.ticket_id IS NULL)::text
+                    AS observations_without_receipt_count,
                 max(observation.verified_at) AS latest_upload_verified_at
-           FROM engram.hub_evidence_upload_observations AS observation
-          WHERE observation.tenant_id = engram.current_tenant_id()
-            AND observation.site_id = engram.current_site_id()
+           FROM observations AS observation
+           LEFT JOIN receipts AS receipt
+             ON receipt.tenant_id = observation.tenant_id
+            AND receipt.site_id = observation.site_id
+            AND receipt.robot_id = observation.robot_id
+            AND receipt.robot_boot_id = observation.robot_boot_id
+            AND receipt.ticket_id = observation.ticket_id
           GROUP BY observation.tenant_id, observation.site_id,
                    observation.robot_id, observation.robot_boot_id
      ), receipt_counts AS (
          SELECT receipt.tenant_id, receipt.site_id, receipt.robot_id,
                 receipt.robot_boot_id, count(*)::text AS receipt_count,
                 max(receipt.persisted_at) AS latest_durability_persisted_at
-           FROM engram.hub_evidence_durability_receipts AS receipt
-          WHERE receipt.tenant_id = engram.current_tenant_id()
-            AND receipt.site_id = engram.current_site_id()
+           FROM receipts AS receipt
           GROUP BY receipt.tenant_id, receipt.site_id,
                    receipt.robot_id, receipt.robot_boot_id
      )
@@ -478,11 +692,9 @@ const SYNC_INDEX_QUERY: &str = "WITH manifests AS (
          ON head.tenant_id = manifest.tenant_id
         AND head.site_id = manifest.site_id
         AND head.robot_id = manifest.robot_id
-       LEFT JOIN engram.hub_sync_sessions AS active_session
+       LEFT JOIN sessions AS active_session
          ON active_session.tenant_id = head.tenant_id
         AND active_session.site_id = head.site_id
-        AND active_session.tenant_id = engram.current_tenant_id()
-        AND active_session.site_id = engram.current_site_id()
         AND active_session.robot_id = head.robot_id
         AND active_session.robot_boot_id = head.robot_boot_id
         AND active_session.session_id = head.active_session_id
@@ -743,6 +955,37 @@ mod tests {
             assert_eq!(
                 exact_u64(invalid),
                 Err(SyncInspectorReadError::InvalidStoredState)
+            );
+        }
+    }
+
+    #[test]
+    fn every_sync_history_domain_enforces_the_same_exact_boundary() {
+        let at_limit = [MAX_SYNC_HISTORY_ROWS_PER_DOMAIN; 6];
+        assert!(sync_history_within_bounds(at_limit));
+
+        for domain in 0..at_limit.len() {
+            let mut over_limit = at_limit;
+            over_limit[domain] += 1;
+            assert!(
+                !sync_history_within_bounds(over_limit),
+                "history domain {domain} accepted the 16,385th row"
+            );
+        }
+    }
+
+    #[test]
+    fn fleet_manifest_inputs_are_capped_before_union_and_exact_aggregation() {
+        let exact_branch = "active.purpose_scope[1] = engram.current_purpose()";
+        let wildcard_branch =
+            "engram.current_purpose() <> '*'\n                   AND active.purpose_scope[1] = '*'";
+        for query in [SYNC_INDEX_BOUNDS_QUERY, SYNC_INDEX_QUERY] {
+            assert!(query.contains(exact_branch));
+            assert!(query.contains(wildcard_branch));
+            assert!(
+                query.contains("FROM engram.robot_manifest_active AS active")
+                    && query.contains("LIMIT 257"),
+                "manifest inputs must be capped before fleet composition"
             );
         }
     }
