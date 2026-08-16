@@ -14,7 +14,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use axum::http::Uri;
 use engram_core::artifact::canonicalize_artifact_versions;
 use engram_core::proto::{
-    sync_message, ArtifactVersion, BackpressureDirective, Compression, EngramErrorCode,
+    sync_message, ArtifactVersion, BackpressureDirective, Compression, EdgeRuntimeArtifactStatus,
+    EdgeRuntimeBacklog, EdgeRuntimeDegradedMode, EdgeRuntimeDegradedReasonCode,
+    EdgeRuntimeDurableCapturePosture, EdgeRuntimeMemoryReadPosture, EdgeRuntimeObservation,
+    EdgeRuntimeObservationStatus, EdgeRuntimeOperationalEnvelope,
+    EdgeRuntimeProtectedActionPosture, EdgeRuntimeVerificationPosture, EngramErrorCode,
     ErrorDetail, EventAppendReasonCode, EventAppendStatus, EventEnvelope, EvidenceDurabilityAck,
     EvidenceKind, EvidenceManifest, EvidenceManifestEntry, EvidenceManifestStatus,
     EvidenceUploadComplete, HubDurabilityAuthority, HubDurabilityReceipt, PrivacyClass,
@@ -23,10 +27,10 @@ use engram_core::proto::{
     SyncHello, SyncLane, SyncMessage,
 };
 use engram_core::sync::{
-    operation_digest, ordered_event_batch_hash, MAX_EVENT_BATCH_BYTES, MAX_EVENT_BATCH_COUNT,
-    MAX_EVENT_WIRE_BYTES,
+    is_canonical_runtime_text, operation_digest, ordered_event_batch_hash, MAX_EVENT_BATCH_BYTES,
+    MAX_EVENT_BATCH_COUNT, MAX_EVENT_WIRE_BYTES,
 };
-use engram_version::{select_protocol_version, BuildInfo};
+use engram_version::{select_protocol_version, sync_runtime_observations_enabled, BuildInfo};
 use prost::Message;
 use sha2::{Digest as _, Sha256};
 use uuid::{Uuid, Variant};
@@ -140,6 +144,7 @@ pub enum ProtocolError {
     InvalidAcknowledgement,
     InvalidEvidence,
     InvalidBackpressure,
+    InvalidRuntimeObservation,
     UnsupportedLocalEffect,
     RemoteRetryable,
     RemoteTerminal,
@@ -158,6 +163,7 @@ impl ProtocolError {
             Self::InvalidAcknowledgement => "INVALID_ACKNOWLEDGEMENT",
             Self::InvalidEvidence => "INVALID_EVIDENCE",
             Self::InvalidBackpressure => "INVALID_BACKPRESSURE",
+            Self::InvalidRuntimeObservation => "INVALID_RUNTIME_OBSERVATION",
             Self::UnsupportedLocalEffect => "UNSUPPORTED_LOCAL_EFFECT",
             Self::RemoteRetryable => "REMOTE_RETRYABLE",
             Self::RemoteTerminal => "REMOTE_TERMINAL",
@@ -594,6 +600,13 @@ impl ValidatedHelloAck {
         &self.selected_version
     }
 
+    /// Returns whether the exact negotiated Draft version authorizes runtime
+    /// heartbeat and Goodbye fields.
+    #[must_use]
+    pub fn runtime_observations_enabled(&self) -> bool {
+        sync_runtime_observations_enabled(&self.selected_version)
+    }
+
     /// Returns the Scope-bound cursor supplied by the Hub.
     #[must_use]
     pub const fn cursor(&self) -> &SyncCursor {
@@ -989,6 +1002,9 @@ pub fn validate_hello_ack(
     if !offered_versions
         .iter()
         .any(|offered| offered == selected_version)
+        || !BuildInfo::current()
+            .emp_supported_versions
+            .contains(&selected_version)
     {
         return Err(ProtocolError::InvalidProtocolVersion);
     }
@@ -1611,12 +1627,55 @@ fn validate_committed_resolution(
     Ok(())
 }
 
-/// Builds a no-effect liveness heartbeat for an active local stream.
+/// Builds the additive runtime-observation heartbeat for an active local
+/// stream. The timestamp is an observation timestamp only; it is never used
+/// by the Edge as a liveness lease or ordering authority.
 ///
 /// # Errors
 ///
-/// Rejects a cursor outside `scope`.
-pub fn build_heartbeat(
+/// Returns `InvalidRuntimeObservation` when the revision, timestamp, or
+/// source-owned observation is outside the bounded protocol contract.
+#[allow(clippy::too_many_arguments)]
+pub fn build_heartbeat_with_runtime_observation(
+    scope: &LocalSyncScope,
+    session_id: [u8; 16],
+    cursor: SyncCursor,
+    last_local_source_sequence: u64,
+    producer_revision: u64,
+    sent_at: prost_types::Timestamp,
+    runtime_observation: EdgeRuntimeObservation,
+    message_id: [u8; 16],
+    trace_id: [u8; 16],
+) -> Result<SyncMessage, ProtocolError> {
+    validate_sync_cursor(scope, &cursor)?;
+    if producer_revision == 0 || !valid_timestamp(&sent_at) {
+        return Err(ProtocolError::InvalidRuntimeObservation);
+    }
+    validate_runtime_observation(&runtime_observation)?;
+    let body = SyncHeartbeat {
+        sent_at: Some(sent_at),
+        last_local_source_sequence,
+        cursor: Some(cursor),
+        producer_revision,
+        runtime_observation: Some(runtime_observation),
+        ..SyncHeartbeat::default()
+    };
+    Ok(outbound_message(
+        HEARTBEAT_FIELD,
+        &body,
+        sync_message::Body::Heartbeat(body.clone()),
+        message_id,
+        trace_id,
+        Some(session_id),
+    ))
+}
+
+/// Builds the legacy Draft-1 heartbeat without additive runtime fields.
+///
+/// # Errors
+///
+/// Rejects a cursor outside the local Scope.
+pub(crate) fn build_legacy_heartbeat(
     scope: &LocalSyncScope,
     session_id: [u8; 16],
     cursor: SyncCursor,
@@ -1640,9 +1699,41 @@ pub fn build_heartbeat(
     ))
 }
 
-/// Builds the bounded clean-shutdown request for an active local stream.
+/// Builds an explicit observed clean shutdown for an active local stream.
+///
+/// # Errors
+///
+/// Returns `InvalidRuntimeObservation` when the revision or timestamp is
+/// outside the bounded protocol contract.
+pub fn build_goodbye_with_observation(
+    session_id: [u8; 16],
+    producer_revision: u64,
+    observed_at: prost_types::Timestamp,
+    message_id: [u8; 16],
+    trace_id: [u8; 16],
+) -> Result<SyncMessage, ProtocolError> {
+    if producer_revision == 0 || !valid_timestamp(&observed_at) {
+        return Err(ProtocolError::InvalidRuntimeObservation);
+    }
+    let body = SyncGoodbye {
+        safe_reason: "edge shutdown".to_owned(),
+        clean_shutdown: true,
+        producer_revision,
+        observed_at: Some(observed_at),
+    };
+    Ok(outbound_message(
+        GOODBYE_FIELD,
+        &body,
+        sync_message::Body::Goodbye(body.clone()),
+        message_id,
+        trace_id,
+        Some(session_id),
+    ))
+}
+
+/// Builds the legacy Draft-1 clean close without runtime revision/time fields.
 #[must_use]
-pub fn build_goodbye(
+pub(crate) fn build_legacy_goodbye(
     session_id: [u8; 16],
     message_id: [u8; 16],
     trace_id: [u8; 16],
@@ -1650,6 +1741,7 @@ pub fn build_goodbye(
     let body = SyncGoodbye {
         safe_reason: "edge shutdown".to_owned(),
         clean_shutdown: true,
+        ..SyncGoodbye::default()
     };
     outbound_message(
         GOODBYE_FIELD,
@@ -1659,6 +1751,147 @@ pub fn build_goodbye(
         trace_id,
         Some(session_id),
     )
+}
+
+/// Validates one Edge-owned runtime observation at the protocol seam.
+///
+/// The validation preserves explicit unknown/not-reported states, exact
+/// reported values, source-owned degraded reason facts, and canonical artifact
+/// order. It does not classify queue pressure or infer liveness.
+///
+/// # Errors
+///
+/// Returns `InvalidRuntimeObservation` when a required source fact is absent,
+/// an explicit status/value pair is inconsistent, or a bounded collection is
+/// not canonical.
+pub fn validate_runtime_observation(
+    observation: &EdgeRuntimeObservation,
+) -> Result<(), ProtocolError> {
+    let event_backlog = observation
+        .event_backlog
+        .as_ref()
+        .ok_or(ProtocolError::InvalidRuntimeObservation)?;
+    let evidence_backlog = observation
+        .evidence_backlog
+        .as_ref()
+        .ok_or(ProtocolError::InvalidRuntimeObservation)?;
+    validate_backlog(event_backlog)?;
+    validate_backlog(evidence_backlog)?;
+
+    let disk = observation
+        .disk
+        .as_ref()
+        .ok_or(ProtocolError::InvalidRuntimeObservation)?;
+    let disk_status = EdgeRuntimeObservationStatus::try_from(disk.status)
+        .map_err(|_| ProtocolError::InvalidRuntimeObservation)?;
+    match disk_status {
+        EdgeRuntimeObservationStatus::Reported if disk.available_disk_bytes.is_some() => {}
+        EdgeRuntimeObservationStatus::Unknown | EdgeRuntimeObservationStatus::NotReported
+            if disk.available_disk_bytes.is_none() => {}
+        _ => return Err(ProtocolError::InvalidRuntimeObservation),
+    }
+
+    let degraded = observation
+        .degraded
+        .as_ref()
+        .ok_or(ProtocolError::InvalidRuntimeObservation)?;
+    validate_degraded_snapshot(degraded)?;
+
+    let mut artifacts = Vec::with_capacity(observation.declared_artifacts.len());
+    for declared in &observation.declared_artifacts {
+        if EdgeRuntimeArtifactStatus::try_from(declared.status)
+            != Ok(EdgeRuntimeArtifactStatus::DeclaredAssertion)
+        {
+            return Err(ProtocolError::InvalidRuntimeObservation);
+        }
+        artifacts.push(
+            declared
+                .artifact
+                .as_ref()
+                .ok_or(ProtocolError::InvalidRuntimeObservation)?
+                .clone(),
+        );
+    }
+    let canonical = canonicalize_artifact_versions(artifacts.clone())
+        .map_err(|_| ProtocolError::InvalidRuntimeObservation)?;
+    if canonical != artifacts {
+        return Err(ProtocolError::InvalidRuntimeObservation);
+    }
+    Ok(())
+}
+
+fn validate_backlog(backlog: &EdgeRuntimeBacklog) -> Result<(), ProtocolError> {
+    let status = EdgeRuntimeObservationStatus::try_from(backlog.status)
+        .map_err(|_| ProtocolError::InvalidRuntimeObservation)?;
+    match status {
+        EdgeRuntimeObservationStatus::Reported => {}
+        EdgeRuntimeObservationStatus::Unknown | EdgeRuntimeObservationStatus::NotReported
+            if backlog.unresolved_count == 0 && backlog.unresolved_bytes == 0 => {}
+        _ => return Err(ProtocolError::InvalidRuntimeObservation),
+    }
+    Ok(())
+}
+
+fn validate_degraded_snapshot(
+    snapshot: &engram_core::proto::EdgeRuntimeDegradedSnapshot,
+) -> Result<(), ProtocolError> {
+    let mode = EdgeRuntimeDegradedMode::try_from(snapshot.mode)
+        .map_err(|_| ProtocolError::InvalidRuntimeObservation)?;
+    if mode == EdgeRuntimeDegradedMode::Unspecified {
+        return Err(ProtocolError::InvalidRuntimeObservation);
+    }
+    let envelope = snapshot
+        .envelope
+        .as_ref()
+        .ok_or(ProtocolError::InvalidRuntimeObservation)?;
+    validate_operational_envelope(envelope)?;
+
+    let mut previous_code = 0;
+    for reason in &snapshot.reasons {
+        let code = EdgeRuntimeDegradedReasonCode::try_from(reason.code)
+            .map_err(|_| ProtocolError::InvalidRuntimeObservation)?;
+        if code == EdgeRuntimeDegradedReasonCode::Unspecified
+            || reason.code <= previous_code
+            || reason.minimum_mode == EdgeRuntimeDegradedMode::Unspecified as i32
+            || reason.minimum_mode > snapshot.mode
+            || !bounded_runtime_text(&reason.guidance)
+            || !bounded_runtime_text(&reason.recovery_condition)
+        {
+            return Err(ProtocolError::InvalidRuntimeObservation);
+        }
+        EdgeRuntimeDegradedMode::try_from(reason.minimum_mode)
+            .map_err(|_| ProtocolError::InvalidRuntimeObservation)?;
+        previous_code = reason.code;
+    }
+    Ok(())
+}
+
+fn validate_operational_envelope(
+    envelope: &EdgeRuntimeOperationalEnvelope,
+) -> Result<(), ProtocolError> {
+    if EdgeRuntimeDurableCapturePosture::try_from(envelope.durable_capture)
+        .map_or(true, |posture| {
+            posture == EdgeRuntimeDurableCapturePosture::Unspecified
+        })
+        || EdgeRuntimeMemoryReadPosture::try_from(envelope.memory_reads).map_or(true, |posture| {
+            posture == EdgeRuntimeMemoryReadPosture::Unspecified
+        })
+        || EdgeRuntimeVerificationPosture::try_from(envelope.verification).map_or(true, |posture| {
+            posture == EdgeRuntimeVerificationPosture::Unspecified
+        })
+        || EdgeRuntimeProtectedActionPosture::try_from(envelope.protected_actions)
+            .map_or(true, |posture| {
+                posture == EdgeRuntimeProtectedActionPosture::Unspecified
+            })
+    {
+        return Err(ProtocolError::InvalidRuntimeObservation);
+    }
+    Ok(())
+}
+
+fn valid_timestamp(timestamp: &prost_types::Timestamp) -> bool {
+    (-62_135_596_800..=253_402_300_799).contains(&timestamp.seconds)
+        && (0..1_000_000_000).contains(&timestamp.nanos)
 }
 
 /// Validates the Hub's clean local `GOODBYE` reply.
@@ -2212,6 +2445,10 @@ fn bounded_text(value: &str) -> bool {
         && value.len() <= MAX_SAFE_TEXT_BYTES
         && !value.contains('\0')
         && !value.contains(['\r', '\n'])
+}
+
+fn bounded_runtime_text(value: &str) -> bool {
+    is_canonical_runtime_text(value)
 }
 
 fn fixed_bytes<const N: usize>(value: &[u8]) -> Option<[u8; N]> {

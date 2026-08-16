@@ -18,7 +18,7 @@ use engram_core::proto::{
 };
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use engram_evidence::LocalLocator;
-use engram_version::BuildInfo;
+use engram_version::{sync_runtime_observations_enabled, BuildInfo};
 use prost::Message;
 use sha2::{Digest, Sha256};
 use tonic::Status;
@@ -36,7 +36,8 @@ use crate::sync::evidence::{
 };
 use crate::sync::postgres::{
     LocalEventStatus, LocalSyncScope, OperationApplication, PostgresSyncError, PostgresSyncStore,
-    StoredEventBatch, StoredEventResult, ValidatedEventBatch,
+    RuntimeTransportProfile, StoredEventBatch, StoredEventResult, ValidatedEventBatch,
+    ValidatedRuntimeObservation,
 };
 use crate::sync::state::{
     operation_digest, BodyKind, Direction, HubSyncState, RawSyncMessage, SessionLease, StreamPhase,
@@ -286,10 +287,19 @@ impl RawSyncHandler for LocalSyncHandler {
     type StreamHandler = LocalSyncStream;
 
     fn open_stream(&self, context: RawSyncStreamContext) -> Self::StreamHandler {
+        let supported_versions = if self.scope.purpose() == "*" {
+            self.supported_versions
+                .iter()
+                .filter(|version| !sync_runtime_observations_enabled(version))
+                .cloned()
+                .collect()
+        } else {
+            self.supported_versions.clone()
+        };
         LocalSyncStream {
             state: HubSyncState::new(
                 self.scope.trusted().clone(),
-                self.supported_versions.clone(),
+                supported_versions,
                 self.compatible_major,
             ),
             database_url: self.database_url.clone(),
@@ -309,6 +319,10 @@ impl RawSyncHandler for LocalSyncHandler {
             store: None,
             evidence_store: None,
             lease: None,
+            transport_profile: RuntimeTransportProfile::from_workload_authenticated(
+                context.workload_authenticated(),
+            ),
+            runtime_observations_enabled: false,
             terminal: false,
             issued_backpressure: None,
             acknowledged_backpressure: None,
@@ -329,6 +343,8 @@ pub struct LocalSyncStream {
     store: Option<PostgresSyncStore<'static>>,
     evidence_store: Option<PostgresEvidenceUploadStore>,
     lease: Option<SessionLease>,
+    transport_profile: RuntimeTransportProfile,
+    runtime_observations_enabled: bool,
     terminal: bool,
     issued_backpressure: Option<SyncMessage>,
     acknowledged_backpressure: Option<([u8; 16], [u8; 32], SyncDirectiveStatus)>,
@@ -430,6 +446,7 @@ impl LocalSyncStream {
             Err(error) => return Ok(self.state_error(request, error)),
         };
         self.lease = Some(durable.lease);
+        self.runtime_observations_enabled = negotiated.runtime_observations_enabled;
         self.store = Some(store);
         self.evidence_store = evidence_store;
         let body = SyncHelloAck {
@@ -670,13 +687,33 @@ impl LocalSyncStream {
             Ok(lease) => lease,
             Err(error) => return Ok(vec![self.postgres_error(request, error)]),
         };
-        match self.state.accept(raw, &authoritative) {
+        if let Err(error) = self.state.accept(raw, &authoritative) {
+            return Ok(vec![self.state_error(request, error)]);
+        }
+        let Some(lease) = self.lease else {
+            return Ok(vec![
+                self.state_error(request, SyncStateError::AuthorityStale)
+            ]);
+        };
+        let observation =
+            match negotiated_runtime_observation(raw, self.runtime_observations_enabled) {
+                Ok(observation) => observation,
+                Err(error) => return Ok(vec![self.postgres_error(request, error)]),
+            };
+        let stored = match (self.store.as_mut(), observation) {
+            (Some(store), Some(observation)) => store
+                .append_runtime_observation(lease, self.transport_profile, observation)
+                .await
+                .map(Some),
+            (Some(_), None) => Ok(None),
+            (None, _) => Err(PostgresSyncError::InvalidStoredState),
+        };
+        match stored {
             Ok(_) => Ok(self
-                .lease
-                .and_then(|lease| self.issue_backpressure(request, lease))
+                .issue_backpressure(request, lease)
                 .into_iter()
                 .collect()),
-            Err(error) => Ok(vec![self.state_error(request, error)]),
+            Err(error) => Ok(vec![self.postgres_error(request, error)]),
         }
     }
 
@@ -822,6 +859,26 @@ impl LocalSyncStream {
         let Some(lease) = self.lease else {
             return Ok(self.state_error(request, SyncStateError::AuthorityStale));
         };
+        let observation =
+            match negotiated_runtime_observation(raw, self.runtime_observations_enabled) {
+                Ok(observation) => observation,
+                Err(error) => {
+                    self.terminal = true;
+                    return Ok(self.postgres_error(request, error));
+                }
+            };
+        let persisted = match (self.store.as_mut(), observation) {
+            (Some(store), Some(observation)) => store
+                .append_runtime_observation(lease, self.transport_profile, observation)
+                .await
+                .map(Some),
+            (Some(_), None) => Ok(None),
+            (None, _) => Err(PostgresSyncError::InvalidStoredState),
+        };
+        if let Err(error) = persisted {
+            self.terminal = true;
+            return Ok(self.postgres_error(request, error));
+        }
         if let Err(error) = self.state.close_gracefully() {
             return Ok(self.state_error(request, error));
         }
@@ -829,6 +886,8 @@ impl LocalSyncStream {
         let body = SyncGoodbye {
             safe_reason: "local sync stream closed".to_owned(),
             clean_shutdown: true,
+            producer_revision: 0,
+            observed_at: None,
         };
         Ok(reply(
             request,
@@ -889,7 +948,13 @@ impl LocalSyncStream {
             PostgresSyncError::InvalidProtocolVersion
             | PostgresSyncError::InvalidSession
             | PostgresSyncError::InvalidCursor
-            | PostgresSyncError::InvalidBatch => (EngramErrorCode::InvalidArgument, false, true),
+            | PostgresSyncError::InvalidBatch
+            | PostgresSyncError::InvalidRuntimeObservation => {
+                (EngramErrorCode::InvalidArgument, false, true)
+            }
+            PostgresSyncError::RuntimeObservationLimit => {
+                (EngramErrorCode::SyncBackpressure, false, true)
+            }
             PostgresSyncError::SessionNotCurrent | PostgresSyncError::SessionSuperseded => {
                 (EngramErrorCode::AuthorityStale, false, true)
             }
@@ -978,6 +1043,26 @@ fn bounded_safe_text(value: &str) -> bool {
         && value.len() <= 1_024
         && !value.contains('\0')
         && !value.contains(['\r', '\n'])
+}
+
+fn negotiated_runtime_observation(
+    raw: &RawSyncMessage,
+    runtime_observations_enabled: bool,
+) -> Result<Option<ValidatedRuntimeObservation<'_>>, PostgresSyncError> {
+    if runtime_observations_enabled {
+        return ValidatedRuntimeObservation::from_raw(raw).map(Some);
+    }
+    match raw.message().body.as_ref() {
+        Some(sync_message::Body::Heartbeat(heartbeat))
+            if heartbeat.producer_revision == 0 && heartbeat.runtime_observation.is_none() => {}
+        Some(sync_message::Body::Goodbye(goodbye))
+            if goodbye.clean_shutdown
+                && bounded_safe_text(&goodbye.safe_reason)
+                && goodbye.producer_revision == 0
+                && goodbye.observed_at.is_none() => {}
+        _ => return Err(PostgresSyncError::InvalidRuntimeObservation),
+    }
+    Ok(None)
 }
 
 struct ValidatedEvidenceManifest {
@@ -1466,7 +1551,7 @@ fn response_trace_id(request: &SyncMessage) -> Vec<u8> {
 mod tests {
     use engram_core::proto::{
         sync_message, EvidenceManifest, EvidenceManifestEntry, SyncCursor, SyncEventBatch,
-        SyncMessage,
+        SyncGoodbye, SyncHeartbeat, SyncMessage,
     };
 
     use super::*;
@@ -1480,6 +1565,69 @@ mod tests {
             Uuid::now_v7(),
         )
         .expect("test Scope uses UUIDv7 identities")
+    }
+
+    fn runtime_raw(body: sync_message::Body, kind: BodyKind) -> RawSyncMessage {
+        let body_wire = match &body {
+            sync_message::Body::Heartbeat(value) => value.encode_to_vec(),
+            sync_message::Body::Goodbye(value) => value.encode_to_vec(),
+            _ => panic!("runtime fixture requires heartbeat or Goodbye"),
+        };
+        let message = SyncMessage {
+            message_id: Uuid::now_v7().as_bytes().to_vec(),
+            trace_id: Uuid::now_v7().as_bytes().to_vec(),
+            session_id: Uuid::now_v7().as_bytes().to_vec(),
+            operation_digest: operation_digest(kind, &body_wire).to_vec(),
+            body: Some(body),
+            ..SyncMessage::default()
+        };
+        RawSyncMessage::parse_exact(&message.encode_to_vec(), Direction::EdgeToHub)
+            .expect("runtime fixture has exact canonical envelope")
+    }
+
+    #[test]
+    fn exact_version_gates_runtime_and_legacy_shapes() {
+        let legacy_heartbeat = runtime_raw(
+            sync_message::Body::Heartbeat(SyncHeartbeat::default()),
+            BodyKind::Heartbeat,
+        );
+        assert!(matches!(
+            negotiated_runtime_observation(&legacy_heartbeat, false),
+            Ok(None)
+        ));
+        assert!(matches!(
+            negotiated_runtime_observation(&legacy_heartbeat, true),
+            Err(PostgresSyncError::InvalidRuntimeObservation)
+        ));
+
+        let additive_under_legacy = runtime_raw(
+            sync_message::Body::Heartbeat(SyncHeartbeat {
+                producer_revision: 1,
+                ..SyncHeartbeat::default()
+            }),
+            BodyKind::Heartbeat,
+        );
+        assert!(matches!(
+            negotiated_runtime_observation(&additive_under_legacy, false),
+            Err(PostgresSyncError::InvalidRuntimeObservation)
+        ));
+
+        let legacy_goodbye = runtime_raw(
+            sync_message::Body::Goodbye(SyncGoodbye {
+                safe_reason: "edge shutdown".to_owned(),
+                clean_shutdown: true,
+                ..SyncGoodbye::default()
+            }),
+            BodyKind::Goodbye,
+        );
+        assert!(matches!(
+            negotiated_runtime_observation(&legacy_goodbye, false),
+            Ok(None)
+        ));
+        assert!(matches!(
+            negotiated_runtime_observation(&legacy_goodbye, true),
+            Err(PostgresSyncError::InvalidRuntimeObservation)
+        ));
     }
 
     #[test]
@@ -1589,6 +1737,8 @@ mod tests {
             store: None,
             evidence_store: None,
             lease: Some(lease),
+            transport_profile: RuntimeTransportProfile::LocalDevelopmentOnly,
+            runtime_observations_enabled: false,
             terminal: false,
             issued_backpressure: Some(issued),
             acknowledged_backpressure: None,

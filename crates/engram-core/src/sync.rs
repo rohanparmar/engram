@@ -5,6 +5,17 @@ use sha2::{Digest as _, Sha256};
 const OPERATION_DIGEST_DOMAIN: &[u8] = b"ENGRAM\0SYNC_OPERATION\0DRAFT1\0";
 const EVENT_BATCH_HASH_DOMAIN: &[u8] = b"engram.append-events.batch-hash/draft-v1\0";
 
+/// Maximum UTF-8 byte length for canonical runtime observation text.
+pub const MAX_RUNTIME_TEXT_BYTES: usize = 1_024;
+
+/// Returns whether text is nonempty, byte-bounded, and printable US-ASCII.
+#[must_use]
+pub fn is_canonical_runtime_text(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= MAX_RUNTIME_TEXT_BYTES
+        && value.bytes().all(|byte| (0x20..=0x7e).contains(&byte))
+}
+
 /// Maximum exact Event-envelope wires in one Draft sync batch.
 pub const MAX_EVENT_BATCH_COUNT: usize = 64;
 /// Maximum bytes in one exact Event-envelope wire.
@@ -51,8 +62,8 @@ pub fn ordered_event_batch_hash<T: AsRef<[u8]>>(wires: &[T]) -> [u8; 32] {
 #[cfg(test)]
 mod tests {
     use super::{
-        operation_digest, ordered_event_batch_hash, MAX_EVENT_BATCH_BYTES, MAX_EVENT_BATCH_COUNT,
-        MAX_EVENT_WIRE_BYTES,
+        is_canonical_runtime_text, operation_digest, ordered_event_batch_hash,
+        MAX_EVENT_BATCH_BYTES, MAX_EVENT_BATCH_COUNT, MAX_EVENT_WIRE_BYTES, MAX_RUNTIME_TEXT_BYTES,
     };
 
     const GOLDEN_EVENT_WIRE: &[u8] = include_bytes!("../../../tests/fixtures/golden_event.pb");
@@ -100,5 +111,22 @@ mod tests {
         assert_eq!(MAX_EVENT_BATCH_COUNT, 64);
         assert_eq!(MAX_EVENT_WIRE_BYTES, 1_048_576);
         assert_eq!(MAX_EVENT_BATCH_BYTES, 4_194_304);
+    }
+
+    #[test]
+    fn runtime_observation_text_uses_the_printable_ascii_byte_boundary() {
+        assert!(is_canonical_runtime_text(
+            &"x".repeat(MAX_RUNTIME_TEXT_BYTES)
+        ));
+        assert!(is_canonical_runtime_text(" ~"));
+        assert!(!is_canonical_runtime_text(
+            &"x".repeat(MAX_RUNTIME_TEXT_BYTES + 1)
+        ));
+        assert!(!is_canonical_runtime_text(""));
+        assert!(!is_canonical_runtime_text("line\nbreak"));
+        assert!(!is_canonical_runtime_text("tab\tvalue"));
+        assert!(!is_canonical_runtime_text("unit\x1fseparator"));
+        assert!(!is_canonical_runtime_text("delete\x7f"));
+        assert!(!is_canonical_runtime_text("café"));
     }
 }

@@ -96,6 +96,76 @@ class SyncDirectiveStatus(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     SYNC_DIRECTIVE_STATUS_REJECTED: _ClassVar[SyncDirectiveStatus]
     SYNC_DIRECTIVE_STATUS_SUPERSEDED: _ClassVar[SyncDirectiveStatus]
     SYNC_DIRECTIVE_STATUS_EXPIRED: _ClassVar[SyncDirectiveStatus]
+
+class EdgeRuntimeObservationStatus(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    EDGE_RUNTIME_OBSERVATION_STATUS_UNSPECIFIED: _ClassVar[EdgeRuntimeObservationStatus]
+    EDGE_RUNTIME_OBSERVATION_STATUS_REPORTED: _ClassVar[EdgeRuntimeObservationStatus]
+    EDGE_RUNTIME_OBSERVATION_STATUS_UNKNOWN: _ClassVar[EdgeRuntimeObservationStatus]
+    EDGE_RUNTIME_OBSERVATION_STATUS_NOT_REPORTED: _ClassVar[EdgeRuntimeObservationStatus]
+
+class EdgeRuntimeDegradedMode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    EDGE_RUNTIME_DEGRADED_MODE_UNSPECIFIED: _ClassVar[EdgeRuntimeDegradedMode]
+    EDGE_RUNTIME_DEGRADED_MODE_NORMAL: _ClassVar[EdgeRuntimeDegradedMode]
+    EDGE_RUNTIME_DEGRADED_MODE_OFFLINE_READY: _ClassVar[EdgeRuntimeDegradedMode]
+    EDGE_RUNTIME_DEGRADED_MODE_VERIFY_ONLY: _ClassVar[EdgeRuntimeDegradedMode]
+    EDGE_RUNTIME_DEGRADED_MODE_ABSTAIN_PROTECTED: _ClassVar[EdgeRuntimeDegradedMode]
+    EDGE_RUNTIME_DEGRADED_MODE_SAFE_STOP_MEMORY: _ClassVar[EdgeRuntimeDegradedMode]
+
+class EdgeRuntimeDegradedReasonCode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    EDGE_RUNTIME_DEGRADED_REASON_CODE_UNSPECIFIED: _ClassVar[EdgeRuntimeDegradedReasonCode]
+    EDGE_RUNTIME_DEGRADED_REASON_CODE_HUB_DISCONNECTED: _ClassVar[EdgeRuntimeDegradedReasonCode]
+    EDGE_RUNTIME_DEGRADED_REASON_CODE_POLICY_MISSING: _ClassVar[EdgeRuntimeDegradedReasonCode]
+    EDGE_RUNTIME_DEGRADED_REASON_CODE_POLICY_STALE: _ClassVar[EdgeRuntimeDegradedReasonCode]
+    EDGE_RUNTIME_DEGRADED_REASON_CODE_AUTHORITY_MISSING: _ClassVar[EdgeRuntimeDegradedReasonCode]
+    EDGE_RUNTIME_DEGRADED_REASON_CODE_AUTHORITY_STALE: _ClassVar[EdgeRuntimeDegradedReasonCode]
+    EDGE_RUNTIME_DEGRADED_REASON_CODE_REQUIRED_MODEL_UNAVAILABLE: _ClassVar[EdgeRuntimeDegradedReasonCode]
+    EDGE_RUNTIME_DEGRADED_REASON_CODE_CALIBRATION_STALE: _ClassVar[EdgeRuntimeDegradedReasonCode]
+    EDGE_RUNTIME_DEGRADED_REASON_CODE_EVIDENCE_UNAVAILABLE: _ClassVar[EdgeRuntimeDegradedReasonCode]
+    EDGE_RUNTIME_DEGRADED_REASON_CODE_CLOCK_UNCERTAIN: _ClassVar[EdgeRuntimeDegradedReasonCode]
+    EDGE_RUNTIME_DEGRADED_REASON_CODE_STORAGE_CONSTRAINED: _ClassVar[EdgeRuntimeDegradedReasonCode]
+    EDGE_RUNTIME_DEGRADED_REASON_CODE_STORAGE_CRITICAL: _ClassVar[EdgeRuntimeDegradedReasonCode]
+    EDGE_RUNTIME_DEGRADED_REASON_CODE_SENSOR_UNAVAILABLE: _ClassVar[EdgeRuntimeDegradedReasonCode]
+    EDGE_RUNTIME_DEGRADED_REASON_CODE_STATE_INVARIANT_VIOLATION: _ClassVar[EdgeRuntimeDegradedReasonCode]
+
+class EdgeRuntimeDurableCapturePosture(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_UNSPECIFIED: _ClassVar[EdgeRuntimeDurableCapturePosture]
+    EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_NO_ADDITIONAL_RESTRICTION: _ClassVar[EdgeRuntimeDurableCapturePosture]
+    EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_METADATA_ONLY: _ClassVar[EdgeRuntimeDurableCapturePosture]
+    EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_REFUSE_NEW_CANONICAL_WRITES: _ClassVar[EdgeRuntimeDurableCapturePosture]
+
+class EdgeRuntimeMemoryReadPosture(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    EDGE_RUNTIME_MEMORY_READ_POSTURE_UNSPECIFIED: _ClassVar[EdgeRuntimeMemoryReadPosture]
+    EDGE_RUNTIME_MEMORY_READ_POSTURE_NO_ADDITIONAL_RESTRICTION: _ClassVar[EdgeRuntimeMemoryReadPosture]
+    EDGE_RUNTIME_MEMORY_READ_POSTURE_REFUSE_MEMORY_DEPENDENT: _ClassVar[EdgeRuntimeMemoryReadPosture]
+
+class EdgeRuntimeVerificationPosture(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    EDGE_RUNTIME_VERIFICATION_POSTURE_UNSPECIFIED: _ClassVar[EdgeRuntimeVerificationPosture]
+    EDGE_RUNTIME_VERIFICATION_POSTURE_NOT_CONFIGURED: _ClassVar[EdgeRuntimeVerificationPosture]
+    EDGE_RUNTIME_VERIFICATION_POSTURE_NO_ADDITIONAL_RESTRICTION: _ClassVar[EdgeRuntimeVerificationPosture]
+    EDGE_RUNTIME_VERIFICATION_POSTURE_REQUIRED: _ClassVar[EdgeRuntimeVerificationPosture]
+    EDGE_RUNTIME_VERIFICATION_POSTURE_UNAVAILABLE: _ClassVar[EdgeRuntimeVerificationPosture]
+    EDGE_RUNTIME_VERIFICATION_POSTURE_REFUSE_MEMORY_DEPENDENT: _ClassVar[EdgeRuntimeVerificationPosture]
+
+class EdgeRuntimeProtectedActionPosture(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_UNSPECIFIED: _ClassVar[EdgeRuntimeProtectedActionPosture]
+    EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_NOT_CONFIGURED: _ClassVar[EdgeRuntimeProtectedActionPosture]
+    EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_NO_ADDITIONAL_RESTRICTION: _ClassVar[EdgeRuntimeProtectedActionPosture]
+    EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_OFFLINE_CAPABLE_ONLY: _ClassVar[EdgeRuntimeProtectedActionPosture]
+    EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_INDEPENDENT_VERIFICATION_REQUIRED: _ClassVar[EdgeRuntimeProtectedActionPosture]
+    EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_ABSTAIN_OR_DENY: _ClassVar[EdgeRuntimeProtectedActionPosture]
+    EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_REFUSE_MEMORY_DEPENDENT: _ClassVar[EdgeRuntimeProtectedActionPosture]
+
+class EdgeRuntimeArtifactStatus(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    EDGE_RUNTIME_ARTIFACT_STATUS_UNSPECIFIED: _ClassVar[EdgeRuntimeArtifactStatus]
+    EDGE_RUNTIME_ARTIFACT_STATUS_DECLARED_ASSERTION: _ClassVar[EdgeRuntimeArtifactStatus]
 COMPRESSION_UNSPECIFIED: Compression
 COMPRESSION_NONE: Compression
 COMPRESSION_GZIP: Compression
@@ -150,6 +220,52 @@ SYNC_DIRECTIVE_STATUS_APPLIED: SyncDirectiveStatus
 SYNC_DIRECTIVE_STATUS_REJECTED: SyncDirectiveStatus
 SYNC_DIRECTIVE_STATUS_SUPERSEDED: SyncDirectiveStatus
 SYNC_DIRECTIVE_STATUS_EXPIRED: SyncDirectiveStatus
+EDGE_RUNTIME_OBSERVATION_STATUS_UNSPECIFIED: EdgeRuntimeObservationStatus
+EDGE_RUNTIME_OBSERVATION_STATUS_REPORTED: EdgeRuntimeObservationStatus
+EDGE_RUNTIME_OBSERVATION_STATUS_UNKNOWN: EdgeRuntimeObservationStatus
+EDGE_RUNTIME_OBSERVATION_STATUS_NOT_REPORTED: EdgeRuntimeObservationStatus
+EDGE_RUNTIME_DEGRADED_MODE_UNSPECIFIED: EdgeRuntimeDegradedMode
+EDGE_RUNTIME_DEGRADED_MODE_NORMAL: EdgeRuntimeDegradedMode
+EDGE_RUNTIME_DEGRADED_MODE_OFFLINE_READY: EdgeRuntimeDegradedMode
+EDGE_RUNTIME_DEGRADED_MODE_VERIFY_ONLY: EdgeRuntimeDegradedMode
+EDGE_RUNTIME_DEGRADED_MODE_ABSTAIN_PROTECTED: EdgeRuntimeDegradedMode
+EDGE_RUNTIME_DEGRADED_MODE_SAFE_STOP_MEMORY: EdgeRuntimeDegradedMode
+EDGE_RUNTIME_DEGRADED_REASON_CODE_UNSPECIFIED: EdgeRuntimeDegradedReasonCode
+EDGE_RUNTIME_DEGRADED_REASON_CODE_HUB_DISCONNECTED: EdgeRuntimeDegradedReasonCode
+EDGE_RUNTIME_DEGRADED_REASON_CODE_POLICY_MISSING: EdgeRuntimeDegradedReasonCode
+EDGE_RUNTIME_DEGRADED_REASON_CODE_POLICY_STALE: EdgeRuntimeDegradedReasonCode
+EDGE_RUNTIME_DEGRADED_REASON_CODE_AUTHORITY_MISSING: EdgeRuntimeDegradedReasonCode
+EDGE_RUNTIME_DEGRADED_REASON_CODE_AUTHORITY_STALE: EdgeRuntimeDegradedReasonCode
+EDGE_RUNTIME_DEGRADED_REASON_CODE_REQUIRED_MODEL_UNAVAILABLE: EdgeRuntimeDegradedReasonCode
+EDGE_RUNTIME_DEGRADED_REASON_CODE_CALIBRATION_STALE: EdgeRuntimeDegradedReasonCode
+EDGE_RUNTIME_DEGRADED_REASON_CODE_EVIDENCE_UNAVAILABLE: EdgeRuntimeDegradedReasonCode
+EDGE_RUNTIME_DEGRADED_REASON_CODE_CLOCK_UNCERTAIN: EdgeRuntimeDegradedReasonCode
+EDGE_RUNTIME_DEGRADED_REASON_CODE_STORAGE_CONSTRAINED: EdgeRuntimeDegradedReasonCode
+EDGE_RUNTIME_DEGRADED_REASON_CODE_STORAGE_CRITICAL: EdgeRuntimeDegradedReasonCode
+EDGE_RUNTIME_DEGRADED_REASON_CODE_SENSOR_UNAVAILABLE: EdgeRuntimeDegradedReasonCode
+EDGE_RUNTIME_DEGRADED_REASON_CODE_STATE_INVARIANT_VIOLATION: EdgeRuntimeDegradedReasonCode
+EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_UNSPECIFIED: EdgeRuntimeDurableCapturePosture
+EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_NO_ADDITIONAL_RESTRICTION: EdgeRuntimeDurableCapturePosture
+EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_METADATA_ONLY: EdgeRuntimeDurableCapturePosture
+EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_REFUSE_NEW_CANONICAL_WRITES: EdgeRuntimeDurableCapturePosture
+EDGE_RUNTIME_MEMORY_READ_POSTURE_UNSPECIFIED: EdgeRuntimeMemoryReadPosture
+EDGE_RUNTIME_MEMORY_READ_POSTURE_NO_ADDITIONAL_RESTRICTION: EdgeRuntimeMemoryReadPosture
+EDGE_RUNTIME_MEMORY_READ_POSTURE_REFUSE_MEMORY_DEPENDENT: EdgeRuntimeMemoryReadPosture
+EDGE_RUNTIME_VERIFICATION_POSTURE_UNSPECIFIED: EdgeRuntimeVerificationPosture
+EDGE_RUNTIME_VERIFICATION_POSTURE_NOT_CONFIGURED: EdgeRuntimeVerificationPosture
+EDGE_RUNTIME_VERIFICATION_POSTURE_NO_ADDITIONAL_RESTRICTION: EdgeRuntimeVerificationPosture
+EDGE_RUNTIME_VERIFICATION_POSTURE_REQUIRED: EdgeRuntimeVerificationPosture
+EDGE_RUNTIME_VERIFICATION_POSTURE_UNAVAILABLE: EdgeRuntimeVerificationPosture
+EDGE_RUNTIME_VERIFICATION_POSTURE_REFUSE_MEMORY_DEPENDENT: EdgeRuntimeVerificationPosture
+EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_UNSPECIFIED: EdgeRuntimeProtectedActionPosture
+EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_NOT_CONFIGURED: EdgeRuntimeProtectedActionPosture
+EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_NO_ADDITIONAL_RESTRICTION: EdgeRuntimeProtectedActionPosture
+EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_OFFLINE_CAPABLE_ONLY: EdgeRuntimeProtectedActionPosture
+EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_INDEPENDENT_VERIFICATION_REQUIRED: EdgeRuntimeProtectedActionPosture
+EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_ABSTAIN_OR_DENY: EdgeRuntimeProtectedActionPosture
+EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_REFUSE_MEMORY_DEPENDENT: EdgeRuntimeProtectedActionPosture
+EDGE_RUNTIME_ARTIFACT_STATUS_UNSPECIFIED: EdgeRuntimeArtifactStatus
+EDGE_RUNTIME_ARTIFACT_STATUS_DECLARED_ASSERTION: EdgeRuntimeArtifactStatus
 
 class ProtocolVersion(_message.Message):
     __slots__ = ("canonical_semver",)
@@ -605,19 +721,99 @@ class SyncTombstone(_message.Message):
     completion_state: str
     def __init__(self, deleted_object_id: _Optional[bytes] = ..., deleted_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., authority_id: _Optional[bytes] = ..., reason: _Optional[str] = ..., affected_derived_artifact_ids: _Optional[_Iterable[bytes]] = ..., completion_state: _Optional[str] = ...) -> None: ...
 
+class EdgeRuntimeBacklog(_message.Message):
+    __slots__ = ("status", "unresolved_count", "unresolved_bytes")
+    STATUS_FIELD_NUMBER: _ClassVar[int]
+    UNRESOLVED_COUNT_FIELD_NUMBER: _ClassVar[int]
+    UNRESOLVED_BYTES_FIELD_NUMBER: _ClassVar[int]
+    status: EdgeRuntimeObservationStatus
+    unresolved_count: int
+    unresolved_bytes: int
+    def __init__(self, status: _Optional[_Union[EdgeRuntimeObservationStatus, str]] = ..., unresolved_count: _Optional[int] = ..., unresolved_bytes: _Optional[int] = ...) -> None: ...
+
+class EdgeRuntimeDisk(_message.Message):
+    __slots__ = ("status", "available_disk_bytes")
+    STATUS_FIELD_NUMBER: _ClassVar[int]
+    AVAILABLE_DISK_BYTES_FIELD_NUMBER: _ClassVar[int]
+    status: EdgeRuntimeObservationStatus
+    available_disk_bytes: int
+    def __init__(self, status: _Optional[_Union[EdgeRuntimeObservationStatus, str]] = ..., available_disk_bytes: _Optional[int] = ...) -> None: ...
+
+class EdgeRuntimeDegradedReason(_message.Message):
+    __slots__ = ("code", "minimum_mode", "guidance", "recovery_condition")
+    CODE_FIELD_NUMBER: _ClassVar[int]
+    MINIMUM_MODE_FIELD_NUMBER: _ClassVar[int]
+    GUIDANCE_FIELD_NUMBER: _ClassVar[int]
+    RECOVERY_CONDITION_FIELD_NUMBER: _ClassVar[int]
+    code: EdgeRuntimeDegradedReasonCode
+    minimum_mode: EdgeRuntimeDegradedMode
+    guidance: str
+    recovery_condition: str
+    def __init__(self, code: _Optional[_Union[EdgeRuntimeDegradedReasonCode, str]] = ..., minimum_mode: _Optional[_Union[EdgeRuntimeDegradedMode, str]] = ..., guidance: _Optional[str] = ..., recovery_condition: _Optional[str] = ...) -> None: ...
+
+class EdgeRuntimeOperationalEnvelope(_message.Message):
+    __slots__ = ("durable_capture", "memory_reads", "verification", "protected_actions")
+    DURABLE_CAPTURE_FIELD_NUMBER: _ClassVar[int]
+    MEMORY_READS_FIELD_NUMBER: _ClassVar[int]
+    VERIFICATION_FIELD_NUMBER: _ClassVar[int]
+    PROTECTED_ACTIONS_FIELD_NUMBER: _ClassVar[int]
+    durable_capture: EdgeRuntimeDurableCapturePosture
+    memory_reads: EdgeRuntimeMemoryReadPosture
+    verification: EdgeRuntimeVerificationPosture
+    protected_actions: EdgeRuntimeProtectedActionPosture
+    def __init__(self, durable_capture: _Optional[_Union[EdgeRuntimeDurableCapturePosture, str]] = ..., memory_reads: _Optional[_Union[EdgeRuntimeMemoryReadPosture, str]] = ..., verification: _Optional[_Union[EdgeRuntimeVerificationPosture, str]] = ..., protected_actions: _Optional[_Union[EdgeRuntimeProtectedActionPosture, str]] = ...) -> None: ...
+
+class EdgeRuntimeDegradedSnapshot(_message.Message):
+    __slots__ = ("mode", "generation", "reasons", "envelope")
+    MODE_FIELD_NUMBER: _ClassVar[int]
+    GENERATION_FIELD_NUMBER: _ClassVar[int]
+    REASONS_FIELD_NUMBER: _ClassVar[int]
+    ENVELOPE_FIELD_NUMBER: _ClassVar[int]
+    mode: EdgeRuntimeDegradedMode
+    generation: int
+    reasons: _containers.RepeatedCompositeFieldContainer[EdgeRuntimeDegradedReason]
+    envelope: EdgeRuntimeOperationalEnvelope
+    def __init__(self, mode: _Optional[_Union[EdgeRuntimeDegradedMode, str]] = ..., generation: _Optional[int] = ..., reasons: _Optional[_Iterable[_Union[EdgeRuntimeDegradedReason, _Mapping]]] = ..., envelope: _Optional[_Union[EdgeRuntimeOperationalEnvelope, _Mapping]] = ...) -> None: ...
+
+class EdgeRuntimeDeclaredArtifact(_message.Message):
+    __slots__ = ("artifact", "status")
+    ARTIFACT_FIELD_NUMBER: _ClassVar[int]
+    STATUS_FIELD_NUMBER: _ClassVar[int]
+    artifact: _common_pb2.ArtifactVersion
+    status: EdgeRuntimeArtifactStatus
+    def __init__(self, artifact: _Optional[_Union[_common_pb2.ArtifactVersion, _Mapping]] = ..., status: _Optional[_Union[EdgeRuntimeArtifactStatus, str]] = ...) -> None: ...
+
+class EdgeRuntimeObservation(_message.Message):
+    __slots__ = ("event_backlog", "evidence_backlog", "disk", "degraded", "declared_artifacts")
+    EVENT_BACKLOG_FIELD_NUMBER: _ClassVar[int]
+    EVIDENCE_BACKLOG_FIELD_NUMBER: _ClassVar[int]
+    DISK_FIELD_NUMBER: _ClassVar[int]
+    DEGRADED_FIELD_NUMBER: _ClassVar[int]
+    DECLARED_ARTIFACTS_FIELD_NUMBER: _ClassVar[int]
+    event_backlog: EdgeRuntimeBacklog
+    evidence_backlog: EdgeRuntimeBacklog
+    disk: EdgeRuntimeDisk
+    degraded: EdgeRuntimeDegradedSnapshot
+    declared_artifacts: _containers.RepeatedCompositeFieldContainer[EdgeRuntimeDeclaredArtifact]
+    def __init__(self, event_backlog: _Optional[_Union[EdgeRuntimeBacklog, _Mapping]] = ..., evidence_backlog: _Optional[_Union[EdgeRuntimeBacklog, _Mapping]] = ..., disk: _Optional[_Union[EdgeRuntimeDisk, _Mapping]] = ..., degraded: _Optional[_Union[EdgeRuntimeDegradedSnapshot, _Mapping]] = ..., declared_artifacts: _Optional[_Iterable[_Union[EdgeRuntimeDeclaredArtifact, _Mapping]]] = ...) -> None: ...
+
 class SyncHeartbeat(_message.Message):
-    __slots__ = ("sent_at", "clock", "last_local_source_sequence", "last_acknowledged_source_sequence", "cursor")
+    __slots__ = ("sent_at", "clock", "last_local_source_sequence", "last_acknowledged_source_sequence", "cursor", "producer_revision", "runtime_observation")
     SENT_AT_FIELD_NUMBER: _ClassVar[int]
     CLOCK_FIELD_NUMBER: _ClassVar[int]
     LAST_LOCAL_SOURCE_SEQUENCE_FIELD_NUMBER: _ClassVar[int]
     LAST_ACKNOWLEDGED_SOURCE_SEQUENCE_FIELD_NUMBER: _ClassVar[int]
     CURSOR_FIELD_NUMBER: _ClassVar[int]
+    PRODUCER_REVISION_FIELD_NUMBER: _ClassVar[int]
+    RUNTIME_OBSERVATION_FIELD_NUMBER: _ClassVar[int]
     sent_at: _timestamp_pb2.Timestamp
     clock: _common_pb2.HybridLogicalClock
     last_local_source_sequence: int
     last_acknowledged_source_sequence: int
     cursor: SyncCursor
-    def __init__(self, sent_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., clock: _Optional[_Union[_common_pb2.HybridLogicalClock, _Mapping]] = ..., last_local_source_sequence: _Optional[int] = ..., last_acknowledged_source_sequence: _Optional[int] = ..., cursor: _Optional[_Union[SyncCursor, _Mapping]] = ...) -> None: ...
+    producer_revision: int
+    runtime_observation: EdgeRuntimeObservation
+    def __init__(self, sent_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., clock: _Optional[_Union[_common_pb2.HybridLogicalClock, _Mapping]] = ..., last_local_source_sequence: _Optional[int] = ..., last_acknowledged_source_sequence: _Optional[int] = ..., cursor: _Optional[_Union[SyncCursor, _Mapping]] = ..., producer_revision: _Optional[int] = ..., runtime_observation: _Optional[_Union[EdgeRuntimeObservation, _Mapping]] = ...) -> None: ...
 
 class SyncBackpressure(_message.Message):
     __slots__ = ("directive", "recommended_batch_size", "retry_after_ms", "safe_reason", "directive_id", "revision", "lane", "expires_at", "supersedes_directive_id", "maximum_event_batch_bytes", "maximum_evidence_upload_bytes")
@@ -666,12 +862,16 @@ class SyncError(_message.Message):
     def __init__(self, detail: _Optional[_Union[_common_pb2.ErrorDetail, _Mapping]] = ..., stream_terminal: _Optional[bool] = ...) -> None: ...
 
 class SyncGoodbye(_message.Message):
-    __slots__ = ("safe_reason", "clean_shutdown")
+    __slots__ = ("safe_reason", "clean_shutdown", "producer_revision", "observed_at")
     SAFE_REASON_FIELD_NUMBER: _ClassVar[int]
     CLEAN_SHUTDOWN_FIELD_NUMBER: _ClassVar[int]
+    PRODUCER_REVISION_FIELD_NUMBER: _ClassVar[int]
+    OBSERVED_AT_FIELD_NUMBER: _ClassVar[int]
     safe_reason: str
     clean_shutdown: bool
-    def __init__(self, safe_reason: _Optional[str] = ..., clean_shutdown: _Optional[bool] = ...) -> None: ...
+    producer_revision: int
+    observed_at: _timestamp_pb2.Timestamp
+    def __init__(self, safe_reason: _Optional[str] = ..., clean_shutdown: _Optional[bool] = ..., producer_revision: _Optional[int] = ..., observed_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ...) -> None: ...
 
 class SyncMessage(_message.Message):
     __slots__ = ("message_id", "trace_id", "session_id", "in_reply_to_message_id", "operation_digest", "hello", "hello_ack", "event_batch", "event_ack", "evidence_manifest", "evidence_upload_ticket", "snapshot_request", "snapshot_chunk", "policy_update", "model_update", "risk_profile_update", "schema_update", "tombstone", "heartbeat", "backpressure", "error", "goodbye", "evidence_manifest_ack", "evidence_upload_complete", "evidence_durability_ack", "artifact_package_ack", "backpressure_ack")

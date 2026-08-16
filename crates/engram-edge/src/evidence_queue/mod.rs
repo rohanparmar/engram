@@ -166,6 +166,57 @@ mod tests {
         assert_eq!(candidate.descriptor().local_locator(), "capture/rear.mcap");
     }
 
+    #[test]
+    fn usage_fails_closed_at_runtime_observation_ceiling() {
+        let (_directory, path, queue) = open_shared_queue();
+        let mut connection = Connection::open(path).expect("queue fixture connection");
+        let insert_row = |transaction: &rusqlite::Transaction<'_>, index: usize| {
+            let mut evidence_id = [0_u8; 16];
+            evidence_id[..8]
+                .copy_from_slice(&u64::try_from(index).expect("test index fits").to_be_bytes());
+            transaction
+                .execute(
+                    "INSERT INTO edge_evidence_queue_items_v1 (
+                        evidence_id, site_id, kind, local_locator, mime_type, sha256,
+                        byte_size, created_at_seconds, created_at_nanos, encrypted,
+                        key_reference, privacy_class, retention_class, source_actor_id, scope
+                     ) VALUES (?1, ?2, 1, ?3, 'application/mcap', ?4, ?5, 1700000000, 0,
+                               0, X'', 2, 2, ?6, 'LOCAL_DEVELOPMENT_ONLY')",
+                    rusqlite::params![
+                        evidence_id,
+                        [0x22_u8; 16],
+                        format!("capture/{index}.mcap"),
+                        [0x33_u8; 32],
+                        "00000000000000000001",
+                        [0x44_u8; 16],
+                    ],
+                )
+                .expect("bounded queue fixture row");
+        };
+        let transaction = connection.transaction().expect("queue fixture transaction");
+        for index in 0..MAX_RUNTIME_OBSERVATION_ITEMS {
+            insert_row(&transaction, index);
+        }
+        transaction.commit().expect("queue fixture commit");
+
+        let maximum = u64::try_from(MAX_RUNTIME_OBSERVATION_ITEMS).expect("test limit fits");
+        assert_eq!(
+            queue.usage(),
+            Ok(EvidenceQueueUsage {
+                unresolved_evidence: maximum,
+                unresolved_bytes: maximum,
+            })
+        );
+
+        let transaction = connection
+            .transaction()
+            .expect("queue sentinel transaction");
+        insert_row(&transaction, MAX_RUNTIME_OBSERVATION_ITEMS);
+        transaction.commit().expect("queue sentinel commit");
+
+        assert_eq!(queue.usage(), Err(EvidenceQueueError::UsageLimitExceeded));
+    }
+
     fn upload_attempt(id: u8, evidence: EvidenceIdentity) -> UploadAttempt {
         let descriptor_id = evidence.evidence_id()[0];
         let ticket_id = uuid_v7(id.wrapping_add(1));
@@ -672,6 +723,7 @@ const MIGRATION_V4_ID: &str = "engram.edge-evidence-sync-descriptor/0004-local-c
 const MIGRATION_V5_ID: &str = "engram.edge-evidence-upload-attempts/0005-local-candidate";
 const MAX_LOCAL_LOCATOR_BYTES: usize = 1_024;
 const MAX_MIME_TYPE_BYTES: usize = 255;
+const MAX_RUNTIME_OBSERVATION_ITEMS: usize = 16_384;
 const TIMESTAMP_MIN_SECONDS: i64 = -62_135_596_800;
 const TIMESTAMP_MAX_SECONDS: i64 = 253_402_300_799;
 
@@ -1486,6 +1538,7 @@ pub enum EvidenceQueueError {
     InvalidDescriptor,
     MigrationUnavailable,
     SchemaIncompatible,
+    UsageLimitExceeded,
     StorageBusy,
     StorageCorrupt,
     StorageUnavailable,
@@ -1506,6 +1559,9 @@ impl Display for EvidenceQueueError {
             Self::InvalidDescriptor => "invalid evidence descriptor",
             Self::MigrationUnavailable => "edge offline queue migration unavailable",
             Self::SchemaIncompatible => "edge evidence queue schema incompatible",
+            Self::UsageLimitExceeded => {
+                "evidence queue usage exceeds its bounded observation limit"
+            }
             Self::StorageBusy => "edge evidence queue storage busy",
             Self::StorageCorrupt => "edge evidence queue storage corrupt",
             Self::StorageUnavailable => "edge evidence queue storage unavailable",
@@ -1525,6 +1581,15 @@ impl Display for EvidenceQueueError {
 }
 
 impl Error for EvidenceQueueError {}
+
+/// Exact current unresolved Evidence usage from the append-only queue.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct EvidenceQueueUsage {
+    /// Number of unresolved local Evidence descriptors.
+    pub unresolved_evidence: u64,
+    /// Aggregate exact byte size of unresolved Evidence descriptors.
+    pub unresolved_bytes: u64,
+}
 
 /// SQLite-backed Evidence milestone store sharing the `EdgeLedger` file.
 pub struct EvidenceQueue {
@@ -1560,6 +1625,54 @@ impl EvidenceQueue {
         engram_ledger::validate_existing_offline_queue_schema(path)
             .map_err(|error| map_ledger_validation_error(&error))?;
         Ok(Self { connection })
+    }
+
+    /// Counts unresolved Evidence descriptors without applying a pressure
+    /// policy or treating an absent queue as an empty queue.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EvidenceQueueError::UsageLimitExceeded`] when the unresolved
+    /// queue exceeds the bounded runtime-observation work limit. It returns
+    /// the underlying storage error, or `StorageCorrupt` when a persisted
+    /// count or byte total cannot be represented safely.
+    pub fn usage(&self) -> Result<EvidenceQueueUsage, EvidenceQueueError> {
+        let maximum_items = u64::try_from(MAX_RUNTIME_OBSERVATION_ITEMS)
+            .map_err(|_| EvidenceQueueError::StorageCorrupt)?;
+        let fetch_limit = i64::try_from(MAX_RUNTIME_OBSERVATION_ITEMS + 1)
+            .map_err(|_| EvidenceQueueError::StorageCorrupt)?;
+        let mut statement = self
+            .connection
+            .prepare(
+                "SELECT byte_size
+                 FROM edge_evidence_queue_items_v1
+                 WHERE ack_receipt_id IS NULL AND scope = ?1
+                 ORDER BY queue_order
+                 LIMIT ?2",
+            )
+            .map_err(map_storage_error)?;
+        let mut rows = statement
+            .query(rusqlite::params![LOCAL_SCOPE, fetch_limit])
+            .map_err(map_storage_error)?;
+        let mut unresolved_evidence = 0_u64;
+        let mut unresolved_bytes = 0_u64;
+        while let Some(row) = rows.next().map_err(map_storage_error)? {
+            if unresolved_evidence >= maximum_items {
+                return Err(EvidenceQueueError::UsageLimitExceeded);
+            }
+            let stored_byte_size = row.get::<_, String>(0).map_err(map_storage_error)?;
+            let byte_size = parse_u64_column(&stored_byte_size, 0).map_err(map_storage_error)?;
+            unresolved_evidence = unresolved_evidence
+                .checked_add(1)
+                .ok_or(EvidenceQueueError::StorageCorrupt)?;
+            unresolved_bytes = unresolved_bytes
+                .checked_add(byte_size)
+                .ok_or(EvidenceQueueError::StorageCorrupt)?;
+        }
+        Ok(EvidenceQueueUsage {
+            unresolved_evidence,
+            unresolved_bytes,
+        })
     }
 
     /// Production Evidence admission is unavailable until M1-005 defines its

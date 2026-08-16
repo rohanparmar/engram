@@ -27,7 +27,21 @@ test_target_for() {
       ;;
     postgres_sync_replays_exact_operation_and_conflicts_on_digest \
       |postgres_sync_supersedes_concurrent_streams_before_effects \
-      |postgres_sync_failure_rolls_back_event_receipt_and_cursor)
+      |postgres_sync_failure_rolls_back_event_receipt_and_cursor \
+      |postgres_runtime_observations_are_append_only_and_forward_ordered \
+      |postgres_runtime_replay_rejects_malformed_stored_canonical_body \
+      |postgres_runtime_replay_rejects_tampered_stored_indexed_field \
+      |postgres_runtime_goodbye_and_heartbeat_race_is_serialized \
+      |postgres_runtime_direct_goodbye_inserts_serialize_before_close_check \
+      |postgres_runtime_direct_inserts_require_heartbeat_first_and_contiguous_revision \
+      |postgres_runtime_direct_insert_recorded_at_is_server_stamped \
+      |postgres_runtime_writer_enforces_robot_boot_row_budget \
+      |postgres_runtime_writer_enforces_robot_boot_byte_budget \
+      |postgres_runtime_rejects_wildcard_purpose_rows \
+      |postgres_runtime_rejects_concrete_rows_on_wildcard_sessions \
+      |postgres_runtime_rejects_rows_with_mismatched_session_purpose \
+      |postgres_inspector_rejects_runtime_body_column_and_digest_mismatch \
+      |postgres_inspector_rejects_malformed_goodbye_before_offline_projection)
       printf 'sync_postgres\n'
       ;;
     evidence_ticket_requires_exact_parent_and_replays_exact_issue \
@@ -53,7 +67,8 @@ test_target_for() {
       printf 'sync_local_service\n'
       ;;
     edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effect \
-      |edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effect)
+      |edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effect \
+      |wildcard_sync_client_transfers_event_and_evidence_without_runtime_observation)
       printf 'edge_sync_local_service\n'
       ;;
     workload_certificate_rotation_preserves_edge_and_hub_sync_state)
@@ -189,6 +204,20 @@ default_tests=(
   postgres_sync_replays_exact_operation_and_conflicts_on_digest
   postgres_sync_supersedes_concurrent_streams_before_effects
   postgres_sync_failure_rolls_back_event_receipt_and_cursor
+  postgres_runtime_observations_are_append_only_and_forward_ordered
+  postgres_runtime_replay_rejects_malformed_stored_canonical_body
+  postgres_runtime_replay_rejects_tampered_stored_indexed_field
+  postgres_runtime_goodbye_and_heartbeat_race_is_serialized
+  postgres_runtime_direct_goodbye_inserts_serialize_before_close_check
+  postgres_runtime_direct_inserts_require_heartbeat_first_and_contiguous_revision
+  postgres_runtime_direct_insert_recorded_at_is_server_stamped
+  postgres_runtime_writer_enforces_robot_boot_row_budget
+  postgres_runtime_writer_enforces_robot_boot_byte_budget
+  postgres_runtime_rejects_wildcard_purpose_rows
+  postgres_runtime_rejects_concrete_rows_on_wildcard_sessions
+  postgres_runtime_rejects_rows_with_mismatched_session_purpose
+  postgres_inspector_rejects_runtime_body_column_and_digest_mismatch
+  postgres_inspector_rejects_malformed_goodbye_before_offline_projection
   evidence_ticket_requires_exact_parent_and_replays_exact_issue
   evidence_ticket_rejects_current_scope_event_with_mismatched_descriptor
   evidence_upload_observation_and_durability_are_distinct_and_idempotent
@@ -203,6 +232,7 @@ default_tests=(
   generated_sync_client_replays_exact_batch_and_closes_cleanly
   edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effect
   edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effect
+  wildcard_sync_client_transfers_event_and_evidence_without_runtime_observation
   workload_certificate_rotation_preserves_edge_and_hub_sync_state
 )
 if (( $# > 0 )); then

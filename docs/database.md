@@ -292,6 +292,71 @@ sentinel for each of six history domains and returns the existing resource-
 limit error above 16,384 instead of scanning an unbounded history or publishing
 partial counts.
 
+Hub migration `0025_hub_sync_runtime_observations.sql` adds the append-only
+source ledger for accepted Edge heartbeats and explicit clean Goodbyes. Each
+row is bound to the exact tenant/site/robot/boot, active Hub session and epoch,
+producer revision, message identity and operation digest. The Hub stores the
+validated canonical body wire together with the Edge observation timestamp and
+a server-stamped `recorded_at`; it does not reconstruct the runtime snapshot
+from nullable projection columns. The server derives transport provenance as
+either `LOCAL_DEVELOPMENT_ONLY` or `WORKLOAD_MTLS` from the authenticated
+stream context. A client field cannot promote that provenance. At stream
+admission, runtime observations require one concrete purpose; wildcard Sync
+sessions remain valid for other lanes but cannot append runtime rows. The Hub
+rejects that capture before database access, and the unpublished migration's
+singleton-purpose constraint independently rejects a direct wildcard insert.
+The insert trigger resolves the referenced session and requires its purpose to
+be concrete and exactly equal to the row purpose, preventing a concrete row
+from borrowing a wildcard or different-purpose session identity.
+Live mTLS authentication at stream admission remains enforced by the workload-identity
+wrapper; this does not make the persisted row independently cryptographically
+attested. The Inspector/API maps the stored `WORKLOAD_MTLS` value to
+`authentication: HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED` rather than the stale
+`WORKLOAD_MTLS_AUTHENTICATED` label. The explicitly unattested label is
+deliberately truthful because `engram_app` is SQL-capable with scoped `SELECT, INSERT`
+privileges: RLS, foreign keys, canonical digests, constraints, and immutable
+triggers enforce database consistency, but do not prove row origin with a
+signature or key lifecycle.
+
+The writer serializes capacity checks under the same exact robot-boot advisory
+lock as lifecycle ordering. One visible-purpose boot may retain at most 16,384
+runtime observations and 16 MiB of aggregate canonical bodies across all of its
+sessions. Exact message replay is resolved before the capacity check and remains
+available at the boundary; the next new Hub write returns terminal, non-retryable
+sync backpressure. The database trigger enforces the same bounds for direct
+application-role inserts. A new robot boot starts a new bounded history; future
+retention or summary policy must be forward-only and must not rewrite these
+append-only observations.
+
+The runtime writer validates the retained canonical body and every duplicated
+column before returning an exact replay; a matching digest alone cannot turn
+hostile stored bytes into `Replayed`. The close invariant has a partial unique
+index over `(tenant_id, site_id, robot_id, robot_boot_id, session_id,
+session_epoch)` for `observation_kind = 'GOODBYE'`. The trigger and Hub writer
+use the same transaction-scoped Scope advisory lock and lock order, preserving
+the stronger no-heartbeat-after-close rule under concurrent app-role writes.
+This is consistency protection, not independent attestation.
+
+Independent attestation is deferred until an accepted downstream contract
+requires a retained observation to be verified outside the live stream as
+cryptographic evidence, especially before it can influence a protected
+action. That change requires accepted M3-006/M0-011 key issuance, rotation,
+revocation, and verification semantics plus signer/key identity, a signature
+over the canonical digest, and a verification receipt/status. Existing rows
+must remain recorded-profile rows and cannot be reinterpreted as attested.
+
+Message replay with the same scoped identity and digest returns the retained
+row only after canonical-body and duplicated-column validation. Message/digest
+conflict, revision reuse, a non-increasing revision, a stale lease, or any
+append after a persisted Goodbye fails closed. The
+application role may select rows for replay and insert through the scoped
+writer, but forced RLS and singleton-purpose constraints keep every operation
+inside the installed transaction context. Mutation triggers reject update,
+delete, and truncate. Purpose/session/revision indexes support the bounded
+Inspector reader; they are access paths, not a mutable current-state table.
+Transport loss creates no row, and neither `recorded_at` nor an old heartbeat
+is an inferred present-tense liveness fact.
+
 Before applying migration `0024` to a database that may contain privileged or
 pre-candidate writes, run this read-only preflight with the same bounded
 superuser migration connection. Zero returned rows is the required result:
@@ -448,7 +513,7 @@ required.
 ## Snapshot and release evidence
 
 The deterministic `db/schema.sql` snapshot reflects migrations `0001` through
-`0024`. Migration `0018_schema_snapshot_normalization.sql` re-declares three
+`0025`. Migration `0018_schema_snapshot_normalization.sql` re-declares three
 semantically identical check constraints with PostgreSQL's stored expanded
 comparisons so a schema-only dump is byte-identical after restore. It changes no
 accepted bound or runtime permission. Migration `0019_hub_sync_sessions.sql`
@@ -464,7 +529,15 @@ partial covering index for the bounded rejected/quarantined Event-result reason
 projection and validates its canonical one-dimensional single-purpose writer
   invariant. Migration `0024_hub_sync_inspector_history_bounds.sql` extends that
   canonical writer invariant to the active manifest and fleet-history
-  relations and adds the purpose-aware access paths described above.
+  relations and adds the purpose-aware access paths described above. Migration
+  `0025_hub_sync_runtime_observations.sql` adds the immutable, scoped runtime
+  observation source and its bounded Inspector access paths without adding a
+  liveness-expiry policy or physical-action authority. It includes the
+  one-Goodbye partial unique index and shared advisory-lock ordering described
+  above. The candidate migration was amended before publication and its
+  manifest and canonical schema snapshot were regenerated. After publication,
+  any change requires a forward-only migration; retained rows must never be
+  deleted or silently repaired.
 
 The checked-in snapshot is regenerated from migrations and restored to a
 separate empty database within the same PostgreSQL cluster. Roles are

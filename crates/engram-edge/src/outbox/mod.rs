@@ -13,9 +13,10 @@ use std::path::Path;
 use std::time::Duration;
 
 use rusqlite::ffi::ErrorCode;
-#[cfg(test)]
 use rusqlite::params;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior};
+
+use crate::sync::protocol::LocalSyncScope;
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 const LOCAL_DEVELOPMENT_SCOPE: &str = "LOCAL_DEVELOPMENT_ONLY";
@@ -37,6 +38,8 @@ const REQUIRED_TRIGGERS: [&str; 4] = [
 
 /// Maximum number of event envelopes returned or reconciled in one operation.
 pub const MAX_EVENT_BATCH: usize = 64;
+/// Maximum number of unresolved events reported in one runtime observation.
+pub const MAX_RUNTIME_OBSERVATION_EVENTS: usize = 16_384;
 
 /// Explicit retained-event thresholds supplied by daemon configuration.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -156,6 +159,8 @@ pub enum OutboxError {
     HubReceiptConflict,
     /// Another `SQLite` writer held the queue beyond the bounded timeout.
     Busy,
+    /// The scoped runtime-observation backlog exceeded its bounded report size.
+    UsageLimitExceeded,
     /// The filesystem could not durably extend the queue.
     DiskFull,
     /// `SQLite` reported corrupt or non-database storage.
@@ -176,6 +181,7 @@ impl OutboxError {
             Self::HubDurabilityAuthorityUnavailable => "HUB_DURABILITY_AUTHORITY_UNAVAILABLE",
             Self::HubReceiptConflict => "HUB_RECEIPT_CONFLICT",
             Self::Busy => "BUSY",
+            Self::UsageLimitExceeded => "USAGE_LIMIT_EXCEEDED",
             Self::DiskFull => "DISK_FULL",
             Self::StorageCorrupt => "STORAGE_CORRUPT",
             Self::StorageFailure => "STORAGE_FAILURE",
@@ -236,6 +242,69 @@ impl EventOutbox {
         engram_ledger::validate_existing_offline_queue_schema(path)
             .map_err(|error| map_ledger_validation_error(&error))?;
         Ok(Self { connection })
+    }
+
+    /// Counts exact production-eligible Event envelopes for one local Sync
+    /// Scope without classifying pressure.
+    ///
+    /// A local-development-only acknowledgement is not Hub durability
+    /// authority, so the scheduler and this backlog both retain that Event
+    /// until an accepted production receipt exists.
+    ///
+    /// # Errors
+    ///
+    /// Returns `UsageLimitExceeded` above 16,384 scoped rows, the underlying
+    /// storage error, or `StorageCorrupt` when a count or byte total cannot be
+    /// represented safely.
+    pub fn usage(&self, scope: &LocalSyncScope) -> Result<OutboxUsage, OutboxError> {
+        let tenant_id = scope.tenant_id();
+        let site_id = scope.site_id();
+        let robot_id = scope.robot_id();
+        let robot_boot_id = scope.robot_boot_id();
+        let mut statement = self.connection.prepare(
+            "SELECT length(event.protobuf)
+             FROM edge_event_outbox_v1 AS queued
+             JOIN edge_events_v1 AS event ON event.event_id = queued.event_id
+             WHERE (queued.ack_receipt_id IS NULL
+                    OR queued.ack_scope = 'LOCAL_DEVELOPMENT_ONLY')
+               AND event.tenant_id = ?1
+               AND event.site_id = ?2
+               AND event.robot_id = ?3
+               AND event.robot_boot_id = ?4
+             ORDER BY queued.queue_order
+             LIMIT ?5",
+        )?;
+        let mut rows = statement.query(params![
+            tenant_id.as_slice(),
+            site_id.as_slice(),
+            robot_id.as_slice(),
+            robot_boot_id.as_slice(),
+            i64::try_from(MAX_RUNTIME_OBSERVATION_EVENTS + 1)
+                .map_err(|_| OutboxError::InvalidLimit)?,
+        ])?;
+        let mut retained_events = 0_usize;
+        let mut retained_bytes = 0_u64;
+        while let Some(row) = rows.next()? {
+            retained_events = retained_events
+                .checked_add(1)
+                .ok_or(OutboxError::StorageCorrupt)?;
+            if retained_events > MAX_RUNTIME_OBSERVATION_EVENTS {
+                return Err(OutboxError::UsageLimitExceeded);
+            }
+            let event_bytes: i64 = row.get(0)?;
+            let event_bytes: u64 = event_bytes
+                .try_into()
+                .map_err(|_| OutboxError::StorageCorrupt)?;
+            retained_bytes = retained_bytes
+                .checked_add(event_bytes)
+                .ok_or(OutboxError::StorageCorrupt)?;
+        }
+        Ok(OutboxUsage {
+            retained_events: retained_events
+                .try_into()
+                .map_err(|_| OutboxError::StorageCorrupt)?,
+            retained_bytes,
+        })
     }
 
     /// Repairs at most `max_events` pre-trigger or crash-gap ledger rows.
@@ -634,14 +703,58 @@ mod tests {
         (temporary, path, outbox)
     }
 
+    fn v7(seed: u8) -> [u8; 16] {
+        let mut value = [seed; 16];
+        value[6] = 0x70 | (seed & 0x0f);
+        value[8] = 0x80 | (seed & 0x3f);
+        value
+    }
+
+    fn test_scope(seed: u8) -> LocalSyncScope {
+        LocalSyncScope::try_new(
+            v7(seed),
+            v7(seed.wrapping_add(1)),
+            v7(seed.wrapping_add(2)),
+            v7(seed.wrapping_add(3)),
+        )
+        .expect("test Scope uses UUIDv7 identities")
+    }
+
     fn insert_event(path: &Path, id: u8, retention_class: i32, protobuf: &[u8]) {
+        insert_event_for_scope(path, id, retention_class, protobuf, &test_scope(1));
+    }
+
+    fn insert_event_for_scope(
+        path: &Path,
+        id: u8,
+        retention_class: i32,
+        protobuf: &[u8],
+        scope: &LocalSyncScope,
+    ) {
         let connection = Connection::open(path).expect("test database opens");
-        let event_id = [id; 16];
-        let tenant_id = [1_u8; 16];
-        let site_id = [2_u8; 16];
+        insert_event_row(
+            &connection,
+            [id; 16],
+            u64::from(id),
+            retention_class,
+            protobuf,
+            scope,
+        );
+    }
+
+    fn insert_event_row(
+        connection: &Connection,
+        event_id: [u8; 16],
+        source_sequence: u64,
+        retention_class: i32,
+        protobuf: &[u8],
+        scope: &LocalSyncScope,
+    ) {
+        let tenant_id = scope.tenant_id();
+        let site_id = scope.site_id();
         let source_actor_id = [3_u8; 16];
-        let robot_id = [4_u8; 16];
-        let robot_boot_id = [5_u8; 16];
+        let robot_id = scope.robot_id();
+        let robot_boot_id = scope.robot_boot_id();
         let trace_id = [6_u8; 16];
         let content_hash = [7_u8; 32];
         let schema_receipt = [8_u8; 161];
@@ -677,8 +790,8 @@ mod tests {
                     source_actor_id.as_slice(),
                     robot_id.as_slice(),
                     robot_boot_id.as_slice(),
-                    format!("{id:020}"),
-                    i64::from(id),
+                    format!("{source_sequence:020}"),
+                    i64::try_from(source_sequence).expect("test sequence fits SQLite"),
                     trace_id.as_slice(),
                     content_hash.as_slice(),
                     retention_class,
@@ -690,6 +803,31 @@ mod tests {
                 ],
             )
             .expect("valid test event inserts");
+    }
+
+    fn insert_many_events_for_scope(
+        path: &Path,
+        first_sequence: u64,
+        count: usize,
+        scope: &LocalSyncScope,
+    ) {
+        let connection = Connection::open(path).expect("test database opens");
+        connection
+            .execute_batch("BEGIN IMMEDIATE")
+            .expect("test transaction starts");
+        for sequence in first_sequence
+            ..=first_sequence
+                .checked_add(u64::try_from(count).expect("test count fits u64") - 1)
+                .expect("test sequence range fits u64")
+        {
+            let mut event_id = [0_u8; 16];
+            event_id[..8].copy_from_slice(&sequence.to_be_bytes());
+            event_id[8..].copy_from_slice(&sequence.to_le_bytes());
+            insert_event_row(&connection, event_id, sequence, 2, &[0x42], scope);
+        }
+        connection
+            .execute_batch("COMMIT")
+            .expect("test transaction commits");
     }
 
     #[test]
@@ -748,6 +886,16 @@ mod tests {
         let exact = LocalDevelopmentOnlyHubDurabilityProof::for_tests([3; 16], [0x53; 16]);
         let conflicting = LocalDevelopmentOnlyHubDurabilityProof::for_tests([3; 16], [0x54; 16]);
 
+        assert_eq!(
+            outbox
+                .usage(&test_scope(1))
+                .expect("unresolved usage is readable"),
+            OutboxUsage {
+                retained_events: 1,
+                retained_bytes: 1,
+            }
+        );
+
         outbox
             .record_hub_durability_local_development_only(&exact)
             .expect("test-only exact acknowledgement commits");
@@ -764,6 +912,15 @@ mod tests {
                 locally_durable: true,
                 acknowledgement: EventAcknowledgement::LocalDevelopmentOnly,
                 reclaimable: false,
+            }
+        );
+        assert_eq!(
+            outbox
+                .usage(&test_scope(1))
+                .expect("production-retry usage is readable"),
+            OutboxUsage {
+                retained_events: 1,
+                retained_bytes: 1,
             }
         );
         assert_eq!(
@@ -857,6 +1014,59 @@ mod tests {
             outbox.reconcile_durable_events(0),
             Err(OutboxError::InvalidLimit)
         );
+    }
+
+    #[test]
+    fn usage_is_scoped_to_the_exact_local_sync_scope() {
+        let (_temporary, path, mut outbox) = open_shared_outbox();
+        let first = test_scope(1);
+        let second = test_scope(20);
+        insert_event_for_scope(&path, 9, 2, &[0x09], &first);
+        insert_event_for_scope(&path, 10, 2, &[0x0a, 0x0b], &second);
+        outbox
+            .record_hub_durability_local_development_only(
+                &LocalDevelopmentOnlyHubDurabilityProof::for_tests([10; 16], [0x5a; 16]),
+            )
+            .expect("other-Scope local acknowledgement commits");
+
+        assert_eq!(
+            outbox.usage(&first).expect("first Scope usage is readable"),
+            OutboxUsage {
+                retained_events: 1,
+                retained_bytes: 1,
+            }
+        );
+        assert_eq!(
+            outbox
+                .usage(&second)
+                .expect("second Scope usage is readable"),
+            OutboxUsage {
+                retained_events: 1,
+                retained_bytes: 2,
+            }
+        );
+    }
+
+    #[test]
+    fn usage_fails_closed_at_the_bounded_runtime_observation_sentinel() {
+        let (_temporary, path, outbox) = open_shared_outbox();
+        let scope = test_scope(40);
+        insert_many_events_for_scope(&path, 1, MAX_RUNTIME_OBSERVATION_EVENTS, &scope);
+        assert_eq!(
+            outbox.usage(&scope).expect("the exact bound is reportable"),
+            OutboxUsage {
+                retained_events: MAX_RUNTIME_OBSERVATION_EVENTS as u64,
+                retained_bytes: MAX_RUNTIME_OBSERVATION_EVENTS as u64,
+            }
+        );
+
+        insert_many_events_for_scope(
+            &path,
+            (MAX_RUNTIME_OBSERVATION_EVENTS + 1) as u64,
+            1,
+            &scope,
+        );
+        assert_eq!(outbox.usage(&scope), Err(OutboxError::UsageLimitExceeded));
     }
 
     #[test]

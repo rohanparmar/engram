@@ -2395,7 +2395,78 @@ pub struct SyncTombstone {
     #[prost(string, tag="6")]
     pub completion_state: ::prost::alloc::string::String,
 }
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EdgeRuntimeBacklog {
+    #[prost(enumeration="EdgeRuntimeObservationStatus", tag="1")]
+    pub status: i32,
+    #[prost(uint64, tag="2")]
+    pub unresolved_count: u64,
+    #[prost(uint64, tag="3")]
+    pub unresolved_bytes: u64,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EdgeRuntimeDisk {
+    #[prost(enumeration="EdgeRuntimeObservationStatus", tag="1")]
+    pub status: i32,
+    #[prost(uint64, optional, tag="2")]
+    pub available_disk_bytes: ::core::option::Option<u64>,
+}
+/// A reason retains the complete bounded source-owned M3-010 fact. The text
+/// fields are static guidance/recovery labels, not a Hub-generated diagnosis.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EdgeRuntimeDegradedReason {
+    #[prost(enumeration="EdgeRuntimeDegradedReasonCode", tag="1")]
+    pub code: i32,
+    #[prost(enumeration="EdgeRuntimeDegradedMode", tag="2")]
+    pub minimum_mode: i32,
+    #[prost(string, tag="3")]
+    pub guidance: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub recovery_condition: ::prost::alloc::string::String,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EdgeRuntimeOperationalEnvelope {
+    #[prost(enumeration="EdgeRuntimeDurableCapturePosture", tag="1")]
+    pub durable_capture: i32,
+    #[prost(enumeration="EdgeRuntimeMemoryReadPosture", tag="2")]
+    pub memory_reads: i32,
+    #[prost(enumeration="EdgeRuntimeVerificationPosture", tag="3")]
+    pub verification: i32,
+    #[prost(enumeration="EdgeRuntimeProtectedActionPosture", tag="4")]
+    pub protected_actions: i32,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct EdgeRuntimeDegradedSnapshot {
+    #[prost(enumeration="EdgeRuntimeDegradedMode", tag="1")]
+    pub mode: i32,
+    #[prost(uint64, tag="2")]
+    pub generation: u64,
+    #[prost(message, repeated, tag="3")]
+    pub reasons: ::prost::alloc::vec::Vec<EdgeRuntimeDegradedReason>,
+    #[prost(message, optional, tag="4")]
+    pub envelope: ::core::option::Option<EdgeRuntimeOperationalEnvelope>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EdgeRuntimeDeclaredArtifact {
+    #[prost(message, optional, tag="1")]
+    pub artifact: ::core::option::Option<ArtifactVersion>,
+    #[prost(enumeration="EdgeRuntimeArtifactStatus", tag="2")]
+    pub status: i32,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct EdgeRuntimeObservation {
+    #[prost(message, optional, tag="1")]
+    pub event_backlog: ::core::option::Option<EdgeRuntimeBacklog>,
+    #[prost(message, optional, tag="2")]
+    pub evidence_backlog: ::core::option::Option<EdgeRuntimeBacklog>,
+    #[prost(message, optional, tag="3")]
+    pub disk: ::core::option::Option<EdgeRuntimeDisk>,
+    #[prost(message, optional, tag="4")]
+    pub degraded: ::core::option::Option<EdgeRuntimeDegradedSnapshot>,
+    #[prost(message, repeated, tag="5")]
+    pub declared_artifacts: ::prost::alloc::vec::Vec<EdgeRuntimeDeclaredArtifact>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SyncHeartbeat {
     #[prost(message, optional, tag="1")]
     pub sent_at: ::core::option::Option<::prost_types::Timestamp>,
@@ -2408,6 +2479,10 @@ pub struct SyncHeartbeat {
     pub last_acknowledged_source_sequence: u64,
     #[prost(message, optional, tag="5")]
     pub cursor: ::core::option::Option<SyncCursor>,
+    #[prost(uint64, tag="6")]
+    pub producer_revision: u64,
+    #[prost(message, optional, tag="7")]
+    pub runtime_observation: ::core::option::Option<EdgeRuntimeObservation>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SyncBackpressure {
@@ -2458,6 +2533,10 @@ pub struct SyncGoodbye {
     pub safe_reason: ::prost::alloc::string::String,
     #[prost(bool, tag="2")]
     pub clean_shutdown: bool,
+    #[prost(uint64, tag="3")]
+    pub producer_revision: u64,
+    #[prost(message, optional, tag="4")]
+    pub observed_at: ::core::option::Option<::prost_types::Timestamp>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SyncMessage {
@@ -2890,6 +2969,310 @@ impl SyncDirectiveStatus {
             "SYNC_DIRECTIVE_STATUS_REJECTED" => Some(Self::Rejected),
             "SYNC_DIRECTIVE_STATUS_SUPERSEDED" => Some(Self::Superseded),
             "SYNC_DIRECTIVE_STATUS_EXPIRED" => Some(Self::Expired),
+            _ => None,
+        }
+    }
+}
+/// Runtime observation values are Edge-owned source facts. UNKNOWN means the
+/// producer cannot determine the value; NOT_REPORTED means the producer does
+/// not provide that observation. Neither state is an implicit zero.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum EdgeRuntimeObservationStatus {
+    Unspecified = 0,
+    Reported = 1,
+    Unknown = 2,
+    NotReported = 3,
+}
+impl EdgeRuntimeObservationStatus {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "EDGE_RUNTIME_OBSERVATION_STATUS_UNSPECIFIED",
+            Self::Reported => "EDGE_RUNTIME_OBSERVATION_STATUS_REPORTED",
+            Self::Unknown => "EDGE_RUNTIME_OBSERVATION_STATUS_UNKNOWN",
+            Self::NotReported => "EDGE_RUNTIME_OBSERVATION_STATUS_NOT_REPORTED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "EDGE_RUNTIME_OBSERVATION_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
+            "EDGE_RUNTIME_OBSERVATION_STATUS_REPORTED" => Some(Self::Reported),
+            "EDGE_RUNTIME_OBSERVATION_STATUS_UNKNOWN" => Some(Self::Unknown),
+            "EDGE_RUNTIME_OBSERVATION_STATUS_NOT_REPORTED" => Some(Self::NotReported),
+            _ => None,
+        }
+    }
+}
+/// These values mirror the accepted M3-010 degraded-mode taxonomy.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum EdgeRuntimeDegradedMode {
+    Unspecified = 0,
+    Normal = 1,
+    OfflineReady = 2,
+    VerifyOnly = 3,
+    AbstainProtected = 4,
+    SafeStopMemory = 5,
+}
+impl EdgeRuntimeDegradedMode {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "EDGE_RUNTIME_DEGRADED_MODE_UNSPECIFIED",
+            Self::Normal => "EDGE_RUNTIME_DEGRADED_MODE_NORMAL",
+            Self::OfflineReady => "EDGE_RUNTIME_DEGRADED_MODE_OFFLINE_READY",
+            Self::VerifyOnly => "EDGE_RUNTIME_DEGRADED_MODE_VERIFY_ONLY",
+            Self::AbstainProtected => "EDGE_RUNTIME_DEGRADED_MODE_ABSTAIN_PROTECTED",
+            Self::SafeStopMemory => "EDGE_RUNTIME_DEGRADED_MODE_SAFE_STOP_MEMORY",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "EDGE_RUNTIME_DEGRADED_MODE_UNSPECIFIED" => Some(Self::Unspecified),
+            "EDGE_RUNTIME_DEGRADED_MODE_NORMAL" => Some(Self::Normal),
+            "EDGE_RUNTIME_DEGRADED_MODE_OFFLINE_READY" => Some(Self::OfflineReady),
+            "EDGE_RUNTIME_DEGRADED_MODE_VERIFY_ONLY" => Some(Self::VerifyOnly),
+            "EDGE_RUNTIME_DEGRADED_MODE_ABSTAIN_PROTECTED" => Some(Self::AbstainProtected),
+            "EDGE_RUNTIME_DEGRADED_MODE_SAFE_STOP_MEMORY" => Some(Self::SafeStopMemory),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum EdgeRuntimeDegradedReasonCode {
+    Unspecified = 0,
+    HubDisconnected = 1,
+    PolicyMissing = 2,
+    PolicyStale = 3,
+    AuthorityMissing = 4,
+    AuthorityStale = 5,
+    RequiredModelUnavailable = 6,
+    CalibrationStale = 7,
+    EvidenceUnavailable = 8,
+    ClockUncertain = 9,
+    StorageConstrained = 10,
+    StorageCritical = 11,
+    SensorUnavailable = 12,
+    StateInvariantViolation = 13,
+}
+impl EdgeRuntimeDegradedReasonCode {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "EDGE_RUNTIME_DEGRADED_REASON_CODE_UNSPECIFIED",
+            Self::HubDisconnected => "EDGE_RUNTIME_DEGRADED_REASON_CODE_HUB_DISCONNECTED",
+            Self::PolicyMissing => "EDGE_RUNTIME_DEGRADED_REASON_CODE_POLICY_MISSING",
+            Self::PolicyStale => "EDGE_RUNTIME_DEGRADED_REASON_CODE_POLICY_STALE",
+            Self::AuthorityMissing => "EDGE_RUNTIME_DEGRADED_REASON_CODE_AUTHORITY_MISSING",
+            Self::AuthorityStale => "EDGE_RUNTIME_DEGRADED_REASON_CODE_AUTHORITY_STALE",
+            Self::RequiredModelUnavailable => "EDGE_RUNTIME_DEGRADED_REASON_CODE_REQUIRED_MODEL_UNAVAILABLE",
+            Self::CalibrationStale => "EDGE_RUNTIME_DEGRADED_REASON_CODE_CALIBRATION_STALE",
+            Self::EvidenceUnavailable => "EDGE_RUNTIME_DEGRADED_REASON_CODE_EVIDENCE_UNAVAILABLE",
+            Self::ClockUncertain => "EDGE_RUNTIME_DEGRADED_REASON_CODE_CLOCK_UNCERTAIN",
+            Self::StorageConstrained => "EDGE_RUNTIME_DEGRADED_REASON_CODE_STORAGE_CONSTRAINED",
+            Self::StorageCritical => "EDGE_RUNTIME_DEGRADED_REASON_CODE_STORAGE_CRITICAL",
+            Self::SensorUnavailable => "EDGE_RUNTIME_DEGRADED_REASON_CODE_SENSOR_UNAVAILABLE",
+            Self::StateInvariantViolation => "EDGE_RUNTIME_DEGRADED_REASON_CODE_STATE_INVARIANT_VIOLATION",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "EDGE_RUNTIME_DEGRADED_REASON_CODE_UNSPECIFIED" => Some(Self::Unspecified),
+            "EDGE_RUNTIME_DEGRADED_REASON_CODE_HUB_DISCONNECTED" => Some(Self::HubDisconnected),
+            "EDGE_RUNTIME_DEGRADED_REASON_CODE_POLICY_MISSING" => Some(Self::PolicyMissing),
+            "EDGE_RUNTIME_DEGRADED_REASON_CODE_POLICY_STALE" => Some(Self::PolicyStale),
+            "EDGE_RUNTIME_DEGRADED_REASON_CODE_AUTHORITY_MISSING" => Some(Self::AuthorityMissing),
+            "EDGE_RUNTIME_DEGRADED_REASON_CODE_AUTHORITY_STALE" => Some(Self::AuthorityStale),
+            "EDGE_RUNTIME_DEGRADED_REASON_CODE_REQUIRED_MODEL_UNAVAILABLE" => Some(Self::RequiredModelUnavailable),
+            "EDGE_RUNTIME_DEGRADED_REASON_CODE_CALIBRATION_STALE" => Some(Self::CalibrationStale),
+            "EDGE_RUNTIME_DEGRADED_REASON_CODE_EVIDENCE_UNAVAILABLE" => Some(Self::EvidenceUnavailable),
+            "EDGE_RUNTIME_DEGRADED_REASON_CODE_CLOCK_UNCERTAIN" => Some(Self::ClockUncertain),
+            "EDGE_RUNTIME_DEGRADED_REASON_CODE_STORAGE_CONSTRAINED" => Some(Self::StorageConstrained),
+            "EDGE_RUNTIME_DEGRADED_REASON_CODE_STORAGE_CRITICAL" => Some(Self::StorageCritical),
+            "EDGE_RUNTIME_DEGRADED_REASON_CODE_SENSOR_UNAVAILABLE" => Some(Self::SensorUnavailable),
+            "EDGE_RUNTIME_DEGRADED_REASON_CODE_STATE_INVARIANT_VIOLATION" => Some(Self::StateInvariantViolation),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum EdgeRuntimeDurableCapturePosture {
+    Unspecified = 0,
+    NoAdditionalRestriction = 1,
+    MetadataOnly = 2,
+    RefuseNewCanonicalWrites = 3,
+}
+impl EdgeRuntimeDurableCapturePosture {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_UNSPECIFIED",
+            Self::NoAdditionalRestriction => "EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_NO_ADDITIONAL_RESTRICTION",
+            Self::MetadataOnly => "EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_METADATA_ONLY",
+            Self::RefuseNewCanonicalWrites => "EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_REFUSE_NEW_CANONICAL_WRITES",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_UNSPECIFIED" => Some(Self::Unspecified),
+            "EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_NO_ADDITIONAL_RESTRICTION" => Some(Self::NoAdditionalRestriction),
+            "EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_METADATA_ONLY" => Some(Self::MetadataOnly),
+            "EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_REFUSE_NEW_CANONICAL_WRITES" => Some(Self::RefuseNewCanonicalWrites),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum EdgeRuntimeMemoryReadPosture {
+    Unspecified = 0,
+    NoAdditionalRestriction = 1,
+    RefuseMemoryDependent = 2,
+}
+impl EdgeRuntimeMemoryReadPosture {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "EDGE_RUNTIME_MEMORY_READ_POSTURE_UNSPECIFIED",
+            Self::NoAdditionalRestriction => "EDGE_RUNTIME_MEMORY_READ_POSTURE_NO_ADDITIONAL_RESTRICTION",
+            Self::RefuseMemoryDependent => "EDGE_RUNTIME_MEMORY_READ_POSTURE_REFUSE_MEMORY_DEPENDENT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "EDGE_RUNTIME_MEMORY_READ_POSTURE_UNSPECIFIED" => Some(Self::Unspecified),
+            "EDGE_RUNTIME_MEMORY_READ_POSTURE_NO_ADDITIONAL_RESTRICTION" => Some(Self::NoAdditionalRestriction),
+            "EDGE_RUNTIME_MEMORY_READ_POSTURE_REFUSE_MEMORY_DEPENDENT" => Some(Self::RefuseMemoryDependent),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum EdgeRuntimeVerificationPosture {
+    Unspecified = 0,
+    NotConfigured = 1,
+    NoAdditionalRestriction = 2,
+    Required = 3,
+    Unavailable = 4,
+    RefuseMemoryDependent = 5,
+}
+impl EdgeRuntimeVerificationPosture {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "EDGE_RUNTIME_VERIFICATION_POSTURE_UNSPECIFIED",
+            Self::NotConfigured => "EDGE_RUNTIME_VERIFICATION_POSTURE_NOT_CONFIGURED",
+            Self::NoAdditionalRestriction => "EDGE_RUNTIME_VERIFICATION_POSTURE_NO_ADDITIONAL_RESTRICTION",
+            Self::Required => "EDGE_RUNTIME_VERIFICATION_POSTURE_REQUIRED",
+            Self::Unavailable => "EDGE_RUNTIME_VERIFICATION_POSTURE_UNAVAILABLE",
+            Self::RefuseMemoryDependent => "EDGE_RUNTIME_VERIFICATION_POSTURE_REFUSE_MEMORY_DEPENDENT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "EDGE_RUNTIME_VERIFICATION_POSTURE_UNSPECIFIED" => Some(Self::Unspecified),
+            "EDGE_RUNTIME_VERIFICATION_POSTURE_NOT_CONFIGURED" => Some(Self::NotConfigured),
+            "EDGE_RUNTIME_VERIFICATION_POSTURE_NO_ADDITIONAL_RESTRICTION" => Some(Self::NoAdditionalRestriction),
+            "EDGE_RUNTIME_VERIFICATION_POSTURE_REQUIRED" => Some(Self::Required),
+            "EDGE_RUNTIME_VERIFICATION_POSTURE_UNAVAILABLE" => Some(Self::Unavailable),
+            "EDGE_RUNTIME_VERIFICATION_POSTURE_REFUSE_MEMORY_DEPENDENT" => Some(Self::RefuseMemoryDependent),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum EdgeRuntimeProtectedActionPosture {
+    Unspecified = 0,
+    NotConfigured = 1,
+    NoAdditionalRestriction = 2,
+    OfflineCapableOnly = 3,
+    IndependentVerificationRequired = 4,
+    AbstainOrDeny = 5,
+    RefuseMemoryDependent = 6,
+}
+impl EdgeRuntimeProtectedActionPosture {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_UNSPECIFIED",
+            Self::NotConfigured => "EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_NOT_CONFIGURED",
+            Self::NoAdditionalRestriction => "EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_NO_ADDITIONAL_RESTRICTION",
+            Self::OfflineCapableOnly => "EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_OFFLINE_CAPABLE_ONLY",
+            Self::IndependentVerificationRequired => "EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_INDEPENDENT_VERIFICATION_REQUIRED",
+            Self::AbstainOrDeny => "EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_ABSTAIN_OR_DENY",
+            Self::RefuseMemoryDependent => "EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_REFUSE_MEMORY_DEPENDENT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_UNSPECIFIED" => Some(Self::Unspecified),
+            "EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_NOT_CONFIGURED" => Some(Self::NotConfigured),
+            "EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_NO_ADDITIONAL_RESTRICTION" => Some(Self::NoAdditionalRestriction),
+            "EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_OFFLINE_CAPABLE_ONLY" => Some(Self::OfflineCapableOnly),
+            "EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_INDEPENDENT_VERIFICATION_REQUIRED" => Some(Self::IndependentVerificationRequired),
+            "EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_ABSTAIN_OR_DENY" => Some(Self::AbstainOrDeny),
+            "EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_REFUSE_MEMORY_DEPENDENT" => Some(Self::RefuseMemoryDependent),
+            _ => None,
+        }
+    }
+}
+/// This status intentionally has no installed/verified/activated values. The
+/// Edge can only assert the locally declared version at this seam.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum EdgeRuntimeArtifactStatus {
+    Unspecified = 0,
+    DeclaredAssertion = 1,
+}
+impl EdgeRuntimeArtifactStatus {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "EDGE_RUNTIME_ARTIFACT_STATUS_UNSPECIFIED",
+            Self::DeclaredAssertion => "EDGE_RUNTIME_ARTIFACT_STATUS_DECLARED_ASSERTION",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "EDGE_RUNTIME_ARTIFACT_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
+            "EDGE_RUNTIME_ARTIFACT_STATUS_DECLARED_ASSERTION" => Some(Self::DeclaredAssertion),
             _ => None,
         }
     }

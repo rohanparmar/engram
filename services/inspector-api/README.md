@@ -310,6 +310,17 @@ The bounded index reports Event result counts but explicitly marks detailed
 error reason codes as `NOT_INCLUDED`; reason drill-down remains part of formal
 M3-011 rather than being silently implied by the aggregate.
 
+### `GET /v2/sync`
+
+The v2 route uses the same capability, query-free/body-free request boundary,
+repeatable-read Scope, `no-store` cache policy, and fail-closed resource limits
+as v1. It preserves the v1 persisted-Hub-facts projection while additionally
+loading the bounded persisted runtime-observation domain. Runtime lifecycle
+facts are the only source for `ONLINE` or `OFFLINE`; missing or ambiguous
+observations remain `UNKNOWN`. The v1 route remains available unchanged for
+clients that require the draft-v1 response shape. Event-error drill-down stays
+on `/v1/sync/{robot_id}/boots/{robot_boot_id}/event-errors`.
+
 ### `POST /v1/events:append`
 
 The body is one raw `EventEnvelope` Protobuf with content type

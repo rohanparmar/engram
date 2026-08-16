@@ -22,7 +22,9 @@ This RFC proposes the first complete semantic contract for the unreleased
 - reconnect, sequence-gap, terminal-error, and graceful-close behavior;
 - capability, authority, lifetime, and acknowledgement requirements for
   Evidence tickets and backpressure directives; and
-- transport-only handling for snapshots and versioned artifact packages.
+- transport-only handling for snapshots and versioned artifact packages; and
+- a bounded M3-011D runtime-observation fact path with explicit lifecycle,
+  provenance, read-bound, liveness, and Authority limits.
 
 The current Protobuf package, service, method, fields, enum values, and oneof
 arms remain allocated by the append-only Draft compatibility baseline. This
@@ -174,8 +176,12 @@ octets with no build metadata and requires each numeric core component to fit
 an unsigned 64-bit integer. The Hub forms the exact string intersection
 within its configured compatible major, selects the highest SemVer precedence,
 and returns it in `SyncHelloAck.selected_version`. The current repository
-advertises only `1.0.0-draft.1` and remains `DRAFT_NOT_RELEASED`. The deprecated
-top-level string version fields are not candidate negotiation authority.
+advertises `1.0.0-draft.2` followed by legacy `1.0.0-draft.1`; both remain
+`DRAFT_NOT_RELEASED`. Exact selected `.2` requires and persists the additive
+runtime heartbeat/Goodbye fields. Exact selected `.1` requires the legacy
+additive-default shape and creates no runtime-observation row. Same-major
+compatibility alone never enables those fields. The deprecated top-level string
+version fields are not candidate negotiation authority.
 
 Major-version compatibility is a necessary preflight, not negotiation. The
 existing same-major helper does not authorize an arbitrary same-major peer. If
@@ -342,7 +348,106 @@ Whether one stream may drain Events from older boot sessions, and the ordering
 among multiple boot backlogs, remain unresolved. A current boot assertion must
 not be treated as authority over all historical boots.
 
-### 8. Evidence manifest and upload boundary
+### 8. Runtime observations and lifecycle
+
+M3-011D adds a bounded `EdgeRuntimeObservation` to an Edge-originated
+`SyncHeartbeat` and records explicit lifecycle facts from `SyncGoodbye`. The
+observation reports source facts for the Event outbox, optional Evidence queue,
+available bytes on the filesystem containing the Edge ledger, the accepted
+M3-010 degraded-mode snapshot, and the canonical local artifact assertions
+already offered during `HELLO`. Event usage is scoped to the exact
+tenant/site/robot/boot and bounded before any Event body materialization; an
+over-limit or unavailable observer is explicitly `UNKNOWN`. Queue counts and
+bytes and available disk bytes are observations only: the Hub applies no
+pressure threshold and manufactures no health classification. A subsystem
+outside local configuration is `NOT_REPORTED`; both differ from a reported
+zero. The Edge reads at most the 16,385-row sentinel and reports `UNKNOWN`
+above the exact 16,384-item observation ceiling.
+
+The Inspector projection is also bounded: it preflights at most 16,384
+retained runtime rows and an aggregate 16 MiB of canonical body bytes before
+materializing any body. Exceeding either ceiling fails the complete response;
+it never publishes a partial fleet projection. The projection is additive at
+HTTP: the existing `/v1/sync` response remains Hub-facts-only, while runtime
+connectivity, queue/disk, degraded, and declared-artifact facts belong on the
+Draft `/v2/sync` surface. This preserves the v1 response and does not claim a
+released EMP or Protobuf compatibility guarantee.
+
+The first accepted heartbeat in a negotiated local sync session uses producer
+revision `1`. Every subsequent new fact uses exactly the previous maximum plus
+one, with checked arithmetic before persistence; the explicit clean
+`SyncGoodbye` follows the last accepted fact. Exact scoped message-identity and
+digest replay is resolved before new-fact revision checks, and an exact replay
+returns the retained fact without advancing the maximum. Revision reuse, gaps,
+decreases, overflow, changed content under an existing identity, observations
+after `Goodbye`, and a superseded lease fail closed. Abrupt connection loss
+appends no `Goodbye`.
+
+Runtime diagnostic text, including `SyncGoodbye.safe_reason` and degraded
+guidance/recovery text, is printable ASCII only: every byte is in `0x20..0x7e`
+and the UTF-8 byte length is at most 1,024. Invalid text is rejected before it
+can be persisted or projected. This bound does not turn transport loss into a
+synthetic lifecycle fact.
+
+Inspector lifecycle words have narrow evidence bases:
+
+- `ONLINE` means the exact active session has a persisted accepted heartbeat,
+  shown with both its source observation time and Hub record time. It does not
+  claim that the robot is reachable now.
+- `OFFLINE` means the exact active session has a persisted explicit clean
+  `Goodbye`. Its preceding heartbeat may explain the last runtime snapshot but
+  does not change the close fact.
+- `UNKNOWN` covers no active-session observation, abrupt loss, an ambiguous
+  multi-boot robot, and invalid or conflicting retained state. Elapsed time,
+  head-update time, and source timestamps never synthesize `OFFLINE`.
+
+Plaintext observations retain `LOCAL_DEVELOPMENT_ONLY`. A live stream accepted
+by the workload-authentication wrapper stores the server-owned
+`transport_profile=WORKLOAD_MTLS`; the M3-011D Inspector/API renders
+`profile: WORKLOAD_MTLS` with
+`authentication: HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED`.
+The Draft rendered authentication label changes from
+`WORKLOAD_MTLS_AUTHENTICATED` to
+`HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED`; the stored
+database value and `profile: WORKLOAD_MTLS` remain unchanged. Because this
+surface is `DRAFT_NOT_RELEASED`, callers matching the old literal must update,
+but no released EMP or Protobuf compatibility promise changes. The live
+certificate check at stream admission does not close M3-006's production
+identity and key-lifecycle acceptance.
+That label means only that the Hub recorded the observation after live stream
+admission. It is not independent cryptographic attestation of the canonical
+observation against the SQL-capable application role. RLS, scoped writes,
+immutable triggers, and operation digests provide database consistency, not
+signer-origin proof. Artifact entries remain `DECLARED_ASSERTION`; they do not
+prove installed, verified, staged, or activated state.
+
+The append path bounds visible-purpose history for one exact robot boot across
+sessions to 16,384 observations and 16 MiB of aggregate canonical bodies. The
+Hub and the direct-SQL trigger enforce the same budget under the Scope lock;
+exact replay remains available at the boundary, while a new over-limit write is
+terminal non-retryable `SYNC_BACKPRESSURE`. The preserved `/v1/sync` preflight
+does not depend on this additive runtime domain, and `/v2/sync` selects only the
+bounded active session. A later retention/summary design must be forward-only.
+Runtime observations require one concrete purpose: the Hub rejects wildcard
+capture and the unpublished table constraint rejects direct wildcard inserts.
+This prevents one cross-purpose row from bypassing or forcing an unbounded scan
+of every concrete visible-purpose budget. The direct-SQL trigger additionally
+requires the referenced session to carry the same concrete purpose as the row,
+so a concrete observation cannot be attached to a wildcard or different-purpose
+session. Wildcard sessions select the highest exact mutual version without the
+runtime feature—currently Draft `.1`—and retain their existing Event and
+Evidence behavior.
+
+This slice records authenticated session lifecycle, not continuous presence or
+a stale/expiry lease. The daemon does not open an idle stream solely to refresh
+heartbeat state. Any heartbeat cadence, reachability expiry, or liveness lease
+requires a separate accepted contract; retained facts must not be
+reinterpreted as present-tense reachability. Retry and Pause remain outside
+this read contract and require a separately authorized, append-only, audited
+command path. Runtime transport provenance never grants physical-action
+Authority.
+
+### 9. Evidence manifest and upload boundary
 
 `EvidenceManifest.descriptors` advertises descriptor-only metadata; the legacy
 full-object field is deprecated. `EvidenceManifestAck.results` reports, per
@@ -369,7 +474,7 @@ production workload identity. Until then, production Evidence ticket issuance
 and upload fail closed. `UPLOAD_COMPLETED` does not make an object
 `RECLAIMABLE`.
 
-### 9. Snapshots and artifact packages
+### 10. Snapshots and artifact packages
 
 `SNAPSHOT_REQUEST` and `SNAPSHOT_CHUNK` transport bytes only. A completed
 transfer does not prove snapshot integrity, projection authority, atomic
@@ -402,7 +507,7 @@ invent deletion authority or prove propagation completion. Retention,
 redaction, deletion, consent, and completion-state semantics remain M13-003
 work and require the applicable human approval.
 
-### 10. Backpressure
+### 11. Backpressure
 
 Only an authenticated Hub may issue `BACKPRESSURE`. `SyncBackpressure` now
 carries directive ID, monotonically ordered revision, lane, expiry, optional
@@ -434,7 +539,7 @@ semantic Event metadata retain their specified priority. No backpressure
 directive can authorize silent Event loss, weaken a safety decision, or delete
 payload under stale or absent retention authority.
 
-### 11. Errors, message identity, and diagnostics
+### 12. Errors, message identity, and diagnostics
 
 Every consequential message carries a trace ID. Trace IDs, message IDs, error
 details, receipt identifiers, and metric labels must remain bounded and must not
@@ -482,15 +587,22 @@ item receipt.
 This RFC does not release the descriptor. The candidate adds the types and
 fields described above, deprecates unsafe scalar cursor, typed Event, full
 Evidence-object, and `apply_immediately` fields, regenerates bindings, and
-records append-only Draft baseline 4. Every earlier and new allocation remains
-allocated and preserved; `reserved` applies only after a field or name is
-removed. Candidate allocation is compatibility evidence, not semantic RFC
-acceptance or production authority.
+records append-only Draft compatibility history. Historical sync checkpoint
+`0004-sync-protocol.binpb` remains preserved; the current additive M3-011D
+checkpoint is sequence 7,
+`proto/compatibility/draft-baselines/0007-sync-runtime-observation.binpb`,
+with its entry in `proto/compatibility/draft-baselines/manifest.jsonl`. Every
+earlier and new allocation remains allocated and preserved; `reserved` applies
+only after a field or name is removed. Candidate allocation is compatibility
+evidence, not semantic RFC acceptance or production authority.
 
 Old readers must preserve unknown fields when forwarding exact bytes or reject
 the unsupported capability; decode/re-encode is not lossless forwarding. New
 writers must not send an additive feature until the exact negotiated version
-authorizes it. The first implementation accepts only `COMPRESSION_NONE`.
+authorizes it. An Edge accepts the Hub's selected version only when it appears
+in both the exact Hello offer and the current local supported-version set; an
+arbitrary same-major value is not feature authority. The first implementation
+accepts only `COMPRESSION_NONE`.
 
 Any unavoidable breaking change requires an accepted RFC and a new versioned
 package or the migration required by the accepted compatibility policy. M12-001
@@ -551,10 +663,12 @@ Acceptance requires conformance fixtures that cover:
 Compatibility validation has two independent checks. Breaking comparison uses
 the target branch's latest immutable baseline, currently
 `0003-append-events-exact-wire.binpb`; appending a candidate descriptor cannot
-legalize a breaking change. Source/descriptor binding then proves the generated
-candidate equals `0004-sync-protocol.binpb` and its manifest hashes. Baseline 4
-is append-only candidate history, not accepted or released semantics. The
-eventual M3-012
+legalize a breaking change. Source/descriptor binding retains the historical
+sync checkpoint `0004-sync-protocol.binpb` and proves the current M3-011D
+candidate equals `0007-sync-runtime-observation.binpb` with manifest sequence 7
+and its hashes. Baseline 0004 remains historical candidate evidence; baseline
+0007 is the current additive checkpoint, not accepted or released semantics.
+The eventual M3-012
 matrix must prove 72-hour offline recovery, no acknowledged Event loss, no
 duplicate effects, and the reconnect/catch-up failure cases. Those results have
 not been observed by this RFC and are not claimed.
@@ -569,8 +683,9 @@ material.
 
 1. Accept the RFC and assign its permanent number and reviewers.
 2. Review the additive candidate fields, generated bindings, and immutable
-   Draft baseline 4 against the accepted decision. Any further change remains
-   additive or appends a new Draft baseline; no allocation is rewritten.
+   Draft baseline 0007 against the accepted decision, retaining historical
+   baseline 0004. Any further change remains additive or appends a new Draft
+   baseline; no allocation is rewritten.
 3. Implement Hub receipt persistence before enabling production
    acknowledgement; retain local-only receipts as separate historical facts.
 4. Deploy a Hub that understands both the old Draft shape and the new

@@ -9,7 +9,9 @@ use engram_core::proto::{
     sync_message, EngramErrorCode, SyncCursor, SyncHello, SyncMessage, SyncSession,
 };
 use engram_core::sync::operation_digest as core_operation_digest;
-use engram_version::{select_protocol_version, ProtocolCompatibilityError};
+use engram_version::{
+    select_protocol_version, sync_runtime_observations_enabled, ProtocolCompatibilityError,
+};
 use prost::Message as _;
 use uuid::{Uuid, Variant};
 
@@ -586,6 +588,7 @@ pub struct ValidatedHello {
     message_id: Vec<u8>,
     operation_digest: [u8; 32],
     selected_version: String,
+    runtime_observations_enabled: bool,
     resume_cursor: Option<SyncCursor>,
 }
 
@@ -605,6 +608,7 @@ impl ValidatedHello {
 #[derive(Clone, Debug)]
 pub struct NegotiatedHello {
     pub selected_version: String,
+    pub runtime_observations_enabled: bool,
     pub session: SyncSession,
     pub resume_cursor: Option<SyncCursor>,
 }
@@ -701,6 +705,7 @@ impl HubSyncState {
             .collect::<Vec<_>>();
         let selected = select_protocol_version(&local, &peer, self.compatible_major)
             .map_err(|error| map_version_error(&error))?;
+        let selected_version = selected.to_string();
         Ok(ValidatedHello {
             message_id: raw.message.message_id.clone(),
             operation_digest: raw
@@ -709,7 +714,8 @@ impl HubSyncState {
                 .as_slice()
                 .try_into()
                 .map_err(|_| SyncStateError::InvalidOperationDigest)?,
-            selected_version: selected.to_string(),
+            runtime_observations_enabled: sync_runtime_observations_enabled(&selected_version),
+            selected_version,
             resume_cursor: hello.resume_cursor.clone(),
         })
     }
@@ -732,6 +738,7 @@ impl HubSyncState {
         self.hello_identity = Some((hello.message_id, hello.operation_digest));
         Ok(NegotiatedHello {
             selected_version: hello.selected_version,
+            runtime_observations_enabled: hello.runtime_observations_enabled,
             session: SyncSession {
                 session_id: lease.session_id.as_bytes().to_vec(),
                 session_epoch: lease.session_epoch,

@@ -10596,3 +10596,487 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Next:** Add accepted liveness and exact Edge queue/disk/degraded/artifact
   observers, then implement separately authorized append-only audited Retry and
   Pause controls. M3-012 remains the milestone gate.
+
+### 2026-08-16 — M3-011D authenticated runtime-observation candidate
+
+- **Status:** The bounded implementation started from exact merged
+  `origin/main@a0ed716` on `task/M3-011-runtime-observations` and is locally
+  validated. Candidate commit, fixed-head review, publication, and formal
+  M3-011 completion remain pending and are not claimed.
+- **Decision D-011D-1 — existing lifecycle transport, append-only Hub source:**
+  Three interfaces were compared: an additive heartbeat/Goodbye ledger, a
+  separate boot-wide hash-chained observation protocol with Edge delivery
+  journal, and a caller-first deep fleet projection. The selected design sends
+  a bounded runtime snapshot through the existing Draft heartbeat, persists
+  heartbeat and explicit Goodbye facts append-only after state/lease
+  validation, and hides their read composition behind the existing bounded
+  fleet projection. The extra protocol body, boot-wide chain, replay endpoint,
+  and mutable current-state row are deferred until a concrete replay/delivery
+  requirement justifies them.
+- **Decision D-011D-2 — observation is evidence, not present-tense liveness:** A
+  persisted heartbeat supports `ONLINE` only with an explicit observed-at
+  basis. Only persisted Edge Goodbye supports `OFFLINE`. Missing, stale, or
+  abruptly terminated traffic remains `UNKNOWN`; session/opened timestamps,
+  sync-head update time, and elapsed intervals are prohibited liveness inputs.
+- **Decision D-011D-3 — preserve fact ownership:** Exact queue counts/bytes and
+  available disk bytes come from Edge observers. Pressure classification is
+  not derived by the Hub. Degraded mode/reasons/envelope come from the M3-010
+  reducer. Artifact values are labeled assertions until an activation owner
+  supplies stronger provenance. Workload transport provenance is minted by the
+  Hub context; a client cannot self-assert mTLS.
+- **Decision D-011D-4 — controls remain a different Authority boundary:** This
+  read slice keeps `authority_evaluated=false` and
+  `controls_available=false`. Retry/Pause will use a separately authorized,
+  append-only, audited command path and will not be smuggled into heartbeat or
+  Inspector read semantics.
+- **Decision D-011D-5 — idle reachability remains a named source gap:** The
+  reconnect daemon intentionally does not open an idle sync stream, so this
+  candidate records authenticated sync-session lifecycle rather than a
+  periodic liveness lease or continuous presence. Any heartbeat cadence and
+  expiry semantics require a separate accepted contract; old observations
+  must never be reinterpreted as present-tense reachability.
+- **Edge cases:** Explicit zero differs from unknown/not-reported; same identity
+  plus same digest replays idempotently while digest/revision conflicts fail
+  closed; latest state selects by trusted session epoch and producer revision,
+  not source time; abrupt transport loss creates no synthetic row; high
+  observation history returns the existing complete-response resource limit.
+- **Future guidance:** An accepted liveness lease may add a separate stale or
+  expiry fact without rewriting source observations. An Edge observation
+  outbox/hash chain should be added only if exact offline retransmission or
+  historical replay becomes a demonstrated product requirement. Never use
+  the Event ledger, manifest declaration, artifact hint, or process build
+  metadata as a substitute for installed-artifact Authority.
+- **Compatibility and provenance:** Draft baseline `0007` is additive and
+  schema version 25 adds a forward-only append-only observation ledger. No
+  Event/Claim/Belief, retention, policy, Authority, physical-dispatch, package,
+  model, external-data, dependency, license, or redistribution contract
+  changed. Generated bindings and the schema snapshot came from canonical
+  sources; all code and fixtures are first-party repository work.
+- **Current evidence:** Edge passes 99/99 tests, Hub 103/103, Inspector 131
+  passed with two aggregate-run harness ignores, and the browser contract
+  135/135. PostgreSQL 18.4 applies all 25 migrations and passes RLS/ACL,
+  append-only, hostile-shape, replay/conflict, observation-bound, schema
+  restore, no-op rerun, and focused runtime/route acceptance. OpenAPI instance
+  validation, accessibility, strict affected Clippy, managed formatting, and
+  desktop/mobile Chromium inspection pass. The complete dirty-candidate root
+  `just test` gate passes through all site-ledger cases, workspace tests,
+  four-language conformance, and the 256-case property smoke. Direct
+  `just fmt` remains host-blocked by unavailable `clang-format`; root
+  `just lint` passes after a focused no-behavior-change extraction closed its
+  strict Edge function-size finding. DCO, fixed-head review, publication, and
+  tree receipt remain pending.
+- **Integration defects closed:** The complete gate proved that an idle
+  heartbeat can queue a one-shot authenticated backpressure directive before
+  Goodbye. Clean close now consumes, applies, and acknowledges queued
+  directives before validating the terminal reply. The mTLS MCAP reconnect and
+  certificate-rotation PostgreSQL cases pass, including the correct applied-
+  directive count of one after rotation, and the final complete root gate is
+  green.
+
+### 2026-08-16 — M3-011D fixed-head review/remediation cycle (pending)
+
+- **Review boundary/status:** This record covers candidate `32cfd9c` and signed
+  remediation commit `1037a7b`. The preceding candidate gate is not evidence
+  for the remediation diff. Standards, Spec, and adversarial findings remain
+  separate; no final fixed-head re-review, publication, PR, merge, or tree
+  receipt is claimed.
+- **Standards finding S-011D-1:** The legacy `build_heartbeat` and
+  `build_goodbye` Draft helpers could emit server-invalid messages (missing
+  heartbeat runtime/revision/time; zero-revision, untimed Goodbye). Remove
+  them and keep only the validated runtime-observation builders. This is a
+  source-level cleanup inside an unreleased Draft, not a released-wire break.
+- **Spec findings P-011D-1/P-011D-2:** Bound Evidence usage at exactly 16,384
+  unresolved items with a 16,385th sentinel; map `UsageLimitExceeded` to
+  `UNKNOWN`, never a reported zero. Exactly 16,384 remains exact and a
+  disabled Evidence lane remains `NOT_REPORTED`. Retain the correct disk
+  validator: `REPORTED` requires non-null `free_bytes` (zero is valid), while
+  unavailable statuses require null.
+- **Adversarial findings A-011D-1 through A-011D-3:** Reject malformed stored
+  Goodbye before projecting `OFFLINE`; preflight both the 16,384-row runtime
+  bound and aggregate 16 MiB canonical-body byte bound before materializing
+  any body bytes; and reject partial queue facts unless both count and byte
+  values are present or both are absent with a matching status.
+- **Edge cases/trust:** Canonical Goodbye/body-column equality, clean-shutdown
+  and bounded-reason checks, explicit queue zero versus unknown/not-reported,
+  complete-response failure above either runtime bound, authenticated Scope/
+  lease/revision/digest/transport provenance, and unavailable read-only
+  Retry/Pause remain the governing boundaries. Observation provenance is not
+  physical-action Authority.
+- **Focused evidence observed:** Edge queue-ceiling, Evidence-`UNKNOWN`, and
+  heartbeat/Goodbye tests pass 1/1 each; focused Hub Inspector tests pass
+  12/12; the two disposable PostgreSQL hostile-state cases pass 1/1 each;
+  and the Inspector sync contract passes 25/25. Strict affected-package Clippy
+  and root `just lint` pass. The complete remediation diff also passes root
+  `just test`, including PostgreSQL 18 migration/security and every site-ledger
+  case, all workspace tests, 138/138 Inspector browser tests, four-language
+  golden Event conformance, and the 256-case property smoke. Managed
+  formatting, `cargo fmt --all`, the format check, and `git diff --check` pass;
+  direct `just fmt` remains unavailable because this host has no
+  `clang-format`.
+- **Compatibility/rollback:** No Protobuf field numbers, generated bindings,
+  migration, retained observation row, Authority, physical-dispatch, or
+  released EMP contract changes. Before publication, revert this remediation
+  with the candidate. After publication, retain baseline `0007`/migration
+  `0025` and remove only transport/reader/UI projection if necessary; never
+  delete or reinterpret retained observations. Retry/Pause remains a separate
+  authorized append-only audited path, and M3-012 remains the milestone gate.
+- **Pending placeholders for root:** fresh three-axis fixed-head re-review
+  results and the non-Draft PR/publication/tree receipt must be filled before
+  closure. The exact remediation diff's root lint/test and managed-format
+  evidence is recorded above; prior candidate evidence is not a substitute.
+
+### 2026-08-16 — M3-011D provenance boundary decision
+
+- **Decision boundary:** Live workload mTLS authentication remains enforced at
+  stream admission. A missing, invalid, expired, revoked, or wrong-scope
+  certificate does not reach the inner sync handler. That admission fact is
+  distinct from the provenance of a retained Inspector row.
+- **Selected persisted profile:** M3-011D stores the Hub-derived database
+  `transport_profile=WORKLOAD_MTLS`; the Draft Inspector/API renders
+  `profile: WORKLOAD_MTLS` with
+  `authentication: HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED`.
+  This is an explicitly unattested Hub-recorded profile, not independent cryptographic
+  attestation against the SQL-capable `engram_app` role. RLS, scoped writes,
+  canonical digests, constraints, and immutable triggers establish database
+  consistency, not signer-origin proof. Transport provenance never grants
+  command Authority; `authority_evaluated=false` and
+  `controls_available=false` remain unchanged.
+- **Compared designs:** (1) session binding to Scope/lease/session epoch/
+  revision/digest, which is necessary for admission and replay but insufficient
+  as durable crypto proof; (2) complete observation signing and verification,
+  which requires accepted M3-006/M0-011 key issuance, rotation, revocation,
+  and verification lifecycle; and (3) the selected truthful recorded profile
+  for this read-only slice.
+- **Exact future trigger:** Add independent attestation only when an accepted
+  downstream contract consumes a retained observation outside the live stream
+  as cryptographic evidence, especially to authorize a protected action or
+  cross-node replay. That change must add signer/key identity, a signature over
+  the canonical digest, and a verification receipt/status; existing rows must
+  never be reinterpreted as attested.
+- **Compatibility/API value:** Replace the Draft
+  `WORKLOAD_MTLS_AUTHENTICATED` authentication literal with
+  `HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED`. Keep the database `transport_profile` and API
+  `profile: WORKLOAD_MTLS` unchanged; because this is
+  `DRAFT_NOT_RELEASED`, draft consumers matching the old literal must update,
+  with no released EMP or Protobuf compatibility claim. Plaintext remains
+  `LOCAL_DEVELOPMENT_ONLY`.
+- **Edge cases and rollback:** Certificate denial creates no row; rotation
+  creates a new admitted session; transport loss creates no synthetic row; and
+  schema-valid SQL replay/insert remains recorded rather than attested. Before
+  publication, revert the candidate as one vertical slice. After publication,
+  retain migration `0025` and retained rows, remove only transport/reader/UI
+  projection if required, and never rewrite or reinterpret provenance.
+- **Evidence boundary:** This is a documentation decision only. It adds no
+  new full-gate, fixed-head re-review, PR, publication, merge, or tree-receipt
+  evidence; the pending placeholders above remain pending.
+
+### 2026-08-16 — M3-011D exact-head review/remediation record (pending)
+
+- **Review boundary:** The non-empty diff from fixed point
+  `a0ed716d53f1faf259b52990b213777a402c0a83` to exact candidate head
+  `84b09ebdf6a51846e83195cfe3a08264de7a519a` was reviewed read-only. The
+  review found no P0/P1; six P2 findings remain open across Standards, Spec,
+  and adversarial axes. This record does not claim tests, a final re-review,
+  PR, publication, merge, or tree receipt.
+- **Standards S-011D-2 — v1 compatibility:** Preserve the existing `/v1/sync`
+  response and put runtime facts on an additive `/v2/sync` Draft surface.
+  Existing v1 fields must not become required or change meaning.
+- **Spec P-011D-3 — producer revision:** The first accepted heartbeat is
+  revision `1`; every subsequent new fact is exactly prior maximum plus one,
+  checked for overflow before persistence. Exact scoped message/digest replay
+  takes precedence and does not advance the maximum.
+- **Spec P-011D-4 — runtime text:** Goodbye reasons and degraded
+  guidance/recovery text are printable ASCII bytes `0x20..0x7e`, at most 1,024
+  bytes, and fail closed before persistence or projection when invalid.
+- **Adversarial A-011D-4 — Event usage:** Scope Event usage to exact
+  tenant/site/robot/boot, scan only bounded row/byte metadata, and map an
+  over-limit result to `UNKNOWN` without materializing Event bodies.
+- **Adversarial A-011D-5 — replay state:** Revalidate stored canonical bytes
+  and duplicated columns, compare exact incoming bytes, and return invalid
+  stored state instead of `Replayed` for hostile or inconsistent rows.
+- **Adversarial A-011D-6 — close concurrency:** Add a one-Goodbye partial
+  unique index. Preserve the stronger no-heartbeat-after-close rule with a
+  shared transaction advisory lock and consistent Hub-writer lock order.
+- **Compatibility/rollback:** Before publication, amend migration `0025` and
+  regenerate its manifest/snapshot. After application, use forward-only
+  `0026`; never edit `0025`, delete duplicate retained rows, or reinterpret
+  provenance. Rollback removes only pending readers/transport projections and
+  retains immutable rows.
+- **Pending evidence:** Regression tests for all six findings, migration and
+  schema receipts, formatting/lint/test results, and independent follow-up
+  review remain unobserved. Retry/Pause, continuous liveness cadence, and
+  independent attestation remain future work.
+
+### 2026-08-16 — M3-011D six-finding remediation implemented
+
+- **Completion boundary:** All six P2 findings from the fixed-head review at
+  `84b09ebdf6a51846e83195cfe3a08264de7a519a` are implemented in the shared
+  working tree. A signed remediation commit, final root gates, independent
+  exact-head re-review, ready PR, merge, and tree receipt remain pending.
+- **Compatibility and validation:** `/v1/sync` retains its Hub-facts-only
+  response; `/v2/sync` carries runtime observations. Runtime text is printable
+  ASCII, producer revisions are heartbeat-first and contiguous, Event usage is
+  exact-Scope bounded, retained replay validates canonical bytes and duplicated
+  columns, and close inserts serialize behind one Scope advisory lock plus a
+  one-Goodbye unique index.
+- **Focused evidence:** Hub library 108/108, core sync 5/5, Edge outbox 12/12,
+  browser 27/27, and OpenAPI checks pass. Eight disposable PostgreSQL
+  lifecycle/replay/race/Inspector/local-service cases each pass 1/1. Migration
+  source verification, regenerated schema equality, RLS, concurrency, and
+  atomicity checks pass. `cargo fmt --all -- --check` and `git diff --check`
+  pass. Full root lint/test and final re-review are deliberately not claimed
+  yet.
+- **Edge cases and future guidance:** The 16,384th scoped Event remains
+  reportable; the 16,385th maps to `UNKNOWN`. Exact replay does not advance a
+  revision. Concurrent close/work inserts cannot both commit. Retained
+  observations remain evidence rather than liveness or Authority. Retry/Pause
+  and accepted liveness cadence remain the next M3-011 slices.
+
+### 2026-08-16 — M3-011D exact code-head root gate passed
+
+- **Exact identity:** Clean branch `task/M3-011-runtime-observations` at
+  `a33f3f6bc705e318b605c42cda281f5cb8b0b84b`, six DCO-signed commits ahead of
+  fixed base `a0ed716d53f1faf259b52990b213777a402c0a83`. No PR, merge, or tree receipt
+  is claimed by this entry.
+- **Red-to-green integration receipt:** The first complete gate found one real
+  fixture regression: `postgres_sync_index_preserves_exact_head_and_unknowns`
+  called preserved Hub-facts-only `/v1/sync` while asserting v2 runtime facts.
+  Commit `a33f3f6` changes the fixture request to `/v2/sync`; its focused
+  disposable-PostgreSQL case passes 1/1.
+- **Observed root gate:** `ENGRAM_PROTO_ALLOW_DIRTY=1 CARGO_NET_OFFLINE=true
+  ./scripts/mise.sh exec -- just test` completed with exit zero on the exact
+  code head. Contracts, all 25 PostgreSQL migrations, every site-ledger case,
+  workspace tests, Inspector API/browser contracts, four-language golden Event
+  conformance, and the seeded 256-case property smoke passed. Root `just lint`,
+  managed formatting, `cargo fmt --all`, and `git diff --check` also pass for
+  the remediation; direct `just fmt` remains unavailable because the host has
+  no `clang-format`.
+- **Decisions and edge cases:** `/v1/sync` remains backward-compatible and
+  Hub-facts-only; `/v2/sync` owns authenticated runtime facts. The passing
+  complete gate does not reinterpret observations as present-tense liveness,
+  independent attestation, or command Authority.
+- **Evidence-document gate:** The managed formatter and root `just lint` pass
+  on the final report/ledger working tree, including documentation links and
+  the strict MkDocs build. Direct `just fmt` remains host-unavailable as noted
+  above.
+- **Next publication work:** Create a final DCO-signed evidence commit, run
+  fresh independent Standards/Spec fixed-head review, remediate all actionable
+  P0-P2 findings, publish a ready PR, merge sequentially, and append the
+  immutable merge/tree receipt. Retry/Pause, accepted liveness cadence, and
+  M3-012 remain future roadmap work.
+
+### 2026-08-16 — M3-011D exact immutable-head Spec/provenance correction (pending)
+
+- **Review boundary:** The fresh read-only review covered the non-empty diff
+  from fixed base `a0ed716d53f1faf259b52990b213777a402c0a83` to immutable head
+  `783bab771c0a28bedf3dedf891307d0b0e349320`. This append-only correction does
+  not claim publication, a PR, merge, tree receipt, or formal M3-011 completion.
+- **Policy/model version boundary:** The task graph requires display of
+  “policy/model versions” (`Engram_Agent_Task_Graph_v1.0.yaml:1859-1860`).
+  M3-011D exposes only generic source-labeled `DECLARED_ASSERTION` artifacts;
+  the local sync configuration owns no accepted policy/model versions or
+  typed owning-subsystem classification. Policy/model classification/version
+  projection is therefore explicitly deferred and is not claimed as met.
+  Formal M3-011 remains `TODO`; the next slice must add typed owning-subsystem
+  assertions and the corresponding API/UI projection before completion.
+- **Dependency/provenance correction:** The Edge directly declares
+  `rustix = { version = "=1.1.4", features = ["fs"] }` in
+  `crates/engram-edge/Cargo.toml:23` for portable filesystem free-space
+  observation. The locked crate is from the crates.io registry
+  (`registry+https://github.com/rust-lang/crates.io-index`), upstream
+  `https://github.com/bytecodealliance/rustix`, with lock checksum
+  `b6fe4565b9518b83ef4f91bb47ce29620ca828bd32cb7e408f0062e9930ba190` and
+  license `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT`. Transitive
+  platform dependencies in the lock are `bitflags`, `errno`, `libc`,
+  `linux-raw-sys`, `windows-sys 0.61.2`, and `windows-link` support. The
+  existing license-policy gate passed for 362 resolved packages, including
+  locked cargo-deny license/source/ban checks. The OSV scan reports one
+  pre-existing unknown `RUSTSEC-2024-0436` finding for `paste 1.0.15` with no
+  fixed version; the same lock entry exists at the fixed base, and no finding
+  was attributed to `rustix`. No data, model, or redistribution behavior
+  changed; this supersedes the earlier “no dependency changed” wording.
+
+#### Standards
+
+- This Spec/provenance correction does not close the independent Standards
+  axis; its fresh result remains a separate pending review input.
+
+#### Spec
+
+- **P-011D-7 (P2) — policy/model version projection:**
+  `services/inspector-api/src/inspector.rs:2915-2917`,
+  `api/openapi.yaml:1320-1322`, and `ui/inspector/app/sync/app.js:1347`
+  hard-code/render `NOT_REPORTED`; generic artifact assertions do not identify
+  policy versus model. Add typed owning-subsystem assertions and project them,
+  or keep the requirement explicitly deferred in the next bounded slice.
+- **P-011D-8 (P2) — protocol authority/baseline drift:**
+  `docs/protocol/sync.md:8-11` requires the RFC and implementer page to stay
+  synchronized, but runtime semantics were added at `docs/protocol/sync.md:266-347`
+  and baseline `0007` at `proto/compatibility/draft-baselines/manifest.jsonl:7`
+  while `docs/rfcs/proposed-m3-001-sync-protocol.md:482-488,555-573` and
+  `docs/protocol/sync.md:528-529` still describe baseline 4. Update the RFC
+  and stale baseline references together before publication.
+
+#### Adversarial
+
+- This Spec/provenance correction does not close the independent adversarial
+  axis; its fresh result remains a separate pending review input.
+
+- **Closure status:** Two actionable P2 Spec findings remain pending. No P0/P1
+  or scope-creep finding was observed in this review; no publication or
+  zero-finding final review is claimed.
+
+### 2026-08-16 — M3-011D publication remediation locally green
+
+- **Boundary:** All eight actionable findings from the independent review of
+  `a0ed716d53f1faf259b52990b213777a402c0a83..783bab771c0a28bedf3dedf891307d0b0e349320`
+  are remediated in the current working tree. No immutable head, final
+  re-review, PR, merge, or tree receipt is claimed by this entry.
+- **Standards:** The governing Draft RFC and implementer page now agree on the
+  M3-011D runtime/lifecycle contract, `/v1` preservation and additive `/v2`,
+  bounds, provenance, deferrals, and current compatibility baseline `0007`.
+  Direct `rustix 1.1.4` source, checksum, license, rationale, platform
+  dependencies, and scanner evidence are recorded.
+- **Spec:** Typed policy/model head classification and projection is explicitly
+  deferred to a subsequent M3-011 slice; generic declared artifacts are not
+  relabeled. Formal M3-011 remains `TODO`.
+- **Adversarial:** The exact-Scope database lock now enforces heartbeat-first
+  contiguous revisions, overwrites caller record time from the database clock,
+  and preserves closed-session rejection. Inspector selects and validates the
+  complete trusted scope, exact message/digest, duplicated lifecycle fields,
+  and canonical body before projection.
+- **Regression evidence:** Three new disposable PostgreSQL cases prove direct
+  lifecycle ordering, server-owned record time, and Inspector rejection of
+  body/column/digest mismatch. The first full gate exposed a stale Inspector
+  fixture with first revision `100`, fake digests, and a missing duplicated
+  sequence. Its focused case went red, the fixture was corrected to canonical
+  revisions `1` then `2` with derived digests and exact sequence, and the same
+  case passes without weakening production invariants.
+- **Complete local gate:** Strict affected-package Clippy, managed formatting,
+  `cargo fmt --all`, `git diff --check`, and root `just lint` pass.
+  `ENGRAM_PROTO_ALLOW_DIRTY=1 CARGO_NET_OFFLINE=true ./scripts/mise.sh exec --
+  just test` exits zero across all 25 migrations and database security checks,
+  every disposable site-ledger case, 139 Inspector browser contracts, 108 Hub
+  and 55 Edge library tests, remaining workspace suites, four-language golden
+  Event conformance, and the seeded 256-case property smoke.
+- **Next:** Create and push the DCO-signed immutable head, run fresh independent
+  Standards/Spec/adversarial reviews, remediate all actionable P0-P2 findings,
+  then publish and merge one ready PR with a fetched-main receipt. Retry/Pause,
+  accepted liveness cadence, typed policy/model heads, and M3-012 remain open.
+
+### 2026-08-16 — M3-011D final-head six-finding remediation (root gate green; publication pending)
+
+- **Review boundary:** Independent Standards, Spec, and duplicate adversarial
+  review of exact range
+  `a0ed716d53f1faf259b52990b213777a402c0a83..359d1d0dd142bf132aa44361b77e270db010a2cb`
+  returned no P0, two P1, and four P2 findings. This entry records working-tree
+  remediation and its exact local root gate; immutable commit, fresh re-review,
+  PR, merge, and fetched-main receipt remain pending.
+- **P1 closure — Safe Stop:** One memory-read admission now covers Event and
+  Evidence usage, disk/degraded/artifact capture, heartbeat construction, and
+  synchronous enqueue. The deterministic barrier test proves an admitted read
+  completes before the stop writer publishes, while all later work returns
+  `MemoryStopped` without another read or send.
+- **P1 closure — bounded writer:** Hub and direct-SQL writes share the exact
+  robot-boot advisory lock and reject the next new fact after 16,384 retained
+  observations or 16 MiB of canonical bodies across sessions and visible
+  purpose. Exact replay precedes quota evaluation. Exhaustion maps to terminal,
+  non-retryable `SYNC_BACKPRESSURE`; v1 no longer counts the additive domain.
+- **P2 closure — compatibility and truth:** Event backlog includes local-only
+  acknowledgements consistently with scheduling. Exact Draft `.2` owns runtime
+  fields, Draft `.1` uses the legacy body without persistence, public workload
+  provenance is `HUB_RECORDED_WORKLOAD_MTLS_UNATTESTED`, and browser lifecycle
+  revisions/epochs are positive rather than merely unsigned.
+- **Observed evidence:** Focused Edge and Hub tests pass; the browser sync file
+  passes 28/28; Hub Inspector passes 14/14; OpenAPI passes. Disposable
+  PostgreSQL passes row quota, byte quota, and `.1`/`.2` generated-client cases
+  individually. Migration source/history checks pass, and migration 0025's
+  manifest hash and generated schema snapshot match its canonical source.
+- **Exact root gate:** Root `just fmt`, `just lint`, and `just test` exit zero.
+  Tests apply all 25 migrations and the complete disposable site-ledger matrix,
+  then pass 140 browser contracts, 57 Edge library tests, 110 Hub library tests,
+  131 Inspector library tests with its two disposable-database cases exercised
+  by the harness, 12 version tests, remaining workspace suites, four-language
+  golden Event conformance, and the seeded 256-case property smoke. Strict
+  affected-package Clippy and `git diff --check` pass. Hosted Actions remain
+  deliberately disabled and are not claimed.
+- **Decision and edge cases:** Quota-full sessions do not synthesize a Goodbye;
+  absence remains `UNKNOWN`. A new authenticated boot gets a new bounded
+  history. Existing rows remain append-only. `UNATTESTED` preserves the live
+  mTLS admission fact while refusing durable signer-origin proof. Future
+  retention, liveness, Retry/Pause, and policy/model-head work requires its own
+  accepted contract.
+- **Next:** Freeze and push a DCO-signed head; re-review the exact immutable
+  range; then publish and merge one ready PR with a tree receipt.
+
+### 2026-08-16 — M3-011D pushed-head review remediation (root gate green; publication pending)
+
+- **Review boundary:** Independent Standards and Spec review of exact pushed
+  range
+  `a0ed716d53f1faf259b52990b213777a402c0a83..d6490a17f310304a6370132eb8ecadef12cfcace`
+  found two unique defects: wildcard runtime rows could bypass a concrete
+  visible-purpose quota, and OpenAPI admitted impossible zero lifecycle
+  epochs/revisions. No P0 was reported.
+- **Decision:** Runtime observations require one concrete purpose. Keeping
+  wildcard capture would require an unbounded all-purpose scan under forced
+  RLS or new aggregate state; no task or RFC requires it. The shared Sync Scope
+  and non-runtime lanes keep their existing wildcard semantics. Hub capture
+  rejects `*` before database access, and unpublished migration `0025`
+  independently rejects direct application-role wildcard inserts.
+- **Contract closure:** OpenAPI now composes `PositiveUInt64Decimal` from the
+  exact bounded uint64 schema and requires it for active session epoch/count
+  and lifecycle/heartbeat producer revision/session epoch. Queue, byte,
+  cursor, watermark, and source-sequence zeroes remain valid.
+- **Observed focused evidence:** Both public seams went red before their
+  respective fixes. The final OpenAPI contract passes; disposable PostgreSQL
+  passes wildcard rejection plus the existing exact row and byte quota cases;
+  migration source/history checks pass; and `db/schema.sql` was regenerated
+  from all 25 migrations in clean PostgreSQL 18.4.
+- **Complete local gate:** Root `just fmt`, `just lint`, and `just test` exit
+  zero. Tests apply all 25 migrations and the complete disposable site-ledger
+  matrix, then pass 140 browser contracts, 57 Edge library tests, 110 Hub
+  library tests, 131 Inspector library tests, 12 version tests, remaining
+  workspace suites, four-language golden Event conformance, and the seeded
+  256-case property smoke. Strict affected-package Clippy and
+  `git diff --check` also pass; hosted Actions remain deliberately disabled.
+- **Next:** DCO-commit and push the immutable head, repeat the fixed-head
+  Standards/Spec review, and merge one ready PR with a fetched-main receipt.
+
+### 2026-08-17 — M3-011D final publication review remediation (root gate green; publication pending)
+
+- **Review boundary:** Independent Standards, Spec, and adversarial review of
+  `a0ed716d53f1faf259b52990b213777a402c0a83..233e8aeef9e1eed292a7fdbe6847304840202180`
+  returned no P0/P1 and four P2 findings: unsupported same-major selection,
+  wildcard-session runtime negotiation blocking unchanged lanes, direct-SQL
+  session-purpose substitution, and whole-response failure for one malformed
+  retained runtime row.
+- **Protocol closure:** Edge accepts a selected version only when present in
+  both its exact offer and local supported set. Wildcard streams advertise only
+  non-runtime versions, currently selecting Draft `.1`; the disposable
+  generated client completes Event and MCAP Evidence transfer/replay and stores
+  zero runtime observations.
+- **Database closure:** Migration `0025` now resolves the referenced session
+  under the insert trigger and requires exact concrete purpose equality. Red
+  direct-SQL wildcard-session insertion is now rejected, as is a mismatched
+  concrete session. The canonical manifest and generated schema snapshot match.
+- **Inspector closure:** A decodable robot/boot identity with malformed retained
+  runtime content becomes a source gap for only that boot. The v2 route returns
+  HTTP 200 with `UNKNOWN` and `runtime_observation: null`, never synthetic
+  `OFFLINE`, while valid sibling boots remain projected.
+- **Observed focused evidence:** Edge protocol 22/22, Hub Inspector 15/15,
+  Inspector package 136/136 with two ignored PostgreSQL cases exercised by the
+  disposable harness, browser sync 28/28, both new direct-SQL cases, wildcard
+  Event/Evidence integration, malformed-row route, migration source/history
+  checks, and `git diff --check` pass.
+- **Complete local gate:** Root `just fmt`, `just lint`, and the lockfile-
+  preserving `ENGRAM_PROTO_ALLOW_DIRTY=1 CARGO_NET_OFFLINE=true
+  ./scripts/mise.sh exec -- just test` exit zero on the candidate tree. The
+  test gate applies all 25 migrations and the complete disposable PostgreSQL
+  matrix, then passes 140 browser contracts, 57 Edge library tests, 111 Hub
+  library tests, 131 Inspector library tests with its two PostgreSQL cases
+  exercised separately, 12 version tests, all remaining workspace suites,
+  Python/Rust/TypeScript/C++ golden Event conformance, and the seeded 256-case
+  property smoke. Strict affected-package Clippy also passes with warnings
+  denied.
+- **Next:** Freeze and push the DCO-signed head; repeat fixed-head review; then
+  open and merge one ready PR and record the fetched-main tree receipt.

@@ -3,9 +3,13 @@ use std::sync::Arc;
 use engram_core::event::evidence_object_schema_registration;
 use engram_core::proto::engram_memory_service_client::EngramMemoryServiceClient;
 use engram_core::proto::{
-    sync_message, ArtifactVersion, Compression, EventAppendReasonCode, EventAppendStatus,
+    sync_message, ArtifactVersion, Compression, EdgeRuntimeBacklog, EdgeRuntimeDegradedMode,
+    EdgeRuntimeDegradedSnapshot, EdgeRuntimeDisk, EdgeRuntimeDurableCapturePosture,
+    EdgeRuntimeMemoryReadPosture, EdgeRuntimeObservation, EdgeRuntimeObservationStatus,
+    EdgeRuntimeOperationalEnvelope, EdgeRuntimeProtectedActionPosture,
+    EdgeRuntimeVerificationPosture, EventAppendReasonCode, EventAppendStatus,
     HubDurabilityAuthority, ProtocolVersion, RobotManifest, SyncCursor, SyncEventBatch,
-    SyncGoodbye, SyncHello, SyncMessage,
+    SyncGoodbye, SyncHeartbeat, SyncHello, SyncMessage,
 };
 use engram_hub::append::{AppendEvents, AppendFuture, EventBatchSink, TrustedEventScope};
 use engram_hub::grpc::events::GrpcAppendEvents;
@@ -33,7 +37,8 @@ const SITE_ID: &str = "01989abc-0000-7000-8000-000000000003";
 const SOURCE_ACTOR_ID: &str = "01989abc-0000-7000-8000-000000000004";
 const ROBOT_ID: &str = "01989abc-0000-7000-8000-000000000005";
 const ROBOT_BOOT_ID: &str = "01989abc-0000-7000-8000-000000000006";
-const VERSION: &str = "1.0.0-draft.1";
+const VERSION: &str = "1.0.0-draft.2";
+const LEGACY_VERSION: &str = "1.0.0-draft.1";
 const PURPOSE: &str = "fixture";
 const BATCH_ID: &[u8] = b"generated-client-batch";
 const BATCH_HASH_DOMAIN: &[u8] = b"engram.append-events.batch-hash/draft-v1\0";
@@ -324,6 +329,27 @@ async fn generated_sync_client_replays_exact_batch_and_closes_cleanly() {
 
     reconnect_sender
         .send(edge_message(
+            b"heartbeat",
+            [5; 16],
+            &reconnect_session_id,
+            BodyKind::Heartbeat,
+            SyncHeartbeat {
+                sent_at: Some(prost_types::Timestamp {
+                    seconds: 1_700_000_000,
+                    nanos: 123,
+                }),
+                last_local_source_sequence: 7,
+                producer_revision: 1,
+                runtime_observation: Some(runtime_snapshot()),
+                ..SyncHeartbeat::default()
+            },
+            sync_message::Body::Heartbeat,
+        ))
+        .await
+        .unwrap();
+
+    reconnect_sender
+        .send(edge_message(
             b"goodbye",
             [5; 16],
             &reconnect_session_id,
@@ -331,6 +357,11 @@ async fn generated_sync_client_replays_exact_batch_and_closes_cleanly() {
             SyncGoodbye {
                 safe_reason: "fixture complete".to_owned(),
                 clean_shutdown: true,
+                producer_revision: 2,
+                observed_at: Some(prost_types::Timestamp {
+                    seconds: 1_700_000_001,
+                    nanos: 0,
+                }),
             },
             sync_message::Body::Goodbye,
         ))
@@ -349,11 +380,84 @@ async fn generated_sync_client_replays_exact_batch_and_closes_cleanly() {
     assert!(reconnect_inbound.message().await.unwrap().is_none());
 
     drop(reconnect_sender);
+    assert_eq!(runtime_observation_count(&admin_url).await, 2);
+
+    let (legacy_sender, legacy_receiver) = mpsc::channel(4);
+    legacy_sender
+        .send(edge_message(
+            b"legacy-hello",
+            [6; 16],
+            &[],
+            BodyKind::Hello,
+            sync_hello_for_version(Some(committed_cursor), LEGACY_VERSION),
+            sync_message::Body::Hello,
+        ))
+        .await
+        .unwrap();
+    let legacy_response = client
+        .synchronize(ReceiverStream::new(legacy_receiver))
+        .await
+        .unwrap();
+    let mut legacy_inbound = legacy_response.into_inner();
+    let legacy_hello_reply = legacy_inbound.message().await.unwrap().unwrap();
+    assert_hub_envelope(&legacy_hello_reply, b"legacy-hello", BodyKind::HelloAck);
+    let legacy_session_id = legacy_hello_reply.session_id.clone();
+    let Some(sync_message::Body::HelloAck(legacy_hello_ack)) = legacy_hello_reply.body else {
+        panic!("Hub must answer legacy Hello with HelloAck");
+    };
+    assert_eq!(
+        legacy_hello_ack
+            .selected_version
+            .as_ref()
+            .map(|version| version.canonical_semver.as_str()),
+        Some(LEGACY_VERSION)
+    );
+
+    legacy_sender
+        .send(edge_message(
+            b"legacy-heartbeat",
+            [7; 16],
+            &legacy_session_id,
+            BodyKind::Heartbeat,
+            SyncHeartbeat::default(),
+            sync_message::Body::Heartbeat,
+        ))
+        .await
+        .unwrap();
+    legacy_sender
+        .send(edge_message(
+            b"legacy-goodbye",
+            [8; 16],
+            &legacy_session_id,
+            BodyKind::Goodbye,
+            SyncGoodbye {
+                safe_reason: "legacy fixture complete".to_owned(),
+                clean_shutdown: true,
+                ..SyncGoodbye::default()
+            },
+            sync_message::Body::Goodbye,
+        ))
+        .await
+        .unwrap();
+    let legacy_goodbye_reply = legacy_inbound.message().await.unwrap().unwrap();
+    assert_hub_envelope(&legacy_goodbye_reply, b"legacy-goodbye", BodyKind::Goodbye);
+    assert!(legacy_inbound.message().await.unwrap().is_none());
+    drop(legacy_sender);
+
+    assert_eq!(
+        runtime_observation_count(&admin_url).await,
+        2,
+        "legacy Heartbeat and Goodbye must not create runtime-observation rows"
+    );
     stop.send(()).unwrap();
     server.await.unwrap();
 }
 
 fn sync_hello(resume_cursor: Option<SyncCursor>) -> SyncHello {
+    sync_hello_for_version(resume_cursor, VERSION)
+}
+
+fn sync_hello_for_version(resume_cursor: Option<SyncCursor>, protocol_version: &str) -> SyncHello {
     SyncHello {
         robot_manifest: Some(RobotManifest {
             robot_id: uuid(ROBOT_ID).as_bytes().to_vec(),
@@ -361,7 +465,7 @@ fn sync_hello(resume_cursor: Option<SyncCursor>) -> SyncHello {
         }),
         robot_boot_id: uuid(ROBOT_BOOT_ID).as_bytes().to_vec(),
         protocol_versions: vec![ProtocolVersion {
-            canonical_semver: VERSION.to_owned(),
+            canonical_semver: protocol_version.to_owned(),
         }],
         local_artifact_versions: vec![ArtifactVersion {
             name: "model/alpha".to_owned(),
@@ -370,6 +474,54 @@ fn sync_hello(resume_cursor: Option<SyncCursor>) -> SyncHello {
         }],
         resume_cursor,
         ..SyncHello::default()
+    }
+}
+
+async fn runtime_observation_count(database_url: &str) -> i64 {
+    let (client, connection) = tokio_postgres::connect(database_url, NoTls).await.unwrap();
+    let connection = tokio::spawn(connection);
+    let count = client
+        .query_one(
+            "SELECT count(*) FROM engram.hub_sync_runtime_observations",
+            &[],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    drop(client);
+    connection.await.unwrap().unwrap();
+    count
+}
+
+fn runtime_snapshot() -> EdgeRuntimeObservation {
+    EdgeRuntimeObservation {
+        event_backlog: Some(EdgeRuntimeBacklog {
+            status: EdgeRuntimeObservationStatus::Reported as i32,
+            unresolved_count: 2,
+            unresolved_bytes: 64,
+        }),
+        evidence_backlog: Some(EdgeRuntimeBacklog {
+            status: EdgeRuntimeObservationStatus::Reported as i32,
+            unresolved_count: 1,
+            unresolved_bytes: 32,
+        }),
+        disk: Some(EdgeRuntimeDisk {
+            status: EdgeRuntimeObservationStatus::Reported as i32,
+            available_disk_bytes: Some(4096),
+        }),
+        degraded: Some(EdgeRuntimeDegradedSnapshot {
+            mode: EdgeRuntimeDegradedMode::Normal as i32,
+            generation: 1,
+            reasons: Vec::new(),
+            envelope: Some(EdgeRuntimeOperationalEnvelope {
+                durable_capture: EdgeRuntimeDurableCapturePosture::NoAdditionalRestriction as i32,
+                memory_reads: EdgeRuntimeMemoryReadPosture::NoAdditionalRestriction as i32,
+                verification: EdgeRuntimeVerificationPosture::NoAdditionalRestriction as i32,
+                protected_actions: EdgeRuntimeProtectedActionPosture::NoAdditionalRestriction
+                    as i32,
+            }),
+        }),
+        declared_artifacts: Vec::new(),
     }
 }
 
@@ -398,7 +550,11 @@ where
 fn assert_hub_envelope(message: &SyncMessage, in_reply_to: &[u8], kind: BodyKind) {
     let raw = RawSyncMessage::parse_exact(&message.encode_to_vec(), Direction::HubToEdge)
         .expect("Hub response has a valid exact-wire envelope");
-    assert_eq!(raw.body_kind(), kind);
+    assert_eq!(
+        raw.body_kind(),
+        kind,
+        "unexpected Hub response: {message:?}"
+    );
     assert_eq!(message.in_reply_to_message_id, in_reply_to);
 }
 

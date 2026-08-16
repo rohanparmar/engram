@@ -151,7 +151,8 @@ class StaticVersionContracts(unittest.TestCase):
         )
         self.assertEqual(entries[-1]["stability"], metadata.emp.stability)
         self.assertFalse(entries[-1]["released"])
-        self.assertTrue(metadata.emp.current.endswith("-draft.1"))
+        self.assertEqual(metadata.emp.current, "1.0.0-draft.2")
+        self.assertEqual(metadata.emp.supported, ("1.0.0-draft.2", "1.0.0-draft.1"))
 
     def test_placeholder_health_and_version_endpoints_match_release(self) -> None:
         release = version_module.load_static_metadata(ROOT).release_version
@@ -241,7 +242,7 @@ class RuntimeVersionContracts(unittest.TestCase):
         self.assertEqual(document["build_timestamp"], "2026-08-05T10:30:00Z")
         self.assertEqual(document["build_timestamp_unix_seconds"], 1_785_925_800)
         self.assertEqual(document["emp"]["stability"], "DRAFT_NOT_RELEASED")
-        self.assertEqual(document["database_schema_version"], 24)
+        self.assertEqual(document["database_schema_version"], 25)
         self.assertEqual(document["model_versions"], [])
         self.assertEqual(document["policy_versions"], [])
 

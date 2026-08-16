@@ -373,12 +373,137 @@ message SyncTombstone {
   string completion_state = 6;
 }
 
+// Runtime observation values are Edge-owned source facts. UNKNOWN means the
+// producer cannot determine the value; NOT_REPORTED means the producer does
+// not provide that observation. Neither state is an implicit zero.
+enum EdgeRuntimeObservationStatus {
+  EDGE_RUNTIME_OBSERVATION_STATUS_UNSPECIFIED = 0;
+  EDGE_RUNTIME_OBSERVATION_STATUS_REPORTED = 1;
+  EDGE_RUNTIME_OBSERVATION_STATUS_UNKNOWN = 2;
+  EDGE_RUNTIME_OBSERVATION_STATUS_NOT_REPORTED = 3;
+}
+
+message EdgeRuntimeBacklog {
+  EdgeRuntimeObservationStatus status = 1;
+  uint64 unresolved_count = 2;
+  uint64 unresolved_bytes = 3;
+}
+
+message EdgeRuntimeDisk {
+  EdgeRuntimeObservationStatus status = 1;
+  optional uint64 available_disk_bytes = 2;
+}
+
+// These values mirror the accepted M3-010 degraded-mode taxonomy.
+enum EdgeRuntimeDegradedMode {
+  EDGE_RUNTIME_DEGRADED_MODE_UNSPECIFIED = 0;
+  EDGE_RUNTIME_DEGRADED_MODE_NORMAL = 1;
+  EDGE_RUNTIME_DEGRADED_MODE_OFFLINE_READY = 2;
+  EDGE_RUNTIME_DEGRADED_MODE_VERIFY_ONLY = 3;
+  EDGE_RUNTIME_DEGRADED_MODE_ABSTAIN_PROTECTED = 4;
+  EDGE_RUNTIME_DEGRADED_MODE_SAFE_STOP_MEMORY = 5;
+}
+
+enum EdgeRuntimeDegradedReasonCode {
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_UNSPECIFIED = 0;
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_HUB_DISCONNECTED = 1;
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_POLICY_MISSING = 2;
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_POLICY_STALE = 3;
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_AUTHORITY_MISSING = 4;
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_AUTHORITY_STALE = 5;
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_REQUIRED_MODEL_UNAVAILABLE = 6;
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_CALIBRATION_STALE = 7;
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_EVIDENCE_UNAVAILABLE = 8;
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_CLOCK_UNCERTAIN = 9;
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_STORAGE_CONSTRAINED = 10;
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_STORAGE_CRITICAL = 11;
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_SENSOR_UNAVAILABLE = 12;
+  EDGE_RUNTIME_DEGRADED_REASON_CODE_STATE_INVARIANT_VIOLATION = 13;
+}
+
+// A reason retains the complete bounded source-owned M3-010 fact. The text
+// fields are static guidance/recovery labels, not a Hub-generated diagnosis.
+message EdgeRuntimeDegradedReason {
+  EdgeRuntimeDegradedReasonCode code = 1;
+  EdgeRuntimeDegradedMode minimum_mode = 2;
+  string guidance = 3;
+  string recovery_condition = 4;
+}
+
+enum EdgeRuntimeDurableCapturePosture {
+  EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_UNSPECIFIED = 0;
+  EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_NO_ADDITIONAL_RESTRICTION = 1;
+  EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_METADATA_ONLY = 2;
+  EDGE_RUNTIME_DURABLE_CAPTURE_POSTURE_REFUSE_NEW_CANONICAL_WRITES = 3;
+}
+
+enum EdgeRuntimeMemoryReadPosture {
+  EDGE_RUNTIME_MEMORY_READ_POSTURE_UNSPECIFIED = 0;
+  EDGE_RUNTIME_MEMORY_READ_POSTURE_NO_ADDITIONAL_RESTRICTION = 1;
+  EDGE_RUNTIME_MEMORY_READ_POSTURE_REFUSE_MEMORY_DEPENDENT = 2;
+}
+
+enum EdgeRuntimeVerificationPosture {
+  EDGE_RUNTIME_VERIFICATION_POSTURE_UNSPECIFIED = 0;
+  EDGE_RUNTIME_VERIFICATION_POSTURE_NOT_CONFIGURED = 1;
+  EDGE_RUNTIME_VERIFICATION_POSTURE_NO_ADDITIONAL_RESTRICTION = 2;
+  EDGE_RUNTIME_VERIFICATION_POSTURE_REQUIRED = 3;
+  EDGE_RUNTIME_VERIFICATION_POSTURE_UNAVAILABLE = 4;
+  EDGE_RUNTIME_VERIFICATION_POSTURE_REFUSE_MEMORY_DEPENDENT = 5;
+}
+
+enum EdgeRuntimeProtectedActionPosture {
+  EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_UNSPECIFIED = 0;
+  EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_NOT_CONFIGURED = 1;
+  EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_NO_ADDITIONAL_RESTRICTION = 2;
+  EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_OFFLINE_CAPABLE_ONLY = 3;
+  EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_INDEPENDENT_VERIFICATION_REQUIRED = 4;
+  EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_ABSTAIN_OR_DENY = 5;
+  EDGE_RUNTIME_PROTECTED_ACTION_POSTURE_REFUSE_MEMORY_DEPENDENT = 6;
+}
+
+message EdgeRuntimeOperationalEnvelope {
+  EdgeRuntimeDurableCapturePosture durable_capture = 1;
+  EdgeRuntimeMemoryReadPosture memory_reads = 2;
+  EdgeRuntimeVerificationPosture verification = 3;
+  EdgeRuntimeProtectedActionPosture protected_actions = 4;
+}
+
+message EdgeRuntimeDegradedSnapshot {
+  EdgeRuntimeDegradedMode mode = 1;
+  uint64 generation = 2;
+  repeated EdgeRuntimeDegradedReason reasons = 3;
+  EdgeRuntimeOperationalEnvelope envelope = 4;
+}
+
+// This status intentionally has no installed/verified/activated values. The
+// Edge can only assert the locally declared version at this seam.
+enum EdgeRuntimeArtifactStatus {
+  EDGE_RUNTIME_ARTIFACT_STATUS_UNSPECIFIED = 0;
+  EDGE_RUNTIME_ARTIFACT_STATUS_DECLARED_ASSERTION = 1;
+}
+
+message EdgeRuntimeDeclaredArtifact {
+  ArtifactVersion artifact = 1;
+  EdgeRuntimeArtifactStatus status = 2;
+}
+
+message EdgeRuntimeObservation {
+  EdgeRuntimeBacklog event_backlog = 1;
+  EdgeRuntimeBacklog evidence_backlog = 2;
+  EdgeRuntimeDisk disk = 3;
+  EdgeRuntimeDegradedSnapshot degraded = 4;
+  repeated EdgeRuntimeDeclaredArtifact declared_artifacts = 5;
+}
+
 message SyncHeartbeat {
   google.protobuf.Timestamp sent_at = 1;
   HybridLogicalClock clock = 2;
   uint64 last_local_source_sequence = 3;
   uint64 last_acknowledged_source_sequence = 4 [deprecated = true];
   SyncCursor cursor = 5;
+  uint64 producer_revision = 6;
+  EdgeRuntimeObservation runtime_observation = 7;
 }
 
 message SyncBackpressure {
@@ -410,6 +535,8 @@ message SyncError {
 message SyncGoodbye {
   string safe_reason = 1;
   bool clean_shutdown = 2;
+  uint64 producer_revision = 3;
+  google.protobuf.Timestamp observed_at = 4;
 }
 
 message SyncMessage {

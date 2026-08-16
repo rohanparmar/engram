@@ -71,6 +71,7 @@ const ROBOT_ID: &str = "01989abc-0000-7000-8000-000000000005";
 const ROBOT_BOOT_ID: &str = "01989abc-0000-7000-8000-000000000006";
 const PEER_ID: &str = "01989abc-0000-7000-8000-000000000007";
 const EVIDENCE_ID: &str = "01989abc-0000-7000-8000-000000000008";
+const LEGACY_VERSION: &str = "1.0.0-draft.1";
 const PURPOSE: &str = "fixture";
 const CONTIGUOUS_SOURCE_SEQUENCE: &str = "0";
 const ROBOT_SPIFFE_ID: &str = "spiffe://engram.example/robot/fixture";
@@ -212,7 +213,7 @@ async fn workload_certificate_rotation_preserves_edge_and_hub_sync_state() {
     .expect("rotated workload credentials reconnect from durable state");
     assert_eq!(after_rotation.batches_applied, 0);
     assert_eq!(after_rotation.events_resolved, 0);
-    assert_eq!(after_rotation.backpressure_directives_applied, 0);
+    assert_eq!(after_rotation.backpressure_directives_applied, 1);
     assert_eq!(edge_sync_facts(&ledger_path), durable_before_rotation);
     assert_eq!(hub_rotation_counts(&admin_url).await, (66, 3, 66, 2));
 
@@ -373,6 +374,20 @@ async fn edge_client_replays_pending_batch_after_lost_ack_without_duplicate_effe
     reason = "one ordered mTLS Evidence pause, transfer, and reconnect acceptance scenario"
 )]
 async fn edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effect() {
+    edge_client_transfers_exact_mcap_with_purpose(PURPOSE).await;
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn wildcard_sync_client_transfers_event_and_evidence_without_runtime_observation() {
+    edge_client_transfers_exact_mcap_with_purpose("*").await;
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "one ordered mTLS Evidence pause, transfer, and reconnect acceptance scenario"
+)]
+async fn edge_client_transfers_exact_mcap_with_purpose(purpose: &str) {
     let database_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_URL")
         .expect("site-ledger test URL supplied by harness");
     let admin_url = std::env::var("ENGRAM_SITE_LEDGER_TEST_ADMIN_URL")
@@ -391,6 +406,7 @@ async fn edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effec
     )
     .expect("exact Edge MCAP fixture is written at the server-owned locator");
     seed_edge_mcap_evidence(&ledger_path);
+    let hub_scope = hub_scope_with_purpose(purpose);
 
     let pki = WorkloadTestPki::new();
     let certificate_path = temporary.path().join("robot-svid.pem");
@@ -401,7 +417,7 @@ async fn edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effec
 
     let upload_router = evidence_upload_router(
         database_url.clone(),
-        hub_scope(),
+        hub_scope.clone(),
         &hub_evidence_root,
         evidence_limits(),
     )
@@ -416,7 +432,7 @@ async fn edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effec
     )
     .expect("local Evidence pause is bounded");
     let registrations = Box::leak(Box::new([evidence_object_schema_registration()]));
-    let handler = LocalSyncHandler::new(database_url, hub_scope(), registrations, POLICY)
+    let handler = LocalSyncHandler::new(database_url, hub_scope, registrations, POLICY)
         .with_local_evidence(evidence_profile)
         .with_local_backpressure(backpressure);
     let (endpoint, stop_grpc, grpc_server) =
@@ -455,6 +471,13 @@ async fn edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effec
     );
     assert_eq!(edge_evidence_milestones(&ledger_path), (true, true));
     assert_eq!(hub_evidence_counts(&admin_url).await, (1, 1, 1, 1));
+    if purpose == "*" {
+        assert_eq!(
+            hub_selected_protocol_versions(&admin_url).await,
+            [LEGACY_VERSION.to_owned()]
+        );
+        assert_eq!(runtime_observation_count(&admin_url).await, 0);
+    }
 
     let lost_ack_ledger_path = temporary.path().join("edge-lost-ack.sqlite3");
     seed_edge_evidence(&lost_ack_ledger_path);
@@ -484,6 +507,13 @@ async fn edge_client_transfers_exact_mcap_and_reconnects_without_duplicate_effec
     assert_eq!(replay.evidence_uploaded, 0);
     assert_eq!(replay.evidence_durable, 0);
     assert_eq!(hub_evidence_counts(&admin_url).await, (1, 1, 1, 1));
+    if purpose == "*" {
+        assert!(hub_selected_protocol_versions(&admin_url)
+            .await
+            .iter()
+            .all(|version| version == LEGACY_VERSION));
+        assert_eq!(runtime_observation_count(&admin_url).await, 0);
+    }
 
     stop_grpc.send(()).expect("gRPC stop receiver remains open");
     grpc_server.await.expect("gRPC server joins");
@@ -869,6 +899,52 @@ async fn hub_evidence_counts(admin_url: &str) -> (i64, i64, i64, i64) {
         .expect("PostgreSQL facts connection task joins")
         .expect("PostgreSQL facts connection closes cleanly");
     counts
+}
+
+async fn runtime_observation_count(admin_url: &str) -> i64 {
+    let (client, connection) = tokio_postgres::connect(admin_url, NoTls)
+        .await
+        .expect("PostgreSQL acceptance probe connects");
+    let connection_task = tokio::spawn(connection);
+    let count = client
+        .query_one(
+            "SELECT count(*) FROM engram.hub_sync_runtime_observations",
+            &[],
+        )
+        .await
+        .expect("Hub runtime-observation count is queryable")
+        .get(0);
+    drop(client);
+    connection_task
+        .await
+        .expect("PostgreSQL runtime count task joins")
+        .expect("PostgreSQL runtime count connection closes cleanly");
+    count
+}
+
+async fn hub_selected_protocol_versions(admin_url: &str) -> Vec<String> {
+    let (client, connection) = tokio_postgres::connect(admin_url, NoTls)
+        .await
+        .expect("PostgreSQL acceptance probe connects");
+    let connection_task = tokio::spawn(connection);
+    let versions = client
+        .query(
+            "SELECT selected_protocol_version
+             FROM engram.hub_sync_sessions
+             ORDER BY session_epoch",
+            &[],
+        )
+        .await
+        .expect("Hub selected protocol versions are queryable")
+        .into_iter()
+        .map(|row| row.get(0))
+        .collect();
+    drop(client);
+    connection_task
+        .await
+        .expect("PostgreSQL protocol version task joins")
+        .expect("PostgreSQL protocol version connection closes cleanly");
+    versions
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -1436,6 +1512,10 @@ fn write_identity(certificate_path: &Path, private_key_path: &Path, identity: &I
 }
 
 fn hub_scope() -> HubLocalSyncScope {
+    hub_scope_with_purpose(PURPOSE)
+}
+
+fn hub_scope_with_purpose(purpose: &str) -> HubLocalSyncScope {
     HubLocalSyncScope::try_new(
         TrustedSyncScope::try_new(
             uuid(TENANT_ID),
@@ -1445,7 +1525,7 @@ fn hub_scope() -> HubLocalSyncScope {
         )
         .expect("golden Hub Sync Scope is valid"),
         uuid(SOURCE_ACTOR_ID),
-        PURPOSE,
+        purpose,
     )
     .expect("golden local Hub Scope is valid")
 }

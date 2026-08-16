@@ -1,11 +1,11 @@
 schema_version = 1
 release_version = "0.1.0-dev.0"
-database_schema_version = 24
+database_schema_version = 25
 model_versions = []
 policy_versions = []
 
 [emp]
-current = "1.0.0-draft.1"
-supported = ["1.0.0-draft.1"]
+current = "1.0.0-draft.2"
+supported = ["1.0.0-draft.2", "1.0.0-draft.1"]
 compatible_major = 1
 stability = "DRAFT_NOT_RELEASED"

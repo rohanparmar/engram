@@ -261,6 +261,8 @@ impl RawSyncStreamHandler for RecordingStreamHandler {
                     body: Some(sync_message::Body::Goodbye(SyncGoodbye {
                         safe_reason: "transport candidate".to_owned(),
                         clean_shutdown: true,
+                        producer_revision: 0,
+                        observed_at: None,
                     })),
                     ..SyncMessage::default()
                 })))
