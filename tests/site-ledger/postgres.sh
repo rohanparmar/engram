@@ -33,6 +33,9 @@ test_target_for() {
       |postgres_runtime_replay_rejects_tampered_stored_indexed_field \
       |postgres_runtime_goodbye_and_heartbeat_race_is_serialized \
       |postgres_runtime_direct_goodbye_inserts_serialize_before_close_check \
+      |postgres_runtime_direct_inserts_require_heartbeat_first_and_contiguous_revision \
+      |postgres_runtime_direct_insert_recorded_at_is_server_stamped \
+      |postgres_inspector_rejects_runtime_body_column_and_digest_mismatch \
       |postgres_inspector_rejects_malformed_goodbye_before_offline_projection \
       |postgres_inspector_rejects_runtime_body_byte_budget_before_materialization)
       printf 'sync_postgres\n'
@@ -201,6 +204,9 @@ default_tests=(
   postgres_runtime_replay_rejects_tampered_stored_indexed_field
   postgres_runtime_goodbye_and_heartbeat_race_is_serialized
   postgres_runtime_direct_goodbye_inserts_serialize_before_close_check
+  postgres_runtime_direct_inserts_require_heartbeat_first_and_contiguous_revision
+  postgres_runtime_direct_insert_recorded_at_is_server_stamped
+  postgres_inspector_rejects_runtime_body_column_and_digest_mismatch
   postgres_inspector_rejects_malformed_goodbye_before_offline_projection
   postgres_inspector_rejects_runtime_body_byte_budget_before_materialization
   evidence_ticket_requires_exact_parent_and_replays_exact_issue

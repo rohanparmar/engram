@@ -1483,11 +1483,11 @@ const RUNTIME_OBSERVATION_SELECT_REVISION: &str = concat!(
     "AND producer_revision = $7::text::numeric"
 );
 
-fn runtime_observation_from_row(
+pub(crate) fn runtime_observation_from_row(
     row: &Row,
     application: OperationApplication,
 ) -> Result<StoredRuntimeObservation, PostgresSyncError> {
-    let token = row.get::<_, Option<Vec<u8>>>(12);
+    let token = row.get::<_, Option<Vec<u8>>>("cursor_token");
     let cursor = RuntimeCursorDiagnostics {
         token: token
             .map(|value| {
@@ -1496,13 +1496,14 @@ fn runtime_observation_from_row(
                     .map_err(|_| PostgresSyncError::InvalidStoredState)
             })
             .transpose()?,
-        receipt_id: row.get(13),
-        tenant_id: row.get(14),
-        site_id: row.get(15),
-        robot_id: row.get(16),
-        robot_boot_id: row.get(17),
+        receipt_id: row.get("cursor_receipt_id"),
+        tenant_id: row.get("cursor_tenant_id"),
+        site_id: row.get("cursor_site_id"),
+        robot_id: row.get("cursor_robot_id"),
+        robot_boot_id: row.get("cursor_robot_boot_id"),
         resolved_through_source_sequence: parse_optional_u64(
-            row.get::<_, Option<String>>(18).as_deref(),
+            row.get::<_, Option<String>>("cursor_resolved_through_source_sequence")
+                .as_deref(),
         )?,
     };
     let required_cursor_fields_present = [
@@ -1526,31 +1527,35 @@ fn runtime_observation_from_row(
     }
     Ok(StoredRuntimeObservation {
         application,
-        server_observation_id: row.get(0),
-        message_id: row.get(1),
-        operation_digest: exact_digest(row.get(2))?,
+        server_observation_id: row.get("server_observation_id"),
+        message_id: row.get("message_id"),
+        operation_digest: exact_digest(row.get("operation_digest"))?,
         applied_lease: SessionLease {
-            session_id: row.get(3),
-            session_epoch: parse_u64(&row.get::<_, String>(4))?,
+            session_id: row.get("session_id"),
+            session_epoch: parse_u64(&row.get::<_, String>("session_epoch"))?,
         },
-        kind: RuntimeObservationKind::from_str(row.get::<_, String>(6).as_str())?,
-        transport_profile: RuntimeTransportProfile::from_str(row.get::<_, String>(7).as_str())?,
-        producer_revision: parse_u64(&row.get::<_, String>(5))?,
-        observed_at_seconds: row.get(8),
-        observed_at_nanos: row.get(9),
+        kind: RuntimeObservationKind::from_str(row.get::<_, String>("observation_kind").as_str())?,
+        transport_profile: RuntimeTransportProfile::from_str(
+            row.get::<_, String>("transport_profile").as_str(),
+        )?,
+        producer_revision: parse_u64(&row.get::<_, String>("producer_revision"))?,
+        observed_at_seconds: row.get("observed_at_seconds"),
+        observed_at_nanos: row.get("observed_at_nanos"),
         last_local_source_sequence: parse_optional_u64(
-            row.get::<_, Option<String>>(10).as_deref(),
+            row.get::<_, Option<String>>("last_local_source_sequence")
+                .as_deref(),
         )?,
         last_acknowledged_source_sequence: parse_optional_u64(
-            row.get::<_, Option<String>>(11).as_deref(),
+            row.get::<_, Option<String>>("last_acknowledged_source_sequence")
+                .as_deref(),
         )?,
         cursor,
-        canonical_observation_bytes: row.get(19),
-        recorded_at: row.get(20),
+        canonical_observation_bytes: row.get("canonical_observation_bytes"),
+        recorded_at: row.get("recorded_at"),
     })
 }
 
-fn validate_stored_runtime_observation(
+pub(crate) fn validate_stored_runtime_observation(
     scope: &TrustedSyncScope,
     stored: &StoredRuntimeObservation,
 ) -> Result<(), PostgresSyncError> {

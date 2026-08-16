@@ -281,6 +281,11 @@ the local configuration is `NOT_REPORTED`. Both differ from a reported zero.
 The Edge reads at most the 16,385-row sentinel and reports `UNKNOWN` above the
 exact 16,384-item observation ceiling.
 
+The Inspector projection preflights at most 16,384 retained runtime rows and
+an aggregate 16 MiB of canonical body bytes before materializing any body.
+Exceeding either ceiling fails the complete response; it never publishes a
+partial fleet projection.
+
 The first accepted heartbeat in a negotiated local sync session uses producer
 revision `1`. Every subsequent new fact must use exactly the previous maximum
 revision plus one, with checked arithmetic before persistence; the explicit
@@ -526,7 +531,10 @@ The candidate has these explicit status labels:
 - `FORMAL_DEPENDENCY_BLOCKED`
 
 The additive Proto and generated bindings are candidate machine shapes recorded
-in append-only Draft baseline 4; that does not accept their semantics.
+in current append-only Draft baseline 7
+(`proto/compatibility/draft-baselines/0007-sync-runtime-observation.binpb`,
+manifest sequence 7). Historical baseline 0004 remains preserved candidate
+evidence; neither baseline accepts the runtime semantics.
 Production sync remains unavailable until the RFC is accepted, M1-006/M2-006
 dependencies close, Hub receipt persistence exists, security/authority gaps
 close, and conformance plus compatibility evidence passes. Protocol v1

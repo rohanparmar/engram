@@ -21,6 +21,11 @@ use tokio_postgres::{Row, Transaction};
 use uuid::{Uuid, Variant};
 
 use crate::events::EventAppendReason;
+use crate::sync::postgres::{
+    runtime_observation_from_row, validate_stored_runtime_observation, OperationApplication,
+    RuntimeObservationKind,
+};
+use crate::sync::state::TrustedSyncScope;
 
 const MAX_FLEET_ROBOTS: u64 = 256;
 const MAX_SYNC_HEADS: u64 = 256;
@@ -758,7 +763,11 @@ const SYNC_RUNTIME_OBSERVATION_QUERY: &str = "WITH heads AS MATERIALIZED (
                    AND head.purpose_scope[1] = '*')
            )
      )
-     SELECT observation.server_observation_id,
+     SELECT observation.tenant_id,
+            observation.site_id,
+            observation.server_observation_id,
+            observation.message_id,
+            observation.operation_digest,
             observation.robot_id,
             observation.robot_boot_id,
             observation.session_id,
@@ -768,6 +777,15 @@ const SYNC_RUNTIME_OBSERVATION_QUERY: &str = "WITH heads AS MATERIALIZED (
             observation.transport_profile,
             observation.observed_at_seconds,
             observation.observed_at_nanos,
+            observation.last_local_source_sequence::text,
+            observation.last_acknowledged_source_sequence::text,
+            observation.cursor_token,
+            observation.cursor_receipt_id,
+            observation.cursor_tenant_id,
+            observation.cursor_site_id,
+            observation.cursor_robot_id,
+            observation.cursor_robot_boot_id,
+            observation.cursor_resolved_through_source_sequence::text,
             observation.canonical_observation_bytes,
             observation.recorded_at
        FROM engram.hub_sync_runtime_observations AS observation
@@ -848,27 +866,34 @@ fn decoded_runtime_snapshots(
 fn decode_runtime_observation_row(
     row: &Row,
 ) -> Result<DecodedRuntimeObservationRow, SyncInspectorReadError> {
+    let tenant_id = checked_uuid(row.get("tenant_id"))?;
+    let site_id = checked_uuid(row.get("site_id"))?;
     let robot_id = checked_uuid(row.get("robot_id"))?;
     let robot_boot_id = checked_uuid(row.get("robot_boot_id"))?;
-    let session_id = checked_uuid(row.get("session_id"))?;
-    let session_epoch = exact_u64(row.get("session_epoch"))?;
-    let producer_revision = exact_u64(row.get("producer_revision"))?;
-    let lifecycle_observation_id = checked_uuid(row.get("server_observation_id"))?;
-    let lifecycle_kind = match row.get::<_, String>("observation_kind").as_str() {
-        "HEARTBEAT" => SyncLifecycleKind::Heartbeat,
-        "GOODBYE" => SyncLifecycleKind::Goodbye,
-        _ => return Err(SyncInspectorReadError::InvalidStoredState),
+    let trusted_scope = TrustedSyncScope::try_new(tenant_id, site_id, robot_id, robot_boot_id)
+        .map_err(|_| SyncInspectorReadError::InvalidStoredState)?;
+    let stored = runtime_observation_from_row(row, OperationApplication::Replayed)
+        .map_err(|_| SyncInspectorReadError::InvalidStoredState)?;
+    validate_stored_runtime_observation(&trusted_scope, &stored)
+        .map_err(|_| SyncInspectorReadError::InvalidStoredState)?;
+    let session_id = stored.applied_lease.session_id;
+    let session_epoch = stored.applied_lease.session_epoch;
+    let producer_revision = stored.producer_revision;
+    let lifecycle_observation_id = stored.server_observation_id;
+    let lifecycle_kind = match stored.kind {
+        RuntimeObservationKind::Heartbeat => SyncLifecycleKind::Heartbeat,
+        RuntimeObservationKind::Goodbye => SyncLifecycleKind::Goodbye,
     };
     let lifecycle_transport = transport_from_stored_profile(row.get("transport_profile"))?;
-    let seconds: i64 = row.get("observed_at_seconds");
-    let nanos: i32 = row.get("observed_at_nanos");
+    let seconds = stored.observed_at_seconds;
+    let nanos = stored.observed_at_nanos;
     let lifecycle_observed_at = DateTime::<Utc>::from_timestamp(
         seconds,
         u32::try_from(nanos).map_err(|_| SyncInspectorReadError::InvalidStoredState)?,
     )
     .ok_or(SyncInspectorReadError::InvalidStoredState)?;
-    let lifecycle_recorded_at: DateTime<Utc> = row.get("recorded_at");
-    let canonical_body: Vec<u8> = row.get("canonical_observation_bytes");
+    let lifecycle_recorded_at = stored.recorded_at;
+    let canonical_body = stored.canonical_observation_bytes.clone();
     if canonical_body.is_empty() || canonical_body.len() > 1024 * 1024 {
         return Err(SyncInspectorReadError::InvalidStoredState);
     }

@@ -21,6 +21,8 @@ use engram_core::proto::{
 use engram_core::robot_manifest::{CompatibilityKind, ManifestDomain, ValidatedRobotManifest};
 use engram_core::signature::INTEGRITY_PROFILE;
 use engram_core::source_admission::SOURCE_ADMISSION_PROFILE;
+#[cfg(test)]
+use engram_core::sync::operation_digest as sync_operation_digest;
 use engram_hub::claims::{
     canonical_claim_from_row, canonical_v1_lineage_from_row, CanonicalV1LineageEntry,
     CANONICAL_CLAIM_SELECT_COLUMNS, CANONICAL_V1_LINEAGE_SELECT_COLUMNS,
@@ -44,6 +46,8 @@ use engram_hub::sync::inspector::{
 use engram_hub::sync::inspector::{
     SyncDegradedReason, SyncDiskObservation, SyncEventErrorStatus, SyncOperationalEnvelope,
 };
+#[cfg(test)]
+use engram_hub::sync::state::BodyKind;
 use prost::Message as _;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -7928,7 +7932,7 @@ mod tests {
             #[allow(deprecated)]
             last_acknowledged_source_sequence: 0,
             cursor: None,
-            producer_revision: 100,
+            producer_revision: 1,
             runtime_observation: Some(EdgeRuntimeObservation {
                 event_backlog: Some(EdgeRuntimeBacklog {
                     status: EdgeRuntimeObservationStatus::Reported as i32,
@@ -7962,6 +7966,10 @@ mod tests {
             }),
         };
         let heartbeat_wire = prost::Message::encode_to_vec(&heartbeat_body);
+        let heartbeat_operation_digest = sync_operation_digest(
+            BodyKind::Heartbeat.field_number(),
+            heartbeat_wire.as_slice(),
+        );
         let goodbye_source_time = Timestamp {
             seconds: 1_700_000_020,
             nanos: 0,
@@ -7969,10 +7977,12 @@ mod tests {
         let goodbye_body = SyncGoodbye {
             safe_reason: "fixture close".to_owned(),
             clean_shutdown: true,
-            producer_revision: 101,
+            producer_revision: 2,
             observed_at: Some(goodbye_source_time),
         };
         let goodbye_wire = prost::Message::encode_to_vec(&goodbye_body);
+        let goodbye_operation_digest =
+            sync_operation_digest(BodyKind::Goodbye.field_number(), goodbye_wire.as_slice());
         for (
             server_observation_id,
             message_id,
@@ -7980,30 +7990,35 @@ mod tests {
             producer_revision,
             observation_kind,
             observed_at,
+            last_local_source_sequence,
             canonical_observation_bytes,
             transport_profile,
         ) in [
             (
                 Uuid::parse_str("01989abc-0000-7000-8000-000000000014").unwrap(),
                 b"runtime-heartbeat-message".as_slice(),
-                [0x41_u8; 32],
-                100_u64,
+                heartbeat_operation_digest,
+                1_u64,
                 "HEARTBEAT",
                 heartbeat_source_time,
+                Some(0_u64),
                 heartbeat_wire.as_slice(),
                 "WORKLOAD_MTLS",
             ),
             (
                 Uuid::parse_str("01989abc-0000-7000-8000-000000000015").unwrap(),
                 b"runtime-goodbye-message".as_slice(),
-                [0x42_u8; 32],
-                101_u64,
+                goodbye_operation_digest,
+                2_u64,
                 "GOODBYE",
                 goodbye_source_time,
+                None,
                 goodbye_wire.as_slice(),
                 "WORKLOAD_MTLS",
             ),
         ] {
+            let last_local_source_sequence =
+                last_local_source_sequence.map(|value| value.to_string());
             transaction
                 .execute(
                     "INSERT INTO engram.hub_sync_runtime_observations (
@@ -8011,10 +8026,11 @@ mod tests {
                         session_epoch, server_observation_id, message_id,
                         operation_digest, producer_revision, observation_kind,
                         transport_profile, observed_at_seconds, observed_at_nanos,
-                        canonical_observation_bytes, purpose_scope
+                        last_local_source_sequence, canonical_observation_bytes,
+                        purpose_scope
                      ) VALUES ($1, $2, $3, $4, $5, $6::text::numeric, $7, $8,
-                               $9, $10::text::numeric, $11, $12, $13, $14, $15,
-                               ARRAY['fixture'])",
+                               $9, $10::text::numeric, $11, $12, $13, $14,
+                               $15::text::numeric, $16, ARRAY['fixture'])",
                     &[
                         &tenant_id,
                         &site_id,
@@ -8030,6 +8046,7 @@ mod tests {
                         &transport_profile,
                         &observed_at.seconds,
                         &observed_at.nanos,
+                        &last_local_source_sequence,
                         &canonical_observation_bytes,
                     ],
                 )

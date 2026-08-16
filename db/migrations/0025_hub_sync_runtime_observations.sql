@@ -180,6 +180,8 @@ RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = pg_catalog
 AS $function$
+DECLARE
+    maximum_revision numeric;
 BEGIN
     PERFORM pg_advisory_xact_lock(
         hashtextextended(
@@ -193,6 +195,7 @@ BEGIN
             0
         )
     );
+    NEW.recorded_at := clock_timestamp();
     IF EXISTS (
         SELECT 1
         FROM engram.hub_sync_runtime_observations AS prior
@@ -205,6 +208,24 @@ BEGIN
           AND prior.observation_kind = 'GOODBYE'
     ) THEN
         RAISE EXCEPTION 'runtime observation session is already closed'
+            USING ERRCODE = '23514';
+    END IF;
+    SELECT max(prior.producer_revision)
+      INTO maximum_revision
+      FROM engram.hub_sync_runtime_observations AS prior
+     WHERE prior.tenant_id = NEW.tenant_id
+       AND prior.site_id = NEW.site_id
+       AND prior.robot_id = NEW.robot_id
+       AND prior.robot_boot_id = NEW.robot_boot_id
+       AND prior.session_id = NEW.session_id
+       AND prior.session_epoch = NEW.session_epoch;
+    IF maximum_revision IS NULL THEN
+        IF NEW.observation_kind <> 'HEARTBEAT' OR NEW.producer_revision <> 1 THEN
+            RAISE EXCEPTION 'runtime observation session must begin with heartbeat revision one'
+                USING ERRCODE = '23514';
+        END IF;
+    ELSIF NEW.producer_revision <> maximum_revision + 1 THEN
+        RAISE EXCEPTION 'runtime observation producer revision is not contiguous'
             USING ERRCODE = '23514';
     END IF;
     RETURN NEW;

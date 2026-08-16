@@ -10863,3 +10863,102 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   P0-P2 findings, publish a ready PR, merge sequentially, and append the
   immutable merge/tree receipt. Retry/Pause, accepted liveness cadence, and
   M3-012 remain future roadmap work.
+
+### 2026-08-16 — M3-011D exact immutable-head Spec/provenance correction (pending)
+
+- **Review boundary:** The fresh read-only review covered the non-empty diff
+  from fixed base `a0ed716d53f1faf259b52990b213777a402c0a83` to immutable head
+  `783bab771c0a28bedf3dedf891307d0b0e349320`. This append-only correction does
+  not claim publication, a PR, merge, tree receipt, or formal M3-011 completion.
+- **Policy/model version boundary:** The task graph requires display of
+  “policy/model versions” (`Engram_Agent_Task_Graph_v1.0.yaml:1859-1860`).
+  M3-011D exposes only generic source-labeled `DECLARED_ASSERTION` artifacts;
+  the local sync configuration owns no accepted policy/model versions or
+  typed owning-subsystem classification. Policy/model classification/version
+  projection is therefore explicitly deferred and is not claimed as met.
+  Formal M3-011 remains `TODO`; the next slice must add typed owning-subsystem
+  assertions and the corresponding API/UI projection before completion.
+- **Dependency/provenance correction:** The Edge directly declares
+  `rustix = { version = "=1.1.4", features = ["fs"] }` in
+  `crates/engram-edge/Cargo.toml:23` for portable filesystem free-space
+  observation. The locked crate is from the crates.io registry
+  (`registry+https://github.com/rust-lang/crates.io-index`), upstream
+  `https://github.com/bytecodealliance/rustix`, with lock checksum
+  `b6fe4565b9518b83ef4f91bb47ce29620ca828bd32cb7e408f0062e9930ba190` and
+  license `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT`. Transitive
+  platform dependencies in the lock are `bitflags`, `errno`, `libc`,
+  `linux-raw-sys`, `windows-sys 0.61.2`, and `windows-link` support. The
+  existing license-policy gate passed for 362 resolved packages, including
+  locked cargo-deny license/source/ban checks. The OSV scan reports one
+  pre-existing unknown `RUSTSEC-2024-0436` finding for `paste 1.0.15` with no
+  fixed version; the same lock entry exists at the fixed base, and no finding
+  was attributed to `rustix`. No data, model, or redistribution behavior
+  changed; this supersedes the earlier “no dependency changed” wording.
+
+#### Standards
+
+- This Spec/provenance correction does not close the independent Standards
+  axis; its fresh result remains a separate pending review input.
+
+#### Spec
+
+- **P-011D-7 (P2) — policy/model version projection:**
+  `services/inspector-api/src/inspector.rs:2915-2917`,
+  `api/openapi.yaml:1320-1322`, and `ui/inspector/app/sync/app.js:1347`
+  hard-code/render `NOT_REPORTED`; generic artifact assertions do not identify
+  policy versus model. Add typed owning-subsystem assertions and project them,
+  or keep the requirement explicitly deferred in the next bounded slice.
+- **P-011D-8 (P2) — protocol authority/baseline drift:**
+  `docs/protocol/sync.md:8-11` requires the RFC and implementer page to stay
+  synchronized, but runtime semantics were added at `docs/protocol/sync.md:266-347`
+  and baseline `0007` at `proto/compatibility/draft-baselines/manifest.jsonl:7`
+  while `docs/rfcs/proposed-m3-001-sync-protocol.md:482-488,555-573` and
+  `docs/protocol/sync.md:528-529` still describe baseline 4. Update the RFC
+  and stale baseline references together before publication.
+
+#### Adversarial
+
+- This Spec/provenance correction does not close the independent adversarial
+  axis; its fresh result remains a separate pending review input.
+
+- **Closure status:** Two actionable P2 Spec findings remain pending. No P0/P1
+  or scope-creep finding was observed in this review; no publication or
+  zero-finding final review is claimed.
+
+### 2026-08-16 — M3-011D publication remediation locally green
+
+- **Boundary:** All eight actionable findings from the independent review of
+  `a0ed716d53f1faf259b52990b213777a402c0a83..783bab771c0a28bedf3dedf891307d0b0e349320`
+  are remediated in the current working tree. No immutable head, final
+  re-review, PR, merge, or tree receipt is claimed by this entry.
+- **Standards:** The governing Draft RFC and implementer page now agree on the
+  M3-011D runtime/lifecycle contract, `/v1` preservation and additive `/v2`,
+  bounds, provenance, deferrals, and current compatibility baseline `0007`.
+  Direct `rustix 1.1.4` source, checksum, license, rationale, platform
+  dependencies, and scanner evidence are recorded.
+- **Spec:** Typed policy/model head classification and projection is explicitly
+  deferred to a subsequent M3-011 slice; generic declared artifacts are not
+  relabeled. Formal M3-011 remains `TODO`.
+- **Adversarial:** The exact-Scope database lock now enforces heartbeat-first
+  contiguous revisions, overwrites caller record time from the database clock,
+  and preserves closed-session rejection. Inspector selects and validates the
+  complete trusted scope, exact message/digest, duplicated lifecycle fields,
+  and canonical body before projection.
+- **Regression evidence:** Three new disposable PostgreSQL cases prove direct
+  lifecycle ordering, server-owned record time, and Inspector rejection of
+  body/column/digest mismatch. The first full gate exposed a stale Inspector
+  fixture with first revision `100`, fake digests, and a missing duplicated
+  sequence. Its focused case went red, the fixture was corrected to canonical
+  revisions `1` then `2` with derived digests and exact sequence, and the same
+  case passes without weakening production invariants.
+- **Complete local gate:** Strict affected-package Clippy, managed formatting,
+  `cargo fmt --all`, `git diff --check`, and root `just lint` pass.
+  `ENGRAM_PROTO_ALLOW_DIRTY=1 CARGO_NET_OFFLINE=true ./scripts/mise.sh exec --
+  just test` exits zero across all 25 migrations and database security checks,
+  every disposable site-ledger case, 139 Inspector browser contracts, 108 Hub
+  and 55 Edge library tests, remaining workspace suites, four-language golden
+  Event conformance, and the seeded 256-case property smoke.
+- **Next:** Create and push the DCO-signed immutable head, run fresh independent
+  Standards/Spec/adversarial reviews, remediate all actionable P0-P2 findings,
+  then publish and merge one ready PR with a fetched-main receipt. Retry/Pause,
+  accepted liveness cadence, typed policy/model heads, and M3-012 remain open.

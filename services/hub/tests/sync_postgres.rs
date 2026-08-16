@@ -1,3 +1,4 @@
+use chrono::{DateTime, Utc};
 use engram_core::event::evidence_object_schema_registration;
 use engram_core::proto::{
     sync_message, EdgeRuntimeBacklog, EdgeRuntimeDegradedMode, EdgeRuntimeDegradedSnapshot,
@@ -222,6 +223,74 @@ async fn insert_app_runtime_observation(
         .commit()
         .await
         .expect("app-role observation insert transaction commits");
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the hostile fixture controls each persisted column independently"
+)]
+async fn insert_app_runtime_observation_with_recorded_at(
+    client: &mut Client,
+    lease: SessionLease,
+    message_id: Vec<u8>,
+    operation_digest: Vec<u8>,
+    producer_revision: u64,
+    observation_kind: &str,
+    transport_profile: &str,
+    observed_at_seconds: i64,
+    observed_at_nanos: i32,
+    canonical_observation_bytes: Vec<u8>,
+    recorded_at: DateTime<Utc>,
+) {
+    let transaction = client
+        .transaction()
+        .await
+        .expect("app-role timestamp insert transaction starts");
+    configure_app_context(&transaction, PURPOSE).await;
+    let session_epoch = lease.session_epoch.to_string();
+    let producer_revision = producer_revision.to_string();
+    let server_observation_id = Uuid::now_v7();
+    let purpose = PURPOSE.to_owned();
+    transaction
+        .execute(
+            "INSERT INTO engram.hub_sync_runtime_observations (
+                tenant_id, site_id, robot_id, robot_boot_id,
+                session_id, session_epoch, server_observation_id,
+                message_id, operation_digest, producer_revision,
+                observation_kind, transport_profile,
+                observed_at_seconds, observed_at_nanos,
+                canonical_observation_bytes, purpose_scope, recorded_at
+             ) VALUES (
+                $1, $2, $3, $4, $5, $6::text::numeric, $7,
+                $8, $9, $10::text::numeric, $11, $12, $13, $14,
+                $15, ARRAY[$16::text], $17
+             )",
+            &[
+                &uuid(TENANT_ID),
+                &uuid(SITE_ID),
+                &uuid(ROBOT_ID),
+                &uuid(ROBOT_BOOT_ID),
+                &lease.session_id,
+                &session_epoch,
+                &server_observation_id,
+                &message_id,
+                &operation_digest,
+                &producer_revision,
+                &observation_kind,
+                &transport_profile,
+                &observed_at_seconds,
+                &observed_at_nanos,
+                &canonical_observation_bytes,
+                &purpose,
+                &recorded_at,
+            ],
+        )
+        .await
+        .expect("app-role timestamp insert commits valid relational bindings");
+    transaction
+        .commit()
+        .await
+        .expect("app-role timestamp insert transaction commits");
 }
 
 async fn insert_raw_goodbye_in_transaction(
@@ -1136,6 +1205,20 @@ async fn postgres_runtime_replay_rejects_tampered_stored_indexed_field() {
         1,
         RuntimeObservationKind::Heartbeat,
     );
+    let seed = runtime_message(
+        b"tampered-stored-seed",
+        session.lease.session_id,
+        1,
+        RuntimeObservationKind::Heartbeat,
+    );
+    store
+        .append_runtime_observation(
+            session.lease,
+            RuntimeTransportProfile::LocalDevelopmentOnly,
+            validated_runtime_observation(&seed),
+        )
+        .await
+        .expect("tampered replay session has a valid heartbeat prefix");
     let mut app = connect(&database_url).await;
     insert_app_runtime_observation(
         &mut app,
@@ -1272,16 +1355,30 @@ async fn postgres_runtime_direct_goodbye_inserts_serialize_before_close_check() 
         .begin_session(uuid("01989abc-0000-7000-8000-000000000073"), VERSION, None)
         .await
         .expect("direct-concurrency session commits");
+    let first_heartbeat = runtime_message(
+        b"runtime-direct-goodbye-heartbeat",
+        session.lease.session_id,
+        1,
+        RuntimeObservationKind::Heartbeat,
+    );
+    store
+        .append_runtime_observation(
+            session.lease,
+            RuntimeTransportProfile::LocalDevelopmentOnly,
+            validated_runtime_observation(&first_heartbeat),
+        )
+        .await
+        .expect("direct-concurrency heartbeat commits");
     let first_raw = runtime_message(
         b"runtime-direct-goodbye-1",
         session.lease.session_id,
-        1,
+        2,
         RuntimeObservationKind::Goodbye,
     );
     let second_raw = runtime_message(
         b"runtime-direct-goodbye-2",
         session.lease.session_id,
-        1,
+        2,
         RuntimeObservationKind::Goodbye,
     );
 
@@ -1331,8 +1428,178 @@ async fn postgres_runtime_direct_goodbye_inserts_serialize_before_close_check() 
         )
         .await
         .expect("direct Goodbye rows are readable by admin");
-    assert_eq!(row.get::<_, i64>(0), 1);
+    assert_eq!(row.get::<_, i64>(0), 2);
     assert_eq!(row.get::<_, i64>(1), 1);
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn postgres_runtime_direct_inserts_require_heartbeat_first_and_contiguous_revision() {
+    let (database_url, _) = database_urls();
+    let registry = [evidence_object_schema_registration()];
+    let mut store =
+        PostgresSyncStore::open_local_candidate(&database_url, scope(), &registry, policy())
+            .await
+            .expect("direct lifecycle session opens");
+    let first_session = store
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000075"), VERSION, None)
+        .await
+        .expect("first direct lifecycle session commits");
+
+    let first_goodbye = runtime_message(
+        b"runtime-direct-goodbye-without-heartbeat",
+        first_session.lease.session_id,
+        1,
+        RuntimeObservationKind::Goodbye,
+    );
+    assert!(
+        insert_raw_goodbye(database_url.clone(), first_session.lease, first_goodbye,)
+            .await
+            .is_err(),
+        "a direct Goodbye must not become the first lifecycle row"
+    );
+
+    let second_session = store
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000076"), VERSION, None)
+        .await
+        .expect("second direct lifecycle session commits");
+    let first_heartbeat = runtime_message(
+        b"runtime-direct-heartbeat",
+        second_session.lease.session_id,
+        1,
+        RuntimeObservationKind::Heartbeat,
+    );
+    let mut app = connect(&database_url).await;
+    insert_app_runtime_observation(
+        &mut app,
+        second_session.lease,
+        first_heartbeat.message().message_id.clone(),
+        first_heartbeat.operation_digest().to_vec(),
+        1,
+        "HEARTBEAT",
+        "LOCAL_DEVELOPMENT_ONLY",
+        1_700_000_000,
+        123,
+        first_heartbeat.body_wire().to_vec(),
+    )
+    .await;
+
+    let skipped_goodbye = runtime_message(
+        b"runtime-direct-goodbye-gap",
+        second_session.lease.session_id,
+        3,
+        RuntimeObservationKind::Goodbye,
+    );
+    assert!(
+        insert_raw_goodbye(database_url.clone(), second_session.lease, skipped_goodbye,)
+            .await
+            .is_err(),
+        "a direct lifecycle row must not skip a producer revision"
+    );
+
+    let contiguous_goodbye = runtime_message(
+        b"runtime-direct-goodbye-contiguous",
+        second_session.lease.session_id,
+        2,
+        RuntimeObservationKind::Goodbye,
+    );
+    insert_raw_goodbye(database_url, second_session.lease, contiguous_goodbye)
+        .await
+        .expect("a direct Goodbye after the contiguous heartbeat may commit");
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn postgres_runtime_direct_insert_recorded_at_is_server_stamped() {
+    let (database_url, admin_url) = database_urls();
+    let registry = [evidence_object_schema_registration()];
+    let mut store =
+        PostgresSyncStore::open_local_candidate(&database_url, scope(), &registry, policy())
+            .await
+            .expect("server timestamp session opens");
+    let session = store
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000077"), VERSION, None)
+        .await
+        .expect("server timestamp session commits");
+    let raw = runtime_message(
+        b"runtime-direct-forged-recorded-at",
+        session.lease.session_id,
+        1,
+        RuntimeObservationKind::Heartbeat,
+    );
+    let forged = DateTime::<Utc>::from_timestamp(1, 0).expect("sentinel timestamp");
+    let mut app = connect(&database_url).await;
+    insert_app_runtime_observation_with_recorded_at(
+        &mut app,
+        session.lease,
+        raw.message().message_id.clone(),
+        raw.operation_digest().to_vec(),
+        1,
+        "HEARTBEAT",
+        "LOCAL_DEVELOPMENT_ONLY",
+        1_700_000_000,
+        123,
+        raw.body_wire().to_vec(),
+        forged,
+    )
+    .await;
+
+    let admin = connect(&admin_url).await;
+    let recorded_at = admin
+        .query_one(
+            "SELECT recorded_at
+               FROM engram.hub_sync_runtime_observations
+              WHERE message_id = $1",
+            &[&raw.message().message_id],
+        )
+        .await
+        .expect("runtime row is readable by admin")
+        .get::<_, DateTime<Utc>>(0);
+    assert_ne!(
+        recorded_at, forged,
+        "an app-role insert must not control the server recording timestamp"
+    );
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn postgres_inspector_rejects_runtime_body_column_and_digest_mismatch() {
+    let (database_url, _) = database_urls();
+    let registry = [evidence_object_schema_registration()];
+    let mut store =
+        PostgresSyncStore::open_local_candidate(&database_url, scope(), &registry, policy())
+            .await
+            .expect("Inspector validation session opens");
+    let session = store
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000078"), VERSION, None)
+        .await
+        .expect("Inspector validation session commits");
+    let raw = runtime_message(
+        b"runtime-inspector-mismatched-indexes",
+        session.lease.session_id,
+        1,
+        RuntimeObservationKind::Heartbeat,
+    );
+    let mut app = connect(&database_url).await;
+    insert_app_runtime_observation(
+        &mut app,
+        session.lease,
+        raw.message().message_id.clone(),
+        vec![0; 32],
+        1,
+        "HEARTBEAT",
+        "LOCAL_DEVELOPMENT_ONLY",
+        1_700_000_000,
+        123,
+        raw.body_wire().to_vec(),
+    )
+    .await;
+
+    assert_eq!(
+        inspect_runtime(&mut app).await,
+        Err(SyncInspectorReadError::InvalidStoredState),
+        "Inspector must reject a canonical body whose duplicated columns or digest disagree"
+    );
 }
 
 #[tokio::test]
@@ -1348,11 +1615,25 @@ async fn postgres_inspector_rejects_malformed_goodbye_before_offline_projection(
         .begin_session(uuid("01989abc-0000-7000-8000-000000000061"), VERSION, None)
         .await
         .expect("Inspector malformed-row session commits");
+    let heartbeat = runtime_message(
+        b"malformed-goodbye-prefix",
+        session.lease.session_id,
+        1,
+        RuntimeObservationKind::Heartbeat,
+    );
+    store
+        .append_runtime_observation(
+            session.lease,
+            RuntimeTransportProfile::LocalDevelopmentOnly,
+            validated_runtime_observation(&heartbeat),
+        )
+        .await
+        .expect("Inspector malformed-row session has a valid heartbeat prefix");
 
     let malformed = SyncGoodbye {
         safe_reason: "x".repeat(1_025),
         clean_shutdown: false,
-        producer_revision: 1,
+        producer_revision: 2,
         observed_at: Some(prost_types::Timestamp {
             seconds: 1_700_000_000,
             nanos: 123,
@@ -1364,7 +1645,7 @@ async fn postgres_inspector_rejects_malformed_goodbye_before_offline_projection(
         session.lease,
         b"malformed-goodbye".to_vec(),
         operation_digest(BodyKind::Goodbye, &malformed.encode_to_vec()).to_vec(),
-        1,
+        2,
         "GOODBYE",
         "WORKLOAD_MTLS",
         1_700_000_000,
