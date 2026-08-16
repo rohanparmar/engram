@@ -12,9 +12,13 @@ use chrono::{DateTime, Utc};
 use tokio_postgres::{Row, Transaction};
 use uuid::{Uuid, Variant};
 
+use crate::events::EventAppendReason;
+
 const MAX_FLEET_ROBOTS: u64 = 256;
 const MAX_SYNC_HEADS: u64 = 256;
 const MAX_RESULT_ROWS: usize = 512;
+const MAX_EVENT_ERROR_RESULTS: usize = 64;
+const EVENT_ERROR_RESULT_FETCH_LIMIT: usize = MAX_EVENT_ERROR_RESULTS + 1;
 
 /// Stable failures for the bounded synchronization Inspector read model.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -63,6 +67,48 @@ pub struct SyncEventResultCounts {
     pub duplicate: u64,
     pub rejected: u64,
     pub quarantined: u64,
+}
+
+/// Status of one rejected or quarantined Event result.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SyncEventErrorStatus {
+    Rejected,
+    Quarantined,
+}
+
+/// One bounded reason-code group from the latest Event results.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SyncEventErrorGroup {
+    pub status: SyncEventErrorStatus,
+    pub reason_code: EventAppendReason,
+    pub recent_occurrence_count: u64,
+    pub latest_result_persisted_at: DateTime<Utc>,
+}
+
+/// Latest bounded rejected/quarantined Event-result reasons for one exact boot.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SyncEventErrorDrilldown {
+    pub robot_id: Uuid,
+    pub robot_boot_id: Uuid,
+    pub included_error_count: u64,
+    pub more_errors_available: bool,
+    pub groups: Vec<SyncEventErrorGroup>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct SyncEventErrorRow {
+    message_id: Vec<u8>,
+    input_index: i16,
+    persisted_at: DateTime<Utc>,
+    status: SyncEventErrorStatus,
+    reason_code: EventAppendReason,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct ProjectedEventErrors {
+    included_error_count: u64,
+    more_errors_available: bool,
+    groups: Vec<SyncEventErrorGroup>,
 }
 
 /// Durable Hub-side Evidence transfer lifecycle counts for one robot boot.
@@ -171,6 +217,73 @@ pub async fn list_sync_inspector_snapshots_in_scoped_transaction(
     }
     snapshots_from_rows(&rows)
 }
+
+/// Reads the bounded rejected/quarantined Event-result reasons for one exact, visible boot.
+///
+/// The caller owns capability admission, transaction isolation, and RLS context setup. A
+/// missing or RLS-hidden head is deliberately indistinguishable from any other missing boot.
+///
+/// # Errors
+///
+/// Returns [`SyncInspectorReadError`] for database, resource, or stored-state failures.
+pub async fn read_sync_event_errors_in_scoped_transaction(
+    transaction: &Transaction<'_>,
+    robot_id: Uuid,
+    robot_boot_id: Uuid,
+) -> Result<Option<SyncEventErrorDrilldown>, SyncInspectorReadError> {
+    let robot_id = checked_uuid(robot_id)?;
+    let robot_boot_id = checked_uuid(robot_boot_id)?;
+    if transaction
+        .query_opt(SYNC_EVENT_ERROR_BOOT_QUERY, &[&robot_id, &robot_boot_id])
+        .await?
+        .is_none()
+    {
+        return Ok(None);
+    }
+
+    let rows = transaction
+        .query(SYNC_EVENT_ERROR_QUERY, &[&robot_id, &robot_boot_id])
+        .await?;
+    if rows.len() > EVENT_ERROR_RESULT_FETCH_LIMIT {
+        return Err(SyncInspectorReadError::ResourceLimit);
+    }
+    let rows = rows
+        .iter()
+        .map(event_error_row_from_row)
+        .collect::<Result<Vec<_>, _>>()?;
+    let projection = project_event_error_rows(rows)?;
+    Ok(Some(SyncEventErrorDrilldown {
+        robot_id,
+        robot_boot_id,
+        included_error_count: projection.included_error_count,
+        more_errors_available: projection.more_errors_available,
+        groups: projection.groups,
+    }))
+}
+
+const SYNC_EVENT_ERROR_BOOT_QUERY: &str = "SELECT 1
+         FROM engram.hub_sync_heads AS head
+        WHERE head.tenant_id = engram.current_tenant_id()
+          AND head.site_id = engram.current_site_id()
+          AND head.robot_id = $1
+          AND head.robot_boot_id = $2
+        LIMIT 1";
+
+const SYNC_EVENT_ERROR_QUERY: &str = "SELECT result.message_id,
+                result.input_index,
+                result.persisted_at,
+                result.result_status,
+                result.reason_code
+           FROM engram.hub_sync_event_results AS result
+          WHERE result.tenant_id = engram.current_tenant_id()
+            AND result.site_id = engram.current_site_id()
+            AND result.robot_id = $1
+            AND result.robot_boot_id = $2
+            AND result.result_status IN ('REJECTED', 'QUARANTINED')
+          ORDER BY result.persisted_at DESC,
+                   result.message_id DESC,
+                   result.input_index DESC
+          LIMIT 65";
 
 const SYNC_INDEX_QUERY: &str = "WITH manifests AS (
          SELECT active.tenant_id, active.site_id, active.robot_id,
@@ -354,6 +467,110 @@ const SYNC_INDEX_QUERY: &str = "WITH manifests AS (
       ORDER BY COALESCE(manifest.robot_id, head.robot_id),
                head.robot_boot_id NULLS FIRST";
 
+fn event_error_row_from_row(row: &Row) -> Result<SyncEventErrorRow, SyncInspectorReadError> {
+    let message_id: Vec<u8> = row.get("message_id");
+    let input_index: i16 = row.get("input_index");
+    if !(1..=64).contains(&message_id.len()) || !(0..=63).contains(&input_index) {
+        return Err(SyncInspectorReadError::InvalidStoredState);
+    }
+    let status = match row.get::<_, String>("result_status").as_str() {
+        "REJECTED" => SyncEventErrorStatus::Rejected,
+        "QUARANTINED" => SyncEventErrorStatus::Quarantined,
+        _ => return Err(SyncInspectorReadError::InvalidStoredState),
+    };
+    let reason_code = parse_event_error_reason(
+        row.get::<_, Option<String>>("reason_code")
+            .as_deref()
+            .ok_or(SyncInspectorReadError::InvalidStoredState)?,
+    )?;
+    Ok(SyncEventErrorRow {
+        message_id,
+        input_index,
+        persisted_at: row.get("persisted_at"),
+        status,
+        reason_code,
+    })
+}
+
+fn parse_event_error_reason(value: &str) -> Result<EventAppendReason, SyncInspectorReadError> {
+    match value {
+        "INVALID_ENVELOPE" => Ok(EventAppendReason::InvalidEnvelope),
+        "UNKNOWN_SCHEMA" => Ok(EventAppendReason::UnknownSchema),
+        "INTEGRITY_OR_SOURCE_REJECTED" => Ok(EventAppendReason::IntegrityOrSourceRejected),
+        "SCOPE_MISMATCH" => Ok(EventAppendReason::ScopeMismatch),
+        "STALE_POLICY_MATCH" => Ok(EventAppendReason::StalePolicyMatch),
+        "IDENTITY_CONFLICT" => Ok(EventAppendReason::IdentityConflict),
+        _ => Err(SyncInspectorReadError::InvalidStoredState),
+    }
+}
+
+fn project_event_error_rows(
+    mut rows: Vec<SyncEventErrorRow>,
+) -> Result<ProjectedEventErrors, SyncInspectorReadError> {
+    rows.sort_by(|left, right| {
+        right
+            .persisted_at
+            .cmp(&left.persisted_at)
+            .then_with(|| right.message_id.cmp(&left.message_id))
+            .then_with(|| right.input_index.cmp(&left.input_index))
+    });
+    let more_errors_available = rows.len() > MAX_EVENT_ERROR_RESULTS;
+    rows.truncate(MAX_EVENT_ERROR_RESULTS);
+    let included_error_count =
+        u64::try_from(rows.len()).map_err(|_| SyncInspectorReadError::InvalidStoredState)?;
+    let mut groups = Vec::new();
+    for row in rows {
+        if let Some(group) = groups.iter_mut().find(|group: &&mut SyncEventErrorGroup| {
+            group.status == row.status && group.reason_code == row.reason_code
+        }) {
+            group.recent_occurrence_count = group
+                .recent_occurrence_count
+                .checked_add(1)
+                .ok_or(SyncInspectorReadError::InvalidStoredState)?;
+            if row.persisted_at > group.latest_result_persisted_at {
+                group.latest_result_persisted_at = row.persisted_at;
+            }
+        } else {
+            groups.push(SyncEventErrorGroup {
+                status: row.status,
+                reason_code: row.reason_code,
+                recent_occurrence_count: 1,
+                latest_result_persisted_at: row.persisted_at,
+            });
+        }
+    }
+    groups.sort_by(|left, right| {
+        right
+            .latest_result_persisted_at
+            .cmp(&left.latest_result_persisted_at)
+            .then_with(|| status_rank(left.status).cmp(&status_rank(right.status)))
+            .then_with(|| reason_rank(left.reason_code).cmp(&reason_rank(right.reason_code)))
+    });
+    Ok(ProjectedEventErrors {
+        included_error_count,
+        more_errors_available,
+        groups,
+    })
+}
+
+const fn status_rank(status: SyncEventErrorStatus) -> u8 {
+    match status {
+        SyncEventErrorStatus::Rejected => 0,
+        SyncEventErrorStatus::Quarantined => 1,
+    }
+}
+
+const fn reason_rank(reason: EventAppendReason) -> u8 {
+    match reason {
+        EventAppendReason::InvalidEnvelope => 0,
+        EventAppendReason::UnknownSchema => 1,
+        EventAppendReason::IntegrityOrSourceRejected => 2,
+        EventAppendReason::ScopeMismatch => 3,
+        EventAppendReason::StalePolicyMatch => 4,
+        EventAppendReason::IdentityConflict => 5,
+    }
+}
+
 fn snapshots_from_rows(rows: &[Row]) -> Result<Vec<RobotSyncSnapshot>, SyncInspectorReadError> {
     let mut robots = BTreeMap::<Uuid, RobotSyncSnapshot>::new();
     for row in rows {
@@ -530,5 +747,119 @@ mod tests {
             ..base
         };
         assert!(!contiguous.durable_beyond_contiguous_prefix());
+    }
+
+    #[test]
+    fn event_error_projection_keeps_latest_64_and_groups_only_safe_reasons() {
+        let persisted_at = Utc::now();
+        let mut rows = Vec::new();
+        for message_byte in 0..65 {
+            rows.push(SyncEventErrorRow {
+                message_id: vec![u8::try_from(message_byte).unwrap()],
+                input_index: 0,
+                persisted_at,
+                status: SyncEventErrorStatus::Rejected,
+                reason_code: EventAppendReason::InvalidEnvelope,
+            });
+        }
+        rows.reverse();
+        rows[0].reason_code = EventAppendReason::UnknownSchema;
+        rows[1].status = SyncEventErrorStatus::Quarantined;
+
+        let projection = project_event_error_rows(rows).unwrap();
+
+        assert_eq!(projection.included_error_count, 64);
+        assert!(projection.more_errors_available);
+        assert_eq!(projection.groups.len(), 3);
+        assert_eq!(
+            projection.groups[0].reason_code,
+            EventAppendReason::InvalidEnvelope
+        );
+        assert_eq!(projection.groups[0].recent_occurrence_count, 62);
+        assert_eq!(
+            projection.groups[1].reason_code,
+            EventAppendReason::UnknownSchema
+        );
+        assert_eq!(projection.groups[1].recent_occurrence_count, 1);
+        assert_eq!(
+            projection.groups[2].status,
+            SyncEventErrorStatus::Quarantined
+        );
+        assert_eq!(projection.groups[2].recent_occurrence_count, 1);
+    }
+
+    #[test]
+    fn event_error_groups_sort_by_latest_then_status_then_reason() {
+        let persisted_at = Utc::now();
+        let rows = vec![
+            SyncEventErrorRow {
+                message_id: vec![3],
+                input_index: 0,
+                persisted_at,
+                status: SyncEventErrorStatus::Quarantined,
+                reason_code: EventAppendReason::UnknownSchema,
+            },
+            SyncEventErrorRow {
+                message_id: vec![2],
+                input_index: 0,
+                persisted_at,
+                status: SyncEventErrorStatus::Rejected,
+                reason_code: EventAppendReason::IdentityConflict,
+            },
+            SyncEventErrorRow {
+                message_id: vec![1],
+                input_index: 0,
+                persisted_at: persisted_at - chrono::Duration::seconds(1),
+                status: SyncEventErrorStatus::Rejected,
+                reason_code: EventAppendReason::InvalidEnvelope,
+            },
+        ];
+
+        let projection = project_event_error_rows(rows).unwrap();
+
+        assert_eq!(
+            projection
+                .groups
+                .iter()
+                .map(|group| (group.status, group.reason_code))
+                .collect::<Vec<_>>(),
+            vec![
+                (
+                    SyncEventErrorStatus::Rejected,
+                    EventAppendReason::IdentityConflict
+                ),
+                (
+                    SyncEventErrorStatus::Quarantined,
+                    EventAppendReason::UnknownSchema
+                ),
+                (
+                    SyncEventErrorStatus::Rejected,
+                    EventAppendReason::InvalidEnvelope
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn event_error_reason_parser_accepts_only_append_reasons() {
+        for (code, reason) in [
+            ("INVALID_ENVELOPE", EventAppendReason::InvalidEnvelope),
+            ("UNKNOWN_SCHEMA", EventAppendReason::UnknownSchema),
+            (
+                "INTEGRITY_OR_SOURCE_REJECTED",
+                EventAppendReason::IntegrityOrSourceRejected,
+            ),
+            ("SCOPE_MISMATCH", EventAppendReason::ScopeMismatch),
+            ("STALE_POLICY_MATCH", EventAppendReason::StalePolicyMatch),
+            ("IDENTITY_CONFLICT", EventAppendReason::IdentityConflict),
+        ] {
+            assert_eq!(parse_event_error_reason(code), Ok(reason));
+        }
+        for code in ["", "SECRET_DIGEST", "PRIVATE_MESSAGE", "INVALID_ENVELOPE "] {
+            assert_eq!(
+                parse_event_error_reason(code),
+                Err(SyncInspectorReadError::InvalidStoredState)
+            );
+        }
     }
 }

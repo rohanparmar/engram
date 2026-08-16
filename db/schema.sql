@@ -7814,6 +7814,13 @@ CREATE INDEX hub_sync_event_results_durable_sequence_idx ON engram.hub_sync_even
 
 
 --
+-- Name: hub_sync_event_results_error_inspector_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX hub_sync_event_results_error_inspector_idx ON engram.hub_sync_event_results USING btree (tenant_id, site_id, robot_id, robot_boot_id, persisted_at DESC, message_id DESC, input_index DESC) INCLUDE (result_status, reason_code) WHERE (result_status = ANY (ARRAY['REJECTED'::text, 'QUARANTINED'::text]));
+
+
+--
 -- Name: hub_sync_sessions_scope_opened_idx; Type: INDEX; Schema: engram; Owner: engram_owner
 --
 

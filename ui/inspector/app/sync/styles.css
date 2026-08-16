@@ -8,7 +8,9 @@
 .sync-robot,
 .sync-boot,
 .sync-domain,
-.control-gap {
+.control-gap,
+.sync-error-drilldown,
+.sync-error-panel {
   display: grid;
   gap: 16px;
 }
@@ -99,6 +101,94 @@
   font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.event-error-action {
+  justify-self: start;
+  border: 1px solid #f2766f;
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: #ffaaa2;
+  background: rgba(178, 47, 44, 0.12);
+  cursor: pointer;
+  font: inherit;
+}
+
+.event-error-action:hover,
+.event-error-action:focus-visible {
+  color: #fff0ed;
+  background: rgba(178, 47, 44, 0.3);
+}
+
+.sync-error-results[hidden] {
+  display: none;
+}
+
+.sync-error-panel {
+  border: 1px solid rgba(242, 118, 111, 0.62);
+  border-radius: 10px;
+  padding: 16px;
+  background: rgba(77, 24, 24, 0.22);
+}
+
+.sync-error-panel > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.sync-error-panel h4 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sync-error-count,
+.sync-error-window {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+}
+
+.sync-error-count span,
+.sync-error-window span {
+  color: var(--muted);
+}
+
+.sync-error-causes {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sync-error-causes li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-left: 3px solid #f2766f;
+  border-radius: 8px;
+  padding: 11px 13px;
+  background: rgba(9, 11, 9, 0.58);
+}
+
+.sync-error-causes li > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sync-error-causes li span {
+  color: var(--muted);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.sync-error-causes li b {
+  color: #ffaaa2;
+  font-size: 1.1rem;
 }
 
 .control-row {

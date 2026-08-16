@@ -272,6 +272,13 @@ exact size, digest, and bounded MCAP validation; the later sync completion is
 acknowledged only after that observation exists. Exact replays return the same
 ticket or receipt, while identity reuse with changed facts fails closed.
 
+Hub migration `0023_hub_sync_event_error_inspector.sql` adds a partial
+covering index for the bounded exact-boot Inspector read of rejected and
+quarantined Event results. Its key order is tenant/site/robot/boot followed by
+persisted time, message identity, and input index, so the latest 64-result
+window remains deterministic while existing Scope/RLS policies decide which
+rows are visible.
+
 The Edge local adapter now projects the matching unencrypted MCAP
 EvidenceObject Event into the Event row, trigger-created outbox row, and v4
 descriptor in one `BEGIN IMMEDIATE` transaction. The server owns the private
@@ -382,7 +389,7 @@ required.
 ## Snapshot and release evidence
 
 The deterministic `db/schema.sql` snapshot reflects migrations `0001` through
-`0022`. Migration `0018_schema_snapshot_normalization.sql` re-declares three
+`0023`. Migration `0018_schema_snapshot_normalization.sql` re-declares three
 semantically identical check constraints with PostgreSQL's stored expanded
 comparisons so a schema-only dump is byte-identical after restore. It changes no
 accepted bound or runtime permission. Migration `0019_hub_sync_sessions.sql`
@@ -393,7 +400,9 @@ result state used by the bounded M3-004A candidate. Migration
 manifest-version check in the same stable expanded form without changing its
 predicate. Migration `0022_hub_evidence_upload_lifecycle.sql` adds the bounded
 local transfer lifecycle described above without changing the authoritative
-Evidence parent.
+Evidence parent. Migration `0023_hub_sync_event_error_inspector.sql` adds the
+partial covering index for the bounded rejected/quarantined Event-result
+reason projection.
 
 The checked-in snapshot is regenerated from migrations and restored to a
 separate empty database within the same PostgreSQL cluster. Roles are

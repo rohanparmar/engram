@@ -10434,3 +10434,63 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   only the bounded read-only M3-007B product slice and does not claim the
   recorded integrity, offline, onboarding, approval, compiler/planner, or
   production deployment deferrals.
+
+## 2026-08-16 — M3-011B bounded Event failure explanation candidate
+
+- **Status:** In progress on a separate feature branch. This closes only the
+  M3-011A persisted Event-reason source gap; formal M3-011 and its dependencies
+  remain `TODO`.
+- **Decision D-011B-1 — one exact-boot deep read:** Three designs were compared.
+  The selected interface is one query-free capability-protected route over the
+  existing in-process Hub seam. Filter/cursor and remote-port abstractions are
+  deferred until a concrete caller needs them.
+- **Decision D-011B-2 — useful bounded recency:** The read fetches 65 rows and
+  publishes grouped facts from the latest 64. `more_errors_available` names
+  omitted older rows; `recent_occurrence_count` and the fixed window profile
+  prevent those counts from being mistaken for all-time totals. A forward-only
+  partial covering index bounds the exact Scope/robot/boot read.
+- **Decision D-011B-3 — reason truth without Event disclosure:** Only
+  `REJECTED`/`QUARANTINED`, the six typed Event admission reason codes, grouped
+  recent counts, and Hub persistence times cross the boundary. Event/message/
+  batch identities, sequence, payload/wire/Evidence digests, paths, tokens,
+  actors, purposes, and free-form database errors do not.
+- **Authority and UI boundary:** Capability denial precedes path/query/config/
+  database interpretation. Missing and RLS-hidden boots share `404`. The lazy
+  per-boot panel is stale-response gated and explicitly says that persistence
+  time is not liveness and diagnosis is not Authority or safe retry. Retry and
+  Pause stay disabled.
+- **Edge cases:** A zero-error visible boot returns an explicit empty diagnosis;
+  histories above 64 remain diagnosable with a truncation warning; equal-time
+  ordering uses private immutable tie-breakers; unknown reason codes fail
+  closed. Non-RFC4122 UUIDv7 variants and nonempty GET bodies return `400`
+  before configuration/database access. Browser validation requires no extra
+  fields, exact identities and timestamps, at most 12 unique positive groups,
+  and a grouped sum equal to the included count.
+- **Current evidence:** Hub unit tests pass 5/5; affected all-target Rust tests
+  pass with Hub 88/88 and Inspector 127 passed plus two intentionally ignored
+  disposable-PostgreSQL tests and their integration binaries;
+  the browser suite passes 130/130; accessibility, dependency-free OpenAPI
+  response-instance validation, migration source/history, and whitespace
+  checks pass. PostgreSQL 18.4 applied all 23 migrations; a direct query proved
+  65 fetched/64 included, truncation true, wrong-purpose isolation, and use of
+  the partial index. Health reported schema 23, generated-snapshot restore and
+  no-op rerun passed, and the durable database-to-HTTP case passes 1/1 with
+  exact reason groups, hidden-boot `404`, and output redaction. Adversarial API
+  review exposed and tests now cover schema-version drift, UUID variant drift,
+  and ignored body input. Root `just fmt`, `just lint`, and `just test` pass;
+  the complete test gate exercised repository contracts, all 23 disposable-
+  PostgreSQL migrations, site-ledger acceptance, workspace Rust tests, the
+  130-case browser suite, cross-language golden conformance, and the 256-case
+  property smoke. Fixed-head review and publication receipts remain pending.
+- **Read-only UI/API adversarial audit:** No P0 or P1 findings were reported;
+  four P2 findings identified timestamp canonical bounds, duplicate robot/boot
+  identities, aborted explanation-panel busy cleanup, and server-side
+  drill-down invariants. All four are remediated with red/green regressions:
+  the focused browser suite passes 18/18, the full browser suite passes 130/130,
+  the focused API suite passes 5/5, and the OpenAPI contract passes. Root
+  formatting, lint, and test gates pass; fixed-head review remains pending.
+- **Future guidance:** Add accepted liveness and exact Edge runtime observers,
+  then design Retry/Pause as a distinct Authority-backed append-only audited
+  command path. Complete M3-012 before claiming the M3 gate.
+- **Rollback:** Remove the read/API/UI projection. Once published, retain
+  migration `0023`; the index changes no row or writer semantics.
