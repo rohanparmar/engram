@@ -7,7 +7,11 @@
 .robot-registry,
 .robot-card,
 .robot-domain,
-.robot-capability-grid {
+.robot-capability-grid,
+.manifest-history,
+.manifest-version-list,
+.manifest-version-body,
+.compatibility-summary {
   display: grid;
   gap: 16px;
 }
@@ -25,9 +29,88 @@
   gap: 18px;
 }
 
+.manifest-history > header,
+.manifest-version summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: start;
+}
+
+.manifest-history {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px;
+  background: rgba(17, 20, 17, 0.96);
+}
+
+.history-action {
+  justify-self: start;
+  border: 1px solid var(--memory);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--memory);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+
+.history-action:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.manifest-version {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #0c0f0c;
+}
+
+.manifest-version summary {
+  cursor: pointer;
+  padding: 16px;
+}
+
+.manifest-version summary span {
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+}
+
+.manifest-version-body {
+  border-top: 1px solid var(--line);
+  padding: 18px;
+}
+
+.compatibility-summary {
+  border-left: 3px solid var(--memory);
+  padding: 4px 0 4px 14px;
+}
+
+.compatibility-summary h4,
+.manifest-history h3 {
+  margin: 0;
+}
+
 .robot-card h2 {
   overflow-wrap: anywhere;
   font-size: clamp(1.1rem, 2vw, 1.55rem);
+}
+
+.robot-card,
+.manifest-history,
+.manifest-version,
+.manifest-version summary,
+.robot-capability-grid article,
+.token-list li,
+.status-chip {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.status-chip {
+  white-space: normal;
 }
 
 .integrity-warning,
@@ -86,6 +169,11 @@
   }
 
   .robot-card > header {
+    display: grid;
+  }
+
+  .manifest-history > header,
+  .manifest-version summary {
     display: grid;
   }
 }
