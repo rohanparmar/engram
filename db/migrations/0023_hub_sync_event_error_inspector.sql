@@ -6,7 +6,14 @@ SET LOCAL search_path = engram, public, pg_catalog;
 -- which scoped rows are visible to the caller.
 ALTER TABLE engram.hub_sync_event_results
     ADD CONSTRAINT hub_sync_event_results_single_purpose_scope_check
-    CHECK (cardinality(purpose_scope) = 1) NOT VALID;
+    CHECK (
+        cardinality(purpose_scope) = 1
+        AND engram.bounded_unique_ascii_tokens(purpose_scope, 1, 256)
+        AND array_ndims(purpose_scope) = 1
+        AND array_lower(purpose_scope, 1) = 1
+        AND array_upper(purpose_scope, 1) = 1
+        AND purpose_scope[1] IS NOT NULL
+    ) NOT VALID;
 
 ALTER TABLE engram.hub_sync_event_results
     VALIDATE CONSTRAINT hub_sync_event_results_single_purpose_scope_check;

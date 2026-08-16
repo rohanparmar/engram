@@ -10448,8 +10448,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   publishes grouped facts from the latest 64. `more_errors_available` names
   omitted older rows; `recent_occurrence_count` and the fixed window profile
   prevent those counts from being mistaken for all-time totals. Migration 0023
-  validates the existing singleton-purpose writer invariant; a purpose-first
-  partial covering index and separately limited exact-purpose/wildcard branches
+  validates the existing canonical one-dimensional, one-based singleton-purpose
+  writer invariant; a purpose-first partial covering index and separately
+  limited exact-purpose/wildcard branches
   prevent other-purpose RLS-hidden history from expanding the read.
 - **Decision D-011B-3 — reason truth without Event disclosure:** Only
   `REJECTED`/`QUARANTINED`, the six typed Event admission reason codes, grouped
@@ -10471,7 +10472,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Current evidence:** Affected all-target Rust tests pass with Hub 89/89 and
   Inspector 129 passed plus two intentionally ignored
   disposable-PostgreSQL tests and their integration binaries;
-  the browser suite passes 130/130; accessibility, dependency-free OpenAPI
+  the browser suite passes 131/131; accessibility, dependency-free OpenAPI
   response-instance validation, migration source/history, and whitespace
   checks pass. PostgreSQL 18.4 applied all 23 migrations; a direct query proved
   65 fetched/64 included, truncation true, wrong-purpose isolation, and use of
@@ -10482,7 +10483,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   and ignored body input. Root `just fmt`, `just lint`, and `just test` pass;
   the complete test gate exercised repository contracts, all 23 disposable-
   PostgreSQL migrations, site-ledger acceptance, workspace Rust tests, the
-  130-case browser suite, cross-language golden conformance, and the 256-case
+  131-case browser suite, cross-language golden conformance, and the 256-case
   property smoke. Post-remediation fixed-head review and publication receipts
   remain pending.
 - **Initial fixed-head review remediation:** Standards, Spec, and adversarial
@@ -10497,26 +10498,38 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `Protocol` failure in an unrelated Edge MCAP transfer case; both its isolated
   rerun and the complete root rerun pass. Fresh post-remediation review remains
   pending.
+- **Second fixed-head review:** Review of `947bd1f` again found no P0/P1 issues.
+  Its two candidate P2 findings are remediated: migration `0023` now rejects
+  non-one-based, multidimensional, null, and invalid singleton purpose arrays,
+  and every Sync UI timestamp now enforces exact Protobuf range/canonical UTC
+  equality. The same review identified a pre-existing bounded-output but
+  unbounded-aggregate risk in the older fleet index. That query is unchanged
+  from the immutable base and is recorded as the next sequential M3-011
+  performance slice rather than folded into this Event-error drill-down.
 - **Read-only UI/API adversarial audit:** No P0 or P1 findings were reported;
   four P2 findings identified timestamp canonical bounds, duplicate robot/boot
   identities, aborted explanation-panel busy cleanup, and server-side
   drill-down invariants. All four are remediated with red/green regressions:
-  the focused browser suite passes 18/18, the full browser suite passes 130/130,
+  the focused browser suite passes 18/18, the full browser suite passes 131/131,
   the focused API suite passes 5/5, and the OpenAPI contract passes. Root
   formatting, lint, and test gates pass; fixed-head review remains pending.
 - **Compatibility:** The additive OpenAPI surface documents `/v1/sync` and adds
   its nested read-only Event-error route. Both reject undocumented GET bodies;
   empty-body callers are unchanged. Schema 23 adds a forward-only index and
-  validates the singleton-purpose shape already emitted by the Hub writer. No
+  validates the canonical one-dimensional singleton-purpose shape already
+  emitted by the Hub writer. No
   EMP, protobuf, negotiation, Event-writer, retention, or physical-dispatch
   contract changes; no generated client bindings are checked in or hand-edited.
 - **Provenance:** Only first-party code, documentation, and synthetic fixtures
   changed. No dependency, package, external data, prompt, model, weight,
   third-party artifact, license, or redistribution term changed. The database
   snapshot is regenerated from canonical migrations; `gen/` is unchanged.
-- **Future guidance:** Add accepted liveness and exact Edge runtime observers,
-  then design Retry/Pause as a distinct Authority-backed append-only audited
-  command path. Complete M3-012 before claiming the M3 gate.
+- **Future guidance:** First bound the pre-existing `/v1/sync` fleet aggregates
+  by capped visible boot keys and per-domain sentinel reads or maintained exact
+  counters. Then add accepted liveness and exact Edge runtime observers, and
+  design Retry/Pause as a distinct Authority-backed append-only audited command
+  path. Complete M3-012 before claiming the M3 gate.
 - **Rollback:** Remove the read/API/UI projection. Once published, retain
-  migration `0023`; its constraint records the existing singleton-purpose Hub
-  writer invariant and its index changes no retained result facts.
+  migration `0023`; its constraint records the existing canonical
+  singleton-purpose Hub writer invariant and its index changes no retained
+  result facts.

@@ -275,7 +275,8 @@ ticket or receipt, while identity reuse with changed facts fails closed.
 Hub migration `0023_hub_sync_event_error_inspector.sql` adds a partial
 covering index for the bounded exact-boot Inspector read of rejected and
 quarantined Event results. It validates the Hub writer's existing invariant
-that each result carries one purpose token, then keys tenant/site/purpose/
+that each result carries one bounded, non-null token in a canonical
+one-dimensional one-based array, then keys tenant/site/purpose/
 robot/boot before persisted time, message identity, and input index. The query
 reads at most 65 rows for the exact purpose and 65 wildcard rows before its
 final 65-row merge, so unrelated RLS-hidden purpose histories are not scanned
@@ -404,7 +405,8 @@ predicate. Migration `0022_hub_evidence_upload_lifecycle.sql` adds the bounded
 local transfer lifecycle described above without changing the authoritative
 Evidence parent. Migration `0023_hub_sync_event_error_inspector.sql` adds the
 partial covering index for the bounded rejected/quarantined Event-result reason
-projection and validates its canonical single-purpose writer invariant.
+projection and validates its canonical one-dimensional single-purpose writer
+invariant.
 
 The checked-in snapshot is regenerated from migrations and restored to a
 separate empty database within the same PostgreSQL cluster. Roles are

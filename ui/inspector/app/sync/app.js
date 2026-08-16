@@ -97,11 +97,6 @@ function exactTime(value, label) {
     throw new Error(`${label} must preserve exact seconds and nanos`);
   }
   string(value.rfc3339, `${label}.rfc3339`);
-  return value;
-}
-
-function exactEventTime(value, label) {
-  exactTime(value, label);
   if (!RFC3339_EXACT.test(value.rfc3339)) {
     throw new Error(`${label} must be an exact RFC3339 timestamp`);
   }
@@ -203,7 +198,7 @@ function validateEventErrorCause(value, label, previous) {
   if (count === "0") {
     throw new Error(`${label}.recent_occurrence_count must be positive`);
   }
-  exactEventTime(
+  exactTime(
     value.latest_result_persisted_at,
     `${label}.latest_result_persisted_at`,
   );

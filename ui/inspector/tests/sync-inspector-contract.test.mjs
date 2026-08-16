@@ -22,18 +22,18 @@ const SECOND_BOOT_ID = "01989abc-0000-7000-8000-000000000009";
 const ERROR_CONTRACT = "engram.inspector-sync-event-errors/draft-v1";
 
 function exactTime(seconds) {
+  const rfc3339 = new Date(seconds * 1000)
+    .toISOString()
+    .replace(/\.\d{3}Z$/, ".000000000Z");
   return {
     seconds: String(seconds),
     nanos: 0,
-    rfc3339: "2023-11-14T22:13:20.000000000Z",
+    rfc3339,
   };
 }
 
 function eventTime(seconds) {
-  const rfc3339 = new Date(seconds * 1000)
-    .toISOString()
-    .replace(/\.\d{3}Z$/, ".000000000Z");
-  return { seconds: String(seconds), nanos: 0, rfc3339 };
+  return exactTime(seconds);
 }
 
 function fixture() {
@@ -339,6 +339,57 @@ test("Event failure response validation fails closed on authority, identity, ord
       /authority|identity|order|reason|uint64|timestamp|time|deterministic/i,
     );
   }
+});
+
+test("ordinary sync-index timestamps enforce exact Protobuf UTC values", () => {
+  const mismatched = {
+    seconds: "1700000001",
+    nanos: 0,
+    rfc3339: "2023-11-14T22:13:20.000000000Z",
+  };
+  const timestampFields = [
+    (value) => {
+      value.robots[0].active_manifest.registered_at = mismatched;
+    },
+    (value) => {
+      value.robots[0].boots[0].active_session_opened_at = mismatched;
+    },
+    (value) => {
+      value.robots[0].boots[0].head_updated_at = mismatched;
+    },
+    (value) => {
+      value.robots[0].boots[0].latest_result_persisted_at = mismatched;
+    },
+    (value) => {
+      value.robots[0].boots[0].evidence.latest_ticket_issued_at = mismatched;
+    },
+    (value) => {
+      value.robots[0].boots[0].evidence.latest_upload_verified_at = mismatched;
+    },
+    (value) => {
+      value.robots[0].boots[0].evidence.latest_durability_persisted_at =
+        mismatched;
+    },
+  ];
+  for (const setTimestamp of timestampFields) {
+    const value = fixture();
+    setTimestamp(value);
+    assert.throws(
+      () => validateSyncIndex(value),
+      /canonical|seconds and nanos|timestamp/i,
+    );
+  }
+
+  const outsideRange = fixture();
+  outsideRange.robots[0].boots[0].head_updated_at = {
+    seconds: "253402300800",
+    nanos: 0,
+    rfc3339: "9999-12-31T23:59:59.000000000Z",
+  };
+  assert.throws(
+    () => validateSyncIndex(outsideRange),
+    /Protobuf timestamp range/i,
+  );
 });
 
 test("Event failure response rejects redaction leaks and preserves an accessible exact-target panel", () => {

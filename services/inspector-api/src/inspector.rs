@@ -6742,6 +6742,50 @@ mod tests {
         tokio::spawn(async move {
             let _ = admin_connection.await;
         });
+
+        // The purpose-aware expression index reads `purpose_scope[1]`. Prove
+        // the migration rejects cardinality-one arrays whose dimensional shape
+        // or token would make that expression noncanonical.
+        let invalid_purpose_digest = [0xec_u8; 32];
+        for invalid_purpose in [
+            "'[0:0]={fixture}'::text[]",
+            "ARRAY[['fixture']]::text[]",
+            "ARRAY[NULL::text]::text[]",
+            "ARRAY['']::text[]",
+        ] {
+            let invalid_purpose_transaction = admin.transaction().await.unwrap();
+            let error = invalid_purpose_transaction
+                .execute(
+                    &format!(
+                        "INSERT INTO engram.hub_sync_event_results (
+                            tenant_id, site_id, robot_id, robot_boot_id, message_id,
+                            input_index, exact_wire_sha256, result_status, reason_code,
+                            purpose_scope
+                         ) VALUES ($1, $2, $3, $4, $5, 0, $6,
+                                   'REJECTED', 'UNKNOWN_SCHEMA', {invalid_purpose})"
+                    ),
+                    &[
+                        &tenant_id,
+                        &site_id,
+                        &robot_id,
+                        &robot_boot_id,
+                        &b"invalid-purpose-shape".as_slice(),
+                        &invalid_purpose_digest.as_slice(),
+                    ],
+                )
+                .await
+                .expect_err("noncanonical purpose arrays must fail the schema constraint");
+            assert_eq!(
+                error.code().map(tokio_postgres::error::SqlState::code),
+                Some("23514")
+            );
+            assert_eq!(
+                error.as_db_error().and_then(|error| error.constraint()),
+                Some("hub_sync_event_results_single_purpose_scope_check")
+            );
+            invalid_purpose_transaction.rollback().await.unwrap();
+        }
+
         let hidden_transaction = admin.transaction().await.unwrap();
         let hidden_cursor = [0xbb_u8; 32];
         hidden_transaction
@@ -7364,6 +7408,114 @@ mod tests {
         assert!(!serialized.contains(&hidden_boot_id.to_string()));
         assert!(!serialized.contains("current_cursor_token"));
         assert!(!serialized.contains(&"aa".repeat(32)));
+
+        // The Inspector index/query use purpose_scope[1]. Exercise the
+        // database contract directly so PostgreSQL's array dimensions,
+        // lower bounds, null elements, and token shape cannot invalidate
+        // that expression-level assumption.
+        let shape_transaction = admin.transaction().await.unwrap();
+        for (case_index, (label, purpose_scope, accepted)) in [
+            ("canonical fixture", "ARRAY['fixture']::text[]", true),
+            ("canonical wildcard", "ARRAY['*']::text[]", true),
+            ("zero-based singleton", "'[0:0]={fixture}'::text[]", false),
+            (
+                "one-element multidimensional",
+                "ARRAY[ARRAY['fixture']]::text[]",
+                false,
+            ),
+            ("null singleton", "ARRAY[NULL::text]::text[]", false),
+            ("empty token", "ARRAY['']::text[]", false),
+            (
+                "leading whitespace token",
+                "ARRAY[' fixture']::text[]",
+                false,
+            ),
+            ("non-ASCII token", "ARRAY['fïxture']::text[]", false),
+            ("oversized token", "ARRAY[repeat('x', 257)]::text[]", false),
+            (
+                "multiple tokens",
+                "ARRAY['fixture', 'other']::text[]",
+                false,
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            shape_transaction
+                .batch_execute("SAVEPOINT purpose_scope_shape")
+                .await
+                .unwrap();
+            let operation_message_id = format!("purpose-shape-operation-{case_index}");
+            let operation_digest = [0xb0_u8 + u8::try_from(case_index).unwrap(); 32];
+            let batch_id = format!("purpose-shape-batch-{case_index}");
+            shape_transaction
+                .execute(
+                    "INSERT INTO engram.hub_sync_operations (
+                        tenant_id, site_id, robot_id, robot_boot_id, message_id,
+                        operation_digest, batch_id, batch_sha256,
+                        applied_session_id, applied_session_epoch,
+                        committed_cursor_token, resolved_through_source_sequence,
+                        durable_watermark, purpose_scope
+                     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $6, $8,
+                               $9::text::numeric, $10, 0, 9, ARRAY['fixture'])",
+                    &[
+                        &tenant_id,
+                        &site_id,
+                        &robot_id,
+                        &robot_boot_id,
+                        &operation_message_id.as_bytes(),
+                        &operation_digest.as_slice(),
+                        &batch_id.as_bytes(),
+                        &active_session_id,
+                        &maximum_epoch,
+                        &cursor_token.as_slice(),
+                    ],
+                )
+                .await
+                .unwrap();
+            let exact_wire_sha256 = [0xa1_u8; 32];
+            let input_index = 2_i16;
+            let result = shape_transaction
+                .execute(
+                    &format!(
+                        "INSERT INTO engram.hub_sync_event_results (
+                            tenant_id, site_id, robot_id, robot_boot_id, message_id,
+                            input_index, exact_wire_sha256, result_status, reason_code,
+                            purpose_scope
+                         ) VALUES ($1, $2, $3, $4, $5, $6, $7,
+                                   'REJECTED', 'UNKNOWN_SCHEMA', {purpose_scope})"
+                    ),
+                    &[
+                        &tenant_id,
+                        &site_id,
+                        &robot_id,
+                        &robot_boot_id,
+                        &operation_message_id.as_bytes(),
+                        &input_index,
+                        &exact_wire_sha256.as_slice(),
+                    ],
+                )
+                .await;
+            if accepted {
+                result.unwrap_or_else(|error| {
+                    panic!("{label} purpose scope must be accepted: {error}")
+                });
+            } else {
+                let error = result.expect_err("noncanonical purpose scope must be rejected");
+                assert_eq!(
+                    error
+                        .as_db_error()
+                        .and_then(tokio_postgres::error::DbError::constraint),
+                    Some("hub_sync_event_results_single_purpose_scope_check"),
+                    "{label} failed for the wrong reason"
+                );
+            }
+            shape_transaction
+                .batch_execute("ROLLBACK TO SAVEPOINT purpose_scope_shape")
+                .await
+                .unwrap();
+        }
+        shape_transaction.rollback().await.unwrap();
     }
 
     #[tokio::test]
