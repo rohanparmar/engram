@@ -597,7 +597,7 @@ test("an older overlapping Event error response cannot replace the latest boot e
   assert.equal(await first, null);
 });
 
-test("two Event-error actions clear the aborted target without letting stale work touch the latest target", async () => {
+test("two Event-error actions clear the superseded target and keep only the latest target populated", async () => {
   class FakeElement {
     constructor(attributes = {}) {
       this.attributes = new Map(Object.entries(attributes));
@@ -668,11 +668,13 @@ test("two Event-error actions clear the aborted target without letting stale wor
   });
   const actionOne = new FakeElement({
     "aria-controls": "sync-event-errors-one",
+    "aria-expanded": "false",
     "data-sync-event-errors-robot": ROBOT_ID,
     "data-sync-event-errors-boot": BOOT_ID,
   });
   const actionTwo = new FakeElement({
     "aria-controls": "sync-event-errors-two",
+    "aria-expanded": "false",
     "data-sync-event-errors-robot": ROBOT_ID,
     "data-sync-event-errors-boot": SECOND_BOOT_ID,
   });
@@ -703,9 +705,24 @@ test("two Event-error actions clear the aborted target without letting stale wor
   try {
     boot(documentRef);
     results.dispatchEvent({ type: "click", target: actionOne });
+    assert.equal(pending.length, 1);
+    pending[0].resolve({
+      ok: true,
+      status: 200,
+      async json() {
+        return errorFixture({ included_error_count: "3" });
+      },
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.match(panelOne.innerHTML, /EVENT FAILURE CAUSES/);
+    assert.equal(panelOne.hidden, false);
+    assert.equal(actionOne.getAttribute("aria-expanded"), "true");
+
     results.dispatchEvent({ type: "click", target: actionTwo });
     assert.equal(pending.length, 2);
-    assert.equal(pending[0].signal.aborted, true);
+    assert.equal(panelOne.innerHTML, "");
+    assert.equal(panelOne.hidden, true);
+    assert.equal(actionOne.getAttribute("aria-expanded"), "false");
     assert.equal(panelOne.getAttribute("aria-busy"), "false");
     assert.equal(panelTwo.getAttribute("aria-busy"), "true");
 
@@ -719,16 +736,10 @@ test("two Event-error actions clear the aborted target without letting stale wor
     await new Promise((resolve) => setImmediate(resolve));
     const latestHtml = panelTwo.innerHTML;
     assert.equal(panelTwo.getAttribute("aria-busy"), "false");
-
-    pending[0].resolve({
-      ok: true,
-      status: 200,
-      async json() {
-        return errorFixture({ included_error_count: "1" });
-      },
-    });
-    await new Promise((resolve) => setImmediate(resolve));
-    assert.equal(panelOne.getAttribute("aria-busy"), "false");
+    assert.match(latestHtml, new RegExp(SECOND_BOOT_ID));
+    assert.equal(panelOne.innerHTML, "");
+    assert.equal(panelOne.hidden, true);
+    assert.equal(actionOne.getAttribute("aria-expanded"), "false");
     assert.equal(panelTwo.getAttribute("aria-busy"), "false");
     assert.equal(panelTwo.innerHTML, latestHtml);
   } finally {

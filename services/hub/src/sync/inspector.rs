@@ -76,6 +76,26 @@ pub enum SyncEventErrorStatus {
     Quarantined,
 }
 
+impl SyncEventErrorStatus {
+    /// Returns the stable public-contract code for this status.
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Rejected => "REJECTED",
+            Self::Quarantined => "QUARANTINED",
+        }
+    }
+
+    /// Returns the stable presentation ordering for status groups.
+    #[must_use]
+    pub const fn rank(self) -> u8 {
+        match self {
+            Self::Rejected => 0,
+            Self::Quarantined => 1,
+        }
+    }
+}
+
 /// One bounded reason-code group from the latest Event results.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SyncEventErrorGroup {
@@ -241,8 +261,16 @@ pub async fn read_sync_event_errors_in_scoped_transaction(
         return Ok(None);
     }
 
+    let purpose = transaction
+        .query_one("SELECT engram.current_purpose()", &[])
+        .await?
+        .get::<_, Option<String>>(0)
+        .ok_or(SyncInspectorReadError::Database)?;
     let rows = transaction
-        .query(SYNC_EVENT_ERROR_QUERY, &[&robot_id, &robot_boot_id])
+        .query(
+            SYNC_EVENT_ERROR_QUERY,
+            &[&robot_id, &robot_boot_id, &purpose],
+        )
         .await?;
     if rows.len() > EVENT_ERROR_RESULT_FETCH_LIMIT {
         return Err(SyncInspectorReadError::ResourceLimit);
@@ -269,7 +297,8 @@ const SYNC_EVENT_ERROR_BOOT_QUERY: &str = "SELECT 1
           AND head.robot_boot_id = $2
         LIMIT 1";
 
-const SYNC_EVENT_ERROR_QUERY: &str = "SELECT result.message_id,
+pub const SYNC_EVENT_ERROR_QUERY: &str = "WITH purpose_rows AS (
+        (SELECT result.message_id,
                 result.input_index,
                 result.persisted_at,
                 result.result_status,
@@ -277,13 +306,37 @@ const SYNC_EVENT_ERROR_QUERY: &str = "SELECT result.message_id,
            FROM engram.hub_sync_event_results AS result
           WHERE result.tenant_id = engram.current_tenant_id()
             AND result.site_id = engram.current_site_id()
+            AND result.purpose_scope[1] = $3::text
             AND result.robot_id = $1
             AND result.robot_boot_id = $2
             AND result.result_status IN ('REJECTED', 'QUARANTINED')
           ORDER BY result.persisted_at DESC,
                    result.message_id DESC,
                    result.input_index DESC
-          LIMIT 65";
+          LIMIT 65)
+        UNION ALL
+        (SELECT result.message_id,
+                result.input_index,
+                result.persisted_at,
+                result.result_status,
+                result.reason_code
+           FROM engram.hub_sync_event_results AS result
+          WHERE result.tenant_id = engram.current_tenant_id()
+            AND result.site_id = engram.current_site_id()
+            AND $3::text <> '*'
+            AND result.purpose_scope[1] = '*'
+            AND result.robot_id = $1
+            AND result.robot_boot_id = $2
+            AND result.result_status IN ('REJECTED', 'QUARANTINED')
+          ORDER BY result.persisted_at DESC,
+                   result.message_id DESC,
+                   result.input_index DESC
+          LIMIT 65)
+     )
+      SELECT message_id, input_index, persisted_at, result_status, reason_code
+        FROM purpose_rows
+       ORDER BY persisted_at DESC, message_id DESC, input_index DESC
+       LIMIT 65";
 
 const SYNC_INDEX_QUERY: &str = "WITH manifests AS (
          SELECT active.tenant_id, active.site_id, active.robot_id,
@@ -493,15 +546,7 @@ fn event_error_row_from_row(row: &Row) -> Result<SyncEventErrorRow, SyncInspecto
 }
 
 fn parse_event_error_reason(value: &str) -> Result<EventAppendReason, SyncInspectorReadError> {
-    match value {
-        "INVALID_ENVELOPE" => Ok(EventAppendReason::InvalidEnvelope),
-        "UNKNOWN_SCHEMA" => Ok(EventAppendReason::UnknownSchema),
-        "INTEGRITY_OR_SOURCE_REJECTED" => Ok(EventAppendReason::IntegrityOrSourceRejected),
-        "SCOPE_MISMATCH" => Ok(EventAppendReason::ScopeMismatch),
-        "STALE_POLICY_MATCH" => Ok(EventAppendReason::StalePolicyMatch),
-        "IDENTITY_CONFLICT" => Ok(EventAppendReason::IdentityConflict),
-        _ => Err(SyncInspectorReadError::InvalidStoredState),
-    }
+    EventAppendReason::from_code(value).ok_or(SyncInspectorReadError::InvalidStoredState)
 }
 
 fn project_event_error_rows(
@@ -543,32 +588,14 @@ fn project_event_error_rows(
         right
             .latest_result_persisted_at
             .cmp(&left.latest_result_persisted_at)
-            .then_with(|| status_rank(left.status).cmp(&status_rank(right.status)))
-            .then_with(|| reason_rank(left.reason_code).cmp(&reason_rank(right.reason_code)))
+            .then_with(|| left.status.rank().cmp(&right.status.rank()))
+            .then_with(|| left.reason_code.rank().cmp(&right.reason_code.rank()))
     });
     Ok(ProjectedEventErrors {
         included_error_count,
         more_errors_available,
         groups,
     })
-}
-
-const fn status_rank(status: SyncEventErrorStatus) -> u8 {
-    match status {
-        SyncEventErrorStatus::Rejected => 0,
-        SyncEventErrorStatus::Quarantined => 1,
-    }
-}
-
-const fn reason_rank(reason: EventAppendReason) -> u8 {
-    match reason {
-        EventAppendReason::InvalidEnvelope => 0,
-        EventAppendReason::UnknownSchema => 1,
-        EventAppendReason::IntegrityOrSourceRejected => 2,
-        EventAppendReason::ScopeMismatch => 3,
-        EventAppendReason::StalePolicyMatch => 4,
-        EventAppendReason::IdentityConflict => 5,
-    }
 }
 
 fn snapshots_from_rows(rows: &[Row]) -> Result<Vec<RobotSyncSnapshot>, SyncInspectorReadError> {

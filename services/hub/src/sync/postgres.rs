@@ -1292,7 +1292,7 @@ async fn insert_event_results(
             i16::try_from(result.input_index).map_err(|_| PostgresSyncError::InvalidStoredState)?;
         let sequence = result.source_sequence.map(|value| value.to_string());
         let status = status_code(result.status);
-        let reason = result.reason.map(reason_code);
+        let reason = result.reason.map(EventAppendReason::code);
         let durable_event_id = result.receipt.map(|receipt| receipt.durable_event_id);
         let row = transaction
             .query_one(
@@ -1618,27 +1618,8 @@ fn parse_status(code: &str) -> Result<LocalEventStatus, PostgresSyncError> {
     }
 }
 
-const fn reason_code(reason: EventAppendReason) -> &'static str {
-    match reason {
-        EventAppendReason::InvalidEnvelope => "INVALID_ENVELOPE",
-        EventAppendReason::UnknownSchema => "UNKNOWN_SCHEMA",
-        EventAppendReason::IntegrityOrSourceRejected => "INTEGRITY_OR_SOURCE_REJECTED",
-        EventAppendReason::ScopeMismatch => "SCOPE_MISMATCH",
-        EventAppendReason::StalePolicyMatch => "STALE_POLICY_MATCH",
-        EventAppendReason::IdentityConflict => "IDENTITY_CONFLICT",
-    }
-}
-
 fn parse_reason(code: &str) -> Result<EventAppendReason, PostgresSyncError> {
-    match code {
-        "INVALID_ENVELOPE" => Ok(EventAppendReason::InvalidEnvelope),
-        "UNKNOWN_SCHEMA" => Ok(EventAppendReason::UnknownSchema),
-        "INTEGRITY_OR_SOURCE_REJECTED" => Ok(EventAppendReason::IntegrityOrSourceRejected),
-        "SCOPE_MISMATCH" => Ok(EventAppendReason::ScopeMismatch),
-        "STALE_POLICY_MATCH" => Ok(EventAppendReason::StalePolicyMatch),
-        "IDENTITY_CONFLICT" => Ok(EventAppendReason::IdentityConflict),
-        _ => Err(PostgresSyncError::InvalidStoredState),
-    }
+    EventAppendReason::from_code(code).ok_or(PostgresSyncError::InvalidStoredState)
 }
 
 #[cfg(test)]

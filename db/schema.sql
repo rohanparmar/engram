@@ -5588,6 +5588,7 @@ CREATE TABLE engram.hub_sync_event_results (
     CONSTRAINT hub_sync_event_results_reason_code_check CHECK (((reason_code IS NULL) OR (reason_code ~ '^[A-Z][A-Z0-9_]*$'::text))),
     CONSTRAINT hub_sync_event_results_receipt_id_check CHECK (((receipt_id IS NULL) OR (NOT (uuid_extract_version(receipt_id) IS DISTINCT FROM 7)))),
     CONSTRAINT hub_sync_event_results_result_status_check CHECK ((result_status = ANY (ARRAY['ACCEPTED'::text, 'DUPLICATE'::text, 'REJECTED'::text, 'QUARANTINED'::text]))),
+    CONSTRAINT hub_sync_event_results_single_purpose_scope_check CHECK ((cardinality(purpose_scope) = 1)),
     CONSTRAINT hub_sync_event_results_source_sequence_check CHECK (((source_sequence IS NULL) OR ((source_sequence >= (0)::numeric) AND (source_sequence <= '18446744073709551615'::numeric))))
 );
 
@@ -7817,7 +7818,7 @@ CREATE INDEX hub_sync_event_results_durable_sequence_idx ON engram.hub_sync_even
 -- Name: hub_sync_event_results_error_inspector_idx; Type: INDEX; Schema: engram; Owner: engram_owner
 --
 
-CREATE INDEX hub_sync_event_results_error_inspector_idx ON engram.hub_sync_event_results USING btree (tenant_id, site_id, robot_id, robot_boot_id, persisted_at DESC, message_id DESC, input_index DESC) INCLUDE (result_status, reason_code) WHERE (result_status = ANY (ARRAY['REJECTED'::text, 'QUARANTINED'::text]));
+CREATE INDEX hub_sync_event_results_error_inspector_idx ON engram.hub_sync_event_results USING btree (tenant_id, site_id, (purpose_scope[1]), robot_id, robot_boot_id, persisted_at DESC, message_id DESC, input_index DESC) INCLUDE (result_status, reason_code) WHERE (result_status = ANY (ARRAY['REJECTED'::text, 'QUARANTINED'::text]));
 
 
 --

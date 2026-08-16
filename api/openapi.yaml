@@ -618,6 +618,11 @@ components:
         in the inclusive range -62135596800 through 253402300799 (years 0001
         through 9999); nanos is 0 through 999999999; rfc3339 is the canonical
         UTC rendering of the same seconds and nanos.
+      x-engram-invariants:
+        - id: canonical-rfc3339
+          kind: cross-field-equality
+          fields: [seconds, nanos, rfc3339]
+          rule: rfc3339 is the canonical UTC rendering of seconds and nanos.
       additionalProperties: false
       required: [seconds, nanos, rfc3339]
       properties:
@@ -625,8 +630,8 @@ components:
           type: string
           minLength: 1
           maxLength: 12
-          pattern: "^-?[0-9]+$"
-          description: Canonical decimal seconds in the ExactInspectorTime range.
+          pattern: "^(?:-(?:[1-9][0-9]{0,9}|[1-5][0-9]{10}|6[01][0-9]{9}|620[0-9]{8}|621[0-2][0-9]{7}|6213[0-4][0-9]{6}|62135[0-4][0-9]{5}|621355[0-8][0-9]{4}|6213559[0-5][0-9]{3}|62135596[0-7][0-9]{2}|62135596800)|0|[1-9][0-9]{0,10}|1[0-9]{11}|2[0-4][0-9]{10}|25[0-2][0-9]{9}|253[0-3][0-9]{8}|25340[01][0-9]{6}|253402[0-2][0-9]{5}|2534023(?:00[0-6][0-9]{2}|007[0-9]{2}))$"
+          description: Canonical decimal seconds in the inclusive ExactInspectorTime range; negative zero and leading zeroes are invalid.
         nanos:
           type: integer
           minimum: 0
@@ -1234,6 +1239,23 @@ components:
         included_error_count. Causes are serialized newest-first by
         latest_result_persisted_at, then REJECTED before QUARANTINED, then the
         canonical reason order.
+      x-engram-invariants:
+        - id: count-sum
+          kind: aggregate
+          fields: [included_error_count, "causes[*].recent_occurrence_count"]
+          rule: positive cause counts sum exactly to included_error_count.
+        - id: more-errors-window
+          kind: implication
+          fields: [more_errors_available, included_error_count]
+          rule: more_errors_available is true only when included_error_count is 64.
+        - id: cause-uniqueness
+          kind: uniqueness
+          fields: ["causes[*].result_status", "causes[*].reason_code"]
+          rule: each result status and reason pair occurs at most once.
+        - id: cause-order
+          kind: ordering
+          fields: ["causes[*].latest_result_persisted_at"]
+          rule: causes are newest-first with deterministic status and reason tie-breakers.
       additionalProperties: false
       required:
         - contract_version

@@ -10447,8 +10447,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 - **Decision D-011B-2 — useful bounded recency:** The read fetches 65 rows and
   publishes grouped facts from the latest 64. `more_errors_available` names
   omitted older rows; `recent_occurrence_count` and the fixed window profile
-  prevent those counts from being mistaken for all-time totals. A forward-only
-  partial covering index bounds the exact Scope/robot/boot read.
+  prevent those counts from being mistaken for all-time totals. Migration 0023
+  validates the existing singleton-purpose writer invariant; a purpose-first
+  partial covering index and separately limited exact-purpose/wildcard branches
+  prevent other-purpose RLS-hidden history from expanding the read.
 - **Decision D-011B-3 — reason truth without Event disclosure:** Only
   `REJECTED`/`QUARANTINED`, the six typed Event admission reason codes, grouped
   recent counts, and Hub persistence times cross the boundary. Event/message/
@@ -10466,8 +10468,8 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   before configuration/database access. Browser validation requires no extra
   fields, exact identities and timestamps, at most 12 unique positive groups,
   and a grouped sum equal to the included count.
-- **Current evidence:** Hub unit tests pass 5/5; affected all-target Rust tests
-  pass with Hub 88/88 and Inspector 127 passed plus two intentionally ignored
+- **Current evidence:** Affected all-target Rust tests pass with Hub 89/89 and
+  Inspector 129 passed plus two intentionally ignored
   disposable-PostgreSQL tests and their integration binaries;
   the browser suite passes 130/130; accessibility, dependency-free OpenAPI
   response-instance validation, migration source/history, and whitespace
@@ -10481,7 +10483,20 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   the complete test gate exercised repository contracts, all 23 disposable-
   PostgreSQL migrations, site-ledger acceptance, workspace Rust tests, the
   130-case browser suite, cross-language golden conformance, and the 256-case
-  property smoke. Fixed-head review and publication receipts remain pending.
+  property smoke. Post-remediation fixed-head review and publication receipts
+  remain pending.
+- **Initial fixed-head review remediation:** Standards, Spec, and adversarial
+  review of `c0aede0` reported no P0/P1 findings and six P2 findings: missing
+  compatibility/provenance declarations, duplicated Event reason mappings,
+  ignored GET bodies, underconstrained time/aggregate OpenAPI invariants,
+  purpose-insensitive database work, and stale superseded UI content. All six
+  are remediated with red/green regressions. The first proposed GIN index was
+  rejected after `EXPLAIN ANALYZE` showed 1,405 RLS-hidden rows filtered; the
+  selected btree expression index and bounded exact/wildcard branches prove the
+  intended plan. One preceding root run had a non-reproducing generic
+  `Protocol` failure in an unrelated Edge MCAP transfer case; both its isolated
+  rerun and the complete root rerun pass. Fresh post-remediation review remains
+  pending.
 - **Read-only UI/API adversarial audit:** No P0 or P1 findings were reported;
   four P2 findings identified timestamp canonical bounds, duplicate robot/boot
   identities, aborted explanation-panel busy cleanup, and server-side
@@ -10489,8 +10504,19 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   the focused browser suite passes 18/18, the full browser suite passes 130/130,
   the focused API suite passes 5/5, and the OpenAPI contract passes. Root
   formatting, lint, and test gates pass; fixed-head review remains pending.
+- **Compatibility:** The additive OpenAPI surface documents `/v1/sync` and adds
+  its nested read-only Event-error route. Both reject undocumented GET bodies;
+  empty-body callers are unchanged. Schema 23 adds a forward-only index and
+  validates the singleton-purpose shape already emitted by the Hub writer. No
+  EMP, protobuf, negotiation, Event-writer, retention, or physical-dispatch
+  contract changes; no generated client bindings are checked in or hand-edited.
+- **Provenance:** Only first-party code, documentation, and synthetic fixtures
+  changed. No dependency, package, external data, prompt, model, weight,
+  third-party artifact, license, or redistribution term changed. The database
+  snapshot is regenerated from canonical migrations; `gen/` is unchanged.
 - **Future guidance:** Add accepted liveness and exact Edge runtime observers,
   then design Retry/Pause as a distinct Authority-backed append-only audited
   command path. Complete M3-012 before claiming the M3 gate.
 - **Rollback:** Remove the read/API/UI projection. Once published, retain
-  migration `0023`; the index changes no row or writer semantics.
+  migration `0023`; its constraint records the existing singleton-purpose Hub
+  writer invariant and its index changes no retained result facts.

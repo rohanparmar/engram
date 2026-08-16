@@ -41,6 +41,7 @@ header = next(
     item for item in errors_path["parameters"] if item["name"] == "X-Engram-Memory-Capability"
 )
 require(header["required"] is True, "memory capability must be required")
+require("body" in index_path["description"], "sync index route must document body-free use")
 require("query" in errors_path["description"], "event error route must document query-free use")
 require("body" in errors_path["description"], "event error route must document body-free use")
 
@@ -142,6 +143,75 @@ require(
     exact_time["properties"]["seconds"]["maxLength"] == 12,
     "exact Inspector seconds must retain the bounded canonical width",
 )
+seconds_schema = exact_time["properties"]["seconds"]
+for accepted_seconds in (
+    "-62135596800",
+    "-1",
+    "0",
+    "1",
+    "253402300799",
+):
+    validate_schema(accepted_seconds, seconds_schema, document)
+for rejected_seconds in (
+    "-62135596801",
+    "-0",
+    "01700000000",
+    "253402300800",
+):
+    try:
+        validate_schema(rejected_seconds, seconds_schema, document)
+    except SchemaValidationError:
+        pass
+    else:
+        raise SystemExit(f"exact Inspector seconds accepted invalid value {rejected_seconds}")
+
+timestamp_invariants = exact_time.get("x-engram-invariants")
+require(isinstance(timestamp_invariants, list), "exact time invariants must be structured")
+
+
+def require_invariant(invariants: list[dict], expected: dict, label: str) -> None:
+    require(
+        any(
+            all(invariant.get(key) == value for key, value in expected.items())
+            for invariant in invariants
+        ),
+        label,
+    )
+
+
+require_invariant(
+    timestamp_invariants,
+    {
+        "id": "canonical-rfc3339",
+        "kind": "cross-field-equality",
+        "fields": ["seconds", "nanos", "rfc3339"],
+    },
+    "exact time must declare seconds/nanos/RFC3339 equality",
+)
+error_invariants = response_schema.get("x-engram-invariants")
+require(isinstance(error_invariants, list), "event error invariants must be structured")
+for expected_invariant in (
+    {
+        "id": "count-sum",
+        "kind": "aggregate",
+        "fields": ["included_error_count", "causes[*].recent_occurrence_count"],
+    },
+    {
+        "id": "more-errors-window",
+        "kind": "implication",
+        "fields": ["more_errors_available", "included_error_count"],
+    },
+    {
+        "id": "cause-order",
+        "kind": "ordering",
+        "fields": ["causes[*].latest_result_persisted_at"],
+    },
+):
+    require_invariant(
+        error_invariants,
+        expected_invariant,
+        f"missing event error invariant {expected_invariant['id']}",
+    )
 for status in ("400", "403", "404", "413", "500", "503"):
     problem = errors_path["responses"][status]["content"]["application/json"]["schema"]
     require(

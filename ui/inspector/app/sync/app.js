@@ -794,6 +794,8 @@ export function boot(documentRef = globalThis.document) {
   const errorRequests = createLatestRequestGate();
   let abortController = null;
   let errorRequest = null;
+  let eventErrorPanel = null;
+  let eventErrorAction = null;
 
   function cancelEventErrorRequest() {
     errorRequests.next();
@@ -802,6 +804,14 @@ export function boot(documentRef = globalThis.document) {
       previous.panel.setAttribute("aria-busy", "false");
     }
     previous?.controller.abort();
+    if (eventErrorPanel && results.contains(eventErrorPanel)) {
+      eventErrorPanel.innerHTML = "";
+      eventErrorPanel.hidden = true;
+      eventErrorPanel.setAttribute("aria-busy", "false");
+    }
+    eventErrorAction?.setAttribute("aria-expanded", "false");
+    eventErrorPanel = null;
+    eventErrorAction = null;
     errorRequest = null;
   }
 
@@ -841,6 +851,8 @@ export function boot(documentRef = globalThis.document) {
     const sequence = errorRequests.next();
     const controller = new AbortController();
     errorRequest = { controller, panel, sequence };
+    eventErrorPanel = panel;
+    eventErrorAction = action;
     action.setAttribute("aria-expanded", "true");
     panel.hidden = false;
     panel.setAttribute("aria-busy", "true");
