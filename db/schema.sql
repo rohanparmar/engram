@@ -2157,6 +2157,208 @@ $$;
 ALTER FUNCTION engram.guard_robot_manifest_activation() OWNER TO engram_owner;
 
 --
+-- Name: guard_sync_control_audit_event(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_sync_control_audit_event() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    robot_actor_type text;
+    head_purpose_scope text[];
+BEGIN
+    SELECT robot.actor_type
+    INTO robot_actor_type
+    FROM engram.actors AS robot
+    WHERE robot.tenant_id = NEW.tenant_id
+      AND robot.site_id = NEW.site_id
+      AND robot.actor_id = NEW.robot_id;
+
+    SELECT head.purpose_scope
+    INTO head_purpose_scope
+    FROM engram.hub_sync_heads AS head
+    WHERE head.tenant_id = NEW.tenant_id
+      AND head.site_id = NEW.site_id
+      AND head.robot_id = NEW.robot_id
+      AND head.robot_boot_id = NEW.robot_boot_id;
+
+    IF engram.current_actor_id() IS NULL
+       OR engram.current_actor_id() IS DISTINCT FROM NEW.requested_by
+       OR robot_actor_type IS DISTINCT FROM 'ROBOT'
+       OR head_purpose_scope IS DISTINCT FROM NEW.purpose_scope THEN
+        RAISE EXCEPTION 'sync control audit requires its current actor and exact robot boot'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_sync_control_audit_event() OWNER TO engram_owner;
+
+--
+-- Name: guard_sync_control_outcome_transition(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_sync_control_outcome_transition() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+DECLARE
+    request_requested_at timestamptz;
+    request_expires_at timestamptz;
+    session_purpose text;
+    dispatched engram.sync_control_outcomes%ROWTYPE;
+BEGIN
+    PERFORM pg_catalog.pg_advisory_xact_lock(
+        pg_catalog.hashtextextended(NEW.control_request_id::text, 26)
+    );
+
+    SELECT request.requested_at, request.expires_at
+    INTO request_requested_at, request_expires_at
+    FROM engram.sync_control_requests AS request
+    WHERE request.tenant_id = NEW.tenant_id
+      AND request.site_id = NEW.site_id
+      AND request.robot_id = NEW.robot_id
+      AND request.robot_boot_id = NEW.robot_boot_id
+      AND request.control_request_id = NEW.control_request_id
+      AND request.purpose = NEW.purpose;
+
+    IF request_requested_at IS NULL
+       OR NEW.observed_at < request_requested_at THEN
+        RAISE EXCEPTION 'sync control outcome precedes its request'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF NEW.status = 'EXPIRED'
+       AND NEW.observed_at < request_expires_at THEN
+        RAISE EXCEPTION 'sync control request cannot expire before its deadline'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF NEW.status = 'DISPATCHED'
+       AND NEW.observed_at >= request_expires_at THEN
+        RAISE EXCEPTION 'expired sync control request cannot be dispatched'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF NEW.session_id IS NOT NULL THEN
+        SELECT session.purpose_scope[1]
+        INTO session_purpose
+        FROM engram.hub_sync_sessions AS session
+        WHERE session.tenant_id = NEW.tenant_id
+          AND session.site_id = NEW.site_id
+          AND session.robot_id = NEW.robot_id
+          AND session.robot_boot_id = NEW.robot_boot_id
+          AND session.session_epoch = NEW.session_epoch
+          AND session.session_id = NEW.session_id;
+        IF session_purpose IS NULL
+           OR session_purpose = '*'
+           OR session_purpose IS DISTINCT FROM NEW.purpose THEN
+            RAISE EXCEPTION 'sync control outcome requires an exact-purpose session'
+                USING ERRCODE = '23514';
+        END IF;
+    END IF;
+
+    SELECT prior.*
+    INTO dispatched
+    FROM engram.sync_control_outcomes AS prior
+    WHERE prior.tenant_id = NEW.tenant_id
+      AND prior.site_id = NEW.site_id
+      AND prior.robot_id = NEW.robot_id
+      AND prior.robot_boot_id = NEW.robot_boot_id
+      AND prior.control_request_id = NEW.control_request_id
+      AND prior.status = 'DISPATCHED';
+
+    IF NEW.status = 'DISPATCHED' THEN
+        IF EXISTS (
+            SELECT 1
+            FROM engram.sync_control_outcomes AS prior
+            WHERE prior.tenant_id = NEW.tenant_id
+              AND prior.site_id = NEW.site_id
+              AND prior.robot_id = NEW.robot_id
+              AND prior.robot_boot_id = NEW.robot_boot_id
+              AND prior.control_request_id = NEW.control_request_id
+        ) THEN
+            RAISE EXCEPTION 'sync control dispatch must be the first outcome'
+                USING ERRCODE = '23514';
+        END IF;
+    ELSIF NEW.status IN ('APPLIED', 'REJECTED', 'SUPERSEDED', 'CONFLICT')
+          OR (NEW.status = 'EXPIRED' AND NEW.directive_id IS NOT NULL) THEN
+        IF dispatched.outcome_id IS NULL
+           OR dispatched.session_id IS DISTINCT FROM NEW.session_id
+           OR dispatched.session_epoch IS DISTINCT FROM NEW.session_epoch
+           OR dispatched.directive_id IS DISTINCT FROM NEW.directive_id
+           OR dispatched.directive_revision IS DISTINCT FROM NEW.directive_revision
+           OR NEW.observed_at < dispatched.observed_at THEN
+            RAISE EXCEPTION 'sync control acknowledgement requires its exact dispatch'
+                USING ERRCODE = '23514';
+        END IF;
+    ELSIF NEW.status IN ('EXPIRED', 'UNSUPPORTED')
+          AND EXISTS (
+              SELECT 1
+              FROM engram.sync_control_outcomes AS prior
+              WHERE prior.tenant_id = NEW.tenant_id
+                AND prior.site_id = NEW.site_id
+                AND prior.robot_id = NEW.robot_id
+                AND prior.robot_boot_id = NEW.robot_boot_id
+                AND prior.control_request_id = NEW.control_request_id
+          ) THEN
+        RAISE EXCEPTION 'pre-dispatch terminal outcome must be the first outcome'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF NEW.status <> 'CONFLICT'
+       AND EXISTS (
+           SELECT 1
+           FROM engram.sync_control_outcomes AS prior
+           WHERE prior.tenant_id = NEW.tenant_id
+             AND prior.site_id = NEW.site_id
+             AND prior.robot_id = NEW.robot_id
+             AND prior.robot_boot_id = NEW.robot_boot_id
+             AND prior.control_request_id = NEW.control_request_id
+             AND prior.status IN (
+                 'APPLIED',
+                 'REJECTED',
+                 'SUPERSEDED',
+                 'EXPIRED',
+                 'UNSUPPORTED'
+             )
+       ) THEN
+        RAISE EXCEPTION 'sync control request already has a terminal outcome'
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_sync_control_outcome_transition() OWNER TO engram_owner;
+
+--
+-- Name: guard_sync_control_request_audit(); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.guard_sync_control_request_audit() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+BEGIN
+    IF engram.current_actor_id() IS NULL
+       OR engram.current_actor_id() IS DISTINCT FROM NEW.requested_by THEN
+        RAISE EXCEPTION 'sync control request requires its exact prior audit event'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION engram.guard_sync_control_request_audit() OWNER TO engram_owner;
+
+--
 -- Name: prepare_claim_edge_record_time(); Type: FUNCTION; Schema: engram; Owner: engram_owner
 --
 
@@ -3305,6 +3507,18 @@ $$;
 
 
 ALTER FUNCTION engram.stamp_belief_history_recorded_at() OWNER TO engram_owner;
+
+--
+-- Name: sync_control_request_hash(uuid, uuid, uuid, uuid, uuid, uuid, bytea, text, text, text, timestamp with time zone, timestamp with time zone, text, uuid, text); Type: FUNCTION; Schema: engram; Owner: engram_owner
+--
+
+CREATE FUNCTION engram.sync_control_request_hash(request_control_request_id uuid, request_tenant_id uuid, request_site_id uuid, request_robot_id uuid, request_robot_boot_id uuid, request_requested_by uuid, request_trace_id bytea, request_lane text, request_command_type text, request_reason text, request_requested_at timestamp with time zone, request_expires_at timestamp with time zone, request_authorization_profile text, request_audit_event_id uuid, request_purpose text) RETURNS bytea
+    LANGUAGE sql IMMUTABLE PARALLEL SAFE
+    SET search_path TO 'pg_catalog', 'public'
+    RETURN public.digest(convert_to((jsonb_build_array('engram.sync-control-request/v1', (request_control_request_id)::text, (request_tenant_id)::text, (request_site_id)::text, (request_robot_id)::text, (request_robot_boot_id)::text, (request_requested_by)::text, encode(request_trace_id, 'hex'::text), request_lane, request_command_type, request_reason, (EXTRACT(epoch FROM request_requested_at))::text, (EXTRACT(epoch FROM request_expires_at))::text, request_authorization_profile, (request_audit_event_id)::text, request_purpose))::text, 'UTF8'::name), 'sha256'::text);
+
+
+ALTER FUNCTION engram.sync_control_request_hash(request_control_request_id uuid, request_tenant_id uuid, request_site_id uuid, request_robot_id uuid, request_robot_boot_id uuid, request_requested_by uuid, request_trace_id bytea, request_lane text, request_command_type text, request_reason text, request_requested_at timestamp with time zone, request_expires_at timestamp with time zone, request_authorization_profile text, request_audit_event_id uuid, request_purpose text) OWNER TO engram_owner;
 
 --
 -- Name: verify_belief_projection_revision(); Type: FUNCTION; Schema: engram; Owner: engram_owner
@@ -6544,6 +6758,144 @@ ALTER TABLE ONLY engram.sites FORCE ROW LEVEL SECURITY;
 ALTER TABLE engram.sites OWNER TO engram_owner;
 
 --
+-- Name: sync_control_audit_events; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.sync_control_audit_events (
+    audit_event_id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    robot_id uuid NOT NULL,
+    robot_boot_id uuid NOT NULL,
+    control_request_id uuid NOT NULL,
+    requested_by uuid NOT NULL,
+    trace_id bytea NOT NULL,
+    lane text NOT NULL,
+    command_type text NOT NULL,
+    reason text NOT NULL,
+    requested_at timestamp with time zone NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    authorization_profile text NOT NULL,
+    authorization_result text NOT NULL,
+    canonical_request_hash bytea GENERATED ALWAYS AS (engram.sync_control_request_hash(control_request_id, tenant_id, site_id, robot_id, robot_boot_id, requested_by, trace_id, lane, command_type, reason, requested_at, expires_at, authorization_profile, audit_event_id, purpose)) STORED,
+    purpose text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT sync_control_audit_events_audit_event_id_check CHECK ((NOT (uuid_extract_version(audit_event_id) IS DISTINCT FROM 7))),
+    CONSTRAINT sync_control_audit_events_authorization_profile_check CHECK ((authorization_profile = 'engram.local-sync-control-capability/v1'::text)),
+    CONSTRAINT sync_control_audit_events_authorization_result_check CHECK ((authorization_result = 'AUTHORIZED'::text)),
+    CONSTRAINT sync_control_audit_events_check CHECK ((expires_at > requested_at)),
+    CONSTRAINT sync_control_audit_events_check1 CHECK ((expires_at <= (requested_at + '00:10:00'::interval))),
+    CONSTRAINT sync_control_audit_events_check2 CHECK ((purpose_scope = ARRAY[purpose])),
+    CONSTRAINT sync_control_audit_events_command_type_check CHECK ((command_type = 'PAUSE_EVIDENCE_UPLOAD'::text)),
+    CONSTRAINT sync_control_audit_events_control_request_id_check CHECK ((NOT (uuid_extract_version(control_request_id) IS DISTINCT FROM 7))),
+    CONSTRAINT sync_control_audit_events_expires_at_check CHECK ((expires_at = date_trunc('milliseconds'::text, expires_at))),
+    CONSTRAINT sync_control_audit_events_lane_check CHECK ((lane = 'EVIDENCE'::text)),
+    CONSTRAINT sync_control_audit_events_purpose_check CHECK (((octet_length(purpose) >= 1) AND (octet_length(purpose) <= 256) AND (purpose = btrim(purpose)) AND (purpose <> '*'::text) AND (purpose !~ '[^\x20-\x7e]'::text))),
+    CONSTRAINT sync_control_audit_events_purpose_scope_check CHECK ((cardinality(purpose_scope) = 1)),
+    CONSTRAINT sync_control_audit_events_purpose_scope_check1 CHECK ((purpose_scope[1] <> '*'::text)),
+    CONSTRAINT sync_control_audit_events_reason_check CHECK (((octet_length(reason) >= 1) AND (octet_length(reason) <= 256) AND (reason = btrim(reason)) AND (reason !~ '[^\x20-\x7e]'::text))),
+    CONSTRAINT sync_control_audit_events_requested_at_check CHECK ((requested_at = date_trunc('milliseconds'::text, requested_at))),
+    CONSTRAINT sync_control_audit_events_robot_boot_id_check CHECK ((NOT (uuid_extract_version(robot_boot_id) IS DISTINCT FROM 7))),
+    CONSTRAINT sync_control_audit_events_trace_id_check CHECK (((octet_length(trace_id) = 16) AND (trace_id <> decode('00000000000000000000000000000000'::text, 'hex'::text))))
+);
+
+ALTER TABLE ONLY engram.sync_control_audit_events FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.sync_control_audit_events OWNER TO engram_owner;
+
+--
+-- Name: sync_control_outcomes; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.sync_control_outcomes (
+    outcome_id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    robot_id uuid NOT NULL,
+    robot_boot_id uuid NOT NULL,
+    control_request_id uuid NOT NULL,
+    trace_id bytea NOT NULL,
+    status text NOT NULL,
+    observed_at timestamp with time zone NOT NULL,
+    session_id uuid,
+    session_epoch numeric(20,0),
+    directive_id uuid,
+    directive_revision numeric(20,0),
+    ack_message_id uuid,
+    ack_operation_digest bytea,
+    reason_code text,
+    purpose text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT sync_control_outcomes_ack_message_id_check CHECK (((ack_message_id IS NULL) OR (NOT (uuid_extract_version(ack_message_id) IS DISTINCT FROM 7)))),
+    CONSTRAINT sync_control_outcomes_ack_operation_digest_check CHECK (((ack_operation_digest IS NULL) OR (octet_length(ack_operation_digest) = 32))),
+    CONSTRAINT sync_control_outcomes_check CHECK ((((status = 'DISPATCHED'::text) AND (session_id IS NOT NULL) AND (session_epoch IS NOT NULL) AND (directive_id IS NOT NULL) AND (directive_revision IS NOT NULL) AND (ack_message_id IS NULL) AND (ack_operation_digest IS NULL) AND (reason_code IS NULL)) OR ((status = ANY (ARRAY['APPLIED'::text, 'SUPERSEDED'::text])) AND (session_id IS NOT NULL) AND (session_epoch IS NOT NULL) AND (directive_id IS NOT NULL) AND (directive_revision IS NOT NULL) AND (ack_message_id IS NOT NULL) AND (ack_operation_digest IS NOT NULL) AND (reason_code IS NULL)) OR ((status = ANY (ARRAY['REJECTED'::text, 'CONFLICT'::text])) AND (session_id IS NOT NULL) AND (session_epoch IS NOT NULL) AND (directive_id IS NOT NULL) AND (directive_revision IS NOT NULL) AND (ack_message_id IS NOT NULL) AND (ack_operation_digest IS NOT NULL) AND (reason_code IS NOT NULL)) OR ((status = 'EXPIRED'::text) AND (((session_id IS NULL) AND (session_epoch IS NULL) AND (directive_id IS NULL) AND (directive_revision IS NULL) AND (ack_message_id IS NULL) AND (ack_operation_digest IS NULL)) OR ((session_id IS NOT NULL) AND (session_epoch IS NOT NULL) AND (directive_id IS NOT NULL) AND (directive_revision IS NOT NULL) AND (ack_message_id IS NOT NULL) AND (ack_operation_digest IS NOT NULL))) AND (reason_code IS NULL)) OR ((status = 'UNSUPPORTED'::text) AND (session_id IS NOT NULL) AND (session_epoch IS NOT NULL) AND (directive_id IS NULL) AND (directive_revision IS NULL) AND (ack_message_id IS NULL) AND (ack_operation_digest IS NULL) AND (reason_code IS NOT NULL)))),
+    CONSTRAINT sync_control_outcomes_check1 CHECK ((((session_id IS NULL) = (session_epoch IS NULL)) AND ((directive_id IS NULL) = (directive_revision IS NULL)) AND ((ack_message_id IS NULL) = (ack_operation_digest IS NULL)))),
+    CONSTRAINT sync_control_outcomes_check2 CHECK ((purpose_scope = ARRAY[purpose])),
+    CONSTRAINT sync_control_outcomes_directive_id_check CHECK (((directive_id IS NULL) OR (NOT (uuid_extract_version(directive_id) IS DISTINCT FROM 7)))),
+    CONSTRAINT sync_control_outcomes_directive_revision_check CHECK (((directive_revision IS NULL) OR ((directive_revision >= (1)::numeric) AND (directive_revision <= '18446744073709551615'::numeric)))),
+    CONSTRAINT sync_control_outcomes_observed_at_check CHECK ((observed_at = date_trunc('milliseconds'::text, observed_at))),
+    CONSTRAINT sync_control_outcomes_outcome_id_check CHECK ((NOT (uuid_extract_version(outcome_id) IS DISTINCT FROM 7))),
+    CONSTRAINT sync_control_outcomes_purpose_check CHECK (((octet_length(purpose) >= 1) AND (octet_length(purpose) <= 256) AND (purpose = btrim(purpose)) AND (purpose <> '*'::text) AND (purpose !~ '[^\x20-\x7e]'::text))),
+    CONSTRAINT sync_control_outcomes_purpose_scope_check CHECK ((cardinality(purpose_scope) = 1)),
+    CONSTRAINT sync_control_outcomes_purpose_scope_check1 CHECK ((purpose_scope[1] <> '*'::text)),
+    CONSTRAINT sync_control_outcomes_reason_code_check CHECK (((reason_code IS NULL) OR ((octet_length(reason_code) >= 1) AND (octet_length(reason_code) <= 128) AND (reason_code = btrim(reason_code)) AND (reason_code !~ '[^A-Z0-9_]'::text)))),
+    CONSTRAINT sync_control_outcomes_session_epoch_check CHECK (((session_epoch IS NULL) OR ((session_epoch >= (1)::numeric) AND (session_epoch <= '18446744073709551615'::numeric)))),
+    CONSTRAINT sync_control_outcomes_session_id_check CHECK (((session_id IS NULL) OR (NOT (uuid_extract_version(session_id) IS DISTINCT FROM 7)))),
+    CONSTRAINT sync_control_outcomes_status_check CHECK ((status = ANY (ARRAY['DISPATCHED'::text, 'APPLIED'::text, 'REJECTED'::text, 'SUPERSEDED'::text, 'EXPIRED'::text, 'UNSUPPORTED'::text, 'CONFLICT'::text]))),
+    CONSTRAINT sync_control_outcomes_trace_id_check CHECK (((octet_length(trace_id) = 16) AND (trace_id <> decode('00000000000000000000000000000000'::text, 'hex'::text))))
+);
+
+ALTER TABLE ONLY engram.sync_control_outcomes FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.sync_control_outcomes OWNER TO engram_owner;
+
+--
+-- Name: sync_control_requests; Type: TABLE; Schema: engram; Owner: engram_owner
+--
+
+CREATE TABLE engram.sync_control_requests (
+    control_request_id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    robot_id uuid NOT NULL,
+    robot_boot_id uuid NOT NULL,
+    requested_by uuid NOT NULL,
+    trace_id bytea NOT NULL,
+    lane text NOT NULL,
+    command_type text NOT NULL,
+    reason text NOT NULL,
+    requested_at timestamp with time zone NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    authorization_profile text NOT NULL,
+    audit_event_id uuid NOT NULL,
+    canonical_request_hash bytea GENERATED ALWAYS AS (engram.sync_control_request_hash(control_request_id, tenant_id, site_id, robot_id, robot_boot_id, requested_by, trace_id, lane, command_type, reason, requested_at, expires_at, authorization_profile, audit_event_id, purpose)) STORED,
+    purpose text NOT NULL,
+    purpose_scope text[] NOT NULL,
+    CONSTRAINT sync_control_requests_authorization_profile_check CHECK ((authorization_profile = 'engram.local-sync-control-capability/v1'::text)),
+    CONSTRAINT sync_control_requests_check CHECK ((expires_at > requested_at)),
+    CONSTRAINT sync_control_requests_check1 CHECK ((expires_at <= (requested_at + '00:10:00'::interval))),
+    CONSTRAINT sync_control_requests_check2 CHECK ((purpose_scope = ARRAY[purpose])),
+    CONSTRAINT sync_control_requests_command_type_check CHECK ((command_type = 'PAUSE_EVIDENCE_UPLOAD'::text)),
+    CONSTRAINT sync_control_requests_control_request_id_check CHECK ((NOT (uuid_extract_version(control_request_id) IS DISTINCT FROM 7))),
+    CONSTRAINT sync_control_requests_expires_at_check CHECK ((expires_at = date_trunc('milliseconds'::text, expires_at))),
+    CONSTRAINT sync_control_requests_lane_check CHECK ((lane = 'EVIDENCE'::text)),
+    CONSTRAINT sync_control_requests_purpose_check CHECK (((octet_length(purpose) >= 1) AND (octet_length(purpose) <= 256) AND (purpose = btrim(purpose)) AND (purpose <> '*'::text) AND (purpose !~ '[^\x20-\x7e]'::text))),
+    CONSTRAINT sync_control_requests_purpose_scope_check CHECK ((cardinality(purpose_scope) = 1)),
+    CONSTRAINT sync_control_requests_purpose_scope_check1 CHECK ((purpose_scope[1] <> '*'::text)),
+    CONSTRAINT sync_control_requests_reason_check CHECK (((octet_length(reason) >= 1) AND (octet_length(reason) <= 256) AND (reason = btrim(reason)) AND (reason !~ '[^\x20-\x7e]'::text))),
+    CONSTRAINT sync_control_requests_requested_at_check CHECK ((requested_at = date_trunc('milliseconds'::text, requested_at))),
+    CONSTRAINT sync_control_requests_robot_boot_id_check CHECK ((NOT (uuid_extract_version(robot_boot_id) IS DISTINCT FROM 7))),
+    CONSTRAINT sync_control_requests_trace_id_check CHECK (((octet_length(trace_id) = 16) AND (trace_id <> decode('00000000000000000000000000000000'::text, 'hex'::text))))
+);
+
+ALTER TABLE ONLY engram.sync_control_requests FORCE ROW LEVEL SECURITY;
+
+
+ALTER TABLE engram.sync_control_requests OWNER TO engram_owner;
+
+--
 -- Name: tenants; Type: TABLE; Schema: engram; Owner: engram_owner
 --
 
@@ -7723,6 +8075,70 @@ ALTER TABLE ONLY engram.sites
 
 
 --
+-- Name: sync_control_audit_events sync_control_audit_events_control_request_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.sync_control_audit_events
+    ADD CONSTRAINT sync_control_audit_events_control_request_id_key UNIQUE (control_request_id);
+
+
+--
+-- Name: sync_control_audit_events sync_control_audit_events_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.sync_control_audit_events
+    ADD CONSTRAINT sync_control_audit_events_pkey PRIMARY KEY (audit_event_id);
+
+
+--
+-- Name: sync_control_audit_events sync_control_audit_events_tenant_id_site_id_robot_id_robot__key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.sync_control_audit_events
+    ADD CONSTRAINT sync_control_audit_events_tenant_id_site_id_robot_id_robot__key UNIQUE (tenant_id, site_id, robot_id, robot_boot_id, control_request_id, audit_event_id, trace_id, purpose, canonical_request_hash);
+
+
+--
+-- Name: sync_control_outcomes sync_control_outcomes_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.sync_control_outcomes
+    ADD CONSTRAINT sync_control_outcomes_pkey PRIMARY KEY (outcome_id);
+
+
+--
+-- Name: sync_control_outcomes sync_control_outcomes_tenant_id_site_id_robot_id_robot_boot_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.sync_control_outcomes
+    ADD CONSTRAINT sync_control_outcomes_tenant_id_site_id_robot_id_robot_boot_key UNIQUE (tenant_id, site_id, robot_id, robot_boot_id, control_request_id, outcome_id);
+
+
+--
+-- Name: sync_control_requests sync_control_requests_audit_event_id_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.sync_control_requests
+    ADD CONSTRAINT sync_control_requests_audit_event_id_key UNIQUE (audit_event_id);
+
+
+--
+-- Name: sync_control_requests sync_control_requests_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.sync_control_requests
+    ADD CONSTRAINT sync_control_requests_pkey PRIMARY KEY (control_request_id);
+
+
+--
+-- Name: sync_control_requests sync_control_requests_tenant_id_site_id_robot_id_robot_boot_key; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.sync_control_requests
+    ADD CONSTRAINT sync_control_requests_tenant_id_site_id_robot_id_robot_boot_key UNIQUE (tenant_id, site_id, robot_id, robot_boot_id, control_request_id, trace_id, purpose);
+
+
+--
 -- Name: tenants tenants_pkey; Type: CONSTRAINT; Schema: engram; Owner: engram_owner
 --
 
@@ -8146,6 +8562,41 @@ CREATE INDEX robot_manifest_active_inspector_scope_idx ON engram.robot_manifest_
 
 
 --
+-- Name: sync_control_outcomes_ack_message_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE UNIQUE INDEX sync_control_outcomes_ack_message_idx ON engram.sync_control_outcomes USING btree (tenant_id, site_id, robot_id, robot_boot_id, ack_message_id) WHERE (ack_message_id IS NOT NULL);
+
+
+--
+-- Name: sync_control_outcomes_one_dispatch_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE UNIQUE INDEX sync_control_outcomes_one_dispatch_idx ON engram.sync_control_outcomes USING btree (tenant_id, site_id, robot_id, robot_boot_id, control_request_id) WHERE (status = 'DISPATCHED'::text);
+
+
+--
+-- Name: sync_control_outcomes_one_terminal_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE UNIQUE INDEX sync_control_outcomes_one_terminal_idx ON engram.sync_control_outcomes USING btree (tenant_id, site_id, robot_id, robot_boot_id, control_request_id) WHERE (status = ANY (ARRAY['APPLIED'::text, 'REJECTED'::text, 'SUPERSEDED'::text, 'EXPIRED'::text, 'UNSUPPORTED'::text]));
+
+
+--
+-- Name: sync_control_outcomes_ordered_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX sync_control_outcomes_ordered_idx ON engram.sync_control_outcomes USING btree (tenant_id, site_id, robot_id, robot_boot_id, control_request_id, observed_at, outcome_id);
+
+
+--
+-- Name: sync_control_requests_pending_dispatch_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX sync_control_requests_pending_dispatch_idx ON engram.sync_control_requests USING btree (tenant_id, site_id, robot_id, robot_boot_id, expires_at, requested_at, control_request_id);
+
+
+--
 -- Name: belief_history enqueue_belief_projection_outbox; Type: TRIGGER; Schema: engram; Owner: engram_owner
 --
 
@@ -8381,6 +8832,27 @@ CREATE TRIGGER guard_memory_correction_audit_parents BEFORE INSERT ON engram.mem
 --
 
 CREATE TRIGGER guard_robot_manifest_activation BEFORE INSERT OR UPDATE ON engram.robot_manifest_active FOR EACH ROW EXECUTE FUNCTION engram.guard_robot_manifest_activation();
+
+
+--
+-- Name: sync_control_audit_events guard_sync_control_audit_event; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_sync_control_audit_event BEFORE INSERT ON engram.sync_control_audit_events FOR EACH ROW EXECUTE FUNCTION engram.guard_sync_control_audit_event();
+
+
+--
+-- Name: sync_control_outcomes guard_sync_control_outcome_transition; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_sync_control_outcome_transition BEFORE INSERT ON engram.sync_control_outcomes FOR EACH ROW EXECUTE FUNCTION engram.guard_sync_control_outcome_transition();
+
+
+--
+-- Name: sync_control_requests guard_sync_control_request_audit; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER guard_sync_control_request_audit BEFORE INSERT ON engram.sync_control_requests FOR EACH ROW EXECUTE FUNCTION engram.guard_sync_control_request_audit();
 
 
 --
@@ -8955,6 +9427,27 @@ CREATE TRIGGER reject_robot_manifest_version_mutation BEFORE DELETE OR UPDATE OR
 --
 
 CREATE TRIGGER reject_site_identity_rewrite BEFORE UPDATE ON engram.sites FOR EACH ROW EXECUTE FUNCTION engram.reject_immutable_column_rewrite('site_id', 'tenant_id', 'created_at');
+
+
+--
+-- Name: sync_control_audit_events reject_sync_control_audit_event_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_sync_control_audit_event_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.sync_control_audit_events FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: sync_control_outcomes reject_sync_control_outcome_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_sync_control_outcome_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.sync_control_outcomes FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
+
+
+--
+-- Name: sync_control_requests reject_sync_control_request_mutation; Type: TRIGGER; Schema: engram; Owner: engram_owner
+--
+
+CREATE TRIGGER reject_sync_control_request_mutation BEFORE DELETE OR UPDATE OR TRUNCATE ON engram.sync_control_requests FOR EACH STATEMENT EXECUTE FUNCTION engram.reject_immutable_mutation();
 
 
 --
@@ -10532,6 +11025,94 @@ ALTER TABLE ONLY engram.sites
 
 
 --
+-- Name: sync_control_audit_events sync_control_audit_events_tenant_id_site_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.sync_control_audit_events
+    ADD CONSTRAINT sync_control_audit_events_tenant_id_site_id_fkey FOREIGN KEY (tenant_id, site_id) REFERENCES engram.sites(tenant_id, site_id);
+
+
+--
+-- Name: sync_control_audit_events sync_control_audit_events_tenant_id_site_id_requested_by_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.sync_control_audit_events
+    ADD CONSTRAINT sync_control_audit_events_tenant_id_site_id_requested_by_fkey FOREIGN KEY (tenant_id, site_id, requested_by) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: sync_control_audit_events sync_control_audit_events_tenant_id_site_id_robot_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.sync_control_audit_events
+    ADD CONSTRAINT sync_control_audit_events_tenant_id_site_id_robot_id_fkey FOREIGN KEY (tenant_id, site_id, robot_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: sync_control_audit_events sync_control_audit_events_tenant_id_site_id_robot_id_robot_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.sync_control_audit_events
+    ADD CONSTRAINT sync_control_audit_events_tenant_id_site_id_robot_id_robot_fkey FOREIGN KEY (tenant_id, site_id, robot_id, robot_boot_id) REFERENCES engram.hub_sync_heads(tenant_id, site_id, robot_id, robot_boot_id);
+
+
+--
+-- Name: sync_control_outcomes sync_control_outcomes_tenant_id_site_id_robot_id_robot_bo_fkey1; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.sync_control_outcomes
+    ADD CONSTRAINT sync_control_outcomes_tenant_id_site_id_robot_id_robot_bo_fkey1 FOREIGN KEY (tenant_id, site_id, robot_id, robot_boot_id, session_epoch, session_id) REFERENCES engram.hub_sync_sessions(tenant_id, site_id, robot_id, robot_boot_id, session_epoch, session_id);
+
+
+--
+-- Name: sync_control_outcomes sync_control_outcomes_tenant_id_site_id_robot_id_robot_boo_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.sync_control_outcomes
+    ADD CONSTRAINT sync_control_outcomes_tenant_id_site_id_robot_id_robot_boo_fkey FOREIGN KEY (tenant_id, site_id, robot_id, robot_boot_id, control_request_id, trace_id, purpose) REFERENCES engram.sync_control_requests(tenant_id, site_id, robot_id, robot_boot_id, control_request_id, trace_id, purpose);
+
+
+--
+-- Name: sync_control_requests sync_control_requests_tenant_id_site_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.sync_control_requests
+    ADD CONSTRAINT sync_control_requests_tenant_id_site_id_fkey FOREIGN KEY (tenant_id, site_id) REFERENCES engram.sites(tenant_id, site_id);
+
+
+--
+-- Name: sync_control_requests sync_control_requests_tenant_id_site_id_requested_by_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.sync_control_requests
+    ADD CONSTRAINT sync_control_requests_tenant_id_site_id_requested_by_fkey FOREIGN KEY (tenant_id, site_id, requested_by) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: sync_control_requests sync_control_requests_tenant_id_site_id_robot_id_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.sync_control_requests
+    ADD CONSTRAINT sync_control_requests_tenant_id_site_id_robot_id_fkey FOREIGN KEY (tenant_id, site_id, robot_id) REFERENCES engram.actors(tenant_id, site_id, actor_id);
+
+
+--
+-- Name: sync_control_requests sync_control_requests_tenant_id_site_id_robot_id_robot_bo_fkey1; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.sync_control_requests
+    ADD CONSTRAINT sync_control_requests_tenant_id_site_id_robot_id_robot_bo_fkey1 FOREIGN KEY (tenant_id, site_id, robot_id, robot_boot_id, control_request_id, audit_event_id, trace_id, purpose, canonical_request_hash) REFERENCES engram.sync_control_audit_events(tenant_id, site_id, robot_id, robot_boot_id, control_request_id, audit_event_id, trace_id, purpose, canonical_request_hash);
+
+
+--
+-- Name: sync_control_requests sync_control_requests_tenant_id_site_id_robot_id_robot_boo_fkey; Type: FK CONSTRAINT; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE ONLY engram.sync_control_requests
+    ADD CONSTRAINT sync_control_requests_tenant_id_site_id_robot_id_robot_boo_fkey FOREIGN KEY (tenant_id, site_id, robot_id, robot_boot_id) REFERENCES engram.hub_sync_heads(tenant_id, site_id, robot_id, robot_boot_id);
+
+
+--
 -- Name: action_outcome_evidence; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
 --
 
@@ -11201,6 +11782,27 @@ CREATE POLICY engram_app_operation ON engram.sites TO engram_app USING (true) WI
 
 
 --
+-- Name: sync_control_audit_events engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.sync_control_audit_events TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: sync_control_outcomes engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.sync_control_outcomes TO engram_app USING (true) WITH CHECK (true);
+
+
+--
+-- Name: sync_control_requests engram_app_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_app_operation ON engram.sync_control_requests TO engram_app USING (true) WITH CHECK (true);
+
+
+--
 -- Name: action_outcome_evidence engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
 --
 
@@ -11723,6 +12325,27 @@ CREATE POLICY engram_context_guard ON engram.site_event_local_policy AS RESTRICT
 --
 
 CREATE POLICY engram_context_guard ON engram.sites AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: sync_control_audit_events engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.sync_control_audit_events AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: sync_control_outcomes engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.sync_control_outcomes AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
+
+
+--
+-- Name: sync_control_requests engram_context_guard; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_context_guard ON engram.sync_control_requests AS RESTRICTIVE TO engram_app, engram_readonly USING (engram.context_matches(tenant_id, site_id, purpose_scope)) WITH CHECK (engram.context_matches(tenant_id, site_id, purpose_scope));
 
 
 --
@@ -12272,6 +12895,27 @@ CREATE POLICY engram_readonly_operation ON engram.sites FOR SELECT TO engram_rea
 
 
 --
+-- Name: sync_control_audit_events engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.sync_control_audit_events FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: sync_control_outcomes engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.sync_control_outcomes FOR SELECT TO engram_readonly USING (true);
+
+
+--
+-- Name: sync_control_requests engram_readonly_operation; Type: POLICY; Schema: engram; Owner: engram_owner
+--
+
+CREATE POLICY engram_readonly_operation ON engram.sync_control_requests FOR SELECT TO engram_readonly USING (true);
+
+
+--
 -- Name: entities; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
 --
 
@@ -12578,6 +13222,24 @@ ALTER TABLE engram.site_event_local_policy ENABLE ROW LEVEL SECURITY;
 ALTER TABLE engram.sites ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: sync_control_audit_events; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.sync_control_audit_events ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: sync_control_outcomes; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.sync_control_outcomes ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: sync_control_requests; Type: ROW SECURITY; Schema: engram; Owner: engram_owner
+--
+
+ALTER TABLE engram.sync_control_requests ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: SCHEMA engram; Type: ACL; Schema: -; Owner: engram_owner
 --
 
@@ -12812,6 +13474,27 @@ REVOKE ALL ON FUNCTION engram.guard_robot_manifest_activation() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION guard_sync_control_audit_event(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_sync_control_audit_event() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_sync_control_outcome_transition(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_sync_control_outcome_transition() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION guard_sync_control_request_audit(); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.guard_sync_control_request_audit() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION prepare_claim_edge_record_time(); Type: ACL; Schema: engram; Owner: engram_owner
 --
 
@@ -12937,6 +13620,13 @@ REVOKE ALL ON FUNCTION engram.require_site_event_admission() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION engram.stamp_belief_history_recorded_at() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION sync_control_request_hash(request_control_request_id uuid, request_tenant_id uuid, request_site_id uuid, request_robot_id uuid, request_robot_boot_id uuid, request_requested_by uuid, request_trace_id bytea, request_lane text, request_command_type text, request_reason text, request_requested_at timestamp with time zone, request_expires_at timestamp with time zone, request_authorization_profile text, request_audit_event_id uuid, request_purpose text); Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+REVOKE ALL ON FUNCTION engram.sync_control_request_hash(request_control_request_id uuid, request_tenant_id uuid, request_site_id uuid, request_robot_id uuid, request_robot_boot_id uuid, request_requested_by uuid, request_trace_id bytea, request_lane text, request_command_type text, request_reason text, request_requested_at timestamp with time zone, request_expires_at timestamp with time zone, request_authorization_profile text, request_audit_event_id uuid, request_purpose text) FROM PUBLIC;
 
 
 --
@@ -14176,6 +14866,30 @@ GRANT SELECT,INSERT ON TABLE engram.site_event_local_policy TO engram_app;
 
 GRANT SELECT ON TABLE engram.sites TO engram_app;
 GRANT SELECT ON TABLE engram.sites TO engram_readonly;
+
+
+--
+-- Name: TABLE sync_control_audit_events; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT ON TABLE engram.sync_control_audit_events TO engram_app;
+GRANT SELECT ON TABLE engram.sync_control_audit_events TO engram_readonly;
+
+
+--
+-- Name: TABLE sync_control_outcomes; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT ON TABLE engram.sync_control_outcomes TO engram_app;
+GRANT SELECT ON TABLE engram.sync_control_outcomes TO engram_readonly;
+
+
+--
+-- Name: TABLE sync_control_requests; Type: ACL; Schema: engram; Owner: engram_owner
+--
+
+GRANT SELECT ON TABLE engram.sync_control_requests TO engram_app;
+GRANT SELECT ON TABLE engram.sync_control_requests TO engram_readonly;
 
 
 --

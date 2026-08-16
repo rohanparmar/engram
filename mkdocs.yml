@@ -68,6 +68,7 @@ nav:
           - EMP-RFC 0003 EventEnvelope admission: rfcs/0003-event-envelope-admission.md
           - Proposed MCAP evidence semantics: rfcs/proposed-m1-005-mcap-evidence-catalog.md
           - Proposed Edge-Hub sync semantics: rfcs/proposed-m3-001-sync-protocol.md
+          - Proposed audited sync controls: rfcs/proposed-m3-011-sync-controls.md
           - EMP-RFC 0001 PostgreSQL 18 parser repair: rfcs/0001-pre-release-migration-parser-repair.md
           - EMP-RFC 0002 Edge degraded modes: rfcs/0002-edge-degraded-mode-taxonomy.md
   - Generated reference:

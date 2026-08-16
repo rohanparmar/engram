@@ -358,6 +358,9 @@ INSERT INTO expected_scoped_tables (table_name) VALUES
     ('hub_sync_operations'),
     ('hub_sync_event_results'),
     ('hub_sync_runtime_observations'),
+    ('sync_control_audit_events'),
+    ('sync_control_requests'),
+    ('sync_control_outcomes'),
     ('hub_evidence_upload_tickets'),
     ('hub_evidence_upload_observations'),
     ('hub_evidence_durability_receipts'),
@@ -972,6 +975,14 @@ INSERT INTO engram.actors (
         ARRAY['maintenance']
     ),
     (
+        '01900000-0000-7000-8000-000000000204',
+        '01900000-0000-7000-8000-000000000001',
+        '01900000-0000-7000-8000-000000000101',
+        'OPERATOR',
+        'Operator A',
+        ARRAY['maintenance']
+    ),
+    (
         '01900000-0000-7000-8000-000000000202',
         '01900000-0000-7000-8000-000000000002',
         '01900000-0000-7000-8000-000000000102',
@@ -1290,6 +1301,696 @@ SELECT pg_temp.assert_true(
     'complete matching context must see exactly its row'
 );
 COMMIT;
+RESET ROLE;
+SELECT pg_temp.assert_true(
+    NOT has_table_privilege(
+        'engram_app',
+        'engram.sync_control_audit_events',
+        'INSERT'
+    )
+    AND NOT has_table_privilege(
+        'engram_app',
+        'engram.sync_control_requests',
+        'INSERT'
+    )
+    AND NOT has_table_privilege(
+        'engram_app',
+        'engram.sync_control_outcomes',
+        'INSERT'
+    )
+    AND NOT has_function_privilege(
+        'engram_app',
+        'engram.sync_control_request_hash(uuid,uuid,uuid,uuid,uuid,uuid,bytea,text,text,text,timestamptz,timestamptz,text,uuid,text)',
+        'EXECUTE'
+    )
+    AND NOT has_function_privilege(
+        'engram_app',
+        'engram.guard_sync_control_audit_event()',
+        'EXECUTE'
+    )
+    AND NOT has_function_privilege(
+        'engram_app',
+        'engram.guard_sync_control_request_audit()',
+        'EXECUTE'
+    )
+    AND NOT has_function_privilege(
+        'engram_app',
+        'engram.guard_sync_control_outcome_transition()',
+        'EXECUTE'
+    ),
+    'the general application role must not mint sync-control facts'
+);
+SELECT pg_temp.assert_true(
+    NOT has_table_privilege(
+        'engram_readonly',
+        'engram.sync_control_audit_events',
+        'INSERT'
+    )
+    AND NOT has_table_privilege(
+        'engram_readonly',
+        'engram.sync_control_requests',
+        'INSERT'
+    )
+    AND NOT has_table_privilege(
+        'engram_readonly',
+        'engram.sync_control_outcomes',
+        'INSERT'
+    )
+    AND NOT has_function_privilege(
+        'engram_readonly',
+        'engram.sync_control_request_hash(uuid,uuid,uuid,uuid,uuid,uuid,bytea,text,text,text,timestamptz,timestamptz,text,uuid,text)',
+        'EXECUTE'
+    )
+    AND NOT has_function_privilege(
+        'engram_readonly',
+        'engram.guard_sync_control_audit_event()',
+        'EXECUTE'
+    )
+    AND NOT has_function_privilege(
+        'engram_readonly',
+        'engram.guard_sync_control_request_audit()',
+        'EXECUTE'
+    )
+    AND NOT has_function_privilege(
+        'engram_readonly',
+        'engram.guard_sync_control_outcome_transition()',
+        'EXECUTE'
+    ),
+    'the read-only role must not mint or directly invoke sync-control facts'
+);
+-- The behavioral fixture temporarily grants the future authenticated writer's
+-- narrow capabilities after the committed ACL matrix has been verified.
+GRANT INSERT ON engram.sync_control_audit_events TO engram_app;
+GRANT INSERT ON engram.sync_control_requests TO engram_app;
+GRANT INSERT ON engram.sync_control_outcomes TO engram_app;
+GRANT EXECUTE ON FUNCTION engram.sync_control_request_hash(
+    uuid, uuid, uuid, uuid, uuid, uuid, bytea, text, text, text,
+    timestamptz, timestamptz, text, uuid, text
+) TO engram_app;
+SET ROLE engram_app;
+BEGIN;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+SET LOCAL engram.purpose = 'maintenance';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000204';
+INSERT INTO engram.hub_sync_heads (
+    tenant_id, site_id, robot_id, robot_boot_id,
+    active_session_id, active_session_epoch, current_cursor_token,
+    cursor_receipt_id, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-000000000d01',
+    '01900000-0000-7000-8000-000000000e04', 1,
+    decode(repeat('e4', 32), 'hex'),
+    '01900000-0000-7000-8000-000000000e08',
+    ARRAY['maintenance']
+);
+INSERT INTO engram.hub_sync_sessions (
+    tenant_id, site_id, robot_id, robot_boot_id,
+    session_id, session_epoch, selected_protocol_version, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-000000000d01',
+    '01900000-0000-7000-8000-000000000e04', 1,
+    '1.0.0-draft.1', ARRAY['maintenance']
+);
+INSERT INTO engram.hub_sync_checkpoints (
+    tenant_id, site_id, robot_id, robot_boot_id,
+    cursor_token, cursor_receipt_id,
+    created_by_session_id, created_by_session_epoch, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-000000000d01',
+    decode(repeat('e4', 32), 'hex'),
+    '01900000-0000-7000-8000-000000000e08',
+    '01900000-0000-7000-8000-000000000e04', 1,
+    ARRAY['maintenance']
+);
+SELECT pg_temp.expect_error(
+    '23503',
+    $statement$
+        INSERT INTO engram.sync_control_requests (
+            control_request_id, tenant_id, site_id, robot_id, robot_boot_id,
+            requested_by, trace_id, lane, command_type, reason, requested_at,
+            expires_at, authorization_profile, audit_event_id, purpose,
+            purpose_scope
+        ) VALUES (
+            '01900000-0000-7000-8000-000000000e01',
+            '01900000-0000-7000-8000-000000000001',
+            '01900000-0000-7000-8000-000000000101',
+            '01900000-0000-7000-8000-000000000201',
+            '01900000-0000-7000-8000-000000000d01',
+            '01900000-0000-7000-8000-000000000204',
+            decode(repeat('a1', 16), 'hex'),
+            'EVIDENCE', 'PAUSE_EVIDENCE_UPLOAD', 'maintenance window',
+            '2026-08-17T00:00:00Z', '2026-08-17T00:05:00Z',
+            'engram.local-sync-control-capability/v1',
+            '01900000-0000-7000-8000-000000000e02',
+            'maintenance', ARRAY['maintenance']
+        )
+    $statement$
+);
+SELECT pg_temp.expect_error(
+    '23514',
+    $statement$
+        INSERT INTO engram.sync_control_audit_events (
+            audit_event_id, tenant_id, site_id, robot_id, robot_boot_id,
+            control_request_id, requested_by, trace_id, lane, command_type, reason,
+            requested_at, expires_at, authorization_profile,
+            authorization_result, purpose, purpose_scope
+        ) VALUES (
+            '01900000-0000-7000-8000-000000000e12',
+            '01900000-0000-7000-8000-000000000001',
+            '01900000-0000-7000-8000-000000000101',
+            '01900000-0000-7000-8000-000000000201',
+            '01900000-0000-7000-8000-000000000d01',
+            '01900000-0000-7000-8000-000000000e11',
+            '01900000-0000-7000-8000-000000000201',
+            decode(repeat('a1', 16), 'hex'),
+            'EVIDENCE', 'PAUSE_EVIDENCE_UPLOAD', 'wrong requesting actor',
+            '2026-08-17T00:00:00Z', '2026-08-17T00:05:00Z',
+            'engram.local-sync-control-capability/v1', 'AUTHORIZED',
+            'maintenance', ARRAY['maintenance']
+        )
+    $statement$
+);
+SELECT pg_temp.expect_error(
+    '23514',
+    $statement$
+        INSERT INTO engram.sync_control_audit_events (
+            audit_event_id, tenant_id, site_id, robot_id, robot_boot_id,
+            control_request_id, requested_by, trace_id, lane, command_type, reason,
+            requested_at, expires_at, authorization_profile,
+            authorization_result, purpose, purpose_scope
+        ) VALUES (
+            '01900000-0000-7000-8000-000000000e14',
+            '01900000-0000-7000-8000-000000000001',
+            '01900000-0000-7000-8000-000000000101',
+            '01900000-0000-7000-8000-000000000201',
+            '01900000-0000-7000-8000-000000000d02',
+            '01900000-0000-7000-8000-000000000e13',
+            '01900000-0000-7000-8000-000000000204',
+            decode(repeat('a1', 16), 'hex'),
+            'EVIDENCE', 'PAUSE_EVIDENCE_UPLOAD', 'unknown robot boot',
+            '2026-08-17T00:00:00Z', '2026-08-17T00:05:00Z',
+            'engram.local-sync-control-capability/v1', 'AUTHORIZED',
+            'maintenance', ARRAY['maintenance']
+        )
+    $statement$
+);
+INSERT INTO engram.sync_control_audit_events (
+    audit_event_id, tenant_id, site_id, robot_id, robot_boot_id,
+    control_request_id, requested_by, trace_id, lane, command_type, reason,
+    requested_at, expires_at, authorization_profile, authorization_result,
+    purpose, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000e02',
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-000000000d01',
+    '01900000-0000-7000-8000-000000000e01',
+    '01900000-0000-7000-8000-000000000204',
+    decode(repeat('a1', 16), 'hex'),
+    'EVIDENCE', 'PAUSE_EVIDENCE_UPLOAD', 'maintenance window',
+    '2026-08-17T00:00:00Z', '2026-08-17T00:05:00Z',
+    'engram.local-sync-control-capability/v1', 'AUTHORIZED',
+    'maintenance', ARRAY['maintenance']
+);
+SELECT pg_temp.expect_error(
+    '23503',
+    $statement$
+        INSERT INTO engram.sync_control_requests (
+            control_request_id, tenant_id, site_id, robot_id, robot_boot_id,
+            requested_by, trace_id, lane, command_type, reason, requested_at,
+            expires_at, authorization_profile, audit_event_id, purpose,
+            purpose_scope
+        ) VALUES (
+            '01900000-0000-7000-8000-000000000e01',
+            '01900000-0000-7000-8000-000000000001',
+            '01900000-0000-7000-8000-000000000101',
+            '01900000-0000-7000-8000-000000000201',
+            '01900000-0000-7000-8000-000000000d01',
+            '01900000-0000-7000-8000-000000000204',
+            decode(repeat('a1', 16), 'hex'),
+            'EVIDENCE', 'PAUSE_EVIDENCE_UPLOAD', 'changed window',
+            '2026-08-17T00:00:00Z', '2026-08-17T00:05:00Z',
+            'engram.local-sync-control-capability/v1',
+            '01900000-0000-7000-8000-000000000e02',
+            'maintenance', ARRAY['maintenance']
+        )
+    $statement$
+);
+INSERT INTO engram.sync_control_requests (
+    control_request_id, tenant_id, site_id, robot_id, robot_boot_id,
+    requested_by, trace_id, lane, command_type, reason, requested_at, expires_at,
+    authorization_profile, audit_event_id, purpose, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000e01',
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-000000000d01',
+    '01900000-0000-7000-8000-000000000204',
+    decode(repeat('a1', 16), 'hex'),
+    'EVIDENCE', 'PAUSE_EVIDENCE_UPLOAD', 'maintenance window',
+    '2026-08-17T00:00:00Z', '2026-08-17T00:05:00Z',
+    'engram.local-sync-control-capability/v1',
+    '01900000-0000-7000-8000-000000000e02',
+    'maintenance', ARRAY['maintenance']
+);
+SELECT pg_temp.assert_true(
+    EXISTS (
+        SELECT 1
+        FROM engram.sync_control_requests
+        WHERE control_request_id = '01900000-0000-7000-8000-000000000e01'
+          AND audit_event_id = '01900000-0000-7000-8000-000000000e02'
+    ),
+    'a sync control request must become visible only with its exact prior audit'
+);
+SELECT pg_temp.expect_error(
+    '23505',
+    $statement$
+        INSERT INTO engram.sync_control_requests (
+            control_request_id, tenant_id, site_id, robot_id, robot_boot_id,
+            requested_by, trace_id, lane, command_type, reason, requested_at,
+            expires_at, authorization_profile, audit_event_id, purpose,
+            purpose_scope
+        ) VALUES (
+            '01900000-0000-7000-8000-000000000e01',
+            '01900000-0000-7000-8000-000000000001',
+            '01900000-0000-7000-8000-000000000101',
+            '01900000-0000-7000-8000-000000000201',
+            '01900000-0000-7000-8000-000000000d01',
+            '01900000-0000-7000-8000-000000000204',
+            decode(repeat('a1', 16), 'hex'),
+            'EVIDENCE', 'PAUSE_EVIDENCE_UPLOAD', 'maintenance window',
+            '2026-08-17T00:00:00Z', '2026-08-17T00:05:00Z',
+            'engram.local-sync-control-capability/v1',
+            '01900000-0000-7000-8000-000000000e02',
+            'maintenance', ARRAY['maintenance']
+        )
+    $statement$
+);
+SELECT pg_temp.expect_error(
+    '23514',
+    $statement$
+        INSERT INTO engram.sync_control_outcomes (
+            outcome_id, tenant_id, site_id, robot_id, robot_boot_id,
+            control_request_id, trace_id, status, observed_at, session_id,
+            session_epoch, directive_id, directive_revision, ack_message_id,
+            ack_operation_digest, purpose, purpose_scope
+        ) VALUES (
+            '01900000-0000-7000-8000-000000000e03',
+            '01900000-0000-7000-8000-000000000001',
+            '01900000-0000-7000-8000-000000000101',
+            '01900000-0000-7000-8000-000000000201',
+            '01900000-0000-7000-8000-000000000d01',
+            '01900000-0000-7000-8000-000000000e01',
+            decode(repeat('a1', 16), 'hex'),
+            'APPLIED', '2026-08-17T00:01:00Z',
+            '01900000-0000-7000-8000-000000000e04', 1,
+            '01900000-0000-7000-8000-000000000e05', 1,
+            '01900000-0000-7000-8000-000000000e06',
+            decode(repeat('e3', 32), 'hex'),
+            'maintenance', ARRAY['maintenance']
+        )
+    $statement$
+);
+SELECT pg_temp.expect_error(
+    '23514',
+    $statement$
+        INSERT INTO engram.sync_control_outcomes (
+            outcome_id, tenant_id, site_id, robot_id, robot_boot_id,
+            control_request_id, trace_id, status, observed_at, purpose, purpose_scope
+        ) VALUES (
+            '01900000-0000-7000-8000-000000000e07',
+            '01900000-0000-7000-8000-000000000001',
+            '01900000-0000-7000-8000-000000000101',
+            '01900000-0000-7000-8000-000000000201',
+            '01900000-0000-7000-8000-000000000d01',
+            '01900000-0000-7000-8000-000000000e01',
+            decode(repeat('a1', 16), 'hex'),
+            'EXPIRED', '2026-08-17T00:04:00Z',
+            'maintenance', ARRAY['maintenance']
+        )
+    $statement$
+);
+SELECT pg_temp.expect_error(
+    '23514',
+    $statement$
+        INSERT INTO engram.sync_control_outcomes (
+            outcome_id, tenant_id, site_id, robot_id, robot_boot_id,
+            control_request_id, trace_id, status, observed_at, session_id,
+            session_epoch, directive_id, directive_revision,
+            purpose, purpose_scope
+        ) VALUES (
+            '01900000-0000-7000-8000-000000000e14',
+            '01900000-0000-7000-8000-000000000001',
+            '01900000-0000-7000-8000-000000000101',
+            '01900000-0000-7000-8000-000000000201',
+            '01900000-0000-7000-8000-000000000d01',
+            '01900000-0000-7000-8000-000000000e01',
+            decode(repeat('a1', 16), 'hex'),
+            'DISPATCHED', '2026-08-17T00:05:00Z',
+            '01900000-0000-7000-8000-000000000e04', 1,
+            '01900000-0000-7000-8000-000000000e05', 1,
+            'maintenance', ARRAY['maintenance']
+        )
+    $statement$
+);
+INSERT INTO engram.sync_control_outcomes (
+    outcome_id, tenant_id, site_id, robot_id, robot_boot_id,
+    control_request_id, trace_id, status, observed_at, session_id, session_epoch,
+    directive_id, directive_revision, purpose, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000e03',
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-000000000d01',
+    '01900000-0000-7000-8000-000000000e01',
+    decode(repeat('a1', 16), 'hex'),
+    'DISPATCHED', '2026-08-17T00:01:00Z',
+    '01900000-0000-7000-8000-000000000e04', 1,
+    '01900000-0000-7000-8000-000000000e05', 1,
+    'maintenance', ARRAY['maintenance']
+);
+SELECT pg_temp.expect_error(
+    '23514',
+    $statement$
+        INSERT INTO engram.sync_control_outcomes (
+            outcome_id, tenant_id, site_id, robot_id, robot_boot_id,
+            control_request_id, trace_id, status, observed_at, session_id,
+            session_epoch, directive_id, directive_revision,
+            purpose, purpose_scope
+        ) VALUES (
+            '01900000-0000-7000-8000-000000000e15',
+            '01900000-0000-7000-8000-000000000001',
+            '01900000-0000-7000-8000-000000000101',
+            '01900000-0000-7000-8000-000000000201',
+            '01900000-0000-7000-8000-000000000d01',
+            '01900000-0000-7000-8000-000000000e01',
+            decode(repeat('a1', 16), 'hex'),
+            'DISPATCHED', '2026-08-17T00:01:30Z',
+            '01900000-0000-7000-8000-000000000e04', 1,
+            '01900000-0000-7000-8000-000000000e05', 1,
+            'maintenance', ARRAY['maintenance']
+        )
+    $statement$
+);
+SELECT pg_temp.expect_error(
+    '23514',
+    $statement$
+        INSERT INTO engram.sync_control_outcomes (
+            outcome_id, tenant_id, site_id, robot_id, robot_boot_id,
+            control_request_id, trace_id, status, observed_at, session_id,
+            session_epoch, directive_id, directive_revision, ack_message_id,
+            ack_operation_digest, purpose, purpose_scope
+        ) VALUES (
+            '01900000-0000-7000-8000-000000000e09',
+            '01900000-0000-7000-8000-000000000001',
+            '01900000-0000-7000-8000-000000000101',
+            '01900000-0000-7000-8000-000000000201',
+            '01900000-0000-7000-8000-000000000d01',
+            '01900000-0000-7000-8000-000000000e01',
+            decode(repeat('a1', 16), 'hex'),
+            'APPLIED', '2026-08-17T00:00:30Z',
+            '01900000-0000-7000-8000-000000000e04', 1,
+            '01900000-0000-7000-8000-000000000e05', 1,
+            '01900000-0000-7000-8000-000000000e06',
+            decode(repeat('e3', 32), 'hex'),
+            'maintenance', ARRAY['maintenance']
+        )
+    $statement$
+);
+INSERT INTO engram.sync_control_outcomes (
+    outcome_id, tenant_id, site_id, robot_id, robot_boot_id,
+    control_request_id, trace_id, status, observed_at, session_id, session_epoch,
+    directive_id, directive_revision, ack_message_id,
+    ack_operation_digest, purpose, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000e09',
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-000000000d01',
+    '01900000-0000-7000-8000-000000000e01',
+    decode(repeat('a1', 16), 'hex'),
+    'APPLIED', '2026-08-17T00:02:00Z',
+    '01900000-0000-7000-8000-000000000e04', 1,
+    '01900000-0000-7000-8000-000000000e05', 1,
+    '01900000-0000-7000-8000-000000000e06',
+    decode(repeat('e3', 32), 'hex'),
+    'maintenance', ARRAY['maintenance']
+);
+SELECT pg_temp.expect_error(
+    '23514',
+    $statement$
+        INSERT INTO engram.sync_control_outcomes (
+            outcome_id, tenant_id, site_id, robot_id, robot_boot_id,
+            control_request_id, trace_id, status, observed_at, session_id,
+            session_epoch, directive_id, directive_revision, ack_message_id,
+            ack_operation_digest, reason_code, purpose, purpose_scope
+        ) VALUES (
+            '01900000-0000-7000-8000-000000000e16',
+            '01900000-0000-7000-8000-000000000001',
+            '01900000-0000-7000-8000-000000000101',
+            '01900000-0000-7000-8000-000000000201',
+            '01900000-0000-7000-8000-000000000d01',
+            '01900000-0000-7000-8000-000000000e01',
+            decode(repeat('a1', 16), 'hex'),
+            'REJECTED', '2026-08-17T00:03:00Z',
+            '01900000-0000-7000-8000-000000000e04', 1,
+            '01900000-0000-7000-8000-000000000e05', 1,
+            '01900000-0000-7000-8000-000000000e17',
+            decode(repeat('e4', 32), 'hex'), 'ALREADY_TERMINAL',
+            'maintenance', ARRAY['maintenance']
+        )
+    $statement$
+);
+INSERT INTO engram.sync_control_outcomes (
+    outcome_id, tenant_id, site_id, robot_id, robot_boot_id,
+    control_request_id, trace_id, status, observed_at, session_id, session_epoch,
+    directive_id, directive_revision, ack_message_id,
+    ack_operation_digest, reason_code, purpose, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000e1a',
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-000000000d01',
+    '01900000-0000-7000-8000-000000000e01',
+    decode(repeat('a1', 16), 'hex'),
+    'CONFLICT', '2026-08-17T00:04:00Z',
+    '01900000-0000-7000-8000-000000000e04', 1,
+    '01900000-0000-7000-8000-000000000e05', 1,
+    '01900000-0000-7000-8000-000000000e1b',
+    decode(repeat('e5', 32), 'hex'), 'LATE_CONFLICT',
+    'maintenance', ARRAY['maintenance']
+);
+SELECT pg_temp.assert_true(
+    (SELECT array_agg(status ORDER BY observed_at, outcome_id)
+       FROM engram.sync_control_outcomes
+      WHERE control_request_id = '01900000-0000-7000-8000-000000000e01')
+        = ARRAY['DISPATCHED', 'APPLIED', 'CONFLICT']
+    AND (
+        SELECT count(*) = 1
+        FROM engram.sync_control_outcomes
+        WHERE control_request_id = '01900000-0000-7000-8000-000000000e01'
+          AND status = 'APPLIED'
+    ),
+    'a conflict is diagnostic and cannot replace the primary terminal result'
+);
+INSERT INTO engram.sync_control_audit_events (
+    audit_event_id, tenant_id, site_id, robot_id, robot_boot_id,
+    control_request_id, requested_by, trace_id, lane, command_type, reason,
+    requested_at, expires_at, authorization_profile, authorization_result,
+    purpose, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000e18',
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-000000000d01',
+    '01900000-0000-7000-8000-000000000e17',
+    '01900000-0000-7000-8000-000000000204',
+    decode(repeat('a2', 16), 'hex'),
+    'EVIDENCE', 'PAUSE_EVIDENCE_UPLOAD', 'second maintenance window',
+    '2026-08-17T01:00:00Z', '2026-08-17T01:05:00Z',
+    'engram.local-sync-control-capability/v1', 'AUTHORIZED',
+    'maintenance', ARRAY['maintenance']
+);
+INSERT INTO engram.sync_control_requests (
+    control_request_id, tenant_id, site_id, robot_id, robot_boot_id,
+    requested_by, trace_id, lane, command_type, reason, requested_at, expires_at,
+    authorization_profile, audit_event_id, purpose, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000e17',
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-000000000d01',
+    '01900000-0000-7000-8000-000000000204',
+    decode(repeat('a2', 16), 'hex'),
+    'EVIDENCE', 'PAUSE_EVIDENCE_UPLOAD', 'second maintenance window',
+    '2026-08-17T01:00:00Z', '2026-08-17T01:05:00Z',
+    'engram.local-sync-control-capability/v1',
+    '01900000-0000-7000-8000-000000000e18',
+    'maintenance', ARRAY['maintenance']
+);
+INSERT INTO engram.sync_control_outcomes (
+    outcome_id, tenant_id, site_id, robot_id, robot_boot_id,
+    control_request_id, trace_id, status, observed_at, purpose, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000e19',
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-000000000d01',
+    '01900000-0000-7000-8000-000000000e17',
+    decode(repeat('a2', 16), 'hex'),
+    'EXPIRED', '2026-08-17T01:05:00Z',
+    'maintenance', ARRAY['maintenance']
+);
+SELECT pg_temp.assert_true(
+    EXISTS (
+        SELECT 1
+        FROM engram.sync_control_outcomes
+        WHERE control_request_id = '01900000-0000-7000-8000-000000000e17'
+          AND status = 'EXPIRED'
+    ),
+    'an unactioned request may expire exactly at its deadline'
+);
+INSERT INTO engram.sync_control_audit_events (
+    audit_event_id, tenant_id, site_id, robot_id, robot_boot_id,
+    control_request_id, requested_by, trace_id, lane, command_type, reason,
+    requested_at, expires_at, authorization_profile, authorization_result,
+    purpose, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000e20',
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-000000000d01',
+    '01900000-0000-7000-8000-000000000e21',
+    '01900000-0000-7000-8000-000000000204',
+    decode(repeat('a3', 16), 'hex'),
+    'EVIDENCE', 'PAUSE_EVIDENCE_UPLOAD', 'superseded maintenance window',
+    '2026-08-17T02:00:00Z', '2026-08-17T02:05:00Z',
+    'engram.local-sync-control-capability/v1', 'AUTHORIZED',
+    'maintenance', ARRAY['maintenance']
+);
+INSERT INTO engram.sync_control_requests (
+    control_request_id, tenant_id, site_id, robot_id, robot_boot_id,
+    requested_by, trace_id, lane, command_type, reason, requested_at,
+    expires_at, authorization_profile, audit_event_id, purpose, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000e21',
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-000000000d01',
+    '01900000-0000-7000-8000-000000000204',
+    decode(repeat('a3', 16), 'hex'),
+    'EVIDENCE', 'PAUSE_EVIDENCE_UPLOAD', 'superseded maintenance window',
+    '2026-08-17T02:00:00Z', '2026-08-17T02:05:00Z',
+    'engram.local-sync-control-capability/v1',
+    '01900000-0000-7000-8000-000000000e20',
+    'maintenance', ARRAY['maintenance']
+);
+INSERT INTO engram.sync_control_outcomes (
+    outcome_id, tenant_id, site_id, robot_id, robot_boot_id,
+    control_request_id, trace_id, status, observed_at, session_id,
+    session_epoch, directive_id, directive_revision, purpose, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000e22',
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-000000000d01',
+    '01900000-0000-7000-8000-000000000e21',
+    decode(repeat('a3', 16), 'hex'),
+    'DISPATCHED', '2026-08-17T02:01:00Z',
+    '01900000-0000-7000-8000-000000000e04', 1,
+    '01900000-0000-7000-8000-000000000e23', 1,
+    'maintenance', ARRAY['maintenance']
+);
+INSERT INTO engram.sync_control_outcomes (
+    outcome_id, tenant_id, site_id, robot_id, robot_boot_id,
+    control_request_id, trace_id, status, observed_at, session_id,
+    session_epoch, directive_id, directive_revision, ack_message_id,
+    ack_operation_digest, purpose, purpose_scope
+) VALUES (
+    '01900000-0000-7000-8000-000000000e24',
+    '01900000-0000-7000-8000-000000000001',
+    '01900000-0000-7000-8000-000000000101',
+    '01900000-0000-7000-8000-000000000201',
+    '01900000-0000-7000-8000-000000000d01',
+    '01900000-0000-7000-8000-000000000e21',
+    decode(repeat('a3', 16), 'hex'),
+    'SUPERSEDED', '2026-08-17T02:02:00Z',
+    '01900000-0000-7000-8000-000000000e04', 1,
+    '01900000-0000-7000-8000-000000000e23', 1,
+    '01900000-0000-7000-8000-000000000e25',
+    decode(repeat('e6', 32), 'hex'),
+    'maintenance', ARRAY['maintenance']
+);
+SELECT pg_temp.assert_true(
+    (SELECT array_agg(status ORDER BY observed_at, outcome_id)
+       FROM engram.sync_control_outcomes
+      WHERE control_request_id = '01900000-0000-7000-8000-000000000e21')
+        = ARRAY['DISPATCHED', 'SUPERSEDED']
+    AND (
+        SELECT count(DISTINCT trace_id) = 1
+        FROM engram.sync_control_outcomes
+        WHERE control_request_id = '01900000-0000-7000-8000-000000000e21'
+    ),
+    'a protocol supersession remains a trace-bound terminal fact'
+);
+COMMIT;
+
+RESET ROLE;
+REVOKE INSERT ON engram.sync_control_audit_events FROM engram_app;
+REVOKE INSERT ON engram.sync_control_requests FROM engram_app;
+REVOKE INSERT ON engram.sync_control_outcomes FROM engram_app;
+REVOKE EXECUTE ON FUNCTION engram.sync_control_request_hash(
+    uuid, uuid, uuid, uuid, uuid, uuid, bytea, text, text, text,
+    timestamptz, timestamptz, text, uuid, text
+) FROM engram_app;
+SET ROLE engram_app;
+
+BEGIN;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000001';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000101';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000204';
+SET LOCAL engram.purpose = 'inspection';
+SELECT pg_temp.assert_true(
+    (SELECT count(*) = 0 FROM engram.sync_control_audit_events)
+    AND (SELECT count(*) = 0 FROM engram.sync_control_requests)
+    AND (SELECT count(*) = 0 FROM engram.sync_control_outcomes),
+    'sync control facts must remain hidden from a same-site wrong purpose'
+);
+ROLLBACK;
+
+BEGIN;
+SET LOCAL engram.tenant_id = '01900000-0000-7000-8000-000000000002';
+SET LOCAL engram.site_id = '01900000-0000-7000-8000-000000000102';
+SET LOCAL engram.actor_id = '01900000-0000-7000-8000-000000000202';
+SET LOCAL engram.purpose = 'inspection';
+SELECT pg_temp.assert_true(
+    (SELECT count(*) = 0 FROM engram.sync_control_audit_events)
+    AND (SELECT count(*) = 0 FROM engram.sync_control_requests)
+    AND (SELECT count(*) = 0 FROM engram.sync_control_outcomes),
+    'sync control audit, request, and outcome rows must remain RLS-hidden'
+);
+ROLLBACK;
 
 BEGIN;
 SELECT pg_temp.assert_true(
@@ -1419,6 +2120,26 @@ SELECT pg_temp.expect_error(
 SELECT pg_temp.expect_error(
     '55000',
     'DELETE FROM engram.action_outcomes'
+);
+SELECT pg_temp.expect_error(
+    '55000',
+    'DELETE FROM engram.sync_control_audit_events'
+);
+SELECT pg_temp.expect_error(
+    '55000',
+    'UPDATE engram.sync_control_audit_events SET reason = reason'
+);
+SELECT pg_temp.expect_error(
+    '55000',
+    'TRUNCATE engram.sync_control_audit_events CASCADE'
+);
+SELECT pg_temp.expect_error(
+    '55000',
+    'DELETE FROM engram.sync_control_requests'
+);
+SELECT pg_temp.expect_error(
+    '55000',
+    'DELETE FROM engram.sync_control_outcomes'
 );
 SELECT pg_temp.expect_error(
     '55000',
