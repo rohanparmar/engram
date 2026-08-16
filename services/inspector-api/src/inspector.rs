@@ -5188,7 +5188,7 @@ impl InspectorHttpError {
                 code: "ENGRAM_RESOURCE_LIMIT",
                 message: "synchronization Inspector fleet or retained history exceeds its bounded local policy",
                 retryable: false,
-                recovery: "Reduce the authorized scoped fleet or retained local sync history, or use a bounded offline report.",
+                recovery: "Contact the site administrator; this endpoint cannot safely represent the current scoped fleet or retained history and returns no partial result.",
             },
             InspectorReadError::Ambiguous => Self {
                 status: StatusCode::CONFLICT,
@@ -5710,7 +5710,7 @@ mod tests {
         );
         assert_eq!(
             limit.recovery,
-            "Reduce the authorized scoped fleet or retained local sync history, or use a bounded offline report."
+            "Contact the site administrator; this endpoint cannot safely represent the current scoped fleet or retained history and returns no partial result."
         );
         assert!(!limit.retryable);
     }
@@ -6741,6 +6741,34 @@ mod tests {
         );
         assert_eq!(sync_body["robots"][0]["connectivity_status"], "UNKNOWN");
         assert_eq!(sync_body["robots"][0]["boots"], json!([]));
+
+        let mut plan_client = ownership.connect().await.unwrap();
+        let plan_transaction = plan_client.transaction().await.unwrap();
+        ownership
+            .scope_transaction(&plan_transaction)
+            .await
+            .unwrap();
+        plan_transaction
+            .batch_execute("SET LOCAL enable_seqscan = off")
+            .await
+            .unwrap();
+        let history_fetch_limit = 16_385_i64;
+        let manifest_plan = plan_transaction
+            .query(
+                &format!("EXPLAIN (COSTS OFF) {SYNC_INDEX_BOUNDS_QUERY}"),
+                &[&history_fetch_limit],
+            )
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|row| row.get::<_, String>(0))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(
+            manifest_plan.contains("robot_manifest_active_inspector_scope_idx"),
+            "bounded manifest preflight lost its purpose-aware index:\n{manifest_plan}"
+        );
+        plan_transaction.rollback().await.unwrap();
     }
 
     #[tokio::test]
@@ -6762,6 +6790,7 @@ mod tests {
         let hidden_boot_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000010").unwrap();
         let hidden_session_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000011").unwrap();
         let hidden_receipt_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000012").unwrap();
+        let wildcard_session_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000013").unwrap();
         let ownership = Arc::new(OwnershipStore::test_candidate(
             &database_url,
             tenant_id,
@@ -6886,6 +6915,7 @@ mod tests {
         ownership.scope_transaction(&transaction).await.unwrap();
         let maximum_epoch = u64::MAX.to_string();
         let previous_epoch = (u64::MAX - 1).to_string();
+        let wildcard_epoch = (u64::MAX - 2).to_string();
         let cursor_token = [0xaa_u8; 32];
         transaction
             .execute(
@@ -6934,6 +6964,25 @@ mod tests {
                 .await
                 .unwrap();
         }
+        transaction
+            .execute(
+                "INSERT INTO engram.hub_sync_sessions (
+                    tenant_id, site_id, robot_id, robot_boot_id,
+                    session_id, session_epoch, selected_protocol_version,
+                    admission_scope, purpose_scope
+                 ) VALUES ($1, $2, $3, $4, $5, $6::text::numeric,
+                           'engram.sync.v1', 'local-development-only', ARRAY['*'])",
+                &[
+                    &tenant_id,
+                    &site_id,
+                    &robot_id,
+                    &robot_boot_id,
+                    &wildcard_session_id,
+                    &wildcard_epoch,
+                ],
+            )
+            .await
+            .unwrap();
         transaction
             .execute(
                 "INSERT INTO engram.hub_sync_checkpoints (
@@ -6996,6 +7045,31 @@ mod tests {
                 .await
                 .unwrap();
         }
+        let wildcard_operation_digest = [0x13_u8; 32];
+        transaction
+            .execute(
+                "INSERT INTO engram.hub_sync_operations (
+                    tenant_id, site_id, robot_id, robot_boot_id, message_id,
+                    operation_digest, batch_id, batch_sha256,
+                    applied_session_id, applied_session_epoch,
+                    committed_cursor_token, resolved_through_source_sequence,
+                    durable_watermark, purpose_scope
+                 ) VALUES ($1, $2, $3, $4, 'event-batch-message-wildcard'::bytea,
+                           $5, 'event-batch-id-wildcard'::bytea, $5, $6,
+                           $7::text::numeric, $8, 0, 9, ARRAY['*'])",
+                &[
+                    &tenant_id,
+                    &site_id,
+                    &robot_id,
+                    &robot_boot_id,
+                    &wildcard_operation_digest.as_slice(),
+                    &wildcard_session_id,
+                    &wildcard_epoch,
+                    &cursor_token.as_slice(),
+                ],
+            )
+            .await
+            .unwrap();
         for (message_id, input_index, status, reason, digest_byte) in [
             (
                 b"event-batch-message-1".as_slice(),
@@ -7043,6 +7117,25 @@ mod tests {
                 .await
                 .unwrap();
         }
+        let wildcard_wire_sha256 = [0x24_u8; 32];
+        transaction
+            .execute(
+                "INSERT INTO engram.hub_sync_event_results (
+                    tenant_id, site_id, robot_id, robot_boot_id, message_id,
+                    input_index, exact_wire_sha256, result_status,
+                    reason_code, purpose_scope
+                 ) VALUES ($1, $2, $3, $4, 'event-batch-message-wildcard'::bytea,
+                           0, $5, 'REJECTED', 'UNKNOWN_SCHEMA', ARRAY['*'])",
+                &[
+                    &tenant_id,
+                    &site_id,
+                    &robot_id,
+                    &robot_boot_id,
+                    &wildcard_wire_sha256.as_slice(),
+                ],
+            )
+            .await
+            .unwrap();
 
         let source_created_at = DateTime::<Utc>::from_timestamp(1_700_000_000, 0).unwrap();
         let evidence_fixtures = [
@@ -7051,21 +7144,31 @@ mod tests {
                 Uuid::parse_str("01989abc-0000-7000-8000-000000000031").unwrap(),
                 0x31_u8,
                 10_u64,
+                "fixture",
             ),
             (
                 Uuid::parse_str("01989abc-0000-7000-8000-000000000022").unwrap(),
                 Uuid::parse_str("01989abc-0000-7000-8000-000000000032").unwrap(),
                 0x32_u8,
                 11_u64,
+                "fixture",
             ),
             (
                 Uuid::parse_str("01989abc-0000-7000-8000-000000000023").unwrap(),
                 Uuid::parse_str("01989abc-0000-7000-8000-000000000033").unwrap(),
                 0x33_u8,
                 12_u64,
+                "fixture",
+            ),
+            (
+                Uuid::parse_str("01989abc-0000-7000-8000-000000000024").unwrap(),
+                Uuid::parse_str("01989abc-0000-7000-8000-000000000034").unwrap(),
+                0x34_u8,
+                13_u64,
+                "*",
             ),
         ];
-        for (evidence_id, ticket_id, digest_byte, byte_size) in evidence_fixtures {
+        for (evidence_id, ticket_id, digest_byte, byte_size, purpose) in evidence_fixtures {
             let digest = [digest_byte; 32];
             let manifest_message_id = format!("evidence-manifest-{digest_byte}");
             let relative_path = format!("capture-{digest_byte}.mcap");
@@ -7078,7 +7181,7 @@ mod tests {
                      ) VALUES ($1, $2, $3, 'MCAP', 'engram://fixture/sync',
                                'application/mcap', $4::text::numeric, $5, $6,
                                'AUDIT_REQUIRED', 'SITE_INTERNAL', $7,
-                               ARRAY['fixture'])",
+                               ARRAY[$8])",
                     &[
                         &evidence_id,
                         &tenant_id,
@@ -7087,6 +7190,7 @@ mod tests {
                         &digest.as_slice(),
                         &source_created_at,
                         &robot_id,
+                        &purpose,
                     ],
                 )
                 .await
@@ -7107,7 +7211,7 @@ mod tests {
                                'application/mcap', $9::text::numeric, $10, $11,
                                false, NULL, 'AUDIT_REQUIRED', 'SITE_INTERNAL', $3, $6,
                                'fixture-root', $12, clock_timestamp() + interval '10 minutes',
-                               $13, $14::text::numeric, ARRAY['fixture'])",
+                               $13, $14::text::numeric, ARRAY[$15])",
                     &[
                         &tenant_id,
                         &site_id,
@@ -7123,12 +7227,13 @@ mod tests {
                         &relative_path,
                         &active_session_id,
                         &maximum_epoch,
+                        &purpose,
                     ],
                 )
                 .await
                 .unwrap();
         }
-        for (evidence_id, ticket_id, digest_byte, byte_size) in
+        for (evidence_id, ticket_id, digest_byte, byte_size, purpose) in
             evidence_fixtures.into_iter().skip(1)
         {
             let digest = [digest_byte; 32];
@@ -7140,7 +7245,7 @@ mod tests {
                         evidence_id, evidence_sha256, uploaded_bytes,
                         object_version, purpose_scope
                      ) VALUES ($1, $2, $3, $4, $5, $6, $7,
-                               $8::text::numeric, $9, ARRAY['fixture'])",
+                               $8::text::numeric, $9, ARRAY[$10])",
                     &[
                         &tenant_id,
                         &site_id,
@@ -7151,42 +7256,50 @@ mod tests {
                         &digest.as_slice(),
                         &byte_size.to_string(),
                         &object_version,
+                        &purpose,
                     ],
                 )
                 .await
                 .unwrap();
         }
-        let (durable_evidence_id, durable_ticket_id, durable_digest_byte, durable_byte_size) =
-            evidence_fixtures[2];
-        let durable_digest = [durable_digest_byte; 32];
-        let durable_object_version = format!("{durable_digest_byte:02x}").repeat(32);
-        transaction
-            .execute(
-                "INSERT INTO engram.hub_evidence_durability_receipts (
-                    tenant_id, site_id, robot_id, robot_boot_id,
-                    completion_message_id, completion_operation_digest,
-                    ticket_id, evidence_id, object_digest, durable_bytes,
-                    verified_object_version, applied_session_id,
-                    applied_session_epoch, purpose_scope
-                 ) VALUES ($1, $2, $3, $4, 'evidence-completion'::bytea, $5,
-                           $6, $7, $5, $8::text::numeric, $9, $10,
-                           $11::text::numeric, ARRAY['fixture'])",
-                &[
-                    &tenant_id,
-                    &site_id,
-                    &robot_id,
-                    &robot_boot_id,
-                    &durable_digest.as_slice(),
-                    &durable_ticket_id,
-                    &durable_evidence_id,
-                    &durable_byte_size.to_string(),
-                    &durable_object_version,
-                    &active_session_id,
-                    &maximum_epoch,
-                ],
-            )
-            .await
-            .unwrap();
+        for (
+            receipt_index,
+            (durable_evidence_id, durable_ticket_id, digest_byte, durable_byte_size, purpose),
+        ) in evidence_fixtures.into_iter().enumerate().skip(2)
+        {
+            let durable_digest = [digest_byte; 32];
+            let durable_object_version = format!("{digest_byte:02x}").repeat(32);
+            let completion_message_id = format!("evidence-completion-{receipt_index}");
+            transaction
+                .execute(
+                    "INSERT INTO engram.hub_evidence_durability_receipts (
+                        tenant_id, site_id, robot_id, robot_boot_id,
+                        completion_message_id, completion_operation_digest,
+                        ticket_id, evidence_id, object_digest, durable_bytes,
+                        verified_object_version, applied_session_id,
+                        applied_session_epoch, purpose_scope
+                     ) VALUES ($1, $2, $3, $4, $5, $6,
+                               $7, $8, $6, $9::text::numeric, $10, $11,
+                               $12::text::numeric, ARRAY[$13])",
+                    &[
+                        &tenant_id,
+                        &site_id,
+                        &robot_id,
+                        &robot_boot_id,
+                        &completion_message_id.as_bytes(),
+                        &durable_digest.as_slice(),
+                        &durable_ticket_id,
+                        &durable_evidence_id,
+                        &durable_byte_size.to_string(),
+                        &durable_object_version,
+                        &active_session_id,
+                        &maximum_epoch,
+                        &purpose,
+                    ],
+                )
+                .await
+                .unwrap();
+        }
         transaction.commit().await.unwrap();
 
         let response = router(
@@ -7217,18 +7330,18 @@ mod tests {
         assert_eq!(robot["boots"].as_array().unwrap().len(), 1);
         assert_eq!(boot["robot_boot_id"], robot_boot_id.to_string());
         assert_eq!(boot["active_session_epoch"], u64::MAX.to_string());
-        assert_eq!(boot["session_count"], "2");
+        assert_eq!(boot["session_count"], "3");
         assert_eq!(boot["resolved_through_source_sequence"], "0");
         assert_eq!(boot["durable_watermark"], "9");
         assert_eq!(boot["durable_beyond_contiguous_prefix"], true);
-        assert_eq!(boot["event_batch_operation_count"], "2");
+        assert_eq!(boot["event_batch_operation_count"], "3");
         assert_eq!(boot["event_results"]["accepted"], "0");
         assert_eq!(boot["event_results"]["duplicate"], "0");
-        assert_eq!(boot["event_results"]["rejected"], "1");
+        assert_eq!(boot["event_results"]["rejected"], "2");
         assert_eq!(boot["event_results"]["quarantined"], "2");
-        assert_eq!(boot["evidence"]["ticket_count"], "3");
-        assert_eq!(boot["evidence"]["upload_observation_count"], "2");
-        assert_eq!(boot["evidence"]["durability_receipt_count"], "1");
+        assert_eq!(boot["evidence"]["ticket_count"], "4");
+        assert_eq!(boot["evidence"]["upload_observation_count"], "3");
+        assert_eq!(boot["evidence"]["durability_receipt_count"], "2");
         assert_eq!(
             boot["evidence"]["tickets_without_upload_observation_count"],
             "1"
@@ -7237,6 +7350,34 @@ mod tests {
             boot["evidence"]["uploads_without_durability_receipt_count"],
             "1"
         );
+
+        // Exercise all six SQL sentinel/count columns with a deliberately low
+        // fetch limit. The public call above proves exact and wildcard rows are
+        // both included; the production-limit test below proves HTTP 413 and
+        // no partial envelope at the real 16,385-row sentinel.
+        let mut bounds_client = ownership.connect().await.unwrap();
+        let bounds_transaction = bounds_client.transaction().await.unwrap();
+        ownership
+            .scope_transaction(&bounds_transaction)
+            .await
+            .unwrap();
+        for (fetch_limit, expected) in [
+            (1_i64, ["1", "1", "1", "1", "1", "1"]),
+            (2_i64, ["2", "2", "2", "2", "2", "2"]),
+            (5_i64, ["3", "3", "4", "4", "3", "2"]),
+        ] {
+            let bounds = bounds_transaction
+                .query_one(SYNC_INDEX_BOUNDS_QUERY, &[&fetch_limit])
+                .await
+                .unwrap();
+            let actual = std::array::from_fn::<String, 6, _>(|index| bounds.get(index + 2));
+            assert_eq!(
+                actual,
+                expected.map(str::to_owned),
+                "retained-history sentinel columns diverged at limit {fetch_limit}"
+            );
+        }
+        bounds_transaction.rollback().await.unwrap();
 
         // Keep a high-volume history for another purpose on this exact boot. The
         // Inspector query must not walk these RLS-hidden rows before finding the
@@ -7350,7 +7491,7 @@ mod tests {
         assert_eq!(hidden_history_response.status(), StatusCode::OK);
         let hidden_history_body = json_body(hidden_history_response).await;
         let visible_boot = &hidden_history_body["robots"][0]["boots"][0];
-        assert_eq!(visible_boot["event_results"]["rejected"], "1");
+        assert_eq!(visible_boot["event_results"]["rejected"], "2");
         assert_eq!(visible_boot["event_results"]["quarantined"], "2");
 
         let mut explain_client = ownership.connect().await.unwrap();
@@ -7441,7 +7582,7 @@ mod tests {
             .unwrap();
         assert_eq!(event_error_response.status(), StatusCode::OK);
         let event_error_body = json_body(event_error_response).await;
-        assert_eq!(event_error_body["included_error_count"], "3");
+        assert_eq!(event_error_body["included_error_count"], "4");
         assert_eq!(event_error_body["more_errors_available"], false);
         assert_eq!(event_error_body["diagnosis"], "CAUSES_FOUND");
         let causes = event_error_body["causes"].as_array().unwrap();
@@ -7451,7 +7592,7 @@ mod tests {
             .find(|cause| cause["result_status"] == "REJECTED")
             .unwrap();
         assert_eq!(rejected["reason_code"], "UNKNOWN_SCHEMA");
-        assert_eq!(rejected["recent_occurrence_count"], "1");
+        assert_eq!(rejected["recent_occurrence_count"], "2");
         let quarantined = causes
             .iter()
             .find(|cause| cause["result_status"] == "QUARANTINED")
@@ -7666,7 +7807,7 @@ mod tests {
         assert_eq!(overflow_body["error"]["code"], "ENGRAM_RESOURCE_LIMIT");
         assert_eq!(
             overflow_body["error"]["suggested_recovery"],
-            "Reduce the authorized scoped fleet or retained local sync history, or use a bounded offline report."
+            "Contact the site administrator; this endpoint cannot safely represent the current scoped fleet or retained history and returns no partial result."
         );
         assert!(
             overflow_body.get("robots").is_none(),

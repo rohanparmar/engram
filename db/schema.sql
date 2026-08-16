@@ -6296,7 +6296,8 @@ CREATE TABLE engram.robot_manifest_active (
     CONSTRAINT robot_manifest_active_activation_generation_check CHECK (((activation_generation >= (1)::numeric) AND (activation_generation <= '18446744073709551615'::numeric))),
     CONSTRAINT robot_manifest_active_authority_check CHECK ((authority = 'local-development-only'::text)),
     CONSTRAINT robot_manifest_active_purpose_scope_check CHECK ((cardinality(purpose_scope) > 0)),
-    CONSTRAINT robot_manifest_active_robot_id_check CHECK ((NOT (uuid_extract_version(robot_id) IS DISTINCT FROM 7)))
+    CONSTRAINT robot_manifest_active_robot_id_check CHECK ((NOT (uuid_extract_version(robot_id) IS DISTINCT FROM 7))),
+    CONSTRAINT robot_manifest_active_single_purpose_scope_check CHECK (((cardinality(purpose_scope) = 1) AND engram.bounded_unique_ascii_tokens(purpose_scope, 1, 256) AND (array_ndims(purpose_scope) = 1) AND (array_lower(purpose_scope, 1) = 1) AND (array_upper(purpose_scope, 1) = 1) AND (purpose_scope[1] IS NOT NULL)))
 );
 
 ALTER TABLE ONLY engram.robot_manifest_active FORCE ROW LEVEL SECURITY;
@@ -7924,6 +7925,13 @@ CREATE INDEX memory_correction_audit_scope_time_idx ON engram.memory_correction_
 --
 
 CREATE INDEX procedure_assessment_access_receipts_execution_idx ON engram.procedure_assessment_access_receipts USING btree (tenant_id, site_id, execution_id, assessment_id);
+
+
+--
+-- Name: robot_manifest_active_inspector_scope_idx; Type: INDEX; Schema: engram; Owner: engram_owner
+--
+
+CREATE INDEX robot_manifest_active_inspector_scope_idx ON engram.robot_manifest_active USING btree (tenant_id, site_id, (purpose_scope[1]), robot_id);
 
 
 --

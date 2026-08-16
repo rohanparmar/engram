@@ -353,13 +353,32 @@ pub const SYNC_INDEX_BOUNDS_QUERY: &str = "WITH heads AS MATERIALIZED (
            ) AS scoped_head
           ORDER BY scoped_head.robot_id, scoped_head.robot_boot_id
           LIMIT 257
+     ), manifest_keys AS MATERIALIZED (
+         SELECT scoped_manifest.robot_id
+           FROM (
+               (SELECT active.robot_id
+                  FROM engram.robot_manifest_active AS active
+                 WHERE active.tenant_id = engram.current_tenant_id()
+                   AND active.site_id = engram.current_site_id()
+                   AND active.purpose_scope[1] = engram.current_purpose()
+                 ORDER BY active.robot_id
+                 LIMIT 257)
+               UNION ALL
+               (SELECT active.robot_id
+                  FROM engram.robot_manifest_active AS active
+                 WHERE active.tenant_id = engram.current_tenant_id()
+                   AND active.site_id = engram.current_site_id()
+                   AND engram.current_purpose() <> '*'
+                   AND active.purpose_scope[1] = '*'
+                 ORDER BY active.robot_id
+                 LIMIT 257)
+           ) AS scoped_manifest
+          ORDER BY scoped_manifest.robot_id
+          LIMIT 257
      ), fleet AS (
          SELECT fleet_union.robot_id
            FROM (
-               SELECT active.robot_id
-                 FROM engram.robot_manifest_active AS active
-                WHERE active.tenant_id = engram.current_tenant_id()
-                  AND active.site_id = engram.current_site_id()
+               SELECT manifest.robot_id FROM manifest_keys AS manifest
                UNION
                SELECT head.robot_id FROM heads AS head
            ) AS fleet_union
@@ -435,19 +454,46 @@ pub const SYNC_INDEX_BOUNDS_QUERY: &str = "WITH heads AS MATERIALIZED (
             (SELECT count(*)::text FROM observations),
             (SELECT count(*)::text FROM receipts)";
 
-const SYNC_INDEX_QUERY: &str = "WITH manifests AS (
+const SYNC_INDEX_QUERY: &str = "WITH manifest_pointers AS MATERIALIZED (
+         SELECT scoped_manifest.tenant_id, scoped_manifest.site_id,
+                scoped_manifest.robot_id,
+                scoped_manifest.active_manifest_version,
+                scoped_manifest.activation_generation
+           FROM (
+               (SELECT active.tenant_id, active.site_id, active.robot_id,
+                       active.active_manifest_version,
+                       active.activation_generation
+                  FROM engram.robot_manifest_active AS active
+                 WHERE active.tenant_id = engram.current_tenant_id()
+                   AND active.site_id = engram.current_site_id()
+                   AND active.purpose_scope[1] = engram.current_purpose()
+                 ORDER BY active.robot_id
+                 LIMIT 257)
+               UNION ALL
+               (SELECT active.tenant_id, active.site_id, active.robot_id,
+                       active.active_manifest_version,
+                       active.activation_generation
+                  FROM engram.robot_manifest_active AS active
+                 WHERE active.tenant_id = engram.current_tenant_id()
+                   AND active.site_id = engram.current_site_id()
+                   AND engram.current_purpose() <> '*'
+                   AND active.purpose_scope[1] = '*'
+                 ORDER BY active.robot_id
+                 LIMIT 257)
+           ) AS scoped_manifest
+          ORDER BY scoped_manifest.robot_id
+          LIMIT 257
+     ), manifests AS (
          SELECT active.tenant_id, active.site_id, active.robot_id,
                 active.active_manifest_version,
                 active.activation_generation::text,
                 version.registered_at, version.integrity_verified
-           FROM engram.robot_manifest_active AS active
+           FROM manifest_pointers AS active
            JOIN engram.robot_manifest_versions AS version
              ON version.tenant_id = active.tenant_id
             AND version.site_id = active.site_id
             AND version.robot_id = active.robot_id
             AND version.manifest_version = active.active_manifest_version
-          WHERE active.tenant_id = engram.current_tenant_id()
-            AND active.site_id = engram.current_site_id()
      ), heads AS MATERIALIZED (
          SELECT scoped_head.tenant_id, scoped_head.site_id,
                 scoped_head.robot_id, scoped_head.robot_boot_id,
@@ -924,6 +970,22 @@ mod tests {
             assert!(
                 !sync_history_within_bounds(over_limit),
                 "history domain {domain} accepted the 16,385th row"
+            );
+        }
+    }
+
+    #[test]
+    fn fleet_manifest_inputs_are_capped_before_union_and_exact_aggregation() {
+        let exact_branch = "active.purpose_scope[1] = engram.current_purpose()";
+        let wildcard_branch =
+            "engram.current_purpose() <> '*'\n                   AND active.purpose_scope[1] = '*'";
+        for query in [SYNC_INDEX_BOUNDS_QUERY, SYNC_INDEX_QUERY] {
+            assert!(query.contains(exact_branch));
+            assert!(query.contains(wildcard_branch));
+            assert!(
+                query.contains("FROM engram.robot_manifest_active AS active")
+                    && query.contains("LIMIT 257"),
+                "manifest inputs must be capped before fleet composition"
             );
         }
     }

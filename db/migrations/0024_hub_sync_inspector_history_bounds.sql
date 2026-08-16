@@ -1,8 +1,21 @@
 SET LOCAL ROLE engram_owner;
 SET LOCAL search_path = engram, public, pg_catalog;
 
--- Hub sync writers persist one exact purpose token. Make that writer contract
--- machine-visible before Inspector indexes rely on purpose_scope[1].
+-- Inspector-owned Hub writers persist one exact purpose token. Make that
+-- writer contract machine-visible before indexes rely on purpose_scope[1].
+ALTER TABLE engram.robot_manifest_active
+    ADD CONSTRAINT robot_manifest_active_single_purpose_scope_check
+    CHECK (
+        cardinality(purpose_scope) = 1
+        AND engram.bounded_unique_ascii_tokens(purpose_scope, 1, 256)
+        AND array_ndims(purpose_scope) = 1
+        AND array_lower(purpose_scope, 1) = 1
+        AND array_upper(purpose_scope, 1) = 1
+        AND purpose_scope[1] IS NOT NULL
+    ) NOT VALID;
+ALTER TABLE engram.robot_manifest_active
+    VALIDATE CONSTRAINT robot_manifest_active_single_purpose_scope_check;
+
 ALTER TABLE engram.hub_sync_heads
     ADD CONSTRAINT hub_sync_heads_single_purpose_scope_check
     CHECK (
@@ -96,6 +109,11 @@ ALTER TABLE engram.hub_evidence_durability_receipts
 
 -- Each Inspector history domain can now seek directly to the authorized
 -- purpose (or wildcard) before applying its bounded sentinel read.
+CREATE INDEX robot_manifest_active_inspector_scope_idx
+    ON engram.robot_manifest_active (
+        tenant_id, site_id, (purpose_scope[1]), robot_id
+    );
+
 CREATE INDEX hub_sync_heads_inspector_scope_idx
     ON engram.hub_sync_heads (
         tenant_id, site_id, (purpose_scope[1]), robot_id, robot_boot_id

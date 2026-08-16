@@ -284,12 +284,59 @@ and the latest 64-result window remains deterministic.
 
 Hub migration `0024_hub_sync_inspector_history_bounds.sql` validates the same
 canonical one-dimensional, one-based singleton-purpose writer invariant for
-sync heads, sessions, checkpoints, operations, and the three Evidence transfer
-tables. Purpose-aware btree indexes let the fleet Inspector seek by exact
+the active RobotManifest pointer, sync heads, sessions, checkpoints,
+operations, and the three Evidence transfer tables. Purpose-aware btree
+indexes let the fleet Inspector cap active manifests first and seek by exact
 robot/boot/purpose before reading retained history. The read uses a 16,385-row
 sentinel for each of six history domains and returns the existing resource-
 limit error above 16,384 instead of scanning an unbounded history or publishing
 partial counts.
+
+Before applying migration `0024` to a database that may contain privileged or
+pre-candidate writes, run this read-only preflight with the same bounded
+superuser migration connection. Zero returned rows is the required result:
+
+```sql
+WITH candidate_scopes(relation_name, purpose_scope) AS (
+    SELECT 'robot_manifest_active', purpose_scope FROM engram.robot_manifest_active
+    UNION ALL
+    SELECT 'hub_sync_heads', purpose_scope FROM engram.hub_sync_heads
+    UNION ALL
+    SELECT 'hub_sync_sessions', purpose_scope FROM engram.hub_sync_sessions
+    UNION ALL
+    SELECT 'hub_sync_checkpoints', purpose_scope FROM engram.hub_sync_checkpoints
+    UNION ALL
+    SELECT 'hub_sync_operations', purpose_scope FROM engram.hub_sync_operations
+    UNION ALL
+    SELECT 'hub_evidence_upload_tickets', purpose_scope
+      FROM engram.hub_evidence_upload_tickets
+    UNION ALL
+    SELECT 'hub_evidence_upload_observations', purpose_scope
+      FROM engram.hub_evidence_upload_observations
+    UNION ALL
+    SELECT 'hub_evidence_durability_receipts', purpose_scope
+      FROM engram.hub_evidence_durability_receipts
+)
+SELECT relation_name, count(*) AS noncanonical_rows
+  FROM candidate_scopes
+ WHERE NOT (
+     cardinality(purpose_scope) = 1
+     AND engram.bounded_unique_ascii_tokens(purpose_scope, 1, 256)
+     AND array_ndims(purpose_scope) = 1
+     AND array_lower(purpose_scope, 1) = 1
+     AND array_upper(purpose_scope, 1) = 1
+     AND purpose_scope[1] IS NOT NULL
+ )
+ GROUP BY relation_name
+ ORDER BY relation_name;
+```
+
+If the preflight returns a row, stop before `db-up`. A disposable local
+candidate may be rebuilt from canonical writer inputs. Persisted multi-purpose
+rows require an accepted scope-normalization migration or RFC that preserves
+their full meaning; never update them to `purpose_scope[1]`, truncate tokens,
+or bypass validation merely to make migration `0024` apply. The constraint name
+in the migration failure identifies any table that changed after preflight.
 
 The Edge local adapter now projects the matching unencrypted MCAP
 EvidenceObject Event into the Event row, trigger-created outbox row, and v4
@@ -415,9 +462,9 @@ local transfer lifecycle described above without changing the authoritative
 Evidence parent. Migration `0023_hub_sync_event_error_inspector.sql` adds the
 partial covering index for the bounded rejected/quarantined Event-result reason
 projection and validates its canonical one-dimensional single-purpose writer
-invariant. Migration `0024_hub_sync_inspector_history_bounds.sql` extends that
-canonical writer invariant and adds the purpose-aware fleet-history access
-paths described above.
+  invariant. Migration `0024_hub_sync_inspector_history_bounds.sql` extends that
+  canonical writer invariant to the active manifest and fleet-history
+  relations and adds the purpose-aware access paths described above.
 
 The checked-in snapshot is regenerated from migrations and restored to a
 separate empty database within the same PostgreSQL cluster. Roles are

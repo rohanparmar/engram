@@ -10549,26 +10549,35 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `413 ENGRAM_RESOURCE_LIMIT`; it never publishes partial counts. Maintained
   counters are deferred until exact arbitrary-history reads are a demonstrated
   product need.
-- **Implementation:** The preflight and aggregate queries start from at most
-  256 visible boot keys and apply purpose-aware reads to sessions, Event-batch
+- **Implementation:** The preflight and aggregate queries start from capped
+  exact/wildcard manifest inputs and at most 256 visible boot keys, then apply
+  purpose-aware reads to sessions, Event-batch
   operations, Event results, Evidence tickets, upload observations, and
   durability receipts. Evidence lifecycle gaps are computed only from those
   bounded relations. Migration `0024` validates canonical one-dimensional,
   one-based singleton-purpose arrays for every current sync/Evidence writer
-  table and adds purpose-aware robot/boot indexes; schema metadata advances to
-  24.
+  table plus the active manifest pointer and adds purpose-aware manifest and
+  robot/boot indexes; schema metadata advances to 24. A documented read-only
+  legacy-scope preflight requires zero violations; persisted multi-purpose rows
+  fail closed pending an accepted semantics-preserving migration and must never
+  be truncated to their first token.
 - **Red/green evidence:** A bulk PostgreSQL fixture added 16,448 valid visible
   Event results. Before the fix `/v1/sync` returned `200`; after the fix it
   returns `413`. The ordinary exact projection remains unchanged after 1,405
   hidden Event results and 20 hidden operations on the same boot, and
   `EXPLAIN ANALYZE` uses the new fleet Event-result index without filtering
-  those hostile history rows. Focused disposable PostgreSQL acceptance passes
-  1/1. The schema-24 migration suite, OpenAPI and 11/11 version contracts, Hub
-  90/90, Inspector 130/130 with two expected harness-only ignores, root
+  those hostile history rows. Two focused disposable PostgreSQL acceptance
+  cases pass 2/2, including the purpose-aware manifest-index plan and complete
+  sync route. The schema-24 migration suite, OpenAPI and 11/11 version
+  contracts, Hub 91/91, Inspector 130/130 with two expected harness-only
+  ignores, root
   formatting, lint, the 131/131 browser contract, all site-ledger PostgreSQL
   acceptance, workspace tests, and four-language golden Event conformance pass
   through `just test`. Hosted GitHub Actions remain deliberately disabled under
-  the August 2026 repository policy; fixed-head review remains pending.
+  the August 2026 repository policy. Fixed-head Standards, Spec, and adversarial
+  review found no P0; the manifest-preflight P1 and the recovery, migration-
+  preflight, and six-domain SQL-coverage P2 findings are remediated, with final
+  immutable-head review pending.
 - **Edge cases:** Exactly 16,384 rows remains readable; wildcard/exact purpose
   visibility is preserved; one over-limit domain fails the complete response;
   privileged noncanonical legacy purpose arrays must be repaired or rejected
