@@ -28,7 +28,9 @@ test_target_for() {
     postgres_sync_replays_exact_operation_and_conflicts_on_digest \
       |postgres_sync_supersedes_concurrent_streams_before_effects \
       |postgres_sync_failure_rolls_back_event_receipt_and_cursor \
-      |postgres_runtime_observations_are_append_only_and_forward_ordered)
+      |postgres_runtime_observations_are_append_only_and_forward_ordered \
+      |postgres_inspector_rejects_malformed_goodbye_before_offline_projection \
+      |postgres_inspector_rejects_runtime_body_byte_budget_before_materialization)
       printf 'sync_postgres\n'
       ;;
     evidence_ticket_requires_exact_parent_and_replays_exact_issue \
@@ -191,6 +193,8 @@ default_tests=(
   postgres_sync_supersedes_concurrent_streams_before_effects
   postgres_sync_failure_rolls_back_event_receipt_and_cursor
   postgres_runtime_observations_are_append_only_and_forward_ordered
+  postgres_inspector_rejects_malformed_goodbye_before_offline_projection
+  postgres_inspector_rejects_runtime_body_byte_budget_before_materialization
   evidence_ticket_requires_exact_parent_and_replays_exact_issue
   evidence_ticket_rejects_current_scope_event_with_mismatched_descriptor
   evidence_upload_observation_and_durability_are_distinct_and_idempotent

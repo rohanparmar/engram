@@ -300,7 +300,24 @@ validated canonical body wire together with the Edge observation timestamp and
 a server-stamped `recorded_at`; it does not reconstruct the runtime snapshot
 from nullable projection columns. The server derives transport provenance as
 either `LOCAL_DEVELOPMENT_ONLY` or `WORKLOAD_MTLS` from the authenticated
-stream context. A client field cannot promote that provenance.
+stream context. A client field cannot promote that provenance. At stream
+admission, live mTLS authentication remains enforced by the workload-identity
+wrapper; this does not make the persisted row independently cryptographically
+attested. The Inspector/API maps the stored `WORKLOAD_MTLS` value to
+`authentication: HUB_RECORDED_WORKLOAD_MTLS` rather than the stale
+`WORKLOAD_MTLS_AUTHENTICATED` label. The Hub-recorded label is deliberately
+truthful because `engram_app` is SQL-capable with scoped `SELECT, INSERT`
+privileges: RLS, foreign keys, canonical digests, constraints, and immutable
+triggers enforce database consistency, but do not prove row origin with a
+signature or key lifecycle.
+
+Independent attestation is deferred until an accepted downstream contract
+requires a retained observation to be verified outside the live stream as
+cryptographic evidence, especially before it can influence a protected
+action. That change requires accepted M3-006/M0-011 key issuance, rotation,
+revocation, and verification semantics plus signer/key identity, a signature
+over the canonical digest, and a verification receipt/status. Existing rows
+must remain recorded-profile rows and cannot be reinterpreted as attested.
 
 Message replay with the same scoped identity and digest returns the retained
 row. Message/digest conflict, revision reuse, a non-increasing revision, a

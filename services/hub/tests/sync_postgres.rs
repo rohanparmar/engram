@@ -7,17 +7,21 @@ use engram_core::proto::{
     SyncHeartbeat, SyncMessage,
 };
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
+use engram_hub::sync::inspector::{
+    list_sync_runtime_observations_in_scoped_transaction, SyncInspectorReadError,
+    MAX_RUNTIME_OBSERVATION_BYTES,
+};
 use engram_hub::sync::postgres::{
     LocalEventStatus, LocalSyncCursor, LocalSyncScope, OperationApplication, PostgresSyncError,
     PostgresSyncStore, RuntimeObservationKind, RuntimeTransportProfile, ValidatedEventBatch,
     ValidatedRuntimeObservation,
 };
 use engram_hub::sync::state::{
-    operation_digest, BodyKind, Direction, RawSyncMessage, TrustedSyncScope,
+    operation_digest, BodyKind, Direction, RawSyncMessage, SessionLease, TrustedSyncScope,
 };
 use prost::Message as _;
 use sha2::{Digest, Sha256};
-use tokio_postgres::{Client, NoTls};
+use tokio_postgres::{Client, IsolationLevel, NoTls, Transaction};
 use uuid::Uuid;
 
 const GOLDEN_WIRE: &[u8] = include_bytes!("../../../tests/fixtures/golden_event.pb");
@@ -113,6 +117,110 @@ async fn visible_runtime_count(
         .await
         .expect("runtime RLS probe rolls back");
     count
+}
+
+async fn configure_app_context(transaction: &Transaction<'_>, purpose: &str) {
+    transaction
+        .batch_execute("SET LOCAL ROLE engram_app")
+        .await
+        .expect("Inspector probe assumes the application capability role");
+    transaction
+        .query_one(
+            "SELECT
+                set_config('engram.tenant_id', $1, true),
+                set_config('engram.site_id', $2, true),
+                set_config('engram.actor_id', $3, true),
+                set_config('engram.purpose', $4, true)",
+            &[&TENANT_ID, &SITE_ID, &SOURCE_ACTOR_ID, &purpose],
+        )
+        .await
+        .expect("Inspector probe installs transaction-local context");
+}
+
+async fn inspect_runtime(
+    client: &mut Client,
+) -> Result<Vec<engram_hub::sync::inspector::SyncRuntimeObservationSnapshot>, SyncInspectorReadError>
+{
+    let transaction = client
+        .build_transaction()
+        .isolation_level(IsolationLevel::RepeatableRead)
+        .read_only(true)
+        .start()
+        .await
+        .expect("Inspector probe starts a repeatable-read transaction");
+    configure_app_context(&transaction, PURPOSE).await;
+    let result = list_sync_runtime_observations_in_scoped_transaction(&transaction).await;
+    transaction
+        .rollback()
+        .await
+        .expect("Inspector probe rolls back its read-only transaction");
+    result
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the fixture controls each persisted column independently"
+)]
+async fn insert_app_runtime_observation(
+    client: &mut Client,
+    lease: SessionLease,
+    message_id: Vec<u8>,
+    producer_revision: u64,
+    observation_kind: &str,
+    transport_profile: &str,
+    observed_at_seconds: i64,
+    observed_at_nanos: i32,
+    canonical_observation_bytes: Vec<u8>,
+) {
+    let transaction = client
+        .transaction()
+        .await
+        .expect("app-role observation insert transaction starts");
+    configure_app_context(&transaction, PURPOSE).await;
+    let session_epoch = lease.session_epoch.to_string();
+    let producer_revision = producer_revision.to_string();
+    let operation_digest = vec![producer_revision.as_bytes()[0]; 32];
+    let server_observation_id = Uuid::now_v7();
+    let purpose = PURPOSE.to_owned();
+    transaction
+        .execute(
+            "INSERT INTO engram.hub_sync_runtime_observations (
+                tenant_id, site_id, robot_id, robot_boot_id,
+                session_id, session_epoch, server_observation_id,
+                message_id, operation_digest, producer_revision,
+                observation_kind, transport_profile,
+                observed_at_seconds, observed_at_nanos,
+                canonical_observation_bytes, purpose_scope
+             ) VALUES (
+                $1, $2, $3, $4, $5, $6::text::numeric, $7,
+                $8, $9, $10::text::numeric, $11, $12, $13, $14,
+                $15, ARRAY[$16::text]
+             )",
+            &[
+                &uuid(TENANT_ID),
+                &uuid(SITE_ID),
+                &uuid(ROBOT_ID),
+                &uuid(ROBOT_BOOT_ID),
+                &lease.session_id,
+                &session_epoch,
+                &server_observation_id,
+                &message_id,
+                &operation_digest,
+                &producer_revision,
+                &observation_kind,
+                &transport_profile,
+                &observed_at_seconds,
+                &observed_at_nanos,
+                &canonical_observation_bytes,
+                &purpose,
+            ],
+        )
+        .await
+        .expect("app-role observation insert commits valid relational bindings");
+    transaction
+        .commit()
+        .await
+        .expect("app-role observation insert transaction commits");
 }
 
 fn batch_hash(wires: &[&[u8]]) -> [u8; 32] {
@@ -752,6 +860,23 @@ async fn postgres_runtime_observations_are_append_only_and_forward_ordered() {
         RuntimeTransportProfile::WorkloadMtls
     );
 
+    let mut inspector = connect(&database_url).await;
+    let projected = inspect_runtime(&mut inspector)
+        .await
+        .expect("Inspector reads the accepted runtime lifecycle");
+    let projected_goodbye = projected
+        .iter()
+        .find(|observation| observation.lifecycle_kind.code() == "GOODBYE")
+        .expect("Inspector retains the accepted Goodbye");
+    assert_eq!(
+        projected_goodbye.lifecycle_transport.profile, "WORKLOAD_MTLS",
+        "Inspector preserves the stored server-owned transport profile"
+    );
+    assert_eq!(
+        projected_goodbye.lifecycle_transport.authentication, "HUB_RECORDED_WORKLOAD_MTLS",
+        "Inspector derives authentication only from the stored transport profile"
+    );
+
     let after_goodbye_raw = runtime_message(
         b"runtime-message-5",
         session.lease.session_id,
@@ -831,4 +956,86 @@ async fn postgres_runtime_observations_are_append_only_and_forward_ordered() {
     assert!(row.get::<_, bool>(3));
     assert_eq!(row.get::<_, Vec<u8>>(4), heartbeat_wire);
     assert_eq!(row.get::<_, String>(5), "GOODBYE");
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn postgres_inspector_rejects_malformed_goodbye_before_offline_projection() {
+    let (database_url, _) = database_urls();
+    let registry = [evidence_object_schema_registration()];
+    let mut store =
+        PostgresSyncStore::open_local_candidate(&database_url, scope(), &registry, policy())
+            .await
+            .expect("local sync store opens");
+    let session = store
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000061"), VERSION, None)
+        .await
+        .expect("Inspector malformed-row session commits");
+
+    let malformed = SyncGoodbye {
+        safe_reason: "x".repeat(1_025),
+        clean_shutdown: false,
+        producer_revision: 1,
+        observed_at: Some(prost_types::Timestamp {
+            seconds: 1_700_000_000,
+            nanos: 123,
+        }),
+    };
+    let mut app = connect(&database_url).await;
+    insert_app_runtime_observation(
+        &mut app,
+        session.lease,
+        b"malformed-goodbye".to_vec(),
+        1,
+        "GOODBYE",
+        "WORKLOAD_MTLS",
+        1_700_000_000,
+        123,
+        malformed.encode_to_vec(),
+    )
+    .await;
+
+    assert_eq!(
+        inspect_runtime(&mut app).await,
+        Err(SyncInspectorReadError::InvalidStoredState),
+        "an app-role row with malformed Goodbye fields must not project OFFLINE"
+    );
+}
+
+#[tokio::test]
+#[ignore = "run through tests/site-ledger/postgres.sh against disposable PostgreSQL"]
+async fn postgres_inspector_rejects_runtime_body_byte_budget_before_materialization() {
+    let (database_url, _) = database_urls();
+    let registry = [evidence_object_schema_registration()];
+    let mut store =
+        PostgresSyncStore::open_local_candidate(&database_url, scope(), &registry, policy())
+            .await
+            .expect("local sync store opens");
+    let session = store
+        .begin_session(uuid("01989abc-0000-7000-8000-000000000062"), VERSION, None)
+        .await
+        .expect("Inspector byte-budget session commits");
+    let body = vec![0_u8; engram_hub::sync::postgres::MAX_RUNTIME_OBSERVATION_BYTES];
+    let row_count = MAX_RUNTIME_OBSERVATION_BYTES / body.len() as u64 + 1;
+    let mut app = connect(&database_url).await;
+    for revision in 1..=row_count {
+        insert_app_runtime_observation(
+            &mut app,
+            session.lease,
+            format!("byte-budget-{revision}").into_bytes(),
+            revision,
+            "HEARTBEAT",
+            "LOCAL_DEVELOPMENT_ONLY",
+            1_700_000_000,
+            123,
+            body.clone(),
+        )
+        .await;
+    }
+
+    assert_eq!(
+        inspect_runtime(&mut app).await,
+        Err(SyncInspectorReadError::ResourceLimit),
+        "the aggregate byte cap must fail before malformed body decoding"
+    );
 }

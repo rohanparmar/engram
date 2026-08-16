@@ -28,6 +28,10 @@ const MAX_SYNC_HISTORY_ROWS_PER_DOMAIN: u64 = 16_384;
 /// Maximum number of append-only runtime observations that one Inspector read
 /// may inspect before returning a complete-response resource error.
 pub const MAX_RUNTIME_OBSERVATIONS: u64 = MAX_SYNC_HISTORY_ROWS_PER_DOMAIN;
+/// Maximum aggregate canonical-body bytes returned by one runtime observation
+/// Inspector read. The row and byte caps are checked before any body bytes are
+/// materialized across the `PostgreSQL` client boundary.
+pub const MAX_RUNTIME_OBSERVATION_BYTES: u64 = 16 * 1024 * 1024;
 const SYNC_HISTORY_ROW_FETCH_LIMIT: i64 = 16_385;
 const MAX_EVENT_ERROR_RESULTS: usize = 64;
 const EVENT_ERROR_RESULT_FETCH_LIMIT: usize = MAX_EVENT_ERROR_RESULTS + 1;
@@ -184,7 +188,7 @@ impl SyncLifecycleKind {
     }
 }
 
-/// Hub-minted transport and authentication provenance for one observation.
+/// Hub-recorded transport and authentication provenance for one observation.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SyncTransportProvenance {
     pub profile: String,
@@ -512,7 +516,7 @@ fn validate_transport(transport: &SyncTransportProvenance) -> Result<(), SyncIns
         transport.authentication.as_str(),
     ) {
         ("LOCAL_DEVELOPMENT_ONLY", "LOCAL_DEVELOPMENT_ONLY")
-        | ("WORKLOAD_MTLS", "WORKLOAD_MTLS_AUTHENTICATED") => Ok(()),
+        | ("WORKLOAD_MTLS", "HUB_RECORDED_WORKLOAD_MTLS") => Ok(()),
         _ => Err(SyncInspectorReadError::InvalidStoredState),
     }
 }
@@ -679,6 +683,20 @@ pub async fn list_sync_inspector_snapshots_in_scoped_transaction(
 pub async fn list_sync_runtime_observations_in_scoped_transaction(
     transaction: &Transaction<'_>,
 ) -> Result<Vec<SyncRuntimeObservationSnapshot>, SyncInspectorReadError> {
+    let bounds = transaction
+        .query_one(
+            SYNC_RUNTIME_OBSERVATION_BOUNDS_QUERY,
+            &[&SYNC_HISTORY_ROW_FETCH_LIMIT],
+        )
+        .await?;
+    let observation_count = exact_u64(bounds.get(0))?;
+    let observation_bytes = exact_u64(bounds.get(1))?;
+    if observation_count > MAX_RUNTIME_OBSERVATIONS
+        || observation_bytes > MAX_RUNTIME_OBSERVATION_BYTES
+    {
+        return Err(SyncInspectorReadError::ResourceLimit);
+    }
+
     let rows = transaction
         .query(
             SYNC_RUNTIME_OBSERVATION_QUERY,
@@ -694,6 +712,42 @@ pub async fn list_sync_runtime_observations_in_scoped_transaction(
         .collect::<Result<Vec<_>, _>>()?;
     decoded_runtime_snapshots(&decoded)
 }
+
+const SYNC_RUNTIME_OBSERVATION_BOUNDS_QUERY: &str = "WITH heads AS MATERIALIZED (
+        SELECT DISTINCT head.tenant_id, head.site_id, head.robot_id,
+               head.robot_boot_id, head.active_session_id,
+               head.active_session_epoch
+          FROM engram.hub_sync_heads AS head
+         WHERE head.tenant_id = engram.current_tenant_id()
+           AND head.site_id = engram.current_site_id()
+           AND (
+               head.purpose_scope[1] = engram.current_purpose()
+               OR (engram.current_purpose() <> '*'
+                   AND head.purpose_scope[1] = '*')
+           )
+     ), candidates AS MATERIALIZED (
+         SELECT octet_length(observation.canonical_observation_bytes) AS body_bytes
+           FROM engram.hub_sync_runtime_observations AS observation
+           JOIN heads AS head
+             ON head.tenant_id = observation.tenant_id
+            AND head.site_id = observation.site_id
+            AND head.robot_id = observation.robot_id
+            AND head.robot_boot_id = observation.robot_boot_id
+            AND head.active_session_id = observation.session_id
+            AND head.active_session_epoch = observation.session_epoch
+          WHERE observation.tenant_id = engram.current_tenant_id()
+            AND observation.site_id = engram.current_site_id()
+            AND observation.purpose_scope[1] IN (engram.current_purpose(), '*')
+          ORDER BY observation.robot_id,
+                   observation.robot_boot_id,
+                   observation.session_epoch DESC,
+                   observation.producer_revision DESC,
+                   observation.server_observation_id DESC
+          LIMIT $1
+     )
+     SELECT count(*)::text,
+            COALESCE(sum(candidates.body_bytes), 0)::text
+       FROM candidates";
 
 const SYNC_RUNTIME_OBSERVATION_QUERY: &str = "WITH heads AS MATERIALIZED (
         SELECT DISTINCT head.tenant_id, head.site_id, head.robot_id,
@@ -859,7 +913,7 @@ fn transport_from_stored_profile(
 ) -> Result<SyncTransportProvenance, SyncInspectorReadError> {
     let authentication = match profile.as_str() {
         "LOCAL_DEVELOPMENT_ONLY" => "LOCAL_DEVELOPMENT_ONLY",
-        "WORKLOAD_MTLS" => "WORKLOAD_MTLS_AUTHENTICATED",
+        "WORKLOAD_MTLS" => "HUB_RECORDED_WORKLOAD_MTLS",
         _ => return Err(SyncInspectorReadError::InvalidStoredState),
     };
     Ok(SyncTransportProvenance {
@@ -928,6 +982,8 @@ fn decode_goodbye_observation(
     let body = SyncGoodbye::decode(canonical_body)
         .map_err(|_| SyncInspectorReadError::InvalidStoredState)?;
     if body.encode_to_vec() != canonical_body
+        || !body.clean_shutdown
+        || bounded_runtime_text(&body.safe_reason).is_err()
         || body.producer_revision != producer_revision
         || body
             .observed_at
@@ -1970,6 +2026,16 @@ mod tests {
     }
 
     #[test]
+    fn runtime_observation_preflight_bounds_rows_and_bytes_before_body_query() {
+        assert_eq!(MAX_RUNTIME_OBSERVATION_BYTES, 16 * 1024 * 1024);
+        assert!(SYNC_RUNTIME_OBSERVATION_BOUNDS_QUERY.contains("candidates AS MATERIALIZED"));
+        assert!(SYNC_RUNTIME_OBSERVATION_BOUNDS_QUERY.contains("octet_length"));
+        assert!(SYNC_RUNTIME_OBSERVATION_BOUNDS_QUERY.contains("LIMIT $1"));
+        assert!(SYNC_RUNTIME_OBSERVATION_BOUNDS_QUERY.contains("SELECT count(*)::text"));
+        assert!(SYNC_RUNTIME_OBSERVATION_QUERY.contains("LIMIT $1"));
+    }
+
+    #[test]
     fn fleet_manifest_inputs_are_capped_before_union_and_exact_aggregation() {
         let exact_branch = "active.purpose_scope[1] = engram.current_purpose()";
         let wildcard_branch =
@@ -2062,7 +2128,7 @@ mod tests {
             session_epoch,
             lifecycle_transport: SyncTransportProvenance {
                 profile: "WORKLOAD_MTLS".to_owned(),
-                authentication: "WORKLOAD_MTLS_AUTHENTICATED".to_owned(),
+                authentication: "HUB_RECORDED_WORKLOAD_MTLS".to_owned(),
             },
             lifecycle_provenance: "PERSISTED_CANONICAL_GOODBYE".to_owned(),
             heartbeat: None,
@@ -2123,6 +2189,25 @@ mod tests {
     }
 
     #[test]
+    fn runtime_projection_rejects_unattested_workload_authentication() {
+        let robot_id = Uuid::now_v7();
+        let boot_id = Uuid::now_v7();
+        let session_id = Uuid::now_v7();
+        let mut observation = test_goodbye(robot_id, boot_id, session_id, 1, 1);
+        observation.lifecycle_transport.authentication = "WORKLOAD_MTLS_AUTHENTICATED".to_owned();
+        let mut snapshot = RobotSyncSnapshot {
+            robot_id,
+            active_manifest: None,
+            boots: vec![test_boot(boot_id, session_id, 1, None)],
+        };
+
+        assert_eq!(
+            merge_runtime_observations(std::slice::from_mut(&mut snapshot), [observation]),
+            Err(SyncInspectorReadError::InvalidStoredState)
+        );
+    }
+
+    #[test]
     fn runtime_source_time_does_not_establish_hub_recorded_order() {
         let robot_id = Uuid::now_v7();
         let boot_id = Uuid::now_v7();
@@ -2137,6 +2222,37 @@ mod tests {
         };
         merge_runtime_observations(std::slice::from_mut(&mut snapshot), [observation]).unwrap();
         assert!(snapshot.boots[0].runtime_observation.is_some());
+    }
+
+    #[test]
+    fn goodbye_reader_requires_clean_shutdown_and_bounded_safe_reason() {
+        let timestamp = prost_types::Timestamp {
+            seconds: 1_700_000_000,
+            nanos: 123,
+        };
+        for goodbye in [
+            SyncGoodbye {
+                safe_reason: "fixture shutdown".to_owned(),
+                clean_shutdown: false,
+                producer_revision: 1,
+                observed_at: Some(timestamp),
+            },
+            SyncGoodbye {
+                safe_reason: "x".repeat(1_025),
+                clean_shutdown: true,
+                producer_revision: 1,
+                observed_at: Some(timestamp),
+            },
+        ] {
+            assert_eq!(
+                decode_goodbye_observation(
+                    &goodbye.encode_to_vec(),
+                    1,
+                    DateTime::<Utc>::from_timestamp(1_700_000_000, 123).unwrap(),
+                ),
+                Err(SyncInspectorReadError::InvalidStoredState)
+            );
+        }
     }
 
     #[test]

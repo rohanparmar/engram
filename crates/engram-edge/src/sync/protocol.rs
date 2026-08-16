@@ -1617,35 +1617,6 @@ fn validate_committed_resolution(
     Ok(())
 }
 
-/// Builds a no-effect liveness heartbeat for an active local stream.
-///
-/// # Errors
-///
-/// Rejects a cursor outside `scope`.
-pub fn build_heartbeat(
-    scope: &LocalSyncScope,
-    session_id: [u8; 16],
-    cursor: SyncCursor,
-    last_local_source_sequence: u64,
-    message_id: [u8; 16],
-    trace_id: [u8; 16],
-) -> Result<SyncMessage, ProtocolError> {
-    validate_sync_cursor(scope, &cursor)?;
-    let body = SyncHeartbeat {
-        last_local_source_sequence,
-        cursor: Some(cursor),
-        ..SyncHeartbeat::default()
-    };
-    Ok(outbound_message(
-        HEARTBEAT_FIELD,
-        &body,
-        sync_message::Body::Heartbeat(body.clone()),
-        message_id,
-        trace_id,
-        Some(session_id),
-    ))
-}
-
 /// Builds the additive runtime-observation heartbeat for an active local
 /// stream. The timestamp is an observation timestamp only; it is never used
 /// by the Edge as a liveness lease or ordering authority.
@@ -1687,29 +1658,6 @@ pub fn build_heartbeat_with_runtime_observation(
         trace_id,
         Some(session_id),
     ))
-}
-
-/// Builds the bounded clean-shutdown request for an active local stream.
-#[must_use]
-pub fn build_goodbye(
-    session_id: [u8; 16],
-    message_id: [u8; 16],
-    trace_id: [u8; 16],
-) -> SyncMessage {
-    let body = SyncGoodbye {
-        safe_reason: "edge shutdown".to_owned(),
-        clean_shutdown: true,
-        producer_revision: 0,
-        observed_at: None,
-    };
-    outbound_message(
-        GOODBYE_FIELD,
-        &body,
-        sync_message::Body::Goodbye(body.clone()),
-        message_id,
-        trace_id,
-        Some(session_id),
-    )
 }
 
 /// Builds an explicit observed clean shutdown for an active local stream.

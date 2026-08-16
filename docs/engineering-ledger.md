@@ -10672,3 +10672,100 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   certificate-rotation PostgreSQL cases pass, including the correct applied-
   directive count of one after rotation, and the final complete root gate is
   green.
+
+### 2026-08-16 — M3-011D fixed-head review/remediation cycle (pending)
+
+- **Review boundary/status:** This record covers candidate `32cfd9c` and its
+  current uncommitted remediation diff. The preceding candidate gate is not
+  evidence for this diff. Standards, Spec, and adversarial findings remain
+  separate; no final fixed-head re-review, publication, PR, merge, or tree
+  receipt is claimed.
+- **Standards finding S-011D-1:** The legacy `build_heartbeat` and
+  `build_goodbye` Draft helpers could emit server-invalid messages (missing
+  heartbeat runtime/revision/time; zero-revision, untimed Goodbye). Remove
+  them and keep only the validated runtime-observation builders. This is a
+  source-level cleanup inside an unreleased Draft, not a released-wire break.
+- **Spec findings P-011D-1/P-011D-2:** Bound Evidence usage at exactly 16,384
+  unresolved items with a 16,385th sentinel; map `UsageLimitExceeded` to
+  `UNKNOWN`, never a reported zero. Exactly 16,384 remains exact and a
+  disabled Evidence lane remains `NOT_REPORTED`. Retain the correct disk
+  validator: `REPORTED` requires non-null `free_bytes` (zero is valid), while
+  unavailable statuses require null.
+- **Adversarial findings A-011D-1 through A-011D-3:** Reject malformed stored
+  Goodbye before projecting `OFFLINE`; preflight both the 16,384-row runtime
+  bound and aggregate 16 MiB canonical-body byte bound before materializing
+  any body bytes; and reject partial queue facts unless both count and byte
+  values are present or both are absent with a matching status.
+- **Edge cases/trust:** Canonical Goodbye/body-column equality, clean-shutdown
+  and bounded-reason checks, explicit queue zero versus unknown/not-reported,
+  complete-response failure above either runtime bound, authenticated Scope/
+  lease/revision/digest/transport provenance, and unavailable read-only
+  Retry/Pause remain the governing boundaries. Observation provenance is not
+  physical-action Authority.
+- **Focused evidence observed:** Edge queue-ceiling, Evidence-`UNKNOWN`, and
+  heartbeat/Goodbye tests pass 1/1 each; focused Hub Inspector tests pass
+  12/12; the two disposable PostgreSQL hostile-state cases pass 1/1 each;
+  and the Inspector sync contract passes 25/25. Strict affected-package Clippy
+  and root `just lint` pass. The complete remediation diff also passes root
+  `just test`, including PostgreSQL 18 migration/security and every site-ledger
+  case, all workspace tests, 138/138 Inspector browser tests, four-language
+  golden Event conformance, and the 256-case property smoke. Managed
+  formatting, `cargo fmt --all`, the format check, and `git diff --check` pass;
+  direct `just fmt` remains unavailable because this host has no
+  `clang-format`.
+- **Compatibility/rollback:** No Protobuf field numbers, generated bindings,
+  migration, retained observation row, Authority, physical-dispatch, or
+  released EMP contract changes. Before publication, revert this remediation
+  with the candidate. After publication, retain baseline `0007`/migration
+  `0025` and remove only transport/reader/UI projection if necessary; never
+  delete or reinterpret retained observations. Retry/Pause remains a separate
+  authorized append-only audited path, and M3-012 remains the milestone gate.
+- **Pending placeholders for root:** remediation DCO commit SHA, fresh
+  three-axis fixed-head re-review results, and non-Draft PR/publication/tree
+  receipt must be filled before closure. The exact remediation diff's root
+  lint/test and managed-format evidence is recorded above; prior candidate
+  evidence is not a substitute.
+
+### 2026-08-16 — M3-011D provenance boundary decision
+
+- **Decision boundary:** Live workload mTLS authentication remains enforced at
+  stream admission. A missing, invalid, expired, revoked, or wrong-scope
+  certificate does not reach the inner sync handler. That admission fact is
+  distinct from the provenance of a retained Inspector row.
+- **Selected persisted profile:** M3-011D stores the Hub-derived database
+  `transport_profile=WORKLOAD_MTLS`; the Draft Inspector/API renders
+  `profile: WORKLOAD_MTLS` with `authentication: HUB_RECORDED_WORKLOAD_MTLS`.
+  This is a truthful Hub-recorded profile, not independent cryptographic
+  attestation against the SQL-capable `engram_app` role. RLS, scoped writes,
+  canonical digests, constraints, and immutable triggers establish database
+  consistency, not signer-origin proof. Transport provenance never grants
+  command Authority; `authority_evaluated=false` and
+  `controls_available=false` remain unchanged.
+- **Compared designs:** (1) session binding to Scope/lease/session epoch/
+  revision/digest, which is necessary for admission and replay but insufficient
+  as durable crypto proof; (2) complete observation signing and verification,
+  which requires accepted M3-006/M0-011 key issuance, rotation, revocation,
+  and verification lifecycle; and (3) the selected truthful recorded profile
+  for this read-only slice.
+- **Exact future trigger:** Add independent attestation only when an accepted
+  downstream contract consumes a retained observation outside the live stream
+  as cryptographic evidence, especially to authorize a protected action or
+  cross-node replay. That change must add signer/key identity, a signature over
+  the canonical digest, and a verification receipt/status; existing rows must
+  never be reinterpreted as attested.
+- **Compatibility/API value:** Replace the Draft
+  `WORKLOAD_MTLS_AUTHENTICATED` authentication literal with
+  `HUB_RECORDED_WORKLOAD_MTLS`. Keep the database `transport_profile` and API
+  `profile: WORKLOAD_MTLS` unchanged; because this is
+  `DRAFT_NOT_RELEASED`, draft consumers matching the old literal must update,
+  with no released EMP or Protobuf compatibility claim. Plaintext remains
+  `LOCAL_DEVELOPMENT_ONLY`.
+- **Edge cases and rollback:** Certificate denial creates no row; rotation
+  creates a new admitted session; transport loss creates no synthetic row; and
+  schema-valid SQL replay/insert remains recorded rather than attested. Before
+  publication, revert the candidate as one vertical slice. After publication,
+  retain migration `0025` and retained rows, remove only transport/reader/UI
+  projection if required, and never rewrite or reinterpret provenance.
+- **Evidence boundary:** This is a documentation decision only. It adds no
+  new full-gate, fixed-head re-review, PR, publication, merge, or tree-receipt
+  evidence; the pending placeholders above remain pending.

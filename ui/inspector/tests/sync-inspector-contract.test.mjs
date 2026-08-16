@@ -422,6 +422,48 @@ test("sync Inspector requires Hub-recorded workload transport provenance", () =>
   );
 });
 
+test("sync Inspector rejects every partial queue observation from a hostile response", () => {
+  for (const [status, itemCount, byteCount] of [
+    ["UNKNOWN", "1", null],
+    ["UNKNOWN", null, "1"],
+    ["NOT_REPORTED", "1", null],
+    ["NOT_REPORTED", null, "1"],
+    ["REPORTED", "1", null],
+    ["REPORTED", null, "1"],
+  ]) {
+    const invalid = runtimeHeartbeatFixture();
+    invalid.robots[0].runtime_observation.heartbeat.event_queue = {
+      item_count: itemCount,
+      byte_count: byteCount,
+      status,
+    };
+    invalid.robots[0].edge_event_backlog_status = status;
+    assert.throws(
+      () => validateSyncIndex(invalid),
+      /both queue values or neither/i,
+    );
+  }
+});
+
+test("sync Inspector keeps disk status paired with its single value", () => {
+  for (const [status, freeBytes] of [
+    ["UNKNOWN", "1"],
+    ["NOT_REPORTED", "1"],
+    ["REPORTED", null],
+  ]) {
+    const invalid = runtimeHeartbeatFixture();
+    invalid.robots[0].runtime_observation.heartbeat.disk = {
+      free_bytes: freeBytes,
+      status,
+    };
+    invalid.robots[0].edge_disk_status = status;
+    assert.throws(
+      () => validateSyncIndex(invalid),
+      /reported zero from unavailable/i,
+    );
+  }
+});
+
 test("Event failure explanation is lazy, exact-boot named, and only offered for failures", () => {
   const html = renderSyncIndex(fixture());
   assert.match(html, /Explain Event failures/);

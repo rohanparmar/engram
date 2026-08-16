@@ -22,6 +22,9 @@ The current Protobuf messages are bootstrap Draft allocations. Their field
 numbers, enum numbers, and oneof tags must be preserved, but an allocated field
 does not by itself settle the semantics below. M3-006 still owns production
 mTLS/workload identity, and M12-001 owns stable EMP negotiation and release.
+The local candidate's authenticated wrapper still enforces certificate-backed
+mTLS at stream admission; that live check does not close M3-006's production
+identity and key-lifecycle acceptance.
 
 ## Stream state and direction
 
@@ -286,11 +289,44 @@ Lifecycle words in the Inspector have deliberately narrow evidence bases:
   multi-boot robot, and invalid or conflicting retained state. Elapsed time,
   head-update time, and source timestamps never synthesize `OFFLINE`.
 
-`LOCAL_DEVELOPMENT_ONLY` plaintext and server-derived `WORKLOAD_MTLS`
-provenance describe the observation transport, not command Authority. Artifact
-entries remain `DECLARED_ASSERTION`; they do not prove installed, verified,
-staged, or activated state. Retry and Pause remain outside this read contract
-and require a separately authorized, append-only, audited command path.
+Plaintext observations retain `LOCAL_DEVELOPMENT_ONLY`. A live stream accepted
+by the workload-authentication wrapper stores `transport_profile=WORKLOAD_MTLS`.
+The M3-011D Inspector/API renders that stored fact as
+`profile: WORKLOAD_MTLS` with `authentication: HUB_RECORDED_WORKLOAD_MTLS`.
+`HUB_RECORDED_WORKLOAD_MTLS` means that the Hub recorded the observation after
+live stream admission; it is not independent cryptographic attestation of the
+canonical observation against the SQL-capable application role. RLS, the
+scoped writer, immutable triggers, and the operation digest provide database
+consistency, not signer-origin proof. This transport provenance is not command
+Authority. Artifact entries remain `DECLARED_ASSERTION`; they do not prove
+installed, verified, staged, or activated state. Retry and Pause remain outside
+this read contract and require a separately authorized, append-only, audited
+command path.
+
+Three provenance designs were compared for this read slice: session binding to
+the authenticated Scope/lease/revision/digest (necessary for admission and
+replay, but insufficient as durable cryptographic proof); independent signing
+and verification of each canonical observation (complete, but blocked until
+accepted M3-006/M0-011 key issuance, rotation, revocation, and verification
+lifecycle); and the truthful Hub-recorded profile selected here. The exact
+future trigger for independent attestation is an accepted downstream contract
+that consumes a retained observation outside the live stream as cryptographic
+evidence, especially to authorize a protected action or cross-node replay. It
+must add signer/key identity, a signature over the canonical digest, and a
+verification receipt/status; existing rows must not be retroactively upgraded.
+
+The Draft API value change is limited to the rendered authentication label:
+`WORKLOAD_MTLS_AUTHENTICATED` is replaced by
+`HUB_RECORDED_WORKLOAD_MTLS`; the stored database value and
+`profile: WORKLOAD_MTLS` remain unchanged, as does the plaintext pair. Because this
+surface is `DRAFT_NOT_RELEASED`, callers matching the old literal must update,
+but no released EMP or Protobuf compatibility promise changes. Certificate
+denial creates no observation, rotation creates a separately admitted session,
+transport loss creates no synthetic row, and a valid SQL replay or insert still
+does not become an attestation. Before publication the candidate may be
+reverted as one slice; after publication retain migration `0025` and its rows,
+remove only transport/reader/UI projection if needed, and never rewrite or
+reinterpret retained provenance.
 
 ## Evidence boundary
 

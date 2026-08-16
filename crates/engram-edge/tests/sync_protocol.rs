@@ -14,9 +14,9 @@ use engram_core::proto::{
 };
 use engram_core::sync::{operation_digest, ordered_event_batch_hash};
 use engram_edge::sync::protocol::{
-    build_event_batch, build_evidence_manifest, build_evidence_upload_complete, build_goodbye,
-    build_goodbye_with_observation, build_heartbeat, build_heartbeat_with_runtime_observation,
-    build_hello, build_hello_with_artifact_versions, validate_event_ack,
+    build_event_batch, build_evidence_manifest, build_evidence_upload_complete,
+    build_goodbye_with_observation, build_heartbeat_with_runtime_observation, build_hello,
+    build_hello_with_artifact_versions, validate_event_ack,
     validate_event_ack_with_durable_sequences, validate_evidence_durability_ack,
     validate_evidence_manifest_ack, validate_evidence_upload_ticket, validate_goodbye,
     validate_hello_ack, BackpressureController, LocalEventResultStatus, LocalEventWire,
@@ -1443,15 +1443,46 @@ fn local_backpressure_outcome_cache_fails_closed_before_exact_replay_can_be_evic
 fn heartbeat_and_goodbye_are_session_bound_and_goodbye_requires_clean_reply() {
     let scope = scope();
     let session_id = v7(70);
-    let heartbeat = build_heartbeat(&scope, session_id, cursor(&scope, 71), 99, v7(72), v7(73))
-        .expect("heartbeat");
+    let heartbeat = build_heartbeat_with_runtime_observation(
+        &scope,
+        session_id,
+        cursor(&scope, 71),
+        99,
+        1,
+        Timestamp {
+            seconds: 1_700_000_000,
+            nanos: 123,
+        },
+        runtime_observation(),
+        v7(72),
+        v7(73),
+    )
+    .expect("heartbeat");
     let Some(sync_message::Body::Heartbeat(body)) = heartbeat.body else {
         panic!("heartbeat body")
     };
     assert_eq!(body.last_local_source_sequence, 99);
+    assert_eq!(body.producer_revision, 1);
+    assert!(body.sent_at.is_some());
+    assert!(body.runtime_observation.is_some());
     assert_eq!(heartbeat.session_id, session_id);
 
-    let goodbye = build_goodbye(session_id, v7(74), v7(75));
+    let goodbye = build_goodbye_with_observation(
+        session_id,
+        2,
+        Timestamp {
+            seconds: 1_700_000_001,
+            nanos: 456,
+        },
+        v7(74),
+        v7(75),
+    )
+    .expect("Goodbye");
+    let Some(sync_message::Body::Goodbye(body)) = goodbye.body.as_ref() else {
+        panic!("Goodbye body")
+    };
+    assert_eq!(body.producer_revision, 2);
+    assert!(body.observed_at.is_some());
     let response = hub_message(
         v7(76),
         v7(75),

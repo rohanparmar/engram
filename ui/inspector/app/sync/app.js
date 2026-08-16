@@ -575,8 +575,13 @@ function validateQueue(value, label) {
   }
   nullableUint64(value.item_count, `${label}.item_count`);
   nullableUint64(value.byte_count, `${label}.byte_count`);
+  const hasItemCount = value.item_count !== null;
+  const hasByteCount = value.byte_count !== null;
+  if (hasItemCount !== hasByteCount) {
+    throw new Error(`${label} must provide both queue values or neither value`);
+  }
   const reported = value.status === "REPORTED";
-  if (reported !== (value.item_count !== null && value.byte_count !== null)) {
+  if (reported !== hasItemCount) {
     throw new Error(`${label} must distinguish reported zero from unavailable`);
   }
 }

@@ -1691,6 +1691,37 @@ mod tests {
         );
         assert_eq!(missing.available_disk_bytes, None);
     }
+
+    #[test]
+    fn runtime_observation_marks_configured_evidence_unknown_when_usage_fails() {
+        let id = || Uuid::now_v7().into_bytes();
+        let scope = LocalSyncScope::try_new(id(), id(), id(), id()).expect("valid local Scope");
+        let ledger_path = std::env::temp_dir().join(format!(
+            "engram-runtime-observation-missing-{}",
+            Uuid::now_v7()
+        ));
+        let config = LocalSyncConfig::try_new("http://127.0.0.1:50051".to_owned(), id(), scope)
+            .expect("valid local sync config")
+            .with_evidence_upload(
+                EvidenceUploadConfig::try_new(
+                    ledger_path.with_extension("evidence"),
+                    "x".repeat(32),
+                    "http://127.0.0.1:4000",
+                )
+                .expect("valid local evidence config"),
+            );
+
+        // `None` is the existing projection input for an explicit queue-usage
+        // error, including `EvidenceQueueError::UsageLimitExceeded`.
+        let observation = runtime_observation(&ledger_path, &config, None, None);
+        let evidence = observation.evidence_backlog.expect("evidence backlog");
+        assert_eq!(
+            evidence.status,
+            EdgeRuntimeObservationStatus::Unknown as i32
+        );
+        assert_eq!(evidence.unresolved_count, 0);
+        assert_eq!(evidence.unresolved_bytes, 0);
+    }
 }
 
 #[cfg(test)]
