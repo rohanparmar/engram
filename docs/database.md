@@ -167,8 +167,64 @@ version checks where callers supply them.
 | Procedure version | identity/version/goal | `procedures.procedure_id`, non-empty string `version`, and `goal`; composite version key and immutable rows preserve the draft string domain. |
 | Procedure version | parameters, preconditions, desired effects, constraints, skill slots, checkpoints, recovery, embodiment, statistics, validity | Every repeated draft field is constrained to a JSON array; `success_statistics`/Struct is constrained to an object. The row also carries `source_event_id`, `created_at`, and purpose scope. Typed element validation belongs to M10-001/M10-002. |
 | Procedure version | `demonstration_refs`, `source_outcomes` | `procedure_demonstrations.evidence_segment_id` normalizes each EvidenceReference with an exact procedure-version and same-site segment FK; source outcomes use same-site outcome FKs. An all-object demonstration uses a segment with omitted bounds. Supersession ID and content hash are M10-002 work. |
-| Audit reference | actor/action/resource/purpose/decision/reasons/time/trace/hash | `audit_events` supplies append-only tenant/site-scoped audit references with generated UUIDv7 identity, actor FK, optional resource ID, exact trace/hash lengths, and purpose scope. It is not a deletion tombstone or full authorization replay record. |
+| Audit reference | actor/action/resource/purpose/decision/reasons/time/trace/hash | `audit_events` supplies append-only tenant/site-scoped audit references with generated UUIDv7 identity, actor FK, optional resource ID, exact trace/hash lengths, and purpose scope. It is not a deletion tombstone, a full authorization replay record, or the control-specific authorization fact. |
+| Sync-control audit event | authorized command identity and exact Scope | M3-011E migration `0026_sync_control_requests.sql` adds `sync_control_audit_events`, a separate immutable control-audit relation. It records exact tenant/site/robot/registered robot boot/head, `EVIDENCE` lane, `PAUSE_EVIDENCE_UPLOAD` command, authenticated actor, one non-zero 16-byte distributed trace ID, bounded reason, whole-millisecond request/expiry, local authorization profile, `AUTHORIZED` result, purpose, and purpose scope. `canonical_request_hash` is a stored generated column from the complete v1 command identity, including the trace ID; callers cannot choose the digest. A trigger requires the current actor, a `ROBOT` target actor, and exact head purpose before admission. The deployed `engram_app` role is read-only; only a future authenticated Hub writer may admit this fact. |
+| Sync-control request | audit-before-dispatch command identity | The same migration adds `sync_control_requests` with the generated canonical hash and a composite foreign key to the matching `sync_control_audit_events` row. It requires the exact registered robot boot/head and trace ID, `EVIDENCE` lane, non-wildcard purpose, UUIDv7 command ID, and a lifetime greater than zero and no more than ten minutes. The request is not dispatchable until its audit fact and request commit together. |
+| Sync-control outcome | dispatch and primary terminal facts | `sync_control_outcomes` remains append-only, exact-session scoped, and trace-bound to its request. A request has at most one `DISPATCHED` fact and at most one primary terminal fact (`APPLIED`, `REJECTED`, `SUPERSEDED`, `EXPIRED`, or `UNSUPPORTED`); `CONFLICT` is a non-terminal diagnostic fact and does not rewrite or consume the primary terminal slot. `SUPERSEDED` preserves the existing protocol acknowledgement without relabeling. Dispatch must precede acknowledgement and occur before expiry; expiry and acknowledgement timestamps are checked against the request deadline and exact dispatch. |
 | Migration receipt | version/name/checksum/applier/server/time | `engram_meta.schema_migrations`; its positive integer `version` is an internal migration sequence, not a public durable-object identifier. History validation is contiguous and each receipt is atomic with its migration. |
+
+## M3-011E audited synchronization-control foundation
+
+Forward-only migration `0026_sync_control_requests.sql` is the current
+source-level foundation for the Draft M3-011 control path after migrations
+`0001` through `0025`. It deliberately has no HTTP writer, Inspector mutation,
+Hub dispatcher, Edge command application, or production Authority. The
+foundation is inert: `engram_app` may inspect scoped facts but cannot insert any
+of the three facts or execute `engram.sync_control_request_hash`. A future
+authenticated Hub writer and capability-admission function must be introduced
+before any operational request path exists. The generic `audit_events`
+relation remains useful for ordinary memory/action audit facts, but it cannot
+satisfy the control admission contract: control authorization is recorded in
+the dedicated `sync_control_audit_events` relation with the closed result
+`AUTHORIZED`.
+
+The database-generated `engram.sync_control_request_hash` covers the v1
+domain tag, UUIDv7 command identity, tenant/site/robot/boot Scope, requesting
+actor, non-zero 16-byte trace ID, `EVIDENCE` lane, command type, bounded reason, whole-millisecond request
+and expiry times, authorization profile, audit-event ID, and purpose. The
+purpose scope, registered `hub_sync_heads` row, `ROBOT` actor type, current
+authenticated actor, and `AUTHORIZED` result are independently constrained.
+The request's composite foreign key repeats the audit fact's exact target,
+purpose, audit ID, and generated hash, so a different target or changed field
+cannot reuse the authorization fact.
+
+Both control-audit and request rows use `FORCE ROW LEVEL SECURITY` with a
+restrictive tenant/site/purpose context policy. `engram_app` has only `SELECT`
+on them and cannot execute the hash helper; `engram_readonly` has only
+`SELECT`; `PUBLIC` has no relation or trigger-function privilege. Statement
+triggers reject update, delete, and truncate. Outcome rows have the same RLS
+and append-only boundary. The PostgreSQL behavior fixture temporarily grants
+the future writer narrow `INSERT` privileges on all three fact tables and
+`EXECUTE` on the hash helper only after the committed ACL matrix verifies the
+production denials, then revokes those grants before its remaining isolation
+assertions. That fixture capability is not a deployed writer.
+An outcome transition takes a transaction advisory lock for the command,
+requires the exact request and exact-purpose session for any delivered fact,
+rejects dispatch at or after `expires_at`, requires pre-dispatch `EXPIRED` at
+or after the deadline, and rejects acknowledgements earlier than their exact
+dispatch. An acknowledgement may be observed after expiry only when that
+dispatch was recorded before expiry. The partial unique indexes and transition
+guard enforce one dispatch and one primary terminal outcome while retaining
+conflicting replay as a diagnostic fact.
+
+The migration source and the deterministic schema snapshot/manifest are
+separate release artifacts. Before publication, regenerate the snapshot and
+refresh the migration receipt from the final `0026` bytes; this document makes
+no test or publication claim for an unreconciled artifact set. After a `0026`
+receipt is published, stop control writers and dispatchers before rollback,
+retain all audit/request/outcome rows, and use only a reviewed forward
+correction. Never edit the published migration, drop its relations, delete
+retained facts, or reinterpret a prior authorization or outcome.
 
 ## Named deferrals for durable nouns
 
@@ -513,7 +569,7 @@ required.
 ## Snapshot and release evidence
 
 The deterministic `db/schema.sql` snapshot reflects migrations `0001` through
-`0025`. Migration `0018_schema_snapshot_normalization.sql` re-declares three
+`0026`. Migration `0018_schema_snapshot_normalization.sql` re-declares three
 semantically identical check constraints with PostgreSQL's stored expanded
 comparisons so a schema-only dump is byte-identical after restore. It changes no
 accepted bound or runtime permission. Migration `0019_hub_sync_sessions.sql`
@@ -534,10 +590,13 @@ projection and validates its canonical one-dimensional single-purpose writer
   observation source and its bounded Inspector access paths without adding a
   liveness-expiry policy or physical-action authority. It includes the
   one-Goodbye partial unique index and shared advisory-lock ordering described
-  above. The candidate migration was amended before publication and its
-  manifest and canonical schema snapshot were regenerated. After publication,
-  any change requires a forward-only migration; retained rows must never be
-  deleted or silently repaired.
+  above. Migration `0026_sync_control_requests.sql` adds the intentionally
+  inert, immutable, RLS-scoped sync-control authorization, request, and outcome
+  facts described above; production roles retain scoped read access only. Its
+  digest is recorded in `db/migrations/manifest.sha256`, and the canonical
+  snapshot was regenerated through the complete migration path. After
+  publication, any change requires a forward-only migration; retained rows
+  must never be deleted or silently repaired.
 
 The checked-in snapshot is regenerated from migrations and restored to a
 separate empty database within the same PostgreSQL cluster. Roles are

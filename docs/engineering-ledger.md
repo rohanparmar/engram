@@ -11100,3 +11100,99 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   on `main`. Formal M3-011 remains `TODO`; its dependency closure,
   authorized/audited Retry and Pause controls, typed policy/model heads,
   accepted liveness semantics, and M3-012 remain separate future work.
+
+### 2026-08-17 — M3-011E audited sync-control foundation candidate
+
+- **Status:** Work started from exact merged `origin/main@94b72b3` on
+  `task/M3-011e-sync-controls`. The initial candidate implementation and gate
+  receipt were recorded before follow-up review remediation. The current
+  working tree now has refreshed generated schema/manifest and a passing
+  disposable-DB behavioral receipt; focused static/full validation, immutable-
+  head review, PR, publication, and merge receipt remain pending and are not
+  claimed.
+- **Decision D-011E-1 — dedicated authorization before dispatch:** The
+  candidate introduces an append-only, RLS-scoped control request/outcome seam
+  plus a dedicated immutable `sync_control_audit_events` authorization fact.
+  A dispatchable request must reference that exact `AUTHORIZED` fact. The
+  future writer must append authorization and request atomically before any Hub
+  reader can dispatch; the generic memory/action `audit_events.decision`
+  vocabulary is not reused.
+- **Decision D-011E-2 — truthful tranche boundary:** The proposed RFC and
+  durable database foundation land before any endpoint or enabled UI control.
+  The foundation is intentionally inert: production `engram_app` is
+  SELECT-only on the control ledger and cannot execute the hash function. A
+  behavioral fixture temporarily grants narrow inserts for setup and revokes
+  them after verifying the production ACL. Retry/Pause buttons remain disabled
+  until a later vertical slice proves authorization, dispatch, acknowledgement,
+  and outcome rendering through an authenticated Hub writer.
+- **Decision D-011E-3 — bounded Evidence Pause first:** Pause applies only to
+  selection of new Evidence for at most ten minutes. Events continue, in-flight
+  upload is not cancelled, and retention/privacy/durability are unchanged.
+  Retry needs an owner-minted unresolved-work handle and digest and cannot
+  rewind cursors or alter exact bytes, sequence, or identity.
+- **Trace and acknowledgement decision:** Every audit, request, dispatch, and
+  outcome carries one exact non-zero 16-byte distributed trace ID. The trace is
+  part of the database-generated request hash and composite relational binding.
+  Existing protocol `SUPERSEDED` acknowledgements remain terminal
+  `SUPERSEDED`; they are never relabeled as rejection or expiry.
+- **Authority and compatibility:** Memory-read capability, runtime
+  observations, and workload-mTLS provenance do not grant control Authority.
+  The first writer remains explicitly local-development-only and records an
+  explicit `AUTHORIZED` control result, but no authenticated Hub writer is
+  enabled in this foundation. The RFC is Draft; human review and open
+  M3-005/M3-006 production identity/Authority work remain prerequisites to
+  production controls. Any published migration is forward-only and retained
+  facts survive rollback.
+- **Edge cases/future guidance:** Pending means only audited admission, not
+  delivery. Idle/disconnected Edge reachability is still a source gap.
+  Migration `0026` rejects duplicate insertion and hash-binds changed content;
+  the next authenticated writer/API must classify exact replay before insert
+  and return the original identities. Changed-content reuse conflicts, and
+  wildcard write purpose is forbidden. `CONFLICT` is a later diagnostic fact
+  that never rewrites the terminal result; this remains a Draft semantic
+  choice. Pause-only is not formal M3-011 completion.
+
+### 2026-08-17 — M3-011E reviewed remediation boundary
+
+- **Review boundary:** The original review range ended at
+  `b9c39be8b819580eb58a1c9bfcf8cc0c7e75452f`; the first remediated fixed-head
+  review used
+  `94b72b3727b357ad054295c5ebfbc39270f8c209..1570a4a2998574fa844c5f51fe1ccc9a684a848f`
+  and found documentation/proof, trace-continuity, and protocol-status gaps
+  that this follow-up closes. The current candidate is committed and its generated schema/manifest,
+  disposable-DB behavioral receipt, and repository gates are recorded below.
+  Final immutable-head review and publication evidence remain publication
+  gates for the merge receipt. Prior candidate pass receipts are not reused.
+- **Remediated and validated in source:** The migration now has a
+  dedicated `sync_control_audit_events` fact with explicit `AUTHORIZED`
+  result; database-generated canonical hashes on both authorization and
+  request rows; fixed `EVIDENCE` lane; robot/boot binding to an existing Hub
+  head; robot actor-type and current-actor/requested-by checks; and outcome
+  guards for request time, expiry, dispatch ordering, and acknowledgement time.
+- **Conflict diagnostic decision:** The bounded foundation excludes `CONFLICT`
+  from terminal uniqueness and retains it only as a non-rewriting diagnostic
+  after `APPLIED`. The RFC remains Draft and this semantic distinction still
+  needs maintainer acceptance and independent review.
+- **Observed-evidence boundary:** Direct `database_security.sql` execution
+  passes in disposable PostgreSQL. The fixture temporarily grants and then
+  revokes narrow insert privileges after verifying the production ACL. The
+  receipt covers actor/boot/trace/hash binding, timing, replay/duplicate
+  rejection, lossless `SUPERSEDED`, diagnostic `CONFLICT` after `APPLIED`,
+  same-site wrong-purpose and cross-tenant RLS isolation, and owner
+  update/delete/truncate rejection. The
+  production boundary is `engram_app` SELECT-only with no hash-function
+  execute privilege. Generated `db/schema.sql` and
+  `db/migrations/manifest.sha256` are refreshed. `./scripts/mise.sh exec --
+  ./scripts/db.sh verify-source`, the focused schema contract, `git diff
+  --check`, `just fmt`, `just lint`, and `just test` pass on this working tree.
+  The full test gate includes all 26 migrations, security/RLS behavior, browser
+  contracts, Rust workspace tests, and Python/Rust/TypeScript/C++ conformance;
+  `just docs-check` also passes after the contract clarification. Final
+  immutable-head review remains a publication gate. Earlier candidate evidence
+  is not reused for this committed follow-up.
+- **Completion boundary:** Formal M3-011 remains `TODO`; graph dependencies
+  M3-005, M3-007, and M3-010 remain open. No endpoint, Hub dispatcher, enabled
+  UI control, production Authority, publication, merge, or tree receipt is
+  claimed. The next slices remain the authorized Pause API, authenticated Hub
+  dispatch/Edge acknowledgement persistence, UI enablement after
+  audit-before-effect proof, and later Retry.
