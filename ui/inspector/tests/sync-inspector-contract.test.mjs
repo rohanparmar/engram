@@ -119,7 +119,7 @@ function runtimeHeartbeatFixture() {
     session_epoch: String(2n ** 64n - 1n),
     transport: {
       profile: "WORKLOAD_MTLS",
-      authentication: "WORKLOAD_MTLS_AUTHENTICATED",
+      authentication: "HUB_RECORDED_WORKLOAD_MTLS",
     },
     provenance: "EDGE_HEARTBEAT_RUNTIME_SNAPSHOT",
     event_queue: { item_count: "0", byte_count: "0", status: "REPORTED" },
@@ -181,7 +181,7 @@ function runtimeHeartbeatFixture() {
             session_epoch: String(2n ** 64n - 1n),
             transport: {
               profile: "WORKLOAD_MTLS",
-              authentication: "WORKLOAD_MTLS_AUTHENTICATED",
+              authentication: "HUB_RECORDED_WORKLOAD_MTLS",
             },
             provenance: "PERSISTED_CANONICAL_HEARTBEAT",
           },
@@ -350,7 +350,7 @@ test("sync Inspector validates and renders a persisted heartbeat without losing 
   assert.match(html, /CONNECTIVITY ONLINE/);
   assert.match(html, /Source observed 2023-11-14T22:13:30\.000000000Z/);
   assert.match(html, /Hub recorded 2023-11-14T22:13:20\.000000000Z/);
-  assert.match(html, /WORKLOAD_MTLS · WORKLOAD_MTLS_AUTHENTICATED/);
+  assert.match(html, /WORKLOAD_MTLS · HUB_RECORDED_WORKLOAD_MTLS/);
   assert.match(html, /Unresolved items.*0/s);
   assert.match(html, /Free bytes.*0/s);
   assert.match(html, /POLICY_STALE/);
@@ -399,6 +399,26 @@ test("sync runtime validation rejects hostile, noncanonical, and contradictory s
   assert.throws(
     () => validateSyncIndex(badNanos),
     /Goodbye lifecycle cannot precede|persisted heartbeat/i,
+  );
+});
+
+test("sync Inspector requires Hub-recorded workload transport provenance", () => {
+  const legacy = runtimeHeartbeatFixture();
+  legacy.robots[0].runtime_observation.heartbeat.transport.authentication =
+    "WORKLOAD_MTLS_AUTHENTICATED";
+  assert.throws(
+    () => validateSyncIndex(legacy),
+    /supported authentication profile/i,
+  );
+
+  const mismatched = runtimeHeartbeatFixture();
+  mismatched.robots[0].runtime_observation.heartbeat.transport = {
+    profile: "LOCAL_DEVELOPMENT_ONLY",
+    authentication: "HUB_RECORDED_WORKLOAD_MTLS",
+  };
+  assert.throws(
+    () => validateSyncIndex(mismatched),
+    /transport and authentication profiles disagree/i,
   );
 });
 

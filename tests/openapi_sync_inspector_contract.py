@@ -247,6 +247,16 @@ require(
     "sync index history overflow must use InspectorProblemEnvelope",
 )
 
+workload_transport = schemas["SyncRuntimeTransport"]["oneOf"][1]
+require(
+    workload_transport["properties"]["profile"]["const"] == "WORKLOAD_MTLS",
+    "workload transport profile changed",
+)
+require(
+    workload_transport["properties"]["authentication"]["const"] == "HUB_RECORDED_WORKLOAD_MTLS",
+    "workload transport authentication must name Hub-recorded provenance",
+)
+
 
 def exact_time(seconds: str) -> dict:
     instant = datetime.fromtimestamp(int(seconds), tz=timezone.utc)
@@ -364,7 +374,7 @@ def runtime_heartbeat_index() -> dict:
         "session_epoch": "1",
         "transport": {
             "profile": "WORKLOAD_MTLS",
-            "authentication": "WORKLOAD_MTLS_AUTHENTICATED",
+            "authentication": "HUB_RECORDED_WORKLOAD_MTLS",
         },
         "provenance": "EDGE_HEARTBEAT_RUNTIME_SNAPSHOT",
         "event_queue": {"item_count": "0", "byte_count": "0", "status": "REPORTED"},
@@ -423,7 +433,7 @@ def runtime_heartbeat_index() -> dict:
                     "session_epoch": "1",
                     "transport": {
                         "profile": "WORKLOAD_MTLS",
-                        "authentication": "WORKLOAD_MTLS_AUTHENTICATED",
+                        "authentication": "HUB_RECORDED_WORKLOAD_MTLS",
                     },
                     "provenance": "PERSISTED_CANONICAL_HEARTBEAT",
                 },
@@ -487,6 +497,17 @@ except SchemaValidationError:
     pass
 else:
     raise SystemExit("transport schema accepted a mismatched authentication profile")
+
+legacy_transport = copy.deepcopy(heartbeat_index)
+legacy_transport["robots"][0]["runtime_observation"]["heartbeat"]["transport"]["authentication"] = (
+    "WORKLOAD_MTLS_AUTHENTICATED"
+)
+try:
+    validate_schema(legacy_transport, schemas["SyncIndexEnvelope"], document)
+except SchemaValidationError:
+    pass
+else:
+    raise SystemExit("transport schema accepted the legacy workload authentication label")
 
 unknown = copy.deepcopy(sync_errors)
 unknown["causes"][0]["private_message"] = "must stay hidden"

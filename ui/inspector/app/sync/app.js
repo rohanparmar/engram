@@ -50,7 +50,7 @@ const DEGRADED_MODE_RANK = new Map(
 const TRANSPORT_PROFILES = new Set(["LOCAL_DEVELOPMENT_ONLY", "WORKLOAD_MTLS"]);
 const TRANSPORT_AUTHENTICATIONS = new Set([
   "LOCAL_DEVELOPMENT_ONLY",
-  "WORKLOAD_MTLS_AUTHENTICATED",
+  "HUB_RECORDED_WORKLOAD_MTLS",
 ]);
 const DEGRADED_REASON_CODES = new Set([
   "HUB_DISCONNECTED",
@@ -561,7 +561,7 @@ function validateTransport(value, label) {
     (value.profile === "LOCAL_DEVELOPMENT_ONLY" &&
       value.authentication !== "LOCAL_DEVELOPMENT_ONLY") ||
     (value.profile === "WORKLOAD_MTLS" &&
-      value.authentication !== "WORKLOAD_MTLS_AUTHENTICATED")
+      value.authentication !== "HUB_RECORDED_WORKLOAD_MTLS")
   ) {
     throw new Error(`${label} transport and authentication profiles disagree`);
   }
