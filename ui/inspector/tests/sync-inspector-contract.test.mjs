@@ -3,22 +3,37 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import {
+  boot,
   createLatestRequestGate,
+  loadLatestSyncEventErrors,
   loadLatestSyncIndex,
+  loadSyncEventErrors,
   loadSyncIndex,
   renderSyncIndex,
+  renderSyncEventErrors,
+  validateSyncIndex,
+  validateSyncEventErrors,
 } from "../app/sync/app.js";
 
 const CAPABILITY = "local-memory-inspector-capability-0123456789";
 const ROBOT_ID = "01989abc-0000-7000-8000-000000000005";
 const BOOT_ID = "01989abc-0000-7000-8000-000000000006";
+const SECOND_BOOT_ID = "01989abc-0000-7000-8000-000000000009";
+const ERROR_CONTRACT = "engram.inspector-sync-event-errors/draft-v1";
 
 function exactTime(seconds) {
+  const rfc3339 = new Date(seconds * 1000)
+    .toISOString()
+    .replace(/\.\d{3}Z$/, ".000000000Z");
   return {
     seconds: String(seconds),
     nanos: 0,
-    rfc3339: "2023-11-14T22:13:20.000000000Z",
+    rfc3339,
   };
+}
+
+function eventTime(seconds) {
+  return exactTime(seconds);
 }
 
 function fixture() {
@@ -88,6 +103,92 @@ function fixture() {
   };
 }
 
+function errorFixture(overrides = {}) {
+  return {
+    contract_version: ERROR_CONTRACT,
+    authority_evaluated: false,
+    access_profile: "engram.local-memory-inspector-capability/v1",
+    receipt_authority: "LOCAL_DEVELOPMENT_ONLY",
+    observation_profile: "PERSISTED_HUB_EVENT_RESULT_REASONS_ONLY",
+    window_profile: "LATEST_64_PERSISTED_ERROR_RESULTS",
+    scope_interpretation: "ABSENCE_MEANS_NOT_VISIBLE_IN_CURRENT_SCOPE",
+    newest_first: true,
+    robot_id: ROBOT_ID,
+    robot_boot_id: BOOT_ID,
+    diagnosis: "CAUSES_FOUND",
+    included_error_count: "3",
+    more_errors_available: false,
+    causes: [
+      {
+        result_status: "REJECTED",
+        reason_code: "SCOPE_MISMATCH",
+        recent_occurrence_count: "2",
+        latest_result_persisted_at: eventTime(1_700_000_010),
+      },
+      {
+        result_status: "QUARANTINED",
+        reason_code: "UNKNOWN_SCHEMA",
+        recent_occurrence_count: "1",
+        latest_result_persisted_at: eventTime(1_700_000_009),
+      },
+    ],
+    ...overrides,
+  };
+}
+
+test("event-error drill-down uses the exact boot route and in-memory capability only", async () => {
+  const requests = [];
+  const value = await loadSyncEventErrors(
+    "http://127.0.0.1:8081/",
+    CAPABILITY,
+    ROBOT_ID,
+    BOOT_ID,
+    async (url, options) => {
+      requests.push({ url, options });
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return errorFixture();
+        },
+      };
+    },
+  );
+
+  assert.equal(value.robot_id, ROBOT_ID);
+  assert.deepEqual(requests, [
+    {
+      url: `http://127.0.0.1:8081/v1/sync/${ROBOT_ID}/boots/${BOOT_ID}/event-errors`,
+      options: {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          "X-Engram-Memory-Capability": CAPABILITY,
+        },
+      },
+    },
+  ]);
+});
+
+test("unauthorized Event error reads fail closed without exposing a response body", async () => {
+  await assert.rejects(
+    loadSyncEventErrors(
+      "http://127.0.0.1:8081",
+      CAPABILITY,
+      ROBOT_ID,
+      BOOT_ID,
+      async () => ({
+        ok: false,
+        status: 403,
+        async json() {
+          throw new Error("secret response body must not be read");
+        },
+      }),
+    ),
+    /HTTP 403/,
+  );
+});
+
 test("sync Inspector uses only the in-memory capability and the bounded route", async () => {
   const requests = [];
   const envelope = await loadSyncIndex(
@@ -135,6 +236,288 @@ test("sync Inspector renders Hub facts and explicit source gaps without liveness
   assert.match(html, /Retry unavailable/);
   assert.match(html, /Pause unavailable/);
   assert.doesNotMatch(html, /robot online|last seen/i);
+});
+
+test("Event failure explanation is lazy, exact-boot named, and only offered for failures", () => {
+  const html = renderSyncIndex(fixture());
+  assert.match(html, /Explain Event failures/);
+  assert.match(
+    html,
+    new RegExp(
+      `aria-label="Explain Event failures for robot ${ROBOT_ID} boot ${BOOT_ID}"`,
+    ),
+  );
+  assert.match(
+    html,
+    new RegExp(
+      `data-sync-event-errors-robot="${ROBOT_ID}" data-sync-event-errors-boot="${BOOT_ID}"`,
+    ),
+  );
+  assert.match(html, /Detailed Event error reasons.+NOT INCLUDED/s);
+
+  const empty = fixture();
+  empty.robots[0].boots[0].event_results.rejected = "0";
+  empty.robots[0].boots[0].event_results.quarantined = "0";
+  assert.doesNotMatch(renderSyncIndex(empty), /Explain Event failures/);
+});
+
+test("Event failure explanation renders bounded groups, exact timestamps, and a red-first limitation", () => {
+  const html = renderSyncEventErrors(
+    errorFixture({
+      more_errors_available: true,
+      included_error_count: "64",
+      causes: [
+        {
+          result_status: "REJECTED",
+          reason_code: "SCOPE_MISMATCH",
+          recent_occurrence_count: "63",
+          latest_result_persisted_at: eventTime(1_700_000_010),
+        },
+        {
+          result_status: "QUARANTINED",
+          reason_code: "UNKNOWN_SCHEMA",
+          recent_occurrence_count: "1",
+          latest_result_persisted_at: eventTime(1_700_000_009),
+        },
+      ],
+    }),
+  );
+  assert.match(html, /EVENT FAILURE CAUSES/);
+  assert.match(html, /REJECTED · SCOPE_MISMATCH/);
+  assert.match(html, /QUARANTINED · UNKNOWN_SCHEMA/);
+  assert.match(html, /Latest persisted 2023-11-14T22:13:30\.000000000Z/);
+  assert.match(html, /LATEST 64 ONLY/);
+  assert.match(html, /older persisted error results are omitted/);
+  assert.match(html, /does not establish liveness, Authority, or safe retry/);
+  assert.doesNotMatch(html, /secret|digest|path|private message/i);
+});
+
+test("Event failure explanation renders an honest empty result", () => {
+  const html = renderSyncEventErrors(
+    errorFixture({
+      causes: [],
+      diagnosis: "NO_REJECTED_OR_QUARANTINED_RESULTS",
+      included_error_count: "0",
+    }),
+  );
+  assert.match(html, /No rejected or quarantined Event results are visible/);
+  assert.match(html, /LATEST 64 PERSISTED ERROR RESULTS/);
+  assert.match(html, /does not claim complete history/);
+});
+
+test("Event failure response validation fails closed on authority, identity, order, reason, and exact-value violations", () => {
+  const mutations = [
+    (value) => {
+      value.authority_evaluated = true;
+    },
+    (value) => {
+      value.robot_id = "01989abc-0000-7000-8000-000000000009";
+    },
+    (value) => {
+      value.causes.reverse();
+    },
+    (value) => {
+      value.causes[0].reason_code = "SECRET_DIGEST";
+    },
+    (value) => {
+      value.causes[0].recent_occurrence_count = "01";
+    },
+    (value) => {
+      value.causes[0].latest_result_persisted_at.rfc3339 =
+        '<img src=x onerror="boom">';
+    },
+    (value) => {
+      value.causes[0].latest_result_persisted_at.rfc3339 =
+        "2023-11-14T22:13:20.000000000Z";
+    },
+  ];
+  for (const mutate of mutations) {
+    const invalid = errorFixture();
+    mutate(invalid);
+    assert.throws(
+      () => validateSyncEventErrors(invalid, ROBOT_ID, BOOT_ID),
+      /authority|identity|order|reason|uint64|timestamp|time|deterministic/i,
+    );
+  }
+});
+
+test("ordinary sync-index timestamps enforce exact Protobuf UTC values", () => {
+  const mismatched = {
+    seconds: "1700000001",
+    nanos: 0,
+    rfc3339: "2023-11-14T22:13:20.000000000Z",
+  };
+  const timestampFields = [
+    (value) => {
+      value.robots[0].active_manifest.registered_at = mismatched;
+    },
+    (value) => {
+      value.robots[0].boots[0].active_session_opened_at = mismatched;
+    },
+    (value) => {
+      value.robots[0].boots[0].head_updated_at = mismatched;
+    },
+    (value) => {
+      value.robots[0].boots[0].latest_result_persisted_at = mismatched;
+    },
+    (value) => {
+      value.robots[0].boots[0].evidence.latest_ticket_issued_at = mismatched;
+    },
+    (value) => {
+      value.robots[0].boots[0].evidence.latest_upload_verified_at = mismatched;
+    },
+    (value) => {
+      value.robots[0].boots[0].evidence.latest_durability_persisted_at =
+        mismatched;
+    },
+  ];
+  for (const setTimestamp of timestampFields) {
+    const value = fixture();
+    setTimestamp(value);
+    assert.throws(
+      () => validateSyncIndex(value),
+      /canonical|seconds and nanos|timestamp/i,
+    );
+  }
+
+  const outsideRange = fixture();
+  outsideRange.robots[0].boots[0].head_updated_at = {
+    seconds: "253402300800",
+    nanos: 0,
+    rfc3339: "9999-12-31T23:59:59.000000000Z",
+  };
+  assert.throws(
+    () => validateSyncIndex(outsideRange),
+    /Protobuf timestamp range/i,
+  );
+});
+
+test("Event failure response rejects redaction leaks and preserves an accessible exact-target panel", () => {
+  const redacted = errorFixture();
+  redacted.secret_digest = "deadbeef";
+  assert.throws(
+    () => validateSyncEventErrors(redacted, ROBOT_ID, BOOT_ID),
+    /unexpected field set/,
+  );
+
+  const indexHtml = renderSyncIndex(fixture());
+  const action = indexHtml.match(
+    /<button class="event-error-action"[^>]*aria-controls="([^"]+)"[^>]*aria-label="([^"]+)"[^>]*>/,
+  );
+  assert.ok(action);
+  assert.equal(
+    action[2],
+    `Explain Event failures for robot ${ROBOT_ID} boot ${BOOT_ID}`,
+  );
+  assert.match(
+    indexHtml,
+    new RegExp(
+      `id="${action[1]}"[^>]*role="region"[^>]*aria-label="Event failure explanation for robot ${ROBOT_ID} boot ${BOOT_ID}"`,
+    ),
+  );
+  const detailHtml = renderSyncEventErrors(errorFixture());
+  const title = detailHtml.match(
+    /<section class="sync-error-panel" aria-labelledby="([^"]+)">[\s\S]*?<h4 id="([^\"]+)">/,
+  );
+  assert.ok(title);
+  assert.equal(title[1], title[2]);
+  assert.match(title[2], new RegExp(`${ROBOT_ID}-${BOOT_ID}`));
+});
+
+test("Event failure response rejects zero-count, duplicate, and over-cardinality groups", () => {
+  const zeroCount = errorFixture({ included_error_count: "1" });
+  zeroCount.causes[0].recent_occurrence_count = "0";
+  assert.throws(
+    () => validateSyncEventErrors(zeroCount, ROBOT_ID, BOOT_ID),
+    /positive|occurrence/i,
+  );
+
+  const duplicate = errorFixture();
+  duplicate.causes[1].result_status = duplicate.causes[0].result_status;
+  duplicate.causes[1].reason_code = duplicate.causes[0].reason_code;
+  assert.throws(
+    () => validateSyncEventErrors(duplicate, ROBOT_ID, BOOT_ID),
+    /duplicate|unique/i,
+  );
+
+  const overCardinality = errorFixture({
+    included_error_count: "13",
+    causes: Array.from({ length: 13 }, (_, index) => ({
+      result_status: "REJECTED",
+      reason_code: "INVALID_ENVELOPE",
+      recent_occurrence_count: "1",
+      latest_result_persisted_at: eventTime(1_700_000_100 - index),
+    })),
+  });
+  assert.throws(
+    () => validateSyncEventErrors(overCardinality, ROBOT_ID, BOOT_ID),
+    /12|group/i,
+  );
+});
+
+test("Event error timestamps enforce the Protobuf range and exact UTC nanoseconds", () => {
+  const boundary = (seconds, nanos, rfc3339) =>
+    errorFixture({
+      included_error_count: "1",
+      causes: [
+        {
+          result_status: "REJECTED",
+          reason_code: "SCOPE_MISMATCH",
+          recent_occurrence_count: "1",
+          latest_result_persisted_at: { seconds, nanos, rfc3339 },
+        },
+      ],
+    });
+
+  assert.doesNotThrow(() =>
+    validateSyncEventErrors(
+      boundary("-62135596800", 999999999, "0001-01-01T00:00:00.999999999Z"),
+      ROBOT_ID,
+      BOOT_ID,
+    ),
+  );
+  assert.doesNotThrow(() =>
+    validateSyncEventErrors(
+      boundary("253402300799", 999999999, "9999-12-31T23:59:59.999999999Z"),
+      ROBOT_ID,
+      BOOT_ID,
+    ),
+  );
+
+  for (const invalid of [
+    boundary("-62135596801", 0, "0000-12-31T23:59:59.000000000Z"),
+    boundary("253402300800", 0, "9999-12-31T23:59:59.000000000Z"),
+  ]) {
+    assert.throws(
+      () => validateSyncEventErrors(invalid, ROBOT_ID, BOOT_ID),
+      /Protobuf timestamp range/i,
+    );
+  }
+  assert.throws(
+    () =>
+      validateSyncEventErrors(
+        boundary("-62135596800", 1, "0001-01-01T00:00:00.000000000Z"),
+        ROBOT_ID,
+        BOOT_ID,
+      ),
+    /seconds and nanos|nanoseconds/i,
+  );
+});
+
+test("sync Inspector rejects duplicate robot identities and duplicate boot targets", () => {
+  const duplicateRobot = fixture();
+  duplicateRobot.robots.push({ ...duplicateRobot.robots[0], boots: [] });
+  assert.throws(
+    () => validateSyncIndex(duplicateRobot),
+    /duplicate|unique.*robot|robot.*unique/i,
+  );
+
+  const duplicateBoot = fixture();
+  duplicateBoot.robots[0].boots.push({ ...duplicateBoot.robots[0].boots[0] });
+  assert.throws(
+    () => validateSyncIndex(duplicateBoot),
+    /duplicate|unique.*boot|target/i,
+  );
 });
 
 test("sync Inspector rejects fabricated authority, liveness, controls, and malformed exact values", () => {
@@ -220,6 +603,201 @@ test("an older overlapping sync response cannot replace the latest projection", 
   assert.equal((await second).robots[0].boots[0].active_session_epoch, "3");
   resolveFirst(response(fixture()));
   assert.equal(await first, null);
+});
+
+test("an older overlapping Event error response cannot replace the latest boot explanation", async () => {
+  let resolveFirst;
+  let resolveSecond;
+  const firstResponse = new Promise((resolve) => {
+    resolveFirst = resolve;
+  });
+  const secondResponse = new Promise((resolve) => {
+    resolveSecond = resolve;
+  });
+  const requests = createLatestRequestGate();
+  const response = (body) => ({
+    ok: true,
+    status: 200,
+    async json() {
+      return body;
+    },
+  });
+  const firstSequence = requests.next();
+  const first = loadLatestSyncEventErrors(
+    requests,
+    firstSequence,
+    "http://127.0.0.1:8081",
+    CAPABILITY,
+    ROBOT_ID,
+    BOOT_ID,
+    () => firstResponse,
+  );
+  const secondSequence = requests.next();
+  const second = loadLatestSyncEventErrors(
+    requests,
+    secondSequence,
+    "http://127.0.0.1:8082",
+    CAPABILITY,
+    ROBOT_ID,
+    BOOT_ID,
+    () => secondResponse,
+  );
+  resolveSecond(response(errorFixture({ included_error_count: "3" })));
+  assert.equal((await second).included_error_count, "3");
+  resolveFirst(response(errorFixture({ included_error_count: "3" })));
+  assert.equal(await first, null);
+});
+
+test("two Event-error actions clear the superseded target and keep only the latest target populated", async () => {
+  class FakeElement {
+    constructor(attributes = {}) {
+      this.attributes = new Map(Object.entries(attributes));
+      this.listeners = new Map();
+      this.children = [];
+      this.parentNode = null;
+      this.innerHTML = "";
+      this.hidden = false;
+      this.textContent = "";
+      this.value = "";
+    }
+
+    addEventListener(type, listener) {
+      this.listeners.set(type, listener);
+    }
+
+    dispatchEvent(event) {
+      this.listeners.get(event.type)?.(event);
+      this.parentNode?.dispatchEvent(event);
+    }
+
+    append(...children) {
+      for (const child of children) {
+        child.parentNode = this;
+        this.children.push(child);
+      }
+    }
+
+    contains(node) {
+      return (
+        node === this || this.children.some((child) => child.contains(node))
+      );
+    }
+
+    closest(selector) {
+      return selector === "[data-sync-event-errors-robot]" &&
+        this.getAttribute("data-sync-event-errors-robot")
+        ? this
+        : null;
+    }
+
+    getAttribute(name) {
+      return this.attributes.get(name) ?? null;
+    }
+
+    setAttribute(name, value) {
+      this.attributes.set(name, String(value));
+    }
+
+    focus() {}
+  }
+
+  const form = new FakeElement();
+  const apiBase = new FakeElement();
+  apiBase.value = "http://127.0.0.1:8081";
+  const capability = new FakeElement();
+  capability.value = CAPABILITY;
+  form.elements = { api_base: apiBase, memory_capability: capability };
+  const status = new FakeElement();
+  const results = new FakeElement();
+  const panelOne = new FakeElement({
+    id: "sync-event-errors-one",
+    "aria-busy": "false",
+  });
+  const panelTwo = new FakeElement({
+    id: "sync-event-errors-two",
+    "aria-busy": "false",
+  });
+  const actionOne = new FakeElement({
+    "aria-controls": "sync-event-errors-one",
+    "aria-expanded": "false",
+    "data-sync-event-errors-robot": ROBOT_ID,
+    "data-sync-event-errors-boot": BOOT_ID,
+  });
+  const actionTwo = new FakeElement({
+    "aria-controls": "sync-event-errors-two",
+    "aria-expanded": "false",
+    "data-sync-event-errors-robot": ROBOT_ID,
+    "data-sync-event-errors-boot": SECOND_BOOT_ID,
+  });
+  results.append(actionOne, panelOne, actionTwo, panelTwo);
+  const byId = new Map([
+    ["sync-event-errors-one", panelOne],
+    ["sync-event-errors-two", panelTwo],
+  ]);
+  const documentRef = {
+    querySelector(selector) {
+      return {
+        "#sync-inspector-form": form,
+        "#sync-inspector-status": status,
+        "#sync-inspector-results": results,
+      }[selector];
+    },
+    getElementById(id) {
+      return byId.get(id) ?? null;
+    },
+  };
+  const pending = [];
+  const priorElement = globalThis.Element;
+  const priorFetch = globalThis.fetch;
+  globalThis.Element = FakeElement;
+  globalThis.fetch = async (_url, options) =>
+    new Promise((resolve) => pending.push({ resolve, signal: options.signal }));
+
+  try {
+    boot(documentRef);
+    results.dispatchEvent({ type: "click", target: actionOne });
+    assert.equal(pending.length, 1);
+    pending[0].resolve({
+      ok: true,
+      status: 200,
+      async json() {
+        return errorFixture({ included_error_count: "3" });
+      },
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.match(panelOne.innerHTML, /EVENT FAILURE CAUSES/);
+    assert.equal(panelOne.hidden, false);
+    assert.equal(actionOne.getAttribute("aria-expanded"), "true");
+
+    results.dispatchEvent({ type: "click", target: actionTwo });
+    assert.equal(pending.length, 2);
+    assert.equal(panelOne.innerHTML, "");
+    assert.equal(panelOne.hidden, true);
+    assert.equal(actionOne.getAttribute("aria-expanded"), "false");
+    assert.equal(panelOne.getAttribute("aria-busy"), "false");
+    assert.equal(panelTwo.getAttribute("aria-busy"), "true");
+
+    pending[1].resolve({
+      ok: true,
+      status: 200,
+      async json() {
+        return errorFixture({ robot_boot_id: SECOND_BOOT_ID });
+      },
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    const latestHtml = panelTwo.innerHTML;
+    assert.equal(panelTwo.getAttribute("aria-busy"), "false");
+    assert.match(latestHtml, new RegExp(SECOND_BOOT_ID));
+    assert.equal(panelOne.innerHTML, "");
+    assert.equal(panelOne.hidden, true);
+    assert.equal(actionOne.getAttribute("aria-expanded"), "false");
+    assert.equal(panelTwo.getAttribute("aria-busy"), "false");
+    assert.equal(panelTwo.innerHTML, latestHtml);
+  } finally {
+    if (priorElement === undefined) delete globalThis.Element;
+    else globalThis.Element = priorElement;
+    globalThis.fetch = priorFetch;
+  }
 });
 
 test("contract-valid long diagnostic versions wrap instead of clipping", async () => {

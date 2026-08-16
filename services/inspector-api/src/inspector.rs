@@ -1,6 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 use std::pin::Pin;
+#[cfg(test)]
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use axum::body::{to_bytes, Body};
@@ -24,18 +26,24 @@ use engram_hub::claims::{
     CANONICAL_CLAIM_SELECT_COLUMNS, CANONICAL_V1_LINEAGE_SELECT_COLUMNS,
 };
 use engram_hub::entities::{list_entities_in_scoped_transaction, EntityRegistryError};
+#[cfg(test)]
+use engram_hub::events::EventAppendReason;
 use engram_hub::robots::{
     list_active_manifests_in_scoped_transaction, list_manifest_history_in_scoped_transaction,
     ActiveRobotManifest, RobotManifestHistory, RobotManifestHistoryVersion, RobotRegistryError,
 };
+#[cfg(test)]
+use engram_hub::sync::inspector::SyncEventErrorStatus;
 use engram_hub::sync::inspector::{
-    list_sync_inspector_snapshots_in_scoped_transaction, RobotSyncSnapshot, SyncInspectorReadError,
+    list_sync_inspector_snapshots_in_scoped_transaction,
+    read_sync_event_errors_in_scoped_transaction, RobotSyncSnapshot, SyncEventErrorDrilldown,
+    SyncInspectorReadError,
 };
 use prost::Message as _;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio_postgres::{IsolationLevel, Row, Transaction};
-use uuid::Uuid;
+use uuid::{Uuid, Variant};
 
 use crate::event_evidence::{constant_time_eq, valid_local_capability};
 use crate::ownership::{OwnershipStore, OwnershipStoreError};
@@ -47,6 +55,9 @@ const ENTITY_INDEX_CONTRACT_VERSION: &str = "engram.inspector-entity-index/draft
 const ROBOT_INDEX_CONTRACT_VERSION: &str = "engram.inspector-robot-index/draft-v1";
 const ROBOT_HISTORY_CONTRACT_VERSION: &str = "engram.inspector-robot-manifest-history/draft-v1";
 const SYNC_INDEX_CONTRACT_VERSION: &str = "engram.inspector-sync-index/draft-v1";
+const SYNC_EVENT_ERRORS_CONTRACT_VERSION: &str = "engram.inspector-sync-event-errors/draft-v1";
+const SYNC_EVENT_ERROR_RESULT_WINDOW: u64 = 64;
+const SYNC_EVENT_ERROR_GROUP_LIMIT: usize = 12;
 const EVENT_DETAIL_CONTRACT_VERSION: &str = "engram.inspector-event-detail/draft-v1";
 const RERUN_OPEN_CONTRACT_VERSION: &str = "engram.inspector-rerun-open/draft-v1";
 const ACCESS_PROFILE: &str = "engram.local-memory-inspector-capability/v1";
@@ -87,6 +98,11 @@ type RobotHistoryFuture<'a> = Pin<
 >;
 type SyncListFuture<'a> =
     Pin<Box<dyn Future<Output = Result<Vec<SyncRobotIndexEntry>, InspectorReadError>> + Send + 'a>>;
+type SyncEventErrorsFuture<'a> = Pin<
+    Box<
+        dyn Future<Output = Result<Option<SyncEventErrorEnvelope>, InspectorReadError>> + Send + 'a,
+    >,
+>;
 pub(crate) type RerunOpenFuture<'a> =
     Pin<Box<dyn Future<Output = Result<(), RerunOpenError>> + Send + 'a>>;
 type RerunCapabilityAuthorizer = Arc<dyn Fn(&str) -> bool + Send + Sync>;
@@ -123,6 +139,11 @@ pub(crate) trait InspectorData: Send + Sync {
     fn list_robots(&self) -> RobotListFuture<'_>;
     fn get_robot_manifest_history(&self, robot_id: Uuid) -> RobotHistoryFuture<'_>;
     fn list_sync(&self) -> SyncListFuture<'_>;
+    fn get_sync_event_errors(
+        &self,
+        robot_id: Uuid,
+        robot_boot_id: Uuid,
+    ) -> SyncEventErrorsFuture<'_>;
 }
 
 #[derive(Clone)]
@@ -302,6 +323,40 @@ impl PostgresInspectorData {
             .map_err(|_| InspectorReadError::Database)?;
         robots.iter().map(sync_index_entry).collect()
     }
+
+    async fn get_sync_event_errors_inner(
+        &self,
+        robot_id: Uuid,
+        robot_boot_id: Uuid,
+    ) -> Result<Option<SyncEventErrorEnvelope>, InspectorReadError> {
+        let mut client = self
+            .ownership
+            .connect()
+            .await
+            .map_err(map_ownership_error)?;
+        let transaction = client
+            .build_transaction()
+            .isolation_level(IsolationLevel::RepeatableRead)
+            .read_only(true)
+            .start()
+            .await
+            .map_err(|_| InspectorReadError::Database)?;
+        self.ownership
+            .scope_transaction(&transaction)
+            .await
+            .map_err(map_ownership_error)?;
+        let drilldown =
+            read_sync_event_errors_in_scoped_transaction(&transaction, robot_id, robot_boot_id)
+                .await
+                .map_err(map_sync_inspector_error)?;
+        transaction
+            .commit()
+            .await
+            .map_err(|_| InspectorReadError::Database)?;
+        drilldown
+            .map(|value| sync_event_errors_envelope(&value))
+            .transpose()
+    }
 }
 
 impl InspectorData for PostgresInspectorData {
@@ -327,6 +382,17 @@ impl InspectorData for PostgresInspectorData {
 
     fn list_sync(&self) -> SyncListFuture<'_> {
         Box::pin(async move { self.list_sync_inner().await })
+    }
+
+    fn get_sync_event_errors(
+        &self,
+        robot_id: Uuid,
+        robot_boot_id: Uuid,
+    ) -> SyncEventErrorsFuture<'_> {
+        Box::pin(async move {
+            self.get_sync_event_errors_inner(robot_id, robot_boot_id)
+                .await
+        })
     }
 }
 
@@ -397,6 +463,10 @@ impl InspectorHttpState {
 pub(crate) fn router(state: InspectorHttpState) -> Router {
     Router::new()
         .route("/v1/sync", get(list_sync))
+        .route(
+            "/v1/sync/{robot_id}/boots/{robot_boot_id}/event-errors",
+            get(get_sync_event_errors),
+        )
         .route("/v1/robots", get(list_robots))
         .route(
             "/v1/robots/{robot_id}/manifest-history",
@@ -414,15 +484,23 @@ async fn list_sync(
     State(state): State<InspectorHttpState>,
     headers: HeaderMap,
     OriginalUri(uri): OriginalUri,
+    request: axum::extract::Request,
 ) -> Result<Json<SyncIndexEnvelope>, InspectorHttpError> {
     let capability = one_capability(&headers)?;
     if !state.authorize(capability) {
         return Err(InspectorHttpError::access_denied());
     }
-    let data = state.data.ok_or_else(InspectorHttpError::not_configured)?;
+    if !to_bytes(request.into_body(), 1)
+        .await
+        .map_err(|_| InspectorHttpError::invalid())?
+        .is_empty()
+    {
+        return Err(InspectorHttpError::invalid());
+    }
     if uri.query().is_some() {
         return Err(InspectorHttpError::invalid());
     }
+    let data = state.data.ok_or_else(InspectorHttpError::not_configured)?;
     let robots = data
         .list_sync()
         .await
@@ -438,6 +516,35 @@ async fn list_sync(
         controls_available: false,
         robots,
     }))
+}
+
+async fn get_sync_event_errors(
+    State(state): State<InspectorHttpState>,
+    headers: HeaderMap,
+    OriginalUri(uri): OriginalUri,
+    request: axum::extract::Request,
+) -> Result<Json<SyncEventErrorEnvelope>, InspectorHttpError> {
+    let capability = one_capability(&headers)?;
+    if !state.authorize(capability) {
+        return Err(InspectorHttpError::access_denied());
+    }
+    if uri.query().is_some() {
+        return Err(InspectorHttpError::invalid());
+    }
+    let (robot_id, robot_boot_id) = parse_sync_event_errors_path(uri.path())?;
+    if !to_bytes(request.into_body(), 1)
+        .await
+        .map_err(|_| InspectorHttpError::invalid())?
+        .is_empty()
+    {
+        return Err(InspectorHttpError::invalid());
+    }
+    let data = state.data.ok_or_else(InspectorHttpError::not_configured)?;
+    data.get_sync_event_errors(robot_id, robot_boot_id)
+        .await
+        .map_err(InspectorHttpError::from_read)?
+        .map(Json)
+        .ok_or_else(InspectorHttpError::not_found)
 }
 
 async fn list_robots(
@@ -733,8 +840,15 @@ fn parse_exact_uuid_path(path: &str, prefix: &str) -> Result<Uuid, InspectorHttp
         .strip_prefix(prefix)
         .filter(|value| !value.is_empty() && !value.contains('/'))
         .ok_or_else(InspectorHttpError::invalid)?;
+    parse_exact_uuid_value(value)
+}
+
+fn parse_exact_uuid_value(value: &str) -> Result<Uuid, InspectorHttpError> {
     let id = Uuid::parse_str(value).map_err(|_| InspectorHttpError::invalid())?;
-    if id.get_version_num() != 7 || id.hyphenated().to_string() != value {
+    if id.get_version_num() != 7
+        || id.get_variant() != Variant::RFC4122
+        || id.hyphenated().to_string() != value
+    {
         return Err(InspectorHttpError::invalid());
     }
     Ok(id)
@@ -747,6 +861,21 @@ fn parse_robot_manifest_history_path(path: &str) -> Result<Uuid, InspectorHttpEr
         .filter(|value| !value.is_empty() && !value.contains('/'))
         .ok_or_else(InspectorHttpError::invalid)?;
     parse_exact_uuid_path(format!("/v1/robots/{robot_id}").as_str(), "/v1/robots/")
+}
+
+fn parse_sync_event_errors_path(path: &str) -> Result<(Uuid, Uuid), InspectorHttpError> {
+    let remainder = path
+        .strip_prefix("/v1/sync/")
+        .and_then(|value| value.strip_suffix("/event-errors"))
+        .filter(|value| !value.is_empty() && !value.contains("//"))
+        .ok_or_else(InspectorHttpError::invalid)?;
+    let (robot_id, boot) = remainder
+        .split_once("/boots/")
+        .filter(|(robot, boot)| !robot.is_empty() && !boot.is_empty() && !boot.contains('/'))
+        .ok_or_else(InspectorHttpError::invalid)?;
+    let robot_id = parse_exact_uuid_path(format!("/v1/sync/{robot_id}").as_str(), "/v1/sync/")?;
+    let robot_boot_id = parse_exact_uuid_value(boot)?;
+    Ok((robot_id, robot_boot_id))
 }
 
 fn parse_rerun_open_path(path: &str) -> Result<(Uuid, u8), InspectorHttpError> {
@@ -839,11 +968,15 @@ impl ExactTime {
 
     fn database_projection(&self) -> Result<DateTime<Utc>, InspectorReadError> {
         let (seconds, nanos) = self.parts()?;
-        DateTime::<Utc>::from_timestamp(
+        let time = DateTime::<Utc>::from_timestamp(
             seconds,
             u32::try_from(nanos).map_err(|_| InspectorReadError::InvalidStoredState)?,
         )
-        .ok_or(InspectorReadError::InvalidStoredState)
+        .ok_or(InspectorReadError::InvalidStoredState)?;
+        if self.rfc3339 != time.to_rfc3339_opts(SecondsFormat::Nanos, true) {
+            return Err(InspectorReadError::InvalidStoredState);
+        }
+        Ok(time)
     }
 }
 
@@ -1005,6 +1138,32 @@ pub(crate) struct SyncIndexEnvelope {
     edge_runtime_status_available: bool,
     controls_available: bool,
     robots: Vec<SyncRobotIndexEntry>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub(crate) struct SyncEventErrorEnvelope {
+    contract_version: &'static str,
+    authority_evaluated: bool,
+    access_profile: &'static str,
+    receipt_authority: &'static str,
+    observation_profile: &'static str,
+    window_profile: &'static str,
+    scope_interpretation: &'static str,
+    newest_first: bool,
+    robot_id: Uuid,
+    robot_boot_id: Uuid,
+    diagnosis: &'static str,
+    included_error_count: String,
+    more_errors_available: bool,
+    causes: Vec<SyncEventErrorCauseDto>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct SyncEventErrorCauseDto {
+    result_status: &'static str,
+    reason_code: &'static str,
+    recent_occurrence_count: String,
+    latest_result_persisted_at: ExactTime,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -2534,6 +2693,86 @@ fn sync_index_entry(robot: &RobotSyncSnapshot) -> Result<SyncRobotIndexEntry, In
         controls_available: false,
         active_manifest,
         boots,
+    })
+}
+
+fn validate_sync_event_error_drilldown(
+    drilldown: &SyncEventErrorDrilldown,
+) -> Result<(), InspectorReadError> {
+    if drilldown.included_error_count > SYNC_EVENT_ERROR_RESULT_WINDOW
+        || (drilldown.more_errors_available
+            && drilldown.included_error_count != SYNC_EVENT_ERROR_RESULT_WINDOW)
+        || drilldown.groups.len() > SYNC_EVENT_ERROR_GROUP_LIMIT
+    {
+        return Err(InspectorReadError::InvalidStoredState);
+    }
+
+    let mut seen_groups = BTreeSet::new();
+    let mut grouped_count = 0_u64;
+    for group in &drilldown.groups {
+        if group.recent_occurrence_count == 0
+            || group.recent_occurrence_count > SYNC_EVENT_ERROR_RESULT_WINDOW
+            || !seen_groups.insert((group.status.rank(), group.reason_code.rank()))
+        {
+            return Err(InspectorReadError::InvalidStoredState);
+        }
+        grouped_count = grouped_count
+            .checked_add(group.recent_occurrence_count)
+            .ok_or(InspectorReadError::InvalidStoredState)?;
+        ExactTime::from_database(group.latest_result_persisted_at)?;
+    }
+    if grouped_count != drilldown.included_error_count {
+        return Err(InspectorReadError::InvalidStoredState);
+    }
+    Ok(())
+}
+
+fn sync_event_errors_envelope(
+    drilldown: &SyncEventErrorDrilldown,
+) -> Result<SyncEventErrorEnvelope, InspectorReadError> {
+    validate_sync_event_error_drilldown(drilldown)?;
+    let robot_id = checked_uuid(drilldown.robot_id)?;
+    let robot_boot_id = checked_uuid(drilldown.robot_boot_id)?;
+    let mut groups = drilldown.groups.clone();
+    groups.sort_by(|left, right| {
+        right
+            .latest_result_persisted_at
+            .cmp(&left.latest_result_persisted_at)
+            .then_with(|| left.status.rank().cmp(&right.status.rank()))
+            .then_with(|| left.reason_code.rank().cmp(&right.reason_code.rank()))
+    });
+    let causes = groups
+        .iter()
+        .map(|group| {
+            Ok(SyncEventErrorCauseDto {
+                result_status: group.status.code(),
+                reason_code: group.reason_code.code(),
+                recent_occurrence_count: group.recent_occurrence_count.to_string(),
+                latest_result_persisted_at: ExactTime::from_database(
+                    group.latest_result_persisted_at,
+                )?,
+            })
+        })
+        .collect::<Result<Vec<_>, InspectorReadError>>()?;
+    Ok(SyncEventErrorEnvelope {
+        contract_version: SYNC_EVENT_ERRORS_CONTRACT_VERSION,
+        authority_evaluated: false,
+        access_profile: ACCESS_PROFILE,
+        receipt_authority: "LOCAL_DEVELOPMENT_ONLY",
+        observation_profile: "PERSISTED_HUB_EVENT_RESULT_REASONS_ONLY",
+        window_profile: "LATEST_64_PERSISTED_ERROR_RESULTS",
+        scope_interpretation: "ABSENCE_MEANS_NOT_VISIBLE_IN_CURRENT_SCOPE",
+        newest_first: true,
+        robot_id,
+        robot_boot_id,
+        diagnosis: if causes.is_empty() {
+            "NO_REJECTED_OR_QUARANTINED_RESULTS"
+        } else {
+            "CAUSES_FOUND"
+        },
+        included_error_count: drilldown.included_error_count.to_string(),
+        more_errors_available: drilldown.more_errors_available,
+        causes,
     })
 }
 
@@ -4682,6 +4921,7 @@ struct FixtureInspectorData {
     envelope: InspectorEnvelope,
     event: Option<(Uuid, EventJson)>,
     robot_history: Option<RobotManifestHistory>,
+    sync_list_calls: Arc<AtomicUsize>,
 }
 
 #[cfg(test)]
@@ -4735,7 +4975,23 @@ impl InspectorData for FixtureInspectorData {
     }
 
     fn list_sync(&self) -> SyncListFuture<'_> {
+        self.sync_list_calls.fetch_add(1, Ordering::Relaxed);
         Box::pin(async { Ok(Vec::new()) })
+    }
+
+    fn get_sync_event_errors(
+        &self,
+        robot_id: Uuid,
+        robot_boot_id: Uuid,
+    ) -> SyncEventErrorsFuture<'_> {
+        let value = if robot_id == Uuid::parse_str("01989abc-0000-7000-8000-000000000005").unwrap()
+            && robot_boot_id == Uuid::parse_str("01989abc-0000-7000-8000-000000000006").unwrap()
+        {
+            fixture_sync_event_errors().map(Some)
+        } else {
+            Ok(None)
+        };
+        Box::pin(async move { value })
     }
 }
 
@@ -4757,6 +5013,39 @@ fn fixture_event_wire(event_id: Uuid) -> Arc<[u8]> {
         .expect("golden fixture has Evidence");
     event.evidence_refs.push(reference);
     event.encode_to_vec().into()
+}
+
+#[cfg(test)]
+fn fixture_sync_event_errors() -> Result<SyncEventErrorEnvelope, InspectorReadError> {
+    Ok(SyncEventErrorEnvelope {
+        contract_version: SYNC_EVENT_ERRORS_CONTRACT_VERSION,
+        authority_evaluated: false,
+        access_profile: ACCESS_PROFILE,
+        receipt_authority: "LOCAL_DEVELOPMENT_ONLY",
+        observation_profile: "PERSISTED_HUB_EVENT_RESULT_REASONS_ONLY",
+        window_profile: "LATEST_64_PERSISTED_ERROR_RESULTS",
+        scope_interpretation: "ABSENCE_MEANS_NOT_VISIBLE_IN_CURRENT_SCOPE",
+        newest_first: true,
+        robot_id: Uuid::parse_str("01989abc-0000-7000-8000-000000000005").unwrap(),
+        robot_boot_id: Uuid::parse_str("01989abc-0000-7000-8000-000000000006").unwrap(),
+        diagnosis: "CAUSES_FOUND",
+        included_error_count: "3".to_owned(),
+        more_errors_available: false,
+        causes: vec![
+            SyncEventErrorCauseDto {
+                result_status: "REJECTED",
+                reason_code: "SCOPE_MISMATCH",
+                recent_occurrence_count: "2".to_owned(),
+                latest_result_persisted_at: ExactTime::from_parts(1_700_000_010, 0)?,
+            },
+            SyncEventErrorCauseDto {
+                result_status: "QUARANTINED",
+                reason_code: "UNKNOWN_SCHEMA",
+                recent_occurrence_count: "1".to_owned(),
+                latest_result_persisted_at: ExactTime::from_parts(1_700_000_009, 0)?,
+            },
+        ],
+    })
 }
 
 struct InspectorHttpError {
@@ -4925,10 +5214,30 @@ fn test_router(capability: &str, envelope: InspectorEnvelope) -> Router {
                 envelope,
                 event: None,
                 robot_history: None,
+                sync_list_calls: Arc::new(AtomicUsize::new(0)),
             }),
         )
         .unwrap(),
     )
+}
+
+#[cfg(test)]
+fn test_router_with_sync_counter(
+    capability: &str,
+    envelope: InspectorEnvelope,
+) -> (Router, Arc<AtomicUsize>) {
+    let sync_list_calls = Arc::new(AtomicUsize::new(0));
+    let state = InspectorHttpState::enabled(
+        capability,
+        Arc::new(FixtureInspectorData {
+            envelope,
+            event: None,
+            robot_history: None,
+            sync_list_calls: Arc::clone(&sync_list_calls),
+        }),
+    )
+    .unwrap();
+    (router(state), sync_list_calls)
 }
 
 #[cfg(test)]
@@ -4945,6 +5254,7 @@ fn test_router_with_event(
                 envelope,
                 event: Some((event_id, event)),
                 robot_history: None,
+                sync_list_calls: Arc::new(AtomicUsize::new(0)),
             }),
         )
         .unwrap(),
@@ -4978,6 +5288,7 @@ fn test_rerun_router(
             envelope,
             event: Some((event_id, event)),
             robot_history: None,
+            sync_list_calls: Arc::new(AtomicUsize::new(0)),
         }),
     )
     .unwrap();
@@ -5015,6 +5326,7 @@ fn test_rerun_router_without_authorizer(
             envelope,
             event: Some((event_id, event)),
             robot_history: None,
+            sync_list_calls: Arc::new(AtomicUsize::new(0)),
         }),
     )
     .unwrap();
@@ -5039,7 +5351,7 @@ mod tests {
     use engram_hub::append::TrustedEventScope;
     use engram_hub::robots::{ActiveManifestToken, RobotManifestActivation, RobotRegistry};
     use engram_hub::sync::inspector::{
-        RobotBootSyncSnapshot, SyncEventResultCounts, SyncEvidenceCounts,
+        RobotBootSyncSnapshot, SyncEventResultCounts, SyncEvidenceCounts, SYNC_EVENT_ERROR_QUERY,
     };
     use prost_types::{Struct, Timestamp};
     use serde_json::{json, Value};
@@ -5727,6 +6039,358 @@ mod tests {
         assert_eq!(body["robots"], json!([]));
     }
 
+    #[tokio::test]
+    async fn sync_index_rejects_body_after_authorization_without_backend_read() {
+        let (app, sync_list_calls) = test_router_with_sync_counter(CAPABILITY, fixture());
+        let unauthorized = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/sync")
+                    .body(Body::from("not accepted"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(unauthorized.status(), StatusCode::FORBIDDEN);
+        assert_eq!(sync_list_calls.load(Ordering::Relaxed), 0);
+
+        let nonempty_body = app
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/sync")
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::from("not accepted"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(nonempty_body.status(), StatusCode::BAD_REQUEST);
+        assert_eq!(sync_list_calls.load(Ordering::Relaxed), 0);
+    }
+
+    #[tokio::test]
+    async fn sync_event_errors_authorizes_before_path_or_query() {
+        let app = test_router(CAPABILITY, fixture());
+        let unauthorized = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/sync/not-a-uuid/boots/not-a-uuid/event-errors?unexpected=1")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(unauthorized.status(), StatusCode::FORBIDDEN);
+
+        let unexpected_query = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/sync/01989abc-0000-7000-8000-000000000005/boots/01989abc-0000-7000-8000-000000000006/event-errors?unexpected=1")
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(unexpected_query.status(), StatusCode::BAD_REQUEST);
+
+        let malformed_path = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/sync/not-a-uuid/boots/not-a-uuid/event-errors")
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(malformed_path.status(), StatusCode::BAD_REQUEST);
+
+        let wrong_variant = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/sync/01989abc-0000-7000-7000-000000000005/boots/01989abc-0000-7000-8000-000000000006/event-errors")
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(wrong_variant.status(), StatusCode::BAD_REQUEST);
+
+        let nonempty_body = app
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/sync/01989abc-0000-7000-8000-000000000005/boots/01989abc-0000-7000-8000-000000000006/event-errors")
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::from("not accepted"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(nonempty_body.status(), StatusCode::BAD_REQUEST);
+    }
+
+    #[tokio::test]
+    async fn sync_event_errors_returns_strict_exact_boot_projection_and_hides_missing_boot() {
+        let app = test_router(CAPABILITY, fixture());
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(
+                        "/v1/sync/01989abc-0000-7000-8000-000000000005/boots/01989abc-0000-7000-8000-000000000006/event-errors",
+                    )
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = json_body(response).await;
+        let keys = body
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect::<Vec<_>>();
+        assert_eq!(
+            keys,
+            vec![
+                "access_profile",
+                "authority_evaluated",
+                "causes",
+                "contract_version",
+                "diagnosis",
+                "included_error_count",
+                "more_errors_available",
+                "newest_first",
+                "observation_profile",
+                "receipt_authority",
+                "robot_boot_id",
+                "robot_id",
+                "scope_interpretation",
+                "window_profile",
+            ]
+        );
+        assert_eq!(
+            body["contract_version"],
+            "engram.inspector-sync-event-errors/draft-v1"
+        );
+        assert_eq!(body["authority_evaluated"], false);
+        assert_eq!(
+            body["observation_profile"],
+            "PERSISTED_HUB_EVENT_RESULT_REASONS_ONLY"
+        );
+        assert_eq!(
+            body["scope_interpretation"],
+            "ABSENCE_MEANS_NOT_VISIBLE_IN_CURRENT_SCOPE"
+        );
+        assert_eq!(body["window_profile"], "LATEST_64_PERSISTED_ERROR_RESULTS");
+        assert_eq!(body["newest_first"], true);
+        assert_eq!(body["diagnosis"], "CAUSES_FOUND");
+        assert_eq!(body["included_error_count"], "3");
+        assert_eq!(body["more_errors_available"], false);
+        assert_eq!(body["causes"][0]["result_status"], "REJECTED");
+        assert_eq!(body["causes"][0]["reason_code"], "SCOPE_MISMATCH");
+        assert_eq!(body["causes"][0]["recent_occurrence_count"], "2");
+        assert_eq!(
+            body["causes"][0]["latest_result_persisted_at"]["rfc3339"],
+            "2023-11-14T22:13:30.000000000Z"
+        );
+        assert!(body.get("message_id").is_none());
+        assert!(body.get("payload").is_none());
+        assert!(body.get("truncated").is_none());
+
+        let missing = app
+            .oneshot(
+                Request::builder()
+                    .uri(
+                        "/v1/sync/01989abc-0000-7000-8000-000000000005/boots/01989abc-0000-7000-8000-000000000007/event-errors",
+                    )
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[test]
+    fn sync_event_errors_use_no_results_diagnosis_without_causes() {
+        let drilldown = SyncEventErrorDrilldown {
+            robot_id: Uuid::parse_str("01989abc-0000-7000-8000-000000000005").unwrap(),
+            robot_boot_id: Uuid::parse_str("01989abc-0000-7000-8000-000000000006").unwrap(),
+            included_error_count: 0,
+            more_errors_available: false,
+            groups: Vec::new(),
+        };
+        let envelope = sync_event_errors_envelope(&drilldown).unwrap();
+        let body = serde_json::to_value(envelope).unwrap();
+        assert_eq!(body["diagnosis"], "NO_REJECTED_OR_QUARANTINED_RESULTS");
+        assert_eq!(body["included_error_count"], "0");
+        assert_eq!(body["causes"], json!([]));
+    }
+
+    #[test]
+    fn exact_time_rejects_mismatched_rfc3339() {
+        let mut exact = ExactTime::from_parts(1_700_000_000, 123_000_000).unwrap();
+        exact.rfc3339 = "2023-11-14T22:13:21.123000000Z".to_owned();
+        assert_eq!(
+            exact.database_projection(),
+            Err(InspectorReadError::InvalidStoredState)
+        );
+    }
+
+    #[test]
+    fn sync_event_errors_reject_invalid_read_model_invariants() {
+        fn group(
+            status: SyncEventErrorStatus,
+            reason_code: EventAppendReason,
+            recent_occurrence_count: u64,
+            seconds: i64,
+        ) -> engram_hub::sync::inspector::SyncEventErrorGroup {
+            engram_hub::sync::inspector::SyncEventErrorGroup {
+                status,
+                reason_code,
+                recent_occurrence_count,
+                latest_result_persisted_at: DateTime::<Utc>::from_timestamp(seconds, 0).unwrap(),
+            }
+        }
+
+        fn base() -> SyncEventErrorDrilldown {
+            SyncEventErrorDrilldown {
+                robot_id: Uuid::parse_str("01989abc-0000-7000-8000-000000000005").unwrap(),
+                robot_boot_id: Uuid::parse_str("01989abc-0000-7000-8000-000000000006").unwrap(),
+                included_error_count: 3,
+                more_errors_available: false,
+                groups: vec![group(
+                    SyncEventErrorStatus::Rejected,
+                    EventAppendReason::ScopeMismatch,
+                    3,
+                    1_700_000_010,
+                )],
+            }
+        }
+
+        let mut too_many_groups = base();
+        too_many_groups.included_error_count = 13;
+        too_many_groups.groups = (0..13)
+            .map(|_| {
+                group(
+                    SyncEventErrorStatus::Rejected,
+                    EventAppendReason::ScopeMismatch,
+                    1,
+                    1_700_000_010,
+                )
+            })
+            .collect();
+
+        let mut duplicate_group = base();
+        duplicate_group.groups.push(group(
+            SyncEventErrorStatus::Rejected,
+            EventAppendReason::ScopeMismatch,
+            1,
+            1_700_000_009,
+        ));
+        duplicate_group.included_error_count = 4;
+
+        let mut zero_count = base();
+        zero_count.included_error_count = 0;
+        zero_count.groups[0].recent_occurrence_count = 0;
+
+        let mut sum_mismatch = base();
+        sum_mismatch.included_error_count = 2;
+
+        let mut over_window = base();
+        over_window.included_error_count = 65;
+        over_window.groups[0].recent_occurrence_count = 65;
+
+        let mut truncated_without_full_window = base();
+        truncated_without_full_window.more_errors_available = true;
+
+        let mut invalid_timestamp = base();
+        invalid_timestamp.groups[0].latest_result_persisted_at =
+            DateTime::<Utc>::from_timestamp(253_402_300_800, 0).unwrap();
+
+        for malformed in [
+            too_many_groups,
+            duplicate_group,
+            zero_count,
+            sum_mismatch,
+            over_window,
+            truncated_without_full_window,
+            invalid_timestamp,
+        ] {
+            assert!(matches!(
+                sync_event_errors_envelope(&malformed),
+                Err(InspectorReadError::InvalidStoredState)
+            ));
+        }
+    }
+
+    #[test]
+    fn sync_event_errors_sort_valid_groups_deterministically_before_serialization() {
+        let drilldown = SyncEventErrorDrilldown {
+            robot_id: Uuid::parse_str("01989abc-0000-7000-8000-000000000005").unwrap(),
+            robot_boot_id: Uuid::parse_str("01989abc-0000-7000-8000-000000000006").unwrap(),
+            included_error_count: 3,
+            more_errors_available: false,
+            groups: vec![
+                engram_hub::sync::inspector::SyncEventErrorGroup {
+                    status: SyncEventErrorStatus::Quarantined,
+                    reason_code: EventAppendReason::UnknownSchema,
+                    recent_occurrence_count: 1,
+                    latest_result_persisted_at: DateTime::<Utc>::from_timestamp(1_700_000_010, 0)
+                        .unwrap(),
+                },
+                engram_hub::sync::inspector::SyncEventErrorGroup {
+                    status: SyncEventErrorStatus::Rejected,
+                    reason_code: EventAppendReason::IdentityConflict,
+                    recent_occurrence_count: 1,
+                    latest_result_persisted_at: DateTime::<Utc>::from_timestamp(1_700_000_010, 0)
+                        .unwrap(),
+                },
+                engram_hub::sync::inspector::SyncEventErrorGroup {
+                    status: SyncEventErrorStatus::Rejected,
+                    reason_code: EventAppendReason::InvalidEnvelope,
+                    recent_occurrence_count: 1,
+                    latest_result_persisted_at: DateTime::<Utc>::from_timestamp(1_700_000_009, 0)
+                        .unwrap(),
+                },
+            ],
+        };
+
+        let envelope = sync_event_errors_envelope(&drilldown).unwrap();
+        let body = serde_json::to_value(envelope).unwrap();
+        let keys = body["causes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|cause| {
+                (
+                    cause["result_status"].as_str().unwrap(),
+                    cause["reason_code"].as_str().unwrap(),
+                )
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            keys,
+            vec![
+                ("REJECTED", "IDENTITY_CONFLICT"),
+                ("QUARANTINED", "UNKNOWN_SCHEMA"),
+                ("REJECTED", "INVALID_ENVELOPE"),
+            ]
+        );
+    }
+
     #[test]
     fn robot_projection_preserves_capabilities_and_exact_uint64_values() {
         let robot_id = Uuid::parse_str("01989abc-0000-7000-8000-000000000005").unwrap();
@@ -5806,6 +6470,7 @@ mod tests {
                     envelope: fixture(),
                     event: None,
                     robot_history: Some(history),
+                    sync_list_calls: Arc::new(AtomicUsize::new(0)),
                 }),
             )
             .unwrap(),
@@ -5964,7 +6629,7 @@ mod tests {
         let app = router(
             InspectorHttpState::enabled(
                 CAPABILITY,
-                Arc::new(PostgresInspectorData::new(ownership)),
+                Arc::new(PostgresInspectorData::new(Arc::clone(&ownership))),
             )
             .unwrap(),
         );
@@ -6077,6 +6742,50 @@ mod tests {
         tokio::spawn(async move {
             let _ = admin_connection.await;
         });
+
+        // The purpose-aware expression index reads `purpose_scope[1]`. Prove
+        // the migration rejects cardinality-one arrays whose dimensional shape
+        // or token would make that expression noncanonical.
+        let invalid_purpose_digest = [0xec_u8; 32];
+        for invalid_purpose in [
+            "'[0:0]={fixture}'::text[]",
+            "ARRAY[['fixture']]::text[]",
+            "ARRAY[NULL::text]::text[]",
+            "ARRAY['']::text[]",
+        ] {
+            let invalid_purpose_transaction = admin.transaction().await.unwrap();
+            let error = invalid_purpose_transaction
+                .execute(
+                    &format!(
+                        "INSERT INTO engram.hub_sync_event_results (
+                            tenant_id, site_id, robot_id, robot_boot_id, message_id,
+                            input_index, exact_wire_sha256, result_status, reason_code,
+                            purpose_scope
+                         ) VALUES ($1, $2, $3, $4, $5, 0, $6,
+                                   'REJECTED', 'UNKNOWN_SCHEMA', {invalid_purpose})"
+                    ),
+                    &[
+                        &tenant_id,
+                        &site_id,
+                        &robot_id,
+                        &robot_boot_id,
+                        &b"invalid-purpose-shape".as_slice(),
+                        &invalid_purpose_digest.as_slice(),
+                    ],
+                )
+                .await
+                .expect_err("noncanonical purpose arrays must fail the schema constraint");
+            assert_eq!(
+                error.code().map(tokio_postgres::error::SqlState::code),
+                Some("23514")
+            );
+            assert_eq!(
+                error.as_db_error().and_then(|error| error.constraint()),
+                Some("hub_sync_event_results_single_purpose_scope_check")
+            );
+            invalid_purpose_transaction.rollback().await.unwrap();
+        }
+
         let hidden_transaction = admin.transaction().await.unwrap();
         let hidden_cursor = [0xbb_u8; 32];
         hidden_transaction
@@ -6259,21 +6968,21 @@ mod tests {
                 b"event-batch-message-1".as_slice(),
                 0_i16,
                 "REJECTED",
-                "SCHEMA_REJECTED",
+                "UNKNOWN_SCHEMA",
                 0x21_u8,
             ),
             (
                 b"event-batch-message-1".as_slice(),
                 1_i16,
                 "QUARANTINED",
-                "POLICY_QUARANTINED",
+                "SCOPE_MISMATCH",
                 0x22_u8,
             ),
             (
                 b"event-batch-message-2".as_slice(),
                 0_i16,
                 "QUARANTINED",
-                "POLICY_QUARANTINED",
+                "SCOPE_MISMATCH",
                 0x23_u8,
             ),
         ] {
@@ -6450,7 +7159,7 @@ mod tests {
         let response = router(
             InspectorHttpState::enabled(
                 CAPABILITY,
-                Arc::new(PostgresInspectorData::new(ownership)),
+                Arc::new(PostgresInspectorData::new(ownership.clone())),
             )
             .unwrap(),
         )
@@ -6495,10 +7204,318 @@ mod tests {
             boot["evidence"]["uploads_without_durability_receipt_count"],
             "1"
         );
+
+        // Keep a high-volume history for another purpose on this exact boot. The
+        // Inspector query must not walk these RLS-hidden rows before finding the
+        // bounded fixture-purpose result window.
+        let hidden_results_transaction = admin.transaction().await.unwrap();
+        for operation_index in 0..20_u8 {
+            let message_id = format!("hidden-event-message-{operation_index}").into_bytes();
+            let batch_id = format!("hidden-event-batch-{operation_index}").into_bytes();
+            let digest = [0xde_u8; 32];
+            hidden_results_transaction
+                .execute(
+                    "INSERT INTO engram.hub_sync_operations (
+                        tenant_id, site_id, robot_id, robot_boot_id, message_id,
+                        operation_digest, batch_id, batch_sha256,
+                        applied_session_id, applied_session_epoch,
+                        committed_cursor_token, purpose_scope
+                     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $6, $8,
+                               $9::text::numeric, $10, ARRAY['other-purpose'])",
+                    &[
+                        &tenant_id,
+                        &site_id,
+                        &robot_id,
+                        &robot_boot_id,
+                        &message_id,
+                        &digest.as_slice(),
+                        &batch_id,
+                        &active_session_id,
+                        &maximum_epoch,
+                        &cursor_token.as_slice(),
+                    ],
+                )
+                .await
+                .unwrap();
+        }
+        for (message_id, first_hidden_index) in [
+            (b"event-batch-message-1".as_slice(), 2_i16),
+            (b"event-batch-message-2".as_slice(), 1_i16),
+        ] {
+            for input_index in first_hidden_index..=63 {
+                let exact_wire_sha256 = [0xdd_u8; 32];
+                hidden_results_transaction
+                    .execute(
+                        "INSERT INTO engram.hub_sync_event_results (
+                            tenant_id, site_id, robot_id, robot_boot_id, message_id,
+                            input_index, exact_wire_sha256, result_status, reason_code,
+                            purpose_scope
+                         ) VALUES ($1, $2, $3, $4, $5, $6, $7,
+                                   'REJECTED', 'UNKNOWN_SCHEMA', ARRAY['other-purpose'])",
+                        &[
+                            &tenant_id,
+                            &site_id,
+                            &robot_id,
+                            &robot_boot_id,
+                            &message_id,
+                            &input_index,
+                            &exact_wire_sha256.as_slice(),
+                        ],
+                    )
+                    .await
+                    .unwrap();
+            }
+        }
+        for operation_index in 0..20_u8 {
+            let message_id = format!("hidden-event-message-{operation_index}").into_bytes();
+            for input_index in 0_i16..=63 {
+                let exact_wire_sha256 = [0xdf_u8; 32];
+                hidden_results_transaction
+                    .execute(
+                        "INSERT INTO engram.hub_sync_event_results (
+                            tenant_id, site_id, robot_id, robot_boot_id, message_id,
+                            input_index, exact_wire_sha256, result_status, reason_code,
+                            purpose_scope
+                         ) VALUES ($1, $2, $3, $4, $5, $6, $7,
+                                   'REJECTED', 'UNKNOWN_SCHEMA', ARRAY['other-purpose'])",
+                        &[
+                            &tenant_id,
+                            &site_id,
+                            &robot_id,
+                            &robot_boot_id,
+                            &message_id,
+                            &input_index,
+                            &exact_wire_sha256.as_slice(),
+                        ],
+                    )
+                    .await
+                    .unwrap();
+            }
+        }
+        hidden_results_transaction
+            .batch_execute("ANALYZE engram.hub_sync_event_results")
+            .await
+            .unwrap();
+        hidden_results_transaction.commit().await.unwrap();
+
+        let mut explain_client = ownership.connect().await.unwrap();
+        let explain_transaction = explain_client.transaction().await.unwrap();
+        ownership
+            .scope_transaction(&explain_transaction)
+            .await
+            .unwrap();
+        let plan_rows = explain_transaction
+            .query(
+                &format!("EXPLAIN (ANALYZE, COSTS OFF, SUMMARY OFF) {SYNC_EVENT_ERROR_QUERY}"),
+                &[&robot_id, &robot_boot_id, &"fixture"],
+            )
+            .await
+            .unwrap();
+        let plan = plan_rows
+            .iter()
+            .map(|row| row.get::<_, String>(0))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(
+            plan.contains("hub_sync_event_results_error_inspector_idx"),
+            "bounded error query lost its purpose-aware index access path:\n{plan}"
+        );
+        assert!(
+            !plan.contains("Rows Removed by Filter:"),
+            "RLS-hidden other-purpose history was scanned by the error query:\n{plan}"
+        );
+        let fetched_rows = explain_transaction
+            .query(
+                SYNC_EVENT_ERROR_QUERY,
+                &[&robot_id, &robot_boot_id, &"fixture"],
+            )
+            .await
+            .unwrap();
+        assert!(fetched_rows.len() <= 65);
+        explain_transaction.rollback().await.unwrap();
+
+        let event_error_app = router(
+            InspectorHttpState::enabled(
+                CAPABILITY,
+                Arc::new(PostgresInspectorData::new(Arc::new(
+                    OwnershipStore::test_candidate(
+                        &database_url,
+                        tenant_id,
+                        site_id,
+                        actor_id,
+                        "fixture",
+                    ),
+                ))),
+            )
+            .unwrap(),
+        );
+        let event_error_response = event_error_app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(format!(
+                        "/v1/sync/{robot_id}/boots/{robot_boot_id}/event-errors"
+                    ))
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(event_error_response.status(), StatusCode::OK);
+        let event_error_body = json_body(event_error_response).await;
+        assert_eq!(event_error_body["included_error_count"], "3");
+        assert_eq!(event_error_body["more_errors_available"], false);
+        assert_eq!(event_error_body["diagnosis"], "CAUSES_FOUND");
+        let causes = event_error_body["causes"].as_array().unwrap();
+        assert_eq!(causes.len(), 2);
+        let rejected = causes
+            .iter()
+            .find(|cause| cause["result_status"] == "REJECTED")
+            .unwrap();
+        assert_eq!(rejected["reason_code"], "UNKNOWN_SCHEMA");
+        assert_eq!(rejected["recent_occurrence_count"], "1");
+        let quarantined = causes
+            .iter()
+            .find(|cause| cause["result_status"] == "QUARANTINED")
+            .unwrap();
+        assert_eq!(quarantined["reason_code"], "SCOPE_MISMATCH");
+        assert_eq!(quarantined["recent_occurrence_count"], "2");
+        let event_error_serialized = serde_json::to_string(&event_error_body).unwrap();
+        for private_name in [
+            "message_id",
+            "input_index",
+            "exact_wire_sha256",
+            "purpose_scope",
+        ] {
+            assert!(!event_error_serialized.contains(private_name));
+        }
+
+        let hidden_error_response = event_error_app
+            .oneshot(
+                Request::builder()
+                    .uri(format!(
+                        "/v1/sync/{robot_id}/boots/{hidden_boot_id}/event-errors"
+                    ))
+                    .header(MEMORY_CAPABILITY_HEADER, CAPABILITY)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(hidden_error_response.status(), StatusCode::NOT_FOUND);
         let serialized = serde_json::to_string(&body).unwrap();
         assert!(!serialized.contains(&hidden_boot_id.to_string()));
         assert!(!serialized.contains("current_cursor_token"));
         assert!(!serialized.contains(&"aa".repeat(32)));
+
+        // The Inspector index/query use purpose_scope[1]. Exercise the
+        // database contract directly so PostgreSQL's array dimensions,
+        // lower bounds, null elements, and token shape cannot invalidate
+        // that expression-level assumption.
+        let shape_transaction = admin.transaction().await.unwrap();
+        for (case_index, (label, purpose_scope, accepted)) in [
+            ("canonical fixture", "ARRAY['fixture']::text[]", true),
+            ("canonical wildcard", "ARRAY['*']::text[]", true),
+            ("zero-based singleton", "'[0:0]={fixture}'::text[]", false),
+            (
+                "one-element multidimensional",
+                "ARRAY[ARRAY['fixture']]::text[]",
+                false,
+            ),
+            ("null singleton", "ARRAY[NULL::text]::text[]", false),
+            ("empty token", "ARRAY['']::text[]", false),
+            (
+                "leading whitespace token",
+                "ARRAY[' fixture']::text[]",
+                false,
+            ),
+            ("non-ASCII token", "ARRAY['fïxture']::text[]", false),
+            ("oversized token", "ARRAY[repeat('x', 257)]::text[]", false),
+            (
+                "multiple tokens",
+                "ARRAY['fixture', 'other']::text[]",
+                false,
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            shape_transaction
+                .batch_execute("SAVEPOINT purpose_scope_shape")
+                .await
+                .unwrap();
+            let operation_message_id = format!("purpose-shape-operation-{case_index}");
+            let operation_digest = [0xb0_u8 + u8::try_from(case_index).unwrap(); 32];
+            let batch_id = format!("purpose-shape-batch-{case_index}");
+            shape_transaction
+                .execute(
+                    "INSERT INTO engram.hub_sync_operations (
+                        tenant_id, site_id, robot_id, robot_boot_id, message_id,
+                        operation_digest, batch_id, batch_sha256,
+                        applied_session_id, applied_session_epoch,
+                        committed_cursor_token, resolved_through_source_sequence,
+                        durable_watermark, purpose_scope
+                     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $6, $8,
+                               $9::text::numeric, $10, 0, 9, ARRAY['fixture'])",
+                    &[
+                        &tenant_id,
+                        &site_id,
+                        &robot_id,
+                        &robot_boot_id,
+                        &operation_message_id.as_bytes(),
+                        &operation_digest.as_slice(),
+                        &batch_id.as_bytes(),
+                        &active_session_id,
+                        &maximum_epoch,
+                        &cursor_token.as_slice(),
+                    ],
+                )
+                .await
+                .unwrap();
+            let exact_wire_sha256 = [0xa1_u8; 32];
+            let input_index = 2_i16;
+            let result = shape_transaction
+                .execute(
+                    &format!(
+                        "INSERT INTO engram.hub_sync_event_results (
+                            tenant_id, site_id, robot_id, robot_boot_id, message_id,
+                            input_index, exact_wire_sha256, result_status, reason_code,
+                            purpose_scope
+                         ) VALUES ($1, $2, $3, $4, $5, $6, $7,
+                                   'REJECTED', 'UNKNOWN_SCHEMA', {purpose_scope})"
+                    ),
+                    &[
+                        &tenant_id,
+                        &site_id,
+                        &robot_id,
+                        &robot_boot_id,
+                        &operation_message_id.as_bytes(),
+                        &input_index,
+                        &exact_wire_sha256.as_slice(),
+                    ],
+                )
+                .await;
+            if accepted {
+                result.unwrap_or_else(|error| {
+                    panic!("{label} purpose scope must be accepted: {error}")
+                });
+            } else {
+                let error = result.expect_err("noncanonical purpose scope must be rejected");
+                assert_eq!(
+                    error
+                        .as_db_error()
+                        .and_then(tokio_postgres::error::DbError::constraint),
+                    Some("hub_sync_event_results_single_purpose_scope_check"),
+                    "{label} failed for the wrong reason"
+                );
+            }
+            shape_transaction
+                .batch_execute("ROLLBACK TO SAVEPOINT purpose_scope_shape")
+                .await
+                .unwrap();
+        }
+        shape_transaction.rollback().await.unwrap();
     }
 
     #[tokio::test]

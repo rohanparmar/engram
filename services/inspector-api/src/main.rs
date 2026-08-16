@@ -611,6 +611,7 @@ async fn cors(request: Request, next: Next) -> Response {
         "/v1/claims/",
         "/v1/beliefs/",
         "/v1/robots/",
+        "/v1/sync/",
     ]
     .iter()
     .any(|prefix| request.uri().path().starts_with(prefix))
@@ -2667,6 +2668,10 @@ mod tests {
             )
             .route("/v1/sync", get(|| async { StatusCode::NO_CONTENT }))
             .route(
+                "/v1/sync/{robot_id}/boots/{robot_boot_id}/event-errors",
+                get(|| async { StatusCode::NO_CONTENT }),
+            )
+            .route(
                 "/v1/entities/{id}",
                 get(|| async { StatusCode::NO_CONTENT }),
             )
@@ -2676,6 +2681,7 @@ mod tests {
             "/v1/robots",
             "/v1/robots/01950000-0000-7000-8000-000000000601/manifest-history",
             "/v1/sync",
+            "/v1/sync/01950000-0000-7000-8000-000000000601/boots/01950000-0000-7000-8000-000000000602/event-errors",
             "/v1/entities/01950000-0000-7000-8000-000000000601",
         ] {
             let response = app

@@ -300,7 +300,37 @@ require(sync_results.get("aria-live") == "polite", "sync: results needs aria-liv
 require(sync_results.get("aria-busy") == "false", "sync: results needs idle aria-busy")
 require(sync_results.get("tabindex") == "-1", "sync: results needs tabindex=-1")
 
+sync_app = (VIEW_ROOT / "sync" / "app.js").read_text(encoding="utf-8")
+require(
+    'class="event-error-action" type="button"' in sync_app,
+    "sync: Event failure action needs an explicit button type",
+)
+require(
+    'aria-controls="${target}"' in sync_app,
+    "sync: Event failure action must target its per-boot panel",
+)
+require(
+    'aria-label="Explain Event failures for robot ${robotId} boot ${boot.robot_boot_id}"'
+    in sync_app,
+    "sync: Event failure action must name both robot and boot",
+)
+require(
+    'class="sync-error-results"' in sync_app
+    and 'aria-label="Event failure explanation for robot ${robotId} boot ${boot.robot_boot_id}"'
+    in sync_app,
+    "sync: lazy Event failure panel must name both robot and boot",
+)
+require(
+    'class="sync-error-results" role="region"' in sync_app,
+    "sync: lazy Event failure panel must expose a named region",
+)
+require(
+    'class="sync-error-panel" aria-labelledby="sync-error-title-' in sync_app,
+    "sync: loaded Event failure panel needs a labelled region",
+)
+
 print("M3-011A Sync Inspector accessibility contract checks passed.")
+print("M3-011B Sync Event failure accessibility contract checks passed.")
 
 robots_path = VIEW_ROOT / "robots" / "index.html"
 require(robots_path.is_file(), f"{robots_path.relative_to(ROOT)} is missing")

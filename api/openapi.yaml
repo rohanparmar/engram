@@ -3,9 +3,163 @@ info:
   title: Engram HTTP API
   version: 0.0.0-local-candidate
   description: >-
-    Local-development candidate for the HTTP projection of EMP AppendEvents.
-    It is not a released EMP v1 contract.
+    Local-development candidate for EMP AppendEvents and capability-protected
+    Inspector projections. It is not a released EMP v1 contract.
 paths:
+  /v1/sync:
+    get:
+      operationId: listSync
+      summary: Read the bounded persisted Hub synchronization index
+      description: >-
+        Local-development Inspector read. The memory capability is authorized
+        before query interpretation or storage access. This query-free,
+        body-free projection is filtered by the current tenant/site Scope and
+        reports persisted Hub facts only; it does not infer liveness, Edge
+        runtime state, Authority, retry, pause, or control availability.
+      parameters:
+        - name: X-Engram-Memory-Capability
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 32
+            maxLength: 256
+            pattern: "^[!-~]+$"
+      responses:
+        "200":
+          description: Bounded synchronization facts for the authorized current Scope.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Vary:
+              schema:
+                type: string
+                const: X-Engram-Memory-Capability
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncIndexEnvelope"
+        "400":
+          description: Query parameters are not accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "403":
+          description: Missing, duplicate, or invalid memory capability.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "413":
+          description: The bounded synchronization projection exceeded its local limit.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "500":
+          description: Persisted synchronization state failed closed validation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "503":
+          description: Scoped PostgreSQL storage is unavailable or the Inspector is not configured.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+  /v1/sync/{robot_id}/boots/{robot_boot_id}/event-errors:
+    get:
+      operationId: getSyncEventErrors
+      summary: Explain persisted rejected or quarantined Event results for one boot
+      description: >-
+        Local-development Inspector read. The memory capability is authorized
+        before path interpretation, query interpretation, configuration, or
+        database access. The exact UUIDv7 robot and boot identify one RLS-scoped
+        boot; an absent or hidden boot is returned as 404. The endpoint accepts
+        no query parameters and no request body. It returns only persisted Hub
+        Event-result reason groups from the latest bounded 64-result window,
+        newest first. It does not expose Event/message/batch identities,
+        payloads, digests, paths, tokens, actors, private messages, liveness,
+        Authority, retry, pause, or control inference.
+      parameters:
+        - name: robot_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        - name: robot_boot_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        - name: X-Engram-Memory-Capability
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 32
+            maxLength: 256
+            pattern: "^[!-~]+$"
+      responses:
+        "200":
+          description: Strict bounded reason-code diagnosis for the exact authorized robot boot.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            Vary:
+              schema:
+                type: string
+                const: X-Engram-Memory-Capability
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncEventErrorEnvelope"
+        "400":
+          description: Noncanonical UUIDv7, any query string, or a nonempty request body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "403":
+          description: Missing, duplicate, or invalid memory capability.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "404":
+          description: The exact boot is absent or hidden by the current Scope/RLS policy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "413":
+          description: The bounded synchronization projection exceeded its local limit.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "500":
+          description: Persisted synchronization state failed closed validation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
+        "503":
+          description: Scoped PostgreSQL storage is unavailable or the Inspector is not configured.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectorProblemEnvelope"
   /v1/robots:
     get:
       operationId: listRobots
@@ -459,25 +613,48 @@ components:
             suggested_recovery: { type: string }
     ExactInspectorTime:
       type: object
+      description: >-
+        Canonical exact UTC Protobuf-compatible time. The decimal seconds are
+        in the inclusive range -62135596800 through 253402300799 (years 0001
+        through 9999); nanos is 0 through 999999999; rfc3339 is the canonical
+        UTC rendering of the same seconds and nanos.
+      x-engram-invariants:
+        - id: canonical-rfc3339
+          kind: cross-field-equality
+          fields: [seconds, nanos, rfc3339]
+          rule: rfc3339 is the canonical UTC rendering of seconds and nanos.
       additionalProperties: false
       required: [seconds, nanos, rfc3339]
       properties:
         seconds:
           type: string
-          pattern: "^-?[0-9]+$"
+          minLength: 1
+          maxLength: 12
+          pattern: "^(?:-(?:[1-9][0-9]{0,9}|[1-5][0-9]{10}|6[01][0-9]{9}|620[0-9]{8}|621[0-2][0-9]{7}|6213[0-4][0-9]{6}|62135[0-4][0-9]{5}|621355[0-8][0-9]{4}|6213559[0-5][0-9]{3}|62135596[0-7][0-9]{2}|62135596800)|0|[1-9][0-9]{0,10}|1[0-9]{11}|2[0-4][0-9]{10}|25[0-2][0-9]{9}|253[0-3][0-9]{8}|25340[01][0-9]{6}|253402[0-2][0-9]{5}|2534023(?:00[0-6][0-9]{2}|007[0-9]{2}))$"
+          description: Canonical decimal seconds in the inclusive ExactInspectorTime range; negative zero and leading zeroes are invalid.
         nanos:
           type: integer
           minimum: 0
           maximum: 999999999
+          description: Nanosecond fraction matching the exact seconds value.
         rfc3339:
           type: string
           format: date-time
+          description: Canonical UTC RFC3339 rendering of seconds and nanos.
     UInt64Decimal:
       type: string
       minLength: 1
       maxLength: 20
       pattern: "^(?:0|[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]|1844674407370955161[0-4]|18446744073709551615)$"
       description: Canonical decimal uint64 from zero through 18446744073709551615.
+    SyncEventErrorWindowCount:
+      type: string
+      pattern: "^(?:[0-9]|[1-5][0-9]|6[0-4])$"
+      description: Canonical decimal count within the fixed 0 through 64 result window.
+    PositiveSyncEventErrorWindowCount:
+      type: string
+      pattern: "^(?:[1-9]|[1-5][0-9]|6[0-4])$"
+      description: Canonical positive decimal count within the fixed 64-result window.
     LowerSha256:
       type: string
       minLength: 64
@@ -872,3 +1049,296 @@ components:
           minItems: 1
           maxItems: 256
           items: { $ref: "#/components/schemas/RobotManifestHistoryVersion" }
+    SyncIndexEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - contract_version
+        - authority_evaluated
+        - access_profile
+        - observation_profile
+        - receipt_authority
+        - connectivity_status_available
+        - edge_runtime_status_available
+        - controls_available
+        - robots
+      properties:
+        contract_version:
+          { type: string, const: engram.inspector-sync-index/draft-v1 }
+        authority_evaluated: { type: boolean, const: false }
+        access_profile:
+          { type: string, const: engram.local-memory-inspector-capability/v1 }
+        observation_profile: { type: string, const: PERSISTED_HUB_FACTS_ONLY }
+        receipt_authority: { type: string, const: LOCAL_DEVELOPMENT_ONLY }
+        connectivity_status_available: { type: boolean, const: false }
+        edge_runtime_status_available: { type: boolean, const: false }
+        controls_available: { type: boolean, const: false }
+        robots:
+          type: array
+          maxItems: 256
+          items: { $ref: "#/components/schemas/SyncIndexRobot" }
+    SyncIndexRobot:
+      type: object
+      additionalProperties: false
+      required:
+        - robot_id
+        - connectivity_status
+        - edge_event_backlog_status
+        - edge_evidence_backlog_status
+        - edge_disk_status
+        - degraded_mode_status
+        - policy_version_status
+        - model_version_status
+        - artifact_update_hint_status
+        - controls_available
+        - active_manifest
+        - boots
+      properties:
+        robot_id:
+          type: string
+          format: uuid
+          pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        connectivity_status: { type: string, const: UNKNOWN }
+        edge_event_backlog_status: { type: string, const: NOT_REPORTED }
+        edge_evidence_backlog_status: { type: string, const: NOT_REPORTED }
+        edge_disk_status: { type: string, const: NOT_REPORTED }
+        degraded_mode_status: { type: string, const: NOT_REPORTED }
+        policy_version_status: { type: string, const: NOT_REPORTED }
+        model_version_status: { type: string, const: NOT_REPORTED }
+        artifact_update_hint_status: { type: string, const: NOT_REPORTED }
+        controls_available: { type: boolean, const: false }
+        active_manifest:
+          oneOf:
+            - $ref: "#/components/schemas/SyncIndexManifest"
+            - type: "null"
+        boots:
+          type: array
+          maxItems: 256
+          items: { $ref: "#/components/schemas/SyncIndexBoot" }
+    SyncIndexManifest:
+      type: object
+      additionalProperties: false
+      required:
+        - active_manifest_version
+        - activation_generation
+        - registered_at
+        - integrity_verified
+      properties:
+        active_manifest_version: { type: string, minLength: 1, maxLength: 256 }
+        activation_generation: { $ref: "#/components/schemas/UInt64Decimal" }
+        registered_at: { $ref: "#/components/schemas/ExactInspectorTime" }
+        integrity_verified: { type: boolean, const: false }
+    SyncIndexBoot:
+      type: object
+      additionalProperties: false
+      required:
+        - robot_boot_id
+        - active_session_id
+        - active_session_epoch
+        - session_count
+        - selected_protocol_version
+        - active_session_opened_at
+        - head_updated_at
+        - cursor_receipt_id
+        - resolved_through_source_sequence
+        - durable_watermark
+        - durable_beyond_contiguous_prefix
+        - event_batch_operation_count
+        - event_results
+        - event_result_reason_detail_status
+        - latest_result_persisted_at
+        - evidence
+      properties:
+        robot_boot_id:
+          type: string
+          format: uuid
+          pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        active_session_id:
+          type: string
+          format: uuid
+          pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        active_session_epoch: { $ref: "#/components/schemas/UInt64Decimal" }
+        session_count: { $ref: "#/components/schemas/UInt64Decimal" }
+        selected_protocol_version:
+          { type: string, minLength: 1, maxLength: 256 }
+        active_session_opened_at:
+          { $ref: "#/components/schemas/ExactInspectorTime" }
+        head_updated_at: { $ref: "#/components/schemas/ExactInspectorTime" }
+        cursor_receipt_id:
+          type: string
+          format: uuid
+          pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        resolved_through_source_sequence:
+          oneOf:
+            - $ref: "#/components/schemas/UInt64Decimal"
+            - type: "null"
+        durable_watermark:
+          oneOf:
+            - $ref: "#/components/schemas/UInt64Decimal"
+            - type: "null"
+        durable_beyond_contiguous_prefix: { type: boolean }
+        event_batch_operation_count:
+          { $ref: "#/components/schemas/UInt64Decimal" }
+        event_results: { $ref: "#/components/schemas/SyncIndexEventResults" }
+        event_result_reason_detail_status: { type: string, const: NOT_INCLUDED }
+        latest_result_persisted_at:
+          oneOf:
+            - $ref: "#/components/schemas/ExactInspectorTime"
+            - type: "null"
+        evidence: { $ref: "#/components/schemas/SyncIndexEvidence" }
+    SyncIndexEventResults:
+      type: object
+      additionalProperties: false
+      required: [accepted, duplicate, rejected, quarantined]
+      properties:
+        accepted: { $ref: "#/components/schemas/UInt64Decimal" }
+        duplicate: { $ref: "#/components/schemas/UInt64Decimal" }
+        rejected: { $ref: "#/components/schemas/UInt64Decimal" }
+        quarantined: { $ref: "#/components/schemas/UInt64Decimal" }
+    SyncIndexEvidence:
+      type: object
+      additionalProperties: false
+      required:
+        - ticket_count
+        - upload_observation_count
+        - durability_receipt_count
+        - tickets_without_upload_observation_count
+        - uploads_without_durability_receipt_count
+        - latest_ticket_issued_at
+        - latest_upload_verified_at
+        - latest_durability_persisted_at
+      properties:
+        ticket_count: { $ref: "#/components/schemas/UInt64Decimal" }
+        upload_observation_count: { $ref: "#/components/schemas/UInt64Decimal" }
+        durability_receipt_count: { $ref: "#/components/schemas/UInt64Decimal" }
+        tickets_without_upload_observation_count:
+          { $ref: "#/components/schemas/UInt64Decimal" }
+        uploads_without_durability_receipt_count:
+          { $ref: "#/components/schemas/UInt64Decimal" }
+        latest_ticket_issued_at:
+          oneOf:
+            - $ref: "#/components/schemas/ExactInspectorTime"
+            - type: "null"
+        latest_upload_verified_at:
+          oneOf:
+            - $ref: "#/components/schemas/ExactInspectorTime"
+            - type: "null"
+        latest_durability_persisted_at:
+          oneOf:
+            - $ref: "#/components/schemas/ExactInspectorTime"
+            - type: "null"
+    SyncEventErrorEnvelope:
+      type: object
+      description: >-
+        Bounded persisted Hub Event-result diagnosis for one exact visible
+        boot. The read model is valid only when included_error_count is in the
+        0 through 64 window, more_errors_available is true only when the
+        included count is exactly 64, causes has at most 12 entries with one
+        unique (result_status, reason_code) pair each, every occurrence count
+        is positive, and the occurrence counts sum exactly to
+        included_error_count. Causes are serialized newest-first by
+        latest_result_persisted_at, then REJECTED before QUARANTINED, then the
+        canonical reason order.
+      x-engram-invariants:
+        - id: count-sum
+          kind: aggregate
+          fields: [included_error_count, "causes[*].recent_occurrence_count"]
+          rule: positive cause counts sum exactly to included_error_count.
+        - id: more-errors-window
+          kind: implication
+          fields: [more_errors_available, included_error_count]
+          rule: more_errors_available is true only when included_error_count is 64.
+        - id: cause-uniqueness
+          kind: uniqueness
+          fields: ["causes[*].result_status", "causes[*].reason_code"]
+          rule: each result status and reason pair occurs at most once.
+        - id: cause-order
+          kind: ordering
+          fields: ["causes[*].latest_result_persisted_at"]
+          rule: causes are newest-first with deterministic status and reason tie-breakers.
+      additionalProperties: false
+      required:
+        - contract_version
+        - authority_evaluated
+        - access_profile
+        - receipt_authority
+        - observation_profile
+        - window_profile
+        - scope_interpretation
+        - newest_first
+        - robot_id
+        - robot_boot_id
+        - diagnosis
+        - included_error_count
+        - more_errors_available
+        - causes
+      properties:
+        contract_version:
+          { type: string, const: engram.inspector-sync-event-errors/draft-v1 }
+        authority_evaluated: { type: boolean, const: false }
+        access_profile:
+          { type: string, const: engram.local-memory-inspector-capability/v1 }
+        receipt_authority: { type: string, const: LOCAL_DEVELOPMENT_ONLY }
+        observation_profile:
+          { type: string, const: PERSISTED_HUB_EVENT_RESULT_REASONS_ONLY }
+        window_profile:
+          { type: string, const: LATEST_64_PERSISTED_ERROR_RESULTS }
+        scope_interpretation:
+          { type: string, const: ABSENCE_MEANS_NOT_VISIBLE_IN_CURRENT_SCOPE }
+        newest_first: { type: boolean, const: true }
+        robot_id:
+          type: string
+          format: uuid
+          pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        robot_boot_id:
+          type: string
+          format: uuid
+          pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        diagnosis:
+          type: string
+          enum: [CAUSES_FOUND, NO_REJECTED_OR_QUARANTINED_RESULTS]
+        included_error_count:
+          $ref: "#/components/schemas/SyncEventErrorWindowCount"
+          description: >-
+            Number of rejected or quarantined results included in the fixed
+            64-result window.
+        more_errors_available:
+          type: boolean
+          description: True only when older results exist beyond a complete 64-result included window.
+        causes:
+          type: array
+          maxItems: 12
+          description: Unique status/reason groups whose positive counts sum exactly to included_error_count.
+          items: { $ref: "#/components/schemas/SyncEventErrorCause" }
+    SyncEventErrorCause:
+      type: object
+      description: One unique rejected/quarantined status and safe reason group in deterministic order.
+      additionalProperties: false
+      required:
+        - result_status
+        - reason_code
+        - recent_occurrence_count
+        - latest_result_persisted_at
+      properties:
+        result_status: { type: string, enum: [REJECTED, QUARANTINED] }
+        reason_code:
+          type: string
+          enum:
+            [
+              INVALID_ENVELOPE,
+              UNKNOWN_SCHEMA,
+              INTEGRITY_OR_SOURCE_REJECTED,
+              SCOPE_MISMATCH,
+              STALE_POLICY_MATCH,
+              IDENTITY_CONFLICT,
+            ]
+        recent_occurrence_count:
+          $ref: "#/components/schemas/PositiveSyncEventErrorWindowCount"
+          description: >-
+            Positive count within the fixed 64-result window; all group counts
+            sum to the envelope count.
+        latest_result_persisted_at:
+          $ref: "#/components/schemas/ExactInspectorTime"
+          description: >-
+            Latest persisted occurrence time used by the deterministic group
+            ordering.

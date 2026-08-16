@@ -155,6 +155,19 @@ authorized, append-only audited control endpoint does not yet exist. Changing
 the API base or in-memory capability clears the prior result, and an older
 overlapping response cannot replace the latest scoped projection.
 
+When one boot has rejected or quarantined Event results, the page can lazily
+read
+`GET /v1/sync/{robot_id}/boots/{robot_boot_id}/event-errors`. The capability
+remains in the request header. The response groups only the latest 64 persisted
+error results by the six stable Event admission reason codes, reports how many
+results were included, and says when older errors exist. It exposes no Event,
+message, or batch identity, wire digest, payload, path, token, actor, or private
+message. Counts are explicitly recent-window counts rather than lifetime
+totals; timestamps are Hub persistence times rather than liveness evidence.
+Selecting another boot, changing scope, or reloading the fleet invalidates the
+older drill-down request. This explanation remains observational and does not
+make Retry or Pause safe or authorized.
+
 The pages share one validated rendering contract while keeping their focus
 distinct:
 

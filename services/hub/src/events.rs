@@ -91,6 +91,48 @@ pub enum EventAppendReason {
     IdentityConflict,
 }
 
+impl EventAppendReason {
+    /// Returns the stable database and public-contract code for this reason.
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::InvalidEnvelope => "INVALID_ENVELOPE",
+            Self::UnknownSchema => "UNKNOWN_SCHEMA",
+            Self::IntegrityOrSourceRejected => "INTEGRITY_OR_SOURCE_REJECTED",
+            Self::ScopeMismatch => "SCOPE_MISMATCH",
+            Self::StalePolicyMatch => "STALE_POLICY_MATCH",
+            Self::IdentityConflict => "IDENTITY_CONFLICT",
+        }
+    }
+
+    /// Returns the stable presentation ordering for reason groups.
+    #[must_use]
+    pub const fn rank(self) -> u8 {
+        match self {
+            Self::InvalidEnvelope => 0,
+            Self::UnknownSchema => 1,
+            Self::IntegrityOrSourceRejected => 2,
+            Self::ScopeMismatch => 3,
+            Self::StalePolicyMatch => 4,
+            Self::IdentityConflict => 5,
+        }
+    }
+
+    /// Parses a stable database or public-contract reason code.
+    #[must_use]
+    pub fn from_code(value: &str) -> Option<Self> {
+        match value {
+            "INVALID_ENVELOPE" => Some(Self::InvalidEnvelope),
+            "UNKNOWN_SCHEMA" => Some(Self::UnknownSchema),
+            "INTEGRITY_OR_SOURCE_REJECTED" => Some(Self::IntegrityOrSourceRejected),
+            "SCOPE_MISMATCH" => Some(Self::ScopeMismatch),
+            "STALE_POLICY_MATCH" => Some(Self::StalePolicyMatch),
+            "IDENTITY_CONFLICT" => Some(Self::IdentityConflict),
+            _ => None,
+        }
+    }
+}
+
 /// A durable event identity returned only after transaction commit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DurableSiteEvent {
@@ -1324,6 +1366,44 @@ mod transaction_helper_tests {
     use engram_core::proto::{EventEnvelope, PrivacyClass, RetentionClass};
     use prost::Message;
     use uuid::Uuid;
+
+    #[test]
+    fn event_append_reason_has_one_stable_code_and_rank_mapping() {
+        let expected = [
+            (
+                super::EventAppendReason::InvalidEnvelope,
+                "INVALID_ENVELOPE",
+                0,
+            ),
+            (super::EventAppendReason::UnknownSchema, "UNKNOWN_SCHEMA", 1),
+            (
+                super::EventAppendReason::IntegrityOrSourceRejected,
+                "INTEGRITY_OR_SOURCE_REJECTED",
+                2,
+            ),
+            (super::EventAppendReason::ScopeMismatch, "SCOPE_MISMATCH", 3),
+            (
+                super::EventAppendReason::StalePolicyMatch,
+                "STALE_POLICY_MATCH",
+                4,
+            ),
+            (
+                super::EventAppendReason::IdentityConflict,
+                "IDENTITY_CONFLICT",
+                5,
+            ),
+        ];
+
+        for (reason, code, rank) in expected {
+            assert_eq!(reason.code(), code);
+            assert_eq!(reason.rank(), rank);
+            assert_eq!(super::EventAppendReason::from_code(code), Some(reason));
+        }
+        assert_eq!(
+            super::EventAppendReason::from_code("STORAGE_UNAVAILABLE"),
+            None
+        );
+    }
 
     #[allow(dead_code)]
     async fn correction_history_can_append_event_in_caller_transaction(
