@@ -10675,9 +10675,9 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 
 ### 2026-08-16 — M3-011D fixed-head review/remediation cycle (pending)
 
-- **Review boundary/status:** This record covers candidate `32cfd9c` and its
-  current uncommitted remediation diff. The preceding candidate gate is not
-  evidence for this diff. Standards, Spec, and adversarial findings remain
+- **Review boundary/status:** This record covers candidate `32cfd9c` and signed
+  remediation commit `1037a7b`. The preceding candidate gate is not evidence
+  for the remediation diff. Standards, Spec, and adversarial findings remain
   separate; no final fixed-head re-review, publication, PR, merge, or tree
   receipt is claimed.
 - **Standards finding S-011D-1:** The legacy `build_heartbeat` and
@@ -10720,11 +10720,10 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   `0025` and remove only transport/reader/UI projection if necessary; never
   delete or reinterpret retained observations. Retry/Pause remains a separate
   authorized append-only audited path, and M3-012 remains the milestone gate.
-- **Pending placeholders for root:** remediation DCO commit SHA, fresh
-  three-axis fixed-head re-review results, and non-Draft PR/publication/tree
-  receipt must be filled before closure. The exact remediation diff's root
-  lint/test and managed-format evidence is recorded above; prior candidate
-  evidence is not a substitute.
+- **Pending placeholders for root:** fresh three-axis fixed-head re-review
+  results and the non-Draft PR/publication/tree receipt must be filled before
+  closure. The exact remediation diff's root lint/test and managed-format
+  evidence is recorded above; prior candidate evidence is not a substitute.
 
 ### 2026-08-16 — M3-011D provenance boundary decision
 
