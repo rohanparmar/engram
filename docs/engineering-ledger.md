@@ -10484,8 +10484,8 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   the complete test gate exercised repository contracts, all 23 disposable-
   PostgreSQL migrations, site-ledger acceptance, workspace Rust tests, the
   131-case browser suite, cross-language golden conformance, and the 256-case
-  property smoke. Post-remediation fixed-head review and publication receipts
-  remain pending.
+  property smoke. Final fixed-head review and publication receipts are
+  recorded below.
 - **Initial fixed-head review remediation:** Standards, Spec, and adversarial
   review of `c0aede0` reported no P0/P1 findings and six P2 findings: missing
   compatibility/provenance declarations, duplicated Event reason mappings,
@@ -10496,8 +10496,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   selected btree expression index and bounded exact/wildcard branches prove the
   intended plan. One preceding root run had a non-reproducing generic
   `Protocol` failure in an unrelated Edge MCAP transfer case; both its isolated
-  rerun and the complete root rerun pass. Fresh post-remediation review remains
-  pending.
+  rerun and the complete root rerun pass.
 - **Second fixed-head review:** Review of `947bd1f` again found no P0/P1 issues.
   Its two candidate P2 findings are remediated: migration `0023` now rejects
   non-one-based, multidimensional, null, and invalid singleton purpose arrays,
@@ -10506,13 +10505,22 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   unbounded-aggregate risk in the older fleet index. That query is unchanged
   from the immutable base and is recorded as the next sequential M3-011
   performance slice rather than folded into this Event-error drill-down.
+- **Final review and publication receipt:** Independent Standards, Spec, and
+  adversarial reviews of immutable head `4c82271` found no actionable P0-P2
+  findings. Ready pull request
+  [#111](https://github.com/rohanparmar/engram/pull/111) was mergeable with zero
+  review threads and merged as squash commit `ed1a9fa` while hosted GitHub
+  Actions remained disabled as requested. The reviewed and published trees are
+  both `da46b4d651a9b8399eb458b6f9d05d275682a65e`, proving no merge-content
+  drift.
 - **Read-only UI/API adversarial audit:** No P0 or P1 findings were reported;
   four P2 findings identified timestamp canonical bounds, duplicate robot/boot
   identities, aborted explanation-panel busy cleanup, and server-side
   drill-down invariants. All four are remediated with red/green regressions:
   the focused browser suite passes 18/18, the full browser suite passes 131/131,
   the focused API suite passes 5/5, and the OpenAPI contract passes. Root
-  formatting, lint, and test gates pass; fixed-head review remains pending.
+  formatting, lint, and test gates pass; final review and publication evidence
+  are recorded above.
 - **Compatibility:** The additive OpenAPI surface documents `/v1/sync` and adds
   its nested read-only Event-error route. Both reject undocumented GET bodies;
   empty-body callers are unchanged. Schema 23 adds a forward-only index and
