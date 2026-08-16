@@ -11080,3 +11080,23 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   denied.
 - **Next:** Freeze and push the DCO-signed head; repeat fixed-head review; then
   open and merge one ready PR and record the fetched-main tree receipt.
+
+### 2026-08-17 — M3-011D ready PR #115 merged with exact-tree receipt
+
+- **Clean review:** Standards, Spec, and adversarial reviewers independently
+  verified exact immutable range
+  `a0ed716d53f1faf259b52990b213777a402c0a83..b166732a6bfff0ff468eb9aad1005c519a51381f`.
+  Standards returned zero documented violations and zero actionable smells;
+  Spec and adversarial each returned zero actionable P0-P2 findings.
+- **Live GitHub state:** Ready, non-draft PR #115 was `MERGEABLE` and `CLEAN`
+  with reviewed head `b166732a6bfff0ff468eb9aad1005c519a51381f`, base
+  `a0ed716d53f1faf259b52990b213777a402c0a83`, zero review threads, and an empty
+  hosted check rollup under the accepted Actions budget pause.
+- **Merge receipt:** PR #115 merged at `2026-08-16T20:15:47Z` as DCO-signed
+  squash commit `a68e0171d3eb95b0520b3290cbf5baf321e2490e`. Fetched
+  `origin/main` and the reviewed feature head both resolve to exact tree
+  `e8062a89b6f6a5307a82ad21a480a251b6ecd0ad`.
+- **Completion boundary:** The bounded read-only M3-011A-D publication is now
+  on `main`. Formal M3-011 remains `TODO`; its dependency closure,
+  authorized/audited Retry and Pause controls, typed policy/model heads,
+  accepted liveness semantics, and M3-012 remain separate future work.
