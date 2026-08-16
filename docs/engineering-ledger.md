@@ -10579,6 +10579,11 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   preflight, and six-domain SQL-coverage P2 findings are remediated. All three
   independent final audits of immutable head `8ccdacc` found no actionable
   P0-P2 findings.
+- **Publication receipt:** Ready pull request
+  [#113](https://github.com/rohanparmar/engram/pull/113) had zero review threads
+  and merged as squash commit `6229ebf` while hosted GitHub Actions remained
+  disabled. The final feature and published `main` trees are both
+  `6751a4aec7e2364f09a426e82d2ed64d71a81ca0`, proving no merge-content drift.
 - **Edge cases:** Exactly 16,384 rows remains readable; wildcard/exact purpose
   visibility is preserved; one over-limit domain fails the complete response;
   privileged noncanonical legacy purpose arrays must be repaired or rejected
